@@ -1,7 +1,10 @@
-import { expect, test } from "@playwright/test";
+import type { SearchPage } from "@avazal/schema/chat/api/search";
+import { expect, type Route, test } from "@playwright/test";
+import type { Schema } from "effect";
 import { CHAT_STATE } from "../chat";
 import {
   disconnectSlack,
+  SLACK,
   SLACK_CONTROL,
   SYNC_TIMEOUT_MS,
   slackControl,
@@ -44,7 +47,7 @@ test("searches across channels and persists an unimported message reference", as
   await input.fill(QUERY);
   await expect(
     page.getByRole("option").filter({ hasText: REMOTE })
-  ).toBeVisible();
+  ).toContainText("Bob");
   await expect(
     page.getByRole("option").filter({ hasText: GENERAL })
   ).toBeVisible();
@@ -96,6 +99,9 @@ test("searches across channels and persists an unimported message reference", as
     .click();
   const pane = page.getByRole("complementary", { name: "Item details" });
   await expect(pane).toContainText(REMOTE);
+  await expect(pane.locator('[data-design="todo-message-card"]')).toContainText(
+    "Bob"
+  );
 });
 
 test("debounces, reuses cached results and supports keyboard selection and paste", async ({
@@ -129,9 +135,11 @@ test("debounces, reuses cached results and supports keyboard selection and paste
       document.documentElement.classList.toggle("dark", value === "dark");
       document.documentElement.style.colorScheme = value;
     }, theme);
-    await page.screenshot({
-      path: info.outputPath(`message-picker-${theme}.png`),
-      animations: "disabled",
+    const path = info.outputPath(`message-picker-${theme}.png`);
+    await page.screenshot({ path, animations: "disabled" });
+    await info.attach(`message-picker-${theme}`, {
+      path,
+      contentType: "image/png",
     });
   }
   await input.fill("zzunfindablepicker");
@@ -308,4 +316,309 @@ test("persists a pasted bare reply permalink and resolves the reply after reload
   const preview = pane.locator('[data-design="todo-message-card"]');
   await expect(preview).toContainText(fixture.replyText);
   await expect(preview).not.toContainText(REMOTE);
+});
+
+test("rapid typing waits 180ms and a distinguishable late response cannot replace current options", async ({
+  page,
+}) => {
+  await slackControl("/latency", { apiMs: 0, fileMs: 0 });
+  await page.goto(listUrl());
+  const response = await page.request.get(
+    `/v1/chat/search?${new URLSearchParams({
+      workspaceId: fixture.workspaceId,
+      q: QUERY,
+      type: "messages",
+      provider: "always",
+      limit: "20",
+    })}`
+  );
+  expect(response.ok()).toBe(true);
+  const payload: Schema.Schema.Encoded<typeof SearchPage> =
+    await response.json();
+  const hit = payload.remoteMessages?.[0];
+  expect(hit).toBeDefined();
+  if (hit === undefined) {
+    throw new Error("Expected a seeded message search hit");
+  }
+  const result = (text: string) => ({
+    ...payload,
+    more: false,
+    remoteMessages: [
+      {
+        ...hit,
+        content: {
+          blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text }] }],
+        },
+      },
+    ],
+  });
+  const pending = new Map<string, Route>();
+  const queries: string[] = [];
+  await page.route("**/v1/chat/search?**", (route) => {
+    const q = new URL(route.request().url()).searchParams.get("q") ?? "";
+    queries.push(q);
+    pending.set(q, route);
+  });
+  await page.getByRole("button", { name: "New item" }).first().click();
+  const input = page.getByRole("combobox", { name: LABEL });
+  await input.focus();
+  await page.clock.install();
+  await page.clock.pauseAt(
+    new Date(await page.evaluate(() => Date.now() + 1000))
+  );
+  await input.fill("P");
+  await page.clock.runFor(200);
+  expect(queries).toEqual([]);
+  await input.fill("Pi");
+  await page.clock.runFor(90);
+  await input.fill("Picker old");
+  await page.clock.runFor(179);
+  expect(queries).toEqual([]);
+  await page.clock.runFor(1);
+  await expect.poll(() => queries).toEqual(["Picker old"]);
+  await input.fill("Picker newest");
+  await page.clock.runFor(179);
+  expect(queries).toEqual(["Picker old"]);
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await page.clock.runFor(1);
+  await expect.poll(() => queries).toEqual(["Picker old", "Picker newest"]);
+  await page.clock.resume();
+  const newest = pending.get("Picker newest");
+  const old = pending.get("Picker old");
+  if (newest === undefined || old === undefined) {
+    throw new Error("Expected both controlled search requests");
+  }
+  await newest.fulfill({ json: result("Newest picker response only") });
+  await expect(page.getByRole("option")).toContainText(
+    "Newest picker response only"
+  );
+  await old.fulfill({
+    json: result("Obsolete picker response must stay hidden"),
+  });
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      )
+  );
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await expect(page.getByRole("option")).toContainText(
+    "Newest picker response only"
+  );
+  await expect(page.locator(POPUP)).not.toContainText(
+    "Obsolete picker response must stay hidden"
+  );
+  await input.fill("");
+  await page.clock.pauseAt(
+    new Date(await page.evaluate(() => Date.now() + 1000))
+  );
+  await page.clock.runFor(200);
+  expect(queries).toEqual(["Picker old", "Picker newest"]);
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await page.clock.resume();
+});
+
+test("revoked private access rejects cached selection and hides a warmed imported reference", async ({
+  page,
+}) => {
+  test.setTimeout(SYNC_TIMEOUT_MS * 3);
+  await slackControl("/latency", { apiMs: 0, fileMs: 0 });
+  const channel = fixture.privateMessage.channel;
+  const privateText = "Picker launch private material must stay hidden";
+  const query = "Picker launch private";
+  await slackControl("/join", { channel, user: SLACK.alice });
+  try {
+    await page.goto(listUrl());
+    const imported = await page.request.put(
+      `/v1/chat/workspaces/${fixture.workspaceId}/import`,
+      { data: { mode: "all" } }
+    );
+    expect(imported.ok()).toBe(true);
+    await expect(async () => {
+      const response = await page.request.get(
+        `/v1/chat/sidebar?workspaceId=${fixture.workspaceId}&scope=imported`
+      );
+      expect(response.ok()).toBe(true);
+      const sidebar: {
+        rows: { conversation: { id: string; externalId: string } }[];
+      } = await response.json();
+      const known = sidebar.rows.find(
+        ({ conversation }) => conversation.externalId === channel
+      );
+      expect(known).toBeDefined();
+      const history = await page.request.get(
+        `/v1/chat/conversations/${known?.conversation.id}/messages`
+      );
+      expect(history.ok()).toBe(true);
+      expect(await history.text()).toContain(privateText);
+    }).toPass({ timeout: SYNC_TIMEOUT_MS });
+    await page.reload();
+    await page.getByRole("button", { name: "New item" }).first().click();
+    await page
+      .getByRole("textbox", { name: "Item title", exact: true })
+      .fill("Private reference revocation");
+    const input = page.getByRole("combobox", { name: LABEL });
+    await input.fill(query);
+    const option = page.getByRole("option").filter({ hasText: privateText });
+    await expect(option).toBeVisible();
+    await option.click();
+    await expect(
+      page.getByRole("button", { name: "Remove message", exact: true })
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Create item", exact: true })
+      .click();
+    const saved = page
+      .locator('[data-design="todo-row"]')
+      .filter({ hasText: "Private reference revocation" });
+    await saved
+      .getByRole("button", {
+        name: "Private reference revocation",
+        exact: true,
+      })
+      .click();
+    const pane = page.getByRole("complementary", { name: "Item details" });
+    await expect(
+      pane.locator('[data-design="todo-message-card"]')
+    ).toContainText(privateText);
+    await saved.locator('button[data-cell$=":Col4"]').hover();
+    await expect(
+      page.locator('[data-design="todo-message-preview"]')
+    ).toContainText(privateText);
+    const original = page
+      .locator('[data-design="todo-row"]')
+      .filter({ hasText: "Link a message" });
+    await original
+      .getByRole("button", { name: "Link a message", exact: true })
+      .click();
+    await expect(pane.locator('[data-design="todo-message-card"]')).toHaveCount(
+      0
+    );
+    await original
+      .getByRole("button", { name: "Add link", exact: true })
+      .click();
+    let searches = 0;
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/v1/chat/search") {
+        searches += 1;
+      }
+    });
+    await input.fill(query);
+    await expect(option).toBeVisible();
+    expect(searches).toBe(0);
+    await slackControl("/leave", { channel, user: SLACK.alice, silent: true });
+    const denied = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === "/v1/chat/search/message" &&
+        url.searchParams.get("conversationId") === channel
+      );
+    });
+    await option.click();
+    const confirmation = await denied;
+    expect(confirmation.ok()).toBe(true);
+    expect((await confirmation.json()).message).toBeNull();
+    await expect(page.locator(POPUP).getByRole("alert")).toContainText(
+      "Couldn’t attach this message"
+    );
+    await expect(option).toHaveCount(0);
+    await expect.poll(() => searches).toBeGreaterThan(0);
+    await input.press("Escape");
+    await expect(input).toHaveCount(0);
+    await expect(async () => {
+      const response = await page.request.get(
+        `/v1/chat/conversations/${fixture.generalId}/lists/${fixture.listId}`
+      );
+      expect(response.ok()).toBe(true);
+      const data: { tasks: { values: Record<string, unknown> }[] } =
+        await response.json();
+      const untouched = data.tasks.find(({ values }) =>
+        JSON.stringify(values.Col0).includes("Link a message")
+      );
+      expect(untouched).toBeDefined();
+      expect(JSON.stringify(untouched?.values.Col4 ?? null)).not.toContain(
+        channel
+      );
+    }).toPass({ timeout: 10_000 });
+    let pendingPreview: Route | undefined;
+    await page.route("**/v1/chat/search/message?**", (route) => {
+      if (
+        new URL(route.request().url()).searchParams.get("conversationId") ===
+        channel
+      ) {
+        pendingPreview = route;
+        return;
+      }
+      return route.fallback();
+    });
+    await saved
+      .getByRole("button", {
+        name: "Private reference revocation",
+        exact: true,
+      })
+      .click();
+    await expect.poll(() => pendingPreview !== undefined).toBe(true);
+    await expect(pane.locator('[data-ref-state="loading"]')).toBeVisible();
+    await expect(pane).not.toContainText(privateText);
+    await pendingPreview?.continue();
+    await expect(
+      pane.getByText("Message unavailable", { exact: true })
+    ).toBeVisible();
+    await expect(pane).not.toContainText(privateText);
+    await expect(pane.locator('[data-design="todo-message-card"]')).toHaveCount(
+      0
+    );
+  } finally {
+    await slackControl("/leave", { channel, user: SLACK.alice, silent: true });
+  }
+});
+
+test("search and saved preview show an author absent from the loaded directory", async ({
+  page,
+}) => {
+  const author = "Picker Author Unseen";
+  const text = "Picker unseen author authoritative profile";
+  await slackControl("/latency", { apiMs: 0, fileMs: 0 });
+  await page.goto(listUrl());
+  await page.getByRole("button", { name: "New item" }).first().click();
+  await slackControl("/user", {
+    id: "U0PICKERUNSEEN",
+    name: "picker-unseen",
+    realName: author,
+    displayName: author,
+  });
+  await slackControl("/post", {
+    channel: SLACK.random,
+    user: "U0PICKERUNSEEN",
+    text,
+  });
+  await page
+    .getByRole("textbox", { name: "Item title", exact: true })
+    .fill("Unseen author reference");
+  const input = page.getByRole("combobox", { name: LABEL });
+  await input.fill("Picker unseen author");
+  const option = page.getByRole("option").filter({ hasText: text });
+  await expect(option).toContainText(author);
+  await option.click();
+  await expect(
+    page.getByRole("button", { name: "Remove message", exact: true })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Create item", exact: true }).click();
+  await expect(
+    page
+      .locator('[data-design="todo-row"]')
+      .filter({ hasText: "Unseen author reference" })
+  ).toBeVisible();
+  await page.reload();
+  await page
+    .locator('[data-design="todo-row"]')
+    .filter({ hasText: "Unseen author reference" })
+    .getByRole("button", { name: "Unseen author reference", exact: true })
+    .click();
+  const preview = page
+    .getByRole("complementary", { name: "Item details" })
+    .locator('[data-design="todo-message-card"]');
+  await expect(preview).toContainText(text);
+  await expect(preview).toContainText(author);
+  await expect(preview).not.toContainText("Unknown");
 });
