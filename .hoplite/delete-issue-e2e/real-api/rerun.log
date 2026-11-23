@@ -1,0 +1,22 @@
+$ bash apps/web/e2e/run.sh "42-todo-sheet-slack.spec.ts" "42-todo-sheet.spec.ts" "47-todo-status-picker.spec.ts" "48-todo-delete.spec.ts"
+NOTICE:  database "e2e_19200" does not exist, skipping
+stack ready web=http://127.0.0.1:44733 server=http://127.0.0.1:36287 db=e2e_19200
+
+Running 65 tests using 1 worker
+
+item painted 76ms after click
+  ✓   1 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:219:1 › an item's title and chips paint from the list without waiting on the network (6.2s)
+  ✓   2 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the list row persists and closes the matching split pane (15.7s)
+  ✓   3 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the split detail persists and closes the matching split pane (11.2s)
+  ✓   4 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:395:1 › an item opens in its own split pane beside the table, steps and closes (7.4s)
+  ✓   5 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:435:1 › links a library document to a Slack todo and shows an authorized backlink (6.8s)
+  ✓   6 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:478:1 › a document backlink uses another authorized channel for the same Slack list (1.2s)
+  ✓   7 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:544:1 › the merge preference survives reloading a Slack todo without changing its completion (12.4s)
+TODO READ COUNTS {"opened":["/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017/items/Rec0000018/comments","/v1/work/items/7422114c-80cb-4f8a-8e79-5c8ae88139cc","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/messages/1795440875.348000/replies","/v1/work/items/7422114c-80cb-4f8a-8e79-5c8ae88139cc","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017/items/Rec0000018/comments","/v1/chat/workspaces/chws_yyksqg2gg39g7qnpjyqw/usergroups","/v1/chat/workspaces/chws_yyksqg2gg39g7qnpjyqw/members"],"completion":["/v1/work/items/7422114c-80cb-4f8a-8e79-5c8ae88139cc","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/messages","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017","/v1/documents","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017/items/Rec0000018/comments","/v1/work/items/7422114c-80cb-4f8a-8e79-5c8ae88139cc","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017"],"lists":2,"views":0,"details":2}
+  ✓   8 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:595:1 › completion reconciles without duplicate list or view reads (12.2s)
+  ✓   9 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:660:1 › completes a Slack todo and undoes it after read-back (15.5s)
+  ✓  10 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:726:1 › links verified development, explicitly chooses a PR, and shows the compact chip (44.5s)
+  -  11 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:897:1 › a signed GitHub merge completes the linked Slack todo and Undo reopens it
+  ✓  12 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:953:1 › the browser pane shows the source and pages and posts Slack comments (6.8s)
+  ✓  13 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1043:1 › a failed background comment refresh retains comments and recovers only after manual retry (8.6s)
+  ✓  14 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1106:1 › rows follow Slack position and columns follow each view (8.9s)

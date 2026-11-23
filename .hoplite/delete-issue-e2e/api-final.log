@@ -1,0 +1,11 @@
+$ bash apps/web/e2e/run.sh "apps/web/e2e/specs/42-todo-sheet-slack.spec.ts" --grep "Delete issue from|F filters through" --output .hoplite/delete-api-final-output
+NOTICE:  database "e2e_23237" does not exist, skipping
+stack ready web=http://127.0.0.1:42773 server=http://127.0.0.1:35595 db=e2e_23237
+
+Running 3 tests using 1 worker
+
+  -  1 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the list row persists and closes the matching split pane
+  -  2 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the split detail persists and closes the matching split pane
+  -  3 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1146:1 › F filters through three-part chips and ⇧D shows or hides properties
+
+  3 skipped
