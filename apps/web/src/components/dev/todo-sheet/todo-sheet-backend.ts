@@ -79,7 +79,7 @@ const sourceOf = (scene: TodoSheetScene): TaskSource => ({
     fileId: TODO_SHEET_FILE,
   },
   title: "Todo",
-  fields: TODO_SHEET_FIELDS.map((field) => ({
+  fields: [...TODO_SHEET_FIELDS, ...(scene.fields ?? [])].map((field) => ({
     ...field,
     editable: field.editable && !scene.readOnly,
   })),
