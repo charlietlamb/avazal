@@ -1,0 +1,133 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker.spec.ts"
+NOTICE:  database "e2e_23892" does not exist, skipping
+stack ready web=http://127.0.0.1:33287 server=http://127.0.0.1:34347 db=e2e_23892
+
+Running 3 tests using 1 worker
+
+  ✘  1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:34:1 › searches across channels and persists an unimported message reference (16.1s)
+  -  2 apps/web/e2e/specs/45-todo-message-picker.spec.ts:85:1 › debounces, reuses cached results and supports keyboard selection and paste
+  -  3 apps/web/e2e/specs/45-todo-message-picker.spec.ts:151:1 › ignores stale results and allows genuine retry after a search failure
+
+
+  1) apps/web/e2e/specs/45-todo-message-picker.spec.ts:34:1 › searches across channels and persists an unimported message reference 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('option').filter({ hasText: 'Picker launch notes from the unimported channel' })
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('option').filter({ hasText: 'Picker launch notes from the unimported channel' }) with timeout 10000ms
+      - waiting for getByRole('option').filter({ hasText: 'Picker launch notes from the unimported channel' })
+
+
+      45 |   await expect(
+      46 |     page.getByRole("option").filter({ hasText: REMOTE })
+    > 47 |   ).toBeVisible();
+         |     ^
+      48 |   await expect(
+      49 |     page.getByRole("option").filter({ hasText: GENERAL })
+      50 |   ).toBeVisible();
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/45-todo-message-picker.spec.ts:47:5
+
+    Error Context: apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/error-context.md
+
+    Error Context: apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    apps/web/e2e/specs/45-todo-message-picker.spec.ts:34:1 › searches across channels and persists an unimported message reference 
+  2 did not run
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[00:13:30.690] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_6mm6rd9v64eqadfm7zth
+  organizationId: org_a93wpb89hpxgfdyj1mmt
+seeded chat canonical for charlie@avazal.test: workspace chws_6mm6rd9v64eqadfm7zth, 148 board changes in 373ms
+--- gmail.log
+fake gmail http://127.0.0.1:46563 control=40285
+--- slack.log
+fake slack http://127.0.0.1:3091 control=3092
+--- github.log
+--- server.log
+[00:13:59.086] INFO (#4527): chat import mode set
+  mode: all
+  traceId: d86a9370f51baa09fc6f54bb8317b794
+  workspaceId: chws_gsmryj3vts44j9gdsmd4
+timestamp=2026-11-23T00:13:59.256Z level=INFO fiber=#4575 message="chat search seed finished" job=ChatBackfill accountId=chac_pw5mr3873g14gqbprt1k workspaceId=chws_gsmryj3vts44j9gdsmd4 calls=1 group=chat:chws_gsmryj3vts44j9gdsmd4:search conversations=4
+[00:13:59.256] INFO (#4575): chat search seed finished
+  job: ChatBackfill
+  accountId: chac_pw5mr3873g14gqbprt1k
+  workspaceId: chws_gsmryj3vts44j9gdsmd4
+  calls: 1
+  group: chat:chws_gsmryj3vts44j9gdsmd4:search
+  conversations: 4
+timestamp=2026-11-23T00:13:59.472Z level=INFO fiber=#4748 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_gsmryj3vts44j9gdsmd4 group=chat:chws_gsmryj3vts44j9gdsmd4:history
+[00:13:59.472] INFO (#4748): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_gsmryj3vts44j9gdsmd4
+  group: chat:chws_gsmryj3vts44j9gdsmd4:history
+timestamp=2026-11-23T00:14:15.799Z level=INFO fiber=#6557 message="scope keys destroyed" keys=1 accountId=chac_pw5mr3873g14gqbprt1k traceId=9c844d574e090134ad9005ab002841b0 scope=chat:chws_gsmryj3vts44j9gdsmd4
+[00:14:15.799] INFO (#6557): scope keys destroyed
+  keys: 1
+  accountId: chac_pw5mr3873g14gqbprt1k
+  traceId: 9c844d574e090134ad9005ab002841b0
+  scope: chat:chws_gsmryj3vts44j9gdsmd4
+timestamp=2026-11-23T00:14:15.799Z level=INFO fiber=#6557 message="chat data deleted" memberships=3 activityDone=0 accountId=chac_pw5mr3873g14gqbprt1k traceId=9c844d574e090134ad9005ab002841b0 later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=3
+[00:14:15.799] INFO (#6557): chat data deleted
+  memberships: 3
+  activityDone: 0
+  accountId: chac_pw5mr3873g14gqbprt1k
+  traceId: 9c844d574e090134ad9005ab002841b0
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 3
+timestamp=2026-11-23T00:14:15.827Z level=ERROR fiber=#6557 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_pw5mr3873g14gqbprt1k traceId=9c844d574e090134ad9005ab002841b0
+[00:14:15.827] ERROR (#6557): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_pw5mr3873g14gqbprt1k
+  traceId: 9c844d574e090134ad9005ab002841b0
+--- web.log
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+  VITE v8.3.8  ready in 879 ms
+
+  ➜  Local:   http://127.0.0.1:33287/
+Error: aborted
+    at abortIncoming (node:_http_server:921:17)
+    at socketOnClose (node:_http_server:914:3)
+    at Socket.emit (node:events:526:24)
+    at TCP.<anonymous> (node:net:362:12) {
+  code: 'ECONNRESET'
+}
+12:13:52 AM [vite] (client) hmr update /src/styles/globals.css
+12:13:52 AM [vite] (ssr) hmr update /src/styles/globals.css
+12:13:52 AM [vite] (client) hmr update /src/styles/globals.css
+12:13:52 AM [vite] (ssr) hmr update /src/styles/globals.css
+Error: aborted
+    at abortIncoming (node:_http_server:921:17)
+    at socketOnClose (node:_http_server:914:3)
+    at Socket.emit (node:events:526:24)
+    at TCP.<anonymous> (node:net:362:12) {
+  code: 'ECONNRESET'
+}
+error: script "test:e2e" exited with code 1
