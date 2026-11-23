@@ -2,7 +2,6 @@ import { fieldWithRole, type Task } from "@avazal/schema/tasks/tasks";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
@@ -13,8 +12,7 @@ import {
   MoreGlyph,
 } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { cn } from "@avazal/ui/lib/utils";
-import { TrashIcon } from "@phosphor-icons/react";
-import { type ReactNode, useRef } from "react";
+import type { ReactNode } from "react";
 import { TaskCheckbox } from "@/components/tasks/cells/task-checkbox";
 import { TaskMenuItem } from "@/components/tasks/menus/task-menu-item";
 import { useMessageJump } from "@/components/tasks/messages/use-message-jump";
@@ -36,12 +34,7 @@ export function TaskMenu({
   readonly onRename: () => void;
   readonly task: Task;
 }) {
-  const { doneField, toggleDone, requestDelete } = useTasks(
-    "doneField",
-    "toggleDone",
-    "requestDelete"
-  );
-  const trigger = useRef<HTMLButtonElement | null>(null);
+  const { doneField, toggleDone } = useTasks("doneField", "toggleDone");
   const fields = useTasksSelect(({ source }) => source.fields);
   const links = useItemLinks();
   const jump = useMessageJump(allowSlackFallback);
@@ -57,7 +50,6 @@ export function TaskMenu({
           className
         )}
         data-design="todo-actions"
-        ref={trigger}
       >
         <MoreGlyph />
       </DropdownMenuTrigger>
@@ -105,18 +97,6 @@ export function TaskMenu({
           >
             {done ? "Reopen" : "Mark complete"}
           </TaskMenuItem>
-        ) : null}
-        {title?.editable === true ? (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="text-destructive"
-              onClick={() => requestDelete(task, trigger.current)}
-            >
-              <TrashIcon aria-hidden className="size-3.5" />
-              Delete issue…
-            </DropdownMenuItem>
-          </>
         ) : null}
       </DropdownMenuContent>
     </DropdownMenu>

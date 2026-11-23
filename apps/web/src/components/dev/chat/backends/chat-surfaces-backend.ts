@@ -279,13 +279,6 @@ export const fixtureSurfacesBackend = (
         tasks = { ...tasks, tasks: [...tasks.tasks, task] };
         return task;
       }),
-    deleteTask: (_conversationId, _fileId, itemId) =>
-      reply(() => {
-        tasks = {
-          ...tasks,
-          tasks: tasks.tasks.filter((entry) => entry.id !== itemId),
-        };
-      }),
     updateTask: (_conversationId, _fileId, itemId, update) =>
       reply(() => {
         if (

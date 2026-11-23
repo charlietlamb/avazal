@@ -20,7 +20,7 @@ import {
   type WorkItemId,
 } from "@avazal/schema/tasks/work";
 import { Schema } from "effect";
-import { jsonBody, request, requestJson } from "@/lib/network/api";
+import { jsonBody, requestJson } from "@/lib/network/api";
 
 const encodeCreate = Schema.encodeSync(TaskCreate);
 const encodeUpdate = Schema.encodeSync(TaskValueUpdate);
@@ -60,14 +60,6 @@ export const createTask = (
     `${listPath(conversationId, fileId)}/items`,
     jsonBody("POST", encodeCreate(create))
   );
-
-export const deleteTask = async (
-  conversationId: ConversationId,
-  fileId: ExternalId,
-  itemId: ExternalId
-): Promise<void> => {
-  await request(itemPath(conversationId, fileId, itemId), { method: "DELETE" });
-};
 
 export const updateTask = (
   conversationId: ConversationId,

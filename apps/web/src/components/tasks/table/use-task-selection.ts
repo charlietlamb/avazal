@@ -2,7 +2,6 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { Task, TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
 import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { conversationPanel } from "@/chat/search/chat-search-patches";
-import { parseChatSearch } from "@/chat/search/parse-chat-search";
 import {
   type TaskItem,
   taskItemOf,
@@ -10,13 +9,11 @@ import {
 } from "@/chat/surfaces/task-item";
 import type { TaskPanePosition } from "@/components/tasks/pane/task-pane";
 import { usePaneId } from "@/panes/pane-context";
-import { panesOf } from "@/panes/pane-layout";
 import { animateLayout } from "@/panes/pane-motion";
 import {
   closePane,
   hasPaneGrid,
   openItemPane,
-  paneLayout,
   useItemPane,
 } from "@/panes/pane-store";
 import { isTaskDone } from "@/tasks/task-done";
@@ -91,23 +88,5 @@ export function useTaskSelection(fileId: ExternalId) {
       },
     };
   };
-  const deleted = (itemId: ExternalId) => {
-    const matching = panesOf(paneLayout()).filter((pane) => {
-      const item = taskItemOf(
-        parseChatSearch(new URL(pane.href, window.location.origin).search)
-      );
-      return item?.fileId === fileId && item.itemId === itemId;
-    });
-    if (matching.length > 0) {
-      animateLayout(() => {
-        for (const pane of matching) {
-          closePane(pane.id);
-        }
-      });
-    }
-    if (opened === itemId) {
-      show(null, true);
-    }
-  };
-  return { deleted, paneOf, select, selected };
+  return { paneOf, select, selected };
 }

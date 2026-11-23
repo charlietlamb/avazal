@@ -290,16 +290,6 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
       .addError(ChatRejected)
   )
   .add(
-    HttpApiEndpoint.del(
-      "deleteTask",
-      "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId"
-    )
-      .setPath(ListItemPath)
-      .addSuccess(HttpApiSchema.NoContent)
-      .addError(HttpApiError.NotFound)
-      .addError(ChatRejected)
-  )
-  .add(
     HttpApiEndpoint.get(
       "taskComments",
       "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments"

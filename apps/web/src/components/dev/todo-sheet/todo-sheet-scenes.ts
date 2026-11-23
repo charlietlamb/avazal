@@ -216,9 +216,6 @@ const SCENES = {
     view: edited({ groupBy: "Priority" }),
   }),
   "status-picker": scene({ fields: [STATUS_PICKER_FIELD] }),
-  "delete-single": scene({
-    tasks: tasksOf(ROWS.filter((item) => item.id === 3)),
-  }),
   "board-loading": scene({ layout: "board", loading: true }),
 } satisfies Record<string, TodoSheetScene>;
 
