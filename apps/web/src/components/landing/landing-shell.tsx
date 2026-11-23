@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { NewTabBackdrop } from "@/components/new-tab/background/new-tab-backdrop";
+import { WebsiteAnalytics } from "@/lib/analytics/website-analytics";
 
 export function LandingShell({ children }: { readonly children: ReactNode }) {
   return (
@@ -16,6 +17,7 @@ export function LandingShell({ children }: { readonly children: ReactNode }) {
         {children}
         <LandingFooter />
       </div>
+      <WebsiteAnalytics />
     </main>
   );
 }

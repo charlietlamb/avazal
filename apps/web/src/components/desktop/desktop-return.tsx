@@ -3,6 +3,7 @@ import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { useEffect } from "react";
 import { openApp } from "@/components/desktop/handoff-client";
 import { LandingFrame } from "@/components/landing/landing-frame";
+import { useTrackSignUp } from "@/lib/analytics/use-track-sign-up";
 import { desktopScheme } from "@/lib/desktop/desktop-scheme";
 
 export function DesktopReturn({
@@ -13,6 +14,7 @@ export function DesktopReturn({
   readonly error?: string;
 }) {
   const target = desktopOpenUrl(next ?? "/", desktopScheme);
+  useTrackSignUp();
   useEffect(() => {
     if (!(error || next)) {
       openApp();
