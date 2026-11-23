@@ -1,0 +1,31 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1795441317524,"monotonicTime":12147.781,"sdkLanguage":"javascript","title":"42-todo-sheet-slack.spec.ts:863 › forward comments preserve pages, cooldown and retry in light"}
+{"type":"before","callId":"gcpr@42","startTime":12472.108,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"gcpr@42","time":12477.56,"message":"→ GET http://127.0.0.1:42429/v1/chat/workspaces"}
+{"type":"log","callId":"gcpr@42","time":12477.576,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"gcpr@42","time":12477.583,"message":"  accept: */*"}
+{"type":"log","callId":"gcpr@42","time":12477.587,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"gcpr@42","time":12477.591,"message":"  cookie: avazal.session_token=Abr80UfwCCpvz37lYXePmyN35IResAnE.sqOdQie2%2FTFuSMJYbLKW3Raiy3VRAOazWdJjAnFuOoc%3D; avazal.session_token_multi-abr80ufwccpvz37lyxepmyn35iresane=Abr80UfwCCpvz37lYXePmyN35IResAnE.sqOdQie2%2FTFuSMJYbLKW3Raiy3VRAOazWdJjAnFuOoc%3D"}
+{"type":"log","callId":"gcpr@42","time":12512.505,"message":"← 401 Unauthorized"}
+{"type":"log","callId":"gcpr@42","time":12512.519,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"gcpr@42","time":12512.525,"message":"  content-length: 0"}
+{"type":"log","callId":"gcpr@42","time":12512.545,"message":"  date: Mon, 23 Nov 2026 13:41:57 GMT"}
+{"type":"log","callId":"gcpr@42","time":12512.553,"message":"  server-timing: app;dur=3.3, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"gcpr@42","time":12512.556,"message":"  x-trace-id: 1c3e5c4628180d7fb7ae67a8c82262fb"}
+{"type":"log","callId":"gcpr@42","time":12512.559,"message":"  connection: keep-alive"}
+{"type":"log","callId":"gcpr@42","time":12512.562,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"gcpr@42","endTime":12512.678,"result":{"response":{"url":"http://127.0.0.1:42429/v1/chat/workspaces","status":401,"statusText":"Unauthorized","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"0"},{"name":"date","value":"Mon, 23 Nov 2026 13:41:57 GMT"},{"name":"server-timing","value":"app;dur=3.3, slack;dur=0;desc=\"0 calls\""},{"name":"x-trace-id","value":"1c3e5c4628180d7fb7ae67a8c82262fb"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":42429},"timing":{"startTime":1795441317852,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":0,"secureConnectionStart":-1,"connectEnd":3.305000000000291,"requestStart":3.305000000000291,"responseStart":32.95399999999972},"responseEndTiming":33.68199999999888,"fetchUid":"8a79cc78e1f650934082fcd9a90ec879"}}}
+{"type":"before","callId":"gcpr@45","startTime":12520.147,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"gcpr@45","time":12522.401,"message":"→ GET http://127.0.0.1:42429/v1/chat/workspaces"}
+{"type":"log","callId":"gcpr@45","time":12522.412,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"gcpr@45","time":12522.415,"message":"  accept: */*"}
+{"type":"log","callId":"gcpr@45","time":12522.417,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"gcpr@45","time":12522.42,"message":"  cookie: avazal.session_token=Abr80UfwCCpvz37lYXePmyN35IResAnE.sqOdQie2%2FTFuSMJYbLKW3Raiy3VRAOazWdJjAnFuOoc%3D; avazal.session_token_multi-abr80ufwccpvz37lyxepmyn35iresane=Abr80UfwCCpvz37lYXePmyN35IResAnE.sqOdQie2%2FTFuSMJYbLKW3Raiy3VRAOazWdJjAnFuOoc%3D"}
+{"type":"log","callId":"gcpr@45","time":12547.295,"message":"← 401 Unauthorized"}
+{"type":"log","callId":"gcpr@45","time":12547.306,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"gcpr@45","time":12547.309,"message":"  content-length: 0"}
+{"type":"log","callId":"gcpr@45","time":12547.312,"message":"  date: Mon, 23 Nov 2026 13:41:57 GMT"}
+{"type":"log","callId":"gcpr@45","time":12547.314,"message":"  server-timing: app;dur=6.7, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"gcpr@45","time":12547.317,"message":"  x-trace-id: 41b58a665c019e09fe88a8ac614f302f"}
+{"type":"log","callId":"gcpr@45","time":12547.319,"message":"  connection: keep-alive"}
+{"type":"log","callId":"gcpr@45","time":12547.322,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"gcpr@45","endTime":12547.414,"result":{"response":{"url":"http://127.0.0.1:42429/v1/chat/workspaces","status":401,"statusText":"Unauthorized","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"0"},{"name":"date","value":"Mon, 23 Nov 2026 13:41:57 GMT"},{"name":"server-timing","value":"app;dur=6.7, slack;dur=0;desc=\"0 calls\""},{"name":"x-trace-id","value":"41b58a665c019e09fe88a8ac614f302f"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":42429},"timing":{"startTime":1795441317899,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":-1,"secureConnectionStart":-1,"connectEnd":-1,"requestStart":0.6319999999996071,"responseStart":24.92500000000109},"responseEndTiming":25.130999999999403,"fetchUid":"21ed18f4f3d354ef461537579d58ca8e"}}}

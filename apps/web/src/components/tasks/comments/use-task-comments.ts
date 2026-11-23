@@ -62,6 +62,7 @@ export function useTaskComments(task: Task) {
     retry: () => query.refetch(),
     loading: native && query.data === undefined && !query.isError,
     hasMore: query.hasNextPage,
+    continuation: pages?.at(-1)?.continuation,
     loadingMore: query.isFetchingNextPage,
     loadMoreFailed: query.isFetchNextPageError,
     loadMore: () => query.fetchNextPage(),
