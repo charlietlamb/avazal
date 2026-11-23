@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { decodeData, encodeData } from "@/data/device-cache/codec";
 import { deviceKey } from "@/data/device-cache/device-key";
+import { trackRestoredMessages } from "@/data/device-cache/restored-messages";
 import {
   resumeRestored,
   type SavedResume,
@@ -114,10 +115,21 @@ export const hydrateQueries = (
   queries: readonly Dehydrated[],
   fresh: ReadonlySet<string> = new Set()
 ) => {
+  const applied = queries.filter((query) => {
+    const current = queryClient.getQueryCache().get(query.queryHash);
+    return (
+      current === undefined ||
+      current.state.dataUpdatedAt < query.state.dataUpdatedAt
+    );
+  });
   hydrate(
     queryClient,
     { queries: [...queries], mutations: [] },
     { defaultOptions: { queries: { gcTime: LONG_LIVED_MS } } }
+  );
+  trackRestoredMessages(
+    queryClient,
+    applied.map((query) => query.queryHash)
   );
   const restored = new Set(queries.map((query) => query.queryHash));
   /* A fetch already in flight reverts to its pre-restore state when its last

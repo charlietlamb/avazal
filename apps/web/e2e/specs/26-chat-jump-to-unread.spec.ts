@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import type { SidebarPage } from "@avazal/schema/chat/api/read";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import { expect, type Page, test } from "@playwright/test";
 import {
   CHAT_STATE,
@@ -64,16 +66,19 @@ const sidebarUnread = async (page: Page) =>
   );
 
 const savedUnread = async (page: Page) => {
-  const sidebar = page.waitForResponse((response) =>
-    new URL(response.url()).pathname.endsWith("/v1/chat/sidebar")
-  );
+  const connections = await page.request.get("/v1/chat/workspaces");
+  expect(connections.ok()).toBe(true);
+  const workspaces: readonly WorkspaceConnection[] = await connections.json();
+  expect(workspaces).toHaveLength(1);
   await page.reload();
-  const { rows } = (await (await sidebar).json()) as {
-    readonly rows: readonly {
-      readonly conversation: { readonly name?: string };
-      readonly unread: number;
-    }[];
-  };
+  const response = await page.request.get("/v1/chat/sidebar", {
+    params: {
+      workspaceId: workspaces[0]?.workspace.id ?? "",
+      scope: "imported",
+    },
+  });
+  expect(response.ok()).toBe(true);
+  const { rows }: SidebarPage = await response.json();
   return rows.find((row) => row.conversation.name === "load-10k")?.unread;
 };
 
@@ -196,15 +201,16 @@ test("Mark read on the pill clears the divider without scrolling", async ({
   await recordShifts(page);
   await openChat(page);
   const href = await channelLink(page).getAttribute("href");
-  const conversation = new URL(href ?? "/", "http://x").searchParams.get(
-    "conversation"
-  );
+  const params = new URL(href ?? "/", page.url()).searchParams;
+  const conversation = params.get("conversation") ?? params.get("open");
+  expect(conversation).not.toBeNull();
+  const conversationHref = `/chat?conversation=${conversation}`;
   const loaded = page.waitForResponse((response) => {
     const path = new URL(response.url()).pathname;
     return path.endsWith("/messages") && path.includes(conversation ?? "");
   });
   await page.route(READ_REQUEST, (route) => route.abort());
-  await page.goto(href ?? "/chat");
+  await page.goto(conversationHref);
   const { messages } = (await (await loaded).json()) as {
     readonly messages: readonly { readonly id: string }[];
   };
@@ -212,7 +218,7 @@ test("Mark read on the pill clears the divider without scrolling", async ({
   const [newest] = messages
     .map((entry) => entry.id)
     .sort((a, b) => Number(b) - Number(a));
-  await openChat(page, `${href}&message=${newest}`);
+  await openChat(page, `${conversationHref}&message=${newest}`);
   await expect(message(page, NEWEST)).toBeInViewport();
   await expect(jumpPill(page)).toBeVisible();
   await expectNoShift(page, "Mark as read", async () => {
