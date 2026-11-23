@@ -145,7 +145,7 @@ export const Usergroups = Schema.Struct({
 });
 
 export const SearchHit = Schema.Struct({
-  channel: Schema.Struct({ id: Schema.String }),
+  channel: Schema.Struct({ id: Schema.String, name: Schema.optional(Schema.String) }),
   permalink: Schema.optional(Schema.String),
   ts: Schema.String,
   text: Schema.optionalWith(Schema.String, { default: () => "" }),
