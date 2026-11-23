@@ -31,6 +31,7 @@ Ship L1 as the default layout and L2 as the alternative, switched in Display. Li
 - **List row** is 36px: priority glyph, check, title, then comment count, message pill, due date and assignee avatar right-aligned in fixed lanes so they line up across groups. Empty properties draw nothing.
 - **Overdue** dates use `attention`; urgent priority uses the existing priority glyph. No other colour on rows.
 - **Keyboard**: `J`/`K` and arrows move the focus row; `X` selects; `F` opens Filter; `⇧D` opens Display; everything in v2's Keyboard section still applies. Check `X` against "selecting several rows", which v2 parked.
+- **Status picker**: compact flat rows share the menu surface and focus treatment; dashed, empty, half-filled, checked and crossed circles distinguish Backlog, Todo, In progress, Done and Canceled. Labels stay neutral, a trailing check marks selection, and Clear is muted and only appears when a value is set. Enter selects, arrows navigate, Escape leaves the value unchanged, and closing returns focus to the field. `/dev/todo-sheet?board=status-picker` previews the shared editor.
 - **Pane**: property chips open the same pickers as the cells. Comments render through the existing comment bridge; there is no activity log.
 - **Dialog**: the date pill accepts typed dates ("fri", "next fri", "dec 3", "tomorrow"), parsed on the client. Create more keeps the dialog open with list and pills kept and the title cleared.
 
@@ -59,6 +60,8 @@ Ship L1 as the default layout and L2 as the alternative, switched in Display. Li
 Board layout, sub-items, bulk edits beyond selection, notifications on field changes, an activity log.
 
 ## Gaps
+
+- **Status-picker board.** The implemented light/dark states are available in the dev preview; the Paper board still needs the flat-row update.
 
 - **Due-date grouping in Slack.** Not expressible as a Slack view; stays in Avazal.
 - **Value counts on large lists.** Counts come from loaded rows; lists that page will undercount until the list is fully read.
