@@ -6,6 +6,7 @@ import { speakerOf } from "@/chat/directory/chat-directory";
 import { MessageRef } from "@/components/chat/message-ref/message-ref";
 import { RichTextView } from "@/components/chat/rich-text";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { MessageSearchRefCard } from "@/components/tasks/messages/message-search-ref-card";
 import { useLinkedMessage } from "@/components/tasks/messages/use-linked-message";
 import { desktop } from "@/lib/desktop/desktop";
 import { importLinkedMessage } from "@/tasks/links/linked-import";
@@ -45,7 +46,7 @@ export function MessageCard({
     retry: false,
   });
   if (conversation === undefined) {
-    return <MessageRef.Notice reason="private" size="compact" />;
+    return <MessageSearchRefCard refValue={refValue} />;
   }
   if (messageId === null) {
     return <MessageRef.Notice reason="deleted" size="compact" />;
