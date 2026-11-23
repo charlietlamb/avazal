@@ -1,8 +1,10 @@
+import { isSlackCanvasUrl } from "@avazal/schema/refs/parsers/slack";
 import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
 import { inlineRefClass } from "@avazal/ui/lib/text/inline-ref";
 import { useQuery } from "@tanstack/react-query";
 import { linkLabel, needsTitle } from "@/chat/media/links/link-label";
 import { linkTitleQuery } from "@/chat/media/links/link-title-queries";
+import { PRIVATE_CANVAS } from "@/components/chat/rich/inline/canvas-inline";
 import type { InlineProps } from "@/components/chat/rich/inline/inline-props";
 import { LinkFavicon } from "@/components/chat/rich/links/link-favicon";
 import { useLinkTask } from "@/components/chat/rich/links/link-tasks";
@@ -41,6 +43,7 @@ export function LinkPill({ inline }: InlineProps<"Link">) {
         }
         objectRef={ref}
         text={text}
+        unavailable={isSlackCanvasUrl(url) ? PRIVATE_CANVAS : undefined}
         url={url}
       />
     );
