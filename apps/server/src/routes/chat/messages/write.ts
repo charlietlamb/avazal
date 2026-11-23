@@ -159,6 +159,13 @@ export const ChatWriteApiLive = HttpApiBuilder.group(
               .pipe(answered("ChatWriteApi.upload"));
           }).pipe(Effect.annotateLogs(path))
         )
+        .handle("uploadTarget", ({ path, payload }) =>
+          Effect.gen(function* () {
+            return yield* writes
+              .uploadTarget(yield* CurrentMember, path.workspaceId, payload)
+              .pipe(answered("ChatWriteApi.uploadTarget"));
+          }).pipe(Effect.annotateLogs(path))
+        )
         .handle("importFollowedThreads", ({ path, payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
             followed.importSnapshot(member, path.workspaceId, payload)
