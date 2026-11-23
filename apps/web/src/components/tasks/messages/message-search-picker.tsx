@@ -154,7 +154,9 @@ export function MessageSearchPicker({
                 </Button>
               ) : null}
               {select.isError ? (
-                <span role="alert">Invalid Slack link</span>
+                <span role="alert">
+                  Couldn’t attach this message. Retry or choose another.
+                </span>
               ) : null}
             </div>
           </Combobox.Popup>
