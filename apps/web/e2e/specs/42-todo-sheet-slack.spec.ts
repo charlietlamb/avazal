@@ -363,13 +363,16 @@ test("links a library document to a Slack todo and shows an authorized backlink"
   const linked = documents.getByRole("link", { name });
   await expect(linked).toBeVisible();
   await linked.click();
-  const split = page.getByRole("region", { name: "Split pane" });
+  await expect(page).toHaveURL(new RegExp(`/files\\?document=${document.id}`));
   await expect(
-    split
+    page
       .getByRole("region", { name: "Related todos" })
       .getByRole("link", { name: "Book the parity run" })
   ).toBeVisible();
-  await split.getByRole("button", { name: "Back" }).click();
+  await page
+    .locator(`[data-tab-link][href*="conversation=${generalId}"]`)
+    .first()
+    .click();
   await expect(linked).toBeVisible();
   await documents
     .getByRole("button", { name: `Remove link to ${name}` })
