@@ -1,6 +1,7 @@
 import {
   type FakeCanvasInput,
   type FakeCdnFaults,
+  type FakeConversationInput,
   type FakeListInput,
   type FakePostInput,
   type FakeReactionInput,
@@ -196,6 +197,10 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
   "POST /user": async ({ fake, request, run }) => {
     const input = (await request.json()) as Parameters<typeof fake.addUser>[0];
     return run(fake.addUser(input));
+  },
+  "POST /conversation": async ({ fake, request, run }) => {
+    const input = (await request.json()) as FakeConversationInput;
+    return { id: await run(fake.addConversation(input)) };
   },
   "POST /canvas": async ({ fake, request, run }) => {
     const input = (await request.json()) as FakeCanvasInput;
