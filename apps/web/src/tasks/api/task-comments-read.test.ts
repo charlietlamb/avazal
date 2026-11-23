@@ -119,3 +119,38 @@ test("a hanging server fallback becomes an error instead of empty comments", () 
       expect(serverSignal?.aborted).toBe(true);
     }).pipe(Effect.provide(TestContext.TestContext))
   ));
+
+test("opaque forward cursors resume only through the server and retain continuation metadata", async () => {
+  const cursor = "comments:7e315240-d8d3-4ed1-b6e6-dd714c64dba8";
+  const page: TaskComments = {
+    ...comments,
+    continuation: { direction: "newer", availableAt: new Date(60_000) },
+    hasMore: true,
+    nextCursor: cursor,
+  };
+  const calls: string[] = [];
+  const backend = {
+    readTaskCommentThread: () => {
+      calls.push("desktop");
+      return Promise.resolve(thread);
+    },
+    postTaskCommentThread: () => {
+      calls.push("normalization");
+      return Promise.resolve(comments);
+    },
+    fetchTaskComments: (
+      _conversation: unknown,
+      _file: unknown,
+      _item: unknown,
+      _signal?: AbortSignal,
+      next?: string
+    ) => {
+      calls.push(next ?? "first");
+      return Promise.resolve(page);
+    },
+  };
+  expect(
+    await Effect.runPromise(readTaskComments(backend, key, itemId, cursor))
+  ).toEqual(page);
+  expect(calls).toEqual([cursor]);
+});
