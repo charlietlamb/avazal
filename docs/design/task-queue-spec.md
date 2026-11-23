@@ -396,7 +396,7 @@ Every gap in the plan's Board gaps list (`docs/plans/task-queue.md`) and the boa
 | 2 How it fits | `85N-2` 00.2: "Message menu: Create task" |
 | 3 Workflows in the sidebar | Removed from rows 01–03; no node on the page matches "orkflow" |
 | 4 Who can claim | 02.2 is now Depends on (`9Z4-2`) and `QH2-0` 02.3 draws the "Start with" pick; no "Who can claim" row remains |
-| 5 Claim menu lock reasons | `N70-0` 03.8. A private queue's disabled Claim isn't drawn: non-members can't see a private queue's tasks (decision 9), so there is no row to disable |
+| 5 Claim menu lock reasons | `N70-0` 03.8. Not applicable: a private queue's disabled Claim can't occur, because non-members never see a private queue's tasks (C16, decision 9) |
 | 6 Claim on a Blocked row | `OJO-0` 01.5 |
 | 7 Take over | `MUC-0` 03.9 |
 | 8 Late holder's own view | `NKH-0` 03.10, `NT6-0` 03.11 |
