@@ -1,12 +1,12 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { CurrentMember } from "@avazal/schema/principal";
-import { richTextUrls } from "@avazal/schema/refs/link-urls";
+import { richTextRefUrls } from "@avazal/schema/refs/link-urls";
 import { ObjectRefs } from "@avazal/schema/refs/object-refs";
 import type { ResolvedRefs } from "@avazal/schema/refs/refs-api";
 import { Effect } from "effect";
 
 export const messageUrls = (messages: readonly ChatMessage[]) =>
-  messages.flatMap((message) => richTextUrls(message.content));
+  messages.flatMap((message) => richTextRefUrls(message.content));
 
 export const withRefs =
   <A extends { readonly refs?: ResolvedRefs }>(

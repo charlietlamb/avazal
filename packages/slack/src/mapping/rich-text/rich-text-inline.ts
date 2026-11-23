@@ -60,6 +60,8 @@ const knownInline = (inline: SlackRichTextInline): Inline => {
         ...(style === undefined ? {} : { style }),
       };
     }
+    case "canvas":
+      return { _tag: "Canvas", fileId: inline.file_id };
     case "user":
       return { _tag: "MemberMention", memberId: inline.user_id };
     case "usergroup":

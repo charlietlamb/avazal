@@ -20,7 +20,8 @@ export type ComposerToken = Extract<
       | "GroupMention"
       | "Broadcast"
       | "Emoji"
-      | "Link";
+      | "Link"
+      | "Canvas";
   }
 >;
 
@@ -53,6 +54,8 @@ const tokenValue = (token: ComposerToken) => {
       return token.range;
     case "Link":
       return token.url;
+    case "Canvas":
+      return token.fileId;
     default:
       return token.name;
   }
@@ -70,6 +73,8 @@ const tokenLabel = (token: ComposerToken, labels: TokenLabels) => {
       return `@${token.range}`;
     case "Link":
       return token.text ?? token.url;
+    case "Canvas":
+      return "Canvas";
     default:
       return (
         withSkinTone(labels.emoji(token.name), token.skinTone).text ??
@@ -82,7 +87,9 @@ const tokenIcon = (token: ComposerToken) =>
   token._tag === "ConversationMention" ? "#" : null;
 
 const tokenClass = (token: ComposerToken, labels: TokenLabels) =>
-  token._tag === "ConversationMention" || token._tag === "Link"
+  token._tag === "ConversationMention" ||
+  token._tag === "Link" ||
+  token._tag === "Canvas"
     ? inlineRefClass()
     : inlineRefClass(labels.mine(token) ? "attention" : "mention");
 
@@ -190,6 +197,8 @@ export const readToken = (element: Element): ComposerToken | null => {
       }));
     case "GroupMention":
       return withId(value, (groupId) => ({ _tag: tag, groupId }));
+    case "Canvas":
+      return withId(value, (fileId) => ({ _tag: tag, fileId }));
     case "Broadcast":
       return Option.getOrNull(
         Option.map(decodeRange(value), (range) => ({ _tag: tag, range }))

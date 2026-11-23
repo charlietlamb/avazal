@@ -20,6 +20,7 @@ export const SlackRichTextInline = Schema.Union(
     text: Schema.optional(Schema.String),
     style,
   }),
+  Schema.Struct({ type: Schema.Literal("canvas"), file_id: ExternalId }),
   Schema.Struct({
     type: Schema.Literal("user"),
     user_id: ExternalId,

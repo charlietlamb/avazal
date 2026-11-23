@@ -21,6 +21,9 @@ export const slackConversationUrl = (
 export const slackFileUrl = (team: string, fileId: string) =>
   `https://app.slack.com/docs/${team}/${fileId}`;
 
+export const slackFileDeepLink = (fileId: string) =>
+  `slack://file?${new URLSearchParams({ id: fileId })}`;
+
 export const slackListUrl = (
   team: string,
   fileId: string,
