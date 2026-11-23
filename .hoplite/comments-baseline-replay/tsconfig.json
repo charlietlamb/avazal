@@ -1,0 +1,11 @@
+{
+  "extends": "/tmp/hoplite/workspace/apps/web/tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "/tmp/hoplite/workspace/apps/web",
+    "paths": {
+      "@/*": [
+        "/tmp/hoplite/workspace/apps/web/src/*"
+      ]
+    }
+  }
+}
