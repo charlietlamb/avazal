@@ -4,6 +4,7 @@ import type {
 } from "@avazal/schema/chat/api/search";
 import { Effect } from "effect";
 import type { Writer } from "../writes/write-context";
+import { providerMessageMembers } from "./provider-message-members";
 
 export const providerMessageRead = (
   writer: Writer,
@@ -18,19 +19,27 @@ export const providerMessageRead = (
         } as const);
       }
       return chat.lookupMessage(params).pipe(
-        Effect.map(
-          (message): RemoteMessagePage => ({
-            message:
-              message === null
-                ? null
-                : {
-                    ...message,
-                    channelName: message.channelName ?? null,
-                    url:
-                      message.url ??
-                      `https://app.slack.com/archives/${params.conversationId}/p${params.messageId.replace(".", "")}`,
-                  },
-            provider: "searched",
+        Effect.flatMap((message) =>
+          Effect.gen(function* () {
+            const members = yield* providerMessageMembers(
+              chat,
+              params.workspaceId,
+              [message?.authorId ?? null]
+            );
+            return {
+              message:
+                message === null
+                  ? null
+                  : {
+                      ...message,
+                      channelName: message.channelName ?? null,
+                      url:
+                        message.url ??
+                        `https://app.slack.com/archives/${params.conversationId}/p${params.messageId.replace(".", "")}`,
+                    },
+              members,
+              provider: "searched",
+            } satisfies RemoteMessagePage;
           })
         ),
         Effect.catchTags({
