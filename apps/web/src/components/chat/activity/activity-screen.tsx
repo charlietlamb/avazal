@@ -23,6 +23,7 @@ import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { ThreadsList } from "@/components/chat/threads/threads-list";
+import { InlineError } from "@/components/errors/inline-error";
 import { BellArt } from "@/components/shell/empty-art";
 import { usePaneId } from "@/panes/pane-context";
 
@@ -86,6 +87,16 @@ export function ActivityScreen({
           <ThreadsList data={data} />
         )}
       </HomeScreen>
+    );
+  }
+  if (!isConversationTab(tab) && data.threads.failure) {
+    return (
+      <InlineError
+        className="m-4"
+        error={data.threads.failure.error}
+        onRetry={data.threads.failure.retry}
+        subject="this view"
+      />
     );
   }
   if (open === null) {
