@@ -1,9 +1,10 @@
 import type { MessagePage, ThreadPage } from "@avazal/schema/chat/api/read";
-import { Clock, Context, Effect, Layer, Option, Ref } from "effect";
+import { Context, Duration, Effect, Layer, Option } from "effect";
 import { ChatJobs } from "../chat-jobs";
+import { makeDueKeys } from "../due-keys";
 import { SyncStore } from "../sync-store";
 
-const NUDGE_EVERY_MS = 60_000;
+const NUDGE_EVERY = Duration.minutes(1);
 
 export interface HistoryNudgeShape {
   readonly afterRead: (page: MessagePage) => Effect.Effect<void>;
@@ -20,18 +21,7 @@ export const HistoryNudgeLive = Layer.effect(
   Effect.gen(function* () {
     const jobs = yield* ChatJobs;
     const store = yield* SyncStore;
-    const lastNudged = yield* Ref.make(new Map<string, number>());
-
-    const due = (key: string) =>
-      Effect.flatMap(Clock.currentTimeMillis, (now) =>
-        Ref.modify(lastNudged, (nudged) => {
-          const last = nudged.get(key);
-          if (last !== undefined && now - last < NUDGE_EVERY_MS) {
-            return [false, nudged] as const;
-          }
-          return [true, new Map(nudged).set(key, now)] as const;
-        })
-      );
+    const due = yield* makeDueKeys(NUDGE_EVERY);
 
     const afterRead = (page: MessagePage) =>
       Effect.gen(function* () {

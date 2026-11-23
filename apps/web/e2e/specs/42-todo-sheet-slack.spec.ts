@@ -49,6 +49,7 @@ const TOMORROW = /^Tomorrow/u;
 const OVERDUE_1 = /Overdue\s*1/u;
 const LATER_1 = /Later\s*1/u;
 const WORK_DOCUMENTS_API = /\/v1\/work\/items\/[^/]+\/documents/u;
+const WORK_DETAIL_PATH = /^\/v1\/work\/items\/[^/]+$/u;
 const WORK_DETAIL_API = /\/v1\/work\/items\/[^/?]+\?conversationId=/u;
 const HEADERS = '[data-design="todo-columns"] th';
 const OPEN_2 = /Open\s*2/;
@@ -500,6 +501,71 @@ test("the merge preference survives reloading a Slack todo without changing its 
   await expect(rule).not.toBeChecked();
 });
 
+test("completion reconciles without duplicate list or view reads", async ({
+  page,
+}, info) => {
+  await openList(page);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() === "GET" &&
+      new URL(request.url()).pathname.startsWith("/v1/")
+    ) {
+      requests.push(new URL(request.url()).pathname);
+    }
+  });
+  const todo = row(page, "Ship the sheet");
+  await todo.locator('[data-design="todo-title"] button[data-cell]').click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const complete = pane
+    .locator('[data-design="todo-pane-title"]')
+    .getByRole("button", { name: "Mark done" });
+  await expect(complete).toBeEnabled();
+  await expect(
+    pane.getByRole("switch", { name: "Auto-complete on merge" })
+  ).toBeEnabled();
+  const opened = [...requests];
+  requests.length = 0;
+  await complete.click();
+  await expect(pane.getByText("Completed", { exact: true })).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await page.waitForTimeout(2000);
+  const counts = {
+    opened,
+    completion: requests,
+    lists: requests.filter((path) => path.endsWith(`/lists/${list.id}`)).length,
+    views: requests.filter((path) => path.endsWith(`/lists/${list.id}/view`))
+      .length,
+    details: requests.filter((path) => WORK_DETAIL_PATH.test(path)).length,
+  };
+  console.log("TODO READ COUNTS", JSON.stringify(counts));
+  await info.attach("todo-read-counts", {
+    body: JSON.stringify(counts),
+    contentType: "application/json",
+  });
+  expect(counts.lists).toBeGreaterThanOrEqual(1);
+  expect(counts.lists).toBeLessThanOrEqual(2);
+  expect(counts.views).toBe(0);
+  expect(counts.details).toBeLessThanOrEqual(2);
+  expect(
+    opened.filter((path) => path === "/v1/chat/sidebar").length
+  ).toBeLessThanOrEqual(1);
+  for (const theme of ["light", "dark"] as const) {
+    await page.evaluate((value) => {
+      document.documentElement.classList.toggle("dark", value === "dark");
+      document.documentElement.style.colorScheme = value;
+    }, theme);
+    await page.screenshot({
+      path: info.outputPath(`completion-${theme}.png`),
+      animations: "disabled",
+    });
+  }
+  await pane.getByRole("button", { name: "Undo" }).click();
+  await expect(complete).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
+  expect((await cellsOf(list.itemIds[0] ?? ""))?.Col1?.checkbox).toBe(false);
+});
+
 test("completes a Slack todo and undoes it after read-back", async ({
   page,
 }) => {
@@ -881,6 +947,69 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
   expect(retry.request().postDataJSON()).toMatchObject({ retry: false });
   await expect(composer).toHaveText("");
   await expect(pane.getByText(REPLY)).toBeVisible();
+});
+
+test("a failed background comment refresh retains comments and recovers only after manual retry", async ({
+  page,
+}, info) => {
+  await openList(page);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const comment = pane.getByText(BOOKED, { exact: true });
+  const error = pane.getByText("Couldn’t refresh comments.");
+  const retry = pane.getByRole("button", { name: "Retry", exact: true });
+  await expect(comment).toBeVisible();
+  const commentsUrl = "**/items/*/comments**";
+  let refreshes = 0;
+  let failing = true;
+  await page.route(commentsUrl, (route) => {
+    if (route.request().method() !== "GET") {
+      return route.fallback();
+    }
+    refreshes += 1;
+    return failing ? route.fulfill({ status: 503 }) : route.fallback();
+  });
+  await page.clock.setSystemTime(new Date(Date.now() + 30_000));
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Reflect.deleteProperty(document, "visibilityState");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(error).toBeVisible();
+  await expect(comment).toBeVisible();
+  await expect(pane.getByText("No comments yet.")).toHaveCount(0);
+  expect(refreshes).toBe(1);
+  await info.attach("comments-background-refresh-failed", {
+    body: await pane.screenshot({
+      path: info.outputPath("comments-background-refresh-failed.png"),
+    }),
+    contentType: "image/png",
+  });
+  await retry.click();
+  await expect.poll(() => refreshes).toBe(2);
+  await expect(error).toBeVisible();
+  await expect(comment).toBeVisible();
+  await expect(pane.getByText("No comments yet.")).toHaveCount(0);
+  failing = false;
+  await retry.click();
+  await expect.poll(() => refreshes).toBe(3);
+  await expect(error).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
+  await expect(comment).toBeVisible();
+  await expect(comment).toHaveCount(1);
+  await expect(pane.getByText("No comments yet.")).toHaveCount(0);
+  await info.attach("comments-background-refresh-recovered", {
+    body: await pane.screenshot({
+      path: info.outputPath("comments-background-refresh-recovered.png"),
+    }),
+    contentType: "image/png",
+  });
 });
 
 test("rows follow Slack position and columns follow each view", async ({

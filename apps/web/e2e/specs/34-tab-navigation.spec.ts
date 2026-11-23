@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openChat } from "../chat";
 
 const DRAFTS = /folder=drafts/;
 const CHAT = /\/chat/;
@@ -30,7 +31,7 @@ for (const method of ["keyboard", "button"]) {
   test(`closing chat with the ${method} opens the next mail tab`, async ({
     page,
   }) => {
-    await page.goto("/chat");
+    await openChat(page);
     await page
       .locator('[data-design="chat-sidebar"]')
       .getByText("design", { exact: true })

@@ -161,6 +161,22 @@ export const ChatStoreLive = Layer.effect(
           return;
         }
         const now = new Date(yield* Clock.currentTimeMillis);
+        const members = changes.flatMap((change) =>
+          change._tag === "MemberUpserted" ? [change.member] : []
+        );
+        const orgs = changes.flatMap((change) =>
+          change._tag === "OrgUpserted" ? [change.org] : []
+        );
+        const announced = [
+          ...memberNames.announce(
+            workspaceId,
+            members.map((member) => member.externalId)
+          ),
+          ...workspaceOrgs.announce(
+            workspaceId,
+            orgs.map((org) => org.externalId)
+          ),
+        ];
         yield* Effect.promise(() =>
           db.transaction(async (tx) => {
             const [workspace] = await tx
@@ -190,10 +206,10 @@ export const ChatStoreLive = Layer.effect(
               await markLiveMessages(context, changes);
             }
             await appendChatEvents(tx, context, events, now);
+            for (const notice of announced) {
+              await tx.execute(notice);
+            }
           })
-        );
-        const members = changes.flatMap((change) =>
-          change._tag === "MemberUpserted" ? [change.member] : []
         );
         yield* memberNames.patch(
           workspaceId,
@@ -204,12 +220,7 @@ export const ChatStoreLive = Layer.effect(
             member.deleted ? [member.externalId] : []
           )
         );
-        yield* workspaceOrgs.patch(
-          workspaceId,
-          changes.flatMap((change) =>
-            change._tag === "OrgUpserted" ? [change.org] : []
-          )
-        );
+        yield* workspaceOrgs.patch(workspaceId, orgs);
       }).pipe(
         Effect.withSpan("ChatStore.apply"),
         Effect.annotateLogs({ workspaceId, changes: changes.length })

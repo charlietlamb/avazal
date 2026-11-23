@@ -6,7 +6,7 @@ import {
 } from "@avazal/db/schema";
 import { DocumentNotFound } from "@avazal/schema/documents/documents";
 import type { DocumentSourceRef } from "@avazal/schema/documents/sync";
-import { and, eq, inArray, isNull, lt, notExists, or, sql } from "drizzle-orm";
+import { and, eq, inArray, lte, notExists, sql } from "drizzle-orm";
 import { activeStates } from "../operations/operation-states";
 import {
   type DocumentDatabase,
@@ -29,7 +29,10 @@ const idle = (db: DocumentDatabase) =>
       )
   );
 
-export const REFRESH_AFTER_MS = 6 * 60 * 60 * 1000;
+const refreshDue =
+  sql<Date>`coalesce(${documentBinding.refreshedAt} + least(greatest(coalesce(${documentBinding.refreshedAt} - ${documentBinding.unavailableAt}, interval '0'), interval '6 hours'), interval '7 days'), to_timestamp(0))`.mapWith(
+    documentBinding.refreshedAt
+  );
 
 export const makeSyncRepository = (db: DocumentDatabase) => ({
   find: async (org: string, source: DocumentSourceRef) =>
@@ -58,33 +61,27 @@ export const makeSyncRepository = (db: DocumentDatabase) => ({
         )
       )
       .limit(100),
-  stale: (now: Date) =>
+  claimStale: (now: Date) =>
     db
-      .select()
-      .from(documentBinding)
+      .update(documentBinding)
+      .set({ refreshedAt: now })
       .where(
-        and(
-          or(
-            isNull(documentBinding.refreshedAt),
-            lt(
-              documentBinding.refreshedAt,
-              new Date(now.getTime() - REFRESH_AFTER_MS)
-            )
-          ),
-          idle(db)
+        inArray(
+          documentBinding.documentId,
+          db
+            .select({ id: documentBinding.documentId })
+            .from(documentBinding)
+            .where(and(lte(refreshDue, now), idle(db)))
+            .orderBy(refreshDue, documentBinding.documentId)
+            .limit(32)
+            .for("update", { skipLocked: true })
         )
       )
-      .orderBy(
-        sql`${documentBinding.refreshedAt} asc nulls first`,
-        documentBinding.documentId
-      )
-      .limit(32),
+      .returning(),
   nextStaleAt: async () => {
     const [row] = await db
       .select({
-        at: sql`min(coalesce(${documentBinding.refreshedAt}, to_timestamp(0)))`.mapWith(
-          documentBinding.refreshedAt
-        ),
+        at: sql`min(${refreshDue})`.mapWith(documentBinding.refreshedAt),
       })
       .from(documentBinding)
       .where(idle(db));
@@ -93,7 +90,10 @@ export const makeSyncRepository = (db: DocumentDatabase) => ({
   unavailable: (binding: BindingRow, now: Date) =>
     db
       .update(documentBinding)
-      .set({ refreshedAt: now, unavailableAt: now })
+      .set({
+        refreshedAt: now,
+        unavailableAt: sql`coalesce(${documentBinding.unavailableAt}, ${now})`,
+      })
       .where(eq(documentBinding.documentId, binding.documentId)),
   binding: async (org: string, id: string) => {
     await requireNode(db, org, id);
