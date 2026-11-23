@@ -5,7 +5,11 @@ description: Learn how customers' companies work and which hard problems they fa
 
 # Talk to customers
 
-Based on YC's "How To Talk To Customers" (Dalton Caldwell and Michael Seibel, 2026), with supporting methods from The Mom Test, contextual inquiry and switch interviews. The video's lessons, quotes and examples are in [references/video-notes.md](references/video-notes.md).
+Based on YC's "How To Talk To Customers" (Dalton Caldwell and Michael Seibel, 2026), with supporting methods from The Mom Test, contextual inquiry and switch interviews. Read the reference that fits the task:
+
+- [references/video-notes.md](references/video-notes.md): the video's lessons, quotes and examples.
+- [references/interview-kit.md](references/interview-kit.md): outreach templates, the full interview guide, the shadowing protocol and observation codes, the session template, and the pay or switch score.
+- [references/avazal-hypotheses.md](references/avazal-hypotheses.md): what Avazal assumes about its customers, ranked by risk, with the evidence that would confirm or kill each assumption. Start here before any Avazal research.
 
 ## The stance
 
@@ -40,7 +44,8 @@ These feel like research but aren't. Name them when you see them:
 ### 2. Recruit
 
 - Talk to the user **and** the people around them: their boss, the people who send them work, the people who wait on them.
-- Use warm intros first, then founder and operator communities, then cold outreach. Ask for 30 minutes to learn how their week works, not to demo anything.
+- Use warm intros first, then founder and operator communities, then cold outreach. Ask for 30 minutes to learn how their week works, not to demo anything. Templates are in the interview kit.
+- Aim for 2–3 people at each of 6–8 companies, plus 6–8 shadowing sessions.
 - Keep going until sessions stop surprising you, then change the segment or the questions. Repetition means you have stopped learning, not that you are done.
 
 ### 3. Interview: stories, not opinions
@@ -64,7 +69,9 @@ Avoid:
 - letting compliments or "that's a great idea" count as evidence
 - general claims like "I always…", unless you then ask for the last real instance
 
-Commitment is evidence: time, an intro, data access, a pilot, money. Praise isn't.
+Close every session by asking for a commitment: time (a shadowing session), reputation (an intro to their boss or a peer) or money (a pilot). A meeting that ends in compliments and no next step is a zombie lead.
+
+Rank what you hear: observed behaviour beats a specific past story with a consequence, which beats a general claim. Opinions and hypotheticals don't count.
 
 ### 4. Shadow: watch the work
 
@@ -79,7 +86,7 @@ Ask the person to share their screen, or sit next to them, while they do their n
 - follow-ups they carry in their head, and replies they are waiting on
 - every "that's just how it is" or "I just have to" moment
 
-Privacy: get explicit consent before looking at real messages. Don't record by default. Never copy message content without permission. Redact names and companies in notes unless allowed to keep them.
+Privacy: their messages include third parties who never consented. Record behaviour, not content. Get explicit consent, don't record video by default, let them pause or skip anything, and pseudonymise people in notes. The full rules and the observation codes are in the interview kit.
 
 ### 5. Capture each session
 
@@ -98,6 +105,8 @@ Use one note per session, with:
 
 - Cluster facts and quotes across sessions (affinity mapping). Count how often each problem appears and how intense it is. Keep counts separate by segment and role.
 - Rank problems by **frequency × cost × evidence of effort to solve it**. A problem nobody has tried to fix is usually not worth much.
+- Map each pain to the boss's outcome (churn, fix time, fundraising, hiring, client delivery). A pain with no link to it is a "saves clicks" pain.
+- Score each company's pay or switch signals with the table in the interview kit.
 - For each top problem, answer: why hasn't the market solved it? What do incumbents misunderstand? Where would value be created, and who in the company would see it?
 - Look for the counterintuitive version: the choice a competitor wouldn't copy because they wouldn't understand why you made it.
 - Separate evidence from inference everywhere. Say what you still don't know and what session would settle it.
