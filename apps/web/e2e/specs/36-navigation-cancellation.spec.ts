@@ -65,6 +65,9 @@ test("leaving a loading conversation aborts its request without an error toast",
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
+  await page.route("**/v1/chat/workspaces/*/pages", (route) =>
+    route.fulfill({ json: { pages: [] } })
+  );
   const started = new Set<string>();
   await page.route("**/v1/chat/conversations/*/messages", async (route) => {
     started.add(new URL(route.request().url()).pathname);
