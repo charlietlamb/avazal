@@ -9,7 +9,7 @@ import { ChatAccounts } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatDeletion } from "@avazal/chat/repositories/accounts/chat-deletion";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { ExternalId } from "@avazal/schema/chat/ids";
-import type { Transient } from "@avazal/schema/providers/errors";
+import type { NotVisible, Transient } from "@avazal/schema/providers/errors";
 import { Effect, Option } from "effect";
 import { ChatJobs } from "../chat-jobs";
 import { ProviderAccess, type SyncError } from "../connections/provider-access";
@@ -53,21 +53,24 @@ export const ingestFollowUps = Effect.gen(function* () {
     accounts: readonly SyncAccount[],
     fetch: (
       session: ChatSession
-    ) => Effect.Effect<ChangePage, ChatProviderError>
+    ) => Effect.Effect<ChangePage, ChatProviderError | NotVisible>
   ) =>
     Effect.gen(function* () {
       let unreachable = Option.none<Transient>();
       for (const account of accounts) {
         const page = yield* access.asAccount(workspace, account.id, fetch).pipe(
-          Effect.catchTag("Transient", (error) => {
-            unreachable = Option.some(error);
-            return Effect.logWarning("chat follow-up fetch failed").pipe(
-              Effect.annotateLogs({
-                accountId: account.id,
-                reason: error.reason,
-              }),
-              Effect.as(Option.none<ChangePage>())
-            );
+          Effect.catchTags({
+            NotVisible: () => Effect.succeedNone,
+            Transient: (error) => {
+              unreachable = Option.some(error);
+              return Effect.logWarning("chat follow-up fetch failed").pipe(
+                Effect.annotateLogs({
+                  accountId: account.id,
+                  reason: error.reason,
+                }),
+                Effect.as(Option.none<ChangePage>())
+              );
+            },
           })
         );
         if (Option.isSome(page)) {

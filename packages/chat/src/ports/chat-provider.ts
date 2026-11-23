@@ -21,6 +21,7 @@ import type {
   UsergroupCommand,
   UsergroupWriteResult,
 } from "@avazal/schema/chat/usergroups";
+import type { NotVisible } from "@avazal/schema/providers/errors";
 import type {
   ProviderLink,
   ProviderTarget,
@@ -73,6 +74,8 @@ import type {
 
 type Read<A> = Effect.Effect<A, ChatProviderError>;
 
+type Lookup<A> = Effect.Effect<A, ChatProviderError | NotVisible>;
+
 type Write<A> = Effect.Effect<A, ChatWriteError>;
 
 export interface ChatSession {
@@ -89,7 +92,7 @@ export interface ChatSession {
     content: RichText,
     clientMessageId?: string
   ) => Write<SentMessage>;
-  readonly conversationInfo: (conversationId: ExternalId) => Read<ChangePage>;
+  readonly conversationInfo: (conversationId: ExternalId) => Lookup<ChangePage>;
   readonly conversationMembers: (
     conversationId: ExternalId
   ) => Read<ChangePage>;
@@ -115,7 +118,7 @@ export interface ChatSession {
   readonly featuredWorkflows?: (
     conversationId: ExternalId
   ) => Write<readonly FeaturedWorkflow[]>;
-  readonly fileInfo: (fileId: ExternalId) => Read<ChangePage>;
+  readonly fileInfo: (fileId: ExternalId) => Lookup<ChangePage>;
   readonly fileStream: (
     fileId: ExternalId,
     variant: FileVariant,
@@ -128,7 +131,7 @@ export interface ChatSession {
   readonly history: (
     conversationId: ExternalId,
     request: HistoryRequest
-  ) => Read<ChangePage>;
+  ) => Lookup<ChangePage>;
   readonly invite: (
     conversationId: ExternalId,
     memberIds: readonly ExternalId[]
@@ -179,7 +182,7 @@ export interface ChatSession {
   readonly reactions: (
     conversationId: ExternalId,
     messageId: ExternalId
-  ) => Read<ChangePage>;
+  ) => Lookup<ChangePage>;
   readonly recentMessages: (request: RecentRequest) => Read<RecentPage>;
   readonly remove: (
     conversationId: ExternalId,
@@ -192,7 +195,7 @@ export interface ChatSession {
   readonly replies: (
     conversationId: ExternalId,
     rootId: ExternalId
-  ) => Read<ChangePage>;
+  ) => Lookup<ChangePage>;
   readonly schedule: (
     conversationId: ExternalId,
     request: ScheduleRequest

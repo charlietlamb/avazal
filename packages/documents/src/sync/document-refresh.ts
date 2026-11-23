@@ -47,6 +47,16 @@ export const documentRefresh = Effect.gen(function* () {
       yield* databaseCall(() => sync.import(binding, revision, time));
       return yield* readAs(member, id, sourceOf(binding, permission));
     }).pipe(Effect.withSpan("DocumentSync.refresh"));
+  const unavailable = (binding: BindingRow, reason: string) =>
+    Effect.gen(function* () {
+      if (binding.unavailableAt === null) {
+        yield* Effect.logWarning("Connected document became unavailable").pipe(
+          Effect.annotateLogs({ reason })
+        );
+      }
+      const time = yield* DateTime.nowAsDate;
+      yield* databaseCall(() => sync.unavailable(binding, time));
+    });
   const refreshBinding = (binding: BindingRow) =>
     Effect.gen(function* () {
       const member = yield* members.lookup(
@@ -54,29 +64,21 @@ export const documentRefresh = Effect.gen(function* () {
         OrganizationId.make(binding.organizationId)
       );
       if (Option.isNone(member)) {
-        const time = yield* DateTime.nowAsDate;
-        yield* databaseCall(() => sync.unavailable(binding, time));
-        return;
+        return yield* unavailable(binding, "ActorNotMember");
       }
       yield* refresh(
         member.value,
         Schema.decodeUnknownSync(DocumentId)(binding.documentId)
       );
+      if (binding.unavailableAt !== null) {
+        yield* Effect.logInfo("Connected document available again");
+      }
     }).pipe(
-      Effect.tapErrorCause((cause) =>
-        Effect.logWarning("Document refresh failed", cause).pipe(
-          Effect.annotateLogs({
-            documentId: binding.documentId,
-            workspaceId: binding.workspaceId,
-          })
-        )
-      ),
-      Effect.catchAll(() =>
-        Effect.gen(function* () {
-          const time = yield* DateTime.nowAsDate;
-          yield* databaseCall(() => sync.unavailable(binding, time));
-        })
-      )
+      Effect.catchAll((error) => unavailable(binding, error._tag)),
+      Effect.annotateLogs({
+        documentId: binding.documentId,
+        workspaceId: binding.workspaceId,
+      })
     );
   return { refresh, refreshBinding };
 });

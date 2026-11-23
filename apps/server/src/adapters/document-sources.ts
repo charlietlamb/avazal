@@ -19,6 +19,7 @@ import {
   SlackCanvasSourceLive,
   UNRECOGNIZED_EXPORT,
 } from "@avazal/slack/canvas/canvas-source";
+import { SLACK_NOT_VISIBLE_ERRORS } from "@avazal/slack/transport/error-codes";
 import type { WireError } from "@avazal/slack/transport/wire";
 import { Config, Duration, Effect, Layer, Schema } from "effect";
 import { accessConfirmations } from "./access-confirmations";
@@ -62,6 +63,10 @@ const documentError = (error: WireError): DocumentError => {
         : "Slack could not complete this operation",
   });
 };
+const accessError = (error: WireError) =>
+  error._tag === "SlackApiError" && SLACK_NOT_VISIBLE_ERRORS.has(error.error)
+    ? new DocumentNotFound()
+    : documentError(error);
 const writeError = (error: WireError) =>
   error._tag === "SlackApiError" &&
   [
@@ -184,7 +189,7 @@ const AccessLive = Layer.effect(
               remoteObjectId: binding.remoteObjectId,
             },
             slack.access(caller, binding.remoteObjectId)
-          ).pipe(Effect.mapError(documentError));
+          ).pipe(Effect.mapError(accessError));
           return {
             canWrite,
             url: slackFileUrl(

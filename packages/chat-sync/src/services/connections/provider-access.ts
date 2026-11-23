@@ -9,21 +9,24 @@ import {
 } from "@avazal/chat/ports/chat-provider";
 import { ChatAccounts } from "@avazal/chat/repositories/accounts/chat-accounts";
 import type { ChatAccountId, ChatProviderId } from "@avazal/schema/chat/ids";
-import type { AuthRevoked } from "@avazal/schema/providers/errors";
+import type { AuthRevoked, NotVisible } from "@avazal/schema/providers/errors";
 import { Context, Effect, Layer, Option, type Redacted } from "effect";
 import type { SyncWorkspace } from "../sync-store";
 import { ChatTokens, providerToken } from "./chat-tokens";
 
 export interface ProviderAccessShape {
-  readonly asAccount: <A>(
+  readonly asAccount: <A, E extends ChatProviderError | NotVisible>(
     workspace: SyncWorkspace,
     accountId: ChatAccountId,
     use: (
       session: ChatSession,
       provider: ChatProviderShape,
       token: Redacted.Redacted
-    ) => Effect.Effect<A, ChatProviderError>
-  ) => Effect.Effect<Option.Option<A>, SyncError>;
+    ) => Effect.Effect<A, E>
+  ) => Effect.Effect<
+    Option.Option<A>,
+    SyncError | Exclude<E, { readonly _tag: "AuthRevoked" }>
+  >;
   readonly provider: (
     provider: ChatProviderId
   ) => Effect.Effect<ChatProviderShape, ProviderUnavailable>;
@@ -44,14 +47,14 @@ export const ProviderAccessLive = Layer.effect(
 
     const provider = (id: ChatProviderId) => providers.forProvider(id);
 
-    const asAccount = <A>(
+    const asAccount = <A, E extends ChatProviderError | NotVisible>(
       workspace: SyncWorkspace,
       accountId: ChatAccountId,
       use: (
         session: ChatSession,
         chatProvider: ChatProviderShape,
         token: Redacted.Redacted
-      ) => Effect.Effect<A, ChatProviderError>
+      ) => Effect.Effect<A, E>
     ) =>
       Effect.gen(function* () {
         const chatProvider = yield* provider(workspace.provider);

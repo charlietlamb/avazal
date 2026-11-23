@@ -58,6 +58,7 @@ import { nextCursor } from "../transport/cursor-stream";
 import { pageLimit, type SlackMethod } from "../transport/tiers";
 import {
   type Caller,
+  lookupError,
   type Params,
   readError,
   type SlackWireShape,
@@ -120,6 +121,11 @@ export const makeSession = (
     params: Params,
     schema: Schema.Schema<A, I>
   ) => raw(method, params, schema).pipe(Effect.mapError(readError));
+  const lookup = <A, I>(
+    method: SlackMethod,
+    params: Params,
+    schema: Schema.Schema<A, I>
+  ) => raw(method, params, schema).pipe(Effect.mapError(lookupError));
   const write = (
     method: SlackMethod,
     params: Params,
@@ -154,7 +160,7 @@ export const makeSession = (
 
   const conversationInfo = (conversationId: ExternalId) =>
     Effect.gen(function* () {
-      const { result, self } = yield* read(
+      const { result, self } = yield* lookup(
         "conversations.info",
         { channel: conversationId },
         ConversationInfo
@@ -188,7 +194,7 @@ export const makeSession = (
     conversationInfo,
     history: (conversationId, request) =>
       Effect.map(
-        read(
+        lookup(
           "conversations.history",
           {
             channel: conversationId,
@@ -214,7 +220,7 @@ export const makeSession = (
       threadReplies(
         (params) =>
           Effect.map(
-            read("conversations.replies", params, MessagePage),
+            lookup("conversations.replies", params, MessagePage),
             ({ result }) => result
           ),
         {
@@ -258,7 +264,7 @@ export const makeSession = (
       ),
     fileInfo: (fileId) =>
       Effect.gen(function* () {
-        const { result } = yield* read(
+        const { result } = yield* lookup(
           "files.info",
           { file: fileId },
           FileInfo
@@ -271,7 +277,7 @@ export const makeSession = (
     fileStream,
     reactions: (conversationId, messageId) =>
       Effect.map(
-        read(
+        lookup(
           "reactions.get",
           { channel: conversationId, timestamp: messageId, full: true },
           ReactionsGet
