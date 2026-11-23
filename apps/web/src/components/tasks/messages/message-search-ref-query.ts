@@ -40,7 +40,7 @@ export const messageSearchRefQuery = (
           "Slack is busy or unavailable. Retry loading this message."
         );
       }
-      return page.message;
+      return page;
     },
     enabled: workspaceId !== null,
     staleTime: 0,

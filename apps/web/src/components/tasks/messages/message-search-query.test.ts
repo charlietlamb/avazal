@@ -65,7 +65,7 @@ describe("saved remote reference endpoint", () => {
     try {
       expect(
         await client.fetchQuery(messageSearchRefQuery(workspaceId, url))
-      ).toBeNull();
+      ).toMatchObject({ message: null, provider: "searched" });
       const [path, init] = fetch.mock.calls[0] ?? [];
       const request = new URL(String(path), "https://avazal.test");
       expect(request.pathname).toBe("/v1/chat/search/message");
@@ -97,7 +97,7 @@ describe("saved remote reference endpoint", () => {
       );
       expect(
         await client.fetchQuery(messageSearchRefQuery(workspaceId, url))
-      ).toBeNull();
+      ).toMatchObject({ message: null, provider: "searched" });
       expect(fetch).toHaveBeenCalledTimes(4);
     } finally {
       fetch.mockRestore();
