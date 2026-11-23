@@ -1,0 +1,9 @@
+$ bash apps/web/e2e/run.sh "42-todo-sheet-slack.spec.ts" "42-todo-sheet.spec.ts" "47-todo-status-picker.spec.ts" "48-todo-delete.spec.ts"
+NOTICE:  database "e2e_21881" does not exist, skipping
+stack ready web=http://127.0.0.1:36265 server=http://127.0.0.1:36849 db=e2e_21881
+
+Running 65 tests using 1 worker
+
+item painted 133ms after click
+  ✓   1 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:219:1 › an item's title and chips paint from the list without waiting on the network (8.7s)
+  ✓   2 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the list row persists and closes the matching split pane (15.3s)
