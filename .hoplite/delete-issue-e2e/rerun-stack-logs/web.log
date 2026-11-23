@@ -1,0 +1,29 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+  VITE v8.3.8  ready in 832 ms
+
+  ➜  Local:   http://127.0.0.1:39129/
+Error in renderToReadableStream: ReferenceError: localStorage is not defined
+    at Do (/tmp/hoplite/workspace/node_modules/.bun/react-resizable-panels@4.15.0+bf16f8eded5e12ee/node_modules/react-resizable-panels/dist/react-resizable-panels.cjs:1:61263)
+    at AppSidebarProvider (/tmp/hoplite/workspace/apps/web/src/components/shell/app-sidebar-provider.tsx:56:46)
+    at Object.react_stack_bottom_frame (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:10288:18)
+    at renderWithHooks (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:5298:19)
+    at renderElement (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:5733:23)
+    at retryNode (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6664:31)
+    at renderNodeDestructive (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6614:11)
+    at renderNode (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:7152:18)
+    at renderChildrenArray (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6921:11)
+    at retryNode (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6688:13) { componentStack: [Getter] }
+Error in renderToReadableStream: ReferenceError: localStorage is not defined
+    at Do (/tmp/hoplite/workspace/node_modules/.bun/react-resizable-panels@4.15.0+bf16f8eded5e12ee/node_modules/react-resizable-panels/dist/react-resizable-panels.cjs:1:61263)
+    at AppSidebarProvider (/tmp/hoplite/workspace/apps/web/src/components/shell/app-sidebar-provider.tsx:56:46)
+    at Object.react_stack_bottom_frame (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:10288:18)
+    at renderWithHooks (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:5298:19)
+    at renderElement (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:5733:23)
+    at retryNode (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6664:31)
+    at renderNodeDestructive (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6614:11)
+    at renderNode (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:7152:18)
+    at renderChildrenArray (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6921:11)
+    at retryNode (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6688:13) { componentStack: [Getter] }
