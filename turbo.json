@@ -2,60 +2,30 @@
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
     "build": {
-      "dependsOn": [
-        "^build"
-      ],
-      "outputs": [
-        ".output/**",
-        ".vercel/output/**",
-        "dist/**",
-        ".nitro/**"
-      ],
-      "env": [
-        "AUTH_SERVER_URL",
-        "BETTER_AUTH_URL",
-        "VITE_DATABUDDY_CLIENT_ID"
-      ]
+      "dependsOn": ["^build"],
+      "outputs": [".output/**", ".vercel/output/**", "dist/**", ".nitro/**"],
+      "env": ["AUTH_SERVER_URL", "BETTER_AUTH_URL", "VITE_DATABUDDY_CLIENT_ID"]
     },
     "@avazal/desktop#build": {
-      "dependsOn": [
-        "^build",
-        "@avazal/web#build"
-      ],
-      "outputs": [
-        ".output/**",
-        ".vercel/output/**",
-        "dist/**",
-        ".nitro/**"
-      ],
-      "env": [
-        "AUTH_SERVER_URL",
-        "BETTER_AUTH_URL"
-      ]
+      "dependsOn": ["^build", "@avazal/web#build"],
+      "outputs": [".output/**", ".vercel/output/**", "dist/**", ".nitro/**"],
+      "env": ["AUTH_SERVER_URL", "BETTER_AUTH_URL"]
     },
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": [
-        "*"
-      ]
+      "passThroughEnv": ["*"]
     },
     "dev:desktop": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": [
-        "*"
-      ]
+      "passThroughEnv": ["*"]
     },
     "@avazal/web#dev:desktop": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": [
-        "*"
-      ],
-      "with": [
-        "@avazal/web#dev"
-      ]
+      "passThroughEnv": ["*"],
+      "with": ["@avazal/web#dev"]
     },
     "db:generate": {
       "cache": false
@@ -70,26 +40,16 @@
       "cache": false
     },
     "typecheck": {
-      "dependsOn": [
-        "^typecheck"
-      ],
+      "dependsOn": ["^typecheck"],
       "outputs": []
     },
     "//#typecheck:scripts": {
-      "inputs": [
-        "scripts/**/*.ts",
-        "infra/**/*.ts",
-        "tsconfig*.json"
-      ],
+      "inputs": ["scripts/**/*.ts", "infra/**/*.ts", "tsconfig*.json"],
       "outputs": []
     },
     "@avazal/web#typecheck": {
-      "dependsOn": [
-        "^typecheck"
-      ],
-      "outputs": [
-        "src/routeTree.gen.ts"
-      ]
+      "dependsOn": ["^typecheck"],
+      "outputs": ["src/routeTree.gen.ts"]
     }
   }
 }
