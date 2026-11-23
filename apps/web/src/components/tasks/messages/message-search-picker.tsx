@@ -48,7 +48,7 @@ export function MessageSearchPicker({
   return (
     <Combobox.Root<RemoteMessageHit>
       autoHighlight
-      disabled={locked}
+      disabled={disabled}
       filter={null}
       inputValue={state.input}
       items={state.messages}
@@ -74,12 +74,13 @@ export function MessageSearchPicker({
         }
       }}
       onValueChange={(message) => {
-        if (message !== null) {
+        if (message !== null && !locked) {
           actions.pick(message);
           setOpen(true);
         }
       }}
       open={open}
+      readOnly={select.isPending}
       value={null}
     >
       <Combobox.Input
@@ -95,7 +96,7 @@ export function MessageSearchPicker({
           }
           if (event.key === "Escape") {
             event.stopPropagation();
-            if (!open) {
+            if (!open || select.isPending) {
               onCancel?.();
             }
           }
@@ -138,9 +139,15 @@ export function MessageSearchPicker({
               className="flex h-9 items-center gap-2 border-border-subtle border-t px-2 text-ink-faint text-xs"
               role="status"
             >
-              {select.isPending
-                ? "Attaching message…"
-                : "↑ ↓ to choose · Enter to attach · Esc to close"}
+              {select.isError ? (
+                <span role="alert">Couldn’t attach this message.</span>
+              ) : (
+                <span>
+                  {select.isPending
+                    ? "Attaching message…"
+                    : "↑ ↓ to choose · Enter to attach · Esc to close"}
+                </span>
+              )}
               {select.isError ? (
                 <Button
                   onClick={() =>
@@ -152,11 +159,6 @@ export function MessageSearchPicker({
                 >
                   Retry attachment
                 </Button>
-              ) : null}
-              {select.isError ? (
-                <span role="alert">
-                  Couldn’t attach this message. Retry or choose another.
-                </span>
               ) : null}
             </div>
           </Combobox.Popup>
