@@ -127,6 +127,7 @@ export const RemoteMessageParams = Schema.Struct({
 export type RemoteMessageParams = typeof RemoteMessageParams.Type;
 
 export const RemoteMessagePage = Schema.Struct({
+  members: Schema.optional(Schema.Array(Member)),
   message: Schema.NullOr(RemoteMessageHit),
   provider: ProviderSearchState,
 });
