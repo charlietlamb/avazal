@@ -17,6 +17,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { markRead } from "@/chat/api/chat-write-api";
 import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { cachedConversation } from "@/chat/data/cached-chat";
@@ -86,7 +87,7 @@ export function useReadMutation(
     sidebarKey,
     ...(body.threadRootId === undefined ? [] : [chatKeys.threads(workspaceId)]),
   ];
-  const read = useMutation(
+  const { mutate, mutateAsync } = useMutation(
     optimisticMutation<ReadVars>(queryClient, {
       run: (vars) =>
         markRead(vars.body).then((result) => {
@@ -109,87 +110,90 @@ export function useReadMutation(
       },
     })
   );
-  const threadList = (message: ChatMessage): readonly ChatMessage[] => {
-    const rootId = message.thread?.rootId ?? null;
-    const page =
-      rootId === null
-        ? undefined
-        : queryClient.getQueryData<ThreadPage>(
-            chatKeys.replies(workspaceId, message.conversationId, rootId)
-          );
-    return page === undefined ? [] : [page.root, ...page.replies];
-  };
+  return useMemo(() => {
+    const threadList = (message: ChatMessage): readonly ChatMessage[] => {
+      const rootId = message.thread?.rootId ?? null;
+      const page =
+        rootId === null
+          ? undefined
+          : queryClient.getQueryData<ThreadPage>(
+              chatKeys.replies(workspaceId, message.conversationId, rootId)
+            );
+      return page === undefined ? [] : [page.root, ...page.replies];
+    };
 
-  const markUnread = (message: ChatMessage) => {
-    if (isReply(message)) {
-      const target = unreadTarget(threadList(message), message.id);
-      const rootId = message.thread?.rootId;
-      if (target !== null && rootId !== undefined) {
-        read.mutate({
-          body: {
-            conversationId: message.conversationId,
-            messageId: target.id,
-            threadRootId: rootId,
-            unread: true,
-          },
+    const markUnread = (message: ChatMessage) => {
+      if (isReply(message)) {
+        const target = unreadTarget(threadList(message), message.id);
+        const rootId = message.thread?.rootId;
+        if (target !== null && rootId !== undefined) {
+          mutate({
+            body: {
+              conversationId: message.conversationId,
+              messageId: target.id,
+              threadRootId: rootId,
+              unread: true,
+            },
+            cursor: null,
+            unread: 0,
+          });
+        }
+        return;
+      }
+      const page = queryClient.getQueryData<MessagePage>(
+        chatKeys.messages(workspaceId, message.conversationId)
+      );
+      const target =
+        page === undefined ? null : unreadTarget(page.messages, message.id);
+      if (page === undefined || target === null) {
+        return;
+      }
+      const cursor = cursorAt(target);
+      mutate({
+        body: {
+          conversationId: message.conversationId,
+          messageId: target.id,
+          unread: true,
+        },
+        cursor,
+        unread: unreadCount(page.messages, cursor, me),
+      });
+    };
+
+    const sendRead = (vars: ReadVars) =>
+      mutateAsync(vars).then(
+        () => true,
+        () => false
+      );
+
+    const markReadTo = ({
+      conversationId,
+      messageId,
+      threadRootId,
+    }: ReadTarget) => {
+      if (threadRootId !== null) {
+        return sendRead({
+          body: { conversationId, messageId, threadRootId, unread: false },
           cursor: null,
           unread: 0,
         });
       }
-      return;
-    }
-    const page = queryClient.getQueryData<MessagePage>(
-      messagesKey(message.conversationId)
-    );
-    const target =
-      page === undefined ? null : unreadTarget(page.messages, message.id);
-    if (page === undefined || target === null) {
-      return;
-    }
-    const cursor = cursorAt(target);
-    read.mutate({
-      body: {
-        conversationId: message.conversationId,
-        messageId: target.id,
-        unread: true,
-      },
-      cursor,
-      unread: unreadCount(page.messages, cursor, me),
-    });
-  };
-
-  const sendRead = (vars: ReadVars) =>
-    read.mutateAsync(vars).then(
-      () => true,
-      () => false
-    );
-
-  const markReadTo = ({
-    conversationId,
-    messageId,
-    threadRootId,
-  }: ReadTarget) => {
-    if (threadRootId !== null) {
+      const messages =
+        queryClient.getQueryData<MessagePage>(
+          chatKeys.messages(workspaceId, conversationId)
+        )?.messages ?? [];
+      const message = messages.find((entry) => entry.id === messageId);
+      const cursor =
+        message === undefined
+          ? { conversationId, messageId, at: new Date() }
+          : cursorAt(message);
       return sendRead({
-        body: { conversationId, messageId, threadRootId, unread: false },
-        cursor: null,
-        unread: 0,
+        body: { conversationId, messageId, unread: false },
+        cursor,
+        unread: unreadCount(messages, cursor, me),
       });
-    }
-    const messages =
-      queryClient.getQueryData<MessagePage>(messagesKey(conversationId))
-        ?.messages ?? [];
-    const message = messages.find((entry) => entry.id === messageId);
-    const cursor =
-      message === undefined
-        ? { conversationId, messageId, at: new Date() }
-        : cursorAt(message);
-    return sendRead({
-      body: { conversationId, messageId, unread: false },
-      cursor,
-      unread: unreadCount(messages, cursor, me),
-    });
-  };
+    };
 
-  return { markRead: markReadTo, markUnread };
+    return { markRead: markReadTo, markUnread };
+  }, [me, mutate, mutateAsync, queryClient, workspaceId]);
 }
