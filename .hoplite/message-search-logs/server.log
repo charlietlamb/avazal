@@ -1,0 +1,70 @@
+timestamp=2026-11-23T00:21:03.778Z level=WARN fiber=#31 message="dev sandbox enabled"
+[00:21:03.778] WARN (#31): dev sandbox enabled
+timestamp=2026-11-23T00:21:03.787Z level=WARN fiber=#18 message="Context.dev is not configured, workspaces are not branded"
+[00:21:03.787] WARN (#18): Context.dev is not configured, workspaces are not branded
+timestamp=2026-11-23T00:21:03.803Z level=WARN fiber=#47 message="Autumn is not configured, usage is not tracked"
+[00:21:03.803] WARN (#47): Autumn is not configured, usage is not tracked
+2026-11-23T00:21:03.836Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+timestamp=2026-11-23T00:21:04.036Z level=INFO fiber=#249 message="ai worker polling"
+[00:21:04.036] INFO (#249): ai worker polling
+timestamp=2026-11-23T00:21:04.036Z level=INFO fiber=#250 message="outbox worker polling"
+[00:21:04.036] INFO (#250): outbox worker polling
+timestamp=2026-11-23T00:21:04.038Z level=INFO fiber=#252 message="gmail pull subscriber disabled"
+[00:21:04.038] INFO (#252): gmail pull subscriber disabled
+timestamp=2026-11-23T00:21:04.048Z level=INFO fiber=#248 message="worker polling"
+[00:21:04.048] INFO (#248): worker polling
+timestamp=2026-11-23T00:21:04.208Z level=INFO fiber=#230 message="server listening on http://127.0.0.1:35033"
+[00:21:04.208] INFO (#230): server listening on http://127.0.0.1:35033
+timestamp=2026-11-23T00:21:16.214Z level=INFO fiber=#387 message="test org seeded" accountId=macc_ytjp619skx1xxrayvy7b organizationId=org_cyrg1zepqzma2w8d3bxq threads=50
+[00:21:16.214] INFO (#387): test org seeded
+  accountId: macc_ytjp619skx1xxrayvy7b
+  organizationId: org_cyrg1zepqzma2w8d3bxq
+  threads: 50
+timestamp=2026-11-23T00:21:30.170Z level=INFO fiber=#4339 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_nkm38na3w6sedzc63mp7 group=chat:chws_nkm38na3w6sedzc63mp7:history
+[00:21:30.170] INFO (#4339): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_nkm38na3w6sedzc63mp7
+  group: chat:chws_nkm38na3w6sedzc63mp7:history
+timestamp=2026-11-23T00:21:30.309Z level=INFO fiber=#4380 message="chat import mode set" mode=all traceId=f70472d9c9a37565f87244fc21ca53ae workspaceId=chws_nkm38na3w6sedzc63mp7
+[00:21:30.309] INFO (#4380): chat import mode set
+  mode: all
+  traceId: f70472d9c9a37565f87244fc21ca53ae
+  workspaceId: chws_nkm38na3w6sedzc63mp7
+timestamp=2026-11-23T00:21:30.471Z level=INFO fiber=#4397 message="chat search seed finished" job=ChatBackfill accountId=chac_k3w5gs4yk5dvqa9escja workspaceId=chws_nkm38na3w6sedzc63mp7 calls=1 group=chat:chws_nkm38na3w6sedzc63mp7:search conversations=4
+[00:21:30.471] INFO (#4397): chat search seed finished
+  job: ChatBackfill
+  accountId: chac_k3w5gs4yk5dvqa9escja
+  workspaceId: chws_nkm38na3w6sedzc63mp7
+  calls: 1
+  group: chat:chws_nkm38na3w6sedzc63mp7:search
+  conversations: 4
+timestamp=2026-11-23T00:21:30.789Z level=INFO fiber=#4541 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_nkm38na3w6sedzc63mp7 group=chat:chws_nkm38na3w6sedzc63mp7:history
+[00:21:30.789] INFO (#4541): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_nkm38na3w6sedzc63mp7
+  group: chat:chws_nkm38na3w6sedzc63mp7:history
+timestamp=2026-11-23T00:21:37.854Z level=INFO fiber=#6293 message="scope keys destroyed" keys=1 accountId=chac_k3w5gs4yk5dvqa9escja traceId=afeb0290909f7e91401879493ed034c4 scope=chat:chws_nkm38na3w6sedzc63mp7
+[00:21:37.854] INFO (#6293): scope keys destroyed
+  keys: 1
+  accountId: chac_k3w5gs4yk5dvqa9escja
+  traceId: afeb0290909f7e91401879493ed034c4
+  scope: chat:chws_nkm38na3w6sedzc63mp7
+timestamp=2026-11-23T00:21:37.855Z level=INFO fiber=#6293 message="chat data deleted" memberships=3 activityDone=0 accountId=chac_k3w5gs4yk5dvqa9escja traceId=afeb0290909f7e91401879493ed034c4 later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=3
+[00:21:37.855] INFO (#6293): chat data deleted
+  memberships: 3
+  activityDone: 0
+  accountId: chac_k3w5gs4yk5dvqa9escja
+  traceId: afeb0290909f7e91401879493ed034c4
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 3
+timestamp=2026-11-23T00:21:37.874Z level=ERROR fiber=#6293 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_k3w5gs4yk5dvqa9escja traceId=afeb0290909f7e91401879493ed034c4
+[00:21:37.874] ERROR (#6293): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_k3w5gs4yk5dvqa9escja
+  traceId: afeb0290909f7e91401879493ed034c4
+timestamp=2026-11-23T00:21:38.875Z level=INFO fiber=#6347 message="server stopped"
+[00:21:38.875] INFO (#6347): server stopped
