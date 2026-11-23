@@ -128,6 +128,7 @@ export const conversationGroup = ({
           icon: conversationMark(row, speaker, orgs),
           onSelect: () => open(tab),
         }),
+        demoted: speaker?.isApp === true,
         tab,
         unread: !row.muted && (row.unread > 0 || row.mentions > 0),
       };

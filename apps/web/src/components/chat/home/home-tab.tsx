@@ -41,7 +41,7 @@ export function HomeTab({
       )}
       {marked ? (
         <>
-          <Badge className="absolute top-1/2 -right-2 -mt-1.75" variant="dot" />
+          <Badge className="absolute top-2 -right-1.75" variant="dot" />
           <span className="sr-only">, {unseen} new</span>
         </>
       ) : null}

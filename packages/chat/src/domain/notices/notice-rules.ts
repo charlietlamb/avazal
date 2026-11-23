@@ -1,3 +1,4 @@
+import type { SystemEvent } from "@avazal/schema/chat/messages/message";
 import type {
   ChatPreferences,
   NotifyAbout,
@@ -125,13 +126,39 @@ export const noticeReason = (
 
 const PREVIEW_LIMIT = 140;
 
+const joinedText = (who: string | undefined, inviter: string | undefined) =>
+  inviter === undefined
+    ? `${who ?? "A new member"} joined the channel`
+    : `${inviter} added ${who ?? "a new member"} to the channel`;
+
+export const systemActivity = (
+  event: SystemEvent | null,
+  nameOf: (memberId: string) => string | undefined
+) => {
+  switch (event?._tag) {
+    case "joined":
+      return joinedText(
+        nameOf(event.memberId),
+        event.inviterId === null || event.inviterId === event.memberId
+          ? undefined
+          : nameOf(event.inviterId)
+      );
+    case "left":
+      return `${nameOf(event.memberId) ?? "A member"} left the channel`;
+    default:
+      return null;
+  }
+};
+
 export const noticeText = ({
+  activity,
   author,
   place,
   preview,
   reason,
   showPreview,
 }: {
+  readonly activity: string | null;
   readonly author: string;
   readonly place: string;
   readonly preview: string;
@@ -145,6 +172,9 @@ export const noticeText = ({
     keyword: `${author} in ${place}`,
     message: `${author} in ${place}`,
   };
+  if (activity !== null) {
+    return { title: place, body: activity };
+  }
   const trimmed = preview.trim();
   return {
     title: titles[reason],
