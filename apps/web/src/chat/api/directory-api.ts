@@ -201,8 +201,8 @@ const searchParams = (input: SearchInput) => {
   );
 };
 
-export const searchChat = async (input: SearchInput) =>
-  requestJson(SearchPage, `/v1/chat/search?${searchParams(input)}`);
+export const searchChat = async (input: SearchInput, signal?: AbortSignal) =>
+  requestJson(SearchPage, `/v1/chat/search?${searchParams(input)}`, { signal });
 
 const decodeGroupWrite = Schema.decodeUnknownSync(UsergroupWriteResult);
 export const writeUsergroup = (

@@ -7,12 +7,56 @@ import {
   slackSearchQuery,
 } from "../../mapping/search";
 import { olderThan, searchGlimpse } from "../../mapping/search-glimpse";
-import { SearchMessages } from "../../schemas/responses";
+import {
+  ConversationInfo,
+  MessagePage,
+  SearchMessages,
+} from "../../schemas/responses";
 import type { SessionCall } from "../../transport/wire";
 
 export const makeSearch = (
   read: SessionCall<ChatProviderError>
-): Pick<ChatSession, "recentMessages" | "searchMessages"> => ({
+): Pick<
+  ChatSession,
+  "recentMessages" | "searchMessages" | "lookupMessage"
+> => ({
+  lookupMessage: (request) =>
+    Effect.gen(function* () {
+      const info = yield* read(
+        "conversations.info",
+        { channel: request.conversationId },
+        ConversationInfo
+      );
+      const result = yield* read(
+        request.threadRootId === undefined
+          ? "conversations.history"
+          : "conversations.replies",
+        {
+          channel: request.conversationId,
+          ...(request.threadRootId === undefined
+            ? {}
+            : { ts: request.threadRootId }),
+          oldest: request.messageId,
+          latest: request.messageId,
+          inclusive: true,
+          limit: 1,
+        },
+        MessagePage
+      );
+      const message = result.result.messages.find(
+        (candidate) => candidate.ts === request.messageId
+      );
+      return message === undefined
+        ? null
+        : searchMatch({
+            ...message,
+            channel: {
+              id: request.conversationId,
+              name: info.result.channel.name,
+            },
+            permalink: `https://app.slack.com/archives/${request.conversationId}/p${request.messageId.replace(".", "")}${request.threadRootId === undefined ? "" : `?thread_ts=${request.threadRootId}`}`,
+          });
+    }),
   recentMessages: (request) =>
     Effect.map(
       read(
@@ -44,7 +88,8 @@ export const makeSearch = (
         {
           query: slackSearchQuery(query),
           count: query.count,
-          sort: "timestamp",
+          page: query.page ?? 1,
+          sort: query.sort === "relevant" ? "score" : "timestamp",
           sort_dir: "desc",
         },
         SearchMessages
