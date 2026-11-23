@@ -31,6 +31,7 @@ import { type EventCallback, SlackDelivery } from "../schemas/events/events";
 import { Empty, TeamInfo } from "../schemas/responses";
 import { readError, SLACK_PROVIDER_ID, SlackWire } from "../transport/wire";
 import { newListSchemas } from "./reads/slack-list-reads";
+import { makeTaskCommentContinuations } from "./reads/task-comment-continuations";
 import { makeSlackConnect } from "./writes/slack-connect";
 
 const decodeDelivery = Schema.decodeUnknownEither(
@@ -146,6 +147,7 @@ export const makeSlackProvider = Effect.gen(function* () {
   });
   const titles = yield* Ref.make<ReadonlyMap<string, string>>(new Map());
   const listSchemas = yield* Effect.sync(newListSchemas);
+  const commentContinuations = yield* makeTaskCommentContinuations;
   const identify = (token: Redacted.Redacted) => identities.get(token);
 
   const verify = (request: IngestRequest) =>
@@ -219,6 +221,7 @@ export const makeSlackProvider = Effect.gen(function* () {
           identify,
           titles,
           listSchemas,
+          commentContinuations,
           apiUrl: config.apiUrl,
           appListed: config.appListed,
         },
