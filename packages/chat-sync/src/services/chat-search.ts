@@ -23,9 +23,10 @@ import {
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Either, Layer, Option } from "effect";
+import { providerMessageSearch } from "./search/provider-message-search";
 import {
   WriteContext,
-  type WriteNotFound,
+  WriteNotFound,
   type Writer,
 } from "./writes/write-context";
 
@@ -199,6 +200,24 @@ export const ChatSearchLive = Layer.effect(
     const search: ChatSearchShape["search"] = (session, params) =>
       Effect.gen(function* () {
         const writer = yield* context.inWorkspace(session, params.workspaceId);
+        if (params.provider === "always") {
+          const scoped =
+            params.in === undefined
+              ? null
+              : yield* lookups
+                  .conversationViewer(session, params.in)
+                  .pipe(
+                    Effect.flatMap((viewer) =>
+                      Option.isSome(viewer) &&
+                      viewer.value.workspace.id === params.workspaceId
+                        ? Effect.succeed(
+                            toExternalId(viewer.value.conversation.externalId)
+                          )
+                        : Effect.fail(new WriteNotFound())
+                    )
+                  );
+          return yield* providerMessageSearch(writer, params, scoped);
+        }
         const plan = searchPlan(params);
         const local = yield* directory.search(writer.viewer, plan);
         const scoped = local.messages.map(
