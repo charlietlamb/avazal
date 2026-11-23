@@ -155,6 +155,34 @@ describe("fromRichTextBlocks", () => {
     );
   });
 
+  test("canvas references keep their file id with no text, as Slack sends them", () => {
+    const block = {
+      type: "rich_text",
+      elements: [
+        {
+          type: "rich_text_section",
+          elements: [
+            { type: "text", text: "Plan: " },
+            { type: "canvas", file_id: id("F0CL09PC9V3") },
+          ],
+        },
+      ],
+    } as const;
+    const content = Option.getOrThrow(fromRichTextBlocks([block]));
+    expect(content).toEqual({
+      blocks: [
+        {
+          _tag: "Section",
+          inlines: [
+            { _tag: "Text", text: "Plan: " },
+            { _tag: "Canvas", fileId: id("F0CL09PC9V3") },
+          ],
+        },
+      ],
+    });
+    expect(toRichTextBlock(content)).toEqual(block);
+  });
+
   test("unknown inline elements keep their text, unknown containers keep their inlines", () => {
     expect(
       fromRichTextBlocks([
@@ -164,7 +192,7 @@ describe("fromRichTextBlocks", () => {
             {
               type: "rich_text_section",
               elements: [
-                { type: "canvas", file_id: "F1", text: "Roadmap" },
+                { type: "huddle_room", id: "R1", text: "Roadmap" },
                 { type: "tag", fallback: "urgent" },
                 { type: "citation", url: "https://x" },
               ],
