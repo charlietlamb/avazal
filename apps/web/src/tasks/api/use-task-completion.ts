@@ -102,28 +102,25 @@ export function useTaskCompletion(work: WorkItem) {
           : item
       );
     },
-    onSettled: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: query.queryKey }),
-        client.invalidateQueries({
-          queryKey: tasksKey({ workspaceId, ...ref }),
-          exact: true,
-        }),
-      ]),
+    onSettled: () => client.invalidateQueries({ queryKey: query.queryKey }),
   });
   const status = read.data;
   const verified =
     status?.operation?.state === "verified" ? status.operation.id : undefined;
+  const { conversationId, fileId } = ref;
   useEffect(() => {
     if (verified) {
       client
-        .invalidateQueries({
-          queryKey: tasksKey({ workspaceId, ...ref }),
-          exact: true,
-        })
+        .invalidateQueries(
+          {
+            queryKey: tasksKey({ workspaceId, conversationId, fileId }),
+            exact: true,
+          },
+          { cancelRefetch: false }
+        )
         .catch(() => undefined);
     }
-  }, [client, workspaceId, ref, verified]);
+  }, [client, workspaceId, conversationId, fileId, verified]);
   const view = status && display(status);
   const desired = view?.desired;
   const failed = write.isError || read.isError;

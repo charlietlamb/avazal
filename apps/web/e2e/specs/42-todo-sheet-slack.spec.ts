@@ -49,6 +49,7 @@ const TOMORROW = /^Tomorrow/u;
 const OVERDUE_1 = /Overdue\s*1/u;
 const LATER_1 = /Later\s*1/u;
 const WORK_DOCUMENTS_API = /\/v1\/work\/items\/[^/]+\/documents/u;
+const WORK_DETAIL_PATH = /^\/v1\/work\/items\/[^/]+$/u;
 const WORK_DETAIL_API = /\/v1\/work\/items\/[^/?]+\?conversationId=/u;
 const HEADERS = '[data-design="todo-columns"] th';
 const OPEN_2 = /Open\s*2/;
@@ -498,6 +499,70 @@ test("the merge preference survives reloading a Slack todo without changing its 
   await rule.click();
   await expect(rule).toHaveAttribute("aria-busy", "false");
   await expect(rule).not.toBeChecked();
+});
+
+test("completion reconciles the list once after verification", async ({
+  page,
+}, info) => {
+  await openList(page);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() === "GET" &&
+      new URL(request.url()).pathname.startsWith("/v1/")
+    ) {
+      requests.push(new URL(request.url()).pathname);
+    }
+  });
+  const todo = row(page, "Ship the sheet");
+  await todo.locator('[data-design="todo-title"] button[data-cell]').click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const complete = pane
+    .locator('[data-design="todo-pane-title"]')
+    .getByRole("button", { name: "Mark done" });
+  await expect(complete).toBeEnabled();
+  await expect(
+    pane.getByRole("switch", { name: "Auto-complete on merge" })
+  ).toBeEnabled();
+  const opened = [...requests];
+  requests.length = 0;
+  await complete.click();
+  await expect(pane.getByText("Completed", { exact: true })).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await page.waitForTimeout(2000);
+  const counts = {
+    opened,
+    completion: requests,
+    lists: requests.filter((path) => path.endsWith(`/lists/${list.id}`)).length,
+    views: requests.filter((path) => path.endsWith(`/lists/${list.id}/view`))
+      .length,
+    details: requests.filter((path) => WORK_DETAIL_PATH.test(path)).length,
+  };
+  console.log("TODO READ COUNTS", JSON.stringify(counts));
+  await info.attach("todo-read-counts", {
+    body: JSON.stringify(counts),
+    contentType: "application/json",
+  });
+  expect(counts.lists).toBe(1);
+  expect(counts.views).toBe(0);
+  expect(counts.details).toBeLessThanOrEqual(2);
+  expect(
+    opened.filter((path) => path === "/v1/chat/sidebar").length
+  ).toBeLessThanOrEqual(1);
+  for (const theme of ["light", "dark"] as const) {
+    await page.evaluate((value) => {
+      document.documentElement.classList.toggle("dark", value === "dark");
+      document.documentElement.style.colorScheme = value;
+    }, theme);
+    await page.screenshot({
+      path: info.outputPath(`completion-${theme}.png`),
+      animations: "disabled",
+    });
+  }
+  await pane.getByRole("button", { name: "Undo" }).click();
+  await expect(complete).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
+  expect((await cellsOf(list.itemIds[0] ?? ""))?.Col1?.checkbox).toBe(false);
 });
 
 test("completes a Slack todo and undoes it after read-back", async ({
