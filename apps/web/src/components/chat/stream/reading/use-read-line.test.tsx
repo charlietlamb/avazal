@@ -6,6 +6,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { type StreamItem, streamItems } from "@/chat/messages/stream-items";
 import { useReadLine } from "@/components/chat/stream/reading/use-read-line";
+import { useReadingSession } from "@/components/chat/stream/reading/use-reading-session";
+import { renderHook, withDom } from "@/testing/render-hook";
 
 const general = ConversationId.make("chcv_general");
 const design = ConversationId.make("chcv_design");
@@ -139,3 +141,55 @@ test("a conversation opened already read has no line", async () => {
   expect(lines(stream.probe.items)).toEqual([]);
   act(() => stream.root.unmount());
 });
+
+const readingProbe = (items: () => readonly StreamItem[]) =>
+  renderHook(() => {
+    const reading = useReadingSession(general);
+    return {
+      startReading: reading.startReading,
+      items: useReadLine({
+        conversationId: general,
+        items: items(),
+        preserve: reading.started,
+      }),
+    };
+  });
+
+test("startup reconciliation drops a cached unread line without holding a read line", () =>
+  withDom(async () => {
+    let items = unread;
+    const probe = await readingProbe(() => items);
+    expect(lines(probe.current().items)).toEqual([false]);
+    items = read;
+    await probe.rerender();
+    expect(lines(probe.current().items)).toEqual([]);
+    await act(() => probe.current().startReading());
+    expect(lines(probe.current().items)).toEqual([]);
+    await probe.unmount();
+  }));
+
+test("a read started during this visit holds the initial line through reconciliation", () =>
+  withDom(async () => {
+    let items = unread;
+    const probe = await readingProbe(() => items);
+    await act(() => probe.current().startReading());
+    items = read;
+    await probe.rerender();
+    expect(lines(probe.current().items)).toEqual([true]);
+    await probe.unmount();
+  }));
+
+test("reading a previous conversation does not freeze the next conversation's startup line", () =>
+  withDom(async () => {
+    let conversationId = general;
+    const probe = await renderHook(() => useReadingSession(conversationId));
+    await act(() => probe.current().startReading());
+    expect(probe.current().started).toBe(true);
+    conversationId = design;
+    await probe.rerender();
+    expect(probe.current().started).toBe(false);
+    conversationId = general;
+    await probe.rerender();
+    expect(probe.current().started).toBe(false);
+    await probe.unmount();
+  }));
