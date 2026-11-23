@@ -12,8 +12,10 @@ import { openOutside } from "@/lib/links/open-outside";
 
 export function MessageSearchRefCard({
   refValue,
+  onOpen,
 }: {
   readonly refValue: TaskRef;
+  readonly onOpen?: (newTab: boolean) => void;
 }) {
   const { workspaceId, members, now } = useChatDirectory();
   const query = useQuery(messageSearchRefQuery(workspaceId, refValue.url));
@@ -46,7 +48,13 @@ export function MessageSearchRefCard({
   );
   return (
     <MessageRef data-design="todo-message-card" size="compact">
-      <MessageRef.Open onClick={() => openOutside(message.url)} />
+      <MessageRef.Open
+        onClick={(event) =>
+          onOpen === undefined
+            ? openOutside(message.url)
+            : onOpen(event.metaKey || event.ctrlKey)
+        }
+      />
       <MessageRef.Content>
         <span className="flex h-5 min-w-0 items-center gap-1.5 text-label leading-5">
           <ChatAvatar size="xs" speaker={speaker} />
