@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { Authentication } from "../../principal";
 import { Conversation, Member } from "../chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
+import { RichText } from "../messages/rich-text";
 import { ChatFile, ChatMessage } from "../messages/message";
 
 export const SearchType = Schema.Literal(
@@ -33,6 +34,8 @@ const SearchLimit = Schema.NumberFromString.pipe(
 );
 
 export const SearchParams = Schema.Struct({
+  provider: Schema.optional(Schema.Literal("fallback", "always")),
+  page: Schema.optional(Schema.NumberFromString.pipe(Schema.int(), Schema.between(1, 100))),
   workspaceId: ChatWorkspaceId,
   q: Schema.String,
   type: Schema.optionalWith(SearchType, { default: () => "all" }),
@@ -84,7 +87,21 @@ export const ProviderSearchState = Schema.Literal(
 );
 export type ProviderSearchState = typeof ProviderSearchState.Type;
 
+export const RemoteMessageHit = Schema.Struct({
+  conversationId: ExternalId,
+  channelName: Schema.NullOr(Schema.String),
+  messageId: ExternalId,
+  authorId: Schema.NullOr(ExternalId),
+  sentAt: Schema.DateFromString,
+  content: RichText,
+  threadRootId: Schema.NullOr(ExternalId),
+  url: Schema.String,
+});
+export type RemoteMessageHit = typeof RemoteMessageHit.Type;
+
 export const SearchPage = Schema.Struct({
+  remoteMessages: Schema.optional(Schema.Array(RemoteMessageHit)),
+  refine: Schema.optional(Schema.Boolean),
   counts: SearchCounts,
   messages: Schema.Array(MessageHit),
   more: Schema.Boolean,

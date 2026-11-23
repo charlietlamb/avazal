@@ -109,6 +109,8 @@ export interface ProfilePatch {
 }
 
 export interface ProviderSearchQuery {
+  readonly page?: number;
+  readonly sort?: "relevant" | "newest";
   readonly after: Date | null;
   readonly before: Date | null;
   readonly conversationId: ExternalId | null;
@@ -119,6 +121,8 @@ export interface ProviderSearchQuery {
 }
 
 export interface SearchMatch {
+  readonly channelName?: string | null;
+  readonly url?: string;
   readonly authorId: ExternalId | null;
   readonly content: RichText;
   readonly conversationId: ExternalId;

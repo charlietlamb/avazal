@@ -44,7 +44,8 @@ export const makeSearch = (
         {
           query: slackSearchQuery(query),
           count: query.count,
-          sort: "timestamp",
+          page: query.page ?? 1,
+          sort: query.sort === "relevant" ? "score" : "timestamp",
           sort_dir: "desc",
         },
         SearchMessages
