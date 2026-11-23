@@ -1,0 +1,2 @@
+$ bash apps/web/e2e/run.sh "47-todo-status-picker.spec.ts"
+NOTICE:  database "e2e_5892" does not exist, skipping
