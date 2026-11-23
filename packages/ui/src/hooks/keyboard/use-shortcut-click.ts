@@ -10,7 +10,10 @@ export function useShortcutClick<Element extends HTMLElement>(
   useShortcut(shortcut ?? "", {
     disabled: disabled || !shortcut,
     meta,
-    onTrigger: () => ref.current?.click(),
+    onTrigger: () => {
+      ref.current?.focus();
+      ref.current?.click();
+    },
   });
 
   return ref;
