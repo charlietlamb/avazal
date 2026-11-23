@@ -1,0 +1,43 @@
+{
+  "cookies": [
+    {
+      "name": "avazal.session_token",
+      "value": "3xevV3HxCwFqi8CBY6Cj9PgBaU9zvbec.OQs37t0MV2KEU4oyD4rGpMN8PPNuyT72%2F2pQ3FlugSI%3D",
+      "domain": "127.0.0.1",
+      "path": "/",
+      "expires": 1796011453.12,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "avazal.session_token_multi-3xevv3hxcwfqi8cby6cj9pgbau9zvbec",
+      "value": "3xevV3HxCwFqi8CBY6Cj9PgBaU9zvbec.OQs37t0MV2KEU4oyD4rGpMN8PPNuyT72%2F2pQ3FlugSI%3D",
+      "domain": "127.0.0.1",
+      "path": "/",
+      "expires": 1796011453.58911,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": [
+    {
+      "origin": "http://127.0.0.1:40017",
+      "localStorage": [
+        {
+          "name": "avazal:panes:v2",
+          "value": "{\"tab\":\"home:mail\",\"layouts\":{}}"
+        },
+        {
+          "name": "avazal:recent-places:v1",
+          "value": "[{\"id\":\"home:mail\",\"kind\":\"home\"}]"
+        },
+        {
+          "name": "avazal:tabs:v1",
+          "value": "[{\"id\":\"home:mail\",\"kind\":\"home\"}]"
+        }
+      ]
+    }
+  ]
+}
