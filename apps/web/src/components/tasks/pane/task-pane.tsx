@@ -2,12 +2,12 @@ import type { Task } from "@avazal/schema/tasks/tasks";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { useDeferredValue } from "react";
 import { TaskComments } from "@/components/tasks/comments/task-comments";
-import { TaskCompletion } from "@/components/tasks/pane/task-completion";
 import { TaskDevelopment } from "@/components/tasks/pane/task-development";
 import { TaskDocuments } from "@/components/tasks/pane/task-documents";
 import { TaskPaneFields } from "@/components/tasks/pane/task-pane-fields";
 import { TaskPaneHeader } from "@/components/tasks/pane/task-pane-header";
 import { TaskPaneTitle } from "@/components/tasks/pane/task-pane-title";
+import { TaskWorkHeading } from "@/components/tasks/pane/task-work-heading";
 import { useTasks } from "@/components/tasks/tasks-context";
 
 export interface TaskPanePosition {
@@ -43,11 +43,15 @@ export function TaskPane({
         task={task}
       />
       <TaskComments painted={painted} task={task}>
-        {title === undefined ? null : (
-          <TaskPaneTitle field={title} task={task} />
-        )}
-        {task.work && (
-          <TaskCompletion key={`completion:${task.work.id}`} work={task.work} />
+        {task.work ? (
+          <TaskWorkHeading
+            field={title}
+            key={task.work.id}
+            task={task}
+            work={task.work}
+          />
+        ) : (
+          title && <TaskPaneTitle field={title} task={task} />
         )}
         <TaskPaneFields task={task} />
         {painted && task.work && (
