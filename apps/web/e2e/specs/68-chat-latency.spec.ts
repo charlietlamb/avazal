@@ -90,7 +90,7 @@ const measure = async (page: Page, { act, action, prepare, target }: Step) => {
 
 test("chat actions paint before the network answers", async ({ page }) => {
   test.setTimeout(STEP_MS * 20);
-  await openChat(page, "/chat?tab=all");
+  await openChat(page);
   await page
     .locator("[data-design=chat-sidebar]")
     .getByRole("link", { name: GENERAL_ROW })
