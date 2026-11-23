@@ -1,7 +1,7 @@
 import type { TaskRef } from "@avazal/schema/tasks/tasks";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { useQuery } from "@tanstack/react-query";
-import { speakerOf } from "@/chat/directory/chat-directory";
+import { membersById, speakerOf } from "@/chat/directory/chat-directory";
 import { sharedMessageTime } from "@/chat/messages/shared-message-content";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 import { MessageRef } from "@/components/chat/message-ref/message-ref";
@@ -12,12 +12,14 @@ import { openOutside } from "@/lib/links/open-outside";
 
 export function MessageSearchRefCard({
   refValue,
+  onOpen,
 }: {
   readonly refValue: TaskRef;
+  readonly onOpen?: (newTab: boolean) => void;
 }) {
   const { workspaceId, members, now } = useChatDirectory();
   const query = useQuery(messageSearchRefQuery(workspaceId, refValue.url));
-  if (query.isFetching || query.isPending) {
+  if (query.fetchStatus !== "idle" || query.isPending) {
     return <MessageRef.Skeleton size="compact" />;
   }
   if (query.isError) {
@@ -32,7 +34,7 @@ export function MessageSearchRefCard({
       </MessageRef>
     );
   }
-  const message = query.data;
+  const { message, members: authors } = query.data;
   if (message === null) {
     return (
       <MessageRef.Notice href={refValue.url} reason="deleted" size="compact" />
@@ -42,11 +44,17 @@ export function MessageSearchRefCard({
     message.authorId === null
       ? { _tag: "Unknown" }
       : { _tag: "Member", memberId: message.authorId },
-    members
+    new Map([...members, ...membersById(authors ?? [])])
   );
   return (
     <MessageRef data-design="todo-message-card" size="compact">
-      <MessageRef.Open onClick={() => openOutside(message.url)} />
+      <MessageRef.Open
+        onClick={(event) =>
+          onOpen === undefined
+            ? openOutside(message.url)
+            : onOpen(event.metaKey || event.ctrlKey)
+        }
+      />
       <MessageRef.Content>
         <span className="flex h-5 min-w-0 items-center gap-1.5 text-label leading-5">
           <ChatAvatar size="xs" speaker={speaker} />
