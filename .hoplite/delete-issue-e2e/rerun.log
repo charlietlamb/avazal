@@ -1,0 +1,2 @@
+$ bash apps/web/e2e/run.sh "48-todo-delete.spec.ts" "47-todo-status-picker.spec.ts" "42-todo-sheet.spec.ts"
+NOTICE:  database "e2e_612" does not exist, skipping
