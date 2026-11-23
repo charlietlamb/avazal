@@ -52,7 +52,7 @@ export function ChatSidebar({
   readonly view: ChatView;
 }) {
   const activeId = view.kind === "conversation" ? view.conversationId : null;
-  const { groups, newestId, state, syncOf } = useSidebarGroups({
+  const { groups, newestId, state, syncOf, visit } = useSidebarGroups({
     activeId,
     connection,
     openId: view.kind === "activity" ? (view.conversationId ?? null) : activeId,
@@ -66,6 +66,7 @@ export function ChatSidebar({
     "chat.jumpNewest",
     () => {
       if (newestId !== null) {
+        visit(newestId);
         navigate(conversationSearch(newestId));
         focusPane(MAIN_PANE, true);
       }
