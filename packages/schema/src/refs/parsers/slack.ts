@@ -34,6 +34,15 @@ export const slackListUrl = (
 export const slackMemberUrl = (team: string, member: string) =>
   `slack://user?${new URLSearchParams({ team, id: member })}`;
 
+const CANVAS = /^\/docs\/[^/]+\/F[A-Z0-9]+/;
+
+export const isSlackCanvasUrl = (raw: string) => {
+  const url = httpsUrl(raw);
+  return (
+    url !== null && SLACK_HOST.test(url.hostname) && CANVAS.test(url.pathname)
+  );
+};
+
 const listItem = (url: URL) => {
   const item = url.searchParams.get("record_id");
   return item !== null && RECORD.test(item) ? item : null;

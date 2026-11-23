@@ -183,6 +183,38 @@ describe("fromRichTextBlocks", () => {
     expect(toRichTextBlock(content)).toEqual(block);
   });
 
+  test("a pasted list arrives as list_record and becomes a link to the list", () => {
+    const url = "https://avazal.slack.com/lists/T0CB9435L4X/F0CDU18FCTF";
+    expect(
+      fromRichTextBlocks([
+        {
+          type: "rich_text",
+          elements: [
+            {
+              type: "rich_text_section",
+              elements: [
+                { type: "list_record", file_id: "F0CDU18FCTF", text: url, url },
+                { type: "citation", url: "https://x", text: "Source" },
+              ],
+            },
+          ],
+        },
+      ])
+    ).toEqual(
+      Option.some({
+        blocks: [
+          {
+            _tag: "Section",
+            inlines: [
+              { _tag: "Link", url },
+              { _tag: "Link", url: "https://x", text: "Source" },
+            ],
+          },
+        ],
+      })
+    );
+  });
+
   test("unknown inline elements keep their text, unknown containers keep their inlines", () => {
     expect(
       fromRichTextBlocks([
@@ -213,6 +245,7 @@ describe("fromRichTextBlocks", () => {
             inlines: [
               { _tag: "Text", text: "Roadmap" },
               { _tag: "Text", text: "urgent" },
+              { _tag: "Link", url: "https://x" },
             ],
           },
           { _tag: "Section", inlines: [{ _tag: "Text", text: "Heading" }] },

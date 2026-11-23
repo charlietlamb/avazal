@@ -56,7 +56,9 @@ export type SlackRichTextInline = typeof SlackRichTextInline.Type;
 export const SlackUnknownInline = Schema.Struct({
   text: Schema.optional(Schema.String),
   fallback: Schema.optional(Schema.String),
+  url: Schema.optional(Schema.String),
 });
+export type SlackUnknownInline = typeof SlackUnknownInline.Type;
 
 const elements = Schema.Array(Schema.Unknown);
 

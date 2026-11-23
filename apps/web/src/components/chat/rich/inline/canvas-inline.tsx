@@ -4,7 +4,7 @@ import { LockSimpleIcon } from "@phosphor-icons/react";
 import type { InlineProps } from "@/components/chat/rich/inline/inline-props";
 import { ObjectPill } from "@/objects/object-pill";
 
-const PRIVATE = {
+export const PRIVATE_CANVAS = {
   icon: (
     <InlineRef.Icon>
       <LockSimpleIcon weight="bold" />
@@ -19,7 +19,7 @@ export function CanvasInline({ inline: { fileId } }: InlineProps<"Canvas">) {
       fallbackIcon={null}
       objectRef={{ _tag: "RemoteFile", provider: "slack", fileId }}
       text={null}
-      unavailable={PRIVATE}
+      unavailable={PRIVATE_CANVAS}
       url={slackFileDeepLink(fileId)}
     />
   );
