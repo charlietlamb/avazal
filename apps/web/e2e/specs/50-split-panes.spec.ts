@@ -1529,3 +1529,63 @@ test("⌘J opens the newest unread in the main card, skipping what panes show", 
   await expect(mainCard(page)).toHaveAttribute("data-focused", "");
   await page.screenshot({ path: test.info().outputPath("jump-after.png") });
 });
+
+test("⌘J pressed quickly walks forward through unreads without bouncing back", async ({
+  page,
+}) => {
+  await openDesign(page);
+  for (const to of ["eng", "general"]) {
+    const latest = mainCard(page).getByRole("article").last();
+    await latest.hover();
+    await latest.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("menuitem", { name: "Mark unread" }).click();
+    await sidebarLink(page, to).click();
+    await expect(mainCard(page)).toContainText(`Message #${to}`);
+  }
+  const visited: string[] = [];
+  for (const step of [1, 2, 3]) {
+    const next =
+      new URL(
+        (await jumpRow(page).getAttribute("href")) ?? "",
+        "http://chat"
+      ).searchParams.get("conversation") ?? "";
+    expect(visited).not.toContain(next);
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect(page).toHaveURL(new RegExp(`conversation=${next}`));
+    visited.push(next);
+    await page.screenshot({
+      path: test.info().outputPath(`jump-walk-${step}.png`),
+    });
+  }
+});
+
+test("⌘J from a new tab reaches the unread conversation behind it", async ({
+  page,
+}) => {
+  await openDesign(page);
+  const visited = new Set<string>();
+  for (;;) {
+    const next = (await jumpRow(page).getAttribute("href")) ?? "";
+    if (visited.has(next)) {
+      break;
+    }
+    visited.add(next);
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect(page).toHaveURL(next);
+  }
+  await sidebarLink(page, "design").click();
+  await expect(mainCard(page)).toContainText("Message #design");
+  const latest = mainCard(page).getByRole("article").last();
+  await latest.hover();
+  await latest.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Mark unread" }).click();
+  await page.getByRole("button", { name: "New tab" }).click();
+  const newTab = page.getByRole("region", { name: "New tab" });
+  await expect(newTab).toBeVisible();
+  await expect(sidebarLink(page, "design")).toHaveAttribute("data-newest", "");
+  await page.screenshot({ path: test.info().outputPath("new-tab-before.png") });
+  await page.keyboard.press("ControlOrMeta+j");
+  await expect(newTab).toBeHidden();
+  await expect(mainCard(page)).toContainText("Message #design");
+  await page.screenshot({ path: test.info().outputPath("new-tab-after.png") });
+});

@@ -121,16 +121,20 @@ const seenAfter = (
 export function useUnreadLine({
   atBottom,
   conversationId,
+  enabled = true,
   items,
   landOnLine,
+  onReadStart,
   pinned,
   release,
   virtualizer,
 }: {
   readonly atBottom: boolean;
   readonly conversationId: ConversationId;
+  readonly enabled?: boolean;
   readonly items: readonly StreamItem[];
   readonly landOnLine: boolean;
+  readonly onReadStart?: () => void;
   readonly pinned: () => boolean;
   readonly release: () => void;
   readonly virtualizer: StreamVirtualizer;
@@ -163,6 +167,9 @@ export function useUnreadLine({
     }
   };
   const track = () => {
+    if (!enabled) {
+      return;
+    }
     land();
     const next = linePlace(virtualizer, lineIndex);
     setPlace(next);
@@ -179,14 +186,17 @@ export function useUnreadLine({
   const landOnRender = useEffectEvent(land);
   useLayoutEffect(() => {
     trackLine();
-  }, [firstUnreadId]);
+  }, [enabled, firstUnreadId]);
   useLayoutEffect(() => {
     landOnRender();
   });
   const jumpable =
-    unread !== null && place === "above" && !unreadSeen ? unread : null;
+    enabled && unread !== null && place === "above" && !unreadSeen
+      ? unread
+      : null;
   const markRead = () => {
-    if (unread !== null) {
+    if (enabled && unread !== null) {
+      onReadStart?.();
       value?.actions.markRead({
         conversationId,
         messageId: unread.last.id,

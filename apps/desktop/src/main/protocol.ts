@@ -9,6 +9,7 @@ import { Schema } from "effect";
 import { net, protocol } from "electron";
 import { absorbCookies, apiHeaders, sessionIdentity } from "./auth/api-session";
 import type { CookieJar } from "./auth/cookie-jar";
+import { directUpload, isChatUpload } from "./direct-upload";
 import type { MediaCache } from "./media/media-cache";
 import { readController } from "./read-cancellation";
 import { progressBody } from "./upload-progress";
@@ -136,6 +137,67 @@ const requestBody = (
   };
 };
 
+const outgoing = (request: Request, jar: CookieJar) => {
+  const headers = new Headers(request.headers);
+  const readId = headers.get(DESKTOP_READ_ID);
+  const uploadId = headers.get(DESKTOP_UPLOAD_ID);
+  for (const name of [
+    DESKTOP_READ_ID,
+    DESKTOP_UPLOAD_ID,
+    ...DROPPED_REQUEST_HEADERS,
+  ]) {
+    headers.delete(name);
+  }
+  for (const [name, value] of Object.entries(apiHeaders(jar))) {
+    headers.set(name, value);
+  }
+  const signal =
+    readId && RETRYABLE_METHODS.has(request.method)
+      ? AbortSignal.any([request.signal, readController(readId).signal])
+      : request.signal;
+  return { headers, signal, uploadId };
+};
+
+interface PendingUpload {
+  readonly body: ArrayBuffer | undefined;
+  readonly contentType: string | null;
+  readonly method: string;
+  readonly pathname: string;
+  readonly uploadId: string | null;
+}
+
+const uploadToSlack = (
+  apiUrl: string,
+  jar: CookieJar,
+  onUploadProgress: UploadProgressListener,
+  { body, contentType, method, pathname, uploadId }: PendingUpload
+) => {
+  if (
+    body === undefined ||
+    uploadId === null ||
+    !isChatUpload(method, pathname)
+  ) {
+    return Promise.resolve(null);
+  }
+  return directUpload({
+    api: (path, json, type) =>
+      fetch(new URL(path, apiUrl).href, {
+        method: "POST",
+        headers: { ...apiHeaders(jar), "content-type": type },
+        body: json,
+        redirect: "manual",
+        cache: "no-store",
+      }).then((response) => {
+        absorbCookies(jar, response);
+        return response;
+      }),
+    body,
+    contentType,
+    onProgress: (fraction) => onUploadProgress(uploadId, fraction),
+    pathname,
+  }).catch(() => null);
+};
+
 const forwardToApi =
   (
     apiUrl: string,
@@ -154,25 +216,21 @@ const forwardToApi =
     if (cached !== null) {
       return cached;
     }
-    const headers = new Headers(request.headers);
-    const readId = headers.get(DESKTOP_READ_ID);
-    headers.delete(DESKTOP_READ_ID);
-    const uploadId = headers.get(DESKTOP_UPLOAD_ID);
-    headers.delete(DESKTOP_UPLOAD_ID);
-    const signal =
-      readId && RETRYABLE_METHODS.has(request.method)
-        ? AbortSignal.any([request.signal, readController(readId).signal])
-        : request.signal;
-    for (const name of DROPPED_REQUEST_HEADERS) {
-      headers.delete(name);
-    }
-    for (const [name, value] of Object.entries(apiHeaders(jar))) {
-      headers.set(name, value);
-    }
+    const { headers, signal, uploadId } = outgoing(request, jar);
     const body =
       request.method === "GET" || request.method === "HEAD"
         ? undefined
         : await request.arrayBuffer();
+    const direct = await uploadToSlack(apiUrl, jar, onUploadProgress, {
+      body,
+      contentType: headers.get("content-type"),
+      method: request.method,
+      pathname: url.pathname,
+      uploadId,
+    });
+    if (direct !== null) {
+      return direct;
+    }
     const target = new URL(url.pathname + url.search, apiUrl).href;
     const send = () =>
       fetch(target, {

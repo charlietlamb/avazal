@@ -10,6 +10,7 @@
       "!packages/ui/src/hooks",
       "!packages/db/drizzle/meta",
       "!.agents",
+      "!.hoplite/runtime",
       "!context"
     ]
   },

@@ -71,6 +71,8 @@ import type {
   TaskContent,
   TaskThread,
   UploadRequest,
+  UploadTarget,
+  UploadTargetRequest,
   WorkspaceDescription,
 } from "./chat-provider-types";
 
@@ -268,6 +270,7 @@ export interface ChatSession {
     update: TaskValueUpdate
   ) => Write<Task>;
   readonly upload: (request: UploadRequest) => Write<ExternalId>;
+  readonly uploadTarget?: (request: UploadTargetRequest) => Write<UploadTarget>;
 }
 
 export interface ChatProviderShape {

@@ -67,6 +67,16 @@ export interface UploadRequest {
   readonly title?: string;
 }
 
+export interface UploadTargetRequest {
+  readonly length: number;
+  readonly name: string;
+}
+
+export interface UploadTarget {
+  readonly fileId: ExternalId;
+  readonly uploadUrl: string;
+}
+
 export interface AppActionRequest {
   readonly actionId: string;
   readonly actorMemberId: ExternalId;

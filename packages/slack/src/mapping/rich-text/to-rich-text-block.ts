@@ -28,6 +28,8 @@ const toInline = (inline: Inline): SlackRichTextInline => {
         ...(inline.text === undefined ? {} : { text: inline.text }),
         ...withStyle(inline.style),
       };
+    case "Canvas":
+      return { type: "canvas", file_id: inline.fileId };
     case "MemberMention":
       return { type: "user", user_id: inline.memberId };
     case "ConversationMention":

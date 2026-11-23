@@ -60,6 +60,8 @@ const knownInline = (inline: SlackRichTextInline): Inline => {
         ...(style === undefined ? {} : { style }),
       };
     }
+    case "canvas":
+      return { _tag: "Canvas", fileId: inline.file_id };
     case "user":
       return { _tag: "MemberMention", memberId: inline.user_id };
     case "usergroup":
@@ -89,14 +91,20 @@ const knownInline = (inline: SlackRichTextInline): Inline => {
   }
 };
 
+const unknownLink = (url: string, label: string | undefined): Inline =>
+  label === undefined || label === url
+    ? { _tag: "Link", url }
+    : { _tag: "Link", url, text: label };
+
+const labelled = (inline: SlackUnknownInline): Option.Option<Inline> =>
+  inline.url === undefined
+    ? Option.map(Option.fromNullable(inline.text ?? inline.fallback), (value) =>
+        text(value)
+      )
+    : Option.some(unknownLink(inline.url, inline.text));
+
 const unknownInline = (raw: unknown): Inline | null =>
-  decodeUnknownInline(raw).pipe(
-    Option.flatMap((inline) =>
-      Option.fromNullable(inline.text ?? inline.fallback)
-    ),
-    Option.map((value) => text(value)),
-    Option.getOrNull
-  );
+  decodeUnknownInline(raw).pipe(Option.flatMap(labelled), Option.getOrNull);
 
 const inline = (raw: unknown): Inline | null =>
   decodeInline(raw).pipe(

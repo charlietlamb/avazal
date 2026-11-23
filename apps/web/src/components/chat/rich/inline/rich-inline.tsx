@@ -1,6 +1,7 @@
 import type { Inline } from "@avazal/schema/chat/messages/rich-text";
 import type { ComponentType } from "react";
 import { BroadcastInline } from "@/components/chat/rich/inline/broadcast-inline";
+import { CanvasInline } from "@/components/chat/rich/inline/canvas-inline";
 import { ChannelInline } from "@/components/chat/rich/inline/channel-inline";
 import { ColorInline } from "@/components/chat/rich/inline/color-inline";
 import { DateInline } from "@/components/chat/rich/inline/date-inline";
@@ -16,6 +17,7 @@ import { LinkInline } from "@/components/chat/rich/links/link-inline";
 
 const INLINE: { readonly [T in InlineTag]: ComponentType<InlineProps<T>> } = {
   Broadcast: BroadcastInline,
+  Canvas: CanvasInline,
   Color: ColorInline,
   ConversationMention: ChannelInline,
   Date: DateInline,

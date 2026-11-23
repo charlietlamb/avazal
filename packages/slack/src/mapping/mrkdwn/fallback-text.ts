@@ -18,6 +18,8 @@ const inlineText = (inline: Inline): string => {
       return inline.text === undefined
         ? `<${inline.url}>`
         : `<${inline.url}|${escapeMrkdwn(inline.text)}>`;
+    case "Canvas":
+      return "Canvas";
     case "MemberMention":
       return `<@${inline.memberId}>`;
     case "ConversationMention":
