@@ -1,10 +1,13 @@
 import { expect } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
+import type { DatabaseActivity } from "@avazal/db/activity";
 import { Database } from "@avazal/db/client";
+import type { DatabaseConfig } from "@avazal/db/config";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
-import { Effect, Layer } from "effect";
+import { Context, Effect, Layer } from "effect";
 import type { ChatChange } from "../../src/domain/changes";
 import { ChatAccountsLive } from "../../src/repositories/accounts/chat-accounts";
 import { ChatStoreLive } from "../../src/repositories/chat-store";
@@ -101,6 +104,31 @@ const org = (name: string): ChatChange => ({
   },
 });
 
+const otherInstance = Effect.flatMap(
+  Effect.context<Database | DatabaseActivity | DatabaseConfig | SealedTables>(),
+  (context) =>
+    Layer.build(
+      Layer.merge(MemberNamesLive, WorkspaceOrgsLive).pipe(
+        Layer.provide(Layer.succeedContext(context))
+      )
+    )
+);
+
+const eventually = (
+  read: Effect.Effect<readonly string[]>,
+  expected: readonly string[]
+) =>
+  Effect.delay(read, "50 millis").pipe(
+    Effect.repeat({
+      until: (rows) => JSON.stringify(rows) === JSON.stringify(expected),
+    }),
+    Effect.timeoutTo({
+      duration: "3 seconds",
+      onSuccess: (rows) => rows,
+      onTimeout: () => ["timed out"],
+    })
+  );
+
 const ids = (
   entries: readonly { readonly file: { readonly id: ExternalId } }[]
 ) => entries.map((entry) => entry.file.id);
@@ -183,5 +211,30 @@ it.live(Live)("visible files", (it) => {
       yield* space.apply([member("Maya Lopez", true)]);
       expect(yield* names.of(space.workspaceId)).toEqual([]);
     })
+  );
+
+  it.effect("another instance's cached names and orgs follow commits", () =>
+    Effect.gen(function* () {
+      const space = yield* setUpWorkspace("workspace-cache-sync");
+      yield* space.apply([member("Maya Chen"), org("Acme")]);
+      const other = yield* otherInstance;
+      const names = Context.get(other, MemberNames);
+      const orgs = Context.get(other, WorkspaceOrgs);
+      const nameOf = names
+        .of(space.workspaceId)
+        .pipe(Effect.map((rows) => rows.map((row) => row.name)));
+      const orgOf = orgs
+        .of(space.workspaceId)
+        .pipe(Effect.map((rows) => rows.map((row) => row.name)));
+      expect(yield* nameOf).toEqual(["Maya Chen"]);
+      expect(yield* orgOf).toEqual(["Acme"]);
+
+      yield* space.apply([member("Maya Lopez"), org("Acme Corp")]);
+      expect(yield* eventually(nameOf, ["Maya Lopez"])).toEqual(["Maya Lopez"]);
+      expect(yield* eventually(orgOf, ["Acme Corp"])).toEqual(["Acme Corp"]);
+
+      yield* space.apply([member("Maya Lopez", true)]);
+      expect(yield* eventually(nameOf, [])).toEqual([]);
+    }).pipe(Effect.scoped)
   );
 });

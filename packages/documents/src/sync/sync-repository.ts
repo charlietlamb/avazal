@@ -61,13 +61,23 @@ export const makeSyncRepository = (db: DocumentDatabase) => ({
         )
       )
       .limit(100),
-  stale: (now: Date) =>
+  claimStale: (now: Date) =>
     db
-      .select()
-      .from(documentBinding)
-      .where(and(lte(refreshDue, now), idle(db)))
-      .orderBy(refreshDue, documentBinding.documentId)
-      .limit(32),
+      .update(documentBinding)
+      .set({ refreshedAt: now })
+      .where(
+        inArray(
+          documentBinding.documentId,
+          db
+            .select({ id: documentBinding.documentId })
+            .from(documentBinding)
+            .where(and(lte(refreshDue, now), idle(db)))
+            .orderBy(refreshDue, documentBinding.documentId)
+            .limit(32)
+            .for("update", { skipLocked: true })
+        )
+      )
+      .returning(),
   nextStaleAt: async () => {
     const [row] = await db
       .select({

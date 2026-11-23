@@ -20,7 +20,8 @@ const RUNS = 5;
 
 const ReadsLive = ChatReadsLive.pipe(
   Layer.provideMerge(CryptoLive),
-  Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
+  Layer.provideMerge(DatabaseLive),
+  Layer.provideMerge(DatabaseConfigLive)
 );
 
 const timed = <A>(label: string, run: Effect.Effect<A>) =>
