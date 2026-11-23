@@ -692,3 +692,79 @@ test("search and saved preview show an author absent from the loaded directory",
   await expect(preview).toContainText(author);
   await expect(preview).not.toContainText("Unknown");
 });
+
+test.describe("inline message authorization", () => {
+  test.use({ video: "on" });
+
+  test("keeps focus during validation and lets an inline rejection retry", async ({
+    page,
+  }, info) => {
+    await slackControl("/latency", { apiMs: 0, fileMs: 0 });
+    await page.goto(listUrl());
+    const row = page
+      .locator('[data-design="todo-row"]')
+      .filter({ hasText: "Link a message" });
+    await row.getByRole("button", { name: "Add link", exact: true }).click();
+    const input = page.getByRole("combobox", { name: LABEL });
+    await input.fill(QUERY);
+    await expect(
+      page.getByRole("option").filter({ hasText: REMOTE })
+    ).toBeVisible();
+    let pending: Route | undefined;
+    let confirmations = 0;
+    await page.route("**/v1/chat/search/message?**", (route) => {
+      confirmations += 1;
+      pending = route;
+    });
+    await input.press("ArrowDown");
+    await input.press("Enter");
+    await expect.poll(() => pending !== undefined).toBe(true);
+    await expect(page.locator(POPUP)).toContainText("Attaching message…");
+    await expect(input).toBeFocused();
+    await expect(input).toBeEnabled();
+    await expect(input).toHaveAttribute("readonly", "");
+    await input.press("Enter");
+    expect(confirmations).toBe(1);
+    await pending?.fulfill({ json: { message: null, provider: "searched" } });
+    await expect(page.locator(POPUP).getByRole("alert")).toContainText(
+      "Couldn’t attach this message"
+    );
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue(QUERY);
+    await expect(input).not.toHaveAttribute("readonly");
+    const response = await page.request.get(
+      `/v1/chat/conversations/${fixture.generalId}/lists/${fixture.listId}`
+    );
+    expect(response.ok()).toBe(true);
+    const data: { tasks: { values: Record<string, unknown> }[] } =
+      await response.json();
+    const untouched = data.tasks.find(({ values }) =>
+      JSON.stringify(values.Col0).includes("Link a message")
+    );
+    expect(untouched).toBeDefined();
+    expect(JSON.stringify(untouched?.values.Col4 ?? null)).not.toContain(
+      fixture.remoteUrl
+    );
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((value) => {
+        document.documentElement.classList.toggle("dark", value === "dark");
+        document.documentElement.style.colorScheme = value;
+      }, theme);
+      await page.screenshot({
+        path: info.outputPath(`inline-rejection-${theme}.png`),
+        animations: "disabled",
+      });
+    }
+    await page.unroute("**/v1/chat/search/message?**");
+    await page.getByRole("button", { name: "Retry attachment" }).click();
+    await expect(input).toHaveCount(0);
+    await expect(row.locator('[data-design="todo-ref"]')).toBeVisible();
+    await page.reload();
+    await row
+      .getByRole("button", { name: "Link a message", exact: true })
+      .click();
+    await expect(
+      page.getByRole("complementary", { name: "Item details" })
+    ).toContainText(REMOTE);
+  });
+});
