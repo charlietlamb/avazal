@@ -10,6 +10,9 @@ PLATFORM="${PLATFORM:-linux/amd64}"
 SKIP_BUILD="${SKIP_BUILD:-0}"
 SKIP_MIGRATE="${SKIP_MIGRATE:-0}"
 ROLLBACK_ON_FAILURE="${ROLLBACK_ON_FAILURE:-1}"
+KEEP_IMAGES="${KEEP_IMAGES:-10}"
+LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:-30}"
+HEALTH_CHECK='{"Protocol":"HTTP","Path":"/healthz","Interval":5,"Timeout":5,"HealthyThreshold":1,"UnhealthyThreshold":6}'
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORKER_STOPPED_ON=""
 
@@ -136,7 +139,62 @@ update_service() {
         | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.WORKER_ENABLED = "true"
         | del(.CodeRepository)')"
   aws_ apprunner update-service --service-arn "$arn" --source-configuration "$source" \
-    --query OperationId --output text
+    --health-check-configuration "$HEALTH_CHECK" --query OperationId --output text
+}
+
+ensure_log_retention() {
+  local groups group
+  groups="$(aws_ logs describe-log-groups --log-group-name-prefix "/aws/apprunner/${APP}/" \
+    --query "logGroups[?retentionInDays != \`${LOG_RETENTION_DAYS}\`].logGroupName" --output text)" \
+    || { log "could not list App Runner log groups"; return 0; }
+  for group in $groups; do
+    if aws_ logs put-retention-policy --log-group-name "$group" --retention-in-days "$LOG_RETENTION_DAYS"; then
+      log "log group $group keeps $LOG_RETENTION_DAYS days"
+    else
+      log "could not set retention on $group"
+    fi
+  done
+}
+
+ensure_image_lifecycle() {
+  local desired current
+  desired="$(jq -cn --argjson keep "$KEEP_IMAGES" '{rules: [
+    {rulePriority: 1, description: "expire untagged",
+      selection: {tagStatus: "untagged", countType: "sinceImagePushed", countUnit: "days", countNumber: 1},
+      action: {type: "expire"}},
+    {rulePriority: 2, description: ("keep " + ($keep | tostring)),
+      selection: {tagStatus: "any", countType: "imageCountMoreThan", countNumber: $keep},
+      action: {type: "expire"}}
+  ]}')"
+  current="$(aws_ ecr get-lifecycle-policy --repository-name "$APP" --query lifecyclePolicyText --output text 2>/dev/null || echo '{}')"
+  if [ "$(jq -cS . <<<"$current")" = "$(jq -cS . <<<"$desired")" ]; then
+    return 0
+  fi
+  if aws_ ecr put-lifecycle-policy --repository-name "$APP" --lifecycle-policy-text "$desired" >/dev/null; then
+    log "ECR lifecycle keeps $KEEP_IMAGES images"
+  else
+    log "could not set the ECR lifecycle policy"
+  fi
+}
+
+stale_images() {
+  jq -c --argjson keep "$KEEP_IMAGES" --arg pinned "$1" '
+    ($pinned | split(" ")) as $tags
+    | .imageDetails | sort_by(.imagePushedAt) | reverse | .[$keep:]
+    | map(select(any(.imageTags[]?; . as $tag | $tags | index($tag)) | not) | {imageDigest})
+    | .[:100]'
+}
+
+prune_images() {
+  local stale
+  stale="$(aws_ ecr describe-images --repository-name "$APP" --output json | stale_images "$1")" \
+    || { log "could not list ECR images"; return 0; }
+  [ "$stale" != "[]" ] || return 0
+  if aws_ ecr batch-delete-image --repository-name "$APP" --image-ids "$stale" >/dev/null; then
+    log "pruned $(jq length <<<"$stale") images older than the newest $KEEP_IMAGES"
+  else
+    log "could not prune old ECR images"
+  fi
 }
 
 wait_for_operation() {
@@ -195,6 +253,8 @@ main() {
   previous="$(current_image "$arn")"
   data_key="$(aws_ kms describe-key --key-id "$DATA_KEY_ALIAS" --query KeyMetadata.Arn --output text)"
   log "deploying $image (previous $previous)"
+  ensure_log_retention
+  ensure_image_lifecycle
 
   if [ "$SKIP_BUILD" = 1 ]; then
     image_exists "$tag" || fail "image tag $tag is not in ECR"
@@ -215,6 +275,7 @@ main() {
   if wait_for_operation "$arn" "$operation" && healthy_at "$tag"; then
     WORKER_STOPPED_ON=""
     log "deployed $tag"
+    prune_images "$tag ${previous##*:}"
     echo "previous image: $previous" >&2
     return 0
   fi
