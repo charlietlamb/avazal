@@ -1558,3 +1558,34 @@ test("⌘J pressed quickly walks forward through unreads without bouncing back",
     });
   }
 });
+
+test("⌘J from a new tab reaches the unread conversation behind it", async ({
+  page,
+}) => {
+  await openDesign(page);
+  const visited = new Set<string>();
+  for (;;) {
+    const next = (await jumpRow(page).getAttribute("href")) ?? "";
+    if (visited.has(next)) {
+      break;
+    }
+    visited.add(next);
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect(page).toHaveURL(next);
+  }
+  await sidebarLink(page, "design").click();
+  await expect(mainCard(page)).toContainText("Message #design");
+  const latest = mainCard(page).getByRole("article").last();
+  await latest.hover();
+  await latest.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Mark unread" }).click();
+  await page.getByRole("button", { name: "New tab" }).click();
+  const newTab = page.getByRole("region", { name: "New tab" });
+  await expect(newTab).toBeVisible();
+  await expect(sidebarLink(page, "design")).toHaveAttribute("data-newest", "");
+  await page.screenshot({ path: test.info().outputPath("new-tab-before.png") });
+  await page.keyboard.press("ControlOrMeta+j");
+  await expect(newTab).toBeHidden();
+  await expect(mainCard(page)).toContainText("Message #design");
+  await page.screenshot({ path: test.info().outputPath("new-tab-after.png") });
+});
