@@ -48,7 +48,7 @@ export function MessageSearchPicker({
   return (
     <Combobox.Root<RemoteMessageHit>
       autoHighlight
-      disabled={locked}
+      disabled={disabled}
       filter={null}
       inputValue={state.input}
       items={state.messages}
@@ -74,12 +74,13 @@ export function MessageSearchPicker({
         }
       }}
       onValueChange={(message) => {
-        if (message !== null) {
+        if (message !== null && !locked) {
           actions.pick(message);
           setOpen(true);
         }
       }}
       open={open}
+      readOnly={select.isPending}
       value={null}
     >
       <Combobox.Input
@@ -95,7 +96,7 @@ export function MessageSearchPicker({
           }
           if (event.key === "Escape") {
             event.stopPropagation();
-            if (!open) {
+            if (!open || select.isPending) {
               onCancel?.();
             }
           }
