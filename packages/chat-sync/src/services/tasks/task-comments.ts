@@ -1,5 +1,6 @@
 import type { ChatChange } from "@avazal/chat/domain/changes";
 import { Rejected } from "@avazal/chat/domain/errors";
+import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type { TaskThread } from "@avazal/chat/ports/chat-provider-types";
 import { ChatSurfaceReads } from "@avazal/chat/repositories/surfaces/surfaces";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -18,6 +19,7 @@ import {
   type Writer,
 } from "../writes/write-context";
 import { commentMessages } from "./task-comment-messages";
+import { makeTaskCommentReads, TaskCommentRead } from "./task-comment-reads";
 
 export interface TaskCommentsShape {
   readonly comment: (
@@ -81,6 +83,7 @@ export const TaskCommentsLive = Layer.effect(
     const context = yield* WriteContext;
     const reads = yield* ChatSurfaceReads;
     const known = yield* Ref.make(new Map<string, Known>());
+    const sharedRead = yield* makeTaskCommentReads;
 
     const inLists = (session: Session, conversationId: ConversationId) =>
       Effect.filterOrFail(
@@ -94,42 +97,54 @@ export const TaskCommentsLive = Layer.effect(
         Ref.update(known, (map) => new Map(map).set(key, { at, thread }))
       );
 
+    const readShared = (
+      writer: Writer,
+      chat: ChatSession,
+      fileId: ExternalId,
+      itemId: ExternalId,
+      cursor?: string
+    ) =>
+      sharedRead(
+        new TaskCommentRead(
+          writer.workspaceId,
+          writer.viewer.accountId,
+          fileId,
+          itemId,
+          cursor,
+          chat.taskComments === undefined
+            ? Effect.fail(UNSUPPORTED)
+            : chat.taskComments(fileId, itemId, cursor)
+        )
+      );
+
     const fetch = (
       writer: Writer,
       fileId: ExternalId,
       itemId: ExternalId,
       cursor?: string
-    ) =>
-      writer.run((chat) =>
-        chat.taskComments === undefined
-          ? Effect.fail(UNSUPPORTED)
-          : chat.taskComments(fileId, itemId, cursor)
-      );
+    ) => writer.run((chat) => readShared(writer, chat, fileId, itemId, cursor));
 
     const threadFor = (
       writer: Writer,
       fileId: ExternalId,
       itemId: ExternalId
     ) =>
-      Effect.gen(function* () {
-        const key = keyOf(writer, fileId, itemId);
-        const cached = (yield* Ref.get(known)).get(key);
-        const now = yield* Clock.currentTimeMillis;
-        if (
-          cached !== undefined &&
-          now - cached.at < Duration.toMillis(FRESH)
-        ) {
-          return cached.thread;
-        }
-        return yield* fetch(writer, fileId, itemId).pipe(
-          Effect.tap((thread) => remember(key, thread)),
-          Effect.catchTag("Rejected", (error) =>
-            cached === undefined
-              ? Effect.fail(error)
-              : Effect.succeed(cached.thread)
-          )
-        );
-      });
+      writer.run((chat) =>
+        Effect.gen(function* () {
+          const key = keyOf(writer, fileId, itemId);
+          const cached = (yield* Ref.get(known)).get(key);
+          const now = yield* Clock.currentTimeMillis;
+          if (
+            cached !== undefined &&
+            now - cached.at < Duration.toMillis(FRESH)
+          ) {
+            return cached.thread;
+          }
+          return yield* readShared(writer, chat, fileId, itemId).pipe(
+            Effect.tap((thread) => remember(key, thread))
+          );
+        })
+      );
 
     const present = (
       writer: Writer,
