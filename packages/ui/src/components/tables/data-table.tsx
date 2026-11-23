@@ -107,6 +107,7 @@ export function DataTable<Row>({
   isSelected,
   label,
   onKeyDown,
+  rowBody,
   rowKey,
   rowOverlay,
   rowProps,
@@ -128,6 +129,7 @@ export function DataTable<Row>({
   readonly isSelected?: (row: Row) => boolean;
   readonly label: string;
   readonly onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
+  readonly rowBody?: (row: Row, render: () => ReactNode) => ReactNode;
   readonly rowKey: (row: Row) => string;
   readonly rowOverlay?: (row: Row) => ReactNode;
   readonly rowProps?: (row: Row) => DataAttributes;
@@ -153,6 +155,27 @@ export function DataTable<Row>({
       </td>
     </tr>
   );
+  const renderCells = (row: Row) => (
+    <>
+      {columns.map((column, index) => (
+        <td
+          className={cn(laneClass(column), look.cell, frozenAt(index))}
+          key={column.id}
+          style={laneStyle(column)}
+        >
+          {index === 0 ? rowOverlay?.(row) : null}
+          {column.cell(row)}
+        </td>
+      ))}
+      {actions === undefined ? null : (
+        <td className={cn("flex shrink-0 p-0", look.cell, actionsClassName)}>
+          <ListActions className="w-full gap-2" reveal={actionsReveal}>
+            {actions(row)}
+          </ListActions>
+        </td>
+      )}
+    </>
+  );
   const bodyRows = (list: readonly Row[]) =>
     list.map((row) => (
       <ListRow
@@ -162,23 +185,9 @@ export function DataTable<Row>({
         render={<tr />}
         selected={isSelected?.(row) ?? false}
       >
-        {columns.map((column, index) => (
-          <td
-            className={cn(laneClass(column), look.cell, frozenAt(index))}
-            key={column.id}
-            style={laneStyle(column)}
-          >
-            {index === 0 ? rowOverlay?.(row) : null}
-            {column.cell(row)}
-          </td>
-        ))}
-        {actions === undefined ? null : (
-          <td className={cn("flex shrink-0 p-0", look.cell, actionsClassName)}>
-            <ListActions className="w-full gap-2" reveal={actionsReveal}>
-              {actions(row)}
-            </ListActions>
-          </td>
-        )}
+        {rowBody === undefined
+          ? renderCells(row)
+          : rowBody(row, () => renderCells(row))}
       </ListRow>
     ));
   const blocks = body ?? [{ _tag: "Rows", key: "rows", rows: rows ?? [] }];

@@ -17,7 +17,7 @@ export function useTodoRestore(
       }
       node.scrollTop = place.scrollTop;
       if (titleId !== undefined) {
-        focusCell(place.itemId, titleId);
+        focusCell(place.itemId, titleId, node);
       }
       rememberTodoPlace(fileId, { ...place, itemId: null, scrollTop: 0 });
     },
