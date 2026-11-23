@@ -30,7 +30,7 @@ Every main board is 1440 × 900. Boards sit 1600px apart (160px gutter); rows si
 | 06 · Slack sync | `814-2` | 9600 | `ET7-2`, `F15-2`, `FRY-0`, `LRO-0`, `TJV-0`, `Y5Y-0`, `YDX-0`, `YLW-0`, `UEF-0`, `ULJ-0`, `USN-0`, `YU5-0`, `13QL-0`, `10WI-0`, `132R-0`, `11GA-0`, `13H7-0`, `117T-0`, `11P6-0`, `11XC-0`, `125I-0`, `12DO-0`, `12LU-0`, `12U0-0`, `14H9-0`, `14RX-0`, `13Z2-0`, `147J-0`, `14XW-0` |
 | 07 · Schedules | `81B-2` | 11100 | `G26-0`, `GGW-0`, `GOD-0`, `GVU-0`, `V0T-0`, `V85-0`, `VFJ-0` |
 | 08 · Notifications and activity | `81P-2` | 12600 | `IQE-0`, `IXU-0`, `J5B-0`, `VLJ-0`, `VRV-0` |
-| 09 · States | `81W-2` | 14100 | `JHJ-0`, `JTT-0`, `K63-0`, `QU3-0`, `QY3-0`, `Q6N-0`, `NARROW_ID` |
+| 09 · States | `81W-2` | 14100 | `JHJ-0`, `JTT-0`, `K63-0`, `QU3-0`, `QY3-0`, `Q6N-0`, `16ZR-0`, `177H-0` |
 | 10 · Queues | `Y1O-0` | 15600 | `W40-0`, `WH1-0`, `WU2-0`, `X73-0`, `XJR-0`, `Z9S-0`, `ZNV-0`, `101I-0`, `10F5-0`, `157L-0`, `15M0-0` |
 | 11 · Mine | `Y1V-0` | 17100 | `PK3-0` |
 
@@ -346,7 +346,8 @@ A task from a Slack message is `ET7-2` (06.1); a task from a schedule is `GOD-0`
 | `QU3-0` 09.4 · Empty queue | "No open tasks in #work" |
 | `QY3-0` 09.5 · Search, no matches | "No tasks match" |
 | `Q6N-0` 09.6 · Done, Older loading | The Done tab's Older group expanding while it loads |
-| `NARROW_ID` 09.7 · Narrowest window, longest titles | 960 × 600 window (the desktop minimum): rail and sidebar 300px, the content panel at its minimum beside the 300px details pane, the longest task title and queue name truncating in the table, sidebar and pane |
+| `16ZR-0` 09.7 · Narrowest window, longest title | 960 × 600, the desktop minimum in `window.ts`. The queue "enterprise-billing-and-refund-escalations-emea" truncates in the header and the sidebar; #858's 125-character title truncates in its row and in Running. The table keeps #, Task, Claimed by (agent only) and State; Lease moves to the details pane |
+| `177H-0` 09.8 · Narrowest window, details pane | Same window with #858 open. Below 1024px the details pane replaces the table (`SidePaneLayout` hides the list), so the pane fills the content plane; the title wraps, the run card's file path and the queue name truncate |
 
 | Data | |
 |---|---|
@@ -421,7 +422,7 @@ Every gap in the plan's Board gaps list (`docs/plans/task-queue.md`) and the boa
 | 28 Notifications | `VLJ-0` 08.4, `VRV-0` 08.5 |
 | 29 Mine tab | `PK3-0` 11.1 |
 | 30 States | `QU3-0` 09.4, `QY3-0` 09.5, `Q6N-0` 09.6 |
-| 31 Quality bar | `NARROW_ID` 09.7 (narrowest window, longest title and queue name). Light mode is Later |
+| 31 Quality bar | `16ZR-0` 09.7 and `177H-0` 09.8: the narrowest window (960 × 600) with the longest task title and queue name, with and without the details pane. Light mode is Later |
 | 32 Bind a Slack List | `ZNV-0` 10.7, `101I-0` 10.8, `10F5-0` 10.9; from an unbound list tab `14RX-0` 06.26 |
 | 33 Importing | `13QL-0` 06.13 |
 | 34 List-bound header and sidebar row | `10WI-0` 06.14 |

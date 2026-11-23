@@ -25,7 +25,7 @@ Paper file "Avazal board", page **Final · Tasks** (`p-4-2`). Paper is the sourc
 | 06 · Slack sync | 06.1 Started in Slack; 06.2 Replies both ways; 06.3 Done, posted back; 06.4–06.8 Slack disconnected and paused; 06.9 Edited in Slack; 06.10 Not sent to Slack; 06.11 Already tracked; 06.12 Request deleted in Slack; 06.13 Importing a Slack List; 06.14 Synced with a Slack List; 06.15 Work log from Slack, by surface; 06.16–06.17 Row deleted in Slack (cancelled, kept); 06.18–06.24 List paused; 06.25–06.26 Conversation list tab (synced, not synced); 06.27 Synced with a channel and a list; 06.28 One surface paused; 06.29 Post to Slack |
 | 07 · Schedules | 07.1 Schedules; 07.2 Set up; 07.3 History; 07.4 Paused, key revoked; 07.5 History, skipped, missed, paused; 07.6 Paused, other reasons; 07.7 Time zone, last day of month |
 | 08 · Notifications and activity | 08.1 Ask in notifications; 08.2 Done in notifications; 08.3 Lease lost in notifications; 08.4 Unblocked and failed; 08.5 Coalesced native notice |
-| 09 · States | 09.1 Loading; 09.2 Empty; 09.3 Error; 09.4 Empty queue; 09.5 Search, no matches; 09.6 Done, Older loading; 09.7 Narrowest window, longest titles |
+| 09 · States | 09.1 Loading; 09.2 Empty; 09.3 Error; 09.4 Empty queue; 09.5 Search, no matches; 09.6 Done, Older loading; 09.7 Narrowest window, longest title; 09.8 Narrowest window, details pane |
 | 10 · Queues | 10.1 New queue; 10.2 Members; 10.3 Bind a Slack channel; 10.4 Make private, live claims; 10.5 Archive queue; 10.6 Archived queue; 10.7 Bind a Slack List; 10.8 List picker, refusals; 10.9 No lists on a free Slack plan; 10.10 Bind a channel to a list-synced queue; 10.11 Stop syncing one surface |
 | 11 · Mine | 11.1 Mine |
 
@@ -1250,7 +1250,7 @@ For the designer thread. Each needs a board or state on "Final · Tasks". Struck
 28. ~~**Notifications**: an unblocked task row, a failed task row, and the "3 tasks are ready" coalesced native notice.~~ Drawn: 08.4 (`VLJ-0`), 08.5 (`VRV-0`).
 29. ~~**Mine tab**: the board for the Mine tab.~~ Drawn: 11.1 (`PK3-0`).
 30. ~~**States**: per-queue empty ("No open tasks in #work"), search with no matches ("No tasks match"), and the Done "Older" expansion while it loads.~~ Drawn: 09.4–09.6.
-31. **Quality bar**: narrowest pane, longest title and queue names, and light mode for every board. Drawn: the narrowest window with the longest title and queue name on 09.7 (`NARROW_ID`). Light mode stays Later.
+31. **Quality bar**: narrowest pane, longest title and queue names, and light mode for every board. Drawn: the narrowest window with the longest title and queue name, 09.7 (`16ZR-0`) and 09.8 with the details pane (`177H-0`). Light mode stays Later.
 32. ~~**Bind a Slack List**: the dialog from queue settings and from an unbound list tab. List picker (empty on a free Slack plan), preview with the row count, one picker per role with the suggested column, the "Stays in Slack" list, the "Add a Last edited by column" hint, and the refusals (list too large, already synced with another queue, shared with the whole workspace for a private queue, not editable by you).~~ Drawn: 10.7–10.9, 06.26.
 33. ~~**Importing**: the queue while a bound list's rows are first read ("Importing 240 rows from Roadmap"), and adopted legacy items keeping their PR chips.~~ Drawn: 06.13 (`13QL-0`).
 34. ~~**List-bound queue header and sidebar row**: the list glyph, "Synced with Roadmap · Open in Slack", and the binder's name.~~ Drawn: 06.14 (`10WI-0`).
