@@ -5,6 +5,7 @@ import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar"
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { TaskBoard } from "@/components/tasks/board/task-board";
+import { DeleteTaskDialog } from "@/components/tasks/delete-task-dialog";
 import { NewItemDialog } from "@/components/tasks/new-item/new-item-dialog";
 import { TaskPane } from "@/components/tasks/pane/task-pane";
 import { TaskTable } from "@/components/tasks/table/task-table";
@@ -96,6 +97,15 @@ export function TasksTab({
             </TableToolbar>
           </SidePane.Layout>
         </div>
+        <DialogPresence value={tab.deletion.target}>
+          {(target) => (
+            <DeleteTaskDialog
+              onClose={tab.deletion.close}
+              onDelete={tab.deletion.confirm}
+              target={target}
+            />
+          )}
+        </DialogPresence>
         <DialogPresence value={context.adding}>
           {(values) => (
             <NewItemDialog
