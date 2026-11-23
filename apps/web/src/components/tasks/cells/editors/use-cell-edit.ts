@@ -7,6 +7,7 @@ import {
   type Task,
   type TaskField,
 } from "@avazal/schema/tasks/tasks";
+import { use } from "react";
 import type { CellExit } from "@/components/tasks/cells/editors/cell-input";
 import {
   useTasks,
@@ -15,6 +16,7 @@ import {
 } from "@/components/tasks/tasks-context";
 import { focusCell } from "@/tasks/cells/cell-focus";
 import { editableText, isEdited } from "@/tasks/cells/editable-text";
+import { TableScopeContext } from "@/tasks/cells/table-scope";
 import {
   type InputKind,
   isInputKind,
@@ -25,6 +27,7 @@ import {
 export function useCellEdit(task: Task, field: TaskField) {
   const { save, setEditing, today } = useTasks("save", "setEditing", "today");
   const latest = useTasksLatest();
+  const table = use(TableScopeContext);
   const active = useTasksSelect(
     ({ editing }) => editing?.itemId === task.id && editing.fieldId === field.id
   );
@@ -32,7 +35,7 @@ export function useCellEdit(task: Task, field: TaskField) {
   const initial = active ? editableText(value, latest().nameOf) : "";
   const stay = () => {
     setEditing(null);
-    focusCell(task.id, field.id);
+    focusCell(task.id, field.id, table?.current ?? undefined);
   };
   const step = (delta: number) => {
     const { cells } = latest();
@@ -43,7 +46,7 @@ export function useCellEdit(task: Task, field: TaskField) {
     }
     const text = next.editable && isInputKind(next.type._tag);
     setEditing(text ? { itemId: task.id, fieldId: next.id } : null);
-    focusCell(task.id, next.id);
+    focusCell(task.id, next.id, table?.current ?? undefined);
   };
   const leave = (exit: CellExit) => {
     if (exit === "blur") {

@@ -1,24 +1,26 @@
 import type { Task, TaskRef } from "@avazal/schema/tasks/tasks";
+import { use } from "react";
 import { useJumpToMessage } from "@/components/tasks/messages/use-jump-to-message";
 import { useTasksLatest } from "@/components/tasks/tasks-context";
 import { openOutside } from "@/lib/links/open-outside";
+import { TableScopeContext } from "@/tasks/cells/table-scope";
 import { rememberTodoPlace, todoReturn } from "@/tasks/todo-places";
 
 export const TODO_SCROLLER = "todo-scroll";
 
-const scrollTopOf = () =>
-  document.querySelector(`[data-design="${TODO_SCROLLER}"] table`)?.scrollTop ??
-  0;
-
 export function useMessageJump(allowSlackFallback = true) {
   const jump = useJumpToMessage(allowSlackFallback);
   const latest = useTasksLatest();
+  const table = use(TableScopeContext);
   return (task: Task, ref: TaskRef, newTab: boolean) =>
     jump(ref, newTab, (target) => {
       const { conversation, source, tab } = latest();
       rememberTodoPlace(source.ref.fileId, {
         itemId: task.id,
-        scrollTop: scrollTopOf(),
+        scrollTop:
+          table?.current?.scrollTop ??
+          document.activeElement?.closest("table")?.scrollTop ??
+          0,
         tabId: tab.id,
       });
       todoReturn.set({
