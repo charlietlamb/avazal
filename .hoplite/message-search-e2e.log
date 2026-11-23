@@ -1,0 +1,124 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker"
+NOTICE:  database "e2e_10884" does not exist, skipping
+stack ready web=http://127.0.0.1:32785 server=http://127.0.0.1:35033 db=e2e_10884
+
+Running 3 tests using 1 worker
+
+  ✘  1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:34:1 › searches across channels and persists an unimported message reference (6.8s)
+  -  2 apps/web/e2e/specs/45-todo-message-picker.spec.ts:99:1 › debounces, reuses cached results and supports keyboard selection and paste
+  -  3 apps/web/e2e/specs/45-todo-message-picker.spec.ts:165:1 › ignores stale results and allows genuine retry after a search failure
+
+
+  1) apps/web/e2e/specs/45-todo-message-picker.spec.ts:34:1 › searches across channels and persists an unimported message reference 
+
+    Error: expect(locator).not.toContainText(expected) failed
+
+    Locator: getByRole('option')
+    Expected substring: not "private material must stay hidden"
+    Error: strict mode violation: getByRole('option') resolved to 2 elements:
+        1) <div role="option" id="base-ui-_r_3u_-0" aria-selected="false" class="flex h-16 cursor-default flex-col justify-center gap-0.5 rounded-control px-2 text-label outline-none data-highlighted:bg-menu-selected data-disabled:opacity-50">…</div> aka getByRole('option', { name: 'Alice Archer general Mon 12:' })
+        2) <div role="option" id="base-ui-_r_3u_-1" aria-selected="false" class="flex h-16 cursor-default flex-col justify-center gap-0.5 rounded-control px-2 text-label outline-none data-highlighted:bg-menu-selected data-disabled:opacity-50">…</div> aka getByRole('option', { name: 'Bob Baker random Mon 12:21 AM' })
+
+    Call log:
+      - Expect "not toContainText" getByRole('option') with timeout 10000ms
+      - waiting for getByRole('option')
+
+
+      49 |     page.getByRole("option").filter({ hasText: GENERAL })
+      50 |   ).toBeVisible();
+    > 51 |   await expect(page.getByRole("option")).not.toContainText(
+         |                                              ^
+      52 |     "private material must stay hidden"
+      53 |   );
+      54 |   const denied = await page.request.get(
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/45-todo-message-picker.spec.ts:51:46
+
+    Error Context: apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/error-context.md
+
+    Error Context: apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/45-todo-message-picker-sea-fbf3e-nimported-message-reference/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    apps/web/e2e/specs/45-todo-message-picker.spec.ts:34:1 › searches across channels and persists an unimported message reference 
+  2 did not run
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[00:21:01.321] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_ks978r4nfwex9gatnae8
+  organizationId: org_cyrg1zepqzma2w8d3bxq
+seeded chat canonical for charlie@avazal.test: workspace chws_ks978r4nfwex9gatnae8, 148 board changes in 356ms
+--- gmail.log
+fake gmail http://127.0.0.1:37259 control=35623
+--- slack.log
+fake slack http://127.0.0.1:19170 control=19171
+--- github.log
+--- server.log
+[00:21:30.309] INFO (#4380): chat import mode set
+  mode: all
+  traceId: f70472d9c9a37565f87244fc21ca53ae
+  workspaceId: chws_nkm38na3w6sedzc63mp7
+timestamp=2026-11-23T00:21:30.471Z level=INFO fiber=#4397 message="chat search seed finished" job=ChatBackfill accountId=chac_k3w5gs4yk5dvqa9escja workspaceId=chws_nkm38na3w6sedzc63mp7 calls=1 group=chat:chws_nkm38na3w6sedzc63mp7:search conversations=4
+[00:21:30.471] INFO (#4397): chat search seed finished
+  job: ChatBackfill
+  accountId: chac_k3w5gs4yk5dvqa9escja
+  workspaceId: chws_nkm38na3w6sedzc63mp7
+  calls: 1
+  group: chat:chws_nkm38na3w6sedzc63mp7:search
+  conversations: 4
+timestamp=2026-11-23T00:21:30.789Z level=INFO fiber=#4541 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_nkm38na3w6sedzc63mp7 group=chat:chws_nkm38na3w6sedzc63mp7:history
+[00:21:30.789] INFO (#4541): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_nkm38na3w6sedzc63mp7
+  group: chat:chws_nkm38na3w6sedzc63mp7:history
+timestamp=2026-11-23T00:21:37.854Z level=INFO fiber=#6293 message="scope keys destroyed" keys=1 accountId=chac_k3w5gs4yk5dvqa9escja traceId=afeb0290909f7e91401879493ed034c4 scope=chat:chws_nkm38na3w6sedzc63mp7
+[00:21:37.854] INFO (#6293): scope keys destroyed
+  keys: 1
+  accountId: chac_k3w5gs4yk5dvqa9escja
+  traceId: afeb0290909f7e91401879493ed034c4
+  scope: chat:chws_nkm38na3w6sedzc63mp7
+timestamp=2026-11-23T00:21:37.855Z level=INFO fiber=#6293 message="chat data deleted" memberships=3 activityDone=0 accountId=chac_k3w5gs4yk5dvqa9escja traceId=afeb0290909f7e91401879493ed034c4 later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=3
+[00:21:37.855] INFO (#6293): chat data deleted
+  memberships: 3
+  activityDone: 0
+  accountId: chac_k3w5gs4yk5dvqa9escja
+  traceId: afeb0290909f7e91401879493ed034c4
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 3
+timestamp=2026-11-23T00:21:37.874Z level=ERROR fiber=#6293 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_k3w5gs4yk5dvqa9escja traceId=afeb0290909f7e91401879493ed034c4
+[00:21:37.874] ERROR (#6293): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_k3w5gs4yk5dvqa9escja
+  traceId: afeb0290909f7e91401879493ed034c4
+--- web.log
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+  VITE v8.3.8  ready in 855 ms
+
+  ➜  Local:   http://127.0.0.1:32785/
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[DOMException [AbortError]: This operation was aborted]
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+error: script "test:e2e" exited with code 1
