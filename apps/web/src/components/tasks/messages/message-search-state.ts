@@ -1,0 +1,85 @@
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { TaskRef } from "@avazal/schema/tasks/tasks";
+import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { fetchPermalink } from "@/chat/api/provider-link-api";
+import { searchLookups } from "@/chat/search/search-lookups";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { messageSearchQuery } from "@/components/tasks/messages/message-search-query";
+import { INLINE_ERRORS } from "@/errors/error-policy";
+import { slackMessageRef } from "@/tasks/links/task-message";
+
+export const useMessageSearch = (
+  onSelect: (ref: TaskRef) => void,
+  disabled: boolean
+) => {
+  const directory = useChatDirectory();
+  const [input, setInput] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const q = input.trim();
+  const pasted = slackMessageRef(q);
+  const searchable =
+    q.length > 1 && !/^\w+:\/\//u.test(q) && !/^www\./iu.test(q);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(q), 180);
+    return () => clearTimeout(timer);
+  }, [q]);
+  const enabled = searchable && q === debounced && !disabled;
+  const search = useInfiniteQuery({
+    ...messageSearchQuery(directory.workspaceId, debounced),
+    enabled: enabled && directory.workspaceId !== null,
+  });
+  const pages = enabled ? (search.data?.pages ?? []) : [];
+  const messages = [
+    ...new Map(
+      pages.flatMap((page) =>
+        page.messages.map(
+          ({ message }) =>
+            [`${message.conversationId}:${message.id}`, message] as const
+        )
+      )
+    ).values(),
+  ];
+  const lookups = pages.reduce(
+    (known, page) => searchLookups(page, known),
+    directory
+  );
+  const select = useMutation({
+    mutationFn: async (message: ChatMessage) => {
+      const url = await fetchPermalink(message.conversationId, message.id);
+      const ref = slackMessageRef(url);
+      if (ref === null) {
+        throw new Error("Couldn’t get a Slack message link");
+      }
+      return ref;
+    },
+    onSuccess: onSelect,
+    meta: INLINE_ERRORS,
+  });
+  const warning = pages.some(
+    (page) =>
+      page.provider === "busy" ||
+      page.provider === "unavailable" ||
+      page.provider === "unused"
+  );
+  return {
+    state: {
+      input,
+      pasted,
+      messages,
+      lookups,
+      warning,
+      search,
+      select,
+      searching: searchable && (q !== debounced || search.isPending),
+      searchable,
+    },
+    actions: {
+      setInput: (value: string) => {
+        select.reset();
+        setInput(value);
+      },
+      pick: (message: ChatMessage) => select.mutate(message),
+    },
+  };
+};
