@@ -1,0 +1,56 @@
+$ bash apps/web/e2e/run.sh "42-todo-sheet-slack.spec.ts" "42-todo-sheet.spec.ts" "47-todo-status-picker.spec.ts" "48-todo-delete.spec.ts"
+NOTICE:  database "e2e_19200" does not exist, skipping
+stack ready web=http://127.0.0.1:44733 server=http://127.0.0.1:36287 db=e2e_19200
+
+Running 65 tests using 1 worker
+
+item painted 76ms after click
+  ✓   1 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:219:1 › an item's title and chips paint from the list without waiting on the network (6.2s)
+  ✓   2 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the list row persists and closes the matching split pane (15.7s)
+  ✓   3 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the split detail persists and closes the matching split pane (11.2s)
+  ✓   4 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:395:1 › an item opens in its own split pane beside the table, steps and closes (7.4s)
+  ✓   5 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:435:1 › links a library document to a Slack todo and shows an authorized backlink (6.8s)
+  ✓   6 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:478:1 › a document backlink uses another authorized channel for the same Slack list (1.2s)
+  ✓   7 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:544:1 › the merge preference survives reloading a Slack todo without changing its completion (12.4s)
+TODO READ COUNTS {"opened":["/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017/items/Rec0000018/comments","/v1/work/items/7422114c-80cb-4f8a-8e79-5c8ae88139cc","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/messages/1795440875.348000/replies","/v1/work/items/7422114c-80cb-4f8a-8e79-5c8ae88139cc","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017/items/Rec0000018/comments","/v1/chat/workspaces/chws_yyksqg2gg39g7qnpjyqw/usergroups","/v1/chat/workspaces/chws_yyksqg2gg39g7qnpjyqw/members"],"completion":["/v1/work/items/7422114c-80cb-4f8a-8e79-5c8ae88139cc","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/messages","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017","/v1/documents","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017/items/Rec0000018/comments","/v1/work/items/7422114c-80cb-4f8a-8e79-5c8ae88139cc","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017"],"lists":2,"views":0,"details":2}
+  ✓   8 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:595:1 › completion reconciles without duplicate list or view reads (12.2s)
+  ✓   9 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:660:1 › completes a Slack todo and undoes it after read-back (15.5s)
+  ✓  10 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:726:1 › links verified development, explicitly chooses a PR, and shows the compact chip (44.5s)
+  -  11 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:897:1 › a signed GitHub merge completes the linked Slack todo and Undo reopens it
+  ✓  12 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:953:1 › the browser pane shows the source and pages and posts Slack comments (6.8s)
+  ✓  13 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1043:1 › a failed background comment refresh retains comments and recovers only after manual retry (8.6s)
+  ✓  14 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1106:1 › rows follow Slack position and columns follow each view (8.9s)
+  ✘  15 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1146:1 › F filters through three-part chips and ⇧D shows or hides properties (15.5s)
+  -  16 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1193:1 › Display switches to the List layout and groups by due window
+  -  17 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1229:1 › an in-place rename writes the title to Slack
+  -  18 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1247:1 › New item creates the title, due date and message in one Slack write
+  -  19 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1294:1 › New item takes a typed date and Create more keeps the dialog for the next
+  -  20 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1364:1 › the pane edits Context in the message edit card
+  -  21 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1421:1 › Create item on a message prefills its text and link
+  -  22 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1464:1 › an item whose document link fails still saves and opens to fix the link
+  -  23 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1504:3 › New item survives fuzz seed 1
+  -  24 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1504:3 › New item survives fuzz seed 2
+  -  25 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1504:3 › New item survives fuzz seed 3
+  -  26 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1520:1 › completing writes the done column, Undo writes it back
+  -  27 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1542:1 › Go to message opens the message and Back to Todo returns to the row
+  -  28 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1600:1 › Go to message opens a message far above the latest window in view, without shifting
+  -  29 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1636:1 › Go to message opens the thread of a reply linked without its thread
+  -  30 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1663:1 › in a browser a message Avazal never imported stays on the sheet and offers Slack, without shifting
+  -  31 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1698:1 › the pane shows the linked message as a card that opens it
+  -  32 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1755:1 › a shared item opens its pane at once and its message chip opens the message
+  -  33 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1821:1 › retrying a comment with a lost response reuses the Slack reply
+  -  34 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1946:1 › an uncertain comment can post against a cold server cache
+  -  35 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1994:1 › a legacy desktop comment page does not replace the browser's paginated page
+  -  36 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:2114:1 › inside the desktop app the pane reads and posts comments through its Slack session
+  -  37 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:2164:1 › inside the desktop app filters and sorts save into Slack views, both ways
+  -  38 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:2226:1 › a teammate's edit in Slack appears in the open list without a reload
+  ✓  39 apps/web/e2e/specs/42-todo-sheet.spec.ts:51:3 › todo sheet v2 › the merge switch saves before GitHub or a branch is linked (8.0s)
+  ✓  40 apps/web/e2e/specs/42-todo-sheet.spec.ts:70:3 › todo sheet v2 › rows follow Slack position while the API returns them reversed (4.2s)
+  ✓  41 apps/web/e2e/specs/42-todo-sheet.spec.ts:81:3 › todo sheet v2 › views switch between Open, Completed and All items (4.3s)
+  ✓  42 apps/web/e2e/specs/42-todo-sheet.spec.ts:96:3 › todo sheet v2 › a custom Slack view applies its viewer and date filters (4.0s)
+  ✓  43 apps/web/e2e/specs/42-todo-sheet.spec.ts:109:3 › todo sheet v2 › a text cell saves on Enter, cancels on Escape and saves on blur (4.3s)
+  ✓  44 apps/web/e2e/specs/42-todo-sheet.spec.ts:130:3 › todo sheet v2 › Tab saves the title and moves to the next cell (4.5s)
+  ✓  45 apps/web/e2e/specs/42-todo-sheet.spec.ts:143:3 › todo sheet v2 › a title cleared and saved reads Untitled (4.6s)
+  ✓  46 apps/web/e2e/specs/42-todo-sheet.spec.ts:155:3 › todo sheet v2 › a failed save puts the value back and offers Retry (4.7s)
+  ✓  47 apps/web/e2e/specs/42-todo-sheet.spec.ts:166:3 › todo sheet v2 › an invalid message link keeps the cell open and says why (4.8s)
+  ✓  48 apps/web/e2e/specs/42-todo-sheet.spec.ts:181:3 › todo sheet v2 › completing holds the row in Open, Undo brings it back (4.6s)
