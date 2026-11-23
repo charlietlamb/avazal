@@ -1,0 +1,6 @@
+$ bash apps/web/e2e/run.sh "apps/web/e2e/specs/42-todo-sheet-slack.spec.ts" --grep "forward comments|browser pane shows|cached|retry|comment.*failure" --output ".hoplite/comments-e2e-verified"
+NOTICE:  database "e2e_19453" does not exist, skipping
+stack ready web=http://127.0.0.1:36605 server=http://127.0.0.1:43241 db=e2e_19453
+
+Running 5 tests using 1 worker
+

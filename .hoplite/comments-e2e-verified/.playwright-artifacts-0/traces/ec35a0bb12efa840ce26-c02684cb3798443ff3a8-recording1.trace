@@ -1,0 +1,31 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1795441405362,"monotonicTime":10593.536,"sdkLanguage":"javascript","title":"42-todo-sheet-slack.spec.ts:863 › forward comments preserve pages, cooldown and retry in light"}
+{"type":"before","callId":"dypf@42","startTime":10843.779,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"dypf@42","time":10850.244,"message":"→ GET http://127.0.0.1:36605/v1/chat/workspaces"}
+{"type":"log","callId":"dypf@42","time":10850.263,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"dypf@42","time":10850.269,"message":"  accept: */*"}
+{"type":"log","callId":"dypf@42","time":10850.273,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"dypf@42","time":10850.277,"message":"  cookie: avazal.session_token=pu3f4Hvw2PrB4NTjxIl5fhP67dJk1a3v.2GezkXQ7cHBbHpWEk0p0ziIGVJDXadb9ErSnQBkvEqM%3D; avazal.session_token_multi-pu3f4hvw2prb4ntjxil5fhp67djk1a3v=pu3f4Hvw2PrB4NTjxIl5fhP67dJk1a3v.2GezkXQ7cHBbHpWEk0p0ziIGVJDXadb9ErSnQBkvEqM%3D"}
+{"type":"log","callId":"dypf@42","time":10893.067,"message":"← 401 Unauthorized"}
+{"type":"log","callId":"dypf@42","time":10893.079,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"dypf@42","time":10893.084,"message":"  content-length: 0"}
+{"type":"log","callId":"dypf@42","time":10893.095,"message":"  date: Mon, 23 Nov 2026 13:43:25 GMT"}
+{"type":"log","callId":"dypf@42","time":10893.101,"message":"  server-timing: app;dur=13.7, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"dypf@42","time":10893.104,"message":"  x-trace-id: 12068857b06a65602b25e0d737b76a84"}
+{"type":"log","callId":"dypf@42","time":10893.107,"message":"  connection: keep-alive"}
+{"type":"log","callId":"dypf@42","time":10893.109,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"dypf@42","endTime":10893.481,"result":{"response":{"url":"http://127.0.0.1:36605/v1/chat/workspaces","status":401,"statusText":"Unauthorized","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"0"},{"name":"date","value":"Mon, 23 Nov 2026 13:43:25 GMT"},{"name":"server-timing","value":"app;dur=13.7, slack;dur=0;desc=\"0 calls\""},{"name":"x-trace-id","value":"12068857b06a65602b25e0d737b76a84"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":36605},"timing":{"startTime":1795441405615,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":0,"secureConnectionStart":-1,"connectEnd":4.641999999999825,"requestStart":4.641999999999825,"responseStart":44.469999999999345},"responseEndTiming":45.24699999999939,"fetchUid":"95a11e42c64794aa4b6d0a23e59277b4"}}}
+{"type":"before","callId":"dypf@45","startTime":10897.166,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"dypf@45","time":10900.194,"message":"→ GET http://127.0.0.1:36605/v1/chat/workspaces"}
+{"type":"log","callId":"dypf@45","time":10900.203,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"dypf@45","time":10900.206,"message":"  accept: */*"}
+{"type":"log","callId":"dypf@45","time":10900.209,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"dypf@45","time":10900.211,"message":"  cookie: avazal.session_token=pu3f4Hvw2PrB4NTjxIl5fhP67dJk1a3v.2GezkXQ7cHBbHpWEk0p0ziIGVJDXadb9ErSnQBkvEqM%3D; avazal.session_token_multi-pu3f4hvw2prb4ntjxil5fhp67djk1a3v=pu3f4Hvw2PrB4NTjxIl5fhP67dJk1a3v.2GezkXQ7cHBbHpWEk0p0ziIGVJDXadb9ErSnQBkvEqM%3D"}
+{"type":"log","callId":"dypf@45","time":10927.629,"message":"← 401 Unauthorized"}
+{"type":"log","callId":"dypf@45","time":10927.64,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"dypf@45","time":10927.644,"message":"  content-length: 0"}
+{"type":"log","callId":"dypf@45","time":10927.646,"message":"  date: Mon, 23 Nov 2026 13:43:25 GMT"}
+{"type":"log","callId":"dypf@45","time":10927.648,"message":"  server-timing: app;dur=2.7, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"dypf@45","time":10927.651,"message":"  x-trace-id: b1bd01ff06accf0a9b01d2ad08892425"}
+{"type":"log","callId":"dypf@45","time":10927.653,"message":"  connection: keep-alive"}
+{"type":"log","callId":"dypf@45","time":10927.655,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"dypf@45","endTime":10927.74,"result":{"response":{"url":"http://127.0.0.1:36605/v1/chat/workspaces","status":401,"statusText":"Unauthorized","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"0"},{"name":"date","value":"Mon, 23 Nov 2026 13:43:25 GMT"},{"name":"server-timing","value":"app;dur=2.7, slack;dur=0;desc=\"0 calls\""},{"name":"x-trace-id","value":"b1bd01ff06accf0a9b01d2ad08892425"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":36605},"timing":{"startTime":1795441405668,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":-1,"secureConnectionStart":-1,"connectEnd":-1,"requestStart":0.4290000000000873,"responseStart":27.164999999999054},"responseEndTiming":27.377999999998792,"fetchUid":"4e6509fc072f74d36bc2288457891ab9"}}}
