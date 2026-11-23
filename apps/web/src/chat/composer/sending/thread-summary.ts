@@ -15,6 +15,7 @@ type Thread = ChatMessage["thread"];
 
 const IN_FLIGHT: ReadonlySet<OutboxStatus["_tag"]> = new Set([
   "Sending",
+  "Delivered",
   "Waiting",
   "Unconfirmed",
   "Unsynced",
