@@ -123,6 +123,7 @@ export function useUnreadLine({
   conversationId,
   items,
   landOnLine,
+  onReadStart,
   pinned,
   release,
   virtualizer,
@@ -131,6 +132,7 @@ export function useUnreadLine({
   readonly conversationId: ConversationId;
   readonly items: readonly StreamItem[];
   readonly landOnLine: boolean;
+  readonly onReadStart?: () => void;
   readonly pinned: () => boolean;
   readonly release: () => void;
   readonly virtualizer: StreamVirtualizer;
@@ -187,6 +189,7 @@ export function useUnreadLine({
     unread !== null && place === "above" && !unreadSeen ? unread : null;
   const markRead = () => {
     if (unread !== null) {
+      onReadStart?.();
       value?.actions.markRead({
         conversationId,
         messageId: unread.last.id,

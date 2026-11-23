@@ -20,6 +20,7 @@ import { JumpToUnread } from "@/components/chat/stream/reading/jump-to-unread";
 import { useAutoRead } from "@/components/chat/stream/reading/use-auto-read";
 import { useKeptJump } from "@/components/chat/stream/reading/use-kept-jump";
 import { useReadLine } from "@/components/chat/stream/reading/use-read-line";
+import { useReadingSession } from "@/components/chat/stream/reading/use-reading-session";
 import { useUnreadLine } from "@/components/chat/stream/reading/use-unread-line";
 import { useWatchedArrivals } from "@/components/chat/stream/reading/use-watched-arrivals";
 import { StreamFooter } from "@/components/chat/stream/stream-footer";
@@ -102,7 +103,9 @@ export function MessageStream({
   const content = useRef<HTMLDivElement>(null);
   const readingColumn = useReadingColumn();
   const [atBottom, setAtBottom] = useState(true);
+  const reading = useReadingSession(conversation.id);
   const items = useReadLine({
+    preserve: reading.started,
     conversationId: conversation.id,
     items: useWatchedArrivals({
       atBottom,
@@ -140,6 +143,7 @@ export function MessageStream({
     conversationId: conversation.id,
     items,
     landOnLine: !loading && targetMessage === undefined,
+    onReadStart: reading.startReading,
     pinned: stick.pinned,
     release: stick.release,
     virtualizer: stream.virtualizer,
@@ -148,6 +152,7 @@ export function MessageStream({
   useAutoRead({
     conversationId: conversation.id,
     cursor: autoRead.cursor,
+    onReadStart: reading.startReading,
     enabled: autoRead.enabled && (line.caughtUp || line.seenThrough !== null),
     messages: line.caughtUp
       ? autoRead.messages
