@@ -68,6 +68,8 @@ export const searchMatch = (raw: unknown): SearchMatch | null => {
     return null;
   }
   return {
+    channelName: hit.channel.name ?? null,
+    url: hit.permalink,
     conversationId,
     messageId,
     sentAt: tsToDate(messageId),
