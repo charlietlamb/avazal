@@ -12,16 +12,16 @@ import { TODO_SCROLLER } from "@/components/tasks/messages/use-message-jump";
 import { NothingOpenRow } from "@/components/tasks/pane/nothing-open-row";
 import { GroupHeader } from "@/components/tasks/table/group-header";
 import { groupLead } from "@/components/tasks/table/group-lead";
+import { LiveCell, LiveRowsContext } from "@/components/tasks/table/live-cell";
 import { NewTaskRow } from "@/components/tasks/table/new-task-row";
 import { TableAction } from "@/components/tasks/table/table-action";
-import { useFirstScreen } from "@/components/tasks/table/use-first-screen";
+import { useLiveRows } from "@/components/tasks/table/use-live-rows";
 import { useSheetKeys } from "@/components/tasks/table/use-sheet-keys";
 import { useTaskColumns } from "@/components/tasks/table/use-task-columns";
 import { useTasks } from "@/components/tasks/tasks-context";
 import type { TasksContent } from "@/components/tasks/use-tasks-tab";
 import { useTodoRestore } from "@/components/tasks/use-todo-restore";
 import { isTaskDone } from "@/tasks/task-done";
-import { todoPlaces } from "@/tasks/todo-places";
 import type { AppliedView } from "@/tasks/views/apply-view";
 import { groupValues } from "@/tasks/views/group-value";
 import type { ListLanes } from "@/tasks/views/list-lanes";
@@ -47,7 +47,6 @@ export function TaskTable({
   lanes,
   layout,
   loading,
-  narrowed,
   onClearFilters,
 }: {
   readonly applied: AppliedView;
@@ -143,39 +142,49 @@ export function TaskTable({
       ),
     ],
   };
-  const body = useFirstScreen(
-    loading
-      ? [{ _tag: "Rows", key: "loading", rows: source.tasks }]
-      : bodies[content],
-    [tab.id, JSON.stringify(view), layout, content, narrowed],
-    todoPlaces.get().get(source.ref.fileId)?.itemId == null
-  );
+  const body = loading
+    ? [{ _tag: "Rows" as const, key: "loading", rows: source.tasks }]
+    : bodies[content];
+  const live = useLiveRows(body, restore);
+  const columns = (list ? listColumns : tableColumns).map((column) => ({
+    ...column,
+    cell: (task: Task) => (
+      <LiveCell id={task.id} render={() => column.cell(task)} />
+    ),
+  }));
   return (
-    <DataTable
-      actions={(task) =>
-        loading ? null : (
-          <RowActions selected={task.id === selected} task={task} />
-        )
-      }
-      actionsClassName="w-10 justify-center [&>span]:justify-center"
-      actionsReveal="always"
-      body={body}
-      className="min-h-0 overflow-y-auto [scrollbar-width:none]"
-      columns={list ? listColumns : tableColumns}
-      frameClassName={cn("shrink", content === "table" && "min-h-0")}
-      frameDesign={TODO_SCROLLER}
-      headProps={{ "data-design": "todo-columns" }}
-      isSelected={(task) => task.id === selected}
-      label={source.title}
-      onKeyDown={keys}
-      rowKey={(task) => task.id}
-      rowProps={(task) => ({
-        "data-design": "todo-row",
-        "data-done": doneOf(task) ? "" : undefined,
-        "data-row": task.id,
-      })}
-      tableRef={restore}
-      variant={list ? "rows" : "contained"}
-    />
+    <LiveRowsContext value={live.rows}>
+      <DataTable
+        actions={(task) => (
+          <LiveCell
+            id={task.id}
+            render={() =>
+              loading ? null : (
+                <RowActions selected={task.id === selected} task={task} />
+              )
+            }
+          />
+        )}
+        actionsClassName="w-10 justify-center [&>span]:justify-center"
+        actionsReveal="always"
+        body={body}
+        className="min-h-0 overflow-y-auto [scrollbar-width:none]"
+        columns={columns}
+        frameClassName={cn("shrink", content === "table" && "min-h-0")}
+        frameDesign={TODO_SCROLLER}
+        headProps={{ "data-design": "todo-columns" }}
+        isSelected={(task) => task.id === selected}
+        label={source.title}
+        onKeyDown={keys}
+        rowKey={(task) => task.id}
+        rowProps={(task) => ({
+          "data-design": "todo-row",
+          "data-done": doneOf(task) ? "" : undefined,
+          "data-row": task.id,
+        })}
+        tableRef={live.ref}
+        variant={list ? "rows" : "contained"}
+      />
+    </LiveRowsContext>
   );
 }
