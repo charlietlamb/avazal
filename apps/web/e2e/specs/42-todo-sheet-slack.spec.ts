@@ -883,6 +883,69 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
   await expect(pane.getByText(REPLY)).toBeVisible();
 });
 
+test("a failed background comment refresh retains comments and recovers only after manual retry", async ({
+  page,
+}, info) => {
+  await openList(page);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const comment = pane.getByText(BOOKED, { exact: true });
+  const error = pane.getByText("Couldn’t refresh comments.");
+  const retry = pane.getByRole("button", { name: "Retry", exact: true });
+  await expect(comment).toBeVisible();
+  const beforeRefresh = await pane
+    .locator('[data-design="todo-comments"]')
+    .innerText();
+  const commentsUrl = "**/items/*/comments**";
+  let refreshes = 0;
+  let failing = true;
+  await page.route(commentsUrl, (route) => {
+    if (route.request().method() !== "GET") {
+      return route.fallback();
+    }
+    refreshes += 1;
+    return failing ? route.fulfill({ status: 503 }) : route.fallback();
+  });
+  await page.clock.setSystemTime(new Date(Date.now() + 30_000));
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Reflect.deleteProperty(document, "visibilityState");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(error).toBeVisible();
+  await expect(comment).toBeVisible();
+  await expect(pane.getByText("No comments yet.")).toHaveCount(0);
+  expect(refreshes).toBe(1);
+  await info.attach("comments-background-refresh-failed", {
+    body: await pane.screenshot(),
+    contentType: "image/png",
+  });
+  await retry.click();
+  await expect.poll(() => refreshes).toBe(2);
+  await expect(error).toBeVisible();
+  await expect(comment).toBeVisible();
+  await expect(pane.getByText("No comments yet.")).toHaveCount(0);
+  failing = false;
+  await retry.click();
+  await expect.poll(() => refreshes).toBe(3);
+  await expect(error).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
+  await expect(comment).toBeVisible();
+  await expect(pane.locator('[data-design="todo-comments"]')).toHaveText(
+    beforeRefresh
+  );
+  await info.attach("comments-background-refresh-recovered", {
+    body: await pane.screenshot(),
+    contentType: "image/png",
+  });
+});
+
 test("rows follow Slack position and columns follow each view", async ({
   page,
 }) => {
