@@ -1,0 +1,13 @@
+$ bash apps/web/e2e/run.sh "apps/web/e2e/specs/42-todo-sheet-slack.spec.ts" --grep "forward comments|browser pane shows|cached|retry|comment.*failure" --output ".hoplite/comments-e2e-verified"
+NOTICE:  database "e2e_19453" does not exist, skipping
+stack ready web=http://127.0.0.1:36605 server=http://127.0.0.1:43241 db=e2e_19453
+
+Running 5 tests using 1 worker
+
+  ✓  1 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:863:3 › forward comments preserve pages, cooldown and retry in light (6.8s)
+  ✓  2 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:863:3 › forward comments preserve pages, cooldown and retry in dark (7.2s)
+  ✓  3 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:954:1 › the browser pane shows the source and pages and posts Slack comments (9.0s)
+  ✓  4 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1044:1 › a failed background comment refresh retains comments and recovers only after manual retry (6.1s)
+  ✓  5 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1821:1 › retrying a comment with a lost response reuses the Slack reply (9.0s)
+
+  5 passed (56.3s)
