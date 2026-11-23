@@ -19,12 +19,14 @@ export function useAutoRead({
   cursor,
   enabled,
   messages,
+  onReadStart,
   threadRootId,
 }: {
   readonly conversationId: ConversationId;
   readonly cursor: ReadCursor | null;
   readonly enabled: boolean;
   readonly messages: readonly ChatMessage[];
+  readonly onReadStart?: () => void;
   readonly threadRootId: ExternalId | null;
 }) {
   const value = useMessageActions();
@@ -43,6 +45,7 @@ export function useAutoRead({
       : !sentThreadReads.has(key));
   const send = useEffectEvent(async (messageId: ExternalId) => {
     attempted.current = key;
+    onReadStart?.();
     const read = await value?.actions.markRead({
       conversationId,
       messageId,

@@ -7,6 +7,7 @@ import {
 } from "@/chat/messages/stream-items";
 
 interface HeldLine {
+  readonly baseline: unknown;
   readonly before: string | null;
   readonly conversationId: ConversationId;
   readonly read: boolean;
@@ -19,10 +20,11 @@ const nextLine = (
   held: HeldLine,
   conversationId: ConversationId,
   items: readonly StreamItem[],
-  live: string | null
+  live: string | null,
+  baseline: unknown
 ): HeldLine => {
-  const fresh: HeldLine = { before: live, conversationId, read: false };
-  const same = held.conversationId === conversationId;
+  const fresh: HeldLine = { baseline, before: live, conversationId, read: false };
+  const same = held.conversationId === conversationId && held.baseline === baseline;
   if (same && held.before === live && !held.read) {
     return held;
   }
@@ -38,19 +40,22 @@ const nextLine = (
 
 /* The New line holds its place while you read through, and stays as a read line until you leave the conversation, so the stream never jumps. */
 export function useReadLine({
+  baseline,
   conversationId,
   items,
 }: {
   readonly conversationId: ConversationId;
   readonly items: readonly StreamItem[];
+  readonly baseline?: unknown;
 }): readonly StreamItem[] {
   const live = newLineKey(items);
   const [held, setHeld] = useState<HeldLine>({
+    baseline,
     before: live,
     conversationId,
     read: false,
   });
-  const line = nextLine(held, conversationId, items, live);
+  const line = nextLine(held, conversationId, items, live, baseline);
   if (line !== held) {
     setHeld(line);
   }

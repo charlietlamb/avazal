@@ -1,4 +1,5 @@
 import type { Conversation, ReadCursor } from "@avazal/schema/chat/chat";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import {
@@ -8,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { chatKeys } from "@/chat/data/chat-keys";
 import type { PendingEntries } from "@/chat/composer/outbox/use-pending-messages";
 import type { OlderMessages } from "@/chat/messages/history/use-older-messages";
 import type { StreamItem } from "@/chat/messages/stream-items";
@@ -19,6 +21,7 @@ import { MessageStreamRow } from "@/components/chat/stream/message-stream-row";
 import { JumpToUnread } from "@/components/chat/stream/reading/jump-to-unread";
 import { useAutoRead } from "@/components/chat/stream/reading/use-auto-read";
 import { useKeptJump } from "@/components/chat/stream/reading/use-kept-jump";
+import { useReadingSession } from "@/components/chat/stream/reading/use-reading-session";
 import { useReadLine } from "@/components/chat/stream/reading/use-read-line";
 import { useUnreadLine } from "@/components/chat/stream/reading/use-unread-line";
 import { useWatchedArrivals } from "@/components/chat/stream/reading/use-watched-arrivals";
@@ -102,7 +105,15 @@ export function MessageStream({
   const content = useRef<HTMLDivElement>(null);
   const readingColumn = useReadingColumn();
   const [atBottom, setAtBottom] = useState(true);
+  const reading = useReadingSession(
+    chatKeys.messages(
+      conversation.workspaceId,
+      conversation.id,
+      targetMessage === undefined ? undefined : ExternalId.make(targetMessage)
+    )
+  );
   const items = useReadLine({
+    baseline: reading.baseline,
     conversationId: conversation.id,
     items: useWatchedArrivals({
       atBottom,
@@ -140,6 +151,7 @@ export function MessageStream({
     conversationId: conversation.id,
     items,
     landOnLine: !loading && targetMessage === undefined,
+    onReadStart: reading.startReading,
     pinned: stick.pinned,
     release: stick.release,
     virtualizer: stream.virtualizer,
@@ -148,6 +160,7 @@ export function MessageStream({
   useAutoRead({
     conversationId: conversation.id,
     cursor: autoRead.cursor,
+    onReadStart: reading.startReading,
     enabled: autoRead.enabled && (line.caughtUp || line.seenThrough !== null),
     messages: line.caughtUp
       ? autoRead.messages
