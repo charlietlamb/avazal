@@ -1,0 +1,14 @@
+$ bash apps/web/e2e/run.sh "42-todo-sheet-slack.spec.ts" "42-todo-sheet.spec.ts" "47-todo-status-picker.spec.ts" "48-todo-delete.spec.ts"
+NOTICE:  database "e2e_19200" does not exist, skipping
+stack ready web=http://127.0.0.1:44733 server=http://127.0.0.1:36287 db=e2e_19200
+
+Running 65 tests using 1 worker
+
+item painted 76ms after click
+  ✓   1 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:219:1 › an item's title and chips paint from the list without waiting on the network (6.2s)
+  ✓   2 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the list row persists and closes the matching split pane (15.7s)
+  ✓   3 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the split detail persists and closes the matching split pane (11.2s)
+  ✓   4 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:395:1 › an item opens in its own split pane beside the table, steps and closes (7.4s)
+  ✓   5 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:435:1 › links a library document to a Slack todo and shows an authorized backlink (6.8s)
+  ✓   6 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:478:1 › a document backlink uses another authorized channel for the same Slack list (1.2s)
+  ✓   7 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:544:1 › the merge preference survives reloading a Slack todo without changing its completion (12.4s)
