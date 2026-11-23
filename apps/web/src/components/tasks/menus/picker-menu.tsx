@@ -91,7 +91,10 @@ export function PickerMenu({
         {selected.length === 0 ? null : (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => onChange([])}>
+            <DropdownMenuItem
+              className="text-ink-muted"
+              onClick={() => onChange([])}
+            >
               Clear
             </DropdownMenuItem>
           </>

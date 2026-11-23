@@ -2,6 +2,7 @@ import {
   DEFAULT_TASK_VIEW,
   type ListView,
   type Task,
+  type TaskField,
   type TaskView,
   VIEWER,
 } from "@avazal/schema/tasks/tasks";
@@ -11,6 +12,7 @@ import {
   tasksOf,
 } from "@/components/dev/todo-sheet/todo-sheet-fixture";
 import { MANY, ROWS } from "@/components/dev/todo-sheet/todo-sheet-items";
+import { STATUS_PICKER_FIELD } from "@/components/dev/todo-sheet/todo-status-field";
 import { DUE_WINDOWS } from "@/tasks/views/due-windows";
 import { markEdited } from "@/tasks/views/list-views";
 import type { TodoLayout } from "@/tasks/views/todo-layout";
@@ -20,6 +22,7 @@ type SceneFailure = "none" | "load" | "access" | "save";
 export interface TodoSheetScene {
   readonly comments: "native" | "link" | "pending";
   readonly failure: SceneFailure;
+  readonly fields?: readonly TaskField[];
   readonly layout: TodoLayout;
   readonly loading: boolean;
   readonly readOnly: boolean;
@@ -212,6 +215,7 @@ const SCENES = {
     layout: "board",
     view: edited({ groupBy: "Priority" }),
   }),
+  "status-picker": scene({ fields: [STATUS_PICKER_FIELD] }),
   "board-loading": scene({ layout: "board", loading: true }),
 } satisfies Record<string, TodoSheetScene>;
 
