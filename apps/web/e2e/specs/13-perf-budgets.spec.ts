@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, type Request, test } from "@playwright/test";
 import { settle, syntheticClick, syntheticKey } from "../layout-shift";
 import { machineSlowdown } from "../machine-speed";
 import {
@@ -24,6 +24,20 @@ const CURSOR_RENDERS = 8;
 const UPDATES_TAB = /^Updates/;
 const THREAD_DETAIL = /^\/v1\/mail\/threads\/[^/]+$/;
 const WARM_OPEN_MS = 3000;
+const EVENT_STREAM = /\/events$/;
+
+const trackRequests = (page: Page) => {
+  const open = new Set<Request>();
+  page.on("request", (request) => {
+    if (!EVENT_STREAM.test(new URL(request.url()).pathname)) {
+      open.add(request);
+    }
+  });
+  const close = (request: Request) => open.delete(request);
+  page.on("requestfinished", close);
+  page.on("requestfailed", close);
+  return () => expect.poll(() => open.size).toBe(0);
+};
 
 const median = (values: readonly number[]) => {
   const sorted = values.toSorted((a, b) => a - b);
@@ -79,12 +93,13 @@ test("a warm tab switch renders from cache within the budget", async ({
 test("Enter on a prefetched thread paints its header within the budget", async ({
   page,
 }) => {
+  const requestsSettled = trackRequests(page);
   await page.goto("/inbox?tab=updates");
   await expect(page.locator("ul[data-view='tab:updates']")).toBeVisible();
   const samples: number[] = [];
   for (let sample = 0; sample < SAMPLES; sample++) {
     await syntheticKey(page, "j");
-    await page.waitForLoadState("networkidle");
+    await requestsSettled();
     await settle(page);
     const id = await page
       .locator("[data-thread][data-cursor]")
@@ -106,17 +121,18 @@ test("a j/k cursor move re-renders two rows and costs little script", async ({
   page,
 }) => {
   await recordRenders(page);
+  const requestsSettled = trackRequests(page);
   await page.goto("/inbox?tab=updates");
   await expect(page.locator("ul[data-view='tab:updates']")).toBeVisible();
   await syntheticKey(page, "j");
-  await page.waitForLoadState("networkidle");
+  await requestsSettled();
   await settle(page);
   const scripting: number[] = [];
   const renders: Record<string, number>[] = [];
   for (const key of ["j", "j", "k", "j", "k", "j"]) {
     await takeRenders(page);
     scripting.push(await scriptingMs(page, () => syntheticKey(page, key)));
-    await page.waitForLoadState("networkidle");
+    await requestsSettled();
     renders.push(await takeRenders(page));
   }
   await expectWithinBudget(
