@@ -15,24 +15,24 @@ export function useChatEvents(workspaceId: ChatWorkspaceId | null) {
     if (workspaceId === null) {
       return;
     }
-    const close = shareConnection(`chat:${workspaceId}`, () =>
-      connectChatEvents({
+    return shareConnection(`chat:${workspaceId}`, () => {
+      const close = connectChatEvents({
         create: () => new EventSource("/v1/chat/events"),
         fetchProfile: (memberId) => fetchProfile(workspaceId, memberId),
         listEvents: (after) => fetchChatEvents(workspaceId, after),
         presence: userPresence,
         queryClient,
         workspaceId,
-      })
-    );
-    const refresh = () => {
-      refreshReads(queryClient, workspaceId).catch(() => undefined);
-    };
-    refresh();
-    window.addEventListener("focus", refresh);
-    return () => {
-      window.removeEventListener("focus", refresh);
-      close();
-    };
+      });
+      const refresh = () => {
+        refreshReads(queryClient, workspaceId).catch(() => undefined);
+      };
+      refresh();
+      window.addEventListener("focus", refresh);
+      return () => {
+        window.removeEventListener("focus", refresh);
+        close();
+      };
+    });
   }, [queryClient, workspaceId]);
 }
