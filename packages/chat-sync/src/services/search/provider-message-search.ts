@@ -9,6 +9,7 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import { parseSlackLink } from "@avazal/schema/chat/slack/link";
 import { Effect } from "effect";
 import type { Writer } from "../writes/write-context";
+import { providerMessageMembers } from "./provider-message-members";
 
 const emptyPage = (provider: ProviderSearchState): SearchPage => ({
   counts: {
@@ -72,16 +73,25 @@ export const providerMessageSearch = (
             has: params.has ?? null,
           })
           .pipe(
-            Effect.map(
-              (found): SearchPage => ({
-                ...emptyPage("searched"),
-                counts: {
-                  ...emptyPage("searched").counts,
-                  messages: found.total,
-                },
-                remoteMessages: found.matches.slice(0, count).map(remoteHit),
-                more: page < 100 && page * count < found.total,
-                refine: page >= 100 && page * count < found.total,
+            Effect.flatMap((found) =>
+              Effect.gen(function* () {
+                const matches = found.matches.slice(0, count);
+                const members = yield* providerMessageMembers(
+                  chat,
+                  params.workspaceId,
+                  matches.map((match) => match.authorId)
+                );
+                return {
+                  ...emptyPage("searched"),
+                  counts: {
+                    ...emptyPage("searched").counts,
+                    messages: found.total,
+                  },
+                  remoteMessages: matches.map(remoteHit),
+                  members,
+                  more: page < 100 && page * count < found.total,
+                  refine: page >= 100 && page * count < found.total,
+                } satisfies SearchPage;
               })
             ),
             Effect.catchTags({
