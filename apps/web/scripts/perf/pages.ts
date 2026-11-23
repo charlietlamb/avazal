@@ -2,6 +2,11 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { type Browser, chromium, type Page } from "@playwright/test";
+import {
+  recordRenders,
+  takeRenders,
+  totalRenders,
+} from "../../e2e/render-probe";
 import { AREAS } from "./areas";
 import { stubLatency } from "./latency-stub";
 import { BUSY, observe } from "./probe";
@@ -28,6 +33,7 @@ const PROFILE_TOP = 20;
 const CALLERS_FOR_TOP = 5;
 const CALLER_STACKS = 3;
 const CALLER_DEPTH = 8;
+const TOP_RENDERS = 6;
 const ONLY = process.env.PERF_ONLY ? new RegExp(process.env.PERF_ONLY) : null;
 const wanted = ({ name }: { readonly name: string }) =>
   ONLY === null || ONLY.test(name);
@@ -118,6 +124,8 @@ const newPage = async (browser: Browser, state: State) => {
   await stubSlackCanvas(context);
   await stubLatency(context);
   const page = await context.newPage();
+  page.on("crash", () => log("page crashed"));
+  await recordRenders(page);
   if (CLIENT_RTT_MS > 0) {
     const cdp = await context.newCDPSession(page);
     await cdp.send("Network.emulateNetworkConditions", {
@@ -182,7 +190,9 @@ interface InteractionResult {
   readonly cls: number;
   readonly ms: number;
   readonly profile?: readonly string[];
+  readonly renders: number;
   readonly requests: number;
+  readonly topRenders: string;
   readonly urls: readonly string[];
   readonly work: number;
 }
@@ -278,12 +288,14 @@ const measureInteraction = async (
   page.on("request", onRequest);
   try {
     const cdp = profiled ? await startProfile(page) : null;
+    await takeRenders(page);
     await scenario.act(page);
     await page.waitForFunction(
       () => window.__perfRun?.paintAt != null,
       undefined,
       { timeout: STEP_MS }
     );
+    const renders = await takeRenders(page);
     const profile = cdp === null ? undefined : await stopProfile(cdp);
     await settle(page);
     const run = await page.evaluate(() => {
@@ -297,6 +309,12 @@ const measureInteraction = async (
       ms: run.paintAt - run.inputAt,
       work: (run.commitAt ?? run.paintAt) - (run.actAt ?? run.inputAt),
       profile,
+      renders: totalRenders(renders),
+      topRenders: Object.entries(renders)
+        .sort((left, right) => right[1] - left[1])
+        .slice(0, TOP_RENDERS)
+        .map(([name, times]) => `${name}×${times}`)
+        .join(" "),
       busyFrames: run.busyFrames ?? 0,
       cls: run.cls,
       requests: urls.length,
@@ -374,19 +392,22 @@ const runInteractions = async (
 ) => {
   const report: Record<string, unknown> = {};
   const rows = [
-    "| Interaction | input→paint ms (median) | max | work ms (median) | skeleton frames (median) | requests (median) | CLS (max) | ok |",
-    "|---|---|---|---|---|---|---|---|",
+    "| Interaction | input→paint ms (median) | max | work ms (median) | components rendered (median) | skeleton frames (median) | requests (median) | CLS (max) | ok |",
+    "|---|---|---|---|---|---|---|---|---|",
   ];
-  const page = await newPage(browser, state);
+  let page = await newPage(browser, state);
   for (const scenario of scenarios) {
     const runs: (InteractionResult | Failed)[] = [];
     for (let run = 1; run <= RUNS; run++) {
+      if (page.isClosed()) {
+        page = await newPage(browser, state);
+      }
       const result = await attempt(scenario.name, () =>
         measureInteraction(page, scenario, PROFILE && run === RUNS)
       );
       runs.push(result);
       log(
-        `${scenario.name} ${run}/${RUNS}: ${isFailed(result) ? `FAILED ${result.error}` : `${round(result.ms)} ms (work ${round(result.work)} ms), ${result.busyFrames} skeleton frames, ${result.requests} requests`}`
+        `${scenario.name} ${run}/${RUNS}: ${isFailed(result) ? `FAILED ${result.error}` : `${round(result.ms)} ms (work ${round(result.work)} ms), ${result.renders} renders [${result.topRenders}], ${result.busyFrames} skeleton frames, ${result.requests} requests`}`
       );
       if (!isFailed(result) && result.profile !== undefined) {
         log(`${scenario.name} profile:\n  ${result.profile.join("\n  ")}`);
@@ -399,10 +420,12 @@ const runInteractions = async (
       ? Math.max(...ok.map((run) => run.cls)).toFixed(4)
       : "-";
     rows.push(
-      `| ${scenario.name} | ${show(median(ms))} | ${ok.length ? round(Math.max(...ms)) : "-"} | ${show(median(ok.map((run) => run.work)))} | ${show(median(ok.map((run) => run.busyFrames)))} | ${show(median(ok.map((run) => run.requests)))} | ${cls} | ${status(ok.length, RUNS, runs)} |`
+      `| ${scenario.name} | ${show(median(ms))} | ${ok.length ? round(Math.max(...ms)) : "-"} | ${show(median(ok.map((run) => run.work)))} | ${show(median(ok.map((run) => run.renders)))} | ${show(median(ok.map((run) => run.busyFrames)))} | ${show(median(ok.map((run) => run.requests)))} | ${cls} | ${status(ok.length, RUNS, runs)} |`
     );
   }
-  await page.context().close();
+  if (!page.isClosed()) {
+    await page.context().close();
+  }
   return { report, rows };
 };
 
