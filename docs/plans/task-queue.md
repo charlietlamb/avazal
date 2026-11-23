@@ -1,6 +1,6 @@
 # Task queue plan
 
-Status: plan, 2026-11-23. Nothing built. Avazal becomes the board for work: tasks sit in queues inside the Agents space, and a person or a connected agent claims one under a lease. Tasks can wait on other tasks. Slack shows synced views of the board, in a channel or as a Slack List, and schedules create tasks on a timer. Steps land as TQ-0 to TQ-12. Revised the same day with Charlie's answers to the open decisions: Slack Lists sync both ways instead of being retired, and PR checks ship in the first release.
+Status: plan, 2026-11-23. Nothing built. Avazal becomes the board for work: tasks sit in queues inside the Agents space, and a person or a connected agent claims one under a lease. Tasks can wait on other tasks. Slack shows synced views of the board, in a channel, a Slack List or both, and schedules create tasks on a timer. Steps land as TQ-0 to TQ-12. Revised the same day with Charlie's answers to the open decisions: Slack Lists sync both ways instead of being retired, PR checks ship in the first release, and a queue can sync with a channel and a list at once.
 
 This plan builds on `agent-orchestration.md` (runs, the watcher, the event log, `RunSlack`), `agent-native.md` (run card, chips, agent mode), `triggers.md` (the rule model that schedules extend) and `notifications.md` (the one notice pipeline). It adds no vendor or harness work.
 
@@ -31,7 +31,7 @@ Workflows and `/commands` are on the page "Tasks · later" (L.1–L.4) and are n
 
 ## The idea in one paragraph
 
-A **task** is one row in `tasks`, the table today called `work_item`. It is extended rather than duplicated, so a task keeps the existing per-item PR links and documents. A task lives in a **queue**. Membership of the queue decides who may see and claim its tasks: anyone in the org for a public queue, and the members and the agents they run for a private one. A **claim** is a fenced lease on the task row itself. Each claim increments `fence`, and every write a holder makes must quote its fence while its lease is still live, measured by the database clock. A lapsed or superseded holder therefore cannot win a write, and its rejected write is stored and shown as **Not applied**. An agent claim *is* an agent run. The run carries the task id and the fence that started it, the run watcher renews the lease while the vendor reports the run alive, and the run's final state becomes the task's outcome. **Needs you** is the run's pending ask. **Dependencies** are edges in `task_dependencies`, and a database trigger keeps them acyclic. **Blocked** is derived and never stored: an open task is blocked if and only if a prerequisite is not done. **Slack** is a projection. A per-task worker renders the card and posts messages only from committed state, so Slack can lag Avazal but never lead it. A queue can instead bind to a **Slack List**: each row is one task, edits in the list arrive as ordinary `TaskCommand`s, and a per-list syncer writes the committed tasks back to their rows. The list is a second view of the same `tasks` rows, never a second store. **Schedules** are a new `schedule` kind of the existing triggers. Each occurrence creates one task, keyed so it can never be created twice, and claims it with the trigger's agent.
+A **task** is one row in `tasks`, the table today called `work_item`. It is extended rather than duplicated, so a task keeps the existing per-item PR links and documents. A task lives in a **queue**. Membership of the queue decides who may see and claim its tasks: anyone in the org for a public queue, and the members and the agents they run for a private one. A **claim** is a fenced lease on the task row itself. Each claim increments `fence`, and every write a holder makes must quote its fence while its lease is still live, measured by the database clock. A lapsed or superseded holder therefore cannot win a write, and its rejected write is stored and shown as **Not applied**. An agent claim *is* an agent run. The run carries the task id and the fence that started it, the run watcher renews the lease while the vendor reports the run alive, and the run's final state becomes the task's outcome. **Needs you** is the run's pending ask. **Dependencies** are edges in `task_dependencies`, and a database trigger keeps them acyclic. **Blocked** is derived and never stored: an open task is blocked if and only if a prerequisite is not done. **Slack** is a projection. A per-task worker renders the card and posts messages only from committed state, so Slack can lag Avazal but never lead it. A queue can also bind to a **Slack List**, alone or alongside its channel: each row is one task, edits in the list arrive as ordinary `TaskCommand`s, and a per-list syncer writes the committed tasks back to their rows. The list is another view of the same `tasks` rows, never a second store. A task has at most one thread and one row, and every committed change reaches each once. **Schedules** are a new `schedule` kind of the existing triggers. Each occurrence creates one task, keyed so it can never be created twice, and claims it with the trigger's agent.
 
 ## Decisions this plan is built on
 
@@ -59,6 +59,13 @@ Answered by Charlie on 2026-11-23 (the numbers are the old open-decision numbers
 | 9 | Can org admins see private queues? | No, members only, like Slack private channels. Admins can manage membership |
 | 12 | Does an Avazal mention create a task? | Only in a queue's bound channel. Elsewhere use the message menu's "Create task" |
 | 14 | "Checks 3 of 5" and "Retry checks" | **In the first release.** The GitHub App permission change is requested now (GitHub checks), and TQ-11 is in the main sequence |
+| 17 | Whose Slack account the list sync uses | The member who links the list (the binder). `lists:read` and `lists:write` are user scopes and the bot has neither, so Slack shows the binder as the editor of Avazal's writes. Avazal never posts in row comments |
+| 18 | Setting a list row's Assignee to another person | Claims it for them (`Claim { as: Person }`, a 24h person lease). Only the task owner and org admins may. Anyone else's change is reverted with a note |
+| 19 | A row deleted in the Slack List | An unclaimed open task is cancelled (undoable). A claimed or done task stays, marked "Deleted in Slack" with "Add back to Slack" |
+| 20 | Can a queue sync with a channel and a list at once? | **Yes, both at once.** Every change updates both surfaces (Channel and list together) |
+| 21 | Do commit statuses count toward "Checks 3 of 5"? | Yes. They can't be re-run through the API, so a status-only failure shows "Open in GitHub" instead of Retry |
+| 22 | Who completes a task when a linked PR merges with the merge rule on | The member who turned the rule on (`merge_actor_id`) |
+| 23 | A list edit that can't be traced to one person (no "Last edited by" column, several editors within 5s) | Refused and reverted with "An edit in Slack couldn't be matched to a person". Lists Avazal creates include a "Last edited by" column, and the bind dialog suggests adding one |
 
 ## Rules that keep it DRY
 
@@ -69,7 +76,7 @@ Answered by Charlie on 2026-11-23 (the numbers are the old open-decision numbers
 - **One pure decision.** `decide(task, command, context)` in `packages/schema/src/tasks/decide.ts` is a pure function returning `Either<TaskRefusal, Transition>`. The server applies it under a row lock. The web uses the same function to enable buttons and to apply optimistic updates. The display state comes from one derived function, `taskPhase`.
 - **Runs stay runs.** An agent claim starts an ordinary `agent_runs` row through `RunControl.start`. Asks, the transcript, `fold`, the run card, the step list and the PR part are reused unchanged. No task-specific run states or events.
 - **Triggers stay the one rule model.** A schedule is `Trigger` with `kind: "schedule"`: the same table, store, editor shell, pause reasons, daily cap, history and API. The Schedules page is a filtered view of triggers.
-- **One Slack writer per thread, one per list.** For a run that belongs to a task, `TaskSlack` owns the thread and `RunSlack` skips it. It reuses `ChatWrites`, the persona fallback, the run-card text helpers in `describe.ts`, and the wire's rate budget. `TaskListSync` is the only code that reads or writes a bound Slack List, through the same wire and budget.
+- **One Slack writer per surface.** For a run that belongs to a task, `TaskSlack` owns the thread and `RunSlack` skips it. It reuses `ChatWrites`, the persona fallback, the run-card text helpers in `describe.ts`, and the wire's rate budget. `TaskListSync` is the only code that reads or writes a bound Slack List, through the same wire and budget. A task in a queue bound to both has one writer per surface, each keeping its own bookkeeping row, and neither reads the other.
 - **One way in.** Slack List edits, channel messages, the web, agents and schedules all become `TaskCommand`s with deterministic `requestId`s, so the list needs no apply path, permission check or event kind of its own beyond its refusal and override notes.
 - **One notice pipeline.** Task notices are a server producer step in the existing `Notices` stream (`notifications.md` §5). The client-side `run-notices.ts` skips runs that belong to a task, so nothing notifies twice.
 - **Reuse before adding.** Use `sameTenant` FKs, `sealed` columns, `oneOf` checks, `listenChannels` + `pg_notify`, `runWhenDue`/`makeWake`, `liveStream`/`hintStream`/`sseResponse`, `connectEventStream`/`shareConnection`, `DataTable` and `TableToolbar`, `SidePane`, `SidebarItem`, `Pill`, `AgentMark`/`AgentLabel`, `RunStateMark`, `DropdownMenu`, `SuggestionMenu`, `EmptyState`, `toast`, and the fake harness and Slack fake.
@@ -115,13 +122,13 @@ Six concepts, each justified. Anything not in this list is derived.
 | Concept | Storage | Why it must exist |
 |---|---|---|
 | **Task** | `tasks` (renamed `work_item`) | The unit on the board. Extending `work_item` keeps one identity for PR links and documents. A new table would make two tasks models |
-| **Queue** | `task_queues`, `task_queue_members` | Avazal has no native channels. Every `chat_conversations` row mirrors a Slack conversation, so a Slack channel can't be the board without making Slack the source of truth. A queue optionally binds to one Slack channel or one Slack List for mirroring (decision 20). Membership is the only access rule, which replaces "who can claim" |
+| **Queue** | `task_queues`, `task_queue_members` | Avazal has no native channels. Every `chat_conversations` row mirrors a Slack conversation, so a Slack channel can't be the board without making Slack the source of truth. A queue optionally binds to one Slack channel, one Slack List, or both, for mirroring (decision 20). Membership is the only access rule, which replaces "who can claim" |
 | **Claim / lease** | Columns on `tasks`: `fence`, `lease_owner`, `lease_until`, `lease_renewed_at`, `holder_kind`, `holder_user_id`, `holder_run_id`, `via_user_id` | Columns on the task row make "at most one live claim" true by construction: one row, one holder. A separate claims table can't express "live" in a unique index, because `now()` isn't immutable. History goes in `task_events` |
 | **Dependency** | `task_dependencies (task_id, prerequisite_id)` | The only stored graph fact. Blocked is derived from it |
 | **Task event** | `task_events (task_id, seq)` | Append-only log: the work log, Not applied cards, undo, notices, Slack posts and idempotency all read it. It follows `agent_run_events` (per-row `seq`, gap-free under the row lock, dedupe key) |
 | **Schedule** | `triggers.kind = 'schedule'` + `schedule`, `queue_id`, `next_run_at` | The brief requires a trigger kind. A trigger already holds the owner, the agent, the prompt, pause, the daily cap and history |
 
-Supporting rows with no product meaning: `task_counters` (per-org task numbers), `task_slack_threads` (one Slack binding per task), `task_slack_posts` (exactly-once Slack posts), `task_list_bindings` (one per list-bound queue: the column mapping, the syncer's lease and its pause state) and `task_list_rows` (one Slack List row per task: the row id, the last values seen in Slack, and the version last written). None of them holds a title, a status or a holder, so there is still one tasks model.
+Supporting rows with no product meaning: `task_counters` (per-org task numbers), `task_slack_threads` (at most one Slack thread per task), `task_slack_posts` (exactly-once Slack posts), `task_list_bindings` (one per list-bound queue: the column mapping, the syncer's lease and its pause state) and `task_list_rows` (at most one Slack List row per task: the row id, the last values seen in Slack, and the version last written). Both link tables key on `task_id`, so a task has at most one link per surface. None of them holds a title, a status or a holder, so there is still one tasks model.
 
 ### Task
 
@@ -160,13 +167,13 @@ TaskResult    = { runId: NullOr, pulls: WorkPull[], summary: NullOr(String) }
 ### Queue
 
 ```ts
-TaskQueueId  = Schema.TemplateLiteral("tq_", Schema.String).pipe(Schema.brand("TaskQueueId"))
-QueueAccess  = Schema.Literal("public", "private")
-QueueSlack   = Schema.Union(
-                 Schema.TaggedStruct("Channel", { conversationId, label, state: SlackBindingState }),
-                 Schema.TaggedStruct("List", { listId, label, mapping: ListMapping, binderId, state: SlackBindingState }))
-TaskQueue    = { id, name /* 1–40, unique per org among unarchived */, access, slack: NullOr(QueueSlack),
-                 archivedAt: NullOr(Date), counts: { open, mine } }
+TaskQueueId    = Schema.TemplateLiteral("tq_", Schema.String).pipe(Schema.brand("TaskQueueId"))
+QueueAccess    = Schema.Literal("public", "private")
+ChannelBinding = { conversationId, label, state: SlackBindingState }
+ListBinding    = { listId, label, mapping: ListMapping, binderId, state: SlackBindingState }
+TaskQueue      = { id, name /* 1–40, unique per org among unarchived */, access,
+                   channel: NullOr(ChannelBinding), list: NullOr(ListBinding),     // either, both or neither
+                   archivedAt: NullOr(Date), counts: { open, mine } }
 ```
 
 `ListMapping` is defined under Slack List sync.
@@ -293,6 +300,7 @@ Every invariant below is checked by SQL after each fuzz step (`invariants.ts`), 
 | I15 | Bounded leases | `lease_until <= lease_renewed_at + interval '24 hours'` | Check constraint |
 | I16 | One row per task, one task per row | `task_list_rows` has pk `task_id` and `unique (queue_id, row_id)`, and its task's `queue_id` is the binding's queue | Keys + same-tenant FK + a check in the move path (moving a task out of a list-bound queue tombstones its row link) |
 | I17 | Slack Lists can never be ahead of Avazal | A row is written only from a committed task: `task_list_rows.synced_version ≤ tasks.version`, and every value Avazal writes equals `listCells` of the version recorded with it | `TaskListSync` reads after commit; Slack fuzz |
+| I18 | Mirrors never echo | Every applied event whose `actor.via` is `slack` or `slack_list` traces to a person's action in Slack, never to a card, post or row Avazal wrote. Each surface's `synced_version` moves on its own | Bot-message adoption in `TaskInbox`; the `cells` diff and anchor adoption in `TaskListSync`; Slack fuzz |
 
 ## Schema and migrations
 
@@ -341,7 +349,7 @@ alter table tasks
 | Table | Columns | Constraints |
 |---|---|---|
 | `task_counters` | `organization_id` pk, `last_number int` | |
-| `task_queues` | `id tq_`, `organization_id`, `name` sealed, `name_key` (blind index), `access`, `created_by`, `slack_kind` (`channel \| list`), `slack_conversation_id`, `slack_workspace_external_id`, `slack_state`, `archived_at`, `created_at`, `updated_at` | `unique (organization_id, name_key) where archived_at is null`; `oneOf` access, slack kind and slack state; `slack_kind = 'list'` exactly when a `task_list_bindings` row exists, written in one transaction by `TaskQueues.bind` |
+| `task_queues` | `id tq_`, `organization_id`, `name` sealed, `name_key` (blind index), `access`, `created_by`, `channel_conversation_id`, `channel_workspace_external_id`, `channel_state` (the channel binding; the list binding is its `task_list_bindings` row), `archived_at`, `created_at`, `updated_at` | `unique (organization_id, name_key) where archived_at is null`; `oneOf` access and channel state; the three channel columns are null together. Each surface binds and unbinds on its own, so a queue has neither, either or both |
 | `task_queue_members` | `queue_id`, `organization_id`, `user_id`, `added_by`, `added_at` | pk `(queue_id, user_id)`; same-tenant to `member` (removal cascades) |
 | `task_dependencies` | as above | pk, self-check, same-tenant FKs, acyclic trigger, index `(prerequisite_id)` |
 | `task_events` | `task_id`, `organization_id`, `seq`, `kind`, `actor` jsonb (person, agent or system), `fence`, `request_id`, `request_hash`, `at`, `payload` sealed | pk `(task_id, seq)`; `unique (organization_id, request_id) where request_id is not null`; `oneOf` kind; index `(organization_id, at)` for the notice producer |
@@ -352,7 +360,7 @@ alter table tasks
 | `agent_runs` | + `task_id`, `task_fence` | `unique (task_id, task_fence) where task_id is not null`; FK to `tasks` on delete set null |
 | `triggers` | + `kind text not null default 'message'`, `schedule jsonb`, `queue_id`, `next_run_at`, `last_fired_at`; `when` becomes nullable | `check ((kind = 'message') = (when is not null))`, `check ((kind = 'schedule') = (schedule is not null and queue_id is not null))`; `triggers_due_idx (next_run_at) where kind = 'schedule' and enabled` |
 
-`task_events.kind` is one of: created, edited, moved, claimed, released, handed_off, lease_lapsed, agent_disconnected, start_failed, completed, failed, retried, reopened, cancelled, dependency_added, dependency_removed, blocked, unblocked, prerequisite_reopened, note, not_applied, slack_source_edited, slack_source_deleted, slack_paused, slack_resumed, slack_list_refused, slack_list_overridden, slack_row_deleted, undone. Edits that arrive from a Slack List and apply are ordinary events (`claimed`, `completed`, `edited`, …) whose `actor` carries `via: "slack_list"`, so the work log can say "Tom ticked #812 in Slack".
+`task_events.kind` is one of: created, edited, moved, claimed, released, handed_off, lease_lapsed, agent_disconnected, start_failed, completed, failed, retried, reopened, cancelled, dependency_added, dependency_removed, blocked, unblocked, prerequisite_reopened, note, not_applied, slack_source_edited, slack_source_deleted, slack_paused, slack_resumed, slack_list_refused, slack_list_overridden, slack_row_deleted, undone. Edits that arrive from a Slack List and apply are ordinary events (`claimed`, `completed`, `edited`, …) whose `actor` carries `via: "slack_list"` (or `"slack"` for the channel) and the surface's label, so the work log can say "Tom ticked #812 in Roadmap".
 
 The trigger names `task_dependencies_acyclic` and the error code it raises (`P0001` with `DETAIL` `task_dependency_cycle`) live in `packages/db/src/schema/tasks/dependencies.sql.ts` beside the Drizzle table, and the migration includes them verbatim.
 
@@ -370,7 +378,7 @@ Contracts are in `packages/schema/src/tasks/tasks-api.ts` and `queues-api.ts`, i
 | `POST /v1/tasks/:taskId/commands` | `TaskCommand` → `TaskView` | `TaskNotFound`, `AlreadyClaimed { holder, leaseUntil }`, `StaleClaim { fence }`, `TaskBlocked { waitsFor }`, `VersionConflict { task }`, `TaskFinished`, `TaskInProgress`, `DependencyCycle { path }`, `HolderCantFollow`, `QueueArchived`, `AgentUnavailable`, `NotUndoable`, `RequestReused`, `Forbidden` |
 | `GET /v1/tasks/events` | SSE of `TaskHint { taskId, version, queueId }` through `hintStream`, resumable, with `resync` on reconnect | |
 | `GET /v1/task-queues`, `POST`, `PUT /:queueId`, `PUT/DELETE /:queueId/members/:userId`, `PUT /:queueId/archived` | queue CRUD | `QueueNotFound`, `QueueNameTaken`, `ReleaseRequired { claims }`, `Forbidden` |
-| `PUT /v1/task-queues/:queueId/slack`, `DELETE` | `QueueSlackDraft = Channel { conversationId } \| List { listId, mapping } \| NewList { conversationId }` (`NewList` creates a Slack List from the queue) → `TaskQueue` | `ChannelMorePublic`, `ListBound { queueId }`, `ListTooLarge { rows }`, `ListNotWritable`, `MappingInvalid { role }`, `SlackNotConnected`, `Forbidden` |
+| `PUT /v1/task-queues/:queueId/slack`, `DELETE /:queueId/slack/:surface` (`channel \| list`) | `QueueSlackDraft = Channel { conversationId } \| List { listId, mapping } \| NewList { conversationId }` (`NewList` creates a Slack List from the queue). Each variant sets or replaces only its own surface, and `DELETE` unbinds one → `TaskQueue` | `ChannelMorePublic`, `ListBound { queueId }`, `ListTooLarge { rows }`, `ListNotWritable`, `MappingInvalid { role }`, `SlackNotConnected`, `Forbidden` |
 | `GET /v1/task-queues/slack-lists/:listId/preview` | → `ListPreview { title, rows, columns: TaskField[], suggested: ListMapping, unmapped: TaskField[] }` for the bind dialog | `ListNotFound`, `ListTooLarge`, `SlackNotConnected` |
 | `POST /v1/work/items/:taskId/development/checks/retry` | `{ requestId, headSha }` → `WorkDevelopment` (GitHub checks) | `ChecksNotRetryable { reason }`, `GithubPermissionPending`, `StaleHead` |
 | `POST /dev/tasks/:taskId/lapse`, `POST /dev/clock` | Dev and e2e only (registered by `apps/server/src/dev`), for lease and schedule time travel | |
@@ -400,7 +408,7 @@ There is a new package, `packages/tasks`, like `packages/ambient`. It depends on
 | `TaskStore` | `repositories/task-store.ts` | `insert`, `load(id) FOR UPDATE`, `apply(transition)` (one guarded `UPDATE … RETURNING` per command, the event insert and `pg_notify` in one transaction), `page(query)` (keyset), `counts`, `events(id, after)`, `byRun(runId)` |
 | `TaskQueues` | `services/task-queues.ts` | CRUD, membership, binding, archive. `access(member, queueId)` returns `{ see, claim, manage }` |
 | `Tasks` | `services/tasks.ts` | `create(member, draft)`, `list`, `get`, `apply(member, taskId, command)`. Loads under lock, calls `decide`, persists through `TaskStore`, then hands after-commit effects to `TaskEffects` |
-| `TaskEffects` | `services/task-effects.ts` | After commit: start or cancel runs (`RunControl.start` with `taskRunId`, `RunControl.cancel`), send follow-ups, nudge `TaskSlack`. Each effect is idempotent and also reconciled from durable state by `TaskLeases`, so losing the process between commit and effect loses nothing |
+| `TaskEffects` | `services/task-effects.ts` | After commit: start or cancel runs (`RunControl.start` with `taskRunId`, `RunControl.cancel`), send follow-ups, nudge each linked Slack surface. Each effect is idempotent and also reconciled from durable state by `TaskLeases`, so losing the process between commit and effect loses nothing |
 | `TaskLeases` | `services/task-leases.ts` | Scoped layer on `runWhenDue`. `nextDue` = min `lease_until`. Writes `LeaseLapsed`. Reconciles agent claims with no run after `START_GRACE` (30s), retrying the start once and then releasing with `start_failed` |
 | `TaskRuns` | `services/task-runs.ts` | Consumes `RunFeed` state changes for runs with a `task_id`, applies `runOutcome` with the run's fence, and implements the `RunHeartbeat` port the watcher calls to renew |
 | `TaskFeed` | `services/task-feed.ts` | `listenChannels(['tasks'])` → `PubSub.sliding(1024)` → `hintStream`. Resyncs on reconnect, as `RunFeed` does |
@@ -421,11 +429,12 @@ The write transaction calls `pg_notify('tasks', json {organizationId, taskId, ve
 
 ### Binding
 
-- A queue may bind to one Slack channel, or to one Slack List instead (decision 20, Slack List sync). A private queue may bind only to a private channel (`ChannelMorePublic` otherwise).
+- A queue may bind to one Slack channel, and also to one Slack List (decision 20, Slack List sync). A private queue may bind only to a private channel (`ChannelMorePublic` otherwise).
 - A task gets a `task_slack_threads` row in two cases:
   - It was created from a Slack message. The thread is that message's thread.
-  - It was created in Avazal in a bound queue. Avazal posts a new root card in the bound channel, and that becomes the thread.
+  - It was created in a bound queue any other way: in Avazal, by a schedule, or from a row added in the bound list. Avazal posts a new root card in the bound channel, and that becomes the thread. Tasks that already exist when the channel is bound get no card (Channel and list together).
 - A task created from a message in an unbound channel still binds to that message's thread. That is the existing "keep work in the thread it came from" rule.
+- **Unbind** deletes the binding and the `task_slack_threads` rows in that channel. Cards stay as last rendered, and tasks and any list binding are untouched.
 
 ### Inbound (Slack → Avazal)
 
@@ -484,7 +493,7 @@ Board 06.2 shows Avazal replies in the Slack thread. `agent-native.md` decided t
 
 ## Slack List sync
 
-A queue can bind to one Slack List instead of a channel (decision 20). The list's rows and the queue's tasks are then the same tasks: every task in the queue has exactly one row, and every row exactly one task (I16). Avazal holds the tasks. The list holds a rendering of them, plus any columns Avazal doesn't model, which stay in Slack.
+A queue can bind to one Slack List, on its own or alongside a channel (decision 20). The list's rows and the queue's tasks are then the same tasks: every task in the queue has exactly one row, and every row exactly one task (I16). Avazal holds the tasks. The list holds a rendering of them, plus any columns Avazal doesn't model, which stay in Slack.
 
 ### Binding
 
@@ -499,9 +508,9 @@ A queue can bind to one Slack List instead of a channel (decision 20). The list'
   - a link column named "Avazal" is the anchor.
 
   The binder can change each role. Every other column is listed as "Stays in Slack". Title is required, and so is Done or Status (`MappingInvalid`), or the list couldn't show what's done.
-- **Limits.** At most 1,000 rows, the same 10 pages of 100 that `slack-list-reads.ts` reads today (`ListTooLarge`). One queue per list (`ListBound`). A private queue may bind only to a list that isn't shared with the whole workspace (`files.info` `is_public`, `ListMorePublic` otherwise), the same rule as channels.
+- **Limits.** At most 1,000 rows, counting the rows the binding will create for tasks already in the queue, the same 10 pages of 100 that `slack-list-reads.ts` reads today (`ListTooLarge`). One queue per list (`ListBound`). A private queue may bind only to a list that isn't shared with the whole workspace (`files.info` `is_public`, `ListMorePublic` otherwise), the same rule as channels.
 - **Import.** Binding sets `state = importing`. The syncer reads every row and runs one `Create` per row, with `origin: SlackList`, `origin_key = slack-list:<listId>:<rowId>`, and the row's creator as owner (the binder when the creator has no Avazal member). Done rows import as done. A legacy `work_item` whose `source_*` names this list and row is **adopted** instead: it gains `queue_id`, a number, title and status, so its PR links and documents carry over. Tasks already in the queue get rows. Then `state = active`.
-- **Unbind** deletes the binding and its `task_list_rows`. Tasks and the list are left as they are.
+- **Unbind** deletes the binding and its `task_list_rows`. Tasks, the list and any channel binding are left as they are.
 
 ### Field mapping
 
@@ -559,18 +568,43 @@ Avazal is authoritative, as with the channel binding: Slack can lag but never le
 - **Echo.** Slack sends `file_change` for Avazal's own write too. The next read finds values equal to `cells` and issues nothing.
 - **Done and cancelled** tasks keep their rows, ticked, as done rows are today. **Moving** a task out of a list-bound queue deletes its row (`items.delete`), and moving one in creates a row. Undo moves it back.
 
+### Channel and list together
+
+A queue bound to both keeps one `tasks` row per task, with at most one link per surface: a `task_slack_threads` row and a `task_list_rows` row, each keyed on `task_id`. Neither link refers to the other, and each binding pauses, resumes and unbinds on its own.
+
+- **In.** Both surfaces feed the one command path: `TaskInbox` and `TaskListSync` each turn a person's Slack action into a `TaskCommand` that `Tasks.apply` judges under the row lock, with the editor's rights and fence. The channel can only create tasks and add notes. It never sets a title, status or claim, so the list's "Who wins" rules are the only field-conflict rules, and they treat a change that came through the channel like any other Avazal change.
+- **Out.** The after-commit hook nudges each linked surface once: `TaskSlack.sync(taskId)` for the thread, and `write_due_at` on the list binding. Each surface converges from its own `synced_version`, so one that is paused or rate-limited never holds the other back, and `TaskLeases` reconciles a lost nudge for either from durable state.
+- **Exactly once per surface.** The thread uses `card_pending_key`, `task_slack_posts (task_id, key)` and adoption by `metadata.key`. The row uses `create_key` with `findCreated`, and absolute cell values. One committed version is one card render and one row write, however often either is retried.
+- **No echo.** A mirror write never becomes a command (I18). The card's echo stops in `TaskInbox`, which adopts the bot's own card and posts and never applies them (Inbound table). The row's echo stops in the `cells` diff (Echo, above), and an unknown row whose anchor is a task's URL, or that `findCreated` matches to a `creating` row, is adopted, never created. So a list edit updates the card once, and a mention creates one row, with nothing coming back.
+- **Created on the other surface.**
+
+  | Created from | Thread | Row |
+  |---|---|---|
+  | A mention or "Create task" in the bound channel | That message's thread | A new row |
+  | "Create task" on a message in another channel | That message's thread | A new row |
+  | A row added in the list after binding | A new root card in the bound channel | That row |
+  | Avazal, a schedule or the ambient list tool | A new root card | A new row |
+  | Moved in from another queue | Its thread, if it has one (Q3) | A new row (L20) |
+  | Already in the queue, or imported, when a surface is bound | None (Backfill) | A new or adopted row at import |
+
+- **Notes stay where they're written.** Thread replies and row comments both become task notes in Avazal, and neither is copied to the other surface. Avazal can't post in row comments (decision 17, and `commentOnTask` is deleted). Copying a row comment into the channel would publish it to channel members who may not have the list. State changes a note causes, such as the run completing, mirror to both.
+- **Backfill.** Binding a list to a queue that has tasks gives each task a row during `importing`, at tier 3's pace (about 50 rows a minute), within the 1,000-row limit. Binding a channel posts nothing for tasks that already exist, including those the list import created, because `chat.postMessage` is limited to about one message a second per channel and a backlog would flood it. Only tasks created after the channel is bound get a root card. An older task can get one from ⋯ "Post to Slack", which reuses "Post to Slack again".
+- **Conflicts across surfaces.** Two changes to one task, one from each surface, serialise on the task's row lock in commit order, and `version` records that order. The first to commit wins in Avazal, and the second is judged against the new state: a list edit to a role Avazal changed is overridden (L3), and a refused command is reverted (L5). Both surfaces then render the final version. The card is redrawn in place with `chat.update`, and the row's cells are rewritten if they differ.
+- **Binder lost.** The list pauses `binder_lost` (L15), and the channel keeps syncing on the bot token. After "Take over sync", the write-back creates rows for tasks created in the meantime, and a full read applies list edits made during the pause.
+
 ### Rate limits
 
 - Every call goes through the wire's per-method budget (`tiers.ts`) and `chat_rate_budget`. `files.info` and `items.list` are tier 2 (about 20 a minute per workspace), and `items.update` and `items.create` are tier 3 (about 50 a minute).
 - A full read of a 1,000-row list is 11 calls. A list reads at most once per 15s from `file_change`, plus one poll per 5 minutes, and only one list per workspace reads at a time, so a workspace with ten busy lists stays inside tier 2.
 - Writes batch up to 100 cells across rows per call, at most one write call per list per second. A burst of 300 task changes is three calls.
+- A queue bound to both spends the chat and list budgets independently. `chat_rate_budgets` keys each bucket by tier and method (`tiers.ts`), and each surface has its own due time, so a 429 on one surface defers only that surface.
 - `ratelimited` beyond the wire's `maxWait` sets `read_due_at` or `write_due_at` to `now + retryAfter`. Nothing is lost: the next write renders the latest versions, and the next read sees the latest rows. Avazal state never waits on Slack.
 
 ### Deleted rows, lists and lost access
 
 | In Slack | Binding | Tasks |
 |---|---|---|
-| A row is deleted | Stays | An open, unclaimed task is cancelled as the deleter, if attributed and allowed (undoable, and Reopen adds the row back). A claimed or done task, or one the deleter can't cancel, stays, with `slack_row_deleted`, its row link marked `deleted`, and "Deleted in Slack" with "Add back to Slack" in the details pane (decision 19) |
+| A row is deleted | Stays | An open, unclaimed task is cancelled as the deleter, if attributed and allowed (undoable, and Reopen adds the row back). A claimed or done task, or one the deleter can't cancel, stays, with `slack_row_deleted`, its row link marked `deleted`, and "Deleted in Slack" with "Add back to Slack" in the details pane (decision 19). A thread, if the task has one, keeps syncing either way |
 | The list is deleted or trashed (`file_deleted`, `list_not_found`) | Paused `list_deleted`, with "Create a new list" (`NewList`, which writes every task as a row) | Untouched |
 | The binder loses access, leaves the org, or disconnects Slack | Paused `binder_lost`. Any queue manager who can edit the list can "Take over sync" and becomes the binder | Untouched |
 | The binder's access drops to read-only | Paused `list_read_only`. Reads stop too, because a refused edit couldn't be reverted | Untouched |
@@ -840,6 +874,22 @@ Data hooks in `apps/web/src/tasks/`: `tasks-api.ts` (the `TasksApi` client), `ta
 | L25 | A row comment from someone outside the task's circle | Shown as a note, not forwarded to the agent unless it mentions it (S12) | Service | `list.int` "comment injection guard" |
 | L26 | A PR linked by hand merges with the merge rule on | `Complete` with the merge-rule `requestId`, once, and the write-back ticks the row | DB unique `request_id` | `work.integration.test.ts` "merge completes the task" |
 
+### Channel and list together
+
+Every case runs on one queue bound to a channel and a list. Its `list.int` cases sit under "with a channel".
+
+| # | Case | Expected | Enforced | Test |
+|---|---|---|---|---|
+| B1 | A mention in the bound channel | One task, its thread, and one row created by the write-back. The row's `file_change` issues nothing | DB `origin_key` + `cells` diff | `list.int` "mention gets a row" |
+| B2 | A row added in the list | One task, one root card in the channel, and the card's own message event is adopted, not applied | DB `origin_key` + `metadata.key` adoption | `list.int` "row gets a card" |
+| B3 | A list edit and a channel-caused change to the same task at once (Done ticked in the list while a thread reply makes the run complete, or a title edit in the list while the owner applies "Use new text") | Commit order on the row lock decides. The second is judged against the first: an overridden or refused list edit is reverted (L3, L5). Card and row both end at the final version | DB row lock + `decide` + `rowCommands` | `list.int` both orders via `interleave`; Slack fuzz `Interleave` |
+| B4 | One surface paused or rate-limited while the other syncs | The other's card or row keeps updating on its own `synced_version`. The paused one catches up on resume from the latest version, with no replay | Per-surface bookkeeping and due times | `list.int` "channel paused, list syncs" and "list 429, card updates" |
+| B5 | Unbinding one surface | Only that surface's binding and links go. The other keeps syncing every task | Service (`TaskQueues.unbind`), FK cascade per surface | `queues.int` "unbind one surface" |
+| B6 | A row deleted while the thread remains | Decision 19 applies. A cancel redraws the card as Cancelled, and Undo reopens and re-adds the row. A kept task keeps its thread and shows "Deleted in Slack" on the row link only | Service | `list.int` "row deleted, thread stays" |
+| B7 | A surface bound to a queue that already has tasks | List: every task gets a row during `importing`, refused with `ListTooLarge` past 1,000. Channel: no cards for existing or imported tasks, cards for every task created after binding, and "Post to Slack" for an older one | Service | `list.int` "backfill rows"; `slack-sync.int` "no channel backfill" |
+| B8 | The binder leaves while the channel syncs | The list pauses `binder_lost` and the channel is unaffected. After "Take over sync", tasks created meanwhile get rows and list edits from the pause apply | Service + `MemberLifecycle` | `list.int`; `member-lifecycle.int` |
+| B9 | A thread reply or a row comment | A note in Avazal, not copied to the other surface | Service | `list.int` "notes stay on their surface" |
+
 ### GitHub checks
 
 `gh.int` stands for `apps/server/tests/github-checks.integration.test.ts`.
@@ -948,9 +998,9 @@ Data hooks in `apps/web/src/tasks/`: `tasks-api.ts` (the `TasksApi` client), `ta
 | File | Holds |
 |---|---|
 | `model.ts` | The reference model, deliberately independent of `decide`, written from this plan's tables in about 200 lines of plain TypeScript. It holds a `Map` of tasks (`status`, `holder`, `fence`, `leaseUntil`, `queue`, `version`), edges, queue members, a clock, and the acceptance rule per command |
-| `commands.ts` | fast-check `Command`s over the real services: `Create`, `Claim(me \| agent)`, `Renew`, `Advance(ms)` (time travel through `TestClock`), `Lapse` (sweeper tick), `Complete`, `Fail` (fake run fails), `RunDone` (fake run emits `done` through `RunStore.append`), `Retry`, `Reopen`, `Release`, `HandOff`, `Cancel`, `Edit`, `Move`, `AddDependency`, `RemoveDependency`, `ChangeAccess`, `RemoveMember`, `Undo`, `Duplicate(previous)` (resend the same `requestId`), and `Race(a, b)` (two commands concurrently through `Effect.all({ concurrency: 2 })`) |
+| `commands.ts` | fast-check `Command`s over the real services: `Create`, `Claim(me \| agent)`, `Renew`, `Advance(ms)` (time travel through `TestClock`), `Lapse` (sweeper tick), `Complete`, `Fail` (fake run fails), `RunDone` (fake run emits `done` through `RunStore.append`), `Retry`, `Reopen`, `Release`, `HandOff`, `Cancel`, `Edit`, `Move`, `AddDependency`, `RemoveDependency`, `ChangeAccess`, `RemoveMember`, `Bind(channel \| list)` and `Unbind(channel \| list)` (bookkeeping only, with the Slack fake behind both), `Undo`, `Duplicate(previous)` (resend the same `requestId`), and `Race(a, b)` (two commands concurrently through `Effect.all({ concurrency: 2 })`) |
 | `actors.ts` | Four actors: two members of a private queue, one org member outside it, one admin. Each can claim as itself or as a fake-harness agent |
-| `invariants.ts` | I1–I15 as SQL over the real tables, independent of the service |
+| `invariants.ts` | I1–I16 as SQL over the real tables, independent of the service, plus at most one thread and one row per task, and no link to a surface its queue isn't bound to |
 | `tasks.fuzz.integration.test.ts` | `FastCheck.asyncModelRun` per sequence (length 1–60) |
 
 After every command:
@@ -968,7 +1018,7 @@ After every command:
 ### Model-based fuzz: Slack (`packages/tasks/tests/fuzz/slack.fuzz.integration.test.ts`)
 
 - **Commands:** the task commands above plus Slack events from the fake (thread replies by members and outsiders, edits and deletes of source, card and replies, channel archive and unarchive, bot removed, app uninstalled and reconnected), delivered with the fake's `duplicate`, `reorder` and `drop` faults. Slack API faults are injected too (429 with `Retry-After`, `OutcomeUnknown` after accept, `not_in_channel`, `message_not_found`), along with `Settle` (advance the clock past every `due_at` and drain `TaskSlack`, `TaskInbox` and `TaskListSync`).
-- **Slack List commands**, against a list-bound queue in the same run: `ListEdit(actor, row, role, value)` through the fake's `editAs` (members, an outsider and an unmapped Slack user, each role including two assignees), `ListAddRow`, `ListDeleteRow`, `ListComment`, `ListDeleteColumn`, `ListDelete`, `ListShareWorkspace`, `BinderLeaves` and `TakeOverSync`, with `file_change` duplicated or dropped, `ratelimited` on reads and writes, and accept-then-time-out on `items.create`. `Interleave(ListEdit, TaskCommand)` makes a Slack edit land between the syncer's read and its write.
+- **Slack List commands**, against a queue bound to a channel and a list at once, plus a channel-only and a list-only queue in the same run: `ListEdit(actor, row, role, value)` through the fake's `editAs` (members, an outsider and an unmapped Slack user, each role including two assignees), `ListAddRow`, `ListDeleteRow`, `ListComment`, `ListDeleteColumn`, `ListDelete`, `ListShareWorkspace`, `BinderLeaves` and `TakeOverSync`, with `file_change` duplicated or dropped, `ratelimited` on reads and writes, and accept-then-time-out on `items.create`. `Interleave(ListEdit, TaskCommand)` makes a Slack edit land between the syncer's read and its write, and `Interleave(ListEdit, ThreadReply)` races the two surfaces on one task. `Bind(surface)` and `Unbind(surface)` on a queue with tasks exercise backfill, and `PauseSurface(surface)` and `RateLimit(surface)` hold one surface while the other syncs.
 - **Invariants after every step:**
   - I10: the fake's card metadata `version` ≤ the task's `version`.
   - At most one live card per task.
@@ -978,12 +1028,16 @@ After every command:
   - I16 and I17: one row per task and one task per row, and `synced_version ≤ version`.
   - A paused list binding makes no Slack List call.
   - No Slack List edit applies twice (one event per `requestId`).
+  - I18: every applied event with `actor.via` of `slack` or `slack_list` matches a person's action in the fake's log, so no mirror write came back as a command.
+  - A paused or rate-limited surface never delays the other's `synced_version`.
 - **After `Settle`:**
   - Every active binding's card text equals `taskCard` of the current task.
   - Every committed note with `toSlack` appears exactly once, in `seq` order.
   - The set of human replies forwarded to the run equals the distinct qualifying replies, including dropped events, which arrive through the fake's history reconcile.
   - Every row of an active list binding equals `listCells` of its task, so refused and overridden edits have been reverted.
   - Every task in a list-bound queue has a linked row, apart from those marked `deleted`.
+  - In a queue bound to both, every task created after the channel was bound has exactly one live card, every other task has none unless "Post to Slack" ran, and card and row render the same version.
+  - The fake's message log holds no row comment and the list holds no thread reply (B9).
   - Every accepted `ListEdit` left exactly the event the model predicts (the model applies the "Who wins" rules independently of `rowCommands`), and every refused one left `slack_list_refused` or `slack_list_overridden`.
 - **Seeding and shrinking:** as above (`SLACK_FUZZ_SEED`, `SLACK_FUZZ_RUNS`).
 
@@ -1022,7 +1076,7 @@ Each spec runs on the hermetic stack (`bash scripts/cloud/setup.sh && bash scrip
 | `77-task-notifications.spec.ts` | 09 | Ask, done and lease lost in Notifications; open from the rail; unread clears |
 | `78-tasks-states.spec.ts` | 10 | **Loading** (delayed route, skeleton geometry equals loaded), **empty**, **error** + Try again |
 | `79-tasks-fuzz.spec.ts` | All | Seeded UI fuzz (`FUZZ_SEEDS`) over two contexts: random claims, releases, completes, edits, moves and dependency adds. After each step, both tabs converge and the API's invariant endpoint (dev only) reports none broken |
-| `80-tasks-slack-list.spec.ts` | Slack List | Bind a list on the Slack fake (preview, suggested mapping, "Stays in Slack"), with an adopted legacy item keeping its PR link; tick Done in the fake → task done in Avazal; claim in Avazal → assignee in the fake; the same field changed on both sides → Avazal wins with the override line; a refused untick on an agent-held task is re-ticked; a new row in the fake → a new task; a row deleted → cancelled, with Undo; the list deleted → "Slack paused · Create a new list"; the conversation's list tab showing the queue table, and an unbound list's "Sync this list with a queue"; extras read-only in "In Slack" |
+| `80-tasks-slack-list.spec.ts` | Slack List | Bind a list on the Slack fake (preview, suggested mapping, "Stays in Slack"), with an adopted legacy item keeping its PR link; tick Done in the fake → task done in Avazal; claim in Avazal → assignee in the fake; the same field changed on both sides → Avazal wins with the override line; a refused untick on an agent-held task is re-ticked; a new row in the fake → a new task; a row deleted → cancelled, with Undo; the list deleted → "Slack paused · Create a new list"; the same queue also bound to a channel: a mention → a row in the fake, a new row → a card, a tick → the card updates, unbinding the list → the channel keeps syncing; the conversation's list tab showing the queue table, and an unbound list's "Sync this list with a queue"; extras read-only in "In Slack" |
 
 **Paper comparison.** Each board gets a `data-design` slug and an entry in `apps/web/e2e/design/artboards.json` keyed by its artboard id (`75O-2`, `88F-2`, … `K63-0`). Cloud sessions can't reach Paper, so TQ-12 runs `design:export` and `design:parity -g tasks-` on Charlie's Mac and commits the exports. In cloud sessions the specs above attach screenshots, and the PR shows them beside the committed Paper exports. The edge-state boards (03.3 race, 03.4 Not applied, 05.3 blocked → 04.4 unblocked, 10.1–10.3) each have a parity entry.
 
@@ -1101,13 +1155,14 @@ Files: `packages/tasks/src/services/task-notices.ts`, the `Notices` producer reg
 Files: `packages/tasks/src/slack/list/**` (`task-list-sync.ts`, ingest, write-back, binding), `packages/tasks/src/ports/slack-list-port.ts`, `packages/slack/src/provider/lists/**` (`SlackListPort`, built from `slack-list-reads.ts` and the list writes in `slack-surfaces.ts`), the list branch of `PUT /v1/task-queues/:queueId/slack` and the preview route in `apps/server/src/routes/tasks/queues.ts`, the `CanvasChanges` nudge in `apps/server/src/adapters/canvas-changes.ts`, `work-merge-observer.ts` (issues `Complete`), `AmbientEffects.createTask` (through `TaskCreator`), the list faults in `packages/fakes/src/slack/lists/**`, and the deletion of `work_completion`'s code and routes. Depends on TQ-7 (binding state machine, `TaskInbox`'s note path). Parallel with TQ-8 and TQ-9.
 
 - [ ] Binding, import with sidecar adoption, ingest (`file_change`, poll, attribution), write-back (batched update, exactly-once create), pause states, rate limits, row comments as notes. `work_completion`'s worker, lease, jobs, store, source and the `/completion` route are deleted, and the merge rule completes through `Complete`.
-- [ ] `slack-list-sync.integration.test.ts` (L1–L26), the Slack fuzz suite extended with list commands at `SLACK_FUZZ_RUNS=2000` once in a cloud session, and one live check in the Parity Tester workspace (`test:real-slack`) on a paid-plan list: bind, tick in Slack, claim in Avazal, delete a row, with screenshots of the same list in Slack and the queue in Avazal. The live check also confirms that Slack sends `file_change` for row edits and which column types `items.update` accepts, before TQ-10a merges.
+- [ ] Channel and list together: per-surface bind and unbind, the cross-surface create (`TaskSlack` posting a root card for a row added in the list), no channel backfill, and "Post to Slack" for an older task.
+- [ ] `slack-list-sync.integration.test.ts` (L1–L26, B1–B9), the Slack fuzz suite extended with list and both-surface commands at `SLACK_FUZZ_RUNS=2000` once in a cloud session, and one live check in the Parity Tester workspace (`test:real-slack`) on a paid-plan list in a queue also bound to a channel: bind, tick in Slack, claim in Avazal, add a row and see its card, delete a row, with screenshots of the same list in Slack and the queue in Avazal. The live check also confirms that Slack sends `file_change` for row edits and which column types `items.update` accepts, before TQ-10a merges.
 
 ### TQ-10b Slack List sync: web and deletion
 
 Files: `apps/web/src/components/tasks/list-binding/**` (`ListBindDialog`, `InSlackSection`), the list tab (`tasks-tab.tsx`, `use-tasks-tab.ts`) rendering the queue table, every "Deleted" row in "What the sync keeps, reshapes and deletes", the migration dropping `tasks.source_*`, `work_item_source_unique`, `tasks_kind_check`, `key_number`, `completion_version` and `work_completion`, and its `data-loss.json` entry (needs Charlie's sign-off). After TQ-5, TQ-6 and TQ-10a.
 
-- [ ] Bind dialog, list tab bound and unbound, "In Slack" section, list paused states, with light and dark `/dev/tasks` fixtures.
+- [ ] Bind dialog, list tab bound and unbound, "In Slack" section, list paused states, and a queue with both surfaces (settings, header, one surface paused, unbinding one), with light and dark `/dev/tasks` fixtures.
 - [ ] Deleted. `knip` is clean, and Todo specs `42`–`47` are removed or ported to `70`–`74` and `80`. Evidence: e2e `80` and the full web e2e suite, with screenshots of every list state in the PR.
 
 ### TQ-11 GitHub checks and Retry checks (04.2, 04.3, decision 14)
@@ -1182,7 +1237,7 @@ For the designer thread. Each needs a board or state on "Final · Tasks":
 17. **Cycle in the Depends on picker**: the looping task disabled with "Loop". Round 3 had it, Final doesn't.
 18. **Edit while running**: inline title and body editing in the task header, and the work-log line "Sent the new description to Claude".
 19. **Move task**: the ⋯ Move… picker, and its refusal when the holder can't follow ("Release and move").
-20. **Queue management**: new queue, public or private, members, bind a Slack channel or a Slack List (gap 32), archive, and the archived queue in the sidebar.
+20. **Queue management**: new queue, public or private, members, bind a Slack channel, a Slack List (gap 32) or both, archive, and the archived queue in the sidebar.
 21. **Make private with live claims**: the confirm listing claims that will be released.
 22. **Slack paused states** in the details pane Slack row and the queue header: bot removed ("Add Avazal to #support"), channel archived, thread or card deleted ("Post to Slack again"), disconnected.
 23. **Slack source edited**: "Tom edited the request in Slack" with "Use new text", and "Deleted in Slack" on the origin link.
@@ -1203,10 +1258,16 @@ For the designer thread. Each needs a board or state on "Final · Tasks":
 38. **List paused states** in the queue header and details pane: list deleted ("Create a new list"), binder lost ("Take over sync"), read-only access, mapping broken ("Fix mapping"), list shared with the workspace, list too large, and disconnected.
 39. **The conversation's list tab**: bound (the queue table inside the conversation) and unbound ("Sync this list with a queue"). Linear's tab is unchanged.
 40. **GitHub permissions and checks variants**: the "Accept new GitHub permissions" row in the GitHub settings card, 04.2 with the count hidden while permissions are pending, 04.3 with a status-only failure ("Open in GitHub"), "Can't retry here · Open in GitHub", and Retry checks disabled while suites are queued.
+41. **Queue bound to both, header and sidebar row**: both glyphs and labels ("#support · Roadmap"), and one surface paused while the other syncs ("Roadmap paused · Take over sync" beside a live #support).
+42. **Binding the second surface**: the note in each bind flow about backfill. Binding a list: "Existing tasks get rows, and new rows are posted to #support". Binding a channel: "Existing tasks won't be posted. New ones will".
+43. **Post to Slack**: ⋯ "Post to Slack" on a task with no thread in a channel-bound queue, and the details pane's empty thread slot.
+44. **Unbind one surface**: the confirm ("Stop syncing with Roadmap? #support keeps syncing").
+45. **Row deleted, thread kept**: the details pane with a live thread and the row marked "Deleted in Slack" with "Add back to Slack", and the cancelled variant with Undo.
+46. **Work-log lines naming the surface**: with two Slack surfaces, "in Slack" is ambiguous, so lines read "Tom ticked #812 in Roadmap" and "Tom replied in #support".
 
 ## Open product decisions
 
-Only Charlie can settle these. The plan is built on the default, and each can change without reshaping the model. Decisions 4 to 16 were not asked separately, so their defaults stand. Decisions 17 to 23 are new: the Slack List sync and the checks work raised them.
+Only Charlie can settle these. The plan is built on the default, and each can change without reshaping the model. Decisions 4 to 16 were not asked separately, so their defaults stand.
 
 | # | Decision | Default |
 |---|---|---|
@@ -1219,13 +1280,6 @@ Only Charlie can settle these. The plan is built on the default, and each can ch
 | 13 | Sidebar pencil: New task or New run? | New task, with an optional "Start with" agent. New run stays behind "Send to agent" and the composer |
 | 15 | Task numbers | Per org, starting at #1 |
 | 16 | Schedule scope | Follows trigger scope: team schedules need a shared key and `agent: manage`, and personal ones run on the owner's key ("via" the owner) |
-| 17 | Whose Slack identity the list sync uses | The binder's connected Slack account, as every list call does today, because `lists:read` and `lists:write` are user scopes and the bot has neither. Slack shows the binder as the editor of Avazal's writes, and Avazal never posts in row comments. The alternative is adding both scopes to the bot in `infra/slack/manifest.*.yml`, which needs every workspace to reinstall |
-| 18 | Assigning another member in a Slack List | Claims the task for them (`Claim { as: Person }`, a 24h person lease), allowed for the owner and org admins. Others are refused and reverted |
-| 19 | A row deleted in Slack | An open, unclaimed task is cancelled (undoable). A claimed or done task stays, with "Deleted in Slack" and "Add back to Slack" |
-| 20 | Can a queue bind to a channel and a list at once? | No, one or the other. Both at once would mean two Slack writers for one task |
-| 21 | Do commit statuses count toward "Checks 3 of 5"? | Yes, so CI that reports statuses is counted. They can't be retried through the API, so a status-only failure shows "Open in GitHub" |
-| 22 | Who completes a task when a linked PR merges with the merge rule on | The member who turned the rule on, as today's rule records (`merge_actor_id`) |
-| 23 | A Slack List edit that can't be matched to one person (no "Last edited by" column, and several people edited within 5s) | Refused and reverted with "An edit in Slack couldn't be matched to a person". Lists Avazal creates include a "Last edited by" column, and the bind dialog suggests adding one. Applying such edits as the binder instead would let anyone with list access act with the binder's rights |
 
 ## Risks
 
