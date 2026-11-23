@@ -1,0 +1,2 @@
+$ turbo run typecheck typecheck:scripts
+• turbo 2.9.16
