@@ -410,7 +410,9 @@ test("message jump from Item details restores its table's deep scroll position",
   await settle(page);
   const scrollTop = await tableOf(page).evaluate((table) => table.scrollTop);
   expect(scrollTop).toBeGreaterThan(2000);
-  await pane.getByRole("button", { name: "Item actions" }).click();
+  const actions = pane.getByRole("button", { name: "Item actions" });
+  await actions.focus();
+  await actions.press("ArrowDown");
   await page.getByRole("menuitem", { name: "Go to message" }).click();
   await pane.getByRole("button", { name: "Back to Todo" }).click();
   const returned = pane.locator('[data-design="todo-scroll"] table');
