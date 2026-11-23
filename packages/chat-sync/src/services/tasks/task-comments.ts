@@ -18,6 +18,7 @@ import {
   type Writer,
 } from "../writes/write-context";
 import { commentMessages } from "./task-comment-messages";
+import { makeTaskCommentReads, TaskCommentRead } from "./task-comment-reads";
 
 export interface TaskCommentsShape {
   readonly comment: (
@@ -81,6 +82,7 @@ export const TaskCommentsLive = Layer.effect(
     const context = yield* WriteContext;
     const reads = yield* ChatSurfaceReads;
     const known = yield* Ref.make(new Map<string, Known>());
+    const sharedRead = yield* makeTaskCommentReads;
 
     const inLists = (session: Session, conversationId: ConversationId) =>
       Effect.filterOrFail(
@@ -100,10 +102,18 @@ export const TaskCommentsLive = Layer.effect(
       itemId: ExternalId,
       cursor?: string
     ) =>
-      writer.run((chat) =>
-        chat.taskComments === undefined
-          ? Effect.fail(UNSUPPORTED)
-          : chat.taskComments(fileId, itemId, cursor)
+      sharedRead(
+        new TaskCommentRead(
+          writer.viewer.accountId,
+          fileId,
+          itemId,
+          cursor,
+          writer.run((chat) =>
+            chat.taskComments === undefined
+              ? Effect.fail(UNSUPPORTED)
+              : chat.taskComments(fileId, itemId, cursor)
+          )
+        )
       );
 
     const threadFor = (
@@ -122,12 +132,7 @@ export const TaskCommentsLive = Layer.effect(
           return cached.thread;
         }
         return yield* fetch(writer, fileId, itemId).pipe(
-          Effect.tap((thread) => remember(key, thread)),
-          Effect.catchTag("Rejected", (error) =>
-            cached === undefined
-              ? Effect.fail(error)
-              : Effect.succeed(cached.thread)
-          )
+          Effect.tap((thread) => remember(key, thread))
         );
       });
 
