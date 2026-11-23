@@ -51,6 +51,8 @@ describe("searchMatch", () => {
           "https://avazal.slack.com/archives/C0CBZASTGE8/p1792882300000200?thread_ts=1792882206.393000&cid=C0CBZASTGE8",
       })
     ).toEqual({
+      channelName: null,
+      url: "https://avazal.slack.com/archives/C0CBZASTGE8/p1792882300000200?thread_ts=1792882206.393000&cid=C0CBZASTGE8",
       conversationId: ExternalId.make("C0CBZASTGE8"),
       messageId: ExternalId.make("1792882300.000200"),
       sentAt: new Date(1_792_882_300_000),
@@ -68,6 +70,19 @@ describe("searchMatch", () => {
       },
       threadRootId: ExternalId.make("1792882206.393000"),
     });
+  });
+
+  test("keeps channel names and permalinks for unimported result references", () => {
+    const url =
+      "https://example.slack.com/archives/CUNIMPORTED/p1720000000123456";
+    expect(
+      searchMatch({
+        channel: { id: "CUNIMPORTED", name: "random" },
+        ts: "1720000000.123456",
+        text: "Message",
+        permalink: url,
+      })
+    ).toMatchObject({ channelName: "random", url });
   });
 
   test("drops matches without a usable ts", () => {
