@@ -86,10 +86,6 @@ export const PALETTE_ITEM =
 
 export const PALETTE_BAND = "border-palette-band-edge bg-palette-band";
 
-export const PALETTE_TAB = "h-6.5 px-2 text-xs leading-4";
-
-export const PALETTE_TAB_ACTIVE = "bg-palette-selected shadow-palette-row";
-
 export const PALETTE_HINT =
   "shrink-0 text-ink-muted text-xs leading-4 group-data-[selected=true]/command-item:text-ink-secondary";
 
