@@ -1,4 +1,4 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { infiniteQueryOptions } from "@tanstack/react-query";
 import { searchChat } from "@/chat/api/directory-api";
 import { chatKeys } from "@/chat/data/chat-keys";
@@ -6,10 +6,14 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export const messageSearchQuery = (
   workspaceId: ChatWorkspaceId | null,
-  q: string
+  q: string,
+  memberId: ExternalId | null
 ) =>
   infiniteQueryOptions({
-    queryKey: chatKeys.search(workspaceId, "todo-message-picker", q),
+    queryKey: [
+      ...chatKeys.search(workspaceId, "todo-message-picker", q),
+      memberId,
+    ],
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) => {
       if (workspaceId === null) {

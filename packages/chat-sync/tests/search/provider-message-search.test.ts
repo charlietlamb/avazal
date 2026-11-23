@@ -4,7 +4,7 @@ import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type { SearchParams } from "@avazal/schema/chat/api/search";
 import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { RateLimited, Transient } from "@avazal/schema/providers/errors";
-import { Duration, Effect } from "effect";
+import { Duration, Effect, Option } from "effect";
 import { providerMessageSearch } from "../../src/services/search/provider-message-search";
 import type { Writer } from "../../src/services/writes/write-context";
 
@@ -32,8 +32,13 @@ const match = {
 
 const writer = (searchMessages: ChatSession["searchMessages"]) =>
   ({
-    run: (use: (chat: Pick<ChatSession, "searchMessages">) => unknown) =>
-      use({ searchMessages }),
+    run: (
+      use: (chat: Pick<ChatSession, "searchMessages" | "memberInfo">) => unknown
+    ) =>
+      use({
+        searchMessages,
+        memberInfo: () => Effect.succeed({ changes: [], next: Option.none() }),
+      }),
   }) as Writer;
 
 test("returns accessible unimported references without local membership or local search", async () => {
