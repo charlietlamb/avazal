@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openChat } from "../chat";
 
 const GENERAL = /^general(?: \d+)?$/;
 const CALENDAR = /\/calendar/;
@@ -7,7 +8,7 @@ const sidebar = '[data-design="chat-sidebar"]';
 test("a slow conversation commits immediately and cannot trap navigation", async ({
   page,
 }) => {
-  await page.goto("/chat");
+  await openChat(page);
   const general = page.locator(sidebar).getByRole("link", { name: GENERAL });
   const href = await general.getAttribute("href");
   const id = new URL(href ?? "", page.url()).searchParams.get("conversation");
@@ -60,25 +61,27 @@ test("leaving a loading conversation aborts its request without an error toast",
       { preconnect: original.preconnect }
     );
   });
-  await page.goto("/chat");
-  const general = page.locator(sidebar).getByRole("link", { name: GENERAL });
-  const href = await general.getAttribute("href");
-  const id = new URL(href ?? "", page.url()).searchParams.get("conversation");
-  const path = `/v1/chat/conversations/${id}/messages`;
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route(`**${path}`, async (route) => {
+  await page.route("**/v1/chat/workspaces/*/pages", (route) =>
+    route.fulfill({ json: { pages: [] } })
+  );
+  const started = new Set<string>();
+  await page.route("**/v1/chat/conversations/*/messages", async (route) => {
+    started.add(new URL(route.request().url()).pathname);
     await held;
     await route.continue().catch(() => undefined);
   });
   try {
-    const started = page.waitForRequest((request) =>
-      request.url().endsWith(path)
-    );
+    await openChat(page);
+    const general = page.locator(sidebar).getByRole("link", { name: GENERAL });
+    const href = await general.getAttribute("href");
+    const id = new URL(href ?? "", page.url()).searchParams.get("conversation");
+    const path = `/v1/chat/conversations/${id}/messages`;
     await general.click();
-    await started;
+    await expect.poll(() => started.has(path)).toBe(true);
     await page
       .getByRole("navigation", { name: "Apps" })
       .getByRole("link", { name: "Calendar" })
