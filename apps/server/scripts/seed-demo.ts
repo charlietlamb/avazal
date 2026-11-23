@@ -18,7 +18,8 @@ const SeedLive = Layer.mergeAll(
   FilesSeedLive
 ).pipe(
   Layer.provideMerge(CryptoLive),
-  Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
+  Layer.provideMerge(DatabaseLive),
+  Layer.provideMerge(DatabaseConfigLive)
 );
 
 BunRuntime.runMain(

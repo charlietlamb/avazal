@@ -20,6 +20,7 @@ import {
 import { Documents } from "../../src/documents";
 import { makeOperationRepository } from "../../src/operations/operation-repository";
 import { DocumentSync } from "../../src/sync/document-sync";
+import { makeSyncRepository } from "../../src/sync/sync-repository";
 import { runSync, source } from "./sync-harness";
 
 const SHA256_HEX = /^[a-f0-9]{64}$/;
@@ -778,6 +779,39 @@ test(
         expect((yield* docs.list(member)).map((node) => node.id)).toEqual([
           linked.node.id,
         ]);
+      })
+    ),
+  30_000
+);
+
+test(
+  "two workers claiming stale bindings at once never take the same one",
+  () =>
+    runSync(({ member }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const db = yield* Database;
+        const linked = yield* Effect.forEach(
+          Array.from({ length: 40 }, (_, index) => `canvas-${index}`),
+          (remoteObjectId) =>
+            sync
+              .connect(member, { ...source, remoteObjectId })
+              .pipe(Effect.map(({ node }) => node.id))
+        );
+        yield* Effect.promise(() =>
+          db.update(documentBinding).set({ refreshedAt: new Date(0) })
+        );
+        const now = new Date(yield* Clock.currentTimeMillis);
+        const workers = [makeSyncRepository(db), makeSyncRepository(db)];
+        const claims = yield* Effect.promise(() =>
+          Promise.all(workers.map((worker) => worker.claimStale(now)))
+        );
+        const claimed = claims.flat().map((binding) => binding.documentId);
+        expect(claims.every((claim) => claim.length > 0)).toBe(true);
+        expect(claimed.toSorted()).toEqual(linked.toSorted());
+        expect(
+          yield* Effect.promise(() => makeSyncRepository(db).claimStale(now))
+        ).toEqual([]);
       })
     ),
   30_000

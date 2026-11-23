@@ -71,7 +71,7 @@ export const DocumentSyncLive = Layer.effect(
       refreshAll: () =>
         Effect.gen(function* () {
           const time = yield* DateTime.nowAsDate;
-          const bindings = yield* databaseCall(() => sync.stale(time));
+          const bindings = yield* databaseCall(() => sync.claimStale(time));
           yield* Effect.forEach(bindings, refreshBinding, {
             discard: true,
             concurrency: 2,
