@@ -7,12 +7,58 @@ import {
   slackSearchQuery,
 } from "../../mapping/search";
 import { olderThan, searchGlimpse } from "../../mapping/search-glimpse";
-import { SearchMessages } from "../../schemas/responses";
+import {
+  ConversationInfo,
+  MessagePage,
+  SearchMessages,
+} from "../../schemas/responses";
 import type { SessionCall } from "../../transport/wire";
 
 export const makeSearch = (
   read: SessionCall<ChatProviderError>
-): Pick<ChatSession, "recentMessages" | "searchMessages"> => ({
+): Pick<
+  ChatSession,
+  "recentMessages" | "searchMessages" | "lookupMessage"
+> => ({
+  lookupMessage: (request) =>
+    Effect.gen(function* () {
+      const info = yield* read(
+        "conversations.info",
+        { channel: request.conversationId },
+        ConversationInfo
+      );
+      const result = yield* read(
+        "conversations.replies",
+        {
+          channel: request.conversationId,
+          ts: request.threadRootId ?? request.messageId,
+          oldest: request.messageId,
+          latest: request.messageId,
+          inclusive: true,
+          limit: 1,
+        },
+        MessagePage
+      ).pipe(
+        Effect.catchTag("Transient", (error) =>
+          error.reason === "slack conversations.replies thread_not_found"
+            ? Effect.succeed({ result: { messages: [] }, self: info.self })
+            : Effect.fail(error)
+        )
+      );
+      const message = result.result.messages.find(
+        (candidate) => candidate.ts === request.messageId
+      );
+      return message === undefined
+        ? null
+        : searchMatch({
+            ...message,
+            channel: {
+              id: request.conversationId,
+              name: info.result.channel.name,
+            },
+            permalink: `https://app.slack.com/archives/${request.conversationId}/p${request.messageId.replace(".", "")}${message.thread_ts === undefined ? "" : `?thread_ts=${message.thread_ts}`}`,
+          });
+    }),
   recentMessages: (request) =>
     Effect.map(
       read(
@@ -44,7 +90,8 @@ export const makeSearch = (
         {
           query: slackSearchQuery(query),
           count: query.count,
-          sort: "timestamp",
+          page: query.page ?? 1,
+          sort: query.sort === "relevant" ? "score" : "timestamp",
           sort_dir: "desc",
         },
         SearchMessages
