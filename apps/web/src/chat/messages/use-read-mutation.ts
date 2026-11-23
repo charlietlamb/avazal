@@ -1,10 +1,4 @@
-import type {
-  MessagePage,
-  SidebarPage,
-  ThreadPage,
-} from "@avazal/schema/chat/api/read";
-import type { ReadRequest } from "@avazal/schema/chat/api/realtime";
-import type { ReadCursor } from "@avazal/schema/chat/chat";
+import type { MessagePage, ThreadPage } from "@avazal/schema/chat/api/read";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -12,11 +6,7 @@ import type {
 } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { MarkThreadRead } from "@avazal/schema/desktop/slack/slack-personal-requests";
-import {
-  type QueryKey,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { markRead } from "@/chat/api/chat-write-api";
 import { useSlackSession } from "@/chat/channels/use-slack-actions";
@@ -26,10 +16,8 @@ import {
   cursorAt,
   unreadCount,
   unreadTarget,
-  withReadCursor,
-  withSidebarUnread,
 } from "@/chat/messages/message-cache";
-import { optimisticMutation } from "@/data/mutate";
+import { type ReadVars, readMutation } from "@/chat/messages/read-mutation";
 import { askSlack } from "@/lib/desktop/ask-slack";
 
 export interface ReadTarget {
@@ -40,12 +28,6 @@ export interface ReadTarget {
 
 const isReply = (message: ChatMessage) =>
   message.thread !== null && message.thread.rootId !== message.id;
-
-interface ReadVars {
-  readonly body: ReadRequest;
-  readonly cursor: ReadCursor | null;
-  readonly unread: number;
-}
 
 export function useReadMutation(
   workspaceId: ChatWorkspaceId | null,
@@ -79,36 +61,13 @@ export function useReadMutation(
       })
     ).catch(() => undefined);
   };
-  const messagesKey = (conversationId: ConversationId) =>
-    chatKeys.messages(workspaceId, conversationId);
-  const sidebarKey = chatKeys.sidebar(workspaceId);
-  const readScope = ({ body }: ReadVars): readonly QueryKey[] => [
-    messagesKey(body.conversationId),
-    sidebarKey,
-    ...(body.threadRootId === undefined ? [] : [chatKeys.threads(workspaceId)]),
-  ];
   const { mutate, mutateAsync } = useMutation(
-    optimisticMutation<ReadVars>(queryClient, {
-      run: (vars) =>
-        markRead(vars.body).then((result) => {
-          mirrorThreadRead(vars);
-          return result;
-        }),
-      scope: readScope,
-      patch: ({ body, cursor, unread }) => {
-        if (cursor === null) {
-          return;
-        }
-        queryClient.setQueryData<MessagePage>(
-          messagesKey(body.conversationId),
-          (page) => page && withReadCursor(page, cursor)
-        );
-        queryClient.setQueryData<SidebarPage>(
-          sidebarKey,
-          (page) => page && withSidebarUnread(page, body.conversationId, unread)
-        );
-      },
-    })
+    readMutation(queryClient, workspaceId, (vars) =>
+      markRead(vars.body).then((result) => {
+        mirrorThreadRead(vars);
+        return result;
+      })
+    )
   );
   return useMemo(() => {
     const threadList = (message: ChatMessage): readonly ChatMessage[] => {
@@ -178,19 +137,10 @@ export function useReadMutation(
           unread: 0,
         });
       }
-      const messages =
-        queryClient.getQueryData<MessagePage>(
-          chatKeys.messages(workspaceId, conversationId)
-        )?.messages ?? [];
-      const message = messages.find((entry) => entry.id === messageId);
-      const cursor =
-        message === undefined
-          ? { conversationId, messageId, at: new Date() }
-          : cursorAt(message);
       return sendRead({
         body: { conversationId, messageId, unread: false },
-        cursor,
-        unread: unreadCount(messages, cursor, me),
+        cursor: null,
+        unread: 0,
       });
     };
 

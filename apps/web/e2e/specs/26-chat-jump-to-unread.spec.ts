@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import type { SidebarPage } from "@avazal/schema/chat/api/read";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import { expect, type Page, test } from "@playwright/test";
 import {
   CHAT_STATE,
@@ -64,16 +66,19 @@ const sidebarUnread = async (page: Page) =>
   );
 
 const savedUnread = async (page: Page) => {
-  const sidebar = page.waitForResponse((response) =>
-    new URL(response.url()).pathname.endsWith("/v1/chat/sidebar")
-  );
+  const connections = await page.request.get("/v1/chat/workspaces");
+  expect(connections.ok()).toBe(true);
+  const workspaces: readonly WorkspaceConnection[] = await connections.json();
+  expect(workspaces).toHaveLength(1);
   await page.reload();
-  const { rows } = (await (await sidebar).json()) as {
-    readonly rows: readonly {
-      readonly conversation: { readonly name?: string };
-      readonly unread: number;
-    }[];
-  };
+  const response = await page.request.get("/v1/chat/sidebar", {
+    params: {
+      workspaceId: workspaces[0]?.workspace.id ?? "",
+      scope: "imported",
+    },
+  });
+  expect(response.ok()).toBe(true);
+  const { rows }: SidebarPage = await response.json();
   return rows.find((row) => row.conversation.name === "load-10k")?.unread;
 };
 
