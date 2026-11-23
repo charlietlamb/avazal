@@ -56,7 +56,7 @@ describe("SlackFake web API", () => {
       })
     ));
 
-  test("membership decides channel_not_found versus not_in_channel", () =>
+  test("user tokens read public history without membership but cannot read inaccessible private channels", () =>
     run(
       Effect.gen(function* () {
         const fake = yield* SlackFake;
@@ -79,7 +79,8 @@ describe("SlackFake web API", () => {
         );
 
         expect(secret.body).toEqual({ ok: false, error: "channel_not_found" });
-        expect(general.body).toEqual({ ok: false, error: "not_in_channel" });
+        expect(general.body.ok).toBe(true);
+        expect(general.body.messages.length).toBeGreaterThan(0);
         expect([info.body.channel.name, info.body.channel.is_member]).toEqual([
           "general",
           false,

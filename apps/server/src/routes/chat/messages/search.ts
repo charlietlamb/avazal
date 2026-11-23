@@ -12,13 +12,19 @@ export const ChatSearchApiLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const search = yield* ChatSearch;
 
-      return handlers.handle("search", ({ urlParams }) =>
-        Effect.flatMap(CurrentMember, (member) =>
-          search.search(member, urlParams)
-        ).pipe(
-          stored("ChatSearchApi.search"),
-          Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
+      return handlers
+        .handle("remoteMessage", ({ urlParams }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            search.remoteMessage(member, urlParams)
+          ).pipe(stored("ChatSearchApi.remoteMessage"))
         )
-      );
+        .handle("search", ({ urlParams }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            search.search(member, urlParams)
+          ).pipe(
+            stored("ChatSearchApi.search"),
+            Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
+          )
+        );
     })
 );
