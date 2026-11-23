@@ -7,6 +7,7 @@ import {
   type ChatKeyCommand,
   commandTarget,
 } from "@/chat/commands/chat-keymap";
+import { focusThreadComposer } from "@/chat/composer/editor/thread-focus";
 import { useLater } from "@/chat/later/use-later";
 import { newestReadable } from "@/chat/messages/history/newest-readable";
 import { messageKeyOf } from "@/chat/messages/message-key";
@@ -95,6 +96,7 @@ export function useChatKeymap({
         conversationId: message.conversationId,
         threadId,
       } as const;
+      focusThreadComposer(threadId);
       if (!openThread(view)) {
         go(threadId, message.conversationId);
       }
