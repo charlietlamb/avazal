@@ -68,11 +68,17 @@ export const searchMatch = (raw: unknown): SearchMatch | null => {
     return null;
   }
   return {
+    channelName: hit.channel.name ?? null,
+    url: hit.permalink,
     conversationId,
     messageId,
     sentAt: tsToDate(messageId),
     authorId: toId(hit.user),
     content: mrkdwnToRichText(hit.text),
-    threadRootId: toId(threadTsOf(hit.permalink)),
+    threadRootId: toId(
+      hit.thread_ts !== undefined && isTs(hit.thread_ts)
+        ? hit.thread_ts
+        : threadTsOf(hit.permalink)
+    ),
   };
 };
