@@ -859,6 +859,95 @@ test("a signed GitHub merge completes the linked Slack todo and Undo reopens it"
   ).toBeVisible();
 });
 
+for (const theme of ["light", "dark"]) {
+  test(`forward comments preserve pages, cooldown and retry in ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.addInitScript(
+      (value) => localStorage.setItem("theme", value),
+      theme
+    );
+    await openList(page);
+    await page.clock.install();
+    let requests = 0;
+    let fail = true;
+    let remaining: unknown[] = [];
+    await page.route("**/items/*/comments?*", async (route) => {
+      requests += 1;
+      expect(new URL(route.request().url()).searchParams.get("cursor")).toBe(
+        "comments:test-forward"
+      );
+      if (fail) {
+        await route.fulfill({ status: 503 });
+        return;
+      }
+      await route.fulfill({
+        json: {
+          messages: remaining,
+          members: [],
+          hasMore: false,
+          nextCursor: null,
+        },
+      });
+    });
+    await page.route("**/items/*/comments", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      const messages = [...body.messages].sort(
+        (a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt)
+      );
+      remaining = messages.slice(2);
+      await route.fulfill({
+        json: {
+          ...body,
+          messages: messages.slice(0, 2),
+          hasMore: true,
+          nextCursor: "comments:test-forward",
+          continuation: {
+            direction: "newer",
+            availableAt: new Date(Date.now() + 60_000).toISOString(),
+          },
+        },
+      });
+    });
+    await row(page, "Ship the sheet")
+      .locator('[data-design="todo-title"] button[data-cell]')
+      .click();
+    const pane = page.getByRole("complementary", { name: "Item details" });
+    const comments = pane.getByText(SHEET_COMMENT);
+    const more = pane.getByRole("button", { name: "Load newer" });
+    await expect(comments).toHaveCount(2);
+    await expect(more).toBeDisabled();
+    await expect(
+      pane.getByText("Showing earlier comments. Load newer to see the rest.")
+    ).toBeVisible();
+    await expect(pane.getByRole("button", { name: "Load older" })).toHaveCount(
+      0
+    );
+    expect(requests).toBe(0);
+    await pane.screenshot({
+      path: info.outputPath(`comments-forward-${theme}.png`),
+    });
+    await page.clock.fastForward(61_000);
+    await expect(more).toBeEnabled();
+    await more.click();
+    await expect(pane.getByText("Could not load more comments.")).toBeVisible();
+    await expect(comments).toHaveCount(2);
+    expect(requests).toBe(1);
+    fail = false;
+    await more.click();
+    await expect(comments).toHaveCount(15);
+    await expect(more).toHaveCount(0);
+    await expect(pane.getByText("Could not load more comments.")).toHaveCount(
+      0
+    );
+    expect(requests).toBe(2);
+    await pane.screenshot({
+      path: info.outputPath(`comments-complete-${theme}.png`),
+    });
+  });
+}
+
 test("the browser pane shows the source and pages and posts Slack comments", async ({
   page,
 }) => {
