@@ -3,14 +3,12 @@ import {
   type Task,
   type TaskField,
 } from "@avazal/schema/tasks/tasks";
-import type { WorkItem } from "@avazal/schema/tasks/work";
 import { cn } from "@avazal/ui/lib/utils";
 import { EDITING, PANE_TILE } from "@/components/tasks/cells/cell-look";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
 import { RichLine } from "@/components/tasks/cells/rich-line";
 import { TaskCheck } from "@/components/tasks/cells/task-check";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { useTaskCompletion } from "@/tasks/api/use-task-completion";
 import { editableText, isEdited } from "@/tasks/cells/editable-text";
 import { parseValueInput } from "@/tasks/cells/value-input";
 import { isTaskDone } from "@/tasks/task-done";
@@ -20,30 +18,15 @@ export const PANE_TITLE = "pane-title";
 const TITLE_TILE =
   "-my-0.5 -ml-1.5 min-w-0 flex-1 rounded-sm px-1.5 py-0.5 leading-5.5";
 
-function WorkCheck({
-  done,
-  task,
-  work,
-}: {
-  readonly done: boolean;
-  readonly task: Task;
-  readonly work: WorkItem;
-}) {
-  const { completed, toggle } = useTaskCompletion(work);
-  return (
-    <TaskCheck
-      done={completed ?? done}
-      onToggle={toggle ?? null}
-      size="pane"
-      task={task}
-    />
-  );
-}
-
 export function TaskPaneTitle({
+  completion,
   field,
   task,
 }: {
+  readonly completion?: {
+    readonly completed: boolean | undefined;
+    readonly toggle: (() => void) | undefined;
+  };
   readonly field: TaskField;
   readonly task: Task;
 }) {
@@ -55,10 +38,13 @@ export function TaskPaneTitle({
     "setEditing"
   );
   const done = isTaskDone(task, doneField);
-  const check = task.work ? (
-    <WorkCheck done={done} task={task} work={task.work} />
-  ) : (
-    <TaskCheck done={done} size="pane" task={task} />
+  const check = (
+    <TaskCheck
+      done={completion?.completed ?? done}
+      onToggle={task.work ? (completion?.toggle ?? null) : undefined}
+      size="pane"
+      task={task}
+    />
   );
   const value = task.values[field.id] ?? EMPTY_VALUE;
   const initial = editableText(value, nameOf);
