@@ -2,7 +2,7 @@ import {
   RemoteMessagePage,
   RemoteMessageParams,
 } from "@avazal/schema/chat/api/search";
-import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { parseSlackLink } from "@avazal/schema/chat/slack/link";
 import { queryOptions } from "@tanstack/react-query";
 import { Schema } from "effect";
@@ -12,10 +12,11 @@ import { requestJson } from "@/lib/network/api";
 
 export const messageSearchRefQuery = (
   workspaceId: ChatWorkspaceId | null,
-  url: string
+  url: string,
+  memberId: ExternalId | null
 ) =>
   queryOptions({
-    queryKey: chatKeys.search(workspaceId, "message-ref", url),
+    queryKey: [...chatKeys.search(workspaceId, "message-ref", url), memberId],
     queryFn: async ({ signal }) => {
       if (workspaceId === null) {
         throw new Error("Choose a workspace to load this message");
@@ -40,7 +41,7 @@ export const messageSearchRefQuery = (
           "Slack is busy or unavailable. Retry loading this message."
         );
       }
-      return page.message;
+      return page;
     },
     enabled: workspaceId !== null,
     staleTime: 0,
