@@ -132,10 +132,11 @@ export const postTaskCommentThread = (
   conversationId: ConversationId,
   fileId: ExternalId,
   itemId: ExternalId,
-  thread: TaskCommentThread
+  thread: TaskCommentThread,
+  signal?: AbortSignal
 ) =>
   requestJson(
     TaskComments,
     `${itemPath(conversationId, fileId, itemId)}/comments/thread`,
-    jsonBody("POST", encodeThread(thread))
+    { ...jsonBody("POST", encodeThread(thread)), signal }
   );
