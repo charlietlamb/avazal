@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CHAT_STATE, prepareChat } from "../chat";
+import { CHAT_STATE, openChat, prepareChat } from "../chat";
 
 const NEW_MESSAGES = /new messages?/;
 const PRIYA = /Priya/;
@@ -77,7 +77,7 @@ test("recipient picker offers recovery after directory failure", async ({
 });
 test("long draft keeps mention results inside the window", async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 600 });
-  await page.goto("/chat");
+  await openChat(page);
   await page
     .locator("[data-design=chat-sidebar]")
     .getByRole("link", { name: DESIGN })
@@ -117,7 +117,7 @@ test("unread actions stay separate from message actions with a profile open", as
   page,
 }) => {
   await page.setViewportSize({ width: 1024, height: 700 });
-  await page.goto("/chat");
+  await openChat(page);
   await page
     .locator("[data-design=chat-sidebar]")
     .getByRole("link", { name: DESIGN })
@@ -137,6 +137,16 @@ test("unread actions stay separate from message actions with a profile open", as
   await expect(page.getByLabel("Close profile", { exact: true })).toBeVisible();
   const unread = page.getByRole("button", { name: NEW_MESSAGES });
   await expect(unread).toBeVisible();
+  await page
+    .getByRole("article")
+    .filter({
+      has: page.getByRole("link", {
+        name: "Open Priya Raman's profile",
+        exact: true,
+      }),
+    })
+    .first()
+    .hover();
   const bar = page.locator("[data-hover-bar]").first();
   await expect(bar).toBeVisible();
   const covered = await unread.locator("..").evaluate((pill) => {
