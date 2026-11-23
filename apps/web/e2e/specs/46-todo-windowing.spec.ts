@@ -367,7 +367,7 @@ test("grouped List layout keeps geometry while windowing", async ({
 
 test("message jump from Item details restores its table's deep scroll position", async ({
   page,
-}) => {
+}, info) => {
   const posted = await slackControl<{ channel: string; ts: string }>("/post", {
     channel: SLACK.general,
     text: "Deep window restoration reference",
@@ -411,8 +411,9 @@ test("message jump from Item details restores its table's deep scroll position",
   const scrollTop = await tableOf(page).evaluate((table) => table.scrollTop);
   expect(scrollTop).toBeGreaterThan(2000);
   const actions = pane.getByRole("button", { name: "Item actions" });
-  await actions.focus();
-  await actions.press("ArrowDown");
+  await actions.click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await captureThemes(page, info, "cold-item-actions");
   await page.getByRole("menuitem", { name: "Go to message" }).click();
   await pane
     .getByRole("button", { name: "Back to Scroll restoration" })

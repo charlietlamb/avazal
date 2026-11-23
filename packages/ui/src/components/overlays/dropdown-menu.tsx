@@ -22,6 +22,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 
 const MENU_ITEM_CLASS = cn("group/dropdown-menu-item", MENU_ITEM);
 
@@ -75,10 +76,11 @@ export function DropdownMenu(props: MenuPrimitive.Root.Props) {
   const [wake, setWake] = useState<Wake | null>(
     props.open || props.defaultOpen ? "open" : null
   );
-  const wakeUp = useCallback(
-    (next: Wake) => setWake((woken) => (woken === "press" ? woken : next)),
-    []
-  );
+  const wakeUp = useCallback((next: Wake) => {
+    flushSync(() => {
+      setWake((woken) => (woken === "press" ? woken : next));
+    });
+  }, []);
   if (props.open && !wake) {
     setWake("open");
   }
@@ -143,7 +145,7 @@ function DormantTrigger({
   disabled = false,
   handle: _handle,
   nativeButton = true,
-  openOnHover: _openOnHover,
+  openOnHover,
   payload: _payload,
   ref,
   render,
@@ -163,7 +165,7 @@ function DormantTrigger({
         onFocus: () => wake("focus"),
         onPointerDown: (event) =>
           wake(event.button === 0 ? "press" : "pointer"),
-        onPointerEnter: () => wake("pointer"),
+        onPointerEnter: openOnHover ? () => wake("pointer") : undefined,
         style: typeof style === "function" ? style(state) : style,
         type: nativeButton ? "button" : undefined,
       },

@@ -26,7 +26,7 @@ const openDesign = async (page: Page) => {
 const headerMore = (page: Page) =>
   page.getByRole("main").getByRole("button", { name: "More" }).first();
 
-test("a closed menu renders a plain trigger until it is approached", async ({
+test("a closed menu keeps its plain trigger until activation", async ({
   page,
 }) => {
   await openDesign(page);
@@ -34,7 +34,7 @@ test("a closed menu renders a plain trigger until it is approached", async ({
   await expect(more).toHaveAttribute("aria-haspopup", "menu");
   await expect(more).not.toHaveAttribute("id");
   await more.hover();
-  await expect(more).toHaveAttribute("id");
+  await expect(more).not.toHaveAttribute("id");
   await more.click();
   await expect(
     page.getByRole("menuitem", { name: "Channel details" })
@@ -116,4 +116,37 @@ test("sidebar context menus and the controlled composer menu still open", async 
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
+});
+
+test("a cold Item actions trigger opens with one mouse click", async ({
+  page,
+}) => {
+  await page.goto(
+    "/dev/todo-sheet?board=01-views-open&item=F0TODOSHEET:Rec006"
+  );
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const more = pane.getByRole("button", { name: "Item actions", exact: true });
+  await expect(more).toBeVisible();
+  await expect(more).not.toHaveAttribute("id");
+  await more.click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(more).toBeFocused();
+});
+
+test("a cold message More actions trigger opens with one mouse click", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "general").click();
+  const row = message(page, SEEDED);
+  await row.hover();
+  const more = row.getByRole("button", { name: "More actions", exact: true });
+  await expect(more).not.toHaveAttribute("aria-expanded");
+  await more.click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(more).toBeFocused();
 });
