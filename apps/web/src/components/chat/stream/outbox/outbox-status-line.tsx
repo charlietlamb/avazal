@@ -16,6 +16,7 @@ export function OutboxStatusLine({
   const remove = { label: "Delete", onClick: onDiscard };
   switch (entry.status._tag) {
     case "Sending":
+    case "Delivered":
       return null;
     case "Waiting":
       return (
