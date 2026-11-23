@@ -1,0 +1,3 @@
+$ bash apps/web/e2e/run.sh "apps/web/e2e/specs/42-todo-sheet-slack.spec.ts" --grep "F filters through" --output ".hoplite/dropdown-final-filter-e2e"
+NOTICE:  database "e2e_21141" does not exist, skipping
+stack ready web=http://127.0.0.1:45221 server=http://127.0.0.1:38629 db=e2e_21141
