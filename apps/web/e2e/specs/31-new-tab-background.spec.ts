@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openNewTab } from "../new-tab";
 
 const PIXEL = Buffer.from(
   "UklGRjYAAABXRUJQVlA4ICoAAACQAQCdASoCAAIAAgA0JaACdLoAA5gA/u4KZ/43jwK8l2V/+tt383sqAAA=",
@@ -13,24 +14,6 @@ const RED_BLUE_GIF = Buffer.from(
 const BLOB_URL = /^blob:/;
 
 const GLOW = '[data-design="glow-dither"]';
-
-const openNewTab = async (page: Page) => {
-  await page.goto("/");
-  await page.evaluate(() =>
-    localStorage.setItem(
-      "avazal:tabs:v1",
-      JSON.stringify([{ id: "calendar", kind: "section" }])
-    )
-  );
-  await page.goto("/calendar");
-  await page.evaluate(() =>
-    document.documentElement.setAttribute("data-desktop", "")
-  );
-  const tab = page.locator('[data-tab-id="calendar"]');
-  await tab.hover();
-  await tab.locator("[data-tab-close]").click();
-  await expect(page.locator('[data-design="new-tab"]')).toBeVisible();
-};
 
 test("new tab search opens when typing anywhere and settles back on Escape", async ({
   page,
