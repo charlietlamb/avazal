@@ -41,11 +41,14 @@ export const statusError = (
   vendor: string,
   status: number,
   headers: Readonly<Record<string, string | undefined>>,
-  now: number
+  now: number,
+  detail: Option.Option<string> = Option.none()
 ) =>
   harnessError(
     reasonOf(status),
-    `${vendor} answered ${status}`,
+    reasonOf(status) === "rejected"
+      ? Option.getOrElse(detail, () => `${vendor} answered ${status}`)
+      : `${vendor} answered ${status}`,
     status === 429 ? retryAfterOf(headers["retry-after"], now) : Option.none()
   );
 
