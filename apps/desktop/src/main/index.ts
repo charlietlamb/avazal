@@ -16,6 +16,7 @@ import { type CookieJar, openCookieJar } from "./auth/cookie-jar";
 import { deviceCacheKey } from "./auth/device-cache-key";
 import { config } from "./config";
 import { type Demo, makeDemo } from "./demo/demo";
+import { saveDownloads } from "./downloads";
 import { handleCalls, handleInvokes, handleReads } from "./ipc";
 import { mark } from "./marks";
 import { makeAgentConfigs } from "./mcp/agent-configs";
@@ -196,6 +197,11 @@ const start = async () => {
     session.defaultSession,
     (contents) => contents.session === slackView.session
   );
+  const showDownload = saveDownloads({
+    session: session.defaultSession,
+    dir: () => app.getPath("downloads"),
+    onSaved: (download) => send("download", download),
+  });
   const jar = openJar();
   const slack = makeDesktopSlack({
     view: slackView,
@@ -312,6 +318,7 @@ const start = async () => {
     notify: notices.deliver,
     requestUpdate: () => send("update", currentUpdate()),
     installUpdate: () => installUpdate(),
+    showDownload,
   });
   if (config.rendererDevUrl) {
     await waitForRenderer(config.rendererDevUrl);
