@@ -27,11 +27,11 @@ Every main board is 1440 × 900. Boards sit 1600px apart (160px gutter); rows si
 | 03 · Claiming and leases | `80J-2` | 5100 | `ATV-2`, `7JB-2`, `B65-2`, `C22-2`, `CDP-2`, `KR6-0`, `M0K-0`, `N70-0`, `MUC-0`, `NKH-0`, `NT6-0`, `O53-0`, `OBN-0`, `RGP-0`, `SJ5-0` |
 | 04 · Running | `80Q-2` | 6600 | `CLN-2`, `CTL-2`, `D1J-2`, `D9H-2`, `RNR-0`, `S90-0`, `RUB-0`, `S23-0`, `1631-0`, `16AO-0`, `16I9-0`, `16PU-0`, `15YY-0` |
 | 05 · Needs you, blocked and dependencies | `80X-2` | 8100 | `DL4-2`, `DT2-2`, `E10-2`, `E8Y-2`, `L71-0`, `ME6-0`, `SRA-0`, `SYJ-0`, `T69-0`, `TD2-0` |
-| 06 · Slack sync | `814-2` | 9600 | `ET7-2`, `F15-2`, `FRY-0`, `LRO-0`, `TJV-0`, `Y5Y-0`, `YDX-0`, `YLW-0`, `UEF-0`, `ULJ-0`, `USN-0`, `YU5-0`, `13QL-0`, `10WI-0`, `132R-0`, `11GA-0`, `13H7-0`, `117T-0`, `11P6-0`, `11XC-0`, `125I-0`, `12DO-0`, `12LU-0`, `12U0-0`, `14H9-0`, `14RX-0`, `13Z2-0`, `147J-0`, `14XW-0` |
+| 06 · Slack sync | `814-2` | 9600 | `ET7-2`, `F15-2`, `FRY-0`, `LRO-0`, `TJV-0`, `Y5Y-0`, `YDX-0`, `YLW-0`, `UEF-0`, `ULJ-0`, `USN-0`, `YU5-0`, `13QL-0`, `10WI-0`, `132R-0`, `11GA-0`, `18I1-0`, `13H7-0`, `117T-0`, `11P6-0`, `11XC-0`, `125I-0`, `12DO-0`, `12LU-0`, `12U0-0`, `14H9-0`, `14RX-0`, `13Z2-0`, `147J-0`, `14XW-0` |
 | 07 · Schedules | `81B-2` | 11100 | `G26-0`, `GGW-0`, `GOD-0`, `GVU-0`, `V0T-0`, `V85-0`, `VFJ-0` |
 | 08 · Notifications and activity | `81P-2` | 12600 | `IQE-0`, `IXU-0`, `J5B-0`, `VLJ-0`, `VRV-0` |
 | 09 · States | `81W-2` | 14100 | `JHJ-0`, `JTT-0`, `K63-0`, `QU3-0`, `QY3-0`, `Q6N-0`, `16ZR-0`, `177H-0` |
-| 10 · Queues | `Y1O-0` | 15600 | `W40-0`, `WH1-0`, `WU2-0`, `X73-0`, `XJR-0`, `Z9S-0`, `ZNV-0`, `101I-0`, `10F5-0`, `157L-0`, `15M0-0` |
+| 10 · Queues | `Y1O-0` | 15600 | `W40-0`, `WH1-0`, `WU2-0`, `X73-0`, `XJR-0`, `Z9S-0`, `ZNV-0`, `101I-0`, `10F5-0`, `157L-0`, `15M0-0`, `17E6-2`, `183Y-0` |
 | 11 · Mine | `Y1V-0` | 17100 | `PK3-0` |
 
 Each row is the shortest run of boards that explains its flow, edge states included, left to right. Every board is built from the same pieces: the shell, sidebar, table card and row, pill, run card, task header, details pane, menu, toast and composer.
@@ -285,6 +285,7 @@ A task from a Slack message is `ET7-2` (06.1); a task from a schedule is `GOD-0`
 | `10WI-0` 06.14 · Synced with a Slack List | List-bound queue: list glyph in the header and sidebar row, "Synced with Roadmap · Open in Slack" with the binder's name, and the details pane's In Slack section (unmapped columns read-only, "Edit in Slack", row link) |
 | `132R-0` 06.15 · Work log from Slack, by surface | Work-log lines from a list and a channel, each naming its surface: ticked, added, refused, overridden, unattributed, row comments as notes, "Tom ticked #812 in Roadmap", "Tom replied in #support" |
 | `11GA-0` 06.16 · Row deleted in Slack, cancelled | An unclaimed task cancelled because its row was deleted, with Undo (decision 19) |
+| `18I1-0` 06.16b · Cancelled card in #eng | A small variant below 06.16 for a queue bound to #eng and Roadmap: after #839's row is deleted and the unclaimed task is cancelled, its channel card is redrawn in place as Cancelled. Thread replies stay in the thread and are not copied to the List |
 | `13H7-0` 06.17 · Row deleted in Slack, kept | A claimed task in a queue synced with #eng and Roadmap: the thread stays live, List row "Deleted in Slack" with "Add back to Slack" |
 | `117T-0` 06.18 · List paused, list deleted | "Create a new list" |
 | `11P6-0` 06.19 · List paused, linker left | The binder lost access: "Take over sync" |
@@ -369,6 +370,8 @@ A task from a Slack message is `ET7-2` (06.1); a task from a schedule is `GOD-0`
 | `10F5-0` 10.9 · No lists on a free Slack plan | The empty list picker |
 | `157L-0` 10.10 · Bind a channel to a list-synced queue | Backfill note "Existing tasks won't be posted. New ones will" |
 | `15M0-0` 10.11 · Stop syncing one surface | "Stop syncing with Roadmap? #eng keeps syncing" |
+| `17E6-2` 10.12 · Queue settings, both bindings | Slack tab with both bindings: #eng reads "Syncing" and Roadmap reads "Paused · Priya Raman left" with "Take over sync" (the one primary). Each row has its own ⋯ menu |
+| `183Y-0` 10.13 · List limit, existing tasks count | The list picker on a queue already synced with #eng: the queue's 34 tasks count toward the 1,000-row limit, so Bug bash (700 rows) fits and Customer asks reads "980 rows + 34 tasks is over 1,000" |
 
 | Data | |
 |---|---|
@@ -411,7 +414,7 @@ Every gap in the plan's Board gaps list (`docs/plans/task-queue.md`) and the boa
 | 17 Cycle in the picker | `ME6-0` 05.6 |
 | 18 Edit while running | `S90-0` 04.6, `RUB-0` 04.7 |
 | 19 Move task | `SJ5-0` 03.15 |
-| 20 Queue management | Row 10: `W40-0`, `WH1-0`, `WU2-0`, `ZNV-0`, `XJR-0`, `Z9S-0` |
+| 20 Queue management | Row 10: `W40-0`, `WH1-0`, `WU2-0`, `ZNV-0`, `XJR-0`, `Z9S-0`; both bindings in settings `17E6-2` 10.12 |
 | 21 Make private with live claims | `X73-0` 10.4 |
 | 22 Slack paused states | `TJV-0` 06.5, `Y5Y-0` 06.6, `YDX-0` 06.7, `YLW-0` 06.8 |
 | 23 Slack source edited | `UEF-0` 06.9, `YU5-0` 06.12 |
@@ -432,11 +435,11 @@ Every gap in the plan's Board gaps list (`docs/plans/task-queue.md`) and the boa
 | 38 List paused states | `117T-0` 06.18 to `12U0-0` 06.24 |
 | 39 Conversation list tab | `14H9-0` 06.25, `14RX-0` 06.26 |
 | 40 GitHub permissions and checks | `1631-0` 04.9 to `15YY-0` 04.13 |
-| 41 Bound to both | `13Z2-0` 06.27, `147J-0` 06.28 |
-| 42 Binding the second surface | `ZNV-0` 10.7, `157L-0` 10.10 |
+| 41 Bound to both | `13Z2-0` 06.27, `147J-0` 06.28, `17E6-2` 10.12 |
+| 42 Binding the second surface | `ZNV-0` 10.7, `157L-0` 10.10, `183Y-0` 10.13 (existing tasks count toward 1,000) |
 | 43 Post to Slack | `14XW-0` 06.29 |
-| 44 Unbind one surface | `15M0-0` 10.11 |
-| 45 Row deleted, thread kept | `13H7-0` 06.17, `11GA-0` 06.16 |
+| 44 Unbind one surface | `15M0-0` 10.11, from each binding's ⋯ in `17E6-2` 10.12 |
+| 45 Row deleted, thread kept | `13H7-0` 06.17, `11GA-0` 06.16, `18I1-0` 06.16b (card redrawn as Cancelled) |
 | 46 Work-log lines naming the surface | `132R-0` 06.15 |
 
 ## Gaps
