@@ -17,7 +17,7 @@ const profileOf = (user: SessionUser | undefined) =>
     ? null
     : { id: user.id, traits: { email: user.email, name: user.name } };
 
-export function WebsiteAnalytics() {
+export function WebsiteAnalytics({ replay }: { readonly replay: boolean }) {
   const session = authClient.useSession();
   if (desktop !== null || CLIENT_ID === undefined || CLIENT_ID === "") {
     return null;
@@ -26,7 +26,7 @@ export function WebsiteAnalytics() {
     <DatabuddyProvider
       autocapture={AUTOCAPTURE}
       clientId={CLIENT_ID}
-      replay
+      replay={replay}
       user={session.isPending ? undefined : profileOf(session.data?.user)}
       userPending={session.isPending}
     />

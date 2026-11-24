@@ -3,6 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { LandingFrame } from "@/components/landing/landing-frame";
 import { useTrackSignUp } from "@/lib/analytics/use-track-sign-up";
+import { WebsiteAnalytics } from "@/lib/analytics/website-analytics";
 import { signOut, useSessionUser } from "@/lib/auth/auth-session-actions";
 
 export function Waitlist() {
@@ -37,6 +38,7 @@ export function Waitlist() {
           </p>
         ) : null}
       </div>
+      <WebsiteAnalytics replay={false} />
     </LandingFrame>
   );
 }
