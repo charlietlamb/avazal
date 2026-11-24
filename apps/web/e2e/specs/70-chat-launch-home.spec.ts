@@ -5,7 +5,10 @@ const MESSAGE_CHANNEL = /^Message #/;
 const NOTIFICATIONS = /^Notifications/;
 
 test.use({ storageState: CHAT_STATE });
-test.beforeEach(async ({ browser }) => prepareChat(browser));
+test.beforeEach(async ({ browser, page }) => {
+  await prepareChat(browser);
+  await page.route("**/v1/realtime/read", (route) => route.abort());
+});
 
 const conversationOf = (page: Page) =>
   new URL(page.url()).searchParams.get("conversation");
