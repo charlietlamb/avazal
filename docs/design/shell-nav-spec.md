@@ -111,7 +111,7 @@ Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`,
 | Element | Value |
 |---|---|
 | Rail | 48px wide (`w-12`), full height, on `background` (no fill, no ring; the 1px ring on the board is presentation), column, items centred, 6px gap (`gap-1.5`), 8px top padding, 12px bottom padding. |
-| Logo | 36px box (`size-9`), Avazal mark 18px (`size-4.5`) in `ink`. |
+| Workspace logo | 36px box (`size-9`) holding the active organization's logo as a 28px `rounded-md` tile (`OrganizationLogo size="rail"`, `rail-workspace-menu.tsx`), the same size and corners as the account avatar at the foot, with a 1px inset `tab-edge` ring so any logo keeps its shape. No logo: the first letter on `avatar-gray`. No organization: the Avazal mark 18px in `ink`. Tooltip: the workspace name. Click opens the workspace menu (`side="right"`, 8px offset, `align="start"`, 280px): header with the 36px logo, the name 14 / 20 semibold `ink` and "domain · N members" 12 / 16 `ink-muted`; then Workspaces (the switcher, only with two or more); then Invite people (Settings → Members) and Workspace settings (Settings → Organization). Open: 1px `edge` ring 2px out. Paper "avazal premium", page "Org logo · rail · round 1". The account menu no longer lists workspaces. |
 | Space list | column, 8px gap (`gap-2`), 6px top padding (`pt-1.5`). |
 | Space tile | 34px square (`size-8.5`), 8px radius (`rounded-md`). Icon centred. |
 | Idle tile | no fill, icon `ink-faint`. |
