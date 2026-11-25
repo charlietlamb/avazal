@@ -22,6 +22,7 @@ export function EditComposerProvider({
   onBlur,
   onCancel,
   onChange,
+  onFiles,
   onSave,
   placeholder = "",
 }: {
@@ -33,6 +34,7 @@ export function EditComposerProvider({
   readonly onBlur?: () => void;
   readonly onCancel: () => void;
   readonly onChange?: (content: RichText) => void;
+  readonly onFiles?: (files: readonly File[]) => void;
   readonly onSave: (content: RichText) => void;
   readonly placeholder?: string;
 }) {
@@ -53,6 +55,7 @@ export function EditComposerProvider({
     },
     onCancel,
     onChange,
+    onFiles,
     onSubmit: (submission) => {
       onSave(submission.content);
       return "sent";

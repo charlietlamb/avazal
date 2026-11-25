@@ -10,6 +10,7 @@ import {
 import {
   Task,
   TaskCreate,
+  TaskFilesAttach,
   TaskSource,
   TaskValueUpdate,
   TaskView,
@@ -26,6 +27,7 @@ import { jsonBody, requestJson } from "@/lib/network/api";
 
 const encodeCreate = Schema.encodeSync(TaskCreate);
 const encodeUpdate = Schema.encodeSync(TaskValueUpdate);
+const encodeAttach = Schema.encodeSync(TaskFilesAttach);
 const encodeView = Schema.encodeSync(TaskView);
 const encodeComment = Schema.encodeSync(TaskCommentCreate);
 const encodeThread = Schema.encodeSync(TaskCommentThread);
@@ -80,6 +82,18 @@ export const updateTask = (
     Task,
     itemPath(conversationId, fileId, itemId),
     jsonBody("PATCH", encodeUpdate(update))
+  );
+
+export const attachTaskFiles = (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  itemId: ExternalId,
+  attach: TaskFilesAttach
+) =>
+  requestJson(
+    Task,
+    `${itemPath(conversationId, fileId, itemId)}/files`,
+    jsonBody("POST", encodeAttach(attach))
   );
 
 const viewPath = (

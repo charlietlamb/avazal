@@ -146,6 +146,18 @@ Paper "avazal premium" / "Todo · Linear-grade · round 2", board L3. Under the 
 
 Paper "avazal premium" / "Todo · item pane · edge cases", board 11. Every editable value, and the title, is one tile (`PANE_TILE` in `cells/cell-look.ts`): 28px inside the 32px row, `rounded-sm`, starting 8px before the text (6px for the title) so the text never moves, and ending on the content edge, level with the section hairlines. Hover `alpha-4`, press `alpha-8`, open and editing `selected`, keyboard focus `alpha-4` with a 1px inset `tab-edge` ring; fills fade over 100ms. Empty hints lift from `ink-faint` to `ink-muted` on hover. Wrapped values (Context) keep 4px above and below the lines. Labels stop 8px short of the tile. Read-only values and the message row have no tile (the card owns its hover). Links inside sections (documents, pull requests, the suggestion) go `ink-body` to `ink` on hover, never underlined.
 
+### Files and media (no board)
+
+Slack keeps text and links in rich-text cells such as Context; images and other files live in a list's Files field (`attachment` column). The pane shows that field as a section of 48px tiles, the composer's `MEDIA_TILE`: image thumbnails through the chat file route (`?variant=thumb`), a paperclip when there is no thumbnail, then a `+` tile that opens the file picker. Clicking a tile opens the full file; hover shows the composer's remove button, which writes the field without that file.
+
+Files reach the Files field from the `+` tile, a drop anywhere on the pane's fields (the composer's drop overlay, "Add to Files"), or a paste into the pane, including a paste while editing Context. Uploads show the composer's progress tiles and Retry. A list with no Files field takes no files: the toast says "Add a Files field to this list in Slack to attach files".
+
+| Action | API |
+| - | - |
+| Upload | `POST /v1/chat/workspaces/:workspaceId/files` (the composer's upload; Slack `files.getUploadURLExternal` and the upload URL) |
+| Attach | `POST /v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/files` with `fieldId` and `fileIds` → `Task`. Slack: `slackLists.items.info`, `files.completeUploadExternal` with no channel, then `slackLists.items.update` with the existing and new file ids |
+| Remove | `PATCH …/items/:itemId` with the field's remaining files |
+
 ## Comments
 
 Slack shows a count on the row. Avazal reads the newest comments through the Slack bridge, posts replies into that thread, and loads older comments using the cursor on the previous page.
@@ -223,4 +235,8 @@ Decisions the boards settled where the spec was silent:
 - **Saved views from v1** were stored per list without a view id. Until the API with `?view=` is deployed every tab reads and writes that one saved view; after it, each tab has its own and the v1 view isn't read.
 - **Avazal link** is the `/chat?conversation=…&panel=list:…&item=…` form, which `validateChatSearch` round-trips; there is no short link.
 - **Back to Todo** sits in the conversation tab bar's actions slot (right of the tabs, through `TabActionsSlot`, as canvas actions do), so it takes no row above the stream: a `soft` `compact-md` button with a 14px left arrow and "Back to {tab label}", falling back to the list title. No board draws it.
+- **Files on real Slack** are unverified: Slack's docs don't give the `attachment` cell format or say whether a file finished with no channel becomes visible to everyone who can see the list. The build sends `attachment: ["F…"]`, as it already did for edits, and reads back strings or `{ file_id }`. Check it against a real list once the Parity Tester session is recaptured, which needs `files:write` and `lists:write` (the web session has both).
+- **Media inside Context** isn't possible in Slack: rich-text cells hold text, links and mentions only. Pasting a file into Context therefore adds it to the Files field rather than putting a link in the text, because a link to a file finished with no channel opens only for its uploader.
+- **File names** aren't shown: Slack's item read gives file ids only, so tiles show the thumbnail and a paperclip otherwise. Names need one `files.info` per file.
+- **Files board**: no Paper board draws the Files section; it reuses the composer's tiles.
 - **Go to message** in the fake stack lands on the message's conversation with the anchor set, but the fake's anchored history doesn't render a message posted after import, so the e2e spec checks the URL and the return rather than the highlight.

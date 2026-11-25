@@ -1,6 +1,7 @@
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
+import { withTaskFiles } from "@avazal/schema/tasks/task-files";
 import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks/tasks";
 import { WorkItemId } from "@avazal/schema/tasks/work";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
@@ -229,6 +230,24 @@ export const todoSheetBackend = (
         };
         source = { ...source, tasks: [...source.tasks, task] };
         return task;
+      }),
+    attachTaskFiles: (_conversationId, _fileId, itemId, attach) =>
+      reply(() => {
+        const current = source.tasks.find((entry) => entry.id === itemId);
+        if (current === undefined) {
+          throw rejected("That item is gone.");
+        }
+        return replace({
+          ...current,
+          values: {
+            ...current.values,
+            [attach.fieldId]: withTaskFiles(
+              current.values[attach.fieldId],
+              attach.fileIds
+            ),
+          },
+          updatedAt: new Date(),
+        });
       }),
     updateTask: (_conversationId, _fileId, itemId, update) =>
       reply(() => {

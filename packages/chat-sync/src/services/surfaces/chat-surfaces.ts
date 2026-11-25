@@ -43,6 +43,7 @@ import type {
 import {
   type Task,
   type TaskCreate,
+  type TaskFilesAttach,
   type TaskSource,
   type TaskValueUpdate,
   taskMemberIds,
@@ -75,6 +76,13 @@ export interface ChatSurfacesShape {
     conversationId: ConversationId,
     request: BookmarkRequest
   ) => Surface<Bookmark>;
+  readonly attachTaskFiles: (
+    session: Session,
+    conversationId: ConversationId,
+    fileId: ExternalId,
+    itemId: ExternalId,
+    attach: TaskFilesAttach
+  ) => Surface<WithSourceWorkspace<Task>>;
   readonly bookmarks: (
     session: Session,
     conversationId: ConversationId
@@ -195,6 +203,10 @@ const providerLink = (
 const SURFACE_KIND = { Canvas: "canvas", List: "list" } as const;
 const GATE = { canvas: "canvases", list: "lists" } as const;
 
+const NO_TASK_FILES = new Rejected({
+  reason: "This workspace can't attach files to items",
+});
+
 const pinsSkipped = (reason: string) =>
   Effect.logWarning("chat pins refresh skipped").pipe(
     Effect.annotateLogs({ reason }),
@@ -236,6 +248,22 @@ export const ChatSurfacesLive = Layer.effect(
         fileId,
         (content) => ({ ...content, tasks: update(content.tasks) }),
         writer.viewer.memberId
+      );
+
+    const replaceTask = (
+      writer: ConversationWriter,
+      fileId: ExternalId,
+      task: Task
+    ) =>
+      Effect.as(
+        patchTasks(writer, fileId, (tasks) =>
+          tasks.map((current) =>
+            current.id === task.id
+              ? { ...task, comments: current.comments }
+              : current
+          )
+        ),
+        { ...task, sourceWorkspaceId: writer.viewer.workspace.externalId }
       );
 
     const gated = (
@@ -464,20 +492,35 @@ export const ChatSurfacesLive = Layer.effect(
         const task = yield* writer.run((chat) =>
           chat.updateTask(fileId, itemId, update)
         );
-        yield* patchTasks(writer, fileId, (tasks) =>
-          tasks.map((current) =>
-            current.id === itemId
-              ? { ...task, comments: current.comments }
-              : current
-          )
-        );
-        return {
-          ...task,
-          sourceWorkspaceId: writer.viewer.workspace.externalId,
-        };
+        return yield* replaceTask(writer, fileId, task);
       }).pipe(
         Effect.withSpan("ChatSurfaces.updateTask"),
         Effect.annotateLogs({ conversationId, fileId, itemId })
+      );
+
+    const attachTaskFiles: ChatSurfacesShape["attachTaskFiles"] = (
+      session,
+      conversationId,
+      fileId,
+      itemId,
+      attach
+    ) =>
+      Effect.gen(function* () {
+        const writer = yield* gated(session, conversationId, "lists");
+        const task = yield* writer.run((chat) =>
+          chat.attachTaskFiles === undefined
+            ? Effect.fail(NO_TASK_FILES)
+            : chat.attachTaskFiles(fileId, itemId, attach)
+        );
+        return yield* replaceTask(writer, fileId, task);
+      }).pipe(
+        Effect.withSpan("ChatSurfaces.attachTaskFiles"),
+        Effect.annotateLogs({
+          conversationId,
+          fileId,
+          itemId,
+          files: attach.fileIds.length,
+        })
       );
 
     const { canvases, conversationFiles, fileBody, files } =
@@ -502,6 +545,7 @@ export const ChatSurfacesLive = Layer.effect(
 
     return ChatSurfaces.of({
       addBookmark,
+      attachTaskFiles,
       bookmarks,
       canvas,
       canvases,

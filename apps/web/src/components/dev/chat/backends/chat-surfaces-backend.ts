@@ -6,6 +6,7 @@ import {
   DocumentId,
   DocumentRevisionId,
 } from "@avazal/schema/documents/documents";
+import { withTaskFiles } from "@avazal/schema/tasks/task-files";
 import {
   DEFAULT_TASK_VIEW,
   type Task,
@@ -279,6 +280,23 @@ export const fixtureSurfacesBackend = (
         };
         tasks = { ...tasks, tasks: [...tasks.tasks, task] };
         return task;
+      }),
+    attachTaskFiles: (_conversationId, _fileId, itemId, attach) =>
+      reply(() => {
+        const current = tasks.tasks.find((entry) => entry.id === itemId);
+        if (current === undefined) {
+          throw rejected("lists", "That item is gone.");
+        }
+        return replaceTask({
+          ...current,
+          values: {
+            ...current.values,
+            [attach.fieldId]: withTaskFiles(
+              current.values[attach.fieldId],
+              attach.fileIds
+            ),
+          },
+        });
       }),
     updateTask: (_conversationId, _fileId, itemId, update) =>
       reply(() => {

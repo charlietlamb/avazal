@@ -14,6 +14,7 @@ import {
 } from "@/chat/api/surfaces-api";
 import { connectSlackCanvas } from "@/documents/api/document-sync-api";
 import {
+  attachTaskFiles,
   commentOnTask,
   createTask,
   fetchTaskComments,
@@ -36,6 +37,7 @@ import {
 
 export const API_SURFACES_BACKEND = {
   addBookmark,
+  attachTaskFiles,
   canWriteSlackViews,
   commentOnTask,
   commentThroughDesktop,
