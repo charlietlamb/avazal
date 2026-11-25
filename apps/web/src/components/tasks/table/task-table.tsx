@@ -26,6 +26,7 @@ import { isTaskDone } from "@/tasks/task-done";
 import type { AppliedView } from "@/tasks/views/apply-view";
 import { groupValues } from "@/tasks/views/group-value";
 import type { ListLanes } from "@/tasks/views/list-lanes";
+import { takesNewItems } from "@/tasks/views/list-views";
 import type { SheetLanes } from "@/tasks/views/sheet-lanes";
 import type { TodoLayout } from "@/tasks/views/todo-layout";
 import { toggleCollapsed } from "@/tasks/views/view-edits";
@@ -78,7 +79,7 @@ export function TaskTable({
   const canCreate =
     source.capabilities.create &&
     titleField !== undefined &&
-    tab.preset !== "completed";
+    takesNewItems(tab);
   const tableColumns = useTaskColumns(titleField, fit, loading);
   const listColumns = useListColumns(titleField, lanes, loading);
   const list = layout === "list";

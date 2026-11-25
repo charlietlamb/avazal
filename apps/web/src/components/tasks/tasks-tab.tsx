@@ -3,6 +3,7 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
+import { useRef } from "react";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { TaskBoard } from "@/components/tasks/board/task-board";
 import { NewItemDialog } from "@/components/tasks/new-item/new-item-dialog";
@@ -14,6 +15,7 @@ import { TasksFailed } from "@/components/tasks/tasks-failed";
 import { TasksToolbar } from "@/components/tasks/tasks-toolbar";
 import { TasksUnavailable } from "@/components/tasks/tasks-unavailable";
 import { useTasksTab } from "@/components/tasks/use-tasks-tab";
+import { useTodoArrows } from "@/components/tasks/use-todo-arrows";
 import { ApiError } from "@/lib/network/api";
 
 const PAGE_INSET = 48;
@@ -35,6 +37,8 @@ export function TasksTab({
   const { measure, width } = useMeasuredWidth();
   const tab = useTasksTab(conversation, fileId, width - PAGE_INSET);
   const { context } = tab;
+  const sheet = useRef<HTMLDivElement>(null);
+  useTodoArrows(context, sheet);
   if (!tab.enabled || isNoAccess(tab.error)) {
     return <TasksUnavailable to={conversation.id} />;
   }
@@ -44,6 +48,7 @@ export function TasksTab({
         <div
           className="flex min-h-0 min-w-0 flex-1 overflow-clip"
           data-design="todo-sheet"
+          ref={sheet}
         >
           <SidePane.Layout
             pane={tab.pane === null ? null : <TaskPane {...tab.pane} />}

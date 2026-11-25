@@ -53,6 +53,9 @@ const WORK_DETAIL_PATH = /^\/v1\/work\/items\/[^/]+$/u;
 const WORK_DETAIL_API = /\/v1\/work\/items\/[^/?]+\?conversationId=/u;
 const HEADERS = '[data-design="todo-columns"] th';
 const OPEN_2 = /Open\s*2/;
+const OPEN_1 = /Open\s*1/;
+const ARCHIVED = /^Archived/;
+const ARCHIVED_1 = /Archived\s*1/;
 const COMPLETED_1 = /Completed\s*1/;
 const ASSIGNED = /Assigned to me/;
 const OPEN_WORK = /Open work/;
@@ -339,6 +342,65 @@ test("an item opens in its own split pane beside the table, steps and closes", a
   await header.getByRole("button", { name: "Close pane" }).click();
   await expect(card).toHaveCount(0);
   await expect(page.locator(TITLES).first()).toBeVisible();
+});
+
+test("arrow keys enter the list from anywhere and the open item follows them", async ({
+  page,
+}, info) => {
+  await openList(page);
+  await page.locator("body").click({ position: { x: 1, y: 1 } });
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator(TITLES).first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator(TITLES).nth(1)).toBeFocused();
+  await page.keyboard.press("Enter");
+  const card = page.locator('[data-pane-card]:not([data-pane-card="main"])');
+  const header = card.locator('[data-design="todo-pane-header"]');
+  await expect(header).toContainText("2 of 2");
+  await page.keyboard.press("ArrowUp");
+  await expect(header).toContainText("1 of 2");
+  await expect(page.locator(TITLES).first()).toBeFocused();
+  await expect(card).toHaveCount(1);
+  await page.screenshot({ path: info.outputPath("pane-follows-arrows.png") });
+  await header.getByRole("button", { name: "Next item" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(header).toContainText("2 of 2");
+  await header.getByRole("button", { name: "Previous item" }).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(header).toContainText("1 of 2");
+  await expect(card).toHaveCount(1);
+  await header.getByRole("button", { name: "Close pane" }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test("archiving an item hides it from Open, keeps it after a reload and restores from the Archived tab", async ({
+  page,
+}, info) => {
+  const title = "Book the parity run";
+  await openList(page);
+  const target = row(page, title);
+  await target.hover();
+  await target.getByRole("button", { name: "Item actions" }).click();
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await expect(page.getByText("Archived", { exact: true })).toBeVisible();
+  await expect(target).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: OPEN_1 })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("archived-toast.png") });
+  await page.reload();
+  await expect(page.locator(TITLES).first()).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await expect(target).toHaveCount(0);
+  await page.getByRole("tab", { name: ARCHIVED_1 }).click();
+  await expect(target).toBeVisible();
+  await page.screenshot({ path: info.outputPath("archived-tab.png") });
+  await target.locator('[data-design="todo-title"] button[data-cell]').focus();
+  await page.keyboard.press("a");
+  await expect(page.getByText("Restored", { exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: ARCHIVED })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: OPEN_2 })).toBeVisible();
+  await page.reload();
+  await expect(row(page, title)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
 });
 
 test("links a library document to a Slack todo and shows an authorized backlink", async ({
