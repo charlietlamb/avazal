@@ -75,7 +75,7 @@ test("leaving a loading conversation aborts its request without an error toast",
     await route.continue().catch(() => undefined);
   });
   try {
-    await openChat(page);
+    await openChat(page, "/chat?view=later");
     const general = page.locator(sidebar).getByRole("link", { name: GENERAL });
     const href = await general.getAttribute("href");
     const id = new URL(href ?? "", page.url()).searchParams.get("conversation");

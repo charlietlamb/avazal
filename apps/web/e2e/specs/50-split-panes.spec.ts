@@ -1396,6 +1396,43 @@ test("every pane card clips with four equal corners", async ({ page }) => {
   expect(corners.every((distinct) => distinct === 1)).toBe(true);
 });
 
+test("only a split dims the whole of each card that is not focused", async ({
+  page,
+}) => {
+  const rest = (card: Locator) =>
+    card.evaluate((element) => {
+      const style = getComputedStyle(element, "::after");
+      if (style.content === "none") {
+        return "none";
+      }
+      const { width, height } = element.getBoundingClientRect();
+      const covers =
+        Math.abs(Number.parseFloat(style.width) - width) < 1 &&
+        Math.abs(Number.parseFloat(style.height) - height) < 1 &&
+        style.pointerEvents === "none";
+      return covers ? style.opacity : "partial";
+    });
+  const engCard = page
+    .locator("[data-pane-card]")
+    .filter({ has: pane(page, "eng") });
+  await openDesign(page);
+  expect(await rest(mainCard(page))).toBe("none");
+
+  await altOpen(page, "eng");
+  await expect(engCard).toHaveAttribute("data-focused", "");
+  await expect.poll(() => rest(mainCard(page))).toBe("1");
+  expect(await rest(engCard)).toBe("0");
+
+  await mainCard(page).click({ position: { x: 200, y: 200 } });
+  await expect(mainCard(page)).toHaveAttribute("data-focused", "");
+  await expect.poll(() => rest(engCard)).toBe("1");
+  expect(await rest(mainCard(page))).toBe("0");
+
+  await pane(page, "eng").getByRole("button", { name: "Close pane" }).click();
+  await expect(panes(page)).toHaveCount(0);
+  expect(await rest(mainCard(page))).toBe("none");
+});
+
 test("the main card wears the pane header and closing it hands main to the next pane", async ({
   page,
 }) => {

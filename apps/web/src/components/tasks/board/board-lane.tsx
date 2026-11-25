@@ -1,4 +1,5 @@
 import type { TaskField } from "@avazal/schema/tasks/tasks";
+import type { KeyboardEvent } from "react";
 import { BoardCard } from "@/components/tasks/board/board-card";
 import { LaneLead } from "@/components/tasks/board/lane-lead";
 import {
@@ -15,12 +16,14 @@ export function BoardLane({
   field,
   fields,
   lane,
+  onCardKey,
 }: {
   readonly canCreate: boolean;
   readonly drag: ReturnType<typeof useBoardDrag>;
   readonly field: TaskField | undefined;
   readonly fields: readonly TaskField[];
   readonly lane: Lane;
+  readonly onCardKey: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
   return (
     <section
@@ -45,6 +48,7 @@ export function BoardLane({
           dragging={drag.dragging === task.id}
           fields={fields}
           key={task.id}
+          onKeyDown={onCardKey}
           task={task}
           {...drag.card(task.id, lane.key)}
         />

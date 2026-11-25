@@ -293,6 +293,7 @@ export const surfacesMethods: MethodFamily = {
     const item = {
       id,
       comments: undefined,
+      updated: undefined,
       fields: new Map(
         cells.map((cell) => [String(cell.column_id), fieldOf(cell)])
       ),
@@ -319,6 +320,7 @@ export const surfacesMethods: MethodFamily = {
           throw new SlackError({ code: "row_not_found" });
         }
         item.fields.set(String(cell.column_id), fieldOf(cell));
+        item.updated = Math.floor(now / 1000);
       }
       emit({
         event: {

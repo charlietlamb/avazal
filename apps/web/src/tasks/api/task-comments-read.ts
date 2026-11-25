@@ -25,7 +25,7 @@ export const readTaskComments = (
       ),
     catch: (error) => error,
   }).pipe(Effect.timeout("30 seconds"));
-  if (key.workspaceId === null) {
+  if (key.workspaceId === null || cursor?.startsWith("comments:")) {
     return fromServer;
   }
   const workspaceId = key.workspaceId;

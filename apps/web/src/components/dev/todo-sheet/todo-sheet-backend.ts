@@ -1,6 +1,7 @@
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
+import { withTaskFiles } from "@avazal/schema/tasks/task-files";
 import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks/tasks";
 import { WorkItemId } from "@avazal/schema/tasks/work";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
@@ -159,6 +160,15 @@ export const todoSheetBackend = (
         replace({ ...task, work: { ...task.work, mergeRule: saved } });
         return saved;
       }),
+    setArchived: (id, { archived }) =>
+      reply(() => {
+        const task = source.tasks.find((entry) => entry.work?.id === id);
+        if (!task?.work) {
+          throw rejected("Work item not found.");
+        }
+        replace({ ...task, work: { ...task.work, archived } });
+        return { archived };
+      }),
     fetchTasks: () => loadOutcome(scene, source),
     canWriteSlackViews: () => scene.slackWrites,
     writeSlackListView: (write) =>
@@ -230,6 +240,24 @@ export const todoSheetBackend = (
           ...source,
           tasks: source.tasks.filter((entry) => entry.id !== itemId),
         };
+      }),
+    attachTaskFiles: (_conversationId, _fileId, itemId, attach) =>
+      reply(() => {
+        const current = source.tasks.find((entry) => entry.id === itemId);
+        if (current === undefined) {
+          throw rejected("That item is gone.");
+        }
+        return replace({
+          ...current,
+          values: {
+            ...current.values,
+            [attach.fieldId]: withTaskFiles(
+              current.values[attach.fieldId],
+              attach.fileIds
+            ),
+          },
+          updatedAt: new Date(),
+        });
       }),
     updateTask: (_conversationId, _fileId, itemId, update) =>
       reply(() => {

@@ -2,11 +2,14 @@ import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { LandingFrame } from "@/components/landing/landing-frame";
+import { useTrackSignUp } from "@/lib/analytics/use-track-sign-up";
+import { WebsiteAnalytics } from "@/lib/analytics/website-analytics";
 import { signOut, useSessionUser } from "@/lib/auth/auth-session-actions";
 
 export function Waitlist() {
   const router = useRouter();
   const user = useSessionUser();
+  useTrackSignUp();
   useEffect(() => {
     const recheck = () => router.invalidate();
     window.addEventListener("focus", recheck);
@@ -35,6 +38,7 @@ export function Waitlist() {
           </p>
         ) : null}
       </div>
+      <WebsiteAnalytics replay={false} />
     </LandingFrame>
   );
 }

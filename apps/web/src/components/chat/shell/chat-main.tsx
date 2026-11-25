@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { QuestionIcon } from "@phosphor-icons/react";
 import { openThread } from "@/chat/activity/open-thread";
 import type { ChatData } from "@/chat/data/chat-data";
 import type { ChatView } from "@/chat/view/chat-view";
@@ -33,6 +34,9 @@ export function ChatMain({
         return data.messages.missing || !data.sidebar.loading ? (
           <Centered>
             <EmptyState variant="pane">
+              <EmptyState.Art tone="missing">
+                <QuestionIcon weight="bold" />
+              </EmptyState.Art>
               <EmptyState.Title>Conversation not found</EmptyState.Title>
               <EmptyState.Description>
                 It may have been archived, or you're no longer a member.

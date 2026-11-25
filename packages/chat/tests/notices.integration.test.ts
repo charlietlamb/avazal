@@ -1,7 +1,10 @@
 import { expect } from "bun:test";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
+import { Database } from "@avazal/db/client";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { Notice } from "@avazal/schema/chat/notices/notice";
+import { noticeSettingsWith } from "@avazal/schema/chat/notices/notice-settings";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import {
@@ -11,14 +14,17 @@ import {
   Fiber,
   Layer,
   Option,
+  Ref,
   type Scope,
   Stream,
 } from "effect";
 import type { ChatChange } from "../src/domain/changes";
 import { decodeNoticeCursor } from "../src/domain/notices/notice-cursor";
+import { SlackClientPresence } from "../src/ports/slack-client-presence";
 import { ChatEventsLive } from "../src/repositories/chat-events";
 import { ChatPreferencesStore } from "../src/repositories/chat-preferences";
 import { NoticeReadsLive } from "../src/repositories/notices/notice-reads";
+import { replaceTaskRows } from "../src/repositories/tasks/task-rows";
 import { ChatHintsLive } from "../src/services/chat-hints";
 import type { NoticeEnvelope } from "../src/services/notice-steps";
 import { Notices, NoticesLive } from "../src/services/notices";
@@ -36,14 +42,24 @@ import {
   x,
 } from "./chat-fixtures";
 
+const slackOpen = Ref.unsafeMake(false);
+
 const Harness = NoticesLive.pipe(
   Layer.provideMerge(
-    Layer.mergeAll(ChatEventsLive, ChatHintsLive, NoticeReadsLive)
+    Layer.mergeAll(
+      ChatEventsLive,
+      ChatHintsLive,
+      NoticeReadsLive,
+      Layer.succeed(SlackClientPresence, {
+        isOpen: () => Ref.get(slackOpen),
+      })
+    )
   ),
   Layer.provideMerge(Layer.merge(ChatTestLive, ReminderChangesLive))
 );
 
 const DM = x("D0MAYA");
+const LIST = x("F0LAUNCH");
 const GENERAL = x("C0GENERAL");
 const QUIET = x("C0QUIET");
 const QUIET_WINDOW = "1500 millis";
@@ -316,6 +332,38 @@ it.live(Harness, 60_000)("Notices", (it) => {
   );
 
   it.effect(
+    "a list comment names who commented and what, not its placeholder root",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_comments");
+        const prefs = yield* ChatPreferencesStore;
+        yield* prefs.set(setup.owner, { notifyAbout: "all" });
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const received = yield* collect(stream, 1);
+        yield* Effect.sleep("200 millis");
+        const root = yield* fresh("A comment was added", {
+          kind: "system",
+          system: { _tag: "unknown", subtype: "list_record_comment" },
+        });
+        yield* setup.apply([upsert(root, GENERAL)]);
+        yield* setup.apply([
+          upsert(yield* fresh("Shipped in 1.4", inThread(root.id)), GENERAL),
+        ]);
+        expect(notices(yield* Fiber.join(received))).toMatchObject([
+          {
+            reason: "message",
+            title: "Maya Chen commented in #c0general",
+            body: "Shipped in 1.4",
+          },
+        ]);
+        expect(yield* nothingWithin(stream)).toBe(true);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
     "a mention in a thread root or reply follows the thread, as Slack does",
     () =>
       Effect.gen(function* () {
@@ -439,6 +487,148 @@ it.live(Harness, 60_000)("Notices", (it) => {
         expect(
           notices(yield* Fiber.join(received)).map((notice) => notice.body)
         ).toEqual(["while away", "back"]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect("each row follows its own Desktop and In app choices", () =>
+    Effect.gen(function* () {
+      const setup = yield* workspace("notices_rows");
+      const prefs = yield* ChatPreferencesStore;
+      const inAppOnly = noticeSettingsWith(
+        (yield* prefs.get(setup.owner)).notices,
+        "dm",
+        "desktop",
+        false
+      );
+      yield* prefs.set(setup.owner, { notices: inAppOnly });
+      const stream = yield* (yield* Notices).stream(setup.owner, Option.none());
+      const received = yield* collect(stream, 1);
+      yield* Effect.sleep("200 millis");
+      yield* setup.apply([upsert(yield* fresh("in app only"), DM)]);
+      const [notice] = notices(yield* Fiber.join(received));
+      expect(notice).toMatchObject({
+        reason: "dm",
+        delivery: "inApp",
+        inApp: true,
+      });
+      yield* prefs.set(setup.owner, {
+        notices: noticeSettingsWith(inAppOnly, "dm", "inApp", false),
+      });
+      const quiet = yield* (yield* Notices).stream(setup.owner, Option.none());
+      const pending = yield* Effect.fork(nothingWithin(quiet));
+      yield* Effect.sleep("200 millis");
+      yield* setup.apply([upsert(yield* fresh("nowhere"), DM)]);
+      expect(yield* Fiber.join(pending)).toBe(true);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "Slack-sourced notices wait for Slack to close unless told to notify in both",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_slack_open");
+        const prefs = yield* ChatPreferencesStore;
+        yield* Ref.set(slackOpen, true);
+        const quiet = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const pending = yield* Effect.fork(nothingWithin(quiet));
+        yield* Effect.sleep("200 millis");
+        yield* setup.apply([upsert(yield* fresh("Slack has this"), DM)]);
+        expect(yield* Fiber.join(pending)).toBe(true);
+        yield* prefs.set(setup.owner, {
+          notices: noticeSettingsWith(
+            (yield* prefs.get(setup.owner)).notices,
+            "dm",
+            "slackOpen",
+            true
+          ),
+        });
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const received = yield* collect(stream, 1);
+        yield* Effect.sleep("200 millis");
+        yield* setup.apply([upsert(yield* fresh("both"), DM)]);
+        const [notice] = notices(yield* Fiber.join(received));
+        expect(notice).toMatchObject({ reason: "dm", body: "both" });
+      }).pipe(Effect.ensuring(Ref.set(slackOpen, false)), Effect.scoped)
+  );
+
+  it.effect(
+    "a todo assigned to me by someone else notifies and opens the todo, my own edits do not",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_todo");
+        const db = yield* Database;
+        const sealed = yield* SealedTables;
+        const scope = {
+          organizationId: setup.owner.organizationId,
+          workspaceId: setup.workspaceId,
+        };
+        yield* setup.apply([
+          conversation(GENERAL, {
+            tabs: [{ kind: "list", label: "Launch", fileId: LIST }],
+          }),
+        ]);
+        const row = {
+          itemId: "Rec0FIX",
+          title: "Fix sync retry",
+          assigneeIds: [],
+          creatorId: null,
+          status: null,
+          done: false,
+          commentCount: 0,
+          updatedAt: new Date(0),
+        };
+        yield* replaceTaskRows(db, sealed, scope, LIST, [row], [], new Date());
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const received = yield* collect(stream, 1);
+        yield* Effect.sleep("200 millis");
+        const assigned = (actorId: ExternalId) => ({
+          _tag: "task.changed" as const,
+          fileId: LIST,
+          itemId: x(row.itemId),
+          change: "assigned" as const,
+          actorId,
+          assigneeIds: [ME],
+          creatorId: null,
+        });
+        const mine = { ...row, assigneeIds: [ME] };
+        yield* replaceTaskRows(
+          db,
+          sealed,
+          scope,
+          LIST,
+          [mine],
+          [assigned(ME)],
+          new Date()
+        );
+        yield* replaceTaskRows(
+          db,
+          sealed,
+          scope,
+          LIST,
+          [mine],
+          [assigned(MAYA)],
+          new Date()
+        );
+        const [notice] = notices(yield* Fiber.join(received));
+        expect(notice).toMatchObject({
+          reason: "todo",
+          title: "Maya Chen assigned you",
+          body: "Fix sync retry · a list",
+          delivery: "native",
+          inApp: true,
+        });
+        expect(notice?.path).toContain(
+          `panel=list%3A${LIST}&item=${LIST}%3A${row.itemId}`
+        );
       }).pipe(Effect.scoped)
   );
 });

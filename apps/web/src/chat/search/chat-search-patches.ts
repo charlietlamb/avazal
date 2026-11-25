@@ -5,7 +5,6 @@ import type {
   ChatView,
   ConversationPanel,
   DetailsTab,
-  PreferencesPage,
 } from "@/chat/view/chat-view";
 
 const decodeExternal = Schema.decodeUnknownOption(ExternalId);
@@ -152,11 +151,4 @@ export const panelSearch =
   <Search extends object>(prev: Search) => ({
     ...prev,
     panel: panelParam(panel),
-  });
-
-export const preferencesSearch =
-  (prefs: PreferencesPage | null) =>
-  <Search extends object>(prev: Search) => ({
-    ...prev,
-    prefs: prefs ?? undefined,
   });

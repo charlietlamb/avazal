@@ -77,6 +77,7 @@ export interface ComposerEngineOptions {
   readonly onCancel?: () => void;
   readonly onChange?: (content: RichText) => void;
   readonly onEditLast?: () => void;
+  readonly onFiles?: (files: readonly File[]) => void;
   readonly onSubmit: (submission: ComposerSubmission) => SubmitOutcome;
   readonly placeholder: string;
   readonly seed: ComposerSeed | null;
@@ -84,6 +85,7 @@ export interface ComposerEngineOptions {
 
 export interface ComposerEngine extends ComposerContextValue {
   readonly files: () => readonly UploadedFile[];
+  readonly focus: () => void;
   readonly read: () => RichText;
   readonly reset: () => void;
   readonly restore: (content: RichText) => void;
@@ -102,6 +104,7 @@ export function useComposerEngine({
   onCancel,
   onChange,
   onEditLast,
+  onFiles,
   onSubmit,
   placeholder,
   seed,
@@ -132,7 +135,7 @@ export function useComposerEngine({
     ? null
     : state.autocomplete;
   const attachFiles = (files: readonly File[]) => {
-    uploads.attach(files);
+    (onFiles ?? uploads.attach)(files);
     if (files.length > 0 && state.menu !== "none") {
       dispatch({ type: "menu", menu: "none" });
     }
@@ -293,6 +296,7 @@ export function useComposerEngine({
       browse,
       cancel: () => onCancel?.(),
       choose,
+      focus: editor.focus,
       highlight: (index) => dispatch({ type: "highlighted", index }),
       insertEmoji: editor.insertEmoji,
       insertTrigger: editor.insertTrigger,
@@ -314,6 +318,7 @@ export function useComposerEngine({
       placeholder,
     },
     files: () => uploadedFiles(attachments),
+    focus: editor.focus,
     read: editor.read,
     reset,
     restore: (content) => editor.load(content, false),

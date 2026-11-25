@@ -1,4 +1,4 @@
-import { labelRank, matchesWords } from "@avazal/schema/match";
+import { labelRank, MatchTier, matchesWords } from "@avazal/schema/match";
 import {
   appNamedBy,
   commandMenuAppLabel,
@@ -94,6 +94,13 @@ interface Ranked {
   readonly rank: number;
 }
 
+const matchOrder = (item: CommandMenuItem, query: string) => {
+  const rank = labelRank(item.label, query);
+  return item.demoted && rank !== MatchTier.exact
+    ? rank
+    : rank + MatchTier.exact;
+};
+
 const rankedMatches = (
   groups: readonly CommandMenuGroup[],
   query: string
@@ -104,7 +111,7 @@ const rankedMatches = (
     .flatMap((group) => group.items.map((item) => ({ group, item })))
     .filter(({ item }) => matchesWords(query, ...item.keywords))
     .filter(({ item }) => first(item))
-    .map((match) => ({ ...match, rank: labelRank(match.item.label, query) }))
+    .map((match) => ({ ...match, rank: matchOrder(match.item, query) }))
     .toSorted((a, b) => b.rank - a.rank)
     .slice(0, MAX_MATCHES);
 };

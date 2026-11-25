@@ -22,10 +22,10 @@ Poteto terms map onto Devin like this. A cloud agent or owner is a child Devin s
 - [ ] On Charlie's go, arm a `/goal` with this text. "Build `docs/plans/scheduling-contacts.md`, SC-0 to SC-14, in the dependency order in Spawn owners. A PR is done only when its unit, live, and perf boxes are checked. Owners merge after the root's clean verdict, except the review-gated PRs, which wait for Charlie. Done when SC-9 and SC-14 are on main."
 - [ ] Read these at program start and again at every tick.
   - [ ] `git show origin/main:docs/plans/scheduling-contacts.md`
-  - [ ] `cat ~/cstack/pstack/poteto-mode/playbooks/autopilot-full.md`
-  - [ ] `cat ~/cstack/pstack/swarm/SKILL.md`
+  - [ ] `cat .agents/pstack/skills/poteto-mode/playbooks/autopilot-full.md`
+  - [ ] `cat .agents/pstack/skills/swarm/SKILL.md`
   - [ ] `cat ~/cstack/backend/effect/effect/SKILL.md ~/cstack/backend/effect/effect-composition/SKILL.md ~/cstack/backend/effect/effect-service-design/SKILL.md ~/cstack/backend/effect/code-standards/SKILL.md`
-  - [ ] `cat ~/cstack/pstack/tdd/SKILL.md`
+  - [ ] `cat .agents/pstack/skills/tdd/SKILL.md`
 - [ ] Arm the 30-minute audit tick as a root `wait` loop over the child sessions. Never leave the cadence to memory.
 - [ ] Use this tick prompt, verbatim. "Re-read the execution playbook from trunk and the armed /goal. Audit the operation against both and fix drift in this tick. Probe every active lane and judge progress by side effects only. Stand down a stuck lane and dispatch its replacement now. Then post a short status message to the operator in chat only when the audit found a tracked change that no earlier status message reported, such as a PR opened, a code-ready head, a round launched or closed, a verdict, a merge, a stuck agent and the action taken, a blocker added or cleared, or a decision only the operator can make. Name every such change and nothing else. Do not repeat a table, the merged list, or an unchanged blocker. If the audit found none, end the turn with no reply text. Either way, log this tick's row in your decision trail. The row names the items reported, or none."
 - [ ] On Charlie's hold or stand-down, send every owner a zero-writes order at once.
@@ -66,7 +66,7 @@ Poteto terms map onto Devin like this. A cloud agent or owner is a child Devin s
 
 ### Verdict and merge, for every PR
 
-- [ ] At the code-ready head SHA and at each later push that changes the patch, run the swarm per `~/cstack/pstack/swarm/SKILL.md`. One gates lane. The ten live lanes from the PR's **Verify, live** block. The perf lane from its **Verify, perf** block. Two audit lanes. One audits Effect shape against the four Effect skills. One audits data safety, tenancy scoping and token handling.
+- [ ] At the code-ready head SHA and at each later push that changes the patch, run the swarm per `.agents/pstack/skills/swarm/SKILL.md`. One gates lane. The ten live lanes from the PR's **Verify, live** block. The perf lane from its **Verify, perf** block. Two audit lanes. One audits Effect shape against the four Effect skills. One audits data safety, tenancy scoping and token handling.
 - [ ] Clean only when every lane is `PASS`. Findings go back to the owner as one fix-forward with a red test per behavior finding.
 - [ ] On a clean verdict the owner squash-merges from a head freshly rebased onto trunk. A new head voids the verdict unless its patch-id is unchanged. Review-gated PRs wait for Charlie's click instead.
 
@@ -988,4 +988,4 @@ No prototypes have run yet. These questions stay unproven, and each owner settle
 - Attio email and calendar sync, `https://attio.com/help/reference/email-calendar/email-and-calendar-syncing`
 - Attio communication intelligence, `https://attio.com/help/reference/productivity/communications-intelligence`
 - Before editing, read `docs/plans/gmail-sync.md` (SC-0, SC-3, SC-12), `docs/plans/ai-drafting.md` (SC-7, SC-9) and `docs/plans/send-limits.md` (SC-7).
-- SC-0, SC-6 and SC-8 get `~/cstack/pstack/how/SKILL.md` before building and `~/cstack/pstack/interrogate/SKILL.md` before merge. Each owner keeps a decision trail per `~/cstack/pstack/show-me-your-work/SKILL.md`.
+- SC-0, SC-6 and SC-8 get `.agents/pstack/skills/how/SKILL.md` before building and `.agents/pstack/skills/interrogate/SKILL.md` before merge. Each owner keeps a decision trail per `.agents/pstack/skills/show-me-your-work/SKILL.md`.

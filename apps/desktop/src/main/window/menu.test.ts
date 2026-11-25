@@ -37,6 +37,14 @@ const submenu = (template: MenuItemConstructorOptions[], label: string) =>
     []) as MenuItemConstructorOptions[];
 
 describe("native menu", () => {
+  test("app items follow About in the app menu", () => {
+    const check = { label: "Check for Updates…" };
+    const [appMenu] = menuTemplate(COMMANDS, () => undefined, false, {
+      appItems: [check],
+    });
+    const items = appMenu?.submenu as MenuItemConstructorOptions[];
+    expect(items.slice(0, 2)).toEqual([{ role: "about" }, check]);
+  });
   test("view menu zooms like a browser with cmd plus, minus and zero", () => {
     const view = submenu(
       menuTemplate(COMMANDS, () => undefined, false),

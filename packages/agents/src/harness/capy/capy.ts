@@ -158,39 +158,32 @@ const capyClient = (
       }
       const authorId = yield* memberOf(api, input.requester);
       const files = yield* uploadImages(api, http, input.images);
-      const created = yield* api
-        .json(
-          HttpClientRequest.post("/threads").pipe(
-            HttpClientRequest.bodyUnsafeJson({
-              requestId: input.requestId,
-              projectId: input.targetId,
-              title: input.title,
-              message: input.prompt,
-              authorId,
-              captainId: input.captainId ?? undefined,
-              visibility: "private",
-              environmentVariables: Object.entries(input.secrets).map(
-                ([name, value]) => ({ name, value })
-              ),
-            })
-          ),
-          CapyThread
-        )
-        .pipe(
-          Effect.mapError((error) =>
-            input.captainId !== null && error.reason === "rejected"
-              ? harnessError(
-                  "rejected",
-                  "Capy wouldn't add this run to that captain's crew."
-                )
-              : error
-          )
-        );
+      const crew = input.captainId !== null;
+      const created = yield* api.json(
+        HttpClientRequest.post("/threads").pipe(
+          HttpClientRequest.bodyUnsafeJson({
+            requestId: input.requestId,
+            projectId: input.targetId,
+            title: input.title,
+            message: input.prompt,
+            authorId,
+            captainId: input.captainId ?? undefined,
+            visibility: crew ? undefined : "private",
+            environmentVariables: Object.entries(input.secrets).map(
+              ([name, value]) => ({ name, value })
+            ),
+          })
+        ),
+        CapyThread
+      );
       const thread = yield* api.json(
         HttpClientRequest.get(threadPath(created.id)),
         CapyThread
       );
-      if (thread.visibility !== "private" || thread.authorId !== authorId) {
+      if (
+        thread.authorId !== authorId ||
+        (!crew && thread.visibility !== "private")
+      ) {
         yield* api.send(
           HttpClientRequest.post(`${threadPath(thread.id)}/archive`)
         );

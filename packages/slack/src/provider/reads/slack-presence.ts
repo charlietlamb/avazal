@@ -24,8 +24,13 @@ export const makePresence = ({
   write,
 }: PresenceDeps): Pick<
   ChatSession,
-  "presence" | "setDnd" | "setPresence" | "setStatus"
+  "ownConnections" | "presence" | "setDnd" | "setPresence" | "setStatus"
 > => ({
+  ownConnections: () =>
+    Effect.map(
+      read("users.getPresence", {}, PresenceInfo),
+      ({ result }) => result.connection_count
+    ),
   presence: (memberIds) =>
     Effect.gen(function* () {
       const at = yield* now;

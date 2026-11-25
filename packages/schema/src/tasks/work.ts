@@ -22,6 +22,7 @@ export const WorkItem = Schema.Struct({
   key: Schema.String,
   mergeRule: MergeRule,
   development: Schema.optional(DevelopmentChip),
+  archived: Schema.optional(Schema.Boolean),
 });
 export type WorkItem = typeof WorkItem.Type;
 
@@ -30,6 +31,15 @@ export const MergeRuleUpdate = Schema.Struct({
   enabled: Schema.Boolean,
 });
 export type MergeRuleUpdate = typeof MergeRuleUpdate.Type;
+
+export const WorkArchive = Schema.Struct({ archived: Schema.Boolean });
+export type WorkArchive = typeof WorkArchive.Type;
+
+export const WorkArchiveUpdate = Schema.Struct({
+  ...WorkArchive.fields,
+  conversationId: ConversationId,
+});
+export type WorkArchiveUpdate = typeof WorkArchiveUpdate.Type;
 
 export const GithubConnectStart = Schema.Struct({
   next: Schema.String,
