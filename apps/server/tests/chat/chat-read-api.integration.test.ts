@@ -64,7 +64,7 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
       ).toEqual([
         [
           workspaceId,
-          "Autumn",
+          "Brindle",
           "sandbox",
           "U0CHARLIE",
           "active",
@@ -102,9 +102,9 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         customers: [2, 0],
         leadership: [0, 0],
         "ext-northwind": [1, 0],
-        "ext-stripe": [0, 0],
-        "ext-vercel": [0, 0],
-        "ext-linear": [0, 0],
+        "ext-paylark": [0, 0],
+        "ext-skyhook": [0, 0],
+        "ext-trackwell": [0, 0],
         U0MAYA: [0, 0],
         U0DANIEL: [0, 0],
         U0PRIYA: [0, 0],
@@ -493,7 +493,6 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         )
       ).toEqual([
         ["", 3],
-        ["Northwind signed page is live", 3],
         ["Deploy approval: billing-api v2.14 to production", 2],
       ]);
       expect(threads.body.hasMore).toBe(false);
@@ -505,8 +504,8 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
       const emoji = yield* call(`/v1/chat/workspaces/${workspaceId}/emoji`);
       expect(emoji.body).toEqual([
         {
-          name: "autumn",
-          url: "/dev/logos/autumn.svg",
+          name: "brindle",
+          url: "/dev/logos/brindle.svg",
           aliasFor: null,
         },
         { name: "shipit", url: null, aliasFor: "squirrel" },

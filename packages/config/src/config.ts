@@ -10,6 +10,27 @@ export const optionalRedacted = (name: string) =>
     Config.map(Option.filter((value) => filled(Redacted.value(value))))
   );
 
+const isOriginOf = (value: string, production: string) => {
+  if (!URL.canParse(value)) {
+    return false;
+  }
+  const url = new URL(value);
+  return (
+    value === url.origin &&
+    (value === production ||
+      (url.protocol === "http:" && url.hostname === "127.0.0.1"))
+  );
+};
+
+export const providerOrigin = (name: string, production: string) =>
+  Config.string(name).pipe(
+    Config.withDefault(production),
+    Config.validate({
+      message: `${name} must be ${production} or loopback.`,
+      validation: (value) => isOriginOf(value, production),
+    })
+  );
+
 export const awsRegion = Config.string("AWS_REGION").pipe(
   Config.withDefault("us-east-2")
 );

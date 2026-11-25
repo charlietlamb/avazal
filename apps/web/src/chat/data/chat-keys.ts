@@ -107,6 +107,13 @@ const isScope = (scope: string) => (queryKey: QueryKey) =>
 
 export const isSidebarKey = isScope(SIDEBAR);
 
+export const isFileTasksKey =
+  (workspaceId: ChatWorkspaceId, fileId: string) => (queryKey: QueryKey) =>
+    queryKey[1] === workspaceId &&
+    isScope("tasks")(queryKey) &&
+    queryKey[4] === fileId &&
+    queryKey[5] !== "view";
+
 export const isRepliesKey = (
   workspaceId: ChatWorkspaceId,
   queryKey: QueryKey

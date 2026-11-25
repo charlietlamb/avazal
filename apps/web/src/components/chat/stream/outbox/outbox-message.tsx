@@ -11,12 +11,23 @@ import {
 import { Message } from "@/components/chat/message/message";
 import { RunStartingCard } from "@/components/chat/message/run-card/run-starting-card";
 import { OutboxStatusLine } from "@/components/chat/stream/outbox/outbox-status-line";
+import { useFadeOnConfirm } from "@/components/chat/stream/outbox/use-fade-on-confirm";
 
 const BUSY: ReadonlySet<OutboxEntry["status"]["_tag"]> = new Set([
   "Sending",
+  "Delivered",
   "Waiting",
   "Unsynced",
 ]);
+const BODY_TONE: Readonly<Record<OutboxEntry["status"]["_tag"], string>> = {
+  Sending: "animate-send-stalled",
+  Delivered: "",
+  Unsynced: "",
+  Waiting: "opacity-55",
+  Failed: "opacity-55",
+  Reconnect: "opacity-55",
+  Unconfirmed: "opacity-55",
+};
 
 export function OutboxMessage({
   conversation,
@@ -36,6 +47,7 @@ export function OutboxMessage({
   const compact = useChatDisplay().density === "compact";
   const chat = useChatSend(conversation);
   const busy = BUSY.has(entry.status._tag);
+  const body = useFadeOnConfirm();
   return (
     <Message message={message} place={inset === "stream" ? "stream" : "thread"}>
       <article
@@ -58,12 +70,11 @@ export function OutboxMessage({
           )}
           <div
             className={cn(
-              "flex flex-col [&>*+*]:mt-1",
-              entry.status._tag === "Sending"
-                ? "animate-send-stalled"
-                : "opacity-55",
-              entry.files.length > 0 && "[--send-grace:4s]"
+              "flex flex-col [&>:where(:not(:first-child))]:mt-1",
+              BODY_TONE[entry.status._tag],
+              entry.files.length > 0 && "[--send-grace:var(--send-grace-files)]"
             )}
+            ref={body}
           >
             <Message.Body tone={inset === "reply" ? "quiet" : "default"} />
           </div>

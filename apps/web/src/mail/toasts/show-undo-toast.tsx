@@ -1,6 +1,6 @@
+import { CheckIcon } from "@avazal/ui/components/icons/menu-icons";
 import { showActionToast } from "@avazal/ui/components/toast/show-action-toast";
 import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
-import { CheckIcon } from "@/components/icons/app-icons";
 import { displaySubject } from "@/mail/threads/thread-row-text";
 
 const UNDO_TOAST_MS = 6000;

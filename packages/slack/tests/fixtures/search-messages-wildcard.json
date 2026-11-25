@@ -3734,7 +3734,7 @@
             ]
           }
         ],
-        "text": "Bold italic strike code <https://useautumn.com|link> :autumn: <!here>\n• List item one\n• List item two\n> A quoted line\n```bun run export --tenant harbor```",
+        "text": "Bold italic strike code <https://useautumn.com|link> :brindle: <!here>\n• List item one\n• List item two\n> A quoted line\n```bun run export --tenant harbor```",
         "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885339019179",
         "no_reactions": true
       },
@@ -3795,7 +3795,7 @@
             "block_id": "q6RSp",
             "text": {
               "type": "mrkdwn",
-              "text": "Section with *bold*, _italic_, ~strike~, `code`, <https://useautumn.com|a link>, <!here>, <#C0CBZASTGE8>, <!date^1792857600^{date_short} at {time}|fallback date> and :autumn:",
+              "text": "Section with *bold*, _italic_, ~strike~, `code`, <https://useautumn.com|a link>, <!here>, <#C0CBZASTGE8>, <!date^1792857600^{date_short} at {time}|fallback date> and :brindle:",
               "verbatim": false
             },
             "accessory": {
@@ -3952,7 +3952,7 @@
             "elements": [
               {
                 "type": "mrkdwn",
-                "text": "Resolved by Sazabi · fix deployed",
+                "text": "Resolved by Lookout · fix deployed",
                 "verbatim": false
               }
             ]
@@ -4458,7 +4458,7 @@
                   {
                     "text": {
                       "type": "plain_text",
-                      "text": "View in Autumn",
+                      "text": "View in Brindle",
                       "emoji": true
                     },
                     "value": "view"
@@ -4489,7 +4489,7 @@
             "elements": [
               {
                 "type": "mrkdwn",
-                "text": "Autumn · billing approvals · expires in 48h",
+                "text": "Brindle · billing approvals · expires in 48h",
                 "verbatim": false
               }
             ]

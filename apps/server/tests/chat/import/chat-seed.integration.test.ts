@@ -47,9 +47,9 @@ it.live(Live)("chat seed", (it) => {
           customers: [2, 0],
           leadership: [0, 0],
           "ext-northwind": [1, 0],
-          "ext-stripe": [0, 0],
-          "ext-vercel": [0, 0],
-          "ext-linear": [0, 0],
+          "ext-paylark": [0, 0],
+          "ext-skyhook": [0, 0],
+          "ext-trackwell": [0, 0],
           U0MAYA: [0, 0],
           U0DANIEL: [0, 0],
           U0PRIYA: [0, 0],
@@ -59,7 +59,7 @@ it.live(Live)("chat seed", (it) => {
           U0CHARLIE: [0, 0],
         });
         expect(page.rows[0]?.conversation.name).toBe("design");
-        expect(page.workspace.name).toBe("Autumn");
+        expect(page.workspace.name).toBe("Brindle");
         expect(page.workspace.capabilities.linkOut).toBeNull();
         expect(page.members.map((member) => member.name).sort()).toEqual([
           "Ana Ruiz",
@@ -157,7 +157,7 @@ it.live(Live)("chat seed", (it) => {
         [
           "mention",
           "U0DANIEL",
-          "Release checklist for v2.14 Friday billing-api runbook :autumn: @here",
+          "Release checklist for v2.14 Friday billing-api runbook :brindle: @here",
         ],
         ["mention", "U0PRIYA", " new inbox layout — thoughts?"],
         ["mention", "U0TOM", " can you book the venue in  with ?"],
@@ -178,11 +178,10 @@ it.live(Live)("chat seed", (it) => {
         ])
       ).toEqual([
         ["", 3],
-        ["Northwind signed page is live", 3],
         ["Deploy approval: billing-api v2.14 to production", 2],
       ]);
       const emoji = Option.getOrThrow(yield* reads.emoji(owner, workspaceId));
-      expect(emoji.map((entry) => entry.name)).toEqual(["autumn", "shipit"]);
+      expect(emoji.map((entry) => entry.name)).toEqual(["brindle", "shipit"]);
     })
   );
 
@@ -205,6 +204,46 @@ it.live(Live)("chat seed", (it) => {
           yield* (yield* ChatReads).sidebar(empty.owner, empty.workspaceId)
         );
         expect(sidebar.rows).toEqual([]);
+      })
+  );
+
+  it.effect(
+    "the demo seeds each partner as a connected org with its own shared channel, reseeded identically",
+    () =>
+      Effect.gen(function* () {
+        const read = Effect.gen(function* () {
+          const { owner, workspaceId } = yield* seedChat("demo");
+          const page = Option.getOrThrow(
+            yield* (yield* ChatReads).sidebar(owner, workspaceId)
+          );
+          const orgs = new Map(page.orgs.map((org) => [org.externalId, org]));
+          return {
+            sections: page.sections.map((section) => section.type),
+            partners: page.rows
+              .filter((row) => row.conversation.shared === "external")
+              .map((row) => [
+                row.conversation.name,
+                (row.externalOrgIds ?? [])
+                  .map((id) => orgs.get(id))
+                  .filter((org) => org !== undefined && !org.isHome)
+                  .map((org) => org?.name),
+              ]),
+          };
+        });
+        const first = yield* read;
+        expect(first.sections).toEqual([
+          "channels",
+          "slack_connect",
+          "direct_messages",
+        ]);
+        expect(Object.fromEntries(first.partners)).toEqual({
+          nvidia: ["NVIDIA"],
+          shopify: ["Shopify"],
+          figma: ["Figma"],
+          stripe: ["Stripe"],
+          vercel: ["Vercel"],
+        });
+        expect(yield* read).toEqual(first);
       })
   );
 

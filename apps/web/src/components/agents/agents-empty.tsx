@@ -1,3 +1,4 @@
+import { KEY_HARNESS_NAMES } from "@avazal/schema/agents/runs/catalog";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { TerminalIcon } from "@phosphor-icons/react";
@@ -11,7 +12,7 @@ export function AgentsEmpty() {
       </EmptyState.Art>
       <EmptyState.Title>Connect a coding agent</EmptyState.Title>
       <EmptyState.Description>
-        Add a Devin, Capy or Claude key to hand tasks off from Avazal.
+        Add a {KEY_HARNESS_NAMES} key to hand tasks off from Avazal.
       </EmptyState.Description>
       <EmptyState.Actions>
         <Link

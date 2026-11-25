@@ -267,11 +267,11 @@ describe("tasks", () => {
     ).toEqual({ _tag: "Refs", refs: [{ kind: "message", url, label: null }] });
   });
 
-  test("keeps references, files, channels and canvases read-only", () => {
-    const readOnly = ["reference", "attachment", "channel", "canvas"].map(
+  test("edits references, files and channels but keeps canvases read-only", () => {
+    const editable = ["reference", "attachment", "channel", "canvas"].map(
       (type) => toTaskField({ id: "ColX", type }).editable
     );
-    expect(readOnly).toEqual([false, false, false, false]);
+    expect(editable).toEqual([true, true, true, false]);
   });
 });
 

@@ -4,6 +4,10 @@ import type {
   ChatFollowUp,
   IngestRequest,
 } from "@avazal/chat/ports/chat-provider-types";
+import {
+  type MessageArrival,
+  MessageArrivals,
+} from "@avazal/chat/ports/message-arrivals";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import type {
   ChatProviderId,
@@ -11,7 +15,7 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { Transient } from "@avazal/schema/providers/errors";
-import { Context, Effect, Layer, Option } from "effect";
+import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import { ingestPayloads } from "../../repositories/ingest-payload";
 import { ChatJobs } from "../chat-jobs";
 import type { SyncError } from "../connections/provider-access";
@@ -63,6 +67,7 @@ export const ChatIngestLive = Layer.effect(
     const jobs = yield* ChatJobs;
     const decode = yield* ingestDecoder;
     const { fetchUnknown, firstSeeing, followUp } = yield* ingestFollowUps;
+    const arrivals = yield* Effect.serviceOption(MessageArrivals);
 
     const announceAppReplies = (
       workspace: SyncWorkspace,
@@ -98,6 +103,39 @@ export const ChatIngestLive = Layer.effect(
         })
       );
 
+    const announceArrivals = (
+      workspace: SyncWorkspace,
+      changes: readonly ChatChange[]
+    ) =>
+      Option.match(arrivals, {
+        onNone: () => Effect.void,
+        onSome: ({ arrived }) =>
+          Effect.forEach(
+            changes.filter(
+              (change): change is ChatChangeOf<"MessageUpserted"> =>
+                change._tag === "MessageUpserted" &&
+                change.message.editedAt === null &&
+                change.message.system === null
+            ),
+            (change) =>
+              Effect.map(
+                store.conversationIdOf(workspace.id, change.conversationId),
+                Option.map(
+                  (conversationId): MessageArrival => ({
+                    conversationId,
+                    messageId: change.message.id,
+                    organizationId: workspace.organizationId,
+                  })
+                )
+              )
+          ).pipe(
+            Effect.map(Arr.getSomes),
+            Effect.flatMap((found) =>
+              found.length === 0 ? Effect.void : arrived(found)
+            )
+          ),
+      });
+
     const process = (
       workspaceId: ChatWorkspaceId,
       provider: ChatProviderId,
@@ -121,6 +159,7 @@ export const ChatIngestLive = Layer.effect(
         yield* chatStore.apply(workspaceId, changes, { live: true });
         yield* members.afterApply(workspaceId, changes);
         yield* announceAppReplies(workspace.value, changes);
+        yield* announceArrivals(workspace.value, changes);
         if (followUps.length > 0) {
           yield* jobs.enqueue({
             _tag: "ChatFollowUps",

@@ -68,6 +68,9 @@ const AnthropicLive = Layer.unwrapEffect(
   Effect.map(optionalString("ANTHROPIC_WORKSPACE_ID"), (id) =>
     AnthropicClient.layerConfig({
       apiKey: Config.redacted("ANTHROPIC_API_KEY"),
+      apiUrl: Config.string("ANTHROPIC_API_URL").pipe(
+        Config.withDefault("https://api.anthropic.com")
+      ),
       transformClient: withWorkspace(id),
     })
   )

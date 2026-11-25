@@ -49,7 +49,11 @@ export const SHOWN_SECTION_TYPES: ReadonlySet<SidebarSectionType> = new Set([
 export const isBuiltInSection = (type: SidebarSectionType) =>
   type !== "standard" && type !== "unknown";
 
-const DEFAULT_SECTION_TYPES = ["channels", "direct_messages"] as const;
+const DEFAULT_SECTION_TYPES = [
+  "channels",
+  "slack_connect",
+  "direct_messages",
+] as const;
 
 const builtIn = (
   type: (typeof DEFAULT_SECTION_TYPES)[number]

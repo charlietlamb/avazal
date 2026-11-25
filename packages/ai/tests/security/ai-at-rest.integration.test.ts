@@ -100,7 +100,7 @@ it.live(ClassifyHarness, 60_000)("ai rows at rest", (it) => {
         requestedAt: undefined,
         status: {
           _tag: "Ready",
-          draft: new Draft({ body: canary("draftbody"), gaps: [] }),
+          draft: Draft.make({ body: canary("draftbody"), gaps: [] }),
         },
         proposedSlots: {
           request: REQUEST,

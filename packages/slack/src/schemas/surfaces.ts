@@ -86,6 +86,9 @@ export const SlackListField = Schema.Struct({
   attachment: Schema.optional(Schema.Array(Schema.Unknown)),
   channel: Schema.optional(Schema.Array(Schema.Unknown)),
   canvas: Schema.optional(Schema.Array(Schema.Unknown)),
+  email: Schema.optional(Schema.Array(Schema.String)),
+  phone: Schema.optional(Schema.Array(Schema.String)),
+  timestamp: Schema.optional(Schema.Array(Schema.Unknown)),
 });
 export type SlackListField = typeof SlackListField.Type;
 
@@ -116,6 +119,15 @@ export const SlackListItem = Schema.Struct({
 });
 
 export const ListItemResult = Schema.Struct({ item: SlackListItem });
+
+export const ListItemInfo = Schema.Struct({
+  list: Schema.Struct({
+    list_metadata: Schema.optional(
+      Schema.Struct({ schema: Schema.optional(Schema.Array(SlackListColumn)) })
+    ),
+  }),
+  record: SlackListItem,
+});
 export type SlackListItem = typeof SlackListItem.Type;
 
 export const ListItems = Schema.Struct({

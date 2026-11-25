@@ -10,7 +10,7 @@ export function TableMessage({
   tone,
 }: {
   readonly action?: ReactNode;
-  readonly description: string;
+  readonly description?: string;
   readonly glyph?: Icon;
   readonly title: string;
   readonly tone?: ComponentProps<typeof EmptyState.Art>["tone"];
@@ -23,7 +23,9 @@ export function TableMessage({
         </EmptyState.Art>
       )}
       <EmptyState.Title>{title}</EmptyState.Title>
-      <EmptyState.Description>{description}</EmptyState.Description>
+      {description === undefined ? null : (
+        <EmptyState.Description>{description}</EmptyState.Description>
+      )}
       {action === undefined ? null : (
         <EmptyState.Actions>{action}</EmptyState.Actions>
       )}

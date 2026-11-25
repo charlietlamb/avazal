@@ -1,6 +1,7 @@
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import type { Workspace } from "@avazal/schema/chat/chat";
 import type { ChatProviderId } from "@avazal/schema/chat/ids";
+import { CheckIcon, ChevronIcon } from "@avazal/ui/components/icons/menu-icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,14 +14,18 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { ClockIcon, LinkIcon } from "@phosphor-icons/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { openChannelDialog } from "@/chat/channels/channel-dialogs";
 import { PROVIDER_LABEL } from "@/chat/connect/provider-display";
+import { useDirectoryBackend } from "@/chat/directory/directory-backend";
+import { channelDirectoryQuery } from "@/chat/directory/directory-queries";
 import { historyLabel } from "@/chat/messages/history/history-depth";
 import {
   patchChatSearch,
@@ -38,7 +43,7 @@ import { DisconnectWorkspaceDialog } from "@/components/chat/connect/disconnect-
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { HistoryDepthItems } from "@/components/chat/stream/lines/history-depth-items";
 import { WorkspaceLogo } from "@/components/chat/workspace/workspace-logo";
-import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/icons/app-icons";
+import { PlusIcon } from "@/components/icons/app-icons";
 import { startChatConnect } from "@/errors/show-error-toast";
 
 const STATE_NOTE: Readonly<Record<WorkspaceState, string | null>> = {
@@ -79,6 +84,15 @@ export function WorkspaceMenu({
   const trigger = useRef<HTMLButtonElement>(null);
   const { disconnect } = useWorkspaceActions();
   const { connectable } = useChatDirectory();
+  const queryClient = useQueryClient();
+  const backend = useDirectoryBackend();
+  const warmChannels = (open: boolean) => {
+    if (open) {
+      queryClient
+        .prefetchQuery(channelDirectoryQuery(backend, connection.workspace.id))
+        .catch(() => undefined);
+    }
+  };
   const { workspace } = connection;
   const others = connections.filter(
     (candidate) => candidate.workspace.id !== workspace.id
@@ -86,7 +100,7 @@ export function WorkspaceMenu({
   const subtitle = subtitleOf(workspace);
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={warmChannels}>
         <DropdownMenuTrigger
           className={cn(
             "flex h-7 min-w-0 items-center gap-1 rounded-control px-2 outline-none hover:bg-chip",
@@ -220,12 +234,14 @@ export function WorkspaceMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      {connectOpen ? (
-        <SlackConnectDialog
-          onClose={() => setConnectOpen(false)}
-          workspace={workspace}
-        />
-      ) : null}
+      <DialogPresence value={connectOpen}>
+        {() => (
+          <SlackConnectDialog
+            onClose={() => setConnectOpen(false)}
+            workspace={workspace}
+          />
+        )}
+      </DialogPresence>
       <DisconnectWorkspaceDialog
         onClose={() => setConfirming(false)}
         onConfirm={() => disconnect(connection.account.id)}

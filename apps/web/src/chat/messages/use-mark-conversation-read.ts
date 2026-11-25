@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { markRead } from "@/chat/api/chat-write-api";
 import { messagesQuery, sidebarQuery } from "@/chat/data/chat-queries";
+import { invalidateChat } from "@/chat/data/invalidate-chat";
 import { withSidebarUnread } from "@/chat/messages/message-cache";
 import { optimisticMutation } from "@/data/mutate";
 
@@ -21,6 +22,8 @@ export const markConversationReadMutation = (
 ) =>
   optimisticMutation<ConversationRef>(queryClient, {
     run,
+    settle: ({ workspaceId }) =>
+      invalidateChat(queryClient, sidebarQuery(workspaceId).queryKey),
     scope: ({ workspaceId }) => [sidebarQuery(workspaceId).queryKey],
     patch: ({ conversationId, workspaceId }) =>
       queryClient.setQueryData<SidebarPage>(

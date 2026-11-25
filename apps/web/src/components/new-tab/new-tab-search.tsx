@@ -1,7 +1,15 @@
 import { Kbd, KbdChord } from "@avazal/ui/components/kbd";
 import { Command, CommandInput } from "@avazal/ui/components/ui/dialog/command";
+import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
+import { ENTER_MOTION } from "@avazal/ui/lib/motion";
 import { cn } from "@avazal/ui/lib/utils";
-import { useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
 import { useCommandMenuContents } from "@/command-menu/sources/command-sources";
@@ -23,28 +31,44 @@ const HINTS: readonly CommandMenuHint[] = [
   { keys: "⌘↵", label: "New tab" },
 ];
 
-export function NewTabSearch() {
-  const input = useRef<HTMLInputElement>(null);
+export function NewTabSearch({
+  children,
+  input,
+}: {
+  readonly children?: ReactNode;
+  readonly input: RefObject<HTMLInputElement | null>;
+}) {
   const root = useRef<HTMLDivElement>(null);
+  const still = useReducedMotion();
   const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState(false);
   const [query, setQuery] = useState("");
   const [app, setApp] = useState<CommandMenuApp>("all");
   const [menuKeys] = useFirstKeysOf(["menu.toggle"]);
-  const close = () => {
-    setOpen(false);
+  const show = () => {
+    setOpen(true);
+    setShown(true);
+  };
+  const settle = () => {
+    setShown(false);
     setQuery("");
     setApp("all");
+  };
+  const close = () => {
+    setOpen(false);
+    if (still) {
+      settle();
+    }
   };
   useInlineCommandMenu({
     open,
     toggle: () => {
       if (open) {
         close();
-        input.current?.blur();
         return;
       }
       input.current?.focus();
-      setOpen(true);
+      show();
     },
   });
   const menu = useCommandMenu({
@@ -54,7 +78,7 @@ export function NewTabSearch() {
     onClose: close,
     onQueryChange: (value) => {
       setQuery(value);
-      setOpen(true);
+      show();
     },
     query,
   });
@@ -70,39 +94,55 @@ export function NewTabSearch() {
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [open]);
+  useEffect(() => {
+    const page = root.current?.closest("section");
+    const keepFocus = (event: MouseEvent) => {
+      if (event.target === page) {
+        event.preventDefault();
+      }
+    };
+    page?.addEventListener("mousedown", keepFocus);
+    return () => page?.removeEventListener("mousedown", keepFocus);
+  }, []);
   return (
     <Command
       className={cn(
-        "relative h-auto overflow-visible rounded-none bg-transparent p-0 transition-[translate] duration-250 ease-out motion-reduce:transition-none",
+        "group/new-tab-search relative h-auto overflow-visible rounded-none bg-transparent p-0 transition-[translate] duration-sheet ease-sheet motion-reduce:transition-none",
         open && "-translate-y-[min(13.5rem,25vh)]"
       )}
       data-design="new-tab-search"
+      data-open={open || undefined}
       loop
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();
           close();
-          input.current?.blur();
           return;
         }
         if (!open && event.key === "ArrowDown") {
-          setOpen(true);
+          show();
           return;
         }
         menu.onKeyDown(event);
+      }}
+      onTransitionEnd={(event) => {
+        if (event.target === event.currentTarget && !open) {
+          settle();
+        }
       }}
       onValueChange={menu.setSelected}
       ref={root}
       shouldFilter={false}
       value={menu.selected}
     >
+      {children}
       <CommandInput
         aria-expanded={open}
         aria-label="Search commands"
         autoFocus
-        className="text-message"
-        icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-faint" />}
-        onPointerDown={() => setOpen(true)}
+        className="text-message placeholder:text-ink-muted"
+        icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-muted" />}
+        onPointerDown={show}
         onValueChange={menu.changeQuery}
         placeholder={COMMAND_MENU_PLACEHOLDER}
         ref={input}
@@ -110,12 +150,17 @@ export function NewTabSearch() {
           open ? <Kbd>esc</Kbd> : menuKeys && <KbdChord keys={menuKeys} />
         }
         value={query}
-        wrapperClassName="h-12 rounded-xl border-0 bg-menu pr-3 pl-4 shadow-(--shadow-control) focus-within:shadow-[inset_0_0_0_1px_var(--color-ring-line)]"
+        wrapperClassName="h-12 rounded-palette border-0 bg-menu/45 pr-3 pl-4 shadow-palette dark:shadow-[inset_0_1px_0_rgb(255_255_255/14%),inset_0_0_0_1px_rgb(255_255_255/10%),0_16px_48px_rgb(0_0_0/35%)] backdrop-blur-xl backdrop-saturate-160 transition-[background-color] focus-within:bg-menu/60"
       />
-      {open ? (
+      {shown ? (
         <div
-          className="absolute inset-x-0 top-full z-20 mt-1.5 flex origin-top starting:scale-98 flex-col overflow-clip rounded-xl bg-menu starting:opacity-0 shadow-palette transition-[scale,opacity] duration-200 ease-out motion-reduce:starting:scale-100"
+          className={cn(
+            "absolute inset-x-0 top-full z-20 mt-1.5 flex origin-top starting:scale-98 flex-col overflow-clip rounded-palette bg-menu/85 shadow-palette backdrop-blur-xl backdrop-saturate-160",
+            ENTER_MOTION,
+            !open && "pointer-events-none scale-98 opacity-0 duration-exit"
+          )}
           data-design="new-tab-search-results"
+          inert={!open}
         >
           <CommandMenuTabs app={app} onAppChange={menu.switchApp} />
           <CommandMenuResults {...menu.results} className="max-h-90" />

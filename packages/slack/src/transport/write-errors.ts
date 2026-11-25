@@ -49,6 +49,16 @@ const REASONS: Readonly<Record<string, string>> = {
   not_found: "This is no longer available in Slack",
   list_not_found: "This list is no longer available",
   canvas_not_found: "This canvas is no longer available",
+  free_team_canvas_tab_already_exists:
+    "Slack's free plan allows one canvas per channel",
+  free_teams_cannot_create_standalone_canvases:
+    "Slack's free plan only allows canvases in channels",
+  team_tier_cannot_create_channel_canvases:
+    "Your Slack plan doesn't include channel canvases",
+  canvas_disabled_user_team: "Canvases are turned off in your Slack workspace",
+  canvas_creation_failed: "Slack couldn't create the canvas. Try again",
+  over_column_maximum: "This list has too many fields",
+  over_title_length_maximum: "That name is too long",
   invalid_link: "Use a full link starting with https://",
   bookmark_not_found: "This bookmark no longer exists",
   too_many_bookmarks: "This conversation has too many bookmarks",

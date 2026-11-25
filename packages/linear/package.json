@@ -1,0 +1,38 @@
+{
+  "name": "@avazal/linear",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./graphql/operations": "./src/graphql/operations.ts",
+    "./linear-config": "./src/linear-config.ts",
+    "./linear-errors": "./src/linear-errors.ts",
+    "./linear-provider": "./src/linear-provider.ts",
+    "./repositories/linear-connections": "./src/repositories/linear-connections.ts",
+    "./repositories/linear-object-kind": "./src/repositories/linear-object-kind.ts",
+    "./repositories/sealed-rows": "./src/repositories/sealed-rows.ts",
+    "./tasks/linear-task-comments": "./src/tasks/linear-task-comments.ts",
+    "./tasks/linear-task-source": "./src/tasks/linear-task-source.ts",
+    "./tasks/rich-text-markdown": "./src/tasks/rich-text-markdown.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@avazal/config": "workspace:*",
+    "@avazal/crypto": "workspace:*",
+    "@avazal/db": "workspace:*",
+    "@avazal/schema": "workspace:*",
+    "@effect/platform": "catalog:",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/fakes": "workspace:*",
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,13 +1,13 @@
 import { AccountMenuHeader } from "@/components/shell/account/account-menu-header";
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
-import { useActiveWorkspaceName } from "@/components/shell/account/use-active-workspace-name";
+import { useWorkspaces } from "@/components/shell/account/use-workspaces";
 
 export function UserMenuHeader({
   user,
 }: {
   readonly user: SidebarUserInfo | null;
 }) {
-  const workspace = useActiveWorkspaceName();
+  const workspace = useWorkspaces().active?.name ?? null;
   if (user === null) {
     return null;
   }

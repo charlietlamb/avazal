@@ -1,4 +1,5 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import type { ForwardMessage } from "@/components/chat/composer/forward/use-forward-composer";
 import { ForwardBody } from "@/components/chat/forward/forward-body";
 
@@ -11,7 +12,11 @@ export function ForwardMessageDialog({
   readonly onClose: () => void;
   readonly onForward: ForwardMessage;
 }) {
-  return message === null ? null : (
-    <ForwardBody message={message} onClose={onClose} onForward={onForward} />
+  return (
+    <DialogPresence value={message}>
+      {(shown) => (
+        <ForwardBody message={shown} onClose={onClose} onForward={onForward} />
+      )}
+    </DialogPresence>
   );
 }

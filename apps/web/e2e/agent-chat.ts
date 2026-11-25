@@ -4,15 +4,9 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
-import { CHAT_STATE, composer, prepareChat, sidebarLink } from "./chat";
-import {
-  disconnectSlack,
-  linkSlack,
-  SYNC_TIMEOUT_MS,
-  slackWorkspaceId,
-} from "./slack";
+import { CHAT_STATE, prepareChat } from "./chat";
+import { disconnectSlack, linkSlack, slackWorkspaceId } from "./slack";
 
-const OPEN_ATTEMPT_MS = 10_000;
 const FAKE_AGENT_KEY = "fake_e2e_key_1234";
 
 export const runCard = (row: Locator) => row.locator("[data-run-card]");
@@ -54,16 +48,4 @@ export const prepareAgentChat = async (browser: Browser) => {
   ).toBe(201);
   await context.close();
   return workspaceId;
-};
-
-export const openGeneral = async (page: Page, workspaceId: string) => {
-  await expect(async () => {
-    await page.goto(`/chat?workspace=${workspaceId}`);
-    await expect(sidebarLink(page, "general")).toBeVisible({
-      timeout: OPEN_ATTEMPT_MS,
-    });
-  }).toPass({ timeout: SYNC_TIMEOUT_MS });
-  await sidebarLink(page, "general").click();
-  await expect(page.locator("[data-skeleton]")).toHaveCount(0);
-  return composer(page, "Message #general");
 };

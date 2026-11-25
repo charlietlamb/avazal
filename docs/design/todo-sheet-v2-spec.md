@@ -69,7 +69,7 @@ Mapping (`packages/slack/src/mapping/lists/list-view-filters.ts`): `contains` is
 
 Behaviour, the same as Slack's own Save:
 
-- Changes on a tab stay local. Once the view on screen differs from Slack's in filters, sorts, grouping or hidden fields, the toolbar shows **Save view** after the chips, in the desktop app only.
+- Changes on a tab stay local. Once the view on screen differs from Slack's in filters, sorts, grouping or hidden fields, the toolbar shows **Save view** as a quiet ghost button just left of Filter, in the desktop app only. It takes its room from the view tabs, so Filter, Display and New item never move. With nothing to save it isn't drawn.
 - Save view → **Update "<view>"** writes into that Slack view for everyone on the list; **Save as new view** creates a Slack view, named from the field or from the chips ("Assignee is me · Due date, soonest first"), and opens it; **Discard changes** drops the local edits.
 - After a save the tab's local edits are cleared, so the tab follows Slack again. Edits made in Slack show up the next time the list is read (on open, focus, or 10s after the last read).
 - Person filters offer "me", saved to Slack as `viewer`.
@@ -138,9 +138,25 @@ Loading keeps the real toolbar and header with skeleton rows. "No items yet" wit
 
 Paper "avazal premium" / review page, board 05 (Item opens in its own plane): opening an item from the table opens it in its own split pane beside the conversation card, like a thread, so the table keeps its width and the conversation header and tabs stay whole. One item pane per tab: opening another item reuses it. The pane's bar reads "Todo in # design", then "3 of 8" (the current view only, " · Completed" when done), previous, next, the ellipsis, and the pane's own back, forward, menu and close. Stepping navigates the pane; closing it closes the pane. Without a pane grid (the `/dev/todo-sheet` boards) the item opens in the card's 380px side pane as before, with its own close. The ellipsis sits between next and close. Rename in the pane works the same way. The source message, comments, and reply composer are rendered in Avazal; see the source and comments Data table in `side-panes-spec.md`.
 
+### Item as a document (L3)
+
+Paper "avazal premium" / "Todo · Linear-grade · round 2", board L3. Under the title, the item's short properties (person, date, select, number, checkbox, link) sit in one wrapping row of 28px chips on the 20px content lane, each opening the same picker as its table cell. A set chip shows its glyph and value; an empty chip shows the field glyph and name in `ink-muted`. Long fields follow as labelled sections, Context first, then Message rendered by the shared message card, then Documents, then Comments above the pinned composer. Sections keep their field-name labels because a Slack list can have several long-text fields.
+
 ### Pane states (11)
 
 Paper "avazal premium" / "Todo · item pane · edge cases", board 11. Every editable value, and the title, is one tile (`PANE_TILE` in `cells/cell-look.ts`): 28px inside the 32px row, `rounded-sm`, starting 8px before the text (6px for the title) so the text never moves, and ending on the content edge, level with the section hairlines. Hover `alpha-4`, press `alpha-8`, open and editing `selected`, keyboard focus `alpha-4` with a 1px inset `tab-edge` ring; fills fade over 100ms. Empty hints lift from `ink-faint` to `ink-muted` on hover. Wrapped values (Context) keep 4px above and below the lines. Labels stop 8px short of the tile. Read-only values and the message row have no tile (the card owns its hover). Links inside sections (documents, pull requests, the suggestion) go `ink-body` to `ink` on hover, never underlined.
+
+### Files and media (no board)
+
+Slack keeps text and links in rich-text cells such as Context; images and other files live in a list's Files field (`attachment` column). The pane shows that field as a section of 48px tiles, the composer's `MEDIA_TILE`: image thumbnails through the chat file route (`?variant=thumb`), a paperclip when there is no thumbnail, then a `+` tile that opens the file picker. Clicking a tile opens the full file; hover shows the composer's remove button, which writes the field without that file.
+
+Files reach the Files field from the `+` tile, a drop anywhere on the pane's fields (the composer's drop overlay, "Add to Files"), or a paste into the pane, including a paste while editing Context. Uploads show the composer's progress tiles and Retry. A list with no Files field takes no files: the toast says "Add a Files field to this list in Slack to attach files".
+
+| Action | API |
+| - | - |
+| Upload | `POST /v1/chat/workspaces/:workspaceId/files` (the composer's upload; Slack `files.getUploadURLExternal` and the upload URL) |
+| Attach | `POST /v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/files` with `fieldId` and `fileIds` → `Task`. Slack: `slackLists.items.info`, `files.completeUploadExternal` with no channel, then `slackLists.items.update` with the existing and new file ids |
+| Remove | `PATCH …/items/:itemId` with the field's remaining files |
 
 ## Comments
 
@@ -159,6 +175,13 @@ Paper page "Todos · New item dialog (Linear-style)": dialog over the Todo tab (
 - Failure: Slack rejected the create, so the draft stays and Create item retries. If the item is created but a link fails, the dialog closes, the item opens, and the pane shows the link error.
 - `⌘⌥↵` creates and opens the item in the pane.
 - From a message: More actions → "Create item" opens the dialog with the message text as the title, the message linked, and the breadcrumb on this conversation's list (or the last list used).
+
+### Typed dates and Create more (L4)
+
+Paper file "avazal premium", page "Todo · Linear-grade · round 2", board L4.
+
+- Every date picker (dialog pill, table cell, pane chip) opens with focus in a "Type a date" field above the calendar. Typing suggests up to four dates, each with its name and short date: weekdays give this one and the next ("fri" → Friday · Nov 27, Next Friday · Dec 4), "next fri" gives only the second, "today", "tomorrow", "next week", "in 3 days", "2w", and calendar dates in either order ("dec 3", "3 Dec"), rolled into next year when already past unless a year is typed. Parsed on the client (`tasks/cells/typed-date.ts`); ↑↓ move, ↵ picks the highlighted one, clicking the calendar still works.
+- Footer: a "Create more" switch left of Cancel. On, Create item keeps the dialog open: the list and pills stay, the title, Context and links clear, focus returns to the title and a toast names the item made. `⌘⌥↵` (create and open) always closes. Off by default each time the dialog opens.
 
 | Step | Reads / writes |
 |---|---|
@@ -212,4 +235,8 @@ Decisions the boards settled where the spec was silent:
 - **Saved views from v1** were stored per list without a view id. Until the API with `?view=` is deployed every tab reads and writes that one saved view; after it, each tab has its own and the v1 view isn't read.
 - **Avazal link** is the `/chat?conversation=…&panel=list:…&item=…` form, which `validateChatSearch` round-trips; there is no short link.
 - **Back to Todo** sits in the conversation tab bar's actions slot (right of the tabs, through `TabActionsSlot`, as canvas actions do), so it takes no row above the stream: a `soft` `compact-md` button with a 14px left arrow and "Back to {tab label}", falling back to the list title. No board draws it.
+- **Files on real Slack** are unverified: Slack's docs don't give the `attachment` cell format or say whether a file finished with no channel becomes visible to everyone who can see the list. The build sends `attachment: ["F…"]`, as it already did for edits, and reads back strings or `{ file_id }`. Check it against a real list once the Parity Tester session is recaptured, which needs `files:write` and `lists:write` (the web session has both).
+- **Media inside Context** isn't possible in Slack: rich-text cells hold text, links and mentions only. Pasting a file into Context therefore adds it to the Files field rather than putting a link in the text, because a link to a file finished with no channel opens only for its uploader.
+- **File names** aren't shown: Slack's item read gives file ids only, so tiles show the thumbnail and a paperclip otherwise. Names need one `files.info` per file.
+- **Files board**: no Paper board draws the Files section; it reuses the composer's tiles.
 - **Go to message** in the fake stack lands on the message's conversation with the anchor set, but the fake's anchored history doesn't render a message posted after import, so the e2e spec checks the URL and the return rather than the highlight.

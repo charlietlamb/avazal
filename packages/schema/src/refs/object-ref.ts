@@ -26,6 +26,10 @@ export const ObjectRef = Schema.Union(
     provider: FileProvider,
     fileId: Schema.String,
   }),
+  Schema.TaggedStruct("LinearIssue", {
+    workspace: Schema.String,
+    identifier: Schema.String,
+  }),
   Schema.TaggedStruct("Avazal", { id: ObjectId, ...ChatFocus })
 );
 export type ObjectRef = typeof ObjectRef.Type;
@@ -54,6 +58,8 @@ const keyBody = (ref: ObjectRef): string => {
       return ref.member;
     case "RemoteFile":
       return `${ref.provider}:${ref.fileId}`;
+    case "LinearIssue":
+      return `${ref.workspace}:${ref.identifier}`;
     case "Avazal":
       return `${ref.id}${focusKey(ref.message)}`;
     default:

@@ -1,55 +1,89 @@
-import { Clock, Duration, Effect, HashMap, Option, Ref } from "effect";
+import { Clock, Deferred, Duration, Effect, Option, type Scope } from "effect";
 
-const STALE = Duration.hours(1);
+const STALE = Duration.days(7);
 
-/* Slack rate-limits files.info per workspace, and every open canvas tab,
-   title and background refresh checks access. A confirmed check is reused
-   while fresh and stands in for a busy Slack until it goes stale. */
-export const accessConfirmations = <E>(
+export interface ConfirmationStore<K> {
+  readonly confirm: (key: K, at: Date) => Effect.Effect<void>;
+  readonly confirmedAt: (key: K) => Effect.Effect<Option.Option<Date>>;
+  readonly forget: (key: K) => Effect.Effect<void>;
+}
+
+export const accessConfirmations = <K, E>(
+  store: ConfirmationStore<K>,
   busy: (error: E) => boolean,
-  fresh: Duration.Duration
-) =>
-  Effect.gen(function* () {
-    const confirmed = yield* Ref.make(HashMap.empty<string, number>());
-    const within = (key: string, age: Duration.Duration) =>
+  fresh: Duration.Duration,
+  scope: Scope.Scope
+) => {
+  const age = (key: K) =>
+    Effect.gen(function* () {
+      const now = yield* Clock.currentTimeMillis;
+      const at = yield* store.confirmedAt(key);
+      return Option.map(at, (time) => now - time.getTime());
+    });
+  const within = (key: K, limit: Duration.Duration) =>
+    age(key).pipe(
+      Effect.map(Option.exists((ms) => ms < Duration.toMillis(limit)))
+    );
+  const confirm = (key: K) =>
+    Clock.currentTimeMillis.pipe(
+      Effect.flatMap((now) => store.confirm(key, new Date(now)))
+    );
+  const rechecking = new Map<string, Deferred.Deferred<void, E>>();
+  const checking = Effect.unsafeMakeSemaphore(8);
+  const recheck = <R>(
+    key: K,
+    live: Effect.Effect<void, E, R>,
+    background: boolean
+  ) =>
+    Effect.uninterruptibleMask((restore) =>
       Effect.gen(function* () {
-        const now = yield* Clock.currentTimeMillis;
-        const at = HashMap.get(yield* Ref.get(confirmed), key);
-        return Option.exists(at, (time) => now - time < Duration.toMillis(age));
-      });
-    const confirm = (key: string) =>
-      Clock.currentTimeMillis.pipe(
-        Effect.flatMap((now) =>
-          Ref.update(confirmed, (entries) =>
-            HashMap.set(
-              HashMap.filter(
-                entries,
-                (at) => now - at < Duration.toMillis(STALE)
-              ),
-              key,
-              now
-            )
+        const id = JSON.stringify(key);
+        let pending = rechecking.get(id);
+        if (pending === undefined) {
+          const completion = yield* Deferred.make<void, E>();
+          pending = completion;
+          rechecking.set(id, completion);
+          yield* live.pipe(
+            checking.withPermits(1),
+            Effect.interruptible,
+            Effect.exit,
+            Effect.flatMap((exit) => Deferred.done(completion, exit)),
+            Effect.ensuring(Effect.sync(() => rechecking.delete(id))),
+            Effect.forkIn(scope)
+          );
+        }
+        if (!background) {
+          yield* restore(Deferred.await(pending));
+        }
+      })
+    );
+  return <R>(key: K, check: Effect.Effect<void, E, R>, revalidate = false) =>
+    Effect.gen(function* () {
+      const confirmed = yield* age(key);
+      if (Option.exists(confirmed, (ms) => ms < Duration.toMillis(fresh))) {
+        return;
+      }
+      const live = check.pipe(
+        Effect.tap(() => confirm(key)),
+        Effect.catchIf(busy, (error) =>
+          within(key, STALE).pipe(
+            Effect.filterOrFail(
+              (stillConfirmed) => stillConfirmed,
+              () => error
+            ),
+            Effect.asVoid
           )
+        ),
+        Effect.tapError((error) =>
+          busy(error) ? Effect.void : store.forget(key)
         )
       );
-    const forget = (key: string) => Ref.update(confirmed, HashMap.remove(key));
-    return <R>(key: string, check: Effect.Effect<void, E, R>) =>
-      Effect.gen(function* () {
-        if (yield* within(key, fresh)) {
-          return;
-        }
-        yield* check.pipe(
-          Effect.tap(() => confirm(key)),
-          Effect.catchIf(busy, (error) =>
-            within(key, STALE).pipe(
-              Effect.filterOrFail(
-                (stillConfirmed) => stillConfirmed,
-                () => error
-              ),
-              Effect.asVoid
-            )
-          ),
-          Effect.tapError((error) => (busy(error) ? Effect.void : forget(key)))
-        );
-      });
-  });
+      if (
+        revalidate &&
+        Option.exists(confirmed, (ms) => ms < Duration.toMillis(STALE))
+      ) {
+        return yield* recheck(key, live, true);
+      }
+      yield* recheck(key, live, false);
+    });
+};

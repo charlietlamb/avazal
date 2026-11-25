@@ -5,6 +5,7 @@ import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sideba
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+import { useMarkConversationRead } from "@/chat/messages/use-mark-conversation-read";
 import type { ChatView } from "@/chat/view/chat-view";
 import {
   conversationSearch,
@@ -62,10 +63,15 @@ export function ChatSidebar({
   });
   const navigate = useChatNavigate();
   const inPane = usePaneId() !== null;
+  const markRead = useMarkConversationRead();
   useShortcutCommand(
     "chat.jumpNewest",
     () => {
-      if (newestId !== null) {
+      if (newestId !== null && connection !== null) {
+        markRead({
+          conversationId: newestId,
+          workspaceId: connection.workspace.id,
+        });
         navigate(conversationSearch(newestId));
         focusPane(MAIN_PANE, true);
       }
@@ -81,7 +87,7 @@ export function ChatSidebar({
             <ActivitySidebar
               followed={followed}
               requested={view.conversationId}
-              rows={rows ?? []}
+              rows={rows}
               tab={view.tab}
               threads={threads}
             />

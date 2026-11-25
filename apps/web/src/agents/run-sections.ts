@@ -17,6 +17,7 @@ const SECTION_OF: Readonly<Record<RunState, RunSectionId | null>> = {
   cancelled: "idle",
   failed: "failed",
   done: null,
+  undone: null,
 };
 
 const SECTIONS: readonly { id: RunSectionId; label: string }[] = [
@@ -35,3 +36,17 @@ export const groupRuns = (runs: readonly RunView[]): readonly RunSection[] =>
     label,
     runs: runs.filter((run) => SECTION_OF[run.state] === id).toSorted(newest),
   })).filter((section) => section.runs.length > 0);
+
+const IDLE_SHOWN = 5;
+
+export const shownRuns = (
+  section: RunSection,
+  selectedId: RunView["id"] | null,
+  expanded: boolean
+) => {
+  const capped =
+    section.id === "idle" &&
+    !expanded &&
+    section.runs.findIndex((run) => run.id === selectedId) < IDLE_SHOWN;
+  return capped ? section.runs.slice(0, IDLE_SHOWN) : section.runs;
+};

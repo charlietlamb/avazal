@@ -1,3 +1,4 @@
+import type { SystemEvent } from "@avazal/schema/chat/messages/message";
 import type {
   ChatPreferences,
   NotifyAbout,
@@ -10,6 +11,7 @@ type MessageReason = Exclude<NoticeReason, "reminder" | "mail" | "agent">;
 
 export interface NoticeFacts {
   readonly authorId: string | null;
+  readonly comment: "root" | "reply" | null;
   readonly conversationId: string;
   readonly deleted: boolean;
   readonly direct: boolean;
@@ -80,6 +82,7 @@ const levelOf = (facts: NoticeFacts, rules: NoticeRules) =>
 const silent = (facts: NoticeFacts, rules: NoticeRules) =>
   !rules.prefs.desktopNotifications ||
   (rules.dndUntil !== null && rules.dndUntil > rules.now) ||
+  facts.comment === "root" ||
   facts.deleted ||
   facts.edited ||
   facts.authorId === rules.me ||
@@ -114,7 +117,7 @@ export const noticeReason = (
   ) {
     return "mention";
   }
-  if (facts.reply) {
+  if (facts.reply && facts.comment === null) {
     return replyReason(facts, rules);
   }
   if (keywordHit(facts.text, rules.prefs.keywords)) {
@@ -125,14 +128,42 @@ export const noticeReason = (
 
 const PREVIEW_LIMIT = 140;
 
+const joinedText = (who: string | undefined, inviter: string | undefined) =>
+  inviter === undefined
+    ? `${who ?? "A new member"} joined the channel`
+    : `${inviter} added ${who ?? "a new member"} to the channel`;
+
+export const systemActivity = (
+  event: SystemEvent | null,
+  nameOf: (memberId: string) => string | undefined
+) => {
+  switch (event?._tag) {
+    case "joined":
+      return joinedText(
+        nameOf(event.memberId),
+        event.inviterId === null || event.inviterId === event.memberId
+          ? undefined
+          : nameOf(event.inviterId)
+      );
+    case "left":
+      return `${nameOf(event.memberId) ?? "A member"} left the channel`;
+    default:
+      return null;
+  }
+};
+
 export const noticeText = ({
+  activity,
   author,
+  comment,
   place,
   preview,
   reason,
   showPreview,
 }: {
+  readonly activity: string | null;
   readonly author: string;
+  readonly comment: boolean;
   readonly place: string;
   readonly preview: string;
   readonly reason: MessageReason;
@@ -145,12 +176,14 @@ export const noticeText = ({
     keyword: `${author} in ${place}`,
     message: `${author} in ${place}`,
   };
+  if (activity !== null) {
+    return { title: place, body: activity };
+  }
   const trimmed = preview.trim();
+  const hidden = comment ? "New comment" : "New message";
   return {
-    title: titles[reason],
+    title: comment ? `${author} commented in ${place}` : titles[reason],
     body:
-      showPreview && trimmed !== ""
-        ? trimmed.slice(0, PREVIEW_LIMIT)
-        : "New message",
+      showPreview && trimmed !== "" ? trimmed.slice(0, PREVIEW_LIMIT) : hidden,
   };
 };

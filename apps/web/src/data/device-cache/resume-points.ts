@@ -8,9 +8,11 @@ const CLAIM_MS = 15_000;
 
 type Dehydrated = DehydratedState["queries"][number];
 
-export interface ResumePoint {
+export type Cursor = number | Readonly<Record<string, number>>;
+
+export interface ResumePoint<C extends Cursor = Cursor> {
   readonly since: number;
-  readonly through: number;
+  readonly through: C;
 }
 
 export interface SavedResume extends ResumePoint {
@@ -37,8 +39,8 @@ export const trackResume = (
   }
 };
 
-export const takeResume = (scope: string) => {
-  const point = restored.get(scope);
+export const takeResume = <C extends Cursor>(scope: string) => {
+  const point = restored.get(scope) as ResumePoint<C> | undefined;
   restored.delete(scope);
   return point;
 };

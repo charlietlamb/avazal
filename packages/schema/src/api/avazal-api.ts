@@ -2,7 +2,10 @@ import { HttpApi } from "@effect/platform";
 import { AgentKeysApi } from "../agents/agent-keys";
 import { AgentIdentitiesApi, AgentPicturesApi } from "../agents/identity-api";
 import { AgentCredentialsApi } from "../agents/runs/credentials-api";
+import { AgentDecisionsApi } from "../agents/runs/decisions-api";
 import { AgentRunsApi } from "../agents/runs/runs-api";
+import { AmbientApi } from "../ambient/api";
+import { TriggersApi } from "../ambient/triggers/api";
 import { BillingApi } from "../billing";
 import { CalendarApi } from "../calendar/api";
 import { SchedulingApi } from "../calendar/scheduling";
@@ -20,6 +23,12 @@ import { ChatWriteApi } from "../chat/api/write";
 import { NoticesApi } from "../chat/notices/notice";
 import { ContactsApi } from "../contacts/api";
 import { DocumentsApi } from "../documents/api";
+import {
+  LinearApi,
+  LinearConnectionApi,
+  LinearTasksApi,
+  LinearWebhooksApi,
+} from "../linear/linear-api";
 import { AttachmentsApi } from "../mail/api/attachments";
 import { ComposeApi } from "../mail/api/compose";
 import { DraftsApi } from "../mail/api/drafts";
@@ -54,6 +63,9 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AgentPicturesApi)
   .add(AgentCredentialsApi)
   .add(AgentRunsApi)
+  .add(AgentDecisionsApi)
+  .add(TriggersApi)
+  .add(AmbientApi)
   .add(BillingApi)
   .add(ChangeRequestsApi)
   .add(WorkspaceFeaturesApi)
@@ -78,4 +90,8 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(RealtimeApi)
   .add(ChatWebhooksApi)
   .add(GithubWebhooksApi)
+  .add(LinearConnectionApi)
+  .add(LinearApi)
+  .add(LinearTasksApi)
+  .add(LinearWebhooksApi)
   .add(WebhooksApi) {}

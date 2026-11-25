@@ -4,7 +4,6 @@ import type { WorkDocument } from "@avazal/schema/tasks/work-documents";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { FileTextIcon, LockSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   PANE_NOTE,
@@ -12,6 +11,7 @@ import {
   PaneSection,
 } from "@/components/tasks/pane/pane-section";
 import { TaskDocumentPicker } from "@/components/tasks/pane/task-document-picker";
+import { TaskDocumentLink } from "@/components/tasks/task-document-link";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { documentsQuery } from "@/documents/api/documents-queries";
 import { fileTrail } from "@/documents/files/file-tree";
@@ -32,16 +32,13 @@ type LinkTarget = { readonly id: DocumentId } | { readonly url: string };
 const SHOWN = 3;
 
 export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
-  const { conversation } = useTasks();
+  const { conversation } = useTasks("conversation");
   const [expanded, setExpanded] = useState(false);
   const client = useQueryClient();
   const options = workDetailQuery(id, conversation.id);
   const links = useQuery({ ...options, select: (item) => item.documents });
   const visible = links.isError ? [] : (links.data ?? []);
-  const library = useQuery({
-    ...documentsQuery(),
-    enabled: visible.some((entry) => entry._tag === "Readable"),
-  });
+  const library = useQuery(documentsQuery());
   const refresh = (documentId: DocumentId) =>
     Promise.all([
       client.invalidateQueries({ queryKey: options.queryKey }),
@@ -110,13 +107,12 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
                   key={entry.node.id}
                 >
                   <FileTextIcon className="size-4 shrink-0 text-ink-muted" />
-                  <Link
-                    className="min-w-0 flex-1 truncate text-ink-body text-label transition-colors duration-100 hover:text-ink"
-                    search={{ document: entry.node.id }}
-                    to="/files"
+                  <TaskDocumentLink
+                    className="min-w-0 flex-1 truncate text-ink-body text-label transition-colors hover:text-ink"
+                    id={entry.node.id}
                   >
                     {entry.node.name}
-                  </Link>
+                  </TaskDocumentLink>
                   {!library.isError && (
                     <span className="max-w-28 truncate text-ink-muted text-xs">
                       {fileTrail(library.data ?? [], entry.node.id)

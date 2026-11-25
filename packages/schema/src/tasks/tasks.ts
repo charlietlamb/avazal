@@ -6,7 +6,9 @@ import {
   mentionTargets,
   RichText,
 } from "../chat/messages/rich-text";
+import { Filter } from "../filters/filter";
 import { ProviderLink } from "../providers/link";
+import { IsoDay } from "../time/iso-day";
 import { WorkItem } from "./work";
 
 export const TaskSourceRef = Schema.Union(
@@ -52,6 +54,18 @@ export type ChoiceOption = typeof ChoiceOption.Type;
 export const ChoiceVariant = Schema.Literal("select", "status", "priority");
 export type ChoiceVariant = typeof ChoiceVariant.Type;
 
+export const TaskRefKind = Schema.Literal(
+  "message",
+  "file",
+  "canvas",
+  "record",
+  "channel"
+);
+export type TaskRefKind = typeof TaskRefKind.Type;
+
+export const ContactKind = Schema.Literal("email", "phone");
+export type ContactKind = typeof ContactKind.Type;
+
 export const FieldType = Schema.Union(
   Schema.TaggedStruct("Text", {}),
   Schema.TaggedStruct("Choice", {
@@ -66,11 +80,48 @@ export const FieldType = Schema.Union(
   Schema.TaggedStruct("Rating", { max: Schema.Int }),
   Schema.TaggedStruct("Vote", {}),
   Schema.TaggedStruct("Link", {}),
-  Schema.TaggedStruct("Ref", {}),
+  Schema.TaggedStruct("Contact", { kind: ContactKind }),
+  Schema.TaggedStruct("Ref", { accepts: Schema.optional(TaskRefKind) }),
   Schema.TaggedStruct("Unknown", { label: Schema.String })
 );
 export type FieldType = typeof FieldType.Type;
 export type FieldKind = FieldType["_tag"];
+
+export const ListFieldKind = Schema.Literal(
+  "text",
+  "number",
+  "select",
+  "person",
+  "date",
+  "checkbox",
+  "rating",
+  "vote",
+  "link",
+  "email",
+  "phone",
+  "message",
+  "channel",
+  "canvas",
+  "attachment",
+  "reference",
+  "created_by",
+  "last_edited_by",
+  "created_time",
+  "last_edited_time"
+);
+export type ListFieldKind = typeof ListFieldKind.Type;
+
+const FieldName = Schema.Trim.pipe(Schema.minLength(1), Schema.maxLength(80));
+
+export const NewListField = Schema.Struct({
+  name: FieldName,
+  kind: ListFieldKind,
+  multi: Schema.optionalWith(Schema.Boolean, { default: () => false }),
+  options: Schema.optionalWith(Schema.Array(FieldName), {
+    default: () => [],
+  }),
+});
+export type NewListField = typeof NewListField.Type;
 
 export const TaskField = Schema.Struct({
   id: Schema.String,
@@ -82,23 +133,12 @@ export const TaskField = Schema.Struct({
 });
 export type TaskField = typeof TaskField.Type;
 
-export const TaskRefKind = Schema.Literal(
-  "message",
-  "file",
-  "canvas",
-  "record",
-  "channel"
-);
-export type TaskRefKind = typeof TaskRefKind.Type;
-
 export const TaskRef = Schema.Struct({
   kind: TaskRefKind,
   url: Schema.String,
   label: Schema.NullOr(Schema.String),
 });
 export type TaskRef = typeof TaskRef.Type;
-
-export const IsoDay = Schema.String.pipe(Schema.pattern(/^\d{4}-\d{2}-\d{2}$/));
 
 export const FieldValue = Schema.Union(
   Schema.TaggedStruct("Text", { rich: RichText }),
@@ -108,6 +148,7 @@ export const FieldValue = Schema.Union(
   Schema.TaggedStruct("Number", { value: Schema.Number }),
   Schema.TaggedStruct("Checkbox", { checked: Schema.Boolean }),
   Schema.TaggedStruct("Link", { url: Schema.String }),
+  Schema.TaggedStruct("Contact", { value: Schema.String }),
   Schema.TaggedStruct("Refs", { refs: Schema.Array(TaskRef) }),
   Schema.TaggedStruct("Empty", {})
 );
@@ -142,23 +183,6 @@ export const TaskCapabilities = Schema.Struct({
 });
 export type TaskCapabilities = typeof TaskCapabilities.Type;
 
-export const FilterOp = Schema.Union(
-  Schema.TaggedStruct("Is", { values: Schema.Array(Schema.String) }),
-  Schema.TaggedStruct("IsNot", { values: Schema.Array(Schema.String) }),
-  Schema.TaggedStruct("Contains", { text: Schema.String }),
-  Schema.TaggedStruct("Empty", {}),
-  Schema.TaggedStruct("NotEmpty", {}),
-  Schema.TaggedStruct("Before", { date: IsoDay }),
-  Schema.TaggedStruct("After", { date: IsoDay })
-);
-export type FilterOp = typeof FilterOp.Type;
-
-export const TaskFilter = Schema.Struct({
-  fieldId: Schema.String,
-  op: FilterOp,
-});
-export type TaskFilter = typeof TaskFilter.Type;
-
 export const SortDirection = Schema.Literal("asc", "desc");
 export type SortDirection = typeof SortDirection.Type;
 
@@ -186,7 +210,7 @@ export const ListView = Schema.Struct({
   kind: Schema.Literal("table", "board"),
   preset: Schema.NullOr(ListViewPreset),
   columns: Schema.Array(ListViewColumn),
-  filters: Schema.Array(TaskFilter),
+  filters: Schema.Array(Filter),
   sorts: Schema.Array(TaskSort),
   groupBy: Schema.NullOr(Schema.String),
   showCompleted: Schema.Boolean,
@@ -209,7 +233,7 @@ export const TaskSource = Schema.Struct({
 export type TaskSource = typeof TaskSource.Type;
 
 export const TaskView = Schema.Struct({
-  filters: Schema.Array(TaskFilter),
+  filters: Schema.Array(Filter),
   sorts: Schema.Array(TaskSort),
   groupBy: Schema.NullOr(Schema.String),
   collapsed: Schema.Array(Schema.String),
@@ -237,6 +261,12 @@ export const TaskValueUpdate = Schema.Struct({
 });
 export type TaskValueUpdate = typeof TaskValueUpdate.Type;
 
+export const TaskFilesAttach = Schema.Struct({
+  fieldId: Schema.String,
+  fileIds: Schema.NonEmptyArray(ExternalId),
+});
+export type TaskFilesAttach = typeof TaskFilesAttach.Type;
+
 export const TaskCreate = Schema.Struct({
   values: Schema.Record({ key: Schema.String, value: FieldValue }),
 });
@@ -257,6 +287,7 @@ const VALUE_FOR: Readonly<Record<FieldKind, FieldValue["_tag"]>> = {
   Rating: "Number",
   Vote: "Number",
   Link: "Link",
+  Contact: "Contact",
   Ref: "Refs",
   Unknown: "Text",
 };

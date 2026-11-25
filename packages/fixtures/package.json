@@ -6,18 +6,26 @@
   "exports": {
     "./chat-board-blocks": "./src/chat-board-blocks.ts",
     "./chat-board-builders": "./src/chat-board-builders.ts",
+    "./chat-board-media": "./src/chat-board-media.ts",
     "./chat-board-surfaces": "./src/chat-board-surfaces.ts",
     "./chat-boards": "./src/chat-boards.ts",
-    "./mail-scenarios": "./src/mail-scenarios.ts"
+    "./customer-requests": "./src/customer-requests.ts",
+    "./demo-links": "./src/demo-links.ts",
+    "./fixture-image": "./src/fixture-image.ts",
+    "./mail-scenarios": "./src/mail-scenarios.ts",
+    "./story": "./src/story.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
-    "@avazal/schema": "workspace:*"
+    "@avazal/schema": "workspace:*",
+    "effect": "catalog:"
   },
   "devDependencies": {
+    "@dicebear/core": "catalog:",
+    "@dicebear/styles": "catalog:",
     "@types/bun": "catalog:",
     "typescript": "catalog:"
   }

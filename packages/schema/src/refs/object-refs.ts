@@ -23,6 +23,10 @@ export interface ObjectRefsShape {
     text: string,
     limit: number
   ) => Effect.Effect<readonly ObjectSummary[]>;
+  readonly summaries: (
+    viewer: Member,
+    refs: readonly ObjectRef[]
+  ) => Effect.Effect<ReadonlyMap<RefKey, ObjectSummary>>;
 }
 
 export class ObjectRefs extends Context.Tag("@avazal/schema/refs/ObjectRefs")<
@@ -76,27 +80,27 @@ const found = (
 
 export const ObjectRefsLive = Layer.effect(
   ObjectRefs,
-  Effect.map(ObjectKinds, (kinds) =>
-    ObjectRefs.of({
-      resolve: (viewer, urls) => {
-        const refs = uniqueRefs(urls);
-        return Effect.forEach(
-          kinds,
-          (kind) => {
-            const owned = refs.filter(kind.owns);
-            return Arr.isNonEmptyReadonlyArray(owned)
-              ? kind.resolve(viewer, owned)
-              : Effect.succeed(new Map<RefKey, ObjectSummary>());
-          },
-          { concurrency: "unbounded" }
-        ).pipe(
-          Effect.map(
-            (maps) => new Map(maps.flatMap((summaries) => [...summaries]))
-          ),
-          Effect.withSpan("ObjectRefs.resolve"),
-          Effect.annotateLogs({ refs: refs.length })
-        );
-      },
+  Effect.map(ObjectKinds, (kinds) => {
+    const summaries = (viewer: Member, refs: readonly ObjectRef[]) =>
+      Effect.forEach(
+        kinds,
+        (kind) => {
+          const owned = refs.filter(kind.owns);
+          return Arr.isNonEmptyReadonlyArray(owned)
+            ? kind.resolve(viewer, owned)
+            : Effect.succeed(new Map<RefKey, ObjectSummary>());
+        },
+        { concurrency: "unbounded" }
+      ).pipe(
+        Effect.map(
+          (maps) => new Map(maps.flatMap((summaries) => [...summaries]))
+        ),
+        Effect.withSpan("ObjectRefs.summaries"),
+        Effect.annotateLogs({ refs: refs.length })
+      );
+    return ObjectRefs.of({
+      summaries,
+      resolve: (viewer, urls) => summaries(viewer, uniqueRefs(urls)),
       search: (viewer, text, limit) =>
         Effect.forEach(
           kinds,
@@ -136,6 +140,6 @@ export const ObjectRefsLive = Layer.effect(
           }),
           Effect.withSpan("ObjectRefs.search")
         ),
-    })
-  )
+    });
+  })
 );

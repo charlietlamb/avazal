@@ -3,10 +3,12 @@ import { ChatAccounts } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { Database } from "@avazal/db/client";
 import { chatWorkspace } from "@avazal/db/schema";
+import { mediaConversation } from "@avazal/fixtures/chat-board-media";
 import { BOARD_ME, chatBoard } from "@avazal/fixtures/chat-boards";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Effect } from "effect";
+import { demoBoard } from "../demo/slack/board";
 import {
   refuseRealConnections,
   SANDBOX_CHAT_PROVIDER,
@@ -27,6 +29,8 @@ export const CHAT_SEED_MODES = [
   "bulk",
   "load",
   "scroll",
+  "media",
+  "demo",
 ] as const;
 export type ChatSeedMode = (typeof CHAT_SEED_MODES)[number];
 
@@ -50,7 +54,7 @@ export const seedChatFor = (owner: Session, mode: ChatSeedMode) =>
   Effect.gen(function* () {
     const now = new Date(yield* Clock.currentTimeMillis);
     const db = yield* Database;
-    const board = chatBoard(now);
+    const board = mode === "demo" ? demoBoard(now) : chatBoard(now);
     yield* refuseRealConnections(owner.organizationId);
     yield* Effect.promise(() =>
       db
@@ -80,11 +84,22 @@ export const seedChatFor = (owner: Session, mode: ChatSeedMode) =>
     if (mode === "empty") {
       return { owner, workspaceId, changes: 0 };
     }
-    const changes = boardChanges(board, now);
-    yield* applyAll(workspaceId, changes);
     const members = board.members
       .filter((member) => member.kind === "person")
       .map((member) => member.externalId);
+    const changes = boardChanges(
+      mode === "media"
+        ? {
+            ...board,
+            conversations: [
+              ...board.conversations,
+              mediaConversation(now, [BOARD_ME, ...members]),
+            ],
+          }
+        : board,
+      now
+    );
+    yield* applyAll(workspaceId, changes);
     if (mode === "load") {
       yield* applyAll(workspaceId, loadConversation(BOARD_ME, members, now));
     }

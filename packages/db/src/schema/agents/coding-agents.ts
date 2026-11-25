@@ -1,3 +1,9 @@
+import { RunState } from "@avazal/schema/agents/runs/events";
+import { HarnessId } from "@avazal/schema/agents/runs/harness";
+import {
+  PauseReason,
+  TriggerScope,
+} from "@avazal/schema/ambient/triggers/trigger";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -12,18 +18,6 @@ import {
 import { member } from "../auth/members";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
-
-const HARNESSES = ["capy", "cursor", "devin", "claude", "codex", "fake"];
-
-const RUN_STATES = [
-  "queued",
-  "working",
-  "needs_input",
-  "review",
-  "done",
-  "failed",
-  "cancelled",
-];
 
 export const agentCredential = pgTable(
   "agent_credentials",
@@ -44,13 +38,54 @@ export const agentCredential = pgTable(
   },
   (table) => [
     index("agent_credentials_org_idx").on(table.organizationId),
-    oneOf("agent_credentials_harness_check", table.harness, HARNESSES),
+    oneOf("agent_credentials_harness_check", table.harness, HarnessId.literals),
     oneOf("agent_credentials_status_check", table.status, ["ok", "broken"]),
     sameTenant(
       "agent_credentials_member_fk",
       [table.organizationId, table.ownerUserId],
       [member.organizationId, member.userId]
     ),
+  ]
+);
+
+export const trigger = pgTable(
+  "triggers",
+  {
+    id: text("id").primaryKey(),
+    organizationId: organizationId(),
+    ownerUserId: text("owner_user_id").notNull(),
+    scope: text("scope").notNull(),
+    name: sealed("name").notNull(),
+    when: sealed("when").notNull(),
+    prompt: sealed("prompt").notNull(),
+    credentialId: text("credential_id"),
+    targetId: text("target_id"),
+    enabled: boolean("enabled").notNull(),
+    enabledAt: instant("enabled_at"),
+    pausedReason: text("paused_reason"),
+    pausedUntil: instant("paused_until"),
+    notifiedAt: instant("notified_at"),
+    createdAt: instant("created_at").notNull(),
+    updatedAt: instant("updated_at").notNull(),
+  },
+  (table) => [
+    index("triggers_enabled_idx").on(table.organizationId, table.enabled),
+    oneOf("triggers_scope_check", table.scope, TriggerScope.literals),
+    oneOf(
+      "triggers_paused_reason_check",
+      table.pausedReason,
+      PauseReason.literals
+    ),
+    sameTenant(
+      "triggers_member_fk",
+      [table.organizationId, table.ownerUserId],
+      [member.organizationId, member.userId]
+    ),
+    foreignKey({
+      name: "triggers_credential_fk",
+      columns: [table.credentialId],
+      foreignColumns: [agentCredential.id],
+    }).onDelete("set null"),
   ]
 );
 
@@ -61,6 +96,7 @@ export const agentRun = pgTable(
     organizationId: organizationId(),
     requesterUserId: text("requester_user_id").notNull(),
     credentialId: text("credential_id"),
+    triggerId: text("trigger_id"),
     harness: text("harness").notNull(),
     title: sealed("title").notNull(),
     target: jsonb("target").$type<unknown>(),
@@ -84,11 +120,16 @@ export const agentRun = pgTable(
       table.requesterUserId,
       table.updatedAt
     ),
+    index("agent_runs_trigger_idx").on(
+      table.organizationId,
+      table.triggerId,
+      table.createdAt
+    ),
     index("agent_runs_watch_idx")
       .on(table.leaseUntil)
       .where(sql`${table.watch}`),
-    oneOf("agent_runs_harness_check", table.harness, HARNESSES),
-    oneOf("agent_runs_state_check", table.state, RUN_STATES),
+    oneOf("agent_runs_harness_check", table.harness, HarnessId.literals),
+    oneOf("agent_runs_state_check", table.state, RunState.literals),
     sameTenant(
       "agent_runs_member_fk",
       [table.organizationId, table.requesterUserId],
@@ -98,6 +139,11 @@ export const agentRun = pgTable(
       name: "agent_runs_credential_fk",
       columns: [table.credentialId],
       foreignColumns: [agentCredential.id],
+    }).onDelete("set null"),
+    foreignKey({
+      name: "agent_runs_trigger_fk",
+      columns: [table.triggerId],
+      foreignColumns: [trigger.id],
     }).onDelete("set null"),
   ]
 );

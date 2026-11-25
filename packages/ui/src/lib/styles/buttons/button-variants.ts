@@ -6,7 +6,7 @@ import {
 import { cva } from "class-variance-authority";
 
 const BUTTON =
-  "group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-md border-control border-transparent bg-clip-padding font-medium tracking-control outline-none transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-out focus-visible:border-ring active:scale-97 focus-visible:ring-4 focus-visible:ring-ring/20 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-4 aria-invalid:ring-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-md border-control border-transparent bg-clip-padding font-medium tracking-control outline-none transition-[color,background-color,border-color,box-shadow,scale] ease-out focus-visible:border-ring active:scale-97 focus-visible:ring-4 focus-visible:ring-ring/20 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-4 aria-invalid:ring-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 const COMPACT = `flex shrink-0 items-center font-medium outline-none ${FOCUS_RING}`;
 
@@ -16,6 +16,7 @@ export const SOFT_FILL =
 export const BUTTON_VARIANTS = {
   default: `${BUTTON} skeleton:skeleton-block bg-foreground text-background shadow-(--shadow-control) hover:bg-foreground/90`,
   outline: `${BUTTON} skeleton:skeleton-block ${SURFACE_CONTROL} ${SURFACE_CONTROL_HOVER} text-foreground`,
+  glass: `${BUTTON} bg-white/80 text-foreground shadow-[inset_0_0_0_1px_rgb(23_23_26/10%),0_1px_2px_rgb(0_0_0/5%)] backdrop-blur-md hover:bg-white/90 dark:bg-white/6 dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/12%)] dark:hover:bg-white/10`,
   ghost: `${BUTTON} hover:bg-alpha-4 hover:text-foreground aria-expanded:bg-alpha-4`,
   bare: `${BUTTON} text-muted-foreground hover:text-foreground aria-expanded:text-foreground`,
   brand: `${BUTTON} skeleton:skeleton-block bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-disabled disabled:text-disabled-foreground disabled:opacity-100`,
@@ -37,6 +38,7 @@ export const buttonVariants = cva("", {
       default: "h-8 gap-1.5 px-3 text-sm",
       sm: "h-7 gap-1.5 px-3.5 text-sm [&_svg:not([class*='size-'])]:size-3.5",
       lg: "h-10 gap-2 px-5 text-sm",
+      xl: "h-11 gap-2 rounded-lg px-5 text-title",
       mail: "h-7 gap-2 rounded-control px-2.5 text-label leading-4 tracking-normal",
       "mail-sm":
         "h-6.5 gap-2 rounded-sm px-2.5 text-xs leading-4 tracking-normal",

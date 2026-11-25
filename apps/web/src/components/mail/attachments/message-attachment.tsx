@@ -24,7 +24,7 @@ export function MessageAttachment({
     <li>
       <button
         aria-label={`Download ${filename}, ${formatSize(size)}`}
-        className="flex h-7.5 max-w-full cursor-pointer items-center gap-2 rounded-sm border-ring-line border-thin px-2.5 text-left outline-none transition-colors duration-150 hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
+        className="flex h-7.5 max-w-full cursor-pointer items-center gap-2 rounded-sm border-ring-line border-thin px-2.5 text-left outline-none transition-colors hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
         data-design="attachment"
         disabled={messageId === null || download.isPending}
         onClick={() =>

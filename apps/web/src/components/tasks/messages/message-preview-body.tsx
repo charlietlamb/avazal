@@ -14,7 +14,7 @@ export function MessagePreviewBody({
   readonly thread: ThreadPage;
 }) {
   const { members } = useChatDirectory();
-  const { today } = useTasks();
+  const { today } = useTasks("today");
   const message = thread.root;
   const author =
     message.author._tag === "Member" ? message.author.memberId : null;

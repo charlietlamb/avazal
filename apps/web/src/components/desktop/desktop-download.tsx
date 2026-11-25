@@ -1,46 +1,37 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
-import { DownloadSimpleIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
-import { AuthFrame } from "@/components/auth/auth-frame";
-import {
-  ARCH_LABEL,
-  detectMacArch,
-  installerUrl,
-  type MacArch,
-} from "@/lib/desktop/desktop-download";
-import { FADE_LINK } from "@/lib/links/link-classes";
-
-const other = (arch: MacArch): MacArch => (arch === "arm64" ? "x64" : "arm64");
+import { AppleIcon } from "@/components/icons/app-icons";
+import { LandingFrame } from "@/components/landing/landing-frame";
+import { WebsiteAnalytics } from "@/lib/analytics/website-analytics";
+import { installerUrl } from "@/lib/desktop/desktop-download";
 
 export function DesktopDownload() {
-  const { data: arch = "arm64" } = useQuery({
-    queryKey: ["mac-arch"],
-    queryFn: () => detectMacArch(navigator),
-    staleTime: Number.POSITIVE_INFINITY,
-  });
   return (
-    <AuthFrame title="Avazal for Mac">
-      <div className="flex flex-col items-center gap-2.5">
+    <LandingFrame
+      body="The agentic workspace for engineering teams, native on macOS."
+      title="Avazal for Mac."
+    >
+      <div className="flex flex-wrap items-center gap-3">
         <a
-          className={buttonVariants({ variant: "brand", size: "lg" })}
+          className={buttonVariants({ size: "xl" })}
           download
-          href={installerUrl(arch)}
+          href={installerUrl("arm64")}
         >
-          <DownloadSimpleIcon weight="bold" />
-          Download for {ARCH_LABEL[arch]}
+          <AppleIcon />
+          Download for Apple silicon
         </a>
-        <p className="text-ink-faint text-xs leading-4">
-          {ARCH_LABEL[other(arch)]} Mac?{" "}
-          <a
-            className={cn(FADE_LINK, "text-ink-muted underline")}
-            download
-            href={installerUrl(other(arch))}
-          >
-            Download for {ARCH_LABEL[other(arch)]}
-          </a>
-        </p>
+        <a
+          className={cn(
+            buttonVariants({ variant: "glass", size: "xl" }),
+            "text-muted-foreground"
+          )}
+          download
+          href={installerUrl("x64")}
+        >
+          Download for Intel
+        </a>
       </div>
-    </AuthFrame>
+      <WebsiteAnalytics replay />
+    </LandingFrame>
   );
 }

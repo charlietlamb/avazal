@@ -15,6 +15,8 @@ const OPEN_TITLES = [
 ];
 const OPEN_8 = /Open\s*8/;
 const OPEN_7 = /Open\s*7/;
+const ARCHIVED = /^Archived/;
+const ARCHIVED_1 = /Archived\s*1/;
 const COMPLETED_2 = /Completed\s*2/;
 const COMPLETED_3 = /Completed\s*3/;
 const ALL_ITEMS = /All items\s*10/;
@@ -213,6 +215,54 @@ test.describe("todo sheet v2", () => {
     );
   });
 
+  test("keyboard: A archives and focus moves on, Z undoes, the Archived tab restores", async ({
+    page,
+  }) => {
+    await open(page, "merge-rule");
+    await titles(page).first().focus();
+    await page.keyboard.press("a");
+    await expect(page.getByText("Archived", { exact: true })).toBeVisible();
+    await expect(row(page, OPEN_TITLES[0])).toHaveCount(0);
+    await expect(titles(page).first()).toBeFocused();
+    await expect(titles(page).first()).toContainText(OPEN_TITLES[1]);
+    await expect(tab(page, OPEN_7)).toBeVisible();
+    await page.keyboard.press("z");
+    await expect(row(page, OPEN_TITLES[0])).toBeVisible();
+    await expect(tab(page, ARCHIVED)).toHaveCount(0);
+    await titles(page).nth(1).focus();
+    await page.keyboard.press("a");
+    await tab(page, ARCHIVED_1).click();
+    await expect(titles(page)).toHaveCount(1);
+    const archived = row(page, OPEN_TITLES[1]);
+    await archived.hover();
+    await archived.getByRole("button", { name: "Item actions" }).click();
+    await page.getByRole("menuitem", { name: "Restore" }).click();
+    await expect(page.getByText("Restored", { exact: true })).toBeVisible();
+    await expect(tab(page, ARCHIVED)).toHaveCount(0);
+    await expect(tab(page, OPEN_8)).toBeVisible();
+  });
+
+  test("keyboard: arrows enter the list from anywhere and the open pane follows them", async ({
+    page,
+  }) => {
+    await open(page);
+    await page.locator("body").click({ position: { x: 1, y: 1 } });
+    await page.keyboard.press("ArrowDown");
+    await expect(titles(page).first()).toBeFocused();
+    await page.keyboard.press("Enter");
+    const pane = page.getByRole("complementary", { name: "Item details" });
+    await expect(pane).toContainText("1 of 8");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(pane).toContainText("3 of 8");
+    await expect(titles(page).nth(2)).toBeFocused();
+    await pane.getByRole("button", { name: "Previous item" }).focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(pane).toContainText("2 of 8");
+    await page.keyboard.press("ArrowDown");
+    await expect(pane).toContainText("3 of 8");
+  });
+
   test("keyboard: arrows move, Enter opens, E completes, R renames, ⌘C copies", async ({
     page,
   }) => {
@@ -279,9 +329,9 @@ test.describe("todo sheet v2", () => {
       "Plan turns on once the invoice is paid or checkout completes"
     );
     await page.keyboard.press("Shift+Enter");
-    await page.keyboard.type("- on_finalize");
+    await page.keyboard.type("on_finalize");
     await page.keyboard.press("Shift+Enter");
-    await page.keyboard.type("- immediately");
+    await page.keyboard.type("immediately");
     const editing = await box.boundingBox();
     const fill = await box.evaluate(
       (element) =>
@@ -294,9 +344,9 @@ test.describe("todo sheet v2", () => {
     await expect
       .poll(() => reading.evaluate((element: HTMLElement) => element.innerText))
       .toBe(
-        "Plan turns on once the invoice is paid or checkout completes\n- on_finalize\n- immediately"
+        "Plan turns on once the invoice is paid or checkout completes\non_finalize\nimmediately"
       );
-    const read = await reading.locator("span").first().boundingBox();
+    const read = await reading.locator("p").first().boundingBox();
     expect(Math.abs((read?.x ?? 0) - (editing?.x ?? 0))).toBeLessThanOrEqual(1);
     expect(Math.abs((read?.y ?? 0) - (editing?.y ?? 0))).toBeLessThanOrEqual(1);
     expect(
@@ -309,7 +359,7 @@ test.describe("todo sheet v2", () => {
     const pane = page.getByRole("complementary", { name: "Item details" });
     const card = pane.locator('[data-design="todo-message-card"]');
     await expect(card).toContainText("Tanvir");
-    await expect(card).toContainText("# team");
+    await expect(card).toContainText("team");
     await expect(card).toContainText("Their next reset date looks a month out");
     await expect(
       card.getByRole("button", { name: "Go to message" })

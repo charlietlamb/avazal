@@ -112,7 +112,7 @@ export const TODO_SHEET_FIELDS: readonly TaskField[] = [
     },
     "priority"
   ),
-  field("Message", "Message", { _tag: "Ref" }),
+  field("Message", "Message", { _tag: "Ref", accepts: "message" }),
   field("Context", "Context", { _tag: "Text" }),
 ];
 

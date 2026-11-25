@@ -1,14 +1,36 @@
+import { GlowDither } from "@avazal/ui/components/ui/dither/glow-dither";
 import { ImageDither } from "@avazal/ui/components/ui/dither/image-dither";
+import type { NewTabBackground } from "@/components/new-tab/background/new-tab-background";
 
-export function NewTabBackdrop({ src }: { readonly src: string }) {
+export function NewTabBackdrop({
+  background,
+}: {
+  readonly background: NewTabBackground | null;
+}) {
   return (
     <div
       aria-hidden
       className="pointer-events-none absolute inset-0 overflow-hidden"
       data-design="new-tab-backdrop"
     >
-      <ImageDither className="absolute inset-0" src={src} />
-      <div className="absolute inset-0 bg-linear-to-b from-30% from-panel/0 via-65% via-panel/70 to-90% to-panel" />
+      {background === null ? (
+        <>
+          <GlowDither className="absolute inset-0" />
+          <div className="absolute inset-0 bg-linear-to-b from-30% from-panel/0 via-65% via-panel/70 to-90% to-panel" />
+        </>
+      ) : (
+        <>
+          <ImageDither
+            className="absolute inset-0"
+            moving={background.moving}
+            src={background.src}
+          />
+          <div
+            className="absolute inset-0 bg-media-scrim/20"
+            data-design="new-tab-dim"
+          />
+        </>
+      )}
     </div>
   );
 }

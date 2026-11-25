@@ -5,30 +5,29 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
-  DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { cn } from "@avazal/ui/lib/utils";
-import { FieldIcon } from "@/components/tasks/cells/field-icon";
+import { FilterValues } from "@avazal/ui/components/table-toolbar/filter-values";
 import {
+  FilterGlyph,
   PaneDownGlyph,
   SectionCaretGlyph,
   SortUpGlyph,
   ToolGroupGlyph,
-  TuneGlyph,
-} from "@/components/tasks/table/sheet-icons";
+} from "@avazal/ui/components/table-toolbar/sheet-icons";
+import { MENU_ICON as ICON } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
+import { addFilter } from "@avazal/ui/lib/table-toolbar/filter-list";
+import { useTableToolbar } from "@avazal/ui/lib/table-toolbar/table-toolbar-context";
+import { cn } from "@avazal/ui/lib/utils";
+import { FieldIcon } from "@/components/tasks/cells/field-icon";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { filterChoices } from "@/tasks/filters/filter-choices";
 import {
-  addFilter,
   groupBy,
   isGroupable,
   sortBy,
   toggleHidden,
 } from "@/tasks/views/view-edits";
-
-const ICON = "flex w-3.5 justify-center text-icon";
 
 export function ColumnMenu({
   className,
@@ -39,7 +38,11 @@ export function ColumnMenu({
   readonly design?: string;
   readonly field: TaskField;
 }) {
-  const { edit, nameOf, source, today, view } = useTasks();
+  const { edit, view } = useTasks("edit", "view");
+  const toolbar = useTableToolbar();
+  const filterField = toolbar.meta.fields.find(
+    (entry) => entry.id === field.id
+  );
   const sorted = view.sorts[0]?.fieldId === field.id;
   return (
     <span
@@ -74,26 +77,24 @@ export function ColumnMenu({
             Sort descending
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <span className={ICON}>
-                <TuneGlyph />
-              </span>
-              Filter
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
-              {filterChoices(field, source, today, nameOf).map((choice) => (
-                <DropdownMenuItem
-                  key={JSON.stringify(choice.op)}
-                  onClick={() =>
-                    edit(addFilter({ fieldId: field.id, op: choice.op }))
-                  }
-                >
-                  {choice.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
+          {filterField === undefined ? null : (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <span className={ICON}>
+                  <FilterGlyph />
+                </span>
+                Filter
+              </DropdownMenuSubTrigger>
+              <FilterValues
+                field={filterField}
+                onPick={(filter) =>
+                  toolbar.actions.setFilters(
+                    addFilter(toolbar.state.filters, filter)
+                  )
+                }
+              />
+            </DropdownMenuSub>
+          )}
           {isGroupable(field) ? (
             <DropdownMenuItem onClick={() => edit(groupBy(field.id))}>
               <span className={ICON}>

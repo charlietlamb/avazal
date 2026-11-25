@@ -1,11 +1,9 @@
+import { createContext, use, useLayoutEffect, useMemo, useState } from "react";
 import {
-  createContext,
-  use,
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  useState,
-} from "react";
+  createStore,
+  type ExternalStore,
+  useStore,
+} from "@/lib/storage/external-store";
 
 /* The id of the split pane a component renders in, or null in the main surface. */
 export const PaneIdContext = createContext<string | null>(null);
@@ -14,10 +12,13 @@ export const usePaneId = () => use(PaneIdContext);
 
 /* The card whose header a surface draws: every split pane, and the main card
    while panes share the grid with it. */
-export const PaneHeaderContext = createContext<{
-  readonly id: string;
+export interface PaneHeaderSlot {
   readonly claim: () => () => void;
-} | null>(null);
+  readonly claims: ExternalStore<number>;
+  readonly id: string;
+}
+
+export const PaneHeaderContext = createContext<PaneHeaderSlot | null>(null);
 
 export const useInPaneCard = () => use(PaneHeaderContext) !== null;
 
@@ -28,15 +29,24 @@ export type PaneBarPart = "full" | "lead" | "aside";
 
 export const PaneBarPartContext = createContext<PaneBarPart>("full");
 
-export function usePaneHeaderSlot(id: string) {
-  const [claims, setClaims] = useState(0);
-  const claim = useCallback(() => {
-    setClaims((count) => count + 1);
-    return () => setClaims((count) => count - 1);
-  }, []);
-  const header = useMemo(() => ({ id, claim }), [id, claim]);
-  return { claimed: claims > 0, header };
+/* Claims live in a store so only the header reacts, never the card's content. */
+export function usePaneHeaderSlot(id: string): PaneHeaderSlot {
+  const [claims] = useState(() => createStore(0));
+  return useMemo(
+    () => ({
+      id,
+      claims,
+      claim: () => {
+        claims.set(claims.get() + 1);
+        return () => claims.set(claims.get() - 1);
+      },
+    }),
+    [id, claims]
+  );
 }
+
+export const useHeaderClaimed = (slot: PaneHeaderSlot) =>
+  useStore(slot.claims, (count) => count > 0);
 
 /* A surface whose own header carries the pane controls claims the card's
    header slot, so the card doesn't draw a second title row above it.

@@ -1,7 +1,11 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
+import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
+import { useRef } from "react";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
+import { TaskBoard } from "@/components/tasks/board/task-board";
 import { NewItemDialog } from "@/components/tasks/new-item/new-item-dialog";
 import { TaskPane } from "@/components/tasks/pane/task-pane";
 import { TaskTable } from "@/components/tasks/table/task-table";
@@ -11,6 +15,7 @@ import { TasksFailed } from "@/components/tasks/tasks-failed";
 import { TasksToolbar } from "@/components/tasks/tasks-toolbar";
 import { TasksUnavailable } from "@/components/tasks/tasks-unavailable";
 import { useTasksTab } from "@/components/tasks/use-tasks-tab";
+import { useTodoArrows } from "@/components/tasks/use-todo-arrows";
 import { ApiError } from "@/lib/network/api";
 
 const PAGE_INSET = 48;
@@ -32,6 +37,8 @@ export function TasksTab({
   const { measure, width } = useMeasuredWidth();
   const tab = useTasksTab(conversation, fileId, width - PAGE_INSET);
   const { context } = tab;
+  const sheet = useRef<HTMLDivElement>(null);
+  useTodoArrows(context, sheet);
   if (!tab.enabled || isNoAccess(tab.error)) {
     return <TasksUnavailable to={conversation.id} />;
   }
@@ -41,51 +48,74 @@ export function TasksTab({
         <div
           className="flex min-h-0 min-w-0 flex-1 overflow-clip"
           data-design="todo-sheet"
+          ref={sheet}
         >
           <SidePane.Layout
             pane={tab.pane === null ? null : <TaskPane {...tab.pane} />}
           >
-            <div
-              className="flex min-h-0 min-w-0 flex-1 flex-col px-6 pt-1.5 pb-6"
-              data-design="todo-body"
-              ref={measure}
-            >
-              <TasksToolbar
-                counts={tab.applied.counts}
-                loading={tab.loading || tab.error !== null}
-                onSearch={tab.setSearch}
-                onTab={tab.setTab}
-                search={tab.search}
-                tabs={tab.tabs}
-              />
-              {tab.error === null ? (
-                <TaskTable
-                  applied={tab.applied}
-                  content={tab.content}
-                  fit={tab.fit}
-                  loading={tab.loading}
-                  onClearFilters={tab.clearAll}
+            <TableToolbar {...tab.toolbar}>
+              <div
+                className="flex min-h-0 min-w-0 flex-1 flex-col px-6 pt-1.5 pb-6"
+                data-design="todo-body"
+                ref={measure}
+              >
+                <TasksToolbar
+                  counts={tab.applied.counts}
+                  dropped={tab.layout === "table" ? tab.fit.dropped : []}
+                  loading={tab.loading || tab.error !== null}
+                  onTab={tab.setTab}
+                  properties={[
+                    ...tab.fit.lanes.map((lane) => lane.field),
+                    ...tab.fit.dropped,
+                    ...tab.applied.hiddenFields,
+                  ]}
+                  tabs={tab.tabs}
                 />
-              ) : (
-                <TasksFailed
-                  error={tab.error}
-                  label={tabLabel(conversation, fileId)}
-                  onRetry={tab.retry}
-                />
-              )}
-            </div>
+                {tab.error === null ? null : (
+                  <TasksFailed
+                    error={tab.error}
+                    label={tabLabel(conversation, fileId)}
+                    onRetry={tab.retry}
+                  />
+                )}
+                {tab.error === null && tab.layout === "board" ? (
+                  <TaskBoard
+                    field={tab.board.field}
+                    fields={tab.applied.fields}
+                    lanes={tab.board.lanes}
+                    loading={tab.loading}
+                  />
+                ) : null}
+                {tab.error === null && tab.layout !== "board" ? (
+                  <TaskTable
+                    applied={tab.applied}
+                    content={tab.content}
+                    fit={tab.fit}
+                    lanes={tab.lanes}
+                    layout={tab.layout}
+                    loading={tab.loading}
+                    onClearFilters={tab.clearAll}
+                  />
+                ) : null}
+              </div>
+            </TableToolbar>
           </SidePane.Layout>
         </div>
-        {context.adding ? (
-          <NewItemDialog
-            list={{
-              conversation,
-              fileId,
-              label: tabLabel(conversation, fileId),
-            }}
-            onClose={() => context.setAdding(false)}
-          />
-        ) : null}
+        <DialogPresence value={context.adding}>
+          {(values) => (
+            <NewItemDialog
+              list={{
+                conversation,
+                fileId,
+                label: tabLabel(conversation, fileId),
+              }}
+              onClose={() => context.setAdding(null)}
+              prefill={
+                Object.keys(values).length === 0 ? undefined : { values }
+              }
+            />
+          )}
+        </DialogPresence>
       </WithMembers>
     </TasksContext>
   );

@@ -40,6 +40,7 @@ export function useFeaturedWorkflowsEditor({
   const { operations } = useChatDirectory();
   const client = useQueryClient();
   const save = useMutation({
+    mutationKey: featuredWorkflowsKey(conversation),
     mutationFn: () =>
       writeFeaturedWorkflows(conversation.id, {
         _tag: "Set",

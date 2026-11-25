@@ -17,7 +17,7 @@ export function TaskCommentComposer({
     attempt: TaskCommentAttempt
   ) => Promise<TaskCommentOutcome>;
 }) {
-  const { conversation } = useTasks();
+  const { conversation } = useTasks("conversation");
   const revision = useRef(0);
   const attempted = useRef<{
     draft: Omit<TaskCommentAttempt, "retry">;
@@ -73,7 +73,7 @@ export function TaskCommentComposer({
       state={posting ? { ...composer.state, ready: false } : composer.state}
     >
       <Composer.Frame
-        className="shrink-0 bg-panel px-3 pt-2 pb-4"
+        className="shrink-0 bg-panel px-3 pb-4"
         data-design="todo-composer"
       >
         <Composer.Suggestions />

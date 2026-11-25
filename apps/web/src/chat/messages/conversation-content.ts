@@ -43,8 +43,9 @@ export const threadContent = (
   now: Date
 ): ThreadContent => {
   const page = data.thread.data ?? rootOnly(data, threadId);
+  const replyless = page !== null && (page.root.thread?.replyCount ?? 0) === 0;
   return {
-    loading: data.thread.loading,
+    loading: data.thread.loading && !replyless,
     importing: data.threadImporting,
     failure: data.thread.failure ?? null,
     page:

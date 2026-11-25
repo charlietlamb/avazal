@@ -51,9 +51,13 @@ export function useOpenTab() {
       if (tab !== null && isChatTab(tab)) {
         navigate(
           chatRoute(
-            { kind: "conversation", conversationId: tab.id, threadId: null },
+            {
+              kind: "conversation",
+              conversationId: tab.conversationId,
+              threadId: null,
+            },
             chatHere,
-            { workspace: tab.workspaceId }
+            { panel: tab.panel, workspace: tab.workspaceId }
           )
         );
         return;

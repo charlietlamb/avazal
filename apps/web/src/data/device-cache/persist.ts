@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { decodeData, encodeData } from "@/data/device-cache/codec";
 import { deviceKey } from "@/data/device-cache/device-key";
+import { trackRestoredMessages } from "@/data/device-cache/restored-messages";
 import {
   resumeRestored,
   type SavedResume,
@@ -13,7 +14,7 @@ import {
 } from "@/data/device-cache/resume-points";
 import { openText, type Sealed, sealText } from "@/data/device-cache/seal";
 import { readEntry, writeEntries } from "@/data/device-cache/store";
-import { isLongLived } from "@/data/policy";
+import { isLongLived, LONG_LIVED_MS } from "@/data/policy";
 import { whenIdle } from "@/lib/when-idle";
 
 const SAVE_EVERY_MS = 2000;
@@ -114,7 +115,22 @@ export const hydrateQueries = (
   queries: readonly Dehydrated[],
   fresh: ReadonlySet<string> = new Set()
 ) => {
-  hydrate(queryClient, { queries: [...queries], mutations: [] });
+  const applied = queries.filter((query) => {
+    const current = queryClient.getQueryCache().get(query.queryHash);
+    return (
+      current === undefined ||
+      current.state.dataUpdatedAt < query.state.dataUpdatedAt
+    );
+  });
+  hydrate(
+    queryClient,
+    { queries: [...queries], mutations: [] },
+    { defaultOptions: { queries: { gcTime: LONG_LIVED_MS } } }
+  );
+  trackRestoredMessages(
+    queryClient,
+    applied.map((query) => query.queryHash)
+  );
   const restored = new Set(queries.map((query) => query.queryHash));
   /* A fetch already in flight reverts to its pre-restore state when its last
      observer leaves; a manual write makes the restored data its revert point. */

@@ -6,8 +6,8 @@ import { inlineRefClass } from "@avazal/ui/lib/text/inline-ref";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { AgentMark } from "@/components/agents/agent-mark";
+import { RunStateMark } from "@/components/agents/run-state-mark";
 import { RunHoverCard } from "@/objects/runs/run-hover-card";
-import { RunStatusGlyph } from "@/objects/runs/run-status";
 import { useRunLinkClick } from "@/objects/runs/use-run-link-click";
 
 export function RunChip({ summary }: { readonly summary: SummaryOf<"Run"> }) {
@@ -35,7 +35,7 @@ export function RunChip({ summary }: { readonly summary: SummaryOf<"Run"> }) {
         <AgentMark harness={summary.harness} size={16} />
       </InlineRef.Icon>
       <InlineRef.Label>{summary.title}</InlineRef.Label>
-      <RunStatusGlyph state={summary.state} />
+      <RunStateMark size={10} state={summary.state} />
     </HoverPreview>
   );
 }

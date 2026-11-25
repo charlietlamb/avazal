@@ -22,7 +22,7 @@ export function RecipientChip({
       {onRemove === undefined ? null : (
         <button
           aria-label={`Remove ${name}`}
-          className="-ml-1 flex pointer-coarse:w-3.5 w-0 items-center justify-center overflow-hidden text-ink-faint opacity-0 pointer-coarse:opacity-100 outline-none transition-[width,opacity] duration-150 hover:text-ink focus-visible:w-3.5 focus-visible:opacity-100 group-hover/chip:w-3.5 group-hover/chip:opacity-100"
+          className="-ml-1 flex w-3.5 shrink-0 items-center justify-center text-ink-faint opacity-0 pointer-coarse:opacity-100 outline-none transition-[color,opacity] duration-exit ease-out hover:text-ink focus-visible:opacity-100 focus-visible:duration-enter group-hover/chip:opacity-100 group-hover/chip:duration-enter"
           onClick={onRemove}
           type="button"
         >

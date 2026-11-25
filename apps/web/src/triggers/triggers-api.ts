@@ -1,0 +1,60 @@
+import { type AgentPick, RunView } from "@avazal/schema/agents/runs/run";
+import type { MessageRef } from "@avazal/schema/ambient/classification";
+import {
+  PAST_MATCHES_PATH,
+  TRIGGER_RUNS_PATH,
+  TRIGGERS_PATH,
+} from "@avazal/schema/ambient/triggers/api";
+import {
+  PastMatch,
+  type PastMatchesQuery,
+} from "@avazal/schema/ambient/triggers/past-match";
+import {
+  Trigger,
+  type TriggerDraft,
+} from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { Schema } from "effect";
+import { jsonBody, request, requestJson } from "@/lib/network/api";
+
+const triggerPath = (id: TriggerId) =>
+  `${TRIGGERS_PATH}/${encodeURIComponent(id)}`;
+
+export const fetchTriggers = (signal?: AbortSignal) =>
+  requestJson(Schema.Array(Trigger), TRIGGERS_PATH, { signal });
+
+export const createTrigger = (draft: TriggerDraft) =>
+  requestJson(Trigger, TRIGGERS_PATH, jsonBody("POST", draft));
+
+export const updateTrigger = (id: TriggerId, draft: TriggerDraft) =>
+  requestJson(Trigger, triggerPath(id), jsonBody("PUT", draft));
+
+export const toggleTrigger = (id: TriggerId, enabled: boolean) =>
+  requestJson(
+    Trigger,
+    `${triggerPath(id)}/enabled`,
+    jsonBody("PUT", { enabled })
+  );
+
+export const reconnectTrigger = (id: TriggerId, agent: AgentPick) =>
+  requestJson(Trigger, `${triggerPath(id)}/agent`, jsonBody("PUT", agent));
+
+export const removeTrigger = async (id: TriggerId) => {
+  await request(triggerPath(id), { method: "DELETE" });
+};
+
+export const fetchPastMatches = (
+  query: PastMatchesQuery,
+  signal?: AbortSignal
+) =>
+  requestJson(Schema.Array(PastMatch), PAST_MATCHES_PATH, {
+    ...jsonBody("POST", query),
+    signal,
+  });
+
+export const markNotAMatch = async (id: TriggerId, message: MessageRef) => {
+  await request(`${triggerPath(id)}/misses`, jsonBody("POST", { message }));
+};
+
+export const fetchTriggerRuns = (signal?: AbortSignal) =>
+  requestJson(Schema.Array(RunView), TRIGGER_RUNS_PATH, { signal });

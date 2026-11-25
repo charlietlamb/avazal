@@ -1,3 +1,5 @@
+import { ReceiptStoreLive } from "@avazal/ambient/repositories/receipt-store";
+import { SentNoticesLive } from "@avazal/ambient/services/sent-notices";
 import { ChatBotGrantsLive } from "@avazal/chat/repositories/accounts/chat-bot-grants";
 import { ChatActivityDoneLive } from "@avazal/chat/repositories/activity/chat-activity-done";
 import { ChatEventsLive } from "@avazal/chat/repositories/chat-events";
@@ -36,6 +38,7 @@ import { ChatFeaturedWorkflowsLive } from "@avazal/chat-sync/services/surfaces/c
 import { ChatFollowedThreadsLive } from "@avazal/chat-sync/services/surfaces/chat-followed-threads";
 import { ChatSurfacesLive } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { ChatTabTitlesLive } from "@avazal/chat-sync/services/surfaces/chat-tab-titles";
+import { ListReadsLive } from "@avazal/chat-sync/services/surfaces/list-reads";
 import { TaskCommentsLive } from "@avazal/chat-sync/services/tasks/task-comments";
 import { ChatSidebarEditsLive } from "@avazal/chat-sync/services/writes/chat-sidebar-edits";
 import { ChatWritesLive } from "@avazal/chat-sync/services/writes/chat-writes";
@@ -62,6 +65,7 @@ const ChatWritesWithContextLive = Layer.mergeAll(
   ChatTabTitlesLive,
   TaskCommentsLive
 ).pipe(
+  Layer.provideMerge(ListReadsLive.pipe(Layer.provide(ChatHintsLive))),
   Layer.provideMerge(ChatScheduledMetadataLive),
   Layer.provideMerge(ChatSidebarStoreLive),
   Layer.provideMerge(ChatLaterLive),
@@ -100,7 +104,8 @@ export const ChatLive = Layer.mergeAll(
         ChatEventsLive,
         ChatHintsLive,
         ChatPreferencesStoreLive,
-        NoticeReadsLive
+        NoticeReadsLive,
+        SentNoticesLive.pipe(Layer.provide(ReceiptStoreLive))
       )
     )
   ),

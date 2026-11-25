@@ -19,11 +19,16 @@ const nextLine = (
   held: HeldLine,
   conversationId: ConversationId,
   items: readonly StreamItem[],
-  live: string | null
+  live: string | null,
+  preserve: boolean
 ): HeldLine => {
   const fresh: HeldLine = { before: live, conversationId, read: false };
-  const same = held.conversationId === conversationId;
-  if (same && held.before === live && !held.read) {
+  const same = preserve && held.conversationId === conversationId;
+  if (
+    held.conversationId === conversationId &&
+    held.before === live &&
+    !held.read
+  ) {
     return held;
   }
   if (!same || held.before === null) {
@@ -38,11 +43,13 @@ const nextLine = (
 
 /* The New line holds its place while you read through, and stays as a read line until you leave the conversation, so the stream never jumps. */
 export function useReadLine({
+  preserve = true,
   conversationId,
   items,
 }: {
   readonly conversationId: ConversationId;
   readonly items: readonly StreamItem[];
+  readonly preserve?: boolean;
 }): readonly StreamItem[] {
   const live = newLineKey(items);
   const [held, setHeld] = useState<HeldLine>({
@@ -50,7 +57,7 @@ export function useReadLine({
     conversationId,
     read: false,
   });
-  const line = nextLine(held, conversationId, items, live);
+  const line = nextLine(held, conversationId, items, live, preserve);
   if (line !== held) {
     setHeld(line);
   }

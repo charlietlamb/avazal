@@ -5,21 +5,23 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import {
+  ArchiveGlyph,
+  ArrowGlyph,
+  LinkGlyph,
+  MenuPencilGlyph,
+  MoreGlyph,
+} from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { TaskCheckbox } from "@/components/tasks/cells/task-checkbox";
 import { TaskMenuItem } from "@/components/tasks/menus/task-menu-item";
 import { useMessageJump } from "@/components/tasks/messages/use-message-jump";
-import {
-  ArrowGlyph,
-  LinkGlyph,
-  MenuPencilGlyph,
-  MoreGlyph,
-} from "@/components/tasks/table/sheet-icons";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { useTasks, useTasksSelect } from "@/components/tasks/tasks-context";
 import { useItemLinks } from "@/components/tasks/use-item-links";
 import { messageOf } from "@/tasks/links/task-message";
 import { isTaskDone } from "@/tasks/task-done";
+import { isArchived } from "@/tasks/views/list-views";
 
 export function TaskMenu({
   allowSlackFallback = true,
@@ -34,12 +36,17 @@ export function TaskMenu({
   readonly onRename: () => void;
   readonly task: Task;
 }) {
-  const { doneField, source, toggleDone } = useTasks();
+  const { archive, doneField, toggleDone } = useTasks(
+    "archive",
+    "doneField",
+    "toggleDone"
+  );
+  const fields = useTasksSelect(({ source }) => source.fields);
   const links = useItemLinks();
   const jump = useMessageJump(allowSlackFallback);
-  const message = messageOf(task, source.fields);
+  const message = messageOf(task, fields);
   const done = isTaskDone(task, doneField);
-  const title = fieldWithRole(source.fields, "title");
+  const title = fieldWithRole(fields, "title");
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
@@ -97,6 +104,18 @@ export function TaskMenu({
             {done ? "Reopen" : "Mark complete"}
           </TaskMenuItem>
         ) : null}
+        {task.work === undefined ? null : (
+          <>
+            <DropdownMenuSeparator />
+            <TaskMenuItem
+              icon={<ArchiveGlyph />}
+              keys="A"
+              onClick={() => archive(task)}
+            >
+              {isArchived(task) ? "Restore" : "Archive"}
+            </TaskMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

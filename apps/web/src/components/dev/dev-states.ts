@@ -35,7 +35,14 @@ export type DraftSettingsFixture = (typeof DRAFT_SETTINGS_STATES)[number];
 export const AGENTS_STATES = [
   "needs-you",
   "streaming",
+  "review",
+  "failed",
+  "new-run",
   "empty",
+  "loading",
   "done",
 ] as const;
 export type AgentsState = (typeof AGENTS_STATES)[number];
+
+export const AMBIENT_STATES = ["live", "sample", "empty"] as const;
+export type AmbientState = (typeof AMBIENT_STATES)[number];

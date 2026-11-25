@@ -1,7 +1,7 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 import { pickerKeyDown } from "@/agents/composer/picker-keys";
 import { runPrompt } from "@/agents/run-prompt";
 import { useNewRun } from "@/agents/use-new-run";
@@ -23,19 +23,21 @@ import {
 
 export function NewRunPrompt({
   context,
+  initialPrompt,
   onStarted,
 }: {
   readonly context: RunContext | undefined;
   readonly onStarted: (run: RunView) => void;
+  readonly initialPrompt?: string;
 }) {
   const { agent, attach, captains, failure, form, quote, submit, submitting } =
-    useNewRun({ context, onStarted });
+    useNewRun({ context, initialPrompt, onStarted });
   const drop = useComposerDropzone(true, attach, false);
   const prompt = useRef<HTMLTextAreaElement | null>(null);
-  const focusOnMount = (node: HTMLTextAreaElement | null) => {
+  const focusOnMount = useCallback((node: HTMLTextAreaElement | null) => {
     prompt.current = node;
     node?.focus();
-  };
+  }, []);
   const keyDown = pickerKeyDown(agent.binding, submit);
   const picker = useObjectPicker({
     container: () => prompt.current,
@@ -97,7 +99,7 @@ export function NewRunPrompt({
             onSelect={(event) => picker.track(caretText(event.currentTarget))}
             placeholder={
               context === undefined
-                ? "Tell an agent what to do…"
+                ? "Describe the task. Paste a link, an error or a screenshot."
                 : "What should the agent do with this?"
             }
             ref={focusOnMount}
@@ -116,7 +118,12 @@ export function NewRunPrompt({
         <ComposerAgentPicks agent={agent} />
         <span className="min-w-0 flex-1">
           {context?.source._tag === "ChatThread" ? (
-            <NewRunReply form={form} />
+            <NewRunReply
+              form={form}
+              onToggle={() =>
+                requestAnimationFrame(() => prompt.current?.focus())
+              }
+            />
           ) : null}
         </span>
         <NewRunCaptain agent={agent} captains={captains} form={form} />

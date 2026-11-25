@@ -1,6 +1,7 @@
 import { Badge } from "@avazal/ui/components/badge/badge";
 import { Kbd } from "@avazal/ui/components/kbd";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { ENTER_MOTION } from "@avazal/ui/lib/motion";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -65,7 +66,7 @@ export function RailLink({
         >
           <span
             className={cn(
-              "flex items-center justify-center transition-opacity duration-150",
+              "flex items-center justify-center transition-opacity",
               showHint && "opacity-0"
             )}
           >
@@ -79,8 +80,11 @@ export function RailLink({
           </span>
           {unread.count > 0 ? (
             <Badge
-              className="absolute -top-1 -right-1 starting:scale-90 starting:opacity-0 ring-2 ring-background transition-[scale,opacity] duration-150 ease-out motion-reduce:starting:scale-100"
-              variant="count"
+              className={cn(
+                "absolute -top-0.5 -right-0.5 starting:scale-90 ring-2 ring-background",
+                ENTER_MOTION
+              )}
+              variant="rail-count"
             >
               {badgeCount(unread.count)}
             </Badge>
@@ -88,7 +92,7 @@ export function RailLink({
           <span
             aria-hidden
             className={cn(
-              "absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150",
+              "absolute inset-0 flex items-center justify-center opacity-0 transition-opacity",
               showHint && "opacity-100"
             )}
           >

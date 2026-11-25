@@ -23,6 +23,7 @@
   --color-destructive: var(--destructive);
   --color-border: var(--divider);
   --color-edge-focused: color-mix(in oklab, var(--foreground) 17%, transparent);
+  --color-pane-rest: color-mix(in oklab, var(--panel) 12%, transparent);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
@@ -170,6 +171,8 @@
   --shadow-pane: inset var(--line-width) 0 0 var(--divider);
   --shadow-panel: var(--panel-shadow);
   --shadow-card: var(--card-shadow);
+  --shadow-composer: var(--composer-shadow);
+  --shadow-composer-focus: var(--composer-shadow-focus);
   --shadow-menu: var(--menu-shadow);
   --shadow-dropdown: var(--dropdown-shadow);
   --shadow-palette:
@@ -264,12 +267,38 @@
   --text-2xs--line-height: 1rem;
   --text-3xs: 0.625rem;
   --text-3xs--line-height: 0.875rem;
-  --default-transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --default-transition-duration: 120ms;
   --default-border-width: var(--line-width);
+
+  /* Motion tokens: the only raw durations and curves in the app. Roles and rules: docs/design/motion-spec.md */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-timing-function: ease;
+  --default-transition-duration: var(--transition-duration-hover);
+
+  --transition-duration-instant: 1ms;
+  --transition-duration-exit: 100ms;
+  --transition-duration-tooltip: 125ms;
+  --transition-duration-hover: 150ms;
+  --transition-duration-enter: 150ms;
+  --transition-duration-reveal: 200ms;
+  --transition-duration-modal: 200ms;
+  --transition-duration-modal-exit: 150ms;
+  --transition-duration-sheet: 300ms;
+  --transition-duration-sheet-exit: 200ms;
+
+  --transition-duration-layout-open: 200ms;
+  --transition-duration-layout-close: 150ms;
+  --transition-duration-dock-open: 280ms;
+  --transition-duration-dock-close: 200ms;
+
+  --transition-duration-tick: 250ms;
+  --transition-duration-linger: 1200ms;
+  --transition-duration-typing: 1200ms;
+  --transition-duration-shimmer: 2s;
+  --typing-dot-stagger: 160ms;
+  --send-grace: 1s;
+  --send-grace-files: 4s;
 }
 
 @utility layout-end {
@@ -351,7 +380,7 @@
   );
   background-clip: text;
   background-size: 200% 100%;
-  animation: agent-shimmer 2s linear infinite;
+  animation: agent-shimmer var(--transition-duration-shimmer) linear infinite;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
@@ -783,6 +812,14 @@
     0 0 0 0.5px rgb(15 23 42 / 14%), 0 1px 2px rgb(15 23 42 / 8%);
 }
 
+:where(:root) {
+  --composer-halo: 0 0 0 3px
+    color-mix(in oklab, var(--foreground) 4%, transparent);
+  --composer-shadow: inset 0 0 0 1px var(--edge);
+  --composer-shadow-focus:
+    inset 0 0 0 1px var(--color-edge-focused), var(--composer-halo);
+}
+
 .dark {
   --ink: #ececee;
   --ink-body: #d4d4d7;
@@ -936,6 +973,13 @@
   --shadow-control:
     inset 0 0 0 0.5px rgb(255 255 255 / 16%), 0 1px 2px 0.5px rgb(0 0 0 / 40%),
     0 0 0 0.5px rgb(0 0 0 / 16%);
+  --composer-edge:
+    inset 0 1px 0 rgb(255 255 255 / 5%), 0 0 0 0.5px rgb(0 0 0 / 60%);
+  --composer-shadow:
+    inset 0 0 0 0.5px color-mix(in oklab, var(--foreground) 12%, transparent),
+    var(--composer-edge);
+  --composer-shadow-focus:
+    inset 0 0 0 0.5px var(--edge), var(--composer-edge), var(--composer-halo);
 }
 
 :root {

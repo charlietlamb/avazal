@@ -3,7 +3,7 @@ import { type ChatWriteError, Rejected } from "@avazal/chat/domain/errors";
 import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type { TaskContent } from "@avazal/chat/ports/chat-provider-types";
 import { FeaturedWorkflow } from "@avazal/schema/chat/featured-workflows";
-import type { ExternalId } from "@avazal/schema/chat/ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import type { FieldValue } from "@avazal/schema/tasks/tasks";
 import { Effect, Option, Schema } from "effect";
 import {
@@ -17,6 +17,7 @@ import {
   isCanvas,
 } from "../../mapping/conversations/canvas";
 import { messageChanges } from "../../mapping/history/from-history";
+import { slackListSchema } from "../../mapping/lists/list-schema";
 import { withCommentCounts } from "../../mapping/tasks/task-comments";
 import { slackCell, toTask, toTaskField } from "../../mapping/tasks/tasks";
 import { Empty } from "../../schemas/responses";
@@ -29,7 +30,12 @@ import {
 } from "../../schemas/surfaces";
 import type { SessionCall } from "../../transport/wire";
 import { listCommentCounts } from "./slack-comment-counts";
-import { makeListReads } from "./slack-list-reads";
+import {
+  type ListSchemas,
+  makeListReads,
+  newListSchemas,
+} from "./slack-list-reads";
+import { makeTaskFiles } from "./slack-task-files";
 
 type Surface<A> = Effect.Effect<A, ChatWriteError>;
 
@@ -37,6 +43,7 @@ export interface SurfaceDeps {
   readonly call: SessionCall<ChatWriteError>;
   readonly download: (url: string) => Surface<string>;
   readonly listed: boolean;
+  readonly schemas?: ListSchemas;
 }
 
 type SurfaceMethods = Required<
@@ -47,16 +54,21 @@ type SurfaceMethods = Required<
     | "addBookmark"
     | "bookmarks"
     | "canvas"
+    | "createSurface"
     | "editBookmark"
     | "createTask"
+    | "deleteTask"
     | "pins"
     | "removeBookmark"
     | "tasks"
     | "updateTask"
+    | "attachTaskFiles"
   >
 >;
 
 const NOT_A_CANVAS = new Rejected({ reason: "This file isn't a canvas" });
+const CanvasCreated = Schema.Struct({ canvas_id: Schema.String });
+const ListCreated = Schema.Struct({ list_id: Schema.String });
 
 const pinnedChanges = (
   conversationId: ExternalId,
@@ -75,10 +87,14 @@ export const makeSurfaces = ({
   call,
   download,
   listed,
+  schemas = newListSchemas(),
 }: SurfaceDeps): SurfaceMethods => {
   const commentCounts = listCommentCounts(call, listed);
 
-  const { fileInfo, findItem, listColumns, listContent } = makeListReads(call);
+  const { columnsFor, fileInfo, itemInfo, listContent } = makeListReads(
+    call,
+    schemas
+  );
 
   const tasks = (fileId: ExternalId): Surface<TaskContent> =>
     Effect.gen(function* () {
@@ -111,6 +127,34 @@ export const makeSurfaces = ({
       return plan._tag === "Refused"
         ? Effect.fail(new Rejected({ reason: plan.reason }))
         : Effect.succeed(plan.cell);
+    });
+
+  const updateTask: SurfaceMethods["updateTask"] = (fileId, itemId, update) =>
+    Effect.gen(function* () {
+      const columns = yield* columnsFor(fileId, [update.fieldId]);
+      const cells = yield* cellsFor(columns, {
+        [update.fieldId]: update.value,
+      });
+      yield* call(
+        "slackLists.items.update",
+        {
+          list_id: fileId,
+          cells: JSON.stringify(
+            cells.map((cell) => ({ ...cell, row_id: itemId }))
+          ),
+        },
+        Empty
+      );
+      const updated = yield* itemInfo(fileId, itemId).pipe(
+        Effect.mapError(
+          () =>
+            new Rejected({
+              reason: "Slack updated the item but it could not be read back",
+              outcome: "delivered",
+            })
+        )
+      );
+      return toTask(updated.columns, updated.item);
     });
 
   return {
@@ -203,10 +247,40 @@ export const makeSurfaces = ({
         }
         return { ...canvasMeta(file), html: yield* download(url) };
       }),
+    createSurface: (conversationId, request) =>
+      request._tag === "Canvas"
+        ? Effect.map(
+            call(
+              "canvases.create",
+              { title: request.title, channel_id: conversationId },
+              CanvasCreated
+            ),
+            ({ result }) => ExternalId.make(result.canvas_id)
+          )
+        : Effect.gen(function* () {
+            const { result } = yield* call(
+              "slackLists.create",
+              {
+                name: request.title,
+                schema: JSON.stringify(slackListSchema(request.fields)),
+              },
+              ListCreated
+            );
+            yield* call(
+              "slackLists.access.set",
+              {
+                list_id: result.list_id,
+                access_level: "write",
+                channel_ids: JSON.stringify([conversationId]),
+              },
+              Empty
+            );
+            return ExternalId.make(result.list_id);
+          }),
     tasks,
     createTask: (fileId, create) =>
       Effect.gen(function* () {
-        const { columns } = yield* listColumns(fileId);
+        const columns = yield* columnsFor(fileId, Object.keys(create.values));
         const cells = yield* cellsFor(columns, create.values);
         const { result } = yield* call(
           "slackLists.items.create",
@@ -215,38 +289,11 @@ export const makeSurfaces = ({
         );
         return toTask(columns, result.item);
       }),
-    updateTask: (fileId, itemId, update) =>
-      Effect.gen(function* () {
-        const { columns } = yield* listColumns(fileId);
-        const cells = yield* cellsFor(columns, {
-          [update.fieldId]: update.value,
-        });
-        yield* call(
-          "slackLists.items.update",
-          {
-            list_id: fileId,
-            cells: JSON.stringify(
-              cells.map((cell) => ({ ...cell, row_id: itemId }))
-            ),
-          },
-          Empty
-        );
-        const updated = yield* findItem(fileId, itemId).pipe(
-          Effect.mapError(
-            () =>
-              new Rejected({
-                reason: "Slack updated the item but it could not be read back",
-                outcome: "delivered",
-              })
-          )
-        );
-        if (Option.isNone(updated)) {
-          return yield* new Rejected({
-            reason: "This item is no longer in the list",
-            outcome: "delivered",
-          });
-        }
-        return toTask(columns, updated.value);
-      }),
+    deleteTask: (fileId, itemId) =>
+      Effect.asVoid(
+        call("slackLists.items.delete", { list_id: fileId, id: itemId }, Empty)
+      ),
+    updateTask,
+    ...makeTaskFiles({ call, itemInfo, updateTask }),
   };
 };

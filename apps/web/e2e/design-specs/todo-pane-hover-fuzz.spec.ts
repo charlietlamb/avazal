@@ -229,12 +229,13 @@ const step = async (run: Run, index: number) => {
     await lane.hover();
     await page.mouse.down();
     await page.waitForTimeout(SETTLE_MS);
-    const now = await lookOf(lane);
-    await checkGeometry(run, row, idle, now);
     const opensOnPress = (await lane.getAttribute("data-popup-open")) !== null;
-    expect(now.background, `${label}: press fill`).toBe(
-      opensOnPress ? tokens.open : tokens.press
-    );
+    await expect
+      .poll(async () => (await lookOf(lane)).background, {
+        message: `${label}: press fill`,
+      })
+      .toBe(opensOnPress ? tokens.open : tokens.press);
+    await checkGeometry(run, row, idle, await lookOf(lane));
     await page.mouse.move(1, 1);
     await page.mouse.up();
     await page.keyboard.press("Escape");

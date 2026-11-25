@@ -112,21 +112,39 @@ it.live(Harness)("Classifier", (it) => {
         {
           seq: 1,
           type: "message.synced",
-          payload: { _tag: "message.synced", accountId, messageId },
+          payload: {
+            _tag: "message.synced",
+            accountId,
+            messageId,
+            threadId: "mthr_t1",
+          },
         },
         {
           seq: 2,
           type: "message.ready",
-          payload: { _tag: "message.ready", accountId, messageId },
+          payload: {
+            _tag: "message.ready",
+            accountId,
+            messageId,
+            threadId: "mthr_t1",
+          },
         },
         {
           seq: 3,
           type: "message.classified",
-          payload: { _tag: "message.classified", accountId, messageId },
+          payload: {
+            _tag: "message.classified",
+            accountId,
+            messageId,
+            threadId: "mthr_t1",
+          },
         },
       ]);
       const [call] = jev.calls();
       expect(Object.keys(call?.questions ?? {})).toEqual([
+        "message_type",
+        "is_incident",
+        "asks_action",
         "from_person",
         "needs_reply",
       ]);
@@ -381,7 +399,7 @@ it.live(Harness)("Classifier", (it) => {
         expect(ownResult).toBe("skipped");
         expect(yield* classificationOf(reply)).toEqual([]);
         expect(jev.calls().map((call) => Object.keys(call.questions))).toEqual([
-          ["from_person"],
+          ["message_type", "is_incident", "asks_action", "from_person"],
         ]);
         expect((yield* classificationOf(inbound))[0]?.needsReply).toBeNull();
       })
@@ -404,7 +422,12 @@ it.live(Harness)("Classifier", (it) => {
           organizationId,
           seq: 3,
           type: "message.synced",
-          payload: { _tag: "message.synced", accountId, messageId },
+          payload: {
+            _tag: "message.synced",
+            accountId,
+            messageId,
+            threadId: "mthr_t1",
+          },
           createdAt: new Date(0),
         })
       );

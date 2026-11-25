@@ -16,6 +16,7 @@ import {
 } from "@/components/dev/chat/fixtures/chat-fixtures";
 import { fixtureThreadRoot } from "@/components/dev/chat/fixtures/fixture-thread-root";
 import { SavedPreview } from "@/components/dev/chat/saved-preview";
+import type { AmbientScene } from "@/components/dev/chat/scenes/chat-ambient-scenes";
 import type { ComposerScene } from "@/components/dev/chat/scenes/chat-composer-scenes";
 import type {
   DialogScene,
@@ -32,6 +33,7 @@ import { SurfacesPreview } from "@/components/dev/chat/surfaces-preview";
 import { useComposerPreview } from "@/components/dev/chat/use-composer-preview";
 import { EditingPreview } from "@/components/dev/editing-preview";
 import { useFixtureAgents } from "@/components/dev/hooks/use-fixture-agents";
+import { useFixtureAmbient } from "@/components/dev/hooks/use-fixture-ambient";
 import { useFixtureCrossLinks } from "@/components/dev/hooks/use-fixture-cross-links";
 import { useFixtureRuns } from "@/components/dev/hooks/use-fixture-runs";
 import { useFixtureTyping } from "@/components/dev/hooks/use-fixture-typing";
@@ -42,6 +44,7 @@ import { chatRailAttention } from "@/tabs/bar/tab-indicator";
 const FIXTURE_MAIL_UNREAD = 4;
 
 export function ChatPreview({
+  ambient = null,
   composer,
   dialog = null,
   dialogState = "idle",
@@ -52,6 +55,7 @@ export function ChatPreview({
   surface = null,
   view,
 }: {
+  readonly ambient?: AmbientScene | null;
   readonly composer: ComposerScene | null;
   readonly dialog?: DialogScene | null;
   readonly dialogState?: DialogState;
@@ -72,6 +76,7 @@ export function ChatPreview({
   const data = preview.data;
   useFixtureAgents(scene, data);
   const runActions = useFixtureRuns(run, data);
+  useFixtureAmbient(ambient, data);
   useFixtureTyping(scene, data);
   const showToolbar = composer !== null || !BARE_STATES.has(state);
   return (

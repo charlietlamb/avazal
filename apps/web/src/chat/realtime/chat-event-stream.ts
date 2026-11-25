@@ -22,8 +22,13 @@ import {
   parseTypingEvent,
   staleKeys,
 } from "@/chat/data/chat-feed";
-import { chatKeys, isResumableKey } from "@/chat/data/chat-keys";
+import {
+  chatKeys,
+  isFileTasksKey,
+  isResumableKey,
+} from "@/chat/data/chat-keys";
 import { refreshWorkspace } from "@/chat/data/chat-queries";
+import { invalidateChat } from "@/chat/data/invalidate-chat";
 import { patchCachedMessage, tombstoned } from "@/chat/messages/message-cache";
 import { withArrived } from "@/chat/messages/message-window";
 import { realtimeStore } from "@/chat/realtime/realtime-store";
@@ -33,6 +38,7 @@ import { canvasActivity } from "@/documents/canvas/canvas-activity";
 import {
   connectEventStream,
   type EventStreamSource,
+  type StreamPresence,
 } from "@/lib/network/event-stream";
 
 const HEAD_ONLY = Number.MAX_SAFE_INTEGER;
@@ -41,6 +47,7 @@ interface ChatEventsOptions {
   readonly create: () => EventStreamSource;
   readonly fetchProfile: (memberId: ExternalId) => Promise<MemberProfile>;
   readonly listEvents: (after: number) => Promise<ChatEventPage>;
+  readonly presence?: StreamPresence;
   readonly queryClient: QueryClient;
   readonly workspaceId: ChatWorkspaceId;
 }
@@ -49,6 +56,7 @@ export const connectChatEvents = ({
   create,
   fetchProfile,
   listEvents,
+  presence,
   queryClient,
   workspaceId,
 }: ChatEventsOptions) => {
@@ -64,7 +72,7 @@ export const connectChatEvents = ({
       cursor === null ? null : { since, through: cursor }
     );
   const invalidate = (queryKey: QueryKey) =>
-    queryClient.invalidateQueries({ queryKey }).catch(() => undefined);
+    invalidateChat(queryClient, queryKey).catch(() => undefined);
   const advance = (through: number) => {
     cursor = Math.max(cursor ?? 0, through);
     track();
@@ -109,7 +117,7 @@ export const connectChatEvents = ({
   };
 
   const start = () => {
-    const resumed = takeResume(scope);
+    const resumed = takeResume<number>(scope);
     if (resumed === undefined) {
       return baseline();
     }
@@ -187,6 +195,12 @@ export const connectChatEvents = ({
         Option.map(parseCanvasEvent(data), (event) => {
           canvasActivity.seen(event.fileId, event.memberId);
           invalidate(documentKeys.all);
+          queryClient
+            .invalidateQueries({
+              predicate: ({ queryKey }) =>
+                isFileTasksKey(event.workspaceId, event.fileId)(queryKey),
+            })
+            .catch(() => undefined);
         }),
       resync: recover,
     },
@@ -202,6 +216,7 @@ export const connectChatEvents = ({
       }
       connected = true;
     },
+    presence,
     random: Math.random,
     setTimer: (run, delay) => setTimeout(run, delay),
     clearTimer: clearTimeout,

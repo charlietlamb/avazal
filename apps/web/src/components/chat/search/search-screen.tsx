@@ -50,7 +50,6 @@ export function SearchScreen({ view }: { readonly view: SearchView }) {
       <SkeletonScope loading={search.loading}>
         <SearchResults
           growing={search.growing}
-          loading={search.loading}
           lookups={searchLookups(search.page, directory)}
           onFilters={onFilters}
           onMore={search.more}

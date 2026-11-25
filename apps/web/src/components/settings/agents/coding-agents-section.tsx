@@ -1,3 +1,4 @@
+import { KEY_HARNESS_NAMES } from "@avazal/schema/agents/runs/catalog";
 import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
@@ -33,7 +34,7 @@ export function CodingAgentsSection() {
           Connect agent
         </Button>
       }
-      description="Connect Devin, Capy or Claude with an API key to hand tasks off from Avazal and Slack."
+      description={`Connect ${KEY_HARNESS_NAMES} with an API key to hand tasks off from Avazal and Slack.`}
       section="coding-agents"
     >
       <SettingsQueryState noun="coding agents" query={credentials}>

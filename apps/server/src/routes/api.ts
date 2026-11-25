@@ -7,14 +7,18 @@ import {
 } from "@effect/platform";
 import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
+import { serverTiming } from "../http/server-timing";
 import { makeMcpHandler } from "../public/mcp/mcp-handler";
 import { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 import { AgentCredentialsApiLive } from "./agents/credentials";
+import { AgentDecisionsApiLive } from "./agents/decisions";
 import { AgentIdentitiesApiLive } from "./agents/identities";
 import { AgentKeysApiLive } from "./agents/keys";
 import { AgentPicturesApiLive } from "./agents/pictures";
 import { AgentRunsApiLive } from "./agents/runs";
+import { AmbientApiLive } from "./ambient/ambient";
+import { TriggersApiLive } from "./ambient/triggers";
 import {
   AuthenticationLive,
   CalendarAccessLive,
@@ -36,6 +40,9 @@ import { ChatWorkspacesApiLive } from "./chat/workspaces";
 import { ContactsApiLive } from "./contacts";
 import { DocumentsApiLive } from "./documents";
 import { GithubWorkApiLive } from "./github-work";
+import { LinearApiLive } from "./linear";
+import { LinearConnectionApiLive } from "./linear-connection";
+import { LinearTasksApiLive } from "./linear-tasks";
 import { LinksApiLive } from "./links";
 import { AttachmentsApiLive } from "./mail/attachments";
 import { ComposeApiLive } from "./mail/compose";
@@ -51,6 +58,7 @@ import { MailSettingsApiLive } from "./settings/mail";
 import { OrganizationApiLive } from "./settings/organization";
 import { GithubWebhooksApiLive } from "./webhooks/github";
 import { WebhooksApiLive } from "./webhooks/google";
+import { LinearWebhooksApiLive } from "./webhooks/linear";
 import { ChatWebhooksApiLive } from "./webhooks/slack";
 import { WorkDevelopmentApiLive } from "./work-development";
 import { WorkDocumentsApiLive } from "./work-documents";
@@ -76,6 +84,9 @@ const GroupsLive = Layer.mergeAll(
   AgentPicturesApiLive,
   AgentCredentialsApiLive,
   AgentRunsApiLive,
+  AgentDecisionsApiLive,
+  TriggersApiLive,
+  AmbientApiLive,
   BillingApiLive,
   ChangeRequestsApiLive,
   WorkspaceFeaturesApiLive,
@@ -95,12 +106,16 @@ const GroupsLive = Layer.mergeAll(
   WorkDocumentsApiLive,
   WorkDevelopmentApiLive,
   GithubWorkApiLive,
+  LinearConnectionApiLive,
+  LinearApiLive,
+  LinearTasksApiLive,
   ChatEventsApiLive,
   NoticesApiLive,
   ChatWriteApiLive,
   RealtimeApiLive,
   ChatWebhooksApiLive,
   GithubWebhooksApiLive,
+  LinearWebhooksApiLive,
   WebhooksApiLive
 );
 
@@ -122,7 +137,7 @@ const isPublicPath = (pathname: string) => PUBLIC_PATH.test(pathname);
 export const makeApiHandler = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
   const dashboard = yield* Effect.gen(function* () {
-    const app = errorEnvelope(yield* HttpApiBuilder.httpApp);
+    const app = errorEnvelope(serverTiming(yield* HttpApiBuilder.httpApp));
     const runtime =
       yield* Effect.runtime<HttpRouter.HttpRouter.DefaultServices>();
     return {

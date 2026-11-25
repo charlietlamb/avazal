@@ -1,20 +1,21 @@
 import { AiStore } from "@avazal/ai/repositories/ai-store";
 import { DraftStore } from "@avazal/ai/repositories/drafts/draft-store";
+import { seededBy } from "@avazal/fixtures/demo-links";
 import type { ProviderMessage } from "@avazal/mail/ports/mail-provider";
 import {
   type AccountSyncState,
   MailStore,
 } from "@avazal/mail/repositories/mail-store";
+import { Probability } from "@avazal/schema/ai/probability";
 import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
 import {
   Classification,
   Draft,
   DraftId,
   type DraftStatus,
-  Probability,
 } from "@avazal/schema/mail/ai";
 import { MailMessageId } from "@avazal/schema/mail/events";
-import { Duration, Effect } from "effect";
+import { Duration, Effect, identity } from "effect";
 import { type SeedBody, seedBody } from "./seed-body";
 import type {
   Person,
@@ -116,7 +117,7 @@ const draftStatus = (draft: SeedDraft): DraftStatus => {
     return { _tag: "Failed", reason: draft.reason };
   }
   const gaps = draft._tag === "Ready" ? (draft.gaps ?? []) : [];
-  return { _tag: "Ready", draft: new Draft({ body: draft.body, gaps }) };
+  return { _tag: "Ready", draft: Draft.make({ body: draft.body, gaps }) };
 };
 
 const writeDraft = (
@@ -237,4 +238,7 @@ export const writeThread = (mailbox: SeedMailbox, thread: SeedThread) =>
       yield* writeDraft(mailbox, threadId, inbound, thread.draft);
     }
     return threadId;
-  }).pipe(Effect.withSpan("DevSeed.writeThread"));
+  }).pipe(
+    thread.key === undefined ? identity : seededBy(thread.key),
+    Effect.withSpan("DevSeed.writeThread")
+  );

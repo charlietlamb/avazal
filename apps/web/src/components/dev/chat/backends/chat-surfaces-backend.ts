@@ -6,6 +6,7 @@ import {
   DocumentId,
   DocumentRevisionId,
 } from "@avazal/schema/documents/documents";
+import { withTaskFiles } from "@avazal/schema/tasks/task-files";
 import {
   DEFAULT_TASK_VIEW,
   type Task,
@@ -25,6 +26,7 @@ import {
   FIXTURE_HUDDLES,
   FIXTURE_TASKS,
   fixtureImageHref,
+  fixtureLink,
 } from "@/components/dev/chat/fixtures/chat-surfaces-fixture";
 import {
   fixtureTaskComments,
@@ -85,6 +87,7 @@ export const fixtureSurfacesBackend = (
   let tasks: TaskSource = FIXTURE_TASKS;
   let view: TaskView = DEFAULT_TASK_VIEW;
   let created = 0;
+  const canvases = new Map<string, string>();
   let comments = new Map<string, readonly ChatMessage[]>();
   const commentsOn = (conversationId: ConversationId, itemId: string) =>
     comments.get(itemId) ??
@@ -126,6 +129,7 @@ export const fixtureSurfacesBackend = (
   return {
     setMergeRule: () =>
       Promise.reject(rejected("work", "Work item not found.")),
+    setArchived: () => Promise.reject(rejected("work", "Work item not found.")),
     fetchFiles: (_workspaceId, input) =>
       reply(() => files(input.kind, input.sort)),
     fetchConversationFiles: (conversationId) =>
@@ -175,14 +179,30 @@ export const fixtureSurfacesBackend = (
           ),
         };
       }),
-    fetchCanvas: () => reply(() => FIXTURE_CANVAS),
+    fetchCanvas: (_conversationId, fileId) =>
+      reply(() => {
+        const title = canvases.get(fileId);
+        return title === undefined
+          ? FIXTURE_CANVAS
+          : { ...FIXTURE_CANVAS, fileId, title, html: "" };
+      }),
     fetchTabTitles: (_conversationId, fileIds) =>
       reply(() =>
         Object.fromEntries(
           fileIds.map((fileId) => [fileId, FIXTURE_TAB_TITLES[fileId] ?? null])
         )
       ),
-    connectCanvas: () => reply(() => FIXTURE_CANVAS_DOCUMENT),
+    connectCanvas: (_conversationId, fileId) =>
+      reply(() => {
+        const title = canvases.get(fileId);
+        return title === undefined
+          ? FIXTURE_CANVAS_DOCUMENT
+          : {
+              ...FIXTURE_CANVAS_DOCUMENT,
+              node: { ...FIXTURE_CANVAS_DOCUMENT.node, name: title },
+              markdown: "",
+            };
+      }),
     fetchTasks: () =>
       reply(() => {
         if (options.listsOff) {
@@ -231,6 +251,20 @@ export const fixtureSurfacesBackend = (
         view = next;
         return view;
       }),
+    createSurface: (conversationId, request) =>
+      reply(() => {
+        created += 1;
+        const fileId = ExternalId.make(`F0NEW${created}`);
+        canvases.set(fileId, request.title);
+        return {
+          kind: request._tag === "Canvas" ? "canvas" : "list",
+          fileId,
+          title: request.title,
+          conversationId,
+          documentId: null,
+          link: fixtureLink(`docs/T0AUTUMN/${fileId}`),
+        };
+      }),
     createTask: (_conversationId, _fileId, create) =>
       reply(() => {
         created += 1;
@@ -246,6 +280,23 @@ export const fixtureSurfacesBackend = (
         };
         tasks = { ...tasks, tasks: [...tasks.tasks, task] };
         return task;
+      }),
+    attachTaskFiles: (_conversationId, _fileId, itemId, attach) =>
+      reply(() => {
+        const current = tasks.tasks.find((entry) => entry.id === itemId);
+        if (current === undefined) {
+          throw rejected("lists", "That item is gone.");
+        }
+        return replaceTask({
+          ...current,
+          values: {
+            ...current.values,
+            [attach.fieldId]: withTaskFiles(
+              current.values[attach.fieldId],
+              attach.fileIds
+            ),
+          },
+        });
       }),
     updateTask: (_conversationId, _fileId, itemId, update) =>
       reply(() => {

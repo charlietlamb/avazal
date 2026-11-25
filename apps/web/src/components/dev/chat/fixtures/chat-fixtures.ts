@@ -2,6 +2,7 @@ import type { ChatBoard } from "@avazal/fixtures/chat-board-builders";
 import type {
   ConversationDetail,
   MessagePage,
+  SidebarRow,
 } from "@avazal/schema/chat/api/read";
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -12,6 +13,7 @@ import type {
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat/sidebar/sections";
 import { viewConversationId } from "@/chat/activity/activity-groups";
 import { type ChatData, slot } from "@/chat/data/chat-data";
+import { isDirect } from "@/chat/directory/chat-directory";
 import type { ChatView } from "@/chat/view/chat-view";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
 import { audioConversation } from "@/components/dev/chat/fixtures/chat-audio-fixtures";
@@ -56,6 +58,7 @@ export const CHAT_FIXTURE_STATES = [
   "channel-empty",
   "types",
   "unread",
+  "muted",
   "paging",
   "backfilling",
   "importing",
@@ -77,6 +80,7 @@ export const BARE_STATES: ReadonlySet<ChatFixtureState> = new Set([
   "channel-empty",
   "types",
   "unread",
+  "muted",
   "image-error",
 ]);
 
@@ -218,6 +222,7 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
     "channel-empty": "live",
     types: "live",
     unread: "live",
+    muted: "live",
     paging: "live",
     backfilling: "live",
     importing: "live",
@@ -235,13 +240,17 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
 const withHistory = (
   state: ChatFixtureState,
   connection: WorkspaceConnection
-): WorkspaceConnection =>
-  state === "importing"
-    ? {
-        ...connection,
-        sync: { conversations: 13, backfilled: 13, complete: 4 },
-      }
+): WorkspaceConnection => {
+  if (state === "importing") {
+    return {
+      ...connection,
+      sync: { conversations: 13, backfilled: 13, complete: 4 },
+    };
+  }
+  return state === "cut"
+    ? { ...connection, workspace: { ...connection.workspace, plan: "free" } }
     : connection;
+};
 
 const UNSYNCED: ReadonlySet<string> = new Set([
   "C0CUSTOMERS",
@@ -277,6 +286,13 @@ const WORKSPACES_FAILURE = {
   retry: () => undefined,
 };
 
+const MUTED_EVERY = 40;
+
+const quietRow = (row: SidebarRow): SidebarRow =>
+  isDirect(row.conversation)
+    ? { ...row, mentions: 0, unread: 0 }
+    : { ...row, mentions: 0, muted: true };
+
 const sectionsFor = (state: ChatFixtureState) =>
   state === "sections" ? IMPORTED_SECTIONS : DEFAULT_SECTIONS;
 
@@ -302,12 +318,19 @@ export const chatFixtureData = (
             conversation: { ...row.conversation, latestMessageAt: null },
           }
         : row
-    );
+    )
+    .map((row, index) =>
+      state === "unread" && index % MUTED_EVERY === MUTED_EVERY - 1
+        ? { ...row, muted: true }
+        : row
+    )
+    .map((row) => (state === "muted" ? quietRow(row) : row));
   const followed =
     state === "busy"
       ? designThreadsPage(board, CHAT_FIXTURE_NOW, busyThreadSeeds(BUSY))
       : designThreadsPage(designBoard, CHAT_FIXTURE_NOW);
-  const threads = loading ? null : followed;
+  const quiet = state === "muted" ? { ...followed, threads: [] } : followed;
+  const threads = loading ? null : quiet;
   const sidebarThreads = designSidebarThreads(threads);
   const conversationId = viewConversationId(view, {
     rows,
@@ -323,7 +346,7 @@ export const chatFixtureData = (
     connection: slot(connection),
     connectable: state === "unavailable" ? [] : ["slack"],
     sidebar: slot(
-      connection === null
+      connection === null || loading
         ? null
         : {
             workspace: connection.workspace,
@@ -333,7 +356,8 @@ export const chatFixtureData = (
             members: membersFor(state),
             orgs: board.orgs,
             slackSidebar: null,
-          }
+          },
+      loading
     ),
     messages: slot(
       loading || conversationId === null

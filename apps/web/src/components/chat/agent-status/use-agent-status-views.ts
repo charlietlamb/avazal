@@ -5,13 +5,11 @@ import { useAgentStatuses } from "@/chat/realtime/use-realtime";
 import { agentStatusLines } from "@/chat/status/agent-status-model";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
-const FADE_MS = 200;
-
 export interface AgentStatusView {
-  readonly fadesAfterMs: number;
   readonly key: string;
   readonly lines: readonly string[];
   readonly speaker: Speaker;
+  readonly ttlMs: number;
 }
 
 export function useAgentStatusViews(
@@ -25,7 +23,7 @@ export function useAgentStatusViews(
       const member = memberSpeaker(members, entry.memberId);
       const speaker = { ...member, name: entry.displayName ?? member.name };
       return {
-        fadesAfterMs: agentStatusTtl(entry.session) - FADE_MS,
+        ttlMs: agentStatusTtl(entry.session),
         key: `${entry.memberId}:${entry.eventAt}`,
         lines: agentStatusLines(entry, speaker.name),
         speaker,

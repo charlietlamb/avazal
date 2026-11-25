@@ -41,6 +41,7 @@ import {
 } from "./apply/apply-workspace";
 import { appendChatEvents } from "./chat-events";
 import { MemberNames, MemberNamesLive } from "./members/member-names";
+import { WorkspaceOrgs, WorkspaceOrgsLive } from "./members/workspace-orgs";
 
 type Handler<Tag extends ChatChange["_tag"]> = (
   context: ApplyContext,
@@ -148,6 +149,7 @@ export const ChatStoreLive = Layer.effect(
     const sealed = yield* SealedTables;
     const run = Runtime.runPromise(yield* Effect.runtime<never>());
     const memberNames = yield* MemberNames;
+    const workspaceOrgs = yield* WorkspaceOrgs;
 
     const apply = (
       workspaceId: ChatWorkspaceId,
@@ -159,6 +161,22 @@ export const ChatStoreLive = Layer.effect(
           return;
         }
         const now = new Date(yield* Clock.currentTimeMillis);
+        const members = changes.flatMap((change) =>
+          change._tag === "MemberUpserted" ? [change.member] : []
+        );
+        const orgs = changes.flatMap((change) =>
+          change._tag === "OrgUpserted" ? [change.org] : []
+        );
+        const announced = [
+          ...memberNames.announce(
+            workspaceId,
+            members.map((member) => member.externalId)
+          ),
+          ...workspaceOrgs.announce(
+            workspaceId,
+            orgs.map((org) => org.externalId)
+          ),
+        ];
         yield* Effect.promise(() =>
           db.transaction(async (tx) => {
             const [workspace] = await tx
@@ -188,11 +206,21 @@ export const ChatStoreLive = Layer.effect(
               await markLiveMessages(context, changes);
             }
             await appendChatEvents(tx, context, events, now);
+            for (const notice of announced) {
+              await tx.execute(notice);
+            }
           })
         );
-        if (changes.some((change) => change._tag === "MemberUpserted")) {
-          yield* memberNames.invalidate(workspaceId);
-        }
+        yield* memberNames.patch(
+          workspaceId,
+          members.flatMap(({ deleted, displayName, externalId, name }) =>
+            deleted ? [] : [{ displayName, externalId, name }]
+          ),
+          members.flatMap((member) =>
+            member.deleted ? [member.externalId] : []
+          )
+        );
+        yield* workspaceOrgs.patch(workspaceId, orgs);
       }).pipe(
         Effect.withSpan("ChatStore.apply"),
         Effect.annotateLogs({ workspaceId, changes: changes.length })
@@ -200,4 +228,4 @@ export const ChatStoreLive = Layer.effect(
 
     return ChatStore.of({ apply });
   })
-).pipe(Layer.provide(MemberNamesLive));
+).pipe(Layer.provide(Layer.merge(MemberNamesLive, WorkspaceOrgsLive)));

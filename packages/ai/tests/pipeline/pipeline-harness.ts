@@ -46,6 +46,7 @@ import {
   type DraftStore,
   DraftStoreLive,
 } from "../../src/repositories/drafts/draft-store";
+import { AmbientAiLive } from "../../src/services/ambient/ambient-live";
 import {
   type Classifier,
   ClassifierLive,
@@ -155,6 +156,7 @@ export const pipelineHarness = <E>(
   ).pipe(
     Layer.provideMerge(ready),
     Layer.provideMerge(ClassifierLive),
+    Layer.provideMerge(AmbientAiLive),
     Layer.provideMerge(trigger),
     Layer.provideMerge(SendAsLive),
     Layer.provideMerge(OutboxLive),

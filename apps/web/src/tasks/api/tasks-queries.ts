@@ -3,12 +3,13 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat/ids";
-import type { TaskComments } from "@avazal/schema/tasks/comments";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { Effect, Either } from "effect";
 import { chatKeys } from "@/chat/data/chat-keys";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { polled, STREAMED } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { readTaskComments } from "@/tasks/api/task-comments-read";
 
 const TASKS_STALE_MS = 10_000;
 
@@ -64,34 +65,15 @@ export const taskCommentsQuery = (
   infiniteQueryOptions({
     queryKey: taskCommentsKey(key, itemId),
     initialPageParam: undefined as string | undefined,
-    queryFn: async ({ signal, pageParam }): Promise<TaskComments> => {
-      const fromServer = () =>
-        backend.fetchTaskComments(
-          key.conversationId,
-          key.fileId,
-          itemId,
-          signal,
-          pageParam
-        );
-      const thread =
-        key.workspaceId === null
-          ? null
-          : await backend.readTaskCommentThread(
-              key.workspaceId,
-              key.fileId,
-              itemId,
-              pageParam
-            );
-      return thread === null
-        ? fromServer()
-        : backend
-            .postTaskCommentThread(
-              key.conversationId,
-              key.fileId,
-              itemId,
-              thread
-            )
-            .catch(fromServer);
+    queryFn: async ({ signal, pageParam }) => {
+      const result = await Effect.runPromise(
+        readTaskComments(backend, key, itemId, pageParam).pipe(Effect.either),
+        { signal }
+      );
+      if (Either.isLeft(result)) {
+        throw result.left;
+      }
+      return result.right;
     },
     getNextPageParam: (last) =>
       last.hasMore ? (last.nextCursor ?? undefined) : undefined,

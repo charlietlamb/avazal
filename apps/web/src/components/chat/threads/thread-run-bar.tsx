@@ -1,13 +1,16 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import {
+  elapsed,
   isLive,
   liveLine,
   STATE_LABEL,
 } from "@avazal/schema/agents/runs/describe";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
-import { useElapsed } from "@/agents/use-elapsed";
+import { ENTER_MOTION } from "@avazal/ui/lib/motion";
+import { cn } from "@avazal/ui/lib/utils";
 import { useLiveTranscript } from "@/agents/use-live-transcript";
+import { useNow } from "@/agents/use-now";
 import { useThreadRun } from "@/agents/use-thread-run";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { RunCardActions } from "@/components/chat/message/run-card/run-card-actions";
@@ -26,13 +29,16 @@ function PinnedRun({
   const hidden = useRunHidden(sight, run.id);
   const transcript = useLiveTranscript(run);
   const state = transcript?.state ?? run.state;
-  const took = useElapsed(state, run.createdAt, run.updatedAt);
+  const now = useNow();
   if (!(hidden && isLive(state))) {
     return null;
   }
   return (
     <div
-      className="fade-in-0 slide-in-from-top-1 absolute inset-x-2.5 top-2 flex h-9 animate-in items-center gap-2 rounded-md bg-raised pr-1.5 pl-2.5 text-xs shadow-card ring-1 ring-border ring-inset duration-150 ease-out motion-reduce:animate-none"
+      className={cn(
+        "absolute inset-x-2.5 top-2 flex h-9 starting:-translate-y-1 items-center gap-2 rounded-md bg-raised pr-1.5 pl-2.5 text-xs shadow-card ring-1 ring-border ring-inset",
+        ENTER_MOTION
+      )}
       data-run-bar={run.id}
     >
       <AgentMark harness={run.harness} />
@@ -42,7 +48,9 @@ function PinnedRun({
       <span className="min-w-0 flex-1 truncate text-ink-muted">
         {transcript === undefined ? STATE_LABEL[state] : liveLine(transcript)}
       </span>
-      <span className="shrink-0 pr-1 text-ink-subtle">{took}</span>
+      <span className="shrink-0 pr-1 text-ink-subtle">
+        {elapsed(run.createdAt, now)}
+      </span>
       <RunCardActions label="Open" run={run} transcript={transcript} />
     </div>
   );

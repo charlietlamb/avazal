@@ -12,7 +12,6 @@ import { OrganizationSettingsLive } from "@avazal/auth/organizations/organizatio
 import { CalendarConfig } from "@avazal/calendar/services/calendar-config";
 import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
 import { ContactJobsLive } from "@avazal/contacts/services/contact-jobs";
-import { ContactProjectionLive } from "@avazal/contacts/services/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/services/contact-ready-messages";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
@@ -26,10 +25,12 @@ import { TestDocumentContentStore } from "@avazal/documents/testing/testing";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
 import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
+import { LinearFake, LinearFakeLive } from "@avazal/fakes/linear/linear-fake";
 import { SlackFake, SlackFakeLive } from "@avazal/fakes/slack/slack-fake";
 import { GmailConfig } from "@avazal/gmail/config";
 import { GmailQuotaLive } from "@avazal/gmail/transport/quota";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
+import { linearConfigAt } from "@avazal/linear/linear-config";
 import { ReadyMessagesNoop } from "@avazal/mail/ports/ready-messages";
 import { TestAttachmentStore } from "@avazal/mail/services/attachments/test-attachment-store";
 import { OutboxConfig } from "@avazal/mail/services/outbox/outbox-config";
@@ -54,9 +55,11 @@ import { eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
 import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { OrganizationDeletionLive } from "@/keys/repositories/organization-deletion-live";
+import { DemoContactProjectionLive } from "../../src/dev/demo-contacts";
 import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";
 import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
+import { AmbientLive, withBrain } from "../../src/layers/ambient";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
@@ -98,6 +101,19 @@ const SlackConfigs = Layer.effect(
       socketMode: false,
     };
   })
+);
+
+export const TEST_LINEAR_WEBHOOK_SECRET = "test-linear-webhook-secret";
+
+const LinearConfigs = Layer.unwrapEffect(
+  Effect.map(LinearFake, (fake) =>
+    linearConfigAt({
+      origin: fake.baseUrl,
+      clientId: fake.clientId,
+      clientSecret: fake.clientSecret,
+      webhookSecret: TEST_LINEAR_WEBHOOK_SECRET,
+    })
+  )
 );
 
 const FakeConfigs = Layer.effectContext(
@@ -142,6 +158,7 @@ const FakeConfigs = Layer.effectContext(
 const Infrastructure = Layer.mergeAll(
   FakeConfigs,
   SlackConfigs,
+  LinearConfigs,
   EmailLive.pipe(
     Layer.provide(
       Layer.succeed(EmailConfig, {
@@ -165,12 +182,18 @@ const Infrastructure = Layer.mergeAll(
   ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
   KeyLifecycleLive.pipe(Layer.provide(TestJobQueue)),
   OrganizationDeletionLive,
-  ContactProjectionLive,
+  DemoContactProjectionLive,
   DueWakesLive
 ).pipe(
   Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(
-    Layer.mergeAll(TestDatabase, GmailFakeLive, SlackFakeLive, TestBilling)
+    Layer.mergeAll(
+      TestDatabase,
+      GmailFakeLive,
+      SlackFakeLive,
+      LinearFakeLive,
+      TestBilling
+    )
   )
 );
 
@@ -226,14 +249,19 @@ export const servicesHarness = (
   TestFeaturesLive.pipe(
     Layer.provideMerge(aiHarness(outbox)),
     Layer.provideMerge(AgentAccessLive),
+    Layer.provideMerge(AmbientLive),
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
     withRunControl,
+    withBrain,
     Layer.provideMerge(Infrastructure),
     Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
   );
 
-export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
+export const classifyingWorkerHarness = (
+  jevLayer: Layer.Layer<Jev>,
+  sandbox: DevSandboxShape = { enabled: false }
+) =>
   Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
     Layer.provideMerge(TestFeaturesLive),
     Layer.provideMerge(
@@ -243,11 +271,13 @@ export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
       )
     ),
     Layer.provideMerge(AgentAccessLive),
+    Layer.provideMerge(AmbientLive),
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
     withRunControl,
+    withBrain,
     Layer.provideMerge(Infrastructure),
-    Layer.provideMerge(Layer.succeed(DevSandbox, { enabled: false }))
+    Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
   );
 
 export const ServicesHarness = servicesHarness(

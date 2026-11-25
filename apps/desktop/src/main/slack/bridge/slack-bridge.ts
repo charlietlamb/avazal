@@ -6,7 +6,15 @@ import {
   resultOf,
   type SlackRequest,
 } from "@avazal/schema/desktop/slack/slack-request";
-import { Context, Duration, Effect, type Exit, Layer, Schema } from "effect";
+import {
+  Context,
+  Duration,
+  Effect,
+  type Exit,
+  Layer,
+  Schedule,
+  Schema,
+} from "effect";
 import { ImportApi } from "../import/import-api";
 import { SlackSnapshotSync } from "../import/sync/snapshot-sync";
 import { sessionTeam } from "../session/session-team";
@@ -17,7 +25,7 @@ import { slackHandlers } from "./slack-handlers";
 
 const isSlackFailure = Schema.is(SlackFailure);
 
-const CONNECTIONS_TTL = Duration.minutes(5);
+const CONNECTIONS_REFRESH = Duration.minutes(5);
 
 const asFailure = (error: SlackFailure | SlackWebError): SlackFailure =>
   isSlackFailure(error) ? error : toSlackFailure(error);
@@ -42,7 +50,7 @@ export class SlackBridge extends Context.Tag("@avazal/desktop/SlackBridge")<
   }
 >() {}
 
-export const SlackBridgeLive = Layer.effect(
+export const SlackBridgeLive = Layer.scoped(
   SlackBridge,
   Effect.gen(function* () {
     const web = yield* SlackWeb;
@@ -50,9 +58,15 @@ export const SlackBridgeLive = Layer.effect(
     const snapshots = yield* SlackSnapshotSync;
     const [current, refresh] = yield* Effect.cachedInvalidateWithTTL(
       api.connections,
-      CONNECTIONS_TTL
+      Duration.infinity
     );
     const connections = { current, refresh };
+    yield* Effect.forkScoped(
+      Effect.repeat(
+        Effect.ignore(Effect.zipRight(refresh, current)),
+        Schedule.spaced(CONNECTIONS_REFRESH)
+      )
+    );
 
     const execute = <R extends SlackRequest>(request: R) => {
       const handler = slackHandlers[request._tag] as unknown as SlackHandler<R>;

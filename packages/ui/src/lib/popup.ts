@@ -21,18 +21,29 @@ export const MESSAGE_BAR_BUTTON = `flex size-7 shrink-0 items-center justify-cen
 
 const POPUP = `${SURFACE} rounded-lg border border-border bg-popover text-popover-foreground shadow-popup`;
 
-const POP =
-  "origin-(--transform-origin) transition-[opacity,scale] ease-out data-starting-style:scale-97 data-starting-style:opacity-0 data-ending-style:scale-97 data-ending-style:opacity-0 motion-reduce:transition-opacity";
+const POP_STATES =
+  "ease-out data-starting-style:scale-97 data-starting-style:opacity-0 data-ending-style:scale-97 data-ending-style:opacity-0";
 
-export const POPUP_MOTION = `${POP} duration-150 data-ending-style:duration-100`;
+const POP = `origin-(--transform-origin) transition-[opacity,scale] ${POP_STATES} motion-reduce:transition-opacity`;
 
-export const OVERLAY =
-  "fixed inset-0 isolate z-50 bg-white/70 transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-150 dark:bg-black/70";
+export const POPUP_MOTION = `${POP} duration-enter data-ending-style:duration-exit`;
+
+const MODAL_FADE =
+  "transition-opacity duration-modal ease-out starting:opacity-0 data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-modal-exit";
+
+export const OVERLAY = `fixed inset-0 isolate z-50 bg-white/70 ${MODAL_FADE} dark:bg-black/70`;
+
+export const LIGHTBOX = `group/lightbox ${MODAL_FADE}`;
+
+export const LIGHTBOX_STAGE =
+  "transition-[scale] duration-modal ease-out motion-safe:starting:scale-97 motion-safe:group-data-starting-style/lightbox:scale-97 motion-safe:group-data-ending-style/lightbox:scale-97 group-data-ending-style/lightbox:duration-modal-exit";
 
 export const SCRIM_BACKDROP =
   "[[data-slot=dialog-overlay]:has(~&)]:bg-scrim! [[data-slot=sheet-overlay]:has(~&)]:bg-scrim!";
 
-export const MODAL = `${POPUP} ${POP} duration-200 data-ending-style:duration-150 fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl sm:max-w-sm`;
+const MODAL_MOTION = `transition-[filter,opacity,scale] ${POP_STATES} starting:scale-97 starting:opacity-0 [--tw-duration:var(--transition-duration-modal-exit),var(--transition-duration-modal),var(--transition-duration-modal)] data-nested-dialog-open:duration-modal data-nested-dialog-open:[filter:opacity(0.6)] data-ending-style:duration-modal-exit motion-reduce:transition-[filter,opacity]`;
+
+export const MODAL = `${POPUP} ${MODAL_MOTION} fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl sm:max-w-sm`;
 
 export const POPOVER_SURFACE = `${SURFACE} rounded-lg bg-menu text-ink-menu shadow-dropdown`;
 
@@ -68,16 +79,12 @@ export const PALETTE_PANEL =
   "top-35 transition-none! gap-0 overflow-clip rounded-palette border-0 bg-menu shadow-palette [[data-slot=dialog-overlay]:has(~&)]:transition-none!";
 
 export const PALETTE_GROUP =
-  "p-0 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:text-ink-muted first:**:[[cmdk-group-heading]]:pt-1.5 **:[[cmdk-group-heading]]:pt-2.5";
+  "p-0 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:text-ink-muted [&:first-child_[cmdk-group-heading]]:pt-1.5 **:[[cmdk-group-heading]]:pt-2.5";
 
 export const PALETTE_ITEM =
   "h-8 gap-2 rounded-md px-2.5 py-0 text-label data-selected:bg-palette-selected data-[selected=true]:shadow-palette-row";
 
 export const PALETTE_BAND = "border-palette-band-edge bg-palette-band";
-
-export const PALETTE_TAB = "h-6.5 px-2 text-xs leading-4";
-
-export const PALETTE_TAB_ACTIVE = "bg-palette-selected shadow-palette-row";
 
 export const PALETTE_HINT =
   "shrink-0 text-ink-muted text-xs leading-4 group-data-[selected=true]/command-item:text-ink-secondary";

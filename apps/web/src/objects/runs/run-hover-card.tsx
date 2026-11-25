@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { sourceLabel } from "@/agents/agent-labels";
 import { validateChatSearch } from "@/chat/search/chat-search";
 import { AgentMark } from "@/components/agents/agent-mark";
-import { RunStatusLabel } from "@/objects/runs/run-status-label";
+import { RunStatus } from "@/components/agents/run-status";
 import { useRunLinkClick } from "@/objects/runs/use-run-link-click";
 
 const SECTION = "px-3.5 py-2.5";
@@ -30,10 +30,12 @@ export function RunHoverCard({
             {summary.target}
           </span>
         )}
-        <RunStatusLabel
+        <RunStatus
           className="ml-auto"
           from={summary.startedAt}
+          settled="duration"
           settledAt={summary.updatedAt}
+          size={10}
           state={summary.state}
         />
       </div>

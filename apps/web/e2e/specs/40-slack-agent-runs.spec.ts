@@ -1,12 +1,13 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import {
-  openGeneral as openAgentGeneral,
-  openRun,
-  prepareAgentChat,
-  runCard,
-} from "../agent-chat";
+import { openRun, prepareAgentChat, runCard } from "../agent-chat";
 import { CHAT_STATE, composer, message, threadPane } from "../chat";
-import { disconnectSlack, SLACK, SLACK_CONTROL, slackControl } from "../slack";
+import {
+  disconnectSlack,
+  openGeneral as openSlackGeneral,
+  SLACK,
+  SLACK_CONTROL,
+  slackControl,
+} from "../slack";
 
 const RUN = Date.now().toString(36);
 const AGENT_ID = "U0SCRIPTED";
@@ -36,7 +37,7 @@ const shot = async (page: Page, name: string) => {
   }
 };
 
-const openGeneral = (page: Page) => openAgentGeneral(page, workspaceId);
+const openGeneral = (page: Page) => openSlackGeneral(page, workspaceId);
 
 const mentionAgent = async (
   page: Page,

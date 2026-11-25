@@ -1,0 +1,462 @@
+import { expect } from "bun:test";
+import { RunReplies } from "@avazal/agents/ports/run-replies";
+import {
+  HarnessKeys,
+  HarnessKeysLive,
+} from "@avazal/agents/repositories/harness-keys";
+import { RunStoreLive } from "@avazal/agents/repositories/run-store";
+import { HarnessesLive } from "@avazal/agents/services/harnesses";
+import { RunControlLive } from "@avazal/agents/services/run-control";
+import { RunWakeLive } from "@avazal/agents/services/run-wake";
+import { ChatReads } from "@avazal/chat/repositories/chat-reads";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { Database } from "@avazal/db/client";
+import { agentCredential, agentRun, member, trigger } from "@avazal/db/schema";
+import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type {
+  Trigger,
+  TriggerScope,
+} from "@avazal/schema/ambient/triggers/trigger";
+import type { ThreadPage } from "@avazal/schema/chat/api/read";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
+import type { Member } from "@avazal/schema/principal";
+import { decodeSlackDelivery } from "@avazal/slack/provider/slack-provider";
+import { it } from "@avazal/testing/effect-test";
+import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
+import { TestDatabase } from "@avazal/testing/test-database";
+import { FetchHttpClient } from "@effect/platform";
+import { and, eq } from "drizzle-orm";
+import { ConfigProvider, Effect, Layer, Option } from "effect";
+import {
+  matchTrigger,
+  type TriggerSubject,
+} from "../src/domain/triggers/match";
+import {
+  TriggerStore,
+  TriggerStoreLive,
+} from "../src/repositories/trigger-store";
+import { TriggerMatchesLive } from "../src/services/dispatch/trigger-dispatch";
+import { TriggerMatches } from "../src/services/trigger-matches";
+import { Triggers, TriggersLive } from "../src/services/triggers";
+
+const SUPPORT = ConversationId.make("chcv_support");
+const PRIVATE = ConversationId.make("chcv_private");
+
+const messageIn = (
+  id: string,
+  rootId: string,
+  sentAt = new Date()
+): ChatMessage => ({
+  conversationId: SUPPORT,
+  id: ExternalId.make(id),
+  sentAt,
+  author: { _tag: "Member", memberId: ExternalId.make("U0ALICE") },
+  kind: "message",
+  system: null,
+  content: plainRichText(`Checkout fails on ${id}`),
+  attachments: [],
+  thread:
+    rootId === id
+      ? null
+      : {
+          rootId: ExternalId.make(rootId),
+          replyCount: 0,
+          replyMemberIds: [],
+          latestReplyAt: null,
+          broadcast: false,
+          locked: false,
+          following: false,
+          rootPreview: null,
+          replyApps: [],
+        },
+  files: [],
+  reactions: [],
+  pinned: false,
+  editedAt: null,
+  restricted: null,
+  deletedAt: null,
+});
+
+const messages = new Map<string, ChatMessage>();
+
+const FakeReads = Layer.mock(ChatReads, {
+  replies: (_session, conversationId, rootId) =>
+    Effect.sync(() => {
+      const thread = [...messages.values()].filter(
+        (message) => message.id === rootId || message.thread?.rootId === rootId
+      );
+      const [root, ...replies] = thread;
+      return conversationId === PRIVATE || root === undefined
+        ? Option.none()
+        : Option.some<ThreadPage>({ root, replies, members: [] });
+    }),
+});
+
+const DispatchTestLive = TriggerMatchesLive.pipe(
+  Layer.provideMerge(TriggersLive),
+  Layer.provideMerge(TriggerStoreLive),
+  Layer.provideMerge(RunControlLive),
+  Layer.provideMerge(FakeReads),
+  Layer.provideMerge(
+    Layer.succeed(RunReplies, {
+      ask: () => Effect.void,
+      refresh: () => Effect.void,
+    })
+  ),
+  Layer.provideMerge(RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))),
+  Layer.provideMerge(HarnessKeysLive),
+  Layer.provide(HarnessesLive),
+  Layer.provide(FetchHttpClient.layer),
+  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(TestDatabase),
+  Layer.provide(
+    Layer.setConfigProvider(
+      ConfigProvider.fromMap(
+        new Map([
+          ["AGENTS_SCRIPTED_HARNESS", "true"],
+          ["TRIGGER_DAILY_RUNS", "3"],
+        ])
+      ).pipe(ConfigProvider.orElse(ConfigProvider.fromEnv))
+    )
+  )
+);
+
+const setup = (slug: string, scope: TriggerScope = "team") =>
+  Effect.gen(function* () {
+    const admin = yield* seedOrganization(slug);
+    const key = yield* Effect.flatMap(HarnessKeys, (keys) =>
+      keys.connect(admin, { key: "fake_secret_value_123", shared: true })
+    );
+    const created = yield* Effect.flatMap(Triggers, (triggers) =>
+      triggers.create(admin, {
+        name: "Support bugs",
+        scope,
+        when: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+        agent: { credentialId: key.id, targetId: "demo" },
+        prompt: "Find the cause and open a draft PR.",
+      })
+    );
+    return { admin, key: key.id, trigger: created };
+  });
+
+const post = (id: string, rootId = id, sentAt?: Date) => {
+  const message = messageIn(id, rootId, sentAt);
+  messages.set(id, message);
+  return message;
+};
+
+const match = (
+  target: Trigger,
+  message: ChatMessage,
+  conversationId = SUPPORT
+) =>
+  Effect.flatMap(TriggerMatches, (matches) =>
+    matches.onMatch({
+      trigger: target,
+      conversationId,
+      messageId: message.id,
+      threadId: message.thread?.rootId,
+    })
+  );
+
+const runsOf = (target: Trigger) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.select().from(agentRun).where(eq(agentRun.triggerId, target.id))
+    )
+  );
+
+const stored = (target: Trigger) =>
+  Effect.flatMap(TriggerStore, (store) =>
+    Effect.map(store.load(target.id), Option.getOrThrow)
+  );
+
+const pauseOf = (target: Trigger) =>
+  Effect.map(stored(target), ({ trigger: loaded }) => loaded.paused);
+
+const breakKey = (id: AgentCredentialId) =>
+  Effect.flatMap(HarnessKeys, (keys) => keys.mark(id, "broken"));
+
+const exec = (run: (db: typeof Database.Service) => Promise<unknown>) =>
+  Effect.flatMap(Database, (db) => Effect.promise(() => run(db)));
+
+it.live(DispatchTestLive)("trigger dispatch", (it) => {
+  it.effect(
+    "a match starts one read-only run carrying the trigger and its message",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("dsp-start");
+        yield* match(target, post("dsp-start-1"));
+        const [run, ...rest] = yield* runsOf(target);
+        expect(rest).toEqual([]);
+        expect(run).toMatchObject({
+          triggerId: target.id,
+          requesterUserId: admin.userId,
+          bound: false,
+          state: expect.any(String),
+        });
+        expect((yield* stored(target)).trigger.lastRunAt).toBeInstanceOf(Date);
+      })
+  );
+
+  it.effect("one run per thread, and a repeated delivery adds none", () =>
+    Effect.gen(function* () {
+      const { trigger: target } = yield* setup("dsp-thread");
+      const root = post("dsp-thread-root");
+      const reply = post("dsp-thread-reply", "dsp-thread-root");
+      yield* match(target, root);
+      yield* match(target, reply);
+      yield* match(target, reply);
+      expect(yield* runsOf(target)).toHaveLength(1);
+    })
+  );
+
+  it.effect(
+    "the daily cap pauses until midnight and tells the owner once",
+    () =>
+      Effect.gen(function* () {
+        const { trigger: target } = yield* setup("dsp-cap");
+        for (const index of [1, 2, 3, 4, 5, 6]) {
+          yield* match(target, post(`dsp-cap-${index}`));
+        }
+        expect(yield* runsOf(target)).toHaveLength(3);
+        const paused = yield* pauseOf(target);
+        expect(paused?.reason).toBe("daily_limit");
+        expect(paused?.until?.getTime()).toBeGreaterThan(Date.now());
+        yield* match(target, post("dsp-cap-7"));
+        expect((yield* pauseOf(target))?.since).toEqual(paused?.since);
+        expect(yield* runsOf(target)).toHaveLength(3);
+      })
+  );
+
+  it.effect("never runs on a message from before the trigger was on", () =>
+    Effect.gen(function* () {
+      const { trigger: target } = yield* setup("dsp-old");
+      yield* match(target, post("dsp-old-1", "dsp-old-1", new Date(0)));
+      expect(yield* runsOf(target)).toEqual([]);
+    })
+  );
+
+  it.effect("a disabled trigger never dispatches", () =>
+    Effect.gen(function* () {
+      const { admin, trigger: target } = yield* setup("dsp-off");
+      yield* Effect.flatMap(Triggers, (triggers) =>
+        triggers.toggle(admin, target.id, false)
+      );
+      yield* match(target, post("dsp-off-1"));
+      expect(yield* runsOf(target)).toEqual([]);
+    })
+  );
+
+  it.effect(
+    "a broken key pauses once, resuming clears it, and the next break notifies again",
+    () =>
+      Effect.gen(function* () {
+        const { admin, key, trigger: target } = yield* setup("dsp-key");
+        yield* breakKey(key);
+        yield* match(target, post("dsp-key-1"));
+        const first = yield* pauseOf(target);
+        expect(first).toMatchObject({ reason: "key_broken", until: null });
+        yield* match(target, post("dsp-key-2"));
+        expect((yield* pauseOf(target))?.since).toEqual(first?.since);
+        expect(yield* runsOf(target)).toEqual([]);
+        yield* Effect.flatMap(HarnessKeys, (keys) => keys.mark(key, "ok"));
+        yield* Effect.flatMap(Triggers, (triggers) =>
+          triggers.toggle(admin, target.id, true)
+        );
+        expect(yield* pauseOf(target)).toBeNull();
+        yield* breakKey(key);
+        yield* Effect.sleep("5 millis");
+        yield* match(target, post("dsp-key-3"));
+        const second = yield* pauseOf(target);
+        expect(second?.reason).toBe("key_broken");
+        expect(second?.since.getTime()).toBeGreaterThan(
+          first?.since.getTime() ?? 0
+        );
+      })
+  );
+
+  it.effect("a team trigger whose key is unshared later pauses", () =>
+    Effect.gen(function* () {
+      const { key, trigger: target } = yield* setup("dsp-unshared");
+      yield* exec((db) =>
+        db
+          .update(agentCredential)
+          .set({ shared: false })
+          .where(eq(agentCredential.id, key))
+      );
+      yield* match(target, post("dsp-unshared-1"));
+      expect((yield* pauseOf(target))?.reason).toBe("key_broken");
+      expect(yield* runsOf(target)).toEqual([]);
+    })
+  );
+
+  it.effect("no run when the owner can't read the conversation", () =>
+    Effect.gen(function* () {
+      const { trigger: target } = yield* setup("dsp-private");
+      yield* match(target, post("dsp-private-1"), PRIVATE);
+      expect(yield* runsOf(target)).toEqual([]);
+    })
+  );
+
+  it.effect("a team trigger stops once its owner is no longer an admin", () =>
+    Effect.gen(function* () {
+      const { admin, trigger: target } = yield* setup("dsp-demoted");
+      yield* exec((db) =>
+        db
+          .update(member)
+          .set({ role: "member" })
+          .where(
+            and(
+              eq(member.organizationId, admin.organizationId),
+              eq(member.userId, admin.userId)
+            )
+          )
+      );
+      yield* match(target, post("dsp-demoted-1"));
+      expect(yield* runsOf(target)).toEqual([]);
+    })
+  );
+
+  it.effect(
+    "Reconnect moves a key-broken trigger onto a valid key and clears the pause",
+    () =>
+      Effect.gen(function* () {
+        const { admin, key, trigger: target } = yield* setup("dsp-reconnect");
+        const keys = yield* HarnessKeys;
+        const triggers = yield* Triggers;
+        yield* breakKey(key);
+        yield* match(target, post("dsp-reconnect-1"));
+        expect((yield* pauseOf(target))?.reason).toBe("key_broken");
+
+        const unshared = yield* keys.connect(admin, {
+          key: "fake_secret_value_456",
+          shared: false,
+        });
+        const refused = yield* Effect.flip(
+          triggers.reconnect(admin, target.id, {
+            credentialId: unshared.id,
+            targetId: "demo",
+          })
+        );
+        expect(refused._tag).toBe("SharedKeyRequired");
+
+        const fresh = yield* keys.connect(admin, {
+          key: "fake_secret_value_789",
+          shared: true,
+        });
+        const outsider = yield* seedMember(
+          admin.organizationId,
+          "dsp-reconnect-b"
+        );
+        const forbidden = yield* Effect.flip(
+          triggers.reconnect(outsider, target.id, {
+            credentialId: fresh.id,
+            targetId: "demo",
+          })
+        );
+        expect(forbidden._tag).toBe("Forbidden");
+        expect((yield* pauseOf(target))?.reason).toBe("key_broken");
+
+        const moved = yield* triggers.reconnect(admin, target.id, {
+          credentialId: fresh.id,
+          targetId: "demo",
+        });
+        expect(moved.paused).toBeNull();
+        expect(moved.agent?.credentialId).toBe(fresh.id);
+        yield* match(moved, post("dsp-reconnect-2"));
+        expect(yield* runsOf(target)).toHaveLength(1);
+      })
+  );
+
+  it.effect(
+    "a Slack webhook message that matches an enabled trigger starts exactly one run",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("dsp-webhook");
+        const ts = `${Math.floor(Date.now() / 1000) + 1}.000100`;
+        const body = JSON.stringify({
+          type: "event_callback",
+          team_id: "T0WEBHOOK",
+          event_id: "Ev0WEBHOOK",
+          event_time: Number.parseInt(ts, 10),
+          authorizations: [],
+          event: {
+            type: "message",
+            channel: "C0SUPPORT",
+            channel_type: "channel",
+            user: "U0ALICE",
+            ts,
+            event_ts: ts,
+            text: "Checkout fails for EU cards",
+            team: "T0WEBHOOK",
+          },
+        });
+        const delivery = yield* decodeSlackDelivery(body);
+        const upsert = delivery.changes.find(
+          (change) => change._tag === "MessageUpserted"
+        );
+        if (upsert?._tag !== "MessageUpserted") {
+          return yield* Effect.die("the fixture decoded to no message");
+        }
+        const message: ChatMessage = {
+          ...messageIn(upsert.message.id, upsert.message.id),
+          ...upsert.message,
+          conversationId: SUPPORT,
+          thread: null,
+        };
+        messages.set(message.id, message);
+
+        const enabled = yield* Effect.flatMap(TriggerStore, (store) =>
+          store.enabledFor(admin.organizationId)
+        );
+        const subject: TriggerSubject = {
+          type: [{ id: "bug", label: "Bug" }],
+          priority: [],
+          label: [],
+          about: [],
+          where: [{ id: SUPPORT, label: "support" }],
+          from: [{ id: "member:U0ALICE", label: "Alice" }],
+        };
+        const matched = enabled.filter((found) => matchTrigger(found, subject));
+        expect(matched.map(({ id }) => id)).toEqual([target.id]);
+        for (const found of [...matched, ...matched]) {
+          yield* match(found, message);
+        }
+
+        const [run, ...rest] = yield* runsOf(target);
+        expect(rest).toEqual([]);
+        expect(run?.triggerId).toBe(target.id);
+      })
+  );
+
+  it.effect("a personal trigger runs on its owner's own key", () =>
+    Effect.gen(function* () {
+      const admin = yield* seedOrganization("dsp-personal");
+      const person: Member = yield* seedMember(
+        admin.organizationId,
+        "dsp-personal-b"
+      );
+      const key = yield* Effect.flatMap(HarnessKeys, (keys) =>
+        keys.connect(person, { key: "fake_secret_value_123", shared: false })
+      );
+      const created = yield* Effect.flatMap(Triggers, (triggers) =>
+        triggers.create(person, {
+          name: "Mine",
+          scope: "personal",
+          when: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+          agent: { credentialId: key.id, targetId: "demo" },
+          prompt: "Look into it.",
+        })
+      );
+      yield* match(created, post("dsp-personal-1"));
+      expect(yield* runsOf(created)).toHaveLength(1);
+      const [row] = yield* exec((db) =>
+        db.select().from(trigger).where(eq(trigger.id, created.id))
+      ).pipe(Effect.map((rows) => rows as (typeof trigger.$inferSelect)[]));
+      expect(row?.pausedReason).toBeNull();
+    })
+  );
+});

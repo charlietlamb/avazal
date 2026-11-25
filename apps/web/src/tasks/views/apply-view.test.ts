@@ -9,9 +9,15 @@ import {
   type TaskView,
   VIEWER,
 } from "@avazal/schema/tasks/tasks";
+import { WorkItemId } from "@avazal/schema/tasks/work";
 import type { DoneHolds } from "@/tasks/done-holds";
 import { type ApplyInput, applyView } from "@/tasks/views/apply-view";
-import { effectiveView, viewTabsOf } from "@/tasks/views/list-views";
+import { DUE_WINDOWS } from "@/tasks/views/due-windows";
+import {
+  effectiveView,
+  slackShapeOf,
+  viewTabsOf,
+} from "@/tasks/views/list-views";
 
 const field = (
   id: string,
@@ -124,6 +130,7 @@ const run = (
     source,
     tab,
     tabs,
+    today: "2026-11-04",
     view: effectiveView(tab, undefined),
     ...patch,
   });
@@ -154,6 +161,33 @@ describe("applyView", () => {
 
   test("Completed is newest first", () => {
     expect(ids(run("@completed"))).toEqual(["r474", "r475"]);
+  });
+
+  test("archived items leave every tab for their own Archived tab", () => {
+    const plain = sourceOf();
+    expect(viewTabsOf(plain).map((tab) => tab.id)).not.toContain("@archived");
+    const source = {
+      ...plain,
+      tasks: plain.tasks.map((task) =>
+        task.id === "r471" || task.id === "r475"
+          ? {
+              ...task,
+              work: {
+                id: WorkItemId.make(
+                  `00000000-0000-4000-a000-${"1".padStart(12, "0")}`
+                ),
+                key: "WORK-1",
+                mergeRule: { enabled: false, revision: 0 },
+                archived: true,
+              },
+            }
+          : task
+      ),
+    };
+    expect(ids(run("@open", { source }))).toEqual(["r470", "r472", "r473"]);
+    expect(ids(run("@completed", { source }))).toEqual(["r474"]);
+    expect(ids(run("@archived", { source }))).toEqual(["r471", "r475"]);
+    expect(run("@open", { source }).counts.get("@all")).toBe(4);
   });
 
   test("a custom view uses its own positions and the viewer filter", () => {
@@ -260,5 +294,25 @@ describe("applyView", () => {
       ],
     };
     expect(ids(run("@all", { source }))).toEqual(["c", "b", "a"]);
+  });
+
+  test("due windows group by today's date and stay out of the Slack view", () => {
+    const view = sorted({ groupBy: DUE_WINDOWS });
+    const applied = run("@open", { ...view, today: "2026-11-03" });
+    expect(
+      applied.groups.map((group) => [
+        group.label,
+        group.tasks.map((task): string => task.id),
+      ])
+    ).toEqual([
+      ["This week", ["r470"]],
+      ["Later", ["r471", "r472", "r473"]],
+    ]);
+    expect(applied.grouped).toBe(true);
+    expect(run("@open", view).groups.map((group) => group.key)).toEqual([
+      "overdue",
+      "later",
+    ]);
+    expect(slackShapeOf(view.view).groupBy).toBeNull();
   });
 });

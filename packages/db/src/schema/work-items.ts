@@ -33,6 +33,7 @@ export const workItem = pgTable(
     mergeEnabledAt: instant("merge_enabled_at"),
     mergeBaseline: jsonb("merge_baseline").$type<WorkMergeBaseline>(),
     completionVersion: integer("completion_version").notNull().default(0),
+    archivedAt: instant("archived_at"),
   },
   (table) => [
     unique("work_item_tenant_unique").on(table.id, table.organizationId),

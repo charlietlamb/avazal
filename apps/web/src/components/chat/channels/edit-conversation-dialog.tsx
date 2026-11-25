@@ -95,7 +95,6 @@ export function EditConversationDialog({
     <ChatDialog
       description={copy.description}
       onClose={onClose}
-      open
       pending={save.isPending}
       title={copy.title}
       width="form"

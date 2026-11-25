@@ -6,6 +6,7 @@ import { RateBudgets } from "@avazal/chat/repositories/rate-budgets";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import {
   AuthRevoked,
+  NotVisible,
   RateLimited,
   Transient,
 } from "@avazal/schema/providers/errors";
@@ -29,7 +30,12 @@ import {
 } from "effect";
 import { SlackConfig } from "../config";
 import { Envelope } from "../schemas/responses";
-import { SLACK_AUTH_ERRORS, SLACK_TRANSIENT_ERRORS } from "./error-codes";
+import {
+  SLACK_AUTH_ERRORS,
+  SLACK_NOT_VISIBLE_ERRORS,
+  SLACK_TRANSIENT_ERRORS,
+} from "./error-codes";
+import { tallied } from "./slack-tally";
 import { budgetOf, retriesSafely, type SlackMethod, verbOf } from "./tiers";
 
 export const SLACK_PROVIDER_ID = "slack";
@@ -37,7 +43,11 @@ export const SLACK_PROVIDER_ID = "slack";
 export class SlackApiError extends Schema.TaggedError<SlackApiError>()(
   "SlackApiError",
   { method: Schema.String, error: Schema.String }
-) {}
+) {
+  override get message() {
+    return `${this.method} ${this.error}`;
+  }
+}
 
 export type WireError =
   | RateLimited
@@ -100,6 +110,13 @@ export const readError = (error: WireError): ChatProviderError => {
       return error;
   }
 };
+
+export const lookupError = (
+  error: WireError
+): ChatProviderError | NotVisible =>
+  error._tag === "SlackApiError" && SLACK_NOT_VISIBLE_ERRORS.has(error.error)
+    ? new NotVisible({ reason: `slack ${error.method} ${error.error}` })
+    : readError(error);
 
 const isAmbiguous = (error: WireError) =>
   error._tag === "Transient" ||
@@ -303,6 +320,7 @@ export const SlackWireLive = Layer.effect(
           })
         )
       ).pipe(
+        tallied,
         Effect.withSpan("SlackWire.call", { attributes: { method } }),
         Effect.annotateLogs({ method, teamId: caller.teamId ?? "" })
       );

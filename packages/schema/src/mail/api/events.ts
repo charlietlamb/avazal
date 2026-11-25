@@ -20,8 +20,18 @@ export const MailEventPage = Schema.Struct({
   events: Schema.Array(StoredMailEvent),
 });
 
+export const MailEventHeads = Schema.Record({
+  key: Schema.String,
+  value: Schema.Number,
+});
+
 export class MailEventsApi extends HttpApiGroup.make("mailEvents")
   .add(HttpApiEndpoint.get("stream", "/v1/mail/events"))
+  .add(
+    HttpApiEndpoint.get("heads", "/v1/mail/events/heads").addSuccess(
+      MailEventHeads
+    )
+  )
   .add(
     HttpApiEndpoint.get("list", "/v1/mail/events/list")
       .setUrlParams(

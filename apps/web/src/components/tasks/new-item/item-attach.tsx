@@ -6,13 +6,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
 import { MENU_FOOTNOTE } from "@avazal/ui/lib/popup";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { DocumentItems } from "@/components/tasks/menus/document-items";
 import { MessageLinkItem } from "@/components/tasks/menus/message-link-item";
-import { PickerSearch } from "@/components/tasks/menus/picker-search";
 import { SQUARE_PILL } from "@/components/tasks/new-item/item-pills";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { resolveDocumentLink } from "@/tasks/api/work-documents";

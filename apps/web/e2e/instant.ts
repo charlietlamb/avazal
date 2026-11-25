@@ -10,6 +10,7 @@ const LOADING_MARKS = [
   "[aria-label='Opening canvas']",
   ".canvas-skeleton",
   "[data-design=todo-skeleton]",
+  "[data-design=board-skeleton]",
 ];
 
 export const loadingIn = (...scopes: readonly string[]) =>

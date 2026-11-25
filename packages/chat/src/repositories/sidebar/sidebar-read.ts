@@ -14,7 +14,7 @@ import { channelOrgIds } from "../members/channel-orgs";
 import { groupMemberIds } from "../members/group-members";
 import { titleGroups } from "../members/group-titles";
 import { joinedMembership } from "../members/membership";
-import { workspaceOrgs } from "../messages/conversation-detail";
+import type { WorkspaceOrgs } from "../members/workspace-orgs";
 import { ChatConversations, ChatWorkspaces } from "../sealing/sealed-tables";
 import { sidebarSectionsOf } from "./sidebar-sections";
 import { laterOf, slackSidebarOf } from "./sidebar-slack";
@@ -23,7 +23,8 @@ import { activeAtOf, mentionedIn, unreadOf } from "./sidebar-unread";
 
 export const sidebarRead = (
   db: typeof Database.Service,
-  sealed: typeof SealedTables.Service
+  sealed: typeof SealedTables.Service,
+  orgs: typeof WorkspaceOrgs.Service
 ) => {
   const sidebar = (
     session: Session,
@@ -131,7 +132,7 @@ export const sidebarRead = (
               slack.settingsOf
             ),
             members,
-            orgs: yield* workspaceOrgs(db, sealed, workspaceId),
+            orgs: yield* orgs.of(workspaceId),
           });
         })
     );

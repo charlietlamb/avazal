@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { LEGAL_UPDATED, PRIVACY_EMAIL } from "@/components/legal/legal-meta";
+import { PRIVACY_EMAIL } from "@/components/legal/legal-meta";
 import { LegalPage, type LegalSection } from "@/components/legal/legal-page";
 
 const GOOGLE_USER_DATA_POLICY =
@@ -22,28 +22,57 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <ul>
         <li>
-          Account information: your name, email address and profile picture from
-          Google when you sign in with Google.
+          <strong>Account information.</strong> Your name, email address and
+          profile picture from Google when you sign in with Google.
         </li>
         <li>
-          Organization information: the organization you create or join, its
-          members and their roles.
+          <strong>Organization information.</strong> The organization you create
+          or join, its members and their roles.
         </li>
         <li>
-          Gmail data, only if you choose to connect a Gmail account: message
-          headers, message bodies, labels, threads and drafts, as described in
-          the next section.
+          <strong>Gmail data</strong>, only if you choose to connect a Gmail
+          account: message headers, message bodies, labels, threads and drafts,
+          as described in the next section.
         </li>
         <li>
-          Google Calendar data, only if you choose to connect it, as described
-          below.
+          <strong>Google Calendar data</strong>, only if you choose to connect
+          it, as described below.
         </li>
         <li>
-          Usage and technical information: log data such as IP address, browser
-          type, pages visited and error reports, used to operate and secure the
-          service.
+          <strong>Usage and technical information.</strong> Log data such as IP
+          address, browser type, pages visited and error reports, used to
+          operate and secure the service.
+        </li>
+        <li>
+          <strong>Website analytics.</strong> How you find and use our public
+          website, as described under "Website analytics" below.
         </li>
       </ul>
+    ),
+  },
+  {
+    heading: "Website analytics",
+    body: (
+      <>
+        <p>
+          We use Databuddy on our home, download, waitlist and sign-in
+          completion pages to understand how people find Avazal and to fix
+          problems. It records the pages you visit, the site or campaign that
+          sent you, links you follow to other sites, your browser and device,
+          page speed and errors, and it stores identifiers in your browser.
+        </p>
+        <p>
+          On the home and download pages it also records a replay of your visit,
+          such as scrolling and clicks, with text masked. If you are signed in
+          on one of the pages above, we link your visit to your account and
+          share your user ID, name and email address with Databuddy, including
+          when you first sign up.
+        </p>
+        <p>
+          Databuddy does not run inside the Avazal app, and we do not send it
+          your Gmail, Calendar, Slack or other workspace content.
+        </p>
+      </>
     ),
   },
   {
@@ -147,6 +176,7 @@ const SECTIONS: readonly LegalSection[] = [
           <li>
             Email delivery providers, for account and notification emails.
           </li>
+          <li>Databuddy, for website analytics, as described above.</li>
         </ul>
         <p>
           We may also disclose information if required by law or to protect the
@@ -226,7 +256,6 @@ export function PrivacyPolicy() {
       }
       sections={SECTIONS}
       title="Privacy Policy"
-      updated={LEGAL_UPDATED}
     />
   );
 }

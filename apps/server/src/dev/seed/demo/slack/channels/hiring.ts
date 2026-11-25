@@ -1,0 +1,197 @@
+import type { Entry } from "../script";
+
+export const hiring: readonly Entry[] = [
+  [
+    14,
+    "10:00",
+    "tom",
+    "Open roles this quarter: Staff Engineer (billing infra), Senior Product Designer, Account Executive (enterprise). Scorecards are in the hiring doc.",
+    { pin: true, rx: [["raised_hands", "charlie", "maya", "sarah"]] },
+  ],
+  [
+    14,
+    "11:20",
+    "charlie",
+    "I want strong writers. If a candidate can't explain their own design in an email, they'll struggle here.",
+  ],
+  [
+    13,
+    "09:30",
+    "tom",
+    "Rosa Lindqvist's phone screen went very well. She led usage billing at a streaming company and has opinions on idempotency. Moving to technical.",
+  ],
+  [
+    13,
+    "09:50",
+    "daniel",
+    "I'll run the technical. She'll get the proration bug as the exercise, redacted.",
+  ],
+  [
+    12,
+    "14:10",
+    "maya",
+    "Portfolio review for Ahmed Saleh: strong systems thinking, beautiful dashboards, a bit light on research. Worth a conversation.",
+  ],
+  [
+    12,
+    "14:30",
+    "priya",
+    "Agreed. His case study on a pricing page redesign was the most thoughtful of the batch.",
+  ],
+  [
+    12,
+    "16:00",
+    "sarah",
+    "Megan Price phone screen booked for Thursday. She comes from enterprise sales at a CRM company.",
+  ],
+  [
+    11,
+    "11:00",
+    "daniel",
+    "Rosa's technical interview debrief: excellent. She found the double-charge bug in 12 minutes and proposed an idempotency key design we hadn't considered.",
+    {
+      rx: [
+        ["fire", "tom", "charlie"],
+        ["tada", "tom"],
+      ],
+    },
+  ],
+  [
+    11,
+    "11:15",
+    "tom",
+    "Strong hire. Setting up the system design interview and a values chat with Charlie.",
+  ],
+  [
+    11,
+    "15:30",
+    "charlie",
+    "Scheduling Rosa's values chat tomorrow 15:00. I'll focus on how she handles disagreement.",
+  ],
+  [
+    10,
+    "10:30",
+    "tom",
+    "Rosa's system design debrief: good on scale, great on tradeoffs. One minor concern about how she'd handle ambiguous requirements.",
+  ],
+  [
+    10,
+    "10:45",
+    "charlie",
+    "I'll probe that tomorrow. Our best customers write ambiguous requirements, we need people who ask good questions.",
+  ],
+  [
+    10,
+    "14:20",
+    "sarah",
+    "Megan's call: great pricing instincts, asked about our commit discounts before I mentioned them. She's coachable.",
+  ],
+  [
+    9,
+    "09:45",
+    "maya",
+    "Ahmed's design challenge came back. It's creative and clean. Review slots on Tuesday and Wednesday.",
+    { rx: [["art", "priya"]] },
+  ],
+  [
+    9,
+    "13:05",
+    "priya",
+    "Reviewed the challenge. He spent the whole writeup on invoice reconciliation flows, which is exactly our problem space.",
+  ],
+  [
+    8,
+    "10:10",
+    "charlie",
+    "Rosa's values chat was a clear yes. She challenged me on one decision and was right.",
+  ],
+  [8, "10:30", "tom", "Reference checks for Rosa started. Two glowing so far."],
+  [
+    7,
+    "14:15",
+    "tom",
+    "References are in. Recommending an offer at the top of the band. Rosa has a competing offer from a large streaming company, so I'd move fast.",
+    {
+      replies: [
+        [3, "charlie", "Approved. Draft the offer today and I'll call her."],
+        [14, "tom", "Offer drafted, sending it to you for review."],
+      ],
+    },
+  ],
+  [
+    6,
+    "10:20",
+    "charlie",
+    "Called Rosa. She sounded excited. She'll review the offer over the weekend.",
+  ],
+  [
+    6,
+    "13:40",
+    "sarah",
+    "Megan's second round with Charlie was great. Scorecard says strong hire.",
+  ],
+  [
+    5,
+    "09:40",
+    "maya",
+    "Ahmed's panel interview: 4 yes, 1 lean yes. Concern: first time at a company this small.",
+  ],
+  [
+    5,
+    "10:00",
+    "charlie",
+    "That's fine, small is the point. Let's make an offer if references check out.",
+  ],
+  [
+    4,
+    "11:30",
+    "charlie",
+    "Rosa Lindqvist accepted! Start date 6 Jan.",
+    {
+      rx: [
+        ["tada", "tom", "daniel", "maya", "sarah", "priya"],
+        ["partying_face", "daniel"],
+      ],
+    },
+  ],
+  [4, "11:40", "daniel", "I'm so happy. Fewer pager hours."],
+  [
+    3,
+    "10:15",
+    "tom",
+    "Onboarding checklist for Rosa: laptop, access, a 30-60-90 plan and a first project (audit log hash-chain verification tool).",
+  ],
+  [
+    3,
+    "14:00",
+    "maya",
+    "Ahmed reference calls are scheduled. One is a former colleague who said 'he makes finance people want to open a dashboard'.",
+  ],
+  [2, "09:30", "sarah", "Megan accepted verbally. Waiting on paperwork."],
+  [
+    2,
+    "11:50",
+    "charlie",
+    "Let's confirm the start date as 15 Jan, so Rosa and Megan land in different weeks.",
+  ],
+  [
+    1,
+    "10:10",
+    "tom",
+    "Ahmed's offer is approved. Maya will make the call this afternoon.",
+    { rx: [["thumbsup", "maya"]] },
+  ],
+  [1, "16:20", "maya", "Called Ahmed. He accepted, subject to notice period."],
+  [
+    0,
+    "09:00",
+    "tom",
+    "Pipeline status: 3 accepted, 0 open. Opening a Customer Engineer role next month.",
+  ],
+  [
+    0,
+    "09:20",
+    "charlie",
+    "Thanks Tom. Hiring plan for next year goes to the board on the 18th.",
+  ],
+];

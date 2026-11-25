@@ -25,6 +25,9 @@ export const localDateTime = (at: Date, timeZone: string): LocalDateTime => {
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
 
+export const sameOffset = (first: string, second: string, at: Date) =>
+  tzOffset(first, at) === tzOffset(second, at);
+
 const offsetMillis = (at: number, timeZone: string) =>
   tzOffset(timeZone, new Date(at)) * MINUTE_MS;
 

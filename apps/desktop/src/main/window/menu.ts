@@ -22,10 +22,16 @@ const commandItem =
     };
   };
 
+export interface MenuExtras {
+  readonly appItems?: readonly MenuItemConstructorOptions[];
+  readonly menus?: readonly MenuItemConstructorOptions[];
+}
+
 export const menuTemplate = (
   commands: readonly MenuCommand[],
   send: (id: string) => void,
-  dev: boolean
+  dev: boolean,
+  { appItems = [], menus = [] }: MenuExtras = {}
 ): MenuItemConstructorOptions[] => {
   const item = commandItem(send);
   const inGroup = (group: string) =>
@@ -39,6 +45,7 @@ export const menuTemplate = (
       label: app.name,
       submenu: [
         { role: "about" },
+        ...appItems,
         { type: "separator" },
         ...(settings ? [item(settings)] : []),
         { type: "separator" },
@@ -76,6 +83,7 @@ export const menuTemplate = (
       const submenu = inGroup(group);
       return submenu.length === 0 ? [] : [{ label, submenu }];
     }),
+    ...menus,
     { role: "windowMenu" },
     {
       role: "help",
@@ -92,8 +100,9 @@ export const menuTemplate = (
 export const setAppMenu = (
   commands: readonly MenuCommand[],
   send: (id: string) => void,
-  dev: boolean
+  dev: boolean,
+  extras: MenuExtras = {}
 ) =>
   Menu.setApplicationMenu(
-    Menu.buildFromTemplate(menuTemplate(commands, send, dev))
+    Menu.buildFromTemplate(menuTemplate(commands, send, dev, extras))
   );

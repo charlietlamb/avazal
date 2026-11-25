@@ -1,6 +1,7 @@
 import type { RunImage } from "@avazal/schema/agents/runs/image";
 import { formatSize } from "@avazal/schema/mail/content/attachment";
 import { Lightbox } from "@avazal/ui/components/lightbox/lightbox";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { imageSrc } from "@/agents/run-image";
@@ -59,25 +60,27 @@ export function UserImages({
           </li>
         ))}
       </ul>
-      {opened === null ? null : (
-        <Lightbox label={opened.image.name} onClose={close} open>
-          <Lightbox.Header>
-            <Lightbox.Title meta={formatSize(byteSize(opened.image))}>
-              {opened.image.name}
-            </Lightbox.Title>
-            <Lightbox.Close />
-          </Lightbox.Header>
-          <Lightbox.Stage onDismiss={close}>
-            <img
-              alt={opened.image.name}
-              className="h-auto max-h-full w-auto max-w-full rounded-md object-contain"
-              height={opened.height}
-              src={imageSrc(opened.image)}
-              width={opened.width}
-            />
-          </Lightbox.Stage>
-        </Lightbox>
-      )}
+      <DialogPresence value={opened}>
+        {(shown) => (
+          <Lightbox label={shown.image.name} onClose={close}>
+            <Lightbox.Header>
+              <Lightbox.Title meta={formatSize(byteSize(shown.image))}>
+                {shown.image.name}
+              </Lightbox.Title>
+              <Lightbox.Close />
+            </Lightbox.Header>
+            <Lightbox.Stage onDismiss={close}>
+              <img
+                alt={shown.image.name}
+                className="h-auto max-h-full w-auto max-w-full rounded-md object-contain"
+                height={shown.height}
+                src={imageSrc(shown.image)}
+                width={shown.width}
+              />
+            </Lightbox.Stage>
+          </Lightbox>
+        )}
+      </DialogPresence>
     </>
   );
 }

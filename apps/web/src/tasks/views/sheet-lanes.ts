@@ -10,6 +10,7 @@ const LANE_WIDTH: Readonly<Record<FieldKind, number>> = {
   Rating: 112,
   Vote: 80,
   Link: 172,
+  Contact: 172,
   Ref: 150,
   Unknown: 160,
 };

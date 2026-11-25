@@ -51,22 +51,50 @@ const asLine = (item: Element) => {
   return line;
 };
 
+const splitAfter = (node: Element, list: Element) => {
+  const tail = list.ownerDocument.createElement(list.nodeName);
+  while (node.nextSibling !== null) {
+    tail.append(node.nextSibling);
+  }
+  return tail.hasChildNodes() ? tail : null;
+};
+
+const lift = (item: Element, list: Element) => {
+  const parent = list.parentElement;
+  if (!isList(parent)) {
+    const line = asLine(item);
+    list.after(line);
+    return { placed: line };
+  }
+  if (parent.nodeName === list.nodeName) {
+    list.after(item);
+    return { placed: item };
+  }
+  const own = list.ownerDocument.createElement(list.nodeName);
+  own.append(item);
+  const tail = splitAfter(list, parent);
+  parent.after(own);
+  if (tail !== null) {
+    own.after(tail);
+  }
+  return { placed: item, own };
+};
+
 const outdent = (item: Element) => {
   const list = item.parentElement;
   if (!isList(list)) {
     return item;
   }
-  const rest = item.ownerDocument.createElement(list.nodeName);
-  while (item.nextSibling !== null) {
-    rest.append(item.nextSibling);
-  }
-  const placed = isList(list.parentElement) ? item : asLine(item);
-  list.after(placed);
-  if (rest.hasChildNodes()) {
+  const rest = splitAfter(item, list);
+  const { placed, own } = lift(item, list);
+  if (rest !== null) {
     placed.after(rest);
   }
   if (!list.hasChildNodes()) {
     list.remove();
+  }
+  if (own !== undefined) {
+    joinNeighbours(own);
   }
   return placed;
 };

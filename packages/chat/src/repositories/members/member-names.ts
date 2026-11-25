@@ -1,13 +1,14 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatMember } from "@avazal/db/schema";
-import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
-import { and, eq } from "drizzle-orm";
-import { Cache, Context, Duration, Effect, Layer } from "effect";
+import { and, eq, inArray } from "drizzle-orm";
+import { Context, Effect, Layer } from "effect";
+import {
+  type WorkspaceCache,
+  WorkspaceCacheSyncLive,
+  workspaceCache,
+} from "../db/workspace-cache";
 import { ChatMembers } from "../sealing/sealed-tables";
-
-const MEMBER_NAMES_TTL = Duration.seconds(30);
-const WORKSPACES_CACHED = 1000;
 
 export interface MemberName {
   readonly displayName: string | null;
@@ -15,59 +16,45 @@ export interface MemberName {
   readonly name: string;
 }
 
-export interface MemberNamesShape {
-  readonly invalidate: (workspaceId: ChatWorkspaceId) => Effect.Effect<void>;
-  readonly of: (
-    workspaceId: ChatWorkspaceId
-  ) => Effect.Effect<readonly MemberName[]>;
-}
-
 export class MemberNames extends Context.Tag("@avazal/chat/MemberNames")<
   MemberNames,
-  MemberNamesShape
+  WorkspaceCache<MemberName>
 >() {}
 
-export const MemberNamesLive = Layer.effect(
+export const MemberNamesLive = Layer.scoped(
   MemberNames,
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
-    const cache = yield* Cache.make({
-      capacity: WORKSPACES_CACHED,
-      timeToLive: MEMBER_NAMES_TTL,
-      lookup: (workspaceId: ChatWorkspaceId) =>
-        Effect.promise(() =>
-          db
-            .select({
-              workspaceId: chatMember.workspaceId,
-              externalId: chatMember.externalId,
-              name: chatMember.name,
-              displayName: chatMember.displayName,
+    return yield* workspaceCache("MemberNames", (workspaceId, ids) =>
+      Effect.promise(() =>
+        db
+          .select({
+            workspaceId: chatMember.workspaceId,
+            externalId: chatMember.externalId,
+            name: chatMember.name,
+            displayName: chatMember.displayName,
+          })
+          .from(chatMember)
+          .where(
+            and(
+              eq(chatMember.workspaceId, workspaceId),
+              eq(chatMember.isDeleted, false),
+              ids && inArray(chatMember.externalId, [...ids])
+            )
+          )
+      ).pipe(
+        Effect.flatMap((rows) => sealed.open(ChatMembers, rows)),
+        Effect.map((rows) =>
+          rows.map(
+            (row): MemberName => ({
+              externalId: row.externalId,
+              name: row.name,
+              displayName: row.displayName,
             })
-            .from(chatMember)
-            .where(
-              and(
-                eq(chatMember.workspaceId, workspaceId),
-                eq(chatMember.isDeleted, false)
-              )
-            )
-        ).pipe(
-          Effect.flatMap((rows) => sealed.open(ChatMembers, rows)),
-          Effect.map((rows) =>
-            rows.map(
-              (row): MemberName => ({
-                externalId: row.externalId,
-                name: row.name,
-                displayName: row.displayName,
-              })
-            )
-          ),
-          Effect.withSpan("MemberNames.load")
-        ),
-    });
-    return MemberNames.of({
-      of: (workspaceId) => cache.get(workspaceId),
-      invalidate: (workspaceId) => cache.invalidate(workspaceId),
-    });
+          )
+        )
+      )
+    );
   })
-);
+).pipe(Layer.provide(WorkspaceCacheSyncLive));

@@ -6,48 +6,30 @@ import {
   type SurfaceDeps,
 } from "../../src/provider/reads/slack-surfaces";
 
-const PAGES = 15;
-const TARGET_PAGE = 12;
 const list = ExternalId.make("F1");
-const target = ExternalId.make(`Rec${TARGET_PAGE}`);
-
-const listFile = {
-  file: {
-    id: "F1",
-    filetype: "list",
-    list_metadata: {
-      schema: [{ id: "Col1", key: "done", type: "checkbox" }],
-    },
-  },
+const target = ExternalId.make("Rec12");
+const schema = [{ id: "Col1", key: "done", type: "checkbox" }];
+const record = {
+  id: target,
+  fields: [{ column_id: "Col1", key: "done", checkbox: true }],
 };
 
-const itemPage = (page: number) => ({
-  items: [
-    {
-      id: `Rec${page}`,
-      fields: [{ column_id: "Col1", key: "done", checkbox: true }],
-    },
-  ],
-  response_metadata: { next_cursor: page < PAGES ? `p${page + 1}` : "" },
-});
-
-const pageOf = (cursor: unknown) =>
-  typeof cursor === "string" ? Number(cursor.slice(1)) : 1;
+const RESPONSES: Record<string, unknown> = {
+  "files.info": {
+    file: { id: "F1", filetype: "list", list_metadata: { schema } },
+  },
+  "slackLists.items.info": { list: { list_metadata: { schema } }, record },
+};
 
 const setup = () => {
   const methods: string[] = [];
-  const call: SurfaceDeps["call"] = (method, params, schema) =>
+  const call: SurfaceDeps["call"] = (method, _params, decoded) =>
     Effect.gen(function* () {
       methods.push(method);
-      const responses: Record<string, unknown> = {
-        "files.info": listFile,
-        "slackLists.items.list": itemPage(pageOf(params.cursor)),
-      };
-      const response = responses[method] ?? {};
       return {
-        result: yield* Schema.decodeUnknown(schema)(response).pipe(
-          Effect.orDie
-        ),
+        result: yield* Schema.decodeUnknown(decoded)(
+          RESPONSES[method] ?? {}
+        ).pipe(Effect.orDie),
         self: ExternalId.make("U1"),
       };
     });
@@ -61,16 +43,25 @@ const setup = () => {
   };
 };
 
-test("an update to a row past the first thousand items finds the row and stops there", async () => {
+const check = {
+  fieldId: "Col1",
+  value: { _tag: "Checkbox" as const, checked: true },
+};
+
+test("an update reads back only its own row and reuses the list schema", async () => {
   const { surfaces, methods } = setup();
-  const task = await Effect.runPromise(
-    surfaces.updateTask(list, target, {
-      fieldId: "Col1",
-      value: { _tag: "Checkbox", checked: true },
-    })
+  const [first] = await Effect.runPromise(
+    Effect.all([
+      surfaces.updateTask(list, target, check),
+      surfaces.updateTask(list, target, check),
+    ])
   );
-  expect(task.id).toBe(target);
-  expect(
-    methods.filter((method) => method === "slackLists.items.list")
-  ).toHaveLength(TARGET_PAGE);
+  expect(first.id).toBe(target);
+  expect(methods).toEqual([
+    "files.info",
+    "slackLists.items.update",
+    "slackLists.items.info",
+    "slackLists.items.update",
+    "slackLists.items.info",
+  ]);
 });

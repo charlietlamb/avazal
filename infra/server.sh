@@ -348,6 +348,7 @@ ensure_certificate() {
 ensure_compute() {
   local account="$1" queue_url="$2" ai_queue_url="$3" outbox_queue_url="$4" execution_role="$5" task_role="$6" bucket="$7" data_key="$8"
   local vpc subnets alb_sg task_sg cert_arn alb_arn tg_arn
+  ensure_log_group
   vpc="$(aws_ ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text)"
   subnets="$(aws_ ec2 describe-subnets --filters "Name=vpc-id,Values=$vpc" Name=default-for-az,Values=true --query 'Subnets[].SubnetId' --output text | tr '\t' ',')"
 
@@ -538,8 +539,6 @@ main() {
   retire_schedule "${APP}-release-expired-holds"
   ensure_schedule "${APP}-sweep-keys" "rate(1 day)" SweepKeys "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-chat-sweep" "rate(5 minutes)" ChatSweep "$queue_arn_value" "$scheduler_role_arn"
-
-  ensure_log_group
 
   if [ "$SKIP_COMPUTE" = 1 ]; then
     note "compute skipped"

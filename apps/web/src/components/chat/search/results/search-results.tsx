@@ -30,7 +30,6 @@ const widen = (filters: SearchFilters) => {
 
 export function SearchResults({
   growing,
-  loading,
   lookups,
   onFilters,
   onMore,
@@ -39,7 +38,6 @@ export function SearchResults({
   view,
 }: {
   readonly growing: boolean;
-  readonly loading: boolean;
   readonly lookups: SearchLookups;
   readonly onFilters: (filters: SearchFilters) => void;
   readonly onMore: () => void;
@@ -78,9 +76,9 @@ export function SearchResults({
       isEmpty={rowCount(page, view.type) === 0}
     >
       <p className={LIST_HEADING}>
-        {loading
-          ? " "
-          : plural(typeCount(page.counts, view.type), "result", "results")}
+        <span>
+          {plural(typeCount(page.counts, view.type), "result", "results")}
+        </span>
       </p>
       <List aria-label="Search results">
         <Rows lookups={lookups} page={page} terms={terms} type={view.type} />

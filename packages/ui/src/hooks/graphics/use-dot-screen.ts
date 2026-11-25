@@ -1,19 +1,23 @@
 import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
 import {
-  CELL,
-  createDotScreen,
   type DotScreen,
+  type DotSource,
   paintDotScreen,
+  sampleDotScreen,
+  showDotScreen,
 } from "@avazal/ui/lib/graphics/dot-screen";
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useEffectEvent } from "react";
 
 const FRAME_MS = 33;
 
 export function useDotScreen(
   canvas: RefObject<HTMLCanvasElement | null>,
-  src: string
+  key: string,
+  load: (signal: AbortSignal, playing: boolean) => Promise<DotSource>,
+  moving = false
 ) {
   const still = useReducedMotion();
+  const loadSource = useEffectEvent(load);
 
   useEffect(() => {
     const element = canvas.current;
@@ -22,14 +26,17 @@ export function useDotScreen(
     if (!(element && context && parent)) {
       return;
     }
-    const image = new Image();
     let screen: DotScreen | null = null;
     let frame = 0;
     let last = 0;
-    let live = true;
+    const controller = new AbortController();
+    const playing = moving && !still;
 
     const draw = (time: number) => {
       if (screen !== null) {
+        if (playing) {
+          sampleDotScreen(screen);
+        }
         context.putImageData(paintDotScreen(screen, time / 1000), 0, 0);
       }
     };
@@ -40,26 +47,21 @@ export function useDotScreen(
         draw(time);
       }
     };
-    const resize = () => {
-      screen = createDotScreen(image, parent.clientWidth, parent.clientHeight);
-      if (screen === null) {
-        return;
-      }
-      element.width = screen.pixels.width;
-      element.height = screen.pixels.height;
-      element.style.width = `${screen.pixels.width * CELL}px`;
-      element.style.height = `${screen.pixels.height * CELL}px`;
-      draw(performance.now());
+    const observe = (source: DotSource) => {
+      const observer = new ResizeObserver(() => {
+        screen = showDotScreen(element, source, performance.now());
+      });
+      observer.observe(parent);
+      return observer;
     };
-    const observer = new ResizeObserver(resize);
 
-    image.src = src;
-    image.decode().then(
-      () => {
-        if (!live) {
+    let observer: ResizeObserver | null = null;
+    loadSource(controller.signal, playing).then(
+      (source) => {
+        if (controller.signal.aborted) {
           return;
         }
-        observer.observe(parent);
+        observer = observe(source);
         if (!still) {
           frame = requestAnimationFrame(tick);
         }
@@ -67,9 +69,9 @@ export function useDotScreen(
       () => undefined
     );
     return () => {
-      live = false;
-      observer.disconnect();
+      controller.abort();
+      observer?.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [canvas, src, still]);
+  }, [canvas, key, moving, still]);
 }

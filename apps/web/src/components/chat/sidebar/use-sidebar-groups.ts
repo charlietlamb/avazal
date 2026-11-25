@@ -16,8 +16,8 @@ import {
   workspaceState,
 } from "@/chat/workspace/workspace-state";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { panesOf } from "@/panes/pane-layout";
-import { usePaneLayout } from "@/panes/pane-store";
+import { usePaneHrefs } from "@/panes/pane-store";
+import { useShownBlankTab } from "@/tabs/store/tab-store";
 
 const READY = (): RowSync => "ready";
 
@@ -56,7 +56,8 @@ export function useSidebarGroups({
 }) {
   const { members, now } = useChatDirectory();
   const { preferences } = useChatPreferences();
-  const paneHrefs = panesOf(usePaneLayout()).map((pane) => pane.href);
+  const paneHrefs = usePaneHrefs();
+  const onScreenId = useShownBlankTab() === null ? activeId : null;
   const state = connection === null ? null : workspaceState(connection);
   const held = useHeldRow(rows, openId);
   const groups = placeHeld(rows, held, (placed) =>
@@ -83,10 +84,9 @@ export function useSidebarGroups({
   );
   const ordered = groups.flatMap((group) => group.rows);
   const syncOf = syncOfRows(state, ordered);
-  return {
-    groups,
-    newestId: newestUnreadId(ordered, shownConversations(activeId, paneHrefs)),
-    state,
-    syncOf,
-  };
+  const newestId = newestUnreadId(
+    ordered,
+    shownConversations(onScreenId, paneHrefs)
+  );
+  return { groups, newestId, state, syncOf };
 }

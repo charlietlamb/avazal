@@ -10,6 +10,7 @@ import {
   say,
   withReplies,
 } from "./chat-board-builders";
+import { COMPANY } from "./story";
 
 type Clock = ReturnType<typeof clockOf>;
 
@@ -156,26 +157,69 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
   {
     id: "ColMessage",
     name: "Message",
-    type: { _tag: "Ref" },
+    type: { _tag: "Ref", accepts: "message" },
     role: null,
     editable: false,
     system: false,
   },
 ];
 
-const text = (value: string): FieldValue => ({
+export const text = (value: string): FieldValue => ({
   _tag: "Text",
   rich: {
     blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text: value }] }],
   },
 });
 
-const message = (ts: string): FieldValue => ({
+const LAUNCH_CHANNEL = "C0DESIGN";
+const DAY_MS = 86_400_000;
+
+const TODAY_MS = Math.floor(Date.now() / DAY_MS) * DAY_MS;
+
+export const dueIn = (days: number) =>
+  new Date(TODAY_MS + days * DAY_MS).toISOString().slice(0, 10);
+
+export const daysAgoAt = (days: number, hourUtc: number) =>
+  new Date(TODAY_MS - days * DAY_MS + hourUtc * 3_600_000);
+
+const LAUNCH_NOTES = {
+  credit: say(
+    daysAgoAt(3, 14),
+    by("U0MAYA"),
+    plain(
+      "Pilot dashboard needs the credit balance with a dollar total beside it. Adding it to the tracker."
+    )
+  ),
+  invoice: say(
+    daysAgoAt(2, 16),
+    by("U0CHARLIE"),
+    plain(
+      "Invoice layout v3 is on staging. Reviews welcome before it goes to production."
+    )
+  ),
+  firstRun: say(
+    daysAgoAt(1, 10),
+    by("U0PRIYA"),
+    plain(
+      "First credit-based invoice run goes out with the next billing cycle."
+    )
+  ),
+} as const;
+
+export const LAUNCH_TRACKER_MESSAGES = {
+  conversationId: id(LAUNCH_CHANNEL),
+  messages: Object.values(LAUNCH_NOTES),
+};
+
+export const messageRef = (
+  channel: string,
+  note: BoardMessage
+): FieldValue => ({
   _tag: "Refs",
   refs: [
     {
       kind: "message",
-      url: `https://app.slack.com/archives/C0LAUNCH/p${ts}`,
+      url: `https://app.slack.com/archives/${channel}/p${note.id.replace(".", "")}`,
       label: null,
     },
   ],
@@ -185,9 +229,9 @@ interface TrackerRow {
   readonly assignee: string;
   readonly comments: number;
   readonly done: boolean;
-  readonly due: string;
+  readonly dueInDays: number;
   readonly id: string;
-  readonly message: string | null;
+  readonly message: BoardMessage | null;
   readonly priority: string;
   readonly status: string;
   readonly title: string;
@@ -200,9 +244,12 @@ const task = (row: TrackerRow): Task => ({
     ColDone: { _tag: "Checkbox", checked: row.done },
     ColStatus: { _tag: "Choices", ids: [row.status] },
     ColAssignee: { _tag: "People", ids: [id(row.assignee)] },
-    ColDue: { _tag: "Date", date: row.due },
+    ColDue: { _tag: "Date", date: dueIn(row.dueInDays) },
     ColPriority: { _tag: "Choices", ids: [row.priority] },
-    ColMessage: row.message === null ? { _tag: "Empty" } : message(row.message),
+    ColMessage:
+      row.message === null
+        ? { _tag: "Empty" }
+        : messageRef(LAUNCH_CHANNEL, row.message),
   },
   createdAt: null,
   createdBy: null,
@@ -219,9 +266,9 @@ const LAUNCH_TRACKER_TASKS: readonly Task[] = [
     done: false,
     status: STATUS.inProgress,
     assignee: "U0MAYA",
-    due: "2026-10-31",
+    dueInDays: 4,
     priority: PRIORITY.high,
-    message: "1792900000000100",
+    message: LAUNCH_NOTES.credit,
     comments: 2,
   },
   {
@@ -230,7 +277,7 @@ const LAUNCH_TRACKER_TASKS: readonly Task[] = [
     done: true,
     status: STATUS.done,
     assignee: "U0DANIEL",
-    due: "2026-10-14",
+    dueInDays: -9,
     priority: PRIORITY.medium,
     message: null,
     comments: 4,
@@ -241,9 +288,9 @@ const LAUNCH_TRACKER_TASKS: readonly Task[] = [
     done: false,
     status: STATUS.inReview,
     assignee: "U0CHARLIE",
-    due: "2026-10-28",
+    dueInDays: 2,
     priority: PRIORITY.high,
-    message: "1792900000000200",
+    message: LAUNCH_NOTES.invoice,
     comments: 1,
   },
   {
@@ -252,7 +299,7 @@ const LAUNCH_TRACKER_TASKS: readonly Task[] = [
     done: false,
     status: STATUS.notStarted,
     assignee: "U0SARAH",
-    due: "2026-11-07",
+    dueInDays: 10,
     priority: PRIORITY.low,
     message: null,
     comments: 0,
@@ -263,7 +310,7 @@ const LAUNCH_TRACKER_TASKS: readonly Task[] = [
     done: true,
     status: STATUS.done,
     assignee: "U0DANIEL",
-    due: "2026-10-20",
+    dueInDays: -3,
     priority: PRIORITY.medium,
     message: null,
     comments: 0,
@@ -274,9 +321,9 @@ const LAUNCH_TRACKER_TASKS: readonly Task[] = [
     done: false,
     status: STATUS.notStarted,
     assignee: "U0MAYA",
-    due: "2026-11-03",
+    dueInDays: 12,
     priority: PRIORITY.low,
-    message: "1792900000000300",
+    message: LAUNCH_NOTES.firstRun,
     comments: 0,
   },
 ].map(task);
@@ -293,7 +340,7 @@ export const DESIGN_BOOKMARKS: readonly Bookmark[] = [
     id: id("Bk0PILOTBRIEF"),
     kind: "link",
     title: "Pilot brief",
-    url: "https://www.notion.so/autumn/northwind-pilot",
+    url: `${COMPANY.docs}/northwind-pilot`,
     emoji: null,
     iconUrl: null,
     parentId: null,

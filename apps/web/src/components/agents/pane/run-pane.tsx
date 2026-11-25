@@ -1,18 +1,25 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
-import { elapsed, STATE_LABEL } from "@avazal/schema/agents/runs/describe";
+import {
+  describeSteps,
+  latestPart,
+  transcriptSteps,
+} from "@avazal/schema/agents/runs/describe";
 import { isFinal } from "@avazal/schema/agents/runs/events";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { Transcript } from "@avazal/schema/agents/runs/transcript";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
-import { GitPullRequestIcon } from "@phosphor-icons/react";
+import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { keyOwner, sourceLabel } from "@/agents/agent-labels";
-import { useNow } from "@/agents/use-now";
+import { usageLabel } from "@/agents/run-format";
 import { AgentMark } from "@/components/agents/agent-mark";
+import { PanePullRequest } from "@/components/agents/pane/pane-pull-request";
 import { PaneRow } from "@/components/agents/pane/pane-row";
 import { PaneSection } from "@/components/agents/pane/pane-section";
 import { SlackBinding } from "@/components/agents/pane/slack-binding";
+import { openExternal } from "@/components/agents/run-menu";
+import { RunStatus } from "@/components/agents/run-status";
 
 export function RunPane({
   credential,
@@ -25,26 +32,21 @@ export function RunPane({
   readonly run: RunView;
   readonly transcript: Transcript;
 }) {
-  const now = useNow();
   const info = HARNESS_INFO[run.harness];
-  const ended = isFinal(transcript.state);
-  const pullRequest = transcript.parts.findLast(
-    (part) => part._tag === "PullRequest"
-  );
   const owner = keyOwner(credential);
-  const context = sourceLabel(run.source);
+  const usage = usageLabel(transcript.usage);
+  const steps = transcriptSteps(transcript);
   return (
-    <SidePane aria-label="Run">
-      <SidePane.Header size="pane">
-        <SidePane.Header.Title>Run</SidePane.Header.Title>
-      </SidePane.Header>
-      <SidePane.Body>
-        <dl className="flex flex-col py-2">
+    <SidePane aria-label="Run details" data-run-pane="">
+      <SidePane.Body className="gap-5 px-4 pt-3 pb-4">
+        <dl className="flex flex-col">
           <PaneRow label="Status">
-            {STATE_LABEL[transcript.state]}
-            <span className="text-ink-faint">
-              · {elapsed(run.createdAt, ended ? run.updatedAt : now)}
-            </span>
+            <RunStatus
+              from={run.createdAt}
+              settled="age"
+              settledAt={run.updatedAt}
+              state={transcript.state}
+            />
           </PaneRow>
           <PaneRow label="Agent">
             <AgentMark harness={run.harness} />
@@ -53,50 +55,60 @@ export function RunPane({
               <span className="text-ink-faint">· {owner}</span>
             )}
           </PaneRow>
-          <PaneRow label={info.targetLabel}>
-            {run.target?.label ?? (
-              <span className="text-ink-faint">Not set</span>
-            )}
+          {run.target === null ? null : (
+            <PaneRow label={info.targetLabel}>
+              <span className="truncate">{run.target.label}</span>
+            </PaneRow>
+          )}
+          <PaneRow label="Started from">
+            <span className="truncate">
+              {sourceLabel(run.source) ?? "Agents"}
+            </span>
           </PaneRow>
-          <PaneRow label="Pull request">
-            {pullRequest?._tag === "PullRequest" ? (
-              <a
-                className="flex min-w-0 items-center gap-1.5 text-ink hover:underline"
-                href={pullRequest.url}
-                rel="noreferrer noopener"
-                target="_blank"
-              >
-                <GitPullRequestIcon className="size-3.5 shrink-0" />
-                <span className="truncate">
-                  {pullRequest.number === null
-                    ? pullRequest.url
-                    : `#${pullRequest.number}`}
-                </span>
-              </a>
-            ) : (
-              <span className="text-ink-faint">Not opened yet</span>
-            )}
-          </PaneRow>
+          {usage === "" ? null : (
+            <PaneRow label="Model">
+              <span className="truncate" data-usage="">
+                {usage}
+              </span>
+            </PaneRow>
+          )}
         </dl>
-        <SlackBinding run={run} />
-        <PaneSection title="Context sent">
-          <p className="truncate text-ink-body text-label">
-            {context ?? "The prompt"}
-          </p>
+        <PaneSection title="Pull request">
+          <PanePullRequest
+            agent={info.name}
+            ended={isFinal(transcript.state)}
+            part={latestPart(transcript, "PullRequest")}
+          />
         </PaneSection>
-        <div className="mt-auto flex items-center gap-2 border-border-subtle border-t px-4 py-3">
-          <Button disabled size="mail" variant="line">
-            Hand off…
-          </Button>
-          <Button
-            className="text-destructive"
-            disabled={ended}
-            onClick={onCancel}
-            size="mail"
-            variant="ghost"
-          >
-            Cancel run
-          </Button>
+        {steps.length === 0 ? null : (
+          <PaneSection meta={steps.length} title="Steps">
+            <p className="text-ink-muted text-label first-letter:uppercase">
+              {describeSteps(steps)}
+            </p>
+          </PaneSection>
+        )}
+        <SlackBinding run={run} />
+        <div className="mt-auto flex items-center gap-2">
+          {run.externalUrl === null ? null : (
+            <Button
+              onClick={() => openExternal(run.externalUrl)}
+              size="mail-sm"
+              variant="line"
+            >
+              Open in {info.name}
+              <ArrowUpRightIcon className="size-3" />
+            </Button>
+          )}
+          {isFinal(transcript.state) ? null : (
+            <Button
+              className="text-destructive"
+              onClick={onCancel}
+              size="mail-sm"
+              variant="ghost"
+            >
+              Cancel run
+            </Button>
+          )}
         </div>
       </SidePane.Body>
     </SidePane>

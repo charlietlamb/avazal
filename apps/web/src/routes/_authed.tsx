@@ -3,6 +3,7 @@ import {
   usePaneScope,
 } from "@avazal/ui/lib/state/pane-scope";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 import { useRunNotices } from "@/agents/use-run-notices";
 import { useSlackLinks } from "@/chat/connect/use-slack-links";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
@@ -17,6 +18,7 @@ import { useRefreshAfterLink } from "@/lib/auth/use-refresh-after-link";
 import { desktop } from "@/lib/desktop/desktop";
 import { useDesktopBadge } from "@/lib/desktop/use-desktop-badge";
 import { useDesktopTabKeys } from "@/lib/desktop/use-desktop-tab-keys";
+import { useDownloadToasts } from "@/lib/desktop/use-download-toasts";
 import { usePressNavigation } from "@/lib/input/use-press-navigation";
 import { useNotices } from "@/notices/use-notices";
 import { validatePaneSearch } from "@/objects/object-pane-search";
@@ -26,8 +28,14 @@ import { LinkMenu } from "@/panes/link-menu";
 import { PaneKeys } from "@/panes/pane-keys";
 import { MAIN_SCOPE } from "@/panes/pane-scopes";
 import { useRememberTimeZone } from "@/settings/scheduling/use-remember-time-zone";
+import { useForgetHiddenAppTabs } from "@/tabs/navigation/use-forget-hidden-app-tabs";
 import { useLaunchNewTab } from "@/tabs/navigation/use-launch-new-tab";
 import { useTabNavigation } from "@/tabs/navigation/use-tab-navigation";
+import { usePauseNotices } from "@/triggers/use-pause-notices";
+
+const DemoOverlay = import.meta.env.DEV
+  ? lazy(() => import("@/components/dev/demo/demo-overlay"))
+  : null;
 
 export const Route = createFileRoute("/_authed")({
   beforeLoad: () => currentSession(),
@@ -46,11 +54,14 @@ function WindowLayout() {
   useRememberTimeZone(live.data?.user.id);
   useSlackLinks();
   useDesktopBadge();
+  useDownloadToasts();
   useNotices(live.data?.user.id ?? null);
   useRunNotices(live.data?.user.id ?? null);
+  usePauseNotices(live.data?.user.id ?? null);
   useDesktopTabKeys();
   usePressNavigation();
   useTabNavigation();
+  useForgetHiddenAppTabs();
   useRefreshAfterLink();
   useLaunchNewTab(Boolean(live.data) && session !== "waitlisted");
   const needsSlack = useNeedsSlack(
@@ -76,6 +87,11 @@ function WindowLayout() {
       <LinkMenu />
       <PaneDrag />
       <AppCommandMenu />
+      {DemoOverlay === null ? null : (
+        <Suspense>
+          <DemoOverlay />
+        </Suspense>
+      )}
     </>
   );
 }

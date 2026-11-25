@@ -13,6 +13,11 @@ const MOVES: Readonly<Record<string, readonly [number, number]>> = {
   ArrowRight: [0, 1],
 };
 
+const ROW_KEYS: Readonly<Record<string, readonly [number, number]>> = {
+  j: [1, 0],
+  k: [-1, 0],
+};
+
 const cellOf = (target: EventTarget) => {
   const key = target instanceof HTMLElement ? target.dataset.cell : undefined;
   const at = key?.indexOf(":") ?? -1;
@@ -43,7 +48,16 @@ const shortcutOf = (event: KeyboardEvent): string | null => {
 type Command = (task: Task, fieldId: string) => (() => void) | null;
 
 export function useSheetKeys() {
-  const { cells, rows, setEditing, source, toggleDone } = useTasks();
+  const { archive, cells, follow, rows, setEditing, source, toggleDone } =
+    useTasks(
+      "archive",
+      "cells",
+      "follow",
+      "rows",
+      "setEditing",
+      "source",
+      "toggleDone"
+    );
   const links = useItemLinks();
   const jump = useMessageJump();
   const title = fieldWithRole(source.fields, "title");
@@ -55,17 +69,39 @@ export function useSheetKeys() {
         cells[cells.findIndex((field) => field.id === fieldId) + across];
       return row === undefined || column === undefined
         ? null
-        : () => focusCell(row.id, column.id);
+        : () => {
+            focusCell(row.id, column.id);
+            if (down !== 0) {
+              follow(row.id);
+            }
+          };
     };
+  const archiveAndStep: Command = (task, fieldId) => {
+    if (task.work === undefined) {
+      return null;
+    }
+    const at = rows.indexOf(task);
+    const next = rows[at + 1] ?? rows[at - 1];
+    return () => {
+      if (next !== undefined) {
+        focusCell(next.id, fieldId);
+      }
+      archive(task);
+    };
+  };
   const commands: Readonly<Record<string, Command>> = {
     ...Object.fromEntries(
-      Object.entries(MOVES).map(([key, delta]) => [key, move(delta)])
+      Object.entries({ ...MOVES, ...ROW_KEYS }).map(([key, delta]) => [
+        key,
+        move(delta),
+      ])
     ),
     r: (task) =>
       title?.editable === true
         ? () => setEditing({ itemId: task.id, fieldId: title.id })
         : null,
     e: (task) => () => toggleDone(task),
+    a: archiveAndStep,
     g: (task) => {
       const message = messageOf(task, source.fields);
       return message === null ? null : () => jump(task, message, false);

@@ -3,6 +3,7 @@ import {
   type FieldValue,
   type Task,
   type TaskField,
+  type TaskRef,
 } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
@@ -13,20 +14,21 @@ import { MessagesMenu } from "@/components/tasks/menus/messages-menu";
 import { MessageCard } from "@/components/tasks/messages/message-card";
 import { MessagePreview } from "@/components/tasks/messages/message-preview";
 import { MessagePill, MORE } from "@/components/tasks/messages/message-refs";
-import { useMessageJump } from "@/components/tasks/messages/use-message-jump";
+import { useOpenRef } from "@/components/tasks/messages/use-message-jump";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 import { cellKey } from "@/tasks/cells/cell-focus";
-import { slackMessageRef } from "@/tasks/links/task-message";
+import { refPaste } from "@/tasks/links/task-message";
 import { isTaskDone } from "@/tasks/task-done";
 
-const NOT_A_LINK = "That isn't a Slack message link";
-
-const messageValue = (raw: string): FieldValue | null => {
+const refValueOf = (
+  raw: string,
+  parse: (raw: string) => TaskRef | null
+): FieldValue | null => {
   if (raw.trim() === "") {
     return EMPTY_VALUE;
   }
-  const ref = slackMessageRef(raw);
+  const ref = parse(raw);
   return ref === null ? null : { _tag: "Refs", refs: [ref] };
 };
 
@@ -41,10 +43,15 @@ export function MessageCell({
   readonly look: CellLook;
   readonly task: Task;
 }) {
-  const { doneField, save, setEditing } = useTasks();
+  const { doneField, save, setEditing } = useTasks(
+    "doneField",
+    "save",
+    "setEditing"
+  );
   const { active, start, value } = useCellEdit(task, field);
-  const allowSlackFallback = look.place === "sheet";
-  const jump = useMessageJump(allowSlackFallback);
+  const allowSlackFallback = look.place !== "pane";
+  const open = useOpenRef(task, allowSlackFallback);
+  const paste = refPaste(field);
   const [bad, setBad] = useState(false);
   const cell = cellKey(task.id, field.id);
   const refs = value._tag === "Refs" ? value.refs : [];
@@ -69,14 +76,14 @@ export function MessageCell({
               setEditing(null);
               return true;
             }
-            const next = messageValue(raw);
+            const next = refValueOf(raw, paste.parse);
             if (next === null && exit === "blur") {
               setEditing(null);
               return true;
             }
             if (next === null) {
               setBad(true);
-              showTodoToast({ id: "todo:link", title: NOT_A_LINK });
+              showTodoToast({ id: "todo:link", title: paste.invalid });
               return false;
             }
             if (next._tag !== "Empty") {
@@ -85,7 +92,7 @@ export function MessageCell({
             setEditing(null);
             return true;
           }}
-          placeholder="Paste a Slack link"
+          placeholder={paste.hint}
         />
       </span>
     );
@@ -114,7 +121,7 @@ export function MessageCell({
     <button
       className="flex min-w-0 rounded-tile outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
       data-cell={cell}
-      onClick={(event) => jump(task, first, event.metaKey || event.ctrlKey)}
+      onClick={(event) => open(first, event.metaKey || event.ctrlKey)}
       type="button"
     >
       <MessagePill done={isTaskDone(task, doneField)} refValue={first} />
@@ -130,24 +137,32 @@ export function MessageCell({
         <span className={MORE}>+{rest.length}</span>
       </MessagesMenu>
     );
+  const message = first.kind === "message";
   if (look.place === "pane") {
     return (
       <div
         className={cn(look.lane, "flex-col items-start gap-1.5")}
         data-design={design}
       >
-        <MessageCard
-          fallback={pill}
-          onOpen={(newTab) => jump(task, first, newTab)}
-          refValue={first}
-        />
+        {message ? (
+          <MessageCard
+            onOpen={(newTab) => open(first, newTab)}
+            refValue={first}
+          />
+        ) : (
+          pill
+        )}
         {more}
       </div>
     );
   }
   return (
     <span className={look.lane} data-design={design}>
-      <MessagePreview refValue={first}>{pill}</MessagePreview>
+      {message ? (
+        <MessagePreview refValue={first}>{pill}</MessagePreview>
+      ) : (
+        pill
+      )}
       {more}
     </span>
   );

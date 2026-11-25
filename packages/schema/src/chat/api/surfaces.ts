@@ -15,6 +15,7 @@ import {
 import {
   Task,
   TaskCreate,
+  TaskFilesAttach,
   TaskSource,
   TaskValueUpdate,
   TaskView,
@@ -44,10 +45,12 @@ import {
   BookmarkRequest,
   CanvasDirectory,
   CanvasDocument,
+  CreatedSurface,
   FilesPage,
   FilesQuery,
   HuddlesPage,
   MessageList,
+  SurfaceCreate,
   TabTitles,
   TabTitlesQuery,
 } from "../surfaces";
@@ -224,6 +227,17 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
       .addError(ChatRejected)
   )
   .add(
+    HttpApiEndpoint.post(
+      "createSurface",
+      "/v1/chat/conversations/:conversationId/surfaces"
+    )
+      .setPath(ConversationPath)
+      .setPayload(SurfaceCreate)
+      .addSuccess(CreatedSurface, { status: 201 })
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
     HttpApiEndpoint.get(
       "canvas",
       "/v1/chat/conversations/:conversationId/canvases/:fileId"
@@ -272,6 +286,17 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
     )
       .setPath(ListItemPath)
       .setPayload(TaskValueUpdate)
+      .addSuccess(Task)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "attachTaskFiles",
+      "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/files"
+    )
+      .setPath(ListItemPath)
+      .setPayload(TaskFilesAttach)
       .addSuccess(Task)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)

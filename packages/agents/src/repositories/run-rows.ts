@@ -1,6 +1,6 @@
 import type { agentRun } from "@avazal/db/schema";
 import {
-  isFinal,
+  nextRunState,
   type RunEvent,
   RunState,
 } from "@avazal/schema/agents/runs/events";
@@ -10,6 +10,7 @@ import type {
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
 import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Option, Schema } from "effect";
 import { ThreadReply } from "../ports/run-replies";
 
@@ -39,6 +40,7 @@ export const viewOf = (row: RunRow): RunView => ({
   source: row.source,
   bound: row.bound,
   requesterId: row.requesterUserId,
+  ...(row.triggerId === null ? {} : { triggerId: row.triggerId as TriggerId }),
   lastSeq: row.lastSeq,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
@@ -50,6 +52,6 @@ export const nextState = (
 ): RunState =>
   events.reduce<RunState>(
     (state, event) =>
-      event._tag === "StateChanged" && !isFinal(state) ? event.state : state,
+      event._tag === "StateChanged" ? nextRunState(state, event.state) : state,
     current
   );

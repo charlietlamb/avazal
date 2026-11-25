@@ -1,11 +1,14 @@
 import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
+import { isFinal } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type { RunView } from "@avazal/schema/agents/runs/run";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { useState } from "react";
 import { useRunActions } from "@/agents/use-run-actions";
 import { useRunTranscript } from "@/agents/use-run-transcript";
 import { RunComposer } from "@/components/agents/composer/run-composer";
+import { RunEnded } from "@/components/agents/composer/run-ended";
 import { RunPane } from "@/components/agents/pane/run-pane";
 import { RunHeader } from "@/components/agents/run-header";
 import { RunThread } from "@/components/agents/thread/run-thread";
@@ -14,11 +17,17 @@ import { InlineError } from "@/components/errors/inline-error";
 export function RunPanel({
   credentials,
   live,
+  onEditPrompt,
+  onStarted,
+  onTogglePane,
   paneOpen,
   runId,
 }: {
   readonly credentials: readonly CredentialView[];
   readonly live: boolean;
+  readonly onEditPrompt: (prompt: string) => void;
+  readonly onStarted: (run: RunView) => void;
+  readonly onTogglePane: () => void;
   readonly paneOpen: boolean;
   readonly runId: AgentRunId;
 }) {
@@ -40,26 +49,48 @@ export function RunPanel({
   const cancel = () => setCancelling(true);
   return (
     <>
-      <SidePane.Layout
-        pane={
-          paneOpen ? (
-            <RunPane
-              credential={credentials.find(
-                (credential) => credential.id === run.credentialId
-              )}
-              onCancel={cancel}
-              run={run}
-              transcript={transcript}
-            />
-          ) : null
-        }
-      >
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <RunHeader onCancel={cancel} run={run} usage={transcript.usage} />
-          <RunThread run={run} transcript={transcript} />
-          <RunComposer key={run.id} run={run} state={transcript.state} />
-        </section>
-      </SidePane.Layout>
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <RunHeader
+          onCancel={cancel}
+          onTogglePane={onTogglePane}
+          paneOpen={paneOpen}
+          run={run}
+          state={transcript.state}
+        />
+        <SidePane.Layout
+          pane={
+            paneOpen ? (
+              <RunPane
+                credential={credentials.find(
+                  (credential) => credential.id === run.credentialId
+                )}
+                onCancel={cancel}
+                run={run}
+                transcript={transcript}
+              />
+            ) : null
+          }
+        >
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <RunThread run={run} transcript={transcript} />
+            {isFinal(transcript.state) ? (
+              <RunEnded
+                onEditPrompt={onEditPrompt}
+                onStarted={onStarted}
+                run={run}
+                transcript={transcript}
+              />
+            ) : (
+              <RunComposer
+                key={run.id}
+                onStop={cancel}
+                run={run}
+                state={transcript.state}
+              />
+            )}
+          </div>
+        </SidePane.Layout>
+      </section>
       <ConfirmDialog
         confirmLabel="Cancel run"
         description="The agent stops working. Anything it already pushed stays."

@@ -1,3 +1,4 @@
+import { ENTER_MOTION } from "@avazal/ui/lib/motion";
 import { cn } from "@avazal/ui/lib/utils";
 import { TabSlot } from "@/components/tabs/strip/tab-slot";
 import { TabFace } from "@/components/tabs/tab-face";
@@ -10,7 +11,8 @@ export function IncomingTab({ label }: { readonly label: string }) {
       aria-hidden
       className={cn(
         TAB,
-        "origin-left starting:scale-96 bg-primary/10 text-ink starting:opacity-0 ring-1 ring-primary ring-inset transition-[scale,opacity] duration-200 ease-out hover:bg-primary/10 motion-reduce:starting:scale-100"
+        "origin-left starting:scale-96 bg-primary/10 text-ink ring-1 ring-primary ring-inset",
+        ENTER_MOTION
       )}
       data-pane-drop-zone="tab"
     >

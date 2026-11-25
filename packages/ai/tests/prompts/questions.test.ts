@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Probability } from "@avazal/schema/mail/ai";
+import { Probability } from "@avazal/schema/ai/probability";
 import { Schema } from "effect";
 import { fromPerson, needsReply, Question } from "../../src/domain/questions";
 
@@ -47,5 +47,44 @@ describe("core questions", () => {
     expect(
       (needsReply.wire.instructions as Record<string, string>).question
     ).toBe("Does the account owner owe a written reply in `thread`?");
+  });
+});
+
+describe("Question.choice", () => {
+  const kind = Question.choice({
+    instructions: "What kind of message is this?",
+    criteria: { bug: "Something is broken", other: "Anything else" },
+  });
+
+  test("sends the options as criteria", () => {
+    expect(kind.wire).toEqual({
+      type: "choice",
+      instructions: "What kind of message is this?",
+      criteria: { bug: "Something is broken", other: "Anything else" },
+    });
+  });
+
+  test("decodes the chosen option with every probability", () => {
+    const decode = Schema.decodeUnknownEither(kind.answer);
+    expect(
+      Schema.decodeUnknownSync(kind.answer)({
+        type: "choice",
+        choice: "bug",
+        probabilities: { bug: 0.8, other: 0.2 },
+        confidence: 0.7,
+      })
+    ).toEqual({
+      type: "choice",
+      choice: "bug",
+      probabilities: {
+        bug: Probability.make(0.8),
+        other: Probability.make(0.2),
+      },
+    });
+    expect(
+      decode({ type: "choice", choice: "feature", probabilities: { bug: 1 } })
+        ._tag
+    ).toBe("Left");
+    expect(decode({ type: "noul", noul: 0.5 })._tag).toBe("Left");
   });
 });

@@ -7,8 +7,9 @@ import type { RailSpace } from "@/components/shell/rail/rail-spaces";
 import { sectionTab, settingsTab } from "@/tabs/store/tab-schema";
 
 const chat: RecentPlace = {
-  id: ConversationId.make("chcv_a"),
+  id: "chcv_a",
   kind: "chat",
+  conversationId: ConversationId.make("chcv_a"),
   workspaceId: ChatWorkspaceId.make("chws_a"),
   title: "design",
   glyph: "channel",

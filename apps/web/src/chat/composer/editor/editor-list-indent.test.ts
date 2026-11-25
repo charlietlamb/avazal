@@ -66,6 +66,18 @@ describe("shiftListItems", () => {
     ).toBe("<ol><li>a</li><li>b</li><ol><li>c</li></ol></ol>");
   });
 
+  test("Shift+Tab keeps a numbered item numbered under a bullet, as Slack does", () => {
+    expect(
+      shift(
+        "<ul><li>a</li><ol><li>b</li><li>c</li></ol><li>d</li></ul>",
+        "ol li:first-child",
+        "outdent"
+      ).html
+    ).toBe(
+      "<ul><li>a</li></ul><ol><li>b</li><ol><li>c</li></ol></ol><ul><li>d</li></ul>"
+    );
+  });
+
   test("outdenting a top-level item turns it into a line and keeps the caret", () => {
     const { html, selection } = shift(
       "<ul><li>a</li><li>b</li><li>c</li></ul>",

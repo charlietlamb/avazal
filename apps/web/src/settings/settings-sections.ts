@@ -1,3 +1,4 @@
+import { KEY_HARNESS_NAMES } from "@avazal/schema/agents/runs/catalog";
 import type { FeatureSwitches } from "@/workspace-features/use-workspace-features";
 
 const SETTINGS_GROUPS = [
@@ -89,8 +90,15 @@ const SETTINGS_GROUPS = [
       {
         id: "coding-agents",
         label: "Coding agents",
-        command: "Connect Devin, Capy or Claude",
+        command: `Connect ${KEY_HARNESS_NAMES}`,
         to: "/settings/coding-agents",
+      },
+      {
+        id: "triggers",
+        label: "Triggers",
+        command: "Send matching messages to an agent",
+        to: "/settings/triggers",
+        wide: true,
       },
       {
         id: "agents",

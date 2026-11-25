@@ -19,9 +19,11 @@ import {
   SlackCanvasSourceLive,
   UNRECOGNIZED_EXPORT,
 } from "@avazal/slack/canvas/canvas-source";
+import { SLACK_NOT_VISIBLE_ERRORS } from "@avazal/slack/transport/error-codes";
 import type { WireError } from "@avazal/slack/transport/wire";
 import { Config, Duration, Effect, Layer, Schema } from "effect";
 import { accessConfirmations } from "./access-confirmations";
+import { documentAccessStore } from "./document-access-store";
 import {
   DocumentSourceIdentity,
   DocumentSourceIdentityLive,
@@ -61,6 +63,10 @@ const documentError = (error: WireError): DocumentError => {
         : "Slack could not complete this operation",
   });
 };
+const accessError = (error: WireError) =>
+  error._tag === "SlackApiError" && SLACK_NOT_VISIBLE_ERRORS.has(error.error)
+    ? new DocumentNotFound()
+    : documentError(error);
 const writeError = (error: WireError) =>
   error._tag === "SlackApiError" &&
   [
@@ -155,7 +161,7 @@ const ProvidersLive = Layer.effect(
     });
   })
 );
-const AccessLive = Layer.effect(
+const AccessLive = Layer.scoped(
   DocumentSourceAccess,
   Effect.gen(function* () {
     const identity = yield* DocumentSourceIdentity;
@@ -164,18 +170,41 @@ const AccessLive = Layer.effect(
       Config.map(Duration.seconds),
       Config.withDefault(Duration.minutes(5))
     );
-    const confirmed = yield* accessConfirmations(busy, fresh);
+    const confirmed = accessConfirmations(
+      yield* documentAccessStore,
+      busy,
+      fresh,
+      yield* Effect.scope
+    );
     return DocumentSourceAccess.of({
-      check: (member, binding) =>
+      check: (member, binding, revalidate = false) =>
         Effect.gen(function* () {
           if (binding.organizationId !== member.organizationId) {
             return yield* new DocumentNotFound();
           }
-          const { caller, canWrite } = yield* identity.resolve(member, binding);
+          const { caller, canWrite } = yield* identity.authorize(
+            member,
+            binding
+          );
+          const key = {
+            userId: member.userId,
+            workspaceId: binding.workspaceId,
+            remoteObjectId: binding.remoteObjectId,
+          };
+          const authenticated = revalidate
+            ? caller
+            : Effect.succeed(
+                yield* caller.pipe(Effect.mapError(documentError))
+              );
           yield* confirmed(
-            `${member.userId}:${binding.workspaceId}:${binding.remoteObjectId}`,
-            slack.access(caller, binding.remoteObjectId)
-          ).pipe(Effect.mapError(documentError));
+            key,
+            authenticated.pipe(
+              Effect.flatMap((resolved) =>
+                slack.access(resolved, binding.remoteObjectId)
+              )
+            ),
+            revalidate
+          ).pipe(Effect.mapError(accessError));
           return {
             canWrite,
             url: slackFileUrl(

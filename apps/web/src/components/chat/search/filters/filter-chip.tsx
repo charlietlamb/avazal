@@ -1,7 +1,8 @@
+import { ChevronIcon } from "@avazal/ui/components/icons/menu-icons";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentType, ReactNode } from "react";
-import { ChevronIcon, CloseIcon } from "@/components/icons/app-icons";
+import { CloseIcon } from "@/components/icons/app-icons";
 
 const TEXT_MENU_TRIGGER = `flex h-7 max-w-60 shrink-0 items-center gap-1 rounded-tile font-medium text-xs leading-4 outline-none ${FOCUS_RING}`;
 

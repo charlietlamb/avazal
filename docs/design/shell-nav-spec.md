@@ -28,7 +28,7 @@ Decisions the boards carry:
 | Tab slot | `apps/web/src/components/tabs/strip/tab-slot.tsx` | `<TabSlot active indicator close={{ label, onClose }} />`: one 18px slot. `indicator` shows; `close` replaces it on hover, focus and when active. Omit `close` for home tabs. |
 | Tab indicator | `apps/web/src/components/tabs/tab-view.tsx` | `TabView.indicator: TabIndicator \| null`, `TabIndicator = { kind: "count"; count } \| { kind: "dot" }`. A non-null indicator also makes the title medium (`UNREAD_TAB`). |
 | Saved workspace tabs | `apps/web/src/tabs/store/tab-store.ts`, `apps/web/src/routes/_authed/chat.tsx` | A successful workspace read removes tabs for workspaces no longer available. Mail, calendar and connected workspace tabs remain. Obsolete workspace links recover to Chat Activity. Failed workspace reads preserve saved tabs. |
-| Strip capacity | `apps/web/src/tabs/tab-model.ts` | `tabCapacity` reserves the 28px new-tab button and the 48px `+N` tile; `slotsBesideMenu(width)`. |
+| Strip capacity | `apps/web/src/tabs/bar/tab-layout.ts` | `tabCapacity(width, count)` over the strip's own measured width (it is `flex-1`; the trailing controls are `shrink-0`). Reserves the 28px new-tab button and the 48px `+N` tile; `slotsBesideMenu(width)`. |
 | Toast frame | `packages/ui/src/components/toast/toast.tsx` (`Toast`) | 480 × 36, `raised`, `shadow-toast`, `rounded-md`, `pl-3 pr-1`, 10px gap. |
 
 ### Tokens added or changed
@@ -111,7 +111,7 @@ Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`,
 | Element | Value |
 |---|---|
 | Rail | 48px wide (`w-12`), full height, on `background` (no fill, no ring; the 1px ring on the board is presentation), column, items centred, 6px gap (`gap-1.5`), 8px top padding, 12px bottom padding. |
-| Logo | 36px box (`size-9`), Avazal mark 18px (`size-4.5`) in `ink`. |
+| Workspace logo | 36px box (`size-9`) holding the active organization's logo as a 28px `rounded-md` tile (`OrganizationLogo size="rail"`, `rail-workspace-menu.tsx`), the same size and corners as the account avatar at the foot, with a 1px inset `tab-edge` ring so any logo keeps its shape. No logo: the first letter on `avatar-gray`. No organization: the Avazal mark 18px in `ink`. Tooltip: the workspace name. Click opens the workspace menu (`side="right"`, 8px offset, `align="start"`, 280px): header with the 36px logo, the name 14 / 20 semibold `ink` and "domain · N members" 12 / 16 `ink-muted`; then Workspaces (the switcher, only with two or more); then Invite people (Settings → Members) and Workspace settings (Settings → Organization). Open: 1px `edge` ring 2px out. Paper "avazal premium", page "Org logo · rail · round 1". The account menu no longer lists workspaces. |
 | Space list | column, 8px gap (`gap-2`), 6px top padding (`pt-1.5`). |
 | Space tile | 34px square (`size-8.5`), 8px radius (`rounded-md`). Icon centred. |
 | Idle tile | no fill, icon `ink-faint`. |
@@ -182,6 +182,7 @@ Strip:
 | Order | back, forward, home tab, tabs, `+N`, new tab, spacer, sidebar/pane toggle, Update. |
 | Back / forward | 28px (`size-7`), 7px radius (`rounded-control`, `Button size="mail-icon" variant="ghost"`), 14px chevron, stroke 1.4. Enabled `icon`; disabled (nothing to go to) `ink-ghost`. Replace the Phosphor carets with the Paper chevron paths. |
 | Tab | `TAB`: 28px, 192px (`w-48`) shrinking to 104px (`min-w-26`), 8px radius, `pl-2.5 pr-2`, 8px gap. |
+| Fill | The strip takes every pixel up to the trailing controls. Tabs sit at 192px with new tab right after the last; when they don't fit they shrink evenly until the new tab (or `+N` then new tab) is flush with the end, and tabs only move into `+N` once they would drop below 104px. No dead gap before the controls. |
 | Idle | `tab` fill, title 13 / 20 medium `ink-secondary`, mark `icon`. |
 | Hover | `tab-hover` fill; the slot shows close. |
 | Active | `ACTIVE_TAB`: `tab-active` fill, no ring; title and mark `ink`; the slot shows close. Tabs are 28px, 8px radius, no fill at rest, title 13 / 18 medium `ink-muted`. |

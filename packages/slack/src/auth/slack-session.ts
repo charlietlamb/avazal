@@ -4,14 +4,7 @@ import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
 import type { Persona } from "@avazal/schema/agents/identity";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { HttpClient } from "@effect/platform";
-import {
-  Clock,
-  Effect,
-  Option,
-  type Redacted,
-  type Ref,
-  type Schema,
-} from "effect";
+import { Clock, Effect, Option, Redacted, type Ref, type Schema } from "effect";
 import { conversationChanges } from "../mapping/conversations/conversation";
 import {
   historyChanges,
@@ -25,11 +18,16 @@ import {
 import { fileUpserted } from "../mapping/messages/files";
 import { emojiChanges } from "../mapping/rich-text/emoji";
 import { makeFiles } from "../provider/files/slack-files";
+import type { ListSchemas } from "../provider/reads/slack-list-reads";
 import { makePresence } from "../provider/reads/slack-presence";
 import { setProfilePhoto } from "../provider/reads/slack-profile-photo";
 import { threadReplies } from "../provider/reads/slack-replies";
 import { makeSearch } from "../provider/reads/slack-search";
 import { makeSurfaces } from "../provider/reads/slack-surfaces";
+import {
+  commentReadScope,
+  makeTaskCommentContinuations,
+} from "../provider/reads/task-comment-continuations";
 import { readTaskCommentPage } from "../provider/reads/task-comment-page";
 import { makeAdmin } from "../provider/writes/slack-admin";
 import {
@@ -57,6 +55,7 @@ import { nextCursor } from "../transport/cursor-stream";
 import { pageLimit, type SlackMethod } from "../transport/tiers";
 import {
   type Caller,
+  lookupError,
   type Params,
   readError,
   type SlackWireShape,
@@ -81,10 +80,14 @@ const page = (
 export interface SessionDeps {
   readonly apiUrl?: string;
   readonly appListed: boolean;
+  readonly commentContinuations?: Effect.Effect.Success<
+    typeof makeTaskCommentContinuations
+  >;
   readonly http: HttpClient.HttpClient;
   readonly identify: (
     token: Redacted.Redacted
   ) => Effect.Effect<AuthTest, WireError>;
+  readonly listSchemas?: ListSchemas;
   readonly titles: Ref.Ref<ReadonlyMap<string, string>>;
   readonly wire: SlackWireShape;
 }
@@ -94,6 +97,8 @@ export const makeSession = (
   token: Redacted.Redacted,
   persona?: Persona
 ): ChatSession => {
+  const continuations =
+    deps.commentContinuations ?? Effect.runSync(makeTaskCommentContinuations);
   const caller = Effect.map(
     deps.identify(token),
     (who): Caller & { readonly self: ExternalId } => ({
@@ -118,6 +123,11 @@ export const makeSession = (
     params: Params,
     schema: Schema.Schema<A, I>
   ) => raw(method, params, schema).pipe(Effect.mapError(readError));
+  const lookup = <A, I>(
+    method: SlackMethod,
+    params: Params,
+    schema: Schema.Schema<A, I>
+  ) => raw(method, params, schema).pipe(Effect.mapError(lookupError));
   const write = (
     method: SlackMethod,
     params: Params,
@@ -152,7 +162,7 @@ export const makeSession = (
 
   const conversationInfo = (conversationId: ExternalId) =>
     Effect.gen(function* () {
-      const { result, self } = yield* read(
+      const { result, self } = yield* lookup(
         "conversations.info",
         { channel: conversationId },
         ConversationInfo
@@ -186,7 +196,7 @@ export const makeSession = (
     conversationInfo,
     history: (conversationId, request) =>
       Effect.map(
-        read(
+        lookup(
           "conversations.history",
           {
             channel: conversationId,
@@ -212,7 +222,7 @@ export const makeSession = (
       threadReplies(
         (params) =>
           Effect.map(
-            read("conversations.replies", params, MessagePage),
+            lookup("conversations.replies", params, MessagePage),
             ({ result }) => result
           ),
         {
@@ -256,7 +266,7 @@ export const makeSession = (
       ),
     fileInfo: (fileId) =>
       Effect.gen(function* () {
-        const { result } = yield* read(
+        const { result } = yield* lookup(
           "files.info",
           { file: fileId },
           FileInfo
@@ -269,7 +279,7 @@ export const makeSession = (
     fileStream,
     reactions: (conversationId, messageId) =>
       Effect.map(
-        read(
+        lookup(
           "reactions.get",
           { channel: conversationId, timestamp: messageId, full: true },
           ReactionsGet
@@ -339,7 +349,12 @@ export const makeSession = (
     ...makePresence({ read, write, now }),
     ...makeSearch(read),
     ...writes,
-    ...makeSurfaces({ call: writeCall, download, listed: deps.appListed }),
+    ...makeSurfaces({
+      call: writeCall,
+      download,
+      listed: deps.appListed,
+      ...(deps.listSchemas === undefined ? {} : { schemas: deps.listSchemas }),
+    }),
     ...makeAdmin({
       conversationInfo,
       now,
@@ -388,33 +403,77 @@ export const makeSession = (
     ...makeTaskComments({
       send: session.send,
       replies: (channel, ts, before) =>
-        Effect.map(
-          readTaskCommentPage(
-            (cursor) =>
-              Effect.map(
-                read(
-                  "conversations.replies",
-                  {
-                    channel,
-                    ts,
-                    cursor,
-                    latest: before,
-                    limit: pageLimit(
+        deps.appListed
+          ? Effect.map(
+              readTaskCommentPage(
+                (cursor) =>
+                  Effect.map(
+                    read(
                       "conversations.replies",
-                      deps.appListed,
-                      15
+                      {
+                        channel,
+                        ts,
+                        cursor,
+                        latest: before,
+                        limit: pageLimit(
+                          "conversations.replies",
+                          deps.appListed,
+                          PAGE_SIZE
+                        ),
+                      },
+                      MessagePage
                     ),
-                  },
-                  MessagePage
-                ),
-                ({ result }) => result
+                    ({ result }) => result
+                  ),
+                ts,
+                14,
+                before
               ),
-            ts,
-            14,
-            before
-          ),
-          ({ messages, next }) => page(historyChanges(channel, messages), next)
-        ),
+              ({ messages, next }) =>
+                page(historyChanges(channel, messages), next)
+            )
+          : Effect.gen(function* () {
+              const who = yield* caller.pipe(Effect.mapError(readError));
+              const scope = JSON.stringify([
+                commentReadScope(
+                  Redacted.value(token),
+                  who.teamId ?? "",
+                  who.self
+                ),
+                channel,
+                ts,
+              ]);
+              const result = yield* continuations(
+                scope,
+                ts,
+                (cursor, latest) =>
+                  Effect.map(
+                    read(
+                      "conversations.replies",
+                      {
+                        channel,
+                        ts,
+                        cursor,
+                        latest,
+                        limit: pageLimit(
+                          "conversations.replies",
+                          false,
+                          PAGE_SIZE
+                        ),
+                      },
+                      MessagePage
+                    ),
+                    ({ result }) => result
+                  ),
+                before
+              );
+              return {
+                ...page(historyChanges(channel, result.messages), result.next),
+                ...(result.continuation === undefined
+                  ? {}
+                  : { continuation: result.continuation }),
+              };
+            }),
     }),
   };
 };

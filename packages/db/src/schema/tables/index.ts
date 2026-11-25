@@ -1,4 +1,6 @@
+export * from "../agents/asks";
 export * from "../agents/coding-agents";
+export * from "../ambient/ambient";
 export * from "../auth/accounts";
 export * from "../auth/agent-identities";
 export * from "../auth/api-keys";
@@ -20,6 +22,7 @@ export * from "../contacts/people-profiles";
 export * from "../crypto/data-keys";
 export * from "../documents/documents";
 export * from "../github-work";
+export * from "../linear";
 export * from "../mail/accounts";
 export * from "../mail/classifications";
 export * from "../mail/drafts";

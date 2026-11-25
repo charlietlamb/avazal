@@ -1,0 +1,203 @@
+import { expect } from "bun:test";
+import {
+  HarnessKeys,
+  HarnessKeysLive,
+} from "@avazal/agents/repositories/harness-keys";
+import { RunStoreLive } from "@avazal/agents/repositories/run-store";
+import { HarnessesLive } from "@avazal/agents/services/harnesses";
+import { RunWakeLive } from "@avazal/agents/services/run-wake";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { Database } from "@avazal/db/client";
+import { trigger } from "@avazal/db/schema";
+import type {
+  TriggerDraft,
+  TriggerScope,
+} from "@avazal/schema/ambient/triggers/trigger";
+import type { Member } from "@avazal/schema/principal";
+import { it } from "@avazal/testing/effect-test";
+import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
+import { TestDatabase } from "@avazal/testing/test-database";
+import { FetchHttpClient } from "@effect/platform";
+import { ConfigProvider, Effect, Layer } from "effect";
+import { TriggerStoreLive } from "../src/repositories/trigger-store";
+import { Triggers, TriggersLive } from "../src/services/triggers";
+
+const TriggersTestLive = TriggersLive.pipe(
+  Layer.provideMerge(TriggerStoreLive),
+  Layer.provideMerge(RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))),
+  Layer.provideMerge(HarnessKeysLive),
+  Layer.provide(HarnessesLive),
+  Layer.provide(FetchHttpClient.layer),
+  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(TestDatabase),
+  Layer.provide(
+    Layer.setConfigProvider(
+      ConfigProvider.fromMap(
+        new Map([["AGENTS_SCRIPTED_HARNESS", "true"]])
+      ).pipe(ConfigProvider.orElse(ConfigProvider.fromEnv))
+    )
+  )
+);
+
+const tenancy = (slug: string) =>
+  Effect.gen(function* () {
+    const admin = yield* seedOrganization(`${slug}-a`);
+    const member = yield* seedMember(admin.organizationId, `${slug}-b`);
+    const outsider = yield* seedOrganization(`${slug}-c`);
+    return { admin, member, outsider };
+  });
+
+const connect = (member: Member, shared: boolean) =>
+  Effect.flatMap(HarnessKeys, (keys) =>
+    keys.connect(member, { key: "fake_secret_value_123", shared })
+  );
+
+const draftFor = (
+  credentialId: TriggerDraft["agent"]["credentialId"],
+  scope: TriggerScope
+): TriggerDraft => ({
+  name: "Support bugs",
+  scope,
+  when: [
+    { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+    { fieldId: "where", op: { _tag: "Is", values: ["C_support"] } },
+  ],
+  agent: { credentialId, targetId: "demo" },
+  prompt: "Find the cause and open a draft PR.",
+});
+
+const tagOf = <A, E extends { readonly _tag: string }, R>(
+  effect: Effect.Effect<A, E, R>
+) => Effect.map(Effect.flip(effect), (error) => error._tag);
+
+it.live(TriggersTestLive)("triggers", (it) => {
+  it.effect("round-trips a trigger through sealed storage", () =>
+    Effect.gen(function* () {
+      const { admin } = yield* tenancy("trg-roundtrip");
+      const triggers = yield* Triggers;
+      const key = yield* connect(admin, true);
+      const draft = draftFor(key.id, "team");
+      const created = yield* triggers.create(admin, draft);
+      expect(created).toMatchObject({
+        ...draft,
+        ownerId: admin.userId,
+        enabled: true,
+        paused: null,
+        lastRunAt: null,
+      });
+      expect(yield* triggers.list(admin)).toEqual([created]);
+
+      const [raw] = yield* Effect.flatMap(Database, (db) =>
+        Effect.promise(() => db.select().from(trigger))
+      );
+      const sealedName = Buffer.from(raw?.name as Uint8Array).toString(
+        "latin1"
+      );
+      expect(sealedName).not.toContain("Support bugs");
+
+      const edited = yield* triggers.update(admin, created.id, {
+        ...draft,
+        name: "Billing bugs",
+        when: [{ fieldId: "about", op: { _tag: "Contains", text: "billing" } }],
+      });
+      expect(edited.name).toBe("Billing bugs");
+      expect(edited.when).toEqual([
+        { fieldId: "about", op: { _tag: "Contains", text: "billing" } },
+      ]);
+
+      expect((yield* triggers.toggle(admin, created.id, false)).enabled).toBe(
+        false
+      );
+      expect((yield* triggers.toggle(admin, created.id, true)).enabled).toBe(
+        true
+      );
+      yield* triggers.remove(admin, created.id);
+      expect(yield* triggers.list(admin)).toEqual([]);
+    })
+  );
+
+  it.effect("only admins create and edit team triggers", () =>
+    Effect.gen(function* () {
+      const { admin, member } = yield* tenancy("trg-admin");
+      const triggers = yield* Triggers;
+      const shared = yield* connect(admin, true);
+      expect(
+        yield* tagOf(triggers.create(member, draftFor(shared.id, "team")))
+      ).toBe("Forbidden");
+
+      const team = yield* triggers.create(admin, draftFor(shared.id, "team"));
+      expect((yield* triggers.list(member)).map(({ id }) => id)).toEqual([
+        team.id,
+      ]);
+      const teamDraft = draftFor(shared.id, "team");
+      expect(yield* tagOf(triggers.update(member, team.id, teamDraft))).toBe(
+        "Forbidden"
+      );
+      expect(yield* tagOf(triggers.toggle(member, team.id, false))).toBe(
+        "Forbidden"
+      );
+      expect(yield* tagOf(triggers.remove(member, team.id))).toBe("Forbidden");
+    })
+  );
+
+  it.effect("team triggers need a shared workspace key", () =>
+    Effect.gen(function* () {
+      const { admin } = yield* tenancy("trg-shared");
+      const triggers = yield* Triggers;
+      const personal = yield* connect(admin, false);
+      expect(
+        yield* tagOf(triggers.create(admin, draftFor(personal.id, "team")))
+      ).toBe("SharedKeyRequired");
+      const mine = yield* triggers.create(
+        admin,
+        draftFor(personal.id, "personal")
+      );
+      expect(
+        yield* tagOf(
+          triggers.update(admin, mine.id, draftFor(personal.id, "team"))
+        )
+      ).toBe("SharedKeyRequired");
+    })
+  );
+
+  it.effect("keeps personal triggers to their owner and org", () =>
+    Effect.gen(function* () {
+      const { admin, member, outsider } = yield* tenancy("trg-personal");
+      const triggers = yield* Triggers;
+      const key = yield* connect(member, false);
+      const mine = yield* triggers.create(member, draftFor(key.id, "personal"));
+      expect(yield* triggers.list(admin)).toEqual([]);
+      expect(yield* triggers.list(outsider)).toEqual([]);
+      expect(yield* tagOf(triggers.remove(admin, mine.id))).toBe(
+        "TriggerNotFound"
+      );
+      expect(yield* tagOf(triggers.toggle(outsider, mine.id, false))).toBe(
+        "TriggerNotFound"
+      );
+      expect(
+        yield* tagOf(triggers.update(admin, mine.id, draftFor(key.id, "team")))
+      ).toBe("TriggerNotFound");
+    })
+  );
+
+  it.effect("refuses an agent that isn't connected or is broken", () =>
+    Effect.gen(function* () {
+      const { admin, member } = yield* tenancy("trg-agent");
+      const triggers = yield* Triggers;
+      const someoneElses = yield* connect(admin, false);
+      expect(
+        yield* tagOf(
+          triggers.create(member, draftFor(someoneElses.id, "personal"))
+        )
+      ).toBe("AgentUnavailable");
+
+      const key = yield* connect(admin, true);
+      const team = yield* triggers.create(admin, draftFor(key.id, "team"));
+      yield* triggers.toggle(admin, team.id, false);
+      yield* Effect.flatMap(HarnessKeys, (keys) => keys.mark(key.id, "broken"));
+      expect(yield* tagOf(triggers.toggle(admin, team.id, true))).toBe(
+        "AgentUnavailable"
+      );
+    })
+  );
+});

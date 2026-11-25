@@ -1,5 +1,9 @@
+import { DialogPresenceContext } from "@avazal/ui/components/ui/dialog/dialog-presence-context";
+import { toastHostRef } from "@avazal/ui/lib/notifications/toast-host";
+import { LIGHTBOX } from "@avazal/ui/lib/popup";
+import { cn } from "@avazal/ui/lib/utils";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, use, useCallback, useRef, useState } from "react";
 
 export function LightboxRoot({
   children,
@@ -10,9 +14,18 @@ export function LightboxRoot({
   readonly children: ReactNode;
   readonly label: string;
   readonly onClose: () => void;
-  readonly open: boolean;
+  readonly open?: boolean;
 }) {
   const popup = useRef<HTMLDivElement>(null);
+  const [claimToasts] = useState(toastHostRef);
+  const popupRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      popup.current = node;
+      claimToasts(node);
+    },
+    [claimToasts]
+  );
+  const presence = use(DialogPresenceContext);
   return (
     <DialogPrimitive.Root
       onOpenChange={(next, details) => {
@@ -26,15 +39,23 @@ export function LightboxRoot({
         }
         onClose();
       }}
-      open={open}
+      onOpenChangeComplete={(next) => {
+        if (!next) {
+          presence?.onExited();
+        }
+      }}
+      open={open ?? presence?.open ?? true}
     >
       <DialogPrimitive.Portal>
         <DialogPrimitive.Popup
           aria-label={label}
-          className="fixed inset-0 z-50 flex flex-col bg-media-backdrop outline-none backdrop-blur-md"
+          className={cn(
+            LIGHTBOX,
+            "fixed inset-0 z-50 flex flex-col bg-media-backdrop outline-none backdrop-blur-md"
+          )}
           data-lightbox=""
           initialFocus={popup}
-          ref={popup}
+          ref={popupRef}
         >
           {children}
         </DialogPrimitive.Popup>

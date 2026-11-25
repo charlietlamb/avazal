@@ -1,16 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
-import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatOrg, Conversation } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat/ids";
+import type { ReactElement } from "react";
 import type { ChatCommandId } from "@/chat/commands/chat-commands";
+import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
 import {
   chatMenuGroups,
   conversationGroup,
 } from "@/components/chat/shell/chat-menu-items";
+import { OrgIcon } from "@/components/chat/workspace/org-badge";
 
 const row = (
   name: string,
@@ -57,6 +60,7 @@ const menu = () => {
       me: null,
       members: new Map(),
       open: (tab) => opened.push(tab.id),
+      orgs: new Map(),
       rows: ROWS,
     }),
   ];
@@ -101,6 +105,7 @@ describe("chatMenuGroups", () => {
       me: null,
       members: new Map(),
       open: () => undefined,
+      orgs: new Map(),
       rows: [
         { ...row("design"), unread: 2 },
         { ...row("general"), unread: 4, muted: true },
@@ -110,6 +115,30 @@ describe("chatMenuGroups", () => {
       ["design", true],
       ["general", false],
     ]);
+  });
+
+  test("marks shared channels with the external org's icon", () => {
+    const org: ChatOrg = {
+      externalId: ExternalId.make("T_acme"),
+      name: "Acme",
+      domain: null,
+      iconUrl: null,
+      isHome: false,
+    };
+    const icons = conversationGroup({
+      me: null,
+      members: new Map(),
+      open: () => undefined,
+      orgs: new Map([[org.externalId, org]]),
+      rows: [
+        {
+          ...row("acme", { shared: "external" }),
+          externalOrgIds: [org.externalId],
+        },
+        row("general"),
+      ],
+    }).items.map((item) => (item.icon as ReactElement).type);
+    expect(icons).toEqual([ConversationIcon, OrgIcon]);
   });
 
   test("opens a conversation tab and runs chat commands", () => {

@@ -48,6 +48,7 @@ export interface SeedThread {
   readonly archived?: boolean;
   readonly draft?: SeedDraft;
   readonly headers?: Readonly<Record<string, string>>;
+  readonly key?: string;
   readonly messages: readonly SeedMessage[];
   readonly subject: string;
   readonly triage: Triage;

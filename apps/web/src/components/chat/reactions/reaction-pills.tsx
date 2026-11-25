@@ -16,11 +16,12 @@ import { EmojiGlyph } from "@/components/chat/emoji/emoji-glyph";
 import {
   EmojiPicker,
   PICKER_SURFACE,
+  pickerIntent,
 } from "@/components/chat/emoji/emoji-picker";
 import { EmojiTooltipContent } from "@/components/chat/emoji/emoji-tooltip-content";
+import { RollingCount } from "@/components/chat/feedback/rolling-count";
 import { addReaction } from "@/components/chat/message/hover-bar/add-reaction";
 import { MessageContext } from "@/components/chat/message/message-context";
-import { ReactionCount } from "@/components/chat/reactions/reaction-count";
 import { reactionPill } from "@/components/chat/reactions/reaction-pill";
 import { Reactors } from "@/components/chat/reactions/reactors";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -62,7 +63,7 @@ export function ReactionPills({
             render={<button type="button" />}
           >
             <EmojiGlyph name={reaction.emoji} url={reaction.url} />
-            <ReactionCount count={reaction.count} />
+            <RollingCount count={reaction.count} />
           </TooltipTrigger>
           <EmojiTooltipContent name={reaction.emoji} url={reaction.url}>
             <span className="text-ink-muted">
@@ -77,6 +78,7 @@ export function ReactionPills({
           open={context?.state.overlay === "pills-picker"}
         >
           <PopoverTrigger
+            {...pickerIntent}
             aria-label="Add reaction"
             className={cn(
               reactionPill({ interactive: true, own: false }),

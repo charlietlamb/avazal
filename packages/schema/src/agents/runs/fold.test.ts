@@ -2,8 +2,13 @@ import { describe, expect, test } from "bun:test";
 import {
   activityLine,
   describeSteps,
+  latestPart,
   liveLine,
+  STATE_LABEL,
   summaryLine,
+  transcriptSteps,
+  undoableSteps,
+  undoState,
   waitingLine,
 } from "./describe";
 import type { Envelope, RunEvent } from "./events";
@@ -108,6 +113,7 @@ describe("fold", () => {
     expect(question?._tag === "Question" && question.answer).toEqual({
       text: "No",
       by: "Maya",
+      decision: null,
     });
   });
 
@@ -330,5 +336,163 @@ describe("activity", () => {
     ]);
     expect(waitingLine(writing)).toBeUndefined();
     expect(liveLine(writing)).toBe("Found it");
+  });
+});
+
+const task = { tool: "tasks_create", ref: "task_1" } as const;
+
+const avazalStep = (stepId: string, undo = task): readonly RunEvent[] => [
+  { _tag: "StepStarted", stepId, kind: "tool", title: "tasks_create" },
+  { _tag: "StepFinished", stepId, outcome: "ok", risk: "inApp", undo },
+];
+
+const report = (summary: string): RunEvent => ({
+  _tag: "Reported",
+  summary,
+  status: "done",
+  outcomes: [{ label: "Spec", url: "https://example.com/spec" }],
+  source: "agent",
+});
+
+const done: RunEvent = { _tag: "StateChanged", state: "done" };
+
+const stepsOf = (events: readonly RunEvent[]) =>
+  transcriptSteps(run(events)).map((step) => ({
+    id: step.id,
+    undo: undoState(step),
+    undoneBy: step.undoneBy,
+  }));
+
+describe("run contract", () => {
+  test("message, tool, ask and report fold into their four parts", () => {
+    const transcript = run([
+      ask,
+      { _tag: "TextDone", partId: "t1", text: "Filing a task." },
+      ...avazalStep("avazal:c1"),
+      {
+        _tag: "Asked",
+        questionId: "aask_1",
+        text: "Post the fix to #eng?",
+        options: [],
+        detail: "Draft below",
+        link: "https://example.com/draft",
+        action: {
+          tool: "messages_send",
+          input: { conversationId: "chcv_1", text: "Fixed" },
+        },
+      },
+      {
+        _tag: "Answered",
+        questionId: "aask_1",
+        answer: "Approved",
+        by: "Maya",
+        decision: "approved",
+      },
+      report("Filed a task and posted the fix"),
+    ]);
+    expect(transcript.parts.map((part) => part._tag)).toEqual([
+      "User",
+      "Text",
+      "Steps",
+      "Question",
+      "Report",
+    ]);
+    const [step] = transcriptSteps(transcript);
+    expect(step).toMatchObject({ risk: "inApp", undo: task, undoneBy: null });
+    expect(latestPart(transcript, "Question")).toMatchObject({
+      detail: "Draft below",
+      link: "https://example.com/draft",
+      action: { tool: "messages_send" },
+      answer: { text: "Approved", by: "Maya", decision: "approved" },
+    });
+    expect(latestPart(transcript, "Report")).toMatchObject({
+      summary: "Filed a task and posted the fix",
+      status: "done",
+      source: "agent",
+    });
+  });
+
+  test("a second report replaces the first and pull requests join its outcomes", () => {
+    const pullRequest = (url: string): RunEvent => ({
+      _tag: "PullRequest",
+      url,
+      title: "Fix invites",
+    });
+    const transcript = run([
+      ask,
+      pullRequest("https://github.com/a/b/pull/1"),
+      report("First"),
+      report("Second"),
+      pullRequest("https://github.com/a/b/pull/2"),
+      pullRequest("https://github.com/a/b/pull/2"),
+    ]);
+    const reports = transcript.parts.filter((part) => part._tag === "Report");
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toMatchObject({
+      summary: "Second",
+      outcomes: [
+        { label: "Spec", url: "https://example.com/spec" },
+        { label: "Fix invites", url: "https://github.com/a/b/pull/1" },
+        { label: "Fix invites", url: "https://github.com/a/b/pull/2" },
+      ],
+    });
+  });
+
+  test("a step's undo marks it undone and leaves the run state alone", () => {
+    const events = [
+      ask,
+      ...avazalStep("avazal:c1"),
+      ...avazalStep("avazal:c2"),
+      { _tag: "StepStarted", stepId: "vendor", kind: "run", title: "git push" },
+      { _tag: "StepFinished", stepId: "vendor", outcome: "ok" },
+      done,
+      { _tag: "Undone", stepId: "avazal:c1", by: "Maya" },
+      { _tag: "Undone", stepId: "vendor", by: "Maya" },
+    ] satisfies readonly RunEvent[];
+    expect(run(events).state).toBe("done");
+    expect(stepsOf(events)).toEqual([
+      { id: "avazal:c1", undo: "undone", undoneBy: "Maya" },
+      { id: "avazal:c2", undo: "available", undoneBy: null },
+      { id: "vendor", undo: "none", undoneBy: null },
+    ]);
+    expect(undoableSteps(run(events)).map((step) => step.id)).toEqual([
+      "avazal:c2",
+    ]);
+  });
+
+  test("a run's undo undoes every step newest first and ends undone", () => {
+    const finished = [
+      ask,
+      ...avazalStep("avazal:c1"),
+      ...avazalStep("avazal:c2"),
+      done,
+    ] satisfies readonly RunEvent[];
+    expect(undoableSteps(run(finished)).map((step) => step.id)).toEqual([
+      "avazal:c2",
+      "avazal:c1",
+    ]);
+    const undone = run([
+      ...finished,
+      { _tag: "Undone", stepId: "avazal:c2", by: "Maya" },
+      { _tag: "Undone", stepId: "avazal:c1", by: "Maya" },
+      { _tag: "StateChanged", state: "undone" },
+      { _tag: "StateChanged", state: "working" },
+    ]);
+    expect(undone.state).toBe("undone");
+    expect(STATE_LABEL[undone.state]).toBe("Undone");
+    expect(undoableSteps(undone)).toEqual([]);
+  });
+
+  test("only a done run can become undone", () => {
+    expect(run([ask, { _tag: "StateChanged", state: "undone" }]).state).toBe(
+      "undone"
+    );
+    expect(
+      run([
+        ask,
+        { _tag: "StateChanged", state: "failed" },
+        { _tag: "StateChanged", state: "undone" },
+      ]).state
+    ).toBe("failed");
   });
 });

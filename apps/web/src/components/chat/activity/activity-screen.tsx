@@ -3,7 +3,9 @@ import {
   type SidebarRow,
 } from "@avazal/schema/chat/api/read";
 import type { ConversationId } from "@avazal/schema/chat/ids";
-import { BellIcon, CheckIcon, type Icon } from "@phosphor-icons/react";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import { BellIcon } from "@phosphor-icons/react";
+import { ACTIVITY_EMPTY } from "@/chat/activity/activity-empty";
 import { isConversationTab } from "@/chat/activity/activity-groups";
 import { activityStops } from "@/chat/activity/activity-stops";
 import { listedThreads, type OpenThread } from "@/chat/activity/open-thread";
@@ -11,50 +13,19 @@ import { useActivityList } from "@/chat/activity/use-activity-list";
 import type { ChatData } from "@/chat/data/chat-data";
 import { conversationContent } from "@/chat/messages/conversation-content";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
-import { ACTIVITY_TAB_ICON } from "@/components/chat/activity/activity-tab-meta";
 import { ActivityTabs } from "@/components/chat/activity/activity-tabs";
 import { ActivityList } from "@/components/chat/activity/list/activity-list";
 import { ActivityPane } from "@/components/chat/activity/list/activity-pane";
 import { useActivityKeys } from "@/components/chat/activity/list/use-activity-keys";
 import { useDockedThread } from "@/components/chat/activity/use-docked-thread";
-import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
-import { ListEmpty } from "@/components/chat/home/list-empty";
+import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { ThreadsList } from "@/components/chat/threads/threads-list";
+import { InlineError } from "@/components/errors/inline-error";
+import { BellArt } from "@/components/shell/empty-art";
 import { usePaneId } from "@/panes/pane-context";
-
-const EMPTY: Record<
-  ShownActivityTab,
-  { readonly description: string; readonly glyph: Icon; readonly title: string }
-> = {
-  unread: {
-    title: "You're all caught up",
-    description: "New messages, mentions and replies land here.",
-    glyph: CheckIcon,
-  },
-  mentions: {
-    title: "No new mentions",
-    description: "When someone mentions you, it lands here.",
-    glyph: ACTIVITY_TAB_ICON.mentions,
-  },
-  dms: {
-    title: "No new direct messages",
-    description: "DMs with something new land here.",
-    glyph: ACTIVITY_TAB_ICON.dms,
-  },
-  threads: {
-    title: "No new replies",
-    description: "Threads you follow land here after their next reply.",
-    glyph: ACTIVITY_TAB_ICON.threads,
-  },
-  all: {
-    title: "No conversations yet",
-    description: "Your channels and DMs show up here once they sync.",
-    glyph: ACTIVITY_TAB_ICON.all,
-  },
-};
 
 /* The tabs and list live in the sidebar (Paper "Shell · Notifications in the
    rail · list in the sidebar"); the panel shows the open conversation. A split
@@ -103,30 +74,42 @@ export function ActivityScreen({
       <HomeScreen>
         <HomeHeader
           icon={BellIcon}
-          tabs={<ActivityTabs active={tab} countOf={list.countOf} />}
+          tabs={
+            <HomeTabBar label="Notifications">
+              <ActivityTabs active={tab} countOf={list.countOf} />
+            </HomeTabBar>
+          }
           title="Notifications"
         />
         {isConversationTab(tab) ? (
-          <ActivityList
-            className="pt-2.5 pr-2 pb-4 pl-4"
-            list={list}
-            tab={tab}
-          />
+          <ActivityList className="pr-2 pb-4 pl-4" list={list} tab={tab} />
         ) : (
           <ThreadsList data={data} />
         )}
       </HomeScreen>
     );
   }
+  if (!isConversationTab(tab) && data.threads.failure) {
+    return (
+      <InlineError
+        className="m-4"
+        error={data.threads.failure.error}
+        onRetry={data.threads.failure.retry}
+        subject="this view"
+      />
+    );
+  }
   if (open === null) {
     return loading ? null : (
-      <HomeBody>
-        <ListEmpty
-          description={EMPTY[tab].description}
-          glyph={EMPTY[tab].glyph}
-          title={EMPTY[tab].title}
-        />
-      </HomeBody>
+      <EmptyState data-activity-pane-empty="" variant="art">
+        <EmptyState.Icon>
+          <BellArt />
+        </EmptyState.Icon>
+        <EmptyState.Title>You're all caught up</EmptyState.Title>
+        <EmptyState.Description>
+          {ACTIVITY_EMPTY[tab].description}
+        </EmptyState.Description>
+      </EmptyState>
     );
   }
   return (

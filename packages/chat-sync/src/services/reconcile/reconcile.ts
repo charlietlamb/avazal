@@ -150,12 +150,11 @@ export const ReconcileLive = Layer.effect(
         const target = conversation.value;
         yield* withWorkspace(target.workspaceId, (workspace) =>
           Effect.gen(function* () {
-            const page = yield* access.asAccount(
-              workspace,
-              target.accountId,
-              (session) =>
+            const page = yield* access
+              .asAccount(workspace, target.accountId, (session) =>
                 session.history(target.externalId, { limit: NEWEST_PAGE })
-            );
+              )
+              .pipe(Effect.catchTag("NotVisible", () => Effect.succeedNone));
             if (Option.isNone(page)) {
               return;
             }
@@ -208,11 +207,13 @@ export const ReconcileLive = Layer.effect(
               Effect.flatMap((page) =>
                 chatStore.apply(workspace.id, page.changes)
               ),
-              Effect.catchTag("Transient", (error) =>
-                Effect.logWarning("read refresh skipped").pipe(
-                  Effect.annotateLogs({ reason: error.reason })
-                )
-              )
+              Effect.catchTags({
+                NotVisible: () => Effect.void,
+                Transient: (error) =>
+                  Effect.logWarning("read refresh skipped").pipe(
+                    Effect.annotateLogs({ reason: error.reason })
+                  ),
+              })
             ),
           { discard: true }
         )

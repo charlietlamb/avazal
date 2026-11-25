@@ -1,32 +1,42 @@
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
+import { Filter, isComplete } from "@avazal/schema/filters/filter";
 import {
   DEFAULT_TASK_VIEW,
   fieldWithRole,
   type ListView,
   type ListViewPreset,
-  TaskFilter,
+  type Task,
   TaskSort,
   type TaskSource,
   TaskView,
 } from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
+import { DUE_WINDOWS } from "@/tasks/views/due-windows";
+
+export type TabPreset = ListViewPreset | "archived";
 
 export interface ViewTab {
   readonly id: string;
   readonly label: string;
-  readonly preset: ListViewPreset | null;
+  readonly preset: TabPreset | null;
   readonly slack: ListView | null;
 }
 
-const PRESET_LABEL: Readonly<Record<ListViewPreset, string>> = {
+const PRESET_LABEL: Readonly<Record<TabPreset, string>> = {
   open: "Open",
   completed: "Completed",
   all: "All items",
+  archived: "Archived",
 };
 
 const PRESET_ORDER: readonly ListViewPreset[] = ["open", "completed", "all"];
 
-const presetTab = (preset: ListViewPreset): ViewTab => ({
+export const isArchived = (task: Task) => task.work?.archived === true;
+
+export const takesNewItems = (tab: ViewTab) =>
+  tab.preset !== "completed" && tab.preset !== "archived";
+
+const presetTab = (preset: TabPreset): ViewTab => ({
   id: `@${preset}`,
   label: PRESET_LABEL[preset],
   preset,
@@ -40,7 +50,7 @@ const slackTab = (view: ListView): ViewTab => ({
   slack: view,
 });
 
-export const viewTabsOf = (source: TaskSource): readonly ViewTab[] => {
+const listTabsOf = (source: TaskSource): readonly ViewTab[] => {
   const withDone = fieldWithRole(source.fields, "done") !== undefined;
   if (source.views.length === 0) {
     return (withDone ? PRESET_ORDER : ["all" as const]).map(presetTab);
@@ -57,6 +67,11 @@ export const viewTabsOf = (source: TaskSource): readonly ViewTab[] => {
     ...source.views.filter((view) => view.preset === null).map(slackTab),
   ];
 };
+
+export const viewTabsOf = (source: TaskSource): readonly ViewTab[] => [
+  ...listTabsOf(source),
+  ...(source.tasks.some(isArchived) ? [presetTab("archived")] : []),
+];
 
 export const defaultTabOf = (
   source: TaskSource,
@@ -89,7 +104,7 @@ const slackBaseView = (tab: ViewTab): TaskView => {
 };
 
 const sameView = Schema.equivalence(TaskView);
-const sameFilters = Schema.equivalence(Schema.Array(TaskFilter));
+const sameFilters = Schema.equivalence(Schema.Array(Filter));
 const sameSorts = Schema.equivalence(Schema.Array(TaskSort));
 
 /* An API without the edited flag drops it, so a saved view that isn't the default also counts as edited. */
@@ -108,9 +123,9 @@ export type SlackViewShape = Pick<
 >;
 
 export const slackShapeOf = (view: TaskView): SlackViewShape => ({
-  filters: view.filters,
+  filters: view.filters.filter(isComplete),
   sorts: view.sorts,
-  groupBy: view.groupBy,
+  groupBy: view.groupBy === DUE_WINDOWS ? null : view.groupBy,
   hidden: view.hidden.toSorted(),
 });
 

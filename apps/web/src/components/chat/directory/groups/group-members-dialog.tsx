@@ -53,7 +53,6 @@ export function GroupMembersDialog({
   return (
     <ChatDialog
       onClose={onClose}
-      open
       pending={save.isPending}
       title={`Members of ${group.name}`}
       width="picker"

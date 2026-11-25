@@ -68,7 +68,6 @@ export function ConversationDetails({
     <DialogFrame
       className="h-140 gap-0 overflow-hidden p-0"
       onClose={close}
-      open
       width="details"
     >
       <DetailsHeader conversation={conversation} onClose={close} />

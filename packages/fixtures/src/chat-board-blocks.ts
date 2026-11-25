@@ -1,9 +1,11 @@
+import { BILLING_APP, COMPANY } from "./story";
+
 export const FIXTURE_FILE = "C0CBZASTGE8-1792885350506.json";
 
 export const APP_BLOCKS = {
   refundRequest: {
     ts: "1792885327.955019",
-    username: "Autumn Billing",
+    username: BILLING_APP,
     text: "Refund request: Northwind Ltd, $1,200.00",
     blocks: [
       {
@@ -67,7 +69,7 @@ export const APP_BLOCKS = {
               {
                 text: {
                   type: "plain_text",
-                  text: "View in Autumn",
+                  text: `View in ${COMPANY.name}`,
                   emoji: true,
                 },
                 value: "view",
@@ -90,7 +92,7 @@ export const APP_BLOCKS = {
         elements: [
           {
             type: "mrkdwn",
-            text: "Autumn \u00b7 billing approvals \u00b7 expires in 48h",
+            text: `${COMPANY.name} \u00b7 billing approvals \u00b7 expires in 48h`,
             verbatim: false,
           },
         ],
@@ -99,7 +101,7 @@ export const APP_BLOCKS = {
   },
   planChange: {
     ts: "1792885328.181549",
-    username: "Autumn Billing",
+    username: BILLING_APP,
     text: "Plan change approval: Harbor, Pro to Scale with 20% off",
     blocks: [
       {
@@ -151,7 +153,7 @@ export const APP_BLOCKS = {
   },
   usageLimit: {
     ts: "1792885328.336549",
-    username: "Autumn Billing",
+    username: BILLING_APP,
     text: "Usage limit: Acme at 95% of API credits",
     blocks: [
       {
@@ -213,7 +215,7 @@ export const APP_BLOCKS = {
   },
   supportDraft: {
     ts: "1792885328.574339",
-    username: "Autumn Billing",
+    username: BILLING_APP,
     text: "Support agent drafted a reply to <mailto:sarah@harbor.io|sarah@harbor.io>",
     blocks: [
       {
@@ -275,7 +277,7 @@ export const APP_BLOCKS = {
   },
   deployApproval: {
     ts: "1792885328.867939",
-    username: "Autumn Billing",
+    username: BILLING_APP,
     text: "Deploy approval: billing-api v2.14 to production",
     blocks: [
       {
@@ -333,7 +335,7 @@ export const APP_BLOCKS = {
   },
   sazabiResolved: {
     ts: "1792885338.650299",
-    username: "Sazabi",
+    username: "Lookout",
     text: "Resolved: server RevenueCat sync",
     blocks: [
       {
@@ -351,7 +353,7 @@ export const APP_BLOCKS = {
         elements: [
           {
             type: "mrkdwn",
-            text: "Resolved by Sazabi \u00b7 fix deployed",
+            text: "Resolved by Lookout \u00b7 fix deployed",
             verbatim: false,
           },
         ],

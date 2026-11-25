@@ -13,6 +13,18 @@ export class RequiredScope extends Context.Tag("@avazal/schema/RequiredScope")<
   AgentScope | null
 >() {}
 
+export const Risk = Schema.Literal("read", "inApp", "outward").annotations({
+  identifier: "Risk",
+  description:
+    "read changes nothing; inApp changes only Avazal; outward reaches people or systems outside Avazal.",
+});
+export type Risk = typeof Risk.Type;
+
+export class RequiredRisk extends Context.Tag("@avazal/schema/RequiredRisk")<
+  RequiredRisk,
+  Risk
+>() {}
+
 export class Paginated extends Context.Tag("@avazal/schema/Paginated")<
   Paginated,
   boolean
@@ -41,6 +53,7 @@ export const endpointOf = <
 
 interface Docs {
   readonly description?: string;
+  readonly risk: Risk;
   readonly scope: AgentScope | null;
   readonly summary: string;
 }
@@ -66,6 +79,7 @@ export const rpc = <const R extends string, const A extends string>(
 ) =>
   Endpoint.post(action, rpcPath(resource, action))
     .annotate(RequiredScope, docs.scope)
+    .annotate(RequiredRisk, docs.risk)
     .annotate(OpenApi.Summary, docs.summary)
     .annotate(OpenApi.Description, describe(docs));
 
@@ -124,6 +138,7 @@ export const rpcList = <
 ) =>
   Endpoint.post(action, rpcPath(resource, action))
     .annotate(RequiredScope, docs.scope)
+    .annotate(RequiredRisk, docs.risk)
     .annotate(Paginated, true)
     .annotate(OpenApi.Summary, docs.summary)
     .annotate(OpenApi.Description, describe(docs, true))

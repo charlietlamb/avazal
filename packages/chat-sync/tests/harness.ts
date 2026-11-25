@@ -5,6 +5,10 @@ import {
   makeChatProviders,
 } from "@avazal/chat/ports/chat-provider";
 import {
+  type MessageArrival,
+  MessageArrivals,
+} from "@avazal/chat/ports/message-arrivals";
+import {
   type RateBudgets,
   RateBudgetsLive,
 } from "@avazal/chat/repositories/rate-budgets";
@@ -53,6 +57,18 @@ const RecordedJobs = Layer.succeed(
   })
 );
 
+const arrivalLog = Effect.runSync(Ref.make<readonly MessageArrival[]>([]));
+
+const RecordedArrivals = Layer.succeed(
+  MessageArrivals,
+  MessageArrivals.of({
+    arrived: (arrivals) =>
+      Ref.update(arrivalLog, (seen) => [...seen, ...arrivals]),
+  })
+);
+
+export const takeArrivals = Ref.getAndSet(arrivalLog, []);
+
 const memory = makeConnectionsMemory();
 const connections = memory.control;
 
@@ -87,7 +103,12 @@ export const harness = (
     Layer.provideMerge(ProvidersLive),
     Layer.provideMerge(SlackWireLive),
     Layer.provideMerge(
-      Layer.mergeAll(slackConfig(listed), budgets, RecordedJobs)
+      Layer.mergeAll(
+        slackConfig(listed),
+        budgets,
+        RecordedJobs,
+        RecordedArrivals
+      )
     ),
     Layer.provideMerge(
       Layer.mergeAll(

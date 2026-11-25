@@ -3,10 +3,12 @@ import { PlugsConnectedIcon, PlusIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
 export function AgentsNav({
+  agents,
   canStart,
   onNewRun,
   toFix,
 }: {
+  readonly agents: number;
   readonly canStart: boolean;
   readonly onNewRun: () => void;
   readonly toFix: number;
@@ -15,7 +17,7 @@ export function AgentsNav({
     <ul aria-label="Agents" className="flex flex-col">
       <SidebarItem>
         <SidebarItem.Button
-          className="h-6.5"
+          className="h-7"
           disabled={!canStart}
           onClick={onNewRun}
         >
@@ -28,7 +30,7 @@ export function AgentsNav({
       </SidebarItem>
       <SidebarItem>
         <SidebarItem.Button
-          className="h-6.5"
+          className="h-7"
           render={<Link to="/settings/coding-agents" />}
         >
           <SidebarItem.Icon>
@@ -42,7 +44,11 @@ export function AgentsNav({
             >
               {toFix} to fix
             </SidebarItem.Slot>
-          ) : null}
+          ) : (
+            <SidebarItem.Slot variant="count">
+              {agents > 0 ? agents : null}
+            </SidebarItem.Slot>
+          )}
         </SidebarItem.Button>
       </SidebarItem>
     </ul>

@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { orgsById } from "@/chat/channels/channel-admin";
 import { chatCommandView } from "@/chat/commands/chat-commands";
 import { sidebarQuery, workspacesQuery } from "@/chat/data/chat-queries";
 import {
@@ -111,6 +112,7 @@ export function useChatPlacesSource() {
                   me: connection.account.memberId,
                   members,
                   open,
+                  orgs: orgsById(sidebar.orgs),
                   rows: sidebar.rows,
                 }),
               ]),

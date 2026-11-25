@@ -4,6 +4,7 @@ import type {
   BoardMessage,
   ChatBoard,
 } from "@avazal/fixtures/chat-board-builders";
+import type { ExternalId } from "@avazal/schema/chat/ids";
 
 const DAY = 86_400_000;
 
@@ -12,12 +13,12 @@ const joinedAt = (conversation: BoardConversation) =>
     (conversation.messages[0]?.sentAt.getTime() ?? Date.UTC(2026, 0, 1)) - DAY
   );
 
-const messageChange = (
-  conversation: BoardConversation,
+export const messageChange = (
+  conversationId: ExternalId,
   message: BoardMessage
 ): ChatChange => ({
   _tag: "MessageUpserted",
-  conversationId: conversation.fields.externalId,
+  conversationId,
   message: {
     id: message.id,
     sentAt: message.sentAt,
@@ -64,7 +65,7 @@ const messageChanges = (conversation: BoardConversation) =>
         source: { url: null, thumbUrl: null },
       })
     ),
-    messageChange(conversation, message),
+    messageChange(conversation.fields.externalId, message),
   ]);
 
 const stateChanges = (
@@ -106,7 +107,7 @@ const stateChanges = (
         memberId: board.me,
         following: true,
         lastReadMessageId: null,
-        source: "avazal",
+        source: "provider",
       })
     ),
   ];

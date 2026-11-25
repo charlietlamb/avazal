@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { Probability } from "../ai/probability";
 import { Attachment, ReceivedAttachment } from "./content/attachment";
 import { HeldReason, OutboxId, OutboxStatus } from "./sending/outbox";
 import {
@@ -6,12 +7,6 @@ import {
   RecipientInput,
   RecipientLine,
 } from "./sending/recipient";
-
-export const Probability = Schema.Number.pipe(
-  Schema.between(0, 1),
-  Schema.brand("Probability")
-);
-export type Probability = typeof Probability.Type;
 
 export const Tab = Schema.Literal("needs_reply", "updates", "other");
 export type Tab = typeof Tab.Type;
@@ -86,17 +81,17 @@ const gapsMatchTokens = (draft: {
   );
 };
 
-export class Draft extends Schema.Class<Draft>("Draft")(
-  Schema.Struct({
-    body: Schema.String.pipe(Schema.nonEmptyString()),
-    gaps: Schema.Array(Gap),
-  }).pipe(
-    Schema.filter(gapsMatchTokens, {
-      message: () =>
-        "every {{gap:N}} token in body needs exactly one gap with id N, and every gap needs a token",
-    })
-  )
-) {}
+export const Draft = Schema.Struct({
+  body: Schema.String.pipe(Schema.nonEmptyString()),
+  gaps: Schema.Array(Gap),
+}).pipe(
+  Schema.filter(gapsMatchTokens, {
+    identifier: "Draft",
+    message: () =>
+      "every {{gap:N}} token in body needs exactly one gap with id N, and every gap needs a token",
+  })
+);
+export type Draft = typeof Draft.Type;
 
 export const DraftBefore = Schema.Struct({
   messageId: Schema.String,

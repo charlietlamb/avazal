@@ -1,28 +1,35 @@
-import { HARNESS_INFO, recogniseKey } from "@avazal/schema/agents/runs/catalog";
+import {
+  HARNESS_INFO,
+  KEY_HARNESSES,
+  recogniseKey,
+} from "@avazal/schema/agents/runs/catalog";
+import {
+  type CredentialView,
+  KEY_MIN_LENGTH,
+} from "@avazal/schema/agents/runs/credentials-api";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useStore } from "@tanstack/react-form";
-import { useConnectForm } from "@/agents/use-credential-actions";
+import {
+  type ConnectDefaults,
+  useConnectForm,
+} from "@/agents/use-credential-actions";
 import { AgentLabel, AgentMark } from "@/components/agents/agent-mark";
-
-const LISTED: readonly HarnessId[] = ["capy", "cursor", "devin", "claude"];
-
-const MIN_KEY = 8;
 
 function KeyHint({
   harness,
-  value,
+  mismatch,
 }: {
   readonly harness: HarnessId;
-  readonly value: string;
+  readonly mismatch: boolean;
 }) {
   const { key, name } = HARNESS_INFO[harness];
   if (key === null) {
     return null;
   }
-  if (value !== "" && recogniseKey(value) !== harness) {
+  if (mismatch) {
     return (
       <span className="text-destructive">
         {name} keys start with {key.prefixes.join(" or ")}
@@ -42,13 +49,26 @@ function KeyHint({
   );
 }
 
-function ConnectForm({ onClose }: { readonly onClose: () => void }) {
-  const { failure, form } = useConnectForm(onClose);
+interface ConnectProps {
+  readonly defaults?: ConnectDefaults;
+  readonly onClose: () => void;
+  readonly onConnected?: (key: CredentialView) => unknown;
+}
+
+function ConnectForm({
+  defaults,
+  onClose,
+  onConnected = onClose,
+}: ConnectProps) {
+  const { failure, form } = useConnectForm(onConnected, defaults);
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   const key = useStore(form.store, (state) => state.values.key.trim());
   const harness = useStore(form.store, (state) => state.values.harness);
+  const matches = recogniseKey(key) === harness;
   const options = (
-    LISTED.includes(harness) ? LISTED : [...LISTED, harness]
+    KEY_HARNESSES.includes(harness)
+      ? KEY_HARNESSES
+      : [...KEY_HARNESSES, harness]
   ).map((id) => ({
     label: <AgentLabel harness={id}>{HARNESS_INFO[id].name}</AgentLabel>,
     value: id,
@@ -97,7 +117,9 @@ function ConnectForm({ onClose }: { readonly onClose: () => void }) {
         {(field) => (
           <field.TextField
             autoComplete="off"
-            description={<KeyHint harness={harness} value={key} />}
+            description={
+              <KeyHint harness={harness} mismatch={key !== "" && !matches} />
+            }
             label="API key"
             placeholder={`${HARNESS_INFO[harness].key?.prefixes[0] ?? ""}…`}
             size="default"
@@ -121,7 +143,7 @@ function ConnectForm({ onClose }: { readonly onClose: () => void }) {
       )}
       <button className="hidden" type="submit" />
       <DialogFooter
-        disabled={key.length < MIN_KEY || recogniseKey(key) !== harness}
+        disabled={key.length < KEY_MIN_LENGTH || !matches}
         label="Connect"
         onCancel={onClose}
         onConfirm={submit}
@@ -133,20 +155,17 @@ function ConnectForm({ onClose }: { readonly onClose: () => void }) {
 }
 
 export function ConnectCredentialDialog({
-  onClose,
   open,
-}: {
-  readonly onClose: () => void;
-  readonly open: boolean;
-}) {
+  ...props
+}: ConnectProps & { readonly open: boolean }) {
   return (
     <DialogFrame
       initialFocus={() => document.getElementById("key")}
-      onClose={onClose}
+      onClose={props.onClose}
       open={open}
       width="form"
     >
-      {open ? <ConnectForm onClose={onClose} /> : null}
+      {open ? <ConnectForm {...props} /> : null}
     </DialogFrame>
   );
 }

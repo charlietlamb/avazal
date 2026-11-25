@@ -6,7 +6,11 @@ import {
 } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { Task } from "@avazal/schema/tasks/tasks";
-import { type DevelopmentChip, WorkItemId } from "@avazal/schema/tasks/work";
+import {
+  type DevelopmentChip,
+  type WorkItem,
+  WorkItemId,
+} from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Clock, Effect } from "effect";
@@ -26,9 +30,22 @@ const belongsTo = (source: Source) =>
     eq(workItem.sourceListId, source.sourceListId)
   );
 
-export const mergeRule = (row: typeof workItem.$inferSelect) => ({
+type WorkItemRow = typeof workItem.$inferSelect;
+
+export const mergeRule = (row: WorkItemRow) => ({
   enabled: row.mergeEnabled,
   revision: row.mergeRevision,
+});
+
+export const workOf = (
+  row: WorkItemRow,
+  development?: DevelopmentChip
+): WorkItem => ({
+  id: WorkItemId.make(row.id),
+  key: `WORK-${row.keyNumber}`,
+  mergeRule: mergeRule(row),
+  development,
+  archived: row.archivedAt !== null,
 });
 
 const chipOf = (projection: WorkDevelopment): DevelopmentChip => {
@@ -126,15 +143,9 @@ export const workItemsStore = (db: typeof Database.Service) => ({
               if (row === undefined) {
                 return task;
               }
-              const id = WorkItemId.make(row.id);
               return {
                 ...task,
-                work: {
-                  id,
-                  key: `WORK-${row.keyNumber}`,
-                  mergeRule: mergeRule(row),
-                  development: chips.get(id),
-                },
+                work: workOf(row, chips.get(WorkItemId.make(row.id))),
               };
             });
           }
@@ -181,6 +192,26 @@ export const workItemsStore = (db: typeof Database.Service) => ({
           )
           .returning();
         return row === undefined ? undefined : mergeRule(row);
+      })
+    ),
+  setArchived: (organizationId: string, id: WorkItemId, archived: boolean) =>
+    Effect.flatMap(Clock.currentTimeMillis, (now) =>
+      query("setArchived")(async () => {
+        const [row] = await db
+          .update(workItem)
+          .set({
+            archivedAt: archived
+              ? sql`coalesce(${workItem.archivedAt}, ${new Date(now).toISOString()}::timestamptz)`
+              : null,
+          })
+          .where(
+            and(
+              eq(workItem.organizationId, organizationId),
+              eq(workItem.id, id)
+            )
+          )
+          .returning({ archivedAt: workItem.archivedAt });
+        return row === undefined ? undefined : row.archivedAt !== null;
       })
     ),
 });

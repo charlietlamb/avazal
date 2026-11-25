@@ -6,6 +6,7 @@ export interface EditorProps {
   readonly design: string | undefined;
   readonly field: TaskField;
   readonly lane: string;
+  readonly opened?: boolean;
   readonly save: (value: FieldValue) => void;
   readonly value: FieldValue;
   readonly view: ReactNode;

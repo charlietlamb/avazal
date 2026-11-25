@@ -1,14 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
-import {
-  CHAT_STATE,
-  composer,
-  prepareChat,
-  sidebarLink,
-  threadPane,
-} from "../chat";
+import { CHAT_STATE, composer, prepareChat, threadPane } from "../chat";
 import {
   disconnectSlack,
   linkSlack,
+  openGeneral as openSlackGeneral,
   SLACK,
   SLACK_CONTROL,
   SYNC_TIMEOUT_MS,
@@ -16,7 +11,6 @@ import {
 } from "../slack";
 
 const CHANNEL_NOT_JOINED = "C0NOTJOINED";
-const OPEN_ATTEMPT_MS = 10_000;
 const SHOWS_WITHIN_MS = 5000;
 const STATUS = "[data-design=agent-status]";
 const WORKING = "Reading the thread";
@@ -45,16 +39,7 @@ const statusSeen = (page: Page, body: Record<string, unknown>) =>
     }
   );
 
-const openGeneral = async (page: Page) => {
-  await expect(async () => {
-    await page.goto(`/chat?workspace=${workspaceId}`);
-    await expect(sidebarLink(page, "general")).toBeVisible({
-      timeout: OPEN_ATTEMPT_MS,
-    });
-  }).toPass({ timeout: SYNC_TIMEOUT_MS });
-  await sidebarLink(page, "general").click();
-  await expect(page.locator("[data-skeleton]")).toHaveCount(0);
-};
+const openGeneral = (page: Page) => openSlackGeneral(page, workspaceId);
 
 const sendRoot = async (page: Page, text: string) => {
   const box = composer(page, "Message #general");

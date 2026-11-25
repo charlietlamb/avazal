@@ -21,7 +21,7 @@ export function AudioPlayerPlay() {
     <button
       aria-label={`${paused ? "Play" : "Pause"} ${meta.label}`}
       className={cn(
-        "flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-panel outline-none transition-[opacity,scale] duration-100 hover:opacity-90 active:scale-96 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none",
+        "flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-panel outline-none transition-[opacity,scale] duration-exit hover:opacity-90 active:scale-96 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none",
         FOCUS_RING
       )}
       data-audio-play=""

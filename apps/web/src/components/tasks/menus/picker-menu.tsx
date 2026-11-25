@@ -6,9 +6,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
+import { toggle } from "@avazal/ui/lib/state/toggle";
 import { type ReactNode, useState } from "react";
-import { PickerSearch } from "@/components/tasks/menus/picker-search";
-import { toggle } from "@/tasks/views/view-edits";
 
 export interface PickerOption {
   readonly id: string;
@@ -26,6 +26,7 @@ const toggled = (selected: readonly string[], id: string, multi: boolean) => {
 export function PickerMenu({
   cell,
   children,
+  defaultOpen,
   design,
   lane,
   multi,
@@ -36,6 +37,7 @@ export function PickerMenu({
 }: {
   readonly cell?: string;
   readonly children: ReactNode;
+  readonly defaultOpen?: boolean;
   readonly design: string | undefined;
   readonly lane: string;
   readonly multi: boolean;
@@ -51,6 +53,7 @@ export function PickerMenu({
   );
   return (
     <DropdownMenu
+      defaultOpen={defaultOpen}
       modal={false}
       onOpenChange={(open) => {
         if (!open) {
@@ -88,7 +91,10 @@ export function PickerMenu({
         {selected.length === 0 ? null : (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => onChange([])}>
+            <DropdownMenuItem
+              className="text-ink-muted"
+              onClick={() => onChange([])}
+            >
               Clear
             </DropdownMenuItem>
           </>

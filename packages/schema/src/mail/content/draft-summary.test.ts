@@ -8,7 +8,7 @@ describe("draftSummary preview", () => {
       DraftId.make("mdrf_preview"),
       {
         _tag: "Ready",
-        draft: new Draft({
+        draft: Draft.make({
           body: "Hi Daniel,\n\nThe retention fee would be {{gap:1}} per month.",
           gaps: [{ id: 1, label: "amount", question: "What fee?" }],
         }),

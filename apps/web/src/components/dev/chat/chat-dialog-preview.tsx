@@ -1,4 +1,5 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useState } from "react";
 import { archiveCopy, leaveCopy } from "@/chat/channels/channel-copy";
 import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm-dialog";
@@ -52,111 +53,115 @@ export function ChatDialogPreview({
   const member = me === null ? undefined : members.get(me);
   const message = messages.find((item) => item.kind === "message");
   const run = () => dialogResult(state, () => Promise.resolve());
-  if (!open || conversation === undefined || workspaceId === null) {
+  if (conversation === undefined || workspaceId === null) {
     return null;
   }
-  switch (scene) {
-    case "slack-connect":
-      return (
-        <SlackConnectDialog
-          backend={connectFixture(state)}
-          onClose={close}
-          workspace={workspace}
-        />
-      );
-    case "new-message":
-      return <NewMessageForm onClose={close} />;
-    case "create-channel":
-      return <CreateChannelDialog onClose={close} workspaceId={workspaceId} />;
-    case "rename":
-      return (
-        <EditConversationDialog
-          conversation={conversation}
-          field="name"
-          onClose={close}
-        />
-      );
-    case "topic":
-      return (
-        <EditConversationDialog
-          conversation={conversation}
-          field="topic"
-          onClose={close}
-        />
-      );
-    case "description":
-      return (
-        <EditConversationDialog
-          conversation={conversation}
-          field="purpose"
-          onClose={close}
-        />
-      );
-    case "add-people":
-      return <AddPeopleDialog conversation={conversation} onClose={close} />;
-    case "leave":
-      return (
-        <ChannelConfirmDialog
-          {...leaveCopy(conversation, provider)}
-          onClose={close}
-          onConfirm={run}
-        />
-      );
-    case "archive":
-      return (
-        <ChannelConfirmDialog
-          {...archiveCopy(conversation)}
-          onClose={close}
-          onConfirm={run}
-        />
-      );
-    case "disconnect":
-      return (
-        <DisconnectWorkspaceDialog
-          onClose={close}
-          onConfirm={run}
-          open
-          workspace={workspace}
-        />
-      );
-    case "status":
-      return <StatusDialog onClose={close} open status={null} />;
-    case "edit-profile":
-      return member === undefined ? null : (
-        <EditProfileDialog member={member} onClose={close} />
-      );
-    case "delete":
-      return (
-        <DeleteMessageDialog
-          message={message ?? null}
-          onClose={close}
-          onDelete={run}
-        />
-      );
-    case "forward":
-      return (
-        <ForwardMessageDialog
-          message={message ?? null}
-          onClose={close}
-          onForward={run}
-        />
-      );
-    case "snippet":
-      return (
-        <SnippetDialog
-          error={snippet.error}
-          onClose={close}
-          onShare={() => {
-            setSnippet({ sharing: true, error: null });
-            run().then(close, (error: Error) =>
-              setSnippet({ sharing: false, error: error.message })
-            );
-          }}
-          open
-          sharing={snippet.sharing}
-        />
-      );
-    default:
-      return scene satisfies never;
-  }
+  const dialog = () => {
+    switch (scene) {
+      case "slack-connect":
+        return (
+          <SlackConnectDialog
+            backend={connectFixture(state)}
+            onClose={close}
+            workspace={workspace}
+          />
+        );
+      case "new-message":
+        return <NewMessageForm onClose={close} />;
+      case "create-channel":
+        return (
+          <CreateChannelDialog onClose={close} workspaceId={workspaceId} />
+        );
+      case "rename":
+        return (
+          <EditConversationDialog
+            conversation={conversation}
+            field="name"
+            onClose={close}
+          />
+        );
+      case "topic":
+        return (
+          <EditConversationDialog
+            conversation={conversation}
+            field="topic"
+            onClose={close}
+          />
+        );
+      case "description":
+        return (
+          <EditConversationDialog
+            conversation={conversation}
+            field="purpose"
+            onClose={close}
+          />
+        );
+      case "add-people":
+        return <AddPeopleDialog conversation={conversation} onClose={close} />;
+      case "leave":
+        return (
+          <ChannelConfirmDialog
+            {...leaveCopy(conversation, provider)}
+            onClose={close}
+            onConfirm={run}
+          />
+        );
+      case "archive":
+        return (
+          <ChannelConfirmDialog
+            {...archiveCopy(conversation)}
+            onClose={close}
+            onConfirm={run}
+          />
+        );
+      case "disconnect":
+        return (
+          <DisconnectWorkspaceDialog
+            onClose={close}
+            onConfirm={run}
+            open={open}
+            workspace={workspace}
+          />
+        );
+      case "status":
+        return <StatusDialog onClose={close} open={open} status={null} />;
+      case "edit-profile":
+        return member === undefined ? null : (
+          <EditProfileDialog member={member} onClose={close} />
+        );
+      case "delete":
+        return message === undefined ? null : (
+          <DeleteMessageDialog
+            message={message}
+            onClose={close}
+            onDelete={run}
+          />
+        );
+      case "forward":
+        return (
+          <ForwardMessageDialog
+            message={message ?? null}
+            onClose={close}
+            onForward={run}
+          />
+        );
+      case "snippet":
+        return (
+          <SnippetDialog
+            error={snippet.error}
+            onClose={close}
+            onShare={() => {
+              setSnippet({ sharing: true, error: null });
+              run().then(close, (error: Error) =>
+                setSnippet({ sharing: false, error: error.message })
+              );
+            }}
+            sharing={snippet.sharing}
+          />
+        );
+      default:
+        return scene satisfies never;
+    }
+  };
+  return <DialogPresence value={open}>{dialog}</DialogPresence>;
 }

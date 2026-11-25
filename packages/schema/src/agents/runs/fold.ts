@@ -1,6 +1,15 @@
 import { Match } from "effect";
-import { type Envelope, isFinal, type RunEvent, type RunState } from "./events";
+import {
+  type Envelope,
+  isFinal,
+  nextRunState,
+  type Outcome,
+  type RunEvent,
+  type RunState,
+} from "./events";
 import type {
+  PullRequestPart,
+  ReportPart,
   RunUsage,
   Step,
   StepsPart,
@@ -108,6 +117,27 @@ const settle = (parts: Parts, at: Date, state: RunState): Parts =>
     at
   );
 
+const withOutcome = (
+  outcomes: readonly Outcome[],
+  { url, title }: Pick<PullRequestPart, "url" | "title">
+): readonly Outcome[] =>
+  outcomes.some((outcome) => outcome.url === url)
+    ? outcomes
+    : [...outcomes, { label: title ?? url, url }];
+
+const pullRequestsOf = (parts: Parts) =>
+  parts.filter((part): part is PullRequestPart => part._tag === "PullRequest");
+
+const report = (parts: Parts, part: ReportPart, at: Date): Parts =>
+  append(
+    parts.filter((existing) => existing._tag !== "Report"),
+    {
+      ...part,
+      outcomes: pullRequestsOf(parts).reduce(withOutcome, part.outcomes),
+    },
+    at
+  );
+
 const LATE: ReadonlySet<RunEvent["_tag"]> = new Set([
   "Asked",
   "StepStarted",
@@ -152,6 +182,9 @@ const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
           output: "",
           outcome: "running",
           summary: null,
+          risk: null,
+          undo: null,
+          undoneBy: null,
         },
         at
       ),
@@ -160,24 +193,45 @@ const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
         ...step,
         output: tail(step.output + chunk),
       })),
-    StepFinished: ({ stepId, outcome, summary, title }) =>
+    StepFinished: ({ stepId, outcome, summary, title, risk, undo }) =>
       updateStep(parts, stepId, (step) => ({
         ...step,
         outcome,
         summary: summary ?? step.summary,
         title: title ?? step.title,
+        risk: risk ?? step.risk,
+        undo: undo ?? step.undo,
       })),
-    Asked: ({ questionId, text, options }) =>
+    Undone: ({ stepId, by }) =>
+      updateStep(parts, stepId, (step) =>
+        step.undo === null ? step : { ...step, undoneBy: by }
+      ),
+    Asked: ({ questionId, text, options, detail, link, action }) =>
       append(
         parts,
-        { _tag: "Question", id: questionId, text, options, answer: null },
+        {
+          _tag: "Question",
+          id: questionId,
+          text,
+          options,
+          detail: detail ?? null,
+          link: link ?? null,
+          action: action ?? null,
+          answer: null,
+        },
         at
       ),
-    Answered: ({ questionId, answer, by }) =>
+    Answered: ({ questionId, answer, by, decision }) =>
       replace(parts, "Question", questionId, (part) => ({
         ...part,
-        answer: { text: answer, by },
+        answer: { text: answer, by, decision: decision ?? null },
       })) ?? parts,
+    Reported: ({ summary, status, outcomes, source }) =>
+      report(
+        parts,
+        { _tag: "Report", id: "report", summary, status, outcomes, source },
+        at
+      ),
     UserMessage: ({ messageId, text, by, via, delivery, images }) =>
       via === "vendor" && isEcho(parts, text)
         ? parts
@@ -208,12 +262,17 @@ const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
         number: number ?? null,
         state: state ?? "open",
       };
-      return (
+      const folded =
         replace(parts, "PullRequest", url, (part) => ({
           ...next,
           title: next.title ?? part.title,
           number: next.number ?? part.number,
-        })) ?? append(parts, next, at)
+        })) ?? append(parts, next, at);
+      return (
+        replace(folded, "Report", "report", (part) => ({
+          ...part,
+          outcomes: withOutcome(part.outcomes, next),
+        })) ?? folded
       );
     },
     Usage: () => parts,
@@ -227,12 +286,10 @@ const usageAfter = ({ usage }: Transcript, event: RunEvent): RunUsage =>
       }
     : usage;
 
-const stateAfter = (transcript: Transcript, event: RunEvent) => {
-  if (event._tag === "StateChanged") {
-    return isFinal(transcript.state) ? transcript.state : event.state;
-  }
-  return transcript.state;
-};
+const stateAfter = (transcript: Transcript, event: RunEvent) =>
+  event._tag === "StateChanged"
+    ? nextRunState(transcript.state, event.state)
+    : transcript.state;
 
 const reasonAfter = (transcript: Transcript, event: RunEvent) =>
   event._tag === "StateChanged" && !isFinal(transcript.state)

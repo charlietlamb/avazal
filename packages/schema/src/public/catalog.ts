@@ -2,7 +2,7 @@ import { HttpApi, OpenApi } from "@effect/platform";
 import { Context, Option } from "effect";
 import type { AgentScope } from "../agents/agent-scopes";
 import { PublicApi } from "./public-api";
-import { Paginated, RequiredScope } from "./rpc";
+import { Paginated, RequiredRisk, RequiredScope, type Risk } from "./rpc";
 
 export interface ObjectSchema {
   readonly properties?: Readonly<Record<string, unknown>>;
@@ -18,8 +18,7 @@ export interface PublicOperation {
   readonly outputSchema: ObjectSchema | undefined;
   readonly paginated: boolean;
   readonly path: string;
-  readonly reachesPeople: boolean;
-  readonly readOnly: boolean;
+  readonly risk: Risk;
   readonly scope: AgentScope | null;
   readonly title: string;
 }
@@ -37,39 +36,42 @@ interface Operation {
   readonly summary?: string;
 }
 
+interface Annotations {
+  readonly paginated: boolean;
+  readonly risk: Risk;
+  readonly scope: AgentScope | null;
+}
+
 const COMPONENT_REF = /#\/components\/schemas\//g;
 const EMPTY_INPUT: ObjectSchema = { type: "object", properties: {} };
 
 const annotationsOf = () => {
-  const scopes = new Map<string, AgentScope | null>();
-  const paginated = new Set<string>();
+  const byPath = new Map<string, Annotations>();
   HttpApi.reflect(PublicApi, {
     onGroup: () => undefined,
     onEndpoint: ({ endpoint }) => {
-      scopes.set(
-        endpoint.path,
-        Option.getOrNull(Context.getOption(endpoint.annotations, RequiredScope))
-      );
-      if (Option.isSome(Context.getOption(endpoint.annotations, Paginated))) {
-        paginated.add(endpoint.path);
-      }
+      byPath.set(endpoint.path, {
+        scope: Option.getOrNull(
+          Context.getOption(endpoint.annotations, RequiredScope)
+        ),
+        risk: Context.unsafeGet(endpoint.annotations, RequiredRisk),
+        paginated: Option.isSome(
+          Context.getOption(endpoint.annotations, Paginated)
+        ),
+      });
     },
   });
-  return { scopes, paginated };
+  return byPath;
 };
 
 const ANNOTATIONS = annotationsOf();
 
-export const REQUIRED_SCOPES: ReadonlyMap<string, AgentScope | null> =
-  ANNOTATIONS.scopes;
-
-const REACHES_PEOPLE = new Set(["send", "reply"]);
+export const REQUIRED_SCOPES: ReadonlyMap<string, AgentScope | null> = new Map(
+  [...ANNOTATIONS].map(([path, { scope }]) => [path, scope])
+);
 
 export const operationName = (path: string) =>
   path.replace("/v1/", "").replace(".", "_");
-
-const isReadOnly = (scope: AgentScope | null) =>
-  scope === null || scope.endsWith(":read");
 
 const standalone = (schema: object, definitions: unknown): ObjectSchema => ({
   ...JSON.parse(JSON.stringify(schema).replace(COMPONENT_REF, "#/$defs/")),
@@ -98,25 +100,47 @@ const operationsOf = (): readonly PublicOperation[] => {
   };
   return Object.entries(spec.paths).flatMap(([path, operations]) => {
     const operation = operations.post;
-    if (operation === undefined) {
+    const annotations = ANNOTATIONS.get(path);
+    if (operation === undefined || annotations === undefined) {
       return [];
     }
-    const scope = REQUIRED_SCOPES.get(path) ?? null;
     return [
       {
+        ...annotations,
         name: operationName(path),
         path,
-        scope,
         title: operation.summary ?? operationName(path),
         description: operation.description ?? operation.summary ?? "",
         inputSchema: inputSchemaOf(operation, spec.components.schemas),
         outputSchema: outputSchemaOf(operation, spec.components.schemas),
-        paginated: ANNOTATIONS.paginated.has(path),
-        readOnly: isReadOnly(scope),
-        reachesPeople: REACHES_PEOPLE.has(path.split(".")[1] ?? ""),
       },
     ];
   });
 };
 
 export const PUBLIC_OPERATIONS = operationsOf();
+
+const BY_NAME: ReadonlyMap<string, PublicOperation> = new Map(
+  PUBLIC_OPERATIONS.map((operation) => [operation.name, operation])
+);
+
+export const operationNamed = (name: string) =>
+  Option.fromNullable(BY_NAME.get(name));
+
+export const operationsAt = (risk: Risk): readonly string[] =>
+  PUBLIC_OPERATIONS.filter((operation) => operation.risk === risk).map(
+    (operation) => operation.name
+  );
+
+export const PERSON_TOOLS: readonly string[] = [
+  ...operationsAt("read"),
+  ...operationsAt("inApp"),
+];
+
+export const TRIGGER_TOOLS: readonly string[] = [
+  ...operationsAt("read"),
+  "messages_draft",
+  "threads_draft_reply",
+  "runs_report",
+  "runs_ask",
+];

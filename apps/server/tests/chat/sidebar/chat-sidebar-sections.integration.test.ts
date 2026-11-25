@@ -95,6 +95,7 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
         expect({ before, after: yield* sectionsOf() }).toEqual({
           before: [
             ["channels", null, []],
+            ["slack_connect", null, []],
             ["direct_messages", null, []],
           ],
           after: [
@@ -171,23 +172,26 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
         }).toEqual({
           resetBefore: [422, "ChatRejected"],
           wrongUser: [422, "ChatRejected"],
-          seeded: { seeded: true, sections: 4, placed: 2, skipped: 1 },
+          seeded: { seeded: true, sections: 5, placed: 2, skipped: 1 },
           afterSeed: [
             ["stars", null, [conversationOf(dm)]],
             ["standard", "Launch", [conversationOf(SLACK.general)]],
             ["channels", null, []],
+            ["slack_connect", null, []],
             ["direct_messages", null, []],
           ],
-          again: { seeded: true, sections: 3, placed: 1, skipped: 0 },
+          again: { seeded: true, sections: 4, placed: 1, skipped: 0 },
           followed: [
             ["standard", "Later", [conversationOf(dm)]],
             ["channels", null, []],
+            ["slack_connect", null, []],
             ["direct_messages", null, []],
           ],
-          reset: { seeded: true, sections: 3, placed: 1, skipped: 0 },
+          reset: { seeded: true, sections: 4, placed: 1, skipped: 0 },
           afterReset: [
             ["standard", "Later", [conversationOf(dm)]],
             ["channels", null, []],
+            ["slack_connect", null, []],
             ["direct_messages", null, []],
           ],
         });
@@ -218,7 +222,7 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
           readonly id: string;
         })[];
         const launch = sections[0]?.id ?? "";
-        const directSection = sections[2]?.id ?? "";
+        const directSection = sections[3]?.id ?? "";
         yield* edit({ _tag: "Place", conversationId: direct, target: launch });
         yield* edit({ _tag: "Place", conversationId: direct, target: "stars" });
         yield* edit({
@@ -242,9 +246,12 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
           created: created.status,
           ids: sections.map((section) => section.id.startsWith("chss_")),
           pendingLeft: sections.some((section) =>
-            ["chss_pending", "chss_channels", "chss_direct_messages"].includes(
-              section.id
-            )
+            [
+              "chss_pending",
+              "chss_channels",
+              "chss_slack_connect",
+              "chss_direct_messages",
+            ].includes(section.id)
           ),
           unknownSection: unknownSection.status,
           foreign: foreign.status,
@@ -260,7 +267,7 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
           ]),
         }).toEqual({
           created: 200,
-          ids: [true, true, true],
+          ids: [true, true, true, true],
           pendingLeft: false,
           unknownSection: 404,
           foreign: 404,
@@ -268,6 +275,7 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
             ["stars", null, false, [direct]],
             ["standard", "Ship", false, [general]],
             ["channels", null, false, []],
+            ["slack_connect", null, false, []],
             ["direct_messages", null, true, []],
           ],
         });

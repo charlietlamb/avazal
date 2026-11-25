@@ -1,3 +1,4 @@
+import { ENTER_MOTION } from "@avazal/ui/lib/motion";
 import { cn } from "@avazal/ui/lib/utils";
 import { useRotatingLine } from "@/components/chat/agent-status/use-rotating-line";
 
@@ -12,7 +13,8 @@ export function AgentStatusText({
   return (
     <span
       className={cn(
-        "fade-in-0 min-w-0 animate-in truncate text-label leading-4.5 duration-150 motion-reduce:animate-none",
+        "min-w-0 truncate text-label leading-4.5",
+        ENTER_MOTION,
         className
       )}
       key={line}

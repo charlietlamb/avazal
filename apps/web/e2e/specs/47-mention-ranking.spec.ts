@@ -131,7 +131,7 @@ const CASES: readonly Case[] = [
     name: "16 one letter in #leadership lists people, not email",
     where: "leadership",
     query: "a",
-    top: ["Autumn Billing", "Ana Ruiz"],
+    top: ["Ana Ruiz"],
     sections: ["People"],
   },
   {
@@ -150,10 +150,10 @@ const CASES: readonly Case[] = [
   },
   {
     name: "19 partner contact shows their org",
-    where: "ext-stripe",
+    where: "ext-paylark",
     query: "lena",
     first: "Lena Fischer",
-    detail: ["Lena Fischer", "Stripe"],
+    detail: ["Lena Fischer", "Paylark"],
   },
   {
     name: "20 partner contact James Park",
@@ -174,10 +174,10 @@ const CASES: readonly Case[] = [
     first: "GitHub",
   },
   {
-    name: "23 app Autumn Billing",
+    name: "23 app Brindle Billing",
     where: "billing-approvals",
-    query: "autumn",
-    first: "Autumn Billing",
+    query: "brindle",
+    first: "Brindle Billing",
   },
   {
     name: "24 Slackbot",

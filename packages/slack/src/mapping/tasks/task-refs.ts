@@ -1,5 +1,13 @@
-import { slackConversationUrl } from "@avazal/schema/refs/parsers/slack";
-import type { FieldValue, TaskRef } from "@avazal/schema/tasks/tasks";
+import {
+  parseSlack,
+  slackConversationUrl,
+  slackFilePageUrl,
+} from "@avazal/schema/refs/parsers/slack";
+import type {
+  FieldValue,
+  TaskRef,
+  TaskRefKind,
+} from "@avazal/schema/tasks/tasks";
 import type { SlackListField } from "../../schemas/surfaces";
 import { orEmpty, record } from "../lists/list-values";
 
@@ -18,7 +26,7 @@ const messageRef = (value: unknown): TaskRef | null => {
 
 const fileRef = (fileId: unknown, kind: TaskRef["kind"]): TaskRef | null =>
   typeof fileId === "string" && fileId !== ""
-    ? { kind, url: `https://app.slack.com/files/_/${fileId}`, label: null }
+    ? { kind, url: slackFilePageUrl(fileId), label: null }
     : null;
 
 const referenceRef = (value: unknown): TaskRef | null => {
@@ -89,3 +97,21 @@ export const decodeRefs = (field: SlackListField): FieldValue =>
     ],
     (refs) => ({ _tag: "Refs", refs })
   );
+
+const idOfRef = (ref: TaskRef): string | null => {
+  const parsed = parseSlack(ref.url);
+  if (parsed?._tag === "ChatRef") {
+    return parsed.conversation;
+  }
+  return parsed?._tag === "RemoteFile" ? parsed.fileId : null;
+};
+
+export const refIds = (
+  value: FieldValue,
+  kind: TaskRefKind
+): readonly string[] =>
+  value._tag === "Refs"
+    ? value.refs.flatMap((ref) =>
+        ref.kind === kind ? (idOfRef(ref) ?? []) : []
+      )
+    : [];

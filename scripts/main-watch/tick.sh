@@ -97,6 +97,18 @@ ensure_docker() {
   return 1
 }
 
+use_file_docker_credentials() {
+  local home="${DOCKER_CONFIG:-$HOME/.docker}" own="$state/docker"
+  mkdir -p "$own"
+  chmod 700 "$own"
+  for shared in cli-plugins contexts buildx; do
+    [[ -e "$home/$shared" && ! -e "$own/$shared" ]] && ln -s "$home/$shared" "$own/$shared"
+  done
+  jq -n --arg context "$(jq -r '.currentContext // "default"' "$home/config.json" 2>/dev/null || echo default)" \
+    '{currentContext: $context, auths: {}}' >"$own/config.json"
+  export DOCKER_CONFIG="$own"
+}
+
 verify() {
   bun run typecheck 2>&1 | tail -30 &&
     (cd apps/server && bun run test) &&
@@ -108,6 +120,7 @@ deploy_server() {
     return
   fi
   log "deploying ${target:0:8} to production"
+  use_file_docker_credentials
   if ensure_docker && bun install --frozen-lockfile >/dev/null && verify &&
     bash infra/backup-data-loss.sh && bash infra/deploy-server.sh; then
     log "production is on ${target:0:8}"
@@ -126,6 +139,10 @@ restart_app() {
   fi
   if lsappinfo info -only bundleid "$(lsappinfo front)" | grep -q "\"$bundle_id\""; then
     log "Avazal is in front; restarting it later"
+    if [[ $(cat "$state/announced" 2>/dev/null) != "$(cat "$state/built")" ]]; then
+      cp "$state/built" "$state/announced"
+      notify "Update ready ($(cut -c1-8 "$state/built")). Quit and reopen Avazal to load it."
+    fi
     return
   fi
   pkill -TERM -f "^$binary"

@@ -8,14 +8,17 @@ import {
 } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { RunView } from "@avazal/schema/agents/runs/run";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import {
   and,
   asc,
+  count,
   desc,
   eq,
   gt,
+  gte,
   inArray,
   isNull,
   like,
@@ -29,6 +32,7 @@ import {
   Array as Arr,
   Clock,
   Context,
+  Data,
   Duration,
   Effect,
   Layer,
@@ -55,7 +59,16 @@ export type NewRun = Omit<
   | "createdAt"
   | "updatedAt"
   | "reply"
+  | "triggerId"
 >;
+
+export interface RunQuota {
+  readonly limit: number;
+  readonly since: Date;
+  readonly triggerId: TriggerId;
+}
+
+export class DailyRunLimit extends Data.TaggedError("DailyRunLimit") {}
 
 export interface RunStoreShape {
   readonly append: (
@@ -73,6 +86,10 @@ export interface RunStoreShape {
     lease: Duration.Duration
   ) => Effect.Effect<readonly RunRow[]>;
   readonly create: (run: NewRun) => Effect.Effect<Option.Option<RunRow>>;
+  readonly createWithin: (
+    run: NewRun,
+    quota: RunQuota
+  ) => Effect.Effect<Option.Option<RunRow>, DailyRunLimit>;
   readonly events: (
     organizationId: string,
     runId: string,
@@ -88,6 +105,10 @@ export interface RunStoreShape {
     externalId: string
   ) => Effect.Effect<readonly RunRow[]>;
   readonly list: (member: Member) => Effect.Effect<readonly RunView[]>;
+  readonly listForTriggers: (
+    organizationId: string,
+    triggerIds: readonly TriggerId[]
+  ) => Effect.Effect<readonly RunView[]>;
   readonly nextClaimable: (
     held: readonly string[]
   ) => Effect.Effect<Option.Option<Date>>;
@@ -151,7 +172,10 @@ export const RunStoreLive = Layer.effect(
     const one = (where: SQL | undefined) =>
       Effect.map(rows(where, 1), Arr.head);
 
-    const create = Effect.fn("RunStore.create")(function* (run: NewRun) {
+    const prepare = Effect.fn("RunStore.prepare")(function* (
+      run: NewRun,
+      triggerId: TriggerId | null
+    ) {
       const at = yield* now;
       const full = {
         ...run,
@@ -160,6 +184,7 @@ export const RunStoreLive = Layer.effect(
         leaseOwner: "starting",
         leaseUntil: yield* later(START_GRACE),
         reply: null,
+        triggerId,
         createdAt: at,
         updatedAt: at,
       };
@@ -167,16 +192,64 @@ export const RunStoreLive = Layer.effect(
       if (sealedRow === undefined) {
         return yield* Effect.die(new Error("sealing returned no row"));
       }
-      const inserted = yield* Effect.promise(() =>
+      return { full, sealedRow };
+    });
+
+    const inserted = (full: RunRow, wasInserted: boolean) =>
+      wasInserted
+        ? Option.some({ ...full, leaseOwner: null, leaseUntil: null })
+        : Option.none();
+
+    const create = Effect.fn("RunStore.create")(function* (run: NewRun) {
+      const { full, sealedRow } = yield* prepare(run, null);
+      const ids = yield* Effect.promise(() =>
         db
           .insert(agentRun)
           .values(sealedRow)
           .onConflictDoNothing()
           .returning({ id: agentRun.id })
       );
-      return Arr.isNonEmptyReadonlyArray(inserted)
-        ? Option.some({ ...full, leaseOwner: null, leaseUntil: null })
-        : Option.none();
+      return inserted(full, Arr.isNonEmptyReadonlyArray(ids));
+    });
+
+    const createWithin = Effect.fn("RunStore.createWithin")(function* (
+      run: NewRun,
+      quota: RunQuota
+    ) {
+      const { full, sealedRow } = yield* prepare(run, quota.triggerId);
+      const outcome = yield* Effect.promise(() =>
+        db.transaction(async (tx) => {
+          await tx.execute(
+            sql`select pg_advisory_xact_lock(hashtext(${quota.triggerId}))`
+          );
+          const [existing] = await tx
+            .select({ id: agentRun.id })
+            .from(agentRun)
+            .where(eq(agentRun.id, run.id));
+          if (existing !== undefined) {
+            return "existing" as const;
+          }
+          const [today] = await tx
+            .select({ total: count() })
+            .from(agentRun)
+            .where(
+              and(
+                eq(agentRun.organizationId, run.organizationId),
+                eq(agentRun.triggerId, quota.triggerId),
+                gte(agentRun.createdAt, quota.since)
+              )
+            );
+          if ((today?.total ?? 0) >= quota.limit) {
+            return "full" as const;
+          }
+          await tx.insert(agentRun).values(sealedRow);
+          return "created" as const;
+        })
+      );
+      if (outcome === "full") {
+        return yield* new DailyRunLimit();
+      }
+      return inserted(full, outcome === "created");
     });
 
     const append = Effect.fn("RunStore.append")(function* (
@@ -383,6 +456,7 @@ export const RunStoreLive = Layer.effect(
 
     return RunStore.of({
       create,
+      createWithin,
       nextClaimable,
       recentPullRequests: (member, runId) =>
         Effect.promise(() =>
@@ -427,6 +501,19 @@ export const RunStoreLive = Layer.effect(
             eq(agentRun.requesterUserId, member.userId)
           )
         ).pipe(Effect.map(Arr.map(viewOf)), Effect.withSpan("RunStore.list")),
+      listForTriggers: (organizationId, triggerIds) =>
+        (triggerIds.length === 0
+          ? Effect.succeed([])
+          : rows(
+              and(
+                eq(agentRun.organizationId, organizationId),
+                inArray(agentRun.triggerId, [...triggerIds])
+              )
+            )
+        ).pipe(
+          Effect.map(Arr.map(viewOf)),
+          Effect.withSpan("RunStore.listForTriggers")
+        ),
       find: (member, runId) =>
         one(
           and(

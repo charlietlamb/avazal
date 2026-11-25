@@ -1,3 +1,4 @@
+import { CheckIcon } from "@avazal/ui/components/icons/menu-icons";
 import { Kbd } from "@avazal/ui/components/kbd";
 import { Toast } from "@avazal/ui/components/toast/toast";
 import {
@@ -10,7 +11,7 @@ import {
   ToastAlertIcon,
   ToastBellIcon,
 } from "@/components/chat/feedback/toast-icons";
-import { CheckIcon, CloseIcon } from "@/components/icons/app-icons";
+import { CloseIcon } from "@/components/icons/app-icons";
 
 export type ChatFailureReport = "inline" | "toast";
 

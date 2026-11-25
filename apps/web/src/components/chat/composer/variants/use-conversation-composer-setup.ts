@@ -12,6 +12,7 @@ import { useSteer } from "@/agents/composer/use-steer";
 import { useSlackCommand } from "@/chat/commands/slack-commands";
 import { useShareSnippet } from "@/chat/composer/attachments/use-share-snippet";
 import { useDraftSync } from "@/chat/composer/drafts/use-draft-sync";
+import { useThreadFocus } from "@/chat/composer/editor/thread-focus";
 import {
   type ComposerSubmission,
   useComposerEngine,
@@ -26,6 +27,7 @@ import { useChatSend } from "@/chat/composer/sending/use-chat-send";
 import { useScheduled } from "@/chat/composer/sending/use-scheduled";
 import { conversationTitle, isDirect } from "@/chat/directory/chat-directory";
 import { useTypingSignal } from "@/chat/realtime/use-realtime";
+import { useSurfaceCommand } from "@/chat/surfaces/use-surface-command";
 import type { ConversationComposerValue } from "@/components/chat/composer/variants/conversation-composer-context";
 import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -74,6 +76,7 @@ export function useConversationComposerSetup({
   const agent = useComposerAgent(conversation.id, threadRootId);
   const steer = useSteer();
   const runCommand = useSlackCommand(conversation, threadRootId);
+  const surface = useSurfaceCommand(conversation, threadRootId);
   const deliver = (submission: ComposerSubmission) => {
     const pick = agent.start?.pick;
     chat.send({
@@ -109,10 +112,15 @@ export function useConversationComposerSetup({
     onChange: (content) => {
       draft.changed(content);
       typing(content);
+      surface.changed(content);
       agent.actions.close();
     },
     onEditLast,
     onSubmit: (submission) => {
+      const created = surface.submit(submission.content, restore.current);
+      if (created !== null) {
+        return created;
+      }
       const command = slashCommandOf(submission.content);
       if (command !== null && runCommand !== null) {
         runCommand(submission.content).catch((error: unknown) => {
@@ -155,6 +163,7 @@ export function useConversationComposerSetup({
     placeholder: agent.steer === undefined ? placeholder : STEER_PLACEHOLDER,
     seed: ownSeed,
   });
+  useThreadFocus(threadRootId, composer.focus);
   useLayoutEffect(() => {
     restore.current = composer.restore;
   }, [composer.restore]);
@@ -199,8 +208,12 @@ export function useConversationComposerSetup({
       scheduling: scheduled.pending,
       shareFailed: share.error !== null,
       sharing: share.isPending,
+      list: surface.list,
+      surface: surface.request,
+      surfaceOptions: surface.options,
     },
     actions: {
+      chooseSurface: surface.choose,
       cancelScheduled: (item) => {
         scheduled.cancel(item).catch(IGNORE);
       },

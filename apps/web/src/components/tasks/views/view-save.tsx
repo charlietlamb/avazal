@@ -1,3 +1,4 @@
+import { isComplete } from "@avazal/schema/filters/filter";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,13 +8,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { describeFilter } from "@avazal/ui/lib/table-toolbar/filter-labels";
+import { useTableToolbar } from "@avazal/ui/lib/table-toolbar/table-toolbar-context";
+import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { sortLabel } from "@/components/tasks/views/view-chips";
-import { describeFilter } from "@/tasks/filters/filter-choices";
+import { sortLabel } from "@/tasks/views/sort-label";
 
-const TRIGGER =
-  "ml-1.5 shrink-0 rounded-xs border-border border-l pl-3 font-medium text-ink-muted text-xs leading-4 outline-none hover:text-ink-secondary focus-visible:inset-ring focus-visible:inset-ring-ink-muted data-popup-open:text-ink-secondary";
+const TRIGGER = cn(
+  buttonVariants({ variant: "ghost", size: "compact-md" }),
+  "mr-1 shrink-0 px-2.5 font-normal text-ink-muted hover:text-ink data-popup-open:bg-alpha-4 data-popup-open:text-ink"
+);
 
 const PASS_THROUGH: ReadonlySet<string> = new Set([
   "ArrowDown",
@@ -25,16 +31,16 @@ const PASS_THROUGH: ReadonlySet<string> = new Set([
 const MAX_NAME = 60;
 
 function useSuggestedName() {
-  const { nameOf, source, tab, today, view } = useTasks();
+  const { source, tab, view } = useTasks("source", "tab", "view");
+  const { meta } = useTableToolbar();
   const byId = new Map(source.fields.map((field) => [field.id, field]));
+  const filterFields = new Map(meta.fields.map((field) => [field.id, field]));
   const parts = [
-    ...view.filters.flatMap((filter) => {
-      const field = byId.get(filter.fieldId);
+    ...view.filters.filter(isComplete).flatMap((filter) => {
+      const field = filterFields.get(filter.fieldId);
       return field === undefined
         ? []
-        : [
-            `${field.name} ${describeFilter(filter, field, source, today, nameOf)}`,
-          ];
+        : [`${field.label} ${describeFilter(filter, field, meta.dates)}`];
     }),
     ...view.sorts.flatMap((sort) => {
       const field = byId.get(sort.fieldId);
@@ -47,7 +53,7 @@ function useSuggestedName() {
 
 /* Shown once the view on screen differs from Slack's: saves it into the Slack view, as a new one, or drops the changes. */
 export function ViewSave() {
-  const { slackView, tab } = useTasks();
+  const { slackView, tab } = useTasks("slackView", "tab");
   const suggested = useSuggestedName();
   const [name, setName] = useState("");
   if (!(slackView.writable && slackView.changed)) {
@@ -63,7 +69,7 @@ export function ViewSave() {
       >
         Save view
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64">
+      <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Save to Slack</DropdownMenuLabel>
           {slackView.saveToTab === null ? null : (

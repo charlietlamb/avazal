@@ -25,6 +25,7 @@
       "entry": [
         "src/main/index.ts",
         "src/preload/index.ts",
+        "src/preload/demo.ts",
         "electron.vite.config.ts",
         "e2e/playwright.config.ts",
         "e2e/specs/**/*.spec.ts",
@@ -49,6 +50,9 @@
       "project": ["infra/**/*.ts", "scripts/**/*.ts"]
     },
     "packages/slack": {
+      "entry": ["scripts/*.ts"]
+    },
+    "packages/fixtures": {
       "entry": ["scripts/*.ts"]
     },
     "packages/testing": {

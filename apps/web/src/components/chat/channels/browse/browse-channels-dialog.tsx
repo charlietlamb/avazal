@@ -116,7 +116,6 @@ export function BrowseChannelsDialog({
           onClose();
         }
       }}
-      open
       title="Browse channels"
     >
       <Command

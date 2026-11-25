@@ -27,7 +27,7 @@ export function TypingIndicator({
     <div
       aria-live="polite"
       className={cn(
-        "pointer-events-none flex h-6 items-center gap-1.5 px-2 transition-opacity duration-150",
+        "pointer-events-none flex h-6 items-center gap-1.5 px-2 transition-opacity duration-enter",
         label === null && "opacity-0",
         className
       )}

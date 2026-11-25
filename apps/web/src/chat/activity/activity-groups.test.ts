@@ -55,6 +55,7 @@ const members = new Map([
 const rows = [
   row("general", {}, { unread: 4 }),
   row("ext-northwind", { shared: "external" }, { unread: 12, mentions: 2 }),
+  row("acme", { shared: "external" }, { unread: 5 }),
   row("maya", { kind: "dm", dmMemberId: MAYA }, { unread: 1 }),
   row("billing-bot", { kind: "dm", dmMemberId: BOT }, { unread: 2 }),
   row("random", {}, { unread: 3, muted: true }),
@@ -76,10 +77,11 @@ const grouped = (tab: Parameters<typeof activityGroups>[0]) =>
   ]);
 
 describe("activityGroups", () => {
-  test("unread splits mentions and DMs, channels, apps and muted", () => {
+  test("unread splits mentions and DMs, channels, external connections, apps and muted", () => {
     expect(grouped("unread")).toEqual([
       ["direct", ["ext-northwind", "maya"]],
       ["channels", ["general"]],
+      ["external", ["acme"]],
       ["apps", ["billing-bot"]],
       ["muted", ["random"]],
     ]);
@@ -128,7 +130,7 @@ describe("activityGroups", () => {
   });
 
   test("counts conversations per tab, leaving muted out of unread", () => {
-    expect(tabCount("unread", rows, scope)).toBe(4);
+    expect(tabCount("unread", rows, scope)).toBe(5);
     expect(tabCount("mentions", rows, scope)).toBe(1);
     expect(tabCount("all", rows, scope)).toBeNull();
   });

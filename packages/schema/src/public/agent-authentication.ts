@@ -1,10 +1,12 @@
 import { HttpApiMiddleware, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { AgentScope } from "../agents/agent-scopes";
+import { AskAction } from "../agents/runs/events";
 import { AccessPending } from "../errors";
 import { CurrentMember } from "../principal";
 
 export const API_KEY_HEADER = "x-api-key";
+export const RUN_HEADER = "x-avazal-run";
 
 export class KeyRequired extends Schema.TaggedError<KeyRequired>()(
   "KeyRequired",
@@ -18,11 +20,36 @@ export class ScopeRequired extends Schema.TaggedError<ScopeRequired>()(
   HttpApiSchema.annotations({ status: 403 })
 ) {}
 
+export class OutsideRun extends Schema.TaggedError<OutsideRun>()(
+  "OutsideRun",
+  { message: Schema.String },
+  HttpApiSchema.annotations({ status: 403 })
+) {}
+
+export class ToolNotGranted extends Schema.TaggedError<ToolNotGranted>()(
+  "ToolNotGranted",
+  { tool: Schema.String, message: Schema.String },
+  HttpApiSchema.annotations({ status: 403 })
+) {}
+
+export class AskFirst extends Schema.TaggedError<AskFirst>()(
+  "AskFirst",
+  { action: AskAction, message: Schema.String },
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
 /* No `security` here: Effect retries every scheme on failure, which would turn a 403 into a 401. The schemes are added to the spec by `withAgentSecurity`. */
 export class AgentAuthentication extends HttpApiMiddleware.Tag<AgentAuthentication>()(
   "AgentAuthentication",
   {
-    failure: Schema.Union(KeyRequired, AccessPending, ScopeRequired),
+    failure: Schema.Union(
+      KeyRequired,
+      AccessPending,
+      ScopeRequired,
+      OutsideRun,
+      ToolNotGranted,
+      AskFirst
+    ),
     provides: CurrentMember,
   }
 ) {}

@@ -1164,7 +1164,7 @@
           "block_id": "q6RSp",
           "text": {
             "type": "mrkdwn",
-            "text": "Section with *bold*, _italic_, ~strike~, `code`, <https://useautumn.com|a link>, <!here>, <#C0CBZASTGE8>, <!date^1792857600^{date_short} at {time}|fallback date> and :autumn:",
+            "text": "Section with *bold*, _italic_, ~strike~, `code`, <https://useautumn.com|a link>, <!here>, <#C0CBZASTGE8>, <!date^1792857600^{date_short} at {time}|fallback date> and :brindle:",
             "verbatim": false
           },
           "accessory": {
@@ -1281,7 +1281,7 @@
     {
       "subtype": "bot_message",
       "text": "Resolved: server RevenueCat sync",
-      "username": "Sazabi",
+      "username": "Lookout",
       "icons": {
         "emoji": ":rotating_light:"
       },
@@ -1322,7 +1322,7 @@
           "elements": [
             {
               "type": "mrkdwn",
-              "text": "Resolved by Sazabi · fix deployed",
+              "text": "Resolved by Lookout · fix deployed",
               "verbatim": false
             }
           ]
@@ -1332,9 +1332,9 @@
     {
       "subtype": "bot_message",
       "text": "Deploy approval: billing-api v2.14 to production",
-      "username": "Autumn Billing",
+      "username": "Brindle Billing",
       "icons": {
-        "emoji": ":autumn:"
+        "emoji": ":brindle:"
       },
       "type": "message",
       "ts": "1792885328.867939",

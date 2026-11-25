@@ -69,6 +69,12 @@ export const dayOf = (iso: string): Date => {
   return new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1);
 };
 
+export const addDays = (iso: string, days: number) => {
+  const date = dayOf(iso);
+  date.setDate(date.getDate() + days);
+  return isoDayOf(date);
+};
+
 export const isoDayOf = (date: Date) =>
   localDateKey({
     year: date.getFullYear(),

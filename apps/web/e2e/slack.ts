@@ -1,6 +1,9 @@
 import { existsSync } from "node:fs";
 import { type Browser, expect, type Page } from "@playwright/test";
-import { CHAT_STATE } from "./chat";
+import { CHAT_STATE, chatSidebar, composer } from "./chat";
+
+const OPEN_ATTEMPT_MS = 10_000;
+const GENERAL = /^general\b/;
 
 export const SLACK_CONTROL = process.env.E2E_SLACK_CONTROL_URL;
 export const SYNC_TIMEOUT_MS = 60_000;
@@ -61,6 +64,20 @@ export const slackWorkspaceId = async (page: Page) => {
     expect(id).not.toBe("");
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   return id;
+};
+
+export const openGeneral = async (page: Page, workspaceId: string) => {
+  const general = chatSidebar(page).getByRole("link", { name: GENERAL });
+  await expect(async () => {
+    await page.goto(`/chat?workspace=${workspaceId}&tab=all`);
+    await expect(general).toBeVisible({ timeout: OPEN_ATTEMPT_MS });
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  const href = new URL((await general.getAttribute("href")) ?? "", page.url());
+  await page.goto(
+    `/chat?workspace=${workspaceId}&conversation=${href.searchParams.get("open")}`
+  );
+  await expect(page.locator("[data-skeleton]")).toHaveCount(0);
+  return composer(page, "Message #general");
 };
 
 export const disconnectSlack = async (browser: Browser) => {

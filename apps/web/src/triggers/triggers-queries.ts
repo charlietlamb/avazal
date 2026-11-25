@@ -1,0 +1,130 @@
+import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { MessageRef } from "@avazal/schema/ambient/classification";
+import type {
+  PastMatch,
+  PastMatchesQuery,
+} from "@avazal/schema/ambient/triggers/past-match";
+import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { INLINE_ERRORS } from "@/errors/error-policy";
+import {
+  fetchPastMatches,
+  fetchTriggerRuns,
+  fetchTriggers,
+  markNotAMatch,
+  reconnectTrigger,
+  removeTrigger,
+  toggleTrigger,
+} from "@/triggers/triggers-api";
+
+const TRIGGERS_KEY = ["triggers"] as const;
+
+export const triggersQuery = () =>
+  queryOptions({
+    queryKey: TRIGGERS_KEY,
+    queryFn: ({ signal }) => fetchTriggers(signal),
+    meta: INLINE_ERRORS,
+  });
+
+export const triggerRunsQuery = () =>
+  queryOptions({
+    queryKey: ["trigger-runs"],
+    queryFn: ({ signal }) => fetchTriggerRuns(signal),
+    meta: INLINE_ERRORS,
+  });
+
+export const pastMatchesQuery = (query: PastMatchesQuery) =>
+  queryOptions({
+    queryKey: ["trigger-matches", query],
+    queryFn: ({ signal }) => fetchPastMatches(query, signal),
+    placeholderData: keepPreviousData,
+    meta: INLINE_ERRORS,
+  });
+
+const sameMessage = (a: MessageRef, b: MessageRef) =>
+  a.source === b.source &&
+  a.conversationId === b.conversationId &&
+  a.id === b.id;
+
+export function useNotAMatch(triggerId: TriggerId, query: PastMatchesQuery) {
+  const queryClient = useQueryClient();
+  const { queryKey } = pastMatchesQuery(query);
+  const miss = useMutation({
+    mutationFn: (message: MessageRef) => markNotAMatch(triggerId, message),
+    onMutate: (message) =>
+      queryClient.setQueryData<readonly PastMatch[]>(queryKey, (list) =>
+        list?.filter((match) => !sameMessage(match.message, message))
+      ),
+    onError: () => queryClient.invalidateQueries({ queryKey }),
+  });
+  return miss.mutate;
+}
+
+type Triggers = readonly Trigger[];
+
+export function useTriggerCache() {
+  const queryClient = useQueryClient();
+  return {
+    patch: (id: TriggerId, change: (trigger: Trigger) => Trigger | null) =>
+      queryClient.setQueryData<Triggers>(TRIGGERS_KEY, (list) =>
+        list?.flatMap((trigger) => {
+          if (trigger.id !== id) {
+            return [trigger];
+          }
+          const next = change(trigger);
+          return next === null ? [] : [next];
+        })
+      ),
+    put: (saved: Trigger) =>
+      queryClient.setQueryData<Triggers>(TRIGGERS_KEY, (list = []) =>
+        list.some((trigger) => trigger.id === saved.id)
+          ? list.map((trigger) => (trigger.id === saved.id ? saved : trigger))
+          : [...list, saved]
+      ),
+    refresh: () => queryClient.invalidateQueries({ queryKey: TRIGGERS_KEY }),
+  };
+}
+
+export function useToggleTrigger() {
+  const cache = useTriggerCache();
+  const toggle = useMutation({
+    mutationFn: ({ enabled, id }: { enabled: boolean; id: TriggerId }) =>
+      toggleTrigger(id, enabled),
+    meta: INLINE_ERRORS,
+    onMutate: ({ enabled, id }) =>
+      cache.patch(id, (trigger) => ({ ...trigger, enabled })),
+    onSuccess: cache.put,
+    onError: cache.refresh,
+  });
+  return (id: TriggerId, enabled: boolean) => toggle.mutate({ enabled, id });
+}
+
+export function useReconnectTrigger(trigger: Trigger) {
+  const cache = useTriggerCache();
+  return useMutation({
+    mutationFn: (credentialId: AgentCredentialId) =>
+      reconnectTrigger(trigger.id, {
+        credentialId,
+        targetId: trigger.agent?.targetId ?? null,
+      }),
+    meta: INLINE_ERRORS,
+    onSuccess: cache.put,
+  });
+}
+
+export function useRemoveTrigger() {
+  const cache = useTriggerCache();
+  const remove = useMutation({
+    mutationFn: removeTrigger,
+    meta: INLINE_ERRORS,
+    onSuccess: (_, id) => cache.patch(id, () => null),
+    onError: cache.refresh,
+  });
+  return (id: TriggerId) => remove.mutateAsync(id);
+}

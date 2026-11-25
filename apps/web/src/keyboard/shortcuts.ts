@@ -6,6 +6,7 @@ export const SHORTCUT_SECTIONS = [
   "Chat",
   "Agents",
   "Calendar",
+  "Todos",
 ] as const;
 
 export type ShortcutSection = (typeof SHORTCUT_SECTIONS)[number];
@@ -57,6 +58,9 @@ const chat = (label: string, keys: readonly string[]) =>
 const calendar = (label: string, keys: string) =>
   ({ label, section: "Calendar", keys: [keys] }) as const;
 
+const todo = (label: string, keys: string) =>
+  ({ label, section: "Todos", keys: [keys] }) as const;
+
 const SHORTCUTS = {
   "menu.toggle": general("Command menu", ["mod+k"]),
   "help.toggle": general("Keyboard shortcuts", ["shift+?"]),
@@ -65,12 +69,12 @@ const SHORTCUTS = {
   "theme.toggle": general("Toggle theme", ["shift+t"]),
   "input.focus": general("Jump to the message box", ["mod+i"]),
   "changeRequest.toggle": general("Request a change", ["mod+e"]),
-  "go.chat": navigation("Go to Slack", "g s", "mod+1"),
-  "go.notifications": navigation("Go to Notifications", "g n", "mod+2"),
-  "go.mail": navigation("Go to Email", "g m", "mod+3"),
-  "go.calendar": navigation("Go to Calendar", "g l", "mod+4"),
-  "go.files": navigation("Go to Files", "g f", "mod+5"),
-  "go.agents": navigation("Go to Agents", "g a", "mod+6"),
+  "go.chat": navigation("Go to Slack", "g s"),
+  "go.notifications": navigation("Go to Notifications", "g n"),
+  "go.mail": navigation("Go to Email", "g m"),
+  "go.calendar": navigation("Go to Calendar", "g l"),
+  "go.files": navigation("Go to Files", "g f"),
+  "go.agents": navigation("Go to Agents", "g a"),
   "area.next": navigation("Focus next area", "f6"),
   "area.prev": navigation("Focus previous area", "shift+f6"),
   "history.back": { ...navigation("Back", "mod+["), desktopOnly: true },
@@ -140,6 +144,8 @@ const SHORTCUTS = {
   "calendar.day": calendar("Day view", "d"),
   "calendar.week": calendar("Week view", "w"),
   "calendar.month": calendar("Month view", "m"),
+  "todo.next": todo("Next item", "down"),
+  "todo.prev": todo("Previous item", "up"),
 } as const satisfies Record<string, Shortcut>;
 
 export type ShortcutId = keyof typeof SHORTCUTS;

@@ -1,4 +1,6 @@
+import { DESKTOP_UPLOAD_ID } from "@avazal/schema/desktop/bridge";
 import { TRACE_ID_HEADER } from "@avazal/schema/errors";
+import { desktop } from "@/lib/desktop/desktop";
 import { ApiError } from "@/lib/network/api";
 
 interface XhrUploadInput {
@@ -18,6 +20,23 @@ const parseBody = (text: string): unknown => {
   }
 };
 
+/* Electron reports no upload progress for app:// requests, so the desktop proxy counts the bytes it sends on. */
+const followDesktopProgress = (
+  xhr: XMLHttpRequest,
+  onProgress: (fraction: number) => void
+) => {
+  if (desktop === null) {
+    return () => undefined;
+  }
+  const id = crypto.randomUUID();
+  xhr.setRequestHeader(DESKTOP_UPLOAD_ID, id);
+  return desktop.on("uploadProgress", (progress) => {
+    if (progress.id === id) {
+      onProgress(progress.fraction);
+    }
+  });
+};
+
 export const xhrUpload = ({
   body,
   headers = {},
@@ -32,12 +51,14 @@ export const xhrUpload = ({
     for (const [name, value] of Object.entries(headers)) {
       xhr.setRequestHeader(name, value);
     }
+    const stopDesktopProgress = followDesktopProgress(xhr, onProgress);
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
         onProgress(event.loaded / event.total);
       }
     };
     xhr.onload = () => {
+      stopDesktopProgress();
       const parsed = parseBody(xhr.responseText);
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(parsed);
@@ -52,8 +73,14 @@ export const xhrUpload = ({
         )
       );
     };
-    xhr.onerror = () => reject(new ApiError(url, 0));
-    xhr.onabort = () => reject(new DOMException("aborted", "AbortError"));
+    xhr.onerror = () => {
+      stopDesktopProgress();
+      reject(new ApiError(url, 0));
+    };
+    xhr.onabort = () => {
+      stopDesktopProgress();
+      reject(new DOMException("aborted", "AbortError"));
+    };
     signal?.addEventListener("abort", () => xhr.abort(), { once: true });
     xhr.send(body);
   });

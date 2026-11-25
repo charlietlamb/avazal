@@ -7,12 +7,14 @@ import { EventTime } from "../calendar/calendar";
 import { ConversationKind } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
 import { DocumentId } from "../documents/documents";
+import { LinearPriority, LinearState } from "../linear/linear";
 import { FileProvider } from "./object-ref";
 
 const Base = { url: Schema.String, title: Schema.String };
 
 export const MailThreadId = Schema.TemplateLiteral("mthr_", Schema.String);
 export const CalendarEventId = Schema.TemplateLiteral("cevt_", Schema.String);
+export const LinearIssueId = Schema.TemplateLiteral("lin_", Schema.String);
 
 export const DocumentSource = Schema.Literal(
   "avazal",
@@ -76,6 +78,14 @@ export const ObjectSummary = Schema.Union(
     step: Schema.NullOr(Schema.String),
     startedAt: Schema.Date,
     updatedAt: Schema.Date,
+  }),
+  Schema.TaggedStruct("LinearIssue", {
+    ...Base,
+    id: LinearIssueId,
+    identifier: Schema.String,
+    state: LinearState,
+    priority: LinearPriority,
+    assignee: Schema.NullOr(Schema.String),
   })
 );
 export type ObjectSummary = typeof ObjectSummary.Type;
