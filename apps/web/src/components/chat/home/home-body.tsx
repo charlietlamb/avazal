@@ -44,7 +44,7 @@ export function HomeBody({
         className
       )}
     >
-      <div className="grow">{body}</div>
+      <div className="flex grow flex-col">{body}</div>
       {footer}
     </div>
   );
