@@ -1,0 +1,242 @@
+$ bash apps/web/e2e/run.sh "42-todo-sheet-slack.spec.ts" "42-todo-sheet.spec.ts" "47-todo-status-picker.spec.ts" "48-todo-delete.spec.ts"
+NOTICE:  database "e2e_19200" does not exist, skipping
+stack ready web=http://127.0.0.1:44733 server=http://127.0.0.1:36287 db=e2e_19200
+
+Running 65 tests using 1 worker
+
+item painted 76ms after click
+  ✓   1 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:219:1 › an item's title and chips paint from the list without waiting on the network (6.2s)
+  ✓   2 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the list row persists and closes the matching split pane (15.7s)
+  ✓   3 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the split detail persists and closes the matching split pane (11.2s)
+  ✓   4 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:395:1 › an item opens in its own split pane beside the table, steps and closes (7.4s)
+  ✓   5 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:435:1 › links a library document to a Slack todo and shows an authorized backlink (6.8s)
+  ✓   6 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:478:1 › a document backlink uses another authorized channel for the same Slack list (1.2s)
+  ✓   7 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:544:1 › the merge preference survives reloading a Slack todo without changing its completion (12.4s)
+TODO READ COUNTS {"opened":["/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017/items/Rec0000018/comments","/v1/work/items/7422114c-80cb-4f8a-8e79-5c8ae88139cc","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/messages/1795440875.348000/replies","/v1/work/items/7422114c-80cb-4f8a-8e79-5c8ae88139cc","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017/items/Rec0000018/comments","/v1/chat/workspaces/chws_yyksqg2gg39g7qnpjyqw/usergroups","/v1/chat/workspaces/chws_yyksqg2gg39g7qnpjyqw/members"],"completion":["/v1/work/items/7422114c-80cb-4f8a-8e79-5c8ae88139cc","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/messages","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017","/v1/documents","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017/items/Rec0000018/comments","/v1/work/items/7422114c-80cb-4f8a-8e79-5c8ae88139cc","/v1/chat/conversations/chcv_h4yqzjct0607gsa5axtn/lists/F0LIST000017"],"lists":2,"views":0,"details":2}
+  ✓   8 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:595:1 › completion reconciles without duplicate list or view reads (12.2s)
+  ✓   9 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:660:1 › completes a Slack todo and undoes it after read-back (15.5s)
+  ✓  10 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:726:1 › links verified development, explicitly chooses a PR, and shows the compact chip (44.5s)
+  -  11 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:897:1 › a signed GitHub merge completes the linked Slack todo and Undo reopens it
+  ✓  12 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:953:1 › the browser pane shows the source and pages and posts Slack comments (6.8s)
+  ✓  13 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1043:1 › a failed background comment refresh retains comments and recovers only after manual retry (8.6s)
+  ✓  14 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1106:1 › rows follow Slack position and columns follow each view (8.9s)
+  ✘  15 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1146:1 › F filters through three-part chips and ⇧D shows or hides properties (15.5s)
+  -  16 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1193:1 › Display switches to the List layout and groups by due window
+  -  17 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1229:1 › an in-place rename writes the title to Slack
+  -  18 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1247:1 › New item creates the title, due date and message in one Slack write
+  -  19 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1294:1 › New item takes a typed date and Create more keeps the dialog for the next
+  -  20 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1364:1 › the pane edits Context in the message edit card
+  -  21 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1421:1 › Create item on a message prefills its text and link
+  -  22 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1464:1 › an item whose document link fails still saves and opens to fix the link
+  -  23 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1504:3 › New item survives fuzz seed 1
+  -  24 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1504:3 › New item survives fuzz seed 2
+  -  25 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1504:3 › New item survives fuzz seed 3
+  -  26 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1520:1 › completing writes the done column, Undo writes it back
+  -  27 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1542:1 › Go to message opens the message and Back to Todo returns to the row
+  -  28 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1600:1 › Go to message opens a message far above the latest window in view, without shifting
+  -  29 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1636:1 › Go to message opens the thread of a reply linked without its thread
+  -  30 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1663:1 › in a browser a message Avazal never imported stays on the sheet and offers Slack, without shifting
+  -  31 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1698:1 › the pane shows the linked message as a card that opens it
+  -  32 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1755:1 › a shared item opens its pane at once and its message chip opens the message
+  -  33 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1821:1 › retrying a comment with a lost response reuses the Slack reply
+  -  34 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1946:1 › an uncertain comment can post against a cold server cache
+  -  35 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1994:1 › a legacy desktop comment page does not replace the browser's paginated page
+  -  36 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:2114:1 › inside the desktop app the pane reads and posts comments through its Slack session
+  -  37 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:2164:1 › inside the desktop app filters and sorts save into Slack views, both ways
+  -  38 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:2226:1 › a teammate's edit in Slack appears in the open list without a reload
+  ✓  39 apps/web/e2e/specs/42-todo-sheet.spec.ts:51:3 › todo sheet v2 › the merge switch saves before GitHub or a branch is linked (8.0s)
+  ✓  40 apps/web/e2e/specs/42-todo-sheet.spec.ts:70:3 › todo sheet v2 › rows follow Slack position while the API returns them reversed (4.2s)
+  ✓  41 apps/web/e2e/specs/42-todo-sheet.spec.ts:81:3 › todo sheet v2 › views switch between Open, Completed and All items (4.3s)
+  ✓  42 apps/web/e2e/specs/42-todo-sheet.spec.ts:96:3 › todo sheet v2 › a custom Slack view applies its viewer and date filters (4.0s)
+  ✓  43 apps/web/e2e/specs/42-todo-sheet.spec.ts:109:3 › todo sheet v2 › a text cell saves on Enter, cancels on Escape and saves on blur (4.3s)
+  ✓  44 apps/web/e2e/specs/42-todo-sheet.spec.ts:130:3 › todo sheet v2 › Tab saves the title and moves to the next cell (4.5s)
+  ✓  45 apps/web/e2e/specs/42-todo-sheet.spec.ts:143:3 › todo sheet v2 › a title cleared and saved reads Untitled (4.6s)
+  ✓  46 apps/web/e2e/specs/42-todo-sheet.spec.ts:155:3 › todo sheet v2 › a failed save puts the value back and offers Retry (4.7s)
+  ✓  47 apps/web/e2e/specs/42-todo-sheet.spec.ts:166:3 › todo sheet v2 › an invalid message link keeps the cell open and says why (4.8s)
+  ✓  48 apps/web/e2e/specs/42-todo-sheet.spec.ts:181:3 › todo sheet v2 › completing holds the row in Open, Undo brings it back (4.6s)
+  ✓  49 apps/web/e2e/specs/42-todo-sheet.spec.ts:197:3 › todo sheet v2 › the row menu copies both links (5.2s)
+  ✓  50 apps/web/e2e/specs/42-todo-sheet.spec.ts:216:3 › todo sheet v2 › keyboard: arrows move, Enter opens, E completes, R renames, ⌘C copies (5.1s)
+  ✓  51 apps/web/e2e/specs/42-todo-sheet.spec.ts:252:3 › todo sheet v2 › the pane menu renames in the pane (4.8s)
+  ✓  52 apps/web/e2e/specs/42-todo-sheet.spec.ts:264:3 › todo sheet v2 › pane text edits in place: same spot, wraps, keeps its lines (4.8s)
+  ✓  53 apps/web/e2e/specs/42-todo-sheet.spec.ts:307:3 › todo sheet v2 › the pane shows the linked message as a card (4.8s)
+  ✓  54 apps/web/e2e/specs/47-todo-status-picker.spec.ts:8:3 › status picker keyboard, selection, clear and focus in light (5.1s)
+  ✓  55 apps/web/e2e/specs/47-todo-status-picker.spec.ts:8:3 › status picker keyboard, selection, clear and focus in dark (4.9s)
+  ✓  56 apps/web/e2e/specs/48-todo-delete.spec.ts:44:5 › delete issue in light › confirmation cancels with Cancel and Escape, then deletes and focuses the next row (6.0s)
+  ✓  57 apps/web/e2e/specs/48-todo-delete.spec.ts:87:5 › delete issue in light › a rejected delete keeps the issue and dialog available (4.7s)
+  ✓  58 apps/web/e2e/specs/48-todo-delete.spec.ts:108:5 › delete issue in light › deleting the last issue focuses New item (4.9s)
+  ✓  59 apps/web/e2e/specs/48-todo-delete.spec.ts:118:5 › delete issue in light › the separate chat detail pane hosts confirmation and closes after deletion (8.8s)
+  ✓  60 apps/web/e2e/specs/48-todo-delete.spec.ts:148:5 › delete issue in light › read-only issues have no delete action in the row or detail menu (4.1s)
+  ✓  61 apps/web/e2e/specs/48-todo-delete.spec.ts:44:5 › delete issue in dark › confirmation cancels with Cancel and Escape, then deletes and focuses the next row (6.0s)
+  ✓  62 apps/web/e2e/specs/48-todo-delete.spec.ts:87:5 › delete issue in dark › a rejected delete keeps the issue and dialog available (4.7s)
+  ✘  63 apps/web/e2e/specs/48-todo-delete.spec.ts:108:5 › delete issue in dark › deleting the last issue focuses New item (1.0m)
+  ✘  64 apps/web/e2e/specs/48-todo-delete.spec.ts:118:5 › delete issue in dark › the separate chat detail pane hosts confirmation and closes after deletion (0ms)
+  -  65 apps/web/e2e/specs/48-todo-delete.spec.ts:148:5 › delete issue in dark › read-only issues have no delete action in the row or detail menu
+
+
+  1) apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1146:1 › F filters through three-part chips and ⇧D shows or hides properties 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator: getByRole('textbox', { name: 'Filter…' })
+    Expected: focused
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeFocused" getByRole('textbox', { name: 'Filter…' }) with timeout 10000ms
+      - waiting for getByRole('textbox', { name: 'Filter…' })
+
+
+      1151 |   await page.keyboard.press("f");
+      1152 |   const search = page.getByRole("textbox", { name: "Filter…" });
+    > 1153 |   await expect(search).toBeFocused();
+           |                        ^
+      1154 |   await page.keyboard.type("zzz");
+      1155 |   await expect(page.getByText("No matching fields or values")).toBeVisible();
+      1156 |   await search.fill("due");
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1153:24
+
+    Error Context: apps/web/test-results/42-todo-sheet-slack-F-filt-7f99f-D-shows-or-hides-properties/error-context.md
+
+    Error Context: apps/web/test-results/42-todo-sheet-slack-F-filt-7f99f-D-shows-or-hides-properties/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/42-todo-sheet-slack-F-filt-7f99f-D-shows-or-hides-properties/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/42-todo-sheet-slack-F-filt-7f99f-D-shows-or-hides-properties/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) apps/web/e2e/specs/48-todo-delete.spec.ts:108:5 › delete issue in dark › deleting the last issue focuses New item 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.click: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for getByRole('menuitem', { name: 'Delete issue…' })
+
+        at requestDelete (/tmp/hoplite/workspace/apps/web/e2e/specs/48-todo-delete.spec.ts:27:63)
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/48-todo-delete.spec.ts:110:7
+
+    Error Context: apps/web/test-results/48-todo-delete-delete-issu-5a0b9-last-issue-focuses-New-item/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/48-todo-delete-delete-issu-5a0b9-last-issue-focuses-New-item/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/48-todo-delete-delete-issu-5a0b9-last-issue-focuses-New-item/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) apps/web/e2e/specs/48-todo-delete.spec.ts:118:5 › delete issue in dark › the separate chat detail pane hosts confirmation and closes after deletion 
+
+    Error: Cannot find module '/tmp/hoplite/workspace/apps/web/e2e/specs/48-todo-delete.spec.ts' imported from /tmp/hoplite/workspace/node_modules/.bun/playwright@1.64.1/node_modules/playwright/lib/common/index.js
+        at eval (<anonymous>:1:1)
+
+  3 failed
+    apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1146:1 › F filters through three-part chips and ⇧D shows or hides properties 
+    apps/web/e2e/specs/48-todo-delete.spec.ts:108:5 › delete issue in dark › deleting the last issue focuses New item 
+    apps/web/e2e/specs/48-todo-delete.spec.ts:118:5 › delete issue in dark › the separate chat detail pane hosts confirmation and closes after deletion 
+  1 skipped
+  24 did not run
+  37 passed (6.2m)
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[13:34:08.314] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_2zkvxpxvnk21tmkq04m8
+  organizationId: org_r6xwapnhcxr5648pjk75
+seeded chat canonical for charlie@avazal.test: workspace chws_2zkvxpxvnk21tmkq04m8, 148 board changes in 300ms
+--- gmail.log
+fake gmail http://127.0.0.1:36157 control=39925
+--- slack.log
+fake slack http://127.0.0.1:48349 control=48350
+--- github.log
+--- server.log
+  keys: 1
+  accountId: chac_mxprnyxpvv063s9axzws
+  traceId: deeadc752f67ba039c32ccc2083b6e9c
+  scope: chat:chws_yyksqg2gg39g7qnpjyqw
+timestamp=2026-11-23T13:37:28.809Z level=INFO fiber=#47913 message="scope keys destroyed" keys=1 accountId=chac_mxprnyxpvv063s9axzws traceId=deeadc752f67ba039c32ccc2083b6e9c scope=chat:chws_yyksqg2gg39g7qnpjyqw
+[13:37:28.810] INFO (#47913): chat data deleted
+  memberships: 36
+  activityDone: 0
+  accountId: chac_mxprnyxpvv063s9axzws
+  traceId: deeadc752f67ba039c32ccc2083b6e9c
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 36
+timestamp=2026-11-23T13:37:28.810Z level=INFO fiber=#47913 message="chat data deleted" memberships=36 activityDone=0 accountId=chac_mxprnyxpvv063s9axzws traceId=deeadc752f67ba039c32ccc2083b6e9c later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=36
+[13:37:28.815] ERROR (#47913): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_mxprnyxpvv063s9axzws
+  traceId: deeadc752f67ba039c32ccc2083b6e9c
+timestamp=2026-11-23T13:37:28.815Z level=ERROR fiber=#47913 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_mxprnyxpvv063s9axzws traceId=deeadc752f67ba039c32ccc2083b6e9c
+[13:38:12.438] INFO (#248): runtime stats
+  lagP99Ms: 27
+  lagMaxMs: 32
+  rssMb: 645
+  cpuPercent: 31
+timestamp=2026-11-23T13:38:12.438Z level=INFO fiber=#248 message="runtime stats" lagP99Ms=27 lagMaxMs=32 rssMb=645 cpuPercent=31
+[13:39:12.905] INFO (#248): runtime stats
+  lagP99Ms: 16
+  lagMaxMs: 20
+  rssMb: 615
+  cpuPercent: 27
+timestamp=2026-11-23T13:39:12.905Z level=INFO fiber=#248 message="runtime stats" lagP99Ms=16 lagMaxMs=20 rssMb=615 cpuPercent=27
+[13:40:13.247] INFO (#248): runtime stats
+  lagP99Ms: 7
+  lagMaxMs: 14
+  rssMb: 580
+  cpuPercent: 27
+timestamp=2026-11-23T13:40:13.247Z level=INFO fiber=#248 message="runtime stats" lagP99Ms=7 lagMaxMs=14 rssMb=580 cpuPercent=27
+--- web.log
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/routes/_authed/chat.tsx, /src/components/chat/threads/thread-summary-bar.tsx, /src/documents/document/document-reader.tsx, /src/documents/editor/rich-editor-surface.tsx, /src/components/chat/shell/chat-screen.tsx, /src/components/chat/tabs/conversation/conversation-tab-switcher.tsx, /src/components/chat/tabs/conversation/conversation-tabs-bar.tsx, /src/components/chat/surfaces/file-image.tsx, /src/components/chat/huddles/huddles-body.tsx and 17 more
+1:39:32 PM [vite] (ssr) page reload src/chat/surfaces/surfaces-backend.ts
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/dev/todo-sheet/todo-sheet-preview.tsx, /src/components/dev/chat/surfaces-preview.tsx
+1:39:32 PM [vite] (ssr) page reload src/components/dev/chat/backends/chat-surfaces-backend.ts
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/dev/todo-sheet/todo-sheet-preview.tsx
+1:39:32 PM [vite] (ssr) page reload src/components/dev/todo-sheet/todo-sheet-backend.ts
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/routes/dev/todo-sheet.tsx, /src/components/dev/todo-sheet/todo-sheet-preview.tsx
+1:39:32 PM [vite] (ssr) page reload src/components/dev/todo-sheet/todo-sheet-scenes.ts
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/menus/task-menu.tsx
+1:39:32 PM [vite] (ssr) page reload src/components/tasks/menus/task-menu.tsx
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/pane/task-item-pane.tsx
+1:39:32 PM [vite] (ssr) page reload src/components/tasks/pane/task-item-pane.tsx
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/new-item/new-item-dialog.tsx, /src/components/tasks/pane/task-item-pane.tsx, /src/components/tasks/tasks-tab.tsx
+1:39:32 PM [vite] (ssr) page reload src/components/tasks/table/use-task-selection.ts
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/tasks-context.tsx
+1:39:32 PM [vite] (ssr) page reload src/components/tasks/tasks-context.tsx
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/tasks-tab.tsx
+1:39:32 PM [vite] (ssr) page reload src/components/tasks/tasks-tab.tsx
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/new-item/new-item-dialog.tsx, /src/components/tasks/pane/task-item-pane.tsx, /src/components/tasks/tasks-tab.tsx
+1:39:32 PM [vite] (ssr) page reload src/components/tasks/use-tasks-tab.ts
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/routes/_authed/chat.tsx, /src/components/chat/threads/thread-summary-bar.tsx, /src/documents/document/document-reader.tsx, /src/documents/editor/rich-editor-surface.tsx, /src/components/chat/shell/chat-screen.tsx, /src/components/chat/tabs/conversation/conversation-tab-switcher.tsx, /src/components/chat/tabs/conversation/conversation-tabs-bar.tsx, /src/components/chat/surfaces/file-image.tsx, /src/components/chat/huddles/huddles-body.tsx and 17 more
+1:39:32 PM [vite] (ssr) page reload src/tasks/api/tasks-api.ts
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/new-item/new-item-dialog.tsx, /src/components/tasks/pane/task-item-pane.tsx, /src/components/tasks/tasks-tab.tsx
+1:39:32 PM [vite] (ssr) page reload src/tasks/api/tasks-mutations.ts
+1:39:32 PM [vite] (client) page reload /tmp/hoplite/workspace/packages/schema/src/tasks/comments.ts
+1:39:32 PM [vite] (ssr) page reload /tmp/hoplite/workspace/packages/schema/src/tasks/comments.ts
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css
+1:39:32 PM [vite] (ssr) hmr update /src/styles/globals.css
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/delete-task-dialog.tsx
+1:39:32 PM [vite] (ssr) page reload src/components/tasks/delete-task-dialog.tsx
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/new-item/new-item-dialog.tsx, /src/components/tasks/pane/task-item-pane.tsx, /src/components/tasks/tasks-tab.tsx
+1:39:32 PM [vite] (ssr) page reload src/components/tasks/use-task-delete.ts
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/task-delete-confirmation.tsx
+1:39:32 PM [vite] (ssr) page reload src/components/tasks/task-delete-confirmation.tsx
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css
+1:39:32 PM [vite] (ssr) hmr update /src/styles/globals.css
+1:39:32 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/new-item/new-item-dialog.tsx, /src/components/tasks/pane/task-item-pane.tsx, /src/components/tasks/tasks-tab.tsx
+1:39:32 PM [vite] (ssr) page reload src/tasks/api/task-delete-mutation.ts
+1:40:26 PM [vite] (client) hmr update /src/styles/globals.css
+1:40:26 PM [vite] (ssr) hmr update /src/styles/globals.css
+error: script "test:e2e" exited with code 1
