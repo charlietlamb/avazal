@@ -30,6 +30,8 @@ export const inApiOrder = <A>(items: readonly A[]): A[] => {
 export const listItemJson = (list: FakeList, item: FakeListItem) => ({
   id: item.id,
   list_id: list.id,
+  created_by: list.creator,
+  ...(item.updated === undefined ? {} : { updated_timestamp: item.updated }),
   position: item.position,
   view_positions: item.viewPositions,
   fields: [...item.fields].map(([columnId, field]) => ({
@@ -72,6 +74,7 @@ export const seedListItems = (
           id,
           fields: new Map(Object.entries(item.fields)),
           position: String(base + index),
+          updated: undefined,
           viewPositions: {
             [customViewId(listId)]: String(base + last - index),
           },

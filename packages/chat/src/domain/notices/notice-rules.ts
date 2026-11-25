@@ -4,13 +4,23 @@ import type {
   NotifyAbout,
 } from "@avazal/schema/chat/messages/saved";
 import type { NoticeReason } from "@avazal/schema/chat/notices/notice";
+import {
+  isSlackNoticeKind,
+  type NoticeKind,
+  type NoticeRoute,
+  noticeRoute,
+} from "@avazal/schema/chat/notices/notice-settings";
 import type { SlackNotificationSettings } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { Option } from "effect";
 
-type MessageReason = Exclude<NoticeReason, "reminder" | "mail" | "agent">;
+export type MessageReason = Exclude<
+  NoticeReason,
+  "reminder" | "mail" | "agent" | "todo"
+>;
 
 export interface NoticeFacts {
   readonly authorId: string | null;
+  readonly comment: "root" | "reply" | null;
   readonly conversationId: string;
   readonly deleted: boolean;
   readonly direct: boolean;
@@ -78,9 +88,29 @@ export const followSlack = (
 const levelOf = (facts: NoticeFacts, rules: NoticeRules) =>
   rules.levels.get(facts.conversationId) ?? rules.prefs.notifyAbout;
 
+export const MESSAGE_NOTICE_KIND: Readonly<Record<MessageReason, NoticeKind>> =
+  {
+    dm: "dm",
+    mention: "mention",
+    reply: "reply",
+    keyword: "keyword",
+    message: "mention",
+  };
+
+export const routeFor = (
+  kind: NoticeKind,
+  prefs: Pick<ChatPreferences, "desktopNotifications" | "notices">,
+  slackOpen: boolean
+): NoticeRoute | null => {
+  const channels = prefs.notices[kind];
+  return slackOpen && isSlackNoticeKind(kind) && !channels.slackOpen
+    ? null
+    : noticeRoute(channels, prefs.desktopNotifications);
+};
+
 const silent = (facts: NoticeFacts, rules: NoticeRules) =>
-  !rules.prefs.desktopNotifications ||
   (rules.dndUntil !== null && rules.dndUntil > rules.now) ||
+  facts.comment === "root" ||
   facts.deleted ||
   facts.edited ||
   facts.authorId === rules.me ||
@@ -115,7 +145,7 @@ export const noticeReason = (
   ) {
     return "mention";
   }
-  if (facts.reply) {
+  if (facts.reply && facts.comment === null) {
     return replyReason(facts, rules);
   }
   if (keywordHit(facts.text, rules.prefs.keywords)) {
@@ -153,6 +183,7 @@ export const systemActivity = (
 export const noticeText = ({
   activity,
   author,
+  comment,
   place,
   preview,
   reason,
@@ -160,6 +191,7 @@ export const noticeText = ({
 }: {
   readonly activity: string | null;
   readonly author: string;
+  readonly comment: boolean;
   readonly place: string;
   readonly preview: string;
   readonly reason: MessageReason;
@@ -176,11 +208,10 @@ export const noticeText = ({
     return { title: place, body: activity };
   }
   const trimmed = preview.trim();
+  const hidden = comment ? "New comment" : "New message";
   return {
-    title: titles[reason],
+    title: comment ? `${author} commented in ${place}` : titles[reason],
     body:
-      showPreview && trimmed !== ""
-        ? trimmed.slice(0, PREVIEW_LIMIT)
-        : "New message",
+      showPreview && trimmed !== "" ? trimmed.slice(0, PREVIEW_LIMIT) : hidden,
   };
 };

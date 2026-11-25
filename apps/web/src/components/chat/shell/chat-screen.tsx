@@ -40,7 +40,6 @@ import { ChannelDialogsHost } from "@/components/chat/channels/channel-dialogs-h
 import { ConversationDetails } from "@/components/chat/details/conversation-details";
 import { MessageActionsProvider } from "@/components/chat/message/message-actions-context";
 import { MessageDialogs } from "@/components/chat/message/message-dialogs";
-import { NotificationsDialog } from "@/components/chat/prefs/notifications-dialog";
 import { ChatRail } from "@/components/chat/rail/chat-rail";
 import { ChatCommandSource } from "@/components/chat/shell/chat-command-source";
 import {
@@ -277,9 +276,6 @@ export function ChatScreen({
               )}
             </DialogPresence>
           )}
-          <DialogPresence value={panes.prefs !== null}>
-            {() => <NotificationsDialog />}
-          </DialogPresence>
           {children}
         </MessageActionsProvider>
       </ChatDisplayContext>

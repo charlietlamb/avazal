@@ -77,6 +77,7 @@ export interface ComposerEngineOptions {
   readonly onCancel?: () => void;
   readonly onChange?: (content: RichText) => void;
   readonly onEditLast?: () => void;
+  readonly onFiles?: (files: readonly File[]) => void;
   readonly onSubmit: (submission: ComposerSubmission) => SubmitOutcome;
   readonly placeholder: string;
   readonly seed: ComposerSeed | null;
@@ -103,6 +104,7 @@ export function useComposerEngine({
   onCancel,
   onChange,
   onEditLast,
+  onFiles,
   onSubmit,
   placeholder,
   seed,
@@ -133,7 +135,7 @@ export function useComposerEngine({
     ? null
     : state.autocomplete;
   const attachFiles = (files: readonly File[]) => {
-    uploads.attach(files);
+    (onFiles ?? uploads.attach)(files);
     if (files.length > 0 && state.menu !== "none") {
       dispatch({ type: "menu", menu: "none" });
     }

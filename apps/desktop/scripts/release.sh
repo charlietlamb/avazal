@@ -33,7 +33,10 @@ AVAZAL_VERSION="$version" AVAZAL_UPDATE_URL="$feed" \
   bash scripts/package-local.sh release
 
 for arch in arm64 x64; do
-  codesign --verify --deep --strict "$out/mac$([[ $arch == x64 ]] || echo "-$arch")/Avazal.app"
+  app="$out/mac$([[ $arch == x64 ]] || echo "-$arch")/Avazal.app"
+  codesign --verify --deep --strict "$app"
+  xcrun stapler validate "$app"
+  spctl --assess --type execute "$app"
 done
 
 aws s3 cp "$out" "s3://$bucket/mac/" --recursive --exclude "*" \

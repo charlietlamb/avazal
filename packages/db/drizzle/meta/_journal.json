@@ -740,8 +740,15 @@
     {
       "idx": 105,
       "version": "7",
-      "when": 1795617321001,
-      "tag": "0105_local_run_access",
+      "when": 1795636906604,
+      "tag": "0105_chat_task_rows",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1795639063846,
+      "tag": "0106_local_run_access",
       "breakpoints": true
     }
   ]

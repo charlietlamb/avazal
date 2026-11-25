@@ -7,10 +7,9 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
+import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { preferencesSearch } from "@/chat/search/chat-search-patches";
 import { isPaused } from "@/chat/view/dnd-durations";
-import { useChatNavigate } from "@/chat/view/use-chat-navigate";
 import {
   type SelfDialog,
   SelfDialogs,
@@ -45,7 +44,7 @@ export function AccountMenu({
   readonly trigger: ReactNode;
   readonly user: SidebarUserInfo | null;
 }) {
-  const navigate = useChatNavigate();
+  const navigate = useNavigate();
   const { now, workspaceName } = useChatDirectory();
   const provider = useServiceLabel();
   const profile = useMyProfile().data ?? null;
@@ -103,9 +102,7 @@ export function AccountMenu({
           <AccountMenuItems
             shortcuts={
               <DropdownMenuItem
-                onClick={() => {
-                  navigate(preferencesSearch("notifications"));
-                }}
+                onClick={() => navigate({ to: "/settings/notifications" })}
               >
                 <AccountBellIcon />
                 Notifications

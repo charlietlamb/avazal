@@ -12,6 +12,12 @@ const SETTINGS_GROUPS = [
         to: "/settings/profile",
       },
       {
+        id: "notifications",
+        label: "Notifications",
+        command: "Choose what Avazal notifies you about",
+        to: "/settings/notifications",
+      },
+      {
         id: "appearance",
         label: "Appearance",
         command: "Change appearance and sidebar preferences",

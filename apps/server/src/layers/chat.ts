@@ -28,6 +28,7 @@ import { ChatMeLive } from "@avazal/chat-sync/services/chat-me";
 import { ChatSearchLive } from "@avazal/chat-sync/services/chat-search";
 import { ChatConnectInvitesLive } from "@avazal/chat-sync/services/connections/chat-connect-invites";
 import { ChatUsergroupsLive } from "@avazal/chat-sync/services/directory/chat-usergroups";
+import { SlackClientPresenceLive } from "@avazal/chat-sync/services/directory/slack-client-presence";
 import { ChatMessageImportLive } from "@avazal/chat-sync/services/imports/chat-message-import";
 import { ChatMessageImportPlanLive } from "@avazal/chat-sync/services/imports/chat-message-import-plan";
 import { ChatSidebarImportLive } from "@avazal/chat-sync/services/imports/chat-sidebar-import";
@@ -105,7 +106,8 @@ export const ChatLive = Layer.mergeAll(
         ChatHintsLive,
         ChatPreferencesStoreLive,
         NoticeReadsLive,
-        SentNoticesLive.pipe(Layer.provide(ReceiptStoreLive))
+        SentNoticesLive.pipe(Layer.provide(ReceiptStoreLive)),
+        SlackClientPresenceLive.pipe(Layer.provide(ChatWritesWithContextLive))
       )
     )
   ),

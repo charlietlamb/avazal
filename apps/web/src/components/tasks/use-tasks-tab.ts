@@ -127,6 +127,7 @@ export function useTasksTab(
   const context: TasksContextValue = {
     adding: ui.adding,
     archive,
+    attachFiles: mutations.attachFiles,
     cells:
       layout === "list"
         ? [
