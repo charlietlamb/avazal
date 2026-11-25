@@ -50,6 +50,11 @@ export interface ChatHintsShape {
   readonly subscribe: (
     organizationId: string
   ) => Effect.Effect<Stream.Stream<ChatHintSignal>, never, Scope.Scope>;
+  readonly subscribeAll: Effect.Effect<
+    Stream.Stream<ChatHintSignal>,
+    never,
+    Scope.Scope
+  >;
 }
 
 export class ChatHints extends Context.Tag("@avazal/chat/ChatHints")<
@@ -58,12 +63,15 @@ export class ChatHints extends Context.Tag("@avazal/chat/ChatHints")<
 >() {}
 
 const signalFor =
-  (organizationId: string) =>
+  (organizationId?: string) =>
   (hint: Published): Option.Option<ChatHintSignal> => {
     if (!("organizationId" in hint)) {
       return Option.some(hint);
     }
-    if (hint.organizationId !== organizationId) {
+    if (
+      organizationId !== undefined &&
+      hint.organizationId !== organizationId
+    ) {
       return Option.none();
     }
     if ("signal" in hint) {
@@ -96,13 +104,13 @@ export const ChatHintsLive = Layer.scoped(
       onReconnect: PubSub.publish(hub, RESYNC),
     });
 
-    return ChatHints.of({
-      subscribe: (organizationId) =>
-        Effect.map(PubSub.subscribe(hub), (queue) =>
-          Stream.fromQueue(queue).pipe(
-            Stream.filterMap(signalFor(organizationId))
-          )
-        ),
-    });
+    const subscribe = (organizationId?: string) =>
+      Effect.map(PubSub.subscribe(hub), (queue) =>
+        Stream.fromQueue(queue).pipe(
+          Stream.filterMap(signalFor(organizationId))
+        )
+      );
+
+    return ChatHints.of({ subscribe, subscribeAll: subscribe() });
   })
 );

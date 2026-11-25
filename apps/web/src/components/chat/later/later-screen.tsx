@@ -117,6 +117,7 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
         empty={
           <ListEmpty
             description={EMPTY[state].description}
+            glyph={TAB_ICONS[state]}
             title={EMPTY[state].title}
           />
         }

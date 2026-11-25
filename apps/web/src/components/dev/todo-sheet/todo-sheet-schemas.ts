@@ -7,7 +7,6 @@ import type {
 } from "@avazal/schema/tasks/tasks";
 import {
   sheetTaskId,
-  TODO_SHEET_FIELDS,
   tasksOf,
 } from "@/components/dev/todo-sheet/todo-sheet-fixture";
 import { ROWS } from "@/components/dev/todo-sheet/todo-sheet-items";
@@ -34,7 +33,6 @@ const choice = (
 });
 
 export const SCHEMA_FIELDS: readonly TaskField[] = [
-  ...TODO_SHEET_FIELDS,
   choice("Status", "Status", false, [
     option("todo", "Not started"),
     option("doing", "In progress"),

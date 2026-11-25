@@ -22,6 +22,7 @@ import {
 import { canvasWriteIssue } from "./canvas-profile";
 
 const Content = Schema.Struct({ content: Schema.String });
+const FileSeen = Schema.Struct({ file: Schema.Struct({ id: Schema.String }) });
 export const UNRECOGNIZED_EXPORT = "unrecognized_export";
 interface Fetched {
   readonly heading: string | undefined;
@@ -192,7 +193,7 @@ export const SlackCanvasSourceLive = Layer.effect(
 
     const access: CanvasSource["access"] = (caller, id) =>
       wire
-        .call("files.info", { file: id }, SurfaceFileInfo, caller)
+        .call("files.info", { file: id }, FileSeen, caller)
         .pipe(
           Effect.asVoid,
           Effect.withSpan("SlackCanvasSource.access"),

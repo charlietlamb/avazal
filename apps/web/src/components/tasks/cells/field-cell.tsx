@@ -2,15 +2,17 @@ import { EMPTY_RICH_TEXT } from "@avazal/schema/chat/messages/rich-text";
 import type {
   FieldKind,
   FieldType,
+  FieldValue,
   Task,
   TaskField,
 } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
-import { type MouseEvent, useState } from "react";
+import { type MouseEvent, memo, useState } from "react";
 import { type CellLook, EDITING } from "@/components/tasks/cells/cell-look";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
 import { ChannelEditor } from "@/components/tasks/cells/editors/channel-editor";
 import { FIELD_EDITORS } from "@/components/tasks/cells/editors/field-editors";
+import { LazyEditor } from "@/components/tasks/cells/editors/lazy-editor";
 import {
   type Point,
   RichCellInput,
@@ -56,7 +58,7 @@ function EmptyHint({
   );
 }
 
-export function FieldCell({
+export const FieldCell = memo(function FieldCell({
   design,
   field,
   look,
@@ -67,7 +69,7 @@ export function FieldCell({
   readonly look: CellLook;
   readonly task: Task;
 }) {
-  const { doneField, save, today } = useTasks();
+  const { doneField, save, today } = useTasks("doneField", "save", "today");
   const { active, commit, commitRich, initial, start, value } = useCellEdit(
     task,
     field
@@ -118,16 +120,19 @@ export function FieldCell({
     );
   }
   if (Editor !== undefined) {
-    return (
-      <Editor
-        cell={cell}
-        design={design}
-        field={field}
-        lane={look.lane}
-        save={(next) => save(task.id, field.id, next)}
-        value={value}
-        view={view}
-      />
+    const props = {
+      cell,
+      design,
+      field,
+      lane: look.lane,
+      save: (next: FieldValue) => save(task.id, field.id, next),
+      value,
+      view,
+    };
+    return kind === "Checkbox" ? (
+      <Editor {...props} />
+    ) : (
+      <LazyEditor editor={Editor} {...props} />
     );
   }
   if (!isInputKind(kind)) {
@@ -197,4 +202,4 @@ export function FieldCell({
       {view}
     </button>
   );
-}
+});

@@ -1,10 +1,9 @@
-import type { WorkItem } from "@avazal/schema/tasks/work";
 import {
   CheckCircleIcon,
   ClockIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
-import { useTaskCompletion } from "@/tasks/api/use-task-completion";
+import type { useTaskCompletion } from "@/tasks/api/use-task-completion";
 
 const STATUS_ICON = {
   pending: ClockIcon,
@@ -12,9 +11,12 @@ const STATUS_ICON = {
   attention: WarningCircleIcon,
 };
 
-export function TaskCompletion({ work }: { readonly work: WorkItem }) {
-  const { read, action, label, detail, shown, state, supporting } =
-    useTaskCompletion(work);
+export function TaskCompletion({
+  completion,
+}: {
+  readonly completion: ReturnType<typeof useTaskCompletion>;
+}) {
+  const { read, action, label, detail, shown, state, supporting } = completion;
   if (!shown) {
     return null;
   }

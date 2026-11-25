@@ -53,14 +53,14 @@ const VARIANTS = {
   contained: {
     head: "sticky top-0 z-3 bg-panel bg-linear-to-b from-soft to-soft shadow-head-rule",
     headCell: "self-stretch text-ink-muted not-first:shadow-lane",
-    row: "h-auto min-h-9 gap-0 rounded-none px-0 shadow-rule data-selected:bg-transparent data-selected:shadow-line",
+    row: "h-auto min-h-9 gap-0 rounded-none px-0 shadow-rule has-focus-visible:bg-alpha-4 data-selected:bg-transparent data-selected:shadow-line",
     cell: "self-stretch not-first:shadow-lane",
     full: "shadow-rule data-bare:shadow-none",
   },
   rows: {
     head: "hidden",
     headCell: "",
-    row: "h-9 gap-0 rounded-none px-0 shadow-rule data-selected:bg-selected",
+    row: "h-9 gap-0 rounded-none px-0 shadow-rule has-focus-visible:bg-alpha-4 data-selected:bg-selected",
     cell: "self-stretch",
     full: "shadow-rule data-bare:shadow-none",
   },
@@ -107,6 +107,7 @@ export function DataTable<Row>({
   isSelected,
   label,
   onKeyDown,
+  rowBody,
   rowKey,
   rowOverlay,
   rowProps,
@@ -128,6 +129,7 @@ export function DataTable<Row>({
   readonly isSelected?: (row: Row) => boolean;
   readonly label: string;
   readonly onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
+  readonly rowBody?: (row: Row, render: () => ReactNode) => ReactNode;
   readonly rowKey: (row: Row) => string;
   readonly rowOverlay?: (row: Row) => ReactNode;
   readonly rowProps?: (row: Row) => DataAttributes;
@@ -153,6 +155,27 @@ export function DataTable<Row>({
       </td>
     </tr>
   );
+  const renderCells = (row: Row) => (
+    <>
+      {columns.map((column, index) => (
+        <td
+          className={cn(laneClass(column), look.cell, frozenAt(index))}
+          key={column.id}
+          style={laneStyle(column)}
+        >
+          {index === 0 ? rowOverlay?.(row) : null}
+          {column.cell(row)}
+        </td>
+      ))}
+      {actions === undefined ? null : (
+        <td className={cn("flex shrink-0 p-0", look.cell, actionsClassName)}>
+          <ListActions className="w-full gap-2" reveal={actionsReveal}>
+            {actions(row)}
+          </ListActions>
+        </td>
+      )}
+    </>
+  );
   const bodyRows = (list: readonly Row[]) =>
     list.map((row) => (
       <ListRow
@@ -162,23 +185,9 @@ export function DataTable<Row>({
         render={<tr />}
         selected={isSelected?.(row) ?? false}
       >
-        {columns.map((column, index) => (
-          <td
-            className={cn(laneClass(column), look.cell, frozenAt(index))}
-            key={column.id}
-            style={laneStyle(column)}
-          >
-            {index === 0 ? rowOverlay?.(row) : null}
-            {column.cell(row)}
-          </td>
-        ))}
-        {actions === undefined ? null : (
-          <td className={cn("flex shrink-0 p-0", look.cell, actionsClassName)}>
-            <ListActions className="w-full gap-2" reveal={actionsReveal}>
-              {actions(row)}
-            </ListActions>
-          </td>
-        )}
+        {rowBody === undefined
+          ? renderCells(row)
+          : rowBody(row, () => renderCells(row))}
       </ListRow>
     ));
   const blocks = body ?? [{ _tag: "Rows", key: "rows", rows: rows ?? [] }];

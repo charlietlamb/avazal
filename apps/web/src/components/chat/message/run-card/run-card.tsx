@@ -1,12 +1,12 @@
 import { isLive } from "@avazal/schema/agents/runs/describe";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { useLiveTranscript } from "@/agents/use-live-transcript";
+import { RunStatus } from "@/components/agents/run-status";
 import { RunCardActions } from "@/components/chat/message/run-card/run-card-actions";
 import { RunCardBody } from "@/components/chat/message/run-card/run-card-body";
 import { RunCardFrame } from "@/components/chat/message/run-card/run-card-frame";
 import { RunCardSettled } from "@/components/chat/message/run-card/run-card-settled";
 import { useReportSight } from "@/components/chat/message/run-card/run-sight";
-import { RunStatusLabel } from "@/objects/runs/run-status-label";
 
 export function RunCard({ run }: { readonly run: RunView }) {
   const transcript = useLiveTranscript(run);
@@ -30,11 +30,11 @@ export function RunCard({ run }: { readonly run: RunView }) {
       harness={run.harness}
       ref={sight}
       status={
-        <RunStatusLabel
+        <RunStatus
           className="ml-auto"
           from={transcript?.startedAt ?? run.createdAt}
+          settled="duration"
           settledAt={transcript?.updatedAt ?? run.updatedAt}
-          size={12}
           state={state}
         />
       }

@@ -18,6 +18,7 @@ import { useRefreshAfterLink } from "@/lib/auth/use-refresh-after-link";
 import { desktop } from "@/lib/desktop/desktop";
 import { useDesktopBadge } from "@/lib/desktop/use-desktop-badge";
 import { useDesktopTabKeys } from "@/lib/desktop/use-desktop-tab-keys";
+import { useDownloadToasts } from "@/lib/desktop/use-download-toasts";
 import { usePressNavigation } from "@/lib/input/use-press-navigation";
 import { useNotices } from "@/notices/use-notices";
 import { validatePaneSearch } from "@/objects/object-pane-search";
@@ -53,6 +54,7 @@ function WindowLayout() {
   useRememberTimeZone(live.data?.user.id);
   useSlackLinks();
   useDesktopBadge();
+  useDownloadToasts();
   useNotices(live.data?.user.id ?? null);
   useRunNotices(live.data?.user.id ?? null);
   usePauseNotices(live.data?.user.id ?? null);

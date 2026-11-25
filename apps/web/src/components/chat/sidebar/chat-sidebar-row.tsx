@@ -41,7 +41,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
   readonly row: SidebarRow;
   readonly sync?: RowSync;
 }) {
-  const { me, members, now, orgs } = useChatDirectory();
+  const { capabilities, me, members, now, orgs } = useChatDirectory();
   const { dmAvatars } = useChatDisplay();
   const { conversation } = row;
   const unread = row.unread > 0 && !row.muted;
@@ -64,7 +64,9 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
             <span aria-hidden="true" className="invisible">
               {WIDEST_STAMP}
             </span>
-            <span className="text-right">{latestLabel}</span>
+            <span className="text-right" data-slot="sidebar-time">
+              {latestLabel}
+            </span>
           </span>
         ) : (
           <span className="text-ink-muted">{unread ? row.unread : null}</span>
@@ -126,6 +128,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
       {isChannel(conversation) ? (
         <SidebarChannelMenu
           conversation={conversation}
+          linkOut={Boolean(capabilities?.linkOut)}
           muted={row.muted}
           unread={unread}
         >

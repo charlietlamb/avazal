@@ -10,7 +10,8 @@ import { TEST_OWNER } from "../src/dev/seed/people";
 
 const SeedLive = Layer.mergeAll(ChatAccountsLive, ChatStoreLive).pipe(
   Layer.provideMerge(CryptoLive),
-  Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
+  Layer.provideMerge(DatabaseLive),
+  Layer.provideMerge(DatabaseConfigLive)
 );
 
 const mode = Schema.decodeUnknownSync(Schema.Literal(...CHAT_SEED_MODES))(

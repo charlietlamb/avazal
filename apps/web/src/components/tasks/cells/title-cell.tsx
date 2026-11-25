@@ -1,23 +1,26 @@
 import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { GitBranchIcon, GitPullRequestIcon } from "@phosphor-icons/react";
+import { memo } from "react";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
 import { useCellEdit } from "@/components/tasks/cells/editors/use-cell-edit";
 import { TaskCheck } from "@/components/tasks/cells/task-check";
 import { TitleTail } from "@/components/tasks/cells/title-tail";
 import { TitleText } from "@/components/tasks/cells/title-text";
 import { useTasks } from "@/components/tasks/tasks-context";
+import { usePrefetchItem } from "@/tasks/api/use-prefetch-item";
 import { cellKey } from "@/tasks/cells/cell-focus";
 import { isTaskDone } from "@/tasks/task-done";
 
-export function TitleCell({
+export const TitleCell = memo(function TitleCell({
   field,
   task,
 }: {
   readonly field: TaskField;
   readonly task: Task;
 }) {
-  const { doneField, open } = useTasks();
+  const { doneField, open } = useTasks("doneField", "open");
+  const prefetch = usePrefetchItem();
   const { active, commit, initial, start } = useCellEdit(task, field);
   const done = isTaskDone(task, doneField);
   const withCheck = doneField !== undefined;
@@ -47,9 +50,11 @@ export function TitleCell({
         />
       ) : (
         <button
-          className="flex h-full min-w-0 flex-1 items-center gap-1.25 text-left text-label leading-4.5 outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
+          className="flex h-full min-w-0 flex-1 items-center gap-1.25 text-left text-label leading-4.5 outline-none"
           data-cell={cellKey(task.id, field.id)}
           onClick={() => open(task.id)}
+          onFocus={() => prefetch(task.id)}
+          onPointerEnter={() => prefetch(task.id)}
           type="button"
         >
           <TitleText done={done} field={field} task={task} />
@@ -70,4 +75,4 @@ export function TitleCell({
       )}
     </span>
   );
-}
+});

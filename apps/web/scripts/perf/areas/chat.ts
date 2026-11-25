@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import type { Page } from "@playwright/test";
 import {
+  CHAT_ALL,
   CHAT_SIDEBAR,
   chatLink,
   clearComposer,
@@ -13,6 +15,7 @@ import {
   open,
   openConversation,
   QUIET_MS,
+  rail,
   STEP_MS,
   settle,
 } from "../scenarios";
@@ -30,10 +33,23 @@ const DESIGN_MESSAGE = "Northwind signed page is live";
 const THREAD_REPLY = "Looks good. I'll wire the metrics";
 const REPLY_COUNT = /\d+ replies/;
 const HANDS = /^🙌 \d+$/;
-const LOAD = /^load-10k( \d+)?$/;
-const ACTIVITY = /^Activity/;
-const NEWEST = "Bulk message 9999 ";
-const OLDER = "Bulk message 98";
+const DELETE_SEED = "Perf delete probe";
+const BULK = /^bulk-1\b/;
+const BULK_OTHER = /^bulk-12\b/;
+const DANIEL = /\bDaniel Ortiz\b/;
+const DANIEL_MESSAGE = "Pushed the export fix";
+const NEWEST = "Bulk message 1999 ";
+const OLDER = "Bulk message 1930 ";
+const HISTORY_SCROLL_PX = 3000;
+const SIDEBAR_END_PX = 20_000;
+const LONG_ROOT = "bulk message 1800 needs a look";
+const LONG_THREAD = 60;
+const LONG_REPLY = "Long thread reply";
+const LONG_LAST = `${LONG_REPLY} ${LONG_THREAD}`;
+const DIGITS = /\d+/;
+const JUMPED = "Bulk message 1234 ";
+const SEARCH_RESULT = 'main a[aria-label*="bulk message" i]';
+const LONG_REPLIES = /60 replies/;
 const LAST_MESSAGE = "[data-index]:last-child article:last-of-type";
 const THREAD_PANE = "[aria-label=Thread]";
 
@@ -41,13 +57,23 @@ const message = (page: Page, text: string) =>
   page.getByRole("article").filter({ hasText: text }).last();
 
 const openGeneral = async (page: Page) => {
-  await open(page, "/chat", CHAT_SIDEBAR);
+  await open(page, CHAT_ALL, CHAT_SIDEBAR);
   await openConversation(page, GENERAL);
 };
 
+const closeThread = async (page: Page) => {
+  const pane = page.locator(THREAD_PANE);
+  if ((await pane.count()) === 0) {
+    return;
+  }
+  await pane.locator("[aria-label^=Close]").first().click({ timeout: STEP_MS });
+  await pane.waitFor({ state: "detached", timeout: STEP_MS });
+};
+
 const openDesign = async (page: Page) => {
-  await open(page, "/chat", CHAT_SIDEBAR);
+  await open(page, CHAT_ALL, CHAT_SIDEBAR);
   await openConversation(page, DESIGN);
+  await closeThread(page);
 };
 
 const typeInto = async (page: Page, name: string, text: string) => {
@@ -108,19 +134,68 @@ const forgetCachedHistory = async (page: Page) => {
   );
 };
 
-const loadSeeded = async (page: Page) => {
-  await open(page, "/chat", CHAT_SIDEBAR);
-  if ((await chatLink(page, LOAD).count()) > 0) {
+const searchUrl = (text: string) =>
+  `/chat?view=search&q=${encodeURIComponent(`"${text.trim()}"`)}`;
+
+const openFromSearch = async (page: Page, text: string) => {
+  await open(page, searchUrl(text), SEARCH_RESULT);
+  await page.locator(SEARCH_RESULT).first().click({ timeout: STEP_MS });
+  await message(page, text).waitFor({ timeout: STEP_MS });
+  await settle(page);
+};
+
+const bulkSeeded = async (page: Page) => {
+  await open(page, CHAT_ALL, CHAT_SIDEBAR);
+  if ((await chatLink(page, BULK).count()) > 0) {
     return null;
   }
   if (!process.env.DATABASE_URL) {
-    return "no DATABASE_URL to seed the 10k message conversation";
+    return "no DATABASE_URL to seed the bulk conversations";
   }
-  execFileSync("bun", ["run", SEED_SCRIPT, "load"], {
+  execFileSync("bun", ["run", SEED_SCRIPT, "bulk"], {
     cwd: ROOT,
     env: process.env,
     stdio: "pipe",
   });
+  return null;
+};
+
+const replyCount = async (page: Page) => {
+  const link = message(page, LONG_ROOT).getByRole("link", {
+    name: REPLY_COUNT,
+  });
+  if ((await link.count()) === 0) {
+    return 0;
+  }
+  return Number((await link.first().textContent())?.match(DIGITS)?.[0] ?? 0);
+};
+
+const longThreadSeeded = async (page: Page) => {
+  const skipped = await bulkSeeded(page);
+  if (skipped !== null) {
+    return skipped;
+  }
+  await openFromSearch(page, LONG_ROOT);
+  const { searchParams } = new URL(page.url());
+  const path = `/v1/chat/conversations/${searchParams.get("conversation")}/messages`;
+  const threadRootId: unknown = JSON.parse(
+    searchParams.get("message") ?? "null"
+  );
+  const missing = Math.max(0, LONG_THREAD - (await replyCount(page)));
+  await Array.from({ length: missing }, (_, index) => index).reduce(
+    (sent, index) =>
+      sent.then(() =>
+        page.request.post(path, {
+          data: {
+            content: plainRichText(
+              `${LONG_REPLY} ${LONG_THREAD - missing + index + 1}`
+            ),
+            threadRootId,
+          },
+        })
+      ),
+    Promise.resolve() as Promise<unknown>
+  );
   return null;
 };
 
@@ -203,8 +278,8 @@ export const CHAT: readonly Interaction[] = [
   {
     name: "chat activity screen",
     setup: openGeneral,
-    act: (page) => chatLink(page, ACTIVITY).click({ timeout: STEP_MS }),
-    target: { selector: "main", text: NOTES },
+    act: (page) => rail(page, "Notifications").click({ timeout: STEP_MS }),
+    target: { selector: "[aria-label='Notifications conversations'] a" },
   },
   {
     name: "chat browse channels dialog",
@@ -266,16 +341,118 @@ export const CHAT: readonly Interaction[] = [
     target: { selector: "article", text: DESIGN_MESSAGE },
   },
   {
-    name: "chat history jump to top",
-    seeded: loadSeeded,
+    name: "chat delete message",
     setup: async (page) => {
-      await forgetCachedHistory(page);
-      await open(page, "/chat", CHAT_SIDEBAR);
-      await openConversation(page, LOAD);
-      await message(page, NEWEST).click({ timeout: STEP_MS });
+      await openGeneral(page);
+      await sendAndSettle(page, DELETE_SEED);
+      const sent = message(page, DELETE_SEED);
+      await sent.hover();
+      await sent
+        .getByRole("button", { name: "More actions" })
+        .click({ timeout: STEP_MS });
+      await page
+        .getByRole("menuitem", { name: "Delete message" })
+        .click({ timeout: STEP_MS });
+      await page
+        .getByRole("alertdialog")
+        .or(page.getByRole("dialog"))
+        .first()
+        .waitFor({ timeout: STEP_MS });
+      await page.waitForTimeout(QUIET_MS);
+    },
+    act: (page) =>
+      page
+        .getByRole("button", { name: "Delete", exact: true })
+        .click({ timeout: STEP_MS }),
+    target: { absent: true, selector: "article", text: DELETE_SEED },
+  },
+  {
+    name: "chat close thread",
+    setup: async (page) => {
+      await openDesign(page);
+      await openThread(page);
+    },
+    act: (page) =>
+      page
+        .locator(`${THREAD_PANE} [aria-label^=Close]`)
+        .first()
+        .click({ timeout: STEP_MS }),
+    target: { absent: true, selector: THREAD_PANE },
+  },
+  {
+    name: "chat DM switch",
+    setup: async (page) => {
+      await openGeneral(page);
+      await page.locator(CHAT_SIDEBAR).hover();
+      await page.mouse.wheel(0, SIDEBAR_END_PX);
+      await chatLink(page, DANIEL).waitFor({ timeout: STEP_MS });
       await settle(page);
     },
-    act: (page) => page.keyboard.press("Home"),
+    act: (page) => chatLink(page, DANIEL).click({ timeout: STEP_MS }),
+    target: { selector: "article", text: DANIEL_MESSAGE },
+  },
+  {
+    name: "chat big channel switch (first visit)",
+    seeded: bulkSeeded,
+    setup: async (page) => {
+      await forgetCachedHistory(page);
+      await openGeneral(page);
+    },
+    act: (page) => chatLink(page, BULK_OTHER).click({ timeout: STEP_MS }),
+    target: { selector: "article", text: NEWEST },
+  },
+  {
+    name: "chat open long thread (60 replies)",
+    seeded: longThreadSeeded,
+    setup: async (page) => {
+      await forgetCachedHistory(page);
+      await openFromSearch(page, LONG_ROOT);
+      await closeThread(page);
+    },
+    act: (page) =>
+      message(page, LONG_ROOT)
+        .getByRole("link", { name: LONG_REPLIES })
+        .click({ timeout: STEP_MS }),
+    target: { selector: `${THREAD_PANE} article`, text: LONG_LAST },
+  },
+  {
+    name: "chat jump to message from search",
+    seeded: bulkSeeded,
+    setup: (page) => open(page, searchUrl(JUMPED), SEARCH_RESULT),
+    act: (page) =>
+      page.locator(SEARCH_RESULT).first().click({ timeout: STEP_MS }),
+    target: { selector: "[data-linked-message] article", text: JUMPED },
+  },
+  {
+    name: "composer @ → mention menu",
+    setup: async (page) => {
+      await openGeneral(page);
+      await clearComposer(page);
+      await page.waitForTimeout(QUIET_MS);
+    },
+    act: (page) => page.keyboard.type("@"),
+    target: { selector: "#composer-suggestions [role=option]" },
+    cleanup: clearComposer,
+  },
+  {
+    name: "composer emoji menu",
+    setup: openGeneral,
+    act: (page) =>
+      page.getByRole("button", { name: "Emoji" }).click({ timeout: STEP_MS }),
+    target: { selector: "[aria-label='Emoji results'] [aria-label^=':']" },
+    cleanup: closeMenu,
+  },
+  {
+    name: "chat history scroll up",
+    seeded: bulkSeeded,
+    setup: async (page) => {
+      await forgetCachedHistory(page);
+      await open(page, CHAT_ALL, CHAT_SIDEBAR);
+      await openConversation(page, BULK);
+      await message(page, NEWEST).hover({ timeout: STEP_MS });
+      await settle(page);
+    },
+    act: (page) => page.mouse.wheel(0, -HISTORY_SCROLL_PX),
     target: { committed: true, selector: "article", text: OLDER },
   },
 ];

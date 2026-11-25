@@ -4,6 +4,7 @@ import { ComposeBody } from "@/components/mail/compose/compose-body";
 import { ComposeCopyToggles } from "@/components/mail/compose/compose-copy-toggles";
 import {
   ComposeField,
+  FIELD_INPUT,
   FIELD_LABEL,
 } from "@/components/mail/compose/compose-field";
 import { ComposeFooter } from "@/components/mail/compose/compose-footer";
@@ -98,7 +99,7 @@ export function ComposeForm({
                 Subject
               </label>
               <input
-                className="min-w-0 flex-1 bg-transparent text-ink-body text-xs leading-4 caret-caret outline-none placeholder:text-ink-subtle"
+                className={FIELD_INPUT}
                 id="compose-subject"
                 onChange={(event) => field.handleChange(event.target.value)}
                 placeholder="Add a subject"

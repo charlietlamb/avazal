@@ -118,7 +118,9 @@ const render = (fields: readonly TaskField[], task: Task) =>
       <TasksContext
         value={
           {
+            attachFiles: () => Promise.resolve(),
             cells: fields,
+            conversation: { workspaceId: "W0TEST" },
             doneField: undefined,
             editing: null,
             nameOf: () => "",

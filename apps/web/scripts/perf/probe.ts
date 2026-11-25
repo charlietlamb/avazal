@@ -1,6 +1,7 @@
 export const BUSY = '[data-skeleton], [aria-busy="true"], .animate-pulse';
 
 export interface Target {
+  readonly absent?: true;
   readonly committed?: true;
   readonly selector: string;
   readonly text?: string;
@@ -109,12 +110,20 @@ export const observe = () => {
       }
       if (
         run.actAt === null &&
-        (event.type === "click" || event.type === "keydown")
+        (event.type === "click" ||
+          event.type === "keydown" ||
+          event.type === "wheel")
       ) {
         run.actAt = event.timeStamp;
       }
     };
-    const inputs = ["keydown", "pointerdown", "mousedown", "click"] as const;
+    const inputs = [
+      "keydown",
+      "pointerdown",
+      "mousedown",
+      "click",
+      "wheel",
+    ] as const;
     for (const type of inputs) {
       window.addEventListener(type, onInput, { capture: true });
     }
@@ -127,19 +136,24 @@ export const observe = () => {
     };
     const isResult = () => {
       const now = firstShown(target);
+      if (target.absent) {
+        return now === null;
+      }
       return (
         now !== null &&
         (now !== before || (now.textContent ?? null) !== beforeText)
       );
     };
     const present = () =>
-      [...document.querySelectorAll(target.selector)].some(
-        (element) =>
-          (element !== before || element.textContent !== beforeText) &&
-          !element.closest("[data-skeleton]") &&
-          (target.text === undefined ||
-            (element.textContent ?? "").includes(target.text))
-      );
+      target.absent
+        ? firstShown(target) === null
+        : [...document.querySelectorAll(target.selector)].some(
+            (element) =>
+              (element !== before || element.textContent !== beforeText) &&
+              !element.closest("[data-skeleton]") &&
+              (target.text === undefined ||
+                (element.textContent ?? "").includes(target.text))
+          );
     const commits = new MutationObserver(() => {
       if (run.inputAt !== null && run.commitAt === null && present()) {
         run.commitAt = performance.now();

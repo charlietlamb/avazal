@@ -15,10 +15,12 @@ import {
 import { type ReactNode, useRef, useState } from "react";
 
 export function FilterMenu({
+  align = "end",
   children,
   className,
   shortcut,
 }: {
+  readonly align?: "end" | "start";
   readonly children: ReactNode;
   readonly className: string;
   readonly shortcut?: string;
@@ -48,7 +50,7 @@ export function FilterMenu({
         {children}
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="end"
+        align={align}
         className="max-h-96 w-58"
         data-design={menu}
       >

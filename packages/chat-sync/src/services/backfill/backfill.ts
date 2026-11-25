@@ -1,4 +1,5 @@
 import type { ChatChange } from "@avazal/chat/domain/changes";
+import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import {
   ALL_HISTORY_STORED_DAYS,
@@ -93,10 +94,8 @@ export const BackfillLive = Layer.effect(
         }
         const { conversation, before } = item.value;
         const cutoff = yield* historyCutoff(workspace.value);
-        const page = yield* access.asAccount(
-          workspace.value,
-          conversation.accountId,
-          (session) =>
+        const page = yield* access
+          .asAccount(workspace.value, conversation.accountId, (session) =>
             session.history(conversation.externalId, {
               limit: NEWEST_PAGE,
               ...Option.match(before, {
@@ -104,7 +103,14 @@ export const BackfillLive = Layer.effect(
                 onSome: (id) => ({ before: id }),
               }),
             })
-        );
+          )
+          .pipe(
+            Effect.catchTag("NotVisible", () =>
+              Effect.succeed(
+                Option.some<ChangePage>({ changes: [], next: Option.none() })
+              )
+            )
+          );
         if (Option.isSome(page)) {
           const fetched = page.value;
           yield* chatStore.apply(workspaceId, fetched.changes);

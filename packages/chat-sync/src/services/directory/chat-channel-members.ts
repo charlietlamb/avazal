@@ -2,18 +2,22 @@ import { Rejected } from "@avazal/chat/domain/errors";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { ChatDirectory } from "@avazal/chat/repositories/members/chat-directory";
 import { ConversationKind } from "@avazal/schema/chat/chat";
-import { Effect, Schema } from "effect";
+import { Duration, Effect, Schema } from "effect";
 import type { ChatChannelsShape } from "../chat-channels";
+import { makeDueKeys } from "../due-keys";
 import {
   type ConversationWriter,
   requireOperation,
   WriteContext,
 } from "../writes/write-context";
 
+const MEMBERS_SYNC_EVERY = Duration.minutes(1);
+
 export const channelMembers = Effect.gen(function* () {
   const context = yield* WriteContext;
   const directoryReads = yield* ChatDirectory;
   const store = yield* ChatStore;
+  const syncDue = yield* makeDueKeys(MEMBERS_SYNC_EVERY);
 
   const refreshMembers = (writer: ConversationWriter) =>
     Effect.gen(function* () {
@@ -27,10 +31,15 @@ export const channelMembers = Effect.gen(function* () {
     });
 
   const members: ChatChannelsShape["members"] = (session, conversationId) =>
-    Effect.flatMap(
-      context.inConversation(session, conversationId),
-      refreshMembers
-    ).pipe(Effect.withSpan("ChatChannels.members"));
+    Effect.gen(function* () {
+      const writer = yield* context.inConversation(session, conversationId);
+      if (yield* syncDue(`${writer.workspaceId}:${conversationId}`)) {
+        return yield* refreshMembers(writer);
+      }
+      return {
+        members: yield* directoryReads.conversationMembers(writer.viewer),
+      };
+    }).pipe(Effect.withSpan("ChatChannels.members"));
 
   const invite: ChatChannelsShape["invite"] = (
     session,

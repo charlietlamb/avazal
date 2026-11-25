@@ -34,6 +34,8 @@ export const writeRejection = (
       return new Rejected({ reason: `${label} did not respond` });
     case "ProviderUnavailable":
       return new Rejected({ reason: `${label} is not available` });
+    case "NotVisible":
+      return new Rejected({ reason: `${label} can no longer see this` });
     case "OutcomeUnknown":
       return new Rejected({
         reason: `${label} did not confirm this. Check before trying again`,

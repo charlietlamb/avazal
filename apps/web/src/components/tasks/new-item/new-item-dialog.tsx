@@ -69,7 +69,7 @@ function NewItemForm({
   readonly onList: (list: TodoList) => void;
   readonly setDraft: Dispatch<SetStateAction<ItemDraft>>;
 }) {
-  const { source } = useTasks();
+  const { source } = useTasks("source");
   const title = useRef<HTMLTextAreaElement>(null);
   const context = useRef<HTMLTextAreaElement>(null);
   const create = useCreateItem();
@@ -150,7 +150,7 @@ function NewItemForm({
           />
         )}
       </div>
-      <ItemLinks draft={draft} setDraft={setDraft} />
+      <ItemLinks draft={draft} onDocumentOpen={onDismiss} setDraft={setDraft} />
       <ItemPills
         draft={draft}
         fields={fields}

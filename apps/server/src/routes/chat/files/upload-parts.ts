@@ -1,7 +1,7 @@
 import type { UploadInput } from "@avazal/chat-sync/services/writes/chat-writes";
 import { ChatRejected } from "@avazal/schema/chat/api/chat";
 import type { Multipart } from "@effect/platform";
-import { Effect, Stream } from "effect";
+import { Chunk, Effect, Stream } from "effect";
 
 interface UploadParts {
   readonly file?: Omit<UploadInput, "title" | "snippetType">;
@@ -10,6 +10,23 @@ interface UploadParts {
 }
 
 const FIELDS = new Set(["title", "snippetType"]);
+
+const joinBytes = (chunks: Chunk.Chunk<Uint8Array>) => {
+  const parts = Chunk.toReadonlyArray(chunks);
+  const joined = new Uint8Array(
+    parts.reduce((size, part) => size + part.byteLength, 0)
+  );
+  let offset = 0;
+  for (const part of parts) {
+    joined.set(part, offset);
+    offset += part.byteLength;
+  }
+  return joined;
+};
+
+/* Part.contentEffect grows its buffer chunk by chunk and peaks near 20x the file, which killed 1 GB instances on video uploads. */
+const fileBytes = (part: Multipart.File) =>
+  Effect.map(Stream.runCollect(part.content), joinBytes);
 const NO_PARTS: UploadParts = {};
 
 const collectParts = (
@@ -20,7 +37,7 @@ const collectParts = (
     NO_PARTS,
     (collected, part): Effect.Effect<UploadParts, Multipart.MultipartError> => {
       if (part._tag === "File" && part.key === "file") {
-        return Effect.map(part.contentEffect, (bytes) => ({
+        return Effect.map(fileBytes(part), (bytes) => ({
           ...collected,
           file: {
             bytes,

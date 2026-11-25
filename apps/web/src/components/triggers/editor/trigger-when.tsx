@@ -45,7 +45,10 @@ export function TriggerWhen({
             )}
           </Fragment>
         ))}
-        <FilterMenu className="ml-0.5 text-ink-muted text-label leading-4.5 outline-none hover:text-ink focus-visible:text-ink">
+        <FilterMenu
+          align="start"
+          className="ml-0.5 text-ink-muted text-label leading-4.5 outline-none hover:text-ink focus-visible:text-ink"
+        >
           + condition
         </FilterMenu>
       </span>

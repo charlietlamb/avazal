@@ -7,7 +7,7 @@ import type { WorkItemDetail } from "@avazal/schema/tasks/work-detail";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { useTasksSelect } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { tasksKey } from "@/tasks/api/tasks-queries";
 import { requestWorkCompletion } from "@/tasks/api/work-completion";
@@ -62,9 +62,7 @@ const display = (status: WorkCompletionStatus) => {
 };
 
 export function useTaskCompletion(work: WorkItem) {
-  const {
-    source: { ref },
-  } = useTasks();
+  const ref = useTasksSelect((tasks) => tasks.source.ref);
   const { workspaceId } = useChatDirectory();
   const client = useQueryClient();
   const query = workDetailQuery(work.id, ref.conversationId);
@@ -104,35 +102,32 @@ export function useTaskCompletion(work: WorkItem) {
           : item
       );
     },
-    onSettled: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: query.queryKey }),
-        client.invalidateQueries({
-          queryKey: tasksKey({ workspaceId, ...ref }),
-          exact: true,
-        }),
-      ]),
+    onSettled: () => client.invalidateQueries({ queryKey: query.queryKey }),
   });
   const status = read.data;
   const verified =
     status?.operation?.state === "verified" ? status.operation.id : undefined;
+  const { conversationId, fileId } = ref;
   useEffect(() => {
     if (verified) {
       client
         .invalidateQueries({
-          queryKey: tasksKey({ workspaceId, ...ref }),
+          queryKey: tasksKey({ workspaceId, conversationId, fileId }),
           exact: true,
         })
         .catch(() => undefined);
     }
-  }, [client, workspaceId, ref, verified]);
+  }, [client, workspaceId, conversationId, fileId, verified]);
   const view = status && display(status);
   const desired = view?.desired;
   const failed = write.isError || read.isError;
   const operation = status?.operation;
+  const requested =
+    (write.isPending ? write.variables : undefined)?.desired ??
+    (pending(operation) ? operation?.desired : undefined);
   return {
     read,
-    completed: status?.completed,
+    completed: requested ?? status?.completed,
     toggle:
       status?.writable && !write.isPending && !pending(operation)
         ? () => write.mutate({ desired: !status.completed })

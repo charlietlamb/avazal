@@ -1,21 +1,27 @@
 import { ExternalId } from "@avazal/schema/chat/ids";
-import type { FieldValue, Task, TaskSource } from "@avazal/schema/tasks/tasks";
-import {
-  type QueryClient,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import type {
+  FieldValue,
+  Task,
+  TaskFilesAttach,
+  TaskSource,
+} from "@avazal/schema/tasks/tasks";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
+import { useQuietMutation } from "@/tasks/api/use-quiet-mutation";
 import { sameValue } from "@/tasks/cells/value-input";
 
 interface ValueVars {
   readonly fieldId: string;
   readonly itemId: ExternalId;
   readonly value: FieldValue;
+}
+
+export interface AttachVars extends TaskFilesAttach {
+  readonly itemId: ExternalId;
 }
 
 interface CreateVars {
@@ -163,7 +169,7 @@ export const taskCreateMutation = (
 export function useTaskMutations(key: TaskSourceKey) {
   const backend = useSurfacesBackend();
   const queryClient = useQueryClient();
-  const setValue = useMutation(
+  const setValue = useQuietMutation(
     taskValueMutation(
       queryClient,
       key,
@@ -181,14 +187,22 @@ export function useTaskMutations(key: TaskSourceKey) {
         })
     )
   );
-  const create = useMutation(
+  const create = useQuietMutation(
     taskCreateMutation(queryClient, key, (vars) =>
       backend.createTask(key.conversationId, key.fileId, {
         values: vars.values,
       })
     )
   );
+  const attach = useQuietMutation({
+    meta: INLINE_ERRORS,
+    mutationFn: ({ itemId, ...files }: AttachVars) =>
+      backend.attachTaskFiles(key.conversationId, key.fileId, itemId, files),
+    onSuccess: (saved: Task) =>
+      taskSourceCache(queryClient, key).patch(replaceTask(saved.id, saved)),
+  });
   return {
+    attachFiles: (vars: AttachVars) => attach.mutateAsync(vars),
     setValue: (vars: ValueVars) => setValue.mutate(vars),
     create: (values: Values) =>
       create.mutateAsync({

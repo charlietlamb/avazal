@@ -3,9 +3,13 @@ import { Database } from "@avazal/db/client";
 import { chatOrg } from "@avazal/db/schema";
 import type { ChatOrg } from "@avazal/schema/chat/chat";
 import { toExternalId } from "@avazal/schema/chat/ids";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
-import { type WorkspaceCache, workspaceCache } from "../db/workspace-cache";
+import {
+  type WorkspaceCache,
+  WorkspaceCacheSyncLive,
+  workspaceCache,
+} from "../db/workspace-cache";
 import { ChatOrgs } from "../sealing/sealed-tables";
 
 export class WorkspaceOrgs extends Context.Tag("@avazal/chat/WorkspaceOrgs")<
@@ -16,12 +20,12 @@ export class WorkspaceOrgs extends Context.Tag("@avazal/chat/WorkspaceOrgs")<
 const byName = (left: ChatOrg, right: ChatOrg) =>
   left.name.localeCompare(right.name);
 
-export const WorkspaceOrgsLive = Layer.effect(
+export const WorkspaceOrgsLive = Layer.scoped(
   WorkspaceOrgs,
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
-    const cache = yield* workspaceCache("WorkspaceOrgs", (workspaceId) =>
+    const cache = yield* workspaceCache("WorkspaceOrgs", (workspaceId, ids) =>
       Effect.promise(() =>
         db
           .select({
@@ -33,7 +37,12 @@ export const WorkspaceOrgsLive = Layer.effect(
             isHome: chatOrg.isHome,
           })
           .from(chatOrg)
-          .where(eq(chatOrg.workspaceId, workspaceId))
+          .where(
+            and(
+              eq(chatOrg.workspaceId, workspaceId),
+              ids && inArray(chatOrg.externalId, [...ids])
+            )
+          )
       ).pipe(
         Effect.flatMap((rows) => sealed.open(ChatOrgs, rows)),
         Effect.map((rows) =>
@@ -55,4 +64,4 @@ export const WorkspaceOrgsLive = Layer.effect(
         Effect.map(cache.of(workspaceId), (orgs) => orgs.toSorted(byName)),
     });
   })
-);
+).pipe(Layer.provide(WorkspaceCacheSyncLive));

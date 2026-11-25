@@ -119,6 +119,15 @@ export const SlackListItem = Schema.Struct({
 });
 
 export const ListItemResult = Schema.Struct({ item: SlackListItem });
+
+export const ListItemInfo = Schema.Struct({
+  list: Schema.Struct({
+    list_metadata: Schema.optional(
+      Schema.Struct({ schema: Schema.optional(Schema.Array(SlackListColumn)) })
+    ),
+  }),
+  record: SlackListItem,
+});
 export type SlackListItem = typeof SlackListItem.Type;
 
 export const ListItems = Schema.Struct({

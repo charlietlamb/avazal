@@ -1396,6 +1396,43 @@ test("every pane card clips with four equal corners", async ({ page }) => {
   expect(corners.every((distinct) => distinct === 1)).toBe(true);
 });
 
+test("only a split dims the whole of each card that is not focused", async ({
+  page,
+}) => {
+  const rest = (card: Locator) =>
+    card.evaluate((element) => {
+      const style = getComputedStyle(element, "::after");
+      if (style.content === "none") {
+        return "none";
+      }
+      const { width, height } = element.getBoundingClientRect();
+      const covers =
+        Math.abs(Number.parseFloat(style.width) - width) < 1 &&
+        Math.abs(Number.parseFloat(style.height) - height) < 1 &&
+        style.pointerEvents === "none";
+      return covers ? style.opacity : "partial";
+    });
+  const engCard = page
+    .locator("[data-pane-card]")
+    .filter({ has: pane(page, "eng") });
+  await openDesign(page);
+  expect(await rest(mainCard(page))).toBe("none");
+
+  await altOpen(page, "eng");
+  await expect(engCard).toHaveAttribute("data-focused", "");
+  await expect.poll(() => rest(mainCard(page))).toBe("1");
+  expect(await rest(engCard)).toBe("0");
+
+  await mainCard(page).click({ position: { x: 200, y: 200 } });
+  await expect(mainCard(page)).toHaveAttribute("data-focused", "");
+  await expect.poll(() => rest(engCard)).toBe("1");
+  expect(await rest(mainCard(page))).toBe("0");
+
+  await pane(page, "eng").getByRole("button", { name: "Close pane" }).click();
+  await expect(panes(page)).toHaveCount(0);
+  expect(await rest(mainCard(page))).toBe("none");
+});
+
 test("the main card wears the pane header and closing it hands main to the next pane", async ({
   page,
 }) => {
@@ -1528,4 +1565,64 @@ test("⌘J opens the newest unread in the main card, skipping what panes show", 
   await expect(paneTitle(page)).toHaveText(side);
   await expect(mainCard(page)).toHaveAttribute("data-focused", "");
   await page.screenshot({ path: test.info().outputPath("jump-after.png") });
+});
+
+test("⌘J pressed quickly walks forward through unreads without bouncing back", async ({
+  page,
+}) => {
+  await openDesign(page);
+  for (const to of ["eng", "general"]) {
+    const latest = mainCard(page).getByRole("article").last();
+    await latest.hover();
+    await latest.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("menuitem", { name: "Mark unread" }).click();
+    await sidebarLink(page, to).click();
+    await expect(mainCard(page)).toContainText(`Message #${to}`);
+  }
+  const visited: string[] = [];
+  for (const step of [1, 2, 3]) {
+    const next =
+      new URL(
+        (await jumpRow(page).getAttribute("href")) ?? "",
+        "http://chat"
+      ).searchParams.get("conversation") ?? "";
+    expect(visited).not.toContain(next);
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect(page).toHaveURL(new RegExp(`conversation=${next}`));
+    visited.push(next);
+    await page.screenshot({
+      path: test.info().outputPath(`jump-walk-${step}.png`),
+    });
+  }
+});
+
+test("⌘J from a new tab reaches the unread conversation behind it", async ({
+  page,
+}) => {
+  await openDesign(page);
+  const visited = new Set<string>();
+  for (;;) {
+    const next = (await jumpRow(page).getAttribute("href")) ?? "";
+    if (visited.has(next)) {
+      break;
+    }
+    visited.add(next);
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect(page).toHaveURL(next);
+  }
+  await sidebarLink(page, "design").click();
+  await expect(mainCard(page)).toContainText("Message #design");
+  const latest = mainCard(page).getByRole("article").last();
+  await latest.hover();
+  await latest.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Mark unread" }).click();
+  await page.getByRole("button", { name: "New tab" }).click();
+  const newTab = page.getByRole("region", { name: "New tab" });
+  await expect(newTab).toBeVisible();
+  await expect(sidebarLink(page, "design")).toHaveAttribute("data-newest", "");
+  await page.screenshot({ path: test.info().outputPath("new-tab-before.png") });
+  await page.keyboard.press("ControlOrMeta+j");
+  await expect(newTab).toBeHidden();
+  await expect(mainCard(page)).toContainText("Message #design");
+  await page.screenshot({ path: test.info().outputPath("new-tab-after.png") });
 });

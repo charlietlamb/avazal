@@ -33,27 +33,6 @@ const axiomConfig = Config.all({
 
 type AxiomConfig = Config.Config.Success<typeof axiomConfig>;
 
-const ensureDataset = (base: string, name: string) =>
-  Effect.gen(function* () {
-    const client = yield* HttpClient.HttpClient;
-    const response = yield* HttpClientRequest.post(`${base}/v2/datasets`).pipe(
-      HttpClientRequest.bodyUnsafeJson({ name, kind: "axiom:events:v1" }),
-      client.execute
-    );
-    if (response.status !== 200 && response.status !== 409) {
-      yield* Effect.logWarning("axiom dataset not created").pipe(
-        Effect.annotateLogs({ dataset: name, status: response.status })
-      );
-    }
-  }).pipe(
-    Effect.timeout("10 seconds"),
-    Effect.catchAll((error) =>
-      Effect.logWarning("axiom dataset not created").pipe(
-        Effect.annotateLogs({ dataset: name, error: error._tag })
-      )
-    )
-  );
-
 const axiomLayer = (config: AxiomConfig, token: Redacted.Redacted) => {
   const resource = {
     serviceName: config.serviceName,
@@ -65,12 +44,6 @@ const axiomLayer = (config: AxiomConfig, token: Redacted.Redacted) => {
   });
   return Layer.unwrapScoped(
     Effect.gen(function* () {
-      yield* Effect.all(
-        [config.tracesDataset, config.logsDataset].map((name) =>
-          ensureDataset(config.url, name)
-        ),
-        { concurrency: "unbounded", discard: true }
-      );
       const tracer = yield* OtlpTracer.make({
         url: `${config.url}/v1/traces`,
         ...exportTo(config.tracesDataset),

@@ -1,7 +1,9 @@
 import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat/chat";
 import { toWorkspaceId } from "@avazal/schema/chat/ids";
+import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 import type { Notice } from "@avazal/schema/chat/notices/notice";
+import { SLACK_NOTICE_KINDS } from "@avazal/schema/chat/notices/notice-settings";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Effect, Option, Ref } from "effect";
 import {
@@ -9,13 +11,15 @@ import {
   type NoticeCursor,
 } from "../domain/notices/notice-cursor";
 import type { NoticeLog } from "../domain/notices/notice-log";
-import { followSlack } from "../domain/notices/notice-rules";
+import { followSlack, routeFor } from "../domain/notices/notice-rules";
+import { type TaskChanged, todoNoticeKind } from "../domain/notices/todo-rules";
 import type { SentNotices } from "../ports/sent-notices";
+import type { SlackClientPresence } from "../ports/slack-client-presence";
 import type { ChatEventsShape } from "../repositories/chat-events";
 import type { ChatPreferencesStoreShape } from "../repositories/chat-preferences";
 import type { Viewer } from "../repositories/db/viewer";
 import type { NoticeReadsShape } from "../repositories/notices/notice-reads";
-import { messageNotice, reminderNotice } from "./notice-build";
+import { messageNotice, reminderNotice, todoNotice } from "./notice-build";
 
 export interface NoticeEnvelope {
   readonly cursor: string;
@@ -27,6 +31,7 @@ export interface NoticeStepDeps {
   readonly events: ChatEventsShape;
   readonly log: NoticeLog;
   readonly preferences: ChatPreferencesStoreShape;
+  readonly presence: Option.Option<SlackClientPresence["Type"]>;
   readonly reads: NoticeReadsShape;
   readonly sent: Option.Option<SentNotices["Type"]>;
   readonly session: Session;
@@ -37,8 +42,13 @@ type StoredUpsert = StoredChatEvent & { readonly event: Upserted };
 
 const MAX_PAGES = 10;
 
+type StoredTaskChange = StoredChatEvent & { readonly event: TaskChanged };
+
 export const isUpsert = (stored: StoredChatEvent): stored is StoredUpsert =>
   stored.event._tag === "message.upserted";
+
+const isTaskChange = (stored: StoredChatEvent): stored is StoredTaskChange =>
+  stored.event._tag === "task.changed";
 
 export const eventsAfter = (
   events: ChatEventsShape,
@@ -83,6 +93,18 @@ const envelope = (
     ? []
     : [{ notice, cursor: encodeNoticeCursor(cursor) }];
 
+const slackClientOpen = (
+  deps: NoticeStepDeps,
+  viewer: Viewer,
+  notices: ChatPreferences["notices"]
+) =>
+  SLACK_NOTICE_KINDS.every((kind) => notices[kind].slackOpen)
+    ? Effect.succeed(false)
+    : Option.match(deps.presence, {
+        onNone: () => Effect.succeed(false),
+        onSome: (presence) => presence.isOpen(viewer),
+      });
+
 export const messageNotices = (deps: NoticeStepDeps, viewer: Viewer) =>
   Effect.gen(function* () {
     const workspaceId = viewer.workspace.id;
@@ -98,43 +120,132 @@ export const messageNotices = (deps: NoticeStepDeps, viewer: Viewer) =>
       seqs: { ...current.seqs, [workspaceId]: last },
     }));
     const upserts = found.filter(isUpsert);
-    if (upserts.length === 0) {
+    const changes = found.filter(isTaskChange);
+    if (upserts.length === 0 && changes.length === 0) {
       return [];
     }
-    const [prefs, slack, dndUntil, now, loaded] = yield* Effect.all(
+    const [prefs, dndUntil, now] = yield* Effect.all(
       [
         deps.preferences.get(deps.session),
-        deps.reads.slackSettings(viewer),
         deps.reads.dndUntil(viewer),
         Clock.currentTimeMillis,
-        deps.reads.messages(
-          viewer,
-          upserts.map((stored) => stored.event)
-        ),
       ],
       { concurrency: "unbounded" }
     );
-    const rules = {
-      ...followSlack(prefs, slack),
-      showPreview: prefs.showPreview,
-      dndUntil,
-      me: viewer.memberId,
-      now: new Date(now),
-    };
-    return upserts.flatMap((stored) => {
-      const match = loaded.find(
-        (item) =>
-          item.message.conversationId === stored.event.conversationId &&
-          item.message.id === stored.event.messageId &&
-          item.message.sentAt.getTime() > at.since
+    if (dndUntil !== null && dndUntil.getTime() > now) {
+      return [];
+    }
+    const context = { deps, viewer, prefs, dndUntil, now: new Date(now) };
+    const [fromMessages, fromTasks] = yield* Effect.all(
+      [
+        upsertNotices(context, upserts, at.since),
+        taskNotices(context, changes),
+      ],
+      { concurrency: "unbounded" }
+    );
+    return [...fromMessages, ...fromTasks]
+      .toSorted((a, b) => a.seq - b.seq)
+      .flatMap(({ notice, seq }) =>
+        envelope(deps, notice, {
+          ...at,
+          seqs: { ...at.seqs, [workspaceId]: seq },
+        })
       );
-      return envelope(
-        deps,
-        match === undefined ? null : messageNotice(workspaceId, match, rules),
-        { ...at, seqs: { ...at.seqs, [workspaceId]: stored.seq } }
-      );
-    });
   }).pipe(Effect.withSpan("Notices.messages"));
+
+interface StepContext {
+  readonly deps: NoticeStepDeps;
+  readonly dndUntil: Date | null;
+  readonly now: Date;
+  readonly prefs: ChatPreferences;
+  readonly viewer: Viewer;
+}
+
+interface Sequenced {
+  readonly notice: Notice | null;
+  readonly seq: number;
+}
+
+const upsertNotices = (
+  { deps, viewer, prefs, dndUntil, now }: StepContext,
+  upserts: readonly StoredUpsert[],
+  since: number
+): Effect.Effect<readonly Sequenced[]> =>
+  upserts.length === 0
+    ? Effect.succeed([])
+    : Effect.gen(function* () {
+        const [slack, loaded, slackOpen] = yield* Effect.all(
+          [
+            deps.reads.slackSettings(viewer),
+            deps.reads.messages(
+              viewer,
+              upserts.map((stored) => stored.event)
+            ),
+            slackClientOpen(deps, viewer, prefs.notices),
+          ],
+          { concurrency: "unbounded" }
+        );
+        const rules = {
+          ...followSlack(prefs, slack),
+          notices: prefs.notices,
+          showPreview: prefs.showPreview,
+          slackOpen,
+          dndUntil,
+          me: viewer.memberId,
+          now,
+        };
+        return upserts.map((stored) => {
+          const match = loaded.find(
+            (item) =>
+              item.message.conversationId === stored.event.conversationId &&
+              item.message.id === stored.event.messageId &&
+              item.message.sentAt.getTime() > since
+          );
+          return {
+            seq: stored.seq,
+            notice:
+              match === undefined
+                ? null
+                : messageNotice(viewer.workspace.id, match, rules),
+          };
+        });
+      });
+
+const taskNotices = (
+  { deps, viewer, prefs }: StepContext,
+  changes: readonly StoredTaskChange[]
+): Effect.Effect<readonly Sequenced[]> =>
+  changes.length === 0
+    ? Effect.succeed([])
+    : Effect.map(
+        deps.reads.todos(
+          viewer,
+          changes.map((stored) => stored.event)
+        ),
+        (todos) =>
+          changes.map((stored) => {
+            const todo = todos.find((found) => found.change === stored.event);
+            const kind =
+              todo === undefined
+                ? null
+                : todoNoticeKind(stored.event, viewer.memberId, todo.onMyList);
+            const route = kind === null ? null : routeFor(kind, prefs, false);
+            return {
+              seq: stored.seq,
+              notice:
+                todo === undefined || kind === null || route === null
+                  ? null
+                  : todoNotice(
+                      viewer.workspace.id,
+                      todo,
+                      kind,
+                      route,
+                      stored.seq,
+                      stored.createdAt
+                    ),
+            };
+          })
+      );
 
 export const reminderNotices = (
   deps: NoticeStepDeps,
@@ -148,11 +259,17 @@ export const reminderNotices = (
       remindersAt: now,
     }));
     const prefs = yield* deps.preferences.get(deps.session);
+    const reminderRoute = routeFor("reminder", prefs, false);
+    const agentRoute = routeFor("agent", prefs, false);
     const due = yield* Effect.forEach(viewers, (viewer) =>
       Effect.map(
         deps.reads.reminders(viewer, new Date(at.remindersAt), new Date(now)),
         (items) =>
-          items.map((item) => reminderNotice(viewer.workspace.id, item, prefs))
+          reminderRoute === null
+            ? []
+            : items.map((item) =>
+                reminderNotice(viewer.workspace.id, item, reminderRoute)
+              )
       )
     );
     const sent = yield* Option.match(deps.sent, {
@@ -164,10 +281,11 @@ export const reminderNotices = (
           new Date(now)
         ),
     });
-    const delivery = prefs.desktopNotifications ? "native" : "inApp";
     return [
       ...due.flat(),
-      ...sent.map((notice): Notice => ({ ...notice, delivery })),
+      ...(agentRoute === null
+        ? []
+        : sent.map((notice): Notice => ({ ...notice, ...agentRoute }))),
     ]
       .toSorted((a, b) => a.at.getTime() - b.at.getTime())
       .flatMap((notice) =>

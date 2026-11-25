@@ -9,13 +9,14 @@ import { ChatAccounts } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { ChatDeletion } from "@avazal/chat/repositories/accounts/chat-deletion";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { ExternalId } from "@avazal/schema/chat/ids";
-import type { Transient } from "@avazal/schema/providers/errors";
+import type { NotVisible, Transient } from "@avazal/schema/providers/errors";
 import { Effect, Option } from "effect";
 import { ChatJobs } from "../chat-jobs";
 import { ProviderAccess, type SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
 import { CanvasChanges } from "../surfaces/canvas-changes";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "../sync-store";
+import { taskSnapshots } from "../tasks/task-snapshots";
 import { WorkspaceSync } from "../workspace-sync";
 
 const RECONCILE_ALL_LIMIT = 50;
@@ -29,6 +30,7 @@ export const ingestFollowUps = Effect.gen(function* () {
   const deletion = yield* ChatDeletion;
   const chatAccounts = yield* ChatAccounts;
   const workspaces = yield* WorkspaceSync;
+  const tasks = yield* taskSnapshots;
 
   const canvasChanged = (
     workspace: SyncWorkspace,
@@ -53,21 +55,24 @@ export const ingestFollowUps = Effect.gen(function* () {
     accounts: readonly SyncAccount[],
     fetch: (
       session: ChatSession
-    ) => Effect.Effect<ChangePage, ChatProviderError>
+    ) => Effect.Effect<ChangePage, ChatProviderError | NotVisible>
   ) =>
     Effect.gen(function* () {
       let unreachable = Option.none<Transient>();
       for (const account of accounts) {
         const page = yield* access.asAccount(workspace, account.id, fetch).pipe(
-          Effect.catchTag("Transient", (error) => {
-            unreachable = Option.some(error);
-            return Effect.logWarning("chat follow-up fetch failed").pipe(
-              Effect.annotateLogs({
-                accountId: account.id,
-                reason: error.reason,
-              }),
-              Effect.as(Option.none<ChangePage>())
-            );
+          Effect.catchTags({
+            NotVisible: () => Effect.succeedNone,
+            Transient: (error) => {
+              unreachable = Option.some(error);
+              return Effect.logWarning("chat follow-up fetch failed").pipe(
+                Effect.annotateLogs({
+                  accountId: account.id,
+                  reason: error.reason,
+                }),
+                Effect.as(Option.none<ChangePage>())
+              );
+            },
           })
         );
         if (Option.isSome(page)) {
@@ -188,6 +193,9 @@ export const ingestFollowUps = Effect.gen(function* () {
           session.fileInfo(next.fileId)
         ).pipe(
           Effect.zipRight(canvasChanged(workspace, next.fileId, next.editorId)),
+          Effect.zipRight(
+            tasks.refresh(workspace, accounts, next.fileId, next.editorId)
+          ),
           Effect.asVoid
         );
       case "FetchUsergroups":

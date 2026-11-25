@@ -12,7 +12,13 @@ The API runs on AWS App Runner (`avazal-server`, `us-east-2`) behind `api.avazal
 4. Waits for the operation, then polls `https://api.avazal.com/healthz/deep` until it reports `ok` with `revision` equal to the commit.
 5. On failure it points the service back at the previous image and exits non-zero. If step 2 stopped the worker and the deploy then fails or is interrupted, it turns the worker back on before exiting.
 
-Knobs: `SKIP_BUILD=1 REVISION=<sha>` deploys an image already in ECR, `SKIP_MIGRATE=1` skips migrations, `ROLLBACK_ON_FAILURE=0` leaves a failed deploy in place for debugging.
+Every deploy also reconciles, without failing the deploy if a call is denied:
+
+- The App Runner health check: `HTTP /healthz` every 5s, 5s timeout, healthy after 1 pass, unhealthy after 6 misses. A stall has to last about 30 seconds before App Runner replaces the instance; with 3 misses a 5 second event-loop stall killed the only instance.
+- 30 day retention on every log group under `/aws/apprunner/avazal-server/`. App Runner creates these without retention.
+- The ECR lifecycle policy (untagged images expire after a day, keep the newest 10). ECR evaluates it about once a day, which at 30 deploys a day leaves 40+ images of 700 MB, so after a healthy deploy the script also deletes images beyond the newest 10, never the deployed or previous one.
+
+Knobs: `SKIP_BUILD=1 REVISION=<sha>` deploys an image already in ECR, `SKIP_MIGRATE=1` skips migrations, `ROLLBACK_ON_FAILURE=0` leaves a failed deploy in place for debugging, `KEEP_IMAGES` and `LOG_RETENTION_DAYS` change the two limits above.
 
 The `Deploy server` workflow runs the same script. It runs on `workflow_dispatch`, and on every push to `main` once the repository variable `SERVER_DEPLOY_ENABLED` is `true`. It uses the IAM user `avazal-ci`, whose inline policy `deploy-avazal-server` is not managed in this repository. That policy can read `avazal/server/core/DATABASE_URL`, so anyone who can dispatch the workflow can migrate production.
 
@@ -26,6 +32,22 @@ Vercel builds every push to `main`. Production stays on whatever deployment was 
 
 - `/healthz` answers `{"ok":true}` without touching dependencies. App Runner's health check uses it.
 - `/healthz/deep` checks the database (`select 1`) and a KMS round trip: it generates a data key for scope `org:healthz` and unwraps it again, without storing anything. It reports `revision` (the image's `BUILD_REVISION`) and is cached for a minute, so it costs at most one KMS request pair a minute.
+
+## Alarms
+
+`bash infra/alarms.sh` creates or updates the SNS topic `avazal-server-alarms`, subscribes `ALARM_EMAIL` (default `charlie@avazal.com`; confirm the email AWS sends), and these CloudWatch alarms, which notify on alarm and on recovery:
+
+| Alarm | Fires when |
+| --- | --- |
+| `avazal-server-5xx-count` | 25 or more 5xx responses in 5 minutes |
+| `avazal-server-5xx-rate` | over 5% of requests are 5xx for two 5 minute windows (needs 20+ requests per window) |
+| `avazal-server-no-active-instances` | `ActiveInstances` is 0, or missing, for 5 minutes straight |
+| `avazal-server-memory-high` | average memory above 85% for 10 minutes |
+| `avazal-server-cpu-high` | average CPU above 90% for 15 minutes |
+
+Re-run it after the service is recreated, since the alarms use the service ID. Alarms cost about $0.60 a month.
+
+`UPTIME_CHECK=1 bash infra/alarms.sh` also adds a Route 53 HTTPS health check on `https://api.avazal.com/healthz/deep` from outside AWS, every 30s, and an `avazal-server-uptime` alarm in `us-east-1` (Route 53 metrics only exist there) with its own topic and subscription. That costs about $2.85 a month ($0.75 health check, $2 HTTPS, $0.10 alarm).
 
 ## Schedules and database cost
 

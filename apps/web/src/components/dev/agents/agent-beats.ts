@@ -144,7 +144,7 @@ export const REVIEW_BEATS: readonly Beat[] = [
     40,
     { _tag: "StepFinished", stepId: "s2", outcome: "ok", summary: "2 passed" },
   ],
-  ...step(45, "s3", "run", "execute", "bash, read_file · 4.2s"),
+  ...step(45, "s3", "run", "bash, read_file", "4.2s"),
   [
     90,
     {

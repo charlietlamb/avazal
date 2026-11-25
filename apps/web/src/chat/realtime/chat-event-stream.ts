@@ -28,6 +28,7 @@ import {
   isResumableKey,
 } from "@/chat/data/chat-keys";
 import { refreshWorkspace } from "@/chat/data/chat-queries";
+import { invalidateChat } from "@/chat/data/invalidate-chat";
 import { patchCachedMessage, tombstoned } from "@/chat/messages/message-cache";
 import { withArrived } from "@/chat/messages/message-window";
 import { realtimeStore } from "@/chat/realtime/realtime-store";
@@ -71,7 +72,7 @@ export const connectChatEvents = ({
       cursor === null ? null : { since, through: cursor }
     );
   const invalidate = (queryKey: QueryKey) =>
-    queryClient.invalidateQueries({ queryKey }).catch(() => undefined);
+    invalidateChat(queryClient, queryKey).catch(() => undefined);
   const advance = (through: number) => {
     cursor = Math.max(cursor ?? 0, through);
     track();
@@ -165,7 +166,7 @@ export const connectChatEvents = ({
     for (const queryKey of [
       ...staleKeys(workspaceId, events, hydrated),
       ...events.flatMap(({ event }) =>
-        event._tag === "file.changed"
+        event._tag === "file.changed" || event._tag === "task.changed"
           ? keysShowingFile(queryClient, workspaceId, event.fileId)
           : []
       ),

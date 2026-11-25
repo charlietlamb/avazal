@@ -28,6 +28,7 @@ import { ChatMeLive } from "@avazal/chat-sync/services/chat-me";
 import { ChatSearchLive } from "@avazal/chat-sync/services/chat-search";
 import { ChatConnectInvitesLive } from "@avazal/chat-sync/services/connections/chat-connect-invites";
 import { ChatUsergroupsLive } from "@avazal/chat-sync/services/directory/chat-usergroups";
+import { SlackClientPresenceLive } from "@avazal/chat-sync/services/directory/slack-client-presence";
 import { ChatMessageImportLive } from "@avazal/chat-sync/services/imports/chat-message-import";
 import { ChatMessageImportPlanLive } from "@avazal/chat-sync/services/imports/chat-message-import-plan";
 import { ChatSidebarImportLive } from "@avazal/chat-sync/services/imports/chat-sidebar-import";
@@ -38,6 +39,7 @@ import { ChatFeaturedWorkflowsLive } from "@avazal/chat-sync/services/surfaces/c
 import { ChatFollowedThreadsLive } from "@avazal/chat-sync/services/surfaces/chat-followed-threads";
 import { ChatSurfacesLive } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { ChatTabTitlesLive } from "@avazal/chat-sync/services/surfaces/chat-tab-titles";
+import { ListReadsLive } from "@avazal/chat-sync/services/surfaces/list-reads";
 import { TaskCommentsLive } from "@avazal/chat-sync/services/tasks/task-comments";
 import { ChatSidebarEditsLive } from "@avazal/chat-sync/services/writes/chat-sidebar-edits";
 import { ChatWritesLive } from "@avazal/chat-sync/services/writes/chat-writes";
@@ -64,6 +66,7 @@ const ChatWritesWithContextLive = Layer.mergeAll(
   ChatTabTitlesLive,
   TaskCommentsLive
 ).pipe(
+  Layer.provideMerge(ListReadsLive.pipe(Layer.provide(ChatHintsLive))),
   Layer.provideMerge(ChatScheduledMetadataLive),
   Layer.provideMerge(ChatSidebarStoreLive),
   Layer.provideMerge(ChatLaterLive),
@@ -103,7 +106,8 @@ export const ChatLive = Layer.mergeAll(
         ChatHintsLive,
         ChatPreferencesStoreLive,
         NoticeReadsLive,
-        SentNoticesLive.pipe(Layer.provide(ReceiptStoreLive))
+        SentNoticesLive.pipe(Layer.provide(ReceiptStoreLive)),
+        SlackClientPresenceLive.pipe(Layer.provide(ChatWritesWithContextLive))
       )
     )
   ),

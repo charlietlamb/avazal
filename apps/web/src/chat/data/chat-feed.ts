@@ -48,6 +48,13 @@ const keysFor = (
   }: {
     readonly conversationId: ConversationId;
   }) => [...messages(conversationId), sidebar, activity];
+  const fileChanged = () => [
+    chatKeys.conversationFiles(workspaceId),
+    canvases,
+    chatKeys.canvas(workspaceId),
+    chatKeys.canvasDocument(workspaceId),
+    chatKeys.tabTitles(workspaceId),
+  ];
   return Match.typeTags<ChatFeedEvent, readonly QueryKey[]>()({
     "message.upserted": (event) =>
       delivered.has(deliveredKey(event.conversationId, event.messageId))
@@ -88,13 +95,8 @@ const keysFor = (
     ],
     "org.changed": () => [workspace],
     "emoji.changed": () => [chatKeys.emoji(workspaceId)],
-    "file.changed": () => [
-      chatKeys.conversationFiles(workspaceId),
-      canvases,
-      chatKeys.canvas(workspaceId),
-      chatKeys.canvasDocument(workspaceId),
-      chatKeys.tabTitles(workspaceId),
-    ],
+    "file.changed": fileChanged,
+    "task.changed": fileChanged,
     "presence.changed": () => [],
     "sidebar.changed": () => [sidebar],
     "workspace.changed": () => [chatKeys.workspaces, workspace],

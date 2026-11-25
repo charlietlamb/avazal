@@ -30,7 +30,12 @@ import {
 } from "../../schemas/surfaces";
 import type { SessionCall } from "../../transport/wire";
 import { listCommentCounts } from "./slack-comment-counts";
-import { makeListReads } from "./slack-list-reads";
+import {
+  type ListSchemas,
+  makeListReads,
+  newListSchemas,
+} from "./slack-list-reads";
+import { makeTaskFiles } from "./slack-task-files";
 
 type Surface<A> = Effect.Effect<A, ChatWriteError>;
 
@@ -38,6 +43,7 @@ export interface SurfaceDeps {
   readonly call: SessionCall<ChatWriteError>;
   readonly download: (url: string) => Surface<string>;
   readonly listed: boolean;
+  readonly schemas?: ListSchemas;
 }
 
 type SurfaceMethods = Required<
@@ -56,6 +62,7 @@ type SurfaceMethods = Required<
     | "removeBookmark"
     | "tasks"
     | "updateTask"
+    | "attachTaskFiles"
   >
 >;
 
@@ -80,10 +87,14 @@ export const makeSurfaces = ({
   call,
   download,
   listed,
+  schemas = newListSchemas(),
 }: SurfaceDeps): SurfaceMethods => {
   const commentCounts = listCommentCounts(call, listed);
 
-  const { fileInfo, findItem, listColumns, listContent } = makeListReads(call);
+  const { columnsFor, fileInfo, itemInfo, listContent } = makeListReads(
+    call,
+    schemas
+  );
 
   const tasks = (fileId: ExternalId): Surface<TaskContent> =>
     Effect.gen(function* () {
@@ -116,6 +127,34 @@ export const makeSurfaces = ({
       return plan._tag === "Refused"
         ? Effect.fail(new Rejected({ reason: plan.reason }))
         : Effect.succeed(plan.cell);
+    });
+
+  const updateTask: SurfaceMethods["updateTask"] = (fileId, itemId, update) =>
+    Effect.gen(function* () {
+      const columns = yield* columnsFor(fileId, [update.fieldId]);
+      const cells = yield* cellsFor(columns, {
+        [update.fieldId]: update.value,
+      });
+      yield* call(
+        "slackLists.items.update",
+        {
+          list_id: fileId,
+          cells: JSON.stringify(
+            cells.map((cell) => ({ ...cell, row_id: itemId }))
+          ),
+        },
+        Empty
+      );
+      const updated = yield* itemInfo(fileId, itemId).pipe(
+        Effect.mapError(
+          () =>
+            new Rejected({
+              reason: "Slack updated the item but it could not be read back",
+              outcome: "delivered",
+            })
+        )
+      );
+      return toTask(updated.columns, updated.item);
     });
 
   return {
@@ -241,7 +280,7 @@ export const makeSurfaces = ({
     tasks,
     createTask: (fileId, create) =>
       Effect.gen(function* () {
-        const { columns } = yield* listColumns(fileId);
+        const columns = yield* columnsFor(fileId, Object.keys(create.values));
         const cells = yield* cellsFor(columns, create.values);
         const { result } = yield* call(
           "slackLists.items.create",
@@ -254,38 +293,7 @@ export const makeSurfaces = ({
       Effect.asVoid(
         call("slackLists.items.delete", { list_id: fileId, id: itemId }, Empty)
       ),
-    updateTask: (fileId, itemId, update) =>
-      Effect.gen(function* () {
-        const { columns } = yield* listColumns(fileId);
-        const cells = yield* cellsFor(columns, {
-          [update.fieldId]: update.value,
-        });
-        yield* call(
-          "slackLists.items.update",
-          {
-            list_id: fileId,
-            cells: JSON.stringify(
-              cells.map((cell) => ({ ...cell, row_id: itemId }))
-            ),
-          },
-          Empty
-        );
-        const updated = yield* findItem(fileId, itemId).pipe(
-          Effect.mapError(
-            () =>
-              new Rejected({
-                reason: "Slack updated the item but it could not be read back",
-                outcome: "delivered",
-              })
-          )
-        );
-        if (Option.isNone(updated)) {
-          return yield* new Rejected({
-            reason: "This item is no longer in the list",
-            outcome: "delivered",
-          });
-        }
-        return toTask(columns, updated.value);
-      }),
+    updateTask,
+    ...makeTaskFiles({ call, itemInfo, updateTask }),
   };
 };

@@ -125,6 +125,7 @@ export const DesktopInvoke = {
   notify: Schema.typeSchema(Notice),
   requestUpdate: Schema.Null,
   installUpdate: Schema.Null,
+  showDownload: Schema.String,
 } as const;
 export type DesktopInvoke = {
   readonly [K in keyof typeof DesktopInvoke]: (typeof DesktopInvoke)[K]["Type"];
@@ -151,6 +152,18 @@ export type DesktopCallOutput = {
   readonly [K in keyof typeof DesktopCall]: (typeof DesktopCall)[K]["output"]["Type"];
 };
 
+export const UploadProgress = Schema.Struct({
+  id: Schema.String,
+  fraction: Schema.Number,
+});
+
+export const SavedDownload = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  completed: Schema.Boolean,
+});
+export type SavedDownload = typeof SavedDownload.Type;
+
 export const DesktopEvent = {
   slackLink: Schema.String,
   command: Schema.String,
@@ -159,6 +172,8 @@ export const DesktopEvent = {
   slackImport: SlackImportStatuses,
   notice: Notice,
   slackEphemeral: SlackEphemeralEvent,
+  uploadProgress: UploadProgress,
+  download: SavedDownload,
 } as const;
 export type DesktopEvent = {
   readonly [K in keyof typeof DesktopEvent]: (typeof DesktopEvent)[K]["Type"];

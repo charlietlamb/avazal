@@ -1,4 +1,3 @@
-import { STATE_LABEL } from "@avazal/schema/agents/runs/describe";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { Member } from "@avazal/schema/chat/chat";
 import { DataTable } from "@avazal/ui/components/tables/data-table";
@@ -10,8 +9,9 @@ import {
   TextAlignLeftIcon,
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import { isMarked, RunStateMark } from "@/components/agents/run-state-mark";
-import { ChipPill } from "@/components/pills/chip-pill";
+import { RunStatus } from "@/components/agents/run-status";
+import { AmbientRunPill } from "@/components/chat/message/ambient/ambient-run-pill";
+import { TableMessage } from "@/components/tasks/messages/table-message";
 import { MessageCell } from "@/components/triggers/message-cell";
 import { ColumnHead } from "@/components/triggers/table/column-head";
 import { agentColumn, LANE } from "@/components/triggers/table/trigger-columns";
@@ -39,11 +39,7 @@ export function HistoryTable({
               {
                 _tag: "Full",
                 key: "empty",
-                content: (
-                  <span className="flex h-9 items-center pl-9.5 text-ink-muted text-label">
-                    No trigger runs yet.
-                  </span>
-                ),
+                content: <TableMessage title="No trigger runs yet" />,
               },
             ]
           : [{ _tag: "Rows", key: "runs", rows }]
@@ -84,25 +80,24 @@ export function HistoryTable({
           header: <ColumnHead icon={LinkSimpleIcon} label="Result" />,
           cell: (run) => (
             <span className={LANE}>
-              <ChipPill
-                lead={
-                  isMarked(run.state) ? (
-                    <RunStateMark state={run.state} />
-                  ) : null
-                }
-              >
-                Run
-              </ChipPill>
+              <AmbientRunPill run={run} />
             </span>
           ),
         },
         {
           id: "status",
-          width: 100,
+          width: 140,
           header: <ColumnHead icon={CircleDashedIcon} label="Status" />,
           cell: (run) => (
-            <span className={`${LANE} ${TEXT} text-ink-body`}>
-              {STATE_LABEL[run.state]}
+            <span className={LANE}>
+              <RunStatus
+                className="min-w-0 text-label leading-4.5"
+                from={run.createdAt}
+                settled="duration"
+                settledAt={run.updatedAt}
+                size={10}
+                state={run.state}
+              />
             </span>
           ),
         },

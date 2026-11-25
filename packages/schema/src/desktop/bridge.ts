@@ -13,6 +13,8 @@ export const DESKTOP_ORIGIN = "app://avazal";
 
 export const DESKTOP_READ_ID = "x-avazal-read-id";
 
+export const DESKTOP_UPLOAD_ID = "x-avazal-upload-id";
+
 export const DESKTOP_BRIDGE = "avazalDesktop";
 
 export const DESKTOP_SIGN_IN_PATH = "/desktop/sign-in";

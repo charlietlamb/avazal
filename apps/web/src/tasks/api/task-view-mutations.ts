@@ -1,14 +1,11 @@
 import type { TaskView } from "@avazal/schema/tasks/tasks";
-import {
-  type QueryClient,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, taskViewKey } from "@/tasks/api/tasks-queries";
+import { useQuietMutation } from "@/tasks/api/use-quiet-mutation";
 
 const VIEW_NOT_SAVED = "Couldn't save the view";
 
@@ -36,7 +33,7 @@ export const taskViewMutation = (
 export function useSaveTaskView(key: TaskSourceKey, viewId: string) {
   const backend = useSurfacesBackend();
   const queryClient = useQueryClient();
-  const mutation = useMutation(
+  const mutation = useQuietMutation(
     taskViewMutation(
       queryClient,
       key,

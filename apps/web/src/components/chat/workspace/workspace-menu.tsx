@@ -19,10 +19,13 @@ import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { ClockIcon, LinkIcon } from "@phosphor-icons/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { openChannelDialog } from "@/chat/channels/channel-dialogs";
 import { PROVIDER_LABEL } from "@/chat/connect/provider-display";
+import { useDirectoryBackend } from "@/chat/directory/directory-backend";
+import { channelDirectoryQuery } from "@/chat/directory/directory-queries";
 import { historyLabel } from "@/chat/messages/history/history-depth";
 import {
   patchChatSearch,
@@ -81,6 +84,15 @@ export function WorkspaceMenu({
   const trigger = useRef<HTMLButtonElement>(null);
   const { disconnect } = useWorkspaceActions();
   const { connectable } = useChatDirectory();
+  const queryClient = useQueryClient();
+  const backend = useDirectoryBackend();
+  const warmChannels = (open: boolean) => {
+    if (open) {
+      queryClient
+        .prefetchQuery(channelDirectoryQuery(backend, connection.workspace.id))
+        .catch(() => undefined);
+    }
+  };
   const { workspace } = connection;
   const others = connections.filter(
     (candidate) => candidate.workspace.id !== workspace.id
@@ -88,7 +100,7 @@ export function WorkspaceMenu({
   const subtitle = subtitleOf(workspace);
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={warmChannels}>
         <DropdownMenuTrigger
           className={cn(
             "flex h-7 min-w-0 items-center gap-1 rounded-control px-2 outline-none hover:bg-chip",

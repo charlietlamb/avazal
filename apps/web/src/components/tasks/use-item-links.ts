@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { workspacesQuery } from "@/chat/data/chat-queries";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { useTasks } from "@/components/tasks/tasks-context";
+import { useTasksLatest } from "@/components/tasks/tasks-context";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 import { avazalItemLink, slackItemLink } from "@/tasks/links/item-links";
 
@@ -21,7 +21,7 @@ const copied = (text: string, title: string) =>
     );
 
 export function useItemLinks() {
-  const { conversation, source } = useTasks();
+  const latest = useTasksLatest();
   const { workspaceId } = useChatDirectory();
   const search: { readonly workspace?: string } = useSearch({ strict: false });
   const workspace = useQuery({
@@ -30,23 +30,30 @@ export function useItemLinks() {
       connections.find((entry) => entry.workspace.id === workspaceId)
         ?.workspace,
   }).data;
-  const fileId = source.ref.fileId;
   return {
-    copyAvazal: (task: Task) =>
-      copied(
+    copyAvazal: (task: Task) => {
+      const { conversation, source } = latest();
+      return copied(
         avazalItemLink(window.location.origin, search.workspace, {
           conversationId: conversation.id,
-          fileId,
+          fileId: source.ref.fileId,
           itemId: task.id,
         }),
         "Avazal link copied"
-      ),
+      );
+    },
     copySlack: (task: Task) => {
+      const { source } = latest();
       const team = workspace?.externalId ?? teamOf(source.link?.webUrl);
       return team === undefined
         ? showTodoToast({ id: "todo:copied", title: "Couldn't copy the link" })
         : copied(
-            slackItemLink(workspace?.domain ?? null, team, fileId, task.id),
+            slackItemLink(
+              workspace?.domain ?? null,
+              team,
+              source.ref.fileId,
+              task.id
+            ),
             "Slack link copied"
           );
     },

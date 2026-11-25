@@ -10,6 +10,7 @@ import {
 import {
   Task,
   TaskCreate,
+  TaskFilesAttach,
   TaskSource,
   TaskValueUpdate,
   TaskView,
@@ -17,6 +18,8 @@ import {
 import {
   MergeRule,
   type MergeRuleUpdate,
+  WorkArchive,
+  type WorkArchiveUpdate,
   type WorkItemId,
 } from "@avazal/schema/tasks/work";
 import { Schema } from "effect";
@@ -24,6 +27,7 @@ import { jsonBody, requestJson } from "@/lib/network/api";
 
 const encodeCreate = Schema.encodeSync(TaskCreate);
 const encodeUpdate = Schema.encodeSync(TaskValueUpdate);
+const encodeAttach = Schema.encodeSync(TaskFilesAttach);
 const encodeView = Schema.encodeSync(TaskView);
 const encodeComment = Schema.encodeSync(TaskCommentCreate);
 const encodeThread = Schema.encodeSync(TaskCommentThread);
@@ -41,6 +45,13 @@ export const setMergeRule = (id: WorkItemId, update: MergeRuleUpdate) =>
   requestJson(
     MergeRule,
     `/v1/work/items/${id}/merge-rule`,
+    jsonBody("PUT", update)
+  );
+
+export const setArchived = (id: WorkItemId, update: WorkArchiveUpdate) =>
+  requestJson(
+    WorkArchive,
+    `/v1/work/items/${id}/archive`,
     jsonBody("PUT", update)
   );
 
@@ -71,6 +82,18 @@ export const updateTask = (
     Task,
     itemPath(conversationId, fileId, itemId),
     jsonBody("PATCH", encodeUpdate(update))
+  );
+
+export const attachTaskFiles = (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  itemId: ExternalId,
+  attach: TaskFilesAttach
+) =>
+  requestJson(
+    Task,
+    `${itemPath(conversationId, fileId, itemId)}/files`,
+    jsonBody("POST", encodeAttach(attach))
   );
 
 const viewPath = (
@@ -132,10 +155,11 @@ export const postTaskCommentThread = (
   conversationId: ConversationId,
   fileId: ExternalId,
   itemId: ExternalId,
-  thread: TaskCommentThread
+  thread: TaskCommentThread,
+  signal?: AbortSignal
 ) =>
   requestJson(
     TaskComments,
     `${itemPath(conversationId, fileId, itemId)}/comments/thread`,
-    jsonBody("POST", encodeThread(thread))
+    { ...jsonBody("POST", encodeThread(thread)), signal }
   );

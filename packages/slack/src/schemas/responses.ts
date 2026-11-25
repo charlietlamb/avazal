@@ -102,6 +102,7 @@ export const Permalink = Schema.Struct({ permalink: Schema.String });
 
 export const PresenceInfo = Schema.Struct({
   presence: Schema.String,
+  connection_count: Schema.optionalWith(Schema.Number, { default: () => 0 }),
 });
 
 export const OAuthAccess = Schema.Struct({

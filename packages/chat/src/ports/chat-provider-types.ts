@@ -2,6 +2,7 @@ import type { SearchHas } from "@avazal/schema/chat/api/search";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import type { TaskCommentContinuation } from "@avazal/schema/tasks/comments";
 import type {
   ListView,
   Task,
@@ -15,6 +16,7 @@ import type { ChatFollowUp } from "../domain/follow-ups";
 
 export interface ChangePage {
   readonly changes: readonly ChatChange[];
+  readonly continuation?: TaskCommentContinuation;
   readonly next: Option.Option<string>;
 }
 
@@ -65,6 +67,16 @@ export interface UploadRequest {
   readonly name: string;
   readonly snippetType?: string;
   readonly title?: string;
+}
+
+export interface UploadTargetRequest {
+  readonly length: number;
+  readonly name: string;
+}
+
+export interface UploadTarget {
+  readonly fileId: ExternalId;
+  readonly uploadUrl: string;
 }
 
 export interface AppActionRequest {
@@ -225,6 +237,7 @@ export interface TaskContent {
 
 export interface TaskThread {
   readonly changes: readonly ChatChange[];
+  readonly continuation?: TaskCommentContinuation;
   readonly conversationId: ExternalId;
   readonly hasMore?: boolean;
   readonly nextCursor: string | null;

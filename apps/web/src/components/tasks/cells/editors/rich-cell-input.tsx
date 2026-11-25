@@ -5,6 +5,7 @@ import { Composer } from "@/components/chat/composer/frame/composer";
 import { EditComposer } from "@/components/chat/composer/variants/edit-composer";
 import { EditComposerProvider } from "@/components/chat/composer/variants/edit-composer-provider";
 import type { CellExit } from "@/components/tasks/cells/editors/cell-input";
+import { useAddTaskFiles } from "@/components/tasks/files/task-files-context";
 import { useTasks } from "@/components/tasks/tasks-context";
 
 export interface Point {
@@ -40,7 +41,8 @@ export function RichCellInput({
   readonly label: string;
   readonly onExit: (exit: CellExit, content: RichText | null) => void;
 }) {
-  const { conversation } = useTasks();
+  const { conversation } = useTasks("conversation");
+  const addFiles = useAddTaskFiles();
   const settled = useRef(false);
   const edited = useRef<RichText | null>(null);
   const opened = useRef(at);
@@ -73,6 +75,7 @@ export function RichCellInput({
       onChange={(content) => {
         edited.current = content;
       }}
+      onFiles={addFiles ?? undefined}
       onSave={(content) => leave("save", content)}
     >
       {card ? (

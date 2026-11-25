@@ -4,7 +4,7 @@ import {
   type VirtualItem,
   type Virtualizer,
 } from "@tanstack/react-virtual";
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type RefObject, useLayoutEffect, useReducer, useRef } from "react";
 
 const ESTIMATED_ROW_PX = 56;
 const OVERSCAN = 8;
@@ -44,11 +44,43 @@ export function useStreamVirtualizer({
     overscan: OVERSCAN,
     scrollEndThreshold: NEVER_AT_END,
   });
+  useRowsAtScrollTop(virtualizer, scroller, keys);
   return {
     rows: virtualizer.getVirtualItems(),
     size: virtualizer.getTotalSize(),
     virtualizer,
   };
+}
+
+function useRowsAtScrollTop(
+  virtualizer: StreamVirtualizer,
+  scroller: RefObject<HTMLDivElement | null>,
+  keys: readonly string[]
+) {
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
+  const first = useRef(keys[0]);
+  const rendered = virtualizer.scrollOffset;
+  useLayoutEffect(() => {
+    const previous = first.current;
+    first.current = keys[0];
+    const prepended =
+      previous !== undefined && keys[0] !== previous && keys.includes(previous);
+    const element = scroller.current;
+    if (
+      !prepended ||
+      element === null ||
+      element.hasAttribute("data-thumb-held") ||
+      rendered === null ||
+      Math.abs(element.scrollTop - rendered) <= 1
+    ) {
+      return;
+    }
+    Object.assign(virtualizer, {
+      scrollAdjustments: 0,
+      scrollOffset: element.scrollTop,
+    });
+    rerender();
+  });
 }
 
 /* Mid-scroll the virtualizer leaves new rows to its ResizeObserver, which corrects their size a frame late, so a row taller than its estimate shoves the reader's view before the correction lands. */

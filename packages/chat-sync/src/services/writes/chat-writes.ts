@@ -2,6 +2,7 @@ import { Rejected } from "@avazal/chat/domain/errors";
 import type {
   SendRequest,
   SentMessage,
+  UploadTarget,
 } from "@avazal/chat/ports/chat-provider-types";
 import { ChatLookups } from "@avazal/chat/repositories/chat-lookups";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
@@ -35,6 +36,11 @@ import {
   type WriteError,
   WriteNotFound,
 } from "./write-context";
+
+export interface UploadTargetInput {
+  readonly name: string;
+  readonly size: number;
+}
 
 export interface UploadInput {
   readonly bytes: Uint8Array;
@@ -112,6 +118,11 @@ export interface ChatWritesShape {
     workspaceId: ChatWorkspaceId,
     input: UploadInput
   ) => Write<UploadedFile>;
+  readonly uploadTarget: (
+    session: Session,
+    workspaceId: ChatWorkspaceId,
+    input: UploadTargetInput
+  ) => Write<UploadTarget>;
 }
 
 export class ChatWrites extends Context.Tag("@avazal/chat-sync/ChatWrites")<
@@ -422,6 +433,24 @@ export const ChatWritesLive = Layer.effect(
         } satisfies UploadedFile;
       }).pipe(Effect.withSpan("ChatWrites.upload"));
 
+    const uploadTarget: ChatWritesShape["uploadTarget"] = (
+      session,
+      workspaceId,
+      input
+    ) =>
+      Effect.gen(function* () {
+        const writer = yield* context.inWorkspace(session, workspaceId);
+        return yield* writer.run((chat) =>
+          chat.uploadTarget === undefined
+            ? Effect.fail(
+                new Rejected({
+                  reason: "This workspace takes uploads directly",
+                })
+              )
+            : chat.uploadTarget({ name: input.name, length: input.size })
+        );
+      }).pipe(Effect.withSpan("ChatWrites.uploadTarget"));
+
     const { read } = yield* readWrites;
 
     return ChatWrites.of({
@@ -438,6 +467,7 @@ export const ChatWritesLive = Layer.effect(
       scheduled,
       unschedule,
       upload,
+      uploadTarget,
       read,
     });
   })

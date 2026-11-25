@@ -2,6 +2,7 @@ import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { AppleIcon } from "@/components/icons/app-icons";
 import { LandingFrame } from "@/components/landing/landing-frame";
+import { WebsiteAnalytics } from "@/lib/analytics/website-analytics";
 import { installerUrl } from "@/lib/desktop/desktop-download";
 
 export function DesktopDownload() {
@@ -30,6 +31,7 @@ export function DesktopDownload() {
           Download for Intel
         </a>
       </div>
+      <WebsiteAnalytics replay />
     </LandingFrame>
   );
 }

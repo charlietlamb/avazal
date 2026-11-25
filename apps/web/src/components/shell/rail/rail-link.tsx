@@ -81,10 +81,10 @@ export function RailLink({
           {unread.count > 0 ? (
             <Badge
               className={cn(
-                "absolute -top-1 -right-1 starting:scale-90 ring-2 ring-background",
+                "absolute -top-0.5 -right-0.5 starting:scale-90 ring-2 ring-background",
                 ENTER_MOTION
               )}
-              variant="count"
+              variant="rail-count"
             >
               {badgeCount(unread.count)}
             </Badge>

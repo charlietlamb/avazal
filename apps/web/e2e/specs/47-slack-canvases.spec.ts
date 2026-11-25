@@ -396,6 +396,112 @@ test("⌘K finds a Slack list tab by name", async ({ page }) => {
   await expect(page.getByText(TASK)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
 });
 
+test("canvas mentions in a message open the canvas, and ones the viewer can't access show as private", async ({
+  page,
+}, info) => {
+  const text = `Canvas mentions ${Date.now()}`;
+  await slackControl("/post", {
+    channel: SLACK.random,
+    user: SLACK.bob,
+    text,
+    blocks: [
+      {
+        type: "rich_text",
+        elements: [
+          {
+            type: "rich_text_section",
+            elements: [
+              { type: "text", text: `${text}: ` },
+              { type: "canvas", file_id: memoId },
+              { type: "text", text: " and " },
+              { type: "canvas", file_id: "F0PRIVATE01" },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  await page.goto(channelUrl(randomId));
+  const posted = page.locator("[data-message]", { hasText: text });
+  const shared = posted.getByRole("link", { name: "Pricing memo" });
+  const hidden = posted.locator('[data-object="unavailable"]');
+  await expect(shared).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await expect(hidden).toHaveText("Private canvas");
+  await expect(hidden.locator("a")).toHaveCount(0);
+  await posted.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("canvas-mentions.png") });
+  const before = page.url();
+  await hidden.click();
+  expect(page.url()).toBe(before);
+  await shared.click();
+  await expect(editorText(page, MEMO_TEXT)).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+});
+
+test("pasted canvas and list urls open in Avazal, and private canvases show as private", async ({
+  page,
+}, info) => {
+  const text = `Pasted ${Date.now()}`;
+  const privateUrl = "https://acme.slack.com/docs/T0ACME/F0PRIVATE01";
+  const listUrl = `https://acme.slack.com/lists/T0ACME/${listId}`;
+  await slackControl("/post", {
+    channel: SLACK.random,
+    user: SLACK.bob,
+    text,
+    blocks: [
+      {
+        type: "rich_text",
+        elements: [
+          {
+            type: "rich_text_section",
+            elements: [
+              { type: "text", text: `${text} ` },
+              {
+                type: "link",
+                url: `https://acme.slack.com/docs/T0ACME/${memoId}`,
+              },
+              { type: "text", text: " " },
+              { type: "link", url: privateUrl },
+              { type: "text", text: " " },
+              {
+                type: "list_record",
+                file_id: listId,
+                text: listUrl,
+                url: listUrl,
+              },
+              { type: "text", text: ` synced before: ${privateUrl} ` },
+              { type: "user", user_id: SLACK.alice },
+              { type: "text", text: ` ${listUrl}` },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  await page.goto(channelUrl(randomId));
+  const posted = page.locator("[data-message]", { hasText: text });
+  const shared = posted.getByRole("link", { name: "Pricing memo" });
+  const hidden = posted.locator('[data-object="unavailable"]');
+  await expect(shared).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await expect(hidden).toHaveText(["Private canvas", "Private canvas"]);
+  await expect(hidden.locator("a")).toHaveCount(0);
+  await expect(posted.locator('[data-object="external"]')).toHaveCount(0);
+  await expect(
+    posted.locator("[data-object]", { hasText: "Launch tracker" })
+  ).toHaveCount(2);
+  await expect(posted).not.toContainText("acme.slack.com");
+  await posted.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("pasted-links.png") });
+  const before = page.url();
+  await hidden.first().click();
+  expect(page.url()).toBe(before);
+  await shared.click();
+  await expect(editorText(page, MEMO_TEXT)).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+});
+
 test("/canvas creates a canvas, opens it as a tab and posts it in the channel", async ({
   page,
 }) => {
