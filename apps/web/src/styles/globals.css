@@ -461,6 +461,36 @@ html[data-pane-dragging] * {
   }
 }
 
+[data-pane-split] [data-pane-card] {
+  position: relative;
+
+  & > * {
+    isolation: isolate;
+  }
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    content: "";
+    background: var(--color-pane-rest);
+    border-radius: var(--radius-pane);
+    opacity: 0;
+    transition: opacity var(--transition-duration-exit) var(--ease-out);
+  }
+
+  &:not([data-focused])::after {
+    opacity: 1;
+    transition-duration: var(--transition-duration-enter);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      transition: none;
+    }
+  }
+}
+
 html[data-layout-motion="new"] [data-pane-card] {
   view-transition-class: pane;
 
