@@ -15,6 +15,7 @@ import {
 import {
   Task,
   TaskCreate,
+  TaskFilesAttach,
   TaskSource,
   TaskValueUpdate,
   TaskView,
@@ -296,6 +297,17 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
     )
       .setPath(ListItemPath)
       .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "attachTaskFiles",
+      "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/files"
+    )
+      .setPath(ListItemPath)
+      .setPayload(TaskFilesAttach)
+      .addSuccess(Task)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )

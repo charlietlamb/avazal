@@ -77,6 +77,7 @@ export interface FakeUsergroup {
 
 export interface FakePresence {
   away: boolean;
+  clients: number;
   snoozeUntil: number | undefined;
 }
 
@@ -171,7 +172,11 @@ export const presenceOf = (workspace: WorkspaceState, userId: string) => {
   if (existing !== undefined) {
     return existing;
   }
-  const created: FakePresence = { away: false, snoozeUntil: undefined };
+  const created: FakePresence = {
+    away: false,
+    clients: 0,
+    snoozeUntil: undefined,
+  };
   workspace.presence.set(userId, created);
   return created;
 };

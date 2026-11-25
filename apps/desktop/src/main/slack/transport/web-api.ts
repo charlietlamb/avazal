@@ -18,6 +18,17 @@ const PACED_METHODS: ReadonlySet<string> = new Set([
   "conversations.replies",
 ]);
 
+const OWN_LIMIT_METHODS: ReadonlySet<string> = new Set([
+  "chat.postMessage",
+  "chat.update",
+  "chat.delete",
+  "reactions.add",
+  "reactions.remove",
+]);
+
+const limitOf = (teamId: string, method: string) =>
+  OWN_LIMIT_METHODS.has(method) ? `${teamId}/${method}` : teamId;
+
 const ChannelCount = Schema.Struct({
   id: Schema.String,
   latest: Schema.optional(Schema.String),
@@ -122,15 +133,16 @@ export const SlackWebLive = Layer.effect(
         method,
         new URLSearchParams({ ...params, token })
       );
+      const limit = limitOf(teamId, method);
       return (
         PACED_METHODS.has(method)
           ? pacer.paced(teamId, send)
-          : Effect.zipRight(pacer.ready(teamId), send)
+          : Effect.zipRight(pacer.ready(limit), send)
       ).pipe(
         Effect.flatMap((response) => classify(method, response)),
         Effect.tapError((error) =>
           error._tag === "SlackRateLimited"
-            ? pacer.coolDown(teamId, error.retryAfterMs)
+            ? pacer.coolDown(limit, error.retryAfterMs)
             : Effect.void
         )
       );

@@ -4,22 +4,33 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, ListChecksIcon } from "@phosphor-icons/react";
 import { conversationTitle, isDirect } from "@/chat/directory/chat-directory";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { useTitledTabs } from "@/components/chat/tabs/conversation/use-conversation-tabs";
 import { type TodoList, todoLists } from "@/tasks/new-item/item-draft";
 
-function ListName({ list }: { readonly list: TodoList }) {
-  const { members } = useChatDirectory();
+function ListName({
+  list,
+  withChannel = false,
+}: {
+  readonly list: TodoList;
+  readonly withChannel?: boolean;
+}) {
+  const directory = useChatDirectory();
+  const name = useTitledTabs(list.conversation, directory).find(
+    ({ panel }) => panel.kind === "list" && panel.fileId === list.fileId
+  )?.label;
   return (
     <>
-      {isDirect(list.conversation) ? null : (
-        <span className="text-ink-subtle">#</span>
-      )}
-      <span className="truncate font-medium text-ink-menu">
-        {conversationTitle(list.conversation, members)}
-      </span>
-      <span className="shrink-0 text-ink-subtle">{list.label}</span>
+      <ListChecksIcon className="size-3.5 shrink-0 text-ink-subtle" />
+      <span className="truncate font-medium text-ink-menu">{name}</span>
+      {withChannel ? (
+        <span className="ml-auto shrink-0 pl-2 text-ink-subtle">
+          {isDirect(list.conversation) ? "" : "#"}
+          {conversationTitle(list.conversation, directory.members)}
+        </span>
+      ) : null}
     </>
   );
 }
@@ -57,7 +68,7 @@ export function ListCrumb({
             key={`${entry.conversation.id}:${entry.fileId}`}
             onClick={() => onList(entry)}
           >
-            <ListName list={entry} />
+            <ListName list={entry} withChannel />
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

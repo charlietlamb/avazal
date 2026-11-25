@@ -38,6 +38,7 @@ interface ComposerActions {
   readonly browse: () => void;
   readonly cancel: () => void;
   readonly choose: (suggestion: Suggestion) => void;
+  readonly focus: () => void;
   readonly highlight: (index: number) => void;
   readonly insertEmoji: (name: string) => void;
   readonly insertTrigger: (trigger: Trigger) => void;

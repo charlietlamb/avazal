@@ -43,7 +43,36 @@ const SECTIONS: readonly LegalSection[] = [
           address, browser type, pages visited and error reports, used to
           operate and secure the service.
         </li>
+        <li>
+          <strong>Website analytics.</strong> How you find and use our public
+          website, as described under "Website analytics" below.
+        </li>
       </ul>
+    ),
+  },
+  {
+    heading: "Website analytics",
+    body: (
+      <>
+        <p>
+          We use Databuddy on our home, download, waitlist and sign-in
+          completion pages to understand how people find Avazal and to fix
+          problems. It records the pages you visit, the site or campaign that
+          sent you, links you follow to other sites, your browser and device,
+          page speed and errors, and it stores identifiers in your browser.
+        </p>
+        <p>
+          On the home and download pages it also records a replay of your visit,
+          such as scrolling and clicks, with text masked. If you are signed in
+          on one of the pages above, we link your visit to your account and
+          share your user ID, name and email address with Databuddy, including
+          when you first sign up.
+        </p>
+        <p>
+          Databuddy does not run inside the Avazal app, and we do not send it
+          your Gmail, Calendar, Slack or other workspace content.
+        </p>
+      </>
     ),
   },
   {
@@ -147,6 +176,7 @@ const SECTIONS: readonly LegalSection[] = [
           <li>
             Email delivery providers, for account and notification emails.
           </li>
+          <li>Databuddy, for website analytics, as described above.</li>
         </ul>
         <p>
           We may also disclose information if required by law or to protect the

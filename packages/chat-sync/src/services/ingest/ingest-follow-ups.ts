@@ -16,6 +16,7 @@ import { ProviderAccess, type SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
 import { CanvasChanges } from "../surfaces/canvas-changes";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "../sync-store";
+import { taskSnapshots } from "../tasks/task-snapshots";
 import { WorkspaceSync } from "../workspace-sync";
 
 const RECONCILE_ALL_LIMIT = 50;
@@ -29,6 +30,7 @@ export const ingestFollowUps = Effect.gen(function* () {
   const deletion = yield* ChatDeletion;
   const chatAccounts = yield* ChatAccounts;
   const workspaces = yield* WorkspaceSync;
+  const tasks = yield* taskSnapshots;
 
   const canvasChanged = (
     workspace: SyncWorkspace,
@@ -191,6 +193,9 @@ export const ingestFollowUps = Effect.gen(function* () {
           session.fileInfo(next.fileId)
         ).pipe(
           Effect.zipRight(canvasChanged(workspace, next.fileId, next.editorId)),
+          Effect.zipRight(
+            tasks.refresh(workspace, accounts, next.fileId, next.editorId)
+          ),
           Effect.asVoid
         );
       case "FetchUsergroups":

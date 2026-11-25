@@ -18,6 +18,7 @@ import {
 } from "../domain/notices/notice-cursor";
 import { makeNoticeLog } from "../domain/notices/notice-log";
 import { SentNotices } from "../ports/sent-notices";
+import { SlackClientPresence } from "../ports/slack-client-presence";
 import { ChatEvents } from "../repositories/chat-events";
 import { ChatPreferencesStore } from "../repositories/chat-preferences";
 import type { Viewer } from "../repositories/db/viewer";
@@ -86,6 +87,7 @@ export const NoticesLive = Layer.effect(
     const preferences = yield* ChatPreferencesStore;
     const reminderChanges = yield* ReminderChanges;
     const sent = yield* Effect.serviceOption(SentNotices);
+    const presence = yield* Effect.serviceOption(SlackClientPresence);
 
     const stream = (session: Session, resume: Option.Option<NoticeCursor>) =>
       Effect.gen(function* () {
@@ -98,6 +100,7 @@ export const NoticesLive = Layer.effect(
           events,
           log: makeNoticeLog(),
           preferences,
+          presence,
           reads,
           session,
           sent,

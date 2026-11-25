@@ -1,62 +1,53 @@
 import type { Card } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
-import { legacyBlocks, legacyFrame } from "@/chat/app-content/legacy-blocks";
-import { AppCard } from "@/components/chat/blocks/app-card";
+import { cardFields } from "@/chat/app-content/legacy-card-view";
+import { LegacyCardMeta } from "@/components/chat/blocks/legacy/legacy-card-meta";
+import { LegacyCardSource } from "@/components/chat/blocks/legacy/legacy-card-source";
+import { LegacyCardTitle } from "@/components/chat/blocks/legacy/legacy-card-title";
+import { RichFieldGrid } from "@/components/chat/blocks/rich-field-grid";
 import {
-  LegacyCardSource,
-  legacyFooter,
-} from "@/components/chat/blocks/legacy/legacy-card-source";
-import { LegacyStatusDot } from "@/components/chat/blocks/legacy/legacy-status-dot";
-import {
-  ATTACHMENT_CARD,
   CARD_MEDIA,
+  CARD_SURFACE,
   CARD_TEXT,
-  CARD_TITLE,
 } from "@/components/chat/files/attachment-source";
 import { MediaPreview } from "@/components/chat/media/media-preview";
 import { ThumbImage } from "@/components/chat/media/thumb-image";
 import { RichTextView } from "@/components/chat/rich-text";
-import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
-export function LegacyCard({ card }: { readonly card: typeof Card.Type }) {
-  const { now } = useChatDirectory();
+export function LegacyCard({
+  card,
+  sender,
+}: {
+  readonly card: typeof Card.Type;
+  readonly sender: string | null;
+}) {
   const thumb = card.imageUrl === null ? (card.thumbUrl ?? null) : null;
-  const pretext =
-    card.pretext === null ? null : <RichTextView content={card.pretext} />;
-  if (card.fields.length > 0) {
-    return (
-      <>
-        {pretext}
-        <AppCard
-          blocks={legacyBlocks(card, legacyFooter(card, now))}
-          frame={legacyFrame(card)}
-        />
-      </>
-    );
-  }
+  const { meta, wide } = cardFields(card);
   return (
     <>
-      {pretext}
-      <div className={cn(ATTACHMENT_CARD, "flex-row gap-3")}>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <LegacyCardSource card={card} />
+      {card.pretext === null ? null : <RichTextView content={card.pretext} />}
+      <div
+        className={cn(CARD_SURFACE, "flex-row gap-3 px-3.5 pt-2.5 pb-3")}
+        data-app-card=""
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <LegacyCardSource card={card} sender={sender} />
           {card.title === null ? null : (
-            <span className="flex min-w-0 items-center gap-2">
-              {card.color === null ? null : (
-                <LegacyStatusDot color={card.color} />
-              )}
-              <a
-                className={cn(CARD_TITLE, "min-w-0 hover:underline")}
-                href={card.titleUrl ?? undefined}
-                rel="noreferrer"
-                target="_blank"
-              >
-                {card.title}
-              </a>
-            </span>
+            <LegacyCardTitle
+              color={card.color}
+              title={card.title}
+              url={card.titleUrl}
+            />
           )}
           {card.text === null ? null : (
             <RichTextView className={CARD_TEXT} content={card.text} />
+          )}
+          <LegacyCardMeta fields={meta} />
+          {wide.length === 0 ? null : (
+            <RichFieldGrid
+              fields={wide.map((field) => ({ ...field, wide: true }))}
+              size="card"
+            />
           )}
           {card.imageUrl === null ? null : (
             <MediaPreview
@@ -66,7 +57,7 @@ export function LegacyCard({ card }: { readonly card: typeof Card.Type }) {
               url={card.imageUrl}
             />
           )}
-        </span>
+        </div>
         {thumb === null ? null : <ThumbImage src={thumb} />}
       </div>
     </>

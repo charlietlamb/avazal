@@ -12,6 +12,7 @@ export const FIXTURE_TAB_TITLES: Readonly<Record<string, string | null>> = {
   F0PRDCONTRACTS: "PRD: Contracts",
   F0RETRO: "Retro notes",
   F0HIRING: "Hiring loop",
+  F0SPRINT: "Sprint board",
   F0BRAND: "Brand refresh",
   F0UNTITLED: null,
 };
@@ -28,6 +29,7 @@ export const FIXTURE_TABS: Readonly<
   C0DESIGN: [
     untitledCanvas(PILOT_PLAN_FILE.id),
     { kind: "list", label: "Launch tracker", fileId: LAUNCH_TRACKER_FILE.id },
+    { kind: "list", label: "", fileId: ExternalId.make("F0SPRINT") },
     { kind: "files", label: "Files", fileId: null },
     { kind: "pins", label: "Pins", fileId: null },
     untitledCanvas("F0TODO"),

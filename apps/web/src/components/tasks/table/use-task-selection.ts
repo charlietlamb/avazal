@@ -60,6 +60,13 @@ export function useTaskSelection(fileId: ExternalId) {
     }
     show(itemId, false);
   };
+  const follow = (itemId: ExternalId) => {
+    if (opened !== null) {
+      show(itemId, true);
+    } else if (selected !== null) {
+      select(itemId);
+    }
+  };
   const paneOf = (
     source: TaskSource,
     ordered: readonly Task[],
@@ -86,7 +93,7 @@ export function useTaskSelection(fileId: ExternalId) {
       onStep: (delta: number) => {
         const next = ordered[index + delta];
         if (next !== undefined) {
-          show(next.id, true);
+          follow(next.id);
         }
       },
     };
@@ -109,5 +116,5 @@ export function useTaskSelection(fileId: ExternalId) {
       show(null, true);
     }
   };
-  return { deleted, paneOf, select, selected };
+  return { deleted, follow, paneOf, select, selected };
 }

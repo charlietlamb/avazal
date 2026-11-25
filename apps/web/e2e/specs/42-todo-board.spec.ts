@@ -56,6 +56,37 @@ test.describe("todo board", () => {
     await expect(drop).toHaveCount(0);
   });
 
+  test("arrow keys move between cards in a lane and across lanes", async ({
+    page,
+  }) => {
+    await open(page);
+    const laneOf = () =>
+      page.evaluate(
+        () =>
+          document.activeElement
+            ?.closest("[data-design=board-lane]")
+            ?.getAttribute("aria-label") ?? null
+      );
+    const high = lane(page, "High").locator(CARD);
+    await high.first().focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(high.nth(1)).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(high.nth(1)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(high.first()).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(lane(page, "Medium").locator(CARD).first()).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(lane(page, "Low").locator(CARD).first()).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    expect(await laneOf()).toBe("Medium");
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("complementary", { name: "Item details" })
+    ).toBeVisible();
+  });
+
   test("a card opens the item with its comments", async ({ page }) => {
     await open(page);
     await card(page, QUANTITY).click();

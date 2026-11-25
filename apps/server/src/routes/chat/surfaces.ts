@@ -275,6 +275,22 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
             Effect.annotateLogs(path)
           )
         )
+        .handle("attachTaskFiles", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            surfaces
+              .attachTaskFiles(
+                member,
+                path.conversationId,
+                path.fileId,
+                path.itemId,
+                payload
+              )
+              .pipe(Effect.flatMap(attachWorkToTask(member, path.fileId)))
+          ).pipe(
+            answered("ChatSurfacesApi.attachTaskFiles"),
+            Effect.annotateLogs(path)
+          )
+        )
         .handle("taskComments", ({ path, urlParams }) =>
           Effect.flatMap(CurrentMember, (member) =>
             comments.comments(

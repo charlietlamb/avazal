@@ -35,7 +35,7 @@ const sendRequest = (entry: OutboxEntry, externalId: ExternalId) =>
 
 export const sendThroughSession =
   ({ call, record, send, target }: SessionSendPorts) =>
-  async (entry: OutboxEntry): Promise<ChatMessage> => {
+  async (entry: OutboxEntry, delivered: () => void): Promise<ChatMessage> => {
     const conversation = target(entry);
     if (call === undefined || conversation === null || entry.files.length > 0) {
       return send(entry);
@@ -54,6 +54,7 @@ export const sendThroughSession =
     if (sent === null) {
       return send(entry);
     }
+    delivered();
     return record(entry.conversationId, { message: sent.message }).catch(() => {
       throw new SentNotStored(sent.messageId);
     });

@@ -264,26 +264,16 @@ export const sidebarGroups = (
   });
 };
 
-export const jumpKey = (row: SidebarRow) =>
-  `${row.conversation.id}:${latestOf(row)}`;
-
-const newestOf = (rows: readonly SidebarRow[]) =>
-  rows.reduce<SidebarRow | null>(
-    (newest, row) =>
-      newest === null || latestOf(row) > latestOf(newest) ? row : newest,
-    null
-  )?.conversation.id ?? null;
-
 export const newestUnreadId = (
   rows: readonly SidebarRow[],
-  shown: ReadonlySet<string>,
-  visited: ReadonlySet<string> = new Set()
-) => {
-  const unread = rows.filter(
-    (row) => row.unread > 0 && !row.muted && !shown.has(row.conversation.id)
-  );
-  return (
-    newestOf(unread.filter((row) => !visited.has(jumpKey(row)))) ??
-    newestOf(unread)
-  );
-};
+  shown: ReadonlySet<string>
+) =>
+  rows
+    .filter(
+      (row) => row.unread > 0 && !row.muted && !shown.has(row.conversation.id)
+    )
+    .reduce<SidebarRow | null>(
+      (newest, row) =>
+        newest === null || latestOf(row) > latestOf(newest) ? row : newest,
+      null
+    )?.conversation.id ?? null;

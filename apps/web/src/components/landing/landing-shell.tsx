@@ -12,7 +12,7 @@ export function LandingShell({ children }: { readonly children: ReactNode }) {
         <NewTabBackdrop background={null} />
       </div>
       <div aria-hidden className="titlebar absolute inset-x-0 top-0 h-10" />
-      <div className="relative flex flex-1 flex-col px-6 sm:px-10 lg:px-28">
+      <div className="relative flex flex-1 flex-col px-6 sm:px-10">
         {children}
         <LandingFooter />
       </div>

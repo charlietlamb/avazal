@@ -1,7 +1,7 @@
 import type { Filter } from "@avazal/schema/filters/filter";
 import { type Task, type TaskField, VIEWER } from "@avazal/schema/tasks/tasks";
 import { type DoneHolds, sectionOf } from "@/tasks/done-holds";
-import type { ViewTab } from "@/tasks/views/list-views";
+import { isArchived, type ViewTab } from "@/tasks/views/list-views";
 
 export const withViewer = (filter: Filter, me: string | null): Filter =>
   filter.op._tag === "Is" || filter.op._tag === "IsNot"
@@ -22,6 +22,9 @@ export const tabFilters = (tab: ViewTab, me: string | null) =>
 export const inTabSection =
   (tab: ViewTab, doneField: TaskField | undefined, holds: DoneHolds) =>
   (task: Task) => {
+    if (isArchived(task) || tab.preset === "archived") {
+      return isArchived(task) && tab.preset === "archived";
+    }
     const done = sectionOf(task, doneField, holds) === "done";
     switch (tab.preset) {
       case "open":

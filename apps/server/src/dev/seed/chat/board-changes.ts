@@ -107,7 +107,7 @@ const stateChanges = (
         memberId: board.me,
         following: true,
         lastReadMessageId: null,
-        source: "avazal",
+        source: "provider",
       })
     ),
   ];

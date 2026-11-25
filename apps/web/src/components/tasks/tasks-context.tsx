@@ -17,6 +17,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createListeners } from "@/lib/storage/external-store";
+import type { AttachVars } from "@/tasks/api/tasks-mutations";
 import type { NameOf } from "@/tasks/filters/field-keys";
 import type { ViewTab } from "@/tasks/views/list-views";
 import type { ViewEdit } from "@/tasks/views/view-edits";
@@ -37,12 +38,15 @@ export interface CellRef {
 
 export interface TasksContextValue {
   readonly adding: Task["values"] | null;
+  readonly archive: (task: Task) => void;
+  readonly attachFiles: (vars: AttachVars) => Promise<Task>;
   readonly cells: readonly TaskField[];
   readonly conversation: Conversation;
   readonly create: (values: Task["values"]) => Promise<Task>;
   readonly doneField: TaskField | undefined;
   readonly edit: (change: ViewEdit) => void;
   readonly editing: CellRef | null;
+  readonly follow: (itemId: ExternalId) => void;
   readonly nameOf: NameOf;
   readonly open: (itemId: ExternalId) => void;
   readonly people: readonly Member[];
@@ -69,9 +73,12 @@ type Key = keyof Value;
 type Action = (...args: never[]) => unknown;
 
 const ACTIONS: ReadonlySet<Key> = new Set<Key>([
+  "archive",
+  "attachFiles",
   "create",
   "requestDelete",
   "edit",
+  "follow",
   "open",
   "save",
   "setAdding",

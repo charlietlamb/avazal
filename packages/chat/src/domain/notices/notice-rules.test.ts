@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { DEFAULT_CHAT_PREFERENCES } from "@avazal/schema/chat/messages/saved";
+import {
+  DEFAULT_NOTICE_SETTINGS,
+  type NoticeChannels,
+  type NoticeKind,
+} from "@avazal/schema/chat/notices/notice-settings";
 import { Option } from "effect";
 import {
   followSlack,
@@ -9,7 +14,81 @@ import {
   type NoticeRules,
   noticeReason,
   noticeText,
+  routeFor,
+  systemActivity,
 } from "./notice-rules";
+
+describe("routeFor", () => {
+  const prefs = (
+    kind: NoticeKind,
+    channels: Partial<NoticeChannels>,
+    desktopNotifications = true
+  ) => ({
+    desktopNotifications,
+    notices: {
+      ...DEFAULT_NOTICE_SETTINGS,
+      [kind]: { ...DEFAULT_NOTICE_SETTINGS[kind], ...channels },
+    },
+  });
+
+  test.each([
+    [
+      "desktop and in app",
+      { desktop: true, inApp: true },
+      true,
+      false,
+      { delivery: "native", inApp: true },
+    ],
+    [
+      "desktop only",
+      { desktop: true, inApp: false },
+      true,
+      false,
+      { delivery: "native", inApp: false },
+    ],
+    [
+      "in app only",
+      { desktop: false, inApp: true },
+      true,
+      false,
+      { delivery: "inApp", inApp: true },
+    ],
+    [
+      "master switch off falls back to in app",
+      { desktop: true, inApp: true },
+      false,
+      false,
+      { delivery: "inApp", inApp: true },
+    ],
+    [
+      "master switch off and no in app",
+      { desktop: true, inApp: false },
+      false,
+      false,
+      null,
+    ],
+    ["both off", { desktop: false, inApp: false }, true, false, null],
+    ["Slack open and left to Slack", { slackOpen: false }, true, true, null],
+    [
+      "Slack open and notify in both",
+      { slackOpen: true },
+      true,
+      true,
+      { delivery: "native", inApp: true },
+    ],
+  ] as const)("%s", (_, channels, desktop, slackOpen, expected) => {
+    expect(routeFor("dm", prefs("dm", channels, desktop), slackOpen)).toEqual(
+      expected
+    );
+  });
+
+  test("Slack being open never silences Avazal-only kinds", () => {
+    expect(routeFor("reminder", prefs("reminder", {}), true)).toEqual({
+      delivery: "native",
+      inApp: true,
+    });
+  });
+});
 
 const x = ExternalId.make;
 
@@ -17,6 +96,7 @@ const NOW = new Date("2026-11-05T10:00:00Z");
 
 const facts = (overrides: Partial<NoticeFacts> = {}): NoticeFacts => ({
   authorId: "U0MAYA",
+  comment: null,
   conversationId: "C0GENERAL",
   deleted: false,
   direct: false,
@@ -76,6 +156,17 @@ describe("noticeReason", () => {
     expect(noticeReason(reply, rules({ threadReplies: false }))).toBeNull();
   });
 
+  test("a list comment notifies like a channel message, its placeholder root never does", () => {
+    const all = rules({ notifyAbout: "all" });
+    expect(noticeReason(facts({ comment: "root" }), all)).toBeNull();
+    expect(noticeReason(facts({ comment: "reply", reply: true }), all)).toBe(
+      "message"
+    );
+    expect(
+      noticeReason(facts({ comment: "reply", reply: true }), rules())
+    ).toBeNull();
+  });
+
   test("everything mode skips muted conversations, keywords still notify there", () => {
     const all = rules({ notifyAbout: "all", keywords: ["northwind"] });
     expect(noticeReason(facts(), all)).toBe("message");
@@ -85,9 +176,8 @@ describe("noticeReason", () => {
     ).toBe("keyword");
   });
 
-  test("nothing notifies when notifications are off, set to nothing, or paused", () => {
+  test("nothing notifies when set to nothing or paused", () => {
     const dm = facts({ direct: true });
-    expect(noticeReason(dm, rules({ desktopNotifications: false }))).toBeNull();
     expect(noticeReason(dm, rules({ notifyAbout: "nothing" }))).toBeNull();
     expect(
       noticeReason(
@@ -190,7 +280,9 @@ describe("noticeText", () => {
   test("titles by reason and hides the preview when asked", () => {
     expect(
       noticeText({
+        activity: null,
         author: "Maya Chen",
+        comment: false,
         place: "#design",
         preview: " Can you look? ",
         reason: "mention",
@@ -199,7 +291,9 @@ describe("noticeText", () => {
     ).toEqual({ title: "Maya Chen in #design", body: "Can you look?" });
     expect(
       noticeText({
+        activity: null,
         author: "Maya Chen",
+        comment: false,
         place: "Maya Chen",
         preview: "secret",
         reason: "dm",
@@ -208,12 +302,89 @@ describe("noticeText", () => {
     ).toEqual({ title: "Maya Chen", body: "New message" });
     expect(
       noticeText({
+        activity: null,
         author: "Daniel Ortiz",
+        comment: false,
         place: "#billing-approvals",
         preview: "done",
         reason: "reply",
         showPreview: true,
       }).title
     ).toBe("Daniel Ortiz replied in #billing-approvals");
+  });
+
+  test("says who commented and what they wrote", () => {
+    const comment = {
+      activity: null,
+      author: "Maya Chen",
+      comment: true,
+      place: "#Todo",
+      preview: "Shipped in 1.4",
+      reason: "message",
+    } as const;
+    expect(noticeText({ ...comment, showPreview: true })).toEqual({
+      title: "Maya Chen commented in #Todo",
+      body: "Shipped in 1.4",
+    });
+    expect(noticeText({ ...comment, showPreview: false }).body).toBe(
+      "New comment"
+    );
+  });
+
+  test("titles channel activity by place and describes it in the body", () => {
+    expect(
+      noticeText({
+        activity: "Maya Chen joined the channel",
+        author: "Someone",
+        comment: false,
+        place: "#autumn-unit",
+        preview: " has joined the channel",
+        reason: "message",
+        showPreview: true,
+      })
+    ).toEqual({ title: "#autumn-unit", body: "Maya Chen joined the channel" });
+  });
+});
+
+describe("systemActivity", () => {
+  const names = new Map([
+    ["U0MAYA", "Maya Chen"],
+    ["U0DAN", "Daniel Ortiz"],
+  ]);
+  const nameOf = (memberId: string) => names.get(memberId);
+
+  test("names who joined, who added them, and who left", () => {
+    expect(
+      systemActivity(
+        { _tag: "joined", memberId: x("U0MAYA"), inviterId: null },
+        nameOf
+      )
+    ).toBe("Maya Chen joined the channel");
+    expect(
+      systemActivity(
+        { _tag: "joined", memberId: x("U0MAYA"), inviterId: x("U0DAN") },
+        nameOf
+      )
+    ).toBe("Daniel Ortiz added Maya Chen to the channel");
+    expect(systemActivity({ _tag: "left", memberId: x("U0DAN") }, nameOf)).toBe(
+      "Daniel Ortiz left the channel"
+    );
+  });
+
+  test("falls back to plain wording before the member is known", () => {
+    expect(
+      systemActivity(
+        { _tag: "joined", memberId: x("U0EXT"), inviterId: null },
+        nameOf
+      )
+    ).toBe("A new member joined the channel");
+    expect(
+      systemActivity(
+        { _tag: "joined", memberId: x("U0EXT"), inviterId: x("U0DAN") },
+        nameOf
+      )
+    ).toBe("Daniel Ortiz added a new member to the channel");
+    expect(systemActivity({ _tag: "topic", topic: "x" }, nameOf)).toBeNull();
+    expect(systemActivity(null, nameOf)).toBeNull();
   });
 });

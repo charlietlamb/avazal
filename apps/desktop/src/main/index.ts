@@ -16,6 +16,7 @@ import { type CookieJar, openCookieJar } from "./auth/cookie-jar";
 import { deviceCacheKey } from "./auth/device-cache-key";
 import { config } from "./config";
 import { type Demo, makeDemo } from "./demo/demo";
+import { saveDownloads } from "./downloads";
 import { handleCalls, handleInvokes, handleReads } from "./ipc";
 import { mark } from "./marks";
 import { makeAgentConfigs } from "./mcp/agent-configs";
@@ -35,7 +36,12 @@ import { makeFullSyncSwitch } from "./slack/import/sync/full-sync-switch";
 import { slackResetFor } from "./slack/session/session-reset";
 import { createSlackView } from "./slack/view";
 import { openSlack } from "./slack-link";
-import { currentUpdate, installUpdate, startUpdates } from "./updates/updater";
+import {
+  checkForUpdatesNow,
+  currentUpdate,
+  installUpdate,
+  startUpdates,
+} from "./updates/updater";
 import { setAppMenu } from "./window/menu";
 import { createMainWindow } from "./window/window";
 import { setWindowTheme } from "./window/window-theme";
@@ -73,12 +79,12 @@ const send = <K extends keyof DesktopEvent>(
 
 const setMenu = (commands: readonly MenuCommand[]) => {
   menuCommands = commands;
-  setAppMenu(
-    commands,
-    (id) => send("command", id),
-    config.fromSource,
-    demo ? [demo.menu()] : []
-  );
+  setAppMenu(commands, (id) => send("command", id), config.fromSource, {
+    appItems: config.fromSource
+      ? []
+      : [{ label: "Check for Updates…", click: checkForUpdatesNow }],
+    menus: demo ? [demo.menu()] : [],
+  });
 };
 
 const focusWindow = () => {
@@ -196,6 +202,11 @@ const start = async () => {
     session.defaultSession,
     (contents) => contents.session === slackView.session
   );
+  const showDownload = saveDownloads({
+    session: session.defaultSession,
+    dir: () => app.getPath("downloads"),
+    onSaved: (download) => send("download", download),
+  });
   const jar = openJar();
   const slack = makeDesktopSlack({
     view: slackView,
@@ -312,6 +323,7 @@ const start = async () => {
     notify: notices.deliver,
     requestUpdate: () => send("update", currentUpdate()),
     installUpdate: () => installUpdate(),
+    showDownload,
   });
   if (config.rendererDevUrl) {
     await waitForRenderer(config.rendererDevUrl);
