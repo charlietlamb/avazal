@@ -41,6 +41,7 @@ export const FAKE_CAPTAINS: readonly Captain[] = [
 const ADOPTED_PROMPT = "the request from Slack";
 const ADOPTED_URL = "https://agents.avazal.test/runs";
 export const HIDDEN = "hidden";
+const FAILING = "[fail]";
 
 const elsewhere = new Map<string, ExternalSession[]>();
 
@@ -97,7 +98,12 @@ const scriptFor = (turn: number, text: string): readonly RunEvent[] => {
           },
           { _tag: "StateChanged", state: "needs_input" },
         ] as const)
-      : ([{ _tag: "StateChanged", state: "review" }] as const)),
+      : ([
+          {
+            _tag: "StateChanged",
+            state: text.includes(FAILING) ? "failed" : "review",
+          },
+        ] as const)),
   ];
 };
 

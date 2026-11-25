@@ -44,6 +44,7 @@
     "./testing/fixtures/canvas-shapes.json": "./tests/fixtures/canvas-shapes.json",
     "./transport/cursor-stream": "./src/transport/cursor-stream.ts",
     "./transport/error-codes": "./src/transport/error-codes.ts",
+    "./transport/slack-tally": "./src/transport/slack-tally.ts",
     "./transport/socket-mode": "./src/transport/socket-mode.ts",
     "./transport/wire": "./src/transport/wire.ts"
   },

@@ -10,10 +10,15 @@ import {
 import { useChatConnectResult } from "@/chat/connect/use-chat-connect-result";
 import {
   chatProvidersQuery,
+  messagesQuery,
   repliesQuery,
+  sidebarQuery,
   workspacesQuery,
 } from "@/chat/data/chat-queries";
+import { API_SAVED_BACKEND } from "@/chat/saved/saved-backend";
+import { preferencesQuery } from "@/chat/saved/saved-queries";
 import { validateChatSearch } from "@/chat/search/chat-search";
+import { chatHomeSearch } from "@/chat/view/chat-home";
 import { panesOf } from "@/chat/view/chat-panes";
 import { chatView } from "@/chat/view/chat-view";
 import { selectConnection } from "@/chat/workspace/workspace-state";
@@ -29,6 +34,7 @@ export const Route = createFileRoute("/_authed/chat")({
     workspace: search.workspace,
     conversation: search.conversation,
     thread: search.thread,
+    bare: Object.keys(search).length === 0,
   }),
   loader: async ({ context, deps, preload }) => {
     if (context.session !== "signedIn") {
@@ -71,12 +77,35 @@ export const Route = createFileRoute("/_authed/chat")({
     }
     const { workspace } = connection;
     warmWorkspaceOnce(queryClient, workspace);
-    await Promise.all([
-      prefetchWorkspace(queryClient, workspace.id),
+    prefetchWorkspace(queryClient, workspace.id).catch(() => undefined);
+    if (deps.conversation !== undefined) {
+      prefetchConversation(queryClient, workspace, deps.conversation).catch(
+        () => undefined
+      );
+    }
+    const [sidebar, preferences] = await Promise.allSettled([
+      queryClient.ensureQueryData(sidebarQuery(workspace.id)),
+      deps.bare
+        ? queryClient.ensureQueryData(preferencesQuery(API_SAVED_BACKEND))
+        : null,
       deps.conversation === undefined
         ? null
-        : prefetchConversation(queryClient, workspace, deps.conversation),
+        : queryClient.ensureQueryData(
+            messagesQuery(workspace.id, deps.conversation)
+          ),
     ]);
+    if (!deps.bare || sidebar.status !== "fulfilled") {
+      return;
+    }
+    const home = chatHomeSearch(
+      preferences.status === "fulfilled"
+        ? (preferences.value?.homeChannel ?? null)
+        : null,
+      sidebar.value.rows
+    );
+    if (home.conversation !== undefined) {
+      throw redirect({ to: "/chat", search: home, replace: true });
+    }
   },
   component: ChatRoute,
 });

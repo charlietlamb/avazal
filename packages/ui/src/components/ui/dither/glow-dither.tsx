@@ -1,5 +1,5 @@
 import { useDotScreen } from "@avazal/ui/hooks/graphics/use-dot-screen";
-import type { DotSource } from "@avazal/ui/lib/graphics/dot-screen";
+import { GLOW_FIRST_FRAME, glowSource } from "@avazal/ui/lib/graphics/glow";
 import { cn } from "@avazal/ui/lib/utils";
 import { useRef, useSyncExternalStore } from "react";
 
@@ -15,47 +15,14 @@ const subscribe = (onChange: () => void) => {
 const themeKey = () =>
   `${document.documentElement.className} ${document.documentElement.dataset.theme ?? ""}`;
 
-const LIGHT_STRENGTH = 0.7;
-
-const glow =
-  (primary: string, panel: string, dark: boolean): DotSource =>
-  (context, cols, rows) => {
-    context.fillStyle = panel;
-    context.fillRect(0, 0, cols, rows);
-    context.setTransform(cols, 0, 0, rows, 0, 0);
-    const body = context.createRadialGradient(0.5, -0.15, 0, 0.5, -0.15, 0.95);
-    body.addColorStop(0.3, primary);
-    body.addColorStop(1, panel);
-    context.fillStyle = body;
-    context.globalAlpha = dark ? 1 : LIGHT_STRENGTH;
-    context.fillRect(0, 0, 1, 1);
-    context.globalAlpha = 1;
-    if (dark) {
-      const light = context.createRadialGradient(0.5, -0.15, 0, 0.5, -0.15, 0.5);
-      light.addColorStop(0, "rgb(255 255 255 / 45%)");
-      light.addColorStop(1, "rgb(255 255 255 / 0%)");
-      context.fillStyle = light;
-      context.fillRect(0, 0, 1, 1);
-    }
-    context.setTransform(1, 0, 0, 1, 0, 0);
-  };
-
 export function GlowDither({ className }: { readonly className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const theme = useSyncExternalStore(subscribe, themeKey, () => "");
   useDotScreen(canvas, theme, () => {
     const parent = canvas.current?.parentElement;
-    if (!parent) {
-      return Promise.reject(new Error("unmounted"));
-    }
-    const { backgroundColor, color } = getComputedStyle(parent);
-    return Promise.resolve(
-      glow(
-        color,
-        backgroundColor,
-        document.documentElement.classList.contains("dark")
-      )
-    );
+    return parent
+      ? Promise.resolve(glowSource(parent))
+      : Promise.reject(new Error("unmounted"));
   });
   return (
     <div
@@ -67,8 +34,14 @@ export function GlowDither({ className }: { readonly className?: string }) {
       data-design="glow-dither"
     >
       <canvas
-        className="absolute top-0 left-0 opacity-0 transition-opacity duration-backdrop ease-out [image-rendering:pixelated] data-painted:opacity-100 motion-reduce:transition-none"
+        className="absolute top-0 left-0 [image-rendering:pixelated]"
         ref={canvas}
+        suppressHydrationWarning
+      />
+      <script
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: paints the first frame before hydration
+        dangerouslySetInnerHTML={{ __html: GLOW_FIRST_FRAME }}
+        suppressHydrationWarning
       />
     </div>
   );

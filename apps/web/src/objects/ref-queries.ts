@@ -1,5 +1,5 @@
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
-import { richTextUrls } from "@avazal/schema/refs/link-urls";
+import { richTextRefUrls } from "@avazal/schema/refs/link-urls";
 import { type ObjectRef, refKey } from "@avazal/schema/refs/object-ref";
 import { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { parseRef } from "@avazal/schema/refs/parse-ref";
@@ -45,7 +45,9 @@ export const seedRefs = <
   contents: readonly { readonly content: RichText }[]
 ) => {
   const resolved = page.refs;
-  for (const url of contents.flatMap(({ content }) => richTextUrls(content))) {
+  for (const url of contents.flatMap(({ content }) =>
+    richTextRefUrls(content)
+  )) {
     const ref = refOf(url);
     if (ref !== null) {
       const key = refKey(ref);

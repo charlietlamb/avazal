@@ -30,6 +30,7 @@ describe("applySidebarEdit", () => {
     expect(layout(withLaunch)).toEqual([
       ["standard", "Launch", false, [general]],
       ["channels", null, false, []],
+      ["slack_connect", null, false, []],
       ["direct_messages", null, false, []],
     ]);
   });
@@ -76,6 +77,7 @@ describe("applySidebarEdit", () => {
     );
     expect(layout(deleted)).toEqual([
       ["channels", null, false, []],
+      ["slack_connect", null, false, []],
       ["direct_messages", null, false, []],
     ]);
   });
@@ -83,11 +85,12 @@ describe("applySidebarEdit", () => {
   test("collapse works on any section and an empty list starts from the defaults", () => {
     const collapsed = applySidebarEdit([], {
       _tag: "Collapse",
-      sectionId: DEFAULT_SECTIONS[1]?.id ?? launch,
+      sectionId: DEFAULT_SECTIONS[2]?.id ?? launch,
       collapsed: true,
     });
     expect(layout(collapsed)).toEqual([
       ["channels", null, false, []],
+      ["slack_connect", null, false, []],
       ["direct_messages", null, true, []],
     ]);
   });

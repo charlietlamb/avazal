@@ -20,10 +20,12 @@ import type {
   TasksContextValue,
 } from "@/components/tasks/tasks-context";
 import { useDoneToggle } from "@/components/tasks/use-done-toggle";
+import { useTodoUndo } from "@/components/tasks/use-todo-undo";
 import { useViewTab } from "@/components/tasks/views/use-view-tab";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { useTaskMutations } from "@/tasks/api/tasks-mutations";
 import { tasksQuery } from "@/tasks/api/tasks-queries";
+import { useTaskArchive } from "@/tasks/api/use-task-archive";
 import { taskToolbar } from "@/tasks/filters/task-toolbar";
 import { type AppliedView, applyView } from "@/tasks/views/apply-view";
 import { boardFieldOf, boardLanes, boardView } from "@/tasks/views/board-lanes";
@@ -81,7 +83,7 @@ export function useTasksTab(
   const [ui, setUi] = useState(INITIAL_UI);
   const patchUi = (patch: Partial<TabUi>) =>
     setUi((current) => ({ ...current, ...patch }));
-  const { paneOf, select, selected } = useTaskSelection(fileId);
+  const { follow, paneOf, select, selected } = useTaskSelection(fileId);
 
   const source = tasks.data ?? placeholderSource(conversation, fileId);
   const viewTab = useViewTab({
@@ -94,7 +96,9 @@ export function useTasksTab(
   const doneField = fieldWithRole(source.fields, "done");
   const save = (itemId: ExternalId, fieldId: string, value: FieldValue) =>
     mutations.setValue({ itemId, fieldId, value });
-  const done = useDoneToggle({ doneField, save });
+  const arm = useTodoUndo();
+  const done = useDoneToggle({ arm, doneField, save });
+  const archive = useTaskArchive(key, arm);
   const nameOf = (memberId: string) => memberName(members, memberId);
   const today = localDateKey(localToday(now, browserTimeZone()));
   const layout = useTodoLayout(fileId, tab);
@@ -122,6 +126,7 @@ export function useTasksTab(
 
   const context: TasksContextValue = {
     adding: ui.adding,
+    archive,
     cells:
       layout === "list"
         ? [
@@ -135,6 +140,7 @@ export function useTasksTab(
     doneField,
     edit: viewTab.edit,
     editing: ui.editing,
+    follow,
     nameOf,
     open: (itemId) => select(itemId),
     people: mergePeople(listed, source.members),
@@ -152,7 +158,6 @@ export function useTasksTab(
   };
 
   const loading = tasks.data === undefined || !viewTab.settled;
-  const narrowed = view.filters.length > 0 || ui.search.trim() !== "";
   return {
     applied,
     board: {
@@ -172,7 +177,6 @@ export function useTasksTab(
     lanes,
     layout,
     loading,
-    narrowed,
     pane: paneOf(source, ordered, doneField),
     retry: () => tasks.refetch().catch(() => undefined),
     setTab: (tabId: string) => {

@@ -12,6 +12,8 @@
     "packages/*"
   ],
   "catalog": {
+    "@dicebear/core": "10.7.0",
+    "@dicebear/styles": "10.6.0",
     "@modelcontextprotocol/sdk": "1.30.0",
     "@aws-sdk/client-kms": "3.1152.0",
     "@namespacelabs/sdk": "1.5.2",
@@ -99,6 +101,7 @@
     "desktop:release": "bash apps/desktop/scripts/release.sh",
     "desktop:ship": "bash apps/desktop/scripts/ship.sh",
     "main:watch": "bash scripts/main-watch/service.sh",
+    "skills:pstack": "bash scripts/skills/pull-pstack.sh",
     "dev:desktop": "env -u INFISICAL_TOKEN -u INFISICAL_UNIVERSAL_AUTH_ACCESS_TOKEN infisical run --env=dev --recursive --silent -- turbo dev:desktop",
     "dev": "env -u INFISICAL_TOKEN -u INFISICAL_UNIVERSAL_AUTH_ACCESS_TOKEN infisical run --env=dev --recursive --silent -- turbo dev",
     "build": "turbo run build",
@@ -134,6 +137,7 @@
     "demo:desktop": "bash scripts/demo/desktop.sh",
     "demo:install": "bash scripts/demo/install.sh",
     "demo:trigger": "bun scripts/demo/trigger.ts",
+    "demo:avatars": "bun packages/fixtures/scripts/avatars.ts",
     "demo:update": "bash scripts/demo/update.sh",
     "demo:record": "bun apps/web/e2e/demo-videos/cli.ts",
     "bench:sync": "bash apps/server/scripts/perf/bench-sync.sh",

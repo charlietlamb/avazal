@@ -17,6 +17,8 @@ import {
 import {
   MergeRule,
   type MergeRuleUpdate,
+  WorkArchive,
+  type WorkArchiveUpdate,
   type WorkItemId,
 } from "@avazal/schema/tasks/work";
 import { Schema } from "effect";
@@ -41,6 +43,13 @@ export const setMergeRule = (id: WorkItemId, update: MergeRuleUpdate) =>
   requestJson(
     MergeRule,
     `/v1/work/items/${id}/merge-rule`,
+    jsonBody("PUT", update)
+  );
+
+export const setArchived = (id: WorkItemId, update: WorkArchiveUpdate) =>
+  requestJson(
+    WorkArchive,
+    `/v1/work/items/${id}/archive`,
     jsonBody("PUT", update)
   );
 
@@ -132,10 +141,11 @@ export const postTaskCommentThread = (
   conversationId: ConversationId,
   fileId: ExternalId,
   itemId: ExternalId,
-  thread: TaskCommentThread
+  thread: TaskCommentThread,
+  signal?: AbortSignal
 ) =>
   requestJson(
     TaskComments,
     `${itemPath(conversationId, fileId, itemId)}/comments/thread`,
-    jsonBody("POST", encodeThread(thread))
+    { ...jsonBody("POST", encodeThread(thread)), signal }
   );

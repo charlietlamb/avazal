@@ -122,7 +122,7 @@ describe("capy decoder, on unusual frames", () => {
     ]);
   });
 
-  test("a tool entry's inner calls and their time become the step summary", () => {
+  test("a blank execute entry is titled by the tools it ran", () => {
     const steps = decode(
       "transcript",
       JSON.stringify({
@@ -141,8 +141,25 @@ describe("capy decoder, on unusual frames", () => {
       _tag: "StepFinished",
       stepId: "t2",
       outcome: "ok",
-      title: "execute",
-      summary: "bash, read_file · 1.5s",
+      title: "bash, read_file",
+      summary: "1.5s",
+    });
+  });
+
+  test("a described tool entry keeps its inner calls in the summary", () => {
+    const steps = decode(
+      "transcript",
+      JSON.stringify({
+        id: "t3",
+        source: "tool",
+        tool: "execute",
+        text: "Checking the credits dialog",
+        calls: [{ tool: "bash", durationMs: 800 }],
+      })
+    );
+    expect(Array.isArray(steps) && steps[1]?.event).toMatchObject({
+      title: "Checking the credits dialog",
+      summary: "bash · 0.8s",
     });
   });
 

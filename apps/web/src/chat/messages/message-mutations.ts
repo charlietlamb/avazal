@@ -10,6 +10,7 @@ import {
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import {
   deleteMessage,
   editMessage,
@@ -24,6 +25,7 @@ import {
 } from "@/chat/api/provider-link-api";
 import { openExternal } from "@/chat/connect/provider-links";
 import { chatKeys } from "@/chat/data/chat-keys";
+import { invalidateChat } from "@/chat/data/invalidate-chat";
 import {
   edited,
   type MessageUpdate,
@@ -86,6 +88,10 @@ export function useMessageMutations(
     optimisticMutation<Vars>(queryClient, {
       run,
       scope: ({ message }) => scopeOf(message),
+      settle: ({ message }) =>
+        Promise.all(
+          scopeOf(message).map((key) => invalidateChat(queryClient, key))
+        ),
       patch: (vars) => {
         const next = update(vars);
         if (next !== null) {
@@ -94,7 +100,7 @@ export function useMessageMutations(
       },
     });
 
-  const reaction = useMutation(
+  const { mutate: react } = useMutation(
     messageMutation<{
       readonly message: ChatMessage;
       readonly emoji: string;
@@ -105,7 +111,7 @@ export function useMessageMutations(
       ({ emoji, on }) => (me === null ? null : reacted(emoji, me, on))
     )
   );
-  const edit = useMutation(
+  const { mutateAsync: edit } = useMutation(
     messageMutation<{
       readonly message: ChatMessage;
       readonly content: RichText;
@@ -115,14 +121,14 @@ export function useMessageMutations(
       ({ content }) => edited(content, new Date())
     )
   );
-  const remove = useMutation({
+  const { mutateAsync: remove } = useMutation({
     ...messageMutation<{ readonly message: ChatMessage }>(
       ({ message }) => deleteMessage(message.conversationId, message.id),
       () => tombstoned(new Date())
     ),
     meta: INLINE_ERRORS,
   });
-  const pin = useMutation(
+  const { mutate: pin } = useMutation(
     messageMutation<{
       readonly message: ChatMessage;
       readonly pinned: boolean;
@@ -132,7 +138,7 @@ export function useMessageMutations(
       ({ pinned }) => pinnedAs(pinned)
     )
   );
-  const forward = useMutation({
+  const { mutateAsync: forward } = useMutation({
     mutationFn: ({
       message,
       note,
@@ -144,11 +150,11 @@ export function useMessageMutations(
     }) => forwardMessage(message.conversationId, message.id, target, note),
     onSettled: (_data, _error, { target }) =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: messagesKey(target) }),
-        queryClient.invalidateQueries({ queryKey: sidebarKey }),
+        invalidateChat(queryClient, messagesKey(target)),
+        invalidateChat(queryClient, sidebarKey),
       ]),
   });
-  const action = useMutation({
+  const { mutateAsync: runAction } = useMutation({
     mutationFn: ({
       action: request,
       message,
@@ -159,11 +165,11 @@ export function useMessageMutations(
     onSettled: (_data, _error, { message }) =>
       Promise.all(
         scopeOf(message).map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey })
+          invalidateChat(queryClient, queryKey)
         )
       ),
   });
-  const link = useMutation({
+  const { mutate: copyLink } = useMutation({
     mutationFn: async (message: ChatMessage) =>
       copyWithNotice(
         `chat-link:${message.id}`,
@@ -171,7 +177,7 @@ export function useMessageMutations(
         await fetchPermalink(message.conversationId, message.id)
       ),
   });
-  const text = useMutation({
+  const { mutate: copyText } = useMutation({
     mutationFn: (message: ChatMessage) =>
       copyWithNotice(
         `chat-text:${message.id}`,
@@ -180,29 +186,42 @@ export function useMessageMutations(
       ),
   });
 
-  return {
-    copyLink: (message) => link.mutate(message),
-    copyText: (message) => text.mutate(message),
-    edit: (message, content) => edit.mutateAsync({ message, content }),
-    forward: (message, target, note) =>
-      forward.mutateAsync({ message, note, target }),
-    markRead,
-    markUnread,
-    openInProvider: (message) =>
-      openExternal(
-        () =>
-          fetchConversationLink(message.conversationId, {
-            message: message.id,
-            ...(message.thread === null
-              ? {}
-              : { thread: message.thread.rootId }),
-          }),
-        service
-      ),
-    pin: (message, pinned) => pin.mutate({ message, pinned }),
-    react: (message, emoji, on) => reaction.mutate({ message, emoji, on }),
-    remove: (message) => remove.mutateAsync({ message }).then(() => undefined),
-    runAction: (message, request) =>
-      action.mutateAsync({ action: request, message }),
-  };
+  return useMemo(
+    () => ({
+      copyLink: (message) => copyLink(message),
+      copyText: (message) => copyText(message),
+      edit: (message, content) => edit({ message, content }),
+      forward: (message, target, note) => forward({ message, note, target }),
+      markRead,
+      markUnread,
+      openInProvider: (message) =>
+        openExternal(
+          () =>
+            fetchConversationLink(message.conversationId, {
+              message: message.id,
+              ...(message.thread === null
+                ? {}
+                : { thread: message.thread.rootId }),
+            }),
+          service
+        ),
+      pin: (message, pinned) => pin({ message, pinned }),
+      react: (message, emoji, on) => react({ message, emoji, on }),
+      remove: (message) => remove({ message }).then(() => undefined),
+      runAction: (message, request) => runAction({ action: request, message }),
+    }),
+    [
+      copyLink,
+      copyText,
+      edit,
+      forward,
+      markRead,
+      markUnread,
+      pin,
+      react,
+      remove,
+      runAction,
+      service,
+    ]
+  );
 }

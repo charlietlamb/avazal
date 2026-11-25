@@ -1,6 +1,12 @@
 import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
-import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import type {
+  Attachment,
+  ChatMessage,
+} from "@avazal/schema/chat/messages/message";
+import {
+  EMPTY_RICH_TEXT,
+  plainText,
+} from "@avazal/schema/chat/messages/rich-text";
 import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 import {
   type Notice,
@@ -23,16 +29,39 @@ const threadRootOf = (message: ChatMessage) =>
     ? message.thread.rootId
     : null;
 
-const previewOf = (text: string) => shortcodeText(text).trim();
-
-const reminderBody = (message: ChatMessage | null) => {
-  if (message === null || message.deletedAt !== null) {
-    return GONE;
+const attachmentText = (attachment: Attachment) => {
+  switch (attachment._tag) {
+    case "MessageShare":
+      return attachment.preview?.text ?? "";
+    case "Card":
+      return attachment.title ?? plainText(attachment.text ?? EMPTY_RICH_TEXT);
+    case "Unfurl":
+      return attachment.title ?? attachment.url;
+    case "WorkObject":
+      return attachment.title;
+    default:
+      return "";
   }
-  const text = previewOf(plainText(message.content));
-  const [file] = message.files;
-  return text !== "" || file === undefined ? text : (file.title ?? file.name);
 };
+
+const filesText = ([file, ...rest]: ChatMessage["files"]) => {
+  if (file === undefined) {
+    return "";
+  }
+  return rest.length === 0
+    ? (file.title ?? file.name)
+    : `${rest.length + 1} files`;
+};
+
+export const messagePreview = (message: ChatMessage, text: string) =>
+  [text, ...message.attachments.map(attachmentText), filesText(message.files)]
+    .map((part) => shortcodeText(part).trim())
+    .find((part) => part !== "") ?? "";
+
+const reminderBody = (message: ChatMessage | null) =>
+  message === null || message.deletedAt !== null
+    ? GONE
+    : messagePreview(message, plainText(message.content));
 
 const located = (workspaceId: string, place: NoticePlace) => ({
   place,
@@ -55,9 +84,10 @@ export const messageNotice = (
     delivery: "native",
     at: message.sentAt,
     ...noticeText({
+      activity: found.activity,
       author: found.author,
       place: found.place,
-      preview: previewOf(found.preview),
+      preview: messagePreview(message, found.preview),
       reason,
       showPreview: rules.showPreview,
     }),

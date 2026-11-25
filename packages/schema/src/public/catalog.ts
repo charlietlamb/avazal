@@ -132,6 +132,11 @@ export const operationsAt = (risk: Risk): readonly string[] =>
     (operation) => operation.name
   );
 
+export const PERSON_TOOLS: readonly string[] = [
+  ...operationsAt("read"),
+  ...operationsAt("inApp"),
+];
+
 export const TRIGGER_TOOLS: readonly string[] = [
   ...operationsAt("read"),
   "messages_draft",

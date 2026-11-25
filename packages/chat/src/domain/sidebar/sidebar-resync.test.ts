@@ -74,6 +74,7 @@ describe("resyncDrafts", () => {
       [null, "standard", "Projects", true, ["chcv_C2", "chcv_C3"]],
       ["chss_1", "channels", null, false, []],
       ["chss_2", "direct_messages", null, false, []],
+      ["chss_3", "slack_connect", null, false, []],
     ]);
   });
 
@@ -93,6 +94,7 @@ describe("resyncDrafts", () => {
       false,
       true,
       true,
+      false,
       false,
     ]);
   });

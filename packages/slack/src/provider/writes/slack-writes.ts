@@ -97,7 +97,8 @@ export const makeWrites = (
   | "scheduled"
   | "unschedule"
   | "upload"
-> => {
+> &
+  Required<Pick<ChatSession, "uploadTarget">> => {
   const { call } = deps;
 
   const info = (file: ExternalId) =>
@@ -252,16 +253,32 @@ export const makeWrites = (
       return messageChanges(conversationId, message);
     });
 
+  const target = (
+    name: string,
+    length: number,
+    snippetType: string | undefined
+  ) =>
+    Effect.map(
+      call(
+        "files.getUploadURLExternal",
+        { filename: name, length, snippet_type: snippetType },
+        UploadTarget
+      ),
+      ({ result }) => result
+    );
+
+  const uploadTarget: NonNullable<ChatSession["uploadTarget"]> = (request) =>
+    Effect.map(target(request.name, request.length, undefined), (result) => ({
+      fileId: ExternalId.make(result.file_id),
+      uploadUrl: result.upload_url,
+    }));
+
   const upload: ChatSession["upload"] = (request) =>
     Effect.gen(function* () {
-      const { result } = yield* call(
-        "files.getUploadURLExternal",
-        {
-          filename: request.name,
-          length: request.bytes.byteLength,
-          snippet_type: request.snippetType,
-        },
-        UploadTarget
+      const result = yield* target(
+        request.name,
+        request.bytes.byteLength,
+        request.snippetType
       );
       const response = yield* deps.http
         .execute(
@@ -302,5 +319,12 @@ export const makeWrites = (
       return ExternalId.make(result.file_id);
     });
 
-  return { send, sentMessage, edit, upload, ...makeScheduled(call) };
+  return {
+    send,
+    sentMessage,
+    edit,
+    upload,
+    uploadTarget,
+    ...makeScheduled(call),
+  };
 };

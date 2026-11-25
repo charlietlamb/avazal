@@ -26,6 +26,7 @@ const toggled = (selected: readonly string[], id: string, multi: boolean) => {
 export function PickerMenu({
   cell,
   children,
+  defaultOpen,
   design,
   lane,
   multi,
@@ -36,6 +37,7 @@ export function PickerMenu({
 }: {
   readonly cell?: string;
   readonly children: ReactNode;
+  readonly defaultOpen?: boolean;
   readonly design: string | undefined;
   readonly lane: string;
   readonly multi: boolean;
@@ -51,6 +53,7 @@ export function PickerMenu({
   );
   return (
     <DropdownMenu
+      defaultOpen={defaultOpen}
       modal={false}
       onOpenChange={(open) => {
         if (!open) {
@@ -88,7 +91,10 @@ export function PickerMenu({
         {selected.length === 0 ? null : (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => onChange([])}>
+            <DropdownMenuItem
+              className="text-ink-muted"
+              onClick={() => onChange([])}
+            >
               Clear
             </DropdownMenuItem>
           </>

@@ -79,16 +79,12 @@ export const PALETTE_PANEL =
   "top-35 transition-none! gap-0 overflow-clip rounded-palette border-0 bg-menu shadow-palette [[data-slot=dialog-overlay]:has(~&)]:transition-none!";
 
 export const PALETTE_GROUP =
-  "p-0 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:text-ink-muted first:**:[[cmdk-group-heading]]:pt-1.5 **:[[cmdk-group-heading]]:pt-2.5";
+  "p-0 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:text-ink-muted [&:first-child_[cmdk-group-heading]]:pt-1.5 **:[[cmdk-group-heading]]:pt-2.5";
 
 export const PALETTE_ITEM =
   "h-8 gap-2 rounded-md px-2.5 py-0 text-label data-selected:bg-palette-selected data-[selected=true]:shadow-palette-row";
 
 export const PALETTE_BAND = "border-palette-band-edge bg-palette-band";
-
-export const PALETTE_TAB = "h-6.5 px-2 text-xs leading-4";
-
-export const PALETTE_TAB_ACTIVE = "bg-palette-selected shadow-palette-row";
 
 export const PALETTE_HINT =
   "shrink-0 text-ink-muted text-xs leading-4 group-data-[selected=true]/command-item:text-ink-secondary";

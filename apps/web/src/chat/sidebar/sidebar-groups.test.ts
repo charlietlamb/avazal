@@ -231,18 +231,15 @@ describe("sidebarGroups with imported sections", () => {
     ]);
   });
 
-  test("shared channels land in External and shared DMs stay in Direct messages", () => {
-    const groups = sidebarGroups(
-      [section("slack_connect"), ...DEFAULT_SECTIONS],
-      [
-        row("general"),
-        row("acme", { shared: "external" }),
-        row("dominik", { kind: "dm", shared: "external" }),
-      ]
-    );
+  test("shared channels land in External connections and shared DMs stay in Direct messages", () => {
+    const groups = sidebarGroups(DEFAULT_SECTIONS, [
+      row("general"),
+      row("acme", { shared: "external" }),
+      row("dominik", { kind: "dm", shared: "external" }),
+    ]);
     expect(layout(groups)).toEqual([
-      ["External", ["acme"]],
       ["Channels", ["general"]],
+      ["External connections", ["acme"]],
       ["Direct messages", ["dominik"]],
     ]);
   });

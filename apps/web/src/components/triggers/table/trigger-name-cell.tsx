@@ -37,10 +37,11 @@ export function TriggerNameCell({
         to="/settings/triggers/$triggerId"
       />
       {name}
-      <span className="pointer-events-none flex size-5.5 shrink-0 items-center justify-center rounded-[5px] text-ink-muted opacity-0 group-hover/row:opacity-100">
-        <PencilGlyph className="size-3" />
-      </span>
-      {trailing}
+      {trailing ?? (
+        <span className="pointer-events-none flex size-5.5 shrink-0 items-center justify-center rounded-[5px] text-ink-muted opacity-0 group-hover/row:opacity-100">
+          <PencilGlyph className="size-3" />
+        </span>
+      )}
     </span>
   );
 }

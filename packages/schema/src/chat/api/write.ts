@@ -87,6 +87,18 @@ export const FileUploadRequest = HttpApiSchema.MultipartStream(
   })
 );
 
+export const FileUploadTargetRequest = Schema.Struct({
+  name: Schema.NonEmptyString,
+  size: Schema.Int.pipe(Schema.positive()),
+});
+export type FileUploadTargetRequest = typeof FileUploadTargetRequest.Type;
+
+export const FileUploadTarget = Schema.Struct({
+  fileId: ExternalId,
+  uploadUrl: Schema.String,
+});
+export type FileUploadTarget = typeof FileUploadTarget.Type;
+
 export const MessageActionRequest = Schema.Struct({
   actionId: Schema.String,
   blockId: Schema.NullOr(Schema.String),
@@ -352,6 +364,17 @@ export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
       .setPath(WorkspacePath)
       .setPayload(FileUploadRequest)
       .addSuccess(UploadedFile, { status: 201 })
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "uploadTarget",
+      "/v1/chat/workspaces/:workspaceId/files/target"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(FileUploadTargetRequest)
+      .addSuccess(FileUploadTarget)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )

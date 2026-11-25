@@ -3,8 +3,10 @@ import { cn } from "@avazal/ui/lib/utils";
 import { Option, Schema } from "effect";
 
 const SIZES = {
-  sm: { className: "size-5 text-3xs leading-3", px: 20 },
-  lg: { className: "size-10 text-sm leading-5", px: 40 },
+  sm: { className: "size-5 rounded-sm text-3xs leading-3", px: 20 },
+  rail: { className: "size-7 rounded-md text-label leading-4", px: 28 },
+  header: { className: "size-9 rounded-md text-title leading-5", px: 36 },
+  lg: { className: "size-10 rounded-sm text-sm leading-5", px: 40 },
 } as const;
 
 const LogoStyle = Schema.Struct({
@@ -19,6 +21,9 @@ const INVERT = {
   dark: "dark:invert",
   light: "invert dark:invert-0",
 } as const;
+
+const TILE =
+  "relative flex shrink-0 items-center justify-center overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-tab-edge after:ring-inset";
 
 export function OrganizationLogo({
   logo,
@@ -36,7 +41,8 @@ export function OrganizationLogo({
     return (
       <span
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-sm bg-avatar-gray font-semibold text-avatar-gray-foreground",
+          TILE,
+          "bg-avatar-gray font-semibold text-avatar-gray-foreground",
           sizeClass
         )}
       >
@@ -48,11 +54,11 @@ export function OrganizationLogo({
   const darkLogo = style?.darkLogo ?? null;
   const invert = style?.monochrome ? INVERT[style.monochrome] : null;
   return (
-    <span className={cn("shrink-0", sizeClass)}>
+    <span className={cn(TILE, sizeClass)}>
       <img
         alt=""
         className={cn(
-          "size-full rounded-sm object-contain",
+          "size-full object-contain",
           darkLogo ? "dark:hidden" : invert
         )}
         height={px}
@@ -62,7 +68,7 @@ export function OrganizationLogo({
       {darkLogo ? (
         <img
           alt=""
-          className="hidden size-full rounded-sm object-contain dark:block"
+          className="hidden size-full object-contain dark:block"
           height={px}
           src={darkLogo}
           width={px}

@@ -49,14 +49,20 @@ const TOMORROW = /^Tomorrow/u;
 const OVERDUE_1 = /Overdue\s*1/u;
 const LATER_1 = /Later\s*1/u;
 const WORK_DOCUMENTS_API = /\/v1\/work\/items\/[^/]+\/documents/u;
+const WORK_DETAIL_PATH = /^\/v1\/work\/items\/[^/]+$/u;
 const WORK_DETAIL_API = /\/v1\/work\/items\/[^/?]+\?conversationId=/u;
 const HEADERS = '[data-design="todo-columns"] th';
 const OPEN_2 = /Open\s*2/;
+const OPEN_1 = /Open\s*1/;
+const ARCHIVED = /^Archived/;
+const ARCHIVED_1 = /Archived\s*1/;
 const COMPLETED_1 = /Completed\s*1/;
 const ASSIGNED = /Assigned to me/;
 const OPEN_WORK = /Open work/;
 const MESSAGE_PARAM = /message=/;
 const ITEM_PARAM = /item=/;
+const BIG_TITLE = "Backlog item";
+const BIG_PICK = `${BIG_TITLE} 7`;
 const PINNED_TEXT = "The parity run is booked for Friday";
 const BOOKED = "Booked the room for Friday";
 const REPLY = "Thanks, I'll bring the parity report";
@@ -154,6 +160,7 @@ test.beforeAll(async ({ browser }) => {
   );
   await disconnectSlack(browser);
   await prepareChat(browser);
+  await slackControl("/channels", { count: 32 });
   launch = await slackControl<SeededList>("/list", {
     title: "Launch",
     user: SLACK.bob,
@@ -212,6 +219,91 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
+test("an item's title and chips paint from the list without waiting on the network", async ({
+  page,
+}, info) => {
+  const big = await slackControl<SeededList>("/list", {
+    title: "Backlog",
+    user: SLACK.bob,
+    schema: TODO_SCHEMA,
+    items: Array.from({ length: 60 }, (_, index) => ({
+      fields: {
+        Col0: { text: `${BIG_TITLE} ${index + 1}` },
+        Col1: { checkbox: index % 4 === 0 },
+        Col2: { user: [index % 2 === 0 ? SLACK.alice : SLACK.bob] },
+        Col3: { date: ["2026-11-20"] },
+        Col4: { message: [{ value: permalink(message) }] },
+      },
+    })),
+  });
+  await openList(page, big.id);
+  await page.route("**/v1/work/items/**", () => undefined);
+  await page.route("**/items/*/comments**", () => undefined);
+  await page.evaluate(() => {
+    const frames: { at: number; card: boolean; title: boolean }[] = [];
+    const card = '[data-pane-card]:not([data-pane-card="main"])';
+    let clicked = 0;
+    document.addEventListener(
+      "pointerdown",
+      () => {
+        clicked = performance.now();
+      },
+      { capture: true, once: true }
+    );
+    const watch = () => {
+      if (clicked > 0) {
+        frames.push({
+          at: performance.now() - clicked,
+          card: document.querySelector(card) !== null,
+          title:
+            document.querySelector(
+              `${card} [data-design="todo-pane-title"]`
+            ) !== null,
+        });
+      }
+      if (frames.length < 120) {
+        requestAnimationFrame(watch);
+      }
+    };
+    requestAnimationFrame(watch);
+    Object.assign(window, { openFrames: frames });
+  });
+  await row(page, BIG_PICK)
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page
+    .locator('[data-pane-card]:not([data-pane-card="main"])')
+    .getByRole("complementary", { name: "Item details" });
+  await expect(pane.locator('[data-design="todo-pane-title"]')).toContainText(
+    BIG_PICK,
+    { timeout: 1000 }
+  );
+  await expect(pane.locator('[data-design="todo-pane-chips"]')).toBeVisible({
+    timeout: 1000,
+  });
+  const frames = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          openFrames: { at: number; card: boolean; title: boolean }[];
+        }
+      ).openFrames
+  );
+  const painted = frames.find((frame) => frame.card);
+  console.log(`item painted ${Math.round(painted?.at ?? -1)}ms after click`);
+  expect(painted?.title, "the card's first frame holds the item").toBe(true);
+  if (process.env.E2E_WEB_MODE === "production") {
+    expect(painted?.at ?? Number.POSITIVE_INFINITY).toBeLessThan(50);
+  }
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.screenshot({
+      path: info.outputPath(`item-opened-${colorScheme}.png`),
+    });
+  }
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("an item opens in its own split pane beside the table, steps and closes", async ({
   page,
 }) => {
@@ -230,12 +322,85 @@ test("an item opens in its own split pane beside the table, steps and closes", a
   await expect(header).toContainText("Todo");
   await expect(header).toContainText("in");
   await expect(header).toContainText("2 of 2");
+  await expect(
+    row(page, "Book the parity run").locator(
+      '[data-design="todo-title"] button[data-cell]'
+    )
+  ).toBeFocused();
+  for (const [key, at] of [
+    ["k", "1 of 2"],
+    ["j", "2 of 2"],
+  ] as const) {
+    await page.keyboard.press(key);
+    await page.keyboard.press("Enter");
+    await expect(header).toContainText(at);
+  }
+  await expect(card).toHaveCount(1);
   await header.getByRole("button", { name: "Previous item" }).click();
   await expect(header).toContainText("1 of 2");
   await expect(card).toHaveCount(1);
   await header.getByRole("button", { name: "Close pane" }).click();
   await expect(card).toHaveCount(0);
   await expect(page.locator(TITLES).first()).toBeVisible();
+});
+
+test("arrow keys enter the list from anywhere and the open item follows them", async ({
+  page,
+}, info) => {
+  await openList(page);
+  await page.locator("body").click({ position: { x: 1, y: 1 } });
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator(TITLES).first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator(TITLES).nth(1)).toBeFocused();
+  await page.keyboard.press("Enter");
+  const card = page.locator('[data-pane-card]:not([data-pane-card="main"])');
+  const header = card.locator('[data-design="todo-pane-header"]');
+  await expect(header).toContainText("2 of 2");
+  await page.keyboard.press("ArrowUp");
+  await expect(header).toContainText("1 of 2");
+  await expect(page.locator(TITLES).first()).toBeFocused();
+  await expect(card).toHaveCount(1);
+  await page.screenshot({ path: info.outputPath("pane-follows-arrows.png") });
+  await header.getByRole("button", { name: "Next item" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(header).toContainText("2 of 2");
+  await header.getByRole("button", { name: "Previous item" }).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(header).toContainText("1 of 2");
+  await expect(card).toHaveCount(1);
+  await header.getByRole("button", { name: "Close pane" }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test("archiving an item hides it from Open, keeps it after a reload and restores from the Archived tab", async ({
+  page,
+}, info) => {
+  const title = "Book the parity run";
+  await openList(page);
+  const target = row(page, title);
+  await target.hover();
+  await target.getByRole("button", { name: "Item actions" }).click();
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await expect(page.getByText("Archived", { exact: true })).toBeVisible();
+  await expect(target).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: OPEN_1 })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("archived-toast.png") });
+  await page.reload();
+  await expect(page.locator(TITLES).first()).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await expect(target).toHaveCount(0);
+  await page.getByRole("tab", { name: ARCHIVED_1 }).click();
+  await expect(target).toBeVisible();
+  await page.screenshot({ path: info.outputPath("archived-tab.png") });
+  await target.locator('[data-design="todo-title"] button[data-cell]').focus();
+  await page.keyboard.press("a");
+  await expect(page.getByText("Restored", { exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: ARCHIVED })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: OPEN_2 })).toBeVisible();
+  await page.reload();
+  await expect(row(page, title)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
 });
 
 test("links a library document to a Slack todo and shows an authorized backlink", async ({
@@ -261,13 +426,16 @@ test("links a library document to a Slack todo and shows an authorized backlink"
   const linked = documents.getByRole("link", { name });
   await expect(linked).toBeVisible();
   await linked.click();
-  const split = page.getByRole("region", { name: "Split pane" });
+  await expect(page).toHaveURL(new RegExp(`/files\\?document=${document.id}`));
   await expect(
-    split
+    page
       .getByRole("region", { name: "Related todos" })
       .getByRole("link", { name: "Book the parity run" })
   ).toBeVisible();
-  await split.getByRole("button", { name: "Back" }).click();
+  await page
+    .locator(`[data-tab-link][href*="conversation=${generalId}"]`)
+    .first()
+    .click();
   await expect(linked).toBeVisible();
   await documents
     .getByRole("button", { name: `Remove link to ${name}` })
@@ -393,6 +561,71 @@ test("the merge preference survives reloading a Slack todo without changing its 
   await rule.click();
   await expect(rule).toHaveAttribute("aria-busy", "false");
   await expect(rule).not.toBeChecked();
+});
+
+test("completion reconciles without duplicate list or view reads", async ({
+  page,
+}, info) => {
+  await openList(page);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() === "GET" &&
+      new URL(request.url()).pathname.startsWith("/v1/")
+    ) {
+      requests.push(new URL(request.url()).pathname);
+    }
+  });
+  const todo = row(page, "Ship the sheet");
+  await todo.locator('[data-design="todo-title"] button[data-cell]').click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const complete = pane
+    .locator('[data-design="todo-pane-title"]')
+    .getByRole("button", { name: "Mark done" });
+  await expect(complete).toBeEnabled();
+  await expect(
+    pane.getByRole("switch", { name: "Auto-complete on merge" })
+  ).toBeEnabled();
+  const opened = [...requests];
+  requests.length = 0;
+  await complete.click();
+  await expect(pane.getByText("Completed", { exact: true })).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await page.waitForTimeout(2000);
+  const counts = {
+    opened,
+    completion: requests,
+    lists: requests.filter((path) => path.endsWith(`/lists/${list.id}`)).length,
+    views: requests.filter((path) => path.endsWith(`/lists/${list.id}/view`))
+      .length,
+    details: requests.filter((path) => WORK_DETAIL_PATH.test(path)).length,
+  };
+  console.log("TODO READ COUNTS", JSON.stringify(counts));
+  await info.attach("todo-read-counts", {
+    body: JSON.stringify(counts),
+    contentType: "application/json",
+  });
+  expect(counts.lists).toBeGreaterThanOrEqual(1);
+  expect(counts.lists).toBeLessThanOrEqual(2);
+  expect(counts.views).toBe(0);
+  expect(counts.details).toBeLessThanOrEqual(2);
+  expect(
+    opened.filter((path) => path === "/v1/chat/sidebar").length
+  ).toBeLessThanOrEqual(1);
+  for (const theme of ["light", "dark"] as const) {
+    await page.evaluate((value) => {
+      document.documentElement.classList.toggle("dark", value === "dark");
+      document.documentElement.style.colorScheme = value;
+    }, theme);
+    await page.screenshot({
+      path: info.outputPath(`completion-${theme}.png`),
+      animations: "disabled",
+    });
+  }
+  await pane.getByRole("button", { name: "Undo" }).click();
+  await expect(complete).toBeEnabled({ timeout: SYNC_TIMEOUT_MS });
+  expect((await cellsOf(list.itemIds[0] ?? ""))?.Col1?.checkbox).toBe(false);
 });
 
 test("completes a Slack todo and undoes it after read-back", async ({
@@ -688,6 +921,98 @@ test("a signed GitHub merge completes the linked Slack todo and Undo reopens it"
   ).toBeVisible();
 });
 
+for (const theme of ["light", "dark"]) {
+  test(`forward comments preserve pages, cooldown and retry in ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.addInitScript(
+      (value) => localStorage.setItem("theme", value),
+      theme
+    );
+    await openList(page);
+    await page.clock.install();
+    let requests = 0;
+    let fail = true;
+    let remaining: unknown[] = [];
+    let expectedCount = 0;
+    await page.route("**/items/*/comments?*", async (route) => {
+      requests += 1;
+      expect(new URL(route.request().url()).searchParams.get("cursor")).toBe(
+        "comments:test-forward"
+      );
+      if (fail) {
+        await route.fulfill({ status: 503 });
+        return;
+      }
+      await route.fulfill({
+        json: {
+          messages: remaining,
+          members: [],
+          hasMore: false,
+          nextCursor: null,
+        },
+      });
+    });
+    await page.route("**/items/*/comments", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      const messages = [...body.messages].sort(
+        (a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt)
+      );
+      expectedCount = messages.length;
+      expect(expectedCount).toBeGreaterThan(2);
+      remaining = messages.slice(2);
+      await route.fulfill({
+        json: {
+          ...body,
+          messages: messages.slice(0, 2),
+          hasMore: true,
+          nextCursor: "comments:test-forward",
+          continuation: {
+            direction: "newer",
+            availableAt: new Date(Date.now() + 60_000).toISOString(),
+          },
+        },
+      });
+    });
+    await row(page, "Ship the sheet")
+      .locator('[data-design="todo-title"] button[data-cell]')
+      .click();
+    const pane = page.getByRole("complementary", { name: "Item details" });
+    const comments = pane.getByText(SHEET_COMMENT);
+    const more = pane.getByRole("button", { name: "Load newer" });
+    await expect(comments).toHaveCount(2);
+    await expect(more).toBeDisabled();
+    await expect(
+      pane.getByText("Showing earlier comments. Load newer to see the rest.")
+    ).toBeVisible();
+    await expect(pane.getByRole("button", { name: "Load older" })).toHaveCount(
+      0
+    );
+    expect(requests).toBe(0);
+    await pane.screenshot({
+      path: info.outputPath(`comments-forward-${theme}.png`),
+    });
+    await page.clock.fastForward(61_000);
+    await expect(more).toBeEnabled();
+    await more.click();
+    await expect(pane.getByText("Could not load more comments.")).toBeVisible();
+    await expect(comments).toHaveCount(2);
+    expect(requests).toBe(1);
+    fail = false;
+    await more.click();
+    await expect(comments).toHaveCount(expectedCount);
+    await expect(more).toHaveCount(0);
+    await expect(pane.getByText("Could not load more comments.")).toHaveCount(
+      0
+    );
+    expect(requests).toBe(2);
+    await pane.screenshot({
+      path: info.outputPath(`comments-complete-${theme}.png`),
+    });
+  });
+}
+
 test("the browser pane shows the source and pages and posts Slack comments", async ({
   page,
 }) => {
@@ -776,6 +1101,69 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
   expect(retry.request().postDataJSON()).toMatchObject({ retry: false });
   await expect(composer).toHaveText("");
   await expect(pane.getByText(REPLY)).toBeVisible();
+});
+
+test("a failed background comment refresh retains comments and recovers only after manual retry", async ({
+  page,
+}, info) => {
+  await openList(page);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const comment = pane.getByText(BOOKED, { exact: true });
+  const error = pane.getByText("Couldn’t refresh comments.");
+  const retry = pane.getByRole("button", { name: "Retry", exact: true });
+  await expect(comment).toBeVisible();
+  const commentsUrl = "**/items/*/comments**";
+  let refreshes = 0;
+  let failing = true;
+  await page.route(commentsUrl, (route) => {
+    if (route.request().method() !== "GET") {
+      return route.fallback();
+    }
+    refreshes += 1;
+    return failing ? route.fulfill({ status: 503 }) : route.fallback();
+  });
+  await page.clock.setSystemTime(new Date(Date.now() + 30_000));
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Reflect.deleteProperty(document, "visibilityState");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(error).toBeVisible();
+  await expect(comment).toBeVisible();
+  await expect(pane.getByText("No comments yet.")).toHaveCount(0);
+  expect(refreshes).toBe(1);
+  await info.attach("comments-background-refresh-failed", {
+    body: await pane.screenshot({
+      path: info.outputPath("comments-background-refresh-failed.png"),
+    }),
+    contentType: "image/png",
+  });
+  await retry.click();
+  await expect.poll(() => refreshes).toBe(2);
+  await expect(error).toBeVisible();
+  await expect(comment).toBeVisible();
+  await expect(pane.getByText("No comments yet.")).toHaveCount(0);
+  failing = false;
+  await retry.click();
+  await expect.poll(() => refreshes).toBe(3);
+  await expect(error).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
+  await expect(comment).toBeVisible();
+  await expect(comment).toHaveCount(1);
+  await expect(pane.getByText("No comments yet.")).toHaveCount(0);
+  await info.attach("comments-background-refresh-recovered", {
+    body: await pane.screenshot({
+      path: info.outputPath("comments-background-refresh-recovered.png"),
+    }),
+    contentType: "image/png",
+  });
 });
 
 test("rows follow Slack position and columns follow each view", async ({

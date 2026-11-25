@@ -7,6 +7,7 @@ import {
 } from "@effect/platform";
 import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
+import { serverTiming } from "../http/server-timing";
 import { makeMcpHandler } from "../public/mcp/mcp-handler";
 import { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
@@ -138,7 +139,7 @@ const isPublicPath = (pathname: string) => PUBLIC_PATH.test(pathname);
 export const makeApiHandler = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
   const dashboard = yield* Effect.gen(function* () {
-    const app = errorEnvelope(yield* HttpApiBuilder.httpApp);
+    const app = errorEnvelope(serverTiming(yield* HttpApiBuilder.httpApp));
     const runtime =
       yield* Effect.runtime<HttpRouter.HttpRouter.DefaultServices>();
     return {

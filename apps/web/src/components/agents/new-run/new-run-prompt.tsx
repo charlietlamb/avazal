@@ -118,7 +118,12 @@ export function NewRunPrompt({
         <ComposerAgentPicks agent={agent} />
         <span className="min-w-0 flex-1">
           {context?.source._tag === "ChatThread" ? (
-            <NewRunReply form={form} />
+            <NewRunReply
+              form={form}
+              onToggle={() =>
+                requestAnimationFrame(() => prompt.current?.focus())
+              }
+            />
           ) : null}
         </span>
         <NewRunCaptain agent={agent} captains={captains} form={form} />

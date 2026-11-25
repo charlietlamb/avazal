@@ -19,36 +19,6 @@
 05-visual.spec.ts › light › slashy-simple-html
 13-perf-budgets.spec.ts › a j/k cursor move re-renders two rows and costs little script
 13-perf-budgets.spec.ts › a warm tab switch renders from cache within the budget
-18-tab-overflow.spec.ts › list at 1024px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › list at 1024px with the sidebar open keeps tabs clear of the controls
-18-tab-overflow.spec.ts › list at 1280px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › list at 1280px with the sidebar open keeps tabs clear of the controls
-18-tab-overflow.spec.ts › list at 1440px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › list at 1440px with the sidebar open keeps tabs clear of the controls
-18-tab-overflow.spec.ts › list at 1600px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › list at 1600px with the sidebar open keeps tabs clear of the controls
-18-tab-overflow.spec.ts › list at 1760px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › list at 1760px with the sidebar open keeps tabs clear of the controls
-18-tab-overflow.spec.ts › list at 1920px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › list at 1920px with the sidebar open keeps tabs clear of the controls
-18-tab-overflow.spec.ts › list at 960px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › list at 960px with the sidebar open keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 1024px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 1024px with the sidebar open keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 1280px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 1280px with the sidebar open keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 1440px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 1440px with the sidebar open keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 1600px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 1600px with the sidebar open keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 1760px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 1760px with the sidebar open keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 1920px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 1920px with the sidebar open keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 960px with the sidebar collapsed keeps tabs clear of the controls
-18-tab-overflow.spec.ts › thread at 960px with the sidebar open keeps tabs clear of the controls
-19-landing.spec.ts › landing page › loads in dark without shifting and fades the dither in once it has drawn
-19-landing.spec.ts › landing page › loads in light without shifting and fades the dither in once it has drawn
 20-chat.spec.ts › search finds a seeded message and opens it
 22-chat-fuzz.spec.ts › chat survives fuzz seed 1
 22-chat-fuzz.spec.ts › chat survives fuzz seed 2

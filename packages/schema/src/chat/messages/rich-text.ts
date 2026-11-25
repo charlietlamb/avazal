@@ -60,9 +60,14 @@ export const RichTextColor = Schema.TaggedStruct("Color", {
   value: Schema.String,
 });
 
+export const RichTextCanvas = Schema.TaggedStruct("Canvas", {
+  fileId: ExternalId,
+});
+
 export const Inline = Schema.Union(
   RichTextText,
   RichTextLink,
+  RichTextCanvas,
   MemberMention,
   ConversationMention,
   GroupMention,
@@ -129,6 +134,8 @@ export const inlineText = (inline: Inline, nameOf?: MemberNameOf): string => {
       return inline.text;
     case "Link":
       return inline.text ?? inline.url;
+    case "Canvas":
+      return "Canvas";
     case "Emoji":
       return `:${inline.name}:`;
     case "Date":

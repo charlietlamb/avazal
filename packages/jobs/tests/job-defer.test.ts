@@ -7,7 +7,7 @@ import {
   SendMessageCommand,
   SQSClient,
 } from "@aws-sdk/client-sqs";
-import { Deferred, Duration, Effect, Fiber, TestContext } from "effect";
+import { Deferred, Duration, Effect, Fiber, Logger, TestContext } from "effect";
 import { makeJobQueue, Outcome } from "../src/job-queue";
 
 const FIFO_URL = "http://127.0.0.1:4566/000000000000/test.fifo";
@@ -204,4 +204,42 @@ test("a delayed send on a standard queue still uses DelaySeconds", async () => {
 
   expect(input?.DelaySeconds).toBe(5);
   expect(input?.MessageAttributes).toBeUndefined();
+});
+
+test("a job interrupted by shutdown is released, not failed", async () => {
+  const { sent, logged } = await Effect.gen(function* () {
+    const started = yield* Deferred.make<void>();
+    const lines: string[] = [];
+    const { client, sent } = fakeSqs(message(1));
+    const queue = yield* makeJobQueue(client, {
+      batchSize: 1,
+      concurrency: 1,
+      queueUrl: FIFO_URL,
+      visibilityTimeoutSeconds: 60,
+      waitTimeSeconds: 0,
+    });
+    const consumer = yield* Effect.fork(
+      queue
+        .consume(() =>
+          Effect.zipRight(Deferred.succeed(started, undefined), Effect.never)
+        )
+        .pipe(
+          Effect.provide(
+            Logger.replace(
+              Logger.defaultLogger,
+              Logger.map(Logger.logfmtLogger, (line) => lines.push(line))
+            )
+          )
+        )
+    );
+    yield* Deferred.await(started);
+    yield* Fiber.interrupt(consumer);
+    return { sent, logged: lines.join("\n") };
+  }).pipe(Effect.provide(TestContext.TestContext), Effect.runPromise);
+
+  expect(inputOf(sent, ChangeMessageVisibilityCommand.name)).toMatchObject({
+    VisibilityTimeout: 0,
+  });
+  expect(sent.map(({ name }) => name)).not.toContain(DeleteMessageCommand.name);
+  expect(logged).not.toContain("job failed");
 });

@@ -3,6 +3,7 @@ import { UseTestOrgButton } from "@/components/auth/test-org-button";
 import { AppleIcon } from "@/components/icons/app-icons";
 import { LandingFrame } from "@/components/landing/landing-frame";
 import { startGoogleSignIn } from "@/errors/show-error-toast";
+import { WebsiteAnalytics } from "@/lib/analytics/website-analytics";
 import { useSignInResult } from "@/lib/auth/use-sign-in-result";
 import { useMacInstallerUrl } from "@/lib/desktop/use-mac-installer-url";
 
@@ -29,6 +30,7 @@ export function Landing() {
         </a>
       </div>
       {import.meta.env.DEV ? <UseTestOrgButton /> : null}
+      <WebsiteAnalytics replay />
     </LandingFrame>
   );
 }

@@ -9,6 +9,7 @@ import {
   type NoticeRules,
   noticeReason,
   noticeText,
+  systemActivity,
 } from "./notice-rules";
 
 const x = ExternalId.make;
@@ -190,6 +191,7 @@ describe("noticeText", () => {
   test("titles by reason and hides the preview when asked", () => {
     expect(
       noticeText({
+        activity: null,
         author: "Maya Chen",
         place: "#design",
         preview: " Can you look? ",
@@ -199,6 +201,7 @@ describe("noticeText", () => {
     ).toEqual({ title: "Maya Chen in #design", body: "Can you look?" });
     expect(
       noticeText({
+        activity: null,
         author: "Maya Chen",
         place: "Maya Chen",
         preview: "secret",
@@ -208,6 +211,7 @@ describe("noticeText", () => {
     ).toEqual({ title: "Maya Chen", body: "New message" });
     expect(
       noticeText({
+        activity: null,
         author: "Daniel Ortiz",
         place: "#billing-approvals",
         preview: "done",
@@ -215,5 +219,61 @@ describe("noticeText", () => {
         showPreview: true,
       }).title
     ).toBe("Daniel Ortiz replied in #billing-approvals");
+  });
+
+  test("titles channel activity by place and describes it in the body", () => {
+    expect(
+      noticeText({
+        activity: "Maya Chen joined the channel",
+        author: "Someone",
+        place: "#autumn-unit",
+        preview: " has joined the channel",
+        reason: "message",
+        showPreview: true,
+      })
+    ).toEqual({ title: "#autumn-unit", body: "Maya Chen joined the channel" });
+  });
+});
+
+describe("systemActivity", () => {
+  const names = new Map([
+    ["U0MAYA", "Maya Chen"],
+    ["U0DAN", "Daniel Ortiz"],
+  ]);
+  const nameOf = (memberId: string) => names.get(memberId);
+
+  test("names who joined, who added them, and who left", () => {
+    expect(
+      systemActivity(
+        { _tag: "joined", memberId: x("U0MAYA"), inviterId: null },
+        nameOf
+      )
+    ).toBe("Maya Chen joined the channel");
+    expect(
+      systemActivity(
+        { _tag: "joined", memberId: x("U0MAYA"), inviterId: x("U0DAN") },
+        nameOf
+      )
+    ).toBe("Daniel Ortiz added Maya Chen to the channel");
+    expect(systemActivity({ _tag: "left", memberId: x("U0DAN") }, nameOf)).toBe(
+      "Daniel Ortiz left the channel"
+    );
+  });
+
+  test("falls back to plain wording before the member is known", () => {
+    expect(
+      systemActivity(
+        { _tag: "joined", memberId: x("U0EXT"), inviterId: null },
+        nameOf
+      )
+    ).toBe("A new member joined the channel");
+    expect(
+      systemActivity(
+        { _tag: "joined", memberId: x("U0EXT"), inviterId: x("U0DAN") },
+        nameOf
+      )
+    ).toBe("Daniel Ortiz added a new member to the channel");
+    expect(systemActivity({ _tag: "topic", topic: "x" }, nameOf)).toBeNull();
+    expect(systemActivity(null, nameOf)).toBeNull();
   });
 });

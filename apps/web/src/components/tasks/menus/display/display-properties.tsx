@@ -11,7 +11,7 @@ export function DisplayProperties({
   readonly dropped: readonly TaskField[];
   readonly fields: readonly TaskField[];
 }) {
-  const { edit, view } = useTasks();
+  const { edit, view } = useTasks("edit", "view");
   return (
     <div className="px-2 pb-2" data-design="todo-properties">
       <p className="flex h-7 items-center font-medium text-ink-faint text-xs">

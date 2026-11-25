@@ -3,10 +3,13 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { List } from "@avazal/ui/components/list/list";
 import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
+import { useQueryClient } from "@tanstack/react-query";
 import { activityTime } from "@/chat/chat-time";
+import { messagesQuery } from "@/chat/data/chat-queries";
 import { type Members, speakerOf } from "@/chat/directory/chat-directory";
 import { laterPreview } from "@/chat/later/later-view";
 import { isThreadReply, messageAt } from "@/chat/messages/message-view";
+import { messageAnchor } from "@/chat/view/chat-view";
 import { ActivityPlace } from "@/components/chat/activity/activity-place";
 import { ChatLink } from "@/components/chat/chat-link";
 import {
@@ -32,7 +35,20 @@ export function SearchMessageRow({
   readonly message: ChatMessage;
   readonly terms: readonly string[];
 }) {
-  const { now } = useChatDirectory();
+  const { now, workspaceId } = useChatDirectory();
+  const queryClient = useQueryClient();
+  const target = messageAt(message.conversationId, message);
+  const warm = () => {
+    queryClient
+      .prefetchQuery(
+        messagesQuery(
+          workspaceId,
+          message.conversationId,
+          messageAnchor(target)
+        )
+      )
+      .catch(() => undefined);
+  };
   const speaker = speakerOf(message.author, members);
   const reply = isThreadReply(message);
   const preview = laterPreview(message);
@@ -41,7 +57,7 @@ export function SearchMessageRow({
     <List.Row value={`${message.conversationId}:${message.id}`}>
       <List.RowLink
         aria-label={`${speaker.name}: ${preview}`}
-        render={<ChatLink to={messageAt(message.conversationId, message)} />}
+        render={<ChatLink onFocus={warm} onPointerEnter={warm} to={target} />}
       />
       <ChatAvatar size="xs" speaker={speaker} />
       <List.Lane className={cn(NAME_LANE, "text-ink-secondary")}>

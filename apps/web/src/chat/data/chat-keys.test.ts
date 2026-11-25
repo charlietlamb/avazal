@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
-import { chatKeys, isSidebarKey } from "@/chat/data/chat-keys";
+import { chatKeys, isFileTasksKey, isSidebarKey } from "@/chat/data/chat-keys";
 
 const workspace = ChatWorkspaceId.make("chws_a");
 const conversation = ConversationId.make("chcv_a");
@@ -35,4 +35,20 @@ test("snippet text and reading position keep their key shapes", () => {
     "chat-reading",
     "chcv_a:latest",
   ]);
+});
+
+test("list activity refreshes source and comments, not saved view preferences", () => {
+  const source = chatKeys.tasks(workspace, conversation, "F_list");
+  const matches = isFileTasksKey(workspace, "F_list");
+  expect(matches(source)).toBe(true);
+  expect(matches([...source, "comments", "item"])).toBe(true);
+  expect(matches([...source, "view", "open"])).toBe(false);
+  expect(matches(chatKeys.tasks(workspace, conversation, "F_other"))).toBe(
+    false
+  );
+  expect(
+    matches(
+      chatKeys.tasks(ChatWorkspaceId.make("chws_other"), conversation, "F_list")
+    )
+  ).toBe(false);
 });

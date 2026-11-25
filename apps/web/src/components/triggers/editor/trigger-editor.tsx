@@ -1,11 +1,17 @@
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Button } from "@avazal/ui/components/buttons/button";
-import { Input } from "@avazal/ui/components/inputs/input";
-import { Textarea } from "@avazal/ui/components/inputs/textarea";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import { agentOptions } from "@/agents/composer/agent-choices";
+import { BODY_TEXT } from "@/components/mail/compose/compose-body";
+import {
+  ComposeField,
+  FIELD_INPUT,
+  FIELD_LABEL,
+} from "@/components/mail/compose/compose-field";
+import { CARD } from "@/components/mail/drafts/draft-card";
 import { LeaveGuard } from "@/components/settings/forms/leave-guard";
 import { AgentPicker } from "@/components/triggers/editor/agent-picker";
 import { PastMatches } from "@/components/triggers/editor/past-matches";
@@ -14,23 +20,6 @@ import { matchesQueryOf } from "@/triggers/past-matches";
 import { draftOf, type TriggerValues } from "@/triggers/trigger-draft";
 import { useTriggerForm } from "@/triggers/use-trigger-form";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
-
-const LABEL = "w-23 shrink-0 text-ink-faint text-label leading-4.5";
-
-function Line({
-  children,
-  label,
-}: {
-  readonly children: ReactNode;
-  readonly label: string;
-}) {
-  return (
-    <div className="flex min-h-5 items-center gap-1.5">
-      <span className={LABEL}>{label}</span>
-      {children}
-    </div>
-  );
-}
 
 export function TriggerEditor({
   id,
@@ -55,7 +44,7 @@ export function TriggerEditor({
   return (
     <>
       <form
-        className="flex w-160 max-w-full shrink-0 flex-col rounded-lg bg-tab shadow-frame"
+        className={cn(CARD, "w-160 max-w-full shrink-0")}
         data-design="trigger-editor"
         onSubmit={(event) => {
           event.preventDefault();
@@ -63,80 +52,87 @@ export function TriggerEditor({
         }}
       >
         <LeaveGuard unsaved={dirty && !saving} />
-        <div className="flex p-3.5 shadow-rule">
-          <form.Field name="name">
-            {(field) => (
-              <Input
-                aria-label="Name"
+        <form.Field name="name">
+          {(field) => (
+            <ComposeField>
+              <label className={FIELD_LABEL} htmlFor="trigger-name">
+                Name
+              </label>
+              <input
                 autoFocus={id === null}
-                className="font-medium text-label"
+                className={FIELD_INPUT}
+                id="trigger-name"
                 onChange={(event) =>
                   field.handleChange(event.currentTarget.value)
                 }
                 placeholder="Name this trigger"
                 value={field.state.value}
               />
+            </ComposeField>
+          )}
+        </form.Field>
+        <ComposeField className="py-2">
+          <span className={FIELD_LABEL}>When</span>
+          <form.Field name="when">
+            {(field) => (
+              <TriggerWhen
+                byId={byId}
+                fields={fields}
+                onChange={field.handleChange}
+                when={field.state.value}
+              />
             )}
           </form.Field>
-        </div>
-        <div className="flex flex-col gap-3 px-3.5 py-4">
-          <Line label="When">
-            <form.Field name="when">
-              {(field) => (
-                <TriggerWhen
-                  byId={byId}
-                  fields={fields}
-                  onChange={field.handleChange}
-                  when={field.state.value}
-                />
-              )}
-            </form.Field>
-          </Line>
-          <Line label="Then send to">
-            <form.Field name="agent">
-              {(field) => (
-                <AgentPicker
-                  onChange={field.handleChange}
-                  options={options}
-                  value={field.state.value}
-                />
-              )}
-            </form.Field>
-          </Line>
-          <form.Field name="prompt">
+        </ComposeField>
+        <ComposeField>
+          <span className={FIELD_LABEL}>Agent</span>
+          <form.Field name="agent">
             {(field) => (
-              <Textarea
-                aria-label="Prompt"
-                className="ml-24.5 min-h-22 w-auto px-2.5 text-label"
-                onChange={(event) =>
-                  field.handleChange(event.currentTarget.value)
-                }
-                placeholder="What should the agent do?"
+              <AgentPicker
+                onChange={field.handleChange}
+                options={options}
                 value={field.state.value}
               />
             )}
           </form.Field>
-        </div>
-        <div className="flex items-center justify-end gap-2 px-3.5 py-3 shadow-[inset_0_var(--line-width)_0_var(--divider-subtle)]">
-          {failure === null ? null : (
-            <p className="mr-auto text-destructive text-xs" role="alert">
-              {failure}
-            </p>
+        </ComposeField>
+        <form.Field name="prompt">
+          {(field) => (
+            <textarea
+              aria-label="Prompt"
+              className={cn(BODY_TEXT, "min-h-28")}
+              onChange={(event) =>
+                field.handleChange(event.currentTarget.value)
+              }
+              placeholder="What should the agent do?"
+              value={field.state.value}
+            />
           )}
+        </form.Field>
+        <div className="flex items-center gap-0.5 pr-2 pb-2.5 pl-2.5">
+          <Button
+            className="mr-1"
+            disabled={!ready || saving}
+            size="mail"
+            type="submit"
+            variant="brand"
+          >
+            {saving ? "Saving…" : "Save"}
+          </Button>
           <Link
-            className="flex h-7 items-center rounded-control px-2.5 font-medium text-ink-body text-xs shadow-line hover:bg-alpha-4"
+            className={buttonVariants({ variant: "quiet", size: "mail" })}
             to="/settings/triggers"
           >
             Cancel
           </Link>
-          <Button
-            className="px-2.5 font-semibold text-xs"
-            disabled={!ready || saving}
-            size="mail"
-            type="submit"
-          >
-            {saving ? "Saving…" : "Save"}
-          </Button>
+          {failure === null ? null : (
+            <p
+              className="min-w-0 flex-1 truncate pl-1.5 text-destructive text-xs leading-4"
+              role="alert"
+            >
+              {failure}
+            </p>
+          )}
         </div>
       </form>
       {matches === null ? null : (

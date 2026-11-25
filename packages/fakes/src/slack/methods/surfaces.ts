@@ -268,6 +268,20 @@ export const surfacesMethods: MethodFamily = {
       response_metadata: { next_cursor: "" },
     };
   }),
+  "slackLists.items.info": userMethod(({ state, params }) => {
+    const list = listFor(state, params);
+    const item = list.items.get(requiredParam(params, "id"));
+    if (item === undefined) {
+      throw new SlackError({ code: "row_not_found" });
+    }
+    return {
+      list: {
+        id: list.id,
+        list_metadata: { schema: list.schema, ...listViewsJson(list) },
+      },
+      record: listItemJson(list, item),
+    };
+  }),
   "slackLists.items.create": userMethod(({ state, params }) => {
     const list = listFor(state, params);
     const cells = cellsParam(params, "initial_fields");

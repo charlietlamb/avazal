@@ -13,8 +13,12 @@ import {
 } from "@avazal/schema/chat/messages/rich-text";
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
+import { systemMembers } from "../../domain/members/member-refs";
 import { messageKey } from "../../domain/messages/message-key";
-import type { NoticeFacts } from "../../domain/notices/notice-rules";
+import {
+  type NoticeFacts,
+  systemActivity,
+} from "../../domain/notices/notice-rules";
 import { keyed } from "../db/keyed";
 import { conversationFromRow } from "../db/rows";
 import type { Db } from "../db/tx";
@@ -32,6 +36,7 @@ import {
 } from "./notice-lookups";
 
 export interface NoticeMessage {
+  readonly activity: string | null;
   readonly author: string;
   readonly conversation: Conversation;
   readonly facts: NoticeFacts;
@@ -115,14 +120,16 @@ export const loadNoticeMessages = (
       [
         ...messages.flatMap((message) => authorIdOf(message) ?? []),
         ...messages.flatMap((message) => mentionTargets(message.content)),
+        ...messages.flatMap((message) => systemMembers(message.system)),
         ...conversations.flatMap(
           (conversation) => conversation.dmMemberId ?? []
         ),
       ]
     );
-    const names = new Map(
+    const names = new Map<string, string>(
       members.map((member) => [member.externalId, member.name])
     );
+    const nameOf = (memberId: string) => names.get(memberId);
     const byId = new Map(
       conversations.map((conversation) => [conversation.id, conversation])
     );
@@ -146,13 +153,12 @@ export const loadNoticeMessages = (
         message.thread !== null && message.thread.rootId !== message.id;
       return [
         {
+          activity: systemActivity(message.system, nameOf),
           author,
           conversation,
           message,
           place: direct ? title : `#${title}`,
-          preview: plainText(message.content, (memberId) =>
-            names.get(memberId)
-          ),
+          preview: plainText(message.content, nameOf),
           facts: {
             authorId,
             conversationId: conversation.externalId,

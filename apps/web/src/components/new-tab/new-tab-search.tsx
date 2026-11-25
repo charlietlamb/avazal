@@ -3,7 +3,13 @@ import { Command, CommandInput } from "@avazal/ui/components/ui/dialog/command";
 import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
 import { ENTER_MOTION } from "@avazal/ui/lib/motion";
 import { cn } from "@avazal/ui/lib/utils";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
 import { useCommandMenuContents } from "@/command-menu/sources/command-sources";
@@ -26,8 +32,10 @@ const HINTS: readonly CommandMenuHint[] = [
 ];
 
 export function NewTabSearch({
+  children,
   input,
 }: {
+  readonly children?: ReactNode;
   readonly input: RefObject<HTMLInputElement | null>;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -99,10 +107,11 @@ export function NewTabSearch({
   return (
     <Command
       className={cn(
-        "relative h-auto overflow-visible rounded-none bg-transparent p-0 transition-[translate] duration-sheet ease-sheet motion-reduce:transition-none",
+        "group/new-tab-search relative h-auto overflow-visible rounded-none bg-transparent p-0 transition-[translate] duration-sheet ease-sheet motion-reduce:transition-none",
         open && "-translate-y-[min(13.5rem,25vh)]"
       )}
       data-design="new-tab-search"
+      data-open={open || undefined}
       loop
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -126,6 +135,7 @@ export function NewTabSearch({
       shouldFilter={false}
       value={menu.selected}
     >
+      {children}
       <CommandInput
         aria-expanded={open}
         aria-label="Search commands"
@@ -140,12 +150,12 @@ export function NewTabSearch({
           open ? <Kbd>esc</Kbd> : menuKeys && <KbdChord keys={menuKeys} />
         }
         value={query}
-        wrapperClassName="h-12 rounded-2xl border-0 bg-menu/45 pr-3 pl-4 shadow-[inset_0_1px_0_rgb(255_255_255/14%),inset_0_0_0_1px_rgb(255_255_255/10%),0_16px_48px_rgb(0_0_0/35%)] backdrop-blur-xl backdrop-saturate-160 transition-[background-color] focus-within:bg-menu/60"
+        wrapperClassName="h-12 rounded-palette border-0 bg-menu/45 pr-3 pl-4 shadow-palette dark:shadow-[inset_0_1px_0_rgb(255_255_255/14%),inset_0_0_0_1px_rgb(255_255_255/10%),0_16px_48px_rgb(0_0_0/35%)] backdrop-blur-xl backdrop-saturate-160 transition-[background-color] focus-within:bg-menu/60"
       />
       {shown ? (
         <div
           className={cn(
-            "absolute inset-x-0 top-full z-20 mt-1.5 flex origin-top starting:scale-98 flex-col overflow-clip rounded-2xl bg-menu/85 shadow-palette backdrop-blur-xl backdrop-saturate-160",
+            "absolute inset-x-0 top-full z-20 mt-1.5 flex origin-top starting:scale-98 flex-col overflow-clip rounded-palette bg-menu/85 shadow-palette backdrop-blur-xl backdrop-saturate-160",
             ENTER_MOTION,
             !open && "pointer-events-none scale-98 opacity-0 duration-exit"
           )}

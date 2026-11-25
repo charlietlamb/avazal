@@ -21,9 +21,9 @@ export function MessageContent({ children }: { readonly children: ReactNode }) {
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-1 flex-col [&>[data-message-header]+*]:mt-0",
+        "flex min-w-0 flex-1 flex-col [&>[data-message-header]+*]:mt-0 [&>[data-message-header]+:has([data-app-card])]:mt-2",
         (hasExtras(state.message, thread) || working || state.editing) &&
-          "[&>*+*]:mt-1"
+          "[&>:where(:not(:first-child))]:mt-1"
       )}
       data-message-content=""
     >

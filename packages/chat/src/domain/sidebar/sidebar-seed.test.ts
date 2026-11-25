@@ -45,6 +45,7 @@ describe("seedPlan", () => {
       ["standard", "Launch", ["chcv_C2", "chcv_D1"]],
       ["channels", null, []],
       ["direct_messages", null, []],
+      ["slack_connect", null, []],
     ]);
     expect([plan.placed, plan.skipped]).toEqual([3, 0]);
   });
@@ -66,6 +67,7 @@ describe("seedPlan", () => {
       ["standard", "Two", ["chcv_C2"]],
       ["stars", null, []],
       ["channels", null, []],
+      ["slack_connect", null, []],
       ["direct_messages", null, []],
     ]);
     expect(plan.skipped).toBe(1);
@@ -81,6 +83,7 @@ describe("seedPlan", () => {
     );
     expect(plan.sections.map((section) => section.collapsed)).toEqual([
       true,
+      false,
       false,
       false,
     ]);

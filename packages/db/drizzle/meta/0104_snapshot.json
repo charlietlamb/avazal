@@ -1,5 +1,5 @@
 {
-  "id": "57cf3342-9690-4975-8d23-a08b5f066a7e",
+  "id": "cb80353b-2d73-4cd0-9ad4-52df547a0953",
   "prevId": "4dbdf283-27c6-428c-8344-64df81a6bbdb",
   "version": "7",
   "dialect": "postgresql",
@@ -2290,20 +2290,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "local_run_access": {
-          "name": "local_run_access",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'everyone'"
-        },
-        "local_run_members": {
-          "name": "local_run_members",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "ai_instructions": {
           "name": "ai_instructions",
@@ -11599,6 +11585,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},

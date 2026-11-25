@@ -1,8 +1,11 @@
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { AmbientEffects } from "@avazal/ambient/services/ambient-effects";
 import { Membership } from "@avazal/auth/membership/membership";
-import type { OrganizationId, UserId } from "@avazal/schema/principal";
-import type { RunGrant } from "@avazal/schema/public/runs";
+import type {
+  OrganizationId,
+  RunGrant,
+  UserId,
+} from "@avazal/schema/principal";
 import { Effect, Layer } from "effect";
 import { AMBIENT_TOOLS } from "../ambient/ambient-tools";
 import { RunTools, ToolFailed } from "./run-gate";

@@ -1,6 +1,7 @@
 import type { ChatProviderError } from "@avazal/chat/domain/errors";
 import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
 import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { NotVisible } from "@avazal/schema/providers/errors";
 import { Effect, Option, Ref, Stream } from "effect";
 import { historyChanges } from "../../mapping/history/from-history";
 import type { MessagePage } from "../../schemas/responses";
@@ -14,14 +15,12 @@ export interface RepliesRequest {
   readonly rootId: ExternalId;
 }
 
-type ReadPage = (
-  params: Params
-) => Effect.Effect<MessagePage, ChatProviderError>;
+type ReadError = ChatProviderError | NotVisible;
 
 export const threadReplies = (
-  readPage: ReadPage,
+  readPage: (params: Params) => Effect.Effect<MessagePage, ReadError>,
   { conversationId, limit, rootId }: RepliesRequest
-): Effect.Effect<ChangePage, ChatProviderError> =>
+): Effect.Effect<ChangePage, ReadError> =>
   Effect.gen(function* () {
     const pages = yield* Ref.make<readonly MessagePage[]>([]);
     yield* cursorPages((cursor) =>

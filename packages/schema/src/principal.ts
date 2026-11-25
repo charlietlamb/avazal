@@ -3,6 +3,9 @@ import { Context, Schema } from "effect";
 import { OrganizationRole } from "./access/org-permissions";
 import { AgentScopes } from "./agents/agent-scopes";
 import { ActingIdentity } from "./agents/identity";
+import { OperationName } from "./agents/runs/events";
+import { AgentRunId } from "./agents/runs/ids";
+import { ConversationId } from "./chat/ids";
 import { AccessPending, NoOrganization } from "./errors";
 
 const AuthId = <B extends string>(brand: B) =>
@@ -29,6 +32,20 @@ export type AgentId = typeof AgentId.Type;
 export const AgentCredential = Schema.Literal("api_key", "oauth");
 export type AgentCredential = typeof AgentCredential.Type;
 
+export const RunPlace = Schema.Struct({
+  conversationId: Schema.optional(ConversationId),
+  threadId: Schema.optional(Schema.String),
+});
+export type RunPlace = typeof RunPlace.Type;
+
+export const RunGrant = Schema.Struct({
+  runId: AgentRunId,
+  organizationId: OrganizationId,
+  place: RunPlace,
+  tools: Schema.Array(OperationName),
+});
+export type RunGrant = typeof RunGrant.Type;
+
 export const Agent = Schema.Struct({
   agentId: AgentId,
   credential: AgentCredential,
@@ -36,6 +53,7 @@ export const Agent = Schema.Struct({
   scopes: AgentScopes,
   identityId: Schema.optional(Schema.NonEmptyTrimmedString),
   identity: Schema.optional(ActingIdentity),
+  run: Schema.optional(RunGrant),
 });
 export type Agent = typeof Agent.Type;
 

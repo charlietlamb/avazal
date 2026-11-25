@@ -15,6 +15,7 @@ import {
   Context,
   Duration,
   Effect,
+  Either,
   Fiber,
   Layer,
   Option,
@@ -260,6 +261,16 @@ export const makeJobQueue = (
         )
       );
 
+    const unsettled = (message: Message, cause: Cause.Cause<unknown>) =>
+      Cause.isInterruptedOnly(cause)
+        ? changeVisibility(message, 0)
+        : Effect.logWarning("job failed").pipe(
+            Effect.annotateLogs({
+              groupId: groupOfMessage(message),
+              failure: summarizeCause(cause),
+            })
+          );
+
     const consume = <R>(
       handle: (delivery: Delivery) => Effect.Effect<Outcome, unknown, R>
     ) => {
@@ -283,25 +294,18 @@ export const makeJobQueue = (
             Effect.timeout(Duration.seconds(jobTimeout)),
             Effect.raceFirst(Effect.interruptible(Fiber.join(beat))),
             Effect.sandbox,
-            Effect.tapError((cause) =>
-              Effect.logWarning("job failed").pipe(
-                Effect.annotateLogs({
-                  groupId: delivery.groupId,
-                  failure: summarizeCause(cause),
-                })
-              )
-            ),
-            Effect.option
+            Effect.either
           );
           yield* Fiber.interrupt(beat);
-          if (Option.isNone(outcome)) {
+          if (Either.isLeft(outcome)) {
+            yield* unsettled(message, outcome.left);
             return false;
           }
-          if (outcome.value._tag === "Done") {
+          if (outcome.right._tag === "Done") {
             yield* remove(message);
             return true;
           }
-          yield* defer(message, outcome.value.after);
+          yield* defer(message, outcome.right.after);
           return false;
         });
 

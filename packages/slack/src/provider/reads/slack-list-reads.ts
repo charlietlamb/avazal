@@ -1,10 +1,12 @@
 import { type ChatWriteError, Rejected } from "@avazal/chat/domain/errors";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import { Chunk, Effect, type Option, Stream } from "effect";
+import { Chunk, Effect, Ref, Stream } from "effect";
 import { isList, surfaceTitle } from "../../mapping/conversations/canvas";
 import { toListViews } from "../../mapping/lists/list-views";
 import {
+  ListItemInfo,
   ListItems,
+  type SlackListColumn,
   type SlackListItem,
   SurfaceFileInfo,
 } from "../../schemas/surfaces";
@@ -13,12 +15,28 @@ import type { SessionCall } from "../../transport/wire";
 
 type Surface<A> = Effect.Effect<A, ChatWriteError>;
 
+export type ListSchemas = Ref.Ref<
+  ReadonlyMap<string, readonly SlackListColumn[]>
+>;
+
+export const newListSchemas = (): ListSchemas =>
+  Ref.unsafeMake<ReadonlyMap<string, readonly SlackListColumn[]>>(new Map());
+
 const ITEM_PAGE = 100;
 const ITEM_PAGES = 10;
+const SCHEMA_CAPACITY = 500;
 
 const NOT_A_LIST = new Rejected({ reason: "This file isn't a list" });
 
-export const makeListReads = (call: SessionCall<ChatWriteError>) => {
+export const makeListReads = (
+  call: SessionCall<ChatWriteError>,
+  schemas: ListSchemas
+) => {
+  const remember = (fileId: ExternalId, columns: readonly SlackListColumn[]) =>
+    Ref.update(schemas, (all) =>
+      new Map(all.size >= SCHEMA_CAPACITY ? [] : all).set(fileId, columns)
+    );
+
   const fileInfo = (fileId: ExternalId) =>
     Effect.map(
       call("files.info", { file: fileId }, SurfaceFileInfo),
@@ -45,20 +63,10 @@ export const makeListReads = (call: SessionCall<ChatWriteError>) => {
       Effect.map(Chunk.toReadonlyArray)
     );
 
-  const findItem = (
-    fileId: ExternalId,
-    itemId: ExternalId
-  ): Surface<Option.Option<SlackListItem>> =>
-    itemPages(fileId).pipe(
-      Stream.mapConcat((page) => page.items),
-      Stream.find((item) => item.id === itemId),
-      Stream.runHead
-    );
-
   const listColumns = (fileId: ExternalId) =>
     Effect.flatMap(fileInfo(fileId), (file) =>
       isList(file)
-        ? Effect.succeed({
+        ? Effect.as(remember(fileId, file.list_metadata?.schema ?? []), {
             title: surfaceTitle(file),
             columns: file.list_metadata?.schema ?? [],
             ...toListViews(
@@ -67,6 +75,36 @@ export const makeListReads = (call: SessionCall<ChatWriteError>) => {
             ),
           })
         : Effect.fail(NOT_A_LIST)
+    );
+
+  const columnsFor = (fileId: ExternalId, fieldIds: readonly string[]) =>
+    Effect.flatMap(Ref.get(schemas), (all) => {
+      const known = all.get(fileId);
+      return known !== undefined &&
+        fieldIds.every((id) => known.some((column) => column.id === id))
+        ? Effect.succeed(known)
+        : Effect.map(listColumns(fileId), ({ columns }) => columns);
+    });
+
+  const itemInfo = (fileId: ExternalId, itemId: ExternalId) =>
+    Effect.flatMap(
+      call(
+        "slackLists.items.info",
+        { list_id: fileId, id: itemId },
+        ListItemInfo
+      ),
+      ({ result }) => {
+        const columns = result.list.list_metadata?.schema;
+        return columns === undefined
+          ? Effect.map(columnsFor(fileId, []), (known) => ({
+              columns: known,
+              item: result.record,
+            }))
+          : Effect.as(remember(fileId, columns), {
+              columns,
+              item: result.record,
+            });
+      }
     );
 
   const listContent = (fileId: ExternalId) =>
@@ -78,5 +116,5 @@ export const makeListReads = (call: SessionCall<ChatWriteError>) => {
       return { ...list, items: yield* items };
     });
 
-  return { fileInfo, findItem, listColumns, listContent };
+  return { columnsFor, fileInfo, itemInfo, listContent };
 };

@@ -1,0 +1,197 @@
+import type { Entry } from "../script";
+
+export const leadership: readonly Entry[] = [
+  [
+    14,
+    "08:50",
+    "charlie",
+    "Private thread for board prep. The board meeting is on the 18th. Julia and Rohan from a16z, James and Amara from Sequoia, plus us. Agenda draft is in the drive.",
+    { pin: true, rx: [["eyes", "tom", "sarah"]] },
+  ],
+  [
+    14,
+    "09:30",
+    "tom",
+    "I'll own the engineering update: shipped items, reliability and the SOC 2 timeline.",
+  ],
+  [
+    14,
+    "09:45",
+    "sarah",
+    "Customer slide is mine: logos, NPS, the request pipeline.",
+  ],
+  [
+    13,
+    "10:30",
+    "charlie",
+    "MRR is up 14%, usage overage is the driver. I want the board to see usage, not just seats. Tom, do we have a clean usage-by-customer export?",
+  ],
+  [
+    13,
+    "10:50",
+    "tom",
+    "Yes, from the nightly bulk export. I'll pull it and anonymise the small accounts.",
+  ],
+  [
+    12,
+    "11:15",
+    "charlie",
+    "Hiring plan for the board: Staff Engineer (Rosa Lindqvist, final round), Senior Product Designer (Ahmed Saleh), Account Executive (Megan Price).",
+    {
+      replies: [
+        [
+          6,
+          "tom",
+          "Rosa's references were strong. I'd extend an offer this week.",
+        ],
+        [
+          11,
+          "sarah",
+          "Megan had the best demo of the three, and she asked sharp pricing questions.",
+        ],
+        [
+          16,
+          "charlie",
+          "OK. Offers: Rosa first, then Megan. Ahmed after one more portfolio review.",
+        ],
+      ],
+    },
+  ],
+  [
+    12,
+    "15:00",
+    "tom",
+    "Compensation bands for the Staff Engineer role are in the sheet. Let's keep within the approved range.",
+  ],
+  [
+    11,
+    "09:40",
+    "charlie",
+    "Cash position: 19 months of runway at the current burn, 26 after the next two enterprise logos. Investors will like that.",
+    { rx: [["moneybag", "tom"]] },
+  ],
+  [
+    11,
+    "13:30",
+    "sarah",
+    "Net revenue retention: 138%. I'll mention that Airbnb and Shopify both expanded.",
+  ],
+  [
+    10,
+    "10:00",
+    "charlie",
+    "Sequoia's James emailed a few questions ahead of the meeting: gross margin trend, concentration of top 5 customers, plan for enterprise security.",
+  ],
+  [
+    10,
+    "10:30",
+    "tom",
+    "Top 5 customers are 41% of ARR. We should show the diversification plan: more AI-native mid-market through self-serve.",
+  ],
+  [10, "10:45", "charlie", "Yes, I'll cover it in the strategy section."],
+  [
+    9,
+    "09:20",
+    "charlie",
+    "Rohan at a16z wants a 30-minute product demo before the formal meeting. I'll show SCIM and the audit log, the enterprise story.",
+  ],
+  [
+    9,
+    "09:40",
+    "tom",
+    "Demo environment will be ready. I'll make sure the NVIDIA sandbox looks pristine.",
+  ],
+  [
+    8,
+    "14:00",
+    "sarah",
+    "Advisor intro from Julia: a former finance exec who's interested in advising on enterprise pricing. Worth a call?",
+    { replies: [[3, "charlie", "Yes. Sarah, set up 30 minutes."]] },
+  ],
+  [
+    7,
+    "10:30",
+    "charlie",
+    "Board memo draft is up. Sections: performance, product, customers, hiring, risks, asks. Please comment inline, no email.",
+  ],
+  [
+    7,
+    "16:10",
+    "tom",
+    "Comments left. The risk section should mention single-region dependency until residency ships.",
+  ],
+  [
+    6,
+    "09:50",
+    "charlie",
+    "Asks for the board: introductions to two more AI labs, help with a Series B narrative, an advisor for enterprise security.",
+  ],
+  [
+    6,
+    "11:00",
+    "sarah",
+    "Add an ask for a CFO-level advisor. Contract complexity is rising.",
+  ],
+  [
+    5,
+    "10:20",
+    "charlie",
+    "Series B timing: a16z hinted they'd lead if we hit $5M ARR. We're at $3.6M. Let's plan to raise in Q2.",
+  ],
+  [
+    5,
+    "10:35",
+    "tom",
+    "That's about six months of growth. Fine by me as long as we keep reliability above 99.95%.",
+  ],
+  [
+    4,
+    "11:30",
+    "charlie",
+    "Rosa Lindqvist accepted. Start date is 6 Jan. Spotify's loss, our gain.",
+    {
+      rx: [
+        ["tada", "tom", "sarah"],
+        ["partying_face", "tom"],
+      ],
+    },
+  ],
+  [4, "11:45", "sarah", "That's great news. I'll start the onboarding plan."],
+  [
+    3,
+    "09:30",
+    "tom",
+    "Reminder that SOC 2 Type II renewal audit window opens next month. I've asked Daniel to own evidence collection.",
+  ],
+  [
+    3,
+    "14:10",
+    "charlie",
+    "Please send your slide drafts by Wednesday. I'll compile Thursday.",
+  ],
+  [
+    2,
+    "10:05",
+    "charlie",
+    "Draft deck v2 is ready. 18 slides. I'd like to get to 14.",
+  ],
+  [2, "10:45", "sarah", "I can cut the customer logo grid. Keep the table."],
+  [
+    1,
+    "09:15",
+    "charlie",
+    "Last prep session tomorrow 16:00. Practise the Apple question: why EU-only at launch, not multi-region?",
+  ],
+  [
+    1,
+    "09:40",
+    "tom",
+    "Short answer: one region, done properly, with attestation. Multi-region waits until a customer pays for it.",
+  ],
+  [
+    0,
+    "08:40",
+    "charlie",
+    "Final numbers locked. Sending the memo to a16z and Sequoia this afternoon.",
+  ],
+];

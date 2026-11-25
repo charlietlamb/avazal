@@ -1,11 +1,10 @@
 import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
 import {
-  CELL,
-  createDotScreen,
   type DotScreen,
   type DotSource,
   paintDotScreen,
   sampleDotScreen,
+  showDotScreen,
 } from "@avazal/ui/lib/graphics/dot-screen";
 import { type RefObject, useEffect, useEffectEvent } from "react";
 
@@ -49,19 +48,9 @@ export function useDotScreen(
       }
     };
     const observe = (source: DotSource) => {
-      const resize = () => {
-        screen = createDotScreen(source, parent.clientWidth, parent.clientHeight);
-        if (screen === null) {
-          return;
-        }
-        element.width = screen.pixels.width;
-        element.height = screen.pixels.height;
-        element.style.width = `${screen.pixels.width * CELL}px`;
-        element.style.height = `${screen.pixels.height * CELL}px`;
-        draw(performance.now());
-        element.dataset.painted = "";
-      };
-      const observer = new ResizeObserver(resize);
+      const observer = new ResizeObserver(() => {
+        screen = showDotScreen(element, source, performance.now());
+      });
       observer.observe(parent);
       return observer;
     };

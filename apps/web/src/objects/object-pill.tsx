@@ -133,15 +133,22 @@ const providerIcon = (ref: ObjectRef) =>
     </InlineRef.Icon>
   ) : null;
 
+interface Unavailable {
+  readonly icon: ReactNode;
+  readonly label: string;
+}
+
 export function ObjectPill({
   fallbackIcon,
   objectRef,
   text,
+  unavailable,
   url,
 }: {
   readonly fallbackIcon: ReactNode;
   readonly objectRef: ObjectRef;
   readonly text: string | null;
+  readonly unavailable?: Unavailable;
   readonly url: string;
 }) {
   const query = useQuery(refQuery(url, objectRef));
@@ -154,6 +161,13 @@ export function ObjectPill({
     return (
       <span aria-busy className={inlineRefClass()} data-object="loading">
         <RefBody detail={null} icon={icon} label={label} loading />
+      </span>
+    );
+  }
+  if (unavailable) {
+    return (
+      <span className={inlineRefClass()} data-object="unavailable">
+        <RefBody detail={null} {...unavailable} />
       </span>
     );
   }

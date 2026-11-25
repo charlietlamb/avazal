@@ -96,7 +96,7 @@ export const seedCalendar = (context: DemoContext) =>
     yield* grantCalendar(context);
     const account = yield* calendars.account(context.mailAccountId);
     if (account === undefined) {
-      return;
+      return yield* Effect.dieMessage("demo calendar needs the demo mailbox");
     }
     const stored = yield* calendars.replaceList(
       account,

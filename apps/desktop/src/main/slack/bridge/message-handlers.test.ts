@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Effect } from "effect";
+import { Duration, Effect, TestClock } from "effect";
 import { makeFakeServer, makeFakeSlack, type PostOutcome } from "../slack-fake";
 import {
   askBridge,
@@ -54,7 +54,7 @@ const setup = (
     runWithTestClock(Effect.forEach(inputs, askBridge), layer);
   const posted = () =>
     slack.calls.filter((call) => call.method === "chat.postMessage");
-  return { slack, server, send, sendAll, posted };
+  return { slack, server, layer, send, sendAll, posted };
 };
 
 describe("SlackBridge SendMessage", () => {
@@ -115,6 +115,30 @@ describe("SlackBridge SendMessage", () => {
     ]);
     expect(posted().length).toBe(3);
     expect(server.connectionReads()).toBe(1);
+  });
+
+  test("connections are re-read in the background, so a send after a quiet spell doesn't wait for them", async () => {
+    const { server, slack, layer } = setup();
+    const readsBeforeLaterSend = await runWithTestClock(
+      Effect.gen(function* () {
+        yield* askBridge(request);
+        yield* TestClock.adjust(Duration.minutes(6));
+        const reads = server.connectionReads();
+        const later = yield* askBridge({
+          ...request,
+          clientMessageId: "pending-2",
+        });
+        return { reads, later: later._tag };
+      }),
+      layer
+    );
+    expect(readsBeforeLaterSend).toEqual({ reads: 2, later: "Done" });
+    expect(server.connectionReads()).toBe(2);
+    expect(slack.calls.map((call) => call.method)).toEqual([
+      "auth.test",
+      "chat.postMessage",
+      "chat.postMessage",
+    ]);
   });
 
   test("a workspace missing from the cached connections is looked up again before refusing", async () => {

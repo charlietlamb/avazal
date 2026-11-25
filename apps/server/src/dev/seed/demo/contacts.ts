@@ -1,3 +1,4 @@
+import { contactList } from "@avazal/contacts/repositories/contacts/contact-summaries";
 import {
   ContactBook,
   ContactBookLive,
@@ -8,12 +9,15 @@ import {
 } from "@avazal/contacts/services/contact-projection";
 import { external } from "@avazal/fixtures/story";
 import { Effect, Layer } from "effect";
+import { demoProfiles } from "../../demo-contacts";
 import type { DemoContext } from "./context";
+
+const ALL_CONTACTS = 1000;
 
 const PINNED: readonly string[] = [
   external.ana.email,
+  external.ingrid.email,
   external.james.email,
-  external.ben.email,
 ];
 
 export const seedContacts = (context: DemoContext) =>
@@ -22,10 +26,11 @@ export const seedContacts = (context: DemoContext) =>
     const book = yield* ContactBook;
     yield* projection.backfill(context.mailAccountId);
     yield* projection.recordMeetings(context.mailAccountId);
-    const contacts = yield* book.list(context.owner);
+    yield* (yield* demoProfiles)(context.owner);
+    const listed = yield* (yield* contactList)(context.owner, ALL_CONTACTS);
     yield* Effect.forEach(
-      contacts.filter((contact) => PINNED.includes(contact.email)),
-      (contact) => book.update(context.owner, contact.id, { pinned: true }),
+      listed.filter((summary) => PINNED.includes(summary.email)),
+      (summary) => book.update(context.owner, summary.id, { pinned: true }),
       { discard: true }
     );
   }).pipe(Effect.withSpan("DemoSeed.contacts"));

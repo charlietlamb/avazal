@@ -8,7 +8,10 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { TabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
+import {
+  TabActionsSlot,
+  useTabActionsStore,
+} from "@/components/chat/tabs/tab-actions-slot";
 import { useFixtureSidebarData } from "@/components/dev/hooks/use-fixture-sidebar-data";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { documentQuery } from "@/documents/api/documents-queries";
@@ -29,7 +32,7 @@ export const Route = createFileRoute("/dev/document-sync")({
 function DocumentSyncFixture() {
   useFixtureSidebarData();
   const { source, tabBar } = Route.useSearch();
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const slot = useTabActionsStore();
   const id = DocumentId.make(source ? "doc_source" : "doc_native");
   const document = useQuery(documentQuery(id));
   const [dialog, setDialog] = useState<
@@ -56,7 +59,7 @@ function DocumentSyncFixture() {
           <div
             aria-label="Tab actions fixture"
             className="flex items-center justify-end gap-1"
-            ref={setSlot}
+            ref={slot.set}
             role="toolbar"
           />
         ) : null}

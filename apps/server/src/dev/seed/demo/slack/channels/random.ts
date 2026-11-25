@@ -1,0 +1,211 @@
+import type { Entry } from "../script";
+
+export const random: readonly Entry[] = [
+  [
+    14,
+    "12:30",
+    "priya",
+    "Lunch spot ranking: ramen (9), tacos (8), the sandwich place that is always out of bread (4).",
+    {
+      rx: [
+        ["ramen", "maya", "daniel"],
+        ["taco", "tom"],
+      ],
+    },
+  ],
+  [
+    14,
+    "16:10",
+    "daniel",
+    "I fixed the office wifi by turning it off and on. I would like a medal.",
+  ],
+  [
+    13,
+    "11:00",
+    "maya",
+    "New plant in the kitchen. His name is Gerald.",
+    {
+      rx: [
+        ["seedling", "priya", "sarah"],
+        ["heart", "tom"],
+      ],
+    },
+  ],
+  [
+    13,
+    "17:05",
+    "tom",
+    "Anyone want to play five-a-side on Thursday evening? We have 7 of 10.",
+  ],
+  [13, "17:12", "daniel", "In. I'll bring the one good ball."],
+  [
+    12,
+    "09:50",
+    "sarah",
+    "Reminder that the quiet room is for quiet. Not for the Zoom where you say 'can you hear me' for ten minutes.",
+  ],
+  [
+    12,
+    "13:20",
+    "charlie",
+    "Book recommendation: 'The Mom Test' if you talk to customers. Third time I've read it, third time I've learned something.",
+    { rx: [["books", "sarah", "maya"]] },
+  ],
+  [
+    11,
+    "12:10",
+    "priya",
+    "Today's lunch is a mystery. The delivery guy walked in and just said 'Priya?'",
+  ],
+  [
+    11,
+    "15:45",
+    "maya",
+    "Alt text for the office dog: a golden retriever looking at the camera as if she knows your credit limit.",
+    { rx: [["dog", "tom", "sarah", "priya"]] },
+  ],
+  [
+    10,
+    "10:35",
+    "tom",
+    "Cheapest decent coffee beans: 4 euro per 250g. Brewed it. It tasted like hope.",
+  ],
+  [
+    10,
+    "16:00",
+    "daniel",
+    "Friday playlist suggestions? Last week was too much jazz.",
+  ],
+  [
+    10,
+    "16:05",
+    "sarah",
+    "Seconding that. I can't concentrate when there's a saxophone.",
+  ],
+  [
+    9,
+    "12:40",
+    "priya",
+    "Spotted: someone left a half-eaten croissant on the 3D printer. It's now a 3D-printed croissant.",
+  ],
+  [
+    9,
+    "14:25",
+    "charlie",
+    "I'm doing a 5k on Sunday morning if anyone wants to join. 25 minutes if I'm lucky, 31 if I'm honest.",
+    {
+      rx: [
+        ["runner", "maya", "tom"],
+        ["muscle", "daniel"],
+      ],
+    },
+  ],
+  [
+    8,
+    "09:35",
+    "sarah",
+    "Weather in Lisbon in March is 18 degrees. I'm packing a coat anyway because I don't trust any of you.",
+  ],
+  [8, "17:30", "daniel", "Does anyone else dream in YAML?"],
+  [8, "17:34", "tom", "Every night."],
+  [
+    7,
+    "11:50",
+    "maya",
+    "Team lunch voted: pasta. Booking for 12:30 on Friday.",
+    { rx: [["spaghetti", "priya", "daniel", "sarah", "tom"]] },
+  ],
+  [
+    7,
+    "15:20",
+    "priya",
+    "Good news: the espresso machine got descaled. Bad news: someone put orange juice in it.",
+  ],
+  [
+    6,
+    "10:25",
+    "daniel",
+    "I finally watched the series everyone was talking about three months ago. No spoilers please.",
+  ],
+  [
+    6,
+    "13:10",
+    "tom",
+    "New rule: if you leave a mug in the sink for more than 48 hours, it becomes my mug.",
+  ],
+  [
+    5,
+    "12:00",
+    "charlie",
+    "Gift ideas for an engineer who has everything? Asking for me, for Rosa's welcome.",
+  ],
+  [
+    5,
+    "12:06",
+    "maya",
+    "A really good mechanical keyboard. Everyone has opinions about them.",
+  ],
+  [5, "12:09", "daniel", "Not a keyboard. A nice mug. Mugs are forever."],
+  [
+    4,
+    "09:55",
+    "sarah",
+    "Office thermostat tally: 3 cold, 2 hot, 1 'it's fine'. We're not solving this today.",
+  ],
+  [
+    4,
+    "16:20",
+    "priya",
+    "Paper airplane contest on Friday at 16:30. Prizes for distance and for creativity.",
+    { rx: [["airplane", "maya", "daniel", "sarah"]] },
+  ],
+  [
+    3,
+    "11:15",
+    "tom",
+    "TIL cats legally can't be 'bounced' in an email system. Anyway the lost cat on the second floor is ours, her name is Biscuit.",
+  ],
+  [
+    3,
+    "11:20",
+    "sarah",
+    "Biscuit is a very good cat. Has anyone seen the invoices she sat on?",
+  ],
+  [
+    2,
+    "12:25",
+    "maya",
+    "Lunch run: going to the new dumpling place. Orders by 12:40.",
+    { rx: [["dumpling", "priya", "daniel", "charlie"]] },
+  ],
+  [
+    2,
+    "16:50",
+    "daniel",
+    "Hot take: tabs vs spaces is solved by the formatter and I will not be taking questions.",
+  ],
+  [
+    1,
+    "10:50",
+    "priya",
+    "The new desk plants are thriving. Ours are not. Gerald is doing fine.",
+  ],
+  [
+    1,
+    "14:30",
+    "charlie",
+    "Thanks everyone for the birthday messages. The cake was a good call, Maya.",
+    {
+      rx: [
+        ["birthday", "maya", "tom", "daniel", "priya", "sarah"],
+        ["cake", "sarah"],
+      ],
+    },
+  ],
+  [
+    0,
+    "09:25",
+    "tom",
+    "Coffee is on. First one's free, second one is a ticket.",
+  ],
+];

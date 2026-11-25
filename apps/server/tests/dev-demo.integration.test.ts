@@ -1,14 +1,18 @@
 import { expect } from "bun:test";
 import { makeJevMemory } from "@avazal/ai/services/jev/jev-memory";
+import { contactList } from "@avazal/contacts/repositories/contacts/contact-summaries";
 import { Database } from "@avazal/db/client";
 import { mailClassification, mailDraft, mailMessage } from "@avazal/db/schema";
+import { external } from "@avazal/fixtures/story";
 import { DEMO_API_PATH, type DemoState } from "@avazal/schema/dev/demo";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { eq, like } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { makeFetch } from "../src/app";
-import { seedTestOrg } from "../src/dev/seed/test-org";
+import { demoMailbox } from "../src/dev/demo-owner";
+import { seedScenario } from "../src/dev/seed/scenarios";
+import { seedOrgWith, seedTestOrg } from "../src/dev/seed/test-org";
 import { apiHarness, UnusedPushVerifier } from "./api-client";
 import {
   API_ORIGIN,
@@ -70,6 +74,13 @@ const draftsOf = (threadId: string) =>
     )
   );
 
+const contactOf = (email: string) =>
+  Effect.gen(function* () {
+    const owner = yield* demoMailbox;
+    const listed = yield* (yield* contactList)(owner, 1000);
+    return listed.find((summary) => summary.email === email);
+  });
+
 const asksForReply = makeJevMemory((request) =>
   Object.fromEntries(
     Object.keys(request.questions).map((key) => [
@@ -108,6 +119,41 @@ it.live(
         expect(fired.status).toBe(200);
         expect(synced?.tab).toBe("needs_reply");
         expect(drafts.map(({ status }) => status)).toContain("Ready");
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a trigger email keeps its sender's demo portrait and title through contact refreshes",
+    () =>
+      Effect.gen(function* () {
+        const cases = seedScenario("demo");
+        if (cases === undefined) {
+          return yield* Effect.dieMessage("demo scenario is not registered");
+        }
+        yield* seedOrgWith(cases);
+        const demo = yield* demoClient;
+        const { james } = external;
+        const profiled = (
+          contact: { photoUrl: string | null; title: string | null } | undefined
+        ) =>
+          contact?.photoUrl === james.avatar && contact.title === james.title;
+
+        yield* demo("POST", "fire", { preset: "email-investor" });
+        const first = yield* eventually(contactOf(james.email), profiled);
+        yield* demo("POST", "fire", { preset: "email-investor" });
+        const refreshed = yield* eventually(
+          contactOf(james.email),
+          (contact) =>
+            profiled(contact) &&
+            (contact?.lastInteractionAt?.getTime() ?? 0) >
+              (first?.lastInteractionAt?.getTime() ?? 0)
+        );
+
+        expect(profiled(first)).toBe(true);
+        expect(profiled(refreshed)).toBe(true);
+        expect(refreshed?.lastInteractionAt?.getTime()).toBeGreaterThan(
+          first?.lastInteractionAt?.getTime() ?? 0
+        );
       }).pipe(Effect.scoped)
   );
 });

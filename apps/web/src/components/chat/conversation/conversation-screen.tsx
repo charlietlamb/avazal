@@ -3,7 +3,6 @@ import type { Conversation, ReadCursor } from "@avazal/schema/chat/chat";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { useSearch } from "@tanstack/react-router";
-import { useState } from "react";
 import type { LoadFailure } from "@/chat/data/chat-data";
 import { useConversationMembers } from "@/chat/directory/conversation-members";
 import { authorsOf } from "@/chat/messages/conversation-content";
@@ -24,7 +23,10 @@ import { ConversationBookmarksStrip } from "@/components/chat/tabs/conversation/
 import { ConversationPanelView } from "@/components/chat/tabs/conversation/conversation-panel-view";
 import { ConversationTabSwitcher } from "@/components/chat/tabs/conversation/conversation-tab-switcher";
 import { ConversationTabsBar } from "@/components/chat/tabs/conversation/conversation-tabs-bar";
-import { TabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
+import {
+  TabActionsSlot,
+  useTabActionsStore,
+} from "@/components/chat/tabs/tab-actions-slot";
 import { ThreadPane } from "@/components/chat/threads/thread-pane";
 import { TaskItemPane } from "@/components/tasks/pane/task-item-pane";
 import {
@@ -73,7 +75,7 @@ export function ConversationScreen({
     conversation,
     authors
   );
-  const [tabActions, setTabActions] = useState<HTMLElement | null>(null);
+  const tabActions = useTabActionsStore();
   const search = useSearch({ strict: false });
   const panel = conversationPanel(search);
   const itemPane = sidePaneItem(taskItemOf(search), panel);
@@ -132,7 +134,7 @@ export function ConversationScreen({
               value={
                 inCard
                   ? {
-                      actions: setTabActions,
+                      actions: tabActions.set,
                       switcher: (
                         <ConversationTabSwitcher
                           conversation={conversation}
@@ -159,7 +161,7 @@ export function ConversationScreen({
         ) : (
           <ConversationTabsBar
             conversation={conversation}
-            onActions={setTabActions}
+            onActions={tabActions.set}
             panel={panel}
           />
         )}

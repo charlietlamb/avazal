@@ -12,6 +12,7 @@ import { useSteer } from "@/agents/composer/use-steer";
 import { useSlackCommand } from "@/chat/commands/slack-commands";
 import { useShareSnippet } from "@/chat/composer/attachments/use-share-snippet";
 import { useDraftSync } from "@/chat/composer/drafts/use-draft-sync";
+import { useThreadFocus } from "@/chat/composer/editor/thread-focus";
 import {
   type ComposerSubmission,
   useComposerEngine,
@@ -162,6 +163,7 @@ export function useConversationComposerSetup({
     placeholder: agent.steer === undefined ? placeholder : STEER_PLACEHOLDER,
     seed: ownSeed,
   });
+  useThreadFocus(threadRootId, composer.focus);
   useLayoutEffect(() => {
     restore.current = composer.restore;
   }, [composer.restore]);

@@ -1,10 +1,11 @@
 import { createHmac } from "node:crypto";
-import { REPOSITORY } from "@avazal/fixtures/story";
+import { type PullKey, REPOSITORY } from "@avazal/fixtures/story";
 import {
   DEMO_BRANCHES,
   DEMO_INSTALLATION_ID,
-  DEMO_PRORATION_MERGED_MINUTES_AGO,
+  DEMO_MERGED_MINUTES_AGO,
   DEMO_REPOSITORY_ID,
+  type DemoBranch,
   demoHeadSha,
   demoMergeSha,
   demoPullId,
@@ -44,7 +45,7 @@ interface Pull {
 }
 
 const seeded = (
-  { number, title, branch }: (typeof DEMO_BRANCHES)[keyof typeof DEMO_BRANCHES],
+  { number, title, branch }: DemoBranch,
   mergedAt: string | null = null
 ): Pull => ({
   number,
@@ -70,12 +71,13 @@ const pulls = new Map<number, Pull>(
       createdAt: null,
       mergedAt: null,
     },
-    seeded(DEMO_BRANCHES.invoiceV3),
-    seeded(DEMO_BRANCHES.creditBalance),
-    seeded(
-      DEMO_BRANCHES.proration,
-      minutesAgo(DEMO_PRORATION_MERGED_MINUTES_AGO)
-    ),
+    ...(Object.keys(DEMO_BRANCHES) as PullKey[]).map((key) => {
+      const merged = DEMO_MERGED_MINUTES_AGO[key];
+      return seeded(
+        DEMO_BRANCHES[key],
+        merged === undefined ? null : minutesAgo(merged)
+      );
+    }),
   ].map((pull) => [pull.number, pull])
 );
 

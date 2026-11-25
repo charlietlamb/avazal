@@ -33,7 +33,7 @@ const label = (
   ...extra,
 });
 
-const issue = (identifier: string, title: string): RelatedLink => ({
+export const issueLink = (identifier: string, title: string): RelatedLink => ({
   id: `blnk_${identifier}` as LinkId,
   kind: "about",
   basis: "issue_key",
@@ -66,10 +66,10 @@ export const SAMPLE_LABELS: readonly ShadowLabel[] = [
     asksActionP: Probability.make(0.44),
     matches: [{ id: "trg_checkout" as TriggerId, name: "Checkout bugs" }],
     verdict: { priority: "attention", type: "bug", reason: "customer_bug" },
-    links: [issue("ENG-412", "Checkout fails on saved cards")],
+    links: [issueLink("ENG-412", "Checkout fails on saved cards")],
   }),
   label("1795366412.201300", 6, "question", 0.78, {
-    links: [issue("DATA-88", "Export hangs on big CSVs")],
+    links: [issueLink("DATA-88", "Export hangs on big CSVs")],
   }),
   label("1795366305.104100", 11, "request", 0.71, {
     asksActionP: Probability.make(0.88),

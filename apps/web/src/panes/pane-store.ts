@@ -1,9 +1,11 @@
 import { Schema } from "effect";
+import { useMemo } from "react";
 import { parseChatSearch } from "@/chat/search/parse-chat-search";
 import {
   createStore,
   type ExternalStore,
   useStore,
+  useStoreLater,
 } from "@/lib/storage/external-store";
 import { storedStore } from "@/lib/storage/stored-schema";
 import {
@@ -99,6 +101,21 @@ export const paneLayout = () => layoutStore.get();
 export const focusedPane = () => focusedStore.get();
 
 export const usePaneLayout = () => useStore(stateStore, layoutOf);
+export const usePaneSplit = () =>
+  useStore(stateStore, (state) => layoutOf(state).columns.length > 0);
+const HREF_GAP = "\n";
+const NO_HREFS: readonly string[] = [];
+export const usePaneHrefs = () => {
+  const joined = useStore(stateStore, (state) =>
+    panesOf(layoutOf(state))
+      .map((pane) => pane.href)
+      .join(HREF_GAP)
+  );
+  return useMemo(
+    () => (joined === "" ? NO_HREFS : joined.split(HREF_GAP)),
+    [joined]
+  );
+};
 export const useFocusedPane = () => useStore(focusedStore);
 export const useZoomedPane = () => useStore(zoomedStore);
 export const usePaneTabs = () => useStore(tabsStore);
@@ -339,15 +356,13 @@ const itemOf = (href: string) => {
   return isTaskItem(url) ? url.searchParams.get("item") : null;
 };
 
+const itemPaneOf = (state: PaneState) =>
+  panesOf(layoutOf(state))
+    .map((pane) => itemOf(pane.href))
+    .find((item) => item !== null) ?? null;
+
 /* The list item a split pane of this tab shows, as its `item` param. */
-export const useItemPane = () =>
-  useStore(
-    stateStore,
-    (state) =>
-      panesOf(layoutOf(state))
-        .map((pane) => itemOf(pane.href))
-        .find((item) => item !== null) ?? null
-  );
+export const useItemPane = () => useStoreLater(stateStore, itemPaneOf);
 
 const threadOf = (href: string) => {
   const url = new URL(href, "http://pane");
@@ -451,7 +466,7 @@ export const openRunPane = (href: string, origin: Element | null) =>
   openPaneOfKind(href, origin, isAgentRun);
 
 export const openItemPane = (href: string, origin: Element | null) =>
-  openPaneOfKind(href, origin, isTaskItem);
+  openPaneOfKind(href, origin, isTaskItem, { focus: false });
 
 export const openObjectPane = (
   href: string,

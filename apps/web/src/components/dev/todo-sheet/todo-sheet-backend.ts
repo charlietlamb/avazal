@@ -79,7 +79,7 @@ const sourceOf = (scene: TodoSheetScene): TaskSource => ({
     fileId: TODO_SHEET_FILE,
   },
   title: "Todo",
-  fields: TODO_SHEET_FIELDS.map((field) => ({
+  fields: [...TODO_SHEET_FIELDS, ...(scene.fields ?? [])].map((field) => ({
     ...field,
     editable: field.editable && !scene.readOnly,
   })),
@@ -158,6 +158,15 @@ export const todoSheetBackend = (
         const saved = { enabled, revision: task.work.mergeRule.revision + 1 };
         replace({ ...task, work: { ...task.work, mergeRule: saved } });
         return saved;
+      }),
+    setArchived: (id, { archived }) =>
+      reply(() => {
+        const task = source.tasks.find((entry) => entry.work?.id === id);
+        if (!task?.work) {
+          throw rejected("Work item not found.");
+        }
+        replace({ ...task, work: { ...task.work, archived } });
+        return { archived };
       }),
     fetchTasks: () => loadOutcome(scene, source),
     canWriteSlackViews: () => scene.slackWrites,

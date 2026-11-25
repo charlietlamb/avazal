@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { TaskCommentComposer } from "@/components/tasks/comments/task-comment-composer";
 import { TaskCommentMessage } from "@/components/tasks/comments/task-comment-message";
+import { TaskCommentsMore } from "@/components/tasks/comments/task-comments-more";
 import { useTaskComments } from "@/components/tasks/comments/use-task-comments";
 import {
   PANE_NOTE,
@@ -36,9 +37,11 @@ function CommentsLoading() {
 
 function NativeComments({
   children,
+  painted,
   task,
 }: {
   readonly children: ReactNode;
+  readonly painted: boolean;
   readonly task: Task;
 }) {
   const {
@@ -49,6 +52,7 @@ function NativeComments({
     loading,
     post,
     hasMore,
+    continuation,
     loadingMore,
     loadMoreFailed,
     loadMore,
@@ -60,15 +64,22 @@ function NativeComments({
         <PaneSection
           action={
             hasMore ? (
-              <PaneAction disabled={loadingMore} onClick={loadMore}>
-                {loadingMore ? "Loading…" : "Load older"}
-              </PaneAction>
+              <TaskCommentsMore
+                continuation={continuation}
+                loading={loadingMore}
+                onLoad={loadMore}
+              />
             ) : null
           }
           count={comments?.messages.length ?? null}
           label="Comments"
         >
           <div className="flex flex-col gap-3" data-design="todo-comments">
+            {continuation && (
+              <p className={PANE_NOTE}>
+                Showing earlier comments. Load newer to see the rest.
+              </p>
+            )}
             {unavailable && <p className={PANE_NOTE}>{UNAVAILABLE}</p>}
             {!unavailable && refreshFailed && (
               <div
@@ -79,13 +90,13 @@ function NativeComments({
                 <PaneAction onClick={retry}>Retry</PaneAction>
               </div>
             )}
-            {loading && <CommentsLoading />}
+            {(loading || !painted) && <CommentsLoading />}
             {loadMoreFailed && (
               <p className={PANE_NOTE} role="status">
                 Could not load more comments.
               </p>
             )}
-            {comments && (
+            {painted && comments && (
               <WithMembers members={comments.members}>
                 {comments.messages.length === 0 ? (
                   <p className={PANE_NOTE}>No comments yet.</p>
@@ -99,22 +110,30 @@ function NativeComments({
           </div>
         </PaneSection>
       </PaneBody>
-      {!unavailable && <TaskCommentComposer key={task.id} onPost={post} />}
+      {painted && !unavailable && (
+        <TaskCommentComposer key={task.id} onPost={post} />
+      )}
     </>
   );
 }
 
 export function TaskComments({
   children,
+  painted,
   task,
 }: {
   readonly children: ReactNode;
+  readonly painted: boolean;
   readonly task: Task;
 }) {
-  const { source } = useTasks();
+  const { source } = useTasks("source");
   const access = source.capabilities.comments;
   if (access === "native") {
-    return <NativeComments task={task}>{children}</NativeComments>;
+    return (
+      <NativeComments painted={painted} task={task}>
+        {children}
+      </NativeComments>
+    );
   }
   return (
     <PaneBody>

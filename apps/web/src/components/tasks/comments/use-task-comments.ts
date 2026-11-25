@@ -11,7 +11,7 @@ import { useCommentOnTask } from "@/tasks/api/task-comment-mutations";
 import { taskCommentsQuery } from "@/tasks/api/tasks-queries";
 
 export function useTaskComments(task: Task) {
-  const { source } = useTasks();
+  const { source } = useTasks("source");
   const backend = useSurfacesBackend();
   const { workspaceId } = useChatDirectory();
   const service = useServiceName();
@@ -62,6 +62,7 @@ export function useTaskComments(task: Task) {
     retry: () => query.refetch(),
     loading: native && query.data === undefined && !query.isError,
     hasMore: query.hasNextPage,
+    continuation: pages?.at(-1)?.continuation,
     loadingMore: query.isFetchingNextPage,
     loadMoreFailed: query.isFetchNextPageError,
     loadMore: () => query.fetchNextPage(),

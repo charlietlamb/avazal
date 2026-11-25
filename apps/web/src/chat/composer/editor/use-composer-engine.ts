@@ -84,6 +84,7 @@ export interface ComposerEngineOptions {
 
 export interface ComposerEngine extends ComposerContextValue {
   readonly files: () => readonly UploadedFile[];
+  readonly focus: () => void;
   readonly read: () => RichText;
   readonly reset: () => void;
   readonly restore: (content: RichText) => void;
@@ -293,6 +294,7 @@ export function useComposerEngine({
       browse,
       cancel: () => onCancel?.(),
       choose,
+      focus: editor.focus,
       highlight: (index) => dispatch({ type: "highlighted", index }),
       insertEmoji: editor.insertEmoji,
       insertTrigger: editor.insertTrigger,
@@ -314,6 +316,7 @@ export function useComposerEngine({
       placeholder,
     },
     files: () => uploadedFiles(attachments),
+    focus: editor.focus,
     read: editor.read,
     reset,
     restore: (content) => editor.load(content, false),
