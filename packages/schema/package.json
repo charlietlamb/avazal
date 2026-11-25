@@ -163,6 +163,7 @@
     "./search/query": "./src/search/query.ts",
     "./search/text": "./src/search/text.ts",
     "./tasks/comments": "./src/tasks/comments.ts",
+    "./tasks/task-files": "./src/tasks/task-files.ts",
     "./tasks/tasks": "./src/tasks/tasks.ts",
     "./tasks/work": "./src/tasks/work.ts",
     "./tasks/work-completion": "./src/tasks/work-completion.ts",

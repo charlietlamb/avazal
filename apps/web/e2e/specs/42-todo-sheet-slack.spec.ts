@@ -85,6 +85,7 @@ let workspaceId = "";
 let generalId = "";
 let list: SeededList = { id: "", itemIds: [] };
 let launch: SeededList = { id: "", itemIds: [] };
+let assets: SeededList = { id: "", itemIds: [] };
 let message: Posted = { channel: "", ts: "" };
 
 const permalink = (posted: Posted) =>
@@ -210,6 +211,16 @@ test.beforeAll(async ({ browser }) => {
     user: SLACK.alice,
   });
   list = await seedList(message);
+  assets = await slackControl<SeededList>("/list", {
+    title: "Assets",
+    user: SLACK.bob,
+    schema: [
+      { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
+      { id: "Col1", name: "Context", type: "rich_text" },
+      { id: "Col2", name: "Files", type: "attachment" },
+    ],
+    items: [{ fields: { Col0: { text: "Brief the press" } } }],
+  });
   await context.close();
 });
 
@@ -1478,6 +1489,81 @@ test("the pane edits Context in the message edit card", async ({ page }) => {
   await editor.press("Enter");
   await expect(editor).toHaveCount(0);
   await expect(field).toContainText("Add");
+});
+
+const PIXEL_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+const attachedIds = async (itemId: string) => {
+  const cell = (await cellsOf(itemId, assets.id))?.Col2;
+  const ids = cell?.attachment;
+  return Array.isArray(ids) ? ids : [];
+};
+
+test("the pane attaches files to the item's Files field, from the picker and a paste into Context", async ({
+  page,
+}) => {
+  const itemId = assets.itemIds[0] ?? "";
+  await openList(page, assets.id);
+  await row(page, "Brief the press")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const files = pane
+    .locator('[data-design="todo-pane-field"]')
+    .filter({ hasText: "Files" });
+  const tiles = files.locator('[data-design="todo-file"]');
+  await expect(files.getByRole("button", { name: "Add files" })).toBeVisible();
+  await files.locator('input[type="file"]').setInputFiles({
+    name: "mockup.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(PIXEL_PNG, "base64"),
+  });
+  await expect(tiles).toHaveCount(1, { timeout: SYNC_TIMEOUT_MS });
+  await expect(async () => {
+    expect(await attachedIds(itemId)).toHaveLength(1);
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+
+  const context = pane
+    .locator('[data-design="todo-pane-field"]')
+    .filter({ hasText: "Context" });
+  await context.getByRole("button").click();
+  const editor = context.getByRole("textbox", { name: "Context" });
+  await expect(editor).toBeFocused();
+  await editor.evaluate((node, encoded) => {
+    const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+    const data = new DataTransfer();
+    data.items.add(new File([bytes], "pasted.png", { type: "image/png" }));
+    node.dispatchEvent(
+      new ClipboardEvent("paste", {
+        bubbles: true,
+        cancelable: true,
+        clipboardData: data,
+      })
+    );
+  }, PIXEL_PNG);
+  await expect(tiles).toHaveCount(2, { timeout: SYNC_TIMEOUT_MS });
+  await expect(async () => {
+    expect(await attachedIds(itemId)).toHaveLength(2);
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await editor.press("Escape");
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await pane.screenshot({
+      path: test.info().outputPath(`pane-files-${colorScheme}.png`),
+    });
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+
+  const [kept] = await attachedIds(itemId).then((ids) => ids.slice(1));
+  await tiles.first().hover();
+  await tiles.first().getByRole("button", { name: "Remove file" }).click();
+  await expect(tiles).toHaveCount(1);
+  await expect(async () => {
+    expect(await attachedIds(itemId)).toEqual([kept]);
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await page.reload();
+  await expect(tiles).toHaveCount(1, { timeout: SYNC_TIMEOUT_MS });
 });
 
 test("Create item on a message prefills its text and link", async ({

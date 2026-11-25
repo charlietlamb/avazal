@@ -55,7 +55,7 @@ export function TaskPane({
         ) : (
           title && <TaskPaneTitle field={title} task={task} />
         )}
-        <TaskPaneFields task={task} />
+        <TaskPaneFields key={task.id} task={task} />
         {painted && task.work && (
           <TaskDevelopment key={task.id} work={task.work} />
         )}
