@@ -33,7 +33,7 @@ export const Notice = Schema.Struct({
   path: Schema.String,
   place: Schema.NullOr(NoticePlace),
   delivery: NoticeDelivery,
-  inApp: Schema.optionalWith(Schema.Boolean, { default: () => false }),
+  inApp: Schema.optional(Schema.Boolean),
   at: Schema.Date,
 });
 export type Notice = typeof Notice.Type;
@@ -105,7 +105,9 @@ export const noticeAction = (
   if (notice.delivery === "native" && surface.nativeAllowed) {
     return "native";
   }
-  return notice.inApp ? "inApp" : "skip";
+  const inApp =
+    notice.inApp ?? (notice.reason === "reminder" || notice.reason === "agent");
+  return inApp ? "inApp" : "skip";
 };
 
 const SHOWN_LIMIT = 200;

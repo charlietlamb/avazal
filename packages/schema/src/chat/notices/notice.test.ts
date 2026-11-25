@@ -74,6 +74,17 @@ describe("noticeAction", () => {
       "skip"
     );
   });
+
+  test("a notice from a server that predates the in app flag keeps the old rule", () => {
+    const legacy = (reason: Notice["reason"]) =>
+      noticeAction(
+        notice({ reason, inApp: undefined }),
+        surface({ nativeAllowed: false })
+      );
+    expect(legacy("reminder")).toBe("inApp");
+    expect(legacy("agent")).toBe("inApp");
+    expect(legacy("mention")).toBe("skip");
+  });
 });
 
 describe("notice frames and places", () => {
