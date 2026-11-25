@@ -6,7 +6,7 @@ import {
   DocumentId,
   DocumentRevisionId,
 } from "@avazal/schema/documents/documents";
-import { withTaskFiles } from "@avazal/schema/tasks/task-files";
+import { withAttachedFiles } from "@avazal/schema/tasks/task-files";
 import {
   DEFAULT_TASK_VIEW,
   type Task,
@@ -291,7 +291,8 @@ export const fixtureSurfacesBackend = (
           ...current,
           values: {
             ...current.values,
-            [attach.fieldId]: withTaskFiles(
+            [attach.fieldId]: withAttachedFiles(
+              tasks.fields.find((field) => field.id === attach.fieldId),
               current.values[attach.fieldId],
               attach.fileIds
             ),

@@ -4,14 +4,40 @@ import { useComposerDropzone } from "@/chat/composer/attachments/use-composer-dr
 import { ComposerDropOverlay } from "@/components/chat/composer/attachments/composer-drop-overlay";
 import { PANE_CHIP_LOOK, PANE_LOOK } from "@/components/tasks/cells/cell-look";
 import { FieldCell } from "@/components/tasks/cells/field-cell";
-import { TaskFiles } from "@/components/tasks/files/task-files";
+import { TaskFiles, UploadingFiles } from "@/components/tasks/files/task-files";
 import { TaskFilesContext } from "@/components/tasks/files/task-files-context";
-import { useTaskFiles } from "@/components/tasks/files/use-task-files";
+import {
+  type TaskFiles as Files,
+  useTaskFiles,
+} from "@/components/tasks/files/use-task-files";
 import { useTasks } from "@/components/tasks/tasks-context";
 
 const SECTION_KINDS: ReadonlySet<string> = new Set(["Text", "Ref", "Unknown"]);
 
 const isSection = (field: TaskField) => SECTION_KINDS.has(field.type._tag);
+
+function PaneSection({
+  field,
+  files,
+  task,
+}: {
+  readonly field: TaskField;
+  readonly files: Files;
+  readonly task: Task;
+}) {
+  if (field.id !== files.field?.id) {
+    return <FieldCell field={field} look={PANE_LOOK} task={task} />;
+  }
+  if (field.type._tag === "Ref") {
+    return <TaskFiles field={field} files={files} task={task} />;
+  }
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      <FieldCell field={field} look={PANE_LOOK} task={task} />
+      <UploadingFiles files={files} />
+    </div>
+  );
+}
 
 export function TaskPaneFields({ task }: { readonly task: Task }) {
   const { source } = useTasks("source");
@@ -38,7 +64,9 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
         Number(left.type._tag === "Ref") - Number(right.type._tag === "Ref")
     );
   return (
-    <TaskFilesContext value={files.add}>
+    <TaskFilesContext
+      value={{ add: files.add, intoText: files.field?.type._tag === "Text" }}
+    >
       <div
         className="relative flex shrink-0 flex-col gap-2 px-5 pb-4"
         data-design="todo-pane-fields"
@@ -73,11 +101,7 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
                   {field.name}
                 </dt>
                 <dd className="flex min-w-0 [&>*]:min-h-7 [&>*]:py-1">
-                  {field.id === files.field?.id ? (
-                    <TaskFiles field={field} files={files} task={task} />
-                  ) : (
-                    <FieldCell field={field} look={PANE_LOOK} task={task} />
-                  )}
+                  <PaneSection field={field} files={files} task={task} />
                 </dd>
               </div>
             ))}
@@ -87,7 +111,7 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
           <ComposerDropOverlay
             label={
               files.field === undefined
-                ? "This list has no Files field"
+                ? "This list can't hold files"
                 : `Add to ${files.field.name}`
             }
           />

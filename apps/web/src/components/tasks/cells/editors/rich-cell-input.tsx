@@ -75,7 +75,16 @@ export function RichCellInput({
       onChange={(content) => {
         edited.current = content;
       }}
-      onFiles={addFiles ?? undefined}
+      onFiles={
+        addFiles === null
+          ? undefined
+          : (files) => {
+              if (addFiles.intoText) {
+                leave("save");
+              }
+              addFiles.add(files);
+            }
+      }
       onSave={(content) => leave("save", content)}
     >
       {card ? (
