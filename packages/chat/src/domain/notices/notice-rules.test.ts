@@ -18,6 +18,7 @@ const NOW = new Date("2026-11-05T10:00:00Z");
 
 const facts = (overrides: Partial<NoticeFacts> = {}): NoticeFacts => ({
   authorId: "U0MAYA",
+  comment: null,
   conversationId: "C0GENERAL",
   deleted: false,
   direct: false,
@@ -75,6 +76,17 @@ describe("noticeReason", () => {
       noticeReason(reply, rules({ threadReplies: false, keywords: ["refund"] }))
     ).toBe("keyword");
     expect(noticeReason(reply, rules({ threadReplies: false }))).toBeNull();
+  });
+
+  test("a list comment notifies like a channel message, its placeholder root never does", () => {
+    const all = rules({ notifyAbout: "all" });
+    expect(noticeReason(facts({ comment: "root" }), all)).toBeNull();
+    expect(noticeReason(facts({ comment: "reply", reply: true }), all)).toBe(
+      "message"
+    );
+    expect(
+      noticeReason(facts({ comment: "reply", reply: true }), rules())
+    ).toBeNull();
   });
 
   test("everything mode skips muted conversations, keywords still notify there", () => {
@@ -193,6 +205,7 @@ describe("noticeText", () => {
       noticeText({
         activity: null,
         author: "Maya Chen",
+        comment: false,
         place: "#design",
         preview: " Can you look? ",
         reason: "mention",
@@ -203,6 +216,7 @@ describe("noticeText", () => {
       noticeText({
         activity: null,
         author: "Maya Chen",
+        comment: false,
         place: "Maya Chen",
         preview: "secret",
         reason: "dm",
@@ -213,6 +227,7 @@ describe("noticeText", () => {
       noticeText({
         activity: null,
         author: "Daniel Ortiz",
+        comment: false,
         place: "#billing-approvals",
         preview: "done",
         reason: "reply",
@@ -221,11 +236,30 @@ describe("noticeText", () => {
     ).toBe("Daniel Ortiz replied in #billing-approvals");
   });
 
+  test("says who commented and what they wrote", () => {
+    const comment = {
+      activity: null,
+      author: "Maya Chen",
+      comment: true,
+      place: "#Todo",
+      preview: "Shipped in 1.4",
+      reason: "message",
+    } as const;
+    expect(noticeText({ ...comment, showPreview: true })).toEqual({
+      title: "Maya Chen commented in #Todo",
+      body: "Shipped in 1.4",
+    });
+    expect(noticeText({ ...comment, showPreview: false }).body).toBe(
+      "New comment"
+    );
+  });
+
   test("titles channel activity by place and describes it in the body", () => {
     expect(
       noticeText({
         activity: "Maya Chen joined the channel",
         author: "Someone",
+        comment: false,
         place: "#autumn-unit",
         preview: " has joined the channel",
         reason: "message",

@@ -86,6 +86,7 @@ export const messageNotice = (
     ...noticeText({
       activity: found.activity,
       author: found.author,
+      comment: found.facts.comment === "reply",
       place: found.place,
       preview: messagePreview(message, found.preview),
       reason,

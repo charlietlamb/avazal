@@ -9,6 +9,7 @@
     "./domain/errors": "./src/domain/errors.ts",
     "./domain/jobs": "./src/domain/jobs.ts",
     "./domain/members/member-refs": "./src/domain/members/member-refs.ts",
+    "./domain/messages/comment-root": "./src/domain/messages/comment-root.ts",
     "./domain/notices/notice-cursor": "./src/domain/notices/notice-cursor.ts",
     "./domain/operation-availability": "./src/domain/operation-availability.ts",
     "./domain/search/search-plan": "./src/domain/search/search-plan.ts",

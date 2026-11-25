@@ -1,11 +1,11 @@
 import type { ChatChange } from "@avazal/chat/domain/changes";
+import { isCommentRoot } from "@avazal/chat/domain/messages/comment-root";
 import type { TaskThread } from "@avazal/chat/ports/chat-provider-types";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { Task } from "@avazal/schema/tasks/tasks";
 import type { CommentRoot } from "../../schemas/lists/list-comments";
 
 const LIST_FILE = /^F[A-Z0-9]+$/;
-const COMMENT_ROOT = "list_record_comment";
 
 export const commentChannel = (fileId: ExternalId): ExternalId | null =>
   LIST_FILE.test(fileId) ? ExternalId.make(`C${fileId.slice(1)}`) : null;
@@ -13,10 +13,8 @@ export const commentChannel = (fileId: ExternalId): ExternalId | null =>
 export const commentThread = (fileId: ExternalId, itemId: ExternalId) =>
   ExternalId.make(`${fileId}-${itemId}`);
 
-const isCommentRoot = (change: ChatChange) =>
-  change._tag === "MessageUpserted" &&
-  change.message.system?._tag === "unknown" &&
-  change.message.system.subtype === COMMENT_ROOT;
+const isRootChange = (change: ChatChange) =>
+  change._tag === "MessageUpserted" && isCommentRoot(change.message.system);
 
 const aboutMessage = (change: ChatChange): string | null => {
   switch (change._tag) {
@@ -35,7 +33,7 @@ export const taskThreadOf = (
   nextCursor: string | null,
   continuationRoot?: ExternalId
 ): TaskThread | null => {
-  const root = changes.find(isCommentRoot);
+  const root = changes.find(isRootChange);
   const rootId =
     root?._tag === "MessageUpserted" ? root.message.id : continuationRoot;
   if (rootId === undefined) {
