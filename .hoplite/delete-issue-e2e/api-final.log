@@ -1,0 +1,126 @@
+$ bash apps/web/e2e/run.sh "apps/web/e2e/specs/42-todo-sheet-slack.spec.ts" --grep "Delete issue from|F filters through" --output .hoplite/delete-api-final-output
+NOTICE:  database "e2e_27064" does not exist, skipping
+stack ready web=http://127.0.0.1:37651 server=http://127.0.0.1:43757 db=e2e_27064
+
+Running 3 tests using 1 worker
+
+  ✓  1 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the list row persists and closes the matching split pane (13.9s)
+  ✓  2 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the split detail persists and closes the matching split pane (17.6s)
+  ✘  3 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1146:1 › F filters through three-part chips and ⇧D shows or hides properties (16.7s)
+
+
+  1) apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1146:1 › F filters through three-part chips and ⇧D shows or hides properties 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator: getByRole('textbox', { name: 'Filter…' })
+    Expected: focused
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeFocused" getByRole('textbox', { name: 'Filter…' }) with timeout 10000ms
+      - waiting for getByRole('textbox', { name: 'Filter…' })
+
+
+      1151 |   await page.keyboard.press("f");
+      1152 |   const search = page.getByRole("textbox", { name: "Filter…" });
+    > 1153 |   await expect(search).toBeFocused();
+           |                        ^
+      1154 |   await page.keyboard.type("zzz");
+      1155 |   await expect(page.getByText("No matching fields or values")).toBeVisible();
+      1156 |   await search.fill("due");
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1153:24
+
+    Error Context: .hoplite/delete-api-final-output/42-todo-sheet-slack-F-filt-7f99f-D-shows-or-hides-properties/error-context.md
+
+    Error Context: .hoplite/delete-api-final-output/42-todo-sheet-slack-F-filt-7f99f-D-shows-or-hides-properties/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    .hoplite/delete-api-final-output/42-todo-sheet-slack-F-filt-7f99f-D-shows-or-hides-properties/trace.zip
+    Usage:
+
+        npx playwright show-trace .hoplite/delete-api-final-output/42-todo-sheet-slack-F-filt-7f99f-D-shows-or-hides-properties/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1146:1 › F filters through three-part chips and ⇧D shows or hides properties 
+  2 passed (1.1m)
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[13:37:35.932] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_6b0c8ph9j5zkmtf6703f
+  organizationId: org_19d8v3sardbmd98rrtez
+seeded chat canonical for charlie@avazal.test: workspace chws_6b0c8ph9j5zkmtf6703f, 148 board changes in 353ms
+--- gmail.log
+fake gmail http://127.0.0.1:43275 control=38107
+--- slack.log
+fake slack http://127.0.0.1:49391 control=49392
+--- github.log
+--- server.log
+timestamp=2026-11-23T13:38:05.813Z level=INFO fiber=#4570 message="chat search seed finished" job=ChatBackfill accountId=chac_btag11p6xb0jz4qrtbck workspaceId=chws_sry540a3ry2z8t8k4vc9 calls=1 group=chat:chws_sry540a3ry2z8t8k4vc9:search conversations=5
+[13:38:37.094] INFO (#13392): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_sry540a3ry2z8t8k4vc9
+  group: chat:chws_sry540a3ry2z8t8k4vc9:history
+timestamp=2026-11-23T13:38:37.094Z level=INFO fiber=#13392 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_sry540a3ry2z8t8k4vc9 group=chat:chws_sry540a3ry2z8t8k4vc9:history
+[13:38:39.321] INFO (#248): runtime stats
+  lagP99Ms: 25
+  lagMaxMs: 33
+  rssMb: 611
+  cpuPercent: 45
+timestamp=2026-11-23T13:38:39.321Z level=INFO fiber=#248 message="runtime stats" lagP99Ms=25 lagMaxMs=33 rssMb=611 cpuPercent=45
+[13:38:43.170] INFO (#14681): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_sry540a3ry2z8t8k4vc9
+  group: chat:chws_sry540a3ry2z8t8k4vc9:history
+timestamp=2026-11-23T13:38:43.170Z level=INFO fiber=#14681 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_sry540a3ry2z8t8k4vc9 group=chat:chws_sry540a3ry2z8t8k4vc9:history
+[13:38:54.306] INFO (#16267): scope keys destroyed
+  keys: 1
+  accountId: chac_btag11p6xb0jz4qrtbck
+  traceId: 8712154fdd4f2c8522c844fe0b496d14
+  scope: chat:chws_sry540a3ry2z8t8k4vc9
+timestamp=2026-11-23T13:38:54.306Z level=INFO fiber=#16267 message="scope keys destroyed" keys=1 accountId=chac_btag11p6xb0jz4qrtbck traceId=8712154fdd4f2c8522c844fe0b496d14 scope=chat:chws_sry540a3ry2z8t8k4vc9
+[13:38:54.307] INFO (#16267): chat data deleted
+  memberships: 36
+  activityDone: 0
+  accountId: chac_btag11p6xb0jz4qrtbck
+  traceId: 8712154fdd4f2c8522c844fe0b496d14
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 36
+timestamp=2026-11-23T13:38:54.307Z level=INFO fiber=#16267 message="chat data deleted" memberships=36 activityDone=0 accountId=chac_btag11p6xb0jz4qrtbck traceId=8712154fdd4f2c8522c844fe0b496d14 later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=36
+[13:38:54.319] ERROR (#16267): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_btag11p6xb0jz4qrtbck
+  traceId: 8712154fdd4f2c8522c844fe0b496d14
+timestamp=2026-11-23T13:38:54.319Z level=ERROR fiber=#16267 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_btag11p6xb0jz4qrtbck traceId=8712154fdd4f2c8522c844fe0b496d14
+--- web.log
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+  VITE v8.3.8  ready in 834 ms
+
+  ➜  Local:   http://127.0.0.1:37651/
+[DOMException [AbortError]: This operation was aborted]
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+error: script "test:e2e" exited with code 1
