@@ -128,6 +128,7 @@ export const fixtureSurfacesBackend = (
   return {
     setMergeRule: () =>
       Promise.reject(rejected("work", "Work item not found.")),
+    setArchived: () => Promise.reject(rejected("work", "Work item not found.")),
     fetchFiles: (_workspaceId, input) =>
       reply(() => files(input.kind, input.sort)),
     fetchConversationFiles: (conversationId) =>

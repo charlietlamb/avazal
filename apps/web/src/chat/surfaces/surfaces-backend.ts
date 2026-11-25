@@ -21,6 +21,7 @@ import {
   fetchTaskView,
   postTaskCommentThread,
   saveTaskView,
+  setArchived,
   setMergeRule,
   updateTask,
 } from "@/tasks/api/tasks-api";
@@ -56,6 +57,7 @@ export const API_SURFACES_BACKEND = {
   readTaskCommentThread,
   removeBookmark,
   saveTaskView,
+  setArchived,
   setMergeRule,
   updateTask,
   writeSlackListView,

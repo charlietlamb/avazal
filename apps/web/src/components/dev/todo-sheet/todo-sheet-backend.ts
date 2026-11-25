@@ -159,6 +159,15 @@ export const todoSheetBackend = (
         replace({ ...task, work: { ...task.work, mergeRule: saved } });
         return saved;
       }),
+    setArchived: (id, { archived }) =>
+      reply(() => {
+        const task = source.tasks.find((entry) => entry.work?.id === id);
+        if (!task?.work) {
+          throw rejected("Work item not found.");
+        }
+        replace({ ...task, work: { ...task.work, archived } });
+        return { archived };
+      }),
     fetchTasks: () => loadOutcome(scene, source),
     canWriteSlackViews: () => scene.slackWrites,
     writeSlackListView: (write) =>

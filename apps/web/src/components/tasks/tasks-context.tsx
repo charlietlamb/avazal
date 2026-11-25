@@ -37,12 +37,14 @@ export interface CellRef {
 
 export interface TasksContextValue {
   readonly adding: Task["values"] | null;
+  readonly archive: (task: Task) => void;
   readonly cells: readonly TaskField[];
   readonly conversation: Conversation;
   readonly create: (values: Task["values"]) => Promise<Task>;
   readonly doneField: TaskField | undefined;
   readonly edit: (change: ViewEdit) => void;
   readonly editing: CellRef | null;
+  readonly follow: (itemId: ExternalId) => void;
   readonly nameOf: NameOf;
   readonly open: (itemId: ExternalId) => void;
   readonly people: readonly Member[];
@@ -68,8 +70,10 @@ type Key = keyof Value;
 type Action = (...args: never[]) => unknown;
 
 const ACTIONS: ReadonlySet<Key> = new Set<Key>([
+  "archive",
   "create",
   "edit",
+  "follow",
   "open",
   "save",
   "setAdding",

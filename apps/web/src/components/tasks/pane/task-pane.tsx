@@ -9,6 +9,7 @@ import { TaskPaneHeader } from "@/components/tasks/pane/task-pane-header";
 import { TaskPaneTitle } from "@/components/tasks/pane/task-pane-title";
 import { TaskWorkHeading } from "@/components/tasks/pane/task-work-heading";
 import { useTasks } from "@/components/tasks/tasks-context";
+import { usePaneArrows } from "@/components/tasks/use-todo-arrows";
 
 export interface TaskPanePosition {
   readonly first: boolean;
@@ -30,6 +31,7 @@ export function TaskPane({
   const { source } = useTasks("source");
   const title = source.fields.find((field) => field.role === "title");
   const painted = useDeferredValue(true, false);
+  usePaneArrows(onStep);
   return (
     <SidePane
       aria-label="Item details"
