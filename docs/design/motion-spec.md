@@ -57,6 +57,7 @@ The shell is made of planes. One user action moves one plane as the lead. Every 
 | Main card | Never enters or exits. It only changes shape with the sidebar and with splits | — | Its content. Right-edge controls (`layout-end`) and the reading column (`layout-centre`) fade out in `exit` and back in during the second half of the move, so they are never seen stretched or cropped |
 | Thread pane, docked | Slides in from the right edge, `dock-open`, `--ease-sheet` | Slides back out to the right, `dock-close` | The conversation beside it narrows in the same move |
 | Split pane | The new pane scales from 0.97 and fades in while its neighbours resize, `layout-open` | The leaving pane scales to 0.97 and fades below its neighbours, `layout-close`, while they fill the gap in the same move | The focused edge colour switches in one frame |
+| Resting card dim | The `pane-rest` layer fades in over a card that loses focus, `enter` | It fades out over the card that gains focus, `exit`. ⌥⌘← / ⌥⌘→ keep this fade: it is opacity only and never delays input | Everything inside the cards |
 | Dropped pane | The drop zone crossfades into the new card: `exit` out, `enter` in | — | Everything else in the grid |
 | Popover, menu, select, preview card | Grows from its trigger (`--transform-origin`), scale 0.97 + fade, `enter` | Reverse, `exit` | The page underneath. Popups are overlays and never push layout |
 | Tooltip | Same as a popover, `tooltip`. Instant when another tooltip was just open (`data-instant`) | `tooltip` | — |
