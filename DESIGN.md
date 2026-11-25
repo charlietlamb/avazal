@@ -435,7 +435,7 @@ Every thin progress bar is `ProgressTrack` (`packages/ui/src/components/media/pr
 
 ### Empty states
 
-`packages/ui/src/components/feedback/empty-state.tsx` is the one compound for every empty, off, connect and status body (`variant="table"` is the message inside a contained table: 96px above and below, 15 / 22 medium `ink` title, 13 / 20 `ink-muted` copy, an 8px gap before a `line` action): `EmptyState` (with `variant`), `EmptyState.Icon`, `EmptyState.Content` (the title and description group), `EmptyState.Title` (`render` swaps the heading, such as `<h1>` on error pages), `EmptyState.Description` and `EmptyState.Actions`. The variant sets every part's look through context, so callers only compose.
+`packages/ui/src/components/feedback/empty-state.tsx` is the one compound for every empty, off, connect and status body (`variant="table"` is the message inside a contained table: 96px above and below, 15 / 22 medium `ink` title, 13 / 20 `ink-muted` copy, an 8px gap before a `line` action): `EmptyState` (with `variant`), `EmptyState.Art` (the E3 line-art stack with a glyph badge, `tone` `empty` or `missing`), `EmptyState.Icon`, `EmptyState.Content` (the title and description group), `EmptyState.Title` (`render` swaps the heading, such as `<h1>` on error pages), `EmptyState.Description` and `EmptyState.Actions`. The variant sets every part's look through context, so callers only compose.
 
 | Variant | Look | Use |
 |---|---|---|

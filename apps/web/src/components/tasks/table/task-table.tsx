@@ -4,6 +4,7 @@ import {
   DataTable,
 } from "@avazal/ui/components/tables/data-table";
 import { cn } from "@avazal/ui/lib/utils";
+import { FunnelIcon, PlusIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { ColumnsMenu } from "@/components/tasks/menus/columns-menu";
 import { RowActions } from "@/components/tasks/menus/row-actions";
@@ -97,6 +98,7 @@ export function TaskTable({
         "empty",
         <TableMessage
           description="Add the first item to get started."
+          glyph={PlusIcon}
           title="No items yet"
         />,
         true
@@ -111,7 +113,9 @@ export function TaskTable({
             <TableAction label="Clear filters" onClick={onClearFilters} />
           }
           description="Try another filter or clear them."
+          glyph={FunnelIcon}
           title="No items match"
+          tone="missing"
         />,
         true
       ),

@@ -1,14 +1,14 @@
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { TerminalIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import { AgentsIcon } from "@/components/icons/agents-icon";
 
 export function AgentsEmpty() {
   return (
     <EmptyState variant="surface">
-      <EmptyState.Icon>
-        <AgentsIcon className="size-5" />
-      </EmptyState.Icon>
+      <EmptyState.Art>
+        <TerminalIcon weight="bold" />
+      </EmptyState.Art>
       <EmptyState.Title>Connect a coding agent</EmptyState.Title>
       <EmptyState.Description>
         Add a Devin, Capy or Claude key to hand tasks off from Avazal.

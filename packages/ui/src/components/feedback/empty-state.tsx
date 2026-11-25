@@ -1,3 +1,4 @@
+import { EmptyStateArt } from "@avazal/ui/components/feedback/empty-state-art";
 import { cn } from "@avazal/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
@@ -17,7 +18,7 @@ interface Look {
 
 const PANE_MESSAGE =
   "flex w-100 max-w-full flex-col items-center gap-1.5 text-center";
-const PANE_TITLE = "text-balance font-medium text-ink text-title leading-5";
+const PANE_TITLE = "text-balance font-semibold text-ink text-title leading-5";
 const PANE_DESCRIPTION =
   "whitespace-pre-line text-pretty text-ink-faint text-label leading-4.5";
 
@@ -40,7 +41,7 @@ const LOOKS = {
     descriptionTag: "p",
   },
   list: {
-    root: "flex flex-col items-center gap-2 px-6 pt-16 pb-10",
+    root: "flex flex-1 flex-col items-center justify-center gap-1.5 px-6 pt-16 pb-24",
     icon: "contents [&>svg]:size-4.5 [&>svg]:text-ink-faint",
     content: PANE_MESSAGE,
     title: PANE_TITLE,
@@ -51,9 +52,9 @@ const LOOKS = {
   surface: {
     root: "flex min-h-0 flex-1 flex-col items-center justify-center gap-1.5 px-6 pb-6 text-center",
     icon: "contents [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-ink-faint",
-    title: "text-balance pt-1 font-medium text-ink-body text-label",
+    title: PANE_TITLE,
     titleTag: "h2",
-    description: "max-w-100 text-pretty text-ink-faint text-xs",
+    description: `max-w-100 ${PANE_DESCRIPTION}`,
     descriptionTag: "p",
     actions: "pt-2.5",
   },
@@ -179,6 +180,7 @@ function EmptyStateActions({ children }: { readonly children: ReactNode }) {
 
 export const EmptyState = Object.assign(EmptyStateRoot, {
   Actions: EmptyStateActions,
+  Art: EmptyStateArt,
   Content: EmptyStateContent,
   Description: EmptyStateDescription,
   Icon: EmptyStateIcon,

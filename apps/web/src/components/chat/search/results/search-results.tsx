@@ -3,6 +3,7 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
 import { LIST_HEADING } from "@avazal/ui/lib/styles/navigation/list-styles";
 import { plural } from "@avazal/ui/lib/text/plural";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { type SearchFilters, typeCount } from "@/chat/search/search-filters";
 import type { SearchLookups } from "@/chat/search/search-lookups";
 import type { SearchView } from "@/chat/view/chat-view";
@@ -68,7 +69,9 @@ export function SearchResults({
               ? "Nothing matched these filters."
               : `Nothing matched “${query}”.`
           }
+          glyph={MagnifyingGlassIcon}
           title="No results"
+          tone="missing"
         />
       }
       footer={<ListEnd onReach={page.more && !growing ? onMore : null} />}
