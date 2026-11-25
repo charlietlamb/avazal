@@ -106,6 +106,7 @@ export const runNotice = (
   id: `agent:${run.id}:${outcome}:${run.updatedAt.getTime()}`,
   reason: "agent",
   delivery: "native",
+  inApp: true,
   at: run.updatedAt,
   title: `${HARNESS_INFO[run.harness].name} ${HEADLINE[outcome]} · ${run.title}`,
   body:

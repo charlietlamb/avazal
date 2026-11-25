@@ -7,6 +7,7 @@ import {
   plainText,
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
+import { DEFAULT_NOTICE_SETTINGS } from "@avazal/schema/chat/notices/notice-settings";
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
@@ -394,8 +395,6 @@ it.live(ChatApiHarness, 90_000)("chat saved api", (it) => {
           desktopNotifications: true,
           notifyAbout: "mentions",
           threadReplies: true,
-          vipsWhilePaused: true,
-          dndWhileOpen: false,
           keywords: [],
           reminderTime: "09:00",
           showPreview: true,
@@ -412,6 +411,7 @@ it.live(ChatApiHarness, 90_000)("chat saved api", (it) => {
           showTabs: true,
           keybindings: {},
           singleKeyShortcuts: true,
+          notices: DEFAULT_NOTICE_SETTINGS,
         },
       ]);
 

@@ -736,6 +736,13 @@
       "when": 1795615711190,
       "tag": "0104_work_item_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1795636906604,
+      "tag": "0105_chat_task_rows",
+      "breakpoints": true
     }
   ]
 }

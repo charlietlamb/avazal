@@ -1,6 +1,10 @@
 import { Schema } from "effect";
 import { Member } from "../chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
+import {
+  DEFAULT_NOTICE_SETTINGS,
+  NoticeSettings,
+} from "../notices/notice-settings";
 import { ChatMessage } from "./message";
 import { RichText } from "./rich-text";
 import { UploadedFile } from "./uploaded-file";
@@ -155,8 +159,6 @@ const preferenceFields = {
   desktopNotifications: Schema.Boolean,
   notifyAbout: NotifyAbout,
   threadReplies: Schema.Boolean,
-  vipsWhilePaused: Schema.Boolean,
-  dndWhileOpen: Schema.Boolean,
   keywords: Schema.Array(Schema.String),
   reminderTime: ClockTime,
   showPreview: Schema.Boolean,
@@ -191,6 +193,9 @@ export const ChatPreferences = Schema.Struct({
   homeChannel: Schema.optionalWith(Schema.NullOr(Schema.String), {
     default: () => null,
   }),
+  notices: Schema.optionalWith(NoticeSettings, {
+    default: () => DEFAULT_NOTICE_SETTINGS,
+  }),
 });
 export type ChatPreferences = typeof ChatPreferences.Type;
 
@@ -198,8 +203,6 @@ export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
   desktopNotifications: true,
   notifyAbout: "mentions",
   threadReplies: true,
-  vipsWhilePaused: true,
-  dndWhileOpen: false,
   keywords: [],
   reminderTime: "09:00",
   showPreview: true,
@@ -217,6 +220,7 @@ export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
   keybindings: {},
   singleKeyShortcuts: true,
   homeChannel: null,
+  notices: DEFAULT_NOTICE_SETTINGS,
 };
 
 export const ChatPreferencesPatch = Schema.partial(
@@ -229,6 +233,7 @@ export const ChatPreferencesPatch = Schema.partial(
     keybindings: Keybindings,
     singleKeyShortcuts: Schema.Boolean,
     homeChannel: Schema.NullOr(Schema.String),
+    notices: NoticeSettings,
   })
 );
 export type ChatPreferencesPatch = typeof ChatPreferencesPatch.Type;

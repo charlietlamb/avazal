@@ -4,10 +4,19 @@ import type {
   NotifyAbout,
 } from "@avazal/schema/chat/messages/saved";
 import type { NoticeReason } from "@avazal/schema/chat/notices/notice";
+import {
+  isSlackNoticeKind,
+  type NoticeKind,
+  type NoticeRoute,
+  noticeRoute,
+} from "@avazal/schema/chat/notices/notice-settings";
 import type { SlackNotificationSettings } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { Option } from "effect";
 
-type MessageReason = Exclude<NoticeReason, "reminder" | "mail" | "agent">;
+export type MessageReason = Exclude<
+  NoticeReason,
+  "reminder" | "mail" | "agent" | "todo"
+>;
 
 export interface NoticeFacts {
   readonly authorId: string | null;
@@ -79,8 +88,27 @@ export const followSlack = (
 const levelOf = (facts: NoticeFacts, rules: NoticeRules) =>
   rules.levels.get(facts.conversationId) ?? rules.prefs.notifyAbout;
 
+export const MESSAGE_NOTICE_KIND: Readonly<Record<MessageReason, NoticeKind>> =
+  {
+    dm: "dm",
+    mention: "mention",
+    reply: "reply",
+    keyword: "keyword",
+    message: "mention",
+  };
+
+export const routeFor = (
+  kind: NoticeKind,
+  prefs: Pick<ChatPreferences, "desktopNotifications" | "notices">,
+  slackOpen: boolean
+): NoticeRoute | null => {
+  const channels = prefs.notices[kind];
+  return slackOpen && isSlackNoticeKind(kind) && !channels.slackOpen
+    ? null
+    : noticeRoute(channels, prefs.desktopNotifications);
+};
+
 const silent = (facts: NoticeFacts, rules: NoticeRules) =>
-  !rules.prefs.desktopNotifications ||
   (rules.dndUntil !== null && rules.dndUntil > rules.now) ||
   facts.comment === "root" ||
   facts.deleted ||

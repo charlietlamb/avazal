@@ -1,13 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
+import { DEFAULT_NOTICE_SETTINGS } from "@avazal/schema/chat/notices/notice-settings";
 import { resolvePreferences } from "./preference-merge";
 
 const DEFAULTS: ChatPreferences = {
   desktopNotifications: true,
   notifyAbout: "mentions",
   threadReplies: true,
-  vipsWhilePaused: true,
-  dndWhileOpen: false,
   keywords: [],
   reminderTime: "09:00",
   showPreview: true,
@@ -25,6 +24,7 @@ const DEFAULTS: ChatPreferences = {
   keybindings: {},
   singleKeyShortcuts: true,
   homeChannel: null,
+  notices: DEFAULT_NOTICE_SETTINGS,
 };
 
 describe("resolvePreferences", () => {

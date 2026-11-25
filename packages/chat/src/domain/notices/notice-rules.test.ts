@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { DEFAULT_CHAT_PREFERENCES } from "@avazal/schema/chat/messages/saved";
+import {
+  DEFAULT_NOTICE_SETTINGS,
+  type NoticeChannels,
+  type NoticeKind,
+} from "@avazal/schema/chat/notices/notice-settings";
 import { Option } from "effect";
 import {
   followSlack,
@@ -9,8 +14,81 @@ import {
   type NoticeRules,
   noticeReason,
   noticeText,
+  routeFor,
   systemActivity,
 } from "./notice-rules";
+
+describe("routeFor", () => {
+  const prefs = (
+    kind: NoticeKind,
+    channels: Partial<NoticeChannels>,
+    desktopNotifications = true
+  ) => ({
+    desktopNotifications,
+    notices: {
+      ...DEFAULT_NOTICE_SETTINGS,
+      [kind]: { ...DEFAULT_NOTICE_SETTINGS[kind], ...channels },
+    },
+  });
+
+  test.each([
+    [
+      "desktop and in app",
+      { desktop: true, inApp: true },
+      true,
+      false,
+      { delivery: "native", inApp: true },
+    ],
+    [
+      "desktop only",
+      { desktop: true, inApp: false },
+      true,
+      false,
+      { delivery: "native", inApp: false },
+    ],
+    [
+      "in app only",
+      { desktop: false, inApp: true },
+      true,
+      false,
+      { delivery: "inApp", inApp: true },
+    ],
+    [
+      "master switch off falls back to in app",
+      { desktop: true, inApp: true },
+      false,
+      false,
+      { delivery: "inApp", inApp: true },
+    ],
+    [
+      "master switch off and no in app",
+      { desktop: true, inApp: false },
+      false,
+      false,
+      null,
+    ],
+    ["both off", { desktop: false, inApp: false }, true, false, null],
+    ["Slack open and left to Slack", { slackOpen: false }, true, true, null],
+    [
+      "Slack open and notify in both",
+      { slackOpen: true },
+      true,
+      true,
+      { delivery: "native", inApp: true },
+    ],
+  ] as const)("%s", (_, channels, desktop, slackOpen, expected) => {
+    expect(routeFor("dm", prefs("dm", channels, desktop), slackOpen)).toEqual(
+      expected
+    );
+  });
+
+  test("Slack being open never silences Avazal-only kinds", () => {
+    expect(routeFor("reminder", prefs("reminder", {}), true)).toEqual({
+      delivery: "native",
+      inApp: true,
+    });
+  });
+});
 
 const x = ExternalId.make;
 
@@ -98,9 +176,8 @@ describe("noticeReason", () => {
     ).toBe("keyword");
   });
 
-  test("nothing notifies when notifications are off, set to nothing, or paused", () => {
+  test("nothing notifies when set to nothing or paused", () => {
     const dm = facts({ direct: true });
-    expect(noticeReason(dm, rules({ desktopNotifications: false }))).toBeNull();
     expect(noticeReason(dm, rules({ notifyAbout: "nothing" }))).toBeNull();
     expect(
       noticeReason(
