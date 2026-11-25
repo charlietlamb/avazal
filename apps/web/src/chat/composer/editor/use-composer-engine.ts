@@ -294,6 +294,7 @@ export function useComposerEngine({
       browse,
       cancel: () => onCancel?.(),
       choose,
+      focus: editor.focus,
       highlight: (index) => dispatch({ type: "highlighted", index }),
       insertEmoji: editor.insertEmoji,
       insertTrigger: editor.insertTrigger,
