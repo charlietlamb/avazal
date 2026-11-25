@@ -50,7 +50,7 @@ export const TitleCell = memo(function TitleCell({
         />
       ) : (
         <button
-          className="flex h-full min-w-0 flex-1 items-center gap-1.25 text-left text-label leading-4.5 outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
+          className="flex h-full min-w-0 flex-1 items-center gap-1.25 text-left text-label leading-4.5 outline-none"
           data-cell={cellKey(task.id, field.id)}
           onClick={() => open(task.id)}
           onFocus={() => prefetch(task.id)}

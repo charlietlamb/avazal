@@ -53,14 +53,14 @@ const VARIANTS = {
   contained: {
     head: "sticky top-0 z-3 bg-panel bg-linear-to-b from-soft to-soft shadow-head-rule",
     headCell: "self-stretch text-ink-muted not-first:shadow-lane",
-    row: "h-auto min-h-9 gap-0 rounded-none px-0 shadow-rule data-selected:bg-transparent data-selected:shadow-line",
+    row: "h-auto min-h-9 gap-0 rounded-none px-0 shadow-rule has-focus-visible:bg-alpha-4 data-selected:bg-transparent data-selected:shadow-line",
     cell: "self-stretch not-first:shadow-lane",
     full: "shadow-rule data-bare:shadow-none",
   },
   rows: {
     head: "hidden",
     headCell: "",
-    row: "h-9 gap-0 rounded-none px-0 shadow-rule data-selected:bg-selected",
+    row: "h-9 gap-0 rounded-none px-0 shadow-rule has-focus-visible:bg-alpha-4 data-selected:bg-selected",
     cell: "self-stretch",
     full: "shadow-rule data-bare:shadow-none",
   },
