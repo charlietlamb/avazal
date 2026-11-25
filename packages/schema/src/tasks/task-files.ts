@@ -1,6 +1,11 @@
 import { Array as Arr } from "effect";
 import { parseSlack, slackFilePageUrl } from "../refs/parsers/slack";
-import { EMPTY_VALUE, type FieldValue, type TaskRef } from "./tasks";
+import {
+  EMPTY_VALUE,
+  type FieldValue,
+  type TaskField,
+  type TaskRef,
+} from "./tasks";
 
 export const taskFileRef = (fileId: string): TaskRef => ({
   kind: "file",
@@ -34,3 +39,36 @@ export const withoutTaskFile = (
   const refs = fileRefsOf(value).filter((ref) => ref.url !== url);
   return refs.length === 0 ? EMPTY_VALUE : { _tag: "Refs", refs };
 };
+
+export interface FileLink {
+  readonly text: string;
+  readonly url: string;
+}
+
+export const withFileLinks = (
+  value: FieldValue | undefined,
+  links: readonly FileLink[]
+): FieldValue => ({
+  _tag: "Text",
+  rich: {
+    blocks: [
+      ...(value?._tag === "Text" ? value.rich.blocks : []),
+      ...links.map((link) => ({
+        _tag: "Section" as const,
+        inlines: [{ _tag: "Link" as const, ...link }],
+      })),
+    ],
+  },
+});
+
+export const withAttachedFiles = (
+  field: TaskField | undefined,
+  value: FieldValue | undefined,
+  fileIds: readonly string[]
+): FieldValue =>
+  field?.type._tag === "Text"
+    ? withFileLinks(
+        value,
+        fileIds.map((id) => ({ url: slackFilePageUrl(id), text: id }))
+      )
+    : withTaskFiles(value, fileIds);

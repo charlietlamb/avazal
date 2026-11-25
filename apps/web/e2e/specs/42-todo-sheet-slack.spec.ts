@@ -86,6 +86,7 @@ let generalId = "";
 let list: SeededList = { id: "", itemIds: [] };
 let launch: SeededList = { id: "", itemIds: [] };
 let assets: SeededList = { id: "", itemIds: [] };
+let notes: SeededList = { id: "", itemIds: [] };
 let message: Posted = { channel: "", ts: "" };
 
 const permalink = (posted: Posted) =>
@@ -220,6 +221,15 @@ test.beforeAll(async ({ browser }) => {
       { id: "Col2", name: "Files", type: "attachment" },
     ],
     items: [{ fields: { Col0: { text: "Brief the press" } } }],
+  });
+  notes = await slackControl<SeededList>("/list", {
+    title: "Notes",
+    user: SLACK.bob,
+    schema: [
+      { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
+      { id: "Col1", name: "Context", type: "rich_text" },
+    ],
+    items: [{ fields: { Col0: { text: "Review the mockup" } } }],
   });
   await context.close();
 });
@@ -1564,6 +1574,48 @@ test("the pane attaches files to the item's Files field, from the picker and a p
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await page.reload();
   await expect(tiles).toHaveCount(1, { timeout: SYNC_TIMEOUT_MS });
+});
+
+test("a list without a Files field takes a dropped file as a link in Context", async ({
+  page,
+}) => {
+  const itemId = notes.itemIds[0] ?? "";
+  await openList(page, notes.id);
+  await row(page, "Review the mockup")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const fields = pane.locator('[data-design="todo-pane-fields"]');
+  const context = pane
+    .locator('[data-design="todo-pane-field"]')
+    .filter({ hasText: "Context" });
+  const dropped = await page.evaluateHandle((encoded) => {
+    const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+    const data = new DataTransfer();
+    data.items.add(new File([bytes], "mockup.png", { type: "image/png" }));
+    return data;
+  }, PIXEL_PNG);
+  await fields.dispatchEvent("dragover", { dataTransfer: dropped });
+  await expect(pane.getByText("Add to Context")).toBeVisible();
+  await fields.dispatchEvent("drop", { dataTransfer: dropped });
+  await expect(context.getByRole("link", { name: "mockup.png" })).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await expect(async () => {
+    expect(JSON.stringify((await cellsOf(itemId, notes.id))?.Col1)).toContain(
+      "mockup.png"
+    );
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await pane.screenshot({
+      path: test.info().outputPath(`pane-context-file-${colorScheme}.png`),
+    });
+  }
+  await page.reload();
+  await expect(context.getByRole("link", { name: "mockup.png" })).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
 });
 
 test("Create item on a message prefills its text and link", async ({
