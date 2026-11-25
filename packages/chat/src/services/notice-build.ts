@@ -7,20 +7,28 @@ import {
   EMPTY_RICH_TEXT,
   plainText,
 } from "@avazal/schema/chat/messages/rich-text";
-import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 import {
   type Notice,
   type NoticePlace,
   noticePath,
 } from "@avazal/schema/chat/notices/notice";
+import type {
+  NoticeKind,
+  NoticeRoute,
+  NoticeSettings,
+} from "@avazal/schema/chat/notices/notice-settings";
 import { messageKey } from "../domain/messages/message-key";
 import {
+  MESSAGE_NOTICE_KIND,
   type NoticeRules,
   noticeReason,
   noticeText,
+  routeFor,
 } from "../domain/notices/notice-rules";
+import { todoNoticeText } from "../domain/notices/todo-rules";
 import type { NoticeMessage } from "../repositories/notices/notice-messages";
 import type { DueReminder } from "../repositories/notices/notice-reminders";
+import type { NoticeTodo } from "../repositories/notices/notice-todos";
 
 const GONE = "This message is no longer available.";
 
@@ -71,17 +79,29 @@ const located = (workspaceId: string, place: NoticePlace) => ({
 export const messageNotice = (
   workspaceId: string,
   found: NoticeMessage,
-  rules: NoticeRules & { readonly showPreview: boolean }
+  rules: NoticeRules & {
+    readonly notices: NoticeSettings;
+    readonly showPreview: boolean;
+    readonly slackOpen: boolean;
+  }
 ): Notice | null => {
   const reason = noticeReason(found.facts, rules);
-  if (reason === null) {
+  const route =
+    reason === null
+      ? null
+      : routeFor(
+          MESSAGE_NOTICE_KIND[reason],
+          { ...rules.prefs, notices: rules.notices },
+          rules.slackOpen
+        );
+  if (reason === null || route === null) {
     return null;
   }
   const { message } = found;
   return {
     id: messageKey(message.conversationId, message.id),
     reason,
-    delivery: "native",
+    ...route,
     at: message.sentAt,
     ...noticeText({
       activity: found.activity,
@@ -99,14 +119,39 @@ export const messageNotice = (
   };
 };
 
+export const todoNotice = (
+  workspaceId: string,
+  todo: NoticeTodo,
+  kind: NoticeKind,
+  route: NoticeRoute,
+  seq: number,
+  at: Date
+): Notice => {
+  const { change } = todo;
+  const place = { conversationId: todo.conversationId, threadRootId: null };
+  const search = new URLSearchParams({
+    panel: `list:${change.fileId}`,
+    item: `${change.fileId}:${change.itemId}`,
+  });
+  return {
+    id: `todo:${workspaceId}:${seq}`,
+    reason: "todo",
+    ...route,
+    at,
+    ...todoNoticeText({ ...todo, change: change.change, kind }),
+    place,
+    path: `${noticePath({ workspaceId, ...place })}&${search}`,
+  };
+};
+
 export const reminderNotice = (
   workspaceId: string,
   due: DueReminder,
-  prefs: Pick<ChatPreferences, "desktopNotifications">
+  route: NoticeRoute
 ): Notice => ({
   id: `${due.ref.conversationId}:${due.ref.messageId}:${due.remindAt.toISOString()}`,
   reason: "reminder",
-  delivery: prefs.desktopNotifications ? "native" : "inApp",
+  ...route,
   at: due.remindAt,
   title: `Reminder: ${due.author}`,
   body: reminderBody(due.message),

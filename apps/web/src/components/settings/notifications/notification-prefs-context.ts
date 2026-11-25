@@ -1,13 +1,24 @@
+import type {
+  NoticeChannel,
+  NoticeKind,
+  NoticeSettings,
+} from "@avazal/schema/chat/notices/notice-settings";
 import { createContext, use } from "react";
 
 interface NotificationPrefsState {
   readonly blocked: boolean;
   readonly desktop: boolean;
+  readonly notices: NoticeSettings;
   readonly reminderTime: string;
 }
 
 interface NotificationPrefsActions {
   readonly setDesktop: (on: boolean) => void;
+  readonly setNotice: (
+    kind: NoticeKind,
+    channel: NoticeChannel,
+    on: boolean
+  ) => void;
   readonly setReminderTime: (time: string) => void;
 }
 

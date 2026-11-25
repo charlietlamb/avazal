@@ -1,6 +1,5 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { preferencesSearch } from "@/chat/search/chat-search-patches";
 import { BellIcon, BellOffIcon } from "@/components/chat/chat-icons";
 
 export function HeaderBell({
@@ -14,8 +13,7 @@ export function HeaderBell({
     <Link
       aria-label={muted ? "Notifications, muted" : "Notifications"}
       className={cn(className, muted && "bg-alpha-4 text-ink-secondary")}
-      search={preferencesSearch("notifications")}
-      to="."
+      to="/settings/notifications"
     >
       {muted ? <BellOffIcon /> : <BellIcon />}
     </Link>

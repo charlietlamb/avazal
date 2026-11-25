@@ -13,6 +13,7 @@ import {
   Operations,
   Preferences,
   ScheduledMetadata,
+  TaskRows,
   TaskViews,
 } from "./sealed-tables";
 
@@ -29,6 +30,7 @@ export const ChatSealedTables: readonly AnySealedTable[] = [
   Drafts,
   Preferences,
   ScheduledMetadata,
+  TaskRows,
   Operations,
   TaskViews,
 ];

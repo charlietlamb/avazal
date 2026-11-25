@@ -25,6 +25,7 @@ const notice = (overrides: Partial<Notice> = {}): Notice => ({
   }),
   place: { conversationId: design, threadRootId: null },
   delivery: "native",
+  inApp: false,
   at: new Date("2026-11-05T10:00:00Z"),
   ...overrides,
 });
@@ -62,8 +63,12 @@ describe("noticeAction", () => {
     ).toBe("skip");
   });
 
-  test("reminders fall back to an in-app toast, chat messages do not", () => {
-    const reminder = notice({ reason: "reminder", delivery: "inApp" });
+  test("notices marked in app fall back to a toast, others do not", () => {
+    const reminder = notice({
+      reason: "reminder",
+      delivery: "inApp",
+      inApp: true,
+    });
     expect(noticeAction(reminder, surface())).toBe("inApp");
     expect(noticeAction(notice(), surface({ nativeAllowed: false }))).toBe(
       "skip"

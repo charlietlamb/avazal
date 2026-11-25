@@ -9,6 +9,6 @@ export class SentNotices extends Context.Tag("@avazal/chat/SentNotices")<
       session: Session,
       from: Date,
       to: Date
-    ) => Effect.Effect<readonly Omit<Notice, "delivery">[]>;
+    ) => Effect.Effect<readonly Omit<Notice, "delivery" | "inApp">[]>;
   }
 >() {}

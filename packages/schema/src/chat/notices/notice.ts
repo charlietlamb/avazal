@@ -11,7 +11,8 @@ export const NoticeReason = Schema.Literal(
   "message",
   "reminder",
   "mail",
-  "agent"
+  "agent",
+  "todo"
 );
 export type NoticeReason = typeof NoticeReason.Type;
 
@@ -32,6 +33,7 @@ export const Notice = Schema.Struct({
   path: Schema.String,
   place: Schema.NullOr(NoticePlace),
   delivery: NoticeDelivery,
+  inApp: Schema.optionalWith(Schema.Boolean, { default: () => false }),
   at: Schema.Date,
 });
 export type Notice = typeof Notice.Type;
@@ -103,9 +105,7 @@ export const noticeAction = (
   if (notice.delivery === "native" && surface.nativeAllowed) {
     return "native";
   }
-  return notice.reason === "reminder" || notice.reason === "agent"
-    ? "inApp"
-    : "skip";
+  return notice.inApp ? "inApp" : "skip";
 };
 
 const SHOWN_LIMIT = 200;

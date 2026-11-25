@@ -1,7 +1,8 @@
+import { noticeSettingsWith } from "@avazal/schema/chat/notices/notice-settings";
 import { type ReactNode, useState } from "react";
 import { chatNotifier } from "@/chat/notify";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
-import { NotificationPrefsContext } from "@/components/chat/prefs/notification-prefs-context";
+import { NotificationPrefsContext } from "@/components/settings/notifications/notification-prefs-context";
 
 export function NotificationPrefsProvider({
   children,
@@ -34,10 +35,20 @@ export function NotificationPrefsProvider({
         state: {
           blocked,
           desktop: preferences.desktopNotifications && !blocked,
+          notices: preferences.notices,
           reminderTime: preferences.reminderTime,
         },
         actions: {
           setDesktop,
+          setNotice: (kind, channel, on) =>
+            set({
+              notices: noticeSettingsWith(
+                preferences.notices,
+                kind,
+                channel,
+                on
+              ),
+            }),
           setReminderTime: (reminderTime) => set({ reminderTime }),
         },
         meta: { loaded },

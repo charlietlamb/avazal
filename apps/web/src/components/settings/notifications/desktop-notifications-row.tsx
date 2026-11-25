@@ -1,7 +1,7 @@
 import { Switch } from "@avazal/ui/components/inputs/switch";
 import { List } from "@avazal/ui/components/list/list";
-import { useNotificationPrefs } from "@/components/chat/prefs/notification-prefs-context";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import { useNotificationPrefs } from "@/components/settings/notifications/notification-prefs-context";
 
 export function DesktopNotificationsRow() {
   const { actions, state } = useNotificationPrefs();
@@ -18,7 +18,6 @@ export function DesktopNotificationsRow() {
           aria-label="Desktop notifications"
           checked={state.desktop}
           onCheckedChange={actions.setDesktop}
-          size="compact"
         />
       </SettingsLane>
     </List.Row>
