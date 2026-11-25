@@ -27,6 +27,7 @@ import { hydrateMessages, loadMembers } from "../hydrate/hydrate";
 import { titleGroups } from "../members/group-titles";
 import { heldBy } from "../members/membership";
 import { ChatConversations } from "../sealing/sealed-tables";
+import { commentKind, commentThreads } from "./notice-comments";
 import {
   authorIdOf,
   followedRoots,
@@ -96,10 +97,11 @@ export const loadNoticeMessages = (
       viewer.accountId,
       rows.map((row) => row.message)
     );
-    const [mentioned, followed, opened] = yield* Effect.all(
+    const [mentioned, followed, comments, opened] = yield* Effect.all(
       [
         Effect.promise(() => mentionKinds(db, refs, targets)),
         Effect.promise(() => followedRoots(db, viewer, messages)),
+        commentThreads(db, sealed, messages),
         sealed.open(
           ChatConversations,
           rows.map((row) => row.conversation)
@@ -161,6 +163,7 @@ export const loadNoticeMessages = (
           preview: plainText(message.content, nameOf),
           facts: {
             authorId,
+            comment: commentKind(message, comments),
             conversationId: conversation.externalId,
             deleted: message.deletedAt !== null,
             direct,

@@ -316,6 +316,38 @@ it.live(Harness, 60_000)("Notices", (it) => {
   );
 
   it.effect(
+    "a list comment names who commented and what, not its placeholder root",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_comments");
+        const prefs = yield* ChatPreferencesStore;
+        yield* prefs.set(setup.owner, { notifyAbout: "all" });
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const received = yield* collect(stream, 1);
+        yield* Effect.sleep("200 millis");
+        const root = yield* fresh("A comment was added", {
+          kind: "system",
+          system: { _tag: "unknown", subtype: "list_record_comment" },
+        });
+        yield* setup.apply([upsert(root, GENERAL)]);
+        yield* setup.apply([
+          upsert(yield* fresh("Shipped in 1.4", inThread(root.id)), GENERAL),
+        ]);
+        expect(notices(yield* Fiber.join(received))).toMatchObject([
+          {
+            reason: "message",
+            title: "Maya Chen commented in #c0general",
+            body: "Shipped in 1.4",
+          },
+        ]);
+        expect(yield* nothingWithin(stream)).toBe(true);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
     "a mention in a thread root or reply follows the thread, as Slack does",
     () =>
       Effect.gen(function* () {
