@@ -1,0 +1,1 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1795650182607,"monotonicTime":20954.438,"sdkLanguage":"javascript","title":"42-todo-sheet-slack.spec.ts:319 › Delete issue from the list row persists and closes the matching split pane"}

@@ -1,0 +1,15 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1795650176064,"monotonicTime":14411.185,"sdkLanguage":"javascript","title":"42-todo-sheet-slack.spec.ts:319 › Delete issue from the list row persists and closes the matching split pane"}
+{"type":"before","callId":"bobj@63","startTime":14437.195,"class":"APIRequestContext","method":"fetch","params":{"url":"/api/dev/sign-in","method":"POST","timeout":120000}}
+{"type":"log","callId":"bobj@63","time":14438.329,"message":"→ POST http://127.0.0.1:34281/api/dev/sign-in"}
+{"type":"log","callId":"bobj@63","time":14438.339,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"bobj@63","time":14438.343,"message":"  accept: */*"}
+{"type":"log","callId":"bobj@63","time":14438.345,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"bobj@63","time":14455.687,"message":"← 200 OK"}
+{"type":"log","callId":"bobj@63","time":14455.702,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"bobj@63","time":14455.706,"message":"  content-length: 18"}
+{"type":"log","callId":"bobj@63","time":14455.708,"message":"  content-type: application/json"}
+{"type":"log","callId":"bobj@63","time":14455.71,"message":"  date: Wed, 25 Nov 2026 23:42:55 GMT"}
+{"type":"log","callId":"bobj@63","time":14455.712,"message":"  set-cookie: avazal.session_token=gitnhQQGKl4R0oaPQ2OqkJ7QDIF7vNjB.qSFebdpVmicG8kOO8gGDTB7kugOwfj%2Fqhj3XoGfzEdU%3D; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax"}
+{"type":"log","callId":"bobj@63","time":14455.714,"message":"  connection: keep-alive"}
+{"type":"log","callId":"bobj@63","time":14455.715,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"bobj@63","endTime":14456.922,"result":{"response":{"url":"http://127.0.0.1:34281/api/dev/sign-in","status":200,"statusText":"OK","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"18"},{"name":"content-type","value":"application/json"},{"name":"date","value":"Wed, 25 Nov 2026 23:42:55 GMT"},{"name":"set-cookie","value":"avazal.session_token=gitnhQQGKl4R0oaPQ2OqkJ7QDIF7vNjB.qSFebdpVmicG8kOO8gGDTB7kugOwfj%2Fqhj3XoGfzEdU%3D; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":34281},"timing":{"startTime":1795650176091,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":0,"secureConnectionStart":-1,"connectEnd":0.7820000000010623,"requestStart":0.7820000000010623,"responseStart":17.042999999999665},"responseEndTiming":18.46900000000096,"fetchUid":"2885ebc3cefbbaae90f55712e3acbaab"}}}

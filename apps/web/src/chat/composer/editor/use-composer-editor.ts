@@ -207,7 +207,11 @@ export function useComposerEditor({
         changed(root);
       }),
     blur: () => withRoot((root) => root.blur()),
-    focus: () => withRoot((root) => root.focus()),
+    focus: () =>
+      withRoot((root) => {
+        root.focus();
+        placeCaretAtEnd(root);
+      }),
     choose: (suggestion: Suggestion) =>
       withRoot((root) => {
         const selection = document.getSelection();

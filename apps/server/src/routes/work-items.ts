@@ -27,7 +27,7 @@ import {
 import { readWorkDocuments } from "./work-documents-read";
 import { workDocumentsStore } from "./work-documents-store";
 import { readWorkItemSource } from "./work-item-source";
-import { mergeRule, workItemsStore } from "./work-items-store";
+import { mergeRule, workItemsStore, workOf } from "./work-items-store";
 
 type WorkSource = Effect.Effect.Success<ReturnType<typeof readWorkItemSource>>;
 
@@ -85,14 +85,7 @@ export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
           const automation = mergeRule(read.row);
           return yield* Effect.all(
             {
-              task: Effect.succeed({
-                ...read.task,
-                work: {
-                  id: path.id,
-                  key: `WORK-${read.row.keyNumber}`,
-                  mergeRule: automation,
-                },
-              }),
+              task: Effect.succeed({ ...read.task, work: workOf(read.row) }),
               source: Effect.succeed(read.source),
               automation: Effect.succeed(automation),
               completion: completionStatus(
@@ -140,6 +133,27 @@ export const WorkApiLive = HttpApiBuilder.group(AvazalApi, "work", (handlers) =>
           }
           return rule;
         }).pipe(answered("WorkApi.setMergeRule"))
+      )
+      .handle("setArchived", ({ path, payload }) =>
+        Effect.gen(function* () {
+          const member = yield* CurrentMember;
+          yield* readWorkItemSource(
+            store,
+            surfaces,
+            member,
+            path.id,
+            payload.conversationId
+          );
+          const archived = yield* store.setArchived(
+            member.organizationId,
+            path.id,
+            payload.archived
+          );
+          if (archived === undefined) {
+            return yield* new WriteNotFound();
+          }
+          return { archived };
+        }).pipe(answered("WorkApi.setArchived"))
       )
       .handle("completion", ({ path, urlParams }) =>
         Effect.gen(function* () {

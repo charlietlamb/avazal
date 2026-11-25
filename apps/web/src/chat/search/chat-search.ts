@@ -19,7 +19,6 @@ import {
   DETAILS_TABS,
   DIRECTORY_TABS,
   DRAFTS_TABS,
-  PREFERENCES_PAGES,
   type ShownActivityTab,
   VIEWS,
 } from "@/chat/view/chat-view";
@@ -42,9 +41,6 @@ const decodeDraftsTab = Schema.decodeUnknownOption(
   Schema.Literal(...DRAFTS_TABS)
 );
 const decodeLaterState = Schema.decodeUnknownOption(LaterState);
-const decodePreferences = Schema.decodeUnknownOption(
-  Schema.Literal(...PREFERENCES_PAGES)
-);
 const decodeQuery = Schema.decodeUnknownOption(Schema.String);
 
 const activityParams = (search: ChatSearchInput): ChatSearch => {
@@ -131,7 +127,6 @@ export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
   );
   const workspace = Option.getOrUndefined(decodeWorkspace(search.workspace));
   const profile = Option.getOrUndefined(decodeExternal(search.profile));
-  const prefs = Option.getOrUndefined(decodePreferences(search.prefs));
   const pane = isPaneId(search.pane);
   const error = Option.getOrUndefined(
     decodeQuery(search.error).pipe(Option.filter((code) => code !== ""))
@@ -145,7 +140,6 @@ export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
         })
       : viewParams(search)),
     ...(profile ? { profile } : {}),
-    ...(prefs ? { prefs } : {}),
     ...(error ? { error } : {}),
   };
 };

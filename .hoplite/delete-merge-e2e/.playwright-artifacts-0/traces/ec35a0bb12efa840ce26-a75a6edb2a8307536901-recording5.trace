@@ -1,0 +1,33 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1795650180368,"monotonicTime":18715.178,"sdkLanguage":"javascript","title":"42-todo-sheet-slack.spec.ts:319 › Delete issue from the list row persists and closes the matching split pane"}
+{"type":"before","callId":"bobj@96","startTime":19753.925,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"bobj@96","time":19758.652,"message":"→ GET http://127.0.0.1:34281/v1/chat/workspaces"}
+{"type":"log","callId":"bobj@96","time":19758.661,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"bobj@96","time":19758.663,"message":"  accept: */*"}
+{"type":"log","callId":"bobj@96","time":19758.665,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"bobj@96","time":19758.667,"message":"  cookie: avazal.session_token=gitnhQQGKl4R0oaPQ2OqkJ7QDIF7vNjB.qSFebdpVmicG8kOO8gGDTB7kugOwfj%2Fqhj3XoGfzEdU%3D; avazal.session_token_multi-gitnhqqgkl4r0oapq2oqkj7qdif7vnjb=gitnhQQGKl4R0oaPQ2OqkJ7QDIF7vNjB.qSFebdpVmicG8kOO8gGDTB7kugOwfj%2Fqhj3XoGfzEdU%3D"}
+{"type":"log","callId":"bobj@96","time":19858.394,"message":"← 200 OK"}
+{"type":"log","callId":"bobj@96","time":19858.404,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"bobj@96","time":19858.407,"message":"  content-length: 2695"}
+{"type":"log","callId":"bobj@96","time":19858.408,"message":"  content-type: application/json"}
+{"type":"log","callId":"bobj@96","time":19858.41,"message":"  date: Wed, 25 Nov 2026 23:43:00 GMT"}
+{"type":"log","callId":"bobj@96","time":19858.412,"message":"  server-timing: app;dur=44.5, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"bobj@96","time":19858.414,"message":"  x-trace-id: 8a2f148875c8f715921fed6be1e92265"}
+{"type":"log","callId":"bobj@96","time":19858.415,"message":"  connection: keep-alive"}
+{"type":"log","callId":"bobj@96","time":19858.417,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"bobj@96","endTime":19858.512,"result":{"response":{"url":"http://127.0.0.1:34281/v1/chat/workspaces","status":200,"statusText":"OK","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"2695"},{"name":"content-type","value":"application/json"},{"name":"date","value":"Wed, 25 Nov 2026 23:43:00 GMT"},{"name":"server-timing","value":"app;dur=44.5, slack;dur=0;desc=\"0 calls\""},{"name":"x-trace-id","value":"8a2f148875c8f715921fed6be1e92265"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":34281},"timing":{"startTime":1795650181411,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":0,"secureConnectionStart":-1,"connectEnd":0.9120000000002619,"requestStart":0.9120000000002619,"responseStart":99.08299999999872},"responseEndTiming":99.36000000000058,"fetchUid":"48fb20beb320b3bd5f18fe54cf205fc1"}}}
+{"type":"before","callId":"bobj@104","startTime":20217.184,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/sidebar?workspaceId=chws_7pfvmede91et77mqsw7d&scope=imported","method":"GET"}}
+{"type":"log","callId":"bobj@104","time":20221.553,"message":"→ GET http://127.0.0.1:34281/v1/chat/sidebar?workspaceId=chws_7pfvmede91et77mqsw7d&scope=imported"}
+{"type":"log","callId":"bobj@104","time":20221.564,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"bobj@104","time":20221.567,"message":"  accept: */*"}
+{"type":"log","callId":"bobj@104","time":20221.569,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"bobj@104","time":20221.57,"message":"  cookie: avazal.session_token=gitnhQQGKl4R0oaPQ2OqkJ7QDIF7vNjB.qSFebdpVmicG8kOO8gGDTB7kugOwfj%2Fqhj3XoGfzEdU%3D; avazal.session_token_multi-gitnhqqgkl4r0oapq2oqkj7qdif7vnjb=gitnhQQGKl4R0oaPQ2OqkJ7QDIF7vNjB.qSFebdpVmicG8kOO8gGDTB7kugOwfj%2Fqhj3XoGfzEdU%3D"}
+{"type":"log","callId":"bobj@104","time":20510.334,"message":"← 200 OK"}
+{"type":"log","callId":"bobj@104","time":20510.344,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"bobj@104","time":20510.347,"message":"  content-length: 17004"}
+{"type":"log","callId":"bobj@104","time":20510.35,"message":"  content-type: application/json"}
+{"type":"log","callId":"bobj@104","time":20510.352,"message":"  date: Wed, 25 Nov 2026 23:43:01 GMT"}
+{"type":"log","callId":"bobj@104","time":20510.354,"message":"  server-timing: app;dur=69.5, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"bobj@104","time":20510.356,"message":"  x-trace-id: c7fae096bff2622458d83d857b5d3b74"}
+{"type":"log","callId":"bobj@104","time":20510.358,"message":"  connection: keep-alive"}
+{"type":"log","callId":"bobj@104","time":20510.361,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"bobj@104","endTime":20511.301,"result":{"response":{"url":"http://127.0.0.1:34281/v1/chat/sidebar?workspaceId=chws_7pfvmede91et77mqsw7d&scope=imported","status":200,"statusText":"OK","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"17004"},{"name":"content-type","value":"application/json"},{"name":"date","value":"Wed, 25 Nov 2026 23:43:01 GMT"},{"name":"server-timing","value":"app;dur=69.5, slack;dur=0;desc=\"0 calls\""},{"name":"x-trace-id","value":"c7fae096bff2622458d83d857b5d3b74"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":34281},"timing":{"startTime":1795650181874,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":-1,"secureConnectionStart":-1,"connectEnd":-1,"requestStart":0.30600000000049477,"responseStart":287.5779999999977},"responseEndTiming":287.8060000000005,"fetchUid":"b1bb8763e43a3b525083132f8754cd1f"}}}
