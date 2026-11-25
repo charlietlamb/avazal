@@ -36,7 +36,12 @@ import { makeFullSyncSwitch } from "./slack/import/sync/full-sync-switch";
 import { slackResetFor } from "./slack/session/session-reset";
 import { createSlackView } from "./slack/view";
 import { openSlack } from "./slack-link";
-import { currentUpdate, installUpdate, startUpdates } from "./updates/updater";
+import {
+  checkForUpdatesNow,
+  currentUpdate,
+  installUpdate,
+  startUpdates,
+} from "./updates/updater";
 import { setAppMenu } from "./window/menu";
 import { createMainWindow } from "./window/window";
 import { setWindowTheme } from "./window/window-theme";
@@ -74,12 +79,12 @@ const send = <K extends keyof DesktopEvent>(
 
 const setMenu = (commands: readonly MenuCommand[]) => {
   menuCommands = commands;
-  setAppMenu(
-    commands,
-    (id) => send("command", id),
-    config.fromSource,
-    demo ? [demo.menu()] : []
-  );
+  setAppMenu(commands, (id) => send("command", id), config.fromSource, {
+    appItems: config.fromSource
+      ? []
+      : [{ label: "Check for Updates…", click: checkForUpdatesNow }],
+    menus: demo ? [demo.menu()] : [],
+  });
 };
 
 const focusWindow = () => {
