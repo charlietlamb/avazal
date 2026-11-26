@@ -1,0 +1,26 @@
+services ready postgres=postgres://postgres:postgres@127.0.0.1:41121/postgres aws=http://127.0.0.1:42127
+bun test v1.3.14 (0d9b296a)
+
+apps/server/tests/access-confirmations.test.ts:
+(pass) a confirmed check is reused while fresh [40.44ms]
+(pass) a busy Slack falls back to the last confirmation [16.80ms]
+(pass) a busy Slack with nothing confirmed fails [6.10ms]
+(pass) a busy Slack past the stale window fails [13.26ms]
+(pass) a confirmation survives a restart and covers a busy Slack [8.52ms]
+(pass) a busy Slack hours after the last check keeps the canvas [11.69ms]
+(pass) a denial forgets the confirmation [7.44ms]
+(pass) listings return before delayed revalidation and share it with direct reads [15.61ms]
+(pass) successful delayed revalidation refreshes the confirmation [12.69ms]
+(pass) busy delayed revalidation does not renew or forget a confirmation [13.25ms]
+(pass) expiry during revalidation blocks later listings and rejects a busy provider [16.25ms]
+(pass) background revalidation ends with its service scope [7.70ms]
+(pass) a listing waits for Slack when nothing is confirmed [3.50ms]
+(pass) an unconfirmed listing waits for delayed provider approval [4.02ms]
+(pass) 40 delayed rechecks share an eight-request limit without blocking listings [14.86ms]
+
+apps/server/tests/documents/document-source-identity.integration.test.ts:
+(pass) document source identity > derives a source from the viewer and uses their own token and auth scopes [31.74ms]
+(pass) document source identity > refuses foreign orgs, wrong remote workspaces, and revoked memberships [16.67ms]
+(pass) document source identity > refuses revoked accounts and lost provider tokens without leaking token details [10.50ms]
+
+apps/server/tests/documents/document-sync-api.integration.test.ts:

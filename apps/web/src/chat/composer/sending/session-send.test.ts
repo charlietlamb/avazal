@@ -53,13 +53,15 @@ const harness = (answer: (input: unknown) => Promise<unknown>) => {
   const asked: unknown[] = [];
   const recorded: RecordSentRequest[] = [];
   const serverSends: OutboxEntry[] = [];
-  const send = sendThroughSession({
+  const steps: string[] = [];
+  const sendVia = sendThroughSession({
     call: (_channel, input) => {
       asked.push(input);
       return answer(input);
     },
     target: () => ({ externalId: ExternalId.make("C1") }),
     record: (_conversationId, body) => {
+      steps.push("record");
       recorded.push(body);
       return Promise.resolve(stored);
     },
@@ -68,8 +70,12 @@ const harness = (answer: (input: unknown) => Promise<unknown>) => {
       return Promise.resolve(fromServer);
     },
   });
-  return { send, asked, recorded, serverSends };
+  const send = (sent: OutboxEntry) =>
+    sendVia(sent, () => steps.push("delivered"));
+  return { send, asked, recorded, serverSends, steps };
 };
+
+const unused = () => undefined;
 
 describe("sendThroughSession", () => {
   test("posts through the desktop's Slack session, then has the server read it back", async () => {
@@ -94,6 +100,21 @@ describe("sendThroughSession", () => {
     expect(serverSends).toEqual([]);
   });
 
+  test("shows as delivered once Slack accepts the post, without waiting for Avazal to store it", async () => {
+    let delivered = false;
+    const send = sendThroughSession({
+      call: () => Promise.resolve(sentAnswer("1")),
+      target: () => ({ externalId: ExternalId.make("C1") }),
+      record: () => new Promise<ChatMessage>(unused),
+      send: () => Promise.resolve(fromServer),
+    });
+    send(entry(), () => {
+      delivered = true;
+    });
+    await Bun.sleep(0);
+    expect(delivered).toBe(true);
+  });
+
   test("when Slack accepted the post but Avazal couldn't store it, it is delivered, not resent", async () => {
     const serverSends: OutboxEntry[] = [];
     const send = sendThroughSession({
@@ -105,26 +126,28 @@ describe("sendThroughSession", () => {
         return Promise.resolve(fromServer);
       },
     });
-    await expect(send(entry())).rejects.toBeInstanceOf(SentNotStored);
+    await expect(send(entry(), unused)).rejects.toBeInstanceOf(SentNotStored);
     expect(serverSends).toEqual([]);
   });
 
   test("when the session didn't post, the server sends instead", async () => {
-    const { send, recorded, serverSends } = harness(() =>
+    const { send, recorded, serverSends, steps } = harness(() =>
       Promise.resolve(failedAnswer("SlackNotDone", "no Slack session"))
     );
     expect(await send(entry())).toBe(fromServer);
     expect(recorded).toEqual([]);
     expect(serverSends.length).toBe(1);
+    expect(steps).toEqual([]);
   });
 
   test("when Slack may have posted, nothing else is tried so it can't post twice", async () => {
-    const { send, recorded, serverSends } = harness(() =>
+    const { send, recorded, serverSends, steps } = harness(() =>
       Promise.resolve(failedAnswer("SlackUnconfirmed", "http_0"))
     );
     await expect(send(entry())).rejects.toThrow();
     expect(recorded).toEqual([]);
     expect(serverSends).toEqual([]);
+    expect(steps).toEqual([]);
   });
 
   test("an answer the app can't read is treated as maybe posted", async () => {
@@ -157,13 +180,14 @@ describe("sendThroughSession", () => {
       },
     };
     await sendThroughSession({ ...ports, call: undefined, target: () => null })(
-      entry()
+      entry(),
+      unused
     );
     await sendThroughSession({
       ...ports,
       call: () => Promise.resolve(sentAnswer("1")),
       target: () => null,
-    })(entry());
+    })(entry(), unused);
     expect(serverSends.length).toBe(2);
   });
 });

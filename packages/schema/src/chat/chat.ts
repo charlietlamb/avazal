@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { TaskChange } from "../tasks/task-change";
 import {
   ChatAccountId,
   ChatProviderId,
@@ -285,6 +286,14 @@ export const ChatFeedEvent = Schema.Union(
   Schema.TaggedStruct("org.changed", { orgId: ExternalId }),
   Schema.TaggedStruct("emoji.changed", {}),
   Schema.TaggedStruct("file.changed", { fileId: ExternalId }),
+  Schema.TaggedStruct("task.changed", {
+    fileId: ExternalId,
+    itemId: ExternalId,
+    change: TaskChange,
+    actorId: Schema.NullOr(ExternalId),
+    assigneeIds: Schema.Array(ExternalId),
+    creatorId: Schema.NullOr(ExternalId),
+  }),
   Schema.TaggedStruct("presence.changed", { memberId: ExternalId }),
   Schema.TaggedStruct("sidebar.changed", { accountId: ChatAccountId }),
   Schema.TaggedStruct("workspace.changed", { status: WorkspaceStatus })

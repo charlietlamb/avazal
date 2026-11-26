@@ -5,6 +5,7 @@ import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sideba
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+import { useMarkConversationRead } from "@/chat/messages/use-mark-conversation-read";
 import type { ChatView } from "@/chat/view/chat-view";
 import {
   conversationSearch,
@@ -52,7 +53,7 @@ export function ChatSidebar({
   readonly view: ChatView;
 }) {
   const activeId = view.kind === "conversation" ? view.conversationId : null;
-  const { groups, newestId, state, syncOf, visit } = useSidebarGroups({
+  const { groups, newestId, state, syncOf } = useSidebarGroups({
     activeId,
     connection,
     openId: view.kind === "activity" ? (view.conversationId ?? null) : activeId,
@@ -62,11 +63,15 @@ export function ChatSidebar({
   });
   const navigate = useChatNavigate();
   const inPane = usePaneId() !== null;
+  const markRead = useMarkConversationRead();
   useShortcutCommand(
     "chat.jumpNewest",
     () => {
-      if (newestId !== null) {
-        visit(newestId);
+      if (newestId !== null && connection !== null) {
+        markRead({
+          conversationId: newestId,
+          workspaceId: connection.workspace.id,
+        });
         navigate(conversationSearch(newestId));
         focusPane(MAIN_PANE, true);
       }

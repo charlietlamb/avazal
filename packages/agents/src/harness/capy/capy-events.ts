@@ -44,28 +44,32 @@ const stepTitle = (text: string | undefined, tool: string) =>
 
 const SECOND_MS = 1000;
 
-const callsSummary = (
-  calls: TranscriptFrame["calls"],
-  tool: string
-): string | undefined => {
-  if (calls === undefined || calls.length === 0) {
-    return;
-  }
-  const names = [...new Set(calls.map((call) => call.tool))].filter(
-    (name) => name !== tool
-  );
-  const ms = calls.reduce(
+const innerTools = (calls: TranscriptFrame["calls"], tool: string) =>
+  [...new Set((calls ?? []).map((call) => call.tool))]
+    .filter((name) => name !== tool)
+    .join(", ");
+
+const seconds = (calls: TranscriptFrame["calls"]) => {
+  const ms = (calls ?? []).reduce(
     (total, { durationMs }) =>
       typeof durationMs === "number" && Number.isFinite(durationMs)
         ? total + durationMs
         : total,
     0
   );
-  const parts = [
-    names.length > 0 ? names.join(", ") : undefined,
-    ms > 0 ? `${(ms / SECOND_MS).toFixed(1)}s` : undefined,
-  ].filter((part) => part !== undefined);
-  return parts.length > 0 ? parts.join(" · ") : undefined;
+  return ms > 0 ? `${(ms / SECOND_MS).toFixed(1)}s` : "";
+};
+
+const toolStep = (entry: TranscriptFrame, tool: string) => {
+  const described = entry.text?.trim() ?? "";
+  const inner = innerTools(entry.calls, tool);
+  const summary = [described === "" ? "" : inner, seconds(entry.calls)]
+    .filter((part) => part !== "")
+    .join(" · ");
+  return {
+    title: described || inner || tool,
+    ...(summary === "" ? {} : { summary }),
+  };
 };
 
 const framed = (
@@ -109,21 +113,19 @@ const fromTranscript = (
   if (entry.source === "tool") {
     const tool = entry.tool ?? "tool";
     const stepId = entry.callId ?? entry.id;
-    const title = stepTitle(entry.text, tool);
-    const summary = callsSummary(entry.calls, tool);
+    const step = toolStep(entry, tool);
     return [
       framed(
-        { _tag: "StepStarted", stepId, kind: stepKind(tool), title },
+        {
+          _tag: "StepStarted",
+          stepId,
+          kind: stepKind(tool),
+          title: step.title,
+        },
         `s:${stepId}`
       ),
       framed(
-        {
-          _tag: "StepFinished",
-          stepId,
-          outcome: "ok",
-          title,
-          ...(summary === undefined ? {} : { summary }),
-        },
+        { _tag: "StepFinished", stepId, outcome: "ok", ...step },
         `f:${stepId}`,
         cursor
       ),

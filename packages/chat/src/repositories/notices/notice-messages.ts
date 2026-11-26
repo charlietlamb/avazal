@@ -13,8 +13,12 @@ import {
 } from "@avazal/schema/chat/messages/rich-text";
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
+import { systemMembers } from "../../domain/members/member-refs";
 import { messageKey } from "../../domain/messages/message-key";
-import type { NoticeFacts } from "../../domain/notices/notice-rules";
+import {
+  type NoticeFacts,
+  systemActivity,
+} from "../../domain/notices/notice-rules";
 import { keyed } from "../db/keyed";
 import { conversationFromRow } from "../db/rows";
 import type { Db } from "../db/tx";
@@ -23,6 +27,7 @@ import { hydrateMessages, loadMembers } from "../hydrate/hydrate";
 import { titleGroups } from "../members/group-titles";
 import { heldBy } from "../members/membership";
 import { ChatConversations } from "../sealing/sealed-tables";
+import { commentKind, commentThreads } from "./notice-comments";
 import {
   authorIdOf,
   followedRoots,
@@ -32,6 +37,7 @@ import {
 } from "./notice-lookups";
 
 export interface NoticeMessage {
+  readonly activity: string | null;
   readonly author: string;
   readonly conversation: Conversation;
   readonly facts: NoticeFacts;
@@ -91,10 +97,11 @@ export const loadNoticeMessages = (
       viewer.accountId,
       rows.map((row) => row.message)
     );
-    const [mentioned, followed, opened] = yield* Effect.all(
+    const [mentioned, followed, comments, opened] = yield* Effect.all(
       [
         Effect.promise(() => mentionKinds(db, refs, targets)),
         Effect.promise(() => followedRoots(db, viewer, messages)),
+        commentThreads(db, sealed, messages),
         sealed.open(
           ChatConversations,
           rows.map((row) => row.conversation)
@@ -115,14 +122,16 @@ export const loadNoticeMessages = (
       [
         ...messages.flatMap((message) => authorIdOf(message) ?? []),
         ...messages.flatMap((message) => mentionTargets(message.content)),
+        ...messages.flatMap((message) => systemMembers(message.system)),
         ...conversations.flatMap(
           (conversation) => conversation.dmMemberId ?? []
         ),
       ]
     );
-    const names = new Map(
+    const names = new Map<string, string>(
       members.map((member) => [member.externalId, member.name])
     );
+    const nameOf = (memberId: string) => names.get(memberId);
     const byId = new Map(
       conversations.map((conversation) => [conversation.id, conversation])
     );
@@ -146,15 +155,15 @@ export const loadNoticeMessages = (
         message.thread !== null && message.thread.rootId !== message.id;
       return [
         {
+          activity: systemActivity(message.system, nameOf),
           author,
           conversation,
           message,
           place: direct ? title : `#${title}`,
-          preview: plainText(message.content, (memberId) =>
-            names.get(memberId)
-          ),
+          preview: plainText(message.content, nameOf),
           facts: {
             authorId,
+            comment: commentKind(message, comments),
             conversationId: conversation.externalId,
             deleted: message.deletedAt !== null,
             direct,

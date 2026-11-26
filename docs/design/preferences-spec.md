@@ -1,46 +1,65 @@
 # Preferences spec
 
-Source: Paper file "Charlie 2", page "Avazal run", section 9, row 9 board (y=14850): Notifications (101, 102). Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code.
+Source: Paper file "Charlie 2", page "Settings · Notifications · sources and Slack overlap", board N4. Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code.
 
 Decisions the board carries:
 
-- Chat has one preferences surface: a Notifications dialog on the shared dialog frame (`dialogs-spec.md`) with two settings, Desktop notifications and Default reminder time.
+- Notifications settings live at Settings → Notifications (`/settings/notifications`): Desktop notifications, Default reminder time and one table of what notifies you on which channel. The chat Notifications dialog and `?prefs=notifications` are gone.
 - No Appearance page. Theme, message density, names, sort and the sidebar options (DMs as a separate tab, DM photos, hide muted) belong in the app's root Settings. The Appearance board is on the "Avazal run · superseded" page.
 - Always on, not listed: replies in threads you follow (`threadReplies`) and message previews (`showPreview`) stay `true`.
-- Removed: Notify me about, Keywords, Messages from VIPs, Do Not Disturb while open, the "Change in Slack ↗" card and every Slack link-out. No nav.
+- Removed: Messages from VIPs and Do Not Disturb while open (`vipsWhilePaused` and `dndWhileOpen` no longer exist), the "Change in Slack ↗" card and every Slack link-out. No nav.
 - Changes save as you make them; no footer, no Save button.
 
-## Notifications (101, 102)
+## Settings → Notifications (N4)
+
+Paper "Charlie 2", page "Settings · Notifications · sources and Slack overlap", board N4. The page is `/settings/notifications` in the Settings Account group, right after Profile.
 
 | Element | Value |
 |---|---|
-| Dialog | Shared frame, 480px: "Notifications" + ×, description "These apply in Avazal only. Nothing here changes your workspace settings." |
-| Card | `SettingsCard`: Desktop notifications · "Banners from Avazal on this computer." (`Switch size="compact"`); Default reminder time · "When a Later reminder has no time." (`OptionSelect`, 6:00 AM to 8:00 PM hourly). |
-| Note | "Only in Avazal · changes save as you make them" 12 / 16 `ink-subtle` under the card. |
-| Blocked | `DialogFailure` look above the card ("Notifications are blocked" / "Allow notifications for Avazal in your browser settings."); Desktop notifications shows off. |
-| Entry | The bell in headers (`HeaderActions`) and the account menu. |
+| Page | `SettingsSection section="notifications"`, description "Choose what Avazal notifies you about. Changes save as you make them." |
+| Blocked | `DialogFailure` look above the first card ("Notifications are blocked" / "Allow notifications for Avazal in your browser settings."). The Desktop column is disabled while blocked or while Desktop notifications is off; In app still works. |
+| Card | `SettingsCard` (divided): Desktop notifications · "Banners from Avazal on this computer." (`Switch`, default size); Default reminder time · "When a Later reminder has no time." (`OptionSelect`, 6:00 AM to 8:00 PM hourly). |
+| Table | `DataTable variant="contained"` under the card. Columns: "Notify me about" (flex, 13 / 20 `ink-body`), "Desktop" (88), "In app" (88), "With Slack open" (128), each channel centred with the shared `Checkbox`, labelled "<row> · <column>". Group rows span the table on `soft`, 12 / 16 medium `ink-secondary`. "With Slack open" is a checkbox on Slack rows only and an `ink-ghost` em dash elsewhere. |
+| Entry | The bell in headers (`HeaderActions`) and the account menu navigate to `/settings/notifications`. |
+
+Rows and defaults. "With Slack open" defaults off everywhere: when ticked, Avazal also notifies while a Slack client is connected for you.
+
+| Group | Row | Kind | Desktop | In app |
+|---|---|---|---|---|
+| Slack | Direct messages | `dm` | on | on |
+| Slack | Mentions | `mention` | on | on |
+| Slack | Replies in threads I follow | `reply` | on | on |
+| Slack | My keywords | `keyword` | on | off |
+| Todos | Assigned to me | `todoAssigned` | on | on |
+| Todos | Status changes on my todos | `todoStatus` | on | off |
+| Todos | Comments on my todos | `todoComment` | on | on |
+| Todos | Anything else on my lists | `todoOther` | off | off |
+| Avazal | Reminders | `reminder` | on | on |
+| Avazal | Agents needing me or finishing | `agent` | on | on |
+| Avazal | Mail needing a reply | `mail` | on | off |
 
 ## Composition
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|
-| `DialogFrame` | `packages/ui/src/components/dialog-frame/dialog-frame.tsx` (parts in `dialog-frame/`, looks in `lib/dialog-frame-styles.ts`) | `open`, `onClose`, `width: "confirm" \| "form" \| "picker" \| "details"`; parts `Header`, `Heading`, `Title`, `Description`, `Close`, `Failure`, `Note` | 101, 102 and the other chat dialogs |
-| `DialogFailure` | `packages/ui/src/components/dialog-frame/dialog-failure.tsx` (`DialogFrame.Failure`) | `title`, `reason`; `role="alert"` | 102 |
-| `SettingsCard density="relaxed"` | `settings/settings-card.tsx` over `List` (`lib/list-styles.ts`) | rows `List.Row` > `List.Content` (`List.Title`, `List.Description`) + `SettingsLane kind="control"`; no fill, 1px inset `border` ring, rows ruled by `shadow-rule` | 101, 102 |
-| `OptionSelect look="pill"` | `settings/scheduling/option-select.tsx` → `SelectTrigger variant="pill"` | `label`, `name`, `onChange`, `options`, `value`; 180px popup | Default reminder time |
-| `Switch size="compact"` | `packages/ui/src/components/inputs/switch.tsx` | `checked`, `onCheckedChange` | Desktop notifications |
-| `NotificationPrefsProvider` | `chat/prefs/notification-prefs-provider.tsx` (context in `notification-prefs-context.ts`) | `{ state: { desktop, blocked, reminderTime }, actions: { setDesktop, setReminderTime }, meta: { loaded } }` over `useChatPreferences` (TanStack Query, optimistic `PUT`) and `chatNotifier().permission()` | `NotificationsDialog`, `DesktopNotificationsRow`, `ReminderTimeRow`, `NotificationsBlocked`, `NotificationsCard` |
-| `reminderTimes`, `reminderClock` | `chat/reminder-times.ts` | 06:00 to 20:00 hourly plus a saved off-hour time; `"09:00"` → "9:00 AM" (`clock12`) | Default reminder time |
+| `DataTable variant="contained"` | `packages/ui/src/components/tables/data-table.tsx` | `columns`, `body` of `Group` blocks, `rowKey`, `label` | `NoticesTable` |
+| `Checkbox` | `packages/ui/src/components/inputs/checkbox.tsx` | `checked`, `disabled`, `onCheckedChange`, `aria-label` | each table cell |
+| `DialogFailure` | `packages/ui/src/components/dialog-frame/dialog-failure.tsx` (`DialogFrame.Failure`) | `title`, `reason`; `role="alert"` | `NotificationsBlocked` |
+| `SettingsCard` | `settings/layout/settings-card.tsx` over `List` | rows `List.Row` > `List.Content` + `SettingsLane kind="control"` | Desktop notifications, Default reminder time |
+| `OptionSelect look="pill"` | `settings/forms/option-select.tsx` | `label`, `name`, `onChange`, `options`, `value` | Default reminder time |
+| `NotificationPrefsProvider` | `settings/notifications/notification-prefs-provider.tsx` (context in `notification-prefs-context.ts`) | `{ state: { desktop, blocked, notices, reminderTime }, actions: { setDesktop, setNotice, setReminderTime }, meta: { loaded } }` over `useChatPreferences` (TanStack Query, optimistic `PUT`) and `chatNotifier().permission()` | `NotificationsSection` and its parts |
+| `NOTICE_GROUPS` | `settings/notifications/notice-rows.ts` | the groups, kinds and labels above | `NoticesTable` |
+| `reminderTimes`, `reminderClock` | `chat/later/reminder-times.ts` | 06:00 to 20:00 hourly plus a saved off-hour time; `"09:00"` → "9:00 AM" | Default reminder time |
 
-`NotificationsDialog` (`chat/prefs/notifications-dialog.tsx`) opens on `?prefs=notifications` (the only `prefs` value; `appearance` no longer decodes). While preferences load, `NotificationsCard` paints the same card inside `SkeletonScope`.
+While preferences load, `NotificationsSection` paints the same layout inside `SkeletonScope`. `/dev/notifications` previews the page with a fixture backend. The mail "needs a reply" desktop alert (`use-desktop-attention.ts`) only fires when `notices.mail.desktop` is on.
 
 ## Data
 
 | Reads | Writes |
 |---|---|
-| `GET /v1/chat/preferences` → `ChatPreferences`; browser `Notification.permission` | `PUT /v1/chat/preferences` with `desktopNotifications` or `reminderTime` |
+| `GET /v1/chat/preferences` → `ChatPreferences` (`notices`); browser `Notification.permission` | `PUT /v1/chat/preferences` with `desktopNotifications`, `reminderTime` or the whole `notices` object |
 
-Not shown: `notifyAbout`, `keywords` (still applied by `notify-rules.ts` with their saved values), `vipsWhilePaused`, `dndWhileOpen` (unused), `threadReplies`, `showPreview` (fixed `true`). Appearance fields (`density`, `names`, `sort`, `dmsTab`, `dmAvatars`, `hideMuted`) are controlled in root Settings at `/settings/appearance`. `homeChannel` (default `null`, meaning the first channel) is the searchable "Open Slack to" picker at the top of root Settings → Slack (`/settings/slack`, shown on web and desktop); it lists the first workspace's open channels by name, and Home (`g s`, ⌘1, the rail, the command menu) opens that channel, falling back to the first open channel when the workspace has no channel by that name. Notifications is the rail's bell tile (`g n`, ⌘2), so Home never lands there unless the workspace has no channels. No board yet. `showTabs` (default `true`) is the Show tabs switch under Theme. Off, with the sidebar open, removes the whole top bar (tabs, draft tabs and the bar's actions) so the sidebar and panel start at the top of the window; on desktop only back/forward stay, above the sidebar under the traffic lights. With the sidebar collapsed the bar comes back without tabs, so the sidebar can be reopened. Theme uses the shared theme provider and applies to every app; see Themes below.
+Not shown: `notifyAbout`, `keywords` (still applied by `notify-rules.ts` with their saved values), `threadReplies`, `showPreview` (fixed `true`). Appearance fields (`density`, `names`, `sort`, `dmsTab`, `dmAvatars`, `hideMuted`) are controlled in root Settings at `/settings/appearance`. `homeChannel` (default `null`, meaning the first channel) is the searchable "Open Slack to" picker at the top of root Settings → Slack (`/settings/slack`, shown on web and desktop); it lists the first workspace's open channels by name, and Home (`g s`, ⌘1, the rail, the command menu) opens that channel, falling back to the first open channel when the workspace has no channel by that name. Notifications is the rail's bell tile (`g n`, ⌘2), so Home never lands there unless the workspace has no channels. No board yet. `showTabs` (default `true`) is the Show tabs switch under Theme. Off, with the sidebar open, removes the whole top bar (tabs, draft tabs and the bar's actions) so the sidebar and panel start at the top of the window; on desktop only back/forward stay, above the sidebar under the traffic lights. With the sidebar collapsed the bar comes back without tabs, so the sidebar can be reopened. Theme uses the shared theme provider and applies to every app; see Themes below.
 
 ## Themes (130 to 134)
 
@@ -92,6 +111,6 @@ Palette limits: Ayu Light, Everforest Light and Rosé Pine Dawn needed most acce
 
 ## Implementation
 
-Built: the Notifications dialog and both entry points; two settings with optimistic saving; `threadReplies` and `showPreview` always enabled, including previously saved false values; root Settings → Appearance with theme, density, names, sort and the three sidebar switches. `/dev/appearance` previews the Settings page with a fixture backend. Theme selection preserves the server-rendered value during hydration.
+Built: Settings → Notifications with the table and both entry points (header bell, account menu), optimistic saving; `threadReplies` and `showPreview` always enabled, including previously saved false values; root Settings → Appearance with theme, density, names, sort and the three sidebar switches. `/dev/appearance` previews the Settings page with a fixture backend. Theme selection preserves the server-rendered value during hydration.
 
 Verified in light and dark. Required checks: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`.

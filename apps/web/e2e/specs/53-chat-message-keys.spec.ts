@@ -87,6 +87,29 @@ test("Escape leaves the message box, then J and K step through messages in view"
   await page.screenshot({ path: test.info().outputPath("stepped-down.png") });
 });
 
+test("T opens the selected message's thread with the reply box focused", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "general").click();
+  const box = composer(page, "Message #general");
+  const text = `thread-key-${Date.now()}`;
+  await box.click();
+  await page.keyboard.insertText(text);
+  await box.press("Enter");
+  await expect(message(page, text)).toBeVisible();
+  await page.mouse.move(0, 0);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("k");
+  await expect(selected(page)).toHaveCount(1);
+  await page.keyboard.press("t");
+  const reply = composer(page, "Reply…");
+  await expect(reply).toBeFocused();
+  await page.keyboard.insertText("typed");
+  await expect(reply).toHaveText("typed");
+  await page.screenshot({ path: test.info().outputPath("thread-focused.png") });
+});
+
 test("⌘I jumps to the message box and leaves it again", async ({ page }) => {
   await openChat(page);
   await sidebarLink(page, "general").click();

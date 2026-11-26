@@ -9,6 +9,7 @@ import {
   type TaskView,
   VIEWER,
 } from "@avazal/schema/tasks/tasks";
+import { WorkItemId } from "@avazal/schema/tasks/work";
 import type { DoneHolds } from "@/tasks/done-holds";
 import { type ApplyInput, applyView } from "@/tasks/views/apply-view";
 import { DUE_WINDOWS } from "@/tasks/views/due-windows";
@@ -160,6 +161,33 @@ describe("applyView", () => {
 
   test("Completed is newest first", () => {
     expect(ids(run("@completed"))).toEqual(["r474", "r475"]);
+  });
+
+  test("archived items leave every tab for their own Archived tab", () => {
+    const plain = sourceOf();
+    expect(viewTabsOf(plain).map((tab) => tab.id)).not.toContain("@archived");
+    const source = {
+      ...plain,
+      tasks: plain.tasks.map((task) =>
+        task.id === "r471" || task.id === "r475"
+          ? {
+              ...task,
+              work: {
+                id: WorkItemId.make(
+                  `00000000-0000-4000-a000-${"1".padStart(12, "0")}`
+                ),
+                key: "WORK-1",
+                mergeRule: { enabled: false, revision: 0 },
+                archived: true,
+              },
+            }
+          : task
+      ),
+    };
+    expect(ids(run("@open", { source }))).toEqual(["r470", "r472", "r473"]);
+    expect(ids(run("@completed", { source }))).toEqual(["r474"]);
+    expect(ids(run("@archived", { source }))).toEqual(["r471", "r475"]);
+    expect(run("@open", { source }).counts.get("@all")).toBe(4);
   });
 
   test("a custom view uses its own positions and the viewer filter", () => {

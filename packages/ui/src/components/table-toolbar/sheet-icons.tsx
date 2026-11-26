@@ -60,6 +60,10 @@ export const TitleLinkGlyph = glyph(
   13,
   1.4
 );
+export const ArchiveGlyph = glyph(
+  "M2.5 3.5h11v3h-11zM3.5 6.5v6h9v-6M6.5 9h3",
+  14
+);
 export const ArrowGlyph = glyph("M5 11l6-6M6 5h5v5", 11, 1.6);
 export const ToolSearchGlyph = glyph(
   "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10Zm3.6-1.4L14 14",

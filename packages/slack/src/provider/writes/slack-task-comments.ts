@@ -1,5 +1,10 @@
-import { type ChatProviderError, Rejected } from "@avazal/chat/domain/errors";
+import {
+  type ChatProviderError,
+  type ChatWriteError,
+  Rejected,
+} from "@avazal/chat/domain/errors";
 import type { ChatSession } from "@avazal/chat/ports/chat-provider";
+import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { TaskCommentThread } from "@avazal/schema/tasks/comments";
 import { Effect, Option, Schema } from "effect";
@@ -95,7 +100,7 @@ export const makeTaskComments = ({
     channel: ExternalId,
     root: ExternalId,
     cursor?: string
-  ) => ReturnType<ChatSession["replies"]>;
+  ) => Effect.Effect<ChangePage, ChatWriteError>;
   readonly send: ChatSession["send"];
 }): TaskCommentMethods => {
   const taskComments = (
@@ -116,7 +121,14 @@ export const makeTaskComments = ({
         Option.getOrNull(page.next),
         cursor === undefined ? undefined : root
       );
-      return thread ?? (yield* NO_COMMENTS);
+      return thread === null
+        ? yield* NO_COMMENTS
+        : {
+            ...thread,
+            ...(page.continuation === undefined
+              ? {}
+              : { continuation: page.continuation }),
+          };
     });
 
   const taskCommentsFrom = (
@@ -138,7 +150,15 @@ export const makeTaskComments = ({
               page.nextCursor,
               itemId === undefined ? undefined : commentThread(fileId, itemId)
             );
-      return thread ? { ...thread, hasMore: page.hasMore } : yield* NO_COMMENTS;
+      return thread
+        ? {
+            ...thread,
+            hasMore: page.hasMore,
+            ...(page.continuation === undefined
+              ? {}
+              : { continuation: page.continuation }),
+          }
+        : yield* NO_COMMENTS;
     }).pipe(Effect.withSpan("SlackSession.taskCommentsFrom"));
 
   return {
