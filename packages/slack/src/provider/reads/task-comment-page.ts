@@ -1,3 +1,4 @@
+import { isCommentRootSubtype } from "@avazal/chat/domain/messages/comment-root";
 import { Effect, Option, Stream } from "effect";
 import type { SlackMessage } from "../../schemas/messages/message";
 import type { MessagePage } from "../../schemas/responses";
@@ -9,7 +10,7 @@ interface TaskCommentPage {
 }
 
 const isRoot = (message: typeof SlackMessage.Type, root: string) =>
-  message.subtype === "list_record_comment" || message.ts === root;
+  isCommentRootSubtype(message.subtype) || message.ts === root;
 
 export const readTaskCommentPage = <E, R>(
   read: (cursor: string | undefined) => Effect.Effect<MessagePage, E, R>,

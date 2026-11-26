@@ -5,7 +5,6 @@ import {
   SlackError,
   textParam,
 } from "../http/params";
-import { postComment } from "../lists/list-comments";
 import {
   type FakePostInput,
   findMessage,
@@ -14,6 +13,7 @@ import {
 } from "../messages/messages";
 import { changeReaction } from "../messages/reactions";
 import { answerMentions } from "../workspace/agents";
+import { postComment } from "../workspace/file-comments";
 import {
   joinedConversation,
   visibleConversation,

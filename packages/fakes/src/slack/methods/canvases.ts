@@ -3,6 +3,7 @@ import {
   applyFakeBlockChange,
   type BlockChange,
   fakeCanvasHtml,
+  fakeCanvasSections,
 } from "../canvas/canvas-blocks";
 import {
   canvasEditError,
@@ -69,6 +70,9 @@ const blockChange = (
   return { operation: change.operation, section_id: sectionId, markdown };
 };
 const decodeChanges = Schema.decodeUnknownOption(Schema.Array(Change));
+const decodeCriteria = Schema.decodeUnknownOption(
+  Schema.Struct({ contains_text: Schema.String })
+);
 
 const requireScope = (
   { state }: MethodContext,
@@ -166,6 +170,25 @@ export const canvasMethods: MethodFamily = {
     const heading = stale?.title ?? file.title;
     return {
       content: canvas.exportMarkdown ?? `# ${heading}\n\n${canvas.markdown}`,
+    };
+  }),
+  "canvases.sections.lookup": userMethod((context, caller) => {
+    requireScope(context, caller, "canvases:read");
+    const canvas = context.state.workspace.surfaces.canvases.get(
+      requiredParam(context.params, "canvas_id")
+    );
+    if (canvas === undefined) {
+      throw new SlackError({ code: "canvas_not_found" });
+    }
+    const criteria = decodeCriteria(jsonParam(context.params, "criteria"));
+    if (criteria._tag === "None") {
+      throw new SlackError({ code: "invalid_arguments" });
+    }
+    const wanted = criteria.value.contains_text;
+    return {
+      sections: fakeCanvasSections(canvas)
+        .filter(({ text }) => text.includes(wanted))
+        .map(({ id }) => ({ id })),
     };
   }),
   "canvases.edit": userMethod((context, caller) => {

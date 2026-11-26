@@ -5,6 +5,11 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
+import {
+  CanvasCommentStart,
+  CanvasCommentStarted,
+  CanvasComments,
+} from "../../documents/canvas-comments";
 import { Authentication } from "../../principal";
 import {
   TaskCommentCreate,
@@ -244,6 +249,27 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
     )
       .setPath(FilePath)
       .addSuccess(CanvasDocument)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "canvasComments",
+      "/v1/chat/conversations/:conversationId/canvases/:fileId/comments"
+    )
+      .setPath(FilePath)
+      .addSuccess(CanvasComments)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "startCanvasComment",
+      "/v1/chat/conversations/:conversationId/canvases/:fileId/comments"
+    )
+      .setPath(FilePath)
+      .setPayload(CanvasCommentStart)
+      .addSuccess(CanvasCommentStarted)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )

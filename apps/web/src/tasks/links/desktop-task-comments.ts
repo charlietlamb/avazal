@@ -9,7 +9,7 @@ import { desktop } from "@/lib/desktop/desktop";
 
 const CommentRoot = Schema.Struct({
   ts: Schema.String,
-  subtype: Schema.Literal("list_record_comment"),
+  subtype: Schema.Literal("list_record_comment", "document_comment_root"),
 });
 const isCommentRoot = Schema.is(CommentRoot);
 const isSentReply = Schema.is(Schema.Struct({ client_msg_id: Schema.String }));
