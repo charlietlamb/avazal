@@ -1,0 +1,13 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker"
+NOTICE:  database "e2e_23315" does not exist, skipping
+stack ready web=http://127.0.0.1:38051 server=http://127.0.0.1:39291 db=e2e_23315
+
+Running 4 tests using 1 worker
+
+  ✓  1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:34:1 › searches across channels and persists an unimported message reference (13.5s)
+MESSAGE PICKER slack=250ms cold=868ms warm=210ms coldRequests=1
+  ✓  2 apps/web/e2e/specs/45-todo-message-picker.spec.ts:101:1 › debounces, reuses cached results and supports keyboard selection and paste (8.4s)
+  ✓  3 apps/web/e2e/specs/45-todo-message-picker.spec.ts:167:1 › ignores stale results and allows genuine retry after a search failure (7.8s)
+  ✓  4 apps/web/e2e/specs/45-todo-message-picker.spec.ts:205:1 › resolves an unimported message in a known channel and exits an untouched editor (10.0s)
+
+  4 passed (1.0m)

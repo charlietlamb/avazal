@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { makeRng, type Rng } from "../fuzz/rng";
 
-const SEEDS = (process.env.PANE_HOVER_FUZZ_SEEDS ?? "5,17,29,41,53,67")
+const SEEDS = (process.env.PANE_HOVER_FUZZ_SEEDS ?? "4,5,17,29,41,53,67")
   .split(",")
   .map(Number);
 const STEPS = Number(process.env.PANE_HOVER_FUZZ_STEPS ?? 14);
@@ -10,6 +10,8 @@ const BOARDS = [
   "13-data-narrow-window",
   "33-editing-read-only-list",
   "44-pane-empty-item",
+  "schema-variation",
+  "schema-variation-read-only",
 ] as const;
 const WIDTHS = [1176, 900] as const;
 const BLEED = 8;
