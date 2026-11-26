@@ -119,6 +119,11 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
               }
         );
       }),
+    clearFaults: () =>
+      configure(() => {
+        state.harness.failures.length = 0;
+        state.harness.limits.clear();
+      }),
     failNext: (method, status) =>
       configure(() => state.harness.failures.push({ method, status })),
     refuseNext: (method, error) =>

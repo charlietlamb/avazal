@@ -253,6 +253,7 @@ it.layer(ChatTestLive)("sidebar badge counts", (it) => {
     "a muted channel still counts direct mentions but not @channel",
     () =>
       Effect.gen(function* () {
+        yield* TestClock.setTime(1000 * 1000);
         const setup = yield* setUpWorkspace("sidebar_muted");
         yield* setup.apply([
           conversation(QUIET),
