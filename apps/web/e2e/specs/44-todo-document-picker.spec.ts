@@ -54,10 +54,6 @@ for (const fileMs of [250, 1500]) {
       40
     );
     expect(listMs).toBeLessThan(1000);
-    await page.goto(listUrl());
-    await expect(
-      page.getByRole("button", { name: "New item" }).first()
-    ).toBeVisible();
     let requests = 0;
     page.on("request", (request) => {
       if (new URL(request.url()).pathname === "/v1/documents") {
@@ -67,6 +63,10 @@ for (const fileMs of [250, 1500]) {
     const loaded = page.waitForResponse(
       (reply) => new URL(reply.url()).pathname === "/v1/documents"
     );
+    await page.goto(listUrl());
+    await expect(
+      page.getByRole("button", { name: "New item" }).first()
+    ).toBeVisible();
     await page.getByRole("button", { name: "New item" }).first().click();
     await loaded;
     const attach = page.getByRole("button", { name: "Attach", exact: true });
