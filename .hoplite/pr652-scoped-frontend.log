@@ -1,0 +1,29 @@
+bun test v1.3.14 (0d9b296a)
+
+apps/web/src/components/tasks/messages/message-search-query.test.ts:
+(pass) Todo message search query > isolates picker queries and does not reuse previous results [0.16ms]
+(pass) Todo message search query > stops pagination when results end or five pages have loaded [0.07ms]
+(pass) saved remote references revalidate rather than retaining permission-sensitive previews [0.05ms]
+(pass) saved remote reference endpoint > parses the external target and only treats searched null as unavailable [3.26ms]
+(pass) saved remote reference endpoint > provider failures reject and a subsequent retry makes a fresh request [1.15ms]
+(pass) saved remote reference endpoint > rejects invalid links before contacting the server [0.25ms]
+(pass) search and saved-reference caches isolate Slack identities within a workspace [0.07ms]
+
+apps/web/src/components/tasks/messages/message-search-state.test.tsx:
+(pass) ignores delayed selection after input changes [26.50ms]
+(pass) ignores delayed selection after workspace changes [9.18ms]
+(pass) ignores delayed selection after identity changes [7.37ms]
+(pass) ignores delayed selection after unmount changes [11.77ms]
+(pass) revalidates the same reference independently after identity changes when the new identity is authorized [22.76ms]
+(pass) revalidates the same reference independently after identity changes when the new identity is rejected [13.47ms]
+(pass) authorized selection succeeds and rejected selection retains errors and resets search [14.18ms]
+
+apps/web/src/components/chat/surfaces/with-members.test.tsx:
+(pass) preserves the draft across member transitions (initially populated: %s) [14.81ms]
+(pass) preserves the draft across member transitions (initially populated: %s) [4.82ms]
+(pass) merges supplied members without replacing parent directory members [2.59ms]
+
+ 17 pass
+ 0 fail
+ 86 expect() calls
+Ran 17 tests across 3 files. [603.00ms]

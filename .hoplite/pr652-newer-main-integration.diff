@@ -1,0 +1,751 @@
+diff --git a/apps/web/e2e/design-specs/todo-pane-hover-fuzz.spec.ts b/apps/web/e2e/design-specs/todo-pane-hover-fuzz.spec.ts
+index 6bf78f64c..57efba3f9 100644
+--- a/apps/web/e2e/design-specs/todo-pane-hover-fuzz.spec.ts
++++ b/apps/web/e2e/design-specs/todo-pane-hover-fuzz.spec.ts
+@@ -1,7 +1,7 @@
+ import { expect, type Locator, type Page, test } from "@playwright/test";
+ import { makeRng, type Rng } from "../fuzz/rng";
+ 
+-const SEEDS = (process.env.PANE_HOVER_FUZZ_SEEDS ?? "5,17,29,41,53,67")
++const SEEDS = (process.env.PANE_HOVER_FUZZ_SEEDS ?? "4,5,17,29,41,53,67")
+   .split(",")
+   .map(Number);
+ const STEPS = Number(process.env.PANE_HOVER_FUZZ_STEPS ?? 14);
+@@ -10,6 +10,8 @@ const BOARDS = [
+   "13-data-narrow-window",
+   "33-editing-read-only-list",
+   "44-pane-empty-item",
++  "schema-variation",
++  "schema-variation-read-only",
+ ] as const;
+ const WIDTHS = [1176, 900] as const;
+ const BLEED = 8;
+diff --git a/apps/web/src/components/dev/todo-sheet/todo-sheet-scenes.ts b/apps/web/src/components/dev/todo-sheet/todo-sheet-scenes.ts
+index 1a4af80c9..2caca2668 100644
+--- a/apps/web/src/components/dev/todo-sheet/todo-sheet-scenes.ts
++++ b/apps/web/src/components/dev/todo-sheet/todo-sheet-scenes.ts
+@@ -12,6 +12,10 @@ import {
+   tasksOf,
+ } from "@/components/dev/todo-sheet/todo-sheet-fixture";
+ import { MANY, ROWS } from "@/components/dev/todo-sheet/todo-sheet-items";
++import {
++  SCHEMA_FIELDS,
++  SCHEMA_TASKS,
++} from "@/components/dev/todo-sheet/todo-sheet-schemas";
+ import { STATUS_PICKER_FIELD } from "@/components/dev/todo-sheet/todo-status-field";
+ import { DUE_WINDOWS } from "@/tasks/views/due-windows";
+ import { markEdited } from "@/tasks/views/list-views";
+@@ -217,6 +221,27 @@ const SCENES = {
+   }),
+   "status-picker": scene({ fields: [STATUS_PICKER_FIELD] }),
+   "board-loading": scene({ layout: "board", loading: true }),
++  "schema-variation": scene({ fields: SCHEMA_FIELDS, tasks: SCHEMA_TASKS }),
++  "schema-variation-narrow": scene({
++    fields: SCHEMA_FIELDS,
++    tasks: SCHEMA_TASKS,
++    width: NARROW,
++  }),
++  "schema-variation-read-only": scene({
++    fields: SCHEMA_FIELDS,
++    readOnly: true,
++    tasks: SCHEMA_TASKS,
++  }),
++  "schema-variation-table": scene({
++    fields: SCHEMA_FIELDS,
++    tasks: SCHEMA_TASKS,
++    view: edited({ hidden: ["Message", "Context", "Due"] }),
++  }),
++  "schema-variation-list": scene({
++    fields: SCHEMA_FIELDS,
++    layout: "list",
++    tasks: SCHEMA_TASKS,
++  }),
+ } satisfies Record<string, TodoSheetScene>;
+ 
+ export type TodoSheetBoard = keyof typeof SCENES;
+diff --git a/apps/web/src/components/dev/todo-sheet/todo-sheet-schemas.ts b/apps/web/src/components/dev/todo-sheet/todo-sheet-schemas.ts
+new file mode 100644
+index 000000000..650970c3e
+--- /dev/null
++++ b/apps/web/src/components/dev/todo-sheet/todo-sheet-schemas.ts
+@@ -0,0 +1,97 @@
++import { ExternalId } from "@avazal/schema/chat/ids";
++import type {
++  ChoiceOption,
++  FieldValue,
++  Task,
++  TaskField,
++} from "@avazal/schema/tasks/tasks";
++import {
++  sheetTaskId,
++  tasksOf,
++} from "@/components/dev/todo-sheet/todo-sheet-fixture";
++import { ROWS } from "@/components/dev/todo-sheet/todo-sheet-items";
++
++const option = (id: string, label: string): ChoiceOption => ({
++  id,
++  label,
++  color: "blue",
++  group: null,
++});
++
++const choice = (
++  id: string,
++  name: string,
++  multi: boolean,
++  options: readonly ChoiceOption[]
++): TaskField => ({
++  id,
++  name,
++  type: { _tag: "Choice", variant: "select", multi, options },
++  role: null,
++  editable: true,
++  system: false,
++});
++
++export const SCHEMA_FIELDS: readonly TaskField[] = [
++  choice("Status", "Status", false, [
++    option("todo", "Not started"),
++    option("doing", "In progress"),
++    option("review", "In review"),
++    option("done", "Done"),
++    option("legal", "Waiting on legal sign-off from the procurement team"),
++    option("blocked", "🚧 Blocked · ブロック中"),
++  ]),
++  choice("Labels", "Labels", true, [
++    option("billing", "Billing"),
++    option("checkout", "Checkout"),
++    option("pricing", "Pricing"),
++  ]),
++  choice("Stage", "Stage", false, []),
++  {
++    id: "Reviewer",
++    name: "Reviewer",
++    type: { _tag: "Person", multi: false },
++    role: null,
++    editable: true,
++    system: false,
++  },
++  {
++    id: "Creator",
++    name: "Created by",
++    type: { _tag: "Person", multi: false },
++    role: null,
++    editable: false,
++    system: true,
++  },
++];
++
++const choices = (...ids: string[]): FieldValue => ({ _tag: "Choices", ids });
++const people = (...ids: string[]): FieldValue => ({
++  _tag: "People",
++  ids: ids.map((id) => ExternalId.make(id)),
++});
++
++const EXTRA_VALUES: Readonly<Record<string, Task["values"]>> = {
++  [sheetTaskId(1)]: {
++    Status: choices("doing"),
++    Labels: choices("billing", "pricing", "Col0GONE", "checkout"),
++    Reviewer: people("U0TANVIR5"),
++    Creator: people("U0CHARLIE"),
++  },
++  [sheetTaskId(2)]: {
++    Status: choices("Col0DELETED"),
++    Stage: choices("Col0GHOST"),
++    Reviewer: people("U0GONE"),
++  },
++  [sheetTaskId(4)]: { Status: choices("blocked") },
++  [sheetTaskId(5)]: {
++    Status: choices("legal"),
++    Labels: choices(),
++    Creator: people("U0GONE"),
++  },
++};
++
++export const SCHEMA_TASKS: readonly Task[] = tasksOf(ROWS).map((task) => ({
++  ...task,
++  values: { ...task.values, ...EXTRA_VALUES[task.id] },
++}));
+diff --git a/apps/web/src/components/tasks/cells/cell-look.ts b/apps/web/src/components/tasks/cells/cell-look.ts
+index 055c259fd..fdce0948d 100644
+--- a/apps/web/src/components/tasks/cells/cell-look.ts
++++ b/apps/web/src/components/tasks/cells/cell-look.ts
+@@ -55,7 +55,7 @@ export const PANE_CHIP_LOOK: CellLook = {
+   faint: false,
+   hint: "flex min-w-0 items-center gap-1.5 text-ink-muted",
+   lane: cn(
+-    "flex h-7 min-w-0 max-w-full items-center gap-1.5 px-2 text-ink text-xs leading-4 shadow-line [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-icon",
++    "flex h-7 min-w-0 max-w-full items-center gap-1.5 px-2 text-ink text-xs leading-4 shadow-line [&_[data-design=choice-chip]]:bg-transparent [&_[data-design=choice-chip]]:px-0 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-icon",
+     PANE_TILE,
+     "rounded-control"
+   ),
+diff --git a/apps/web/src/components/tasks/cells/choice-chip.tsx b/apps/web/src/components/tasks/cells/choice-chip.tsx
+index d86600074..4c365ccb3 100644
+--- a/apps/web/src/components/tasks/cells/choice-chip.tsx
++++ b/apps/web/src/components/tasks/cells/choice-chip.tsx
+@@ -3,7 +3,10 @@ import { ChoiceDot } from "@/components/tasks/cells/choice-dot";
+ 
+ export function ChoiceChip({ option }: { readonly option: ChoiceOption }) {
+   return (
+-    <span className="flex h-5.5 min-w-0 items-center gap-1.25 rounded-sm bg-chip px-1.75">
++    <span
++      className="flex h-5.5 min-w-0 items-center gap-1.25 rounded-sm bg-chip px-1.75"
++      data-design="choice-chip"
++    >
+       <ChoiceDot option={option} />
+       <span className="truncate font-medium text-ink-body text-xs">
+         {option.label}
+diff --git a/apps/web/src/components/tasks/cells/field-cell.tsx b/apps/web/src/components/tasks/cells/field-cell.tsx
+index 8f836cdd7..fc300c3d5 100644
+--- a/apps/web/src/components/tasks/cells/field-cell.tsx
++++ b/apps/web/src/components/tasks/cells/field-cell.tsx
+@@ -23,6 +23,7 @@ import { FieldView } from "@/components/tasks/cells/field-view";
+ import { MessageCell } from "@/components/tasks/messages/message-cell";
+ import { useTasks } from "@/components/tasks/tasks-context";
+ import { cellKey } from "@/tasks/cells/cell-focus";
++import { isBlankValue, shownValue } from "@/tasks/cells/shown-value";
+ import { isInputKind } from "@/tasks/cells/value-input";
+ import { isTaskDone } from "@/tasks/task-done";
+ 
+@@ -37,9 +38,6 @@ const editorOf = (type: FieldType) =>
+     ? ChannelEditor
+     : FIELD_EDITORS[type._tag];
+ 
+-const blank = (value: FieldValue, field: TaskField) =>
+-  value._tag === "Empty" && field.type._tag !== "Checkbox";
+-
+ const dateGlyph = (field: TaskField, look: CellLook) =>
+   look.named && field.type._tag === "Date" ? <FieldIcon field={field} /> : null;
+ 
+@@ -83,7 +81,7 @@ export const FieldCell = memo(function FieldCell({
+     );
+     start();
+   };
+-  const empty = blank(value, field);
++  const empty = isBlankValue(field, value);
+   const view = empty ? (
+     <EmptyHint field={field} look={look} />
+   ) : (
+@@ -97,7 +95,7 @@ export const FieldCell = memo(function FieldCell({
+           today,
+         }}
+         field={field}
+-        value={value}
++        value={shownValue(field, value)}
+       />
+     </>
+   );
+diff --git a/apps/web/src/components/tasks/menus/picker-menu.test.ts b/apps/web/src/components/tasks/menus/picker-menu.test.ts
+new file mode 100644
+index 000000000..23b6145ba
+--- /dev/null
++++ b/apps/web/src/components/tasks/menus/picker-menu.test.ts
+@@ -0,0 +1,17 @@
++import { expect, test } from "bun:test";
++import { toggled } from "@/components/tasks/menus/picker-menu";
++
++test("toggling a multi-select keeps ids the column no longer offers", () => {
++  const stored = ["billing", "Col0GONE"];
++  expect(toggled(stored, "pricing", true)).toEqual([
++    "billing",
++    "Col0GONE",
++    "pricing",
++  ]);
++  expect(toggled(stored, "billing", true)).toEqual(["Col0GONE"]);
++});
++
++test("a single select replaces whatever was stored", () => {
++  expect(toggled(["Col0GONE"], "doing", false)).toEqual(["doing"]);
++  expect(toggled(["doing"], "doing", false)).toEqual([]);
++});
+diff --git a/apps/web/src/components/tasks/menus/picker-menu.tsx b/apps/web/src/components/tasks/menus/picker-menu.tsx
+index b7899f08c..f85974b5a 100644
+--- a/apps/web/src/components/tasks/menus/picker-menu.tsx
++++ b/apps/web/src/components/tasks/menus/picker-menu.tsx
+@@ -16,7 +16,11 @@ export interface PickerOption {
+   readonly text: string;
+ }
+ 
+-const toggled = (selected: readonly string[], id: string, multi: boolean) => {
++export const toggled = (
++  selected: readonly string[],
++  id: string,
++  multi: boolean
++) => {
+   if (!multi) {
+     return selected.includes(id) ? [] : [id];
+   }
+@@ -76,6 +80,11 @@ export function PickerMenu({
+         {search === undefined ? null : (
+           <PickerSearch label={search} onChange={setQuery} value={query} />
+         )}
++        {shown.length === 0 ? (
++          <DropdownMenuItem disabled>
++            {options.length === 0 ? "No options" : "No matches"}
++          </DropdownMenuItem>
++        ) : null}
+         {shown.map((option) => (
+           <DropdownMenuCheckboxItem
+             checked={selected.includes(option.id)}
+@@ -84,11 +93,12 @@ export function PickerMenu({
+             onCheckedChange={() =>
+               onChange(toggled(selected, option.id, multi))
+             }
++            title={option.text}
+           >
+             {option.label}
+           </DropdownMenuCheckboxItem>
+         ))}
+-        {selected.length === 0 ? null : (
++        {options.some((option) => selected.includes(option.id)) ? (
+           <>
+             <DropdownMenuSeparator />
+             <DropdownMenuItem
+@@ -98,7 +108,7 @@ export function PickerMenu({
+               Clear
+             </DropdownMenuItem>
+           </>
+-        )}
++        ) : null}
+       </DropdownMenuContent>
+     </DropdownMenu>
+   );
+diff --git a/apps/web/src/components/tasks/pane/task-pane-fields.test.tsx b/apps/web/src/components/tasks/pane/task-pane-fields.test.tsx
+new file mode 100644
+index 000000000..8d2ee39dd
+--- /dev/null
++++ b/apps/web/src/components/tasks/pane/task-pane-fields.test.tsx
+@@ -0,0 +1,230 @@
++import { expect, test } from "bun:test";
++import { ExternalId } from "@avazal/schema/chat/ids";
++import type {
++  ChoiceOption,
++  FieldValue,
++  Task,
++  TaskField,
++  TaskSource,
++} from "@avazal/schema/tasks/tasks";
++import { renderToStaticMarkup } from "react-dom/server";
++import {
++  type ChatDirectory,
++  ChatDirectoryContext,
++} from "@/components/chat/shell/chat-context";
++import { TaskPaneFields } from "@/components/tasks/pane/task-pane-fields";
++import {
++  TasksContext,
++  type TasksContextValue,
++} from "@/components/tasks/tasks-context";
++import { makeRng, type Rng } from "../../../../e2e/fuzz/rng";
++
++const SEEDS = 200;
++const LABELS = [
++  "Not started",
++  "In progress",
++  "Waiting on legal sign-off from the procurement team",
++  "🚧 Blocked · ブロック中",
++  "Done",
++] as const;
++const NAMES = ["Status", "Labels", "Stage", "Reviewer", "Effort", "Ship"];
++const ROLES = [null, null, "status", "priority", "assignee", "due"] as const;
++const LABEL = /<dt[^>]*>(.*?)<\/dt>/;
++const ROW = /data-design="todo-pane-field"[^>]*>(.*?)<\/dd>/g;
++const CONTROL = /<button|<input|role="checkbox"/;
++const MEMBER = ExternalId.make("U0KNOWN");
++
++const directory = {
++  emoji: new Map(),
++  members: new Map(),
++  now: new Date(2026, 10, 22, 12, 0),
++} as unknown as ChatDirectory;
++
++const optionsOf = (rng: Rng, prefix: string): readonly ChoiceOption[] =>
++  LABELS.slice(0, rng.int(0, LABELS.length)).map((label, index) => ({
++    id: `${prefix}${index}`,
++    label,
++    color: rng.chance(0.5) ? "blue" : null,
++    group: null,
++  }));
++
++const typeOf = (rng: Rng, id: string): TaskField["type"] => {
++  switch (rng.int(0, 4)) {
++    case 0:
++      return {
++        _tag: "Choice",
++        variant: rng.pick(["select", "status", "priority"] as const),
++        multi: rng.chance(0.5),
++        options: optionsOf(rng, id),
++      };
++    case 1:
++      return { _tag: "Person", multi: rng.chance(0.5) };
++    case 2:
++      return { _tag: "Date" };
++    case 3:
++      return { _tag: "Number" };
++    default:
++      return { _tag: "Checkbox" };
++  }
++};
++
++const randomValue = (rng: Rng, field: TaskField): FieldValue | undefined => {
++  const { type } = field;
++  if (rng.chance(0.25)) {
++    return;
++  }
++  switch (type._tag) {
++    case "Choice":
++      return {
++        _tag: "Choices",
++        ids: [
++          ...type.options
++            .filter(() => rng.chance(0.4))
++            .map((option) => option.id),
++          ...(rng.chance(0.4) ? ["Col0GONE"] : []),
++        ],
++      };
++    case "Person":
++      return {
++        _tag: "People",
++        ids: rng.chance(0.3)
++          ? []
++          : [rng.pick([MEMBER, ExternalId.make("U0GONE")])],
++      };
++    case "Date":
++      return { _tag: "Date", date: "2026-11-30" };
++    case "Number":
++      return rng.chance(0.2)
++        ? { _tag: "Text", rich: { blocks: [] } }
++        : { _tag: "Number", value: rng.int(0, 9) };
++    default:
++      return { _tag: "Checkbox", checked: rng.chance(0.5) };
++  }
++};
++
++const schemaOf = (rng: Rng): readonly TaskField[] =>
++  NAMES.filter(() => rng.chance(0.6)).map((name, index) => ({
++    id: `F${index}`,
++    name: rng.chance(0.2) ? `${name} for the enterprise rollout team` : name,
++    type: typeOf(rng, `F${index}:`),
++    role: rng.pick(ROLES),
++    editable: rng.chance(0.7),
++    system: false,
++  }));
++
++const render = (fields: readonly TaskField[], task: Task) =>
++  renderToStaticMarkup(
++    <ChatDirectoryContext value={directory}>
++      <TasksContext
++        value={
++          {
++            attachFiles: () => Promise.resolve(),
++            cells: fields,
++            conversation: { workspaceId: "W0TEST" },
++            doneField: undefined,
++            editing: null,
++            nameOf: () => "",
++            people: [],
++            save: () => undefined,
++            setEditing: () => undefined,
++            source: { fields } as unknown as TaskSource,
++            today: "2026-11-22",
++          } as unknown as TasksContextValue
++        }
++      >
++        <TaskPaneFields task={task} />
++      </TasksContext>
++    </ChatDirectoryContext>
++  );
++
++const text = (html: string) =>
++  html
++    .replace(/<[^>]+>/g, " ")
++    .replace(/&amp;/g, "&")
++    .replace(/&#x27;/g, "'")
++    .replace(/\s+/g, " ");
++
++const holdsValue = (field: TaskField, value: FieldValue | undefined) => {
++  const { type } = field;
++  switch (value?._tag) {
++    case "Choices":
++      return (
++        type._tag === "Choice" &&
++        value.ids.some((id) => type.options.some((option) => option.id === id))
++      );
++    case "People":
++      return type._tag === "Person" && value.ids.length > 0;
++    case "Date":
++    case "Number":
++    case "Checkbox":
++      return type._tag === value._tag;
++    default:
++      return false;
++  }
++};
++
++test("the pane renders any list schema without fabricated or blank properties", () => {
++  for (let seed = 1; seed <= SEEDS; seed++) {
++    const rng = makeRng(seed * 104_729);
++    const fields = schemaOf(rng);
++    const values = Object.fromEntries(
++      fields.flatMap((field) => {
++        const value = randomValue(rng, field);
++        return value === undefined ? [] : [[field.id, value] as const];
++      })
++    );
++    const task = { id: ExternalId.make("Rec1"), values } as unknown as Task;
++    const html = render(fields, task);
++    const shown = text(html);
++    const visible = fields.filter(
++      (field) => field.editable || holdsValue(field, values[field.id])
++    );
++    const where = `seed ${seed}: ${JSON.stringify({ fields, values })}`;
++    const rows = [...html.matchAll(ROW)].map(([, row = ""]) => ({
++      name: text(LABEL.exec(row)?.[1] ?? "").trim(),
++      row,
++    }));
++    expect(rows.map((each) => each.name).toSorted(), where).toEqual(
++      visible.map((field) => field.name).toSorted()
++    );
++    for (const field of fields) {
++      const value = values[field.id];
++      if (field.type._tag !== "Choice") {
++        continue;
++      }
++      const picked = value?._tag === "Choices" ? value.ids : [];
++      for (const option of field.type.options) {
++        if (!picked.includes(option.id) && option.label !== field.name) {
++          const elsewhere = fields.some(
++            (other) =>
++              other !== field &&
++              other.type._tag === "Choice" &&
++              other.type.options.some(
++                (each) =>
++                  each.label === option.label &&
++                  values[other.id]?._tag === "Choices"
++              )
++          );
++          if (!elsewhere) {
++            expect(shown, `${where}: unpicked ${option.label}`).not.toContain(
++              option.label
++            );
++          }
++        }
++      }
++    }
++    expect(shown, where).not.toContain("Col0GONE");
++    if (!fields.some((field) => field.name.startsWith("Status"))) {
++      expect(shown, where).not.toContain("Status");
++    }
++    for (const { name, row } of rows) {
++      const field = fields.find((each) => each.name === name);
++      const lane = text(row.replace(LABEL, "")).trim();
++      const checkbox = field?.type._tag === "Checkbox";
++      expect(lane.length > 0 || checkbox, `${where}: blank ${row}`).toBe(true);
++      expect(CONTROL.test(row), `${where}: control ${row}`).toBe(
++        field?.editable === true
++      );
++    }
++  }
++});
+diff --git a/apps/web/src/components/tasks/pane/task-pane-fields.tsx b/apps/web/src/components/tasks/pane/task-pane-fields.tsx
+index b2dd1a16d..7009699c9 100644
+--- a/apps/web/src/components/tasks/pane/task-pane-fields.tsx
++++ b/apps/web/src/components/tasks/pane/task-pane-fields.tsx
+@@ -11,10 +11,19 @@ import {
+   useTaskFiles,
+ } from "@/components/tasks/files/use-task-files";
+ import { useTasks } from "@/components/tasks/tasks-context";
++import { isBlankValue } from "@/tasks/cells/shown-value";
+ 
+ const SECTION_KINDS: ReadonlySet<string> = new Set(["Text", "Ref", "Unknown"]);
++const CHIP_ROLES: ReadonlySet<string> = new Set([
++  "assignee",
++  "due",
++  "priority",
++  "status",
++]);
+ 
+ const isSection = (field: TaskField) => SECTION_KINDS.has(field.type._tag);
++const isChip = (field: TaskField) =>
++  !isSection(field) && field.role !== null && CHIP_ROLES.has(field.role);
+ 
+ function PaneSection({
+   field,
+@@ -54,9 +63,14 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
+     (field) =>
+       field.role !== "title" &&
+       field.role !== "done" &&
+-      (field.editable || task.values[field.id] !== undefined)
++      (field.editable ||
++        (task.values[field.id] !== undefined &&
++          !isBlankValue(field, task.values[field.id])))
++  );
++  const chips = fields.filter(isChip);
++  const properties = fields.filter(
++    (field) => !(isChip(field) || isSection(field))
+   );
+-  const chips = fields.filter((field) => !isSection(field));
+   const sections = fields
+     .filter(isSection)
+     .toSorted(
+@@ -89,6 +103,30 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
+             ))}
+           </dl>
+         )}
++        {properties.length === 0 ? null : (
++          <dl
++            className="flex flex-col gap-0.5 pt-2"
++            data-design="todo-pane-properties"
++          >
++            {properties.map((field) => (
++              <div
++                className="grid min-h-7 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3"
++                data-design="todo-pane-field"
++                key={field.id}
++              >
++                <dt
++                  className="truncate text-ink-faint text-xs leading-4"
++                  title={field.name}
++                >
++                  {field.name}
++                </dt>
++                <dd className="flex min-w-0">
++                  <FieldCell field={field} look={PANE_LOOK} task={task} />
++                </dd>
++              </div>
++            ))}
++          </dl>
++        )}
+         {sections.length === 0 ? null : (
+           <dl className="flex flex-col gap-1">
+             {sections.map((field) => (
+diff --git a/apps/web/src/tasks/cells/shown-value.test.ts b/apps/web/src/tasks/cells/shown-value.test.ts
+new file mode 100644
+index 000000000..fbc116286
+--- /dev/null
++++ b/apps/web/src/tasks/cells/shown-value.test.ts
+@@ -0,0 +1,59 @@
++import { describe, expect, test } from "bun:test";
++import { ExternalId } from "@avazal/schema/chat/ids";
++import { EMPTY_VALUE, type TaskField } from "@avazal/schema/tasks/tasks";
++import { isBlankValue, shownValue } from "@/tasks/cells/shown-value";
++
++const field = (type: TaskField["type"]): TaskField => ({
++  id: "F",
++  name: "F",
++  type,
++  role: null,
++  editable: true,
++  system: false,
++});
++
++const STATUS = field({
++  _tag: "Choice",
++  variant: "select",
++  multi: true,
++  options: [
++    { id: "doing", label: "In progress", color: null, group: null },
++    { id: "done", label: "Done", color: null, group: null },
++  ],
++});
++
++describe("shownValue", () => {
++  test("drops choice ids the schema no longer has", () => {
++    expect(
++      shownValue(STATUS, { _tag: "Choices", ids: ["gone", "doing"] })
++    ).toEqual({ _tag: "Choices", ids: ["doing"] });
++    expect(shownValue(STATUS, { _tag: "Choices", ids: ["gone"] })).toBe(
++      EMPTY_VALUE
++    );
++    expect(isBlankValue(STATUS, { _tag: "Choices", ids: [] })).toBe(true);
++  });
++
++  test("a choice with no options shows nothing", () => {
++    const stage = field({
++      _tag: "Choice",
++      variant: "select",
++      multi: false,
++      options: [],
++    });
++    expect(isBlankValue(stage, { _tag: "Choices", ids: ["x"] })).toBe(true);
++  });
++
++  test("values of the wrong kind and empty lists read as empty", () => {
++    const person = field({ _tag: "Person", multi: true });
++    expect(isBlankValue(person, { _tag: "People", ids: [] })).toBe(true);
++    expect(isBlankValue(person, { _tag: "Number", value: 1 })).toBe(true);
++    expect(
++      isBlankValue(person, { _tag: "People", ids: [ExternalId.make("U0GONE")] })
++    ).toBe(false);
++    expect(isBlankValue(field({ _tag: "Number" }), undefined)).toBe(true);
++  });
++
++  test("a checkbox is never blank", () => {
++    expect(isBlankValue(field({ _tag: "Checkbox" }), undefined)).toBe(false);
++  });
++});
+diff --git a/apps/web/src/tasks/cells/shown-value.ts b/apps/web/src/tasks/cells/shown-value.ts
+new file mode 100644
+index 000000000..2c6807948
+--- /dev/null
++++ b/apps/web/src/tasks/cells/shown-value.ts
+@@ -0,0 +1,39 @@
++import {
++  EMPTY_VALUE,
++  type FieldType,
++  type FieldValue,
++  type TaskField,
++  valueFits,
++} from "@avazal/schema/tasks/tasks";
++
++const knownChoices = (type: FieldType, ids: readonly string[]) =>
++  type._tag === "Choice"
++    ? ids.filter((id) => type.options.some((option) => option.id === id))
++    : ids;
++
++export const shownValue = (
++  field: TaskField,
++  value: FieldValue | undefined
++): FieldValue => {
++  if (value === undefined || !valueFits(field.type, value)) {
++    return EMPTY_VALUE;
++  }
++  switch (value._tag) {
++    case "Choices": {
++      const ids = knownChoices(field.type, value.ids);
++      if (ids.length === 0) {
++        return EMPTY_VALUE;
++      }
++      return ids.length === value.ids.length ? value : { _tag: "Choices", ids };
++    }
++    case "People":
++      return value.ids.length === 0 ? EMPTY_VALUE : value;
++    case "Refs":
++      return value.refs.length === 0 ? EMPTY_VALUE : value;
++    default:
++      return value;
++  }
++};
++
++export const isBlankValue = (field: TaskField, value: FieldValue | undefined) =>
++  field.type._tag !== "Checkbox" && shownValue(field, value)._tag === "Empty";
+diff --git a/docs/design/side-panes-spec.md b/docs/design/side-panes-spec.md
+index 1c2e64ff0..bec936154 100644
+--- a/docs/design/side-panes-spec.md
++++ b/docs/design/side-panes-spec.md
+@@ -98,6 +98,16 @@ Use the flat Documents list: three quiet title/location rows before Show more. S
+ | Todo document links | Documents section of the work detail | `POST /v1/work/items/:id/documents`, `DELETE /v1/work/items/:id/documents/:documentId` |
+ | Reader and related todos | `GET /v1/documents/:id`, `GET /v1/documents/:id/work-items` | — |
+ 
++### Todo pane · Properties
++
++The pane shows a list's own columns and never adds any. Fields sit in three tiers under the title. Assignee, due date, priority and status (by role) are outlined chips. Any other short column (select, person, date, number, checkbox) gets a labelled row: a 6.5rem faint label and a value tile with the pane's 8px bleed. Long text and links stay as stacked sections. A value counts as empty when it has no ids, when its choice ids aren't among the column's options, or when its kind doesn't match the column. Empty editable values show the column's hint (Add, Assign, Set date). Empty read-only values are hidden. Select values inside a chip drop their own fill so a chip never nests another. A choice menu with no options says "No options", and Clear appears only when a visible option is selected. Unknown ids are kept on save.
++
++Dev boards: `/dev/todo-sheet?board=schema-variation` (also `-narrow`, `-read-only`, `-list`). Gaps: no Paper board yet; it needs drawing in "Charlie 2".
++
++| Data | Read | Write |
++|---|---|---|
++| Columns and values | `GET /v1/work/items/:id?conversationId=…` (fields come from the Slack list schema) | Existing Slack list item writes |
++
+ ## Profile pane (74)
+ 
+ | Element | Value |

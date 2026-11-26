@@ -1,0 +1,9 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker.spec.ts" --grep "keeps a new-item draft mounted"
+NOTICE:  database "e2e_10364" does not exist, skipping
+stack ready web=http://127.0.0.1:37605 server=http://127.0.0.1:38295 db=e2e_10364
+
+Running 1 test using 1 worker
+
+  -  1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:773:1 › keeps a new-item draft mounted when delayed list members arrive
+
+  1 skipped
