@@ -1,5 +1,5 @@
 import type { UpdateState } from "@avazal/schema/desktop/desktop";
-import { powerMonitor, autoUpdater as squirrel } from "electron";
+import { powerMonitor, shell, autoUpdater as squirrel } from "electron";
 import type { AppUpdater } from "electron-updater";
 import { config } from "../config";
 import { canSelfUpdate, offerMoveToApplications } from "./install-location";
@@ -26,6 +26,10 @@ const apply = (event: UpdateEvent) => {
 };
 
 const loadUpdater = async () => {
+  squirrel.on("error", (error) => {
+    console.error(`update rejected: ${error.message}`);
+    apply({ _tag: "Rejected", downloadUrl: `${config.webUrl}/download` });
+  });
   const { autoUpdater } = await import("electron-updater");
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
@@ -49,7 +53,9 @@ const loadUpdater = async () => {
     console.error(`update failed: ${error.message}`);
     apply({ _tag: "Failed" });
     clearTimeout(retry);
-    retry = setTimeout(checkQuietly, RETRY_AFTER_MS);
+    if (current.status !== "reinstall") {
+      retry = setTimeout(checkQuietly, RETRY_AFTER_MS);
+    }
   });
   return autoUpdater;
 };
@@ -93,6 +99,10 @@ export const startUpdates = async (onChange: (state: UpdateState) => void) => {
 };
 
 export const installUpdate = async () => {
+  if (current.status === "reinstall") {
+    await shell.openExternal(current.downloadUrl);
+    return;
+  }
   if (current.status !== "ready") {
     return;
   }
@@ -100,24 +110,29 @@ export const installUpdate = async () => {
   autoUpdater.quitAndInstall();
 };
 
-const readyOutcome = (): CheckOutcome | null => {
+const settledOutcome = (): CheckOutcome | null => {
   const state = currentUpdate();
-  return state.status === "ready"
-    ? { _tag: "Ready", version: state.version }
-    : null;
+  switch (state.status) {
+    case "ready":
+      return { _tag: "Ready", version: state.version };
+    case "reinstall":
+      return { _tag: "Reinstall", version: state.version };
+    default:
+      return null;
+  }
 };
 
 const checkOutcome = async (): Promise<CheckOutcome> => {
-  const ready = readyOutcome();
-  if (ready !== null) {
-    return ready;
+  const settled = settledOutcome();
+  if (settled !== null) {
+    return settled;
   }
   const result = await check().catch(() => undefined);
   if (result === undefined) {
     return { _tag: "Failed" };
   }
   return (
-    readyOutcome() ??
+    settledOutcome() ??
     (result?.isUpdateAvailable
       ? { _tag: "Downloading", version: result.updateInfo.version }
       : { _tag: "Current" })

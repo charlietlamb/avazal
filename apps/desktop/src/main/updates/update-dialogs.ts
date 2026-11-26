@@ -4,9 +4,10 @@ export type CheckOutcome =
   | { readonly _tag: "Current" }
   | { readonly _tag: "Downloading"; readonly version: string }
   | { readonly _tag: "Ready"; readonly version: string }
+  | { readonly _tag: "Reinstall"; readonly version: string }
   | { readonly _tag: "Failed" };
 
-const RESTART = 0;
+const CONFIRM = 0;
 
 const outcomeDialog = (outcome: CheckOutcome): MessageBoxOptions => {
   switch (outcome._tag) {
@@ -29,7 +30,17 @@ const outcomeDialog = (outcome: CheckOutcome): MessageBoxOptions => {
         message: `${app.name} ${outcome.version} is ready to install`,
         detail: "Restart now to finish updating, or it installs when you quit.",
         buttons: ["Restart Now", "Later"],
-        defaultId: RESTART,
+        defaultId: CONFIRM,
+        cancelId: 1,
+      };
+    case "Reinstall":
+      return {
+        type: "warning",
+        message: `${app.name} ${outcome.version} can't install itself`,
+        detail:
+          "Download it, then drag it into Applications and replace this version.",
+        buttons: ["Download", "Later"],
+        defaultId: CONFIRM,
         cancelId: 1,
       };
     default:
@@ -42,5 +53,5 @@ const outcomeDialog = (outcome: CheckOutcome): MessageBoxOptions => {
 };
 
 export const showCheckOutcome = async (outcome: CheckOutcome) =>
-  (await dialog.showMessageBox(outcomeDialog(outcome))).response === RESTART &&
-  outcome._tag === "Ready";
+  (await dialog.showMessageBox(outcomeDialog(outcome))).response === CONFIRM &&
+  (outcome._tag === "Ready" || outcome._tag === "Reinstall");
