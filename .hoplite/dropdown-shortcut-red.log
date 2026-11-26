@@ -1,0 +1,23 @@
+bun test v1.3.14 (0d9b296a)
+
+src/components/overlays/dropdown-menu.test.tsx:
+77 |             key: "f",
+78 |           })
+79 |         );
+80 |       });
+81 |       await act(() => new Promise((resolve) => setTimeout(resolve, 40)));
+82 |       expect(window.document.querySelector('[role="menu"]') !== null).toBe(
+                                                                           ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/tmp/hoplite/workspace/packages/ui/src/components/overlays/dropdown-menu.test.tsx:82:71)
+(fail) a cold dropdown shortcut activates once with disabled=false [68.13ms]
+(pass) a cold dropdown shortcut activates once with disabled=true [43.41ms]
+
+ 1 pass
+ 1 fail
+ 5 expect() calls
+Ran 2 tests across 1 file. [574.00ms]

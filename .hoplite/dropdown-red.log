@@ -1,0 +1,23 @@
+bun test v1.3.14 (0d9b296a)
+
+src/components/overlays/dropdown-menu.test.tsx:
+34 |       expect(window.document.querySelector('[role="menu"]')).toBeNull();
+35 |       const trigger = host.querySelector("button");
+36 |       expect(trigger).not.toBeNull();
+37 |       await act(() => trigger?.click());
+38 |       await act(() => new Promise((resolve) => setTimeout(resolve, 40)));
+39 |       expect(window.document.querySelector('[role="menu"]') !== null).toBe(
+                                                                           ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/tmp/hoplite/workspace/packages/ui/src/components/overlays/dropdown-menu.test.tsx:39:71)
+(fail) a cold dropdown handles programmatic click with disabled=false [346.05ms]
+(pass) a cold dropdown handles programmatic click with disabled=true [43.44ms]
+
+ 1 pass
+ 1 fail
+ 6 expect() calls
+Ran 2 tests across 1 file. [565.00ms]
