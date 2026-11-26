@@ -1,0 +1,36 @@
+[13:23:22.123] WARN (#31): dev sandbox enabled
+timestamp=2026-11-23T13:23:22.123Z level=WARN fiber=#31 message="dev sandbox enabled"
+[13:23:22.131] WARN (#18): Context.dev is not configured, workspaces are not branded
+timestamp=2026-11-23T13:23:22.131Z level=WARN fiber=#18 message="Context.dev is not configured, workspaces are not branded"
+[13:23:22.135] WARN (#47): Autumn is not configured, usage is not tracked
+timestamp=2026-11-23T13:23:22.135Z level=WARN fiber=#47 message="Autumn is not configured, usage is not tracked"
+2026-11-23T13:23:22.165Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+[13:23:22.349] INFO (#254): ai worker polling
+timestamp=2026-11-23T13:23:22.349Z level=INFO fiber=#254 message="ai worker polling"
+[13:23:22.349] INFO (#255): outbox worker polling
+timestamp=2026-11-23T13:23:22.349Z level=INFO fiber=#255 message="outbox worker polling"
+[13:23:22.351] INFO (#257): gmail pull subscriber disabled
+timestamp=2026-11-23T13:23:22.351Z level=INFO fiber=#257 message="gmail pull subscriber disabled"
+[13:23:22.360] INFO (#253): worker polling
+timestamp=2026-11-23T13:23:22.360Z level=INFO fiber=#253 message="worker polling"
+[13:23:22.509] INFO (#235): server listening on http://127.0.0.1:45897
+timestamp=2026-11-23T13:23:22.509Z level=INFO fiber=#235 message="server listening on http://127.0.0.1:45897"
+[13:23:33.276] INFO (#392): test org seeded
+  accountId: macc_5xgh6jsdrbrnbbed8tzj
+  organizationId: org_w35rjbfgrky5ecd5b80c
+  threads: 50
+timestamp=2026-11-23T13:23:33.276Z level=INFO fiber=#392 message="test org seeded" accountId=macc_5xgh6jsdrbrnbbed8tzj organizationId=org_w35rjbfgrky5ecd5b80c threads=50
+[13:24:22.775] INFO (#248): runtime stats
+  lagP99Ms: 17
+  lagMaxMs: 19
+  rssMb: 555
+  cpuPercent: 24
+timestamp=2026-11-23T13:24:22.775Z level=INFO fiber=#248 message="runtime stats" lagP99Ms=17 lagMaxMs=19 rssMb=555 cpuPercent=24
+[13:25:23.151] INFO (#248): runtime stats
+  lagP99Ms: 13
+  lagMaxMs: 18
+  rssMb: 568
+  cpuPercent: 26
+timestamp=2026-11-23T13:25:23.151Z level=INFO fiber=#248 message="runtime stats" lagP99Ms=13 lagMaxMs=18 rssMb=568 cpuPercent=26
+[13:25:54.624] INFO (#6742): server stopped
+timestamp=2026-11-23T13:25:54.624Z level=INFO fiber=#6742 message="server stopped"
