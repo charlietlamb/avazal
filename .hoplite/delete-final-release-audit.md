@@ -1,0 +1,13 @@
+# Internal release audit: PR 667
+
+Head: 170f1f392; base/deployed API: 7c20c1257. Both remote checks successful, clean/mergeable, no review threads, no formal reviews. Fetched base is an ancestor and local/remote heads match. Only untracked .hoplite artifacts remain. No repository edits required.
+
+Reviewed all 23 diff paths, product changes, added HTTP and cache tests, existing authorized Slack delete service/provider/scopes, Vercel configuration, server deployment workflow/script and release runbook. Prior checks apply to this exact unchanged head: all repository gates, 4 HTTP integration tests, 15 focused headless flows; conflict resolutions independently reviewed.
+
+No introduced environment variables, secrets/API keys, certificates or credential rotation; no migrations, schema branches/extensions, connection changes or data backfills. Shared API contract adds an authenticated DELETE route, reusing existing list write authorization and optional lists:write scope; no new OAuth scope, third-party setup, GitHub App permissions, webhook, tenant setting or allowlist. No infrastructure/Terraform, resources, IAM/service accounts, network, DNS/domain/TLS/CDN, queue/worker/cron/subscription or quota changes. No new feature flag or rollout machinery. Route/service spans reuse existing observability and expose only IDs. Existing provider rejection and failure retention behavior is covered.
+
+Concrete follow-up: API-before-client deployment ordering. Production health returned ok=true at 7c20c1257; inspection of that revision confirms no deleteTask HTTP endpoint. The web client added here calls that endpoint without capability negotiation. Owner Charlie/API release maintainer must verify a healthy deployed revision containing this endpoint and current comments fixes before lifting the existing explicit no-merge/no-release hold. Vercel preview success is not API deployment proof. Do not dispatch/retry billing-blocked deployment or spend from this task.
+
+Compatibility: additive server API is safe for old clients; new client requires new server. Rollback must remove/revert the client before reverting to an API without DELETE. Actual Slack deletions cannot be undone, as confirmation states; no production mutation was exercised. No one-time command introduced other than ordinary deployment/health validation.
+
+Documentation accurately describes behavior and hold. Nonblocking design handoff: delete-confirmation Paper board gap is explicitly recorded in docs/design/todo-linear-plan.md; follow existing design ownership, not an operational prerequisite. No code changes or new commit needed.

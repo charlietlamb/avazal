@@ -1,0 +1,41 @@
+bun test v1.3.14 (0d9b296a)
+
+packages/slack/tests/search.test.ts:
+(pass) slackSearchQuery > plain terms pass through trimmed [0.81ms]
+(pass) slackSearchQuery > filters become Slack modifiers [0.32ms]
+(pass) slackSearchQuery > a filter alone is still a query [0.01ms]
+(pass) searchMatch > maps a match and reads the thread root from the permalink [4.26ms]
+(pass) searchMatch > keeps channel names and permalinks for unimported result references [0.17ms]
+(pass) searchMatch > reads the actual thread root from a reply response without a permalink hint [0.14ms]
+(pass) searchMatch > drops matches without a usable ts [0.06ms]
+
+packages/chat-sync/tests/search/chat-search-mode.test.ts:
+(pass) authoritative mode bypasses even a full cached page [27.04ms]
+(pass) unauthorized workspace fails before provider or local search [2.97ms]
+(pass) an inaccessible conversation filter fails closed instead of broadening search [2.06ms]
+(pass) a conversation from another workspace fails closed [2.04ms]
+(pass) remote reference read validates workspace ownership before provider access [1.91ms]
+
+packages/chat-sync/tests/search/provider-message-members.test.ts:
+(pass) hydrates a previously unseen author in search and saved-reference reads [3.71ms]
+(pass) deduplicates authors, ignores anonymous matches and hydrates only the bounded page with eight concurrent lookups [4.57ms]
+(pass) author lookup failure keeps authorized messages and omits unavailable profiles: %s [1.05ms]
+(pass) author lookup failure keeps authorized messages and omits unavailable profiles: %s [0.63ms]
+(pass) author lookup failure keeps authorized messages and omits unavailable profiles: %s [0.56ms]
+(pass) revoked credentials during author hydration fail closed for search and saved-reference reads [1.36ms]
+(pass) empty search and missing-message responses never request author profiles [0.31ms]
+(pass) remote message schema accepts older responses without author hydration [0.04ms]
+
+packages/chat-sync/tests/search/provider-message-search.test.ts:
+(pass) returns accessible unimported references without local membership or local search [1.05ms]
+(pass) empty and single-character input never calls Slack [0.41ms]
+(pass) passes bounded pagination and never claims another page beyond the bound [0.26ms]
+(pass) provider errors never disguise a cached subset as all-channel results [0.65ms]
+
+packages/chat-sync/tests/search/provider-message-search-fake.test.ts:
+(pass) Slack-authoritative results include unjoined public channels but isolate private messages by current user [38.42ms]
+
+ 25 pass
+ 0 fail
+ 107 expect() calls
+Ran 25 tests across 5 files. [633.00ms]

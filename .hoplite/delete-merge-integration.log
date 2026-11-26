@@ -1,0 +1,19 @@
+bun test v1.3.14 (0d9b296a)
+
+apps/server/tests/chat/chat-surface-delete.integration.test.ts:
+timestamp=2026-11-25T23:43:58.812Z level=INFO fiber=#260 message="reconcile found incomplete threads" conversationId=chcv_xr46e3p5ct7pefha6t33 threads=1
+(pass) chat surface delete api > requires authentication without deleting the provider item [893.47ms]
+timestamp=2026-11-25T23:43:59.638Z level=INFO fiber=#863 message="reconcile found incomplete threads" conversationId=chcv_51wkbvvcngbdr263ezsf threads=1
+timestamp=2026-11-25T23:44:00.189Z level=INFO fiber=#1185 message="session organization healed" traceId=569fa4eee5f0d61aa3e184477436d603 organizationId=DQMKTW7PSYiUa4uN7VtQ8MoE77OhAVhF previous=null userId=iosZKYx90TAj0QkvVDZ8xnpviRsGws6k
+(pass) chat surface delete api > deletes the provider item and patches a warmed list cache [1189.44ms]
+timestamp=2026-11-25T23:44:01.206Z level=INFO fiber=#1344 message="reconcile found incomplete threads" conversationId=chcv_1aryj2btjx33evwj3zcp threads=1
+(pass) chat surface delete api > hides a private conversation from another organization member [3642.98ms]
+timestamp=2026-11-25T23:44:04.792Z level=INFO fiber=#1994 message="reconcile found incomplete threads" conversationId=chcv_0rty3pj7wqb1304vrsd9 threads=1
+timestamp=2026-11-25T23:44:07.333Z level=INFO fiber=#2322 message="session organization healed" traceId=ae9b12d9a2c16858b13d5fd5abd3c7e9 organizationId=k02icA96qMCwlScUlITRn2UdvUhGG9OA previous=null userId=kzC58QuCN7bi33LZMuh12ptvS4yOJLzx
+timestamp=2026-11-25T23:44:07.434Z level=WARN fiber=#2362 message="chat request rejected" reason="Your Slack workspace doesn't allow this" conversationId=chcv_ak0b5swy30jtv2xs6745 span=ChatSurfacesApi.deleteTask traceId=1d3282c2c7e9230bf3fed77ee6421557 fileId=F0LIST000026 itemId=Rec0000027
+(pass) chat surface delete api > preserves the provider item and cached list on rejection [3515.21ms]
+
+ 4 pass
+ 0 fail
+ 17 expect() calls
+Ran 4 tests across 1 file. [12.62s]
