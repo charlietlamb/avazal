@@ -1,23 +1,20 @@
 import type { ModKey } from "@avazal/ui/lib/keyboard/key-glyphs";
 import {
-  CalendarBlankIcon,
-  ChatsCircleIcon,
   CircleHalfIcon,
-  EnvelopeSimpleIcon,
-  FileTextIcon,
   GearSixIcon,
   KeyboardIcon,
   PaletteIcon,
 } from "@phosphor-icons/react";
-import type { ComponentType } from "react";
 import { commandItem } from "@/command-menu/command-item";
+import {
+  type CommandMenuAppIcon,
+  commandMenuAppIcon,
+} from "@/command-menu/command-menu-apps";
 import type { CommandMenuGroup } from "@/command-menu/command-menu-types";
-import { AgentsIcon } from "@/components/icons/agents-icon";
 import { CommandMenuIcon } from "@/components/shell/command-menu/command-menu-icon";
 import {
   RAIL_SPACES,
   type RailPath,
-  type RailSpace,
 } from "@/components/shell/rail/rail-spaces";
 import { hintOf } from "@/keyboard/keyboard-store";
 import { type ShortcutId, shortcutOf } from "@/keyboard/shortcuts";
@@ -33,20 +30,10 @@ import {
 
 export type GlobalPath = RailPath | SettingsPath | "/settings";
 
-type Icon = ComponentType<{ readonly className?: string }>;
-
-const SPACE_ICONS: Readonly<Record<RailSpace, Icon>> = {
-  chat: ChatsCircleIcon,
-  calendar: CalendarBlankIcon,
-  mail: EnvelopeSimpleIcon,
-  files: FileTextIcon,
-  agents: AgentsIcon,
-};
-
 const shortcutItem = (
   id: ShortcutId,
   mod: ModKey,
-  icon: Icon,
+  icon: CommandMenuAppIcon,
   onSelect: () => void
 ) =>
   commandItem({
@@ -75,8 +62,11 @@ export const globalCommandGroups = ({
     items: [
       ...RAIL_SPACES.filter((space) => appShown(features, space.id)).map(
         (space) => ({
-          ...shortcutItem(`go.${space.id}`, mod, SPACE_ICONS[space.id], () =>
-            go(space.to)
+          ...shortcutItem(
+            `go.${space.id}`,
+            mod,
+            commandMenuAppIcon(space.id),
+            () => go(space.to)
           ),
           app: space.id,
           key: `space:${space.id}`,

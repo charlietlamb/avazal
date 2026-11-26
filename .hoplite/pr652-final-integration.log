@@ -1,0 +1,31 @@
+services ready postgres=postgres://postgres:postgres@127.0.0.1:34367/postgres aws=http://127.0.0.1:38775
+bun test v1.3.14 (0d9b296a)
+
+apps/server/tests/documents/document-list-credentials.integration.test.ts:
+timestamp=2026-11-26T00:08:25.596Z level=INFO fiber=#259 message="outbox worker polling"
+timestamp=2026-11-26T00:08:25.602Z level=INFO fiber=#258 message="worker polling"
+timestamp=2026-11-26T00:08:27.356Z level=INFO fiber=#546 message="chat search seed finished" job=ChatBackfill accountId=chac_rtdevthde76ckwmn06kv workspaceId=chws_hkz4y9zzsr8rrg7hajhb calls=1 group=chat:chws_hkz4y9zzsr8rrg7hajhb:search conversations=1
+timestamp=2026-11-26T00:08:27.916Z level=INFO fiber=#736 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_hkz4y9zzsr8rrg7hajhb group=chat:chws_hkz4y9zzsr8rrg7hajhb:history
+timestamp=2026-11-26T00:08:27.980Z level=INFO fiber=#746 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_hkz4y9zzsr8rrg7hajhb group=chat:chws_hkz4y9zzsr8rrg7hajhb:history
+timestamp=2026-11-26T00:08:28.319Z level=INFO fiber=#848 message="session organization healed" traceId=d6f85a09de0f7d0dcf8de1a92f52fbd8 organizationId=cu5uYACB1v5NyvdIMLtK2Je2Iq8DXJXh previous=null userId=tIRXYEazdmoZ6w7YbGoHW2yi6xWXsOUQ
+(pass) document listing credentials > applies a denied source recheck to the same stale listing [3284.42ms]
+timestamp=2026-11-26T00:08:29.967Z level=INFO fiber=#1526 message="chat search seed finished" job=ChatBackfill accountId=chac_jrhxw4qsqd8ra84zgyc1 workspaceId=chws_9cyw4n3596n0hkdzbs8f calls=1 group=chat:chws_9cyw4n3596n0hkdzbs8f:search conversations=1
+timestamp=2026-11-26T00:08:30.325Z level=INFO fiber=#1675 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_9cyw4n3596n0hkdzbs8f group=chat:chws_9cyw4n3596n0hkdzbs8f:history
+timestamp=2026-11-26T00:08:30.377Z level=INFO fiber=#1685 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_9cyw4n3596n0hkdzbs8f group=chat:chws_9cyw4n3596n0hkdzbs8f:history
+timestamp=2026-11-26T00:08:35.376Z level=INFO fiber=#1834 message="session organization healed" traceId=63cbe51a50405b6a6b498b09a1016bc6 organizationId=UKj5NeEgnreNlJ0FREjh3MZvgbb2k16K previous=null userId=U4bpb8Wvvvcrw4Kwl8bu7UswEN20Dnob
+(pass) document listing credentials > applies a busy source recheck to the same stale listing [6916.16ms]
+timestamp=2026-11-26T00:08:36.736Z level=INFO fiber=#2538 message="chat search seed finished" job=ChatBackfill accountId=chac_ce3hp5xmhhb932mqbs1t workspaceId=chws_4zq0xqef8vvxw5rf1frn calls=1 group=chat:chws_4zq0xqef8vvxw5rf1frn:search conversations=1
+timestamp=2026-11-26T00:08:37.132Z level=INFO fiber=#2675 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_4zq0xqef8vvxw5rf1frn group=chat:chws_4zq0xqef8vvxw5rf1frn:history
+timestamp=2026-11-26T00:08:37.205Z level=INFO fiber=#2685 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_4zq0xqef8vvxw5rf1frn group=chat:chws_4zq0xqef8vvxw5rf1frn:history
+timestamp=2026-11-26T00:08:42.526Z level=INFO fiber=#2841 message="session organization healed" traceId=da6504d79e64f0073fda7e1cf5949ea9 organizationId=EtIf7N6UA6okfKD7VOGZL84f9TtybZwI previous=null userId=lhk7c14CvvGfHlPREg21ANZO9swKhemd
+(pass) document listing credentials > checks revoked credentials before listing a fresh confirmed document [7206.28ms]
+timestamp=2026-11-26T00:08:43.978Z level=INFO fiber=#3570 message="chat search seed finished" job=ChatBackfill accountId=chac_3wzyxwgxakpvjbw545vw workspaceId=chws_h2txc9w9ypkt28vhrn84 calls=1 group=chat:chws_h2txc9w9ypkt28vhrn84:search conversations=1
+timestamp=2026-11-26T00:08:44.283Z level=INFO fiber=#3710 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_h2txc9w9ypkt28vhrn84 group=chat:chws_h2txc9w9ypkt28vhrn84:history
+timestamp=2026-11-26T00:08:44.397Z level=INFO fiber=#3720 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_h2txc9w9ypkt28vhrn84 group=chat:chws_h2txc9w9ypkt28vhrn84:history
+timestamp=2026-11-26T00:08:49.848Z level=INFO fiber=#3869 message="session organization healed" traceId=15f84e492e3aceda8c990e7500603708 organizationId=sTDEOl2rDDxosI86gobrVwf7hyGWmYBO previous=null userId=5fwQbQxy9EadpXpTieDNGzyYO8BhlHwi
+(pass) document listing credentials > checks busy credentials before listing a fresh confirmed document [7164.80ms]
+
+ 4 pass
+ 0 fail
+ 36 expect() calls
+Ran 4 tests across 1 file. [28.08s]

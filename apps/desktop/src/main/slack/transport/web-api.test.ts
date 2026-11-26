@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Duration, Effect, Layer, Option } from "effect";
+import { Duration, Effect, Layer, Option, Schema } from "effect";
 import { followedThreads } from "../views/slack-followed-threads";
 import { slackPacerLayer } from "./pacer";
 import { type SlackResponse, SlackTransport } from "./slack-transport";
@@ -243,6 +243,57 @@ describe("slack web-api", () => {
     );
     const identityAt = posts.find((post) => post.method === "auth.test")?.at;
     expect((identityAt ?? started) - started).toBeGreaterThanOrEqual(140);
+  });
+
+  test("a send is never held by another method's rate limit, only by its own", async () => {
+    const posts: { method: string; at: number }[] = [];
+    const limited = new Set<string>();
+    const layer = SlackWebLive.pipe(
+      Layer.provide(fastPacing),
+      Layer.provide(
+        Layer.succeed(
+          SlackTransport,
+          SlackTransport.of({
+            post: (method) =>
+              Effect.sync(() => {
+                posts.push({ method, at: Date.now() });
+                if (!limited.has(method)) {
+                  limited.add(method);
+                  return {
+                    ok: false,
+                    status: 429,
+                    json: null,
+                    retryAfterMs: 150,
+                  };
+                }
+                return ok({ ok: true, ts: "1.1" });
+              }),
+            token: () => Effect.succeed(Option.some("xoxc-abc")),
+            refresh: () => Effect.succeed(Option.some("xoxc-abc")),
+          })
+        )
+      )
+    );
+    const started = Date.now();
+    await Effect.runPromise(
+      Effect.flatMap(SlackWeb, (web) =>
+        Effect.all(
+          [
+            web.history("T1", { channel: "C1", limit: 1 }),
+            Effect.zipRight(
+              Effect.sleep("20 millis"),
+              web.call("T1", "chat.postMessage", {}, Schema.Unknown)
+            ),
+          ],
+          { concurrency: "unbounded" }
+        )
+      ).pipe(Effect.provide(layer))
+    );
+    const sends = posts
+      .filter((post) => post.method === "chat.postMessage")
+      .map((post) => post.at - started);
+    expect(sends[0]).toBeLessThan(140);
+    expect((sends[1] ?? 0) - (sends[0] ?? 0)).toBeGreaterThanOrEqual(140);
   });
 
   test("checks identity once per token and again when the token changes", async () => {

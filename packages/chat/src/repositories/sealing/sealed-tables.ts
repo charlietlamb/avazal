@@ -11,6 +11,7 @@ import {
   chatScheduledMetadata,
   chatSidebarImport,
   chatSidebarSection,
+  chatTaskRow,
   chatTaskView,
   chatUsergroup,
   chatWorkspace,
@@ -172,4 +173,10 @@ export const Operations = sealedTable(chatOperation, {
   scope: ["workspaceId", chatScope],
   rowId: ["accountId", "operationId"],
   cells: { record: OperationRecord },
+});
+
+export const TaskRows = sealedTable(chatTaskRow, {
+  scope: ["workspaceId", chatScope],
+  rowId: ["fileId", "itemId"],
+  cells: { title: Schema.String },
 });

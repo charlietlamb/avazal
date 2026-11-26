@@ -1,0 +1,9 @@
+$ bash apps/web/e2e/run.sh "apps/web/e2e/specs/42-todo-sheet.spec.ts" --grep "merge switch saves" --output .hoplite/delete-merge-rerun
+NOTICE:  database "e2e_3476" does not exist, skipping
+stack ready web=http://127.0.0.1:42075 server=http://127.0.0.1:40975 db=e2e_3476
+
+Running 1 test using 1 worker
+
+  ✓  1 apps/web/e2e/specs/42-todo-sheet.spec.ts:51:3 › todo sheet v2 › the merge switch saves before GitHub or a branch is linked (8.9s)
+
+  1 passed (18.8s)

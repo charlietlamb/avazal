@@ -1,8 +1,7 @@
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
-import { PALETTE_TAB, PALETTE_TAB_ACTIVE } from "@avazal/ui/lib/popup";
-import { cn } from "@avazal/ui/lib/utils";
 import {
   COMMAND_MENU_APPS,
+  commandMenuAppIcon,
   commandMenuAppLabel,
 } from "@/command-menu/command-menu-apps";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
@@ -36,23 +35,26 @@ export function CommandMenuTabs({
   return (
     <Tabs
       aria-label="Filter by app"
-      className="shrink-0 px-1.5 pt-1.5"
-      size="md"
-      variant="pill"
+      className="shrink-0 px-4 shadow-[inset_0_-1px_0_var(--hairline)]"
+      size="sm"
+      variant="underline"
     >
-      {apps.map((candidate) => (
-        <Tabs.Tab
-          active={candidate === app}
-          className={cn(PALETTE_TAB, candidate === app && PALETTE_TAB_ACTIVE)}
-          key={candidate}
-          onClick={() => onAppChange(candidate)}
-          onMouseDown={(event) => event.preventDefault()}
-          tabIndex={-1}
-          type="button"
-        >
-          <Tabs.Label>{commandMenuAppLabel(candidate)}</Tabs.Label>
-        </Tabs.Tab>
-      ))}
+      {apps.map((candidate) => {
+        const Icon = commandMenuAppIcon(candidate);
+        return (
+          <Tabs.Tab
+            active={candidate === app}
+            key={candidate}
+            onClick={() => onAppChange(candidate)}
+            onMouseDown={(event) => event.preventDefault()}
+            tabIndex={-1}
+            type="button"
+          >
+            <Icon />
+            <Tabs.Label>{commandMenuAppLabel(candidate)}</Tabs.Label>
+          </Tabs.Tab>
+        );
+      })}
     </Tabs>
   );
 }

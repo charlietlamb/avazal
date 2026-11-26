@@ -3,12 +3,20 @@ import { Member } from "../chat/chat";
 import { ChatMessage } from "../chat/messages/message";
 import { RichText } from "../chat/messages/rich-text";
 
+export const TaskCommentContinuation = Schema.Struct({
+  direction: Schema.Literal("newer"),
+  availableAt: Schema.DateFromString,
+});
+export type TaskCommentContinuation = typeof TaskCommentContinuation.Type;
+
 const CommentPage = {
+  continuation: Schema.optional(TaskCommentContinuation),
   nextCursor: Schema.NullOr(Schema.String),
   hasMore: Schema.Boolean,
 };
 
 const WirePage = {
+  continuation: CommentPage.continuation,
   nextCursor: Schema.optional(CommentPage.nextCursor),
   hasMore: Schema.optional(CommentPage.hasMore),
   more: Schema.optional(Schema.Boolean),
@@ -75,7 +83,7 @@ const ThreadFields = {
 };
 export const TaskCommentThread = Schema.transform(
   Schema.Struct({ ...ThreadFields, ...WirePage }),
-  Schema.Struct({ ...ThreadFields, ...CommentPage }),
+  Schema.typeSchema(Schema.Struct({ ...ThreadFields, ...CommentPage })),
   { decode: decodePage, encode: encodePage }
 );
 export type TaskCommentThread = typeof TaskCommentThread.Type;

@@ -18,6 +18,7 @@ export const pauseNotices = (
             id: `trigger:${id}:paused:${paused.since.getTime()}`,
             reason: "agent",
             delivery: "native",
+            inApp: true,
             at: paused.since,
             title: `${name} paused`,
             body: PAUSE_LABEL[paused.reason],

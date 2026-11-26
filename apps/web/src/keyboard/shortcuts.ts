@@ -6,6 +6,7 @@ export const SHORTCUT_SECTIONS = [
   "Chat",
   "Agents",
   "Calendar",
+  "Todos",
 ] as const;
 
 export type ShortcutSection = (typeof SHORTCUT_SECTIONS)[number];
@@ -56,6 +57,9 @@ const chat = (label: string, keys: readonly string[]) =>
 
 const calendar = (label: string, keys: string) =>
   ({ label, section: "Calendar", keys: [keys] }) as const;
+
+const todo = (label: string, keys: string) =>
+  ({ label, section: "Todos", keys: [keys] }) as const;
 
 const SHORTCUTS = {
   "menu.toggle": general("Command menu", ["mod+k"]),
@@ -140,6 +144,8 @@ const SHORTCUTS = {
   "calendar.day": calendar("Day view", "d"),
   "calendar.week": calendar("Week view", "w"),
   "calendar.month": calendar("Month view", "m"),
+  "todo.next": todo("Next item", "down"),
+  "todo.prev": todo("Previous item", "up"),
 } as const satisfies Record<string, Shortcut>;
 
 export type ShortcutId = keyof typeof SHORTCUTS;

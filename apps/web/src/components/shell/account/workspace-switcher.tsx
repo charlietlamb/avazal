@@ -7,12 +7,11 @@ import {
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { CheckIcon } from "@phosphor-icons/react";
 import { OrganizationLogo } from "@/components/shell/account/organization-logo";
+import { useWorkspaces } from "@/components/shell/account/use-workspaces";
 import { startSwitchWorkspace } from "@/errors/show-error-toast";
-import { authClient } from "@/lib/auth/auth-client";
 
 export function WorkspaceSwitcher() {
-  const organizations = authClient.useListOrganizations().data ?? [];
-  const activeId = authClient.useSession().data?.session.activeOrganizationId;
+  const { activeId, organizations } = useWorkspaces();
   if (organizations.length < 2) {
     return null;
   }

@@ -15,9 +15,19 @@ import { useFadeOnConfirm } from "@/components/chat/stream/outbox/use-fade-on-co
 
 const BUSY: ReadonlySet<OutboxEntry["status"]["_tag"]> = new Set([
   "Sending",
+  "Delivered",
   "Waiting",
   "Unsynced",
 ]);
+const BODY_TONE: Readonly<Record<OutboxEntry["status"]["_tag"], string>> = {
+  Sending: "animate-send-stalled",
+  Delivered: "",
+  Unsynced: "",
+  Waiting: "opacity-55",
+  Failed: "opacity-55",
+  Reconnect: "opacity-55",
+  Unconfirmed: "opacity-55",
+};
 
 export function OutboxMessage({
   conversation,
@@ -61,9 +71,7 @@ export function OutboxMessage({
           <div
             className={cn(
               "flex flex-col [&>:where(:not(:first-child))]:mt-1",
-              entry.status._tag === "Sending"
-                ? "animate-send-stalled"
-                : "opacity-55",
+              BODY_TONE[entry.status._tag],
               entry.files.length > 0 && "[--send-grace:var(--send-grace-files)]"
             )}
             ref={body}

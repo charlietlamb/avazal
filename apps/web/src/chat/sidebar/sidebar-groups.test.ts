@@ -14,7 +14,6 @@ import {
 } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import {
-  jumpKey,
   newestUnreadId,
   type SidebarGroup,
   sidebarGroups,
@@ -597,24 +596,6 @@ describe("newestUnreadId", () => {
     expect(newestUnreadId(rows, new Set(["chcv_new"]))).toBe(
       ConversationId.make("chcv_old")
     );
-  });
-
-  test("skips conversations already jumped to until they get newer messages", () => {
-    const [old, fresh] = rows;
-    expect(newestUnreadId(rows, new Set(), new Set([jumpKey(fresh)]))).toBe(
-      ConversationId.make("chcv_old")
-    );
-    const newer = row("new", at("2026-11-18T13:00:00Z"), { unread: 2 });
-    expect(
-      newestUnreadId([old, newer], new Set(), new Set([jumpKey(fresh)]))
-    ).toBe(ConversationId.make("chcv_new"));
-  });
-
-  test("cycles back once every unread has been jumped to", () => {
-    const [old, fresh] = rows;
-    expect(
-      newestUnreadId(rows, new Set(), new Set([jumpKey(old), jumpKey(fresh)]))
-    ).toBe(ConversationId.make("chcv_new"));
   });
 
   test("is null when nothing is unread", () => {

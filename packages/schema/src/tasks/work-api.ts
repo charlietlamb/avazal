@@ -15,6 +15,8 @@ import {
   GithubSetupParams,
   MergeRule,
   MergeRuleUpdate,
+  WorkArchive,
+  WorkArchiveUpdate,
   WorkItemId,
 } from "./work";
 import {
@@ -78,6 +80,14 @@ export class WorkApi extends HttpApiGroup.make("work")
       .setPath(Schema.Struct({ id: WorkItemId }))
       .setPayload(MergeRuleUpdate)
       .addSuccess(MergeRule)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put("setArchived", "/v1/work/items/:id/archive")
+      .setPath(Schema.Struct({ id: WorkItemId }))
+      .setPayload(WorkArchiveUpdate)
+      .addSuccess(WorkArchive)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )

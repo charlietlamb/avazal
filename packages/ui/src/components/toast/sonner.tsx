@@ -7,9 +7,11 @@ import {
   XCircleIcon,
 } from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
-import { memo } from "react";
+import { memo, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "@avazal/ui/lib/theme/css-variables";
 import { PANEL_TOASTER } from "@avazal/ui/lib/notifications/notify";
+import { useToastHost } from "@avazal/ui/lib/notifications/toast-host";
 import { themeMode } from "@avazal/ui/lib/theme/themes";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
@@ -66,9 +68,40 @@ export function Toaster({ ...props }: ToasterProps) {
   );
 }
 
+const createContents = () => {
+  const element = document.createElement("div");
+  element.className = "contents";
+  return element;
+};
+
 export const PanelToaster = memo(function PanelToaster() {
   const { theme } = useTheme();
+  const host = useToastHost();
+  const anchor = useRef<HTMLDivElement>(null);
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
+  useLayoutEffect(() => {
+    const element = createContents();
+    setContainer(element);
+    return () => element.remove();
+  }, []);
+
+  useLayoutEffect(() => {
+    if (container !== null) {
+      (host ?? anchor.current)?.append(container);
+    }
+  }, [container, host]);
+
+  return (
+    <div className="contents" ref={anchor}>
+      {container === null
+        ? null
+        : createPortal(<PanelSonner theme={theme} />, container)}
+    </div>
+  );
+});
+
+function PanelSonner({ theme }: { readonly theme: string | undefined }) {
   return (
     <Sonner
       className="toaster group"
@@ -90,4 +123,4 @@ export const PanelToaster = memo(function PanelToaster() {
       visibleToasts={3}
     />
   );
-});
+}

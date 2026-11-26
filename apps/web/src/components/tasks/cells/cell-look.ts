@@ -26,7 +26,7 @@ const looks = (look: Omit<CellLook, "faint">) => {
 export const sheetLook = looks({
   hint: "text-ink-faint text-label leading-4.5 opacity-0 group-hover/row:opacity-100 in-data-popup-open:opacity-100",
   lane: cn(
-    "flex h-full w-full min-w-0 items-center gap-1.5 overflow-hidden px-3 text-left outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted",
+    "flex h-full w-full min-w-0 items-center gap-1.5 overflow-hidden px-3 text-left outline-none focus-visible:bg-alpha-4",
     OPEN
   ),
   place: "sheet",
@@ -35,7 +35,7 @@ export const sheetLook = looks({
 export const listLook = looks({
   hint: "hidden",
   lane: cn(
-    "flex h-7 min-w-0 max-w-full items-center justify-end gap-1.5 rounded-sm px-1.5 text-xs outline-none hover:bg-alpha-4 focus-visible:inset-ring focus-visible:inset-ring-ink-muted",
+    "flex h-7 min-w-0 max-w-full items-center justify-end gap-1.5 rounded-sm px-1.5 text-xs outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4",
     OPEN
   ),
   place: "list",
