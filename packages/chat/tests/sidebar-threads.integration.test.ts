@@ -179,6 +179,77 @@ it.layer(ChatTestLive)("sidebar badge counts", (it) => {
   );
 
   it.effect(
+    "old replies stay read in private channels, group DMs and app threads too",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(5000 * 1000);
+        const setup = yield* setUpWorkspace("threads_onboarding_kinds");
+        const PRIVATE = x("G0PRIVATE");
+        const GROUP = x("C0MPIM");
+        const BOT_DM = x("D0BOT");
+        const mine = { author: { _tag: "Member" as const, memberId: ME } };
+        const app = {
+          author: {
+            _tag: "App" as const,
+            appId: x("A0BOT"),
+            name: "Bot",
+            iconUrl: null,
+            iconEmoji: null,
+            memberId: x("U0BOT"),
+          },
+        };
+        const replyIn = (rootId: string, extra = {}) => ({
+          ...inThread(rootId),
+          ...extra,
+        });
+        yield* setup.apply([
+          conversation(PRIVATE, { kind: "private" }),
+          conversation(GROUP, { kind: "group", name: null }),
+          conversation(BOT_DM, {
+            kind: "dm",
+            name: null,
+            dmMemberId: x("U0BOT"),
+          }),
+          joined(PRIVATE),
+          joined(GROUP),
+          joined(BOT_DM),
+          upsert(message("4000", "private root", mine), PRIVATE),
+          upsert(message("4001", mentioning("me"), replyIn("4000")), PRIVATE),
+          upsert(message("4100", "group root", mine), GROUP),
+          upsert(message("4101", "handled", replyIn("4100")), GROUP),
+          upsert(message("4200", mentioning("me"), app), BOT_DM),
+          upsert(
+            message("4201", "app follow-up", replyIn("4200", app)),
+            BOT_DM
+          ),
+          conversation(GENERAL),
+          joined(GENERAL),
+          upsert(message("4300", "my app thread", mine), GENERAL),
+          upsert(
+            message("4301", "build passed", replyIn("4300", app)),
+            GENERAL
+          ),
+          upsert(message("6000", "new in private", replyIn("4000")), PRIVATE),
+          upsert(message("6001", "new from app", replyIn("4200", app)), BOT_DM),
+        ]);
+        const reads = yield* ChatReads;
+        const page = Option.getOrThrow(
+          yield* reads.threads(setup.owner, setup.workspaceId, 30)
+        );
+        expect(
+          page.threads.map((thread) => [thread.root.id, thread.newReplies])
+        ).toEqual([
+          [x("4200"), 1],
+          [x("4000"), 1],
+        ]);
+        const sidebar = Option.getOrThrow(
+          yield* reads.sidebar(setup.owner, setup.workspaceId)
+        );
+        expect(sidebar.threads).toMatchObject({ mentions: 0, withReplies: 2 });
+      })
+  );
+
+  it.effect(
     "a muted channel still counts direct mentions but not @channel",
     () =>
       Effect.gen(function* () {
