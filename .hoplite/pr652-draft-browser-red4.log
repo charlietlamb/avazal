@@ -1,0 +1,128 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker.spec.ts" --grep "keeps a new-item draft mounted"
+NOTICE:  database "e2e_13660" does not exist, skipping
+stack ready web=http://127.0.0.1:46093 server=http://127.0.0.1:42103 db=e2e_13660
+
+Running 1 test using 1 worker
+
+  ✘  1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:773:1 › keeps a new-item draft mounted when delayed list members arrive (17.0s)
+
+
+  1) apps/web/e2e/specs/45-todo-message-picker.spec.ts:773:1 › keeps a new-item draft mounted when delayed list members arrive 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  locator('[data-design="todo-new-item-dialog"]').getByRole('textbox', { name: 'Item title', exact: true })
+    Expected: "Draft survives member arrival"
+    Received: ""
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveValue" locator('[data-design="todo-new-item-dialog"]').getByRole('textbox', { name: 'Item title', exact: true }) with timeout 10000ms
+      - waiting for locator('[data-design="todo-new-item-dialog"]').getByRole('textbox', { name: 'Item title', exact: true })
+        24 × locator resolved to <textarea rows="1" aria-label="Item title" placeholder="Item title" class="field-sizing-content w-full min-w-0 resize-none bg-transparent outline-none placeholder:text-ink-subtle disabled:text-ink-faint read-only:text-ink-faint [overflow-wrap:anywhere] font-semibold text-ink text-lead leading-6"></textarea>
+           - unexpected value ""
+
+
+      827 |   expect(source.members.length).toBeGreaterThan(0);
+      828 |   await page.clock.runFor(100);
+    > 829 |   await expect(title).toHaveValue("Draft survives member arrival");
+          |                       ^
+      830 |   await expect(
+      831 |     dialog.getByRole("button", { name: "Remove message" })
+      832 |   ).toBeVisible();
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/45-todo-message-picker.spec.ts:829:23
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    apps/web/test-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: apps/web/test-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/error-context.md
+
+    Error Context: apps/web/test-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    apps/web/e2e/specs/45-todo-message-picker.spec.ts:773:1 › keeps a new-item draft mounted when delayed list members arrive 
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[00:30:30.888] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_jpw6998cg0bm8c8r4sws
+  organizationId: org_r2f9ps7734npew189csr
+seeded chat canonical for charlie@avazal.test: workspace chws_jpw6998cg0bm8c8r4sws, 149 board changes in 283ms
+--- gmail.log
+fake gmail http://127.0.0.1:42391 control=46467
+--- slack.log
+fake slack http://127.0.0.1:3091 control=3092
+--- github.log
+--- server.log
+[00:30:51.438] INFO (#4246): chat import mode set
+  mode: all
+  traceId: 3f67d7018f6e0997c473ab7f44155538
+  workspaceId: chws_7m65aage9h6strmzg487
+timestamp=2026-11-26T00:30:51.540Z level=INFO fiber=#4263 message="chat search seed finished" job=ChatBackfill accountId=chac_mk92rtsn4xgs94svqp55 workspaceId=chws_7m65aage9h6strmzg487 calls=1 group=chat:chws_7m65aage9h6strmzg487:search conversations=4
+[00:30:51.540] INFO (#4263): chat search seed finished
+  job: ChatBackfill
+  accountId: chac_mk92rtsn4xgs94svqp55
+  workspaceId: chws_7m65aage9h6strmzg487
+  calls: 1
+  group: chat:chws_7m65aage9h6strmzg487:search
+  conversations: 4
+timestamp=2026-11-26T00:30:51.720Z level=INFO fiber=#4407 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_7m65aage9h6strmzg487 group=chat:chws_7m65aage9h6strmzg487:history
+[00:30:51.720] INFO (#4407): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_7m65aage9h6strmzg487
+  group: chat:chws_7m65aage9h6strmzg487:history
+timestamp=2026-11-26T00:31:09.001Z level=INFO fiber=#6389 message="scope keys destroyed" keys=1 accountId=chac_mk92rtsn4xgs94svqp55 traceId=11c638ed2dc7440206d6992f369ed752 scope=chat:chws_7m65aage9h6strmzg487
+[00:31:09.001] INFO (#6389): scope keys destroyed
+  keys: 1
+  accountId: chac_mk92rtsn4xgs94svqp55
+  traceId: 11c638ed2dc7440206d6992f369ed752
+  scope: chat:chws_7m65aage9h6strmzg487
+timestamp=2026-11-26T00:31:09.001Z level=INFO fiber=#6389 message="chat data deleted" memberships=3 activityDone=0 accountId=chac_mk92rtsn4xgs94svqp55 traceId=11c638ed2dc7440206d6992f369ed752 later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=3
+[00:31:09.001] INFO (#6389): chat data deleted
+  memberships: 3
+  activityDone: 0
+  accountId: chac_mk92rtsn4xgs94svqp55
+  traceId: 11c638ed2dc7440206d6992f369ed752
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 3
+timestamp=2026-11-26T00:31:09.017Z level=ERROR fiber=#6389 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_mk92rtsn4xgs94svqp55 traceId=11c638ed2dc7440206d6992f369ed752
+[00:31:09.017] ERROR (#6389): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_mk92rtsn4xgs94svqp55
+  traceId: 11c638ed2dc7440206d6992f369ed752
+--- web.log
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+  VITE v8.3.8  ready in 664 ms
+
+  ➜  Local:   http://127.0.0.1:46093/
+Error: aborted
+    at abortIncoming (node:_http_server:921:17)
+    at socketOnClose (node:_http_server:914:3)
+    at Socket.emit (node:events:526:24)
+    at TCP.<anonymous> (node:net:362:12) {
+  code: 'ECONNRESET'
+}
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+error: script "test:e2e" exited with code 1

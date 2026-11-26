@@ -1,0 +1,129 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker.spec.ts" --grep "keeps a new-item draft mounted"
+NOTICE:  database "e2e_26973" does not exist, skipping
+stack ready web=http://127.0.0.1:38831 server=http://127.0.0.1:43479 db=e2e_26973
+
+Running 1 test using 1 worker
+
+  ✘  1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:773:1 › keeps a new-item draft mounted when delayed list members arrive (15.9s)
+
+
+  1) apps/web/e2e/specs/45-todo-message-picker.spec.ts:773:1 › keeps a new-item draft mounted when delayed list members arrive 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+
+      811 |     document.dispatchEvent(new Event("visibilitychange"))
+      812 |   );
+    > 813 |   await expect.poll(() => pending !== undefined).toBe(true);
+          |                                                  ^
+      814 |   const loaded = page.waitForResponse(
+      815 |     (response) => new URL(response.url()).pathname === endpoint && response.ok()
+      816 |   );
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/45-todo-message-picker.spec.ts:813:50
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    apps/web/test-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: apps/web/test-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/error-context.md
+
+    Error Context: apps/web/test-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    apps/web/e2e/specs/45-todo-message-picker.spec.ts:773:1 › keeps a new-item draft mounted when delayed list members arrive 
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[00:28:20.005] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_z9wc7r3qw8ps4sfg9v2d
+  organizationId: org_z6eqpc7wag6x9z400nw0
+seeded chat canonical for charlie@avazal.test: workspace chws_z9wc7r3qw8ps4sfg9v2d, 149 board changes in 235ms
+--- gmail.log
+fake gmail http://127.0.0.1:35999 control=33079
+--- slack.log
+fake slack http://127.0.0.1:45861 control=45862
+--- github.log
+--- server.log
+  mode: all
+  traceId: c84ce078b55ce05a2ae3696c7bbecaa9
+  workspaceId: chws_atfg36m75fcz1p4k6w6r
+timestamp=2026-11-26T00:28:40.935Z level=INFO fiber=#4351 message="chat import mode set" mode=all traceId=c84ce078b55ce05a2ae3696c7bbecaa9 workspaceId=chws_atfg36m75fcz1p4k6w6r
+[00:28:41.023] INFO (#4377): chat search seed finished
+  job: ChatBackfill
+  accountId: chac_mn0ctk1p71zfj8xdz6s2
+  workspaceId: chws_atfg36m75fcz1p4k6w6r
+  calls: 1
+  group: chat:chws_atfg36m75fcz1p4k6w6r:search
+  conversations: 4
+timestamp=2026-11-26T00:28:41.023Z level=INFO fiber=#4377 message="chat search seed finished" job=ChatBackfill accountId=chac_mn0ctk1p71zfj8xdz6s2 workspaceId=chws_atfg36m75fcz1p4k6w6r calls=1 group=chat:chws_atfg36m75fcz1p4k6w6r:search conversations=4
+[00:28:41.190] INFO (#4522): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_atfg36m75fcz1p4k6w6r
+  group: chat:chws_atfg36m75fcz1p4k6w6r:history
+timestamp=2026-11-26T00:28:41.190Z level=INFO fiber=#4522 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_atfg36m75fcz1p4k6w6r group=chat:chws_atfg36m75fcz1p4k6w6r:history
+[00:28:57.345] INFO (#6395): scope keys destroyed
+  keys: 1
+  accountId: chac_mn0ctk1p71zfj8xdz6s2
+  traceId: 08b9164168a1f11a4e2dda8653a3d390
+  scope: chat:chws_atfg36m75fcz1p4k6w6r
+timestamp=2026-11-26T00:28:57.345Z level=INFO fiber=#6395 message="scope keys destroyed" keys=1 accountId=chac_mn0ctk1p71zfj8xdz6s2 traceId=08b9164168a1f11a4e2dda8653a3d390 scope=chat:chws_atfg36m75fcz1p4k6w6r
+[00:28:57.346] INFO (#6395): chat data deleted
+  memberships: 3
+  activityDone: 0
+  accountId: chac_mn0ctk1p71zfj8xdz6s2
+  traceId: 08b9164168a1f11a4e2dda8653a3d390
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 3
+timestamp=2026-11-26T00:28:57.346Z level=INFO fiber=#6395 message="chat data deleted" memberships=3 activityDone=0 accountId=chac_mn0ctk1p71zfj8xdz6s2 traceId=08b9164168a1f11a4e2dda8653a3d390 later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=3
+[00:28:57.360] ERROR (#6395): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_mn0ctk1p71zfj8xdz6s2
+  traceId: 08b9164168a1f11a4e2dda8653a3d390
+timestamp=2026-11-26T00:28:57.360Z level=ERROR fiber=#6395 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_mn0ctk1p71zfj8xdz6s2 traceId=08b9164168a1f11a4e2dda8653a3d390
+--- web.log
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+  VITE v8.3.8  ready in 651 ms
+
+  ➜  Local:   http://127.0.0.1:38831/
+Error: aborted
+    at abortIncoming (node:_http_server:921:17)
+    at socketOnClose (node:_http_server:914:3)
+    at Socket.emit (node:events:526:24)
+    at TCP.<anonymous> (node:net:362:12) {
+  code: 'ECONNRESET'
+}
+Error: aborted
+    at abortIncoming (node:_http_server:921:17)
+    at socketOnClose (node:_http_server:914:3)
+    at Socket.emit (node:events:526:24)
+    at TCP.<anonymous> (node:net:362:12) {
+  code: 'ECONNRESET'
+}
+[DOMException [AbortError]: This operation was aborted]
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+error: script "test:e2e" exited with code 1
