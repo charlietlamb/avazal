@@ -1,0 +1,302 @@
+[00:08:28.854] WARN (#31): dev sandbox enabled
+timestamp=2026-11-26T00:08:28.854Z level=WARN fiber=#31 message="dev sandbox enabled"
+[00:08:28.865] WARN (#18): Context.dev is not configured, workspaces are not branded
+timestamp=2026-11-26T00:08:28.865Z level=WARN fiber=#18 message="Context.dev is not configured, workspaces are not branded"
+[00:08:28.868] WARN (#47): Autumn is not configured, usage is not tracked
+timestamp=2026-11-26T00:08:28.868Z level=WARN fiber=#47 message="Autumn is not configured, usage is not tracked"
+2026-11-26T00:08:28.958Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+[00:08:29.200] INFO (#255): ai worker polling
+timestamp=2026-11-26T00:08:29.200Z level=INFO fiber=#255 message="ai worker polling"
+[00:08:29.200] INFO (#256): outbox worker polling
+timestamp=2026-11-26T00:08:29.200Z level=INFO fiber=#256 message="outbox worker polling"
+[00:08:29.201] INFO (#258): gmail pull subscriber disabled
+timestamp=2026-11-26T00:08:29.201Z level=INFO fiber=#258 message="gmail pull subscriber disabled"
+[00:08:29.210] INFO (#254): worker polling
+timestamp=2026-11-26T00:08:29.210Z level=INFO fiber=#254 message="worker polling"
+[00:08:29.369] INFO (#236): server listening on http://127.0.0.1:43493
+timestamp=2026-11-26T00:08:29.369Z level=INFO fiber=#236 message="server listening on http://127.0.0.1:43493"
+[00:08:44.100] INFO (#393): test org seeded
+  accountId: macc_dj4x6ffcwk3jxke6meg3
+  organizationId: org_yj1v2p67fzk6k6cm6hc5
+  threads: 50
+timestamp=2026-11-26T00:08:44.100Z level=INFO fiber=#393 message="test org seeded" accountId=macc_dj4x6ffcwk3jxke6meg3 organizationId=org_yj1v2p67fzk6k6cm6hc5 threads=50
+[00:08:58.337] INFO (#4137): chat import mode set
+  mode: all
+  traceId: 5604e526067807fa3c69a3eb36c525dd
+  workspaceId: chws_tgxk1fayfvb3d5c77gtb
+timestamp=2026-11-26T00:08:58.337Z level=INFO fiber=#4137 message="chat import mode set" mode=all traceId=5604e526067807fa3c69a3eb36c525dd workspaceId=chws_tgxk1fayfvb3d5c77gtb
+[00:08:58.728] INFO (#4308): chat search seed finished
+  job: ChatBackfill
+  accountId: chac_5rx7brv9yg1kb4c2d5qw
+  workspaceId: chws_tgxk1fayfvb3d5c77gtb
+  calls: 1
+  group: chat:chws_tgxk1fayfvb3d5c77gtb:search
+  conversations: 5
+timestamp=2026-11-26T00:08:58.728Z level=INFO fiber=#4308 message="chat search seed finished" job=ChatBackfill accountId=chac_5rx7brv9yg1kb4c2d5qw workspaceId=chws_tgxk1fayfvb3d5c77gtb calls=1 group=chat:chws_tgxk1fayfvb3d5c77gtb:search conversations=5
+[00:08:59.266] INFO (#4378): chat search seed finished
+  job: ChatBackfill
+  accountId: chac_5rx7brv9yg1kb4c2d5qw
+  workspaceId: chws_tgxk1fayfvb3d5c77gtb
+  calls: 1
+  group: chat:chws_tgxk1fayfvb3d5c77gtb:search
+  conversations: 5
+timestamp=2026-11-26T00:08:59.266Z level=INFO fiber=#4378 message="chat search seed finished" job=ChatBackfill accountId=chac_5rx7brv9yg1kb4c2d5qw workspaceId=chws_tgxk1fayfvb3d5c77gtb calls=1 group=chat:chws_tgxk1fayfvb3d5c77gtb:search conversations=5
+[00:09:29.745] INFO (#249): runtime stats
+  lagP99Ms: 24
+  lagMaxMs: 26
+  rssMb: 600
+  cpuPercent: 41
+timestamp=2026-11-26T00:09:29.745Z level=INFO fiber=#249 message="runtime stats" lagP99Ms=24 lagMaxMs=26 rssMb=600 cpuPercent=41
+[00:09:36.005] INFO (#10779): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_tgxk1fayfvb3d5c77gtb
+  group: chat:chws_tgxk1fayfvb3d5c77gtb:history
+timestamp=2026-11-26T00:09:36.005Z level=INFO fiber=#10779 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_tgxk1fayfvb3d5c77gtb group=chat:chws_tgxk1fayfvb3d5c77gtb:history
+[00:09:36.023] INFO (#10803): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_tgxk1fayfvb3d5c77gtb
+  group: chat:chws_tgxk1fayfvb3d5c77gtb:history
+timestamp=2026-11-26T00:09:36.023Z level=INFO fiber=#10803 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_tgxk1fayfvb3d5c77gtb group=chat:chws_tgxk1fayfvb3d5c77gtb:history
+[00:10:01.266] WARN (#17111): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_203rz987da477h13f17s
+  span: ChatSurfacesApi.taskComments
+  traceId: d53cdfe85aaef545a5612a2cf4c9dc62
+  fileId: F0LIST000012
+  itemId: Rec0000014
+timestamp=2026-11-26T00:10:01.266Z level=WARN fiber=#17111 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_203rz987da477h13f17s span=ChatSurfacesApi.taskComments traceId=d53cdfe85aaef545a5612a2cf4c9dc62 fileId=F0LIST000012 itemId=Rec0000014
+[00:10:08.487] WARN (#21648): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_203rz987da477h13f17s
+  span: ChatSurfacesApi.taskComments
+  traceId: a0358b00c95ac70ac0f23abc8df67477
+  fileId: F0LIST000012
+  itemId: Rec0000013
+timestamp=2026-11-26T00:10:08.487Z level=WARN fiber=#21648 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_203rz987da477h13f17s span=ChatSurfacesApi.taskComments traceId=a0358b00c95ac70ac0f23abc8df67477 fileId=F0LIST000012 itemId=Rec0000013
+[00:10:08.581] WARN (#21666): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_203rz987da477h13f17s
+  span: ChatSurfacesApi.taskComments
+  traceId: 014a322bf14dd3e40f58eb99dc94b246
+  fileId: F0LIST000012
+  itemId: Rec0000014
+timestamp=2026-11-26T00:10:08.581Z level=WARN fiber=#21666 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_203rz987da477h13f17s span=ChatSurfacesApi.taskComments traceId=014a322bf14dd3e40f58eb99dc94b246 fileId=F0LIST000012 itemId=Rec0000014
+[00:10:08.966] WARN (#21920): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_203rz987da477h13f17s
+  span: ChatSurfacesApi.taskComments
+  traceId: d4f8456c03d041d6d18f199b8df6461c
+  fileId: F0LIST000012
+  itemId: Rec0000013
+timestamp=2026-11-26T00:10:08.966Z level=WARN fiber=#21920 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_203rz987da477h13f17s span=ChatSurfacesApi.taskComments traceId=d4f8456c03d041d6d18f199b8df6461c fileId=F0LIST000012 itemId=Rec0000013
+[00:10:09.959] INFO (#22576): scope keys destroyed
+  keys: 1
+  accountId: chac_5rx7brv9yg1kb4c2d5qw
+  traceId: fc1aef63d4c581b92b1f24054334926a
+  scope: chat:chws_tgxk1fayfvb3d5c77gtb
+timestamp=2026-11-26T00:10:09.959Z level=INFO fiber=#22576 message="scope keys destroyed" keys=1 accountId=chac_5rx7brv9yg1kb4c2d5qw traceId=fc1aef63d4c581b92b1f24054334926a scope=chat:chws_tgxk1fayfvb3d5c77gtb
+[00:10:09.960] INFO (#22576): chat data deleted
+  memberships: 36
+  activityDone: 0
+  accountId: chac_5rx7brv9yg1kb4c2d5qw
+  traceId: fc1aef63d4c581b92b1f24054334926a
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 36
+timestamp=2026-11-26T00:10:09.960Z level=INFO fiber=#22576 message="chat data deleted" memberships=36 activityDone=0 accountId=chac_5rx7brv9yg1kb4c2d5qw traceId=fc1aef63d4c581b92b1f24054334926a later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=36
+[00:10:09.975] ERROR (#22576): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_5rx7brv9yg1kb4c2d5qw
+  traceId: fc1aef63d4c581b92b1f24054334926a
+timestamp=2026-11-26T00:10:09.975Z level=ERROR fiber=#22576 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_5rx7brv9yg1kb4c2d5qw traceId=fc1aef63d4c581b92b1f24054334926a
+[00:10:16.106] INFO (#24276): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_xcb9gr97w2kvz1410jv3
+  group: chat:chws_xcb9gr97w2kvz1410jv3:history
+timestamp=2026-11-26T00:10:16.106Z level=INFO fiber=#24276 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_xcb9gr97w2kvz1410jv3 group=chat:chws_xcb9gr97w2kvz1410jv3:history
+[00:10:16.184] INFO (#24311): chat import mode set
+  mode: all
+  traceId: 06cad41817f05c6c7d787af38ca7dd35
+  workspaceId: chws_xcb9gr97w2kvz1410jv3
+timestamp=2026-11-26T00:10:16.184Z level=INFO fiber=#24311 message="chat import mode set" mode=all traceId=06cad41817f05c6c7d787af38ca7dd35 workspaceId=chws_xcb9gr97w2kvz1410jv3
+[00:10:16.267] INFO (#24351): chat search seed finished
+  job: ChatBackfill
+  accountId: chac_b4rv71vqjy8jgrfx7798
+  workspaceId: chws_xcb9gr97w2kvz1410jv3
+  calls: 1
+  group: chat:chws_xcb9gr97w2kvz1410jv3:search
+  conversations: 4
+timestamp=2026-11-26T00:10:16.267Z level=INFO fiber=#24351 message="chat search seed finished" job=ChatBackfill accountId=chac_b4rv71vqjy8jgrfx7798 workspaceId=chws_xcb9gr97w2kvz1410jv3 calls=1 group=chat:chws_xcb9gr97w2kvz1410jv3:search conversations=4
+[00:10:30.186] INFO (#249): runtime stats
+  lagP99Ms: 18
+  lagMaxMs: 21
+  rssMb: 626
+  cpuPercent: 54
+timestamp=2026-11-26T00:10:30.186Z level=INFO fiber=#249 message="runtime stats" lagP99Ms=18 lagMaxMs=21 rssMb=626 cpuPercent=54
+[00:10:30.292] WARN (#30267): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_zyy3gpwhqqvzzj4h1wn3
+  span: ChatSurfacesApi.taskComments
+  traceId: e4a1a4f09e4788e7075d48b34445896e
+  fileId: F0LIST000060
+  itemId: Rec0000069
+timestamp=2026-11-26T00:10:30.292Z level=WARN fiber=#30267 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_zyy3gpwhqqvzzj4h1wn3 span=ChatSurfacesApi.taskComments traceId=e4a1a4f09e4788e7075d48b34445896e fileId=F0LIST000060 itemId=Rec0000069
+[00:10:52.362] INFO (#39369): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_xcb9gr97w2kvz1410jv3
+  group: chat:chws_xcb9gr97w2kvz1410jv3:history
+timestamp=2026-11-26T00:10:52.362Z level=INFO fiber=#39369 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_xcb9gr97w2kvz1410jv3 group=chat:chws_xcb9gr97w2kvz1410jv3:history
+[00:10:59.539] WARN (#42788): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_zyy3gpwhqqvzzj4h1wn3
+  span: ChatSurfacesApi.taskComments
+  traceId: 11cc6fdbb6cbb707debdca3259d5821f
+  fileId: F0LIST000060
+  itemId: Rec0000072
+timestamp=2026-11-26T00:10:59.539Z level=WARN fiber=#42788 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_zyy3gpwhqqvzzj4h1wn3 span=ChatSurfacesApi.taskComments traceId=11cc6fdbb6cbb707debdca3259d5821f fileId=F0LIST000060 itemId=Rec0000072
+[00:11:13.762] WARN (#51052): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_zyy3gpwhqqvzzj4h1wn3
+  span: ChatSurfacesApi.taskComments
+  traceId: 7a5ce91c695a194dbc9e695b10836f61
+  fileId: F0LIST000060
+  itemId: Rec0000073
+timestamp=2026-11-26T00:11:13.762Z level=WARN fiber=#51052 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_zyy3gpwhqqvzzj4h1wn3 span=ChatSurfacesApi.taskComments traceId=7a5ce91c695a194dbc9e695b10836f61 fileId=F0LIST000060 itemId=Rec0000073
+[00:11:13.977] WARN (#51148): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_zyy3gpwhqqvzzj4h1wn3
+  span: ChatSurfacesApi.taskComments
+  traceId: bdacd3671aeebf1ee6a1709c0bd70448
+  fileId: F0LIST000060
+  itemId: Rec0000073
+timestamp=2026-11-26T00:11:13.977Z level=WARN fiber=#51148 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_zyy3gpwhqqvzzj4h1wn3 span=ChatSurfacesApi.taskComments traceId=bdacd3671aeebf1ee6a1709c0bd70448 fileId=F0LIST000060 itemId=Rec0000073
+[00:11:29.300] WARN (#57410): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_zyy3gpwhqqvzzj4h1wn3
+  span: ChatSurfacesApi.taskComments
+  traceId: f6dd1df20f6517ad7656bf9817b8156f
+  fileId: F0LIST000060
+  itemId: Rec0000069
+timestamp=2026-11-26T00:11:29.300Z level=WARN fiber=#57410 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_zyy3gpwhqqvzzj4h1wn3 span=ChatSurfacesApi.taskComments traceId=f6dd1df20f6517ad7656bf9817b8156f fileId=F0LIST000060 itemId=Rec0000069
+[00:11:29.433] WARN (#57506): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_zyy3gpwhqqvzzj4h1wn3
+  span: ChatSurfacesApi.taskComments
+  traceId: cfdb5579919a3efa37ca5b7a7fb07378
+  fileId: F0LIST000060
+  itemId: Rec0000069
+timestamp=2026-11-26T00:11:29.433Z level=WARN fiber=#57506 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_zyy3gpwhqqvzzj4h1wn3 span=ChatSurfacesApi.taskComments traceId=cfdb5579919a3efa37ca5b7a7fb07378 fileId=F0LIST000060 itemId=Rec0000069
+[00:11:30.465] WARN (#58206): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_zyy3gpwhqqvzzj4h1wn3
+  span: ChatSurfacesApi.taskComments
+  traceId: 828f54fa2f8f997cd0b4fe1de4d35015
+  fileId: F0LIST000060
+  itemId: Rec0000061
+timestamp=2026-11-26T00:11:30.465Z level=WARN fiber=#58206 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_zyy3gpwhqqvzzj4h1wn3 span=ChatSurfacesApi.taskComments traceId=828f54fa2f8f997cd0b4fe1de4d35015 fileId=F0LIST000060 itemId=Rec0000061
+[00:11:30.500] WARN (#58259): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_zyy3gpwhqqvzzj4h1wn3
+  span: ChatSurfacesApi.taskComments
+  traceId: fdd8ac459d8b77bd2f59c67cce36256c
+  fileId: F0LIST000060
+  itemId: Rec0000061
+timestamp=2026-11-26T00:11:30.500Z level=WARN fiber=#58259 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_zyy3gpwhqqvzzj4h1wn3 span=ChatSurfacesApi.taskComments traceId=fdd8ac459d8b77bd2f59c67cce36256c fileId=F0LIST000060 itemId=Rec0000061
+[00:11:30.661] INFO (#249): runtime stats
+  lagP99Ms: 21
+  lagMaxMs: 21
+  rssMb: 609
+  cpuPercent: 63
+timestamp=2026-11-26T00:11:30.661Z level=INFO fiber=#249 message="runtime stats" lagP99Ms=21 lagMaxMs=21 rssMb=609 cpuPercent=63
+[00:11:32.121] INFO (#58407): chat import mode set
+  mode: all
+  traceId: e48ff3440a5590ccf05485b42f991dad
+  workspaceId: chws_xcb9gr97w2kvz1410jv3
+timestamp=2026-11-26T00:11:32.121Z level=INFO fiber=#58407 message="chat import mode set" mode=all traceId=e48ff3440a5590ccf05485b42f991dad workspaceId=chws_xcb9gr97w2kvz1410jv3
+[00:11:32.204] INFO (#58483): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_xcb9gr97w2kvz1410jv3
+  group: chat:chws_xcb9gr97w2kvz1410jv3:history
+timestamp=2026-11-26T00:11:32.204Z level=INFO fiber=#58483 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_xcb9gr97w2kvz1410jv3 group=chat:chws_xcb9gr97w2kvz1410jv3:history
+[00:11:32.205] INFO (#58492): chat history backfill finished
+  job: ChatHistoryStep
+  workspaceId: chws_xcb9gr97w2kvz1410jv3
+  group: chat:chws_xcb9gr97w2kvz1410jv3:history
+timestamp=2026-11-26T00:11:32.205Z level=INFO fiber=#58492 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_xcb9gr97w2kvz1410jv3 group=chat:chws_xcb9gr97w2kvz1410jv3:history
+[00:11:37.588] WARN (#61893): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_zyy3gpwhqqvzzj4h1wn3
+  span: ChatSurfacesApi.taskComments
+  traceId: 95ca66a0236ef0f695ad3ce641be7a85
+  fileId: F0LIST000060
+  itemId: Rec0000075
+timestamp=2026-11-26T00:11:37.588Z level=WARN fiber=#61893 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_zyy3gpwhqqvzzj4h1wn3 span=ChatSurfacesApi.taskComments traceId=95ca66a0236ef0f695ad3ce641be7a85 fileId=F0LIST000060 itemId=Rec0000075
+[00:11:38.908] WARN (#61980): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_zyy3gpwhqqvzzj4h1wn3
+  span: ChatSurfacesApi.taskComments
+  traceId: 09ceb5fd07d65feab57d4593e8469a5b
+  fileId: F0LIST000060
+  itemId: Rec0000075
+timestamp=2026-11-26T00:11:38.908Z level=WARN fiber=#61980 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_zyy3gpwhqqvzzj4h1wn3 span=ChatSurfacesApi.taskComments traceId=09ceb5fd07d65feab57d4593e8469a5b fileId=F0LIST000060 itemId=Rec0000075
+[00:11:43.936] INFO (#62398): chat memberships the provider no longer lists left
+  job: ChatSyncMemberships
+  accountId: chac_b4rv71vqjy8jgrfx7798
+  workspaceId: chws_xcb9gr97w2kvz1410jv3
+  group: chat:chws_xcb9gr97w2kvz1410jv3:sync
+  left: 1
+timestamp=2026-11-26T00:11:43.936Z level=INFO fiber=#62398 message="chat memberships the provider no longer lists left" job=ChatSyncMemberships accountId=chac_b4rv71vqjy8jgrfx7798 workspaceId=chws_xcb9gr97w2kvz1410jv3 group=chat:chws_xcb9gr97w2kvz1410jv3:sync left=1
+[00:11:45.189] WARN (#63968): job failed
+  failure: JevError
+  groupId: 804eeff4-95f6-443a-b617-6368b154bee3
+timestamp=2026-11-26T00:11:45.189Z level=WARN fiber=#63968 message="job failed" failure=JevError groupId=804eeff4-95f6-443a-b617-6368b154bee3
+[00:11:45.223] INFO (#63942): members resolved
+  job: ChatResolveMembers
+  workspaceId: chws_xcb9gr97w2kvz1410jv3
+  requested: 1
+  group: chat:chws_xcb9gr97w2kvz1410jv3:resolve
+timestamp=2026-11-26T00:11:45.223Z level=INFO fiber=#63942 message="members resolved" job=ChatResolveMembers workspaceId=chws_xcb9gr97w2kvz1410jv3 requested=1 group=chat:chws_xcb9gr97w2kvz1410jv3:resolve
+[00:11:49.855] WARN (#68042): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_zyy3gpwhqqvzzj4h1wn3
+  span: ChatSurfacesApi.taskComments
+  traceId: ccd801d7bb67551e63d55cf0df458030
+  fileId: F0LIST000060
+  itemId: Rec0000080
+timestamp=2026-11-26T00:11:49.855Z level=WARN fiber=#68042 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_zyy3gpwhqqvzzj4h1wn3 span=ChatSurfacesApi.taskComments traceId=ccd801d7bb67551e63d55cf0df458030 fileId=F0LIST000060 itemId=Rec0000080
+[00:11:59.210] WARN (#72623): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_zyy3gpwhqqvzzj4h1wn3
+  span: ChatSurfacesApi.taskComments
+  traceId: 93ffa58531328c53426070a269c32d2a
+  fileId: F0LIST000060
+  itemId: Rec0000061
+timestamp=2026-11-26T00:11:59.210Z level=WARN fiber=#72623 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_zyy3gpwhqqvzzj4h1wn3 span=ChatSurfacesApi.taskComments traceId=93ffa58531328c53426070a269c32d2a fileId=F0LIST000060 itemId=Rec0000061
+[00:11:59.489] INFO (#72742): scope keys destroyed
+  keys: 1
+  accountId: chac_b4rv71vqjy8jgrfx7798
+  traceId: 2ec93e2b1728af5f46b8d45516686be4
+  scope: chat:chws_xcb9gr97w2kvz1410jv3
+timestamp=2026-11-26T00:11:59.489Z level=INFO fiber=#72742 message="scope keys destroyed" keys=1 accountId=chac_b4rv71vqjy8jgrfx7798 traceId=2ec93e2b1728af5f46b8d45516686be4 scope=chat:chws_xcb9gr97w2kvz1410jv3
+[00:11:59.489] INFO (#72742): chat data deleted
+  memberships: 35
+  activityDone: 0
+  accountId: chac_b4rv71vqjy8jgrfx7798
+  traceId: 2ec93e2b1728af5f46b8d45516686be4
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 36
+timestamp=2026-11-26T00:11:59.489Z level=INFO fiber=#72742 message="chat data deleted" memberships=35 activityDone=0 accountId=chac_b4rv71vqjy8jgrfx7798 traceId=2ec93e2b1728af5f46b8d45516686be4 later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=36
+[00:11:59.493] ERROR (#72742): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_b4rv71vqjy8jgrfx7798
+  traceId: 2ec93e2b1728af5f46b8d45516686be4
+timestamp=2026-11-26T00:11:59.493Z level=ERROR fiber=#72742 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_b4rv71vqjy8jgrfx7798 traceId=2ec93e2b1728af5f46b8d45516686be4
+[00:11:59.753] INFO (#72797): server stopped
+timestamp=2026-11-26T00:11:59.753Z level=INFO fiber=#72797 message="server stopped"
