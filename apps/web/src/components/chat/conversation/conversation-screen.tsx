@@ -8,11 +8,7 @@ import { useConversationMembers } from "@/chat/directory/conversation-members";
 import { authorsOf } from "@/chat/messages/conversation-content";
 import type { OlderMessages } from "@/chat/messages/history/use-older-messages";
 import { conversationPanel } from "@/chat/search/chat-search-patches";
-import {
-  sidePaneItem,
-  taskItemOf,
-  taskItemParam,
-} from "@/chat/surfaces/task-item";
+import { sidePaneItem, taskItemOf } from "@/chat/surfaces/task-item";
 import { BackToTodo } from "@/components/chat/back-to-todo";
 import { CONVERSATION_HEADER } from "@/components/chat/conversation/conversation-header";
 import { ConversationStream } from "@/components/chat/conversation/conversation-stream";
@@ -103,7 +99,7 @@ export function ConversationScreen({
       <TaskItemPane
         conversation={conversation}
         item={itemPane}
-        key={taskItemParam(itemPane)}
+        key={itemPane.fileId}
       />
     );
   }
@@ -119,7 +115,7 @@ export function ConversationScreen({
           <TaskItemPane
             conversation={conversation}
             item={itemPane}
-            key={taskItemParam(itemPane)}
+            key={itemPane.fileId}
           />
         )
       }
