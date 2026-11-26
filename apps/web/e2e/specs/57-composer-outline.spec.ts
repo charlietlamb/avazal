@@ -66,9 +66,25 @@ const expectComposer = async (page: Page, input: Locator, name: string) => {
   await expectOutlined(card, false);
   await expect(card.getByRole("button", { name: "Send" })).toBeDisabled();
   await shot(page, `${name}-empty`);
-  await input.click();
+  await expectFocusesFromEdge(card, input, "bottom");
+  await input.blur();
+  await expectFocusesFromEdge(card, input, "top");
   await expect(card).toHaveAttribute("data-focused");
   await expectOutlined(card, true);
+};
+
+const expectFocusesFromEdge = async (
+  card: Locator,
+  input: Locator,
+  edge: "bottom" | "top"
+) => {
+  const box = await card.boundingBox();
+  const width = box?.width ?? 0;
+  const height = box?.height ?? 0;
+  await card.click({
+    position: { x: width / 2, y: edge === "top" ? 3 : height - 3 },
+  });
+  await expect(input).toBeFocused();
 };
 
 const typeMultiLine = async (page: Page, input: Locator) => {

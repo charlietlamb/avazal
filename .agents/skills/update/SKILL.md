@@ -5,7 +5,7 @@ description: Publish main as a new Avazal desktop release to S3 and CloudFront s
 
 # Publish an update
 
-Builds `origin/main`, signs it and uploads it to `s3://avazal-downloads/mac/` behind CloudFront (`downloads.avazal.com`). Installed apps check the feed on launch and every four hours, download in the background and install on quit. New users download the latest from `https://downloads.avazal.com/mac/Avazal-arm64.dmg` (Apple Silicon) or `Avazal-x64.dmg` (Intel).
+Builds `origin/main`, signs it and uploads it to `s3://avazal-downloads/mac/` behind CloudFront (`downloads.avazal.com`). Installed apps check the feed on launch, every hour and after waking from sleep, retry ten minutes after a failure, download in the background and install on quit or from the titlebar Update button, which appears once macOS has staged the update. Avazal → Check for Updates… checks on demand. An app opened straight from the disk image cannot update in place, so it offers to move itself to Applications. New users download the latest from `https://downloads.avazal.com/mac/Avazal-arm64.dmg` (Apple Silicon) or `Avazal-x64.dmg` (Intel).
 
 This is not `/update-local`, which rebuilds Charlie's own installed app and deploys the server.
 
@@ -20,7 +20,7 @@ bun desktop:ship
 
 It builds in `~/Library/Caches/Avazal/ship/checkout`, a detached worktree at `origin/main`, so uncommitted edits in the main checkout are never shipped. The version defaults to the next patch after the published one; pass `bun desktop:ship 0.3.0` for a minor or major bump. If the published release already carries `origin/main`'s commit it prints that and stops.
 
-It needs the `Avazal Release` signing identity in the keychain (`security find-identity -v -p codesigning`) and AWS credentials that can write the bucket and invalidate the distribution (`aws sts get-caller-identity`). If either is missing, say so; don't substitute another identity.
+It signs with the Developer ID certificate and notarizes with the App Store Connect key, both read from Infisical `avazal` prod `/desktop` (sign in with `infisical login --profile=avazal`). It stops before uploading if macOS does not accept either app. Local builds wait while the certificate is loaded. It also needs AWS credentials that can write the bucket and invalidate the distribution (`aws sts get-caller-identity`). If either is missing, say so; don't substitute another identity or skip notarization. Don't import the certificate into the login keychain: `desktop:update` picks up a Developer ID identity it finds there.
 
 `bun desktop:ship --ci [version]` runs the same release on GitHub Actions instead (Desktop release workflow, macOS runner). Use it only when asked or when the Mac is unavailable, and check the run started: it stays blocked while the GitHub account has a billing or spending-limit problem. Report that annotation if `gh run view` shows it.
 

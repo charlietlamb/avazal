@@ -1,6 +1,7 @@
 import { List } from "@avazal/ui/components/list/list";
 import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
+import { UsersThreeIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { queryFailure } from "@/chat/data/query-failure";
 import {
@@ -21,16 +22,22 @@ import { TogglePill } from "@/components/chat/home/toggle-pill";
 const emptyCopy = (query: string, hidden: boolean) => {
   if (hidden) {
     return {
+      tone: "missing" as const,
       title: "No active user groups",
       description: "Turn off Exclude deactivated to view and enable a group.",
     };
   }
   return query === ""
     ? {
+        tone: "empty" as const,
         title: "No user groups yet",
         description: "User groups made in your workspace show up here.",
       }
-    : { title: "No groups match", description: "Try another name." };
+    : {
+        tone: "missing" as const,
+        title: "No groups match",
+        description: "Try another name.",
+      };
 };
 
 export function GroupsTab() {
@@ -77,7 +84,12 @@ export function GroupsTab() {
       <HomeBody
         className="px-3 pt-0 pb-6"
         empty={
-          <ListEmpty description={empty.description} title={empty.title} />
+          <ListEmpty
+            description={empty.description}
+            glyph={UsersThreeIcon}
+            title={empty.title}
+            tone={empty.tone}
+          />
         }
         failure={queryFailure(result)}
         isEmpty={shown.length === 0}

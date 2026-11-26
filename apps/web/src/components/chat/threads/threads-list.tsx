@@ -1,4 +1,5 @@
 import { List } from "@avazal/ui/components/list/list";
+import { ChatsIcon } from "@phosphor-icons/react";
 import type { ChatData } from "@/chat/data/chat-data";
 import { placeholderThreads, threadDays } from "@/chat/messages/thread-rows";
 import { HomeBody } from "@/components/chat/home/home-body";
@@ -16,6 +17,7 @@ export function ThreadsList({ data }: { readonly data: ChatData }) {
       empty={
         <ListEmpty
           description="Threads you followed elsewhere show up here after their next reply."
+          glyph={ChatsIcon}
           title="No threads yet"
         />
       }

@@ -58,3 +58,20 @@ describe("taskCommentsFrom", () => {
     expect(Either.isLeft(result)).toBe(true);
   });
 });
+
+test("forwarded comment pages retain direction and cooldown metadata", async () => {
+  const continuation = {
+    direction: "newer" as const,
+    availableAt: new Date("2026-11-23T14:00:00.000Z"),
+  };
+  const result = await Effect.runPromise(
+    comments.taskCommentsFrom(ExternalId.make("F0CDU18FCTF"), {
+      messages: THREAD,
+      hasMore: true,
+      nextCursor: "comments:test",
+      continuation,
+    })
+  );
+  expect(result.continuation).toEqual(continuation);
+  expect(result.nextCursor).toBe("comments:test");
+});

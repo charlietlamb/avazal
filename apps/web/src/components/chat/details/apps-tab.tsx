@@ -80,9 +80,9 @@ export function AppsTab({
         ))}
         {members.isSuccess && apps.length === 0 ? (
           <List.Empty>
-            <EmptyState.Icon>
-              <RobotIcon aria-hidden="true" />
-            </EmptyState.Icon>
+            <EmptyState.Art>
+              <RobotIcon weight="bold" />
+            </EmptyState.Art>
             <EmptyState.Content>
               <EmptyState.Title>No agents or apps yet</EmptyState.Title>
               <EmptyState.Description>

@@ -8,6 +8,15 @@ import { type HarnessError, harnessError, statusError } from "./harness-error";
 
 const CALL_TIMEOUT = Duration.seconds(30);
 
+const VendorMessage = Schema.Struct({ message: Schema.NonEmptyTrimmedString });
+
+const messageOf = (response: HttpClientResponse.HttpClientResponse) =>
+  response.json.pipe(
+    Effect.flatMap(Schema.decodeUnknown(VendorMessage)),
+    Effect.map(({ message }) => message),
+    Effect.option
+  );
+
 export interface VendorOptions {
   readonly baseUrl: string;
   readonly headers: Readonly<Record<string, string>>;
@@ -53,11 +62,17 @@ export const vendorHttp = (
       Effect.filterOrElse(
         (response) => response.status < 300,
         (response) =>
-          Effect.flatMap(Clock.currentTimeMillis, (now) =>
-            Effect.fail(
-              statusError(vendor, response.status, response.headers, now)
-            )
-          )
+          Effect.gen(function* () {
+            const now = yield* Clock.currentTimeMillis;
+            const detail = yield* messageOf(response);
+            return yield* statusError(
+              vendor,
+              response.status,
+              response.headers,
+              now,
+              detail
+            );
+          })
       ),
       Effect.tapError((error) =>
         Effect.logWarning("vendor call failed").pipe(

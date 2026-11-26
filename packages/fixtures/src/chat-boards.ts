@@ -411,6 +411,7 @@ const dm = (
 export const chatBoard = (now: Date): ChatBoard => {
   const clock = clockOf(now);
   const design = designMessages(clock);
+  const huddle = designHuddle(clock);
   const eng = engMessages(clock);
   const billing = billingMessages(clock);
   const customers = [
@@ -620,8 +621,11 @@ export const chatBoard = (now: Date): ChatBoard => {
         {
           memberIds: TEAM,
           lastReadId: readThrough(design.messages, design.read),
-          following: design.following,
-          messages: [...design.messages, ...designHuddle(clock)],
+          following: [
+            ...design.following,
+            ...huddle.slice(0, 1).map((root) => root.id),
+          ],
+          messages: [...design.messages, ...huddle],
         }
       ),
       conversation(

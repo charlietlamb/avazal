@@ -23,6 +23,7 @@
   --color-destructive: var(--destructive);
   --color-border: var(--divider);
   --color-edge-focused: color-mix(in oklab, var(--foreground) 17%, transparent);
+  --color-pane-rest: color-mix(in oklab, var(--panel) 12%, transparent);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);

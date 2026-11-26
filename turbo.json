@@ -4,7 +4,7 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": [".output/**", ".vercel/output/**", "dist/**", ".nitro/**"],
-      "env": ["AUTH_SERVER_URL", "BETTER_AUTH_URL"]
+      "env": ["AUTH_SERVER_URL", "BETTER_AUTH_URL", "VITE_DATABUDDY_CLIENT_ID"]
     },
     "@avazal/desktop#build": {
       "dependsOn": ["^build", "@avazal/web#build"],

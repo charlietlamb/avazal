@@ -40,6 +40,7 @@ export interface FakeListItem {
   readonly fields: Map<string, JsonObject>;
   readonly id: string;
   readonly position: string;
+  updated: number | undefined;
   readonly viewPositions: Readonly<Record<string, string>>;
 }
 

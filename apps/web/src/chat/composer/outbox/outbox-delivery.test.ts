@@ -201,6 +201,33 @@ test("retrying a message that is still sending does not send it twice", async ()
   expect(sent).toEqual([pendingId("a")]);
 });
 
+test("a message Slack accepted shows as delivered while Avazal stores it, and is never resent", async () => {
+  const outbox = createOutbox();
+  const sent: string[] = [];
+  const delivery = createOutboxDelivery({
+    outbox,
+    isOnline: () => true,
+    now: () => new Date("2026-10-25T11:05:00Z"),
+    classify: () => ({ _tag: "Unconfirmed" }),
+    needsReconnect: () => undefined,
+    landed: () => undefined,
+    send: (queued, delivered) => {
+      sent.push(queued.id);
+      delivered();
+      return new Promise<ChatMessage>(() => undefined);
+    },
+  });
+  delivery.queue(entry("a"));
+  await flush();
+  expect(statusOf(outbox.entries(), "a")).toBe("Delivered");
+  const queued = outbox.entries()[0];
+  if (!queued) {
+    throw new Error("pending message missing");
+  }
+  delivery.deliver(queued);
+  expect(sent).toEqual([pendingId("a")]);
+});
+
 describe("messages queued while offline", () => {
   test("send on reconnect within five minutes", async () => {
     const { advance, delivery, network, queue, sent } = harness();

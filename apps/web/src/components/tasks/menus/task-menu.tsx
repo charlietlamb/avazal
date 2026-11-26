@@ -6,6 +6,7 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import {
+  ArchiveGlyph,
   ArrowGlyph,
   LinkGlyph,
   MenuPencilGlyph,
@@ -20,6 +21,7 @@ import { useTasks, useTasksSelect } from "@/components/tasks/tasks-context";
 import { useItemLinks } from "@/components/tasks/use-item-links";
 import { messageOf } from "@/tasks/links/task-message";
 import { isTaskDone } from "@/tasks/task-done";
+import { isArchived } from "@/tasks/views/list-views";
 
 export function TaskMenu({
   allowSlackFallback = true,
@@ -34,7 +36,11 @@ export function TaskMenu({
   readonly onRename: () => void;
   readonly task: Task;
 }) {
-  const { doneField, toggleDone } = useTasks("doneField", "toggleDone");
+  const { archive, doneField, toggleDone } = useTasks(
+    "archive",
+    "doneField",
+    "toggleDone"
+  );
   const fields = useTasksSelect(({ source }) => source.fields);
   const links = useItemLinks();
   const jump = useMessageJump(allowSlackFallback);
@@ -98,6 +104,18 @@ export function TaskMenu({
             {done ? "Reopen" : "Mark complete"}
           </TaskMenuItem>
         ) : null}
+        {task.work === undefined ? null : (
+          <>
+            <DropdownMenuSeparator />
+            <TaskMenuItem
+              icon={<ArchiveGlyph />}
+              keys="A"
+              onClick={() => archive(task)}
+            >
+              {isArchived(task) ? "Restore" : "Archive"}
+            </TaskMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

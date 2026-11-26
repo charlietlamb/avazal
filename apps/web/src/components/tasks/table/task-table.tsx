@@ -4,6 +4,7 @@ import {
   DataTable,
 } from "@avazal/ui/components/tables/data-table";
 import { cn } from "@avazal/ui/lib/utils";
+import { FunnelIcon, PlusIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useListColumns } from "@/components/tasks/list/use-list-columns";
 import { RowActions } from "@/components/tasks/menus/row-actions";
@@ -26,6 +27,7 @@ import { isTaskDone } from "@/tasks/task-done";
 import type { AppliedView } from "@/tasks/views/apply-view";
 import { groupValues } from "@/tasks/views/group-value";
 import type { ListLanes } from "@/tasks/views/list-lanes";
+import { takesNewItems } from "@/tasks/views/list-views";
 import type { SheetLanes } from "@/tasks/views/sheet-lanes";
 import type { TodoLayout } from "@/tasks/views/todo-layout";
 import { toggleCollapsed } from "@/tasks/views/view-edits";
@@ -78,7 +80,7 @@ export function TaskTable({
   const canCreate =
     source.capabilities.create &&
     titleField !== undefined &&
-    tab.preset !== "completed";
+    takesNewItems(tab);
   const tableColumns = useTaskColumns(titleField, fit, loading);
   const listColumns = useListColumns(titleField, lanes, loading);
   const list = layout === "list";
@@ -122,6 +124,7 @@ export function TaskTable({
         "empty",
         <TableMessage
           description="Add the first item to get started."
+          glyph={PlusIcon}
           title="No items yet"
         />,
         true
@@ -136,7 +139,9 @@ export function TaskTable({
             <TableAction label="Clear filters" onClick={onClearFilters} />
           }
           description="Try another filter or clear them."
+          glyph={FunnelIcon}
           title="No items match"
+          tone="missing"
         />,
         true
       ),

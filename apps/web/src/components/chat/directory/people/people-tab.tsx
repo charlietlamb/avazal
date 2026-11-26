@@ -1,6 +1,7 @@
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
+import { UserIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { queryFailure } from "@/chat/data/query-failure";
 import {
@@ -109,7 +110,9 @@ export function PeopleTab({ external }: { readonly external: boolean }) {
         empty={
           <ListEmpty
             description="Try another name or clear a filter."
+            glyph={UserIcon}
             title="No one matches"
+            tone="missing"
           />
         }
         failure={queryFailure(people)}

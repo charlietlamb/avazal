@@ -1,6 +1,7 @@
 import { List } from "@avazal/ui/components/list/list";
 import { SearchField } from "@avazal/ui/components/search-field/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
+import { HashIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import {
   CHANNEL_SORT_OPTIONS,
@@ -85,7 +86,9 @@ export function ChannelsTab() {
         empty={
           <ListEmpty
             description="Try another name or clear a filter."
+            glyph={HashIcon}
             title="No channels match"
+            tone="missing"
           />
         }
         failure={queryFailure(directory)}

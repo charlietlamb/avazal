@@ -32,6 +32,7 @@ const CHAT_TABLES = [
   "chat_sidebar_imports",
   "chat_sidebar_section_items",
   "chat_sidebar_sections",
+  "chat_task_rows",
   "chat_task_views",
   "chat_thread_states",
   "chat_usergroups",

@@ -72,8 +72,21 @@ const respond = (request: HttpClientRequest.HttpClientRequest) => {
   }
   if (request.method === "POST" && url.pathname.endsWith("/threads")) {
     const body = request.body;
-    if (body._tag === "Uint8Array") {
-      bodies.push(JSON.parse(new TextDecoder().decode(body.body)));
+    const sent =
+      body._tag === "Uint8Array"
+        ? JSON.parse(new TextDecoder().decode(body.body))
+        : {};
+    bodies.push(sent);
+    if (sent.captainId === "locked") {
+      return Response.json(
+        {
+          _tag: "capy/CrewRefused",
+          reason: "owner_outside",
+          message: "Only the Captain's people can join its crew.",
+          confirmable: false,
+        },
+        { status: 409 }
+      );
     }
   }
   return Response.json(THREAD);
@@ -147,10 +160,28 @@ test("a Capy run started under a captain joins its crew", async () => {
     })
   );
   expect(bodies).toEqual([
-    expect.objectContaining({
-      captainId: "ada",
-      projectId: "project_1",
-      visibility: "private",
-    }),
+    expect.objectContaining({ captainId: "ada", projectId: "project_1" }),
   ]);
+  expect(bodies[0]).not.toHaveProperty("visibility");
+});
+
+test("a Capy crew refusal explains itself in Capy's words", async () => {
+  const failure = await withCapy((client) =>
+    client
+      .start({
+        captainId: "locked",
+        images: [],
+        prompt: "Fix invite links",
+        requester: { email: "ada@acme.test", name: "Ada" },
+        requestId: "arun_2",
+        secrets: {},
+        targetId: "project_1",
+        title: "Fix invite links",
+      })
+      .pipe(Effect.flip)
+  );
+  expect(failure).toMatchObject({
+    reason: "rejected",
+    message: "Only the Captain's people can join its crew.",
+  });
 });
