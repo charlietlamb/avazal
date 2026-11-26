@@ -23,9 +23,9 @@ export function AutomationsTab({
     <SlackDetailsList
       empty={
         <List.Empty>
-          <EmptyState.Icon>
-            <LightningIcon aria-hidden="true" />
-          </EmptyState.Icon>
+          <EmptyState.Art>
+            <LightningIcon weight="bold" />
+          </EmptyState.Art>
           <EmptyState.Content>
             <EmptyState.Title>No automations yet</EmptyState.Title>
             <EmptyState.Description>

@@ -3,14 +3,9 @@ import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import type { MemberKind } from "@avazal/schema/chat/chat";
 import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
-import { useState } from "react";
 import { conversationTitle } from "@/chat/directory/chat-directory";
 import { placeHeld } from "@/chat/sidebar/held-place";
-import {
-  jumpKey,
-  newestUnreadId,
-  sidebarGroups,
-} from "@/chat/sidebar/sidebar-groups";
+import { newestUnreadId, sidebarGroups } from "@/chat/sidebar/sidebar-groups";
 import { useHeldRow } from "@/chat/sidebar/use-held-row";
 import { shownConversations } from "@/chat/view/shown-conversations";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
@@ -65,7 +60,6 @@ export function useSidebarGroups({
   const onScreenId = useShownBlankTab() === null ? activeId : null;
   const state = connection === null ? null : workspaceState(connection);
   const held = useHeldRow(rows, openId);
-  const [visited, setVisited] = useState<ReadonlySet<string>>(new Set());
   const groups = placeHeld(rows, held, (placed) =>
     sidebarGroups(sections, placed, activeId, {
       hideMuted: preferences.hideMuted,
@@ -92,18 +86,7 @@ export function useSidebarGroups({
   const syncOf = syncOfRows(state, ordered);
   const newestId = newestUnreadId(
     ordered,
-    shownConversations(onScreenId, paneHrefs),
-    visited
+    shownConversations(onScreenId, paneHrefs)
   );
-  const visit = (id: string) => {
-    const still = ordered
-      .filter((row) => row.unread > 0 && row.conversation.id !== id)
-      .map(jumpKey)
-      .filter((key) => visited.has(key));
-    const target = ordered.find((row) => row.conversation.id === id);
-    setVisited(
-      new Set(target === undefined ? still : [...still, jumpKey(target)])
-    );
-  };
-  return { groups, newestId, state, syncOf, visit };
+  return { groups, newestId, state, syncOf };
 }

@@ -30,7 +30,12 @@ export function ChatAttachment({
     case "Unfurl":
       return <UnfurlCard unfurl={attachment} />;
     case "Card":
-      return <LegacyCard card={attachment} />;
+      return (
+        <LegacyCard
+          card={attachment}
+          sender={message.author._tag === "App" ? message.author.name : null}
+        />
+      );
     case "WorkObject":
       return <WorkObjectCard author={message.author} workObject={attachment} />;
     case "MessageShare":

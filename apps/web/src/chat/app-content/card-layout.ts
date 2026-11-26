@@ -22,7 +22,7 @@ const holdsCardContent = (block: AppBlock): boolean =>
   CARD_CONTENT.has(block.kind) ||
   (block.kind === "container" && block.blocks.some(holdsCardContent));
 
-export const formsCard = (blocks: readonly AppBlock[]) =>
+const formsCard = (blocks: readonly AppBlock[]) =>
   blocks.some(holdsCardContent);
 
 const sectionsOf = (blocks: readonly AppBlock[]) =>

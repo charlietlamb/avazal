@@ -21,6 +21,7 @@
     "./services/directory/chat-usergroups": "./src/services/directory/chat-usergroups.ts",
     "./services/directory/member-resolve": "./src/services/directory/member-resolve.ts",
     "./services/directory/poll-presence": "./src/services/directory/poll-presence.ts",
+    "./services/directory/slack-client-presence": "./src/services/directory/slack-client-presence.ts",
     "./services/imports/chat-message-import": "./src/services/imports/chat-message-import.ts",
     "./services/imports/chat-message-import-plan": "./src/services/imports/chat-message-import-plan.ts",
     "./services/imports/chat-sidebar-import": "./src/services/imports/chat-sidebar-import.ts",

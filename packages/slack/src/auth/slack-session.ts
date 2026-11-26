@@ -4,14 +4,7 @@ import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
 import type { Persona } from "@avazal/schema/agents/identity";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { HttpClient } from "@effect/platform";
-import {
-  Clock,
-  Effect,
-  Option,
-  type Redacted,
-  type Ref,
-  type Schema,
-} from "effect";
+import { Clock, Effect, Option, Redacted, type Ref, type Schema } from "effect";
 import { conversationChanges } from "../mapping/conversations/conversation";
 import {
   historyChanges,
@@ -31,6 +24,10 @@ import { setProfilePhoto } from "../provider/reads/slack-profile-photo";
 import { threadReplies } from "../provider/reads/slack-replies";
 import { makeSearch } from "../provider/reads/slack-search";
 import { makeSurfaces } from "../provider/reads/slack-surfaces";
+import {
+  commentReadScope,
+  makeTaskCommentContinuations,
+} from "../provider/reads/task-comment-continuations";
 import { readTaskCommentPage } from "../provider/reads/task-comment-page";
 import { makeAdmin } from "../provider/writes/slack-admin";
 import {
@@ -83,6 +80,9 @@ const page = (
 export interface SessionDeps {
   readonly apiUrl?: string;
   readonly appListed: boolean;
+  readonly commentContinuations?: Effect.Effect.Success<
+    typeof makeTaskCommentContinuations
+  >;
   readonly http: HttpClient.HttpClient;
   readonly identify: (
     token: Redacted.Redacted
@@ -97,6 +97,8 @@ export const makeSession = (
   token: Redacted.Redacted,
   persona?: Persona
 ): ChatSession => {
+  const continuations =
+    deps.commentContinuations ?? Effect.runSync(makeTaskCommentContinuations);
   const caller = Effect.map(
     deps.identify(token),
     (who): Caller & { readonly self: ExternalId } => ({
@@ -401,33 +403,77 @@ export const makeSession = (
     ...makeTaskComments({
       send: session.send,
       replies: (channel, ts, before) =>
-        Effect.map(
-          readTaskCommentPage(
-            (cursor) =>
-              Effect.map(
-                read(
-                  "conversations.replies",
-                  {
-                    channel,
-                    ts,
-                    cursor,
-                    latest: before,
-                    limit: pageLimit(
+        deps.appListed
+          ? Effect.map(
+              readTaskCommentPage(
+                (cursor) =>
+                  Effect.map(
+                    read(
                       "conversations.replies",
-                      deps.appListed,
-                      PAGE_SIZE
+                      {
+                        channel,
+                        ts,
+                        cursor,
+                        latest: before,
+                        limit: pageLimit(
+                          "conversations.replies",
+                          deps.appListed,
+                          PAGE_SIZE
+                        ),
+                      },
+                      MessagePage
                     ),
-                  },
-                  MessagePage
-                ),
-                ({ result }) => result
+                    ({ result }) => result
+                  ),
+                ts,
+                14,
+                before
               ),
-            ts,
-            14,
-            before
-          ),
-          ({ messages, next }) => page(historyChanges(channel, messages), next)
-        ),
+              ({ messages, next }) =>
+                page(historyChanges(channel, messages), next)
+            )
+          : Effect.gen(function* () {
+              const who = yield* caller.pipe(Effect.mapError(readError));
+              const scope = JSON.stringify([
+                commentReadScope(
+                  Redacted.value(token),
+                  who.teamId ?? "",
+                  who.self
+                ),
+                channel,
+                ts,
+              ]);
+              const result = yield* continuations(
+                scope,
+                ts,
+                (cursor, latest) =>
+                  Effect.map(
+                    read(
+                      "conversations.replies",
+                      {
+                        channel,
+                        ts,
+                        cursor,
+                        latest,
+                        limit: pageLimit(
+                          "conversations.replies",
+                          false,
+                          PAGE_SIZE
+                        ),
+                      },
+                      MessagePage
+                    ),
+                    ({ result }) => result
+                  ),
+                before
+              );
+              return {
+                ...page(historyChanges(channel, result.messages), result.next),
+                ...(result.continuation === undefined
+                  ? {}
+                  : { continuation: result.continuation }),
+              };
+            }),
     }),
   };
 };

@@ -1,7 +1,5 @@
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { FieldValue, Task, TaskField } from "@avazal/schema/tasks/tasks";
-import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
-import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
 import { useRef, useState } from "react";
 import { showTodoToast, TODO_TOAST_MS } from "@/components/tasks/todo-toast";
 import { type DoneHolds, holdOf } from "@/tasks/done-holds";
@@ -12,9 +10,11 @@ const NO_HOLDS: DoneHolds = new Map();
 const TOAST_ID = "tasks:done";
 
 export function useDoneToggle({
+  arm,
   doneField,
   save,
 }: {
+  readonly arm: () => void;
   readonly doneField: TaskField | undefined;
   readonly save: (
     itemId: ExternalId,
@@ -24,11 +24,6 @@ export function useDoneToggle({
 }) {
   const [holds, setHolds] = useState<DoneHolds>(NO_HOLDS);
   const release = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useShortcut("z", {
-    disabled: holds.size === 0,
-    onTrigger: () => panelToasts.latestUndo(Date.now())?.run(),
-  });
 
   const toggle = (task: Task) => {
     if (doneField === undefined || !doneField.editable) {
@@ -47,6 +42,7 @@ export function useDoneToggle({
       clearTimeout(release.current);
     }
     release.current = setTimeout(() => setHolds(NO_HOLDS), TODO_TOAST_MS);
+    arm();
     showTodoToast({
       action: { key: "Z", label: "Undo", run: () => set(!done) },
       id: `${TOAST_ID}:${task.id}`,

@@ -19,6 +19,7 @@ import { createListeners } from "@/lib/storage/external-store";
 
 export type OutboxStatus =
   | { readonly _tag: "Sending" }
+  | { readonly _tag: "Delivered" }
   | { readonly _tag: "Waiting"; readonly since: Date }
   | { readonly _tag: "Failed"; readonly reason: string }
   | { readonly _tag: "Reconnect"; readonly reason: string }
@@ -172,6 +173,12 @@ export const MAYBE_DELIVERED: ReadonlySet<OutboxStatus["_tag"]> = new Set([
   "Unsynced",
 ]);
 
+const AWAITING_COPY: ReadonlySet<OutboxStatus["_tag"]> = new Set([
+  ...MAYBE_DELIVERED,
+  "Sending",
+  "Delivered",
+]);
+
 export const unlanded = (
   entries: readonly OutboxEntry[],
   messages: readonly ChatMessage[],
@@ -179,11 +186,7 @@ export const unlanded = (
 ) =>
   entries.filter(
     (entry) =>
-      !(
-        (MAYBE_DELIVERED.has(entry.status._tag) ||
-          entry.status._tag === "Sending") &&
-        hasLanded(entry, messages, me)
-      )
+      !(AWAITING_COPY.has(entry.status._tag) && hasLanded(entry, messages, me))
   );
 
 const pendingFile = (file: UploadedFile): ChatFile =>

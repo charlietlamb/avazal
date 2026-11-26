@@ -6,6 +6,7 @@ import {
   DocumentId,
   DocumentRevisionId,
 } from "@avazal/schema/documents/documents";
+import { withAttachedFiles } from "@avazal/schema/tasks/task-files";
 import {
   DEFAULT_TASK_VIEW,
   type Task,
@@ -128,6 +129,7 @@ export const fixtureSurfacesBackend = (
   return {
     setMergeRule: () =>
       Promise.reject(rejected("work", "Work item not found.")),
+    setArchived: () => Promise.reject(rejected("work", "Work item not found.")),
     fetchFiles: (_workspaceId, input) =>
       reply(() => files(input.kind, input.sort)),
     fetchConversationFiles: (conversationId) =>
@@ -278,6 +280,24 @@ export const fixtureSurfacesBackend = (
         };
         tasks = { ...tasks, tasks: [...tasks.tasks, task] };
         return task;
+      }),
+    attachTaskFiles: (_conversationId, _fileId, itemId, attach) =>
+      reply(() => {
+        const current = tasks.tasks.find((entry) => entry.id === itemId);
+        if (current === undefined) {
+          throw rejected("lists", "That item is gone.");
+        }
+        return replaceTask({
+          ...current,
+          values: {
+            ...current.values,
+            [attach.fieldId]: withAttachedFiles(
+              tasks.fields.find((field) => field.id === attach.fieldId),
+              current.values[attach.fieldId],
+              attach.fileIds
+            ),
+          },
+        });
       }),
     updateTask: (_conversationId, _fileId, itemId, update) =>
       reply(() => {

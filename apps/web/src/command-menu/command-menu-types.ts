@@ -9,6 +9,7 @@ export type CommandMenuPage = "theme";
 export interface CommandMenuItem {
   readonly app?: RailSpace;
   readonly count?: number;
+  readonly demoted?: boolean;
   readonly hint: string | null;
   readonly icon: ReactNode;
   readonly keepOpen?: boolean;

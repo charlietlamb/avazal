@@ -7,6 +7,7 @@ import type {
 import type { SendFailureStatus } from "@/chat/composer/sending/send-failure";
 
 const SENDING = { _tag: "Sending" } as const;
+const DELIVERED = { _tag: "Delivered" } as const;
 const OFFLINE_SEND_WINDOW_MS = 5 * 60_000;
 const HELD_WHILE_OFFLINE: OutboxStatus = {
   _tag: "Failed",
@@ -14,6 +15,7 @@ const HELD_WHILE_OFFLINE: OutboxStatus = {
 };
 const IN_FLIGHT: ReadonlySet<OutboxStatus["_tag"]> = new Set([
   "Sending",
+  "Delivered",
   "Unconfirmed",
   "Unsynced",
 ]);
@@ -25,7 +27,10 @@ export interface DeliveryPorts {
   readonly needsReconnect: () => void;
   readonly now: () => Date;
   readonly outbox: Outbox;
-  readonly send: (entry: OutboxEntry) => Promise<ChatMessage>;
+  readonly send: (
+    entry: OutboxEntry,
+    delivered: () => void
+  ) => Promise<ChatMessage>;
 }
 
 export interface OutboxDelivery {
@@ -49,7 +54,7 @@ export const createOutboxDelivery = ({
       return;
     }
     outbox.setStatus(entry.id, SENDING);
-    send(entry).then(
+    send(entry, () => outbox.setStatus(entry.id, DELIVERED)).then(
       (message) => landed(entry, message),
       (error: unknown) => {
         const status = classify(error);

@@ -54,9 +54,9 @@ export function FilesPage({
       >
         {id === null || selected?.kind === "folder" ? (
           <EmptyState variant="surface">
-            <EmptyState.Icon>
-              <FileTextIcon />
-            </EmptyState.Icon>
+            <EmptyState.Art>
+              <FileTextIcon weight="bold" />
+            </EmptyState.Art>
             <EmptyState.Title>
               {selected?.name ?? "Your workspace documents"}
             </EmptyState.Title>

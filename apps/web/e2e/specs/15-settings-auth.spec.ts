@@ -101,7 +101,7 @@ test("A workspace rename that fails says so next to the field", async ({
   page,
 }) => {
   await page.goto("/settings/organization");
-  const name = page.getByLabel("Name");
+  const name = page.getByLabel("Name", { exact: true });
   await expect(name).toHaveValue("Avazal Test");
   await name.fill("   ");
   await expect(page.getByText("Can't be empty")).toBeVisible();
@@ -155,7 +155,7 @@ test("The command menu opens from settings and jumps between sections", async ({
   page,
 }) => {
   await page.goto("/settings/profile");
-  await expect(page.getByLabel("Name")).toBeVisible();
+  await expect(page.getByLabel("Name", { exact: true })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
   const menu = page.getByRole("dialog", { name: "Command menu" });
   await expect(menu).toBeVisible();
@@ -230,7 +230,7 @@ test("Leaving a settings page with an unsaved edit asks first", async ({
   page,
 }) => {
   await page.goto("/settings/profile");
-  const name = page.getByLabel("Name");
+  const name = page.getByLabel("Name", { exact: true });
   await expect(name).not.toHaveValue("");
   await name.fill("Someone Else");
   const nav = page.getByRole("navigation", { name: "Settings" });

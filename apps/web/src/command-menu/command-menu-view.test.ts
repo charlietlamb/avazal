@@ -86,6 +86,30 @@ describe("commandMenuView", () => {
     });
   });
 
+  test("puts channels and people before an app's DM unless the app is named exactly", () => {
+    const places: CommandMenuContents = {
+      groups: [
+        {
+          heading: "Conversations",
+          kind: "places",
+          items: [
+            { ...item("mintlify", "Direct message"), demoted: true },
+            item("autumn-mintlify", "Channel"),
+            item("Mint Park", "Direct message"),
+          ],
+        },
+      ],
+      search: NOOP,
+    };
+    expect([
+      shape(places, "mint").sections,
+      shape(places, "mintlify").sections,
+    ]).toEqual([
+      [[null, ["Mint Park", "autumn-mintlify", "mintlify"]]],
+      [[null, ["mintlify", "autumn-mintlify"]]],
+    ]);
+  });
+
   test("drops the group labels when only one kind matches", () => {
     expect(shape(WITH_SEARCH, "gen").sections).toEqual([[null, ["general"]]]);
   });

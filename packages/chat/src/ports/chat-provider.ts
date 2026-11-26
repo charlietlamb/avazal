@@ -31,6 +31,7 @@ import type { TaskCommentThread } from "@avazal/schema/tasks/comments";
 import type {
   Task,
   TaskCreate,
+  TaskFilesAttach,
   TaskValueUpdate,
 } from "@avazal/schema/tasks/tasks";
 import { Context, Effect, type Option, type Redacted } from "effect";
@@ -87,6 +88,11 @@ export interface ChatSession {
     conversationId: ExternalId,
     request: BookmarkRequest
   ) => Write<Bookmark>;
+  readonly attachTaskFiles?: (
+    fileId: ExternalId,
+    itemId: ExternalId,
+    attach: TaskFilesAttach
+  ) => Write<Task>;
   readonly bookmarks: (
     conversationId: ExternalId
   ) => Write<readonly Bookmark[]>;
@@ -171,6 +177,7 @@ export interface ChatSession {
     command: UsergroupCommand
   ) => Write<UsergroupWriteResult>;
   readonly openDm: (memberIds: readonly ExternalId[]) => Write<ChangePage>;
+  readonly ownConnections?: () => Read<number>;
   readonly permalink: (
     conversationId: ExternalId,
     messageId: ExternalId

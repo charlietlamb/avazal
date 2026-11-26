@@ -15,7 +15,6 @@ import {
   AccountSwitcher,
   type SwitcherOpenState,
 } from "@/components/shell/account/account-switcher";
-import { WorkspaceSwitcher } from "@/components/shell/account/workspace-switcher";
 import { startSignOut } from "@/errors/show-error-toast";
 import { hintOf } from "@/keyboard/keyboard-store";
 import { useDeviceAccounts } from "@/lib/auth/use-device-accounts";
@@ -62,7 +61,6 @@ export function AccountMenuItems({
           openState={switcher}
         />
       </DropdownMenuGroup>
-      <WorkspaceSwitcher />
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={startSignOut}>
         <AccountSignOutIcon />

@@ -1,6 +1,7 @@
 import type { HuddlesPage } from "@avazal/schema/chat/surfaces";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { List } from "@avazal/ui/components/list/list";
+import { HeadphonesIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surfaces/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
@@ -10,7 +11,6 @@ import { HomeBody } from "@/components/chat/home/home-body";
 import { HuddleList } from "@/components/chat/huddles/huddle-list";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { HuddleIcon } from "@/components/chat/surfaces/surface-icons";
 import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 
@@ -25,9 +25,9 @@ export function HuddlesBody() {
   if (!enabled || (huddles.isError && huddles.data === undefined)) {
     return (
       <EmptyState variant="surface">
-        <EmptyState.Icon>
-          <HuddleIcon />
-        </EmptyState.Icon>
+        <EmptyState.Art tone="missing">
+          <HeadphonesIcon weight="bold" />
+        </EmptyState.Art>
         <EmptyState.Title>Huddles aren't available here</EmptyState.Title>
         <EmptyState.Description>
           {rejectionReason(huddles.error) ??

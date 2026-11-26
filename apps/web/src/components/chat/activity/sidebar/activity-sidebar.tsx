@@ -135,7 +135,7 @@ export function ActivitySidebar({
         <SidebarToggle />
       </SidebarHead>
       <HomeTabs
-        className="no-scrollbar mx-2 max-w-80 flex-none shrink-0 justify-between gap-1.5 overflow-x-auto pl-2 shadow-rule [&>a]:shrink-0"
+        className="no-scrollbar scroll-fade-x mx-2 my-1 max-w-80 flex-none shrink-0 justify-between gap-2.5 overflow-x-auto pl-2 shadow-rule [&>a]:shrink-0"
         label="Notifications"
         size="sm"
       >
