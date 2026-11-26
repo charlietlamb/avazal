@@ -1,0 +1,6 @@
+$ bash apps/web/e2e/run.sh "44-todo-document-picker.spec.ts" "45-todo-message-picker.spec.ts"
+NOTICE:  database "e2e_20287" does not exist, skipping
+stack ready web=http://127.0.0.1:45249 server=http://127.0.0.1:45163 db=e2e_20287
+
+Running 14 tests using 1 worker
+
