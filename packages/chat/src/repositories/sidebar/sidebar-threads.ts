@@ -1,4 +1,5 @@
 import {
+  chatAccount,
   chatMembership,
   chatMention,
   chatMessage,
@@ -26,14 +27,19 @@ const inThread = (row: typeof reply | typeof mine) =>
     eq(row.threadRootId, chatThreadState.rootMessageId)
   );
 
-const readPoint = (viewer: Viewer) => sql`coalesce(
+const connectedAt = sql`case when ${chatThreadState.source} = 'avazal' then
+  (select ${chatAccount.createdAt} from ${chatAccount}
+    where ${chatAccount.id} = ${chatThreadState.accountId})
+  else '-infinity'::timestamptz end`;
+
+const readPoint = (viewer: Viewer) => sql`greatest(coalesce(
   (select ${read.sentAt} from ${source("read")}
     where ${read.conversationId} = ${chatThreadState.conversationId}
       and ${read.externalId} = ${chatThreadState.lastReadMessageId}),
   (select max(${mine.sentAt}) from ${source("mine")}
     where ${inThread(mine)} and ${mine.authorExternalId} = ${viewer.memberId}),
   '-infinity'::timestamptz
-)`;
+), ${connectedAt})`;
 
 export const unreadReplies = (
   viewer: Viewer,

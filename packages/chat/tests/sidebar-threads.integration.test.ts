@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { it } from "@avazal/testing/effect-test";
-import { Effect, Option } from "effect";
+import { Effect, Option, TestClock } from "effect";
 import type { ChatChange } from "../src/domain/changes";
 import { ChatReads } from "../src/repositories/chat-reads";
 import {
@@ -141,6 +141,40 @@ it.layer(ChatTestLive)("sidebar badge counts", (it) => {
           yield* reads.sidebar(setup.owner, setup.workspaceId)
         );
         expect(sidebar.threads.withReplies).toBe(page.threads.length);
+      })
+  );
+
+  it.effect(
+    "replies imported from before the account connected are not new, later ones are",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(5000 * 1000);
+        const setup = yield* setUpWorkspace("threads_onboarding");
+        const mine = { author: { _tag: "Member" as const, memberId: ME } };
+        yield* setup.apply([
+          conversation(GENERAL),
+          joined(GENERAL),
+          upsert(message("4000", "my old thread", mine), GENERAL),
+          upsert(message("4001", "handled", inThread("4000")), GENERAL),
+          upsert(message("4002", "also handled", inThread("4000")), GENERAL),
+          upsert(message("4100", "another of mine", mine), GENERAL),
+          upsert(message("4101", "handled", inThread("4100")), GENERAL),
+          upsert(
+            message("6000", "arrived after connecting", inThread("4100")),
+            GENERAL
+          ),
+        ]);
+        const reads = yield* ChatReads;
+        const sidebar = Option.getOrThrow(
+          yield* reads.sidebar(setup.owner, setup.workspaceId)
+        );
+        expect(sidebar.threads).toMatchObject({ unread: 1, withReplies: 1 });
+        const page = Option.getOrThrow(
+          yield* reads.threads(setup.owner, setup.workspaceId, 30)
+        );
+        expect(
+          page.threads.map((thread) => [thread.root.id, thread.newReplies])
+        ).toEqual([[x("4100"), 1]]);
       })
   );
 

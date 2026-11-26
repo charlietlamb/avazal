@@ -1,4 +1,3 @@
-import { Logo } from "@avazal/ui/components/brand/logo";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
@@ -20,6 +19,7 @@ import {
   tileAttention,
 } from "@/components/shell/rail/rail-spaces";
 import { RailTooltip } from "@/components/shell/rail/rail-tooltip";
+import { RailWorkspaceMenu } from "@/components/shell/rail/rail-workspace-menu";
 import { useCommandHeld } from "@/lib/input/use-command-held";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
@@ -55,7 +55,7 @@ export function AppRail({
       className="titlebar flex h-full w-12 shrink-0 flex-col items-center gap-1.5 pt-2 pb-3"
     >
       <span className="flex size-9 items-center justify-center">
-        <Logo className="size-4.5 text-ink" />
+        <RailWorkspaceMenu />
       </span>
       <div className="flex flex-col gap-1.5 pt-1.5">
         {shownTiles(features).map((space, index) => (

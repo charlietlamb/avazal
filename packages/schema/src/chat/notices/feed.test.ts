@@ -21,6 +21,7 @@ const notice = (id: string): Notice => ({
   path: "/chat",
   place: { conversationId: ConversationId.make("chcv_dm"), threadRootId: null },
   delivery: "native",
+  inApp: false,
   at: new Date("2026-11-05T10:00:00Z"),
 });
 

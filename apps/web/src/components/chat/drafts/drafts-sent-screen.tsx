@@ -11,7 +11,7 @@ import {
 } from "@/chat/saved/saved-placeholders";
 import { useSavedLists } from "@/chat/saved/use-saved-lists";
 import type { DraftsTab } from "@/chat/view/chat-view";
-import { InfoIcon, PendingIcon } from "@/components/chat/chat-icons";
+import { InfoIcon } from "@/components/chat/chat-icons";
 import { DraftsList } from "@/components/chat/drafts/drafts-list";
 import { ScheduledList } from "@/components/chat/drafts/scheduled-list";
 import { SentList } from "@/components/chat/drafts/sent-list";
@@ -69,6 +69,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
           empty={
             <ListEmpty
               description="Start typing in any conversation and Avazal keeps the draft here."
+              glyph={PencilSimpleIcon}
               title="No drafts"
             />
           }
@@ -99,7 +100,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
           empty={
             <ListEmpty
               description="Messages you schedule in Avazal wait here until they send."
-              icon={<PendingIcon />}
+              glyph={ClockIcon}
               title="Nothing scheduled"
             />
           }
@@ -134,6 +135,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
           empty={
             <ListEmpty
               description="Messages you send show up here, newest first."
+              glyph={PaperPlaneTiltIcon}
               title="Nothing sent yet"
             />
           }

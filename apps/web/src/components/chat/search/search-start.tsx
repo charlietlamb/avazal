@@ -1,7 +1,10 @@
 import { List } from "@avazal/ui/components/list/list";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
-import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
+import {
+  ClockCounterClockwiseIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react";
 import {
   forgetRecentSearch,
   useRecentSearches,
@@ -33,6 +36,7 @@ export function SearchStart({
       empty={
         <ListEmpty
           description="Find messages, files, people and channels."
+          glyph={MagnifyingGlassIcon}
           title="Search your workspace"
         />
       }

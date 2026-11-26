@@ -1,20 +1,25 @@
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
-import type { ReactNode } from "react";
+import type { Icon } from "@phosphor-icons/react";
+import type { ComponentProps, ReactNode } from "react";
 
 export function ListEmpty({
   action,
   description,
-  icon,
+  glyph: Glyph,
   title,
+  tone,
 }: {
   readonly action?: ReactNode;
   readonly description: ReactNode;
-  readonly icon?: ReactNode;
+  readonly glyph: Icon;
   readonly title: ReactNode;
+  readonly tone?: ComponentProps<typeof EmptyState.Art>["tone"];
 }) {
   return (
     <EmptyState variant="list">
-      {icon === undefined ? null : <EmptyState.Icon>{icon}</EmptyState.Icon>}
+      <EmptyState.Art tone={tone}>
+        <Glyph weight="bold" />
+      </EmptyState.Art>
       <EmptyState.Content>
         <EmptyState.Title>{title}</EmptyState.Title>
         <EmptyState.Description>{description}</EmptyState.Description>

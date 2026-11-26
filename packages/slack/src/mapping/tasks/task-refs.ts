@@ -1,6 +1,7 @@
 import {
   parseSlack,
   slackConversationUrl,
+  slackFilePageUrl,
 } from "@avazal/schema/refs/parsers/slack";
 import type {
   FieldValue,
@@ -25,7 +26,7 @@ const messageRef = (value: unknown): TaskRef | null => {
 
 const fileRef = (fileId: unknown, kind: TaskRef["kind"]): TaskRef | null =>
   typeof fileId === "string" && fileId !== ""
-    ? { kind, url: `https://app.slack.com/files/_/${fileId}`, label: null }
+    ? { kind, url: slackFilePageUrl(fileId), label: null }
     : null;
 
 const referenceRef = (value: unknown): TaskRef | null => {

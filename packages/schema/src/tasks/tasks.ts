@@ -261,6 +261,12 @@ export const TaskValueUpdate = Schema.Struct({
 });
 export type TaskValueUpdate = typeof TaskValueUpdate.Type;
 
+export const TaskFilesAttach = Schema.Struct({
+  fieldId: Schema.String,
+  fileIds: Schema.NonEmptyArray(ExternalId),
+});
+export type TaskFilesAttach = typeof TaskFilesAttach.Type;
+
 export const TaskCreate = Schema.Struct({
   values: Schema.Record({ key: Schema.String, value: FieldValue }),
 });

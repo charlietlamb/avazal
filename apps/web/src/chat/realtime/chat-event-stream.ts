@@ -166,7 +166,7 @@ export const connectChatEvents = ({
     for (const queryKey of [
       ...staleKeys(workspaceId, events, hydrated),
       ...events.flatMap(({ event }) =>
-        event._tag === "file.changed"
+        event._tag === "file.changed" || event._tag === "task.changed"
           ? keysShowingFile(queryClient, workspaceId, event.fileId)
           : []
       ),

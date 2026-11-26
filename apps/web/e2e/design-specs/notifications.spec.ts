@@ -7,7 +7,8 @@ const MENTIONS_URL = /tab=mentions/;
 const DIRECT_GROUP = /^Mentions & DMs\d+$/;
 const TABS = ["Unread", "Mentions", "DMs", "Threads", "All"];
 const SIDEBAR_WIDTH = 252;
-const MIN_TAB_GAP = 6;
+const MIN_TAB_GAP = 10;
+const NARROW_STRIP = 180;
 const PANE_EMPTY = "[data-activity-pane-empty]";
 
 const open = async (page: Page, search: string, theme: "light" | "dark") => {
@@ -96,6 +97,31 @@ for (const theme of ["light", "dark"] as const) {
     await page.screenshot({ path: info.outputPath(`items-${theme}.png`) });
     await tabs.getByRole("link", { name: "Mentions" }).click();
     await expect(page).toHaveURL(MENTIONS_URL);
+  });
+
+  test(`tabs: a narrow strip scrolls with an edge fade · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "state=design", theme);
+    const tabs = page
+      .locator(SIDEBAR)
+      .getByRole("navigation", { exact: true, name: "Notifications" });
+    await tabs.evaluate((strip, width) => {
+      strip.style.width = `${width}px`;
+    }, NARROW_STRIP);
+    const narrow = await tabs.evaluate((strip) => ({
+      animation: getComputedStyle(strip).animationName,
+      overflow: strip.scrollWidth - strip.clientWidth,
+    }));
+    expect(narrow.animation).toBe("scroll-fade-x");
+    expect(narrow.overflow).toBeGreaterThan(0);
+    for (const tab of (await tabBoxes(tabs)).tabs) {
+      expect(tab.labelScroll).toBeLessThanOrEqual(Math.ceil(tab.labelWidth));
+    }
+    await tabs.getByRole("link", { name: "All" }).focus();
+    const strip = await tabBoxes(tabs);
+    expect(strip.tabs.at(-1)?.labelRight).toBeLessThanOrEqual(strip.right);
+    await page.screenshot({ path: info.outputPath(`narrow-${theme}.png`) });
   });
 
   test(`groups: plain counts, 28px rows, Muted folds · ${theme}`, async ({

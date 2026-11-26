@@ -1,7 +1,13 @@
 import { Switch } from "@avazal/ui/components/inputs/switch";
 import type { NewRun } from "@/agents/use-new-run";
 
-export function NewRunReply({ form }: { readonly form: NewRun["form"] }) {
+export function NewRunReply({
+  form,
+  onToggle,
+}: {
+  readonly form: NewRun["form"];
+  readonly onToggle: () => void;
+}) {
   return (
     <form.Field name="bound">
       {(field) => (
@@ -13,7 +19,10 @@ export function NewRunReply({ form }: { readonly form: NewRun["form"] }) {
           <Switch
             checked={field.state.value}
             id={field.name}
-            onCheckedChange={field.handleChange}
+            onCheckedChange={(checked) => {
+              field.handleChange(checked);
+              onToggle();
+            }}
             size="sm"
           />
           Reply in thread

@@ -3,6 +3,7 @@ import { Database } from "@avazal/db/client";
 import type { SlackNotificationSettings } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
+import type { TaskChanged } from "../../domain/notices/todo-rules";
 import type { Viewer } from "../db/viewer";
 import {
   ChatSidebarStore,
@@ -16,6 +17,7 @@ import {
   nextReminderAt,
   viewersFor,
 } from "./notice-reminders";
+import { loadNoticeTodos, type NoticeTodo } from "./notice-todos";
 
 export interface NoticeReadsShape {
   readonly dndUntil: (viewer: Viewer) => Effect.Effect<Date | null>;
@@ -35,6 +37,10 @@ export interface NoticeReadsShape {
   readonly slackSettings: (
     viewer: Viewer
   ) => Effect.Effect<Option.Option<SlackNotificationSettings>>;
+  readonly todos: (
+    viewer: Viewer,
+    changes: readonly TaskChanged[]
+  ) => Effect.Effect<readonly NoticeTodo[]>;
   readonly viewers: (session: Session) => Effect.Effect<readonly Viewer[]>;
 }
 
@@ -77,6 +83,7 @@ export const NoticeReadsLive = Layer.effect(
         dueReminders(db, sealed, viewer, after, now).pipe(
           Effect.withSpan("NoticeReads.reminders")
         ),
+      todos: (viewer, changes) => loadNoticeTodos(db, sealed, viewer, changes),
       viewers: (session) =>
         Effect.promise(() => viewersFor(db, session)).pipe(
           Effect.withSpan("NoticeReads.viewers")

@@ -11,7 +11,7 @@ case "${1:-local}" in
   local) ;;
   release)
     : "${AVAZAL_VERSION:?Set AVAZAL_VERSION}"
-    default_identity="Avazal Release"
+    default_identity="Developer ID Application: Charlie Lamb (CDLJ22ULYQ)"
     targets=(-c.directories.output=release/publish '-c.mac.artifactName=${productName}-${version}-${arch}-mac.${ext}' -c.extraMetadata.version="$AVAZAL_VERSION" -c.publish.url="$AVAZAL_UPDATE_URL" -c.publish.channel=latest)
     ;;
   dev)
