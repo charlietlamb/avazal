@@ -1,0 +1,20 @@
+bun test v1.3.14 (0d9b296a)
+
+apps/server/tests/access-confirmations.test.ts:
+(pass) a confirmed check is reused while fresh [41.88ms]
+(pass) a busy Slack falls back to the last confirmation [17.21ms]
+(pass) a busy Slack with nothing confirmed fails [6.24ms]
+(pass) a busy Slack past the stale window fails [14.99ms]
+(pass) a confirmation survives a restart and covers a busy Slack [12.92ms]
+(pass) a busy Slack hours after the last check keeps the canvas [7.68ms]
+(pass) a denial forgets the confirmation [10.80ms]
+(pass) listings return before delayed revalidation and share it with direct reads [14.91ms]
+(pass) successful delayed revalidation refreshes the confirmation [13.21ms]
+(pass) busy delayed revalidation does not renew or forget a confirmation [10.39ms]
+(pass) expiry during revalidation blocks later listings and rejects a busy provider [16.44ms]
+(pass) background revalidation ends with its service scope [11.43ms]
+(pass) a listing waits for Slack when nothing is confirmed [3.23ms]
+(pass) an unconfirmed listing waits for delayed provider approval [3.36ms]
+(pass) 40 delayed rechecks share an eight-request limit without blocking listings [15.73ms]
+
+apps/server/tests/documents/document-source-identity.integration.test.ts:
