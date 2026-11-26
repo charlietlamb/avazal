@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { ReadCanvasComments } from "./slack-canvas-requests";
 import {
   ConvertToPrivate,
   ReadAgentMembers,
@@ -34,6 +35,7 @@ export const SlackRequest = Schema.Union(
   SetDraft,
   WriteListView,
   ReadListComments,
+  ReadCanvasComments,
   SendMessage,
   ReadAgentMembers,
   ReadChannelAutomations,

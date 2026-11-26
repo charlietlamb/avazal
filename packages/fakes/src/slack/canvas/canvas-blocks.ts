@@ -99,6 +99,23 @@ export const fakeCanvasHtml = (canvas: BlockCanvas, title: string) => {
   return `<div class="quip-canvas-content"><h1 id="temp:C:${canvas.id}title">${escapeHtml(title)}</h1>${body}</div>`;
 };
 
+const MARKUP = /^#{1,3} |^\s*(?:[-*+]|\d+[.)])\s|[*_~`]/gm;
+
+export const fakeCanvasSections = (canvas: BlockCanvas) =>
+  synced(canvas).flatMap((block, index) => {
+    const id = canvas.blocks.ids[index] ?? "";
+    const section = { id, text: block.replace(MARKUP, "") };
+    return LIST.test(block)
+      ? [
+          section,
+          ...block.split("\n").map((line, item) => ({
+            id: `${id}-${item}`,
+            text: line.replace(MARKUP, ""),
+          })),
+        ]
+      : [section];
+  });
+
 export const applyFakeBlockChange = (
   canvas: BlockCanvas,
   change: BlockChange

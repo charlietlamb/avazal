@@ -106,4 +106,65 @@ describe("SlackFake surfaces", () => {
         expect(refused.body).toEqual({ ok: false, error: "not_allowed" });
       })
     ));
+
+  test("reading a section's Qpc thread with a snippet starts that section's comment thread", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const token = yield* fake.grantToken("U0ALICE", ["canvases:read"]);
+        const canvasId = yield* fake.surfaces.addCanvas({
+          title: "Plan",
+          html: "<h1>Plan</h1><p>Ship the pilot.</p>",
+          markdown: "Ship the pilot.",
+          user: "U0ALICE",
+        });
+        const channel = `C${canvasId.slice(1)}`;
+        const lookup = yield* call(
+          "canvases.sections.lookup",
+          {
+            canvas_id: canvasId,
+            criteria: JSON.stringify({ contains_text: "Ship the pilot." }),
+          },
+          token
+        );
+        const [section] = lookup.body.sections;
+        const start = () =>
+          call(
+            "conversations.replies",
+            {
+              channel,
+              ts: `Qpc:${section.id.replace("temp:", "t:")}`,
+              content_snippet: JSON.stringify({ mrkdwn: "Ship the pilot." }),
+            },
+            token
+          );
+        const root = (yield* start()).body.messages[0];
+        expect(root).toEqual(
+          expect.objectContaining({
+            subtype: "document_comment_root",
+            text: "Ship the pilot.",
+          })
+        );
+        yield* call(
+          "chat.postMessage",
+          { channel, thread_ts: root.ts, text: "Can we do five weeks?" },
+          token
+        );
+        const again = (yield* start()).body.messages[0];
+        const history = yield* call(
+          "conversations.history",
+          { channel },
+          token
+        );
+        expect([
+          again.ts,
+          history.body.messages.map(
+            (message: { reply_count: number; ts: string }) => [
+              message.ts,
+              message.reply_count,
+            ]
+          ),
+        ]).toEqual([root.ts, [[root.ts, 1]]]);
+      })
+    ));
 });

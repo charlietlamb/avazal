@@ -36,6 +36,7 @@ const SLACK_METHODS = {
   "canvases.create": { tier: "tier2", retry: "never" },
   "canvases.getContent": { tier: "tier3", retry: "safe" },
   "canvases.edit": { tier: "tier3", retry: "never" },
+  "canvases.sections.lookup": { tier: "tier3", retry: "safe" },
   "chat.delete": { tier: "tier3", retry: "never" },
   "chat.deleteScheduledMessage": { tier: "tier3", retry: "never" },
   "chat.getPermalink": { tier: "special", retry: "safe" },

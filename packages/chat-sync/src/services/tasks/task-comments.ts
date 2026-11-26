@@ -6,6 +6,11 @@ import { ChatSurfaceReads } from "@avazal/chat/repositories/surfaces/surfaces";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { mentionTargets } from "@avazal/schema/chat/messages/rich-text";
+import type {
+  CanvasCommentStart,
+  CanvasCommentStarted,
+  CanvasComments,
+} from "@avazal/schema/documents/canvas-comments";
 import type { Session } from "@avazal/schema/principal";
 import type {
   TaskCommentCreate,
@@ -22,6 +27,11 @@ import { commentMessages } from "./task-comment-messages";
 import { makeTaskCommentReads, TaskCommentRead } from "./task-comment-reads";
 
 export interface TaskCommentsShape {
+  readonly canvasThreads: (
+    session: Session,
+    conversationId: ConversationId,
+    fileId: ExternalId
+  ) => Effect.Effect<CanvasComments, WriteError>;
   readonly comment: (
     session: Session,
     conversationId: ConversationId,
@@ -36,6 +46,12 @@ export interface TaskCommentsShape {
     itemId: ExternalId,
     cursor?: string
   ) => Effect.Effect<TaskComments, WriteError>;
+  readonly startCanvasThread: (
+    session: Session,
+    conversationId: ConversationId,
+    fileId: ExternalId,
+    input: CanvasCommentStart
+  ) => Effect.Effect<CanvasCommentStarted, WriteError>;
   readonly thread: (
     session: Session,
     conversationId: ConversationId,
@@ -85,10 +101,10 @@ export const TaskCommentsLive = Layer.effect(
     const known = yield* Ref.make(new Map<string, Known>());
     const sharedRead = yield* makeTaskCommentReads;
 
-    const inLists = (session: Session, conversationId: ConversationId) =>
+    const withComments = (session: Session, conversationId: ConversationId) =>
       Effect.filterOrFail(
         context.inConversation(session, conversationId),
-        (writer) => writer.capabilities.lists,
+        (writer) => writer.capabilities.lists || writer.capabilities.canvases,
         () => UNSUPPORTED
       );
 
@@ -172,7 +188,7 @@ export const TaskCommentsLive = Layer.effect(
       cursor
     ) =>
       Effect.gen(function* () {
-        const writer = yield* inLists(session, conversationId);
+        const writer = yield* withComments(session, conversationId);
         const thread = yield* cursor === undefined
           ? threadFor(writer, fileId, itemId)
           : fetch(writer, fileId, itemId, cursor);
@@ -191,7 +207,7 @@ export const TaskCommentsLive = Layer.effect(
       page
     ) =>
       Effect.gen(function* () {
-        const writer = yield* inLists(session, conversationId);
+        const writer = yield* withComments(session, conversationId);
         const read = yield* writer.run((chat) =>
           chat.taskCommentsFrom === undefined
             ? Effect.fail(UNSUPPORTED)
@@ -277,7 +293,7 @@ export const TaskCommentsLive = Layer.effect(
       { content, clientMessageId, firstAttemptAt, retry }
     ) =>
       Effect.gen(function* () {
-        const writer = yield* inLists(session, conversationId);
+        const writer = yield* withComments(session, conversationId);
         const key = keyOf(writer, fileId, itemId);
         const reconcile =
           clientMessageId === undefined || firstAttemptAt === undefined
@@ -347,6 +363,55 @@ export const TaskCommentsLive = Layer.effect(
         Effect.annotateLogs({ conversationId, fileId, itemId })
       );
 
-    return TaskCommentsService.of({ comment, comments, thread });
+    const canvasThreads: TaskCommentsShape["canvasThreads"] = (
+      session,
+      conversationId,
+      fileId
+    ) =>
+      Effect.gen(function* () {
+        const writer = yield* withComments(session, conversationId);
+        return yield* writer.run((chat) =>
+          chat.canvasComments === undefined
+            ? Effect.fail(UNSUPPORTED)
+            : chat.canvasComments(fileId)
+        );
+      }).pipe(
+        Effect.withSpan("TaskComments.canvasThreads"),
+        Effect.annotateLogs({ conversationId, fileId })
+      );
+
+    const startCanvasThread: TaskCommentsShape["startCanvasThread"] = (
+      session,
+      conversationId,
+      fileId,
+      { block, ...input }
+    ) =>
+      Effect.gen(function* () {
+        const writer = yield* withComments(session, conversationId);
+        const threadId = yield* writer.run((chat) =>
+          chat.startCanvasComment === undefined
+            ? Effect.fail(UNSUPPORTED)
+            : chat.startCanvasComment(fileId, block)
+        );
+        const message = yield* comment(
+          session,
+          conversationId,
+          fileId,
+          threadId,
+          input
+        );
+        return { threadId, message };
+      }).pipe(
+        Effect.withSpan("TaskComments.startCanvasThread"),
+        Effect.annotateLogs({ conversationId, fileId })
+      );
+
+    return TaskCommentsService.of({
+      canvasThreads,
+      comment,
+      comments,
+      startCanvasThread,
+      thread,
+    });
   })
 );

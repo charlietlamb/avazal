@@ -203,6 +203,27 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
             surfaces.canvas(member, path.conversationId, path.fileId)
           ).pipe(answered("ChatSurfacesApi.canvas"), Effect.annotateLogs(path))
         )
+        .handle("canvasComments", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            comments.canvasThreads(member, path.conversationId, path.fileId)
+          ).pipe(
+            answered("ChatSurfacesApi.canvasComments"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("startCanvasComment", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            comments.startCanvasThread(
+              member,
+              path.conversationId,
+              path.fileId,
+              payload
+            )
+          ).pipe(
+            answered("ChatSurfacesApi.startCanvasComment"),
+            Effect.annotateLogs(path)
+          )
+        )
         .handle("createSurface", ({ path, payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
             surfaces.createSurface(member, path.conversationId, payload)

@@ -261,7 +261,9 @@ test.beforeAll(async ({ browser }) => {
     );
     const directory: CanvasDirectory = await canvases.json();
     expect(
-      directory.canvases.map(({ documentId: _, ...canvas }) => canvas)
+      directory.canvases
+        .filter(({ fileId }) => [planId, memoId, listId].includes(fileId))
+        .map(({ documentId: _, ...canvas }) => canvas)
     ).toEqual([
       {
         kind: "canvas",
