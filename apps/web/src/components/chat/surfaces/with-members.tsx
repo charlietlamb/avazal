@@ -13,18 +13,21 @@ export function WithMembers({
   readonly members: readonly Member[];
 }) {
   const directory = useChatDirectory();
-  if (members.length === 0) {
-    return children;
-  }
   return (
     <ChatDirectoryContext
-      value={{
-        ...directory,
-        members: new Map([
-          ...members.map((member) => [member.externalId, member] as const),
-          ...directory.members,
-        ]),
-      }}
+      value={
+        members.length === 0
+          ? directory
+          : {
+              ...directory,
+              members: new Map([
+                ...members.map(
+                  (member) => [member.externalId, member] as const
+                ),
+                ...directory.members,
+              ]),
+            }
+      }
     >
       {children}
     </ChatDirectoryContext>
