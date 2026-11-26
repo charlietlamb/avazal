@@ -1,4 +1,5 @@
 import type { SearchPage } from "@avazal/schema/chat/api/search";
+import type { TaskSource } from "@avazal/schema/tasks/tasks";
 import { expect, type Route, test } from "@playwright/test";
 import type { Schema } from "effect";
 import { CHAT_STATE } from "../chat";
@@ -767,4 +768,92 @@ test("keeps focus during validation and lets an inline rejection retry", async (
   await expect(
     page.getByRole("complementary", { name: "Item details" })
   ).toContainText(REMOTE);
+});
+
+test("keeps a new-item draft mounted when delayed list members arrive", async ({
+  page,
+}, info) => {
+  await slackControl("/latency", { apiMs: 0, fileMs: 0 });
+  const endpoint = `/v1/chat/conversations/${fixture.generalId}/lists/${fixture.listId}`;
+  let arriving = false;
+  let pending: Route | undefined;
+  await page.route(`**${endpoint}`, async (route) => {
+    if (arriving) {
+      pending = route;
+      return;
+    }
+    const response = await route.fetch();
+    const source: Schema.Schema.Encoded<typeof TaskSource> =
+      await response.json();
+    expect(source.members.length).toBeGreaterThan(0);
+    await route.fulfill({ json: { ...source, members: [] } });
+  });
+  await page.goto(listUrl());
+  await expect(page.locator('[data-design="todo-row"]').first()).toBeVisible();
+  await page.getByRole("button", { name: "New item" }).first().click();
+  const dialog = page.locator('[data-design="todo-new-item-dialog"]');
+  const title = dialog.getByRole("textbox", {
+    name: "Item title",
+    exact: true,
+  });
+  await title.fill("Draft survives member arrival");
+  await page.getByRole("combobox", { name: LABEL }).fill(REMOTE);
+  await page.getByRole("option").filter({ hasText: REMOTE }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Remove message" })
+  ).toBeVisible();
+  const originalDialog = await dialog.elementHandle();
+  const originalTitle = await title.elementHandle();
+  await page.clock.install();
+  await page.clock.fastForward(10_001);
+  arriving = true;
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Reflect.deleteProperty(document, "visibilityState");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect.poll(() => pending !== undefined).toBe(true);
+  const loaded = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === endpoint && response.ok()
+  );
+  await pending?.continue();
+  const source: Schema.Schema.Encoded<typeof TaskSource> = await (
+    await loaded
+  ).json();
+  expect(source.members.length).toBeGreaterThan(0);
+  await page.clock.runFor(100);
+  await expect(title).toHaveValue("Draft survives member arrival");
+  await expect(
+    dialog.getByRole("button", { name: "Remove message" })
+  ).toBeVisible();
+  expect(
+    await dialog.evaluate((node, original) => node === original, originalDialog)
+  ).toBe(true);
+  expect(
+    await title.evaluate((node, original) => node === original, originalTitle)
+  ).toBe(true);
+  await expect(
+    dialog.getByRole("button", { name: "Create item", exact: true })
+  ).toBeEnabled();
+  for (const theme of ["light", "dark"] as const) {
+    await page.evaluate((value) => {
+      document.documentElement.classList.toggle("dark", value === "dark");
+    }, theme);
+    await page.screenshot({
+      path: info.outputPath(`member-arrival-${theme}.png`),
+      animations: "disabled",
+    });
+  }
+  await dialog
+    .getByRole("button", { name: "Create item", exact: true })
+    .click();
+  await expect(
+    page
+      .locator('[data-design="todo-row"]')
+      .filter({ hasText: "Draft survives member arrival" })
+  ).toBeVisible();
 });
