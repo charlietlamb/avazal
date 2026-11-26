@@ -16,7 +16,11 @@ export interface PickerOption {
   readonly text: string;
 }
 
-const toggled = (selected: readonly string[], id: string, multi: boolean) => {
+export const toggled = (
+  selected: readonly string[],
+  id: string,
+  multi: boolean
+) => {
   if (!multi) {
     return selected.includes(id) ? [] : [id];
   }
@@ -76,6 +80,11 @@ export function PickerMenu({
         {search === undefined ? null : (
           <PickerSearch label={search} onChange={setQuery} value={query} />
         )}
+        {shown.length === 0 ? (
+          <DropdownMenuItem disabled>
+            {options.length === 0 ? "No options" : "No matches"}
+          </DropdownMenuItem>
+        ) : null}
         {shown.map((option) => (
           <DropdownMenuCheckboxItem
             checked={selected.includes(option.id)}
@@ -84,11 +93,12 @@ export function PickerMenu({
             onCheckedChange={() =>
               onChange(toggled(selected, option.id, multi))
             }
+            title={option.text}
           >
             {option.label}
           </DropdownMenuCheckboxItem>
         ))}
-        {selected.length === 0 ? null : (
+        {options.some((option) => selected.includes(option.id)) ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -98,7 +108,7 @@ export function PickerMenu({
               Clear
             </DropdownMenuItem>
           </>
-        )}
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

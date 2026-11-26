@@ -1,0 +1,183 @@
+$ bash apps/web/e2e/run.sh "48-todo-delete.spec.ts" "47-todo-status-picker.spec.ts" "42-todo-sheet.spec.ts"
+NOTICE:  database "e2e_13821" does not exist, skipping
+stack ready web=http://127.0.0.1:41039 server=http://127.0.0.1:41099 db=e2e_13821
+
+Running 25 tests using 1 worker
+
+  ✓   1 apps/web/e2e/specs/42-todo-sheet.spec.ts:51:3 › todo sheet v2 › the merge switch saves before GitHub or a branch is linked (9.5s)
+  ✓   2 apps/web/e2e/specs/42-todo-sheet.spec.ts:70:3 › todo sheet v2 › rows follow Slack position while the API returns them reversed (4.0s)
+  ✓   3 apps/web/e2e/specs/42-todo-sheet.spec.ts:81:3 › todo sheet v2 › views switch between Open, Completed and All items (4.1s)
+  ✓   4 apps/web/e2e/specs/42-todo-sheet.spec.ts:96:3 › todo sheet v2 › a custom Slack view applies its viewer and date filters (4.1s)
+  ✓   5 apps/web/e2e/specs/42-todo-sheet.spec.ts:109:3 › todo sheet v2 › a text cell saves on Enter, cancels on Escape and saves on blur (4.4s)
+  ✓   6 apps/web/e2e/specs/42-todo-sheet.spec.ts:130:3 › todo sheet v2 › Tab saves the title and moves to the next cell (4.2s)
+  ✓   7 apps/web/e2e/specs/42-todo-sheet.spec.ts:143:3 › todo sheet v2 › a title cleared and saved reads Untitled (4.2s)
+  ✓   8 apps/web/e2e/specs/42-todo-sheet.spec.ts:155:3 › todo sheet v2 › a failed save puts the value back and offers Retry (4.3s)
+  ✓   9 apps/web/e2e/specs/42-todo-sheet.spec.ts:166:3 › todo sheet v2 › an invalid message link keeps the cell open and says why (4.1s)
+  ✓  10 apps/web/e2e/specs/42-todo-sheet.spec.ts:181:3 › todo sheet v2 › completing holds the row in Open, Undo brings it back (4.2s)
+  ✓  11 apps/web/e2e/specs/42-todo-sheet.spec.ts:197:3 › todo sheet v2 › the row menu copies both links (4.3s)
+  ✓  12 apps/web/e2e/specs/42-todo-sheet.spec.ts:216:3 › todo sheet v2 › keyboard: arrows move, Enter opens, E completes, R renames, ⌘C copies (4.5s)
+  ✓  13 apps/web/e2e/specs/42-todo-sheet.spec.ts:252:3 › todo sheet v2 › the pane menu renames in the pane (4.3s)
+  ✓  14 apps/web/e2e/specs/42-todo-sheet.spec.ts:264:3 › todo sheet v2 › pane text edits in place: same spot, wraps, keeps its lines (4.4s)
+  ✓  15 apps/web/e2e/specs/42-todo-sheet.spec.ts:307:3 › todo sheet v2 › the pane shows the linked message as a card (3.9s)
+  ✓  16 apps/web/e2e/specs/47-todo-status-picker.spec.ts:8:3 › status picker keyboard, selection, clear and focus in light (5.0s)
+  ✓  17 apps/web/e2e/specs/47-todo-status-picker.spec.ts:8:3 › status picker keyboard, selection, clear and focus in dark (4.9s)
+  ✓  18 apps/web/e2e/specs/48-todo-delete.spec.ts:41:5 › delete issue in light › confirmation cancels with Cancel and Escape, then deletes and focuses the next row (6.0s)
+  ✘  19 apps/web/e2e/specs/48-todo-delete.spec.ts:84:5 › delete issue in light › a rejected delete keeps the issue and dialog available (14.1s)
+  ✓  20 apps/web/e2e/specs/48-todo-delete.spec.ts:105:5 › delete issue in light › deleting the last issue focuses New item (4.9s)
+  ✓  21 apps/web/e2e/specs/48-todo-delete.spec.ts:115:5 › delete issue in light › read-only issues have no delete action in the row or detail menu (4.1s)
+  ✓  22 apps/web/e2e/specs/48-todo-delete.spec.ts:41:5 › delete issue in dark › confirmation cancels with Cancel and Escape, then deletes and focuses the next row (6.0s)
+  ✘  23 apps/web/e2e/specs/48-todo-delete.spec.ts:84:5 › delete issue in dark › a rejected delete keeps the issue and dialog available (14.3s)
+  ✓  24 apps/web/e2e/specs/48-todo-delete.spec.ts:105:5 › delete issue in dark › deleting the last issue focuses New item (5.3s)
+  ✓  25 apps/web/e2e/specs/48-todo-delete.spec.ts:115:5 › delete issue in dark › read-only issues have no delete action in the row or detail menu (4.3s)
+
+
+  1) apps/web/e2e/specs/48-todo-delete.spec.ts:84:5 › delete issue in light › a rejected delete keeps the issue and dialog available 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Delete issue?', exact: true }).getByText('Slack didn\'t accept deleting this issue.')
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Delete issue?', exact: true }).getByText('Slack didn\'t accept deleting this issue.') with timeout 10000ms
+      - waiting for getByRole('dialog', { name: 'Delete issue?', exact: true }).getByText('Slack didn\'t accept deleting this issue.')
+
+
+      90 |       await expect(
+      91 |         dialog(page).getByText("Slack didn't accept deleting this issue.")
+    > 92 |       ).toBeVisible();
+         |         ^
+      93 |       await expect(confirm(page)).toBeEnabled();
+      94 |       await expect(page.locator(ROW)).toContainText(TITLE);
+      95 |       await expect(pane(page)).toBeVisible();
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/48-todo-delete.spec.ts:92:9
+
+    Error Context: apps/web/test-results/48-todo-delete-delete-issu-b29e6--issue-and-dialog-available/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/48-todo-delete-delete-issu-b29e6--issue-and-dialog-available/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/48-todo-delete-delete-issu-b29e6--issue-and-dialog-available/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) apps/web/e2e/specs/48-todo-delete.spec.ts:84:5 › delete issue in dark › a rejected delete keeps the issue and dialog available 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Delete issue?', exact: true }).getByText('Slack didn\'t accept deleting this issue.')
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Delete issue?', exact: true }).getByText('Slack didn\'t accept deleting this issue.') with timeout 10000ms
+      - waiting for getByRole('dialog', { name: 'Delete issue?', exact: true }).getByText('Slack didn\'t accept deleting this issue.')
+
+
+      90 |       await open(page, "32-editing-save-failed");
+      91 |       await requestDelete(page);
+    > 92 |       await confirm(page).click();
+         |         ^
+      93 |       await expect(dialog(page).getByRole("alert")).toContainText(
+      94 |         "Slack didn't accept deleting this issue"
+      95 |       );
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/48-todo-delete.spec.ts:92:9
+
+    Error Context: apps/web/test-results/48-todo-delete-delete-issu-8a3ee--issue-and-dialog-available/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/48-todo-delete-delete-issu-8a3ee--issue-and-dialog-available/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/48-todo-delete-delete-issu-8a3ee--issue-and-dialog-available/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    apps/web/e2e/specs/48-todo-delete.spec.ts:84:5 › delete issue in light › a rejected delete keeps the issue and dialog available 
+    apps/web/e2e/specs/48-todo-delete.spec.ts:84:5 › delete issue in dark › a rejected delete keeps the issue and dialog available 
+  23 passed (2.5m)
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[13:20:21.315] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_71nrpx33ppk6gnknmne4
+  organizationId: org_834gqn6j071wjdynzz19
+seeded chat canonical for charlie@avazal.test: workspace chws_71nrpx33ppk6gnknmne4, 148 board changes in 301ms
+--- gmail.log
+fake gmail http://127.0.0.1:44915 control=33427
+--- slack.log
+--- github.log
+--- server.log
+[13:20:23.177] WARN (#31): dev sandbox enabled
+timestamp=2026-11-23T13:20:23.177Z level=WARN fiber=#31 message="dev sandbox enabled"
+[13:20:23.185] WARN (#18): Context.dev is not configured, workspaces are not branded
+timestamp=2026-11-23T13:20:23.185Z level=WARN fiber=#18 message="Context.dev is not configured, workspaces are not branded"
+[13:20:23.188] WARN (#47): Autumn is not configured, usage is not tracked
+timestamp=2026-11-23T13:20:23.188Z level=WARN fiber=#47 message="Autumn is not configured, usage is not tracked"
+2026-11-23T13:20:23.221Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+[13:20:23.422] INFO (#254): ai worker polling
+timestamp=2026-11-23T13:20:23.422Z level=INFO fiber=#254 message="ai worker polling"
+[13:20:23.423] INFO (#255): outbox worker polling
+timestamp=2026-11-23T13:20:23.423Z level=INFO fiber=#255 message="outbox worker polling"
+[13:20:23.424] INFO (#257): gmail pull subscriber disabled
+timestamp=2026-11-23T13:20:23.424Z level=INFO fiber=#257 message="gmail pull subscriber disabled"
+[13:20:23.436] INFO (#253): worker polling
+timestamp=2026-11-23T13:20:23.436Z level=INFO fiber=#253 message="worker polling"
+[13:20:23.590] INFO (#235): server listening on http://127.0.0.1:41099
+timestamp=2026-11-23T13:20:23.590Z level=INFO fiber=#235 message="server listening on http://127.0.0.1:41099"
+[13:20:41.725] INFO (#392): test org seeded
+  accountId: macc_0qrpj15rd9km3034t3ma
+  organizationId: org_834gqn6j071wjdynzz19
+  threads: 50
+timestamp=2026-11-23T13:20:41.725Z level=INFO fiber=#392 message="test org seeded" accountId=macc_0qrpj15rd9km3034t3ma organizationId=org_834gqn6j071wjdynzz19 threads=50
+[13:21:23.887] INFO (#248): runtime stats
+  lagP99Ms: 24
+  lagMaxMs: 31
+  rssMb: 546
+  cpuPercent: 27
+timestamp=2026-11-23T13:21:23.887Z level=INFO fiber=#248 message="runtime stats" lagP99Ms=24 lagMaxMs=31 rssMb=546 cpuPercent=27
+[13:22:24.208] INFO (#248): runtime stats
+  lagP99Ms: 13
+  lagMaxMs: 15
+  rssMb: 551
+  cpuPercent: 29
+timestamp=2026-11-23T13:22:24.208Z level=INFO fiber=#248 message="runtime stats" lagP99Ms=13 lagMaxMs=15 rssMb=551 cpuPercent=29
+--- web.log
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+  VITE v8.3.8  ready in 965 ms
+
+  ➜  Local:   http://127.0.0.1:41039/
+Error: aborted
+    at abortIncoming (node:_http_server:921:17)
+    at socketOnClose (node:_http_server:914:3)
+    at Socket.emit (node:events:526:24)
+    at TCP.<anonymous> (node:net:362:12) {
+  code: 'ECONNRESET'
+}
+1:21:04 PM [vite] (client) hmr update /src/styles/globals.css
+1:21:04 PM [vite] (ssr) hmr update /src/styles/globals.css
+1:21:39 PM [vite] (client) hmr update /src/styles/globals.css
+1:21:39 PM [vite] (ssr) hmr update /src/styles/globals.css
+1:22:46 PM [vite] (client) hmr update /src/styles/globals.css
+1:22:46 PM [vite] (ssr) hmr update /src/styles/globals.css
+1:22:46 PM [vite] (client) hmr update /src/styles/globals.css
+1:22:46 PM [vite] (ssr) hmr update /src/styles/globals.css
+1:22:53 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/tasks-tab.tsx, /src/components/tasks/new-item/new-item-dialog.tsx
+1:22:53 PM [vite] (ssr) page reload src/components/tasks/table/use-task-selection.ts
+1:22:53 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/tasks-tab.tsx, /src/components/tasks/new-item/new-item-dialog.tsx
+1:22:53 PM [vite] (ssr) page reload src/components/tasks/use-tasks-tab.ts
+1:22:54 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/tasks-tab.tsx, /src/components/tasks/new-item/new-item-dialog.tsx
+1:22:54 PM [vite] (ssr) page reload src/components/tasks/table/use-task-selection.ts
+error: script "test:e2e" exited with code 1
