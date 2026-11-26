@@ -1,0 +1,23 @@
+$ bash apps/web/e2e/run.sh "apps/web/e2e/specs/48-todo-delete.spec.ts" "apps/web/e2e/specs/47-todo-status-picker.spec.ts" "apps/web/e2e/specs/42-todo-sheet-slack.spec.ts" --grep "delete issue|confirmed deletion|F filters through|status picker keyboard" --output ".hoplite/delete-merge-e2e"
+NOTICE:  database "e2e_13420" does not exist, skipping
+stack ready web=http://127.0.0.1:34281 server=http://127.0.0.1:34247 db=e2e_13420
+
+Running 15 tests using 1 worker
+
+  ✓   1 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:319:3 › Delete issue from the list row persists and closes the matching split pane (14.1s)
+  ✓   2 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:319:3 › Delete issue from the split detail persists and closes the matching split pane (21.1s)
+  ✓   3 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1311:1 › F filters through three-part chips and ⇧D shows or hides properties (7.6s)
+  ✓   4 apps/web/e2e/specs/47-todo-status-picker.spec.ts:8:3 › status picker keyboard, selection, clear and focus in light (8.9s)
+  ✓   5 apps/web/e2e/specs/47-todo-status-picker.spec.ts:8:3 › status picker keyboard, selection, clear and focus in dark (4.8s)
+  ✓   6 apps/web/e2e/specs/48-todo-delete.spec.ts:44:5 › delete issue in light › confirmation cancels with Cancel and Escape, then deletes and focuses the next row (5.8s)
+  ✓   7 apps/web/e2e/specs/48-todo-delete.spec.ts:87:5 › delete issue in light › a rejected delete keeps the issue and dialog available (4.5s)
+  ✓   8 apps/web/e2e/specs/48-todo-delete.spec.ts:108:5 › delete issue in light › deleting the last issue focuses New item (4.4s)
+  ✓   9 apps/web/e2e/specs/48-todo-delete.spec.ts:118:5 › delete issue in light › the separate chat detail pane hosts confirmation and closes after deletion (8.6s)
+  ✓  10 apps/web/e2e/specs/48-todo-delete.spec.ts:148:5 › delete issue in light › read-only issues have no delete action in the row or detail menu (3.6s)
+  ✓  11 apps/web/e2e/specs/48-todo-delete.spec.ts:44:5 › delete issue in dark › confirmation cancels with Cancel and Escape, then deletes and focuses the next row (5.5s)
+  ✓  12 apps/web/e2e/specs/48-todo-delete.spec.ts:87:5 › delete issue in dark › a rejected delete keeps the issue and dialog available (4.4s)
+  ✓  13 apps/web/e2e/specs/48-todo-delete.spec.ts:108:5 › delete issue in dark › deleting the last issue focuses New item (4.5s)
+  ✓  14 apps/web/e2e/specs/48-todo-delete.spec.ts:118:5 › delete issue in dark › the separate chat detail pane hosts confirmation and closes after deletion (6.1s)
+  ✓  15 apps/web/e2e/specs/48-todo-delete.spec.ts:148:5 › delete issue in dark › read-only issues have no delete action in the row or detail menu (3.8s)
+
+  15 passed (2.1m)

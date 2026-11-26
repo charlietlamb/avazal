@@ -1,0 +1,11 @@
+$ bash apps/web/e2e/run.sh "44-todo-document-picker.spec.ts" "45-todo-message-picker.spec.ts"
+NOTICE:  database "e2e_6328" does not exist, skipping
+stack ready web=http://127.0.0.1:37551 server=http://127.0.0.1:33169 db=e2e_6328
+
+Running 15 tests using 1 worker
+
+DOCUMENT PICKER files=250ms list=160ms cold=43ms warm=22ms requests=1
+  ✓   1 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 250ms files (6.0s)
+  ✘   2 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 1500ms files (5.7s)
+  -   3 apps/web/e2e/specs/44-todo-document-picker.spec.ts:101:1 › empty item prefetches the library before opening its picker
+  -   4 apps/web/e2e/specs/44-todo-document-picker.spec.ts:118:3 › attached document app tabs › create draft and pane links keep the Todo tab and draft
