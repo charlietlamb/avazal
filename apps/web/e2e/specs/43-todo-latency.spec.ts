@@ -432,6 +432,51 @@ test("pane fields, Context and comments", async ({ page }) => {
   );
 });
 
+test.describe("with motion", () => {
+  test.use({
+    reducedMotion: "no-preference",
+    contextOptions: { reducedMotion: "no-preference" },
+  });
+
+  test("switching items keeps the open pane in place", async ({ page }) => {
+    const header = `${SIDE} [data-design="todo-pane-header"]`;
+    await openList(page);
+    await page.locator(cellOf(12, "Col0")).click();
+    await expect(
+      page.locator(`${SIDE} [data-design="todo-pane-title"]`)
+    ).toContainText(titleOf(12));
+    await expect(
+      page.locator(header).getByRole("button", { name: "Close pane" })
+    ).toBeVisible();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: test.info().outputPath("before.png") });
+    await page.evaluate((selector) => {
+      document.querySelector(selector)?.setAttribute("data-kept", "");
+      const seen: string[] = [];
+      Object.assign(window, { layoutMotions: seen });
+      new MutationObserver(() => {
+        const motion = document.documentElement.dataset.layoutMotion;
+        if (motion !== undefined) {
+          seen.push(motion);
+        }
+      }).observe(document.documentElement, { attributes: true });
+    }, header);
+    for (const index of [13, 14, 15]) {
+      await page.locator(cellOf(index, "Col0")).click();
+      await expect(
+        page.locator(`${SIDE} [data-design="todo-pane-title"]`)
+      ).toContainText(titleOf(index));
+    }
+    await page.screenshot({ path: test.info().outputPath("after.png") });
+    await expect(page.locator(`${header}[data-kept]`)).toHaveCount(1);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { layoutMotions: string[] }).layoutMotions
+      )
+    ).toEqual([]);
+  });
+});
+
 test("create, Create more", async ({ page }) => {
   test.setTimeout(180_000);
   await openList(page);
