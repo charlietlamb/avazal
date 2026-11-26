@@ -55,7 +55,7 @@ export const PANE_CHIP_LOOK: CellLook = {
   faint: false,
   hint: "flex min-w-0 items-center gap-1.5 text-ink-muted",
   lane: cn(
-    "flex h-7 min-w-0 max-w-full items-center gap-1.5 px-2 text-ink text-xs leading-4 shadow-line [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-icon",
+    "flex h-7 min-w-0 max-w-full items-center gap-1.5 px-2 text-ink text-xs leading-4 shadow-line [&_[data-design=choice-chip]]:bg-transparent [&_[data-design=choice-chip]]:px-0 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-icon",
     PANE_TILE,
     "rounded-control"
   ),
