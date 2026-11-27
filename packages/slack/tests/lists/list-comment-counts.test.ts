@@ -37,7 +37,7 @@ const items = {
 
 type History = Effect.Effect<unknown, OutcomeUnknown>;
 
-const surfacesWith = (history: History) => {
+const surfacesWith = (history: History, archived: unknown = { items: [] }) => {
   const channels: unknown[] = [];
   const waits: number[] = [];
   const call: SurfaceDeps["call"] = (method, params, schema) =>
@@ -46,10 +46,11 @@ const surfacesWith = (history: History) => {
         channels.push(params.channel);
         waits.push(Duration.toMillis(yield* FiberRef.get(budgetWait)));
       }
+      const listed = params.archived === true ? archived : items;
       const response =
         method === "conversations.history"
           ? yield* history
-          : { "files.info": listFile, "slackLists.items.list": items }[
+          : { "files.info": listFile, "slackLists.items.list": listed }[
               method as "files.info"
             ];
       return {
@@ -117,4 +118,17 @@ describe("Slack list comment counts", () => {
     const { counts } = await countsWith(Effect.never);
     expect(counts).toEqual([null, null]);
   });
+});
+
+test("rows Slack keeps archived come back marked archived after the open ones", async () => {
+  const { surfaces } = surfacesWith(
+    Effect.succeed({ messages: [], has_more: false }),
+    { items: [{ id: "Rec0ARCHIVED", fields: [] }] }
+  );
+  const content = await surfaces
+    .tasks(list)
+    .pipe(Effect.provide(TestContext.TestContext), Effect.runPromise);
+  expect(
+    content.tasks.map((task) => `${task.id}:${task.archived === true}`)
+  ).toEqual(["Rec0CETLVD188:false", "Rec0OTHER:false", "Rec0ARCHIVED:true"]);
 });
