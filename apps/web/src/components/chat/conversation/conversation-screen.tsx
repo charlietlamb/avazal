@@ -49,6 +49,7 @@ export interface ThreadContent {
   readonly loading: boolean;
   readonly page: ThreadPage;
   readonly rootReady: boolean;
+  readonly unread: boolean;
 }
 
 const canMarkRead = (

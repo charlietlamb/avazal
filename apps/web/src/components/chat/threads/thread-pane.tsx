@@ -49,7 +49,14 @@ const threadTarget = (
 };
 
 export function ThreadPane({
-  content: { failure, importing = false, loading, page: thread, rootReady },
+  content: {
+    failure,
+    importing = false,
+    loading,
+    page: thread,
+    rootReady,
+    unread,
+  },
   conversation,
 }: {
   readonly content: ThreadContent;
@@ -81,6 +88,7 @@ export function ThreadPane({
   const target = threadTarget(replies, search.message);
   const stick = useStickToBottom({
     content,
+    fromTop: unread,
     loading,
     resetKey: `${conversation.id}:thread:${thread.root.id}`,
     scroller,

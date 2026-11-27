@@ -78,6 +78,14 @@ export const pin = (scroller: HTMLElement, virtualizer: StreamVirtualizer) => {
   virtualizer.scrollOffset = scroller.scrollTop;
 };
 
+export const toTop = (
+  scroller: HTMLElement,
+  virtualizer: StreamVirtualizer
+) => {
+  scroller.scrollTop = 0;
+  virtualizer.scrollOffset = 0;
+};
+
 /* Row starts count from the virtual list, which sits below the history edge, and the edge changes height as older pages load. */
 const listTop = (virtualizer: StreamVirtualizer, scroller: HTMLElement) => {
   for (const element of virtualizer.elementsCache.values()) {
