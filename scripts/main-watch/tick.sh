@@ -3,10 +3,12 @@ set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"
 
-app=/Applications/Avazal.app
-binary="$app/Contents/MacOS/Avazal"
-bundle_id=com.avazal.desktop
+app="/Applications/Avazal Dev.app"
+binary="$app/Contents/MacOS/Avazal Dev"
+bundle_id=com.avazal.desktop.dev
 api_url="${AVAZAL_PROD_API_URL:-https://api.avazal.com}"
+web_url="${AVAZAL_PROD_WEB_URL:-https://www.avazal.com}"
+picked_branch_file="$cache/branch-app/branch"
 
 log() {
   echo "$(date '+%F %T') $*"
@@ -62,12 +64,20 @@ build_app() {
   if [[ $(cat "$state/built" 2>/dev/null) == "$target" ]] || failed_on build; then
     return
   fi
+  local picked
+  picked=$(cat "$picked_branch_file" 2>/dev/null || echo main)
+  if [[ $picked != main ]]; then
+    log "Avazal Dev runs $picked; skipping main at ${target:0:8} (bun desktop:branch main to follow main again)"
+    echo "$target" >"$state/built"
+    return
+  fi
   if [[ -d "$cache/local-update.lock" ]]; then
     log "another local build is running; retrying next tick"
     return
   fi
-  log "building Avazal at ${target:0:8}"
-  if bun install --frozen-lockfile >/dev/null && bash apps/desktop/scripts/update-local.sh avazal; then
+  log "building Avazal Dev at ${target:0:8}"
+  if bun install --frozen-lockfile >/dev/null &&
+    AVAZAL_API_URL="$api_url" AVAZAL_WEB_URL="$web_url" bash apps/desktop/scripts/update-local.sh; then
     echo "$target" >"$state/built"
     touch "$state/restart"
   else
@@ -138,10 +148,10 @@ restart_app() {
     return
   fi
   if lsappinfo info -only bundleid "$(lsappinfo front)" | grep -q "\"$bundle_id\""; then
-    log "Avazal is in front; restarting it later"
+    log "Avazal Dev is in front; restarting it later"
     if [[ $(cat "$state/announced" 2>/dev/null) != "$(cat "$state/built")" ]]; then
       cp "$state/built" "$state/announced"
-      notify "Update ready ($(cut -c1-8 "$state/built")). Quit and reopen Avazal to load it."
+      notify "Update ready ($(cut -c1-8 "$state/built")). Quit and reopen Avazal Dev to load it."
     fi
     return
   fi
@@ -149,7 +159,7 @@ restart_app() {
   while pgrep -qf "^$binary"; do sleep 0.5; done
   open -g "$app" || { sleep 2; open -g "$app"; }
   rm -f "$state/restart"
-  log "restarted Avazal on $(cat "$state/built" | cut -c1-8)"
+  log "restarted Avazal Dev on $(cat "$state/built" | cut -c1-8)"
 }
 
 main() {

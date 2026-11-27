@@ -8,8 +8,6 @@ source scripts/local-install.sh
 select_identity
 dev_api_url="${AVAZAL_API_URL:-http://127.0.0.1:3008}"
 dev_web_url="${AVAZAL_WEB_URL:-http://localhost:3005}"
-prod_api_url="${AVAZAL_PROD_API_URL:-https://api.avazal.com}"
-prod_web_url="${AVAZAL_PROD_WEB_URL:-https://www.avazal.com}"
 take_lock
 trace_begin "$cache/traces"
 source scripts/inputs.sh
@@ -24,13 +22,10 @@ shell_paths=(apps/desktop/electron-builder.yml apps/desktop/package.json apps/de
 main_key=$(inputs_key "${main_paths[@]}" </dev/null)
 shell_key=$(inputs_key "${shell_paths[@]}" </dev/null)
 
-variant_api() { if [[ $1 == dev ]]; then echo "$dev_api_url"; else echo "$prod_api_url"; fi; }
-variant_web() { if [[ $1 == dev ]]; then echo "$dev_web_url"; else echo "$prod_web_url"; fi; }
-
 main_build() {
   local kind=$1 key
   (
-    AVAZAL_API_URL=$(variant_api "$kind") AVAZAL_WEB_URL=$(variant_web "$kind") source scripts/variant.sh "$kind" 2>/dev/null
+    AVAZAL_API_URL="$dev_api_url" AVAZAL_WEB_URL="$dev_web_url" source scripts/variant.sh "$kind" 2>/dev/null
     key=$(printf '%s\n' "$main_key" "$CSC_NAME" && env | grep '^MAIN_VITE_' | sort)
     key=$(shasum -a 256 <<<"$key" | cut -d ' ' -f1)
     if [[ -f "$build/$kind/main.key" && "$(cat "$build/$kind/main.key")" == "$key" ]]; then
@@ -59,9 +54,8 @@ shell_build() {
     return
   fi
   rm -rf "$build/$kind/shell" "$build/$kind/shell.key"
-  AVAZAL_SKIP_BUILD=1 AVAZAL_API_URL=$(variant_api "$kind") AVAZAL_WEB_URL=$(variant_web "$kind") bash scripts/package-local.sh "$kind" || return 1
-  source=release/mac-arm64/Avazal.app
-  if [[ $kind == dev ]]; then source="release/dev/mac-arm64/Avazal Dev.app"; fi
+  AVAZAL_SKIP_BUILD=1 AVAZAL_API_URL="$dev_api_url" AVAZAL_WEB_URL="$dev_web_url" bash scripts/package-local.sh "$kind" || return 1
+  source="release/dev/mac-arm64/Avazal Dev.app"
   mkdir -p "$build/$kind/shell"
   cp -cR "$source" "$build/$kind/shell/" 2>/dev/null || ditto "$source" "$build/$kind/shell/$(basename "$source")" || return 1
   codesign --verify --deep --strict "$build/$kind/shell/$(basename "$source")" || return 1
@@ -83,12 +77,10 @@ update_app() {
   printf '%s' "$key" >"$build/$kind/installed.key"
 }
 
-kinds=(local dev)
-if [[ ${1:-} == avazal ]]; then kinds=(local); fi
-has_dev=$([[ " ${kinds[*]} " == *" dev "* ]] && echo 1 || true)
+kinds=(dev)
 
 pids=()
-if [[ -n $has_dev && "$dev_api_url" == "http://127.0.0.1:3008" ]]; then
+if [[ "$dev_api_url" == "http://127.0.0.1:3008" ]]; then
   AVAZAL_TRACE_LANE=4 span local-api bash scripts/local-api.sh & pids+=($!)
 fi
 lane=2
@@ -102,11 +94,11 @@ for kind in "${kinds[@]}"; do span "shell:$kind" shell_build "$kind"; done
 pids=()
 lane=1
 for kind in "${kinds[@]}"; do
-  if [[ $kind == dev ]]; then rm -f "$branch_state/built"; fi
+  rm -f "$branch_state/built"
   update_app "$kind" "$lane" & pids+=($!)
   lane=$((lane + 1))
 done
 for pid in "${pids[@]}"; do wait "$pid"; done
 trace_end
-if [[ -n $has_dev ]]; then echo "Updated Avazal and Avazal Dev in $((SECONDS - started))s. Session files retained."; else echo "Updated Avazal in $((SECONDS - started))s. Session files retained."; fi
-echo "Quit and reopen any running app to load the new build. Previous bundles: $backup"
+echo "Updated Avazal Dev against $dev_api_url in $((SECONDS - started))s. Session files retained."
+echo "Quit and reopen Avazal Dev to load the new build. Previous bundles: $backup"

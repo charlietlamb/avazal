@@ -98,6 +98,7 @@
   "scripts": {
     "desktop:update": "bash apps/desktop/scripts/update-local.sh",
     "desktop:branch": "bash apps/desktop/scripts/branch-app.sh",
+    "desktop:install-release": "bash apps/desktop/scripts/install-release.sh",
     "desktop:release": "bash apps/desktop/scripts/release.sh",
     "desktop:ship": "bash apps/desktop/scripts/ship.sh",
     "main:watch": "bash scripts/main-watch/service.sh",

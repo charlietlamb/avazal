@@ -1,11 +1,13 @@
 ---
 name: update-local
-description: Pull main, rebuild the installed Avazal app and deploy main to production, or build a remote branch into Avazal Dev against production. Use for /update-local, "pull main and rebuild", "update my local app", "get the latest build so I can test", "/update-local from <branch>", "rebuild that branch again", or after a ship when the installed app needs the new code.
+description: Pull main, rebuild Avazal Dev from main and deploy main to production, build a remote branch into Avazal Dev against production, or reinstall the released Avazal. Use for /update-local, "pull main and rebuild", "update my local app", "get the latest build so I can test", "/update-local from <branch>", "rebuild that branch again", or after a ship when the installed app needs the new code.
 ---
 
 # Update the local app
 
-A LaunchAgent (`com.avazal.main-watch`) already does this every five minutes: when `origin/main` moves it builds **Avazal** (pointed at `api.avazal.com`), deploys main to production and restarts Avazal in the background. Avazal Dev and the local API on 3008 are left alone unless Charlie asks for them. Reference: `docs/development/local-desktop.md`.
+Charlie runs two apps. **Avazal** is the published release from `downloads.avazal.com`; it updates itself through the same feed as every user and is never built locally. **Avazal Dev** is every local build: main, a branch, or the local API.
+
+A LaunchAgent (`com.avazal.main-watch`) checks every five minutes: when `origin/main` moves it builds **Avazal Dev** from main (pointed at `api.avazal.com`), deploys main to production and restarts Avazal Dev in the background if it's running. The local API on 3008 is left alone unless Charlie asks for it. Reference: `docs/development/local-desktop.md`.
 
 ## Update now
 
@@ -20,9 +22,9 @@ bun main:watch run
 One pass, skipping whatever is already current:
 
 1. Fetch `origin/main` and move the watcher checkout to it.
-2. `bun desktop:update avazal` from that checkout.
+2. Unless `bun desktop:branch` has Avazal Dev on another branch, `bun desktop:update` from that checkout with `AVAZAL_API_URL`/`AVAZAL_WEB_URL` set to production.
 3. If production isn't on that commit: start OrbStack if needed, typecheck, `bun run test` in `apps/server` and `packages/agents`, back up what pending data-loss migrations drop (`infra/backup-data-loss.sh`, into `~/Documents/avazal/local-backups/prod-<migration>-<date>/`), then `infra/deploy-server.sh`.
-4. Restart Avazal with `open -g`, unless it's the frontmost app; then it waits for a later pass.
+4. Restart Avazal Dev with `open -g` if it's running, unless it's the frontmost app; then it waits for a later pass.
 
 Charlie's standing OK covers every deploy, data-loss migrations included once backed up.
 
@@ -42,7 +44,11 @@ Other commands: `bun main:watch install` (re-create the agent, for example after
 
 ## Avazal Dev
 
-Plain `bun desktop:update` from the main checkout builds both apps and the local API; use it only when Charlie asks for Avazal Dev, and run `bun run db:migrate` first.
+Plain `bun desktop:update` from the main checkout builds Avazal Dev against the local API; use it only when Charlie asks for the local API, and run `bun run db:migrate` first. The next main push puts Avazal Dev back on main.
+
+## Avazal (release)
+
+`bun desktop:install-release` reinstalls Avazal from the published DMG. Use it when Avazal is missing, stuck on an old version, or to reproduce a fresh user install. It refuses while Avazal is in front. New releases reach Avazal through `/update`, not this skill.
 
 ## Testing a branch
 
@@ -53,7 +59,7 @@ bun desktop:branch <branch>
 bun desktop:branch
 ```
 
-The first form switches to a branch; the bare form pulls the last branch picked and rebuilds. It installs only **Avazal Dev** pointed at production and restarts it in the background. If macOS rejects the fast swap, delete `~/Library/Caches/Avazal/branch-app/built` and rerun.
+The first form switches to a branch; the bare form pulls the last branch picked and rebuilds. It installs only **Avazal Dev** pointed at production and restarts it in the background. While a branch other than `main` is picked, the watcher stops rebuilding Avazal Dev; `bun desktop:branch main` follows main again. If macOS rejects the fast swap, delete `~/Library/Caches/Avazal/branch-app/built` and rerun.
 
 The branch runs against the deployed API. Check whether it changes the server beyond production:
 
@@ -66,4 +72,4 @@ If it does and main carries those changes, `bun main:watch run` first. Branch-on
 
 ## Report
 
-The commit Avazal runs, the commits pulled, the production revision, any migrations applied (with backup path and rows lost for data-loss ones) whether Avazal restarted or is waiting, and what `demo:update` did with Avazal Demo.
+The commit Avazal Dev runs, the commits pulled, the production revision, any migrations applied (with backup path and rows lost for data-loss ones), whether Avazal Dev restarted or is waiting, and what `demo:update` did with Avazal Demo.
