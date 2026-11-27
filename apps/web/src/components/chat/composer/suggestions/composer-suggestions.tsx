@@ -6,6 +6,7 @@ import {
   type Trigger,
 } from "@/chat/composer/mentions/autocomplete";
 import { suggestionGroups } from "@/chat/composer/mentions/suggestion-groups";
+import { triggerAnchor } from "@/chat/composer/mentions/trigger-anchor";
 import { useComposer } from "@/components/chat/composer/frame/composer-context";
 import { SuggestionRow } from "@/components/chat/composer/suggestions/suggestion-row";
 
@@ -37,10 +38,13 @@ export function ComposerSuggestions() {
   ) {
     return null;
   }
-  const { highlighted, query, trigger } = autocomplete;
+  const { highlighted, query, range, trigger } = autocomplete;
+  const editor = meta.editor.ref;
   return (
     <SuggestionMenu.Positioner
-      anchor={meta.editor.ref}
+      anchor={() =>
+        editor.current === null ? null : triggerAnchor(editor.current, range)
+      }
       className={PANEL[trigger]}
     >
       {suggestions.length === 0 ? (
