@@ -31,7 +31,12 @@ export const UpdateState = Schema.Union(
     version: Schema.String,
     percent: Schema.Number,
   }),
-  Schema.Struct({ status: Schema.Literal("ready"), version: Schema.String })
+  Schema.Struct({ status: Schema.Literal("ready"), version: Schema.String }),
+  Schema.Struct({
+    status: Schema.Literal("reinstall"),
+    version: Schema.String,
+    downloadUrl: Schema.String,
+  })
 );
 export type UpdateState = typeof UpdateState.Type;
 
