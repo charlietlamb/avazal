@@ -457,7 +457,7 @@ html[data-pane-dragging] * {
   }
 
   &[data-focused] {
-    --pane-edge: var(--color-edge-focused);
+    --pane-edge: var(--color-ink-faint);
   }
 }
 
@@ -607,7 +607,7 @@ html[data-layout-motion]::view-transition-new(.composer) {
 }
 
 html[data-layout-motion]::view-transition-new(.pane-focused) {
-  outline-color: var(--color-edge-focused);
+  outline-color: var(--color-ink-faint);
 }
 
 html[data-layout-motion]::view-transition-old(.pane-leaving) {
