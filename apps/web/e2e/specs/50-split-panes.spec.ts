@@ -1422,7 +1422,7 @@ test("only a split dims the whole of each card that is not focused", async ({
         probe.remove();
         return resolved;
       };
-      return tone("var(--pane-edge)") === tone("var(--ink-faint)");
+      return tone("var(--pane-edge)") === tone("var(--color-pane-focused)");
     });
   const engCard = page
     .locator("[data-pane-card]")
