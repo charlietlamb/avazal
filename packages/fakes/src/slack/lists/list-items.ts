@@ -1,4 +1,6 @@
+import { commentReply } from "../workspace/file-comments";
 import type {
+  FakeCommentInput,
   FakeList,
   FakeListInput,
   FakeListItem,
@@ -44,16 +46,9 @@ const repliesOf = (
   workspace: WorkspaceState,
   now: number,
   rootTs: string,
-  comments: NonNullable<FakeListInput["items"][number]["comments"]>
+  comments: readonly FakeCommentInput[]
 ): SlackMessageJson[] =>
-  comments.map((comment) => ({
-    type: "message",
-    user: comment.user,
-    text: comment.text,
-    ts: nextTs(workspace, now),
-    thread_ts: rootTs,
-    parent_user_id: "USLACKBOT",
-  }));
+  comments.map((comment) => commentReply(workspace, now, rootTs, comment));
 
 export const seedListItems = (
   workspace: WorkspaceState,

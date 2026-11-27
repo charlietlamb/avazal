@@ -42,6 +42,7 @@ export interface SlackFakeOperations {
   readonly addUser: (input: FakeUserInput) => Effect.Effect<SlackUserJson>;
   readonly addUsergroup: (input: FakeUsergroup) => Effect.Effect<void>;
   readonly appMentions: () => Effect.Effect<readonly FakeAppMention[]>;
+  readonly clearFaults: () => Effect.Effect<void>;
   readonly consentAs: (userId: string) => Effect.Effect<void>;
   readonly conversation: (
     id: string

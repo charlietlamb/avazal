@@ -1,9 +1,8 @@
 import { expect } from "bun:test";
-import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Option, TestClock } from "effect";
-import type { ChatChange } from "../src/domain/changes";
+import type { ChatChangeOf } from "../src/domain/changes";
 import { ChatReads } from "../src/repositories/chat-reads";
 import {
   ChatTestLive,
@@ -46,15 +45,20 @@ const mentioning = (target: "me" | "channel"): RichText => ({
 
 const follow = (
   rootId: string,
-  lastReadMessageId: string | null = null
-): ChatChange => ({
+  lastReadId: string | null = null,
+  source: "provider" | "avazal" = "provider"
+): ChatChangeOf<"ThreadStateSet"> => ({
   _tag: "ThreadStateSet",
   conversationId: GENERAL,
   rootId: x(rootId),
   memberId: ME,
   following: true,
-  lastReadMessageId: lastReadMessageId as ExternalId | null,
-  source: "provider",
+  lastRead:
+    lastReadId === null
+      ? null
+      : { messageId: x(lastReadId), at: new Date(Number(lastReadId) * 1000) },
+  rewind: false,
+  source,
 });
 
 it.layer(ChatTestLive)("sidebar badge counts", (it) => {
@@ -179,9 +183,129 @@ it.layer(ChatTestLive)("sidebar badge counts", (it) => {
   );
 
   it.effect(
+    "old replies stay read in private channels, group DMs and app threads too",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(5000 * 1000);
+        const setup = yield* setUpWorkspace("threads_onboarding_kinds");
+        const PRIVATE = x("G0PRIVATE");
+        const GROUP = x("C0MPIM");
+        const BOT_DM = x("D0BOT");
+        const mine = { author: { _tag: "Member" as const, memberId: ME } };
+        const app = {
+          author: {
+            _tag: "App" as const,
+            appId: x("A0BOT"),
+            name: "Bot",
+            iconUrl: null,
+            iconEmoji: null,
+            memberId: x("U0BOT"),
+          },
+        };
+        const replyIn = (rootId: string, extra = {}) => ({
+          ...inThread(rootId),
+          ...extra,
+        });
+        yield* setup.apply([
+          conversation(PRIVATE, { kind: "private" }),
+          conversation(GROUP, { kind: "group", name: null }),
+          conversation(BOT_DM, {
+            kind: "dm",
+            name: null,
+            dmMemberId: x("U0BOT"),
+          }),
+          joined(PRIVATE),
+          joined(GROUP),
+          joined(BOT_DM),
+          upsert(message("4000", "private root", mine), PRIVATE),
+          upsert(message("4001", mentioning("me"), replyIn("4000")), PRIVATE),
+          upsert(message("4100", "group root", mine), GROUP),
+          upsert(message("4101", "handled", replyIn("4100")), GROUP),
+          upsert(message("4200", mentioning("me"), app), BOT_DM),
+          upsert(
+            message("4201", "app follow-up", replyIn("4200", app)),
+            BOT_DM
+          ),
+          conversation(GENERAL),
+          joined(GENERAL),
+          upsert(message("4300", "my app thread", mine), GENERAL),
+          upsert(
+            message("4301", "build passed", replyIn("4300", app)),
+            GENERAL
+          ),
+          upsert(message("6000", "new in private", replyIn("4000")), PRIVATE),
+          upsert(message("6001", "new from app", replyIn("4200", app)), BOT_DM),
+        ]);
+        const reads = yield* ChatReads;
+        const page = Option.getOrThrow(
+          yield* reads.threads(setup.owner, setup.workspaceId, 30)
+        );
+        expect(
+          page.threads.map((thread) => [thread.root.id, thread.newReplies])
+        ).toEqual([
+          [x("4200"), 1],
+          [x("4000"), 1],
+        ]);
+        const sidebar = Option.getOrThrow(
+          yield* reads.sidebar(setup.owner, setup.workspaceId)
+        );
+        expect(sidebar.threads).toMatchObject({ mentions: 0, withReplies: 2 });
+      })
+  );
+
+  it.effect("a stale Slack snapshot does not undo a newer thread read", () =>
+    Effect.gen(function* () {
+      const setup = yield* setUpWorkspace("threads_stale_snapshot");
+      yield* setup.apply([
+        conversation(GENERAL),
+        joined(GENERAL),
+        upsert(message("7000", "old root"), GENERAL),
+        upsert(message("7001", "first", inThread("7000")), GENERAL),
+        upsert(message("7002", "second", inThread("7000")), GENERAL),
+        follow("7000", "7001"),
+      ]);
+      yield* setup.apply([follow("7000", "7002", "avazal")]);
+      yield* setup.apply([follow("7000", "7001")]);
+      const reads = yield* ChatReads;
+      const stale = Option.getOrThrow(
+        yield* reads.threads(setup.owner, setup.workspaceId, 30)
+      );
+      yield* setup.apply([
+        { ...follow("7000", "7001", "avazal"), rewind: true },
+      ]);
+      const rewound = Option.getOrThrow(
+        yield* reads.threads(setup.owner, setup.workspaceId, 30)
+      );
+      expect([
+        stale.threads,
+        rewound.threads.map((thread) => thread.newReplies),
+      ]).toEqual([[], [1]]);
+    })
+  );
+
+  it.effect("a read up to a message that was never stored still counts", () =>
+    Effect.gen(function* () {
+      const setup = yield* setUpWorkspace("threads_missing_read");
+      yield* setup.apply([
+        conversation(GENERAL),
+        joined(GENERAL),
+        upsert(message("8000", "old root"), GENERAL),
+        upsert(message("8001", "first", inThread("8000")), GENERAL),
+        upsert(message("8002", "second", inThread("8000")), GENERAL),
+        follow("8000", "8003"),
+      ]);
+      const page = Option.getOrThrow(
+        yield* (yield* ChatReads).threads(setup.owner, setup.workspaceId, 30)
+      );
+      expect(page.threads).toEqual([]);
+    })
+  );
+
+  it.effect(
     "a muted channel still counts direct mentions but not @channel",
     () =>
       Effect.gen(function* () {
+        yield* TestClock.setTime(1000 * 1000);
         const setup = yield* setUpWorkspace("sidebar_muted");
         yield* setup.apply([
           conversation(QUIET),

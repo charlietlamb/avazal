@@ -21,6 +21,7 @@ import type {
   UsergroupCommand,
   UsergroupWriteResult,
 } from "@avazal/schema/chat/usergroups";
+import type { CanvasComments } from "@avazal/schema/documents/canvas-comments";
 import type { NotVisible } from "@avazal/schema/providers/errors";
 import type {
   ProviderLink,
@@ -95,6 +96,7 @@ export interface ChatSession {
     conversationId: ExternalId
   ) => Write<readonly Bookmark[]>;
   readonly canvas: (fileId: ExternalId) => Write<CanvasContent>;
+  readonly canvasComments?: (fileId: ExternalId) => Write<CanvasComments>;
   readonly commentOnTask?: (
     thread: TaskThread,
     content: RichText,
@@ -224,6 +226,10 @@ export interface ChatSession {
   readonly setPresence: (state: "auto" | "away") => Write<void>;
   readonly setProfile: (patch: ProfilePatch) => Write<void>;
   readonly setStatus: (status: MemberStatusRequest) => Write<void>;
+  readonly startCanvasComment?: (
+    fileId: ExternalId,
+    block: string
+  ) => Write<ExternalId>;
   readonly taskComments?: (
     fileId: ExternalId,
     itemId: ExternalId,

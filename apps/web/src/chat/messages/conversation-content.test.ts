@@ -69,6 +69,26 @@ describe("threadContent", () => {
     expect(content.rootReady).toBe(true);
   });
 
+  test("a followed thread with new replies opens unread", () => {
+    const followed = (newReplies: number) =>
+      ({
+        ...data(root(2)),
+        threads: slot({ threads: [{ root: root(2), newReplies }] }, false),
+      }) as unknown as ChatData;
+    expect(threadContent(followed(3), conversation, "root", now).unread).toBe(
+      true
+    );
+    expect(threadContent(followed(0), conversation, "root", now).unread).toBe(
+      false
+    );
+    expect(threadContent(followed(3), conversation, "other", now).unread).toBe(
+      false
+    );
+    expect(threadContent(data(root(2)), conversation, "root", now).unread).toBe(
+      false
+    );
+  });
+
   test("an uncached root keeps loading", () => {
     const content = threadContent(data(null), conversation, "root", now);
     expect(content.loading).toBe(true);

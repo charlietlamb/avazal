@@ -1412,6 +1412,18 @@ test("only a split dims the whole of each card that is not focused", async ({
         style.pointerEvents === "none";
       return covers ? style.opacity : "partial";
     });
+  const outlined = (card: Locator) =>
+    card.evaluate((element) => {
+      const tone = (color: string) => {
+        const probe = document.createElement("span");
+        probe.style.color = color;
+        element.append(probe);
+        const resolved = getComputedStyle(probe).color;
+        probe.remove();
+        return resolved;
+      };
+      return tone("var(--pane-edge)") === tone("var(--color-pane-focused)");
+    });
   const engCard = page
     .locator("[data-pane-card]")
     .filter({ has: pane(page, "eng") });
@@ -1422,11 +1434,15 @@ test("only a split dims the whole of each card that is not focused", async ({
   await expect(engCard).toHaveAttribute("data-focused", "");
   await expect.poll(() => rest(mainCard(page))).toBe("1");
   expect(await rest(engCard)).toBe("0");
+  expect(await outlined(engCard)).toBe(true);
+  expect(await outlined(mainCard(page))).toBe(false);
 
   await mainCard(page).click({ position: { x: 200, y: 200 } });
   await expect(mainCard(page)).toHaveAttribute("data-focused", "");
   await expect.poll(() => rest(engCard)).toBe("1");
   expect(await rest(mainCard(page))).toBe("0");
+  expect(await outlined(mainCard(page))).toBe(true);
+  expect(await outlined(engCard)).toBe(false);
 
   await pane(page, "eng").getByRole("button", { name: "Close pane" }).click();
   await expect(panes(page)).toHaveCount(0);

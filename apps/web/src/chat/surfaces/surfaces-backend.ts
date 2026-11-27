@@ -5,14 +5,17 @@ import {
   editBookmark,
   fetchBookmarks,
   fetchCanvas,
+  fetchCanvasComments,
   fetchConversationFiles,
   fetchFiles,
   fetchHuddles,
   fetchTabTitles,
   fileHref,
   removeBookmark,
+  startCanvasComment,
 } from "@/chat/api/surfaces-api";
 import { connectSlackCanvas } from "@/documents/api/document-sync-api";
+import { readCanvasComments } from "@/documents/canvas/comments/desktop-canvas-comments";
 import {
   attachTaskFiles,
   commentOnTask,
@@ -47,6 +50,7 @@ export const API_SURFACES_BACKEND = {
   editBookmark,
   fetchBookmarks,
   fetchCanvas,
+  fetchCanvasComments,
   fetchConversationFiles,
   fetchFiles,
   fetchHuddles,
@@ -56,11 +60,13 @@ export const API_SURFACES_BACKEND = {
   fetchTaskView,
   fileHref,
   postTaskCommentThread,
+  readCanvasComments,
   readTaskCommentThread,
   removeBookmark,
   saveTaskView,
   setArchived,
   setMergeRule,
+  startCanvasComment,
   updateTask,
   writeSlackListView,
 };

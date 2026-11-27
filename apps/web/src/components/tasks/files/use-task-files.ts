@@ -7,16 +7,17 @@ import { rejectionOf } from "@/chat/surfaces/surface-errors";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 
-const NO_FILES_FIELD =
-  "Add a Files field to this list in Slack to attach files";
+const NO_FILES_FIELD = "This list has no field that can hold files";
 
-const filesFieldOf = (fields: readonly TaskField[]) =>
-  fields.find(
-    (field) =>
-      field.editable &&
-      field.type._tag === "Ref" &&
-      field.type.accepts === "file"
+const filesFieldOf = (fields: readonly TaskField[]) => {
+  const editable = fields.filter((field) => field.editable);
+  return (
+    editable.find(
+      (field) => field.type._tag === "Ref" && field.type.accepts === "file"
+    ) ??
+    editable.find((field) => field.type._tag === "Text" && field.role === null)
   );
+};
 
 const attachReason = (error: unknown) =>
   rejectionOf(error)?.reason ?? "Couldn't attach";

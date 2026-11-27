@@ -403,6 +403,9 @@ export const setThreadState = async (
   if (conversationId === undefined) {
     return;
   }
+  const moves = change.rewind
+    ? sql`excluded.last_read_at is not null`
+    : sql`excluded.last_read_at > coalesce(${chatThreadState.lastReadAt}, '-infinity'::timestamptz)`;
   for (const accountId of accountsOf(context, change.memberId)) {
     await context.tx
       .insert(chatThreadState)
@@ -412,7 +415,8 @@ export const setThreadState = async (
         rootMessageId: change.rootId,
         organizationId: context.organizationId,
         following: change.following,
-        lastReadMessageId: change.lastReadMessageId,
+        lastReadMessageId: change.lastRead?.messageId ?? null,
+        lastReadAt: change.lastRead?.at ?? null,
         source: change.source,
       })
       .onConflictDoUpdate({
@@ -423,7 +427,8 @@ export const setThreadState = async (
         ],
         set: {
           following: change.following,
-          lastReadMessageId: sql`coalesce(excluded.last_read_message_id, ${chatThreadState.lastReadMessageId})`,
+          lastReadMessageId: sql`case when ${moves} then excluded.last_read_message_id else ${chatThreadState.lastReadMessageId} end`,
+          lastReadAt: sql`case when ${moves} then excluded.last_read_at else ${chatThreadState.lastReadAt} end`,
           /* Source records who set the follow; a read alone keeps it, and Slack claims every follow it confirms so it can still unfollow. */
           source: sql`case when excluded.source = 'avazal' and ${chatThreadState.following} = excluded.following then ${chatThreadState.source} else excluded.source end`,
         },

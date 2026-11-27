@@ -26,6 +26,7 @@ export type { FakePosted, SlackFakeOperations } from "./operations-shape";
 export type { FakeConversationInput } from "./workspace/setup";
 export type {
   FakeBookmark,
+  FakeCanvasCommentInput,
   FakeCanvasInput,
   FakeListInput,
   FakeSurfaceOperations,

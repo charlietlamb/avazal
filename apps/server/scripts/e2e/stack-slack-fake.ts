@@ -1,4 +1,5 @@
 import {
+  type FakeCanvasCommentInput,
   type FakeCanvasInput,
   type FakeCdnFaults,
   type FakeConversationInput,
@@ -100,6 +101,18 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
     );
     return item === undefined ? null : Object.fromEntries(item.fields);
   },
+  "GET /canvas-comments": async ({ fake, run, url }) =>
+    (
+      await run(
+        fake.surfaces.canvasComments(url.searchParams.get("canvas") ?? "")
+      )
+    ).map((thread) => ({
+      block: thread.text,
+      replies: thread.replies.map((reply) => ({
+        user: reply.user,
+        text: reply.text,
+      })),
+    })),
   "GET /replies": async ({ fake, run, url }) => {
     const conversation = await run(
       fake.conversation(url.searchParams.get("channel") ?? "")
@@ -205,6 +218,12 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
   "POST /canvas": async ({ fake, request, run }) => {
     const input = (await request.json()) as FakeCanvasInput;
     return { id: await run(fake.surfaces.addCanvas(input)) };
+  },
+  "POST /canvas-comment": async ({ fake, request, run }) => {
+    const { canvasId, ...input } = (await request.json()) as {
+      readonly canvasId: string;
+    } & FakeCanvasCommentInput;
+    return { ts: await run(fake.surfaces.addCanvasComment(canvasId, input)) };
   },
   "POST /share": async ({ fake, request, run }) => {
     const input = (await request.json()) as FakeShareInput;

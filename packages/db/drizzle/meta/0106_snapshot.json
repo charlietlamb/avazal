@@ -1,5 +1,5 @@
 {
-  "id": "81367437-f4a1-4460-8afd-5bb52c932341",
+  "id": "0389a85f-6167-4c61-9e2b-81c1fb4769ae",
   "prevId": "c7714feb-73f2-4222-8711-845efe120773",
   "version": "7",
   "dialect": "postgresql",
@@ -2290,20 +2290,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "local_run_access": {
-          "name": "local_run_access",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'everyone'"
-        },
-        "local_run_members": {
-          "name": "local_run_members",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "ai_instructions": {
           "name": "ai_instructions",
@@ -6575,6 +6561,12 @@
         "last_read_message_id": {
           "name": "last_read_message_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_read_at": {
+          "name": "last_read_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },

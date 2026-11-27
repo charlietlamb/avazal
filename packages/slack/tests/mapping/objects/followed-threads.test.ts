@@ -21,9 +21,13 @@ test("dedupes by conversation and root, keeping the latest read marker", () => {
       { channel_id: "C2", timestamp: "1.1", last_read: "" },
     ])
   ).toEqual([
-    { conversationId: "C1", rootId: "1.1", lastReadId: "1.2" },
-    { conversationId: "C1", rootId: "2.1", lastReadId: null },
-    { conversationId: "C2", rootId: "1.1", lastReadId: null },
+    {
+      conversationId: "C1",
+      rootId: "1.1",
+      lastRead: { messageId: "1.2", at: "1970-01-01T00:00:01.200Z" },
+    },
+    { conversationId: "C1", rootId: "2.1", lastRead: null },
+    { conversationId: "C2", rootId: "1.1", lastRead: null },
   ]);
 });
 
@@ -32,7 +36,7 @@ test("any all-zero last_read is unread", () => {
     followedThreadRefs([
       { channel_id: "C1", timestamp: "1.1", last_read: "0.0" },
     ])
-  ).toEqual([{ conversationId: "C1", rootId: "1.1", lastReadId: null }]);
+  ).toEqual([{ conversationId: "C1", rootId: "1.1", lastRead: null }]);
 });
 
 test("a page without subscriptions decodes empty and ends pagination", () => {

@@ -1,7 +1,10 @@
 import { createContext, use } from "react";
 
-type AddFiles = (files: readonly File[]) => void;
+interface AddTaskFiles {
+  readonly add: (files: readonly File[]) => void;
+  readonly intoText: boolean;
+}
 
-export const TaskFilesContext = createContext<AddFiles | null>(null);
+export const TaskFilesContext = createContext<AddTaskFiles | null>(null);
 
 export const useAddTaskFiles = () => use(TaskFilesContext);

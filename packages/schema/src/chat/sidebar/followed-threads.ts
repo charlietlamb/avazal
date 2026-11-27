@@ -3,10 +3,16 @@ import { ExternalId } from "../ids";
 
 export const FOLLOWED_THREADS_MAX = 5000;
 
+export const ThreadRead = Schema.Struct({
+  messageId: ExternalId,
+  at: Schema.Date,
+});
+export type ThreadRead = typeof ThreadRead.Type;
+
 export const FollowedThreadRef = Schema.Struct({
   conversationId: ExternalId,
   rootId: ExternalId,
-  lastReadId: Schema.NullOr(ExternalId),
+  lastRead: Schema.NullOr(ThreadRead),
 });
 export type FollowedThreadRef = typeof FollowedThreadRef.Type;
 

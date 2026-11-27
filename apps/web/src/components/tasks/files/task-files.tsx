@@ -11,6 +11,36 @@ import { SavedFileTile } from "@/components/tasks/files/saved-file-tile";
 import type { TaskFiles as Files } from "@/components/tasks/files/use-task-files";
 import { useTasks } from "@/components/tasks/tasks-context";
 
+function PendingFiles({ files }: { readonly files: Files }) {
+  return files.pending.map((attachment) => {
+    const Tile = attachment.preview._tag === "None" ? FileCard : MediaTile;
+    return (
+      <Tile
+        attachment={attachment}
+        key={attachment.id}
+        onRetry={() => files.retry(attachment)}
+      >
+        <AttachmentRemove
+          name={attachment.name}
+          onRemove={() => files.remove(attachment.id)}
+        />
+      </Tile>
+    );
+  });
+}
+
+export function UploadingFiles({ files }: { readonly files: Files }) {
+  return files.pending.length === 0 ? null : (
+    <ul
+      aria-label="Uploading files"
+      className="flex flex-wrap gap-1.5 py-1"
+      data-design="todo-files-uploading"
+    >
+      <PendingFiles files={files} />
+    </ul>
+  );
+}
+
 export function TaskFiles({
   field,
   files,
@@ -39,21 +69,7 @@ export function TaskFiles({
           refValue={ref}
         />
       ))}
-      {files.pending.map((attachment) => {
-        const Tile = attachment.preview._tag === "None" ? FileCard : MediaTile;
-        return (
-          <Tile
-            attachment={attachment}
-            key={attachment.id}
-            onRetry={() => files.retry(attachment)}
-          >
-            <AttachmentRemove
-              name={attachment.name}
-              onRemove={() => files.remove(attachment.id)}
-            />
-          </Tile>
-        );
-      })}
+      <PendingFiles files={files} />
       <li className="flex">
         <button
           aria-label="Add files"

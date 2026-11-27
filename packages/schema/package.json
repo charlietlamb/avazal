@@ -100,6 +100,7 @@
     "./desktop/slack/*": "./src/desktop/slack/*.ts",
     "./dev/demo": "./src/dev/demo.ts",
     "./documents/api": "./src/documents/api.ts",
+    "./documents/canvas-comments": "./src/documents/canvas-comments.ts",
     "./documents/documents": "./src/documents/documents.ts",
     "./documents/sync": "./src/documents/sync.ts",
     "./errors": "./src/errors.ts",
