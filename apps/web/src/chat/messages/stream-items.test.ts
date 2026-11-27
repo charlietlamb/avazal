@@ -110,6 +110,31 @@ describe("streamItems", () => {
     );
   });
 
+  test("a message after one with thread replies starts a new group", () => {
+    const root = message("1", "2026-10-25T09:00:00Z", "U0DOM");
+    const next = message("2", "2026-10-25T09:02:00Z", "U0DOM");
+    expect(followsUp(root, next)).toBe(true);
+    expect(
+      followsUp(
+        {
+          ...root,
+          thread: {
+            rootId: root.id,
+            replyCount: Schema.decodeSync(Schema.NonNegativeInt)(2),
+            replyMemberIds: [],
+            latestReplyAt: new Date("2026-10-25T09:01:00Z"),
+            broadcast: false,
+            locked: false,
+            following: false,
+            rootPreview: null,
+            replyApps: [],
+          },
+        },
+        next
+      )
+    ).toBe(false);
+  });
+
   test("dropping the new line regroups the message under it as if it had been read", () => {
     const messages = [
       message("1", "2026-10-25T09:00:00Z", "U0MAYA"),
