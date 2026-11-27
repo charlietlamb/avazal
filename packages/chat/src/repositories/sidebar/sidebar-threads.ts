@@ -17,7 +17,6 @@ import type { Viewer } from "../db/viewer";
 import { heldBy, joinedMembership } from "../members/membership";
 
 const reply = alias(chatMessage, "reply");
-const read = alias(chatMessage, "read");
 const mine = alias(chatMessage, "mine");
 const source = (name: string) => sql`${chatMessage} ${sql.identifier(name)}`;
 
@@ -33,9 +32,7 @@ const connectedAt = sql`case when ${chatThreadState.source} = 'avazal' then
   else '-infinity'::timestamptz end`;
 
 const readPoint = (viewer: Viewer) => sql`greatest(coalesce(
-  (select ${read.sentAt} from ${source("read")}
-    where ${read.conversationId} = ${chatThreadState.conversationId}
-      and ${read.externalId} = ${chatThreadState.lastReadMessageId}),
+  ${chatThreadState.lastReadAt},
   (select max(${mine.sentAt}) from ${source("mine")}
     where ${inThread(mine)} and ${mine.authorExternalId} = ${viewer.memberId}),
   '-infinity'::timestamptz

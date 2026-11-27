@@ -87,7 +87,7 @@ describe("import api", () => {
     const result = await Effect.runPromise(
       api.importThreads("chws_T1", {
         memberId: "U1",
-        threads: [{ conversationId: "C1", rootId: "1.1", lastReadId: null }],
+        threads: [{ conversationId: "C1", rootId: "1.1", lastRead: null }],
       })
     );
     expect({
@@ -111,7 +111,7 @@ describe("import api", () => {
       method: "PUT",
       body: {
         memberId: "U1",
-        threads: [{ conversationId: "C1", rootId: "1.1", lastReadId: null }],
+        threads: [{ conversationId: "C1", rootId: "1.1", lastRead: null }],
       },
     });
   });

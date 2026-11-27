@@ -106,8 +106,12 @@ describe("slack web-api", () => {
       memberId: "U1",
       teamId: "T1",
       threads: [
-        { conversationId: "C1", rootId: "1.1", lastReadId: "1.2" },
-        { conversationId: "C2", rootId: "2.1", lastReadId: null },
+        {
+          conversationId: "C1",
+          rootId: "1.1",
+          lastRead: { messageId: "1.2", at: "1970-01-01T00:00:01.200Z" },
+        },
+        { conversationId: "C2", rootId: "2.1", lastRead: null },
       ],
     });
     expect(slack.sent).toEqual(["xoxc-abc", "xoxc-abc"]);
@@ -153,7 +157,11 @@ describe("slack web-api", () => {
     });
     const result = await slack.read();
     expect(result.ok && result.threads).toEqual([
-      { conversationId: "C1", rootId: "1.1", lastReadId: "1.5" },
+      {
+        conversationId: "C1",
+        rootId: "1.1",
+        lastRead: { messageId: "1.5", at: "1970-01-01T00:00:01.500Z" },
+      },
     ]);
   });
 

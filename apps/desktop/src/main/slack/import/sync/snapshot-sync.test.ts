@@ -103,7 +103,7 @@ describe("slack snapshot sync", () => {
     expect(server.threadSnapshots).toEqual([
       {
         memberId: "U1",
-        threads: [{ conversationId: "C1", rootId: "1.1", lastReadId: null }],
+        threads: [{ conversationId: "C1", rootId: "1.1", lastRead: null }],
       },
     ]);
   });
