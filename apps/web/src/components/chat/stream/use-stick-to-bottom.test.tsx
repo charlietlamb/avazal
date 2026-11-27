@@ -54,9 +54,13 @@ interface Probe {
 }
 
 function Stream({
+  fromTop,
+  loading,
   probe,
   sent,
 }: {
+  readonly fromTop?: boolean;
+  readonly loading?: boolean;
   readonly probe: Probe;
   readonly sent: string | undefined;
 }) {
@@ -64,6 +68,8 @@ function Stream({
   const content = useRef<HTMLDivElement>(null);
   const stick = useStickToBottom({
     content,
+    fromTop,
+    loading,
     onNearTop: () => probe.onNearTop?.(),
     resetKey: "chcv_stick",
     scroller,
@@ -92,11 +98,14 @@ const mount = () => {
   const root = createRoot(host as unknown as HTMLElement);
   const probe: Probe = { onScroll: () => undefined };
   const client = new QueryClient();
-  const render = (sent: string | undefined) =>
+  const render = (
+    sent: string | undefined,
+    opening: { fromTop?: boolean; loading?: boolean } = {}
+  ) =>
     act(() =>
       root.render(
         <QueryClientProvider client={client}>
-          <Stream probe={probe} sent={sent} />
+          <Stream {...opening} probe={probe} sent={sent} />
         </QueryClientProvider>
       )
     );
@@ -126,6 +135,23 @@ test("sending pins the stream to the bottom from anywhere in history", async () 
     sizeScroller(scroller, HISTORY_PX);
   }
   act(() => stream.root.unmount());
+});
+
+test("a stream opens pinned to the bottom, or at the top when asked", async () => {
+  for (const [fromTop, expected] of [
+    [false, HISTORY_PX - VIEWPORT_PX],
+    [true, 0],
+  ] as const) {
+    const stream = mount();
+    await stream.render(undefined, { fromTop, loading: true });
+    const scroller = stream.scroller();
+    sizeScroller(scroller, HISTORY_PX);
+    scroller.scrollTop = 300;
+    await stream.render(undefined, { fromTop });
+    expect(scroller.scrollTop).toBe(expected);
+    expect(virtualizer.scrollOffset).toBe(expected);
+    act(() => stream.root.unmount());
+  }
 });
 
 test("someone else's message leaves a reader where they are", async () => {

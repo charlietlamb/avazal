@@ -36,6 +36,18 @@ const rootOnly = (data: ChatData, threadId: string): ThreadPage | null => {
     : { root, replies: [], members: data.messages.data?.members ?? [] };
 };
 
+const hasNewReplies = (
+  data: ChatData,
+  conversation: Conversation,
+  threadId: string
+) =>
+  data.threads.data?.threads.some(
+    ({ newReplies, root }) =>
+      newReplies > 0 &&
+      root.id === threadId &&
+      root.conversationId === conversation.id
+  ) ?? false;
+
 export const threadContent = (
   data: ChatData,
   conversation: Conversation,
@@ -51,6 +63,7 @@ export const threadContent = (
     page:
       page ?? placeholderThread(conversation, now, ExternalId.make(threadId)),
     rootReady: page !== null,
+    unread: hasNewReplies(data, conversation, threadId),
   };
 };
 
