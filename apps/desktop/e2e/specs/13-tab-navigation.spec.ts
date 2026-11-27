@@ -101,3 +101,19 @@ test("Command-W advances to the next email tab and leaves an active tab after th
   ).toHaveCount(1);
   await expect(window.locator(`[data-tab-id="${ids[1]}"]`)).toHaveCount(0);
 });
+
+test("Command arrows go back and forward through history", async () => {
+  const { window } = desktop;
+  await window.goto("app://avazal/?folder=drafts");
+  await expect(window.locator('[data-tab-id="drafts"]')).toBeVisible();
+  await window.goto("app://avazal/calendar");
+  await expect(window.locator('[data-tab-id="calendar"]')).toBeVisible();
+  await window.locator('[data-tab-id="drafts"] a').click();
+  await expect(window).toHaveURL(DRAFTS);
+  await window.locator('[data-tab-id="calendar"] a').click();
+  await expect(window).toHaveURL(CALENDAR);
+  await window.keyboard.press("Meta+ArrowLeft");
+  await expect(window).toHaveURL(DRAFTS);
+  await window.keyboard.press("Meta+ArrowRight");
+  await expect(window).toHaveURL(CALENDAR);
+});

@@ -150,6 +150,14 @@ describe("key kinds", () => {
       )
     ).toEqual([true, true, true, true, true, false, false]);
   });
+
+  test("caret moves stay with the field while pane arrows still reach it", () => {
+    expect(
+      ["mod+left", "mod+shift+right", "alt+left", "mod+alt+right"].map(
+        reachesWhileTyping
+      )
+    ).toEqual([false, false, false, true]);
+  });
 });
 
 describe("matchKeys", () => {

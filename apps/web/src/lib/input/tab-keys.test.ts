@@ -64,6 +64,13 @@ describe("tab commands", () => {
     ]).toEqual(["history.back", "history.forward"]);
   });
 
+  test("command arrows go back and forward", () => {
+    expect([
+      tabCommand(press("ArrowLeft", { metaKey: true })),
+      tabCommand(press("ArrowRight", { metaKey: true })),
+    ]).toEqual(["history.back", "history.forward"]);
+  });
+
   test("plain keys and control letters on a Mac are not tab commands", () => {
     expect([
       tabCommand(press("t")),

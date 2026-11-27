@@ -46,8 +46,12 @@ export const isSingleKey = (keys: string) =>
     (chord) => partsOf(chord).key.length === 1 && !isChord(chord)
   );
 
+const CARET_MOVE = /^(?:mod|alt)\+(?:shift\+)?(?:left|right|up|down)$/;
+
 export const reachesWhileTyping = (token: string) =>
-  isChord(token) || token === "escape" || token === "tab";
+  (isChord(token) && !CARET_MOVE.test(token)) ||
+  token === "escape" ||
+  token === "tab";
 
 const BROWSER_KEYS = new Set([
   "mod+t",
