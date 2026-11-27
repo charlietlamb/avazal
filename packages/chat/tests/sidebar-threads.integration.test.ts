@@ -1,9 +1,8 @@
 import { expect } from "bun:test";
-import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Option, TestClock } from "effect";
-import type { ChatChange } from "../src/domain/changes";
+import type { ChatChangeOf } from "../src/domain/changes";
 import { ChatReads } from "../src/repositories/chat-reads";
 import {
   ChatTestLive,
@@ -46,15 +45,20 @@ const mentioning = (target: "me" | "channel"): RichText => ({
 
 const follow = (
   rootId: string,
-  lastReadMessageId: string | null = null
-): ChatChange => ({
+  lastReadId: string | null = null,
+  source: "provider" | "avazal" = "provider"
+): ChatChangeOf<"ThreadStateSet"> => ({
   _tag: "ThreadStateSet",
   conversationId: GENERAL,
   rootId: x(rootId),
   memberId: ME,
   following: true,
-  lastReadMessageId: lastReadMessageId as ExternalId | null,
-  source: "provider",
+  lastRead:
+    lastReadId === null
+      ? null
+      : { messageId: x(lastReadId), at: new Date(Number(lastReadId) * 1000) },
+  rewind: false,
+  source,
 });
 
 it.layer(ChatTestLive)("sidebar badge counts", (it) => {
@@ -247,6 +251,54 @@ it.layer(ChatTestLive)("sidebar badge counts", (it) => {
         );
         expect(sidebar.threads).toMatchObject({ mentions: 0, withReplies: 2 });
       })
+  );
+
+  it.effect("a stale Slack snapshot does not undo a newer thread read", () =>
+    Effect.gen(function* () {
+      const setup = yield* setUpWorkspace("threads_stale_snapshot");
+      yield* setup.apply([
+        conversation(GENERAL),
+        joined(GENERAL),
+        upsert(message("7000", "old root"), GENERAL),
+        upsert(message("7001", "first", inThread("7000")), GENERAL),
+        upsert(message("7002", "second", inThread("7000")), GENERAL),
+        follow("7000", "7001"),
+      ]);
+      yield* setup.apply([follow("7000", "7002", "avazal")]);
+      yield* setup.apply([follow("7000", "7001")]);
+      const reads = yield* ChatReads;
+      const stale = Option.getOrThrow(
+        yield* reads.threads(setup.owner, setup.workspaceId, 30)
+      );
+      yield* setup.apply([
+        { ...follow("7000", "7001", "avazal"), rewind: true },
+      ]);
+      const rewound = Option.getOrThrow(
+        yield* reads.threads(setup.owner, setup.workspaceId, 30)
+      );
+      expect([
+        stale.threads,
+        rewound.threads.map((thread) => thread.newReplies),
+      ]).toEqual([[], [1]]);
+    })
+  );
+
+  it.effect("a read up to a message that was never stored still counts", () =>
+    Effect.gen(function* () {
+      const setup = yield* setUpWorkspace("threads_missing_read");
+      yield* setup.apply([
+        conversation(GENERAL),
+        joined(GENERAL),
+        upsert(message("8000", "old root"), GENERAL),
+        upsert(message("8001", "first", inThread("8000")), GENERAL),
+        upsert(message("8002", "second", inThread("8000")), GENERAL),
+        follow("8000", "8003"),
+      ]);
+      const page = Option.getOrThrow(
+        yield* (yield* ChatReads).threads(setup.owner, setup.workspaceId, 30)
+      );
+      expect(page.threads).toEqual([]);
+    })
   );
 
   it.effect(

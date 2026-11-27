@@ -9,6 +9,7 @@ import {
 } from "@avazal/schema/chat/chat";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { ChatFile, MessageFields } from "@avazal/schema/chat/messages/message";
+import { ThreadRead } from "@avazal/schema/chat/sidebar/followed-threads";
 import { Schema } from "effect";
 
 const MessageRef = {
@@ -118,7 +119,8 @@ export const ThreadStateSet = Schema.TaggedStruct("ThreadStateSet", {
   rootId: ExternalId,
   memberId: ExternalId,
   following: Schema.Boolean,
-  lastReadMessageId: Schema.NullOr(ExternalId),
+  lastRead: Schema.NullOr(ThreadRead),
+  rewind: Schema.Boolean,
   source: ThreadStateSource,
 });
 

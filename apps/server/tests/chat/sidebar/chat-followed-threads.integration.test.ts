@@ -7,6 +7,8 @@ import { Effect } from "effect";
 import { ChatApiHarness } from "../chat-read-harness";
 import { connectSlack, SLACK } from "../chat-write-harness";
 
+const READ_AT = "2026-01-01T00:00:00.000Z";
+
 const threadRows = (conversationId: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
@@ -56,11 +58,15 @@ it.live(ChatApiHarness, 180_000)("followed threads import", (it) => {
         const snapshot = {
           memberId,
           threads: [
-            { conversationId: SLACK.general, rootId, lastReadId: rootId },
+            {
+              conversationId: SLACK.general,
+              rootId,
+              lastRead: { messageId: rootId, at: READ_AT },
+            },
             {
               conversationId: "C0UNKNOWN",
               rootId: "1.000100",
-              lastReadId: null,
+              lastRead: null,
             },
           ],
         };
@@ -111,7 +117,7 @@ it.live(ChatApiHarness, 180_000)("followed threads import", (it) => {
         const thread = {
           conversationId: SLACK.general,
           rootId,
-          lastReadId: null,
+          lastRead: null,
         };
 
         yield* put([thread]);
@@ -153,7 +159,7 @@ it.live(ChatApiHarness, 180_000)("followed threads import", (it) => {
             body: JSON.stringify({
               memberId,
               threads: [
-                { conversationId: SLACK.general, rootId, lastReadId: null },
+                { conversationId: SLACK.general, rootId, lastRead: null },
               ],
             }),
           });
@@ -195,7 +201,7 @@ it.live(ChatApiHarness, 180_000)("followed threads import", (it) => {
       const thread = {
         conversationId: SLACK.general,
         rootId,
-        lastReadId: rootId,
+        lastRead: { messageId: rootId, at: READ_AT },
       };
       const imported = yield* call(
         `/v1/chat/workspaces/${workspaceId}/followed-threads`,

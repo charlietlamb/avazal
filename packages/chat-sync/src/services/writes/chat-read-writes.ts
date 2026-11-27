@@ -32,7 +32,8 @@ export const readWrites = Effect.gen(function* () {
             rootId: threadRootId,
             memberId: writer.viewer.memberId,
             following: Option.getOrElse(following, () => false),
-            lastReadMessageId: request.messageId,
+            lastRead: { messageId: request.messageId, at: message.sentAt },
+            rewind: request.unread,
             source: "avazal",
           },
         ]);

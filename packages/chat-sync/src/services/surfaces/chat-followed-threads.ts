@@ -72,7 +72,8 @@ export const ChatFollowedThreadsLive = Layer.effect(
               rootId: thread.rootId,
               memberId,
               following: true,
-              lastReadMessageId: thread.lastReadId,
+              lastRead: thread.lastRead,
+              rewind: false,
               source: "provider",
             })
           ),
@@ -83,7 +84,8 @@ export const ChatFollowedThreadsLive = Layer.effect(
               rootId: toExternalId(thread.rootId),
               memberId,
               following: false,
-              lastReadMessageId: null,
+              lastRead: null,
+              rewind: false,
               source: "provider",
             })
           ),
