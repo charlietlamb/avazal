@@ -12,7 +12,7 @@ Avazal sits inside Slack and closes customer loops without anyone opening a new 
 2. **Verbs.** A member reacts (👀 claim, 🤖 run an agent, 🔔 watch, ✅ done) or uses the message shortcut. Nothing appears on the message unless the member turned that signal on.
 3. **Loops.** A claimed ask becomes a loop: claimed → working → shipped → told. Agent runs, PRs and Linear issues attach to it.
 4. **Tell.** When the fix ships, the owner gets a drafted reply in a DM. One click posts it in the original thread as them.
-5. **Ask for it.** A member describes a rule in plain words ("every weekday at 9, DM me what I missed", "when someone reports a bug, have Capy fix it and DM me the PR") and it becomes a trigger they can see and edit. See [`automations.md`](automations.md).
+5. **Ask for it.** A member describes a rule in plain words ("every weekday at 9, DM me what I missed", "when someone reports a bug, have Capy fix it and DM me the PR") and it becomes a trigger they can see and edit. See [`triggers-v2.md`](triggers-v2.md).
 6. **Pull.** Shared pages, request access and the desktop invite after five told loops bring the next people in.
 
 The AI is two models, both already running: the ambient classifier, which labels every live message once, and a short reply draft. Everything else is deterministic, so it can be tested with fixtures and `TestClock`.
@@ -345,7 +345,7 @@ The backend can start before D0, in parallel with S1.
   - `reactionTriggers`: `{ claim: "eyes", run: "robot_face", watch: "bell", done: "white_check_mark" }`.
   - **DRY fix:** a new preference currently has to be written in three places (struct, `DEFAULT_CHAT_PREFERENCES` and the patch). Make every field `optionalWith` and derive `DEFAULT_CHAT_PREFERENCES = Schema.decodeSync(ChatPreferences)({})`. That leaves two places, and the patch stays `Schema.partial`.
 - **Notifications:**
-  - Add `NoticeKind`s `owedUrgent` and `loopDraft`. "Agent run needs you" reuses `agent`. There's no digest or recap kind: those are schedules a member asks for (`automations.md`).
+  - Add `NoticeKind`s `owedUrgent` and `loopDraft`. "Agent run needs you" reuses `agent`. There's no digest or recap kind: those are schedules a member asks for (`triggers-v2.md`).
   - `NoticeChannels` already has `desktop`, `inApp` and `slackOpen` ("notify even while Slack is open", only for `SLACK_NOTICE_KINDS`). Add `slackDm: Schema.Boolean` for delivery as a Slack DM from the bot. It defaults to on for `loopDraft`, which is a reply to something the member did, and off for everything else. Like `slackOpen`, the table shows "—" for kinds where it doesn't apply, using a second kind list next to `SLACK_NOTICE_KINDS`.
   - The Settings → Notifications matrix picks up the new rows and column with no new table.
 - **App Home:** `AssistantHome` in `packages/ambient/src/services/assistant/assistant-home.ts`.
@@ -461,7 +461,7 @@ Draft 1 assumed there was a "PR merged" event. There isn't. Merge is found only 
 
 ## S7 · Asked-for schedules
 
-There is no default digest, recap, invite or back-off note. Avazal sends a member something on a schedule only when they asked for it. That's a scheduled trigger, specified in [`automations.md`](automations.md) (A1 to A5): "every weekday at 9, DM me what I missed" becomes `Schedule [Weekdays] at [9:00] → Avazal → Dm`.
+There is no default digest, recap, invite or back-off note. Avazal sends a member something on a schedule only when they asked for it. That's a scheduled trigger, specified in [`triggers-v2.md`](triggers-v2.md) (A1 to A5): "every weekday at 9, DM me what I missed" becomes `Schedule [Weekdays] at [9:00] → Avazal → Me`.
 
 - **What S7 still owns:** `OwedUrgent`, sent from `LabelArrivals` when the priority is `urgent` and the ask is `owedBy` the viewer. It's limited to 3 a day per member, and its `slackDm` column defaults off.
 - **Done when:** `TestClock` tests cover the urgent cap and an urgent ask while `slackDm` is off, which goes in-app only.
@@ -522,7 +522,7 @@ D0 (Paper) ─────────┘   S1 + S8 + S9a ─▶ S9c
 - **Running together:** S1, S3 and S8 after S0, with D0 alongside. Their write sets don't overlap: S1 owns `packages/slack`, `packages/fakes` and `infra/slack`; S3 owns `packages/ambient/**/assistant` and the `assistant` API group; S8 owns billing, authentication and the waitlist.
 - **In sequence:** S4 → S5 → S6 → S7, because each extends the one before.
 - **S9a** waits for S8, because both touch authentication.
-- **Automations** (`automations.md`): A1 after S0, alongside S1 and S3. A2 after S1, A3 after S3, A4 after A1, A3 and S2. A5 waits for `ambient-backend.md` PR 4. J1 lands with S3.
+- **Automations** (`triggers-v2.md`): A1 after S0, alongside S1 and S3. A2 after S1, A3 after S3, A4 after A1, A3 and S2. A5 waits for `ambient-backend.md` PR 4. J1 lands with S3.
 - **Size:** about 12 PRs (S0–S8, plus S9a, S9b and S9c), and 6 more for automations (A1–A5, J1). S9b is the largest.
 
 ## Quality bar for the AI parts
@@ -530,7 +530,7 @@ D0 (Paper) ─────────┘   S1 + S8 + S9a ─▶ S9c
 - **Owed precision:** before Owed is turned on for anyone but the owner, at least 80% of Owed items are real asks on a 200-message sample from the dev workspace. Report it in the S3 PR.
 - **Reply drafts:** the S6 eval set has 20 loops. Every prompt change reports the scores.
 - **Kill switch:** each AI path is off when its `NoticeKind` is off, and all of it is off without the `assistant` feature.
-- **Classification:** the Jev questions, gaps and eval loop are in `automations.md` (Jev classification). J1 lands with S3.
+- **Classification:** the Jev questions, gaps and eval loop are in `triggers-v2.md` (Jev classification). J1 lands with S3.
 
 ## Risks
 
