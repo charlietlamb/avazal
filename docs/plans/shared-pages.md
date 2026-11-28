@@ -25,7 +25,7 @@ Why it matters: a link works everywhere (Slack, email, Linear, X), and the perso
 | `/o/lst_<fileId>` | A list tab (table or board, using the list's saved view) | `?view=<viewId>` picks a saved view |
 | `/o/tsk_<fileId>.<itemId>` | One item: fields, the source message and its thread, comments | Replaces the in-app `?item=<fileId>:<itemId>` deep link |
 | `/o/doc_<id>` | A canvas or document | Read view first, then edit where capabilities allow. Phase 3 |
-| `/o/arun_<id>` | An agent run: summary, diff, logs | Phase 3 |
+| `/o/arun_<id>` | An agent run: summary, diff, logs | Phase 3. Until then run notices link to the in-app run view, `/agents?run=<id>` (SA S4), and S9d repoints them here |
 
 - **One URL scheme: `/o/<id>`.** It's what `objectUrl` already builds (`packages/schema/src/refs/parsers/avazal.ts`). `access.md`'s card link `/shared/:grantId` is dropped: Slack cards link to `/o/<id>` too, and the viewer's access comes from `Access.level`, not from a grant id.
 - **New prefixes `lst` and `tsk`.** `ObjectPrefix` (`packages/schema/src/refs/object-id.ts`) has `mthr`, `cevt`, `doc`, `chcv`, `arun` and `lin` today, so these two are added and registered under the chat `objectKind` (`packages/chat/src/repositories/chat-object-kind.ts`). Slack file ids (`F…`) and list item ids are globally unique, so the id is an encoding of them, with no table and no migration.
