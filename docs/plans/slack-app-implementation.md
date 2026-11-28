@@ -8,11 +8,12 @@ Draft 3, 2026-11-28. Checked against `main` at `b6a90775c`; every path below was
 
 Avazal sits inside Slack and closes customer loops without anyone opening a new tool:
 
-1. **Owed.** Avazal knows which asks each member still owes a reply to. It shows them in App Home, the web app and a daily DM.
+1. **Owed.** Avazal knows which asks each member still owes a reply to. It shows them in App Home and the web app, and in a DM only if the member asks for one.
 2. **Verbs.** A member reacts (👀 claim, 🤖 run an agent, 🔔 watch, ✅ done) or uses the message shortcut. Nothing appears on the message unless the member turned that signal on.
 3. **Loops.** A claimed ask becomes a loop: claimed → working → shipped → told. Agent runs, PRs and Linear issues attach to it.
 4. **Tell.** When the fix ships, the owner gets a drafted reply in a DM. One click posts it in the original thread as them.
-5. **Pull.** Shared pages, request access and the desktop invite after five told loops bring the next people in.
+5. **Ask for it.** A member describes a rule in plain words ("every weekday at 9, DM me what I missed", "when someone reports a bug, have Capy fix it and DM me the PR") and it becomes a trigger they can see and edit. See [`automations.md`](automations.md).
+6. **Pull.** Shared pages, request access and the desktop invite after five told loops bring the next people in.
 
 The AI is two models, both already running: the ambient classifier, which labels every live message once, and a short reply draft. Everything else is deterministic, so it can be tested with fixtures and `TestClock`.
 
@@ -48,6 +49,7 @@ The AI is two models, both already running: the ambient classifier, which labels
 - **Reuse first.** Each step names what it reuses. A new table, Tag or helper needs one line of justification in the PR.
 - **Nothing Avazal adds to a message or thread is on by default.**
   - Every public signal comes from the member's own `reactionSignals`.
+  - Nothing is pushed on a schedule unless the member asked for that schedule.
   - No DMs or prompts go to people who aren't Avazal members.
   - Avazal never posts as a person without that person clicking Send.
 - **Hygiene:** no `//` comments, no `any`, no casts, no attribution in commits or PRs.
@@ -77,7 +79,7 @@ The owner decided the first four on 2026-11-28. The rest are defaults that hold 
 | Concern | Package | Why |
 |---|---|---|
 | Schemas: Block Kit, interactions, actions, Owed, Loop, assistant API | `packages/schema/src/slack/*`, `packages/schema/src/assistant/*` | Schema first, shared by server and web |
-| Owed, Loops, digest and the domain rules | `packages/ambient/src/{domain,services,repositories}/assistant/*` | Next to `ambient_labels`, `ambientFeedback` and the priority rules they read |
+| Owed, Loops and the domain rules | `packages/ambient/src/{domain,services,repositories}/assistant/*` | Next to `ambient_labels`, `ambientFeedback` and the priority rules they read |
 | Ingest hooks | `packages/chat/src/ports/{reaction-arrivals,app-events}.ts` | Same pattern as `MessageArrivals` |
 | Slack bot surfaces | Port in `packages/chat/src/ports/slack-surfaces.ts`, implementation in `packages/slack/src/provider/writes/slack-surfaces.ts` | Domain packages stay provider-free |
 | Interactions | `apps/server/src/assistant/*`, routes in `apps/server/src/routes/webhooks/slack.ts` | The server owns HTTP and wiring |
@@ -88,8 +90,8 @@ The owner decided the first four on 2026-11-28. The rest are defaults that hold 
 
 | Table | Step | Columns | Why it's new |
 |---|---|---|---|
-| `chat_accounts` (two columns) | S4 | `home_opened_at`, `digest_paused_at`, next to `import_seen_at` | Who has opened Home, so label changes refresh only those Homes, plus digest back-off. `chat_accounts` already holds organization, user, workspace and member id, so there is no new members table. |
-| `assistant_nudges` | S4 | `id`, `organization_id`, `user_id`, `kind`, `key`, `dm_channel`, `dm_ts`, `sent_at`, `acted_at`, unique on `(user_id, kind, key)` | Every DM Avazal sends: welcome, digest, urgent, draft, recap, invite. The unique key makes each send idempotent, and `acted_at` drives back-off. This replaces draft 1's `nudges` table and any onboarding flag. |
+| `chat_accounts` (one column) | S4 | `home_opened_at`, next to `import_seen_at` | Who has opened Home, so label changes refresh only those Homes. `chat_accounts` already holds organization, user, workspace and member id, so there is no new members table. |
+| `assistant_nudges` | S4 | `id`, `organization_id`, `user_id`, `kind`, `key`, `dm_channel`, `dm_ts`, `sent_at`, `acted_at`, unique on `(user_id, kind, key)` | Every DM Avazal sends: welcome, urgent, draft, trigger delivery. The unique key makes each send idempotent. This replaces draft 1's `nudges` table and any onboarding flag. |
 | `loops` | S5 | `id` (`lop_`), `organization_id`, `conversation_id`, `message_id`, `thread_root_id`, `owner_user_id`, `stage`, `run_id`, `work_item_id`, `linear_issue_id`, `pull_request_url`, `told_message_id`, `claimed_at`, `working_at`, `shipped_at`, `told_at`, `dropped_at`. Unique on `(organization_id, conversation_id, message_id)` where `dropped_at is null`. | Draft 1 assumed a claim object exists. It doesn't. |
 | `access_requests` | S8 | `id`, `organization_id`, `user_id`, `role`, `shared_channels`, `slipped`, `referrer_user_id`, `source_object_id`, `status`, `created_at`, `reviewed_at` | Nothing records a request today. Access lives only in Autumn. |
 | `object_shares`, `object_share_views` | S9 | As in `shared-pages.md` | |
@@ -107,7 +109,7 @@ Slack events ─▶ ChatIngest.process ─┬─ MessageArrivals ─▶ Classify
 Slack interactivity ─▶ SlackInteractions ─┬─ inline (≤2s): views.open, view errors
                                           └─ AssistantAction job ─▶ Owed.mark / Loops / Replies
 GitHub PR merged, work item done, Linear issue closed ─▶ Shipments ─▶ Loops.shipped ─▶ LoopReply ─▶ draft DM
-Hourly AssistantTick ─▶ OwedDigest / Recap per member ─▶ SlackSurfaces.postDm
+TriggerTick (each minute) ─▶ due schedules ─▶ TriggerDispatch ─▶ run ─▶ RunDelivery ─▶ SlackSurfaces.postDm
 ```
 
 ## D0 · Designs
@@ -117,7 +119,7 @@ Paper boards come first, then the spec, then code, as `AGENTS.md` says. Backend 
 | Board | Contents |
 |---|---|
 | App Home | Owed (`data_table`, "Yours" and "Customers waiting"), setup progress (n of 5), loops in flight, the settings section |
-| DMs | Welcome (installer only), owed digest, urgent ask, agent run needs you, draft ready (Send / Edit), Monday recap, the back-off note |
+| DMs | Welcome (installer only), urgent ask, agent run needs you, draft ready (Send / Edit), trigger result, the "Turn on" card for a trigger an agent created, and the describe reply (rule as a sentence + Save / Edit) |
 | Shortcut modal | Claim, start agent (pick agent), watch for ship, link to issue |
 | Settings → Slack | Reactions table (emoji picker, You / Avazal, shared-channels switch), trigger emoji. Notification rows go in the existing Notifications matrix. |
 | Request access | Three questions, then the sent, approved and not-yet states |
@@ -343,10 +345,9 @@ The backend can start before D0, in parallel with S1.
   - `reactionTriggers`: `{ claim: "eyes", run: "robot_face", watch: "bell", done: "white_check_mark" }`.
   - **DRY fix:** a new preference currently has to be written in three places (struct, `DEFAULT_CHAT_PREFERENCES` and the patch). Make every field `optionalWith` and derive `DEFAULT_CHAT_PREFERENCES = Schema.decodeSync(ChatPreferences)({})`. That leaves two places, and the patch stays `Schema.partial`.
 - **Notifications:**
-  - Add `NoticeKind`s `owed` (the digest), `owedUrgent`, `loopDraft` and `recap`. "Agent run needs you" reuses `agent`.
-  - `NoticeChannels` already has `desktop`, `inApp` and `slackOpen` ("notify even while Slack is open", only for `SLACK_NOTICE_KINDS`). Add `slackDm: Schema.Boolean` for delivery as a Slack DM from the bot. It defaults to on for the four new kinds and off for every existing kind. Like `slackOpen`, the table shows "—" for kinds where it doesn't apply, using a second kind list next to `SLACK_NOTICE_KINDS`.
+  - Add `NoticeKind`s `owedUrgent` and `loopDraft`. "Agent run needs you" reuses `agent`. There's no digest or recap kind: those are schedules a member asks for (`automations.md`).
+  - `NoticeChannels` already has `desktop`, `inApp` and `slackOpen` ("notify even while Slack is open", only for `SLACK_NOTICE_KINDS`). Add `slackDm: Schema.Boolean` for delivery as a Slack DM from the bot. It defaults to on for `loopDraft`, which is a reply to something the member did, and off for everything else. Like `slackOpen`, the table shows "—" for kinds where it doesn't apply, using a second kind list next to `SLACK_NOTICE_KINDS`.
   - The Settings → Notifications matrix picks up the new rows and column with no new table.
-  - A digest time goes in `ChatPreferences.digestTime`, default `"09:00"`, in the member's Slack time zone.
 - **App Home:** `AssistantHome` in `packages/ambient/src/services/assistant/assistant-home.ts`.
   - `model(viewer)` returns `HomeModel`: owed counts and the top items, loops in flight, setup progress and settings.
   - `renderHome(model): HomeView` is pure and lives in `packages/ambient/src/domain/assistant/home-view.ts`. It's tested against the D0 fixture.
@@ -458,23 +459,12 @@ Draft 1 assumed there was a "PR merged" event. There isn't. Merge is found only 
   - A Linear completed fixture does the same for an issue-linked loop.
   - The eval scores are in the PR.
 
-## S7 · Digest and nudges
+## S7 · Asked-for schedules
 
-- **Reuses:**
-  - `ensure_schedule` (`infra/server.sh`) and `every(...)` in `LocalSchedulesLive` (`apps/server/src/worker/local-schedules.ts`), for one hourly `AssistantTick`.
-  - `assistant_nudges`, `Owed.page`, `NoticeSettings`, `chat_accounts.home_opened_at` and `chat_members.time_zone`.
-- **Not reused:** `makeWake` and `runWhenDue`. The hourly tick is enough, and those wakes are in-process only.
-- **Jobs:**
-  - **`AssistantTick`:** selects assistant members whose local time just crossed `digestTime` (on weekdays), and enqueues `OwedDigest { userId, date }`. On Mondays it also enqueues `Recap { userId, week }`. Dedup ids are user plus date, so a repeated tick sends nothing new.
-  - **`OwedDigest`:**
-    - It rechecks Owed when it runs and sends only if something is new since the last digest, or older than 2 days.
-    - It records the nudge.
-    - After 5 digests in a row with no `acted_at`, it sends the one-time back-off note and sets `digest_paused_at` on the chat account.
-    - Any click, Home open or Owed mark sets `acted_at` and clears the pause.
-  - **`OwedUrgent`:** sent from `LabelArrivals` when the priority is `urgent` and `owedBy` the viewer. At most 3 a day per member.
-  - **`Recap`:** the last 7 days of told loops and cleared Owed items. It's skipped when both are empty.
-  - **Desktop invite:** after the fifth told loop, one nudge with the `invite, once` key.
-- **Done when:** `TestClock` tests cover send, nothing-new skip, recheck-at-send, a time-zone edge (tick at 08:59 vs 09:00 in two zones), back-off at 5, un-pause on action, recap skip, and an idempotent re-tick.
+There is no default digest, recap, invite or back-off note. Avazal sends a member something on a schedule only when they asked for it. That's a scheduled trigger, specified in [`automations.md`](automations.md) (A1 to A5): "every weekday at 9, DM me what I missed" becomes `Schedule [Weekdays] at [9:00] → Avazal → Dm`.
+
+- **What S7 still owns:** `OwedUrgent`, sent from `LabelArrivals` when the priority is `urgent` and the ask is `owedBy` the viewer. It's limited to 3 a day per member, and its `slackDm` column defaults off.
+- **Done when:** `TestClock` tests cover the urgent cap and an urgent ask while `slackDm` is off, which goes in-app only.
 
 ## S8 · Request access
 
@@ -532,20 +522,22 @@ D0 (Paper) ─────────┘   S1 + S8 + S9a ─▶ S9c
 - **Running together:** S1, S3 and S8 after S0, with D0 alongside. Their write sets don't overlap: S1 owns `packages/slack`, `packages/fakes` and `infra/slack`; S3 owns `packages/ambient/**/assistant` and the `assistant` API group; S8 owns billing, authentication and the waitlist.
 - **In sequence:** S4 → S5 → S6 → S7, because each extends the one before.
 - **S9a** waits for S8, because both touch authentication.
-- **Size:** about 12 PRs (S0–S8, plus S9a, S9b and S9c). S9b is the largest.
+- **Automations** (`automations.md`): A1 after S0, alongside S1 and S3. A2 after S1, A3 after S3, A4 after A1, A3 and S2. A5 waits for `ambient-backend.md` PR 4. J1 lands with S3.
+- **Size:** about 12 PRs (S0–S8, plus S9a, S9b and S9c), and 6 more for automations (A1–A5, J1). S9b is the largest.
 
 ## Quality bar for the AI parts
 
-- **Owed precision:** before the digest is turned on for anyone but the owner, at least 80% of Owed items are real asks on a 200-message sample from the dev workspace. Report it in the S7 PR.
+- **Owed precision:** before Owed is turned on for anyone but the owner, at least 80% of Owed items are real asks on a 200-message sample from the dev workspace. Report it in the S3 PR.
 - **Reply drafts:** the S6 eval set has 20 loops. Every prompt change reports the scores.
 - **Kill switch:** each AI path is off when its `NoticeKind` is off, and all of it is off without the `assistant` feature.
+- **Classification:** the Jev questions, gaps and eval loop are in `automations.md` (Jev classification). J1 lands with S3.
 
 ## Risks
 
 - **Bot scope change:** every install has to re-consent. Do it once, in S1, while nobody uses the app.
 - **The `trigger_id` lasts 3 seconds.** Modals open only on the inline lane. Anything slow goes after a job.
 - **Ingest latency:** ports enqueue work and return. A port that queries the database inline can push live applies past 2 seconds, and they fall back to the queue.
-- **Owed starts empty:** with no backfill, a new member sees little on day one. The empty line sets the expectation, and the first digest waits until there's something in it.
+- **Owed starts empty:** with no backfill, a new member sees little on day one. The empty line sets the expectation.
 - **Classifier coverage:** edited messages and short asks with no `?` never get `asksActionP`. Owed misses them, and that's acceptable for v1. Measure it in the precision sample.
 - **The customer heuristic:** a teammate who isn't in Slack Connect but replies from another channel doesn't count. Claiming fixes it by hand.
 
