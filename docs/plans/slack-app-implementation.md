@@ -68,12 +68,13 @@ The owner decided the first four, and the three trigger rows, on 2026-11-28. The
 | Avazal's own agent | Runs on Avazal credits, metered through Autumn. A member's own key or subscription is an option. |
 | Agent replies | Drafts, unless the rule says to post immediately. Posting is limited to the rule's thread or channel. |
 | Page name | Settings → Triggers, covering both message rules and schedules |
+| Triggers flag | Triggers, including what's already on `main`, sit behind a `triggers` Autumn feature until the owner turns it on for everyone (`triggers-v2.md` A0) |
 | Where notification settings live | The existing per-kind matrix (`NoticeSettings`) gets new kinds and a `slackDm` column. There is no `assistantNotifications` field. |
 | Snooze and done | Snooze is a Later item with `remindAt` (`chat_later`), so a snoozed ask shows in the member's Later list in Avazal. Later is only imported from Slack (`chat-slack-saved.ts`), never written back, so nothing changes in Slack. Done is `chat_activity_done`. There is no `owed_marks` table. |
 | Customer asks | An ask in a Slack Connect channel from an external or guest author is owed to the whole team until anyone on the team replies or claims it. The team is every member of that channel who is not a guest and whose `chat_members.org_external_id` is the workspace's own team. |
 | Default agent for 🤖 | The member's most recent run's agent key, read from `agent_runs` (new query, nothing stores it today). If they have none, Avazal DMs a picker. |
 | Designs (D0) | Drawn from this swarm through the Paper connection, the same way the Triggers boards were. It no longer needs to run locally. |
-| Autumn feature `assistant` | The owner creates it in Autumn once before S0 merges. `grant-access` then accepts `--feature=assistant`. |
+| Autumn features `assistant` and `triggers` | The owner creates both in Autumn once, before S0 and A0 merge. `grant-access` then accepts `--feature=assistant,triggers`. |
 
 ## Architecture
 
@@ -525,7 +526,7 @@ D0 (Paper) ─────────┘   S1 + S8 + S9a ─▶ S9c
 - **Running together:** S1, S3 and S8 after S0, with D0 alongside. Their write sets don't overlap: S1 owns `packages/slack`, `packages/fakes` and `infra/slack`; S3 owns `packages/ambient/**/assistant` and the `assistant` API group; S8 owns billing, authentication and the waitlist.
 - **In sequence:** S4 → S5 → S6 → S7, because each extends the one before.
 - **S9a** waits for S8, because both touch authentication.
-- **Automations** (`triggers-v2.md`): A1 after S0, alongside S1 and S3. A2 after S1, A3 after S3, A4 after A1, A3 and S2. A5 waits for `ambient-backend.md` PR 4. J1 lands with S3.
+- **Automations** (`triggers-v2.md`): A0 first, alongside S0. A1 after S0, alongside S1 and S3. A2 after S1, A3 after S3, A4 after A1, A3 and S2. A5 waits for `ambient-backend.md` PR 4. J1 lands with S3.
 - **Size:** about 12 PRs (S0–S8, plus S9a, S9b and S9c), and 6 more for automations (A1–A5, J1). S9b is the largest.
 
 ## Quality bar for the AI parts
