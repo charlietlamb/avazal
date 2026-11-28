@@ -1,6 +1,6 @@
 # Brain overnight: build, break and validate the Slack assistant, Triggers v2 and shared pages
 
-Execution plan for a swarm of 8 concurrent coding agents. Written 2026-11-28. Base: `docs/slack-assistant-plan` rebased onto `main` at `3f726963d` (#743, Notifications as one prioritised inbox with no tabs; web only, no migrations). Every path below was re-checked on that tree; "new" marks a file that doesn't exist yet. This doc schedules work. The specs say what to build:
+Execution plan for a swarm of 8 concurrent coding agents. Written 2026-11-28. Base: `docs/slack-assistant-plan` rebased onto `main` at `3f726963d` (#743, Notifications as one prioritised inbox with no tabs; web only, no migrations). Every path and line reference below was re-checked on that tree (for example `PLACE_KEYS` is `apps/server/src/public/run-gate.ts:79`, not `principal.ts`); "new" marks a file that doesn't exist yet. This doc schedules work. The specs say what to build:
 
 | Short | Spec | Units |
 |---|---|---|
@@ -207,7 +207,7 @@ Paper file `01M8J2HGVJV68BAQQCHM2VS245` ("Avazal · Slack assistant + Triggers v
 | D7 | An unfurl shows content only when everyone who can read the posting channel can see the object; otherwise a shared or guest channel gets the generic "Shared from Avazal" card, and a private source in an internal channel gets "<name> shared a todo list from a private channel at <workspace>" with no content | `1TC-1` | SP Slack unfurls | one pure `unfurlCard(object, postingRoster, objectRoster)` in `packages/slack/src/render/unfurl.ts` (new), reusing the TV R/D roster check rather than a second copy. L2 | UF-02–UF-09, LK-15 |
 | D8 | Emoji render from Slack emoji names through `chat_emoji` (`ChatReads.emoji`) on cards, shared pages and settings | `1AX-1`, `3VX-2` | SP Slack unfurls; SA S4 Web | L2 cards, L5 pages | UF-10, UF-11 |
 | D9 | `PAUSE_LABEL` gains `no_credits: "No credits"` with "Until midnight" and "Key revoked" | `146-2`, `3JW-2` | TV Scheduling 7 | `packages/schema/src/ambient/triggers/pause-notice.ts`, in W0a with `PauseReason`. L0 | TP-10, TP-11 |
-| D11 | L5 owns the web Owed view (W2, against S3's API) and In chat (W4, once S5 and S6 merge); no SA step owned them | `9Y-2`, `3BJ-2`, `PW-2`, `781-0` | SA S4 Web (Owed); S5, S6 | the §3 "Owed web" and "In chat" units | `71-assistant-owed`, `65-ambient-pill`, `78-in-chat-tracking` |
+| D11 | L5 owns the web Owed view (W2, against S3's API) and In chat (W4, once S5 and S6 merge); no SA step owned them | `9Y-2`, `3BJ-2`, `PW-2` (dark `8A8-0`), `781-0` | SA S4 Web (Owed); S5, S6 | the §3 "Owed web" and "In chat" units | `71-assistant-owed`, `65-ambient-pill`, `78-in-chat-tracking` |
 | D12 | S9c ships unfurls, Open Graph and referral credit in night 1. Its `viewed` events are `access_events` rows (AI A2.1, written by A4), so they ship in W4 | `1TC-1` | SA S9c, AI A2.1, A4 | §3 access track | — |
 | D10 | "DM me" and "In app" aren't routes; schedules can't use "Drafts in the thread" (server-side, D4); a `team` rule posting in a shared channel without asking needs the Avazal agent, so overnight (A6 out, §9 Q2) such a post always asks first | `2MR-2`, `261-2` | TV "Report routes", leak tests | `ReportRoute` has no DM or in-app variant; route pill copy. L4, L6 | RD-09, LK-17, SC-25 |
 
@@ -448,7 +448,7 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | OW-24 | ask in a DM with a bot author | not owed (bots get no `asksActionP`) | I | L3 |
 | OW-25 | `owed_mark` on a message the viewer can't see | 404 `OwedNotFound`, never 403 with content | I | L3 |
 | OW-26 | Snooze an ask from the web Owed view | the row leaves Owed and shows in Later with its `remindAt`; once due, it's back in Owed if still unanswered | E | L5 |
-| OW-27 | sidebar and home tab after a reload on the Owed view | sidebar rows read New message, Drafts & sent, Owed, Later; the home tab reads Owed; the URL reopens Owed; Notifications' filter menu is unchanged | U | L5 |
+| OW-27 | sidebar and home tab after a reload on the Owed view | nav rows read Drafts & sent, Owed, Later (then Direct messages when `preferences.dmsTab` is on, `chat-sidebar-nav.tsx:42`); "New message" is the head button (`apps/web/src/components/chat/new-message/new-message-button.tsx`), not a nav row; the home tab reads Owed; the URL reopens Owed; Notifications' filter menu is unchanged | U | L5 |
 
 ### Urgent fan-out (UR)
 | # | Setup | Expected | Layer | Lane |
@@ -873,12 +873,12 @@ Each lane appears once: red L6, L5, L1, L7; fix L3, L4, L0, L2. Fuzz at scale (`
 | E-21 | In chat: the pill on the ask moves through claimed → agent → PR → sent; draft waiting while typing | `PW-2`, `781-0` | `65-ambient-pill` extended, `78-in-chat-tracking` + fake (W4 closing gate) |
 | E-22 | Triggers list and history on the shared toolbar and Filter; Describe box above the table; a schedule row with no Thread route | `146-2`, `261-2`, `3JW-2` | `62-triggers`, `63-trigger-history` |
 
-**Screenshots, compared to the boards.** L5 and L6 take every state below in light and dark from the running app (`apps/web/e2e/test-results/brain/<board>-<state>-<theme>.png`). For each, the reviewer pulls the board with Paper `get_screenshot` (read-only, never edited), puts the two side by side in the PR and lists any difference. Spacing, colour and type are checked with `get_computed_styles`/`get_jsx`, not by eye (`AGENTS.md`). A difference is P3 unless it changes a flow (P1).
+**Screenshots, compared to the boards.** L5 and L6 take every state below in light and dark from the running app (`apps/web/e2e/test-results/brain/<board>-<state>-<theme>.png`). For each, the reviewer pulls the board with Paper `get_screenshot` (read-only, never edited), puts the two side by side in the PR and lists any difference. Spacing, colour and type are checked with `get_computed_styles`/`get_jsx`, not by eye (`AGENTS.md`). A difference is P3 unless it changes a flow (P1). **Every board's sidebar that still draws a Threads row** (#743 removed it; seen on `9Y-2`, `3BJ-2` node `3GQ-2`, `PW-2` node `SW-2` and `8A8-0`) is compared against `main`'s shell, not the board: the row is ignored, never filed.
 
 | Board | Lane | States to capture |
 |---|---|---|
-| `9Y-2` Owed (dark `3BJ-2`) | L5 | empty, populated (Yours, Customers waiting), claimed by someone else, after Snooze. The board's sidebar still draws a Threads row, which #743 removed: the shell follows `main`, so the comparison ignores that row |
-| `PW-2` In chat (W4) | L5 | each pill state; draft waiting |
+| `9Y-2` Owed (dark `3BJ-2`) | L5 | empty, populated (Yours, Customers waiting), claimed by someone else, after Snooze |
+| `PW-2` In chat (dark `8A8-0`, "2 · In chat · dark" on `p-2-0`) (W4) | L5 | each pill state; draft waiting |
 | `781-0` In chat, variant 2 (W4) | L5 | the same states. Paper's node lookup returns it as "2 · In chat" with no parent page and no children, so it isn't confirmed on `p-2-0`; L5 checks it with `get_screenshot` before capturing and, if it is empty, records "board missing" instead of a comparison |
 | `146-2` Triggers list | L6 | a schedule row, a paused row, an agent-created off row (Turn on), a filter applied |
 | `6HR-0` Triggers · feature off (`p-2-0`) | L6 | the page with `triggers` off |
