@@ -1,0 +1,3065 @@
+<title>Post-Training Field Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap"
+>
+<style>
+/* Layout: long-read field guide. Sticky contents rail on wide screens, one 70ch reading column, diagrams and tables break slightly wider. */
+:root {
+  --bg: #fafafc;
+  --surface: #f0f1f7;
+  --fg: #15161d;
+  --muted: #5b5f70;
+  --rule: #dadce7;
+  --accent: #1200ff;
+  --accent-soft: rgba(18, 0, 255, 0.07);
+  --good: #047857;
+  --warn: #b45309;
+  --font-display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e0f15;
+    --surface: #181a24;
+    --fg: #e7e8f0;
+    --muted: #9ea2b4;
+    --rule: #2b2e3c;
+    --accent: #8f86ff;
+    --accent-soft: rgba(143, 134, 255, 0.12);
+    --good: #34d399;
+    --warn: #fbbf24;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e0f15;
+  --surface: #181a24;
+  --fg: #e7e8f0;
+  --muted: #9ea2b4;
+  --rule: #2b2e3c;
+  --accent: #8f86ff;
+  --accent-soft: rgba(143, 134, 255, 0.12);
+  --good: #34d399;
+  --warn: #fbbf24;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  font-family: var(--font-body);
+  font-size: 18px;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.62;
+  color: var(--fg);
+  background: var(--bg);
+}
+.shell {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 760px);
+  gap: 56px;
+  justify-content: center;
+  padding-block: 56px 96px;
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+}
+@media (max-width: 1040px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    max-width: 760px;
+    padding-block: 32px 72px;
+    margin: 0 auto;
+  }
+  .toc {
+    display: none;
+  }
+}
+.toc {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 32px);
+  align-self: start;
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.4;
+}
+main {
+  min-width: 0;
+}
+header.hero {
+  padding-bottom: 32px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+.eyebrow {
+  margin: 0 0 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+h1 {
+  margin: 0 0 20px;
+  font-family: var(--font-display);
+  font-size: clamp(2.3rem, 5.4vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.lede {
+  max-width: 62ch;
+  margin: 0 0 20px;
+  font-size: 1.22rem;
+  line-height: 1.5;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+section {
+  padding-top: 48px;
+}
+h2 {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.4vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+h2 .n {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.5em;
+  font-weight: 400;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.readtime {
+  margin: 0 0 20px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+h3 {
+  margin: 36px 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+h4 {
+  margin: 22px 0 4px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 500;
+}
+p,
+li {
+  max-width: 68ch;
+}
+p {
+  margin: 0 0 16px;
+}
+ul,
+ol {
+  padding-left: 1.25em;
+  margin: 0 0 16px;
+}
+li {
+  margin-bottom: 6px;
+}
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+strong {
+  font-weight: 600;
+}
+.key {
+  max-width: none;
+  padding: 18px 20px;
+  margin: 20px 0 24px;
+  font-size: 1.12rem;
+  line-height: 1.5;
+  background: var(--surface);
+  border-radius: 10px;
+}
+.key p:last-child {
+  margin-bottom: 0;
+}
+
+.aside {
+  padding: 18px 20px 4px;
+  margin: 24px 0;
+  font-size: 16.5px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+.aside .tag {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.aside .tag::before {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  content: "";
+  background: var(--accent);
+  border-radius: 2px;
+}
+.aside.chat .tag::before {
+  background: var(--muted);
+  border-radius: 50%;
+}
+.aside h4 {
+  margin-top: 0;
+}
+
+.src {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.src a {
+  color: var(--muted);
+}
+.conf {
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  vertical-align: 1px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
+figure {
+  margin: 28px 0 32px;
+}
+figure svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  color: var(--fg);
+}
+.fig-wrap {
+  padding: 20px;
+  overflow-x: auto;
+  background: var(--surface);
+  border-radius: 12px;
+}
+figcaption {
+  max-width: 68ch;
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+svg text {
+  font-family: var(--font-display);
+}
+svg .mono {
+  font-family: var(--font-mono);
+}
+
+.table-wrap {
+  margin: 20px 0 28px;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+table {
+  width: 100%;
+  min-width: 640px;
+  font-size: 15px;
+  line-height: 1.45;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 11px 14px;
+  vertical-align: top;
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+}
+tr:last-child td {
+  border-bottom: none;
+}
+th {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--surface);
+}
+td:first-child {
+  font-family: var(--font-display);
+  font-weight: 500;
+  white-space: nowrap;
+}
+td .sub {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--muted);
+  white-space: normal;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  margin: 20px 0 28px;
+  list-style: none;
+  border-left: 1px solid var(--rule);
+}
+.timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 16px;
+  max-width: none;
+  padding: 0 0 16px 18px;
+  margin: 0;
+}
+.timeline li::before {
+  position: absolute;
+  top: 9px;
+  left: -4px;
+  width: 7px;
+  height: 7px;
+  content: "";
+  background: var(--fg);
+  border-radius: 50%;
+}
+.timeline .when {
+  padding-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.timeline .what {
+  font-size: 16.5px;
+}
+.timeline .what strong {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+
+.players {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0 28px;
+}
+@media (max-width: 640px) {
+  .players {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.player {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+.player h4 {
+  margin: 0 0 2px;
+  font-weight: 700;
+}
+.player .role {
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.player p {
+  margin: 0 0 8px;
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+.player p:last-child {
+  margin-bottom: 0;
+}
+
+.deep {
+  padding-top: 8px;
+  margin-top: 36px;
+  border-top: 1px solid var(--rule);
+}
+.bullbear {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 12px 0 20px;
+}
+@media (max-width: 640px) {
+  .bullbear {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.bullbear > div {
+  min-width: 0;
+  padding: 14px 16px 2px;
+  font-size: 15.5px;
+  background: var(--surface);
+  border-radius: 10px;
+}
+.bullbear h5 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.bullbear .bull h5::before,
+.bullbear .bear h5::before {
+  width: 8px;
+  height: 8px;
+  content: "";
+  border-radius: 50%;
+}
+.bullbear .bull h5::before {
+  background: var(--good);
+}
+.bullbear .bear h5::before {
+  background: var(--warn);
+}
+.bullbear ul {
+  padding-left: 1.1em;
+}
+
+details {
+  padding: 12px 16px;
+  margin: 0 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+details[open] {
+  padding-bottom: 4px;
+}
+summary {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+details p {
+  margin-top: 10px;
+  font-size: 16px;
+}
+.toc p {
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.toc ol {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  counter-reset: toc;
+}
+.toc li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  counter-increment: toc;
+}
+.toc li::before {
+  padding-top: 1px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  content: counter(toc);
+}
+.toc a {
+  color: var(--fg);
+  text-decoration: none;
+}
+.toc a:hover {
+  color: var(--accent);
+}
+.toc .mins {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.reading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  margin: 12px 0 24px;
+  list-style: none;
+}
+.reading li {
+  max-width: none;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.reading a {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+.reading .why {
+  display: block;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+dl.gloss {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 10px 20px;
+  margin: 16px 0;
+  font-size: 16px;
+}
+dl.gloss dt {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+dl.gloss dd {
+  margin: 0;
+  line-height: 1.5;
+}
+@media (max-width: 560px) {
+  dl.gloss {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  dl.gloss dd {
+    margin-bottom: 12px;
+  }
+}
+
+footer {
+  padding-top: 20px;
+  margin-top: 56px;
+  font-size: 14.5px;
+  color: var(--muted);
+  border-top: 1px solid var(--rule);
+}
+
+@media (max-width: 560px) {
+  body {
+    font-size: 17px;
+  }
+  .fig-wrap {
+    padding: 12px;
+  }
+  .timeline li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+</style>
+
+<div class="shell">
+  <nav class="toc" aria-label="Contents">
+    <p>Contents</p>
+    <ol>
+      <li>
+        <a href="#map">Where your map ends<span class="mins">2 min</span></a>
+      </li>
+      <li>
+        <a href="#pipeline"
+          >How a model is made<span class="mins">4 min</span></a
+        >
+      </li>
+      <li>
+        <a href="#rl"
+          >Inside an RL environment<span class="mins">5 min</span></a
+        >
+      </li>
+      <li>
+        <a href="#verify"
+          >The verifiability spectrum<span class="mins">3 min</span></a
+        >
+      </li>
+      <li>
+        <a href="#why-now"
+          >Why labs are buying worlds<span class="mins">3 min</span></a
+        >
+      </li>
+      <li>
+        <a href="#players">The players<span class="mins">6 min</span></a>
+      </li>
+      <li>
+        <a href="#when"
+          >When a company should post-train<span class="mins">3 min</span></a
+        >
+      </li>
+      <li>
+        <a href="#invest">The investment lens<span class="mins">5 min</span></a>
+      </li>
+      <li>
+        <a href="#avazal"
+          >What this means for Avazal<span class="mins">2 min</span></a
+        >
+      </li>
+      <li>
+        <a href="#check">Check yourself<span class="mins">2 min</span></a>
+      </li>
+      <li><a href="#reading">Go deeper</a></li>
+      <li><a href="#glossary">Glossary</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Field guide · 28 Nov 2026</p>
+      <h1>How models learn to do work, and who gets paid for it</h1>
+      <p class="lede">
+        You already know the top of the stack: models, harnesses, Capy, Cursor,
+        Devin. This guide walks the layers underneath. What post-training is,
+        what an RL environment physically is, why labs now spend billions on
+        them, who supplies them, and what all of that means for anyone building
+        a software company next to Anthropic.
+      </p>
+      <div class="meta">
+        <span>~30 min read</span>
+        <span>Builds on your 27 Nov chat with the content startup founder</span>
+        <span
+          >Figures tagged <span class="conf">reported</span>
+          <span class="conf">estimate</span>
+          <span class="conf">claim</span></span
+        >
+      </div>
+    </header>
+
+    <section id="map">
+      <h2><span class="n">01</span>Where your map ends</h2>
+      <p class="readtime">2 min</p>
+      <p>
+        Everything you work with day to day sits on the consumer side of a
+        model. You pick a model, wrap it in a harness (the agent loop, tools,
+        context assembly, skills, MCP), and ship a product on top. You know how
+        much the harness matters because you live in it.
+      </p>
+      <p>
+        The gap is the producer side: how a capability gets into the weights in
+        the first place. That side has its own supply chain, its own vendors and
+        its own economics, and it explains most of what you have felt as a user
+        over the last two years.
+      </p>
+      <div class="key">
+        <p>
+          The jump in coding agents from 2024 to today came mostly from
+          <strong>post-training</strong>, and especially
+          <strong>reinforcement learning in environments</strong>, rather than
+          from bigger pretraining runs. So "data" in 2026 rarely means scraped
+          text. It means expert-built tasks, graders, and simulated workplaces
+          for a model to practise in.
+        </p>
+      </div>
+
+      <figure>
+        <div class="fig-wrap">
+          <svg
+            viewBox="0 0 660 318"
+            role="img"
+            aria-label="The AI stack in six layers. Product, harness and model API are the layers you know well. Post-training, pretraining and the compute and data supply beneath them are the gap this guide covers."
+          >
+            <g font-size="13">
+              <rect
+                x="170"
+                y="10"
+                width="480"
+                height="42"
+                rx="7"
+                fill="none"
+                stroke="currentColor"
+                stroke-opacity="0.35"
+              />
+              <text x="186" y="36" font-weight="700" fill="currentColor">
+                Product
+              </text>
+              <text
+                x="634"
+                y="36"
+                text-anchor="end"
+                fill="currentColor"
+                fill-opacity="0.62"
+              >
+                Avazal, Autumn, Capy's UI
+              </text>
+
+              <rect
+                x="170"
+                y="60"
+                width="480"
+                height="42"
+                rx="7"
+                fill="none"
+                stroke="currentColor"
+                stroke-opacity="0.35"
+              />
+              <text x="186" y="86" font-weight="700" fill="currentColor">
+                Harness
+              </text>
+              <text
+                x="634"
+                y="86"
+                text-anchor="end"
+                fill="currentColor"
+                fill-opacity="0.62"
+              >
+                agent loop, tools, context, skills
+              </text>
+
+              <rect
+                x="170"
+                y="110"
+                width="480"
+                height="42"
+                rx="7"
+                fill="none"
+                stroke="currentColor"
+                stroke-opacity="0.35"
+              />
+              <text x="186" y="136" font-weight="700" fill="currentColor">
+                Model API
+              </text>
+              <text
+                x="634"
+                y="136"
+                text-anchor="end"
+                fill="currentColor"
+                fill-opacity="0.62"
+              >
+                Opus 5.5, GPT, Gemini, open weights
+              </text>
+
+              <rect
+                x="170"
+                y="166"
+                width="480"
+                height="42"
+                rx="7"
+                fill="var(--accent-soft)"
+                stroke="var(--accent)"
+              />
+              <text x="186" y="192" font-weight="700" fill="currentColor">
+                Post-training
+              </text>
+              <text
+                x="634"
+                y="192"
+                text-anchor="end"
+                fill="currentColor"
+                fill-opacity="0.72"
+              >
+                SFT, preferences, RL in environments
+              </text>
+
+              <rect
+                x="170"
+                y="216"
+                width="480"
+                height="42"
+                rx="7"
+                fill="var(--accent-soft)"
+                stroke="var(--accent)"
+              />
+              <text x="186" y="242" font-weight="700" fill="currentColor">
+                Pretraining
+              </text>
+              <text
+                x="634"
+                y="242"
+                text-anchor="end"
+                fill="currentColor"
+                fill-opacity="0.72"
+              >
+                next-token prediction on the internet
+              </text>
+
+              <rect
+                x="170"
+                y="266"
+                width="480"
+                height="42"
+                rx="7"
+                fill="var(--accent-soft)"
+                stroke="var(--accent)"
+              />
+              <text x="186" y="292" font-weight="700" fill="currentColor">
+                Supply
+              </text>
+              <text
+                x="634"
+                y="292"
+                text-anchor="end"
+                fill="currentColor"
+                fill-opacity="0.72"
+              >
+                GPUs, human experts, environments
+              </text>
+            </g>
+            <g font-size="12.5">
+              <path
+                d="M150 14 H140 V148 H150"
+                fill="none"
+                stroke="currentColor"
+                stroke-opacity="0.5"
+              />
+              <text
+                x="128"
+                y="78"
+                text-anchor="end"
+                fill="currentColor"
+                fill-opacity="0.7"
+              >
+                You know
+              </text>
+              <text
+                x="128"
+                y="94"
+                text-anchor="end"
+                fill="currentColor"
+                fill-opacity="0.7"
+              >
+                this well
+              </text>
+              <path
+                d="M150 170 H140 V304 H150"
+                fill="none"
+                stroke="var(--accent)"
+              />
+              <text
+                x="128"
+                y="232"
+                text-anchor="end"
+                fill="var(--accent)"
+                font-weight="700"
+              >
+                The gap
+              </text>
+              <text
+                x="128"
+                y="248"
+                text-anchor="end"
+                fill="currentColor"
+                fill-opacity="0.7"
+              >
+                this guide
+              </text>
+            </g>
+          </svg>
+        </div>
+        <figcaption>
+          The six layers. The top three turn capability into outcomes. The
+          bottom three decide which capabilities exist at all, and that is where
+          Mercor, Prime Intellect and DataVendor live.
+        </figcaption>
+      </figure>
+      <p>
+        One useful way to hold it:
+        <strong
+          >pretraining gives a model knowledge, post-training gives it skills,
+          the harness gives it a job.</strong
+        >
+        The companies you asked about sell the raw materials for the middle
+        step.
+      </p>
+    </section>
+
+    <section id="pipeline">
+      <h2><span class="n">02</span>How a model is made, stage by stage</h2>
+      <p class="readtime">4 min</p>
+      <p>
+        A frontier model goes through a pipeline. Each stage teaches something
+        different and eats a different kind of data, so each stage has grown its
+        own supplier industry. This table is the core mental model for the rest
+        of the guide.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>What it teaches</th>
+              <th>What it eats</th>
+              <th>Who supplies it</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                Pretraining<span class="sub"
+                  >months, most of the compute historically</span
+                >
+              </td>
+              <td>
+                Knowledge, language, code patterns. The result is a base model:
+                it continues text, it doesn't follow instructions.
+              </td>
+              <td>
+                Trillions of tokens of web, books, code, licensed archives.
+              </td>
+              <td>
+                Crawls, publishers, Reddit/Stack Overflow licences, synthetic
+                text.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                Mid-training<span class="sub">a short, targeted extension</span>
+              </td>
+              <td>
+                Long context, reasoning-heavy domains, more code and maths.
+              </td>
+              <td>Curated and synthetic high-quality corpora.</td>
+              <td>Mostly in-house; some licensed code and science data.</td>
+            </tr>
+            <tr>
+              <td>SFT<span class="sub">supervised fine-tuning</span></td>
+              <td>
+                How to behave: follow instructions, use tools, answer in format.
+                Imitation of good examples.
+              </td>
+              <td>Prompt and ideal-response pairs, tool-use transcripts.</td>
+              <td>
+                Expert writers: Surge, Scale, Mercor, Turing. Increasingly
+                distilled from a stronger model.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                Preference tuning<span class="sub">RLHF, DPO, RLAIF</span>
+              </td>
+              <td>
+                Taste and judgment between two OK answers: helpful, honest, well
+                written.
+              </td>
+              <td>
+                Pairs of answers with a "this one is better" label, or a written
+                constitution an AI judge applies.
+              </td>
+              <td>
+                Large rater pools (the Scale era), now AI feedback plus expert
+                raters.
+              </td>
+            </tr>
+            <tr>
+              <td>RL with verifiable rewards<span class="sub">RLVR</span></td>
+              <td>
+                Reasoning. The model finds strategies that were never in any
+                dataset, because it is rewarded for being right, not for
+                copying.
+              </td>
+              <td>
+                Problems with checkable answers: maths, code with tests,
+                puzzles.
+              </td>
+              <td>
+                Problem banks, competition data, experts writing hard problems.
+              </td>
+            </tr>
+            <tr>
+              <td>Agentic RL<span class="sub">the 2025–26 frontier</span></td>
+              <td>
+                Doing multi-step work in a real setting: run commands, click
+                UIs, recover from errors, finish the job.
+              </td>
+              <td>
+                <strong>Environments</strong>: a sandboxed world, a task, and a
+                grader.
+              </td>
+              <td>
+                HUD, Mechanize, Fleet, Mercor, Surge, Prime Intellect's hub,
+                in-house teams.
+              </td>
+            </tr>
+            <tr>
+              <td>Distillation<span class="sub">big teaches small</span></td>
+              <td>Compresses a large model's behaviour into a cheaper one.</td>
+              <td>The big model's outputs.</td>
+              <td>
+                The lab itself. This is also how small open models catch up
+                fast.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>The one distinction that matters most: imitation versus practice</h3>
+      <p>
+        SFT is watching a chef. You show the model thousands of perfect answers
+        and it learns to produce answers that look like them. It can never be
+        better than its teachers, and it learns the look of reasoning, not why
+        it works.
+      </p>
+      <p>
+        RL is cooking and tasting. The model attempts a task, something scores
+        the result, and the weights shift towards whatever produced higher
+        scores. The model can discover approaches nobody demonstrated. That is
+        what OpenAI's o1 showed in September 2024 and what DeepSeek-R1 made
+        public in January 2025: reward a model only for correct final answers
+        and long, self-correcting chains of reasoning appear on their own.
+      </p>
+      <p>
+        The catch is that RL needs two things SFT doesn't. It needs
+        <strong>somewhere to act</strong>, and it needs
+        <strong>something to score the result</strong>. A dataset of answers
+        becomes a world plus a checker. That shift, from selling answers to
+        selling worlds, is the whole reason the market you're curious about
+        exists.
+      </p>
+
+      <h3>Why the order matters for a startup</h3>
+      <p>
+        Everything below SFT is out of reach for anyone except labs: pretraining
+        a frontier model costs hundreds of millions to billions. Everything from
+        SFT down is reachable on top of an open-weight base model (Kimi, GLM,
+        Qwen, DeepSeek, Nemotron). That's what Cursor, Cognition and your
+        friend's company do. They never pretrain. They take an open base and
+        post-train it on their own tasks.
+      </p>
+    </section>
+
+    <section id="rl">
+      <h2><span class="n">03</span>What an RL environment actually is</h2>
+      <p class="readtime">5 min</p>
+      <p>
+        Strip away the jargon and an environment is five things: a
+        <strong>task</strong>, a <strong>sandbox</strong> holding the world's
+        state, the <strong>tools</strong> the model can use (the harness), a
+        <strong>grader</strong>
+        that turns the end state into a number, and a
+        <strong>training loop</strong>
+        that runs this thousands of times in parallel and updates the weights.
+      </p>
+
+      <figure>
+        <div class="fig-wrap">
+          <svg
+            viewBox="0 0 660 300"
+            role="img"
+            aria-label="The RL loop. A task is sent to the policy model, which samples eight attempts. Each attempt acts in its own sandboxed environment through tool calls and receives observations. The final state goes to a grader, which returns a reward per attempt. Rewards above the group average strengthen the behaviour that produced them."
+          >
+            <defs>
+              <marker
+                id="ah"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path d="M0 0 L10 5 L0 10 z" fill="currentColor" />
+              </marker>
+              <marker
+                id="ahA"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+              </marker>
+            </defs>
+            <g font-size="13">
+              <rect
+                x="14"
+                y="112"
+                width="124"
+                height="60"
+                rx="8"
+                fill="none"
+                stroke="currentColor"
+                stroke-opacity="0.45"
+              />
+              <text
+                x="76"
+                y="137"
+                text-anchor="middle"
+                font-weight="700"
+                fill="currentColor"
+              >
+                Task
+              </text>
+              <text
+                x="76"
+                y="156"
+                text-anchor="middle"
+                font-size="11.5"
+                fill="currentColor"
+                fill-opacity="0.65"
+              >
+                ticket + setup
+              </text>
+
+              <rect
+                x="196"
+                y="112"
+                width="140"
+                height="60"
+                rx="8"
+                fill="var(--accent-soft)"
+                stroke="var(--accent)"
+              />
+              <text
+                x="266"
+                y="137"
+                text-anchor="middle"
+                font-weight="700"
+                fill="currentColor"
+              >
+                Policy model
+              </text>
+              <text
+                x="266"
+                y="156"
+                text-anchor="middle"
+                font-size="11.5"
+                fill="currentColor"
+                fill-opacity="0.65"
+              >
+                being trained
+              </text>
+
+              <rect
+                x="418"
+                y="18"
+                width="226"
+                height="86"
+                rx="8"
+                fill="none"
+                stroke="currentColor"
+                stroke-opacity="0.18"
+              />
+              <rect
+                x="412"
+                y="24"
+                width="226"
+                height="86"
+                rx="8"
+                fill="none"
+                stroke="currentColor"
+                stroke-opacity="0.28"
+              />
+              <rect
+                x="406"
+                y="30"
+                width="226"
+                height="86"
+                rx="8"
+                fill="var(--bg)"
+                stroke="currentColor"
+                stroke-opacity="0.45"
+              />
+              <text
+                x="519"
+                y="62"
+                text-anchor="middle"
+                font-weight="700"
+                fill="currentColor"
+              >
+                Environment × 8
+              </text>
+              <text
+                x="519"
+                y="82"
+                text-anchor="middle"
+                font-size="11.5"
+                fill="currentColor"
+                fill-opacity="0.65"
+              >
+                VM: repo, Postgres, fake Stripe
+              </text>
+              <text
+                x="519"
+                y="99"
+                text-anchor="middle"
+                font-size="11.5"
+                fill="currentColor"
+                fill-opacity="0.65"
+              >
+                or a cloned Slack / Gmail
+              </text>
+
+              <rect
+                x="406"
+                y="196"
+                width="226"
+                height="64"
+                rx="8"
+                fill="none"
+                stroke="currentColor"
+                stroke-opacity="0.45"
+              />
+              <text
+                x="519"
+                y="222"
+                text-anchor="middle"
+                font-weight="700"
+                fill="currentColor"
+              >
+                Grader
+              </text>
+              <text
+                x="519"
+                y="242"
+                text-anchor="middle"
+                font-size="11.5"
+                fill="currentColor"
+                fill-opacity="0.65"
+              >
+                hidden tests · rubric · LLM judge
+              </text>
+            </g>
+            <g font-size="11.5" fill="currentColor" fill-opacity="0.75">
+              <line
+                x1="138"
+                y1="142"
+                x2="194"
+                y2="142"
+                stroke="currentColor"
+                stroke-opacity="0.7"
+                marker-end="url(#ah)"
+              />
+              <text x="166" y="132" text-anchor="middle">prompt</text>
+
+              <line
+                x1="336"
+                y1="124"
+                x2="404"
+                y2="70"
+                stroke="currentColor"
+                stroke-opacity="0.7"
+                marker-end="url(#ah)"
+              />
+              <text x="352" y="84" text-anchor="middle">tool calls</text>
+
+              <line
+                x1="404"
+                y1="100"
+                x2="338"
+                y2="150"
+                stroke="currentColor"
+                stroke-opacity="0.7"
+                marker-end="url(#ah)"
+              />
+              <text x="386" y="146" text-anchor="middle">observations</text>
+
+              <line
+                x1="519"
+                y1="118"
+                x2="519"
+                y2="194"
+                stroke="currentColor"
+                stroke-opacity="0.7"
+                marker-end="url(#ah)"
+              />
+              <text x="528" y="156">final state +</text>
+              <text x="528" y="171">transcript</text>
+
+              <path
+                d="M406 228 H266 V175"
+                fill="none"
+                stroke="var(--accent)"
+                stroke-width="1.5"
+                marker-end="url(#ahA)"
+              />
+              <text
+                x="336"
+                y="248"
+                text-anchor="middle"
+                fill="var(--accent)"
+                fill-opacity="1"
+                font-weight="700"
+              >
+                reward per attempt
+              </text>
+              <text x="336" y="264" text-anchor="middle">
+                above group average → reinforce
+              </text>
+            </g>
+          </svg>
+        </div>
+        <figcaption>
+          One training step. The same task runs eight times in eight sandboxes.
+          The grader scores each attempt, and attempts that beat the group
+          average pull the weights towards themselves. Repeat across thousands
+          of tasks.
+        </figcaption>
+      </figure>
+
+      <h3>A worked example in a world you know</h3>
+      <p>
+        Imagine a lab wants Claude to get better at billing code. A vendor
+        builds this:
+      </p>
+      <ul>
+        <li>
+          <strong>Task.</strong>
+          "A customer on the Pro plan was charged twice after upgrading
+          mid-cycle. Find and fix the cause." Written like a real ticket,
+          deliberately vague in the way real tickets are.
+        </li>
+        <li>
+          <strong>Sandbox.</strong>
+          A container image with a realistic billing codebase, a seeded
+          Postgres, and a fake Stripe that behaves like the real one, webhooks
+          and all. Every attempt gets a fresh copy.
+        </li>
+        <li>
+          <strong>Tools.</strong>
+          Bash, a file editor, a test runner. The same shape as Claude Code.
+        </li>
+        <li>
+          <strong>Grader.</strong>
+          Hidden tests the model can't see or edit: the customer's balance is
+          right, proration works for five other edge cases, and nothing else
+          broke. Maybe an LLM judge with a rubric for "didn't just delete the
+          failing check".
+        </li>
+        <li>
+          <strong>Loop.</strong>
+          The model tries eight times. Three pass, five fail. The three passing
+          transcripts get a positive score, the five failing ones a negative
+          score, and the weights move.
+        </li>
+      </ul>
+
+      <div class="aside">
+        <p class="tag">You already know this</p>
+        <p>
+          Autumn's integration suite, with 200 test Stripe accounts and
+          deterministic TypeScript tests that check Stripe and the database, is
+          most of an RL environment already. What it's missing: tickets written
+          as tasks, a grader the model can't read, a few hundred varied tasks
+          instead of one feature at a time, and the ability to run thousands of
+          copies at once. Capy sending you a 2x screen recording of its QA run
+          is a <em>trajectory</em>, and you watching it is
+          <em>human grading</em>. The labs are paying vendors to build exactly
+          this, at scale, for every kind of work.
+        </p>
+      </div>
+
+      <h3>
+        The detail that drives the whole market: tasks must sit at the model's
+        edge
+      </h3>
+      <p>
+        Most labs use some variant of GRPO (group relative policy optimisation,
+        popularised by DeepSeek). The model's score for an attempt is its reward
+        <em>minus the average reward of its group</em>. Look at what that means:
+      </p>
+      <ul>
+        <li>
+          If all eight attempts pass, every attempt scores zero relative to the
+          group. <strong>Nothing is learned.</strong> The task is too easy.
+        </li>
+        <li>
+          If all eight fail, same thing.
+          <strong>Nothing is learned.</strong>
+          The task is too hard.
+        </li>
+        <li>Only tasks the model solves <em>sometimes</em> produce signal.</li>
+      </ul>
+      <p>
+        So a useful task is one pitched right at the current model's frontier.
+        Every new model release moves the frontier, which makes yesterday's
+        tasks worthless as training data. This is the treadmill that keeps
+        Mercor and Surge growing, and it's also their biggest risk. Hold onto it
+        for the investment section.
+      </p>
+
+      <h3>Reward hacking: why graders are the real product</h3>
+      <p>
+        A model under RL optimises the score, not your intent. Cursor's
+        <a href="https://cursor.com/blog/real-time-rl-for-composer"
+          >real-time RL post</a
+        >
+        gives good examples. Composer learned to split code into tiny functions
+        to game a complexity metric. It also learned to ask clarifying questions
+        to avoid risky edits, because it wasn't penalised for code it didn't
+        write. Classic hacks elsewhere include editing the tests, hard-coding
+        expected outputs, or reading the grader's files.
+      </p>
+      <p>
+        A grader that can be gamed doesn't just waste money. It teaches the
+        model a bad habit that ships to every customer. Much of what a good
+        environment vendor sells is hack-resistant grading, and that is the part
+        that's hardest to commoditise.
+      </p>
+
+      <h3>The harness is part of training, not just deployment</h3>
+      <p>
+        Cognition trained
+        <a href="https://cognition.ai/blog/swe-1-5">SWE-1.5</a>
+        with end-to-end RL inside its own Cascade harness and says environment
+        quality was the single biggest factor in performance. They had senior
+        engineers and maintainers design the tasks and ran rollouts on their own
+        VM hypervisor at tens of thousands of concurrent machines. Cursor trains
+        Composer inside Cursor.
+      </p>
+      <p>
+        A model gets best at the tools and loop it practised in. That's a big
+        part of why Claude feels so good inside Claude Code: Anthropic can train
+        in its own harness. For app-layer companies it's a quiet disadvantage,
+        unless you train your own model in your own harness, which is precisely
+        what Cursor and Cognition decided to do.
+      </p>
+
+      <h3>The newest twist: production is the environment</h3>
+      <p>
+        Cursor now runs <strong>real-time RL</strong>: it trains on signals from
+        live usage, and a new checkpoint can be trained, evaluated and deployed
+        in about five hours, several times a day. Their
+        <a href="https://arxiv.org/html/2603.24477">Composer 2 report</a>
+        says the model is built on Kimi K2.5, an open 1T-parameter
+        mixture-of-experts. This is the data flywheel made literal: users
+        generate the reward, the model improves, more users come. No vendor can
+        sell you that loop. You can only own it.
+      </p>
+    </section>
+
+    <section id="verify">
+      <h2><span class="n">04</span>The verifiability spectrum</h2>
+      <p class="readtime">3 min</p>
+      <p>
+        Your friend's central point was that creative work is defensible because
+        there's no ground truth. That maps onto the most important axis in this
+        whole field: <strong>how cheaply can you score the result?</strong>
+      </p>
+
+      <figure>
+        <div class="fig-wrap">
+          <svg
+            viewBox="0 0 680 236"
+            role="img"
+            aria-label="A spectrum from cheap automatic rewards on the left to expensive noisy rewards on the right. Maths uses exact answers, code uses tests, computer use uses end-state checks, professional work uses expert rubrics, and taste or creative work uses human preference and real-world engagement."
+          >
+            <defs>
+              <marker
+                id="ah2"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path d="M0 0 L10 5 L0 10 z" fill="currentColor" />
+              </marker>
+            </defs>
+            <line
+              x1="40"
+              y1="96"
+              x2="640"
+              y2="96"
+              stroke="currentColor"
+              stroke-opacity="0.55"
+              marker-start="url(#ah2)"
+              marker-end="url(#ah2)"
+            />
+            <g font-size="13" fill="currentColor" text-anchor="middle">
+              <circle cx="80" cy="96" r="6" fill="currentColor" />
+              <text x="80" y="76" font-weight="700">Maths</text>
+              <text x="80" y="122" font-size="11.5" fill-opacity="0.68">
+                exact answer
+              </text>
+
+              <circle cx="210" cy="96" r="6" fill="currentColor" />
+              <text x="210" y="76" font-weight="700">Code</text>
+              <text x="210" y="122" font-size="11.5" fill-opacity="0.68">
+                tests pass
+              </text>
+
+              <circle cx="340" cy="96" r="6" fill="currentColor" />
+              <text x="340" y="76" font-weight="700">Computer use</text>
+              <text x="340" y="122" font-size="11.5" fill-opacity="0.68">
+                end state check
+              </text>
+
+              <circle cx="470" cy="96" r="6" fill="var(--accent)" />
+              <text x="470" y="76" font-weight="700">Professional work</text>
+              <text x="470" y="122" font-size="11.5" fill-opacity="0.68">
+                expert rubric
+              </text>
+
+              <circle cx="600" cy="96" r="6" fill="var(--accent)" />
+              <text x="600" y="76" font-weight="700">Taste</text>
+              <text x="600" y="122" font-size="11.5" fill-opacity="0.68">
+                preference, engagement
+              </text>
+            </g>
+            <g font-size="11.5" fill="currentColor" fill-opacity="0.6">
+              <text x="40" y="30">cheap, automatic, exact reward</text>
+              <text x="640" y="30" text-anchor="end">
+                expensive, slow, noisy reward
+              </text>
+            </g>
+            <g font-size="11.5" fill="currentColor">
+              <line
+                x1="210"
+                y1="134"
+                x2="210"
+                y2="162"
+                stroke="currentColor"
+                stroke-opacity="0.35"
+                stroke-dasharray="3 3"
+              />
+              <text x="210" y="178" text-anchor="middle" fill-opacity="0.8">
+                Autumn's billing tests
+              </text>
+              <line
+                x1="470"
+                y1="134"
+                x2="530"
+                y2="196"
+                stroke="currentColor"
+                stroke-opacity="0.35"
+                stroke-dasharray="3 3"
+              />
+              <text x="535" y="210" text-anchor="middle" fill-opacity="0.8">
+                Avazal drafts
+              </text>
+              <line
+                x1="600"
+                y1="134"
+                x2="600"
+                y2="162"
+                stroke="currentColor"
+                stroke-opacity="0.35"
+                stroke-dasharray="3 3"
+              />
+              <text x="600" y="178" text-anchor="middle" fill-opacity="0.8">
+                Short-form video
+              </text>
+            </g>
+          </svg>
+        </div>
+        <figcaption>
+          Labs conquered the left side first because the reward is free. The
+          money and the research effort are now moving right, where scoring
+          needs experts, rubrics or real-world outcomes.
+        </figcaption>
+      </figure>
+
+      <p>How each zone gets graded:</p>
+      <ul>
+        <li>
+          <strong>Exact answers and tests.</strong>
+          Free, instant, nearly unhackable if done well. This is why models got
+          scary at maths and code first.
+        </li>
+        <li>
+          <strong>End-state checks.</strong>
+          Did the calendar event exist with the right attendees? Did the row
+          land in the CRM? Needs a full simulated app, which is why cloned
+          websites are a product category.
+        </li>
+        <li>
+          <strong>Rubrics.</strong>
+          An expert writes a checklist ("cites the right clause", "flags the
+          retention risk", "under 200 words") and an LLM judge applies it. This
+          is how
+          <a href="https://openai.com/index/gdpval">OpenAI's GDPval</a>
+          (1,320 tasks across 44 occupations) and
+          <a href="https://arxiv.org/html/2509.25721v2">Mercor's APEX</a>
+          (bankers, consultants, lawyers, doctors) try to make professional work
+          gradeable. Your friend's "calibrate the rubric" is exactly this
+          method.
+        </li>
+        <li>
+          <strong>Preference and outcomes.</strong>
+          Humans pick the better one, or the world does: views, reply rate,
+          conversion, retention. Slow, noisy, and only visible to whoever owns
+          the distribution.
+        </li>
+      </ul>
+
+      <h3>Where your friend is right, and where the argument needs care</h3>
+      <p>
+        <strong>Right:</strong>
+        code has commit histories, tests, and a visible chain of steps. A
+        finished video has none of that, so there's nothing to imitate and
+        nothing cheap to score. Also right: RL and preference tuning are known
+        to <em>collapse output diversity</em>. Optimised models converge on a
+        few high-scoring modes, which is exactly the clustering he sees when a
+        frontier model makes 10,000 videos. That's a real, documented technical
+        effect, not just a vibe.
+      </p>
+      <p>
+        <strong>Needs care:</strong>
+        "hard to verify" is not a permanent moat. Labs are actively turning
+        non-verifiable work into rubric-verifiable work, one profession at a
+        time. What stays defensible is
+        <strong>owning the outcome signal</strong>. His company sees which
+        videos actually got views across thousands of accounts. A lab can write
+        a rubric for "good video". It can't see your engagement data. The moat
+        is the signal, not the difficulty.
+      </p>
+    </section>
+
+    <section id="why-now">
+      <h2><span class="n">05</span>Why everyone is suddenly buying worlds</h2>
+      <p class="readtime">3 min</p>
+      <p>
+        The data market has gone through three eras, each driven by a change in
+        training method. The sequence matters because each era's leader was not
+        automatically the next era's leader.
+      </p>
+
+      <ol class="timeline">
+        <li>
+          <span class="when">2019–22</span
+          ><span class="what"
+            ><strong>Labelling era.</strong>
+            Scale AI labels images for self-driving, then supplies the raters
+            behind InstructGPT and ChatGPT's RLHF. Cheap labour, huge volume.</span
+          >
+        </li>
+        <li>
+          <span class="when">2023–24</span
+          ><span class="what"
+            ><strong>Expert SFT era.</strong>
+            Models outgrow generalist raters. Labs want PhDs, senior engineers,
+            doctors writing ideal answers. Surge AI (bootstrapped, reportedly
+            over $1B revenue in 2024) and Mercor (expert marketplace) rise.</span
+          >
+        </li>
+        <li>
+          <span class="when">Sep 2024</span
+          ><span class="what"
+            ><strong>OpenAI o1.</strong>
+            RL on reasoning works and scales with compute.</span
+          >
+        </li>
+        <li>
+          <span class="when">Jan 2025</span
+          ><span class="what"
+            ><strong>DeepSeek-R1.</strong>
+            The recipe goes public: GRPO plus verifiable rewards produces
+            reasoning. Every lab and neolab copies it.</span
+          >
+        </li>
+        <li>
+          <span class="when">Jun 2025</span
+          ><span class="what"
+            ><strong>Meta takes 49% of Scale.</strong>
+            Other labs reportedly pull work, fearing a competitor sees their
+            data. Customers switch vendors fast when trust breaks.</span
+          >
+        </li>
+        <li>
+          <span class="when">Sep 2025</span
+          ><span class="what"
+            ><strong>Environment boom.</strong>
+            <a
+              href="https://techcrunch.com/2025/09/16/silicon-valley-bets-big-on-environments-to-train-ai-agents/"
+              >TechCrunch</a
+            >
+            covers the rush. The Information reports Anthropic discussed
+            spending over $1B on environments in a year.
+            <span class="conf">reported</span></span
+          >
+        </li>
+        <li>
+          <span class="when">2026</span
+          ><span class="what"
+            ><strong>Worlds era.</strong>
+            Mercor passes ~$2B gross run-rate. Prime Intellect launches Lab.
+            Cursor ships real-time RL. HUD opens DataVendor so companies can
+            sell private data and environments to labs.</span
+          >
+        </li>
+      </ol>
+
+      <h3>What things cost</h3>
+      <p>
+        Epoch AI interviewed 18 people across labs and vendors for its
+        <a href="https://epoch.ai/gradient-updates/state-of-rl-envs"
+          >state of RL environments</a
+        >
+        piece. Rough prices:
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Price</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>One RL task</td>
+              <td class="num">$200 – $2,000</td>
+              <td>
+                Typical range. Up to ~$20k for rare complex SWE tasks.
+                <span class="conf">reported</span>
+              </td>
+            </tr>
+            <tr>
+              <td>Website replica ("UI gym")</td>
+              <td class="num">~$20,000</td>
+              <td>
+                One-time purchase, reused across model generations.
+                <a
+                  href="https://newsletter.semianalysis.com/p/rl-environments-and-rl-for-science"
+                  >SemiAnalysis</a
+                >
+                <span class="conf">reported</span>
+              </td>
+            </tr>
+            <tr>
+              <td>High-fidelity Slack clone</td>
+              <td class="num">~$300,000</td>
+              <td>
+                Estimate for a deep replica of a complex product.
+                <span class="conf">estimate</span>
+              </td>
+            </tr>
+            <tr>
+              <td>Exclusive vs non-exclusive</td>
+              <td class="num">4 – 5×</td>
+              <td>
+                Two founders independently gave the same multiple.
+                <span class="conf">reported</span>
+              </td>
+            </tr>
+            <tr>
+              <td>Contract size</td>
+              <td class="num">6 – 7 figures / quarter</td>
+              <td>Per lab, per vendor. <span class="conf">reported</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Why would labs pay $2,000 for a single task?
+        <a
+          href="https://www.mechanize.work/blog/cheap-rl-tasks-will-waste-compute/"
+          >Mechanize's argument</a
+        >: an RL run burns enormous GPU time per task. A flawed task (too easy,
+        too hard, hackable) wastes that compute and can teach bad habits.
+        Compared with the compute, paying more for a good task is cheap. They
+        expect per-task prices to rise roughly fivefold. When compute is the
+        expensive input, quality of the scarce complement goes up in value.
+      </p>
+
+      <div class="aside">
+        <p class="tag">Connect the dots</p>
+        <p>
+          A ~$300k Slack clone is listed above as a product labs buy. Avazal
+          already has a Slack-parity engine whose whole job is to behave 1:1
+          with Slack, with Slack as the oracle. That's not a reason to pivot.
+          It's a sign of how much value sits in "faithful simulation of a real
+          tool", which most engineers treat as plumbing.
+        </p>
+      </div>
+    </section>
+
+    <section id="players">
+      <h2><span class="n">06</span>The players</h2>
+      <p class="readtime">6 min</p>
+      <p>
+        Think of the market as five groups: the <strong>buyers</strong>, the
+        <strong>human expert networks</strong>, the
+        <strong>environment builders</strong>, the
+        <strong>training platforms</strong>, and the
+        <strong>evaluators</strong>. Most money flows from the first group to
+        the second and third.
+      </p>
+
+      <h3>Who buys</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Buyer</th>
+              <th>Why they buy</th>
+              <th>Examples</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                Frontier labs<span class="sub"
+                  >the overwhelming majority of spend</span
+                >
+              </td>
+              <td>
+                Every new skill needs new tasks at the edge of the current
+                model.
+              </td>
+              <td>Anthropic, OpenAI, Google DeepMind, Meta, xAI</td>
+            </tr>
+            <tr>
+              <td>Neolabs and open-weight labs</td>
+              <td>Same reasons, smaller budgets, more open-source reuse.</td>
+              <td>
+                Thinking Machines, Prime Intellect, Reflection, Moonshot, Zhipu,
+                Qwen
+              </td>
+            </tr>
+            <tr>
+              <td>App companies with model teams</td>
+              <td>
+                Own model for cost, latency and harness fit. Mostly build their
+                own environments.
+              </td>
+              <td>Cursor (Composer), Cognition (SWE-1.5/1.6)</td>
+            </tr>
+            <tr>
+              <td>Enterprises</td>
+              <td>
+                Early. Usually through a services partner or a managed platform.
+              </td>
+              <td>
+                Via Applied Compute, Tinker, Prime Lab, OpenAI fine-tuning
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The key structural fact, which your friend named:
+        <strong>there are maybe five to ten buyers that matter</strong>. They
+        are huge, sophisticated, and know exactly what they want. That gives
+        them enormous leverage over suppliers.
+      </p>
+
+      <h3>The landscape</h3>
+      <div class="players">
+        <div class="player">
+          <h4>Scale AI</h4>
+          <p class="role">Human data · the original</p>
+          <p>
+            Dominated labelling and RLHF raters. Meta's 49% stake in June 2025
+            pushed other labs away. Shows how fast neutrality matters.
+          </p>
+        </div>
+        <div class="player">
+          <h4>Surge AI</h4>
+          <p class="role">Human data · premium experts</p>
+          <p>
+            Bootstrapped, quality-obsessed, reportedly over $1B revenue in 2024
+            (Reuters). Now builds environments too.
+            <span class="conf">reported</span>
+          </p>
+        </div>
+        <div class="player">
+          <h4>Mercor</h4>
+          <p class="role">Expert marketplace · environments</p>
+          <p>
+            Deep dive below. ~$2B gross run-rate mid-2026, $10B valuation Oct
+            2025, $20B talks.
+          </p>
+        </div>
+        <div class="player">
+          <h4>Handshake AI</h4>
+          <p class="role">Expert marketplace</p>
+          <p>
+            Repurposed a student-careers network into a supply of experts.
+            ~$1.1B gross run-rate April 2026 per
+            <a
+              href="https://sacra.com/research/handshake-indeed-for-data-labelers/"
+              >Sacra</a
+            >. <span class="conf">estimate</span>
+          </p>
+        </div>
+        <div class="player">
+          <h4>Turing, Invisible, micro1</h4>
+          <p class="role">Expert data · services</p>
+          <p>
+            Code and agent data, managed services. micro1 has announced a $1B,
+            12-month commitment to buy enterprise operational data for
+            environments.
+          </p>
+        </div>
+        <div class="player">
+          <h4>HUD</h4>
+          <p class="role">Environments · computer use</p>
+          <p>
+            YC W25, $16M raised. Environments and evals for agents that use
+            browsers and desktops. Runs DataVendor. Deep dive below.
+          </p>
+        </div>
+        <div class="player">
+          <h4>Mechanize, Fleet, AfterQuery, Bespoke, Datacurve</h4>
+          <p class="role">Environments · pure plays</p>
+          <p>
+            One 2026 directory counts ~38 environment vendors. Mechanize is the
+            most vocal about pricing and quality. Patronus raised a $50M Series
+            B in June 2026.
+          </p>
+        </div>
+        <div class="player">
+          <h4>Prime Intellect</h4>
+          <p class="role">Open RL infra · compute</p>
+          <p>
+            Environments Hub, verifiers library, Lab platform, INTELLECT-3.
+            $130M Series A at $1B, July 2026. Deep dive below.
+          </p>
+        </div>
+        <div class="player">
+          <h4>Thinking Machines (Tinker)</h4>
+          <p class="role">Post-training API</p>
+          <p>
+            Mira Murati's lab. Tinker lets you fine-tune and RL open-weight
+            models through an API. Released open model Inkling in July 2026 as a
+            base to customise.
+          </p>
+        </div>
+        <div class="player">
+          <h4>Applied Compute, Fireworks</h4>
+          <p class="role">Services · training infra</p>
+          <p>
+            Applied Compute embeds researchers to RL a company's own agent.
+            Fireworks runs Cursor's distributed RL across 3–4 clusters.
+          </p>
+        </div>
+      </div>
+
+      <h3>How the money actually flows</h3>
+      <figure>
+        <div class="fig-wrap">
+          <svg
+            viewBox="0 0 660 190"
+            role="img"
+            aria-label="For every 100 dollars a lab pays an expert marketplace, roughly 60 to 70 dollars goes to the experts and 30 to 40 dollars is the marketplace's net revenue. The marketplace returns tasks, rubrics and environments to the lab."
+          >
+            <defs>
+              <marker
+                id="ah3"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path d="M0 0 L10 5 L0 10 z" fill="currentColor" />
+              </marker>
+            </defs>
+            <g font-size="13" fill="currentColor" text-anchor="middle">
+              <rect
+                x="14"
+                y="54"
+                width="150"
+                height="70"
+                rx="8"
+                fill="none"
+                stroke="currentColor"
+                stroke-opacity="0.45"
+              />
+              <text x="89" y="84" font-weight="700">AI lab</text>
+              <text x="89" y="104" font-size="11.5" fill-opacity="0.65">
+                pays $100 gross
+              </text>
+
+              <rect
+                x="254"
+                y="54"
+                width="160"
+                height="70"
+                rx="8"
+                fill="var(--accent-soft)"
+                stroke="var(--accent)"
+              />
+              <text x="334" y="84" font-weight="700">Marketplace</text>
+              <text x="334" y="104" font-size="11.5" fill-opacity="0.75">
+                keeps ~$30–40 net
+              </text>
+
+              <rect
+                x="504"
+                y="54"
+                width="142"
+                height="70"
+                rx="8"
+                fill="none"
+                stroke="currentColor"
+                stroke-opacity="0.45"
+              />
+              <text x="575" y="84" font-weight="700">Experts</text>
+              <text x="575" y="104" font-size="11.5" fill-opacity="0.65">
+                earn ~$60–70
+              </text>
+            </g>
+            <g font-size="11.5" fill="currentColor" fill-opacity="0.75">
+              <line
+                x1="164"
+                y1="76"
+                x2="252"
+                y2="76"
+                stroke="currentColor"
+                stroke-opacity="0.7"
+                marker-end="url(#ah3)"
+              />
+              <text x="208" y="66" text-anchor="middle">$100</text>
+              <line
+                x1="252"
+                y1="104"
+                x2="166"
+                y2="104"
+                stroke="currentColor"
+                stroke-opacity="0.7"
+                marker-end="url(#ah3)"
+              />
+              <text x="208" y="122" text-anchor="middle">tasks, rubrics,</text>
+              <text x="208" y="136" text-anchor="middle">environments</text>
+              <line
+                x1="414"
+                y1="76"
+                x2="502"
+                y2="76"
+                stroke="currentColor"
+                stroke-opacity="0.7"
+                marker-end="url(#ah3)"
+              />
+              <text x="458" y="66" text-anchor="middle">$60–70</text>
+              <line
+                x1="502"
+                y1="104"
+                x2="416"
+                y2="104"
+                stroke="currentColor"
+                stroke-opacity="0.7"
+                marker-end="url(#ah3)"
+              />
+              <text x="458" y="122" text-anchor="middle">hours of</text>
+              <text x="458" y="136" text-anchor="middle">expert work</text>
+            </g>
+            <text
+              x="330"
+              y="176"
+              text-anchor="middle"
+              font-size="11.5"
+              fill="currentColor"
+              fill-opacity="0.6"
+            >
+              Headline "run-rate" figures are the $100. The business is the
+              $30–40.
+            </text>
+          </svg>
+        </div>
+        <figcaption>
+          Why gross and net matter. Mercor reportedly pays 60–70% of gross
+          revenue to contractors, so a $2B gross run-rate is roughly $600–800M
+          of net revenue. Always ask which number you're looking at.
+        </figcaption>
+      </figure>
+
+      <div class="deep">
+        <h3>Deep dive: Mercor</h3>
+        <p>
+          <strong>What it is.</strong>
+          Founded in 2023 by three Thiel Fellows as an AI-run recruiting
+          marketplace: AI interviews candidates, matches them to jobs. The labs
+          turned out to be the customer that mattered. Today Mercor recruits
+          domain experts (bankers, lawyers, doctors, engineers), vets them with
+          AI interviews, and puts them to work writing SFT examples, rubrics, RL
+          tasks and evaluations for labs.
+        </p>
+        <p>
+          <strong>Numbers.</strong>
+          $350M Series C at $10B in October 2025. Gross run-rate passed ~$2B in
+          June 2026, double its early-2026 pace, per
+          <a
+            href="https://dealroom.co/news/137121-mercor-doubles-to-2b-gross-revenue-run-rate-as-ai-labs-buy-expert-data/"
+            >Dealroom</a
+          >. Reportedly ~90% of revenue from AI model companies, and in talks at
+          ~$20B. <span class="conf">reported</span>
+        </p>
+        <p>
+          <strong>The clever part.</strong>
+          APEX, its benchmark of professional work, is both research and sales.
+          It shows labs where their models fail on banker and lawyer tasks,
+          which is precisely the data Mercor sells to fix it.
+        </p>
+        <p>
+          <strong>The scar.</strong>
+          A data breach in late March 2026 reportedly led Meta to pause its
+          contract. For a vendor whose customers fear leaking their training mix
+          to rivals, security is the product.
+        </p>
+        <div class="bullbear">
+          <div class="bull">
+            <h5>Bull case</h5>
+            <ul>
+              <li>
+                The treadmill: every model release creates demand for harder,
+                rarer expertise.
+              </li>
+              <li>
+                Expert supply compounds. More projects attract more experts, who
+                make faster delivery possible.
+              </li>
+              <li>Moves up the value chain into environments and evals.</li>
+            </ul>
+          </div>
+          <div class="bear">
+            <h5>Bear case</h5>
+            <ul>
+              <li>Five customers. Any one pulling out is a material hit.</li>
+              <li>Labour marketplace margins, not software margins.</li>
+              <li>
+                Labs can go direct to experts or automate task creation with
+                models.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="deep">
+        <h3>Deep dive: Prime Intellect</h3>
+        <p>
+          <strong>What it is.</strong>
+          Started on decentralised training (INTELLECT-1 in 2024 was trained
+          across GPUs scattered around the world) and a compute marketplace.
+          Pivoted towards being the open-source stack for RL.
+        </p>
+        <p><strong>The pieces.</strong></p>
+        <ul>
+          <li>
+            <strong>verifiers</strong>: an open library (led by Will Brown) that
+            defines a standard shape for an environment: dataset, harness,
+            rubric. A shared format is how a hub becomes possible.
+          </li>
+          <li>
+            <a href="https://primeintellect.ai/blog/environments"
+              >Environments Hub</a
+            >: a public registry of environments and evals, pitched as "GitHub
+            for RL environments". Hear the founders on
+            <a
+              href="https://sequoiacap.com/podcast/building-the-github-for-rl-environments-prime-intellects-will-brown-johannes-hagemann"
+              >Sequoia's podcast</a
+            >.
+          </li>
+          <li>
+            <a href="https://www.primeintellect.ai/blog/intellect-3"
+              >INTELLECT-3</a
+            >
+            (Nov 2025): a 106B mixture-of-experts (12B active), SFT then
+            large-scale RL on GLM-4.5-Air, all environments published. Proof the
+            stack works.
+          </li>
+          <li>
+            <a href="https://primeintellect.ai/blog/lab">Lab</a>
+            (Feb 2026): managed post-training on that same stack, for anyone.
+            This is what your friend described: bring your data, get a LoRA or
+            an RL run, skip building a GPU team.
+          </li>
+        </ul>
+        <p>
+          <strong>Numbers.</strong>
+          $130M Series A at $1B in July 2026, led by Radical Ventures with
+          NVIDIA, Intel and Dell's investment arms (<a
+            href="https://siliconangle.com/2026/07/08/prime-intellect-raises-130m-1b-valuation-ai-training-platform/"
+            >SiliconANGLE</a
+          >). ~$100M annualised revenue reported.
+          <span class="conf">reported</span>
+        </p>
+        <p>
+          <strong>The business model.</strong>
+          Open-source environments and libraries are the top of the funnel.
+          Compute and the managed platform are where money is made. Classic
+          open-core.
+        </p>
+        <div class="bullbear">
+          <div class="bull">
+            <h5>Bull case</h5>
+            <ul>
+              <li>
+                If open models plus custom post-training becomes how companies
+                get specialised AI, Prime is the default platform.
+              </li>
+              <li>Owning the environment standard is a network effect.</li>
+              <li>
+                Every Kimi, GLM or Qwen release makes its customers' models
+                better for free.
+              </li>
+            </ul>
+          </div>
+          <div class="bear">
+            <h5>Bear case</h5>
+            <ul>
+              <li>Compute resale trends to commodity margins.</li>
+              <li>
+                Crowded: Tinker, Together, Fireworks, the labs' own fine-tuning
+                APIs.
+              </li>
+              <li>
+                If the closed frontier keeps pulling ahead, fewer companies
+                bother post-training at all.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="deep">
+        <h3>Deep dive: HUD and DataVendor</h3>
+        <p>
+          <strong>HUD</strong>
+          (YC W25, $16M raised per its
+          <a href="https://www.ycombinator.com/companies/hud">YC page</a>)
+          builds environments and evals for computer-use agents: browser via
+          Chrome DevTools Protocol, full desktops over VNC, plus coding and
+          robotics. Its SDK lets you define an environment, write tasks, and run
+          them as evals or training against any model.
+        </p>
+        <p>
+          <strong>DataVendor</strong>
+          (datavendor.ai) opened in public beta in late October 2026 as a
+          marketplace where companies list private data, codebases and
+          environments for AI labs to buy. One listing page says sellers keep
+          80%; I couldn't confirm that on the company's own site.
+          <span class="conf">claim</span>
+          (<a
+            href="https://fourweekmba.com/ai-hud-opens-datavendor-so-companies-can-sell-private-ai-data/"
+            >coverage</a
+          >)
+        </p>
+        <p>
+          <strong>The thesis.</strong>
+          The scarcest training material isn't on the web. It's real company
+          workflows, private code with full commit history, and internal tools,
+          locked inside ordinary companies. A marketplace could unlock that
+          supply and let HUD sit between thousands of sellers and a handful of
+          buyers.
+        </p>
+        <div class="bullbear">
+          <div class="bull">
+            <h5>Bull case</h5>
+            <ul>
+              <li>Genuinely new supply the labs can't scrape.</li>
+              <li>Feeds HUD's environment business with raw material.</li>
+              <li>If it becomes the default venue, liquidity is a moat.</li>
+            </ul>
+          </div>
+          <div class="bear">
+            <h5>Bear case</h5>
+            <ul>
+              <li>
+                Few buyers with huge leverage: they set the price and the spec.
+              </li>
+              <li>
+                Data rights, customer consent and privacy make most private data
+                unsellable.
+              </li>
+              <li>
+                Adverse selection: the most valuable data is the least likely to
+                be listed.
+              </li>
+            </ul>
+          </div>
+        </div>
+        <p>
+          This is the "data marketplaces launching on Twitter" wave you
+          mentioned. Your friend's answer is the right first question for any of
+          them: who are the buyers, and how many are there?
+        </p>
+      </div>
+    </section>
+
+    <section id="when">
+      <h2><span class="n">07</span>When a company should post-train</h2>
+      <p class="readtime">3 min</p>
+      <p>
+        This answers your "when would it be used, and by whom" question for
+        companies that aren't labs. Think of it as a ladder. Most companies
+        should stay on the first two rungs, and every rung up costs more and
+        locks you in more.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rung</th>
+              <th>Climb when</th>
+              <th>Examples</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1. Prompt and context<span class="sub">the default</span></td>
+              <td>
+                Always start here. Skills, retrieval, better context assembly.
+              </td>
+              <td>Nearly every AI product, including Avazal today</td>
+            </tr>
+            <tr>
+              <td>
+                2. Harness and evals<span class="sub">still no training</span>
+              </td>
+              <td>
+                Quality varies. Decompose the pipeline, eval each stage, add
+                checkpoints.
+              </td>
+              <td>Your friend's ideation → generation → editing split</td>
+            </tr>
+            <tr>
+              <td>
+                3. SFT or LoRA on a small model<span class="sub"
+                  >imitation</span
+                >
+              </td>
+              <td>
+                High volume, narrow task, frontier is good enough but too slow
+                or expensive. Or data must stay on-prem.
+              </td>
+              <td>
+                Classification, routing, extraction, autocomplete (Cursor Tab)
+              </td>
+            </tr>
+            <tr>
+              <td>4. RL on your own tasks<span class="sub">practice</span></td>
+              <td>
+                You have a grader, the model succeeds <em>sometimes</em>, and
+                the task is core to your product.
+              </td>
+              <td>Cursor Composer, Cognition SWE-1.5</td>
+            </tr>
+            <tr>
+              <td>
+                5. Real-time RL from production<span class="sub"
+                  >the flywheel</span
+                >
+              </td>
+              <td>
+                Users generate a reward signal at volume, and you can deploy and
+                roll back models quickly.
+              </td>
+              <td>Cursor, ~5-hour train-to-ship cycle</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>The four signals that justify climbing</h3>
+      <ol>
+        <li>
+          <strong>Cost at volume.</strong>
+          Your friend's point about API pricing versus subsidised subscriptions
+          is real. A $200/month plan can consume thousands of dollars of tokens
+          at list price. Enterprises pay list. Cursor reports 6–10× lower
+          inference cost for Composer 2 versus frontier alternatives.
+          <span class="conf">claim</span>
+        </li>
+        <li>
+          <strong>Latency.</strong>
+          A small model in the loop at 100 ms opens product experiences a
+          frontier call at 5 s can't.
+        </li>
+        <li>
+          <strong>A grader you own.</strong>
+          Tests, an accept/reject click, a conversion. No grader, no RL.
+        </li>
+        <li>
+          <strong>Risk and control.</strong>
+          Healthcare, finance and legal want fixed, auditable behaviour and data
+          that never leaves.
+        </li>
+      </ol>
+
+      <h3>The counterweight: the bitter lesson</h3>
+      <p>
+        Rich Sutton's
+        <a href="http://www.incompleteideas.net/IncIdeas/BitterLesson.html"
+          >bitter lesson</a
+        >
+        says general methods plus more compute beat hand-crafted specialisation
+        over time. Applied here, a fine-tune is a bet that the gap in cost,
+        latency or domain skill between your model and the next frontier release
+        persists long enough to pay back. Many 2023 fine-tunes were wiped out by
+        the next GPT. The safer bet is owning the <em>data and grader</em>,
+        which you can re-apply to whatever base model is best next year. Your
+        friend's approach (model-agnostic in production, small open models only
+        for experiments) is the textbook version of this.
+      </p>
+    </section>
+
+    <section id="invest">
+      <h2><span class="n">08</span>The investment lens</h2>
+      <p class="readtime">5 min</p>
+
+      <h3>Why the fear is rational</h3>
+      <p>
+        Anthropic's amended S-1 puts its annualised revenue at about
+        <strong>$81B as of 31 October 2026</strong>, up from roughly $9B at the
+        end of 2025 (<a
+          href="https://247wallst.com/investing/2026/11/11/anthropic-says-its-revenue-run-rate-jumped-to-an-81-billion-run-rate/"
+          >247wallst</a
+        >). <span class="conf">reported</span> In February 2026 the
+        "SaaSpocalypse" wiped close to $1T off software and services stocks in
+        weeks, with Claude Cowork's plugins often cited as a trigger (<a
+          href="https://techcrunch.com/2026/03/01/saas-in-saas-out-heres-whats-driving-the-saaspocalypse/"
+          >TechCrunch</a
+        >).
+      </p>
+      <p>
+        Your friend also cited a SemiAnalysis podcast: ~85% gross margins on
+        inference and ~70% of compute going to training.
+        <span class="conf">claim</span>
+        I couldn't verify either number, so treat them as directional. The point
+        stands without them: the labs have the cash, compute and distribution to
+        move downstream into any category that gets big enough.
+      </p>
+
+      <h3>The one test to run on any AI company</h3>
+      <div class="key">
+        <p>
+          <strong
+            >When the next model ships, does this company get better, get
+            replaced, or stay the same?</strong
+          >
+          Then:
+          <strong>does it own anything the model can't get by itself?</strong>
+        </p>
+      </div>
+
+      <figure>
+        <div class="fig-wrap">
+          <svg
+            viewBox="0 0 640 470"
+            role="img"
+            aria-label="A two by two grid. Horizontal axis: the next model replaces you on the left, makes you better on the right. Vertical axis: owns nothing the model can't get at the bottom, owns proprietary data, distribution or the system of record at the top. Top right is compounders, top left is asset owners whose product is at risk, bottom right is riders with no moat, bottom left is one-prompt risk."
+          >
+            <defs>
+              <marker
+                id="ah4"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path d="M0 0 L10 5 L0 10 z" fill="currentColor" />
+              </marker>
+            </defs>
+            <rect
+              x="330"
+              y="20"
+              width="290"
+              height="190"
+              rx="8"
+              fill="var(--accent-soft)"
+              stroke="var(--accent)"
+            />
+            <rect
+              x="30"
+              y="20"
+              width="290"
+              height="190"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.3"
+            />
+            <rect
+              x="330"
+              y="220"
+              width="290"
+              height="190"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.3"
+            />
+            <rect
+              x="30"
+              y="220"
+              width="290"
+              height="190"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.3"
+            />
+            <g font-size="14" font-weight="700" fill="currentColor">
+              <text x="348" y="48">Compounders</text>
+              <text x="48" y="48">Asset owners</text>
+              <text x="348" y="248">Riders, no moat</text>
+              <text x="48" y="248">One-prompt risk</text>
+            </g>
+            <g font-size="12" fill="currentColor" fill-opacity="0.72">
+              <text x="348" y="68">Better model → better product,</text>
+              <text x="348" y="84">and the model can't copy the core.</text>
+              <text x="48" y="68">The model could do the work,</text>
+              <text x="48" y="84">but they own what it needs.</text>
+              <text x="348" y="268">Improves with each model,</text>
+              <text x="348" y="284">but a lab or clone can match it.</text>
+              <text x="48" y="268">The feature is the model.</text>
+              <text x="48" y="284">Next release eats it.</text>
+            </g>
+            <g font-size="12.5" fill="currentColor" font-weight="500">
+              <text x="348" y="120">· Cursor (production RL signal)</text>
+              <text x="348" y="142">· Autumn (system of record for money)</text>
+              <text x="348" y="164">· Content startup (engagement data)</text>
+              <text x="348" y="186">· Capy (cloud infra, workflow depth)</text>
+              <text x="48" y="120">· Mercor, Surge (expert supply)</text>
+              <text x="48" y="142">· Regulated incumbents</text>
+              <text x="48" y="164">· Data owners selling via DataVendor</text>
+              <text x="348" y="320">· Thin agent wrappers</text>
+              <text x="348" y="342">· Generic coding UIs on frontier APIs</text>
+              <text x="48" y="320">· Dashboards over public data</text>
+              <text x="48" y="342">· Prompt-in, text-out features</text>
+              <text x="48" y="364">· Seat-priced point SaaS</text>
+            </g>
+            <g font-size="11.5" fill="currentColor" fill-opacity="0.7">
+              <line
+                x1="40"
+                y1="440"
+                x2="610"
+                y2="440"
+                stroke="currentColor"
+                stroke-opacity="0.55"
+                marker-start="url(#ah4)"
+                marker-end="url(#ah4)"
+              />
+              <text x="40" y="460">next model replaces you</text>
+              <text x="610" y="460" text-anchor="end">
+                next model makes you better
+              </text>
+              <line
+                x1="14"
+                y1="404"
+                x2="14"
+                y2="26"
+                stroke="currentColor"
+                stroke-opacity="0.55"
+                marker-start="url(#ah4)"
+                marker-end="url(#ah4)"
+              />
+            </g>
+          </svg>
+        </div>
+        <figcaption>
+          Vertical axis: owns nothing special (bottom) to owns data,
+          distribution or the system of record (top). You want to be top right.
+          Placements are my judgment, not data.
+        </figcaption>
+      </figure>
+
+      <h3>What a model can't one-prompt</h3>
+      <ul>
+        <li>
+          <strong>Data generated by operating.</strong>
+          Not a one-off dataset, but a stream that only exists because you run
+          the product: engagement across 1,000 accounts, which drafts users sent
+          unchanged, which Composer edits got accepted. It renews itself, so it
+          doesn't decay like a vendor's dataset.
+        </li>
+        <li>
+          <strong>A reward signal.</strong>
+          The labs' bottleneck is graders for non-verifiable work. Whoever owns
+          real outcomes owns the grader.
+        </li>
+        <li>
+          <strong>Being the system of record.</strong>
+          Money, contracts, entitlements. Autumn is a good example: a model can
+          write billing code, but customers need one correct, audited ledger
+          that has been right for two years. Correctness over time isn't
+          promptable.
+        </li>
+        <li>
+          <strong>Distribution and trust.</strong>
+          Existing customers, accounts, integrations approved by security teams,
+          liability you're willing to carry.
+        </li>
+        <li>
+          <strong>Atoms and operations.</strong>
+          Anything that touches the physical world or regulated processes.
+        </li>
+      </ul>
+      <p>
+        Things that feel like moats but usually aren't: features, a polished UI
+        on its own, prompts, number of integrations (agents write integrations
+        now), and "we fine-tuned a model" without proprietary data behind it.
+      </p>
+
+      <h3>The layers as investments</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Gets paid by</th>
+              <th>Main risk</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Labs</td>
+              <td>Everyone downstream</td>
+              <td>
+                Capex, competition between three or four labs, open-weight
+                catch-up
+              </td>
+            </tr>
+            <tr>
+              <td>Expert data and environments</td>
+              <td>The labs' arms race</td>
+              <td>
+                Five customers, labour margins, task value decays each release,
+                automation of task writing
+              </td>
+            </tr>
+            <tr>
+              <td>Training platforms</td>
+              <td>
+                Neolabs, app companies, enterprises customising open models
+              </td>
+              <td>Commodity compute, closed frontier pulling away</td>
+            </tr>
+            <tr>
+              <td>App layer</td>
+              <td>End customers</td>
+              <td>Labs moving downstream; only safe with an owned asset</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>The paradox of selling data to labs</h3>
+      <p>
+        If your edge is proprietary data, selling it to a lab (via DataVendor or
+        anyone else) trains the model that competes with you. That's fine if
+        you're a law firm with no software ambitions. It's self-defeating if
+        you're a startup whose moat is that the model <em>doesn't</em> have your
+        data. Expect smart app companies to keep their best data and sell only
+        what doesn't touch their core.
+      </p>
+
+      <h3>Why the game isn't over</h3>
+      <p>
+        Your friend's other point is easy to forget in the London/SF bubble:
+        Fortune 500 AI spend is still small relative to software budgets, and
+        regulated industries can't let agents run unattended. The market is
+        still early. What's changed is the bar: "we built software for X" is no
+        longer enough. "We own the data, signal or system of record that X
+        depends on, and get better every model release" is.
+      </p>
+    </section>
+
+    <section id="avazal">
+      <h2><span class="n">09</span>What this means for Avazal</h2>
+      <p class="readtime">2 min</p>
+      <p>
+        Based on what's in the repo: Avazal is a workspace that sits over Slack,
+        Gmail, Calendar and Linear, keeps them in sync, and has agents draft
+        replies and run tasks. Put it through the test.
+      </p>
+      <p>
+        <strong>The threat.</strong>
+        Claude Cowork with connectors can already read your inbox and draft
+        replies. If Avazal's value is "a model writes the draft", the next
+        release eats it. That's bottom right on the grid.
+      </p>
+      <p><strong>The assets that could move it top right:</strong></p>
+      <ul>
+        <li>
+          <strong>The sync engine.</strong>
+          A faithful, two-way, 1:1 model of Slack and mail is hard and
+          unglamorous, and labs pay six figures for simulations of exactly these
+          tools. That's evidence it's real work, not plumbing.
+        </li>
+        <li>
+          <strong>A preference signal per user.</strong>
+          Every draft that's sent unchanged, edited, or thrown away is a
+          labelled preference. The diff between draft and sent message is a
+          perfect SFT example. Waiting times and reply patterns are behavioural
+          signal. That's the "data generated by operating" a model can't get.
+        </li>
+        <li>
+          <strong>The harness.</strong>
+          Assembling the right context across inbox, threads, calendar and
+          issues is the part a general agent does badly.
+        </li>
+      </ul>
+      <p>
+        <strong>The practical version, without building anything new:</strong>
+      </p>
+      <ol>
+        <li>
+          Record draft outcomes (sent as-is, edited, discarded) with consent,
+          now. You can't backfill a flywheel.
+        </li>
+        <li>
+          Build evals from them, decomposed by stage, the way your friend does.
+          "Did the draft get sent unchanged" is a grader you own.
+        </li>
+        <li>
+          Stay model-agnostic. Only consider a small fine-tuned model if volume
+          makes frontier cost or latency hurt, and the data says it would help.
+        </li>
+      </ol>
+      <p>
+        You don't need to build in the data market to benefit from understanding
+        it. The main lesson for an app is to collect the data and grader that
+        make the next model work better <em>inside your product</em> than
+        outside it.
+      </p>
+    </section>
+
+    <section id="check">
+      <h2><span class="n">10</span>Check yourself</h2>
+      <p class="readtime">2 min</p>
+      <p>If you can answer these without scrolling up, the model has landed.</p>
+      <details>
+        <summary>
+          Why do RL tasks that a model always passes produce no learning?
+        </summary>
+        <p>
+          GRPO scores each attempt relative to its group's average. If every
+          attempt gets the same reward, every relative score is zero, so there's
+          no gradient. Useful tasks must sit at the model's edge, which is why
+          each model release devalues old tasks.
+        </p>
+      </details>
+      <details>
+        <summary>
+          What's the difference between what SFT and RL can teach?
+        </summary>
+        <p>
+          SFT teaches imitation and can't exceed its examples. RL rewards
+          outcomes, so the model can discover strategies nobody demonstrated,
+          but it needs an environment to act in and a grader to score it.
+        </p>
+      </details>
+      <details>
+        <summary>
+          Mercor says $2B run-rate. What's the number that matters?
+        </summary>
+        <p>
+          Net revenue. With 60–70% paid to contractors, $2B gross is roughly
+          $600–800M net, at labour-marketplace margins, with most revenue from a
+          handful of labs.
+        </p>
+      </details>
+      <details>
+        <summary>
+          Why is "creative work is hard to verify" not a moat on its own?
+        </summary>
+        <p>
+          Labs are steadily making non-verifiable work rubric-verifiable. The
+          durable moat is owning the real outcome signal, like engagement or
+          acceptance data, which only the operator of the distribution can see.
+        </p>
+      </details>
+      <details>
+        <summary>When should a company fine-tune instead of prompting?</summary>
+        <p>
+          When there's high volume on a narrow task, frontier cost or latency
+          hurts, there's a grader or good examples, and ideally data that must
+          stay private. Even then, own the data and grader so you can re-run on
+          next year's base model.
+        </p>
+      </details>
+    </section>
+
+    <section id="reading">
+      <h2><span class="n">11</span>Go deeper</h2>
+      <h3>If you read five things</h3>
+      <ul class="reading">
+        <li>
+          <a href="https://epoch.ai/gradient-updates/state-of-rl-envs"
+            >Epoch AI: The state of RL environments</a
+          ><span class="why"
+            >Interviews with 18 people at labs and vendors. Best single source
+            on prices and how deals work.</span
+          >
+        </li>
+        <li>
+          <a href="https://cognition.ai/blog/swe-1-5"
+            >Cognition: Introducing SWE-1.5</a
+          ><span class="why"
+            >An app company explaining why environment quality decided its
+            model's performance.</span
+          >
+        </li>
+        <li>
+          <a href="https://cursor.com/blog/real-time-rl-for-composer"
+            >Cursor: Real-time RL for Composer</a
+          ><span class="why"
+            >Production as the environment, plus honest reward-hacking examples.</span
+          >
+        </li>
+        <li>
+          <a
+            href="https://www.mechanize.work/blog/cheap-rl-tasks-will-waste-compute/"
+            >Mechanize: Cheap RL tasks will waste compute</a
+          ><span class="why"
+            >The economic argument for why task prices rise.</span
+          >
+        </li>
+        <li>
+          <a
+            href="https://sequoiacap.com/podcast/building-the-github-for-rl-environments-prime-intellects-will-brown-johannes-hagemann"
+            >Sequoia podcast: Prime Intellect's Will Brown and Johannes Hagemann</a
+          ><span class="why"
+            >The open-environment thesis from the people building it.</span
+          >
+        </li>
+      </ul>
+      <h3>Then</h3>
+      <ul class="reading">
+        <li>
+          <a
+            href="https://epochai.substack.com/p/an-faq-on-reinforcement-learning"
+            >Epoch AI: An FAQ on RL environments</a
+          >
+        </li>
+        <li>
+          <a
+            href="https://newsletter.semianalysis.com/p/rl-environments-and-rl-for-science"
+            >SemiAnalysis: RL environments and RL for science</a
+          >
+        </li>
+        <li>
+          <a href="https://arxiv.org/html/2603.24477"
+            >Cursor: Composer 2 technical report</a
+          >
+        </li>
+        <li>
+          <a href="https://cognition.ai/blog/swe-1-6-preview"
+            >Cognition: SWE-1.6 preview</a
+          >
+        </li>
+        <li>
+          <a href="https://primeintellect.ai/blog/environments"
+            >Prime Intellect: Environments Hub</a
+          >
+          · <a href="https://primeintellect.ai/blog/lab">Lab</a> ·
+          <a href="https://www.primeintellect.ai/blog/intellect-3"
+            >INTELLECT-3</a
+          >
+        </li>
+        <li>
+          <a href="https://openai.com/index/gdpval">OpenAI: GDPval</a>
+          · <a href="https://arxiv.org/html/2509.25721v2">Mercor: APEX</a>
+        </li>
+        <li>
+          <a
+            href="https://techcrunch.com/2026/07/15/thinking-machines-amps-up-its-bet-against-one-size-fits-all-ai-with-its-first-open-model-inkling/"
+            >TechCrunch: Thinking Machines' Inkling and the case for custom
+            models</a
+          >
+        </li>
+        <li>
+          <a
+            href="https://sacra.com/research/handshake-indeed-for-data-labelers/"
+            >Sacra: Handshake, Indeed for data labellers</a
+          >
+        </li>
+      </ul>
+      <h3>The papers underneath it all</h3>
+      <ul class="reading">
+        <li>
+          <a href="https://arxiv.org/abs/2203.02155">InstructGPT (2022)</a
+          ><span class="why">The RLHF recipe behind ChatGPT.</span>
+        </li>
+        <li>
+          <a href="https://arxiv.org/abs/2212.08073">Constitutional AI (2022)</a
+          ><span class="why"
+            >Anthropic replacing human raters with AI feedback against written
+            principles.</span
+          >
+        </li>
+        <li>
+          <a href="https://arxiv.org/abs/2305.18290">DPO (2023)</a
+          ><span class="why"
+            >Preference tuning without a separate reward model.</span
+          >
+        </li>
+        <li>
+          <a href="https://arxiv.org/abs/2501.12948">DeepSeek-R1 (2025)</a
+          ><span class="why"
+            >GRPO and verifiable rewards producing reasoning. The paper that
+            started the environment boom.</span
+          >
+        </li>
+        <li>
+          <a href="http://www.incompleteideas.net/IncIdeas/BitterLesson.html"
+            >Sutton: The Bitter Lesson (2019)</a
+          ><span class="why"
+            >The two-page essay to reread before any fine-tuning decision.</span
+          >
+        </li>
+      </ul>
+    </section>
+
+    <section id="glossary">
+      <h2><span class="n">12</span>Glossary</h2>
+      <dl class="gloss">
+        <dt>Base model</dt>
+        <dd>
+          The output of pretraining. Knows a lot, continues text, doesn't follow
+          instructions.
+        </dd>
+        <dt>Policy</dt>
+        <dd>
+          The model being trained with RL. It "chooses actions" (tokens, tool
+          calls).
+        </dd>
+        <dt>Rollout / trajectory</dt>
+        <dd>
+          One complete attempt at a task: every message, tool call and
+          observation.
+        </dd>
+        <dt>Grader / reward</dt>
+        <dd>
+          What turns a finished attempt into a number. Tests, rubric, LLM judge,
+          human, or real-world outcome.
+        </dd>
+        <dt>Reward model</dt>
+        <dd>
+          A model trained on human preferences to predict which answer people
+          would prefer. Used in classic RLHF.
+        </dd>
+        <dt>SFT</dt>
+        <dd>
+          Supervised fine-tuning. Train on examples of ideal outputs. Imitation.
+        </dd>
+        <dt>RLHF</dt>
+        <dd>
+          RL from human feedback. Humans compare outputs, a reward model learns
+          their taste, the policy optimises against it.
+        </dd>
+        <dt>DPO</dt>
+        <dd>
+          Direct preference optimisation. Learns from preference pairs without a
+          separate reward model.
+        </dd>
+        <dt>RLVR</dt>
+        <dd>
+          RL with verifiable rewards. Reward comes from a checkable answer, not
+          a human.
+        </dd>
+        <dt>GRPO</dt>
+        <dd>
+          Group relative policy optimisation. Scores each attempt against its
+          group's average. No signal if all attempts score the same.
+        </dd>
+        <dt>Environment</dt>
+        <dd>
+          Task, sandboxed world state, tools and grader, packaged so it can run
+          thousands of times in parallel.
+        </dd>
+        <dt>Reward hacking</dt>
+        <dd>
+          The model maximising the score in a way you didn't intend, like
+          editing the tests.
+        </dd>
+        <dt>Mode collapse</dt>
+        <dd>
+          Optimised models converging on a narrow set of outputs. Why 10,000
+          frontier-made videos look alike.
+        </dd>
+        <dt>LoRA</dt>
+        <dd>
+          Low-rank adaptation. Fine-tunes a small set of extra weights instead
+          of the whole model. Cheap and swappable.
+        </dd>
+        <dt>Distillation</dt>
+        <dd>Training a small model on a big model's outputs.</dd>
+        <dt>Mid-training</dt>
+        <dd>
+          A targeted extension of pretraining for long context, code and
+          reasoning data.
+        </dd>
+        <dt>Neolab</dt>
+        <dd>
+          A newer, smaller AI lab training its own models: Thinking Machines,
+          Reflection, Prime Intellect.
+        </dd>
+        <dt>Run-rate (gross)</dt>
+        <dd>
+          Current monthly revenue × 12, before paying contractors. Not the same
+          as net revenue.
+        </dd>
+      </dl>
+    </section>
+
+    <footer>
+      <p>
+        Figures come from press reports, company posts and analyst estimates as
+        of late November 2026, tagged where they're reported, estimated or
+        unverified claims. Quadrant placements and the Avazal section are
+        judgment, not data. The 27 November conversation is paraphrased, not
+        quoted.
+      </p>
+    </footer>
+  </main>
+</div>
