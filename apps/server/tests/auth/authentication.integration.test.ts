@@ -1,6 +1,8 @@
 import { expect } from "bun:test";
+import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/auth/connections/chat-providers";
 import { Database } from "@avazal/db/client";
 import {
+  account,
   member,
   organization,
   session as sessionTable,
@@ -50,6 +52,16 @@ const organizationsOf = (id: string) =>
         .select({ organizationId: member.organizationId, role: member.role })
         .from(member)
         .where(eq(member.userId, id))
+    )
+  );
+
+const signInOnlyWithSlack = (id: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .update(account)
+        .set({ providerId: SLACK_SIGNIN_PROVIDER_ID, accountId: `U_${id}` })
+        .where(eq(account.userId, id))
     )
   );
 
@@ -212,6 +224,63 @@ it.live(ApiHarness, 60_000)("authentication", (it) => {
 
         expect(statuses).toEqual([200, 200, 200, 200]);
         expect(memberships.map(({ role }) => role)).toEqual(["owner"]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a Slack-only guest gets no workspace, however often they call",
+    () =>
+      Effect.gen(function* () {
+        const browser = yield* signedUp("guest@slack-partner.test");
+        const id = yield* userId("guest@slack-partner.test");
+        yield* signInOnlyWithSlack(id);
+
+        const call = yield* apiClient(browser);
+        const replies = yield* Effect.all(
+          ["/v1/org/settings", "/v1/mail/mailboxes", "/v1/org/settings"].map(
+            (path) => call(path)
+          ),
+          { concurrency: "unbounded" }
+        );
+
+        expect(replies.map(({ status }) => status)).toEqual([403, 403, 403]);
+        expect(replies.map(({ body }) => body._tag)).toEqual([
+          "NoOrganization",
+          "NoOrganization",
+          "NoOrganization",
+        ]);
+        expect(yield* organizationsOf(id)).toEqual([]);
+        expect(yield* activeOrganizations(id)).toEqual([null]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a Slack-only user with a verified work email joins that domain's workspace",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const owner = yield* seedOrganization("slack-domain");
+        yield* Effect.promise(() =>
+          db
+            .update(organization)
+            .set({ autoJoinDomain: "slack-domain.test" })
+            .where(eq(organization.id, owner.organizationId))
+        );
+        const browser = yield* signedUp("ana@slack-domain.test");
+        const id = yield* userId("ana@slack-domain.test");
+        yield* signInOnlyWithSlack(id);
+        yield* Effect.promise(() =>
+          db.update(user).set({ emailVerified: true }).where(eq(user.id, id))
+        );
+
+        const call = yield* apiClient(browser);
+        const joined = yield* call("/v1/org/settings");
+
+        expect(joined.status).toBe(200);
+        expect(joined.body.role).toBe("member");
+        expect(yield* organizationsOf(id)).toEqual([
+          { organizationId: owner.organizationId, role: "member" },
+        ]);
       }).pipe(Effect.scoped)
   );
 
