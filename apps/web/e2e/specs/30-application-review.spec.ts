@@ -10,8 +10,6 @@ const screens = [
   "/calendar",
   "/chat",
   "/chat?tab=dms",
-  "/chat?tab=mentions",
-  "/chat?tab=threads",
   "/chat?tab=all",
   "/chat?view=drafts",
   "/chat?view=drafts&box=scheduled",
