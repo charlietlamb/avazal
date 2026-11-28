@@ -1,6 +1,6 @@
 # Shared pages: any object at a link, usable after one Slack sign-in
 
-Draft 1, 2026-11-28. Builds on `object-refs.md`, `access.md` and `access-implementation.md`. The growth reasoning is in `docs/strategy/avazal-plan.html`.
+Draft 1, 2026-11-28. Revised after architecture audit 2026-11-28. Builds on `object-refs.md`, `access.md` and `access-implementation.md` (AI). The growth reasoning is in `docs/strategy/avazal-plan.html`. Checked against `main` at `b6a90775c`; anything marked "new" isn't there yet. Sharing is not built twice: every grant, level and view record here is `access.md`'s.
 
 ## Goal
 
@@ -12,7 +12,7 @@ Why it matters: a link works everywhere (Slack, email, Linear, X), and the perso
 
 1. **One object, one URL, three views.** A Slack unfurl card, the shared page and the in-app pane all render the same object. The page and the pane use the same component.
 2. **The page is the app in a smaller frame.** `TasksTab` renders inside a `SharedFrame`. There's no second UI to keep in sync.
-3. **Never show anyone more than Slack shows them.** Native access is Slack's own: channel membership, or a public channel in your workspace. A link grants nothing unless its owner turns on "Anyone with the link", which is read-only.
+3. **Never show anyone more than Slack shows them.** Native access is Slack's own: channel membership, or a public channel in your workspace. A link grants nothing unless its owner adds a `Link` grant ("Anyone with the link"), which is read-only.
 4. **Viewing needs only identity.** Slack sign-in asks for `openid`, `email` and `profile`. Broader Slack access is asked for only when a feature needs it (rule 7).
 5. **The workspace decides membership.** A person whose Slack team is connected to an approved org joins it on sign-in, with no invite and no waitlist.
 6. **No dead ends.** Every denied state says who to ask or what to do next.
@@ -27,8 +27,9 @@ Why it matters: a link works everywhere (Slack, email, Linear, X), and the perso
 | `/o/doc_<id>` | A canvas or document | Read view first, then edit where capabilities allow |
 | `/o/arun_<id>` | An agent run: summary, diff, logs | Phase 3 |
 
-- **New prefixes `lst` and `tsk`.** They're added to `ObjectPrefix` and registered under the chat `objectKind`. Slack file ids (`F…`) and list item ids are globally unique, so the id is an encoding of them, with no table and no migration.
-- **`/o/$id` moves out of `_authed`** into its own route. Today it only redirects into the app shell. It now renders the page frame, with its own gate (below), so a public object renders for a signed-out visitor.
+- **One URL scheme: `/o/<id>`.** It's what `objectUrl` already builds (`packages/schema/src/refs/parsers/avazal.ts`). `access.md`'s card link `/shared/:grantId` is dropped: Slack cards link to `/o/<id>` too, and the viewer's access comes from `Access.level`, not from a grant id.
+- **New prefixes `lst` and `tsk`.** `ObjectPrefix` (`packages/schema/src/refs/object-id.ts`) has `mthr`, `cevt`, `doc`, `chcv`, `arun` and `lin` today, so these two are added and registered under the chat `objectKind` (`packages/chat/src/repositories/chat-object-kind.ts`). Slack file ids (`F…`) and list item ids are globally unique, so the id is an encoding of them, with no table and no migration.
+- **`/o/$id` moves out of `_authed`** (`apps/web/src/routes/_authed/o/$id.tsx`) into its own route. Today it only redirects into the app shell. It now renders the page frame, with its own gate (below), so a public object renders for a signed-out visitor.
 - **Inside the app nothing changes.** In-app links keep opening the side pane. "Open in Avazal" on a page goes to the full app, or to the desktop app once the user has opted in (Linear's pattern).
 
 ## Continue with Slack
@@ -70,18 +71,20 @@ Session lifetime is set explicitly to 30 days, refreshed daily (`expiresIn`, `up
 
 ## Access
 
-This needs the parts of `access.md` that aren't built yet: the `Guest` principal, `SharedApi`, `PrincipalAuthentication`, `ObjectPolicy` and the `Access` service (steps A1–A4 in `access-implementation.md`; A0 is built).
+This needs the parts of `access.md` that aren't built yet: the `Guest` principal, `SharedApi`, `PrincipalAuthentication`, `ObjectPolicy` and the `Access` service (AI steps A1–A3; A0 is built). Ensure moves from session creation into `Authentication` in AI A0.2, which lands before P1, so a guest who signs in never gets an empty workspace.
 
 - **Native access** comes from the synced conversation roster. A Slack Connect member appears there with their own team, and the guest check matches the Slack `user_id` from sign-in against it.
 - **Verbs** come from the list itself. `TaskCapabilities` (`create`, `comments`) and Slack's own list permissions already say what this viewer may do. Guests get exactly that.
-- **Share levels**, set per object from the page's Share button:
+- **Share levels** are `access.md` grants, set per object from the page's Share button through `AccessApi` (`POST /v1/access/grants`, `DELETE /v1/access/grants/:id`). There are no share tables of our own.
 
-| Level | Who | Default for |
+| Level | Who | How |
 |---|---|---|
-| Channel | Whoever is in the Slack channel, both companies in a Slack Connect channel | Every list, item and canvas |
-| Anyone with the link | Anyone, read-only | Off. Only the object's creator or an org admin can turn it on. Pages are `noindex`. |
+| Channel (default for every list, item and canvas) | Whoever is in the Slack channel, both companies in a Slack Connect channel | Native access from the roster; no grant row |
+| Anyone with the link | Anyone, read-only | A grant with the new `Link { token }` `Grantee`, level `view`. Off by default. Only the creator or an org admin can add it (`share: revokeAny` covers revoking). Pages are `noindex`. |
 
-- **Revoking** a link makes it 404 at once. Crypto-scope destruction (access.md rule 9) also ends every share.
+- **`Grantee` and `ShareableRef` additions** (`packages/schema/src/access/object-ref.ts`, new in AI A2.1): `Link { token }` joins `Person`, `Conversation` and `Organization`, and `ShareableRef` gains `ChatList`, `ListItem` and `Canvas`. `access_grants` gets a `link_token_hash` column (the token is shown once and stored hashed, with a one-grantee check that now counts it), and typed `chat_files`/`chat_task_rows` columns with composite `sameTenant` foreign keys, so deleting a list cascades its grants. A `Link` grant only ever reaches level `view`.
+- **Revoking** sets `revoked_at`, so the link 404s at once. Crypto-scope destruction (access.md rule 9) also ends every share.
+- **Views** are `access_events` rows (action `viewed`), not a table of ours. `access_events` gains a nullable `metadata` jsonb for `{ teamId, referralCode }`, and a signed-out viewer has no actor. Rows are kept a year, which is enough for referral credit and the adoption funnel.
 
 ## Writing as the viewer
 
@@ -105,7 +108,7 @@ Not chosen: writing with the bot token under the viewer's name. It would attribu
 
 `/v1/chat/events` is scoped to a member's whole account. Shared pages get a stream scoped to one object.
 
-- `GET /v1/shared/:id/events` sends `file.changed` for that list or canvas only, plus `presence` (who's viewing, kept in memory with a 30-second heartbeat).
+- The stream's audience is `access.md`'s `SharedChanged` signal, so a revoke or a channel leave ends it with the same cached audience as every other stream. `GET /v1/shared/:id/events` sends `file.changed` for that list or canvas only, plus `presence` (who's viewing, kept in memory with a 30-second heartbeat).
 - Members already on `/v1/chat/events` still get the same invalidations. The new stream doesn't replace it.
 
 ## Slack unfurls
@@ -121,26 +124,25 @@ Not chosen: writing with the bot token under the viewer's name. It would attribu
 
 ## API
 
-| Route | Group | Does |
-|---|---|---|
-| `GET /v1/shared/:id` | `shared` (optional principal) | Resolves the object, the viewer's access and share level, and the frame data (breadcrumb, sharer). With no access it returns the redacted card. |
-| `GET /v1/shared/:id/events` | `shared` | The object-scoped SSE |
-| `PUT /v1/shared/:id/settings` | `shared` (member) | Sets the share level and revokes the link |
-| List and item routes under `/v1/shared/lists/:fileId/...` | `SharedApi` | The same handlers as `chatSurfaces` (`tasks`, `items`, `items/:itemId`, comments, `view`), mounted for `Member` and `Guest`, as `access.md` describes |
+`SharedApi` is one group, `access.md`'s, behind `PrincipalAuthentication`. Its routes are keyed by object id (the `<id>` in `/o/<id>`), not grant id. Who builds what:
 
-Two new tables:
+| Route | Owner |
+|---|---|
+| The group, `PrincipalAuthentication`, `GET /v1/shared/:id` (resolve the object and the viewer's level, or return the redacted card), `POST /v1/shared/:id/reply`, attachment downloads | AI A3.2 (mail threads first). SP extends the resolve to `lst`, `tsk` and `doc`, adding the frame data (breadcrumb, sharer). |
+| `GET /v1/shared/:id/events` (object-scoped SSE) | SP, new |
+| List and item routes under `/v1/shared/lists/:fileId/...` (`tasks`, `items`, `items/:itemId`, comments, `view`): the same handlers as `chatSurfaces`, mounted for `Member` and `Guest` | SP, new |
+| Creating and revoking a link or a channel grant | AI A2.2's `AccessApi`; SP only calls it |
 
-- **`object_shares`:** `object_id`, `level`, `created_by`, `revoked_at`.
-- **`object_share_views`:** `object_id`, `viewer_user_id` (null when signed out), `team_id`, `first_seen_at`, `referral_code`. It feeds request-access referral credit and the adoption funnel.
+Resolve returns the redacted card to a viewer with no access, which is what the sign-in card and the request-access page render. SP adds no tables.
 
 ## Phases
 
 | Phase | Scope | Done when |
 |---|---|---|
 | P0 | `slack-signin`, team-based auto-join, `/o/$id` out of `_authed`, `SharedFrame` with list and item pages for **members**, incremental list scopes on the first edit | A teammate with no Avazal account goes from a link in Slack to ticking an item in under 10 seconds |
-| P1 | `Guest` (access A1–A4), `SharedApi`, the object-scoped stream, Slack guest accounts | A Mintlify engineer ticks an item on Autumn's shared list |
-| P2 | Unfurls, Open Graph, view tracking and referral credit | Pasting a link in Slack shows the card. A request that came from a page is credited. |
-| P3 | Anyone with the link, canvases, agent run pages, presence | The Share menu has both levels, and canvases open as pages |
+| P1 | `Guest` (AI A3.2), `SharedApi`, the object-scoped stream, Slack guest accounts | A Mintlify engineer ticks an item on Autumn's shared list |
+| P2 | Unfurls, Open Graph, `viewed` events and referral credit | Pasting a link in Slack shows the card. A request that came from a page is credited. |
+| P3 | `Link` grants, canvases, agent run pages, presence | The Share menu has both levels, and canvases open as pages |
 
 Tests:
 
@@ -154,7 +156,7 @@ Tests:
 |---|---|
 | Can Slack Connect guests edit, or only view? | Edit, mirroring what Slack lets them do on that list |
 | How a viewer without a Slack token writes | Incremental `lists:*` OAuth at the first edit, not bot writes |
-| Who can turn on "Anyone with the link" | The object's creator and org admins; read-only only |
+| Who can add a `Link` grant | The object's creator and org admins; read-only only |
 | Are viewers and guests billable seats? | No. Seats are people who use Owed, agents or the desktop app (incident.io's free-viewer model). |
 | Session length | 30 days, refreshed daily |
 | Let Slack guest accounts in as `Guest` | Yes, limited to their channels |
