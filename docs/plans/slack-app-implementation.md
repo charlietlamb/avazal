@@ -1,198 +1,561 @@
 # Slack app implementation
 
-Build plan for the Slack-first assistant. The why is in `docs/strategy/avazal-plan.html`. Shared pages have their own spec: `docs/plans/shared-pages.md`. This doc is written for cloud agents and works without any other context.
+Build plan for the Slack-first assistant, end to end. The why is in `docs/strategy/avazal-plan.html`. Shared pages have their own spec, `docs/plans/shared-pages.md`; S9 here is how it gets built. This doc is written for cloud agents and works without any other context.
+
+Draft 2, 2026-11-28. Draft 1 was checked against `main` at `7434530fb`; every path below was opened there. The corrections to draft 1 are listed at the end.
+
+## What we're building
+
+Avazal sits inside Slack and closes customer loops without anyone opening a new tool:
+
+1. **Owed.** Avazal knows which asks each member still owes a reply to. It shows them in App Home, the web app and a daily DM.
+2. **Verbs.** A member reacts (👀 claim, 🤖 run an agent, 🔔 watch, ✅ done) or uses the message shortcut. Nothing appears on the message unless the member turned that signal on.
+3. **Loops.** A claimed ask becomes a loop: claimed → working → shipped → told. Agent runs, PRs and Linear issues attach to it.
+4. **Tell.** When the fix ships, the owner gets a drafted reply in a DM. One click posts it in the original thread as them.
+5. **Pull.** Shared pages, request access and the desktop invite after five told loops bring the next people in.
+
+The AI is two models, both already running: the ambient classifier, which labels every live message once, and a short reply draft. Everything else is deterministic, so it can be tested with fixtures and `TestClock`.
 
 ## Setup for cloud agents
 
 - **Start:** `bash scripts/cloud/setup.sh && bash scripts/cloud/session.sh`.
 - **Read first:**
-  - `AGENTS.md` and `CLAUDE.md`.
-  - `.agents/skills/cloud-e2e/SKILL.md`.
-  - The skills: effect, effect-composition, effect-service-design, code-standards, repo-hygiene, repo-map.
-  - The skills for web UI: charlie, design-system, no-layout-shift.
+  - `AGENTS.md`, `CLAUDE.md` and `.agents/skills/cloud-e2e/SKILL.md`.
+  - Backend: `.agents/skills/effect`, `effect-composition` and `effect-best-practises`.
+  - Repo: `code-standards`, `repo-hygiene` and `repo-map`.
+  - Web UI: `charlie`, `design-system` and `no-layout-shift`.
 - **Slack:**
-  - Test against the dev workspace (`avazal.slack.com`, team `T0CB9435L4X`) or `packages/slack-fake`, never a real customer workspace.
-  - Every live script calls `assertSandboxTeam`.
-- **Rollout gate:** add `assistant` to `WorkspaceFeature` in `packages/schema/src/workspace-features.ts`. Every new route and job checks it. Turn it on per org with `bun run billing:grant-access --feature=assistant`.
-- **One branch and one PR per step.** Branch from `main`. Don't merge.
+  - Test against the dev workspace (`avazal.slack.com`, team `T0CB9435L4X`, channel `C0CBZASTGE8`) or the fake in `packages/fakes/src/slack`. Never use a real customer workspace.
+  - Every live script calls `assertSandboxTeam` (`packages/slack/scripts/sandbox-team.ts`).
+  - Live scripts follow `packages/slack/scripts/smoke.ts`: `SandboxWire` plus `botCaller`, run through `infisical run --env=dev --path=/slack`.
+- **Branches:** one branch per step, from `main`. The merge policy is in Decisions.
 
 ## Rules for every step
 
 - **Effect:**
-  - `Context.Tag` + `Layer.effect`.
-  - `Schema` first in `packages/schema`, with types derived from it.
-  - `Schema.TaggedError`.
-  - `Effect.fn` with one span per exported method.
-  - `Clock` for time, `Config` for env, `Schedule` for retries.
-  - Never log tokens.
-- **Handlers stay thin.** Hooks into chat ingest are ports in `packages/chat/src/ports`, shaped like `MessageArrivals` and `AppReplies`.
-- **Reuse first.** Each step lists what it reuses. A new table, Tag or helper needs one line of justification in the PR.
-- **Nothing Avazal adds to a message or thread is on by default.** Every public signal comes from the member's own `reactionSignals` settings. No DMs or prompts to non-members.
+  - Write the `Schema` first, in `packages/schema`. Derive types from it and never hand-write a type a schema already has.
+  - Services are `Context.Tag("@avazal/<pkg>/<Name>")<Self, NameShape>` with `Layer.effect(Tag, Effect.gen(...))` and `Tag.of({...})`.
+  - Errors are `Schema.TaggedError`. Reuse the existing ones (`Rejected`, `RateLimited`, `AuthRevoked`, `Transient`, `OutcomeUnknown`, `FeatureOff`) before adding a new one.
+  - Every exported method has one span: `Effect.fn("Name.method")` or `.pipe(Effect.withSpan("Name.method"))`. Add `Effect.annotateLogs` with ids (`organizationId`, `userId`, `loopId`, `runId`), never tokens or message text.
+  - Business logic goes in `Effect.gen`. Retries, timeouts, catches and provisioning go in `.pipe`.
+  - Use `Clock` for time, `Config` for env and `Schedule` for retries.
+  - Dispatch on tagged unions with an exhaustive `Match.valueTags`.
+- **Ports:**
+  - Hooks into chat ingest are ports in `packages/chat/src/ports`, shaped like `MessageArrivals`: a method returning `Effect<void>` with no error channel.
+  - The implementation catches and logs its own failures.
+  - It never does slow work inline. Ingest runs in the webhook's 2-second live apply, so the port enqueues a job and returns.
+- **Handlers stay thin:** decode, authorise, call one service method.
+- **Reuse first.** Each step names what it reuses. A new table, Tag or helper needs one line of justification in the PR.
+- **Nothing Avazal adds to a message or thread is on by default.**
+  - Every public signal comes from the member's own `reactionSignals`.
+  - No DMs or prompts go to people who aren't Avazal members.
+  - Avazal never posts as a person without that person clicking Send.
 - **Hygiene:** no `//` comments, no `any`, no casts, no attribution in commits or PRs.
-- **Done:** `bun run fix`, `check`, `typecheck`, `knip` and `test` pass, plus `test:integration` when the DB changes. Report in the PR anything you couldn't run.
+- **Done:** `bun run fix`, `check`, `typecheck`, `knip` and `test` pass, plus `test:integration` when the DB changes. Every UI change has light and dark screenshots in the PR. Report anything you couldn't run.
 
-## D0 · Designs first (local, before any UI step)
+## Decisions
 
-The Paper MCP runs only on Charlie's machine (`http://127.0.0.1:29979/mcp`), so this step runs locally, not in a cloud agent. Backend steps can start in parallel. UI parts of S4, S5, S7, S8 and S9 wait for their board.
+Defaults hold until the owner says otherwise. Ones marked **open** are waiting on the owner.
+
+| Decision | Default |
+|---|---|
+| Merge policy (**open**) | Each step merges to `main` once its checks pass and review is clean |
+| Owed on day one (**open**) | When a member opens Home for the first time, classify their last 7 days of DMs, mentions and shared-channel messages, capped at 1,000 messages per workspace. Without it, Owed starts empty, because history is never labelled. |
+| Who can install the bot (**open**) | Anyone Slack lets install apps in their workspace. Today `identifyBot` requires a workspace admin or owner. |
+| When the customer is told (**open**) | Draft the reply when the PR merges or the Linear issue closes, worded as "fixed, rolling out". Nothing tells us when a deploy happens. |
+| Where notification settings live | The existing per-kind matrix (`NoticeSettings`) gets new kinds and a `slack` (DM) column. There is no `assistantNotifications` field. |
+| Snooze and done | Snooze is a Later item with `remindAt` (`chat_later`). Done is `chat_activity_done`. There is no `owed_marks` table. |
+| Customer asks | An ask in a Slack Connect channel from an external or guest author is owed to the whole team until anyone on the team replies or claims it |
+| Default agent for 🤖 | The member's last-used agent key. If they have none, Avazal DMs a picker. |
+| Designs (D0) | Drawn from this swarm through the Paper connection, the same way the Triggers boards were. It no longer needs to run locally. |
+| Autumn feature `assistant` | The owner creates it in Autumn once before S0 merges. `grant-access` then accepts `--feature=assistant`. |
+
+## Architecture
+
+### Where code lives
+
+| Concern | Package | Why |
+|---|---|---|
+| Schemas: Block Kit, interactions, actions, Owed, Loop, assistant API | `packages/schema/src/slack/*`, `packages/schema/src/assistant/*` | Schema first, shared by server and web |
+| Owed, Loops, digest and the domain rules | `packages/ambient/src/{domain,services,repositories}/assistant/*` | Next to `ambient_labels`, `ambientFeedback` and the priority rules they read |
+| Ingest hooks | `packages/chat/src/ports/{reaction-arrivals,app-events}.ts` | Same pattern as `MessageArrivals` |
+| Slack bot surfaces | Port in `packages/chat/src/ports/slack-surfaces.ts`, implementation in `packages/slack/src/provider/writes/slack-surfaces.ts` | Domain packages stay provider-free |
+| Interactions | `apps/server/src/assistant/*`, routes in `apps/server/src/routes/webhooks/slack.ts` | The server owns HTTP and wiring |
+| Jobs | One `AssistantJob` union in `packages/ambient/src/domain/assistant/jobs.ts`, added to `WorkerJob` | One group per member, so a member's jobs run in order |
+| Web | `apps/web/src/components/assistant/*`, plus settings sections | Charlie skill and the design system |
+
+### Data model
+
+| Table | Step | Columns | Why it's new |
+|---|---|---|---|
+| `assistant_members` | S4 | `organization_id`, `user_id`, `workspace_id`, `member_external_id`, `home_opened_at`, `onboarded_at`, `digest_paused_at` | Who has Home, so label changes refresh only those Homes. Holds onboarding and back-off state. |
+| `assistant_nudges` | S4 | `id`, `organization_id`, `user_id`, `kind`, `key`, `dm_channel`, `dm_ts`, `sent_at`, `acted_at`, unique on `(user_id, kind, key)` | Every DM Avazal sends: welcome, digest, urgent, draft, recap, invite. The unique key makes each send idempotent, and `acted_at` drives back-off. This replaces draft 1's `nudges` table and the onboarding flag. |
+| `loops` | S5 | `id` (`lop_`), `organization_id`, `conversation_id`, `message_id`, `thread_root_id`, `owner_user_id`, `stage`, `run_id`, `work_item_id`, `linear_issue_id`, `pull_request_url`, `told_message_id`, `claimed_at`, `working_at`, `shipped_at`, `told_at`, `dropped_at`. Unique on `(organization_id, conversation_id, message_id)` where `dropped_at is null`. | Draft 1 assumed a claim object exists. It doesn't. |
+| `access_requests` | S8 | `id`, `organization_id`, `user_id`, `role`, `shared_channels`, `slipped`, `referrer_user_id`, `source_object_id`, `status`, `created_at`, `reviewed_at` | Nothing records a request today. Access lives only in Autumn. |
+| `object_shares`, `object_share_views` | S9 | As in `shared-pages.md` | |
+
+Plus one index: `ambient_labels (organization_id, created_at desc) where asks_action_p >= ASKS_ACTION`, so the Owed query doesn't scan every label.
+
+No migration is needed for preferences. `ChatPreferences` is one sealed JSON cell, and new fields use `Schema.optionalWith(..., { default })`.
+
+### Flow
+
+```
+Slack events ─▶ ChatIngest.process ─┬─ MessageArrivals ─▶ ClassifyChat ─▶ ambient_labels ─▶ LabelArrivals ─▶ RefreshHome / OwedUrgent
+                                    ├─ ReactionArrivals ─▶ AssistantReaction job ─▶ Loops
+                                    └─ AppEvents (app_home_opened, link_shared) ─▶ RefreshHome / Unfurl
+Slack interactivity ─▶ SlackInteractions ─┬─ inline (≤2s): views.open, view errors
+                                          └─ AssistantAction job ─▶ Owed.mark / Loops / Replies
+GitHub PR merged, work item done, Linear issue closed ─▶ Shipments ─▶ Loops.shipped ─▶ LoopReply ─▶ draft DM
+Hourly AssistantTick ─▶ OwedDigest / Recap per member ─▶ SlackSurfaces.postDm
+```
+
+## D0 · Designs
+
+Paper boards come first, then the spec, then code, as `AGENTS.md` says. Backend steps don't wait. The UI parts of S4, S5, S6, S7, S8 and S9 each wait for their board.
 
 | Board | Contents |
 |---|---|
-| App Home | Owed table (`data_table`), setup progress (2 of 5), team count, settings section |
-| DMs | Installer DM, owed digest, urgent ask, agent run needs you, draft ready (Send / Edit), Monday recap, back-off notice |
+| App Home | Owed (`data_table`, "Yours" and "Customers waiting"), setup progress (n of 5), loops in flight, the settings section |
+| DMs | Welcome (installer only), owed digest, urgent ask, agent run needs you, draft ready (Send / Edit), Monday recap, the back-off note |
 | Shortcut modal | Claim, start agent (pick agent), watch for ship, link to issue |
-| Settings → Slack | Notifications table, Reactions table (emoji picker, You/Avazal, shared-channels switch), trigger emoji |
-| Request access | Three questions, sent, approved and not-yet states |
-| Shared pages | List page, item page, sign-in card and every state (see `shared-pages.md`) |
+| Settings → Slack | Reactions table (emoji picker, You / Avazal, shared-channels switch), trigger emoji. Notification rows go in the existing Notifications matrix. |
+| Request access | Three questions, then the sent, approved and not-yet states |
+| Shared pages | List page, item page, the sign-in card and every state in `shared-pages.md` |
 
-- **Order:** Paper board, then a spec, then code, as `AGENTS.md` says.
-- **Specs:** Block Kit surfaces go in `docs/design/slack-app-spec.md`. Each layout also becomes a JSON fixture in `packages/slack/fixtures/blocks/`, used by tests and checked with `blocks.validate`. App UI goes in the matching `docs/design/*-spec.md`.
-- **Done when:** each board is "Design ✓ · build" on the "00 · Avazal run · index" board, and the specs are written.
+- **Block Kit specs** go in `docs/design/slack-app-spec.md`.
+- **Fixtures.** Each Block Kit layout becomes a fixture in `packages/slack/fixtures/blocks/`. The fixture is what the render functions are tested against, and the S1 live script publishes it to the dev workspace.
+  - Slack has no public `blocks.validate` method. Validation is the Block Kit schema plus that live publish.
+- **Block support.** `data_table` and `table` work in messages and Home tabs but not in modals. `action_cell` holds only a button, so row actions beyond one button go in an overflow menu in a section.
+- **Done when:** each board reads "Design ✓ · build" on the "00 · Avazal run · index" board, and the specs are written.
+
+## S0 · Foundations
+
+Small and mechanical. Everything else builds on it.
+
+- **Feature gate:**
+  - Add `"assistant"` to `WorkspaceFeature` and `WorkspaceFeatures` (`packages/schema/src/workspace-features.ts`).
+  - Add an `AssistantAccess` middleware tag next to `GmailAccess`. Implement it with the existing `featureAccess("assistant")` in `apps/server/src/routes/authentication.ts`.
+  - Refactor `WorkspaceFeatures.current` (`apps/server/src/workspace-features/workspace-features.ts`) to build its record from `WorkspaceFeature.literals` instead of hard-coding `gmail` and `calendar`. A new feature should then be a one-literal change.
+  - Jobs check `WorkspaceFeatures.enabled(org, "assistant")` once at the start of each handler.
+- **One source for bot scopes:**
+  - `CONNECT_BOT_SCOPES` (`packages/slack/src/auth/scopes.ts`) and the manifests in `infra/slack/` already disagree: `chat:write.public` is missing from the manifests, and the manifests have `channels:*` that the code doesn't request.
+  - Add a unit test that parses both manifests and asserts their bot scopes and bot events equal the code's constants. Then fix the drift.
+  - The fake's `grantBotToken` defaults to the same constant.
+- **Ports provided on both paths.** `AppReplies` is provided only inside the `ChatIngest` job handler (`apps/server/src/worker/worker-live.ts`). The inline webhook apply never sees it, so `seen` fires only on the queued path.
+  - Resolve it at layer build, like `MessageArrivals` (`ingest.ts:70`).
+  - Provide both from `apps/server/src/layers/chat-engine.ts`.
+  - The new ports in S1 and S5 follow the same rule.
+- **Run-to-key binding.** Bind each run to its key at mint, before any run receives an Avazal key. This is the open item from Triggers. S5 starts runs from reactions, so it waits for this.
+- **Done when:**
+  - The scope test passes with the manifests fixed.
+  - A unit test shows `assistant` gating an endpoint (403 `FeatureOff`).
+  - An integration test shows `AppReplies.seen` firing on the inline path.
 
 ## S1 · Bot surfaces
 
+The only bot path today is persona posting through `WriteContext` (`packages/chat-sync/src/services/writes/write-context.ts`). Reusing `Writer.run` without a persona silently uses the member's user token. So bot surfaces get their own entry point, built on the same credentials.
+
 - **Reuses:**
-  - `ChatBotGrants` (`packages/chat/src/repositories/accounts/chat-bot-grants.ts`) and `makeBotCredentials` for the bot token.
-  - `WriteContext.writerFor` for posting.
-  - `messageBlocks` / `personaParams`.
-- **New:**
-  - A `SlackSurfaces` port in `packages/chat/src/ports/slack-surfaces.ts`: `publishHome(member, view)`, `openModal(triggerId, view)`, `postDm(member, blocks)`, `updateDm(ref, blocks)`, `react(ref, emoji, as)`, `unfurl(event, unfurls)`.
-  - The Slack implementation lives in `packages/slack/src/provider/writes/`, with fake support in `packages/slack-fake`.
-  - Block schemas for the blocks we use (section, context, actions, header, divider, rich_text, data_table, card) in `packages/schema/src/slack/blocks.ts`.
-  - Manifests in `infra/slack/` (prod and dev):
-    - Bot events: `app_home_opened`, `app_mention`, `link_shared`.
-    - Bot scopes: `reactions:write`, `im:write`, `links:read`, `links:write`, `commands`, `app_mentions:read`, `emoji:read`.
-    - App Home tabs on.
-    - One message shortcut, `avazal_actions`.
+  - `ChatBotGrants` (`packages/chat/src/repositories/accounts/chat-bot-grants.ts`), one grant per chat workspace.
+  - `makeBotCredentials` (`packages/chat-sync/src/services/connections/bot-token.ts`). Its `Rejected { recovery: installSlackConnect }` is the "not installed" error, with no new error type.
+  - `makeSession` and `SlackWire`, so the bot gets per-team rate budgets and the existing error mapping for free.
+  - `conversations.open` (`openDm` in `slack-session.ts`).
+- **New schemas:** `packages/schema/src/slack/blocks.ts`.
+  - The blocks we use, discriminated on `type`: `header`, `section`, `context`, `actions`, `divider`, `rich_text` (reusing `SlackRichTextBlock`), `data_table`, `input`.
+  - The elements: `button`, `overflow`, `static_select`, `plain_text_input`, `action_cell`.
+  - `HomeView`, `ModalView` and `BotMessage { text, blocks }`.
+  - Length limits are schema filters, so a bad view fails in tests rather than in Slack: header 150, section text 3,000, `value` 2,000, `private_metadata` 3,000, `block_id` 255.
+- **New port:** `packages/chat/src/ports/slack-surfaces.ts`.
+
+  ```ts
+  export interface BotTarget { readonly workspaceId: ChatWorkspaceId; readonly memberId: ExternalId }
+  export interface SlackSurfacesShape {
+    readonly publishHome: (to: BotTarget, view: HomeView) => Effect.Effect<void, SurfaceError>
+    readonly openModal: (workspaceId: ChatWorkspaceId, triggerId: TriggerId, view: ModalView) => Effect.Effect<ViewId, SurfaceError>
+    readonly updateModal: (workspaceId: ChatWorkspaceId, viewId: ViewId, view: ModalView) => Effect.Effect<void, SurfaceError>
+    readonly postDm: (to: BotTarget, message: BotMessage) => Effect.Effect<DmRef, SurfaceError>
+    readonly updateDm: (ref: DmRef, message: BotMessage) => Effect.Effect<void, SurfaceError>
+    readonly react: (ref: BotMessageRef, emoji: EmojiName) => Effect.Effect<void, SurfaceError>
+    readonly unfurl: (workspaceId: ChatWorkspaceId, shared: LinksShared, unfurls: Unfurls) => Effect.Effect<void, SurfaceError>
+  }
+  export type SurfaceError = Rejected | RateLimited | AuthRevoked | OutcomeUnknown | Transient
+  ```
+
+  Reacting as the member is not on this port. It already exists as `react` on the member's session, through `ChatWrites`.
+- **Slack implementation:**
+  - Add `views.publish`, `views.open`, `views.update` and `chat.unfurl` to `SLACK_METHODS` (`packages/slack/src/transport/tiers.ts`), each with `retry: "never"`. Reuse the existing `chat.postMessage`, `chat.update` and `reactions.add` entries.
+  - Add response schemas to `packages/slack/src/schemas/responses.ts`.
+  - Add `REASONS` entries for `invalid_trigger_id`, `expired_trigger_id`, `not_in_channel`, `cannot_dm_bot` and `views_publish_rate_limited`.
+- **Inbound app events:**
+  - `SlackDelivery` currently drops `app_home_opened` and `link_shared`.
+  - Map them to an `AppEvent` union (`HomeOpened`, `LinksShared`), not to `ChatChange`, because they don't change chat state.
+  - Ingest announces them through an `AppEvents` port, after `announceArrivals`.
+  - `authorizedMembers` drops bot authorizations, so these events are routed by team id.
+- **Socket mode:** `packages/slack/src/transport/socket-mode.ts` acks `interactive` envelopes and drops them. Forward them to `SlackInteractions.receive` (S2) and ack with its reply, so dev sees clicks.
+- **Manifests**, prod and dev, generated from the constants:
+  - Bot events: `app_home_opened` and `link_shared`.
+  - Bot scopes added: `im:write`, `reactions:write`, `links:read`, `links:write` and `commands`.
+  - App Home tab on, messages tab on.
+  - One message shortcut, `avazal_actions`.
+  - `avazal.com` as an unfurl domain.
+  - Not `app_mentions:read`: no step uses it. Not `emoji:read` for the bot: custom emoji come from the member's token, which already has user scopes.
+  - Changing bot scopes means every install re-consents. Nobody uses the app yet, so do it once, here.
+- **Fake:**
+  - Add the four methods to a new `methods/views.ts` family in `packages/fakes/src/slack`, registered in `http/routes.ts`.
+  - Store published views per user and opened modals per `trigger_id`. Expire trigger ids after 3 seconds of fake time.
+  - Add `deliverInteraction(payload)`, which signs and posts a form-encoded `payload=` like Slack does.
+- **Tests:**
+  - `slack-fake-schemas.test.ts` gets an entry per method.
+  - The wire tests cover the never-retry and `OutcomeUnknown` behaviour.
+  - A schema test decodes every fixture in `packages/slack/fixtures/blocks/`.
 - **Done when:**
-  - Contract tests in `packages/contract` pass against slack-fake for each method.
-  - A script under `packages/slack/scripts/` publishes a Home tab in the dev workspace.
+  - The contract tests pass against the fake.
+  - `bun --cwd packages/slack slack:home` publishes the App Home fixture to a member of the dev workspace, and `assertSandboxTeam` guards it.
 
 ## S2 · Interactivity
 
 - **Reuses:**
-  - The signature check in `ChatWebhooksApiLive` (`apps/server/src/routes/webhooks/slack.ts`).
-  - `resolveAppAction`.
-  - `ChatJobs` for slow work.
-- **New:**
-  - An `AppAction` schema union in `packages/schema/src/slack/actions.ts`:
-    - `ClaimLoop`, `StartRun {agent}`, `WatchShip`
+  - `ingest.verify` and the Slack signature check (`packages/slack/src/auth/signature.ts`).
+  - The route `/webhooks/slack/interactivity`, which today only logs.
+  - `ChatWorkspaces` lookup by team id.
+  - `ChatJobs` dedup hashing (`dedupHash`).
+- **Not reused:** `resolveAppAction` (`packages/slack/src/mapping/messages/app-actions.ts`) is the demo-catalogue mirror for the chat sandbox. It stays as it is.
+- **New schemas:**
+  - `packages/schema/src/slack/interactions.ts` holds the inbound payloads Slack sends: `BlockActions`, `ViewSubmission`, `ViewClosed` and `MessageAction`, discriminated on `type` and decoded from `Schema.parseJson` of the `payload` form field.
+  - `packages/schema/src/assistant/actions.ts` holds the `AppAction` union, each member a `Schema.TaggedStruct`:
+    - `ClaimLoop`, `StartRun {agent?}`, `WatchShip`, `LinkIssue`
     - `MarkOwed {mark: done | snoozed | not_mine | not_ask, until?}`
     - `SendReply {loopId}`, `EditReply {loopId}`
-    - `SaveSettings {patch}`
-    - `OpenShortcut`
-  - A `SlackActions` service that decodes `block_actions`, `view_submission`, `message_action` and `app_home_opened` into an `AppAction`, then calls the matching port. Each later step provides its own handler layer; there is no central switch.
-  - The webhook acknowledges within 3 seconds.
-- **Done when:** a signed fake payload reaches a test handler, and an unknown action is logged and acknowledged.
+    - `SaveSettings {patch: ChatPreferencesPatch}`
+    - `OpenShortcut`, `DismissNudge {nudgeId}`
+- **Encoding.**
+  - A button's `value` is `Schema.encode(Schema.parseJson(AppAction))`. Its `action_id` is the tag plus a short suffix, so ids are unique within a view.
+  - A modal's `private_metadata` carries its action the same way.
+  - A unit test renders every fixture and asserts that every encoded value is at most 2,000 characters.
+- **New service:** `SlackInteractions` in `apps/server/src/assistant/slack-interactions.ts`.
 
-## S3 · Owed (backend can start before D0)
+  ```ts
+  export interface SlackInteractionsShape {
+    readonly receive: (request: IngestRequest, options: { trusted: boolean }) => Effect.Effect<InteractionReply, InvalidSignature>
+  }
+  ```
 
-- **Reuses:**
-  - `ambient_labels` (`Classification.type`, `asksActionP`), written by `AmbientClassifier` through `MessageArrivals`. jev is already called once per message.
-  - The threshold pattern of `tabOf` (`NEEDS_REPLY_THRESHOLD`).
-  - `ambientFeedback` for `not_mine` and `not_ask`.
-- **New:**
-  - `packages/ambient/src/domain/owed/owed.ts`: a pure `owedBy(classification, message, viewer)`. It returns `OwedReason = mentioned | dm | thread_reply | customer_channel`, or nothing. It covers who spoke last and whether the viewer already replied.
-  - An `OwedItem` schema: message ref, conversation, from, reason, type, customer, received at.
-  - An `Owed` service with `page(member, cursor)`, `count(member)` and `mark(member, ref, mark)`. It's a query over labels and chat messages, never a copy.
-  - An `owed_marks` table: member, message ref, `done | snoozed`, until.
-  - An `assistant` HttpApi group: `GET /v1/assistant/owed` and `PATCH /v1/assistant/owed/:messageId`.
-  - An `OwedChanged` `RealtimeSignal`, added to `ChatHints`, `live-events.ts` and the events stream.
+  1. Verify, unless trusted (socket mode).
+  2. Decode, then resolve the actor: team id → chat workspace, then Slack user → Avazal member. A non-member gets `Ignored`, and nothing is sent to them.
+  3. **Inline lane**, under `Effect.timeout("2 seconds")`: `OpenShortcut` and `EditReply` call `views.open` while the `trigger_id` is live, and `ViewSubmission` validation errors return a `response_action: errors` reply.
+  4. **Everything else** is enqueued as an `AssistantAction` job and acknowledged with an empty 200.
+  5. One exhaustive `Match.valueTags` over `AppAction` sits in `apps/server/src/assistant/assistant-actions.ts`. Each arm calls the owning service. Adding a tag without a handler doesn't compile, which replaces draft 1's "no central switch".
+- **Feature gate:** an org without `assistant` gets `Ignored`.
 - **Done when:**
-  - Pure tests cover each reason and the "already replied" case.
-  - An integration test returns different pages for two members of one channel.
-  - A `not_mine` mark writes `ambientFeedback`.
+  - A signed fake payload for each tag reaches its handler. The S3–S6 arms start as `Effect.void` until their step lands.
+  - An unknown action and a bad signature are logged and acknowledged, or rejected with 401.
+  - An inline `views.open` after a fake 3-second delay surfaces `expired_trigger_id` as a logged warning, not a 500.
+
+## S3 · Owed
+
+The backend can start before D0, in parallel with S1.
+
+**What's true today.**
+- `ambient_labels` holds one label per message per org: `type`, `asks_action_p`, no member column.
+- Labels are written only for live messages less than 15 minutes old.
+- Bot and short messages get a rule label with no `asksActionP`. Failures get a fallback label with no `asksActionP`.
+- Nothing knows who spoke last in a thread or whether the viewer replied, but the data is there: `chat_messages_thread_idx (conversation_id, thread_root_id, sent_at)` makes "later replies" cheap.
+- `chat_conversations.shared`, `chat_members.org_external_id` and `is_guest` tell you who the customer is. `authorKindOf` in `packages/ambient/src/domain/triggers/facts.ts` already computes it.
+
+**Reuses:**
+- `ASKS_ACTION = 0.75` (`packages/ambient/src/domain/priority/resolve.ts`). Export it and use it everywhere. Mail's `NEEDS_REPLY_THRESHOLD` and the tab `tabOf` are unrelated and are not used.
+- `authorKindOf` and `chatFacts`.
+- `chat_mentions`.
+- `chat_activity_done` for done, and the Later store (`packages/chat/src/repositories/messages/chat-later.ts`) for snooze.
+- `ambientFeedback` for `not_mine` and `not_ask`. Add both to `FeedbackKind`.
+
+**New:**
+- **Domain:** `packages/ambient/src/domain/assistant/owed.ts`, pure, with no Effect.
+
+  ```ts
+  export const OwedReason = Schema.Literal("dm", "mentioned", "thread", "customer")
+  export interface OwedFacts {
+    readonly label: Classification
+    readonly viewer: { readonly memberId: ExternalId; readonly homeTeam: string }
+    readonly message: { readonly authorId: ExternalId; readonly authorKind: AuthorKind; readonly place: "dm" | "group" | "channel"; readonly shared: SharedState; readonly mentionsViewer: boolean; readonly viewerInThread: boolean }
+    readonly after: { readonly viewerReplied: boolean; readonly teamReplied: boolean; readonly claimedBy: Option.Option<string> }
+  }
+  export const owedBy: (facts: OwedFacts) => Option.Option<OwedReason>
+  ```
+
+  - The rules are checked in order, and the first match wins:
+    1. Never owed: the author is the viewer or an app; the label has no `asksActionP`, or it's below `ASKS_ACTION`; the viewer already replied after it.
+    2. `dm`: a DM or group DM to the viewer.
+    3. `mentioned`: the message mentions the viewer.
+    4. `thread`: a reply in a thread the viewer started or posted in.
+    5. `customer`: a shared channel with an external or guest author, no teammate has replied since, and nobody has claimed it. If someone has claimed it, it's owed only to the claimer, through their loop.
+  - `OwedItem` is `{ ref, conversation, from, reason, type, customer, receivedAt, loop? }` and is encoded on the wire. `OwedPage` is `{ items, cursor, counts: { yours, customers } }`.
+- **Repository:** `OwedStore.candidates(viewer, since, cursor)` in `packages/ambient/src/repositories/assistant/owed-store.ts`.
+  - One SQL query over labels above the threshold from the last 14 days, in conversations where the viewer is a member.
+  - It joins the author, mentions and an `exists` check for later replies.
+  - It excludes the viewer's done, snoozed and `not_mine` or `not_ask` marks.
+  - It returns `OwedFacts`. `owedBy` runs in TypeScript, so the rule has one tested home and the SQL only narrows the set.
+- **Service:** `Owed` in `packages/ambient/src/services/assistant/owed.ts`.
+
+  ```ts
+  export interface OwedShape {
+    readonly page: (viewer: Viewer, cursor: Option.Option<OwedCursor>) => Effect.Effect<OwedPage>
+    readonly counts: (viewer: Viewer) => Effect.Effect<OwedCounts>
+    readonly mark: (viewer: Viewer, ref: MessageRef, mark: OwedMark) => Effect.Effect<void, OwedNotFound>
+  }
+  ```
+
+  `mark` routes `done` to activity-done, `snoozed` to Later with `remindAt`, and `not_mine` or `not_ask` to `ambientFeedback`. Then it emits the change.
+- **Label hook.** `LabelArrivals` port in `packages/ambient/src/ports`. The `ClassifyChat` handler calls it after a `"labelled"` outcome. The implementation does three things:
+  - sends `AssistantChanged { scope: "owed" }`;
+  - enqueues `RefreshHome` for members in `assistant_members` who are in that conversation;
+  - enqueues `OwedUrgent` when the verdict priority is `urgent` (S7).
+- **Backfill** (if the owner agrees): `BackfillOwed { userId }` runs once per member on first Home open.
+  - It enqueues `ClassifyChat` for candidate messages from the last 7 days: DMs, mentions and shared channels, at most 1,000 per workspace.
+  - Add a `backfill: true` flag to the job so `isLive`'s 15-minute window doesn't skip them.
+- **API:**
+  - A new `assistant` HttpApi group in `packages/schema/src/assistant/api.ts`, with the `AssistantAccess` middleware: `GET /v1/assistant/owed?cursor=` and `PATCH /v1/assistant/owed/:conversationId/:messageId { mark, until? }`.
+  - Handlers go in `apps/server/src/routes/assistant/owed.ts`.
+- **Realtime:** one signal, `AssistantChanged { scope: "owed" | "loops" }`, not two. It needs the six touch points that every signal has:
+  - the `realtime.ts` union;
+  - `events.ts` `liveKey` and `line`;
+  - the `audience` in `realtime.ts`, which is workspace viewers;
+  - a frame in `live-events.ts`;
+  - a parser in `chat-feed.ts`;
+  - a listener in `chat-event-stream.ts`.
+- **Done when:**
+  - Pure tests cover each reason, each never-owed rule, "already replied", "a teammate replied to the customer" and "claimed by someone else".
+  - An integration test seeds one channel with two members and gets different pages for each.
+  - A `not_mine` mark writes `ambientFeedback`, and the item leaves the page.
+  - The Owed query uses the new index: `EXPLAIN` is checked in the integration test.
 
 ## S4 · App Home, first DM, settings
 
-- **Reuses:** `SlackSurfaces`, `Owed.page`, `ChatPreferences` (sealed in `member_settings.chat_preferences`, `GET`/`PUT /v1/chat/preferences`).
-- **New:**
-  - An `AssistantHome` view model rendered from the D0 fixture.
-  - On install, one DM, to the installer only.
-  - An `assistant_members` table (member, onboarded_at), so a repeat `app_home_opened` doesn't onboard again.
-  - New `ChatPreferences` fields, all with schema defaults, so there's no migration:
-    - `assistantNotifications`: per kind (`digest`, `urgent`, `run`, `draft`, `recap`), enabled, time and threshold. On by default.
-    - `reactionSignals`: per event (`claimed`, `working`, `shipped`, `failed`, `watching`), enabled, emoji, `as: user | bot`, `sharedChannels`. Off by default.
-    - `reactionTriggers`: verb (`claim`, `run`, `watch`, `done`) to emoji. Defaults 👀 🤖 🔔 ✅.
-  - The Settings → Slack tables and the App Home settings section both read these fields.
-  - Emoji options come from the standard set plus `emoji.list`.
+- **Reuses:**
+  - `SlackSurfaces.publishHome` and `postDm`, plus `Owed.page`.
+  - `ChatPreferences` (`packages/schema/src/chat/messages/saved.ts`, `GET`/`PUT /v1/chat/preferences`).
+  - The notification matrix: `NoticeSettings`, `notices-table.tsx` and `NOTICE_GROUPS`.
+  - `chat_members.time_zone`.
+- **Preferences.** Add `reactionSignals` and `reactionTriggers`. Each is `Schema.optionalWith(..., { default })`.
+  - `reactionSignals`: per event (`claimed`, `working`, `shipped`, `failed`, `watching`), `{ enabled: false, emoji, as: "user" | "bot", sharedChannels: false }`.
+  - `reactionTriggers`: `{ claim: "eyes", run: "robot_face", watch: "bell", done: "white_check_mark" }`.
+  - **DRY fix:** a new preference currently has to be written in three places (struct, `DEFAULT_CHAT_PREFERENCES` and the patch). Make every field `optionalWith` and derive `DEFAULT_CHAT_PREFERENCES = Schema.decodeSync(ChatPreferences)({})`. That leaves two places, and the patch stays `Schema.partial`.
+- **Notifications:**
+  - Add `NoticeKind`s `owed` (the digest), `owedUrgent`, `loopDraft` and `recap`. "Agent run needs you" reuses `agent`.
+  - Add `slack: Schema.Boolean` to `NoticeChannels` for delivery as a Slack DM. It defaults to on for the four new kinds and off for every existing kind.
+  - The Settings → Notifications matrix picks up the new rows and column with no new table.
+  - A digest time goes in `ChatPreferences.digestTime`, default `"09:00"`, in the member's Slack time zone.
+- **App Home:** `AssistantHome` in `packages/ambient/src/services/assistant/assistant-home.ts`.
+  - `model(viewer)` returns `HomeModel`: owed counts and the top items, loops in flight, setup progress and settings.
+  - `renderHome(model): HomeView` is pure and lives in `packages/ambient/src/domain/assistant/home-view.ts`. It's tested against the D0 fixture.
+  - Setup progress is derived, never stored. The five steps are: Slack account connected, app installed, first owed cleared, first loop claimed, notifications reviewed.
+  - A member without Avazal sees one section, "Sign in with Slack to see what you owe", plus a button. This is a page they opened themselves, not a prompt.
+- **Refreshing.**
+  - The `RefreshHome { userId }` job is deduplicated per user per 10-second bucket, then publishes.
+  - It's triggered by `HomeOpened`, `LabelArrivals`, Owed marks, loop changes and preference saves.
+  - The `assistant:<userId>` job group keeps publishes in order.
+- **First DM:**
+  - On the first Home open after the bot grant links, the installer gets one welcome DM. The `assistant_nudges (welcome, once)` unique key makes it idempotent.
+  - Nobody else gets a DM until they've opened Home or signed in.
+- **Web:**
+  - Settings → Slack, a new section: the Reactions table and trigger emoji.
+  - The emoji picker shows the standard set plus `emoji.list` from the member's token, cached per workspace for one hour.
+  - App Home's settings section writes through `SaveSettings` → `ChatPreferencesStore.set`, so both surfaces read one store.
 - **Done when:**
-  - Installing in dev shows real owed items in Home within 2 minutes.
-  - Settings changed on the web show up in Home.
+  - In dev, opening Home shows real owed items, with backfill on, within 2 minutes.
+  - Marking one done in Home removes it from the web view live.
+  - Changing a reaction emoji on the web shows up in Home.
+  - A second `app_home_opened` sends no second welcome.
+  - There are screenshots of Settings → Slack and the Notifications matrix, light and dark, and of Home in the dev workspace.
 
 ## S5 · Verbs and loops
 
+Needs S0's run-to-key binding.
+
 - **Reuses:**
   - `ReactionAdded` (`packages/slack/src/mapping/events/reaction-events.ts`).
-  - `RunControl.start` with a `ChatThread` source.
+  - `RunControl.start` with a `ChatThread { conversationId, threadRootId, messageId }` source. Run ids are deterministic per message and key, so a double 🤖 is idempotent.
   - `RunReplies.refresh` (`apps/server/src/agents/run-slack.ts`).
-  - The ids registry (`packages/schema/src/ids/prefixes.ts`).
-- **New:**
-  - A `ReactionVerbs` port called from ingest `process()` next to `AppReplies.seen`. It maps the reactor's `reactionTriggers` to a verb and ignores reactions from anyone who isn't a member.
-  - A `loop` id prefix.
-  - A `Loops` service and `loops` table: id, org, ask message ref, owner member, `stage` (`claimed | working | shipped | told | dropped`), work item, run, PR URL, and the `claimed_at`, `linked_at`, `shipped_at`, `told_at` times.
-  - Public reactions only for events enabled in the owner's `reactionSignals`, using their emoji and identity:
-    - Shared channels also need `sharedChannels` on.
-    - Bot reactions are skipped where the bot isn't in the channel.
-    - Run events go through `RunReplies.refresh`.
-  - The message shortcut opens the D0 modal with the same verbs.
-  - A `LoopChanged` realtime signal and `GET /v1/assistant/loops`.
+  - `ChatWrites` `react`, for reactions as the member.
+  - `SlackSurfaces.react`, for reactions as the bot.
+  - `makeBrandedId` and `packages/schema/src/ids/prefixes.ts`.
+- **Hook:** a `ReactionArrivals` port, called from ingest `process()` for live `ReactionAdded` changes only.
+  - Its external conversation id is mapped through `store.conversationIdOf`, as `announceArrivals` does.
+  - The implementation checks an in-memory set of assistant member ids per workspace, refreshed every 60 seconds with `Cache`. Only those reactions are enqueued as `AssistantReaction` jobs.
+  - The job reads the reactor's `reactionTriggers` and maps the emoji to a verb, or does nothing.
+  - A partner's or non-member's reaction never gets past the set.
+- **Ids:** add `"lop"` to `ID_PREFIXES`, and define `LoopId = Schema.TemplateLiteral("lop_", Schema.String).pipe(Schema.brand("LoopId"))`.
+- **Domain:** `packages/ambient/src/domain/assistant/loop.ts`, pure.
+
+  ```ts
+  export const LoopStage = Schema.Literal("claimed", "working", "shipped", "told", "dropped")
+  export const LoopEvent = Schema.Union(Claim, Start /* runId */, Link /* run | pr | workItem | issue */, Ship /* Shipment */, Tell /* messageId */, Drop)
+  export const advance: (loop: Loop, event: LoopEvent, at: Date) => Either.Either<Loop, InvalidTransition>
+  export const signalsFor: (from: LoopStage, to: LoopStage, prefs: ReactionSignals, place: { shared: boolean; botInChannel: boolean }) => ReadonlyArray<SignalReaction>
+  ```
+
+  - `advance` is the only place stages change, and a table test covers every pair.
+  - `signalsFor` returns nothing unless the owner turned that event on. In a shared channel it also needs `sharedChannels`. Bot reactions are skipped where the bot isn't in the channel.
+- **Service:** `Loops`, with `claim`, `startRun`, `watch`, `link`, `shipped`, `told`, `drop` and `list(viewer)`. Each method follows the same steps:
+  1. Load the loop with `select … for update`.
+  2. Call `advance`.
+  3. Save.
+  4. Apply `signalsFor`.
+  5. Emit `AssistantChanged { scope: "loops" }` and `RefreshHome` for the owner.
+- **Runs:**
+  - `startRun` uses the member's last-used agent key. With none, it DMs the D0 picker.
+  - Run state changes reach the loop through a `RunOutcomes` port that the run watcher (`packages/agents/src/services/run-watcher.ts`) calls on state and `PullRequest` events. That sets `working`, then links the PR URL.
+  - Run cards in Slack stay with `RunReplies.refresh`.
+- **Shortcut:** `avazal_actions` opens the D0 modal (inline lane) with the same verbs.
+- **API:** `GET /v1/assistant/loops` in the `assistant` group.
 - **Done when:**
-  - In dev, 👀 creates a loop and 🤖 starts a run, with nothing added to the message by default.
-  - Turning on a signal adds that emoji as the chosen identity.
+  - In dev, 👀 creates a loop and 🤖 starts a run. Nothing is added to the message by default.
+  - Turning on `claimed` adds 👀 as the chosen identity. A shared channel needs `sharedChannels` as well.
   - A partner's reaction does nothing.
+  - A second 👀 by another member on a claimed ask doesn't steal it. It shows "claimed by Sam" in their Home.
 
 ## S6 · Ship and tell
 
+Draft 1 assumed there was a "PR merged" event. There isn't. Merge is found only by the work-item poller, which needs a Slack List row with merge enabled. Linear deliveries are stored and never processed, and they drop the issue state.
+
 - **Reuses:**
-  - `makeWorkMergeObserver` / `eligibleMerge` and the work-completion worker.
-  - The Linear delivery store (`webhooks/linear.ts`).
-  - `DraftModel` and `should-draft` (`packages/ai/src/services/drafts/`).
-  - `ChatWrites.send` as the member.
-- **New:**
-  - A `WorkCompleted` port that the completion worker calls; `Loops.shipped` implements it.
-  - Linear issue-closed mapping into the same port.
-  - A `LoopReply` that drafts "Fixed and live" from the PR title, body and diff summary.
-  - A draft-ready DM with Send and Edit. Send posts in the original thread as the owner and sets `told_at`. Edit opens a modal.
-- **Done when:** a merged PR fixture moves the loop to shipped, the owner gets the DM (if `draft` is on), and Send posts as them in the thread.
+  - GitHub `pull_request` deliveries, which already land in the GitHub inbox (`apps/server/src/worker/github-reconciliation.ts`, `repoEvents`).
+  - The work-completion worker (`apps/server/src/worker/work-completion-worker.ts`).
+  - The Linear delivery store (`apps/server/src/routes/webhooks/linear.ts`).
+  - `DraftModel.generate` (`packages/ai/src/services/drafts/draft-model.ts`), which is only the Anthropic structured-output plumbing. The mail prompts and `shouldDraft` are mail-only and are not reused.
+  - `ChatWrites.send`, as the owner.
+- **One port for "it shipped":** `Shipments` in `packages/ambient/src/ports/shipments.ts`.
+
+  ```ts
+  export const Shipment = Schema.Union(PullMerged /* url, title, body, mergedAt */, WorkItemDone /* workItemId */, IssueClosed /* issueId, title */)
+  export interface ShipmentsShape { readonly shipped: (organizationId: string, shipment: Shipment) => Effect.Effect<void> }
+  ```
+
+  It has three producers:
+  - GitHub reconciliation, for any delivered `pull_request` closed with `merged: true` in an installed repo.
+  - The completion worker, when a `CompleteWorkItem` settles `verified`.
+  - The Linear route, for an `Issue` update whose `state.type` is `completed`. Extend the parser to keep `data.state.type`, and set `handled_at`.
+
+  `Loops.shipped` matches on the PR URL, work item or issue id, then advances the loop.
+- **Reply draft:** `LoopReply.draft(loop)` returns `Effect<ReplyDraft, DraftFailed>`.
+  - The facts are: the ask, the last 10 thread messages, the PR title and body or the issue title, the owner's name and whether the channel is shared.
+  - The prompt is `LOOP_REPLY_SYSTEM`, written in the owner's voice. The wording depends on the "when the customer is told" decision.
+  - The output schema is `{ body }`. The checks are: at most 600 characters, and no internal GitHub or Linear URLs in a shared channel.
+  - It uses `generateChecked`'s one-retry pattern, and the model comes from the existing `AI_DRAFT_MODEL` config.
+  - Evals go in `packages/ai/evals/loop-reply`: 20 fixture loops scored against a rubric (accurate, short, no internal leak, sounds like a person). A PR that changes the prompt reports the scores.
+- **Draft DM:**
+  - If `loopDraft` has `slack` on, `postDm` sends the D0 "draft ready" message with Send and Edit. Otherwise it goes to the in-app notice stream.
+  - **Send:** `ChatWrites.send` posts in the original thread as the owner, with `client_msg_id` derived from the loop id, so a double click posts once. Then `Loops.told`, and the DM is updated to "Sent".
+  - **Edit:** opens a modal prefilled with the draft (inline lane). Submitting it sends the same way.
+- **Done when:**
+  - A merged-PR delivery fixture moves its loop to shipped.
+  - The owner gets the DM.
+  - Send posts once, as them, in the thread.
+  - A Linear completed fixture does the same for an issue-linked loop.
+  - The eval scores are in the PR.
 
 ## S7 · Digest and nudges
 
 - **Reuses:**
-  - `ensure_schedule` (`infra/server.sh`) and `LocalSchedulesLive` for an hourly `AssistantDigestTick`.
-  - `makeWake` / `runWhenDue` for per-member times.
-  - `Owed.page`, `assistantNotifications`.
-- **New:**
-  - An `OwedDigest` job. It sends only when something is new or ageing, rechecks state at send time, and backs off after five ignored digests with a one-time "paused" note.
-  - A `nudges` table: member, kind, sent_at, acted_at.
-  - The Monday recap from `loops`.
-  - The pull line on shared pages, and the desktop invite after five told loops.
-- **Done when:** `TestClock` tests cover send, skip, back-off and recap.
+  - `ensure_schedule` (`infra/server.sh`) and `every(...)` in `LocalSchedulesLive` (`apps/server/src/worker/local-schedules.ts`), for one hourly `AssistantTick`.
+  - `assistant_nudges`, `Owed.page`, `NoticeSettings` and `chat_members.time_zone`.
+- **Not reused:** `makeWake` and `runWhenDue`. The hourly tick is enough, and those wakes are in-process only.
+- **Jobs:**
+  - **`AssistantTick`:** selects assistant members whose local time just crossed `digestTime` (on weekdays), and enqueues `OwedDigest { userId, date }`. On Mondays it also enqueues `Recap { userId, week }`. Dedup ids are user plus date, so a repeated tick sends nothing new.
+  - **`OwedDigest`:**
+    - It rechecks Owed when it runs and sends only if something is new since the last digest, or older than 2 days.
+    - It records the nudge.
+    - After 5 digests in a row with no `acted_at`, it sends the one-time back-off note and sets `digest_paused_at`.
+    - Any click, Home open or Owed mark sets `acted_at` and clears the pause.
+  - **`OwedUrgent`:** sent from `LabelArrivals` when the priority is `urgent` and `owedBy` the viewer. At most 3 a day per member.
+  - **`Recap`:** the last 7 days of told loops and cleared Owed items. It's skipped when both are empty.
+  - **Desktop invite:** after the fifth told loop, one nudge with the `invite, once` key.
+- **Done when:** `TestClock` tests cover send, nothing-new skip, recheck-at-send, a time-zone edge (tick at 08:59 vs 09:00 in two zones), back-off at 5, un-pause on action, recap skip, and an idempotent re-tick.
 
-## S8 · Request access (runs alongside S3–S4)
+## S8 · Request access
+
+Runs alongside S3–S4.
 
 - **Reuses:**
-  - `Billing.hasAccess`, `AccessPending`.
+  - `Billing.hasAccess` and `AccessPending`.
   - `apps/web/src/components/auth/waitlist.tsx`.
   - The match-and-grant logic in `apps/server/scripts/grant-access.ts`.
 - **New:**
-  - Move the grant logic into an `AccessGrants` service, used by both the script and review.
-  - An `access_requests` table: org, role, shared channels, "what slipped", referral code, status, reviewed_at.
-  - `POST /v1/access/requests`.
-  - The D0 form on the waitlist page.
-  - A `--review` mode in the script.
-  - A referral code read from shared-page and invite links.
-- **Done when:** a request with a referral code is credited, and approving it grants access and the `assistant` feature.
+  - Move the grant logic into an `AccessGrants` service (`apps/server/src/billing/access-grants.ts`) with `find(match)` and `grant(organizationId, features)`. The script becomes a thin CLI over it, so review and the script share one path.
+  - Split `Authentication` into identify and require-access. A `PendingAuthentication` middleware identifies the member but allows `AccessPending`, and only the request routes use it.
+  - Add the `access_requests` table, `POST /v1/access/requests` and `GET /v1/access/requests/mine`.
+  - Add the D0 form on the waitlist page (Charlie skill), with its sent and not-yet states.
+  - A referral is `?via=<userId>&from=<objectId>` on shared-page and invite links. It's kept through sign-in and stored on the request.
+  - Add `grant-access --review`, which lists pending requests with their answers, and `--approve <id>`, which grants access plus the `assistant` feature and marks the request approved.
+- **Done when:**
+  - A request with a referral stores it.
+  - Approving it flips the waitlist page to the app on the next focus.
+  - The script and review share `AccessGrants` tests.
+  - There are screenshots of the form and its states, light and dark.
 
 ## S9 · Shared pages and previews
 
-- **Scope:** `docs/plans/shared-pages.md` phases P0–P2:
-  - Slack sign-in.
-  - Auto-join by Slack workspace.
-  - `SharedFrame`.
-  - Guests, which needs access steps A1–A5.
-  - Link previews through `SlackSurfaces.unfurl`.
-- **Last:** Work Objects, after the Marketplace submission.
+`docs/plans/shared-pages.md` is the spec. It's built in three PRs, because P1 needs object-access work that doesn't exist yet.
 
-## Order
+**What's true today:**
+- `slackProvider` is link-only (`disableSignUp: true`), and it revokes Slack guests.
+- `ensure-membership` creates an empty org for any user without one.
+- `/o/$id` (`apps/web/src/routes/_authed/o/$id.tsx`) is a redirect under `_authed`. Its fallthrough sends `arun_` and `lin_` ids to chat, which is a bug.
+- `ObjectPrefix` has no `lst` or `tsk`.
+- None of `access-implementation.md` A1–A4 is built: no `Guest`, `PrincipalAuthentication`, `SharedApi`, `ObjectPolicy` or `Access`. A0 is built.
 
-D0 locally, in parallel with S1 → S2 → S3 → S4 (with S8 alongside) → S5 → S6 → S7 → S9.
+**The three PRs:**
+
+| PR | Scope | Depends on |
+|---|---|---|
+| S9a (P0) | `slack-signin` OpenID provider; team-id join rule in `planMembership`; a Slack-only user with no matching team goes to request access instead of getting an empty org; session 30 days, refreshed daily; `lst`/`tsk` prefixes and kinds; `/o/$id` out of `_authed`, with the fallthrough fixed; `SharedFrame` with list and item pages for members, gated by the synced conversation roster; incremental `lists:read`/`lists:write` at first edit | S8 (shares the authentication split) |
+| S9b (P1) | Access A1–A4, then `Guest`, `SharedApi`, the object-scoped stream, Slack guests | S9a |
+| S9c (P2) | Unfurls through `SlackSurfaces.unfurl` on `LinksShared`; Open Graph; `object_share_views`; referral credit into S8; the "pull line" on shared pages | S1, S8, S9a |
+
+**The S9a risk.** A teammate who signs in with OpenID only has no Slack token. Their page reads the org's synced list data and checks their Slack user id against the synced roster. It never calls Slack with someone else's token on their behalf. The leak tests in `shared-pages.md` are part of S9a, not S9b.
+
+Work Objects come last, after the Marketplace submission.
+
+## Order and parallel lanes
+
+```
+S0 ──┬─▶ S1 ─▶ S2 ──┐
+     ├─▶ S3 ────────┼─▶ S4 ─▶ S5 ─▶ S6 ─▶ S7
+     └─▶ S8 ─▶ S9a ─┼─▶ S9b
+D0 (Paper) ─────────┘   S1 + S8 + S9a ─▶ S9c
+```
+
+- **Running together:** S1, S3 and S8 after S0, with D0 alongside. Their write sets don't overlap: S1 owns `packages/slack`, `packages/fakes` and `infra/slack`; S3 owns `packages/ambient/**/assistant` and the `assistant` API group; S8 owns billing, authentication and the waitlist.
+- **In sequence:** S4 → S5 → S6 → S7, because each extends the one before.
+- **S9a** waits for S8, because both touch authentication.
+- **Size:** about 12 PRs (S0–S8, plus S9a, S9b and S9c). S9b is the largest.
+
+## Quality bar for the AI parts
+
+- **Owed precision:** before the digest is turned on for anyone but the owner, at least 80% of Owed items are real asks on a 200-message sample from the dev workspace. Report it in the S7 PR.
+- **Reply drafts:** the S6 eval set has 20 loops. Every prompt change reports the scores.
+- **Kill switch:** each AI path is off when its `NoticeKind` is off, and all of it is off without the `assistant` feature.
+
+## Risks
+
+- **Bot scope change:** every install has to re-consent. Do it once, in S1, while nobody uses the app.
+- **The `trigger_id` lasts 3 seconds.** Modals open only on the inline lane. Anything slow goes after a job.
+- **Ingest latency:** ports enqueue work and return. A port that queries the database inline can push live applies past 2 seconds, and they fall back to the queue.
+- **Classifier coverage:** edited messages and short asks with no `?` never get `asksActionP`. Owed misses them, and that's acceptable for v1. Measure it in the precision sample.
+- **The customer heuristic:** a teammate who isn't in Slack Connect but replies from another channel doesn't count. Claiming fixes it by hand.
+
+## Corrections to draft 1
+
+- The Slack fake is at `packages/fakes/src/slack`, not `packages/slack-fake`. `makeBotCredentials` is in `connections/bot-token.ts`. `assertSandboxTeam` is in `scripts/sandbox-team.ts`.
+- `effect-service-design` doesn't exist. Use `effect-best-practises`.
+- `AppReplies` is a chat-sync service, provided only on the job path. S0 fixes that.
+- `NEEDS_REPLY_THRESHOLD` and the tab `tabOf` are mail and file-tab code. Owed uses ambient's `ASKS_ACTION`.
+- `assistantNotifications` would duplicate `NoticeSettings`. `owed_marks` would duplicate activity-done and Later. `nudges` and `assistant_members.onboarded_at` are merged into `assistant_nudges`.
+- There is no "PR merged" event or Linear issue-closed mapping, so S6 adds `Shipments`.
+- There is no claim object, and no run-to-work-item link. S5 adds `loops`.
+- Interactivity isn't handled anywhere, and socket mode drops it. S1 and S2 add it.
+- `blocks.validate` doesn't exist. `data_table` isn't allowed in modals.
+- `app_mentions:read` and the bot `emoji:read` scope are dropped, because no step uses them.
+- In `access-implementation.md` the steps are A0–A4. Only A0 is built.
+- Paper is reachable from the swarm, so D0 doesn't have to run locally.

@@ -70,7 +70,7 @@ Session lifetime is set explicitly to 30 days, refreshed daily (`expiresIn`, `up
 
 ## Access
 
-This needs the parts of `access.md` that aren't built yet: the `Guest` principal, `SharedApi`, `PrincipalAuthentication`, `ObjectPolicy` and the `Access` service (steps A1–A5 in `access-implementation.md`).
+This needs the parts of `access.md` that aren't built yet: the `Guest` principal, `SharedApi`, `PrincipalAuthentication`, `ObjectPolicy` and the `Access` service (steps A1–A4 in `access-implementation.md`; A0 is built).
 
 - **Native access** comes from the synced conversation roster. A Slack Connect member appears there with their own team, and the guest check matches the Slack `user_id` from sign-in against it.
 - **Verbs** come from the list itself. `TaskCapabilities` (`create`, `comments`) and Slack's own list permissions already say what this viewer may do. Guests get exactly that.
@@ -138,7 +138,7 @@ Two new tables:
 | Phase | Scope | Done when |
 |---|---|---|
 | P0 | `slack-signin`, team-based auto-join, `/o/$id` out of `_authed`, `SharedFrame` with list and item pages for **members**, incremental list scopes on the first edit | A teammate with no Avazal account goes from a link in Slack to ticking an item in under 10 seconds |
-| P1 | `Guest` (access A1–A5), `SharedApi`, the object-scoped stream, Slack guest accounts | A Mintlify engineer ticks an item on Autumn's shared list |
+| P1 | `Guest` (access A1–A4), `SharedApi`, the object-scoped stream, Slack guest accounts | A Mintlify engineer ticks an item on Autumn's shared list |
 | P2 | Unfurls, Open Graph, view tracking and referral credit | Pasting a link in Slack shows the card. A request that came from a page is credited. |
 | P3 | Anyone with the link, canvases, agent run pages, presence | The Share menu has both levels, and canvases open as pages |
 
