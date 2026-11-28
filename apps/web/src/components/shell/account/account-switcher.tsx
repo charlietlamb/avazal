@@ -66,11 +66,9 @@ export function AccountSwitcher({
         <span className="flex-1">Switch account</span>
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent
-        alignOffset={-4}
         className="w-64"
         data-design="accounts-menu"
         onKeyDown={switchByNumber}
-        sideOffset={9}
       >
         <DropdownMenuGroup>
           {accounts.map((account) => (
