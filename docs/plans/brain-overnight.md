@@ -13,15 +13,15 @@ Also read: `chat-requests.md` (S5 `chat_tracking`), `notification-settings.md` (
 
 ## 0. Scope for the night
 
-| In | Stretch (only if its lane is idle by H9) | Out (blocked, see §9) |
+| Tonight | Night 2 (scheduled in §3, "Access track") | Out |
 |---|---|---|
-| S0–S6, S8, S9a, S9c, A0–A5, J1, A0.2, D0 spec docs and fixtures | S9b (needs AI A1.1–A3.2: no `Access`, `Guest`, `access_grants` or `SharedApi` exists), S9d (needs S9b) | A6 (needs `ambient-backend.md` PR 4; `packages/agents/src/loop` doesn't exist) |
+| S0–S6, S8, S9a, S9c (without `viewed`), A0–A5, J1, A0.2, AI A1.1a and A1.2, D0 spec docs and fixtures | AI A1.1b–A4, S9b, S9d, S9c `viewed` events: about 11.5 hours that have to run in order after A0.2, so they can't finish inside tonight's 11.5-hour build window | A6: it needs `ambient-backend.md` PR 4's `AgentLoop`, and `packages/agents/src/loop` doesn't exist |
 
 Everything ships dark behind `assistant` and `triggers` (S0, A0), so a partly built `brain` is safe to merge to `main` later.
 
 ## 1. Branch model and merge protocol
 
-**Branch names.** Git can't hold a branch `brain` and branches `brain/<x>` at the same time (`fatal: cannot lock ref 'refs/heads/brain/l0': 'refs/heads/brain' exists`, checked in a scratch repo). So the lane branches are `brain-<lane>/<unit>`, for example `brain-l4/a1`.
+**Branch names (confirmed by the coordinator).** The integration branch is `brain`. Lane branches are `brain-<lane>/<unit>`, for example `brain-l2/s3`, and red-team branches are `brain-r<N>/<case-id>`. There is no other scheme: git can't hold `brain` and `brain/<x>` at once.
 
 | Rule | Detail |
 |---|---|
@@ -109,6 +109,8 @@ Paper file `01M8J2HGVJV68BAQQCHM2VS245` ("Avazal · Slack assistant + Triggers v
 | D7 | An unfurl shows content only when everyone who can read the posting channel can see the object; otherwise a shared or guest channel gets the generic "Shared from Avazal" card, and a private source in an internal channel gets "<name> shared a todo list from a private channel at <workspace>" with no content | `1TC-1` | SP Slack unfurls | one pure `unfurlCard(object, postingRoster, objectRoster)` in `packages/slack/src/render/unfurl.ts` (new), reusing the TV R/D roster check rather than a second copy. L2 | UF-02–UF-09, LK-15 |
 | D8 | Emoji render from Slack emoji names through `chat_emoji` (`ChatReads.emoji`) on cards, shared pages and settings | `1AX-1`, `3VX-2` | SP Slack unfurls; SA S4 Web | L2 cards, L5 pages | UF-10, UF-11 |
 | D9 | `PAUSE_LABEL` gains `no_credits: "No credits"` with "Until midnight" and "Key revoked" | `146-2`, `3JW-2` | TV Scheduling 7 | `packages/schema/src/ambient/triggers/pause-notice.ts`, in W0a with `PauseReason`. L0 | TP-10, TP-11 |
+| D11 | L5 owns the web Owed view (W2, against S3's API) and In chat (W3, once S5 and S6 merge); no SA step owned them | `9Y-2`, `3BJ-2`, `PW-2` | SA S4 Web (Owed); S5, S6 | the §3 "Owed web" and "In chat" units | `71-assistant-owed`, `65-ambient-pill` |
+| D12 | S9c ships unfurls, Open Graph and referral credit tonight. Its `viewed` events are `access_events` rows (AI A2.1, written by A4), so they ship in night 2 | `1TC-1` | SA S9c, AI A2.1, A4 | §3 access track | — |
 | D10 | "DM me" and "In app" aren't routes; schedules can't use "Drafts in the thread" (server-side, D4); a `team` rule posting in a shared channel without asking needs the Avazal agent, so overnight (A6 out, §9 Q2) such a post always asks first | `2MR-2`, `261-2` | TV "Report routes", leak tests | `ReportRoute` has no DM or in-app variant; route pill copy. L4, L6 | RD-09, LK-17, SC-25 |
 
 Bot scopes and `BOT_EVENTS` (S0) go to L2 with S1, because they live in `packages/slack` and `infra/slack`. Run-to-key binding (S0) goes to L1, because it lives in `packages/auth/src/agents/**` (§9 Q5).
@@ -119,8 +121,8 @@ Bot scopes and `BOT_EVENTS` (S0) go to L2 with S1, because they live in `package
 
 | Lane | Area | W0 (H0–3.5) | W1 (H3.5–6.5) | W2 (H6.5–9.5) | W3 (H9.5–11.5) |
 |---|---|---|---|---|---|
-| **L0** | Contracts, delivery, tracking; owns migrations | W0a (C1 ≈ H2), W0b | S4a delivery path | S5 verbs and tracking | migration desk, fixes |
-| **L1** | Auth and sharing backend | A0.2 + run-to-key binding | S8 backend | S9a backend | S9c-b (Open Graph, referral credit), then S9b stretch |
+| **L0** | Contracts, delivery, tracking; owns migrations | W0a (C1 ≈ H2), W0b | S4a delivery path | S5 verbs and tracking | S9c-b (Open Graph, referral credit), migration desk, fixes |
+| **L1** | Auth, sharing and access backend | A0.2 + run-to-key binding | S8 backend | S9a backend | AI A1.1a (access schemas and errors), A1.2 (`Access` core on fake policies) |
 | **L2** | Slack | S1 + S0 scopes and manifests | S2 | S4b Home, welcome, Home settings | A4 Turn-on card, A5 DM entry, S9c-a unfurls |
 | **L3** | Jev, Owed, models | J1 | S3 | S6 (against the frozen `Tracking`; merges after S5) | A5 backend |
 | **L4** | Triggers engine | A2 pure (`schedule.ts`, DST tables), stacked on C1 | A1 (+ A0 engine, pause notice) | A2 | A4 backend |
@@ -133,7 +135,7 @@ Bot scopes and `BOT_EVENTS` (S0) go to L2 with S1, because they live in `package
 ```
 W0a(C1) ─┬─ W0b ─┬─ S1 ─ S2 ─┬──────────────── S4b ─┬─ A4 ─ A5
          │       │           │                     │
-A0.2 ────┼───────┼─ S8 ─ S9a ┼─ S9c ─ (S9b*) ─ (S9d*)
+A0.2 ────┼───────┼─ S8 ─ S9a ┼─ S9c ─ A1.1a ─ A1.2 ┄┄ night 2 ┄┄▶ (access track)
          │       │           │
 J1 ──────┼───────┴─ S3 ──────┼─ S4a ─ S5 ─ S6 ─────┘
          │                   │   ▲         ▲
@@ -147,6 +149,26 @@ A4 needs A1, S2, S3.  A5 needs A1–A4, J1, S2, S6.  A6 out.
 - **Critical path:** W0a → W0b → S3 (after J1) → S4a → S5 → S6 merge → A5 ≈ 12 hours. S6 is built in parallel against the frozen `Tracking` shape and only waits for S5 to merge. Second path: A1 → A2 → A3 wiring.
 - **8 agents busy:** every lane has queued work at every wave. L7 fills gaps by turning finished units into red-team targets.
 
+### Access track and S9b (night 2)
+
+S9b needs AI A1.1–A4 (`access-implementation.md`). A0.1, A0.3 (`member_departures`) and the encryption merge are already on `main`. The rest has to run in order:
+
+| Step | Hours, with review | Runs beside | Night |
+|---|---|---|---|
+| A0.2 | 2.5 | — | tonight, W0 (L1) |
+| A1.1a: shared schemas and errors (`packages/schema/src/access/{object-ref,level}.ts`, `packages/access/src/domain/errors.ts`) | 0.5 | — | tonight, W3 (L1) |
+| A1.2: `Access` core on fake policies (`packages/access/src/{access,policy}.ts`) | 1.5 | — | tonight, W3 (L1) |
+| A1.1b: `accessCases` spread into every error mapper | 0.5 | — | night 2. It edits mappers that every lane touches tonight |
+| A1.3 mail and calendar policies ∥ A1.4 chat policy | 1.5 | each other | night 2 (two lanes) |
+| A1.5 contacts policy, `access-live.ts` | 1 | — | night 2 |
+| A2.1 grants and events tables | 1.5 | A3.1 rosters | night 2 |
+| A2.2 `AccessApi`, `SharedChanged` | 1.5 | A2.3 share dialog (web) | night 2 |
+| A3.2 `PrincipalAuthentication`, `SharedApi` | 2 | A4 `AccessLog` (gives S9c its `viewed` events) | night 2 |
+| S9b `Guest` pages, object stream, Slack guests | 1.5 | — | night 2 |
+| S9d link grants, canvases, run pages | 2 | — | night 2 |
+
+**Why S9b isn't tonight:** even with two agents, the chain from A0.2 to S9b is 2.5 + 0.5 + 1.5 + 0.5 + 1.5 + 1 + 1.5 + 1.5 + 2 + 1.5 = 14 hours. It would merge at about H14, 2.5 hours past the H11.5 build cutoff. It would also take L1 away from S8, S9a and S9c-b, about 8 hours of work that S9b itself depends on, and the other 7 lanes are full. Night 2 starts from A1.1b on the `brain` tip with two lanes, ending with S9d at about H11.5.
+
 ### Ownership (disjoint between lanes active at the same time)
 
 A path belongs to exactly one lane per wave. "→" marks a handoff, which happens only once the earlier PR has merged.
@@ -158,7 +180,8 @@ A path belongs to exactly one lane per wave. "→" marks a handoff, which happen
 | `packages/schema/src/slack/**` | L0 | L2 | L2 | L2 |
 | `packages/schema/src/ambient/{verdict,policy,classification}.ts` | L0 | L3 | L3 | L3 |
 | `packages/schema/src/ambient/triggers/**` | L0 | L4 | L4 | L4 |
-| `packages/schema/src/{access/requests.ts,refs/**}` | L0 | L1 | L1 | L1 |
+| `packages/schema/src/{access/requests.ts,refs/**}` | L0 | L1 | L1 | L1 (refs), L0 (`requests.ts`, S9c-b referral credit) |
+| `packages/schema/src/access/{object-ref,level}.ts`, `packages/access/**` (new) | — | — | — | L1 |
 | `apps/server/src/routes/authentication.ts` | L0 (W0b) → L1 | L1 | L1 | L1 |
 | `apps/server/src/worker/worker-live.ts`, `apps/server/src/assistant/ambient-jobs.ts`, `apps/server/src/layers/*` (not `brain-l*`) | L0 | L0 | L0 | L0 |
 | `apps/server/src/layers/brain-l<N>.ts` | L<N> | L<N> | L<N> | L<N> |
@@ -223,9 +246,9 @@ Spec sections are the source of truth. "Done when" is copied from the spec and t
 | S9a | L1 + L5 | Members' shared pages | SA S9a, SP P0 | `TasksTab`, `TaskItemPane`, synced roster, `objectUrl` | SP P0 done-when (link to ticked item in under 10 seconds, timed in e2e); SP leak tests; the `/o/$id` fallthrough fixed for `arun_` and `lin_` | integration (slack-fake): OpenID sign-up, team join, revoked; e2e `75-shared-list.spec.ts`; SP cases | list, item, sign-in card, denied, request, gone; light and dark |
 | S6 | L3 | Ship and tell | SA S6 | `WorkPull`, Linear store, `DraftModel`, `ChatWrites.send`, `ChatDrafts` | SA S6 done-when; `tracking-reply` scores in the PR | DR cases; eval suite | DM states from board `D4-1` |
 | A4 | L4 + L2 + L6 | Tools | TV "One tool surface" | `Triggers` service, `Triggers.toggle` | TV "One tool surface" tests (every entry × every actor); an agent's create saves off; Turn on card works from Slack | AK cases | Turn on card (Slack); off row on the web |
-| S9c | L2 (a), L1 (b) | Unfurls, Open Graph, referral credit | SA S9c, SP Slack unfurls | `SlackSurfaces.unfurl`, `LinksShared` | Pasting a link shows the card (fake plus real dev); a request from a page is credited; `viewed` events deferred (§9 Q4) | UF cases (D6–D8) | unfurl cards: full, private-source wording, generic; the pull line |
+| S9c | L2 (a), L0 (b) | Unfurls, Open Graph, referral credit | SA S9c, SP Slack unfurls | `SlackSurfaces.unfurl`, `LinksShared` | Pasting a link shows the card (fake plus real dev); a request from a page is credited; `viewed` events ship in night 2 with AI A4 | UF cases (D6–D8) | unfurl cards: full, private-source wording, generic; the pull line |
 | A5 | L3 + L6 + L2 | Plain words | TV "Plain words to a rule" | `DraftModel.object`, `retryOnce`, `HarnessKeys.list` | `trigger-describe` suite: 48 cases (10 `Clarify`, 10 `post` negatives), scores in the PR; DM entry Save/Edit/Cancel | DS cases | Describe input (board `261-2`); DM describe reply |
-| S9b*, S9d* | L1 | Guests, link grants | SA S9b/S9d, AI A1.1–A3.2 | access.md | SP P1/P3 done-when | AI tests | if reached |
+| A1.1a, A1.2 | L1 | Access schemas, errors and the `Access` core | AI A1.1 (schemas and errors only), A1.2; `access.md` | `packages/schema/src/access/org-permissions.ts`, the existing not-found helpers | AI A1.2 done-when: highest of native and grants, agent cap, guest, `NotVisible` vs `NotPermitted`; nothing wired into a route yet | unit tests on fake policies | — |
 
 ## 4. Test plan per layer
 
@@ -707,7 +730,7 @@ Total: 27 OW, 11 UR, 18 NT, 9 RS, 14 AK, 17 LK, 9 RD, 9 LR, 27 SC, 11 TP, 9 HM, 
 | `1TC-1` Sign-in and access | L5 (web), L2 (unfurls) | sign-in, denied, request, gone; unfurl cards: full list, full item, private-source wording, generic "Shared from Avazal" |
 | `1-1` App Home, `D4-1` DMs, `OB-1` Shortcut modal, `ZV-1` Edit draft | L2 | Home (Owed, setup n of 5, in flight); every DM on `D4-1`; the modal; edit draft |
 
-The read-only link bar is captured only if S9d is reached. Slack surfaces are captured in the dev workspace through the real-Slack browser session at `app.slack.com`. If the session is invalid, the report lists them as unverified and attaches the fixture JSON from `packages/slack/fixtures/blocks/` next to its board.
+The read-only link bar is captured in night 2, with S9d. Slack surfaces are captured in the dev workspace through the real-Slack browser session at `app.slack.com`. If the session is invalid, the report lists them as unverified and attaches the fixture JSON from `packages/slack/fixtures/blocks/` next to its board.
 
 **Real-Slack checks** (dev workspace `T0CB9435L4X`, channel `C0CBZASTGE8`, every script behind `assertSandboxTeam`): Home publish; welcome once; DM with buttons; a click round-trips through interactivity; 👀 creates a row; Send posts as the test user in a thread; unfurl of `avazal.com/o/lst_…`; `views.publish` rate measured. These need the dev app's manifest updated with the new scopes, events, shortcut, interactivity URL and unfurl domain (§9 Q10).
 
@@ -721,7 +744,7 @@ Goal: <one line>.  Spec: <doc § and line range>.  This plan: docs/plans/brain-o
 Read first: AGENTS.md; .agents/skills/{effect,effect-composition,effect-best-practises} (backend) or charlie, design-system, no-layout-shift, quality-bar (web); code-standards; no-comments; tdd; principle-sequence-verifiable-units; principle-make-operations-idempotent; cloud-e2e.
 Owned paths (write only these): <from §3>.  Frozen contracts you consume: <§2 rows>.
 Reuse, don't rebuild: <list>.  Done when: <copied>.  Tests: <case ids + commands>.  Screenshots: <list or none>.
-Rules: schema first; Context.Tag + Layer.effect; Effect.fn spans; Clock; no // comments, no any, no casts; no attribution.
+Rules: PR base is brain, never main; you don't merge. Schema first; Context.Tag + Layer.effect; Effect.fn spans; Clock; no // comments, no any, no casts; no attribution.
 Need a DB change, or a path you don't own? Message L0 or the owner. Never edit it.
 Report: PR number, the check outputs (tails), test counts, screenshots, what you could not run, defects found in others' code.
 ```
@@ -742,6 +765,8 @@ Report: PR number, the check outputs (tails), test counts, screenshots, what you
 - Merge conflicts follow §1.
 - Never `--no-verify`, never force-push `brain`.
 
+**PR targets.** Every lane PR's base is `brain`, never `main`; only the merge steward merges into `brain`, and only the coordinator opens `brain` → `main`. The swarm's child rules (`SWARM.md`) currently say "merge cleanly to main yourself once checks pass". At kick-off, before any brief goes out, the coordinator replaces that line with "Open your PR into `brain`. The merge steward merges it. Never push to or merge into `main`." The brief template below repeats it.
+
 **Budget and stop conditions.**
 - At most 8 agents at once, and no more than 2 respawns per unit.
 - Build cutoff H11.5. Break-it ends at H13.5. Validation ends at H15.5.
@@ -754,6 +779,7 @@ Report: PR number, the check outputs (tails), test counts, screenshots, what you
 brain @ <sha> · final PR #<n> (open, not merged)
 Merged to brain: <table: unit · PR · lane · checks · notes>
 Deferred: <unit · reason>
+Out by design: A6 (no `AgentLoop`). Night 2: AI A1.1b–A4, S9b, S9d, S9c `viewed` (§3 access track), with what's left of it
 Tests: unit <n pass/fail> · property <n, runs> · integration <n> · e2e <n> · contract <n> · real Slack <pass|skip+why> · evals <suite: score vs gate>
 Fuzz cases: <implemented>/<285> · failing-marked <n>
 Defects: open P0 <n> · P1 <n> · P2 <n> · P3 <n> (links into brain-defects.md); fixed overnight <n>
@@ -775,17 +801,13 @@ Local follow-ups for the owner: <Autumn features, Slack manifest, deploy, sessio
 | `views.publish` and `chat.postMessage` rate limits during tests | trailing-edge debounce; the dev workspace only; HM-05 measures it |
 | Long runs exhaust an agent's context | units sized to ≤ 3 hours; split stacks; respawn with a summary |
 | A model judge for evals is costly or slow | suites run once per prompt change and once at E3 |
-| Scope creep into S9b/AI A1–A3 | stretch only, after H9, and never blocks the final gate |
+| Access work runs into tonight's build cutoff | Tonight only A1.1a and A1.2, which are pure and wired into no route; the rest is night 2 (§3) and never blocks the final gate |
 
 ### Open questions with defaults
 | # | Question | Default |
 |---|---|---|
-| Q1 | The owner asked for `brain/<lane-id>` branches, which git refuses next to `brain` | `brain-<lane>/<unit>` |
 | Q2 | A6 needs `ambient-backend.md` PR 4 (`AgentLoop`); `packages/agents/src/loop` doesn't exist | A6 is out. `TriggerAgent.Avazal` decodes, but the editor and describer hide it until A6; rules 2–5 are validated with a connected fake key |
-| Q3 | S9b needs AI A1.1–A3.2 (no `access_grants`, `Access`, `Guest`, `SharedApi`, `PrincipalAuthentication`) | Stretch only; S9d follows it |
-| Q4 | S9c's `viewed` events are `access_events` rows, which arrive with AI A2.1 (inside S9b), but SA lists S9c as needing only S1, S8 and S9a | S9c ships unfurls, Open Graph and referral credit (on `access_requests`); `viewed` moves to S9b |
 | Q5 | S0 "run-to-key binding" has no schema or acceptance in any spec | L1 writes a short addendum in its W0 PR: a run's key is checked against the run on `x-avazal-run` requests, and the key stops working after the run ends (PD-07). The coordinator approves it before code. S5 waits for it, per SA |
-| Q6 | The web Owed view and "In chat" (boards `9Y-2`, `PW-2`) have no owning step in SA | The design is finished: L5 builds Owed (D1) in W2 against S3's API, and In chat in W3 once S5 and S6 merge |
 | Q14 | The design review's redesigned boards are still in progress; the board ids above stand and new state boards will be added | The boards as of 2026-11-28 are the reference. A change reaches lanes only through the coordinator, as an edit to the D rows in §2; UI lanes add new state boards to the §7 table and retake the affected screenshots |
 | Q15 | D7 names two reduced cards; SP doesn't say which wins when a private source is pasted into a shared channel | The generic card wins (UF-07), so the partner team never learns a private channel exists |
 | Q7 | Autumn features `assistant` and `triggers` are created by the owner | Dev uses `grant-access --feature=assistant,triggers` (`bun --cwd apps/server billing:grant-access`); hermetic tests use the fake billing. Not needed to merge, because it ships dark |
