@@ -228,8 +228,10 @@ export function DropdownMenuSubContent({
   return (
     <MenuPopup
       align="start"
+      alignOffset={-4}
       className={cn("min-w-48", className)}
       side="right"
+      sideOffset={9}
       {...props}
     />
   );
