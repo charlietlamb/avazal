@@ -72,7 +72,7 @@ The assistant and triggers ship dark behind `assistant` and `triggers` (S0, A0).
 | 2 | `AmbientJob` union with every payload: `RefreshHome {userId}`, `RunAssistantCall {actor, action: AskAction}`, `RunReaction`, `DeliverNotice {receiptId}`, `FireTrigger {triggerId, fired}`, `TriggerTick`; `ambientGroupOf` (`assistant:<userId>`, `home:<userId>`, `notice:<receiptId>`, trigger id, `trigger-tick`) | `packages/ambient/src/domain/jobs.ts` (new) | SA S0, TV Services | L0, L2, L4 |
 | 3 | `Notify.subject: ObjectRef` plus a `Schema.transform` from stored `{conversationId, messageId}`; `NoticeTemplate` + `urgent`, `draft_ready`, `agent_report`, `welcome`, `trigger_paused`; `outcome` (`asks`, `finished`, `failed`) for `agent_report`; `triggerId` + `PauseReason` for `trigger_paused`; `{dmChannel, dmTs}` optional on the effect; `BUDGETED_TEMPLATES = needs_you, fyi, done, urgent` | `packages/schema/src/ambient/effects.ts` | SA "One delivery path" | L0, L3, L4, L6 |
 | 4 | Step keys: one module of builders, so no lane formats a key by hand: `runNotice(runId, outcome, seq)`, `triggerPaused(triggerId, since)`, `channelDraft(runId, conversationId)`, `listRow(runId, listId)`, `welcome(userId)`, `draft(trackingKey, shipmentKey)`, `urgent(conversationId, messageId, userId)` | `packages/schema/src/ambient/step-keys.ts` (new) | SA, TV "One path" | L0, L2, L3, L6 |
-| 5 | `NoticeKind` + `urgent`; `NoticeReason` + `urgent`; `slackDm` optional on `NoticeChannels` with defaults per kind (`urgent`: desktop on, in-app on, Slack DM off, per D3); `PAUSE_LABEL.no_credits = "No credits"` (D9); `NOTICE_CHANNELS` replaces `SLACK_NOTICE_KINDS`/`isSlackNoticeKind`; struct and defaults derived from `NoticeKind.literals` | `packages/schema/src/chat/notices/notice-settings.ts`, `notice.ts` | SA S4 | L0, L5 |
+| 5 | `NoticeKind` + `urgent`; `NoticeReason` + `urgent`; `slackDm` optional on `NoticeChannels` with defaults per kind (`urgent`: desktop on, in-app on, Slack DM off; `agent`: Slack DM on, SA S4; per D3); `PAUSE_LABEL.no_credits = "No credits"` (D9); `NOTICE_CHANNELS` replaces `SLACK_NOTICE_KINDS`/`isSlackNoticeKind`; struct and defaults derived from `NoticeKind.literals` | `packages/schema/src/chat/notices/notice-settings.ts`, `notice.ts` | SA S4 | L0, L5 |
 | 6 | `ChatPreferences` gains `reactionSignals`, `reactionTriggers` and `defaultAgent`, every field `optionalWith`, and `DEFAULT_CHAT_PREFERENCES = Schema.decodeSync(ChatPreferences)({})`; `SavedSource` + `assistant`; a disjoint-emoji filter | `packages/schema/src/chat/messages/saved.ts` | SA S4, S6 | L0, L2, L5 |
 | 7 | `VerdictReason` + `thread_ask` and `customer_ask`; `Verdict.owed: direct \| thread \| customer \| null` | `packages/schema/src/ambient/verdict.ts` | SA S3 | L3, L0 |
 | 8 | `AmbientPolicy { version, thresholds }`; `FeedbackKind` + `not_mine` and `not_ask` | `packages/schema/src/ambient/policy.ts` (new), `classification.ts` | TV J1 | L3 |
@@ -88,19 +88,20 @@ The assistant and triggers ship dark behind `assistant` and `triggers` (S0, A0).
 | 18 | `EvalSuite { cases, run, score, gate }` interface | `packages/ai/evals/suite.ts` (new, interface only; J1 fills it in) | TV J1 | L3 |
 | 19 | Migration `0107_brain` (one file): `ambient_feedback_kind_check` (`not_mine`, `not_ask`); `ambient_labels.answers jsonb` and `text_hmac bytea` (edit relabel, §9 Q8); `chat_drafts_source_check` (`assistant`); `chat_accounts.home_opened_at`; table `chat_tracking` (the `chat-requests.md` slice plus SA columns, `sameTenant`); table `access_requests` (unique `(organization_id, user_id)`); `triggers` columns `kind`, `schedule`, `next_run_at`, `lease_until`, `agent_kind`, `routes` (default `[{"_tag":"Thread","mode":"draft"}]`), sealed `when` nullable, `triggers_paused_reason_check` regenerated, `triggers_due_idx`; `agent_runs.{preapproved, places, reads}` | `packages/db/src/schema/**`, `packages/db/drizzle/0107_*` | SA Data model, TV Storage, A3 | all |
 | 20 | `SharedApi` group, members only in night 1: `GET /v1/shared/:id` returns `SharedObject` for a member who can see it, or a `SharedCard` for every other state; list and item routes under `/v1/shared/lists/:fileId/{tasks,items,items/:itemId}` mounted for `Member`; the `SharedViewer` middleware tag (provides `Option<Member>`, never fails). AI A3.2 later swaps `SharedViewer` for `PrincipalAuthentication` and adds `Guest` | `packages/schema/src/shared/api.ts` (new) | SP API, SA S9a | L1, L5 |
-| 21 | A0.2: `Membership.lookup`/`resolve` return `Option<Member>`; `Authentication` fails with `NoOrganization` instead of creating an org for a guest; the fixtures return `Member` (sketch below) | `packages/auth/src/membership/membership.ts` (new), `packages/testing/src/fixtures.ts` | AI A0.2, `access.md` "One service resolves the member" | L1 writes it as A0.2's first commit (by H1, on C0, announced as frozen); S8 and S9a build against it |
+| 21 | A0.2: Ensure (auto-join or create) moves out of `session.create.before` into `Authentication`, which fails with `NoOrganization` for a guest instead of creating an org; the fixtures return `Member` (sketch below). `Membership.lookup`/`resolve` already return `Option<Member>` and don't change | `packages/auth/src/membership/membership.ts` (exists; `lookup`/`resolve` already return `Option<Member>`, `membership.ts:13–21`), `packages/testing/src/fixtures.ts` | AI A0.2, `access.md` "One service resolves the member" | L1 writes it as A0.2's first commit (by H1, on C0, announced as frozen); S8 and S9a build against it |
 
 ### Contract sketches (Effect Schema)
 
 These fix the fields every consumer reads. W0a writes them as shown; anything a spec leaves open is decided here, so no row above is still open. Existing types are imported (`Member`, `UserId`, `MemberId`, `ConversationId`, `MessageRef`, `AskAction`, `AgentRunId`, `ObjectRef`).
 
 ```ts
-// A0.2 · packages/auth/src/membership/membership.ts
+// A0.2 · packages/auth/src/membership/membership.ts (exists as shown; A0.2 changes Authentication and the fixtures)
 class Membership extends Context.Tag("@avazal/auth/Membership")<Membership, {
   readonly lookup: (userId: UserId, organizationId: OrganizationId) => Effect.Effect<Option.Option<Member>>
   readonly resolve: (userId: UserId, active: Option.Option<OrganizationId>) => Effect.Effect<Option.Option<Member>>
 }>() {}
-// Authentication: session -> Membership.resolve -> Member; None -> NoOrganization (never an empty org for a guest).
+// Authentication: session -> Membership.resolve -> Member; None -> Ensure (auto-join or create) unless guest -> NoOrganization
+// (access.md "Ensure runs on first use"; never an empty org for a guest).
 // Fixtures: seedOrganization / seedMember return Effect<Member> (today: insertMembership's row).
 
 // packages/schema/src/assistant/owed.ts
@@ -117,9 +118,10 @@ const OwedItem = Schema.Struct({
 const OwedCursor = Schema.Struct({ askedAt: Schema.DateTimeUtc, messageId: Schema.String })
 const OwedPage = Schema.Struct({ items: Schema.Array(OwedItem), next: Schema.optional(OwedCursor) })
 const OwedCounts = Schema.Struct({ yours: Schema.NonNegativeInt, customers: Schema.NonNegativeInt, urgent: Schema.NonNegativeInt })
-const OwedMark = Schema.Union(
-  Schema.TaggedStruct("done", {}), Schema.TaggedStruct("not_mine", {}), Schema.TaggedStruct("not_ask", {}),
-  Schema.TaggedStruct("snoozed", { until: Schema.DateTimeUtc }))
+const OwedMark = Schema.Struct({   // PATCH /v1/assistant/owed/:conversationId/:messageId body (SA S3 API)
+  mark: Schema.Literal("done", "not_mine", "not_ask", "snoozed"),
+  until: Schema.optional(Schema.DateTimeUtc),   // required when mark is "snoozed", 400 otherwise
+})
 
 // packages/schema/src/assistant/tracking.ts
 const TrackStage = Schema.Literal("open", "claimed", "shipped", "told", "done")
@@ -136,7 +138,8 @@ const HomeModel = Schema.Struct({
   yours: Schema.Array(OwedItem).pipe(Schema.maxItems(5)), customers: Schema.Array(OwedItem).pipe(Schema.maxItems(5)),
   inFlight: Schema.Array(TrackingView).pipe(Schema.maxItems(5)),
   setup: Schema.Struct({ done: Schema.Int.pipe(Schema.between(0, 5)), steps: Schema.Array(Schema.Struct({
-    id: Schema.Literal("connect", "default_agent", "reactions", "urgent_dm", "first_claim"), done: Schema.Boolean })) }),
+    id: Schema.Literal("slack_connected", "app_installed", "first_owed_cleared", "first_claim", "notifications_reviewed"),
+    done: Schema.Boolean })) }),   // SA S4 App Home: derived, never stored
   settings: Schema.Struct({ reactionSignals: ReactionSignals, urgentDm: Schema.Boolean, defaultAgent: Schema.optional(Schema.String) }),
   signedIn: Schema.Boolean,
 })
@@ -175,7 +178,11 @@ class Tracking extends Context.Tag("@avazal/ambient/Tracking")<Tracking, {
 const SharedCard = Schema.Struct({
   state: Schema.Literal("sign_in", "denied", "request", "gone"),
   workspaceName: Schema.optional(Schema.String), kind: Schema.optional(Schema.Literal("list", "item")),
-})   // never a title or content: the redacted card (SP "Who sees what")
+  sharerName: Schema.optional(Schema.String),
+  source: Schema.optional(Schema.Union(
+    Schema.TaggedStruct("Channel", { name: Schema.String }), Schema.TaggedStruct("Private", {}))),
+})   // "Sam shared a todo list from #team at Autumn"; Private reads "a private channel" (SP "Who sees what").
+     // Never a title or content: the redacted card
 ```
 
 ### W0b, S0 behaviour
@@ -200,7 +207,7 @@ Paper file `01M8J2HGVJV68BAQQCHM2VS245` ("Avazal · Slack assistant + Triggers v
 |---|---|---|---|---|---|
 | D1 | Owed is a web Home view between "Drafts & sent" and "Later". Snooze moves an ask to Later. Row actions: Claim, Done, Snooze, Not mine, Not an ask | `9Y-2`, `3BJ-2` | SA S4 Web; Snooze is `AmbientEffects.remind`, a `chat_later` item (S3). #743 made Notifications one prioritised inbox with a filter menu and no tabs, but left the sidebar's view rows (Drafts & sent, Later) in place. So Owed stays a view with its own sidebar row, not a Notifications filter or group: Notifications lists conversations by unread, while Owed lists asks you haven't answered, read or not | `ChatView` gains `{kind: "owed"}` and `VIEWS` lists it after `drafts` (`apps/web/src/chat/view/chat-view.ts`); `HOME_TABS` (`apps/web/src/components/chat/shell/chat-home-tab.tsx`) gets its entry, and `apps/web/src/components/chat/sidebar/chat-sidebar-nav.tsx` adds a `SidebarNavRow` between Drafts & sent and Later. It never edits #743's inbox (`apps/web/src/chat/activity/**`, `apps/web/src/components/chat/activity/**`). L5, W2 | OW-26, OW-27 |
 | D2 | Triggers list and history reuse the shipped table (shared toolbar and Filter from #596, no templates); "Describe a rule" sits above the table | `146-2`, `261-2`, `3JW-2` | TV A5 puts the describer on the Triggers page and adds no templates | `apps/web/src/components/triggers/{table,history}/**`, `apps/web/src/triggers/{use-triggers-view,use-history-view}.ts`, extended, never forked; the describe box is one component above `triggers-table.tsx`. L6 | `62-triggers`, `63-trigger-history`, `80-trigger-describe` |
-| D3 | Notifications reuse the shipped matrix (Slack / Todos / Avazal groups, "—" where n/a). Slack DM applies only to urgent asks and agent reports. `urgent` defaults: Desktop on, In app on, Slack DM off | `47Y-2` | SA S4 `slackDm` bullet; `notification-settings.md` rows. An urgent ask with DM off still makes an in-app notice | `DEFAULT_NOTICE_SETTINGS.urgent = channels(true, true)` with `slackDm` off (W0a #5); `notices-table.tsx` reads `NOTICE_CHANNELS`. L0 schema, L5 web | UR-09, UR-10, UR-11 |
+| D3 | Notifications reuse the shipped matrix (Slack / Todos / Avazal groups, "—" where n/a). Slack DM applies only to urgent asks and agent reports. `urgent` defaults: Desktop on, In app on, Slack DM off; `agent` defaults Slack DM on (SA S4 `slackDm`) | `47Y-2` | SA S4 `slackDm` bullet; `notification-settings.md` rows. An urgent ask with DM off still makes an in-app notice | `DEFAULT_NOTICE_SETTINGS.urgent = channels(true, true)` with `slackDm` off (W0a #5); `notices-table.tsx` reads `NOTICE_CHANNELS`. L0 schema, L5 web | UR-09, UR-10, UR-11 |
 | D4 | "Drafts in the thread" is offered only for message rules; schedules have no thread, so the route picker hides it and the server rejects it | `2MR-2`, `33E-2` | TV "Schema filters": `Thread` only with a `Message` rule; `WHEN_SOURCES.schedule.defaultRoutes = []` | the `ReportRoute` filter in `packages/schema/src/ambient/triggers/trigger.ts` (W0a #9) decides for the API, MCP and describer; the picker maps `WHEN_SOURCES[kind].allowedRoutes`; inserts write the kind's default, never the 0107 column default. L4 server, L6 picker | SC-25, SC-26, SC-27 |
 | D5 | Request access is one email field and one button | `145-1` | SA S8 says exactly this | `apps/web/src/components/auth/waitlist.tsx`. L5 | `74-request-access` |
 | D6 | Unfurl cards never set `color` on attachments | `1TC-1` | SP Slack unfurls | `packages/slack/src/render/**`. L2 | UF-01 |
@@ -227,7 +234,7 @@ Eight lane agents, plus a merge steward thread and up to three reviewer threads 
 | **L3** | Jev, Owed, models | J1 | S3 | S6 (against the frozen `Tracking`; merges after S5) | A5a: `TriggerDescriber` and the `trigger-describe` suite | A3.1 rosters |
 | **L4** | Triggers engine | A2 pure (`schedule.ts`, DST tables), on C1 | A1 (+ A0 engine, pause helper) | A2 | A4 backend | A5b `triggers_describe` handler, A1.3 |
 | **L5** | Assistant web | D0 specs and fixtures | S8 form, S4 web (Settings → Slack, Notifications matrix) | Owed web (D1) | S9a pages (moves `/o/$id`), S9c pull line | In chat (`PW-2`), A2.3 share dialog, S9b and S9d pages |
-| **L6** | Triggers web and routes | A0 web gate with the off and empty states, When pill UI (on C1) | A3 pure (`routes.ts`), route pills | When pill wired to A2's API, FF-04 | A3 wiring (after A2 and S4a merge), A4 web | A5b describe box |
+| **L6** | Triggers web and routes | A0 web gate with the off and empty states, When pill UI (on C1) | A3 pure (`routes.ts`), route pills | When pill wired to A2's API, FF-04 | A3 wiring (after A2 and S4a merge) | A4 web, A5b describe box |
 | **L7** | Red team, QA harness | property harness, fuzz actions, fixtures | rolling red team on merged units | rolling red team | rolling red team | red team on W4 merges |
 
 The night-1 build ends at H11.5, break-it runs H11.5–H13.5 (§6), and E3 runs H13.5–H15.5 (§7). W4 starts as soon as E3 posts.
@@ -293,7 +300,7 @@ A path belongs to exactly one lane per wave; W4 keeps W3's owners. "→" marks a
 | `packages/chat-sync/src/services/ingest/**`, `apps/server/src/layers/chat-engine.ts` | L0 | L0 | L0 (S5 `Reacted` filter) | L0 |
 | `packages/auth/**`, `apps/server/src/public/agent-authentication.ts`, `apps/server/tests/auth/**`, `apps/server/src/routes/{shared/**,access-requests.ts}` (new) | L1 | L1 | L1 | L1 |
 | `packages/billing/**`, `apps/server/src/billing/**` (new `access-approvals.ts`), `apps/server/scripts/grant-access.ts` | — | L1 | L1 | L1 |
-| `packages/slack/**` (not `fixtures/blocks`), `packages/fakes/src/slack/**` (incl. the OpenID endpoints S9a signs in through), `infra/slack/**`, `packages/contract/src/slack*` | L2 | L2 | L2 | L2 |
+| `packages/slack/**` (not `fixtures/blocks`; not `src/render/**` in W0, which is L0's stub until W1), `packages/fakes/src/slack/**` (incl. the OpenID endpoints S9a signs in through), `infra/slack/**`, `packages/contract/src/slack*` | L2 | L2 | L2 | L2 |
 | `packages/slack/fixtures/blocks/**`, `docs/design/slack-app-spec.md`, `docs/design/preferences-spec.md`, `docs/plans/notification-settings.md` | L5 | L5 | L5 | L5 |
 | `apps/server/src/assistant/{slack-interactions,assistant-intents,run-assistant-call}.ts`, `apps/server/src/routes/webhooks/slack.ts`, `apps/server/src/public/delegate.ts`, `apps/server/src/public/mcp/**` | — | L2 | L2 | L2 |
 | `apps/server/src/public/run-gate.ts` | L0 (`PLACE_KEYS`) | L2 (S2) | — | L6 (A3) |
@@ -814,7 +821,7 @@ Total: 27 OW, 12 UR, 18 NT, 9 RS, 17 AK, 18 LK, 11 RD, 9 LR, 27 SC, 13 TP, 9 HM,
 
 **Rolling (W1–W3, and W4).** L7 red-teams each unit within an hour of its merge and files defects. The owning lane fixes them in its next PR or in a fix PR, ahead of new work if they're P0 or P1.
 
-**Dedicated (H11.5–H13.5).** Build stops at H11.5: anything unmerged moves to the head of W4, apart from P0 fixes. Then the 8 agents take exactly one seat each: four red seats and four fix seats, one pair per area. No red seat attacks an area its lane wrote code in; a fixer may fix another lane's code and asks that lane's agent (now in a red seat elsewhere) for context by message, but the author doesn't fix it.
+**Dedicated (H11.5–H13.5).** Build stops at H11.5: anything unmerged moves to the head of W4, apart from P0 fixes. Then the 8 agents take exactly one seat each: four red seats and four fix seats, one pair per area. A red seat never attacks its own lane's code; fixers may fix their own code, and a fixer on another lane's code asks that lane's agent (now in a red seat elsewhere) for context by message.
 
 | Area | Cases | Written by | Red seat | Fix seat |
 |---|---|---|---|---|
