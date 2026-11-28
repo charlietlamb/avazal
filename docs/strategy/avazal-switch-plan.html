@@ -1,4 +1,4 @@
-<title>Avazal Switch Plan</title>
+<title>Avazal Growth Plan</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -7,7 +7,7 @@
   href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap"
 >
 <style>
-/* Layout: one 70ch plan column. Thesis, the loop diagram, the floor, six bets as cards, a week grid, then the test. Third in the docs/strategy series. */
+/* Layout: one 70ch plan column. Thesis, the cross-company loop diagram, the friction ladder, data rules, bets as cards, a week grid, then the measures. Third in the docs/strategy series; replaces the switch plan. */
 :root {
   --bg: #fafafc;
   --surface: #f0f1f7;
@@ -407,92 +407,81 @@ footer {
 <div class="page">
   <header>
     <p class="eyebrow">
-      Plan · 28 Nov 2026 · Slack only · six weeks, you plus agents · third in
-      docs/strategy
+      Plan · 28 Nov 2026 · draft before validation · replaces the switch plan
     </p>
-    <h1>Avazal switch plan</h1>
+    <h1>Avazal growth plan</h1>
     <p class="lede">
-      How to get five founders and engineers you know, at early-stage startups,
-      to stop opening Slack and live in Avazal: the best Slack there is for
-      people who build software. Slack only; email stays off unless an org asks.
-      Built from what's already in the repo, the customer research in
-      <code>customer-model.md</code>, and the moat map.
+      Don't ask anyone to switch Slack clients. Grow inside Slack with an app
+      that closes customer loops in shared channels, where every use is seen by
+      another company. The desktop app stays the home for the one to three
+      people who run a team's Slack.
     </p>
     <div class="meta">
-      <span>~10 min read</span><span>Today: Autumn team only, internal</span
-      ><span>Target: 5 outside daily drivers by week 6</span>
+      <span>~7 min read</span><span>Slack only</span
+      ><span>Week 0 is talking to engineers</span>
     </div>
   </header>
 
   <div class="verdict">
     <p class="tag">The bet</p>
     <p>
-      <strong
-        >One person switches alone, in five minutes, and nobody else on their
-        team has to change anything.</strong
-      >
-      That's Avazal's structural edge over Ando and Macro: two-way sync means
-      you can adopt it solo inside a Slack team.
+      <strong>Install in a minute, value in a DM, no download.</strong>
+      A workspace admin adds the Slack app. Minutes later each person gets a
+      message listing the customer asks they still owe.
     </p>
     <p>
       <strong
-        >They stay because it's the best way to use Slack if you build software:</strong
+        >The job: a customer asks in a Slack Connect channel, someone owns it,
+        it gets fixed (often by an agent), and the customer is told.</strong
       >
-      instant and keyboard-first, nothing anyone asks you slips, and an agent
-      can start from any thread. The deepest version of that is closing the
-      loop: an ask in a thread becomes a run or PR, and when it ships the reply
-      is drafted back in that thread.
+      At engineering-led startups the engineers are the support, and nobody owns
+      this loop for them.
     </p>
     <p>
       <strong
-        >Every step of that loop is a row in the ledger the moat map says to
-        build.</strong
+        >It spreads between companies because the customer watches it happen.</strong
       >
-      Winning users and building the moat are the same work.
+      Dev-tool startups mostly sell to other startups, so the person on the
+      other side of the channel is the next customer.
     </p>
   </div>
 
-  <section id="who">
-    <h2><span class="n">01</span>Who you're building for</h2>
-    <p>
-      "Someone you know at an early-stage startup" sharpens into a profile that
-      probably fits most of them:
-    </p>
+  <section id="why">
+    <h2><span class="n">01</span>Why the client pitch wasn't enough</h2>
     <ul>
       <li>
-        <strong>5–25 person team</strong>
-        that lives in Slack, with GitHub and Linear or GitHub Issues.
+        <strong>Agents from a thread are table stakes.</strong>
+        Slack Code turns an @mention into an agent channel with Claude, Devin,
+        Copilot and Vercel. Cursor and Claude have their own Slack bots.
       </li>
       <li>
-        <strong>Already AI-heavy.</strong>
-        They use Claude Code, Capy, Cursor or Devin every day, and agent work is
-        scattered across terminals, PRs and Slack bots.
+        <strong>A faster, keyboard-first client is a 2× story</strong>
+        that one to three people per company feel, and Slack can ship smarter
+        catch-up any quarter.
       </li>
       <li>
-        <strong>Talks to customers in Slack Connect</strong>, the way Autumn
-        does with Mintlify. Founders and early engineers both do support.
+        <strong
+          >A client used by one person shows the product to nobody.</strong
+        >
+        Each user has to be recruited by hand, so growth stays linear.
       </li>
       <li>
-        <strong>Usually a workspace admin</strong>, so they can install the
-        Slack app themselves without asking anyone.
+        <strong>Slack's API terms rule out the mirror.</strong>
+        Third-party apps "may not create persistent copies, archives, indexes"
+        of other organisations' data. That is fine for Autumn's internal app,
+        not for a distributed Avazal.
       </li>
     </ul>
-    <p>
-      The research's warning still applies: the value sits with one to three
-      people per company, and team tools die when one holdout vetoes them. So
-      don't pitch "move your team". Pitch "move yourself, keep everyone else
-      where they are".
-    </p>
   </section>
 
   <section id="loop">
-    <h2><span class="n">02</span>The loop Slack can't see</h2>
+    <h2><span class="n">02</span>The loop that spreads</h2>
     <figure>
       <div class="fig-wrap">
         <svg
-          viewBox="0 0 700 250"
+          viewBox="0 0 700 290"
           role="img"
-          aria-label="Five steps of a request: asked in a Slack thread, owned by someone, worked on by an agent or person, shipped as a merged PR or closed issue, and told back to the asker. Slack sees only asked and told. Linear and GitHub see only worked and shipped. Avazal sees all five and records each as a row in the ledger."
+          aria-label="Your team, with the Avazal Slack app, acts in a shared Slack Connect channel: the customer reports a bug, it is claimed, an agent run starts, and the fix is announced. The customer's team, without Avazal, sees the whole loop close. It then installs Avazal for its own customer channels and becomes the next team in the loop."
         >
           <defs>
             <marker
@@ -506,477 +495,369 @@ footer {
             >
               <path d="M0 0 L10 5 L0 10 z" fill="currentColor" />
             </marker>
+            <marker
+              id="a2"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+            </marker>
           </defs>
           <g font-size="13" fill="currentColor" text-anchor="middle">
             <rect
               x="10"
-              y="60"
-              width="116"
-              height="64"
+              y="56"
+              width="170"
+              height="104"
               rx="8"
               fill="none"
               stroke="currentColor"
               stroke-opacity="0.5"
             />
-            <text x="68" y="88" font-weight="700">Asked</text>
-            <text x="68" y="107" font-size="11.5" fill-opacity="0.65">
-              Slack thread
+            <text x="95" y="90" font-weight="700">Your team</text>
+            <text x="95" y="112" font-size="11.5" fill-opacity="0.65">
+              Avazal Slack app
+            </text>
+            <text x="95" y="130" font-size="11.5" fill-opacity="0.65">
+              1–3 also use the app
             </text>
             <rect
-              x="153"
-              y="60"
-              width="116"
-              height="64"
-              rx="8"
-              fill="none"
-              stroke="currentColor"
-              stroke-opacity="0.5"
-            />
-            <text x="211" y="88" font-weight="700">Owned</text>
-            <text x="211" y="107" font-size="11.5" fill-opacity="0.65">
-              claimed by you
-            </text>
-            <rect
-              x="296"
-              y="60"
-              width="116"
-              height="64"
-              rx="8"
-              fill="none"
-              stroke="currentColor"
-              stroke-opacity="0.5"
-            />
-            <text x="354" y="88" font-weight="700">Worked</text>
-            <text x="354" y="107" font-size="11.5" fill-opacity="0.65">
-              agent run · issue
-            </text>
-            <rect
-              x="439"
-              y="60"
-              width="116"
-              height="64"
-              rx="8"
-              fill="none"
-              stroke="currentColor"
-              stroke-opacity="0.5"
-            />
-            <text x="497" y="88" font-weight="700">Shipped</text>
-            <text x="497" y="107" font-size="11.5" fill-opacity="0.65">
-              PR merged
-            </text>
-            <rect
-              x="582"
-              y="60"
-              width="108"
-              height="64"
+              x="265"
+              y="20"
+              width="170"
+              height="176"
               rx="8"
               fill="var(--accent-soft)"
               stroke="var(--accent)"
             />
-            <text x="636" y="88" font-weight="700">Told</text>
-            <text x="636" y="107" font-size="11.5" fill-opacity="0.65">
-              reply drafted
+            <text x="350" y="48" font-weight="700">Shared channel</text>
+            <text x="350" y="80" font-size="11.5">
+              Customer: checkout broke
+            </text>
+            <text x="350" y="108" font-size="11.5">Claimed by Sam</text>
+            <text x="350" y="136" font-size="11.5">Agent run started</text>
+            <text x="350" y="164" font-size="11.5">"Fixed and live"</text>
+            <rect
+              x="520"
+              y="56"
+              width="170"
+              height="104"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.5"
+            />
+            <text x="605" y="90" font-weight="700">Customer's team</text>
+            <text x="605" y="112" font-size="11.5" fill-opacity="0.65">
+              no Avazal yet
+            </text>
+            <text x="605" y="130" font-size="11.5" fill-opacity="0.65">
+              watches it close
             </text>
           </g>
           <g stroke="currentColor" stroke-opacity="0.65">
-            <line x1="126" y1="92" x2="151" y2="92" marker-end="url(#a1)" />
-            <line x1="269" y1="92" x2="294" y2="92" marker-end="url(#a1)" />
-            <line x1="412" y1="92" x2="437" y2="92" marker-end="url(#a1)" />
-            <line x1="555" y1="92" x2="580" y2="92" marker-end="url(#a1)" />
+            <line x1="180" y1="108" x2="263" y2="108" marker-end="url(#a1)" />
+            <line x1="435" y1="108" x2="518" y2="108" marker-end="url(#a1)" />
           </g>
-          <g font-size="11.5" fill="currentColor">
-            <path
-              d="M68 50 V34 H636 V50"
-              fill="none"
-              stroke="currentColor"
-              stroke-opacity="0.35"
-              stroke-dasharray="3 3"
-            />
-            <text x="352" y="26" text-anchor="middle" fill-opacity="0.7">
-              Slack sees only these two ends
-            </text>
-            <path
-              d="M354 134 V150 H497 V134"
-              fill="none"
-              stroke="currentColor"
-              stroke-opacity="0.35"
-              stroke-dasharray="3 3"
-            />
-            <text x="425" y="166" text-anchor="middle" fill-opacity="0.7">
-              Linear and GitHub see the middle
-            </text>
-            <path
-              d="M10 196 H690"
-              fill="none"
-              stroke="var(--accent)"
-              stroke-width="1.5"
-            />
-            <text
-              x="350"
-              y="220"
-              text-anchor="middle"
-              fill="var(--accent)"
-              font-weight="700"
-              font-size="12.5"
-            >
-              Avazal sees all five. Each step is a row in the ledger.
-            </text>
+          <g
+            font-size="11.5"
+            fill="currentColor"
+            text-anchor="middle"
+            fill-opacity="0.75"
+          >
+            <text x="222" y="98">acts</text>
+            <text x="477" y="98">sees it all</text>
           </g>
+          <path
+            d="M605 162 V238 H95 V164"
+            fill="none"
+            stroke="var(--accent)"
+            stroke-width="1.5"
+            stroke-dasharray="5 4"
+            marker-end="url(#a2)"
+          />
+          <text
+            x="350"
+            y="262"
+            font-size="12.5"
+            font-weight="700"
+            text-anchor="middle"
+            fill="var(--accent)"
+          >
+            Installs Avazal for its own customer channels
+          </text>
+          <text
+            x="350"
+            y="280"
+            font-size="11.5"
+            text-anchor="middle"
+            fill="currentColor"
+            fill-opacity="0.7"
+          >
+            and becomes the next "your team", one company over
+          </text>
         </svg>
       </div>
       <figcaption>
-        Your research's top pattern is "customer left on read after an internal
-        fix". It goes unsolved because the ask lives in Slack and the fix lives
-        in GitHub or Linear, and each tool owns only its side.
+        Calendly and Loom grew the same way: the product is experienced by
+        someone who doesn't have it yet. The run card is the only place Avazal
+        names itself; human replies never carry a "via Avazal" line.
       </figcaption>
     </figure>
+    <p>
+      The same loop runs inside a workspace too. Teammates see claims and run
+      cards in internal channels and type <code>@avazal</code> themselves, with
+      no install. The heaviest of them download the app.
+    </p>
   </section>
 
-  <section id="ten-x">
-    <h2><span class="n">03</span>Where the 10× actually is</h2>
+  <section id="ladder">
+    <h2><span class="n">03</span>The friction ladder</h2>
     <p>
-      Be honest about which improvements are 10× and which are just the price of
-      entry. A faster client is 2× at best. People don't switch daily tools for
-      2×.
+      Each step pays off before it asks for the next one. The old plan started
+      at the last step.
     </p>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>Their problem</th>
-            <th>Slack today</th>
-            <th>Avazal</th>
-            <th>Gain</th>
+            <th>Step</th>
+            <th>What happens</th>
+            <th>Who</th>
+            <th>Cost to them</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>Read isn't done<span class="sub">research pattern 2</span></td>
-            <td>
-              Opening a message marks it read. Later, reminders and DMs to
-              yourself are the workarounds.
-            </td>
-            <td>
-              One <strong>Owed</strong> queue across DMs, mentions, threads and
-              Slack Connect: things you owe a reply on, things you're waiting
-              on, each with a reason and a draft ready.
-            </td>
-            <td><span class="pill hi">10×</span></td>
+            <td>0 · Install</td>
+            <td>Admin adds the Slack app.</td>
+            <td>One admin</td>
+            <td>About a minute</td>
           </tr>
           <tr>
-            <td>Agent work is scattered</td>
-            <td>Bots post into channels. Runs live in terminals and PRs.</td>
+            <td>1 · The DM</td>
             <td>
-              Tab from any thread starts Claude, Capy or Devin. The run lives in
-              the thread, and the result posts back where the ask came from.
+              "You owe 5 customer asks across 12 shared channels," each with a
+              link and a reason.
             </td>
-            <td><span class="pill hi">10×</span></td>
+            <td>Everyone who opts in</td>
+            <td>Nothing</td>
           </tr>
           <tr>
+            <td>2 · @avazal</td>
             <td>
-              Customer left on read<span class="sub">research pattern 1</span>
+              In any thread: claim it, start a run, link it to an issue, or
+              "tell them when this ships".
             </td>
-            <td>Nothing connects the merged PR to the customer's message.</td>
-            <td>
-              The ask is linked to the issue, PR or run. When it ships, the
-              reply is drafted in the original thread, one key to send.
-            </td>
-            <td><span class="pill hi">10×</span></td>
+            <td>Anyone in the workspace</td>
+            <td>Nothing</td>
           </tr>
           <tr>
-            <td>Always on<span class="sub">research pattern 4</span></td>
-            <td>Do Not Disturb is all or nothing.</td>
+            <td>3 · Web Owed</td>
             <td>
-              Heads-down mode: everything waits except what ambient marks
-              urgent, under a strict budget.
+              The full queue of what you owe and what you're waiting on, in a
+              browser.
             </td>
-            <td><span class="pill mid">3–5×</span></td>
+            <td>People who want more than DMs</td>
+            <td>Sign in with Slack</td>
           </tr>
           <tr>
-            <td>Who's on it<span class="sub">research pattern 3</span></td>
-            <td>Emoji claim systems and rotas.</td>
+            <td>4 · Desktop app</td>
+            <td>Instant, keyboard-first Slack replacement.</td>
+            <td>The 1–3 power users</td>
+            <td>A download</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="data">
+    <h2><span class="n">04</span>What we store, and what we don't</h2>
+    <p>
+      The terms allow temporary handling only where "essential for the immediate
+      operation" of the app, and ban bulk export and LLM training for
+      distributed apps. They don't mention generating answers for the user. So
+      split the data:
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Where it lives</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Slack messages and files</td>
             <td>
-              One key to claim. Teammates see 👀 and your name in Slack, without
-              installing anything.
+              Read when needed, cached on the user's device (the instant plan
+              already does this), and history comes from Slack's Real-Time
+              Search API. Never kept on our servers.
             </td>
-            <td><span class="pill mid">3×</span></td>
           </tr>
           <tr>
-            <td>Speed and keyboard</td>
-            <td>Slow switching, weak keyboard flow.</td>
+            <td>What Avazal creates</td>
             <td>
-              The instant plan: everything paints from the device cache, plus
-              Cmd K.
+              On our servers: asks claimed, owners, links to issues and PRs,
+              runs, shipped and told times, drafts. This is the commitments
+              ledger, and it's the moat.
             </td>
-            <td><span class="pill lo">Floor</span></td>
           </tr>
           <tr>
-            <td>Every Slack verb works</td>
-            <td>It's Slack.</td>
+            <td>Grey zone</td>
             <td>
-              Threads, reactions, files, Slack Connect, search, all from the
-              keyboard.
+              Summaries and customer history derived from messages may still
+              count as Slack data. Part of the legal read.
             </td>
-            <td><span class="pill lo">Floor</span></td>
           </tr>
         </tbody>
       </table>
     </div>
     <p>
-      The three 10× rows are the product. The floor rows have to be flawless,
-      but they're why people don't leave, not why they come.
+      Get a lawyer or the Slack partner contact to read the terms before any
+      outside install. Until Marketplace approval, friends can create the app in
+      their own workspace from a manifest, which the terms treat as an internal
+      app.
     </p>
-  </section>
-
-  <section id="floor">
-    <h2><span class="n">04</span>The floor: lose nothing versus Slack</h2>
-    <p>
-      One missed important message ends the trial. The research is blunt about
-      this: Superhuman's reported lost deal, SaneBox misfiling, HEY users
-      quitting. Before any outside user, the Autumn team should pass a week
-      using Avazal as their <em>only</em> desktop Slack client.
-    </p>
-    <ul>
-      <li>
-        <strong>Never miss a message.</strong>
-        Sync gap detection, reconnect after sleep, and a visible "out of sync"
-        state instead of silence.
-      </li>
-      <li>
-        <strong>Notifications that are right.</strong>
-        No doubles, with the DND-in-Slack option from
-        <code>notifications.md</code>. Desktop notifications at least as fast as
-        Slack's.
-      </li>
-      <li>
-        <strong>Read state follows you to your phone.</strong>
-        Every read calls <code>conversations.mark</code>, so Slack mobile
-        clears. People will keep Slack on their phones.
-      </li>
-      <li>
-        <strong>The daily verbs:</strong>
-        threads, reactions, edit, delete, files, Slack Connect, huddle links
-        that open Slack, search across synced history.
-      </li>
-      <li>
-        <strong>An escape hatch:</strong>
-        "Open in Slack" on everything. Switching feels safe when going back is
-        one click.
-      </li>
-    </ul>
   </section>
 
   <section id="bets">
-    <h2><span class="n">05</span>Six bets, in order</h2>
+    <h2><span class="n">05</span>The bets</h2>
     <div class="bets">
       <div class="bet">
         <div class="bet-head">
-          <h3>B1 · Five-minute switch</h3>
+          <h3>B0 · Check the problem is real</h3>
+          <span class="when">Week 0</span>
+        </div>
+        <p>
+          Talk to 8 founders and engineers about the last month, not
+          hypotheticals. Pull Autumn's own numbers from the data you already
+          have.
+        </p>
+        <dl>
+          <dt>Ask</dt>
+          <dd>
+            How many customer Slack Connect channels do you have? How many asks
+            came in through them last week? When did a customer last chase you
+            about something already fixed?
+          </dd>
+          <dt>Kill line</dt>
+          <dd>
+            Most have fewer than 5 shared channels, or nobody remembers being
+            chased. Then the cross-company loop has nothing to spread through,
+            and the wedge moves to internal asks.
+          </dd>
+        </dl>
+      </div>
+
+      <div class="bet">
+        <div class="bet-head">
+          <h3>B1 · The app and the DM</h3>
           <span class="when">Weeks 1–2</span>
         </div>
         <p>
-          Download, connect Slack, and see value before the backfill finishes.
-          The first screen isn't an inbox. It's
-          <strong>"You owe 7 replies from the last 14 days"</strong>. That's the
-          moment someone tells a friend about.
+          A Slack app built to the terms from day one, and the first-day DM of
+          owed customer asks.
         </p>
         <dl>
           <dt>Exists</dt>
           <dd>
-            Slack sync, recent-first backfill, ambient classification in shadow
-            mode.
+            Slack connection and backfill, ambient type labels (question,
+            request), the priority backend.
           </dd>
           <dt>Build</dt>
           <dd>
-            A two-step onboarding, backfill of the last 14 days first, and an
-            owed-items scan on that window before anything else.
-          </dd>
-          <dt>Decide</dt>
-          <dd>
-            How outside workspaces install the Slack app. Non-Marketplace apps
-            get 1 history request a minute, 15 messages each, which kills
-            backfill. Apps a customer builds for their own workspace keep higher
-            limits, so a per-workspace app from a manifest may be the practical
-            path for friends. Weigh it alongside the Slack partner conversation.
-            Email stays out of onboarding; turn it on for an org with
-            <code>billing:grant-access</code>
-            only when they ask.
+            Marketplace-ready scopes, a shared-channel scan with temporary
+            handling only, and the DM with a reason per item and one-key done,
+            snooze or not mine.
           </dd>
           <dt>Proof</dt>
           <dd>
-            Median time from install to first owed item cleared under 5 minutes.
-          </dd>
-        </dl>
-      </div>
-
-      <div class="bet star">
-        <div class="bet-head">
-          <h3>B2 · Owed: everything you owe in Slack</h3>
-          <span class="when">Weeks 2–3</span>
-        </div>
-        <p>
-          The daily habit. Anything where someone asked <em>you</em> something
-          and you haven't answered, across DMs, mentions, threads and Slack
-          Connect. Plus what you're waiting on from others. Done is separate
-          from read. Snooze, done and "not mine" are all one key.
-        </p>
-        <dl>
-          <dt>Exists</dt>
-          <dd>
-            Ambient type labels (question, request) and the priority backend
-            with the urgent budget. The Needs reply, Waiting, reply-time and
-            draft logic built for mail, ready to port.
-          </dd>
-          <dt>Build</dt>
-          <dd>
-            Extend Needs reply and Waiting to Slack using data: who spoke last,
-            whether you were mentioned, whether it's a question. Show
-            <strong>why</strong>
-            each item is there and make dismissal undoable. Bring drafts to
-            Slack replies.
-          </dd>
-          <dt>Log</dt>
-          <dd>
-            Created, cleared, snoozed, dismissed, resurfaced, and draft sent,
-            edited or discarded. This is the first ledger data.
-          </dd>
-          <dt>Proof</dt>
-          <dd>
-            Each user clears 10+ owed items a day, and at least one item a week
-            they say they'd otherwise have missed.
+            Install to first DM under 10 minutes. Half of listed asks acted on
+            within a day.
           </dd>
         </dl>
       </div>
 
       <div class="bet">
         <div class="bet-head">
-          <h3>B3 · Agents from any thread</h3>
+          <h3>B2 · @avazal in any thread</h3>
           <span class="when">Week 3</span>
         </div>
         <p>
-          Mostly built. Make it the most reliable thing in the app. A customer
-          reports a bug in Slack Connect: Tab, pick Claude or Capy, Enter. The
-          run lives in the thread, and the result posts back to that thread in
-          Slack, where teammates who never installed Avazal see it.
+          Claim (👀 plus an owner), start a run with Claude, Capy or Devin, link
+          to Linear or a PR, or ask to be told when it ships. Works for people
+          who never install anything.
         </p>
         <dl>
           <dt>Exists</dt>
           <dd>
-            The agent-native composer (built except AN-8, This Mac),
-            orchestration with Capy, Devin and Claude, run cards, chips and the
-            Slack run card.
+            Agent orchestration, the Slack run card, the Linear plan, object
+            refs.
           </dd>
           <dt>Build</dt>
           <dd>
-            Hardening, bring-your-own subscription setup during onboarding, and
-            a run card in Slack that looks great to people who don't use Avazal.
+            The command set, a run card that reads well to a customer, and a
+            per-channel switch for whether run cards show in shared channels.
           </dd>
           <dt>Proof</dt>
-          <dd>
-            3+ runs per user per week, with 90% of results posted back to the
-            source thread.
-          </dd>
+          <dd>Three or more people per workspace use it in week one.</dd>
         </dl>
       </div>
 
       <div class="bet star">
         <div class="bet-head">
-          <h3>B4 · Close the loop</h3>
+          <h3>B3 · Close the loop</h3>
           <span class="when">Weeks 4–5</span>
         </div>
         <p>
-          The signature feature, and the moat. An ask in a Slack thread gets
-          linked to the Linear issue, PR or run that resolves it, automatically
-          when a run started from the thread, or one key otherwise. When the PR
-          merges or the issue closes, Avazal drafts the reply in the original
-          thread: "Fixed and live. Here's what changed." You press send.
+          The signature. When the linked PR merges or the issue closes, Avazal
+          drafts the reply and DMs the owner with a Send button. One click posts
+          it in the customer's thread, as the owner.
         </p>
         <dl>
-          <dt>Exists</dt>
-          <dd>
-            Linear integration plan with Send to Linear, object refs (URLs as
-            references), run tracking, and the GitHub connection that change
-            requests use.
-          </dd>
           <dt>Build</dt>
           <dd>
-            An ask-to-work link table (the start of the commitments ledger),
-            watchers for merge and close events, and a "Ready to tell" section
-            at the top of Owed.
+            The ask-to-work link table (first ledger rows), merge and close
+            watchers, and the draft-and-send DM.
           </dd>
           <dt>Log</dt>
           <dd>
-            Loop opened, linked, shipped, told, and the time between each step.
+            Asked, claimed, linked, shipped and told times, and whether the
+            customer replied or reopened.
           </dd>
           <dt>Proof</dt>
           <dd>
-            3+ loops closed per user per week, and median time from ship to told
-            under one hour.
+            Median time from ship to told under an hour. Five or more loops
+            closed per company per week.
           </dd>
         </dl>
       </div>
 
       <div class="bet">
         <div class="bet-head">
-          <h3>B5 · Heads-down that's safe</h3>
+          <h3>B4 · Web Owed</h3>
           <span class="when">Week 5</span>
         </div>
         <p>
-          For the engineer who needs three hours. Everything waits except what
-          ambient marks urgent, under a strict budget, with a short "why this
-          got through" line. Afterwards, Owed shows exactly what came in. It
-          works alone: senders see nothing different.
+          Step 3 of the ladder: the queue in a browser, signed in with Slack.
+          The desktop app keeps its floor work for Autumn and power users but
+          isn't the growth bet.
         </p>
-        <dl>
-          <dt>Exists</dt>
-          <dd>
-            Per-viewer priority with the urgent budget, receipts and undo.
-          </dd>
-          <dt>Build</dt>
-          <dd>
-            The mode itself, a break-through notice, and a catch-up summary when
-            it ends.
-          </dd>
-          <dt>Proof</dt>
-          <dd>
-            Focus hours per week, with zero urgent messages missed
-            (user-confirmed).
-          </dd>
-        </dl>
-      </div>
-
-      <div class="bet">
-        <div class="bet-head">
-          <h3>B6 · Spread without asking</h3>
-          <span class="when">Week 6</span>
-        </div>
-        <p>
-          The second person in a workspace should arrive because they noticed
-          something, not because they were invited. Three surfaces do the
-          noticing: one-key claims show 👀 and the owner in Slack, run cards
-          land in threads, and loop-closing replies arrive faster than they ever
-          did.
-        </p>
-        <dl>
-          <dt>Build</dt>
-          <dd>
-            Claim with a Slack reaction plus an owner. A small "via Avazal" line
-            on run cards only, never on human replies. An "Open in Avazal" link
-            that leads to a two-minute setup.
-          </dd>
-          <dt>Proof</dt>
-          <dd>At least one second user in the same workspace by week 6.</dd>
-        </dl>
       </div>
     </div>
 
-    <h3>Cut for these six weeks</h3>
+    <h3>Cut for now</h3>
     <p>
-      The task queue (TQ-0 to TQ-12), the full brain v1 API, canvas co-editing,
-      Slack Lists two-way, huddles, a mobile app, email and calendar (on per org
-      when asked), pixel parity beyond the floor, and the live-sync browser
-      layer. Each is a fine idea that doesn't move a friend from Slack to Avazal
-      this month.
+      Pushing the desktop switch, the task queue, the brain API, email and
+      calendar (on per org when asked), mobile, the live-sync layer, and the
+      Postgres mirror for outside workspaces.
     </p>
   </section>
 
@@ -986,105 +867,94 @@ footer {
       <div class="week">
         <h4>Week 1</h4>
         <ul>
-          <li>Floor audit with the Autumn team</li>
-          <li>Decide how Slack is installed</li>
-          <li>B1 onboarding</li>
-          <li class="people">Write down 8 names</li>
+          <li>B0 talks</li>
+          <li>Legal read</li>
+          <li>B1 app skeleton</li>
+          <li class="people">8 conversations</li>
         </ul>
       </div>
       <div class="week">
         <h4>Week 2</h4>
         <ul>
-          <li>Fix floor gaps</li>
-          <li>B1 owed scan</li>
-          <li>B2 Slack owed v1</li>
-          <li class="people">Autumn: Avazal only</li>
+          <li>B1 scan and DM</li>
+          <li>Autumn on it</li>
+          <li class="people">Go or kill call</li>
         </ul>
       </div>
       <div class="week">
         <h4>Week 3</h4>
         <ul>
-          <li>B2 why, undo and drafts</li>
-          <li>B3 hardening</li>
-          <li class="people">Friends 1–2 onboard, watched</li>
+          <li>B2 @avazal</li>
+          <li class="people">Friends 1–2 install</li>
         </ul>
       </div>
       <div class="week">
         <h4>Week 4</h4>
         <ul>
-          <li>B4 linking and watchers</li>
-          <li>Fix what friends hit</li>
-          <li class="people">Friends 3–5 onboard</li>
+          <li>B3 links and watchers</li>
+          <li class="people">Friends 3–5 install</li>
         </ul>
       </div>
       <div class="week">
         <h4>Week 5</h4>
         <ul>
-          <li>B4 Ready to tell</li>
-          <li>B5 heads-down</li>
+          <li>B3 draft and send</li>
+          <li>B4 web Owed</li>
           <li class="people">Day-14 check-ins</li>
         </ul>
       </div>
       <div class="week">
         <h4>Week 6</h4>
         <ul>
-          <li>B6 spread</li>
           <li>Read the ledger</li>
-          <li>Decide next six weeks</li>
-          <li class="people">Disappointment survey</li>
+          <li>Measure the loop</li>
+          <li class="people">Decide next six</li>
         </ul>
       </div>
     </div>
-    <p>
-      Run it the way you already work: one agent session per bet, each in its
-      own worktree, with you on design and review. B2 and B4 are the bets worth
-      your design time, the way the shell got it.
-    </p>
   </section>
 
-  <section id="test">
-    <h2><span class="n">07</span>How you'll know it worked</h2>
-    <ol>
-      <li>
-        <strong>Watch every install.</strong>
-        Sit with each friend for the first 30 minutes and don't help. Your
-        <code>talk-to-customers</code>
-        skill says shadowing is the only real evidence of frequency, and this is
-        where you'll see the unspoken problems.
-      </li>
-      <li>
-        <strong>Day 3 and day 14 check-ins.</strong>
-        Ask what they opened Slack for. Each answer is a floor gap.
-      </li>
-      <li>
-        <strong>Week 6 question:</strong>
-        "How would you feel if you could no longer use Avazal?" If "very
-        disappointed" stays below 40% (Sean Ellis's line), the 10× isn't there
-        yet.
-      </li>
-    </ol>
+  <section id="measure">
+    <h2><span class="n">07</span>How you'll know it's spreading</h2>
+    <p>
+      Growth between companies is roughly three numbers multiplied. These are
+      guesses to measure, not forecasts:
+    </p>
     <div class="key">
       <p>
-        <strong>Success at week 6:</strong>
-        3 of 5 friends use Avazal as their only desktop Slack client for 10+
-        days running. Each closes 3+ loops a week. At least one has pulled in a
-        teammate. And the ledger has real rows for the investor chart in the
-        moat map.
+        <strong>Shared channels per company</strong>
+        (say 20) ×
+        <strong>share where a customer sees a loop close each month</strong>
+        (say 50%) × <strong>share of those companies that install</strong> (say
+        10%) = <strong>1 new company per company per month</strong>. Above 1
+        compounds. Below 1, every company still has to be sold by hand.
       </p>
     </div>
-    <p>
-      If that doesn't happen, the data will show which of the three 10× bets
-      failed. That's a better next step than adding a fourth.
-    </p>
+    <ul>
+      <li>
+        <strong>Attribute every install.</strong>
+        The run card's link carries the channel it came from, and onboarding
+        asks "where did you see Avazal?"
+      </li>
+      <li>
+        <strong>Watch every install for 30 minutes</strong>
+        and don't help.
+      </li>
+      <li>
+        <strong>Success at week 6:</strong>
+        five companies installed, at least two of them through a shared channel,
+        each closing five or more loops a week.
+      </li>
+    </ul>
   </section>
 
   <footer>
     <p>
-      Built from the repo's plans as of 28 Nov 2026 (agent-native,
-      agent-orchestration, ambient, ambient-backend, notifications, instant,
-      linear, object-refs, customer-model, avazal-wrap) and the two earlier docs
-      in this folder. The gain ratings are judgment. The research patterns are
-      desk evidence that hasn't been confirmed in the field.
+      Draft for 28 Nov 2026, written before the engineer conversations. Slack
+      terms quoted from the API Terms of Service effective 10 Oct 2025. The
+      growth numbers are illustrative. Pylon (about $51M raised) shows Slack
+      Connect support is a real market; it serves customer-success teams, not
+      engineers doing support.
     </p>
   </footer>
 </div>
