@@ -28,7 +28,6 @@ const SURFACES: readonly Surface[] = [
   { kind: "chat", name: "Ana Ruiz" },
   { kind: "chat", name: "Drafts & sent" },
   { kind: "chat", name: "Later" },
-  { kind: "chat", name: "Threads" },
   { kind: "app", name: "Notifications" },
   { kind: "app", name: "Email" },
   { kind: "app", name: "Calendar" },

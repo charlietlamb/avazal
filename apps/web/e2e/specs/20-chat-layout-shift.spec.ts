@@ -32,8 +32,6 @@ const CLOCK_TIME = /\d{1,2}:\d{2} [AP]M$/;
 const VIEWS: readonly string[] = [
   "/chat",
   "/chat?tab=dms",
-  "/chat?tab=mentions",
-  "/chat?tab=threads",
   "/chat?tab=all",
   "/chat?view=drafts",
   "/chat?view=drafts&box=scheduled",

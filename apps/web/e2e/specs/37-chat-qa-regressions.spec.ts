@@ -118,7 +118,7 @@ test("unread actions stay separate from message actions with a profile open", as
 }) => {
   await page.setViewportSize({ width: 1024, height: 700 });
   await page.route("**/v1/realtime/read", (route) => route.abort());
-  await page.goto("/chat?tab=mentions");
+  await page.goto("/chat?tab=all");
   await page
     .locator("[data-design=chat-sidebar]")
     .getByRole("link", { name: DESIGN })
