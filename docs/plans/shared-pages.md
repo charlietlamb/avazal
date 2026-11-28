@@ -1,6 +1,6 @@
 # Shared pages: any object at a link, usable after one Slack sign-in
 
-Draft 1, 2026-11-28. Builds on `object-refs.md`, `access.md` and `access-implementation.md`. The growth reasoning is in `docs/strategy/avazal-adoption-plan.html`.
+Draft 1, 2026-11-28. Builds on `object-refs.md`, `access.md` and `access-implementation.md`. The growth reasoning is in `docs/strategy/avazal-plan.html`.
 
 ## Goal
 

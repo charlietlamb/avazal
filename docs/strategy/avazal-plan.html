@@ -1,4 +1,4 @@
-<title>Avazal Growth Plan</title>
+<title>Avazal Plan</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -7,7 +7,7 @@
   href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap"
 >
 <style>
-/* Layout: one 70ch plan column. Thesis, the cross-company loop diagram, the friction ladder, what compounds, bets as cards, a week grid, then the measures. Third in the docs/strategy series; replaces the switch plan. */
+/* Layout: one 70ch plan column. The bet, the cross-company loop diagram, the access ladder, the bets table, the rules, what compounds, then the measures. Replaces the growth and adoption plans in docs/strategy. */
 :root {
   --bg: #fafafc;
   --surface: #f0f1f7;
@@ -407,69 +407,42 @@ footer {
 <div class="page">
   <header>
     <p class="eyebrow">
-      Plan · 28 Nov 2026 · draft before validation · replaces the switch plan
+      Plan · 28 Nov 2026 · Slack first · draft before validation
     </p>
-    <h1>Avazal growth plan</h1>
+    <h1>Avazal plan</h1>
     <p class="lede">
-      Don't ask anyone to switch Slack clients. Grow inside Slack with an app
-      that closes customer loops in shared channels, where every use is seen by
-      another company. The desktop app stays the home for the one to three
-      people who run a team's Slack.
+      Grow inside Slack, with an app that closes customer loops in shared
+      channels and pages anyone can open from a link. Access feels earned, and
+      the desktop app is a reward for people already getting value.
     </p>
     <div class="meta">
-      <span>~7 min read</span><span>Slack only</span
-      ><span>Week 0 is talking to engineers</span>
+      <span>~5 min read</span><span>Replaces the growth and adoption plans</span
+      ><span>Spec: docs/plans/shared-pages.md</span>
     </div>
   </header>
 
   <div class="verdict">
     <p class="tag">The bet</p>
     <p>
-      <strong>Install in a minute, value in a DM, no download.</strong>
-      A workspace admin adds the Slack app. Minutes later each person gets a
-      message listing the customer asks they still owe.
+      <strong>Nobody has to switch.</strong>
+      An admin installs the Slack app in a minute, and minutes later each person
+      gets a DM listing the customer asks they still owe.
     </p>
     <p>
-      <strong
-        >The job: a customer asks in a Slack Connect channel, someone owns it,
-        it gets fixed (often by an agent), and the customer is told.</strong
-      >
-      At engineering-led startups the engineers are the support, and nobody owns
-      this loop for them.
+      <strong>The wedge is the customer loop.</strong>
+      A customer asks in a Slack Connect channel, someone owns it, an agent or
+      person fixes it, and the customer is told. Engineers at startups do their
+      own support, and nobody owns this loop for them.
     </p>
     <p>
-      <strong
-        >It spreads between companies because the customer watches it happen.</strong
-      >
-      Dev-tool startups mostly sell to other startups, so the person on the
-      other side of the channel is the next customer.
+      <strong>It spreads because the other side sees it.</strong>
+      The customer watches the loop close and works in the same shared todo
+      list. Dev-tool startups sell to startups, so the customer is the next
+      member.
     </p>
   </div>
-
-  <section id="why">
-    <h2><span class="n">01</span>Why the client pitch wasn't enough</h2>
-    <ul>
-      <li>
-        <strong>Agents from a thread are table stakes.</strong>
-        Slack Code turns an @mention into an agent channel with Claude, Devin,
-        Copilot and Vercel. Cursor and Claude have their own Slack bots.
-      </li>
-      <li>
-        <strong>A faster, keyboard-first client is a 2× story</strong>
-        that one to three people per company feel, and Slack can ship smarter
-        catch-up any quarter.
-      </li>
-      <li>
-        <strong
-          >A client used by one person shows the product to nobody.</strong
-        >
-        Each user has to be recruited by hand, so growth stays linear.
-      </li>
-    </ul>
-  </section>
-
   <section id="loop">
-    <h2><span class="n">02</span>The loop that spreads</h2>
+    <h2><span class="n">01</span>The loop that spreads</h2>
     <figure>
       <div class="fig-wrap">
         <svg
@@ -610,10 +583,10 @@ footer {
   </section>
 
   <section id="ladder">
-    <h2><span class="n">03</span>The friction ladder</h2>
+    <h2><span class="n">02</span>The ladder</h2>
     <p>
-      Each step pays off before it asks for the next one. The old plan started
-      at the last step.
+      Each step pays off before it asks for the next. Each gate is a real event,
+      not a timer.
     </p>
     <div class="table-wrap">
       <table>
@@ -621,58 +594,63 @@ footer {
           <tr>
             <th>Step</th>
             <th>What happens</th>
-            <th>Who</th>
             <th>Cost to them</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>0 · Install</td>
-            <td>Admin adds the Slack app.</td>
-            <td>One admin</td>
-            <td>About a minute</td>
-          </tr>
-          <tr>
-            <td>1 · The DM</td>
+            <td>Viewer</td>
             <td>
-              "You owe 5 customer asks across 12 shared channels," each with a
-              link and a reason.
+              Opens a shared todo list, item or loop page from a link and can
+              work in it, if they're in the channel.
             </td>
-            <td>Everyone who opts in</td>
-            <td>Nothing</td>
-          </tr>
-          <tr>
-            <td>2 · @avazal</td>
-            <td>
-              In any thread: claim it, start a run, link it to an issue, or
-              "tell them when this ships".
-            </td>
-            <td>Anyone in the workspace</td>
-            <td>Nothing</td>
-          </tr>
-          <tr>
-            <td>3 · Shared pages</td>
-            <td>
-              Any todo list, item or loop opens at a link as a full page, and
-              anyone in the channel can work in it. In a shared channel, that
-              includes the customer.
-            </td>
-            <td>Teammates and partners</td>
             <td>One click: Continue with Slack</td>
           </tr>
           <tr>
-            <td>4 · Web Owed</td>
+            <td>Request</td>
             <td>
-              The full queue of what you owe and what you're waiting on, in a
-              browser.
+              Three questions (role, shared channels, "what slipped last
+              week?"). Reviewed every Monday, and everyone hears back. An invite
+              from a member or a link from a shared page skips the line.
             </td>
-            <td>People who want more than DMs</td>
-            <td>The same sign-in</td>
+            <td>Two minutes</td>
           </tr>
           <tr>
-            <td>5 · Desktop app</td>
-            <td>Instant, keyboard-first Slack replacement.</td>
-            <td>The 1–3 power users</td>
+            <td>Install</td>
+            <td>
+              The admin adds the app on a 20-minute setup call. The whole
+              workspace is in.
+            </td>
+            <td>One call</td>
+          </tr>
+          <tr>
+            <td>First win</td>
+            <td>
+              One DM, to the installer: "You owe 5 customer asks." App Home is
+              already filled, and setup shows two of five steps done.
+            </td>
+            <td>Nothing</td>
+          </tr>
+          <tr>
+            <td>In any thread</td>
+            <td>
+              👀 claims, 🤖 hands to an agent, 🔔 tells them when it ships.
+              There's also a message shortcut and <code>@avazal</code>. None of
+              it needs the bot in the channel.
+            </td>
+            <td>Nothing</td>
+          </tr>
+          <tr>
+            <td>Habit</td>
+            <td>A daily owed digest and a Monday recap of loops closed.</td>
+            <td>Nothing</td>
+          </tr>
+          <tr>
+            <td>Member</td>
+            <td>
+              After five closed loops, a founder-signed invite to the desktop
+              app's private beta.
+            </td>
             <td>A download</td>
           </tr>
         </tbody>
@@ -680,282 +658,183 @@ footer {
     </div>
   </section>
 
-  <section id="data">
-    <h2><span class="n">04</span>What compounds</h2>
-    <p>
-      Every claim, link, run, ship and told time is a row in the commitments
-      ledger, alongside the Slack data already synced into our Postgres. The
-      ledger is data only Avazal has, it grows every week, and it's what makes
-      leaving costly. The Slack client, agent dispatch and summaries aren't
-      moats; the ledger is.
-    </p>
-    <p>
-      One practical limit: until Marketplace approval, distributed apps get 1
-      history request a minute, which slows backfill. Friends can create the app
-      in their own workspace from a manifest, which keeps normal limits.
-    </p>
-  </section>
-
   <section id="bets">
-    <h2><span class="n">05</span>The bets</h2>
-    <div class="bets">
-      <div class="bet">
-        <div class="bet-head">
-          <h3>B0 · Check the problem is real</h3>
-          <span class="when">Week 0</span>
-        </div>
-        <p>
-          Talk to 8 founders and engineers about the last month, not
-          hypotheticals. Pull Autumn's own numbers from the data you already
-          have.
-        </p>
-        <dl>
-          <dt>Ask</dt>
-          <dd>
-            How many customer Slack Connect channels do you have? How many asks
-            came in through them last week? When did a customer last chase you
-            about something already fixed?
-          </dd>
-          <dt>Kill line</dt>
-          <dd>
-            Most have fewer than 5 shared channels, or nobody remembers being
-            chased. Then the cross-company loop has nothing to spread through,
-            and the wedge moves to internal asks.
-          </dd>
-        </dl>
-      </div>
-
-      <div class="bet">
-        <div class="bet-head">
-          <h3>B1 · The app and the DM</h3>
-          <span class="when">Weeks 1–2</span>
-        </div>
-        <p>
-          A Slack app on the existing user-token install, and the first-day DM
-          of owed customer asks.
-        </p>
-        <dl>
-          <dt>Exists</dt>
-          <dd>
-            Slack connection and backfill, ambient type labels (question,
-            request), the priority backend.
-          </dd>
-          <dt>Build</dt>
-          <dd>
-            Marketplace-ready scopes, a shared-channel scan, and the DM with a
-            reason per item and one-key done, snooze or not mine.
-          </dd>
-          <dt>Proof</dt>
-          <dd>
-            Install to first DM under 10 minutes. Half of listed asks acted on
-            within a day.
-          </dd>
-        </dl>
-      </div>
-
-      <div class="bet">
-        <div class="bet-head">
-          <h3>B2 · @avazal in any thread</h3>
-          <span class="when">Week 3</span>
-        </div>
-        <p>
-          Claim (👀 plus an owner), start a run with Claude, Capy or Devin, link
-          to Linear or a PR, or ask to be told when it ships. Works for people
-          who never install anything.
-        </p>
-        <dl>
-          <dt>Exists</dt>
-          <dd>
-            Agent orchestration, the Slack run card, the Linear plan, object
-            refs.
-          </dd>
-          <dt>Build</dt>
-          <dd>
-            The command set, a run card that reads well to a customer, and a
-            per-channel switch for whether run cards show in shared channels.
-          </dd>
-          <dt>Proof</dt>
-          <dd>Three or more people per workspace use it in week one.</dd>
-        </dl>
-      </div>
-
-      <div class="bet star">
-        <div class="bet-head">
-          <h3>B3 · Close the loop</h3>
-          <span class="when">Weeks 4–5</span>
-        </div>
-        <p>
-          The signature. When the linked PR merges or the issue closes, Avazal
-          drafts the reply and DMs the owner with a Send button. One click posts
-          it in the customer's thread, as the owner.
-        </p>
-        <dl>
-          <dt>Build</dt>
-          <dd>
-            The ask-to-work link table (first ledger rows), merge and close
-            watchers, and the draft-and-send DM.
-          </dd>
-          <dt>Log</dt>
-          <dd>
-            Asked, claimed, linked, shipped and told times, and whether the
-            customer replied or reopened.
-          </dd>
-          <dt>Proof</dt>
-          <dd>
-            Median time from ship to told under an hour. Five or more loops
-            closed per company per week.
-          </dd>
-        </dl>
-      </div>
-
-      <div class="bet star">
-        <div class="bet-head">
-          <h3>B4 · Shared pages</h3>
-          <span class="when">Weeks 4–6</span>
-        </div>
-        <p>
-          Every channel tab and every item gets a link that opens just that
-          object, full page, like an artifact. One "Continue with Slack" click,
-          and anyone who can see it in Slack can tick, add, assign and comment,
-          including the customer in a shared channel. The loop page behind
-          "Fixed and live" is one of these.
-        </p>
-        <dl>
-          <dt>Exists</dt>
-          <dd>
-            The Todo tab component, <code>/o/:id</code>, object refs, the
-            planned <code>Guest</code> principal in <code>access.md</code>.
-          </dd>
-          <dt>Build</dt>
-          <dd>
-            Slack sign-in that can create accounts, auto-join by Slack
-            workspace, the page frame, guest access for Slack Connect partners,
-            then unfurls. Spec: <code>docs/plans/shared-pages.md</code>.
-          </dd>
-          <dt>Proof</dt>
-          <dd>
-            A teammate with no account goes from a link to ticking an item in
-            under 10 seconds. One partner company working in a shared list every
-            week.
-          </dd>
-        </dl>
-      </div>
-
-      <div class="bet">
-        <div class="bet-head">
-          <h3>B5 · Web Owed</h3>
-          <span class="when">Week 6</span>
-        </div>
-        <p>
-          The owed queue in a browser, behind the same sign-in. The desktop app
-          keeps its floor work for Autumn and power users but isn't the growth
-          bet.
-        </p>
-      </div>
+    <h2><span class="n">03</span>What to build, six weeks</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Bet</th>
+            <th>Weeks</th>
+            <th>Build</th>
+            <th>Proof</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>B0 · Validate</td>
+            <td>0</td>
+            <td>
+              Talk to 8 engineers and founders. Pull Autumn's own shared-channel
+              numbers.
+            </td>
+            <td>
+              Kill line: most have fewer than 5 shared channels, or nobody was
+              ever chased about a fix
+            </td>
+          </tr>
+          <tr>
+            <td>B1 · App and DM</td>
+            <td>1–2</td>
+            <td>
+              Request page and Monday review on the existing waitlist, lean
+              scopes, the owed scan, installer DM, App Home
+            </td>
+            <td>Install to first DM under 10 minutes</td>
+          </tr>
+          <tr>
+            <td>B2 · Any thread</td>
+            <td>3</td>
+            <td>
+              Reaction verbs, message shortcut, <code>@avazal</code>, run cards
+            </td>
+            <td>3+ people per workspace in week one</td>
+          </tr>
+          <tr>
+            <td>B3 · Close the loop<span class="sub">signature</span></td>
+            <td>4–5</td>
+            <td>
+              Ask-to-PR links, merge and close watchers, drafted "Fixed and
+              live" reply sent as the owner with one click
+            </td>
+            <td>Ship to told under an hour; 5+ loops per company a week</td>
+          </tr>
+          <tr>
+            <td>B4 · Shared pages<span class="sub">front door</span></td>
+            <td>4–6</td>
+            <td>
+              Slack sign-in that creates accounts, auto-join by Slack workspace,
+              an artifact-style page for every list and item, guests for
+              partners, then unfurls
+            </td>
+            <td>
+              Link to ticked item in under 10 seconds; one partner company in a
+              shared list weekly
+            </td>
+          </tr>
+          <tr>
+            <td>B5 · Nudges and desktop</td>
+            <td>5–6</td>
+            <td>
+              Digest scheduler, recap, back-off, capability links, the member
+              invite
+            </td>
+            <td>Day-7 digest acted on; first desktop members</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
-
-    <h3>Cut for now</h3>
     <p>
-      Pushing the desktop switch, the task queue, the brain API, email and
+      <strong>Cut for now:</strong>
+      pushing the desktop switch, the task queue, the brain API, email and
       calendar (on per org when asked), mobile, and the live-sync layer.
     </p>
   </section>
 
-  <section id="weeks">
-    <h2><span class="n">06</span>The six weeks</h2>
-    <div class="weeks">
-      <div class="week">
-        <h4>Week 1</h4>
-        <ul>
-          <li>B0 talks</li>
-          <li>Install path</li>
-          <li>B1 app skeleton</li>
-          <li class="people">8 conversations</li>
-        </ul>
-      </div>
-      <div class="week">
-        <h4>Week 2</h4>
-        <ul>
-          <li>B1 scan and DM</li>
-          <li>Autumn on it</li>
-          <li class="people">Go or kill call</li>
-        </ul>
-      </div>
-      <div class="week">
-        <h4>Week 3</h4>
-        <ul>
-          <li>B2 @avazal</li>
-          <li class="people">Friends 1–2 install</li>
-        </ul>
-      </div>
-      <div class="week">
-        <h4>Week 4</h4>
-        <ul>
-          <li>B3 links and watchers</li>
-          <li>B4 Slack sign-in and page frame</li>
-          <li class="people">Friends 3–5 install</li>
-        </ul>
-      </div>
-      <div class="week">
-        <h4>Week 5</h4>
-        <ul>
-          <li>B3 draft and send</li>
-          <li>B4 guests for partners</li>
-          <li class="people">Day-14 check-ins</li>
-        </ul>
-      </div>
-      <div class="week">
-        <h4>Week 6</h4>
-        <ul>
-          <li>B4 unfurls, B5 web Owed</li>
-          <li>Read the ledger</li>
-          <li>Measure the loop</li>
-          <li class="people">Decide next six</li>
-        </ul>
-      </div>
-    </div>
+  <section id="rules">
+    <h2><span class="n">04</span>Rules</h2>
+    <ul>
+      <li>
+        <strong>Gate on a real limit, and let whole teams in.</strong>
+        "We set up a few teams a week, by hand." No visible queue and no silent
+        waiting. Gmail and Superhuman worked because the limit was real;
+        Clubhouse fell from 9.6M to under 930K monthly downloads once
+        exclusivity became the product.
+      </li>
+      <li>
+        <strong>A person sets up the first cohorts.</strong>
+        Superhuman's human onboarding about doubled both full switches and
+        referrals.
+      </li>
+      <li>
+        <strong>Only DM the installer.</strong>
+        Teammates start onboarding on their first reaction or App Home visit. No
+        promotional messages, which Slack's policy bans.
+      </li>
+      <li>
+        <strong>Nudges are few, relevant and self-limiting.</strong>
+        The digest goes out only when something's new, and it rechecks state at
+        send time. Back off after five ignored. Put settings on every message.
+      </li>
+      <li>
+        <strong>Make it feel allowed.</strong>
+        The admin installs it. Show real usage by teammates. One trust panel.
+        "Uninstall anytime", and once someone has settled in, stop asking.
+      </li>
+      <li>
+        <strong>Earn the desktop app.</strong>
+        Show "Open in Avazal" only where Slack is the wrong tool (diffs,
+        parallel runs, long queues). Never a full-screen prompt: Google+ lost
+        69% of visits to one.
+      </li>
+      <li>
+        <strong>Price as a signal.</strong>
+        14 days free, then a founding price locked for life.
+      </li>
+      <li>
+        <strong>Never show anyone more than Slack shows them.</strong>
+        Shared pages follow channel membership. Public links are opt-in and
+        read-only.
+      </li>
+    </ul>
+  </section>
+
+  <section id="compounds">
+    <h2><span class="n">05</span>What compounds</h2>
+    <p>
+      Every claim, link, run, ship and told time is a row in the commitments
+      ledger, next to the Slack data synced into our Postgres. Only Avazal has
+      it, it grows every week, and it makes leaving costly. Every member company
+      in a shared channel is also a path to the next one.
+    </p>
   </section>
 
   <section id="measure">
-    <h2><span class="n">07</span>How you'll know it's spreading</h2>
+    <h2><span class="n">06</span>How you'll know</h2>
     <p>
-      Growth between companies is roughly three numbers multiplied. These are
-      guesses to measure, not forecasts:
+      One funnel per cohort: viewer → request → install → first win → day-7
+      digest → five loops → desktop. Run the four-question PMF survey on active
+      users each cohort.
     </p>
     <div class="key">
       <p>
-        <strong>Shared channels per company</strong>
-        (say 20) ×
-        <strong>share where a customer sees a loop close each month</strong>
-        (say 50%) × <strong>share of those companies that install</strong> (say
-        10%) = <strong>1 new company per company per month</strong>. Above 1
-        compounds. Below 1, every company still has to be sold by hand.
+        <strong>Growth between companies</strong>
+        = shared channels per company × the share that see a loop close each
+        month × the share of those that install. Say 20 × 50% × 10% = 1. Above 1
+        compounds. These are guesses to measure.
       </p>
     </div>
     <ul>
       <li>
-        <strong>Attribute every install.</strong>
-        The run card's link carries the channel it came from, and onboarding
-        asks "where did you see Avazal?"
+        <strong>Week 6 success:</strong>
+        five companies in, at least two of them through a shared channel or
+        page, each closing five or more loops a week.
       </li>
       <li>
-        <strong>Watch every install for 30 minutes</strong>
-        and don't help.
-      </li>
-      <li>
-        <strong>Success at week 6:</strong>
-        five companies installed, at least two of them through a shared channel,
-        each closing five or more loops a week.
+        <strong>Open the doors</strong>
+        when 40% or more of active users would be very disappointed without
+        Avazal and retention holds for four cohorts. Invites stay as a perk.
       </li>
     </ul>
   </section>
 
   <footer>
     <p>
-      Draft for 28 Nov 2026, written before the engineer conversations. The
-      growth numbers are illustrative. Pylon (about $51M raised) shows Slack
-      Connect support is a real market; it serves customer-success teams, not
-      engineers doing support.
+      Draft for 28 Nov 2026, before the engineer conversations. Evidence: First
+      Round on Superhuman and Linear, Slack's onboarding and Marketplace
+      guidance, Google's 2015 interstitial study, Sensor Tower on Clubhouse
+      (secondary). The thresholds (five loops, five ignored digests) are
+      starting guesses.
     </p>
   </footer>
 </div>
