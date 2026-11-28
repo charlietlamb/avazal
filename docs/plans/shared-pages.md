@@ -117,6 +117,11 @@ Not chosen: writing with the bot token under the viewer's name. It would attribu
 - Handle `link_shared` and reply with `chat.unfurl`, using a Block Kit card:
   - **List:** title, "21 open · 19 done", the top three open items, and an Open button.
   - **Item:** title, owner, status and due date.
+  - Cards never set `color` on attachments.
+  - Emoji render from Slack emoji names through `chat_emoji` (the standard set plus the workspace's custom emoji, `ChatReads.emoji`), on cards and on the page. An unknown name stays as `:name:` text.
+- **Who can see the card decides what it shows.** A card has content only when everyone who can read the channel the link was posted in can see the object: every roster member of that channel, guests and a Slack Connect partner team included, is in the object's conversation roster, or the object's conversation is public and internal and the posting channel is internal. Otherwise:
+  - In a shared (Slack Connect) channel, or one with guests, the card is the generic "Shared from Avazal" with no title.
+  - From a private-channel source in an internal channel, the card reads "<name> shared a todo list from a private channel at <workspace>", with no content, as the signed-out sign-in card does.
 - To verify:
   - Whether a `link_shared` event needs the bot in the channel.
   - Whether the poster's unfurl shows to the partner org in a Slack Connect channel.
