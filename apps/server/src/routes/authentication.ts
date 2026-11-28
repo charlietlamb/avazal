@@ -7,20 +7,14 @@ import {
   OrganizationId,
   UserId,
 } from "@avazal/schema/principal";
-import {
-  CalendarAccess,
-  GmailAccess,
-  type WorkspaceFeature,
-} from "@avazal/schema/workspace-features";
 import { HttpApiError, HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Schema } from "effect";
 import { DelegatedMember } from "../public/delegated-member";
-import { WorkspaceFeatures } from "../workspace-features/workspace-features";
 
 const decodeUserId = Schema.decodeUnknownOption(UserId);
 const decodeOrganizationId = Schema.decodeUnknownOption(OrganizationId);
 
-const makeAuthenticate = Effect.gen(function* () {
+export const makeAuthenticate = Effect.gen(function* () {
   const auth = yield* Auth;
   const membership = yield* Membership;
   const billing = yield* Billing;
@@ -70,26 +64,7 @@ const makeAuthenticate = Effect.gen(function* () {
   });
 });
 
-const featureAccess = (feature: WorkspaceFeature) =>
-  Effect.gen(function* () {
-    const authenticate = yield* makeAuthenticate;
-    const features = yield* WorkspaceFeatures;
-    return authenticate.pipe(
-      Effect.tap((member) => features.require(member.organizationId, feature))
-    );
-  });
-
 export const AuthenticationLive = Layer.effect(
   Authentication,
   makeAuthenticate
-);
-
-export const GmailAccessLive = Layer.effect(
-  GmailAccess,
-  featureAccess("gmail")
-);
-
-export const CalendarAccessLive = Layer.effect(
-  CalendarAccess,
-  featureAccess("calendar")
 );
