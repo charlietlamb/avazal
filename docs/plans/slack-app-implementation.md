@@ -2,7 +2,7 @@
 
 Build plan for the Slack-first assistant, end to end. The why is in `docs/strategy/avazal-plan.html`. Shared pages have their own spec, `docs/plans/shared-pages.md`; S9 here is how it gets built. This doc is written for cloud agents and works without any other context.
 
-Draft 3, 2026-11-28. Checked against `main` at `b6a90775c`; every path below was opened there. The owner's decisions are folded in, and the corrections to earlier drafts are listed at the end.
+Final, 2026-11-28. Checked against `main` at `b6a90775c`; every path below was opened there. The owner's decisions are folded in, and the corrections to earlier drafts are listed at the end. Triggers v2 (message rules and schedules) is specified in [`triggers-v2.md`](triggers-v2.md).
 
 ## What we're building
 
@@ -57,7 +57,7 @@ The AI is two models, both already running: the ambient classifier, which labels
 
 ## Decisions
 
-The owner decided the first four on 2026-11-28. The rest are defaults that hold until the owner says otherwise.
+The owner decided the first four, and the three trigger rows, on 2026-11-28. The rest are defaults that hold until the owner says otherwise.
 
 | Decision | Default |
 |---|---|
@@ -65,6 +65,9 @@ The owner decided the first four on 2026-11-28. The rest are defaults that hold 
 | Owed on day one | New messages only. There is no backfill. Owed starts empty and fills as new asks arrive, and Home says so in one quiet line. |
 | Who can install the bot | Anyone Slack lets install apps in their workspace. S1 removes the admin-or-owner check in `identifyBot` (`packages/slack/src/auth/oauth-bot.ts`). Slack's own app-approval rules still apply. |
 | When the customer is told | The draft arrives when the PR merges or the Linear issue closes, worded as "fixed, rolling out". Nothing tells us when a deploy happens. |
+| Avazal's own agent | Runs on Avazal credits, metered through Autumn. A member's own key or subscription is an option. |
+| Agent replies | Drafts, unless the rule says to post immediately. Posting is limited to the rule's thread or channel. |
+| Page name | Settings → Triggers, covering both message rules and schedules |
 | Where notification settings live | The existing per-kind matrix (`NoticeSettings`) gets new kinds and a `slackDm` column. There is no `assistantNotifications` field. |
 | Snooze and done | Snooze is a Later item with `remindAt` (`chat_later`), so a snoozed ask shows in the member's Later list in Avazal. Later is only imported from Slack (`chat-slack-saved.ts`), never written back, so nothing changes in Slack. Done is `chat_activity_done`. There is no `owed_marks` table. |
 | Customer asks | An ask in a Slack Connect channel from an external or guest author is owed to the whole team until anyone on the team replies or claims it. The team is every member of that channel who is not a guest and whose `chat_members.org_external_id` is the workspace's own team. |

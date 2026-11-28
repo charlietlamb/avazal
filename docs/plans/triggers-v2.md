@@ -1,6 +1,6 @@
 # Triggers v2: message rules and schedules
 
-Draft 2, 2026-11-28. Checked against `main` at `b6a90775c`. This extends [`triggers.md`](triggers.md) (built) and replaces S7 of [`slack-app-implementation.md`](slack-app-implementation.md). The page stays **Triggers**.
+Final, 2026-11-28. Checked against `main` at `b6a90775c`. This extends [`triggers.md`](triggers.md) (built) and replaces S7 of [`slack-app-implementation.md`](slack-app-implementation.md). The page stays **Triggers**.
 
 ## Scope
 
