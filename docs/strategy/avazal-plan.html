@@ -414,7 +414,8 @@ footer {
       the desktop app is a reward for people already getting value.
     </p>
     <div class="meta">
-      <span>~5 min read</span><span>Replaces the growth and adoption plans</span
+      <span>~10 min read</span
+      ><span>Replaces the growth and adoption plans</span
       ><span>Spec: docs/plans/shared-pages.md</span>
     </div>
   </header>
@@ -674,7 +675,8 @@ footer {
             <td>1–2</td>
             <td>
               Request page and Monday review on the existing waitlist, lean
-              scopes, the owed scan, installer DM, App Home
+              scopes, jev on every message (one call per message per workspace),
+              the owed scan, installer DM, App Home
             </td>
             <td>Install to first DM under 10 minutes</td>
           </tr>
@@ -682,7 +684,9 @@ footer {
             <td>B2 · Any thread</td>
             <td>3</td>
             <td>
-              Reaction verbs, message shortcut, <code>@avazal</code>, run cards
+              Reaction verbs and the <code>av-</code> emoji set,
+              suggest-and-tap, per-channel modes, followed threads, message
+              shortcut, <code>@avazal</code>, run cards
             </td>
             <td>3+ people per workspace in week one</td>
           </tr>
@@ -727,8 +731,514 @@ footer {
     </p>
   </section>
 
+  <section id="assistant">
+    <h2><span class="n">04</span>The assistant: ambient listening</h2>
+    <p>
+      Avazal borrows eve's
+      <a href="https://eve.dev/docs/patterns/ambient-listening"
+        >ambient-listening pattern</a
+      >: an agent reads every message and decides for itself whether to act. It
+      changes one thing: it decides for one member, and it only ever speaks to
+      that member.
+      <strong
+        >Avazal can notice anything for you, but it never commits to anything on
+        your behalf.</strong
+      >
+    </p>
+    <figure>
+      <div class="fig-wrap">
+        <svg
+          viewBox="0 0 700 300"
+          role="img"
+          aria-label="Every Slack message passes a filter, then jev decides. Below the threshold it is dropped. Medium and high confidence go to Owed and the digest. Some become suggestions to the member. Replies in followed threads skip the screen and update the loop. All of that is private to the member. Only when the member taps a suggestion does a reaction or reply become visible to others."
+        >
+          <defs>
+            <marker
+              id="p1"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M0 0 L10 5 L0 10 z" fill="currentColor" />
+            </marker>
+            <marker
+              id="p2"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" />
+            </marker>
+          </defs>
+          <rect
+            x="418"
+            y="4"
+            width="154"
+            height="256"
+            rx="10"
+            fill="none"
+            stroke="currentColor"
+            stroke-opacity="0.35"
+            stroke-dasharray="4 4"
+          />
+          <g font-size="13" fill="currentColor" text-anchor="middle">
+            <rect
+              x="10"
+              y="82"
+              width="100"
+              height="56"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.5"
+            />
+            <text x="60" y="106" font-weight="700">Slack event</text>
+            <text x="60" y="124" font-size="11" fill-opacity="0.65">
+              every message
+            </text>
+            <rect
+              x="130"
+              y="82"
+              width="100"
+              height="56"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.5"
+            />
+            <text x="180" y="106" font-weight="700">Filter</text>
+            <text x="180" y="124" font-size="11" fill-opacity="0.65">
+              bots · own · muted
+            </text>
+            <rect
+              x="250"
+              y="82"
+              width="120"
+              height="56"
+              rx="8"
+              fill="var(--accent-soft)"
+              stroke="var(--accent)"
+            />
+            <text x="310" y="106" font-weight="700">jev decides</text>
+            <text x="310" y="124" font-size="11" fill-opacity="0.65">
+              labels · confidence
+            </text>
+            <rect
+              x="430"
+              y="14"
+              width="130"
+              height="48"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.5"
+            />
+            <text x="495" y="34" font-weight="700">Drop</text>
+            <text x="495" y="51" font-size="11" fill-opacity="0.65">
+              below threshold
+            </text>
+            <rect
+              x="430"
+              y="76"
+              width="130"
+              height="48"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.5"
+            />
+            <text x="495" y="96" font-weight="700">Owed · digest</text>
+            <text x="495" y="113" font-size="11" fill-opacity="0.65">
+              medium · high
+            </text>
+            <rect
+              x="430"
+              y="138"
+              width="130"
+              height="48"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.5"
+            />
+            <text x="495" y="158" font-weight="700">Suggest</text>
+            <text x="495" y="175" font-size="11" fill-opacity="0.65">
+              react? draft? run?
+            </text>
+            <rect
+              x="430"
+              y="200"
+              width="130"
+              height="48"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.5"
+            />
+            <text x="495" y="220" font-weight="700">Loop update</text>
+            <text x="495" y="237" font-size="11" fill-opacity="0.65">
+              followed threads
+            </text>
+            <rect
+              x="592"
+              y="138"
+              width="98"
+              height="48"
+              rx="8"
+              fill="var(--accent-soft)"
+              stroke="var(--accent)"
+            />
+            <text x="641" y="158" font-weight="700">Public</text>
+            <text x="641" y="175" font-size="11" fill-opacity="0.65">
+              reaction · reply
+            </text>
+          </g>
+          <g stroke="currentColor" stroke-opacity="0.65" fill="none">
+            <line x1="110" y1="110" x2="128" y2="110" marker-end="url(#p1)" />
+            <line x1="230" y1="110" x2="248" y2="110" marker-end="url(#p1)" />
+            <line x1="370" y1="104" x2="428" y2="40" marker-end="url(#p1)" />
+            <line x1="370" y1="108" x2="428" y2="100" marker-end="url(#p1)" />
+            <line x1="370" y1="116" x2="428" y2="160" marker-end="url(#p1)" />
+            <path
+              d="M180 138 V224 H428"
+              stroke-dasharray="4 3"
+              marker-end="url(#p1)"
+            />
+          </g>
+          <line
+            x1="560"
+            y1="162"
+            x2="590"
+            y2="162"
+            stroke="var(--accent)"
+            stroke-width="1.5"
+            marker-end="url(#p2)"
+          />
+          <g font-size="11" fill="currentColor" text-anchor="middle">
+            <text x="300" y="216" fill-opacity="0.75">
+              followed: skips the screen
+            </text>
+            <text x="641" y="128" fill="var(--accent)" font-weight="700">
+              member taps
+            </text>
+            <text x="495" y="282" fill-opacity="0.75">
+              Private to the member
+            </text>
+            <text x="641" y="206" fill="var(--accent)" font-weight="700">
+              Visible to others
+            </text>
+          </g>
+        </svg>
+      </div>
+      <figcaption>
+        Everything inside the dashed box is private to one member. The only
+        arrow out of it is the member's own tap, or a rule they switched on
+        themselves.
+      </figcaption>
+    </figure>
+
+    <h3>The pipeline</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Step</th>
+            <th>What it does</th>
+            <th>From eve, and what changes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Ingest</td>
+            <td>
+              Message events sent on behalf of each member, deduplicated by
+              message across members.
+            </td>
+            <td>
+              eve uses a bot token and a hand-picked list of watched channels,
+              each needing an invite. We see every channel each member is in,
+              with no invites.
+            </td>
+          </tr>
+          <tr>
+            <td>Filter</td>
+            <td>
+              Drop bot messages (except results of runs a member started), the
+              member's own messages, edits that change nothing, and channels
+              they've muted.
+            </td>
+            <td>
+              eve ignores anything where <code>author.isBot</code> isn't false.
+            </td>
+          </tr>
+          <tr>
+            <td>Followed threads</td>
+            <td>
+              A thread the member claimed, asked to be told about, or started a
+              run in skips the screen. "Any update?", "still broken" and
+              "thanks, works" go straight to the loop.
+            </td>
+            <td>
+              eve's subscribed threads, with thread context from the last agent
+              reply.
+            </td>
+          </tr>
+          <tr>
+            <td>Decide</td>
+            <td>
+              jev returns labels and a confidence: ask, question, bug or FYI;
+              who it's aimed at; customer or internal; how urgent; resolved or
+              not. Below the threshold it's dropped. 5-second timeout.
+            </td>
+            <td>
+              eve's <code>decide</code> screen, with <code>SKIP_BELOW</code> and
+              a timeout.
+            </td>
+          </tr>
+          <tr>
+            <td>Route</td>
+            <td>
+              Low: nothing. Medium: Owed, quietly. High and urgent: digest or a
+              real-time DM to the member. Never public.
+            </td>
+            <td>
+              eve hands the message to the agent. Here, routing decides which
+              private surface it lands on.
+            </td>
+          </tr>
+          <tr>
+            <td>Act</td>
+            <td>
+              Private outputs only. Public actions happen only through a
+              member's tap or a rule they set.
+            </td>
+            <td>
+              eve's agent can choose <code>no_reply</code>. For us, silence is
+              the default, and speaking in public is never the agent's choice.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>
+        <strong>Failure splits by audience.</strong>
+        If jev times out, private paths fail open (the message lands in Owed as
+        "unsorted"). Public paths fail closed (nothing happens). eve's example
+        fails open everywhere.
+      </li>
+      <li>
+        <strong>One jev call per message per workspace, not per member.</strong>
+        The labels are shared. Whether it matters to you, and whether you owe
+        it, is worked out per member from those labels and who was addressed.
+      </li>
+      <li>
+        <strong>Every dismissal teaches it.</strong>
+        "Not mine", "not an ask", snoozes and edits to drafts become labels in
+        the ledger.
+      </li>
+      <li>
+        <strong>Start on one channel</strong>, as eve advises: tune on Autumn's
+        busiest shared channel before turning it on everywhere.
+      </li>
+    </ul>
+
+    <h3>Per-channel modes</h3>
+    <p>
+      These are eve's per-channel goals. Each channel has a mode, plus a short
+      goal jev reads as context, for example "customer bugs and billing
+      questions" for <code>#autumn-mintlify</code>.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Mode</th>
+            <th>What the assistant does</th>
+            <th>Default for</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Quiet</td>
+            <td>Classifies for Owed only, with no suggestions</td>
+            <td>Muted, busy and social channels</td>
+          </tr>
+          <tr>
+            <td>Suggest</td>
+            <td>
+              Owed, plus "React 👀?", "Draft reply?" or "Start Claude?" to the
+              member
+            </td>
+            <td>Everything else, shared channels included</td>
+          </tr>
+          <tr>
+            <td>Acknowledge</td>
+            <td>
+              A rule the member sets: acknowledges customer asks within N
+              minutes, as them, with a standard 👀. For example, while they're
+              heads-down.
+            </td>
+            <td>Off everywhere. The member turns it on per channel.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      <strong>The assistant itself only answers when asked.</strong>
+      It lives in App Home, its own DM, and Slack's AI side panel, which knows
+      which channel you're viewing. It answers "What do I owe customers today?",
+      "Draft the fix reply" or "Start Claude on this". The digest is its only
+      proactive message.
+    </p>
+  </section>
+
+  <section id="visible">
+    <h2><span class="n">05</span>What others see</h2>
+    <p>
+      People who don't use Avazal only ever see the results of a member's own
+      actions. Curiosity and colleagues do the rest. Viktor's mistake is the
+      line not to cross: an assistant messaging teammates to onboard them reads
+      as aggressive, and it makes everyone feel watched.
+    </p>
+
+    <h3>The emoji set</h3>
+    <p>
+      The emoji have to be useful to people who have never heard of Avazal. They
+      should read as team vocabulary, not a logo. The only branding is the
+      <code>av-</code>
+      prefix you see on hover, which also avoids clashes with existing emoji.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Emoji</th>
+            <th>What everyone reads</th>
+            <th>What Avazal does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>:av-on-it:</code></td>
+            <td>Someone's on it</td>
+            <td>Claims it and records the owner</td>
+          </tr>
+          <tr>
+            <td><code>:av-working:</code></td>
+            <td>Being worked on (subtly animated)</td>
+            <td>Added while an agent run is live</td>
+          </tr>
+          <tr>
+            <td><code>:av-tell-me:</code></td>
+            <td>Tell me when it ships</td>
+            <td>Watches the PR or issue</td>
+          </tr>
+          <tr>
+            <td><code>:av-shipped:</code></td>
+            <td>Fixed and live</td>
+            <td>Added when the loop closes</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>
+        <strong>Status through reactions alone.</strong>
+        On-it, then working, then shipped, on the original message. The status
+        reads at a glance, and the bot never posts.
+      </li>
+      <li>
+        <strong>Installed by hand.</strong>
+        Slack only offers an emoji API on Enterprise Grid (<code
+          >admin.emoji.add</code
+        >), so the admin drags the pack in during the setup call. Without it,
+        Avazal falls back to 👀 🤖 🔔 ✅, checked with <code>emoji.list</code>.
+      </li>
+      <li>
+        <strong
+          >Internal channels get the branded set by default. Shared channels get
+          standard emoji.</strong
+        >
+        A team can turn the branded set on in shared channels. The customer can
+        then right-click to copy an emoji into their own workspace, which is a
+        soft spread, but it's the team's choice.
+      </li>
+      <li>
+        <strong>Reactions go on as the member,</strong>
+        only for things they started, and the behaviour is visible in their
+        settings.
+      </li>
+    </ul>
+
+    <h3>The visibility line</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Allowed</th>
+            <th>Never</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Faster replies from members (invisible)</td>
+            <td>
+              The bot posting, reacting or replying in a channel on its own
+            </td>
+          </tr>
+          <tr>
+            <td>Reactions on things a member worked on</td>
+            <td>DMs or "try Avazal" prompts to anyone who isn't a member</td>
+          </tr>
+          <tr>
+            <td>Replies sent as the member, with no signature</td>
+            <td>Sending a reply automatically. Drafts wait for the member.</td>
+          </tr>
+          <tr>
+            <td>
+              Links a member shares, opening a shared page with a quiet footer
+            </td>
+            <td>Showing anyone what someone else owes, or how slow they are</td>
+          </tr>
+          <tr>
+            <td>
+              A run card in a thread where the member started a run. This is the
+              only "via Avazal" line, and it can be turned off per channel.
+            </td>
+            <td>Joining channels on its own</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>
+        <strong>The pull moment.</strong>
+        Only on a surface a non-member chose to open, and only after they've
+        done something there: a shared page after they tick an item, or App Home
+        if they open it. One line, "Sam closes these automatically with Avazal.
+        Get it for yourself", with credit to Sam. It shows once per person and
+        is gone for good if dismissed. Members also get a personal invite link,
+        so "how did you do that?" gets answered by a colleague.
+      </li>
+      <li>
+        <strong>Heavy use is a quiet fit signal.</strong>
+        A non-member who keeps returning to shared pages becomes a warm lead,
+        and you send a personal note to their team. A member using it heavily
+        gets the desktop invite sooner, framed as "your history is already
+        there". The score stays internal.
+      </li>
+    </ul>
+  </section>
+
   <section id="rules">
-    <h2><span class="n">04</span>Rules</h2>
+    <h2><span class="n">06</span>Rules</h2>
     <ul>
       <li>
         <strong>Gate on a real limit, and let whole teams in.</strong>
@@ -743,9 +1253,11 @@ footer {
         referrals.
       </li>
       <li>
-        <strong>Only DM the installer.</strong>
+        <strong
+          >Only DM the installer, and never pitch anyone who isn't a member.</strong
+        >
         Teammates start onboarding on their first reaction or App Home visit. No
-        promotional messages, which Slack's policy bans.
+        promotional messages, which Slack's policy bans anyway.
       </li>
       <li>
         <strong>Nudges are few, relevant and self-limiting.</strong>
@@ -776,7 +1288,7 @@ footer {
   </section>
 
   <section id="compounds">
-    <h2><span class="n">05</span>What compounds</h2>
+    <h2><span class="n">07</span>What compounds</h2>
     <p>
       Every claim, link, run, ship and told time is a row in the commitments
       ledger, next to the Slack data synced into our Postgres. Only Avazal has
@@ -786,7 +1298,7 @@ footer {
   </section>
 
   <section id="measure">
-    <h2><span class="n">06</span>How you'll know</h2>
+    <h2><span class="n">08</span>How you'll know</h2>
     <p>
       One funnel per cohort: viewer → request → install → first win → day-7
       digest → five loops → desktop. Run the four-question PMF survey on active
@@ -801,6 +1313,12 @@ footer {
       </p>
     </div>
     <ul>
+      <li>
+        <strong>Overstep guardrails:</strong>
+        reactions removed by other people, "not mine" rate, auto-acknowledge
+        turned off, branded emoji turned off in a channel, and uninstalls. If
+        these rise, Avazal is too visible, whatever growth says.
+      </li>
       <li>
         <strong>Week 6 success:</strong>
         five companies in, at least two of them through a shared channel or
