@@ -1,5 +1,6 @@
 import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import { Effect, Runtime } from "effect";
+import { SLACK_SIGNIN_PROVIDER_ID } from "../connections/chat-providers";
 import { runUnwrapped } from "../run-unwrapped";
 import {
   autoJoinOrganizationId,
@@ -9,6 +10,7 @@ import {
   findUser,
   type MemberRow,
   type Reader,
+  signsInOnlyWith,
 } from "./member-queries";
 import {
   autoJoinLookupDomain,
@@ -70,6 +72,7 @@ const settleMembership = async (
       userId,
       autoJoinLookupDomain(found)
     ),
+    guest: await signsInOnlyWith(tx, userId, SLACK_SIGNIN_PROVIDER_ID),
   });
   switch (plan._tag) {
     case "Join":
@@ -92,6 +95,8 @@ const settleMembership = async (
       });
       return created?.members[0];
     }
+    case "Guest":
+      return;
     default:
       return plan satisfies never;
   }

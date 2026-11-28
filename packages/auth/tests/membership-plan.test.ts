@@ -8,16 +8,27 @@ import {
 
 describe("planMembership", () => {
   test("joins the domain org when the user has none", () => {
-    expect(planMembership({ domainOrganizationId: "org_b" })).toEqual({
-      _tag: "Join",
-      organizationId: "org_b",
-    });
+    expect(
+      planMembership({ domainOrganizationId: "org_b", guest: false })
+    ).toEqual({ _tag: "Join", organizationId: "org_b" });
+  });
+
+  test("a guest whose domain org exists still joins it", () => {
+    expect(
+      planMembership({ domainOrganizationId: "org_b", guest: true })
+    ).toEqual({ _tag: "Join", organizationId: "org_b" });
+  });
+
+  test("never creates a workspace for a guest", () => {
+    expect(
+      planMembership({ domainOrganizationId: undefined, guest: true })
+    ).toEqual({ _tag: "Guest" });
   });
 
   test("creates a workspace otherwise", () => {
-    expect(planMembership({ domainOrganizationId: undefined })).toEqual({
-      _tag: "Create",
-    });
+    expect(
+      planMembership({ domainOrganizationId: undefined, guest: false })
+    ).toEqual({ _tag: "Create" });
   });
 });
 
