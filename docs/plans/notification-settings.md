@@ -22,7 +22,7 @@ The Notifications dialog becomes **Settings → Notifications** (Account group).
 | Slack | While Slack is open | Let Slack notify / Notify in both | Let Slack notify |
 | Todos | Todo updates | Assigned to me / Everything on my lists / Off | Assigned to me |
 | Avazal | Reminders | Switch | on |
-| Avazal | Agents | Switch | on |
+| Avazal | Agents (`agent`, SA S4: a run asks, finishes or fails) | Desktop, In app, Slack DM | Desktop on, In app on, Slack DM off |
 | Avazal | Mail needing a reply | Switch | on |
 | Avazal | Urgent asks (`urgent`, SA S4) | Desktop, In app, Slack DM | Desktop on, In app on, Slack DM off |
 
