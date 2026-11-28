@@ -1,10 +1,14 @@
+import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { pillClass } from "@avazal/ui/lib/pill";
+import { cn } from "@avazal/ui/lib/utils";
 
 export const TOOL =
   "flex size-7 shrink-0 items-center justify-center rounded-sm text-ink-muted outline-none hover:bg-alpha-4 hover:text-ink-secondary focus-visible:inset-ring focus-visible:inset-ring-ink-muted data-active:bg-chip data-active:text-ink data-popup-open:bg-chip data-popup-open:text-ink";
 
+const TOOL_PILL = `flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2 font-medium text-ink-muted text-label leading-4 outline-none hover:bg-alpha-4 hover:text-ink ${FOCUS_RING} disabled:opacity-50 data-popup-open:bg-alpha-4 data-popup-open:text-ink [&>svg]:text-icon`;
+
 export const toolPill = (on: boolean) =>
-  pillClass({ on, variant: "action" }, "pl-2 text-label [&>svg]:text-icon");
+  cn(TOOL_PILL, on && "bg-chip text-ink hover:bg-chip");
 
 export const MENU_ICON = "flex w-3.5 shrink-0 justify-center text-icon";
 

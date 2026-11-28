@@ -111,7 +111,7 @@ export function ColumnMenu({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <span className="pointer-events-none flex text-icon [&_svg]:size-3">
+      <span className="pointer-events-none flex text-ink-faint [&_svg]:size-3">
         <FieldIcon field={field} />
       </span>
       <span

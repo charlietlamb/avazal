@@ -66,7 +66,10 @@ export const TABS_LOOK = {
       tab: "flex h-6.5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2.25 font-medium text-label leading-4 outline-none hover:text-ink-secondary focus-visible:inset-ring focus-visible:inset-ring-ink-muted",
       active: "bg-chip text-ink",
       idle: "text-ink-muted",
-      count: { active: TOOLBAR_COUNT, idle: TOOLBAR_COUNT },
+      count: {
+        active: `${TOOLBAR_COUNT} text-ink-subtle`,
+        idle: TOOLBAR_COUNT,
+      },
       label: NONE,
     },
   },

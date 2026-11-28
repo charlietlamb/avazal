@@ -49,7 +49,7 @@ export function GroupHeader({
         >
           {label}
         </span>
-        <span className="text-ink-faint text-xs tabular-nums leading-4">
+        <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-alpha-8 px-1.25 font-medium text-2xs text-ink-muted tabular-nums">
           {count}
         </span>
       </button>
