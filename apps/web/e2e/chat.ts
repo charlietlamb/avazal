@@ -62,18 +62,12 @@ export const openChat = async (page: Page, path?: string) => {
   }
 };
 
-export const openNotifications = async (page: Page, tab?: string) => {
+export const openNotifications = async (page: Page) => {
   await openChat(page);
   await page
     .getByRole("navigation", { name: "Apps" })
     .getByRole("link", { name: NOTIFICATIONS })
     .click();
-  if (tab !== undefined) {
-    await page
-      .getByRole("navigation", { name: "Notifications" })
-      .getByRole("link", { name: new RegExp(`^${tab}`) })
-      .click();
-  }
 };
 
 export const sidebarLink = (page: Page, name: string) =>

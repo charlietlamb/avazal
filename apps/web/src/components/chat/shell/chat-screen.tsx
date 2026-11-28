@@ -1,4 +1,3 @@
-import { NO_SIDEBAR_THREADS } from "@avazal/schema/chat/api/read";
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import type { ChatOrg, Conversation, Member } from "@avazal/schema/chat/chat";
 import { DEFAULT_HISTORY_DAYS } from "@avazal/schema/chat/chat";
@@ -10,7 +9,8 @@ import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
-import { listedThreads, openThread } from "@/chat/activity/open-thread";
+import { openedThread, requestedOpen } from "@/chat/activity/activity-open";
+import { listedThreads } from "@/chat/activity/open-thread";
 import { panelKey, type TabEntry } from "@/chat/channels/conversation-tabs";
 import { useChatDesktopCommands } from "@/chat/commands/use-chat-desktop-commands";
 import { useRunChatCommand } from "@/chat/commands/use-run-chat-command";
@@ -213,7 +213,6 @@ export function ChatScreen({
   });
   useChatDesktopCommands(chatCommands.run);
   const { preferences } = useChatPreferences();
-  const openedThread = openThread(view, data.threads.data);
   const { inPane } = usePaneScope();
   const messageActions = useStableCallbacks(actions);
   return (
@@ -225,11 +224,10 @@ export function ChatScreen({
               <ChatSidebar
                 connection={connection}
                 connections={data.workspaces}
-                followed={{
-                  more: data.moreThreads,
-                  open: openedThread,
-                  page: listedThreads(data, openedThread),
-                }}
+                followed={listedThreads(
+                  data,
+                  openedThread(requestedOpen(view) ?? null)
+                )}
                 linking={data.linking}
                 loading={data.connection.loading}
                 rail={
@@ -245,7 +243,6 @@ export function ChatScreen({
                 rows={data.sidebar.data?.rows ?? null}
                 sections={data.sidebar.data?.sections ?? DEFAULT_SECTIONS}
                 slackSidebar={data.sidebar.data?.slackSidebar ?? null}
-                threads={data.sidebar.data?.threads ?? NO_SIDEBAR_THREADS}
                 view={view}
               />
             )}
