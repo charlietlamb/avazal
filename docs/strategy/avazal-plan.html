@@ -1067,14 +1067,120 @@ footer {
         </tbody>
       </table>
     </div>
+    <h3>Your settings</h3>
+    <p>
+      Everything is set per user, in one table each. The same settings show in
+      the app (Settings → Slack) and on App Home.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Notification</th>
+            <th>When</th>
+            <th>Where</th>
+            <th>Default</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Owed digest</td>
+            <td>Daily at your time, only when something's new</td>
+            <td>Slack DM</td>
+            <td>On</td>
+          </tr>
+          <tr>
+            <td>Urgent customer ask</td>
+            <td>Unanswered after 30 min</td>
+            <td>Slack DM</td>
+            <td>On</td>
+          </tr>
+          <tr>
+            <td>Agent run needs you</td>
+            <td>Done, blocked or asking</td>
+            <td>Slack DM</td>
+            <td>On</td>
+          </tr>
+          <tr>
+            <td>Draft ready to send</td>
+            <td>When the fix ships</td>
+            <td>Slack DM</td>
+            <td>On</td>
+          </tr>
+          <tr>
+            <td>Monday recap</td>
+            <td>Mondays at your time</td>
+            <td>Slack DM</td>
+            <td>On</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Reaction</th>
+            <th>Emoji (pick any)</th>
+            <th>React as</th>
+            <th>Default</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Claimed</td>
+            <td>👀</td>
+            <td>You · Avazal</td>
+            <td>Off</td>
+          </tr>
+          <tr>
+            <td>Agent working</td>
+            <td>⏳</td>
+            <td>You · Avazal</td>
+            <td>Off</td>
+          </tr>
+          <tr>
+            <td>Shipped</td>
+            <td>✅</td>
+            <td>You · Avazal</td>
+            <td>Off</td>
+          </tr>
+          <tr>
+            <td>Failed</td>
+            <td>❌</td>
+            <td>You · Avazal</td>
+            <td>Off</td>
+          </tr>
+          <tr>
+            <td>Watching for ship</td>
+            <td>🔔</td>
+            <td>You · Avazal</td>
+            <td>Off</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <ul>
       <li>
-        <strong>Emoji:</strong> <code>:av-on-it:</code>,
-        <code>:av-working:</code>, <code>:av-tell-me:</code>,
-        <code>:av-shipped:</code>. Added by hand on the setup call (there's no
-        API outside Enterprise Grid). Members can react with them themselves;
-        Avazal only adds them for users who opt in, and uses standard emoji in
-        shared channels.
+        <strong>Shared channels</strong>
+        get their own switch, off even when reactions are on.
+      </li>
+      <li>
+        <strong>Trigger emoji</strong>
+        are editable too: which of your own reactions mean claim (👀), start an
+        agent (🤖), watch (🔔) and done (✅).
+      </li>
+      <li>
+        <strong>"Avazal"</strong>
+        needs the bot in the channel. Where it isn't, the row says so and
+        nothing is added.
+      </li>
+    </ul>
+    <ul>
+      <li>
+        <strong>Emoji:</strong>
+        standard emoji, plus any custom emoji the workspace already has. No
+        Avazal emoji pack for now.
       </li>
       <li>
         <strong>Pull moment:</strong>
@@ -1229,8 +1335,8 @@ footer {
             <td>S4 Home and DM</td>
             <td><code>SlackSurfaces</code>, <code>Owed</code></td>
             <td>
-              <code>AssistantHome</code>, installer DM,
-              <code>assistant_members</code>
+              <code>AssistantHome</code>, installer DM, notification and
+              reaction settings on <code>ChatPreferences</code>
             </td>
           </tr>
           <tr>

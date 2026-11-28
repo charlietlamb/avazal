@@ -58,7 +58,13 @@ One agent per step, in order. Each step gets a medium `/code-review` before the 
 - **New:**
   - An `AssistantHome` view model: owed rows, setup progress and team count, rendered as a `data_table`.
   - On install, one DM to the installer only.
-  - First-open tracking in `assistant_members` (member, onboarded_at, digest time, settings). Settings include `publicSignals` (reactions, thread cards, streamed runs in threads), which defaults to off.
+  - First-open tracking in `assistant_members` (member, onboarded_at).
+- Settings extend `ChatPreferences` (sealed in `member_settings.chat_preferences`, served by `GET`/`PUT /v1/chat/preferences`), so there's no migration. The new fields, each with schema defaults:
+  - `assistantNotifications`: per kind, enabled, time and threshold. On by default.
+  - `reactionSignals`: per loop event, enabled, emoji, `user | bot`, and a shared-channels switch. Off by default.
+  - `reactionTriggers`: verb to emoji.
+- One contract feeds the Settings → Slack tables and an App Home settings section. Emoji choices come from the standard set plus `emoji.list`.
+- Draw the Paper board before building the UI.
 - **Done when:** installing in dev shows real owed items in Home within 2 minutes; a second `app_home_opened` doesn't onboard again.
 
 ### S5 · Verbs and loops
@@ -70,11 +76,11 @@ One agent per step, in order. Each step gets a medium `/code-review` before the 
   - The ids registry in `packages/schema/src/ids/prefixes.ts`.
 - **New:**
   - A `ReactionVerbs` port called from ingest `process()`, next to `AppReplies.seen`.
-  - A `Verb` schema: claim, run, watch, done. It maps standard and `av-` emoji, and counts only members' reactions.
+  - A `Verb` schema: claim, run, watch, done. It maps each member's `reactionTriggers`, and counts only members' reactions.
   - A `Loops` service and `loops` table (`loop_` id; ask message ref, owner, work item, run, stage times for claimed, linked, shipped, told).
-  - The member's own reaction is the trigger, and Avazal adds nothing by default. Only when that member's `publicSignals` is on does Avazal add the claim reaction as them, add working and shipped reactions from the bot (inside `RunReplies.refresh`), or post thread cards.
+  - The member's own reaction is the trigger, and Avazal adds nothing by default. Only for events enabled in that member's `reactionSignals` does Avazal add the chosen emoji, as the member or the bot as they picked (inside `RunReplies.refresh` for run events). Bot reactions are skipped where the bot isn't in the channel.
   - The message shortcut opens the same verbs in a modal.
-- **Done when:** in dev, 👀 creates a claimed loop and 🤖 starts a run, with nothing added to the message while `publicSignals` is off; turning it on adds the reactions; a partner's reaction does nothing.
+- **Done when:** in dev, 👀 creates a claimed loop and 🤖 starts a run, with nothing added to the message by default; enabling a signal adds that emoji as the chosen identity; a partner's reaction does nothing.
 
 ### S6 · Ship and tell
 
@@ -96,6 +102,7 @@ One agent per step, in order. Each step gets a medium `/code-review` before the 
   - `makeWake` / `runWhenDue` for per-member send times.
   - `Owed.page`.
 - **New:**
+  - Every send checks `assistantNotifications` first.
   - An `OwedDigest` job that sends only when something is new or ageing, rechecks state at send time, and backs off after five ignored digests.
   - A `nudges` table (member, kind, sent_at, acted_at).
   - A Monday recap built from `loops`.
