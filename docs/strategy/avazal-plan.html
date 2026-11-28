@@ -614,8 +614,9 @@ footer {
           <tr>
             <td>Any thread</td>
             <td>
-              👀 claim · 🤖 agent · 🔔 tell me when shipped. No bot in the
-              channel needed.
+              Your own 👀 claims, 🤖 starts an agent, 🔔 tells you when it
+              ships. Avazal reads your reaction and adds nothing unless you opt
+              in.
             </td>
             <td>Nothing</td>
           </tr>
@@ -870,7 +871,7 @@ footer {
         <svg
           viewBox="0 0 700 262"
           role="img"
-          aria-label="A customer ask moves through five stages: asked, claimed, working, shipped and told. On the original message everyone sees a claim reaction from the member, a working reaction and a shipped reaction from the bot. In the thread, if the team opts in, a streamed plan, then a card that updates, then the reply sent as the member. Privately, the member sees an Owed item, the item moving to Mine in App Home, run status, a drafted reply, and the loop closing."
+          aria-label="A customer ask moves through five stages: asked, claimed, working, shipped and told. By default only the member sees anything: an Owed item, the item moving to Mine, run status, a drafted reply, and the loop closing. If a member opts in, their claim reaction and the bot's working and shipped reactions show on the original message, and a streamed plan, then a card that updates, then the reply sent as the member. a streamed plan, a card that updates and the reply show in the thread."
         >
           <g
             font-size="12"
@@ -890,9 +891,9 @@ footer {
             width="550"
             height="62"
             rx="8"
-            fill="var(--accent-soft)"
-            stroke="var(--accent)"
-            stroke-opacity="0.6"
+            fill="none"
+            stroke="currentColor"
+            stroke-opacity="0.35"
           />
           <rect
             x="140"
@@ -910,10 +911,9 @@ footer {
             width="550"
             height="62"
             rx="8"
-            fill="none"
-            stroke="currentColor"
-            stroke-opacity="0.35"
-            stroke-dasharray="4 4"
+            fill="var(--accent-soft)"
+            stroke="var(--accent)"
+            stroke-opacity="0.6"
           />
           <g stroke="currentColor" stroke-opacity="0.15">
             <line x1="250" y1="36" x2="250" y2="238" />
@@ -924,22 +924,22 @@ footer {
           <g font-size="12" fill="currentColor">
             <text x="10" y="64" font-weight="700">On the message</text>
             <text x="10" y="81" font-size="11" fill-opacity="0.65">
-              everyone
+              opt-in per user
             </text>
             <text x="10" y="134" font-weight="700">In the thread</text>
             <text x="10" y="151" font-size="11" fill-opacity="0.65">
-              everyone, opt-in
+              opt-in per user
             </text>
             <text x="10" y="204" font-weight="700">Member only</text>
             <text x="10" y="221" font-size="11" fill-opacity="0.65">
-              private
+              default
             </text>
           </g>
           <g font-size="11.5" fill="currentColor" text-anchor="middle">
             <text x="195" y="71" fill-opacity="0.5">nothing</text>
             <text x="305" y="64">👀 claim</text>
             <text x="305" y="81" font-size="10.5" fill-opacity="0.65">
-              as the member
+              by Avazal, as you
             </text>
             <text x="415" y="64">⏳ working</text>
             <text x="415" y="81" font-size="10.5" fill-opacity="0.65">
@@ -987,14 +987,15 @@ footer {
             fill="currentColor"
             fill-opacity="0.7"
           >
-            Claim is the member's commitment; working and shipped are the
-            agent's status.
+            By default nothing is added to anyone's message. The rows above are
+            each user's choice.
           </text>
         </svg>
       </div>
       <figcaption>
-        Shared channels default to the top row with standard emoji, plus the
-        private row. The thread row is opt-in per channel.
+        The human reply stays the signal people see. A member's own reactions
+        (they react, Avazal reads it) always work as triggers. Avazal adding
+        reactions or thread posts is off until that member turns it on.
       </figcaption>
     </figure>
     <div class="table-wrap">
@@ -1023,11 +1024,12 @@ footer {
           <tr>
             <td>
               <a href="https://docs.slack.dev/reference/methods/reactions.add"
-                >Reactions</a
-              >: claim as the member; working and shipped from the bot
+                >Reactions added by Avazal</a
+              >
+              (as you, or from the bot)
             </td>
             <td>Channel and partners</td>
-            <td><span class="pill hi">Default</span></td>
+            <td><span class="pill mid">Opt-in per user</span></td>
           </tr>
           <tr>
             <td>
@@ -1045,14 +1047,14 @@ footer {
               Thread card,
               <a href="https://docs.slack.dev/messaging/work-objects-overview"
                 >Work Objects</a
-              >,
+              >, streamed runs in threads,
               <a href="https://docs.slack.dev/changelog/2025/09/02/list-api"
                 >Lists</a
               >
               sync, canvas tab, heads-down status
             </td>
             <td>Channel</td>
-            <td><span class="pill mid">Opt-in</span></td>
+            <td><span class="pill mid">Opt-in per user</span></td>
           </tr>
           <tr>
             <td>
@@ -1070,8 +1072,9 @@ footer {
         <strong>Emoji:</strong> <code>:av-on-it:</code>,
         <code>:av-working:</code>, <code>:av-tell-me:</code>,
         <code>:av-shipped:</code>. Added by hand on the setup call (there's no
-        API outside Enterprise Grid). On by default internally; standard emoji
-        in shared channels unless the team opts in.
+        API outside Enterprise Grid). Members can react with them themselves;
+        Avazal only adds them for users who opt in, and uses standard emoji in
+        shared channels.
       </li>
       <li>
         <strong>Pull moment:</strong>
@@ -1115,6 +1118,11 @@ footer {
           >Slack bans ads</a
         >
         anyway).
+      </li>
+      <li>
+        <strong>The human touch stays human.</strong>
+        Anything Avazal adds to a message or thread, including reactions, status
+        and cards, is off until each user turns it on.
       </li>
       <li>
         <strong>Few nudges.</strong>
