@@ -36,14 +36,16 @@ export function ChannelComposer({
               <Composer.Emoji />
               <Composer.More />
               <Composer.Agent />
-              <Composer.Spacer />
+              <Composer.Typing
+                conversationId={conversation.id}
+                threadRootId={null}
+              />
               <Composer.Waiting />
               <Composer.Send />
             </Composer.Toolbar>
           </Composer.Body>
         </Composer.Card>
       </Composer.Frame>
-      <Composer.Status conversationId={conversation.id} threadRootId={null} />
       <Composer.Snippet />
       <Composer.Link />
       <ComposerNewList />

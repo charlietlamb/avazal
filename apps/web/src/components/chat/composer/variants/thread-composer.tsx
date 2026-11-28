@@ -30,14 +30,16 @@ export function ThreadComposer({
               <Composer.Emoji />
               <Composer.More />
               <Composer.Agent />
-              <Composer.Spacer />
+              <Composer.Typing
+                conversationId={conversation.id}
+                threadRootId={rootId}
+              />
               <Composer.Waiting />
               <Composer.Send />
             </Composer.Toolbar>
           </Composer.Body>
         </Composer.Card>
       </Composer.Frame>
-      <Composer.Status conversationId={conversation.id} threadRootId={rootId} />
       <Composer.Snippet />
       <Composer.Link />
     </ConversationComposerProvider>
