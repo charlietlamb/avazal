@@ -64,7 +64,7 @@ Everything ships dark behind `assistant` and `triggers` (S0, A0), so a partly bu
 | 2 | `AmbientJob` union with every payload: `RefreshHome {userId}`, `RunAssistantCall {actor, action: AskAction}`, `RunReaction`, `DeliverNotice {receiptId}`, `FireTrigger {triggerId, fired}`, `TriggerTick`; `ambientGroupOf` (`assistant:<userId>`, `home:<userId>`, `notice:<receiptId>`, trigger id, `trigger-tick`) | `packages/ambient/src/domain/jobs.ts` (new) | SA S0, TV Services | L0, L2, L4 |
 | 3 | `Notify.subject: ObjectRef` plus a `Schema.transform` from stored `{conversationId, messageId}`; `NoticeTemplate` + `urgent`, `draft_ready`, `agent_report`, `welcome`, `trigger_paused`; `outcome` (`asks`, `finished`, `failed`) for `agent_report`; `triggerId` + `PauseReason` for `trigger_paused`; `{dmChannel, dmTs}` optional on the effect; `BUDGETED_TEMPLATES = needs_you, fyi, done, urgent` | `packages/schema/src/ambient/effects.ts` | SA "One delivery path" | L0, L3, L4, L6 |
 | 4 | Step keys: one module of builders, so no lane formats a key by hand: `runNotice(runId, outcome, seq)`, `triggerPaused(triggerId, since)`, `channelDraft(runId, conversationId)`, `listRow(runId, listId)`, `welcome(userId)`, `draft(trackingKey, shipmentKey)`, `urgent(conversationId, messageId, userId)` | `packages/schema/src/ambient/step-keys.ts` (new) | SA, TV "One path" | L0, L2, L3, L6 |
-| 5 | `NoticeKind` + `urgent`; `NoticeReason` + `urgent`; `slackDm` optional on `NoticeChannels` with defaults per kind; `NOTICE_CHANNELS` replaces `SLACK_NOTICE_KINDS`/`isSlackNoticeKind`; struct and defaults derived from `NoticeKind.literals` | `packages/schema/src/chat/notices/notice-settings.ts`, `notice.ts` | SA S4 | L0, L5 |
+| 5 | `NoticeKind` + `urgent`; `NoticeReason` + `urgent`; `slackDm` optional on `NoticeChannels` with defaults per kind (`urgent`: desktop off, in-app on, Slack DM off, per D3); `NOTICE_CHANNELS` replaces `SLACK_NOTICE_KINDS`/`isSlackNoticeKind`; struct and defaults derived from `NoticeKind.literals` | `packages/schema/src/chat/notices/notice-settings.ts`, `notice.ts` | SA S4 | L0, L5 |
 | 6 | `ChatPreferences` gains `reactionSignals`, `reactionTriggers` and `defaultAgent`, every field `optionalWith`, and `DEFAULT_CHAT_PREFERENCES = Schema.decodeSync(ChatPreferences)({})`; `SavedSource` + `assistant`; a disjoint-emoji filter | `packages/schema/src/chat/messages/saved.ts` | SA S4, S6 | L0, L2, L5 |
 | 7 | `VerdictReason` + `thread_ask` and `customer_ask`; `Verdict.owed: direct \| thread \| customer \| null` | `packages/schema/src/ambient/verdict.ts` | SA S3 | L3, L0 |
 | 8 | `AmbientPolicy { version, thresholds }`; `FeedbackKind` + `not_mine` and `not_ask` | `packages/schema/src/ambient/policy.ts` (new), `classification.ts` | TV J1 | L3 |
@@ -94,6 +94,18 @@ Everything ships dark behind `assistant` and `triggers` (S0, A0), so a partly bu
 | `@avazal/billing` and `@avazal/jobs` dependencies and export maps in `packages/ambient` | `packages/ambient/package.json` | `knip` |
 | Per-lane layer files, `Layer.empty` to begin with and merged into the app layer, so lanes never edit shared layer files | `apps/server/src/layers/brain-l{0..7}.ts` (new; folded back before the final PR) | `typecheck` |
 
+### Design decisions (frozen in W0, from the finished Paper file)
+
+Paper file `01M8J2HGVJV68BAQQCHM2VS245` ("Avazal · Slack assistant + Triggers v2") is the visual reference for every UI lane and for the §7 screenshot comparison. These choices are fixed with the W0 contracts. None contradicts SA, TV or SP; D3's desktop default is new, because SA doesn't set one.
+
+| # | Decision | Board | Spec check | Where it lands | Test |
+|---|---|---|---|---|---|
+| D1 | Owed is a web Home view between "Drafts & sent" and "Later". Snooze moves an ask to Later | `9Y-2`, `3BJ-2` | SA S3: Snooze is `AmbientEffects.remind`, a `chat_later` item, so a snoozed ask already lands in Later | `ChatView` gains `{kind: "owed"}` and `VIEWS` lists it after `drafts` (`apps/web/src/chat/view/chat-view.ts`); `HOME_TABS` (`apps/web/src/components/chat/shell/chat-home-tab.tsx`) and `chat-sidebar-nav.tsx` add the tab in that order. L5, W2 | OW-26, OW-27 |
+| D2 | Triggers list and history reuse the shipped table (shared toolbar and Filter from #596, no templates); "Describe a rule" sits above the table | `146-2`, `261-2`, `3JW-2` | TV A5 puts the describer on the Triggers page and adds no templates | `apps/web/src/components/triggers/{table,history}/**`, `apps/web/src/triggers/{use-triggers-view,use-history-view}.ts`, extended, never forked; the describe box is one component above `triggers-table.tsx`. L6 | `62-triggers`, `63-trigger-history`, `65-trigger-describe` |
+| D3 | Notifications reuse the shipped matrix (Slack / Todos / Avazal groups, "—" where n/a). Slack DM applies only to urgent asks and agent reports. `urgent` defaults: Desktop off, In-app on, Slack DM off | `47Y-2` | SA S4: `NOTICE_CHANNELS` gives `slackDm` to `urgent` and `agent` only; `agent` DM on, `urgent` DM off; an urgent ask with DM off still makes an in-app notice | `DEFAULT_NOTICE_SETTINGS.urgent = channels(false, true)` with `slackDm` off (W0a #5); `notices-table.tsx` reads `NOTICE_CHANNELS`. L0 schema, L5 web | UR-09, UR-10, UR-11 |
+| D4 | "Drafts in the thread" is offered only for message rules; schedules have no thread, so the route picker hides it and the server rejects it | `2MR-2`, `33E-2` | TV "Schema filters": `Thread` only with a `Message` rule; `WHEN_SOURCES.schedule.defaultRoutes = []` | the `ReportRoute` filter in `packages/schema/src/ambient/triggers/trigger.ts` (W0a #9) decides for the API, MCP and describer; the picker maps `WHEN_SOURCES[kind].allowedRoutes`; inserts write the kind's default, never the 0107 column default. L4 server, L6 picker | SC-25, SC-26, SC-27 |
+| D5 | Request access is one email field and one button | `145-1` | SA S8 says exactly this | `apps/web/src/components/auth/waitlist.tsx`. L5 | `74-request-access` |
+
 Bot scopes and `BOT_EVENTS` (S0) go to L2 with S1, because they live in `packages/slack` and `infra/slack`. Run-to-key binding (S0) goes to L1, because it lives in `packages/auth/src/agents/**` (§9 Q5).
 
 ## 3. Lanes
@@ -107,7 +119,7 @@ Bot scopes and `BOT_EVENTS` (S0) go to L2 with S1, because they live in `package
 | **L2** | Slack | S1 + S0 scopes and manifests | S2 | S4b Home, welcome, Home settings | A4 Turn-on card, A5 DM entry, S9c-a unfurls |
 | **L3** | Jev, Owed, models | J1 | S3 | S6 (against the frozen `Tracking`; merges after S5) | A5 backend |
 | **L4** | Triggers engine | A2 pure (`schedule.ts`, DST tables), stacked on C1 | A1 (+ A0 engine, pause notice) | A2 | A4 backend |
-| **L5** | Assistant web | D0 specs and fixtures | S8 form, S4 web (Settings → Slack, Notifications matrix) | Owed web (§9 Q6), S9a pages | S9c pull line, polish, screenshots |
+| **L5** | Assistant web | D0 specs and fixtures | S8 form, S4 web (Settings → Slack, Notifications matrix) | Owed web (D1), S9a pages | In chat (`PW-2`, after S5 and S6), S9c pull line, screenshots |
 | **L6** | Triggers web and routes | A0 web gate, When pill UI (on C1) | A3 pure (`routes.ts`), route pills | A3 wiring (after A2 merges) | A4 and A5 web |
 | **L7** | Red team, QA, merge steward | test harness and arbitraries | rolling red team on merged units | rolling red team | leads break-it (H11.5) and e2e (H13.5) |
 
@@ -166,7 +178,7 @@ A path belongs to exactly one lane per wave. "→" marks a handoff, which happen
 | `packages/ambient/src/services/dispatch/trigger-dispatch.ts` | — | L4 | L4 → L6 once A2 merges | L4 |
 | `packages/ai/src/services/{drafts/draft-model.ts,tracking/**}`, `packages/ambient/src/ports/shipments.ts`, `packages/chat/src/repositories/messages/chat-drafts.ts`, `apps/server/src/worker/{github-projection,work-merge-observer}.ts`, `apps/server/src/routes/{github-development-provider,github-development-identity}.ts`, `apps/server/src/routes/webhooks/linear.ts` | — | — | L3 | L3 |
 | `packages/ai/src/services/triggers/**` | — | — | — | L3 |
-| `apps/web/src/components/{assistant,auth}/**`, `apps/web/src/components/settings/{slack,notifications}/**`, `apps/web/src/routes/_authed/settings/{slack,notifications}.tsx`, new shared page routes (`apps/web/src/routes/o/**`, `apps/web/src/components/shared/**`), `apps/web/e2e/specs/7{1..9}-*` | L5 | L5 | L5 | L5 |
+| `apps/web/src/components/{assistant,auth}/**`, `apps/web/src/components/chat/owed/**` (new), `apps/web/src/chat/view/chat-view.ts`, `apps/web/src/components/chat/shell/chat-home-tab.tsx`, `apps/web/src/components/chat/sidebar/chat-sidebar-nav.tsx`, `apps/web/src/components/chat/message/ambient/**` (W3, In chat), `apps/web/src/components/settings/{slack,notifications}/**`, `apps/web/src/routes/_authed/settings/{slack,notifications}.tsx`, new shared page routes (`apps/web/src/routes/o/**`, `apps/web/src/components/shared/**`), `apps/web/e2e/specs/7{1..9}-*` | L5 | L5 | L5 | L5 |
 | `apps/web/src/components/triggers/**`, `apps/web/src/triggers/**` (not `use-pause-notices.ts`), `apps/web/src/routes/_authed/settings/triggers/**`, `apps/web/e2e/specs/{62,63,64}-*` | L6 | L6 | L6 | L6 |
 | `packages/chat/src/repositories/chat-object-kind.ts`, `packages/schema/src/refs/parsers/avazal.ts`, `packages/auth/src/connections/chat-providers.ts`, `packages/auth/src/membership/**` | L1 | L1 | L1 | L1 |
 | `packages/*/tests/**/*.property.test.ts`, `packages/*/tests/redteam/**`, `apps/web/e2e/fuzz/**`, `apps/web/e2e/specs/8{0..9}-*-fuzz.spec.ts`, `packages/fixtures/assistant/**` (new) | L7 | L7 | L7 | L7 |
@@ -190,13 +202,15 @@ Spec sections are the source of truth. "Done when" is copied from the spec and t
 | A0.2 + run-key | L1 | `Membership.lookup`/`resolve` return `Member`; Ensure moves into `Authentication`; bind each run to its key | AI A0.2; SA S0 "Run-to-key binding" | `makeMemberResolver`, `planMembership` | AI A0.2 done-when (member, missing org, heal, guest gets no workspace); a run header with a key that isn't the run's is refused | `apps/server/tests/auth/*.integration.test.ts` | — |
 | S1 | L2 | Bot surfaces | SA S1 + S0 scopes | `ChatBotGrants`, `makeBotCredentials`, `makeSession`, `SlackWire`, `openDm` | SA S1 done-when; scope test green with manifests fixed; `slack:home` publishes the Home fixture to the dev workspace | `slack-fake-schemas.test.ts` per method; never-retry and `OutcomeUnknown` wire tests; fixture decode | — |
 | J1 | L3 | Jev gaps | TV "Jev" | `AmbientClassifier`, `questions.ts`, `ambientFeedback` | Constants replaced by `AmbientPolicy`; edits relabel within 15 minutes using the per-org HMAC; short DM and thread asks reach Jev; the `answers` link clears asks; `EvalSuite` replaces the loaders; per-question precision reported | unit for policy and edits; `eval:classify` through the suite; JV cases | — |
-| D0 docs | L5 | Block Kit spec, fixtures, N4 | SA D0 | Paper boards (read-only) | `docs/design/slack-app-spec.md` covers every DM, Home and modal on Paper `p-3-0`; one fixture per layout in `packages/slack/fixtures/blocks/`; `preferences-spec.md` N4 matches board `47Y-2` | fixture decode (S1 test) | — |
+| D0 docs | L5 | Block Kit spec, fixtures, N4 | SA D0 | Paper boards (read-only) | `docs/design/slack-app-spec.md` covers every DM, Home and modal on Paper `p-3-0` (`1-1`, `D4-1`, `OB-1`, `ZV-1`); one fixture per layout in `packages/slack/fixtures/blocks/`; `preferences-spec.md` N4 matches board `47Y-2` | fixture decode (S1 test) | — |
 | A1 | L4 | Storage, the union, the dispatch split; A0 engine; pause notice through Notify | TV A1, A0 Engine, SA "Trigger pauses" | `matchLabel`, `TriggerStore`, `SealedTriggers`, `triggerDraft` | No behaviour change for message triggers (the existing `62`–`64` e2e specs pass); `admit` refuses `feature_off`; no `about` topics for an unentitled org; the pause helper calls `Notify(trigger_paused)` once per pause; an owner with no chat account gets a logged skip | `packages/ambient/tests/match.test.ts`, legacy row decode, admit table | — |
 | S8 | L1 + L5 | Request access | SA S8 | `Billing.hasAccess`, `AccessPending`, `waitlist.tsx`, grant-access logic | SA S8 done-when | `AccessApprovals` tests shared by the script and review; RA cases | form: empty, filled, sent, not-yet; light and dark |
 | S2 | L2 | Interactivity | SA S2 | `ingest.verify`, `delegate`, `AskAction`, `dedupHash` | SA S2 done-when | signed fake payload per intent; 3-second expiry; the askFirst matrix (AK cases) | — |
 | S3 | L3 | Owed | SA S3 | `VerdictFacts.chat`, `resolve`, `AmbientState`, activity-done, `remind`, `ambientFeedback` | SA S3 done-when, plus the precision report (≥ 80% on 200 dev messages) in the PR | `resolve.test.ts` cases; `OwedStore` integration with `EXPLAIN` on the 100k fixture; OW and UR cases | — |
 | S4a | L0 | One delivery path and run notices | SA "One delivery path", S4 Notifications, "Run notices, once" | `AmbientEffects.once`, `SentNotices`, `ReminderChanges`, `notice-steps` | SA S4 done-when bullets 5–6 (run notices, pause, budget, urgent `slackDm`); `grep -E "run-notices\|pause-notices" apps/web` is empty; `runNoticeText` cases moved from `run-notices.test.ts` | NT, RS cases; crash-point tests | — |
 | S4 web | L5 | Settings → Slack, the matrix | SA S4 Web, Notifications | `notices-table.tsx`, `NOTICE_GROUPS`, `ChatReads.emoji` | The `urgent` row and the "Slack DM" column with "—"; the reactions table and emoji picker; a change on the web reaches Home | `67-notification-settings` extended; new `72-slack-settings.spec.ts` | Settings → Slack, Notifications; light and dark |
+| Owed web | L5 | Owed Home view (D1) | SA S3 (API); boards `9Y-2`, `3BJ-2` | `later-screen.tsx` layout, the shared table, `GET /v1/assistant/owed` | Tab between "Drafts & sent" and "Later"; Yours and Customers waiting; Claim, Done, Snooze, Not mine; Snooze moves the row to Later live | `71-assistant-owed`; OW-26, OW-27 | empty, populated, claimed by someone else, snoozed; light and dark |
+| In chat | L5 | One grey tracking pill on the ask; "Draft waiting" when the viewer is already typing | SA S5 tracking stages, S6 draft offers; board `PW-2` | `ambient-run-pill.tsx`, `GET /v1/assistant/tracking` | The pill follows claim → run → PR → merged → sent; a waiting draft never replaces composer text (DR cases) | `65-ambient-pill` extended | every pill state, draft waiting; light and dark |
 | S4b | L2 | Home, welcome, refresh | SA S4 App Home, Refreshing, First DM | `publishHome`, `postBlocks`, `Owed.page` | SA S4 done-when bullets 1–4; peak `views.publish` per workspace per minute stated in the PR | `renderHome` against fixtures; HM cases | Home in the dev workspace (or the fake, see §7) |
 | A2 | L4 (+ L6 UI) | Schedules | TV Scheduling, A0 ticker | `Cron`, `JobQueue.sendBatch`, `createWithin`, `zoneOf`, `writeSignInTimeZone` | Every TV Scheduling "Tests" bullet; 5,000 rows due in one minute drain within `TRIGGER_TICK_BUDGET` × ticks, numbers in the PR | SC cases | When pill (day, time, zone, reads); light and dark |
 | A3 | L6 | Routes and posting | TV "Routes and posting", "Posting through RunGate" | `RunReplies.refresh`, `createTask`, `messages_send`, `strays` | Every TV leak test; `routesFor` and `approvalsFor` tables; the observer runs after the requester notice | LK, RD, LR cases | Route pills and the "why it's a draft" line |
@@ -225,7 +239,7 @@ Spec sections are the source of truth. "Done when" is copied from the spec and t
 
 New e2e specs (L5 and L6 own their numbers): `71-assistant-owed`, `72-slack-settings`, `73-notification-matrix-urgent`, `74-request-access`, `75-shared-list`, `76-shared-item`, `77-shared-signin-states`, `62-triggers` extended for schedules and routes, `65-trigger-describe` (L6), `78-assistant-fuzz` and `79-shared-fuzz` (L7, on the `apps/web/e2e/fuzz` model with new actions).
 
-## 5. Fuzz and adversarial cases (263)
+## 5. Fuzz and adversarial cases (271)
 
 Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Slack, V eval. "Lane" makes the case pass. The red team (§6) writes any case the owner hasn't.
 
@@ -257,6 +271,8 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | OW-23 | viewer left the channel | its asks leave the page | I | L3 |
 | OW-24 | ask in a DM with a bot author | not owed (bots get no `asksActionP`) | I | L3 |
 | OW-25 | `owed_mark` on a message the viewer can't see | 404 `OwedNotFound`, never 403 with content | I | L3 |
+| OW-26 | Snooze an ask from the web Owed view | the row leaves Owed and shows in Later with its `remindAt`; once due, it's back in Owed if still unanswered | E | L5 |
+| OW-27 | Home tabs after a reload on the Owed view | order is Drafts & sent, Owed, Later; the URL reopens Owed | U | L5 |
 
 ### Urgent fan-out (UR)
 | # | Setup | Expected | Layer | Lane |
@@ -269,6 +285,9 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | UR-06 | `slackDm` off | in-app only; on: exactly one DM | I | L0 |
 | UR-07 | urgent gate denies (`AMBIENT_URGENT_LIVE` off) | no urgent Notify; owed still set | I | L3 |
 | UR-08 | the per-sender budget is exhausted for the sender | downgraded, no urgent Notify | I | L3 |
+| UR-09 | stored `NoticeSettings` with no `urgent` key | decodes to desktop off, in-app on, Slack DM off (D3) | U | L0 |
+| UR-10 | arbitrary `NoticeSettings` with `slackDm: true` on every kind | a DM is sent only for `urgent` and `agent`; every other kind ignores it, and the matrix shows "—" | P | L0/L5 |
+| UR-11 | urgent ask with the default `urgent` settings | no desktop notification, no DM, exactly one in-app notice | I | L0 |
 
 ### Notify idempotency, budget, delivery job, crash points (NT)
 | # | Setup | Expected | Layer | Lane |
@@ -395,6 +414,9 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | SC-22 | scheduler payload `at` set to the past | ignored; the tick reads `Clock` | U | L4 |
 | SC-23 | a disabled trigger with a due slot | not claimed; re-enabling computes the next future slot | I | L4 |
 | SC-24 | `reads` with 0 and 50 channels | accepted; the run reads only those | I | L4/L6 |
+| SC-25 | create or update a `Schedule` with `Thread{draft}` or `Thread{post}` through the API, MCP and a forged describer output | rejected (400 / tool error) on every entry; nothing stored (D4) | I | L4 |
+| SC-26 | create a `Schedule` with no routes | stored `routes = []`, never the 0107 column default `[Thread{draft}]` | I | L4 |
+| SC-27 | editor: switch a message rule with "Drafts in the thread" to a schedule | the Thread pill leaves the picker and the draft; the save sends no `Thread` route | E | L6 |
 
 ### Trigger pause and limits (TP)
 | # | Setup | Expected | Layer | Lane |
@@ -580,7 +602,7 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | FF-04 | web: Settings → Triggers with `triggers` off | the off state, no API calls that would 403 | E | L6 |
 | FF-05 | the bot DM describe with `triggers` off | "triggers aren't on" | I | L2 |
 
-Total: 25 OW, 8 UR, 18 NT, 9 RS, 14 AK, 16 LK, 8 RD, 9 LR, 24 SC, 10 TP, 9 HM, 16 RX, 9 SR, 8 DR, 9 RA, 20 SP, 9 LG, 8 CC, 8 UX, 8 PD, 13 JV/DS, 5 FF = **263 cases**.
+Total: 27 OW, 11 UR, 18 NT, 9 RS, 14 AK, 16 LK, 8 RD, 9 LR, 27 SC, 10 TP, 9 HM, 16 RX, 9 SR, 8 DR, 9 RA, 20 SP, 9 LG, 8 CC, 8 UX, 8 PD, 13 JV/DS, 5 FF = **271 cases**.
 
 ## 6. Break-it phase
 
@@ -640,8 +662,29 @@ Total: 25 OW, 8 UR, 18 NT, 9 RS, 14 AK, 16 LK, 8 RD, 9 LR, 24 SC, 10 TP, 9 HM, 1
 | E-17 | Unfurl list and item | `1TC-1` unfurl cards | fake + dev live |
 | E-18 | Settings → Slack reactions table, emoji picker, signals off by default | `3VX-2` | `72-slack-settings` |
 | E-19 | Notifications matrix: `urgent` row, Slack DM column with "—" | `47Y-2` | `73-notification-matrix-urgent` |
+| E-20 | Owed tab between Drafts & sent and Later; Snooze puts the ask in Later | `9Y-2`, `3BJ-2` | `71-assistant-owed` |
+| E-21 | In chat: the pill on the ask moves through claimed → agent → PR → sent; draft waiting while typing | `PW-2` | `65-ambient-pill` extended + fake |
+| E-22 | Triggers list and history on the shared toolbar and Filter; Describe box above the table; a schedule row with no Thread route | `146-2`, `261-2`, `3JW-2` | `62-triggers`, `63-trigger-history` |
 
-**Screenshots, light and dark, from the running app** (attached to the final PR, saved under `apps/web/e2e/test-results/brain/`): Owed (empty, populated, claimed by someone else); In chat (`PW-2`, if built); Triggers list with a schedule row and a paused row; the editor's When pill (days, time, zone, reads); route pills (post, draft with reason, list); Turn on (off row); Describe (empty, result, Clarify); Trigger history with a pause; Settings → Slack; Notifications matrix; the request access form (four states); the shared list; the shared item; the four sign-in cards; the read-only link bar (if S9d). Slack surfaces (Home, DMs, modal, unfurls) are captured in the dev workspace through the real-Slack browser session at `app.slack.com`. If the session is invalid, the report lists them as unverified, with the fixture JSON attached.
+**Screenshots, compared to the boards.** L5 and L6 take every state below in light and dark from the running app (`apps/web/e2e/test-results/brain/<board>-<state>-<theme>.png`). For each, the reviewer pulls the board with Paper `get_screenshot` (read-only, never edited), puts the two side by side in the PR and lists any difference. Spacing, colour and type are checked with `get_computed_styles`/`get_jsx`, not by eye (`AGENTS.md`). A difference is P3 unless it changes a flow (P1).
+
+| Board | Lane | States to capture |
+|---|---|---|
+| `9Y-2` Owed (dark `3BJ-2`) | L5 | empty, populated (Yours, Customers waiting), claimed by someone else, after Snooze |
+| `PW-2` In chat | L5 | each pill state; draft waiting |
+| `146-2` Triggers list | L6 | a schedule row, a paused row, an agent-created off row (Turn on), a filter applied |
+| `261-2` Describe a rule | L6 | empty, result, `Clarify` |
+| `2MR-2` Triggers editor (dark `33E-2`) | L6 | When pill (days, time, zone, reads); route pills post, draft with reason, list; a schedule with no Thread option |
+| `3JW-2` Trigger history | L6 | runs with a pause |
+| `3VX-2` Slack settings | L5 | reactions table, emoji picker, signals off |
+| `47Y-2` Notifications | L5 | `urgent` row with its defaults, Slack DM column with "—" |
+| `145-1` Request access | L5 | empty, filled, sent, not yet |
+| `1AX-1` Shared list | L5 | member view, ticked item |
+| `1N3-1` Shared item | L5 | with the source thread |
+| `1TC-1` Sign-in and access | L5 (web), L2 (unfurls) | sign-in, denied, request, gone; unfurl cards for list and item |
+| `1-1` App Home, `D4-1` DMs, `OB-1` Shortcut modal, `ZV-1` Edit draft | L2 | Home (Owed, setup n of 5, in flight); every DM on `D4-1`; the modal; edit draft |
+
+The read-only link bar is captured only if S9d is reached. Slack surfaces are captured in the dev workspace through the real-Slack browser session at `app.slack.com`. If the session is invalid, the report lists them as unverified and attaches the fixture JSON from `packages/slack/fixtures/blocks/` next to its board.
 
 **Real-Slack checks** (dev workspace `T0CB9435L4X`, channel `C0CBZASTGE8`, every script behind `assertSandboxTeam`): Home publish; welcome once; DM with buttons; a click round-trips through interactivity; 👀 creates a row; Send posts as the test user in a thread; unfurl of `avazal.com/o/lst_…`; `views.publish` rate measured. These need the dev app's manifest updated with the new scopes, events, shortcut, interactivity URL and unfurl domain (§9 Q10).
 
@@ -689,7 +732,7 @@ brain @ <sha> · final PR #<n> (open, not merged)
 Merged to brain: <table: unit · PR · lane · checks · notes>
 Deferred: <unit · reason>
 Tests: unit <n pass/fail> · property <n, runs> · integration <n> · e2e <n> · contract <n> · real Slack <pass|skip+why> · evals <suite: score vs gate>
-Fuzz cases: <implemented>/<263> · failing-marked <n>
+Fuzz cases: <implemented>/<271> · failing-marked <n>
 Defects: open P0 <n> · P1 <n> · P2 <n> · P3 <n> (links into brain-defects.md); fixed overnight <n>
 Screenshots: <links, light and dark per state>; unverified surfaces: <list>
 Local follow-ups for the owner: <Autumn features, Slack manifest, deploy, session recapture>
@@ -719,7 +762,8 @@ Local follow-ups for the owner: <Autumn features, Slack manifest, deploy, sessio
 | Q3 | S9b needs AI A1.1–A3.2 (no `access_grants`, `Access`, `Guest`, `SharedApi`, `PrincipalAuthentication`) | Stretch only; S9d follows it |
 | Q4 | S9c's `viewed` events are `access_events` rows, which arrive with AI A2.1 (inside S9b), but SA lists S9c as needing only S1, S8 and S9a | S9c ships unfurls, Open Graph and referral credit (on `access_requests`); `viewed` moves to S9b |
 | Q5 | S0 "run-to-key binding" has no schema or acceptance in any spec | L1 writes a short addendum in its W0 PR: a run's key is checked against the run on `x-avazal-run` requests, and the key stops working after the run ends (PD-07). The coordinator approves it before code. S5 waits for it, per SA |
-| Q6 | The web Owed view and "In chat" (Paper `p-2-0`, boards `9Y-2`, `PW-2`) have no owning step in SA, and the page is still in progress | L5 builds Owed from `9Y-2`/`3BJ-2` in W2 against S3's API if the board reads "Design ✓ · build" by H6.5; otherwise it's deferred and noted. "In chat" is deferred |
+| Q6 | The web Owed view and "In chat" (boards `9Y-2`, `PW-2`) have no owning step in SA | The design is finished: L5 builds Owed (D1) in W2 against S3's API, and In chat in W3 once S5 and S6 merge |
+| Q14 | An independent design review of the Paper file is still running | The boards as of 2026-11-28 are the reference. A change reaches lanes only through the coordinator, as an edit to the D rows in §2; UI lanes retake the affected screenshots |
 | Q7 | Autumn features `assistant` and `triggers` are created by the owner | Dev uses `grant-access --feature=assistant,triggers` (`bun --cwd apps/server billing:grant-access`); hermetic tests use the fake billing. Not needed to merge, because it ships dark |
 | Q8 | J1's text HMAC for edits has no named column | `ambient_labels.text_hmac bytea` (nullable) in 0107 |
 | Q9 | Merge `brain` → `main` overnight? (The owner's standing rule says to merge cleanly, but the brief says one final PR after validation, and the migrations need an API deploy) | Open the PR at H15.5, don't merge; the owner or coordinator merges after a deploy (`gh workflow run deploy-server.yml --ref brain`, `healthz/deep`) |
