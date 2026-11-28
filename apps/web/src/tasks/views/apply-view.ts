@@ -79,9 +79,6 @@ const bucketsOf = (
   return [...buckets.values()];
 };
 
-const byPresence = (left: Bucket, right: Bucket) =>
-  Number(left.key === undefined) - Number(right.key === undefined);
-
 const byKey = (left: Bucket, right: Bucket) => compareKeys(left.key, right.key);
 
 const columnOrder = (source: TaskSource, tab: ViewTab) => {
@@ -172,7 +169,7 @@ export function applyView(input: ApplyInput): AppliedView {
       : undefined;
   const byField = (field: TaskField) =>
     bucketsOf(shown, (task) => keys(task, field)[0])
-      .toSorted(field.type._tag === "Person" ? byPresence : byKey)
+      .toSorted(byKey)
       .map((bucket) =>
         group(
           bucket.key?.id ?? null,

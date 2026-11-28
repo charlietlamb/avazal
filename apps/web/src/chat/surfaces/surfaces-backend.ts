@@ -16,6 +16,7 @@ import {
 } from "@/chat/api/surfaces-api";
 import { connectSlackCanvas } from "@/documents/api/document-sync-api";
 import { readCanvasComments } from "@/documents/canvas/comments/desktop-canvas-comments";
+import { setSlackArchived } from "@/tasks/api/desktop-item-archive";
 import {
   attachTaskFiles,
   commentOnTask,
@@ -66,6 +67,7 @@ export const API_SURFACES_BACKEND = {
   saveTaskView,
   setArchived,
   setMergeRule,
+  setSlackArchived,
   startCanvasComment,
   updateTask,
   writeSlackListView,
