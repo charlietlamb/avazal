@@ -24,6 +24,7 @@ The Notifications dialog becomes **Settings → Notifications** (Account group).
 | Avazal | Reminders | Switch | on |
 | Avazal | Agents | Switch | on |
 | Avazal | Mail needing a reply | Switch | on |
+| Avazal | Urgent asks (`urgent`, SA S4) | Desktop, In app, Slack DM | Desktop on, In app on, Slack DM off |
 
 Desktop notifications off greys out every row below it. Blocked keeps the existing `DialogFailure` look above the first card.
 
