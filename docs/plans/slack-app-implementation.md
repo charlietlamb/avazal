@@ -2,7 +2,7 @@
 
 Build plan for the Slack-first assistant, end to end. The why is in `docs/strategy/avazal-plan.html`. Shared pages have their own spec, `docs/plans/shared-pages.md`; S9 here is how it gets built. Triggers v2 (message rules and schedules) is specified in [`triggers-v2.md`](triggers-v2.md) and replaces the old S7, which is retired. This doc is written for cloud agents and works without any other context.
 
-Status: final, 2026-11-28. Revised after the architecture audit and a third review, both 2026-11-28. Checked against `main` at `b6a90775c`; every path below was opened there, and anything that doesn't exist yet is marked "new". The owner's decisions are folded in, and the corrections to earlier drafts are listed at the end.
+Status: final, 2026-11-28. Revised after the architecture audit and a third and fourth review, all 2026-11-28. Checked against `main` at `b6a90775c`; every path below was opened there, and anything that doesn't exist yet is marked "new". The owner's decisions are folded in, and the corrections to earlier drafts are listed at the end.
 
 ## What we're building
 
@@ -130,9 +130,10 @@ The agent rules apply to the last two rows and never to a person:
 Everything Avazal sends a person goes through `AmbientEffect.Notify`, which already has idempotent receipts, a per-person budget and Undo. There is no second ledger.
 
 - **Subject.** `Notify` today carries `conversationId` and `messageId` (`packages/schema/src/ambient/effects.ts:52`). It gets a `subject: ObjectRef` instead: `ChatRef` for a message, `Avazal{ id: arun_… }` for a run (a scheduled run's id is derived from its slot, so a trigger slot needs no ref of its own), `ChatMember` for the welcome. Receipts already stored decode through a `Schema.transform` to a `ChatRef` subject, so there's no data migration. The "is the person in the conversation" check applies to message subjects only.
-- **Templates.** `NoticeTemplate` is `needs_you`, `fyi`, `done` today. It gains `urgent`, `draft_ready`, `agent_report` and `welcome`. `agent_report` is the run notice: its effect carries an `outcome` of `asks`, `finished` or `failed`.
+- **Templates.** `NoticeTemplate` is `needs_you`, `fyi`, `done` today. It gains `urgent`, `draft_ready`, `agent_report`, `welcome` and `trigger_paused`. `agent_report` is the run notice: its effect carries an `outcome` of `asks`, `finished` or `failed`. `trigger_paused` is the trigger owner's pause notice: its effect carries the existing `triggerId` and the `PauseReason`, and its subject is the owner's `ChatMember`, as the welcome's is.
 - **Idempotency.** The step key is unique per organization (`ambient_receipts_step_unique` is on `organization_id, step_key`, `packages/db/src/schema/ambient/ambient.ts:191`, so no schema change). Keys:
-  - `run:<runId>:<outcome>:<seq>`, the requester's run notice (below), where `seq` is the sequence number of the event that settled the run, so a run that asks twice sends two;
+  - `run:<runId>:<outcome>:<seq>`, the requester's run notice (below), where `seq` is the sequence number of the event that moved the run into that outcome, so a run that asks twice sends two and a run that goes from `review` to `done` sends one;
+  - `trigger:<triggerId>:paused:<since>`, the owner's pause notice, where `since` is the pause's `notified_at` (the key the web derivation used);
   - `run:<runId>:Channel:<conversationId>`, a trigger's `Channel` draft notice;
   - `welcome:<userId>`;
   - `draft:<trackingKey>:<shipmentKey>`, where the tracking key is `conversationId:messageId` and the shipment key is `<repo>#<number>` or `linear:<issueId>`, so a second shipment on the same ask gets its own draft;
@@ -145,12 +146,13 @@ Everything Avazal sends a person goes through `AmbientEffect.Notify`, which alre
 
   `welcome` skips `NoticeSettings`: the installer opened Home in Slack, and it's sent once.
 - **One run notice, from the server.** Today the web client derives "needs you", "finished" and "failed" notices from the run list (`apps/web/src/agents/run-notices.ts`, `use-run-notices.ts`, mounted in `apps/web/src/routes/_authed.tsx`; per-kind settings from #718). A trigger run starts as its owner (`startForTrigger`, `packages/agents/src/services/run-control.ts:209`), so a server notice for it would fire a second one. So the server becomes the only source and S4 deletes the client derivation.
-  - **Trigger.** `RunSettled` (below) fires from `RunStore.append` when a run's state changes into `needs_input`, `review`, `done` or `failed`. Every state change goes through `append`, so it also covers runs the watcher never follows. It skips runs with a `taskId`; `TaskNotices` (`task-queue.md`) is their one source.
+  - **Trigger.** `RunSettled` (below) fires from `RunStore.append` when a run's state changes into `needs_input`, `review`, `done` or `failed`. Every state change goes through `append`, so it also covers runs the watcher never follows. `RunSettled` fires only when the outcome changes, not the state: a run that moves from `review` to `done` is still one `finished` and sends nothing the second time, as `outcomeOf` in `run-notices.ts` does today. Once the task queue lands, it also skips runs with a `taskId`: `agent_runs.task_id` is new in `task-queue.md` (its `agent_runs` row), not on `main`, and the skip is added by TQ-4 with `TaskNotices`, their one source. Until then no run has one.
   - **One notice per outcome.** The first observer is the requester notice: `Notify` with `agent_report`, step key `run:<runId>:<outcome>:<seq>`, delivered by the owner's `agent` settings.
-  - **Wording kept.** `HEADLINE`, `FALLBACK` and `detailOf` (latest question, report, pull request line or text, first line, 140 characters) move unchanged into a pure `runNoticeText(run, transcript)` in `packages/ambient/src/domain/assistant/run-notice.ts` (new), and `SentNotices` builds title and body from it when it reads a run receipt. Its cases move from `run-notices.test.ts`.
+  - **Trigger pauses.** A trigger that pauses sends its owner one notice the same way. the `pause` helper in `packages/ambient/src/services/dispatch/trigger-dispatch.ts` (which `triggers-v2.md` A1 moves under `TriggerDispatch`) calls `Notify` with `trigger_paused` when `TriggerStore.pause` returns `true` (it returns `true` once per pause), and `SentNotices` builds the title (`<name> paused`), body (`PAUSE_LABEL[reason]`) and link (`/settings/triggers?trigger=<id>`) from the receipt, with the same wording as `pauseNotices` today. That makes it a Slack DM under the `agent` setting too. S4 deletes the web derivation (below), so a pause has one path.
+  - **Wording kept.** `HEADLINE`, `FALLBACK` and `detailOf` (latest question, report, pull request line or text, first line, 140 characters) move unchanged into a pure `runNoticeText(run, transcript)` in `packages/ambient/src/domain/assistant/run-notice.ts` (new), and `SentNotices` builds title and body from it when it reads a run receipt. Its cases move from `run-notices.test.ts`. The text is built on read and never stored in the plaintext receipt. `between` collects the run receipts in its window and loads their transcripts in one query: `RunStore.events` takes one run id today (`run-store.ts:372`), so it gains a batch form over the window's run ids (`inArray`), folded per run with `fold` (`packages/schema/src/agents/runs/fold.ts`). The same pass loads the names of the triggers in `trigger_paused` receipts.
   - **Trigger runs** add routes on top of it (`triggers-v2.md`) and never send a second notice for the same outcome. A run with a `triggerId` whose `finished` report is empty sends no notice; asks and failures always do.
 - **Recipient and sender.** The recipient is the person the notice is for (the receipt's `recipientId`): the run's requester or the trigger owner, the member who opened Home, the viewer an urgent message is for. System notices are sent by the Avazal bot, never as a member; the in-app copy has no sender.
-- **Budget.** The existing per-person limit (`AMBIENT_NOTICES_PER_PERSON` over 24 hours, `ambient-effects.ts:82`) applies to every template. There's no separate daily cap. `BudgetExceeded` fails before the receipt is inserted (`ambient-effects.ts:308`), so nothing is stored; the producer logs it, counts it in a `notice_budget_exceeded` metric and does not retry.
+- **Budget.** The per-person limit (`AMBIENT_NOTICES_PER_PERSON`, 10 over 24 hours, `ambient-effects.ts:82`) guards against unsolicited notices, so the check at `ambient-effects.ts:308` runs only for the templates a message or another agent can send: `needs_you`, `fyi`, `done` and `urgent`. `agent_report`, `draft_ready`, `welcome` and `trigger_paused` are exempt, because each answers something the recipient started (their own run, their claimed ask, their install, their rule) and is deduplicated by its step key. Run notices are unlimited today, so a heavy agent user never loses "needs you" or "failed". `ReceiptStore.noticesSince` (`receipt-store.ts:209`) counts only the budgeted templates, so exempt notices don't use up the allowance either. There's no separate daily cap. `BudgetExceeded` fails before the receipt is inserted, so nothing is stored; the producer logs it, counts it in a `notice_budget_exceeded` metric and does not retry.
 
 ### Flow
 
@@ -161,7 +163,8 @@ Slack events ─▶ ChatIngest.process ─▶ IngestAnnouncements ─┬─ Arri
 Slack interactivity ─▶ SlackInteractions ─┬─ inline (≤2s): views.open, view errors
                                           └─ RunAssistantCall job ─▶ delegate(AskAction) ─▶ catalog op
 PR merged, Linear issue completed ─▶ Shipments ─▶ chat_tracking.shipped ─▶ reply draft ─▶ chat_drafts + Notify(draft_ready)
-run settles (asks, finishes, fails) ─▶ RunSettled from RunStore.append ─▶ tracking update, requester Notify, then Notify per ReportRoute
+run changes outcome (asks, finishes, fails) ─▶ RunSettled from RunStore.append ─▶ tracking update, requester Notify, then the route observer
+trigger pauses ─▶ TriggerDispatch ─▶ Notify(trigger_paused)
 Notify ─▶ receipt ─▶ DeliverNotice {receiptId} ─▶ SentNotices (in-app) or SlackSurfaces.postBlocks (DM)
 TriggerTick (each minute) ─▶ due schedules ─▶ FireTrigger ─▶ run ─▶ RunSettled   (triggers-v2.md)
 ```
@@ -173,7 +176,7 @@ Paper boards come first, then the spec, then code, as `AGENTS.md` says. Backend 
 | Board | Contents |
 |---|---|
 | App Home | Owed (`data_table`, "Yours" and "Customers waiting"), setup progress (n of 5), asks in flight, the settings section |
-| DMs | Welcome (installer only), urgent ask, the agent run notice for each outcome (needs you, finished, failed; a pending ask renders as the Approve card), draft ready (Send / Edit), the "Turn on" card for a trigger an agent created, and the describe reply (rule as a sentence + Save / Edit) |
+| DMs | Welcome (installer only), urgent ask, the agent run notice for each outcome (needs you, finished, failed; a pending ask renders as the Approve card), draft ready (Send / Edit), the "Turn on" card for a trigger an agent created, the trigger paused notice, and the describe reply (rule as a sentence + Save / Edit) |
 | Shortcut modal | Claim, start agent (pick agent), watch for ship, link to issue |
 | Settings → Slack | Reactions table (emoji picker, You / Avazal, shared-channels switch), trigger emoji |
 | Settings → Notifications | The #718 matrix, board N4 in Paper "Charlie 2" (page "Settings · Notifications · sources and Slack overlap"), gains the `urgent` row and a "Slack DM" column ("—" where it doesn't apply). The board changes first, then the N4 section of `docs/design/preferences-spec.md` (and `docs/plans/notification-settings.md` where it lists rows and columns), then S4's code. |
@@ -411,9 +414,11 @@ Also builds the one delivery path from Architecture (generalized `Notify`, new t
   - **`slackDm`** is `Schema.optional(Schema.Boolean)` on `NoticeChannels`, and the `setting(kind)` wrapper (`notice-settings.ts`) fills a missing value from `DEFAULT_NOTICE_SETTINGS[kind].slackDm`: on for `agent`, off for `urgent` and every other kind. There is one default per kind, in one place, and stored settings decode without a migration. It differs from `slackOpen`: `slackOpen` means "notify me on desktop even while Slack is open"; `slackDm` means "also deliver this as a DM from the Avazal bot". `agent` is on because those notices answer something the member started (a run, a claimed ask, a rule they wrote); `urgent` stays off until the member asks.
   - The Settings → Notifications matrix picks up the new row and column with no new table, after the N4 board and `preferences-spec.md` change (D0).
 - **Run notices, once.** `RunSettled` is built here, as a port in `packages/agents/src/ports/run-settled.ts` (new) shaped like `IngestAnnouncements`: `Effect<void>` with no error channel, catching and logging its own failures.
-  - `RunStore.append` calls it after its transaction commits, when the run's state changed into `needs_input`, `review`, `done` or `failed`, passing the run, the outcome and the settling event's `seq`.
+  - `RunStore.append` calls it after its transaction commits, when the run's state changed into `needs_input`, `review`, `done` or `failed` and the outcome of the new state differs from the outcome of the one before (`review` to `done` is not a change), passing the run, the outcome and the settling event's `seq`.
   - S4's observer is the requester notice from Architecture. A pending run ask renders as the same DM card (S2).
-  - In the same PR, delete `apps/web/src/agents/run-notices.ts`, `use-run-notices.ts` and `run-notices.test.ts`, and the `useRunNotices` call in `apps/web/src/routes/_authed.tsx`. The notice stream already delivers receipts by the `agent` settings.
+  - In the same PR, delete `apps/web/src/agents/run-notices.ts`, `use-run-notices.ts` and `run-notices.test.ts`, and the `useRunNotices` call in `apps/web/src/routes/_authed.tsx`.
+  - Also delete `apps/web/src/triggers/use-pause-notices.ts`, its `usePauseNotices` call in `_authed.tsx` and `pauseNotices` in `packages/schema/src/ambient/triggers/pause-notice.ts`; `PAUSE_LABEL` stays, because the Last run cell and `SentNotices` read it. the pause helper sends the pause notice through Notify instead (Architecture, Trigger pauses).
+  - The notice stream already delivers receipts by the `agent` settings.
   - S5 adds the tracking observer and `triggers-v2.md` A3 the route observer to the same list.
 - **App Home:** `AssistantHome` in `packages/ambient/src/services/assistant/assistant-home.ts`.
   - `model(viewer)` returns `HomeModel` (schema in `packages/schema/src/assistant`): owed counts and the top items, asks in flight, setup progress and settings.
@@ -437,7 +442,7 @@ Also builds the one delivery path from Architecture (generalized `Notify`, new t
   - Marking one done in Home removes it from the web view live.
   - Changing a reaction emoji on the web shows up in Home.
   - A second `app_home_opened` sends no second welcome (same receipt step key).
-  - A run that finishes, asks or fails produces exactly one notice for its requester, with the same title and body wording as before, and a trigger run produces no second one. The web client has no run-notice derivation left (`grep run-notices apps/web` is empty).
+  - A run that finishes, asks or fails produces exactly one notice for its requester, with the same title and body wording as before, and a trigger run produces no second one. The web client has no run-notice or pause-notice derivation left (`grep -E "run-notices|pause-notices" apps/web` is empty). A paused trigger sends its owner one notice, in the app and, with `slackDm` on, as a DM, and a run that goes from `review` to `done` sends one `finished`. Ten `fyi` notices don't stop a run notice, and run notices don't count toward the ten.
   - An urgent live verdict with `slackDm` off produces an in-app notice only; with it on, one DM, and a repeat of the same label sends nothing.
   - There are screenshots of Settings → Slack and the Notifications matrix, light and dark, and of Home in the dev workspace.
 
@@ -583,7 +588,7 @@ D0 (Paper) ─────────┘   S1 + S8 + S9a ─▶ S9c
 - **Running together:** S1, S3 and S8 after S0, with D0 alongside and J1 (`triggers-v2.md`) landing before S3. Their write sets don't overlap: S1 owns `packages/slack`, `packages/fakes` and `infra/slack`; S3 owns `packages/ambient/**/assistant`, the `assistant` API group and `packages/schema/src/ambient/verdict.ts`; S8 owns billing, authentication and the waitlist. J1 owns `packages/schema/src/ambient/policy.ts`.
 - **In sequence:** S4 → S5 → S6, because each extends the one before.
 - **S9a** waits for S8, because both touch authentication.
-- **Triggers v2** (`triggers-v2.md`): its A0 uses S0's `FeatureAccess` and lands right after S0. It then runs on its own lane, taking from here: `AmbientJob` and `IngestAnnouncements` (S0), `askFirst` and `settings_update` (S2), `SlackSurfaces` (S1), Notify routing, `slackDm`, the requester run notice and `RunSettled` (S4), and the shared model plumbing (S6). `owed_list` comes with S3. J1 goes the other way: S3 and S6 wait for it.
+- **Triggers v2** (`triggers-v2.md`): its A0 uses S0's `FeatureAccess` and lands right after S0. It then runs on its own lane, taking from here: `AmbientJob` and `IngestAnnouncements` (S0), `askFirst` and `settings_update` (S2), `SlackSurfaces` (S1), Notify routing, `slackDm`, the requester run notice, the trigger pause notice and `RunSettled` (S4), and the shared model plumbing (S6). `owed_list` comes with S3. J1 goes the other way: S3 and S6 wait for it.
 - **Size:** 12 PRs here: S0–S6, S8, S9a, S9b, S9c and S9d. There is no S7. `triggers-v2.md` counts its own. S9b is the largest.
 
 ## Quality bar for the AI parts
