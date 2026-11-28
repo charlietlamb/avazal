@@ -7,7 +7,7 @@
   href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap"
 >
 <style>
-/* Layout: one 70ch plan column. Thesis, the cross-company loop diagram, the friction ladder, data rules, bets as cards, a week grid, then the measures. Third in the docs/strategy series; replaces the switch plan. */
+/* Layout: one 70ch plan column. Thesis, the cross-company loop diagram, the friction ladder, what compounds, bets as cards, a week grid, then the measures. Third in the docs/strategy series; replaces the switch plan. */
 :root {
   --bg: #fafafc;
   --surface: #f0f1f7;
@@ -465,12 +465,6 @@ footer {
         >
         Each user has to be recruited by hand, so growth stays linear.
       </li>
-      <li>
-        <strong>Slack's API terms rule out the mirror.</strong>
-        Third-party apps "may not create persistent copies, archives, indexes"
-        of other organisations' data. That is fine for Autumn's internal app,
-        not for a distributed Avazal.
-      </li>
     </ul>
   </section>
 
@@ -677,53 +671,18 @@ footer {
   </section>
 
   <section id="data">
-    <h2><span class="n">04</span>What we store, and what we don't</h2>
+    <h2><span class="n">04</span>What compounds</h2>
     <p>
-      The terms allow temporary handling only where "essential for the immediate
-      operation" of the app, and ban bulk export and LLM training for
-      distributed apps. They don't mention generating answers for the user. So
-      split the data:
+      Every claim, link, run, ship and told time is a row in the commitments
+      ledger, alongside the Slack data already synced into our Postgres. The
+      ledger is data only Avazal has, it grows every week, and it's what makes
+      leaving costly. The Slack client, agent dispatch and summaries aren't
+      moats; the ledger is.
     </p>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Data</th>
-            <th>Where it lives</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Slack messages and files</td>
-            <td>
-              Read when needed, cached on the user's device (the instant plan
-              already does this), and history comes from Slack's Real-Time
-              Search API. Never kept on our servers.
-            </td>
-          </tr>
-          <tr>
-            <td>What Avazal creates</td>
-            <td>
-              On our servers: asks claimed, owners, links to issues and PRs,
-              runs, shipped and told times, drafts. This is the commitments
-              ledger, and it's the moat.
-            </td>
-          </tr>
-          <tr>
-            <td>Grey zone</td>
-            <td>
-              Summaries and customer history derived from messages may still
-              count as Slack data. Part of the legal read.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
     <p>
-      Get a lawyer or the Slack partner contact to read the terms before any
-      outside install. Until Marketplace approval, friends can create the app in
-      their own workspace from a manifest, which the terms treat as an internal
-      app.
+      One practical limit: until Marketplace approval, distributed apps get 1
+      history request a minute, which slows backfill. Friends can create the app
+      in their own workspace from a manifest, which keeps normal limits.
     </p>
   </section>
 
@@ -762,8 +721,8 @@ footer {
           <span class="when">Weeks 1–2</span>
         </div>
         <p>
-          A Slack app built to the terms from day one, and the first-day DM of
-          owed customer asks.
+          A Slack app on the existing user-token install, and the first-day DM
+          of owed customer asks.
         </p>
         <dl>
           <dt>Exists</dt>
@@ -856,8 +815,7 @@ footer {
     <h3>Cut for now</h3>
     <p>
       Pushing the desktop switch, the task queue, the brain API, email and
-      calendar (on per org when asked), mobile, the live-sync layer, and the
-      Postgres mirror for outside workspaces.
+      calendar (on per org when asked), mobile, and the live-sync layer.
     </p>
   </section>
 
@@ -868,7 +826,7 @@ footer {
         <h4>Week 1</h4>
         <ul>
           <li>B0 talks</li>
-          <li>Legal read</li>
+          <li>Install path</li>
           <li>B1 app skeleton</li>
           <li class="people">8 conversations</li>
         </ul>
@@ -950,8 +908,7 @@ footer {
 
   <footer>
     <p>
-      Draft for 28 Nov 2026, written before the engineer conversations. Slack
-      terms quoted from the API Terms of Service effective 10 Oct 2025. The
+      Draft for 28 Nov 2026, written before the engineer conversations. The
       growth numbers are illustrative. Pylon (about $51M raised) shows Slack
       Connect support is a real market; it serves customer-success teams, not
       engineers doing support.
