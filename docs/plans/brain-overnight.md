@@ -1,6 +1,6 @@
 # Brain overnight: build, break and validate the Slack assistant, Triggers v2 and shared pages
 
-Execution plan for a swarm of 8 concurrent coding agents. Written 2026-11-28 against `docs/slack-assistant-plan` at `c93f54cc7` (main `b6a90775c` plus the plan docs). Every path below was opened on that commit; "new" marks a file that doesn't exist yet. This doc schedules work. The specs say what to build:
+Execution plan for a swarm of 8 concurrent coding agents. Written 2026-11-28. Base: `docs/slack-assistant-plan` rebased onto `main` at `3f726963d` (#743, Notifications as one prioritised inbox with no tabs; web only, no migrations). Every path below was re-checked on that tree; "new" marks a file that doesn't exist yet. This doc schedules work. The specs say what to build:
 
 | Short | Spec | Units |
 |---|---|---|
@@ -25,7 +25,7 @@ Everything ships dark behind `assistant` and `triggers` (S0, A0), so a partly bu
 
 | Rule | Detail |
 |---|---|
-| Create `brain` | The coordinator runs `git fetch origin docs/slack-assistant-plan && git push origin c93f54cc7955d9ac6cba978ae1f781c532ee8c2d:refs/heads/brain` once, before H0. It includes this doc once it's pushed. Nothing goes to `main` overnight. |
+| Create `brain` | The coordinator runs `git fetch origin docs/slack-assistant-plan && git push origin FETCH_HEAD:refs/heads/brain` once, before H0, and posts the SHA in the kick-off message. `brain` then holds `main` at `3f726963d` plus the plan docs, this one included. Nothing goes to `main` overnight. |
 | One PR per unit | Branch `brain-<lane>/<unit>` from the current `origin/brain`, PR base `brain`, title `<unit>: <what>`, e.g. `S3: Owed`. Large units may split into a stack `brain-l3/s3-1`, `-2`, each one merging into `brain`. |
 | Stacking before merge | A lane may branch from another lane's pushed, unmerged branch only after that branch has reached a named checkpoint (C1 below). It rebases onto `brain` once the parent merges. |
 | Merge gate | (1) The PR body has the output of `bun run fix`, `check`, `typecheck`, `knip` and `test`, plus `bun run test:integration <pkg>` for each package it touches that has integration tests, plus the unit's required tests (§3). (2) A reviewer thread (§8 E1) has approved. (3) The head is rebased on the current `origin/brain`. (4) The merge steward (L7) re-runs `bun run typecheck && bun run knip && bun run test` on the rebased head and posts the tail. Checks run in agent sandboxes, never GitHub Actions (`AGENTS.md`). |
@@ -100,7 +100,7 @@ Paper file `01M8J2HGVJV68BAQQCHM2VS245` ("Avazal · Slack assistant + Triggers v
 
 | # | Decision | Board | Spec check | Where it lands | Test |
 |---|---|---|---|---|---|
-| D1 | Owed is a web Home view between "Drafts & sent" and "Later". Snooze moves an ask to Later. Row actions: Claim, Done, Snooze, Not mine, Not an ask | `9Y-2`, `3BJ-2` | SA S4 Web; Snooze is `AmbientEffects.remind`, a `chat_later` item (S3) | `ChatView` gains `{kind: "owed"}` and `VIEWS` lists it after `drafts` (`apps/web/src/chat/view/chat-view.ts`); `HOME_TABS` (`apps/web/src/components/chat/shell/chat-home-tab.tsx`) and `chat-sidebar-nav.tsx` add the tab in that order. L5, W2 | OW-26, OW-27 |
+| D1 | Owed is a web Home view between "Drafts & sent" and "Later". Snooze moves an ask to Later. Row actions: Claim, Done, Snooze, Not mine, Not an ask | `9Y-2`, `3BJ-2` | SA S4 Web; Snooze is `AmbientEffects.remind`, a `chat_later` item (S3). #743 made Notifications one prioritised inbox with a filter menu and no tabs, but left the sidebar's view rows (Drafts & sent, Later) in place. So Owed stays a view with its own sidebar row, not a Notifications filter or group: Notifications lists conversations by unread, while Owed lists asks you haven't answered, read or not | `ChatView` gains `{kind: "owed"}` and `VIEWS` lists it after `drafts` (`apps/web/src/chat/view/chat-view.ts`); `HOME_TABS` (`apps/web/src/components/chat/shell/chat-home-tab.tsx`) gets its entry, and `apps/web/src/components/chat/sidebar/chat-sidebar-nav.tsx` adds a `SidebarNavRow` between Drafts & sent and Later. It never edits #743's inbox (`apps/web/src/chat/activity/**`, `apps/web/src/components/chat/activity/**`). L5, W2 | OW-26, OW-27 |
 | D2 | Triggers list and history reuse the shipped table (shared toolbar and Filter from #596, no templates); "Describe a rule" sits above the table | `146-2`, `261-2`, `3JW-2` | TV A5 puts the describer on the Triggers page and adds no templates | `apps/web/src/components/triggers/{table,history}/**`, `apps/web/src/triggers/{use-triggers-view,use-history-view}.ts`, extended, never forked; the describe box is one component above `triggers-table.tsx`. L6 | `62-triggers`, `63-trigger-history`, `65-trigger-describe` |
 | D3 | Notifications reuse the shipped matrix (Slack / Todos / Avazal groups, "—" where n/a). Slack DM applies only to urgent asks and agent reports. `urgent` defaults: Desktop on, In app on, Slack DM off | `47Y-2` | SA S4 `slackDm` bullet; `notification-settings.md` rows. An urgent ask with DM off still makes an in-app notice | `DEFAULT_NOTICE_SETTINGS.urgent = channels(true, true)` with `slackDm` off (W0a #5); `notices-table.tsx` reads `NOTICE_CHANNELS`. L0 schema, L5 web | UR-09, UR-10, UR-11 |
 | D4 | "Drafts in the thread" is offered only for message rules; schedules have no thread, so the route picker hides it and the server rejects it | `2MR-2`, `33E-2` | TV "Schema filters": `Thread` only with a `Message` rule; `WHEN_SOURCES.schedule.defaultRoutes = []` | the `ReportRoute` filter in `packages/schema/src/ambient/triggers/trigger.ts` (W0a #9) decides for the API, MCP and describer; the picker maps `WHEN_SOURCES[kind].allowedRoutes`; inserts write the kind's default, never the 0107 column default. L4 server, L6 picker | SC-25, SC-26, SC-27 |
@@ -237,7 +237,7 @@ Spec sections are the source of truth. "Done when" is copied from the spec and t
 | S3 | L3 | Owed | SA S3 | `VerdictFacts.chat`, `resolve`, `AmbientState`, activity-done, `remind`, `ambientFeedback` | SA S3 done-when, plus the precision report (≥ 80% on 200 dev messages) in the PR | `resolve.test.ts` cases; `OwedStore` integration with `EXPLAIN` on the 100k fixture; OW and UR cases | — |
 | S4a | L0 | One delivery path and run notices | SA "One delivery path", S4 Notifications, "Run notices, once" | `AmbientEffects.once`, `SentNotices`, `ReminderChanges`, `notice-steps` | SA S4 done-when bullets 5–6 (run notices, pause, budget, urgent `slackDm`); `grep -E "run-notices\|pause-notices" apps/web` is empty; `runNoticeText` cases moved from `run-notices.test.ts` | NT, RS cases; crash-point tests | — |
 | S4 web | L5 | Settings → Slack, the matrix | SA S4 Web, Notifications | `notices-table.tsx`, `NOTICE_GROUPS`, `ChatReads.emoji` | The `urgent` row and the "Slack DM" column with "—"; the reactions table and emoji picker; a change on the web reaches Home | `67-notification-settings` extended; new `72-slack-settings.spec.ts` | Settings → Slack, Notifications; light and dark |
-| Owed web | L5 | Owed Home view (D1) | SA S3 (API); boards `9Y-2`, `3BJ-2` | `later-screen.tsx` layout, the shared table, `GET /v1/assistant/owed` | Tab between "Drafts & sent" and "Later"; Yours and Customers waiting; Claim, Done, Snooze, Not mine, Not an ask; Snooze moves the row to Later live | `71-assistant-owed`; OW-26, OW-27 | empty, populated, claimed by someone else, snoozed; light and dark |
+| Owed web | L5 | Owed Home view (D1) | SA S3 (API); boards `9Y-2`, `3BJ-2` | `later-screen.tsx` layout, the shared table, `GET /v1/assistant/owed` | Sidebar row and view between "Drafts & sent" and "Later"; Yours and Customers waiting; Claim, Done, Snooze, Not mine, Not an ask; Snooze moves the row to Later live | `71-assistant-owed`; OW-26, OW-27 | empty, populated, claimed by someone else, snoozed; light and dark |
 | In chat | L5 | One grey tracking pill on the ask; "Draft waiting" when the viewer is already typing | SA S5 tracking stages, S6 draft offers; board `PW-2` | `ambient-run-pill.tsx`, `GET /v1/assistant/tracking` | The pill follows claim → run → PR → merged → sent; a waiting draft never replaces composer text (DR cases) | `65-ambient-pill` extended | every pill state, draft waiting; light and dark |
 | S4b | L2 | Home, welcome, refresh | SA S4 App Home, Refreshing, First DM | `publishHome`, `postBlocks`, `Owed.page` | SA S4 done-when bullets 1–4; peak `views.publish` per workspace per minute stated in the PR | `renderHome` against fixtures; HM cases | Home in the dev workspace (or the fake, see §7) |
 | A2 | L4 (+ L6 UI) | Schedules | TV Scheduling, A0 ticker | `Cron`, `JobQueue.sendBatch`, `createWithin`, `zoneOf`, `writeSignInTimeZone` | Every TV Scheduling "Tests" bullet; 5,000 rows due in one minute drain within `TRIGGER_TICK_BUDGET` × ticks, numbers in the PR | SC cases | When pill (day, time, zone, reads); light and dark |
@@ -300,7 +300,7 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | OW-24 | ask in a DM with a bot author | not owed (bots get no `asksActionP`) | I | L3 |
 | OW-25 | `owed_mark` on a message the viewer can't see | 404 `OwedNotFound`, never 403 with content | I | L3 |
 | OW-26 | Snooze an ask from the web Owed view | the row leaves Owed and shows in Later with its `remindAt`; once due, it's back in Owed if still unanswered | E | L5 |
-| OW-27 | Home tabs after a reload on the Owed view | order is Drafts & sent, Owed, Later; the URL reopens Owed | U | L5 |
+| OW-27 | sidebar and home tab after a reload on the Owed view | sidebar rows read New message, Drafts & sent, Owed, Later; the home tab reads Owed; the URL reopens Owed; Notifications' filter menu is unchanged | U | L5 |
 
 ### Urgent fan-out (UR)
 | # | Setup | Expected | Layer | Lane |
@@ -716,7 +716,7 @@ Total: 27 OW, 11 UR, 18 NT, 9 RS, 14 AK, 17 LK, 9 RD, 9 LR, 27 SC, 11 TP, 9 HM, 
 
 | Board | Lane | States to capture |
 |---|---|---|
-| `9Y-2` Owed (dark `3BJ-2`) | L5 | empty, populated (Yours, Customers waiting), claimed by someone else, after Snooze |
+| `9Y-2` Owed (dark `3BJ-2`) | L5 | empty, populated (Yours, Customers waiting), claimed by someone else, after Snooze. The board's sidebar still draws a Threads row, which #743 removed: the shell follows `main`, so the comparison ignores that row |
 | `PW-2` In chat | L5 | each pill state; draft waiting |
 | `146-2` Triggers list | L6 | a schedule row, a paused row, an agent-created off row (Turn on), a filter applied |
 | `261-2` Describe a rule | L6 | empty, result, `Clarify` |
