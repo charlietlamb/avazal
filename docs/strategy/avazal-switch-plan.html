@@ -407,14 +407,16 @@ footer {
 <div class="page">
   <header>
     <p class="eyebrow">
-      Plan · 28 Nov 2026 · six weeks, you plus agents · third in docs/strategy
+      Plan · 28 Nov 2026 · Slack only · six weeks, you plus agents · third in
+      docs/strategy
     </p>
     <h1>Avazal switch plan</h1>
     <p class="lede">
-      How to get five people you know, at early-stage startups, to stop opening
-      Slack and live in Avazal, and why they'd stay. Built from what's already
-      in the repo, the customer research in <code>customer-model.md</code>, and
-      the moat map.
+      How to get five founders and engineers you know, at early-stage startups,
+      to stop opening Slack and live in Avazal: the best Slack there is for
+      people who build software. Slack only; email stays off unless an org asks.
+      Built from what's already in the repo, the customer research in
+      <code>customer-model.md</code>, and the moat map.
     </p>
     <div class="meta">
       <span>~10 min read</span><span>Today: Autumn team only, internal</span
@@ -433,10 +435,13 @@ footer {
       you can adopt it solo inside a Slack team.
     </p>
     <p>
-      <strong>They stay because Avazal sees the whole loop Slack can't:</strong>
-      someone asks for something in Slack or email, it gets owned, an agent or a
-      person does it, it ships, and the person who asked hears back. Slack only
-      sees the first and last steps.
+      <strong
+        >They stay because it's the best way to use Slack if you build software:</strong
+      >
+      instant and keyboard-first, nothing anyone asks you slips, and an agent
+      can start from any thread. The deepest version of that is closing the
+      loop: an ask in a thread becomes a run or PR, and when it ships the reply
+      is drafted back in that thread.
     </p>
     <p>
       <strong
@@ -455,8 +460,8 @@ footer {
     </p>
     <ul>
       <li>
-        <strong>5–25 person team</strong>, Slack plus Google Workspace, Linear
-        or GitHub Issues.
+        <strong>5–25 person team</strong>
+        that lives in Slack, with GitHub and Linear or GitHub Issues.
       </li>
       <li>
         <strong>Already AI-heavy.</strong>
@@ -464,8 +469,8 @@ footer {
         scattered across terminals, PRs and Slack bots.
       </li>
       <li>
-        <strong>Talks to customers in Slack Connect and email</strong>, the way
-        Autumn does with Mintlify. Founders and early engineers both do support.
+        <strong>Talks to customers in Slack Connect</strong>, the way Autumn
+        does with Mintlify. Founders and early engineers both do support.
       </li>
       <li>
         <strong>Usually a workspace admin</strong>, so they can install the
@@ -487,7 +492,7 @@ footer {
         <svg
           viewBox="0 0 700 250"
           role="img"
-          aria-label="Five steps of a request: asked in Slack or email, owned by someone, worked on by an agent or person, shipped as a merged PR or closed issue, and told back to the asker. Slack sees only asked and told. Linear and GitHub see only worked and shipped. Avazal sees all five and records each as a row in the ledger."
+          aria-label="Five steps of a request: asked in a Slack thread, owned by someone, worked on by an agent or person, shipped as a merged PR or closed issue, and told back to the asker. Slack sees only asked and told. Linear and GitHub see only worked and shipped. Avazal sees all five and records each as a row in the ledger."
         >
           <defs>
             <marker
@@ -515,7 +520,7 @@ footer {
             />
             <text x="68" y="88" font-weight="700">Asked</text>
             <text x="68" y="107" font-size="11.5" fill-opacity="0.65">
-              Slack · email
+              Slack thread
             </text>
             <rect
               x="153"
@@ -621,8 +626,8 @@ footer {
       </div>
       <figcaption>
         Your research's top pattern is "customer left on read after an internal
-        fix". It goes unsolved because the ask lives in Slack or email and the
-        fix lives in GitHub or Linear, and each tool owns only its side.
+        fix". It goes unsolved because the ask lives in Slack and the fix lives
+        in GitHub or Linear, and each tool owns only its side.
       </figcaption>
     </figure>
   </section>
@@ -652,9 +657,9 @@ footer {
               yourself are the workarounds.
             </td>
             <td>
-              One <strong>Owed</strong> queue across Slack and email: things you
-              owe a reply on, things you're waiting on, each with a reason and a
-              draft ready.
+              One <strong>Owed</strong> queue across DMs, mentions, threads and
+              Slack Connect: things you owe a reply on, things you're waiting
+              on, each with a reason and a draft ready.
             </td>
             <td><span class="pill hi">10×</span></td>
           </tr>
@@ -706,9 +711,12 @@ footer {
             <td><span class="pill lo">Floor</span></td>
           </tr>
           <tr>
-            <td>Slack, mail and calendar in one place</td>
-            <td>Three apps.</td>
-            <td>One shell.</td>
+            <td>Every Slack verb works</td>
+            <td>It's Slack.</td>
+            <td>
+              Threads, reactions, files, Slack Connect, search, all from the
+              keyboard.
+            </td>
             <td><span class="pill lo">Floor</span></td>
           </tr>
         </tbody>
@@ -767,16 +775,16 @@ footer {
           <span class="when">Weeks 1–2</span>
         </div>
         <p>
-          Download, connect Google and Slack, and see value before the backfill
-          finishes. The first screen isn't an inbox. It's
+          Download, connect Slack, and see value before the backfill finishes.
+          The first screen isn't an inbox. It's
           <strong>"You owe 7 replies from the last 14 days"</strong>. That's the
           moment someone tells a friend about.
         </p>
         <dl>
           <dt>Exists</dt>
           <dd>
-            Gmail and Slack sync, recent-first backfill, mail Needs reply and
-            Waiting views, ambient classification in shadow mode.
+            Slack sync, recent-first backfill, ambient classification in shadow
+            mode.
           </dd>
           <dt>Build</dt>
           <dd>
@@ -790,9 +798,9 @@ footer {
             backfill. Apps a customer builds for their own workspace keep higher
             limits, so a per-workspace app from a manifest may be the practical
             path for friends. Weigh it alongside the Slack partner conversation.
-            For Google, unverified apps can sign in up to 100 test users, which
-            is plenty for now. Grant each org Gmail and Calendar with
-            <code>billing:grant-access</code>.
+            Email stays out of onboarding; turn it on for an org with
+            <code>billing:grant-access</code>
+            only when they ask.
           </dd>
           <dt>Proof</dt>
           <dd>
@@ -803,21 +811,21 @@ footer {
 
       <div class="bet star">
         <div class="bet-head">
-          <h3>B2 · Owed: one queue across Slack and email</h3>
+          <h3>B2 · Owed: everything you owe in Slack</h3>
           <span class="when">Weeks 2–3</span>
         </div>
         <p>
           The daily habit. Anything where someone asked <em>you</em> something
-          and you haven't answered, across DMs, mentions, threads, Slack Connect
-          and mail. Plus what you're waiting on from others. Done is separate
+          and you haven't answered, across DMs, mentions, threads and Slack
+          Connect. Plus what you're waiting on from others. Done is separate
           from read. Snooze, done and "not mine" are all one key.
         </p>
         <dl>
           <dt>Exists</dt>
           <dd>
             Ambient type labels (question, request) and the priority backend
-            with the urgent budget. Mail's Needs reply and Waiting views,
-            typical reply times, and AI drafts for mail.
+            with the urgent budget. The Needs reply, Waiting, reply-time and
+            draft logic built for mail, ready to port.
           </dd>
           <dt>Build</dt>
           <dd>
@@ -877,7 +885,7 @@ footer {
           <span class="when">Weeks 4–5</span>
         </div>
         <p>
-          The signature feature, and the moat. An ask in Slack or email gets
+          The signature feature, and the moat. An ask in a Slack thread gets
           linked to the Linear issue, PR or run that resolves it, automatically
           when a run started from the thread, or one key otherwise. When the PR
           merges or the issue closes, Avazal drafts the reply in the original
@@ -965,9 +973,10 @@ footer {
     <h3>Cut for these six weeks</h3>
     <p>
       The task queue (TQ-0 to TQ-12), the full brain v1 API, canvas co-editing,
-      Slack Lists two-way, huddles, a mobile app, pixel parity beyond the floor,
-      and the live-sync browser layer. Each is a fine idea that doesn't move a
-      friend from Slack to Avazal this month.
+      Slack Lists two-way, huddles, a mobile app, email and calendar (on per org
+      when asked), pixel parity beyond the floor, and the live-sync browser
+      layer. Each is a fine idea that doesn't move a friend from Slack to Avazal
+      this month.
     </p>
   </section>
 
