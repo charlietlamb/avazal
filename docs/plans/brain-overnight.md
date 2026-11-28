@@ -64,7 +64,7 @@ Everything ships dark behind `assistant` and `triggers` (S0, A0), so a partly bu
 | 2 | `AmbientJob` union with every payload: `RefreshHome {userId}`, `RunAssistantCall {actor, action: AskAction}`, `RunReaction`, `DeliverNotice {receiptId}`, `FireTrigger {triggerId, fired}`, `TriggerTick`; `ambientGroupOf` (`assistant:<userId>`, `home:<userId>`, `notice:<receiptId>`, trigger id, `trigger-tick`) | `packages/ambient/src/domain/jobs.ts` (new) | SA S0, TV Services | L0, L2, L4 |
 | 3 | `Notify.subject: ObjectRef` plus a `Schema.transform` from stored `{conversationId, messageId}`; `NoticeTemplate` + `urgent`, `draft_ready`, `agent_report`, `welcome`, `trigger_paused`; `outcome` (`asks`, `finished`, `failed`) for `agent_report`; `triggerId` + `PauseReason` for `trigger_paused`; `{dmChannel, dmTs}` optional on the effect; `BUDGETED_TEMPLATES = needs_you, fyi, done, urgent` | `packages/schema/src/ambient/effects.ts` | SA "One delivery path" | L0, L3, L4, L6 |
 | 4 | Step keys: one module of builders, so no lane formats a key by hand: `runNotice(runId, outcome, seq)`, `triggerPaused(triggerId, since)`, `channelDraft(runId, conversationId)`, `listRow(runId, listId)`, `welcome(userId)`, `draft(trackingKey, shipmentKey)`, `urgent(conversationId, messageId, userId)` | `packages/schema/src/ambient/step-keys.ts` (new) | SA, TV "One path" | L0, L2, L3, L6 |
-| 5 | `NoticeKind` + `urgent`; `NoticeReason` + `urgent`; `slackDm` optional on `NoticeChannels` with defaults per kind (`urgent`: desktop off, in-app on, Slack DM off, per D3); `NOTICE_CHANNELS` replaces `SLACK_NOTICE_KINDS`/`isSlackNoticeKind`; struct and defaults derived from `NoticeKind.literals` | `packages/schema/src/chat/notices/notice-settings.ts`, `notice.ts` | SA S4 | L0, L5 |
+| 5 | `NoticeKind` + `urgent`; `NoticeReason` + `urgent`; `slackDm` optional on `NoticeChannels` with defaults per kind (`urgent`: desktop on, in-app on, Slack DM off, per D3); `PAUSE_LABEL.no_credits = "No credits"` (D9); `NOTICE_CHANNELS` replaces `SLACK_NOTICE_KINDS`/`isSlackNoticeKind`; struct and defaults derived from `NoticeKind.literals` | `packages/schema/src/chat/notices/notice-settings.ts`, `notice.ts` | SA S4 | L0, L5 |
 | 6 | `ChatPreferences` gains `reactionSignals`, `reactionTriggers` and `defaultAgent`, every field `optionalWith`, and `DEFAULT_CHAT_PREFERENCES = Schema.decodeSync(ChatPreferences)({})`; `SavedSource` + `assistant`; a disjoint-emoji filter | `packages/schema/src/chat/messages/saved.ts` | SA S4, S6 | L0, L2, L5 |
 | 7 | `VerdictReason` + `thread_ask` and `customer_ask`; `Verdict.owed: direct \| thread \| customer \| null` | `packages/schema/src/ambient/verdict.ts` | SA S3 | L3, L0 |
 | 8 | `AmbientPolicy { version, thresholds }`; `FeedbackKind` + `not_mine` and `not_ask` | `packages/schema/src/ambient/policy.ts` (new), `classification.ts` | TV J1 | L3 |
@@ -96,15 +96,20 @@ Everything ships dark behind `assistant` and `triggers` (S0, A0), so a partly bu
 
 ### Design decisions (frozen in W0, from the finished Paper file)
 
-Paper file `01M8J2HGVJV68BAQQCHM2VS245` ("Avazal · Slack assistant + Triggers v2") is the visual reference for every UI lane and for the §7 screenshot comparison. These choices are fixed with the W0 contracts. None contradicts SA, TV or SP; D3's desktop default is new, because SA doesn't set one.
+Paper file `01M8J2HGVJV68BAQQCHM2VS245` ("Avazal · Slack assistant + Triggers v2") is the visual reference for every UI lane and for the §7 screenshot comparison. These choices are fixed with the W0 contracts. The design review's spec edits (2026-11-28) are already in SA, TV, SP and `notification-settings.md`, so none of these rows contradicts a spec.
 
 | # | Decision | Board | Spec check | Where it lands | Test |
 |---|---|---|---|---|---|
-| D1 | Owed is a web Home view between "Drafts & sent" and "Later". Snooze moves an ask to Later | `9Y-2`, `3BJ-2` | SA S3: Snooze is `AmbientEffects.remind`, a `chat_later` item, so a snoozed ask already lands in Later | `ChatView` gains `{kind: "owed"}` and `VIEWS` lists it after `drafts` (`apps/web/src/chat/view/chat-view.ts`); `HOME_TABS` (`apps/web/src/components/chat/shell/chat-home-tab.tsx`) and `chat-sidebar-nav.tsx` add the tab in that order. L5, W2 | OW-26, OW-27 |
+| D1 | Owed is a web Home view between "Drafts & sent" and "Later". Snooze moves an ask to Later. Row actions: Claim, Done, Snooze, Not mine, Not an ask | `9Y-2`, `3BJ-2` | SA S4 Web; Snooze is `AmbientEffects.remind`, a `chat_later` item (S3) | `ChatView` gains `{kind: "owed"}` and `VIEWS` lists it after `drafts` (`apps/web/src/chat/view/chat-view.ts`); `HOME_TABS` (`apps/web/src/components/chat/shell/chat-home-tab.tsx`) and `chat-sidebar-nav.tsx` add the tab in that order. L5, W2 | OW-26, OW-27 |
 | D2 | Triggers list and history reuse the shipped table (shared toolbar and Filter from #596, no templates); "Describe a rule" sits above the table | `146-2`, `261-2`, `3JW-2` | TV A5 puts the describer on the Triggers page and adds no templates | `apps/web/src/components/triggers/{table,history}/**`, `apps/web/src/triggers/{use-triggers-view,use-history-view}.ts`, extended, never forked; the describe box is one component above `triggers-table.tsx`. L6 | `62-triggers`, `63-trigger-history`, `65-trigger-describe` |
-| D3 | Notifications reuse the shipped matrix (Slack / Todos / Avazal groups, "—" where n/a). Slack DM applies only to urgent asks and agent reports. `urgent` defaults: Desktop off, In-app on, Slack DM off | `47Y-2` | SA S4: `NOTICE_CHANNELS` gives `slackDm` to `urgent` and `agent` only; `agent` DM on, `urgent` DM off; an urgent ask with DM off still makes an in-app notice | `DEFAULT_NOTICE_SETTINGS.urgent = channels(false, true)` with `slackDm` off (W0a #5); `notices-table.tsx` reads `NOTICE_CHANNELS`. L0 schema, L5 web | UR-09, UR-10, UR-11 |
+| D3 | Notifications reuse the shipped matrix (Slack / Todos / Avazal groups, "—" where n/a). Slack DM applies only to urgent asks and agent reports. `urgent` defaults: Desktop on, In app on, Slack DM off | `47Y-2` | SA S4 `slackDm` bullet; `notification-settings.md` rows. An urgent ask with DM off still makes an in-app notice | `DEFAULT_NOTICE_SETTINGS.urgent = channels(true, true)` with `slackDm` off (W0a #5); `notices-table.tsx` reads `NOTICE_CHANNELS`. L0 schema, L5 web | UR-09, UR-10, UR-11 |
 | D4 | "Drafts in the thread" is offered only for message rules; schedules have no thread, so the route picker hides it and the server rejects it | `2MR-2`, `33E-2` | TV "Schema filters": `Thread` only with a `Message` rule; `WHEN_SOURCES.schedule.defaultRoutes = []` | the `ReportRoute` filter in `packages/schema/src/ambient/triggers/trigger.ts` (W0a #9) decides for the API, MCP and describer; the picker maps `WHEN_SOURCES[kind].allowedRoutes`; inserts write the kind's default, never the 0107 column default. L4 server, L6 picker | SC-25, SC-26, SC-27 |
 | D5 | Request access is one email field and one button | `145-1` | SA S8 says exactly this | `apps/web/src/components/auth/waitlist.tsx`. L5 | `74-request-access` |
+| D6 | Unfurl cards never set `color` on attachments | `1TC-1` | SP Slack unfurls | `packages/slack/src/render/**`. L2 | UF-01 |
+| D7 | An unfurl shows content only when everyone who can read the posting channel can see the object; otherwise a shared or guest channel gets the generic "Shared from Avazal" card, and a private source in an internal channel gets "<name> shared a todo list from a private channel at <workspace>" with no content | `1TC-1` | SP Slack unfurls | one pure `unfurlCard(object, postingRoster, objectRoster)` in `packages/slack/src/render/unfurl.ts` (new), reusing the TV R/D roster check rather than a second copy. L2 | UF-02–UF-09, LK-15 |
+| D8 | Emoji render from Slack emoji names through `chat_emoji` (`ChatReads.emoji`) on cards, shared pages and settings | `1AX-1`, `3VX-2` | SP Slack unfurls; SA S4 Web | L2 cards, L5 pages | UF-10, UF-11 |
+| D9 | `PAUSE_LABEL` gains `no_credits: "No credits"` with "Until midnight" and "Key revoked" | `146-2`, `3JW-2` | TV Scheduling 7 | `packages/schema/src/ambient/triggers/pause-notice.ts`, in W0a with `PauseReason`. L0 | TP-10, TP-11 |
+| D10 | "DM me" and "In app" aren't routes; schedules can't use "Drafts in the thread" (server-side, D4); a `team` rule posting in a shared channel without asking needs the Avazal agent, so overnight (A6 out, §9 Q2) such a post always asks first | `2MR-2`, `261-2` | TV "Report routes", leak tests | `ReportRoute` has no DM or in-app variant; route pill copy. L4, L6 | RD-09, LK-17, SC-25 |
 
 Bot scopes and `BOT_EVENTS` (S0) go to L2 with S1, because they live in `packages/slack` and `infra/slack`. Run-to-key binding (S0) goes to L1, because it lives in `packages/auth/src/agents/**` (§9 Q5).
 
@@ -209,7 +214,7 @@ Spec sections are the source of truth. "Done when" is copied from the spec and t
 | S3 | L3 | Owed | SA S3 | `VerdictFacts.chat`, `resolve`, `AmbientState`, activity-done, `remind`, `ambientFeedback` | SA S3 done-when, plus the precision report (≥ 80% on 200 dev messages) in the PR | `resolve.test.ts` cases; `OwedStore` integration with `EXPLAIN` on the 100k fixture; OW and UR cases | — |
 | S4a | L0 | One delivery path and run notices | SA "One delivery path", S4 Notifications, "Run notices, once" | `AmbientEffects.once`, `SentNotices`, `ReminderChanges`, `notice-steps` | SA S4 done-when bullets 5–6 (run notices, pause, budget, urgent `slackDm`); `grep -E "run-notices\|pause-notices" apps/web` is empty; `runNoticeText` cases moved from `run-notices.test.ts` | NT, RS cases; crash-point tests | — |
 | S4 web | L5 | Settings → Slack, the matrix | SA S4 Web, Notifications | `notices-table.tsx`, `NOTICE_GROUPS`, `ChatReads.emoji` | The `urgent` row and the "Slack DM" column with "—"; the reactions table and emoji picker; a change on the web reaches Home | `67-notification-settings` extended; new `72-slack-settings.spec.ts` | Settings → Slack, Notifications; light and dark |
-| Owed web | L5 | Owed Home view (D1) | SA S3 (API); boards `9Y-2`, `3BJ-2` | `later-screen.tsx` layout, the shared table, `GET /v1/assistant/owed` | Tab between "Drafts & sent" and "Later"; Yours and Customers waiting; Claim, Done, Snooze, Not mine; Snooze moves the row to Later live | `71-assistant-owed`; OW-26, OW-27 | empty, populated, claimed by someone else, snoozed; light and dark |
+| Owed web | L5 | Owed Home view (D1) | SA S3 (API); boards `9Y-2`, `3BJ-2` | `later-screen.tsx` layout, the shared table, `GET /v1/assistant/owed` | Tab between "Drafts & sent" and "Later"; Yours and Customers waiting; Claim, Done, Snooze, Not mine, Not an ask; Snooze moves the row to Later live | `71-assistant-owed`; OW-26, OW-27 | empty, populated, claimed by someone else, snoozed; light and dark |
 | In chat | L5 | One grey tracking pill on the ask; "Draft waiting" when the viewer is already typing | SA S5 tracking stages, S6 draft offers; board `PW-2` | `ambient-run-pill.tsx`, `GET /v1/assistant/tracking` | The pill follows claim → run → PR → merged → sent; a waiting draft never replaces composer text (DR cases) | `65-ambient-pill` extended | every pill state, draft waiting; light and dark |
 | S4b | L2 | Home, welcome, refresh | SA S4 App Home, Refreshing, First DM | `publishHome`, `postBlocks`, `Owed.page` | SA S4 done-when bullets 1–4; peak `views.publish` per workspace per minute stated in the PR | `renderHome` against fixtures; HM cases | Home in the dev workspace (or the fake, see §7) |
 | A2 | L4 (+ L6 UI) | Schedules | TV Scheduling, A0 ticker | `Cron`, `JobQueue.sendBatch`, `createWithin`, `zoneOf`, `writeSignInTimeZone` | Every TV Scheduling "Tests" bullet; 5,000 rows due in one minute drain within `TRIGGER_TICK_BUDGET` × ticks, numbers in the PR | SC cases | When pill (day, time, zone, reads); light and dark |
@@ -218,7 +223,7 @@ Spec sections are the source of truth. "Done when" is copied from the spec and t
 | S9a | L1 + L5 | Members' shared pages | SA S9a, SP P0 | `TasksTab`, `TaskItemPane`, synced roster, `objectUrl` | SP P0 done-when (link to ticked item in under 10 seconds, timed in e2e); SP leak tests; the `/o/$id` fallthrough fixed for `arun_` and `lin_` | integration (slack-fake): OpenID sign-up, team join, revoked; e2e `75-shared-list.spec.ts`; SP cases | list, item, sign-in card, denied, request, gone; light and dark |
 | S6 | L3 | Ship and tell | SA S6 | `WorkPull`, Linear store, `DraftModel`, `ChatWrites.send`, `ChatDrafts` | SA S6 done-when; `tracking-reply` scores in the PR | DR cases; eval suite | DM states from board `D4-1` |
 | A4 | L4 + L2 + L6 | Tools | TV "One tool surface" | `Triggers` service, `Triggers.toggle` | TV "One tool surface" tests (every entry × every actor); an agent's create saves off; Turn on card works from Slack | AK cases | Turn on card (Slack); off row on the web |
-| S9c | L2 (a), L1 (b) | Unfurls, Open Graph, referral credit | SA S9c, SP Slack unfurls | `SlackSurfaces.unfurl`, `LinksShared` | Pasting a link shows the card (fake plus real dev); a request from a page is credited; `viewed` events deferred (§9 Q4) | SP-U cases | unfurl cards for list and item; the pull line |
+| S9c | L2 (a), L1 (b) | Unfurls, Open Graph, referral credit | SA S9c, SP Slack unfurls | `SlackSurfaces.unfurl`, `LinksShared` | Pasting a link shows the card (fake plus real dev); a request from a page is credited; `viewed` events deferred (§9 Q4) | UF cases (D6–D8) | unfurl cards: full, private-source wording, generic; the pull line |
 | A5 | L3 + L6 + L2 | Plain words | TV "Plain words to a rule" | `DraftModel.object`, `retryOnce`, `HarnessKeys.list` | `trigger-describe` suite: 48 cases (10 `Clarify`, 10 `post` negatives), scores in the PR; DM entry Save/Edit/Cancel | DS cases | Describe input (board `261-2`); DM describe reply |
 | S9b*, S9d* | L1 | Guests, link grants | SA S9b/S9d, AI A1.1–A3.2 | access.md | SP P1/P3 done-when | AI tests | if reached |
 
@@ -239,7 +244,7 @@ Spec sections are the source of truth. "Done when" is copied from the spec and t
 
 New e2e specs (L5 and L6 own their numbers): `71-assistant-owed`, `72-slack-settings`, `73-notification-matrix-urgent`, `74-request-access`, `75-shared-list`, `76-shared-item`, `77-shared-signin-states`, `62-triggers` extended for schedules and routes, `65-trigger-describe` (L6), `78-assistant-fuzz` and `79-shared-fuzz` (L7, on the `apps/web/e2e/fuzz` model with new actions).
 
-## 5. Fuzz and adversarial cases (271)
+## 5. Fuzz and adversarial cases (285)
 
 Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Slack, V eval. "Lane" makes the case pass. The red team (§6) writes any case the owner hasn't.
 
@@ -285,9 +290,9 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | UR-06 | `slackDm` off | in-app only; on: exactly one DM | I | L0 |
 | UR-07 | urgent gate denies (`AMBIENT_URGENT_LIVE` off) | no urgent Notify; owed still set | I | L3 |
 | UR-08 | the per-sender budget is exhausted for the sender | downgraded, no urgent Notify | I | L3 |
-| UR-09 | stored `NoticeSettings` with no `urgent` key | decodes to desktop off, in-app on, Slack DM off (D3) | U | L0 |
+| UR-09 | stored `NoticeSettings` with no `urgent` key | decodes to desktop on, in-app on, Slack DM off (D3) | U | L0 |
 | UR-10 | arbitrary `NoticeSettings` with `slackDm: true` on every kind | a DM is sent only for `urgent` and `agent`; every other kind ignores it, and the matrix shows "—" | P | L0/L5 |
-| UR-11 | urgent ask with the default `urgent` settings | no desktop notification, no DM, exactly one in-app notice | I | L0 |
+| UR-11 | urgent ask with Slack DM off (the default) | exactly one in-app notice and one desktop notice; no DM | I | L0 |
 
 ### Notify idempotency, budget, delivery job, crash points (NT)
 | # | Setup | Expected | Layer | Lane |
@@ -361,6 +366,7 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | LK-14 | logs during every flow | no token, message text or key in logs (grep the log capture) | I | L7 |
 | LK-15 | the unfurl of a private-channel list for a non-member poster | generic card, no content | I | L2 |
 | LK-16 | Open Graph for a private object | "Shared from Avazal" only | I | L1 |
+| LK-17 | a `team` rule with a connected agent and `Channel{#support-acme, post}` (Slack Connect) | `messages_send` is `AskFirst`; nothing posts until approved; the pill says the Avazal agent is needed to post without asking | I | L6 |
 
 ### Public and private reads (RD)
 | # | Setup | Expected | Layer | Lane |
@@ -373,6 +379,7 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | RD-06 | D `shared = pending` | treated as shared | U | L6 |
 | RD-07 | a roster with a guest (`is_guest`) | shared | U | L6 |
 | RD-08 | the source counts as a read for `Message` rules | private source → public channel = draft | U | L6 |
+| RD-09 | `ReportRoute` decode of `{_tag: "Dm"}` or `{_tag: "InApp"}`; describer output for "DM me" | decode fails; "DM me" yields `routes: []` and still notifies the owner | U | L4/L3 |
 
 ### List route (LR)
 | # | Setup | Expected | Layer | Lane |
@@ -430,7 +437,8 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | TP-07 | an owner leaves the org | trigger off; admins see it with no owner | I | L4 |
 | TP-08 | a subscription agent pick (stored) | `admit` → `key_broken`; `create` → `AgentUnavailable` | I | L4 |
 | TP-09 | a `team` trigger from a non-admin | refused | I | L4 |
-| TP-10 | `no_credits` (A6, out) | `PauseReason` decodes; label present | U | L4 |
+| TP-10 | `no_credits` (A6, out) | `PauseReason` decodes; `PAUSE_LABEL.no_credits` is "No credits" | U | L0 |
+| TP-11 | a row paused with `no_credits` | Last run reads "No credits"; the pause notice body says the same | U | L6 |
 
 ### Slack Home refresh, debounce, queue groups (HM)
 | # | Setup | Expected | Layer | Lane |
@@ -527,6 +535,21 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | SP-19 | `noindex` on every shared page | present | E | L5 |
 | SP-20 | page with a 2,000-row list | renders within the budget, no layout shift | E | L5 |
 
+### Slack unfurls (UF)
+| # | Setup | Expected | Layer | Lane |
+|---|---|---|---|---|
+| UF-01 | arbitrary object × posting channel | no attachment in the `chat.unfurl` payload has `color` | P | L2 |
+| UF-02 | arbitrary posting roster × object roster × shared flags | content shown ⇔ every posting member can see the object; never content otherwise | P | L2 |
+| UF-03 | Slack Connect channel, object in an internal public channel | generic "Shared from Avazal", no title | I | L2 |
+| UF-04 | internal channel with one single-channel guest, object in a public internal channel | generic card | I | L2 |
+| UF-05 | private source, posting channel's members all in the source | full card | I | L2 |
+| UF-06 | mixed membership: private source, one posting member not in it | "<name> shared a todo list from a private channel at <workspace>"; no title, items, counts or channel name in any block | P | L2 |
+| UF-07 | Slack Connect channel, private source, every partner member also in the source | generic card (a shared posting channel never shows the private-source wording to the partner) | I | L2 |
+| UF-08 | a guest joins the posting channel, then the link is pasted again | the new `link_shared` gets the reduced card | I | L2 |
+| UF-09 | `<name>` or `<workspace>` with `<!channel>`, `*bold*`, RTL text or 300 characters | escaped, trimmed, no mention fires | P | L2 |
+| UF-10 | item titles with `:custom:` and standard emoji names | rendered from `chat_emoji`; an unknown name stays `:name:` | U | L2/L5 |
+| UF-11 | a custom emoji deleted (`emoji_changed`) after the card was built | the page shows `:name:` text next load; no broken image | I | L5 |
+
 ### Legacy decode (LG)
 | # | Setup | Expected | Layer | Lane |
 |---|---|---|---|---|
@@ -602,7 +625,7 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | FF-04 | web: Settings → Triggers with `triggers` off | the off state, no API calls that would 403 | E | L6 |
 | FF-05 | the bot DM describe with `triggers` off | "triggers aren't on" | I | L2 |
 
-Total: 27 OW, 11 UR, 18 NT, 9 RS, 14 AK, 16 LK, 8 RD, 9 LR, 27 SC, 10 TP, 9 HM, 16 RX, 9 SR, 8 DR, 9 RA, 20 SP, 9 LG, 8 CC, 8 UX, 8 PD, 13 JV/DS, 5 FF = **271 cases**.
+Total: 27 OW, 11 UR, 18 NT, 9 RS, 14 AK, 17 LK, 9 RD, 9 LR, 27 SC, 11 TP, 9 HM, 16 RX, 9 SR, 8 DR, 9 RA, 20 SP, 11 UF, 9 LG, 8 CC, 8 UX, 8 PD, 13 JV/DS, 5 FF = **285 cases**.
 
 ## 6. Break-it phase
 
@@ -615,7 +638,7 @@ Total: 27 OW, 11 UR, 18 NT, 9 RS, 14 AK, 16 LK, 8 RD, 9 LR, 27 SC, 10 TP, 9 HM, 
 | R1 (was L4) | Owed, urgent, Jev, Home (OW, UR, JV, HM) | F1 (was L3) |
 | R2 (was L3) | Triggers, schedules, routes, leaks (SC, TP, LR, RD, LK) | F2 (was L4 + L6) |
 | R3 (was L1) | Notify, RunSettled, verbs, drafts, Slack retries (NT, RS, RX, DR, SR, CC) | F3 (was L0 + L2) |
-| R4 (was L2) | Auth, request access, shared pages, flags, downgrades (RA, SP, FF, PD, AK) | F4 (was L1 + L5) |
+| R4 (was L2) | Auth, request access, shared pages, unfurls, flags, downgrades (RA, SP, UF, FF, PD, AK) | F4 (was L1 + L5) |
 | L7 | runs fuzz at scale: `FC_RUNS=10000`, web fuzz seeds 1–20, `78-assistant-fuzz` and `79-shared-fuzz` | triages |
 
 **Loop rules.**
@@ -681,7 +704,7 @@ Total: 27 OW, 11 UR, 18 NT, 9 RS, 14 AK, 16 LK, 8 RD, 9 LR, 27 SC, 10 TP, 9 HM, 
 | `145-1` Request access | L5 | empty, filled, sent, not yet |
 | `1AX-1` Shared list | L5 | member view, ticked item |
 | `1N3-1` Shared item | L5 | with the source thread |
-| `1TC-1` Sign-in and access | L5 (web), L2 (unfurls) | sign-in, denied, request, gone; unfurl cards for list and item |
+| `1TC-1` Sign-in and access | L5 (web), L2 (unfurls) | sign-in, denied, request, gone; unfurl cards: full list, full item, private-source wording, generic "Shared from Avazal" |
 | `1-1` App Home, `D4-1` DMs, `OB-1` Shortcut modal, `ZV-1` Edit draft | L2 | Home (Owed, setup n of 5, in flight); every DM on `D4-1`; the modal; edit draft |
 
 The read-only link bar is captured only if S9d is reached. Slack surfaces are captured in the dev workspace through the real-Slack browser session at `app.slack.com`. If the session is invalid, the report lists them as unverified and attaches the fixture JSON from `packages/slack/fixtures/blocks/` next to its board.
@@ -732,7 +755,7 @@ brain @ <sha> · final PR #<n> (open, not merged)
 Merged to brain: <table: unit · PR · lane · checks · notes>
 Deferred: <unit · reason>
 Tests: unit <n pass/fail> · property <n, runs> · integration <n> · e2e <n> · contract <n> · real Slack <pass|skip+why> · evals <suite: score vs gate>
-Fuzz cases: <implemented>/<271> · failing-marked <n>
+Fuzz cases: <implemented>/<285> · failing-marked <n>
 Defects: open P0 <n> · P1 <n> · P2 <n> · P3 <n> (links into brain-defects.md); fixed overnight <n>
 Screenshots: <links, light and dark per state>; unverified surfaces: <list>
 Local follow-ups for the owner: <Autumn features, Slack manifest, deploy, session recapture>
@@ -763,7 +786,8 @@ Local follow-ups for the owner: <Autumn features, Slack manifest, deploy, sessio
 | Q4 | S9c's `viewed` events are `access_events` rows, which arrive with AI A2.1 (inside S9b), but SA lists S9c as needing only S1, S8 and S9a | S9c ships unfurls, Open Graph and referral credit (on `access_requests`); `viewed` moves to S9b |
 | Q5 | S0 "run-to-key binding" has no schema or acceptance in any spec | L1 writes a short addendum in its W0 PR: a run's key is checked against the run on `x-avazal-run` requests, and the key stops working after the run ends (PD-07). The coordinator approves it before code. S5 waits for it, per SA |
 | Q6 | The web Owed view and "In chat" (boards `9Y-2`, `PW-2`) have no owning step in SA | The design is finished: L5 builds Owed (D1) in W2 against S3's API, and In chat in W3 once S5 and S6 merge |
-| Q14 | An independent design review of the Paper file is still running | The boards as of 2026-11-28 are the reference. A change reaches lanes only through the coordinator, as an edit to the D rows in §2; UI lanes retake the affected screenshots |
+| Q14 | The design review's redesigned boards are still in progress; the board ids above stand and new state boards will be added | The boards as of 2026-11-28 are the reference. A change reaches lanes only through the coordinator, as an edit to the D rows in §2; UI lanes add new state boards to the §7 table and retake the affected screenshots |
+| Q15 | D7 names two reduced cards; SP doesn't say which wins when a private source is pasted into a shared channel | The generic card wins (UF-07), so the partner team never learns a private channel exists |
 | Q7 | Autumn features `assistant` and `triggers` are created by the owner | Dev uses `grant-access --feature=assistant,triggers` (`bun --cwd apps/server billing:grant-access`); hermetic tests use the fake billing. Not needed to merge, because it ships dark |
 | Q8 | J1's text HMAC for edits has no named column | `ambient_labels.text_hmac bytea` (nullable) in 0107 |
 | Q9 | Merge `brain` → `main` overnight? (The owner's standing rule says to merge cleanly, but the brief says one final PR after validation, and the migrations need an API deploy) | Open the PR at H15.5, don't merge; the owner or coordinator merges after a deploy (`gh workflow run deploy-server.yml --ref brain`, `healthz/deep`) |
