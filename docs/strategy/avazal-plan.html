@@ -414,7 +414,7 @@ footer {
       the desktop app is a reward for people already getting value.
     </p>
     <div class="meta">
-      <span>~10 min read</span
+      <span>~12 min read</span
       ><span>Replaces the growth and adoption plans</span
       ><span>Spec: docs/plans/shared-pages.md</span>
     </div>
@@ -1102,12 +1102,10 @@ footer {
   <section id="visible">
     <h2><span class="n">05</span>What others see</h2>
     <p>
-      Every Slack surface, sorted by who sees it, is in the companion deep dive,
-      <code>docs/strategy/slack-arsenal.html</code>. People who don't use Avazal
-      only ever see the results of a member's own actions. Curiosity and
-      colleagues do the rest. Viktor's mistake is the line not to cross: an
-      assistant messaging teammates to onboard them reads as aggressive, and it
-      makes everyone feel watched.
+      People who don't use Avazal only ever see the results of a member's own
+      actions. Curiosity and colleagues do the rest. Viktor's mistake is the
+      line not to cross: an assistant messaging teammates to onboard them reads
+      as aggressive, and it makes everyone feel watched.
     </p>
 
     <h3>The emoji set</h3>
@@ -1239,32 +1237,389 @@ footer {
     </ul>
   </section>
 
+  <section id="slack">
+    <h2><span class="n">06</span>Slack surfaces</h2>
+    <p>
+      Three surfaces do most of the work. Reactions on the original message show
+      status to everyone without adding a message. One thread card, edited in
+      place, gives detail to whoever clicks. The member's private surfaces carry
+      everything else.
+    </p>
+    <figure>
+      <div class="fig-wrap">
+        <svg
+          viewBox="0 0 700 262"
+          role="img"
+          aria-label="A customer ask moves through five stages: asked, claimed, working, shipped and told. On the original message everyone sees a claim reaction from the member, a working reaction and a shipped reaction from the bot. In the thread, if the team opts in, a streamed plan, then a card that updates, then the reply sent as the member. Privately, the member sees an Owed item, the item moving to Mine in App Home, run status, a drafted reply, and the loop closing."
+        >
+          <g
+            font-size="12"
+            fill="currentColor"
+            text-anchor="middle"
+            font-weight="700"
+          >
+            <text x="195" y="22">Asked</text>
+            <text x="305" y="22">Claimed</text>
+            <text x="415" y="22">Working</text>
+            <text x="525" y="22">Shipped</text>
+            <text x="635" y="22">Told</text>
+          </g>
+          <rect
+            x="140"
+            y="36"
+            width="550"
+            height="62"
+            rx="8"
+            fill="var(--accent-soft)"
+            stroke="var(--accent)"
+            stroke-opacity="0.6"
+          />
+          <rect
+            x="140"
+            y="106"
+            width="550"
+            height="62"
+            rx="8"
+            fill="none"
+            stroke="currentColor"
+            stroke-opacity="0.35"
+          />
+          <rect
+            x="140"
+            y="176"
+            width="550"
+            height="62"
+            rx="8"
+            fill="none"
+            stroke="currentColor"
+            stroke-opacity="0.35"
+            stroke-dasharray="4 4"
+          />
+          <g stroke="currentColor" stroke-opacity="0.15">
+            <line x1="250" y1="36" x2="250" y2="238" />
+            <line x1="360" y1="36" x2="360" y2="238" />
+            <line x1="470" y1="36" x2="470" y2="238" />
+            <line x1="580" y1="36" x2="580" y2="238" />
+          </g>
+          <g font-size="12" fill="currentColor">
+            <text x="10" y="64" font-weight="700">On the message</text>
+            <text x="10" y="81" font-size="11" fill-opacity="0.65">
+              everyone
+            </text>
+            <text x="10" y="134" font-weight="700">In the thread</text>
+            <text x="10" y="151" font-size="11" fill-opacity="0.65">
+              everyone, opt-in
+            </text>
+            <text x="10" y="204" font-weight="700">Member only</text>
+            <text x="10" y="221" font-size="11" fill-opacity="0.65">
+              private
+            </text>
+          </g>
+          <g font-size="11.5" fill="currentColor" text-anchor="middle">
+            <text x="195" y="71" fill-opacity="0.5">nothing</text>
+            <text x="305" y="64">👀 claim</text>
+            <text x="305" y="81" font-size="10.5" fill-opacity="0.65">
+              as the member
+            </text>
+            <text x="415" y="64">⏳ working</text>
+            <text x="415" y="81" font-size="10.5" fill-opacity="0.65">
+              from the bot
+            </text>
+            <text x="525" y="64">✅ shipped</text>
+            <text x="525" y="81" font-size="10.5" fill-opacity="0.65">
+              from the bot
+            </text>
+            <text x="635" y="71" fill-opacity="0.5">the reply itself</text>
+            <text x="195" y="141" fill-opacity="0.5">nothing</text>
+            <text x="305" y="141" fill-opacity="0.5">nothing</text>
+            <text x="415" y="134">plan streams</text>
+            <text x="415" y="151" font-size="10.5" fill-opacity="0.65">
+              task cards
+            </text>
+            <text x="525" y="134">card updates</text>
+            <text x="525" y="151" font-size="10.5" fill-opacity="0.65">
+              Work Object
+            </text>
+            <text x="635" y="134">reply as member</text>
+            <text x="635" y="151" font-size="10.5" fill-opacity="0.65">
+              link previews
+            </text>
+            <text x="195" y="204">Owed item</text>
+            <text x="195" y="221" font-size="10.5" fill-opacity="0.65">
+              App Home
+            </text>
+            <text x="305" y="211">moves to Mine</text>
+            <text x="415" y="204">run status</text>
+            <text x="415" y="221" font-size="10.5" fill-opacity="0.65">
+              DM · side panel
+            </text>
+            <text x="525" y="204">draft ready</text>
+            <text x="525" y="221" font-size="10.5" fill-opacity="0.65">
+              DM with Send
+            </text>
+            <text x="635" y="211">loop closed</text>
+          </g>
+          <text
+            x="415"
+            y="256"
+            font-size="11"
+            text-anchor="middle"
+            fill="currentColor"
+            fill-opacity="0.7"
+          >
+            Claim is the member's commitment; working and shipped are the
+            agent's status.
+          </text>
+        </svg>
+      </div>
+      <figcaption>
+        Shared channels default to the top row with standard emoji and the
+        bottom row. The middle row is something a team turns on per channel.
+        Cursor, Devin, Plain and Pylon all use a reaction sequence on the
+        original message because it adds no new messages.
+      </figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Surface</th>
+            <th>Who sees it</th>
+            <th>Use</th>
+            <th>Line</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <a href="https://docs.slack.dev/surfaces/app-home">App Home</a>
+            </td>
+            <td>Member</td>
+            <td>
+              Owed queue, open loops, setup progress, team signal. Uses the new
+              <a href="https://docs.slack.dev/reference/block-kit/blocks"
+                >data_table and card blocks</a
+              >.
+            </td>
+            <td><span class="pill hi">Default</span></td>
+          </tr>
+          <tr>
+            <td>
+              <a href="https://docs.slack.dev/ai/agent-sessions"
+                >Avazal's DM, agent view</a
+              >
+            </td>
+            <td>Member</td>
+            <td>
+              Ask the assistant, digest, "draft ready" with Send. Switching to
+              agent view can't be undone and needs a new Marketplace review.
+            </td>
+            <td><span class="pill hi">Default</span></td>
+          </tr>
+          <tr>
+            <td>
+              <a
+                href="https://docs.slack.dev/reference/events/app_context_changed"
+                >Side panel</a
+              >
+            </td>
+            <td>Member</td>
+            <td>"3 asks open here, 1 yours", next to the channel</td>
+            <td><span class="pill mid">Later</span></td>
+          </tr>
+          <tr>
+            <td>
+              <a
+                href="https://docs.slack.dev/reference/methods/chat.startStream"
+                >Streamed runs</a
+              >
+            </td>
+            <td>Member, or the thread if chosen</td>
+            <td>
+              Plan and task cards as an agent works. 10 minutes per stream.
+            </td>
+            <td>
+              <span class="pill hi">DM</span>
+              · <span class="pill mid">Thread</span>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <a
+                href="https://docs.slack.dev/reference/methods/users.profile.set"
+                >Status and DND</a
+              >
+            </td>
+            <td>Teammates see the status</td>
+            <td>Heads-down: "🎧 until 3pm", DND on, digest after</td>
+            <td><span class="pill mid">Opt-in</span></td>
+          </tr>
+          <tr>
+            <td>
+              <a href="https://docs.slack.dev/reference/methods/reactions.add"
+                >Reactions</a
+              >
+            </td>
+            <td>Channel and partners</td>
+            <td>
+              Claim as the member. Working, shipped and failed from the bot.
+            </td>
+            <td><span class="pill hi">Default</span></td>
+          </tr>
+          <tr>
+            <td>
+              <a href="https://docs.slack.dev/messaging/message-metadata"
+                >Thread card</a
+              >
+            </td>
+            <td>Channel and partners</td>
+            <td>One message per loop, updated in place, with loop metadata</td>
+            <td><span class="pill mid">Opt-in</span></td>
+          </tr>
+          <tr>
+            <td>
+              <a href="https://docs.slack.dev/messaging/work-objects-overview"
+                >Work Objects</a
+              >
+            </td>
+            <td>Channel and partners</td>
+            <td>
+              The loop card. Its side panel has the timeline, editable fields
+              and actions. Needs a Marketplace submission.
+            </td>
+            <td><span class="pill mid">Opt-in</span></td>
+          </tr>
+          <tr>
+            <td>
+              <a
+                href="https://docs.slack.dev/messaging/unfurling-links-in-messages"
+                >Link previews</a
+              >
+            </td>
+            <td>Channel and partners</td>
+            <td>Shared pages preview when a member pastes them</td>
+            <td><span class="pill hi">Default</span></td>
+          </tr>
+          <tr>
+            <td>
+              <a href="https://docs.slack.dev/changelog/2025/09/02/list-api"
+                >Slack Lists</a
+              >,
+              <a href="https://docs.slack.dev/surfaces/canvases">canvas tab</a>
+            </td>
+            <td>Channel</td>
+            <td>
+              Loops kept in sync with the channel's Todo, or an "Open with
+              Autumn" summary. Paid plans only.
+            </td>
+            <td><span class="pill mid">Opt-in</span></td>
+          </tr>
+          <tr>
+            <td>Topic, uninvited posts, custom usernames</td>
+            <td>Channel</td>
+            <td>None. The topic posts a system message every time.</td>
+            <td><span class="pill lo">Avoid</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>
+        <strong
+          ><a href="https://docs.slack.dev/apis/slack-connect"
+            >Partners in Slack Connect</a
+          ></strong
+        >
+        see reactions, bot posts, buttons and our members' link previews. They
+        can't use our shortcuts or commands. A bot can DM them; never do it.
+        Untested: whether partners see temporary messages, Work Object side
+        panels, Lists and canvases. Testing needs a second Slack workspace in a
+        shared channel with the dev one.
+      </li>
+      <li>
+        <strong>Bigger levers, later.</strong>
+        <a href="https://docs.slack.dev/ai/slack-code/">Slack Code channels</a>
+        could run Avazal agents alongside Claude and Devin.
+        <a href="https://slack.com/blog/news/slack-feature-drop-august2026"
+          >Slackbot's MCP client</a
+        >
+        could reach Avazal when asked "what do I owe?" Workflow Builder's emoji
+        trigger lets teams build their own automations on
+        <code>:av-shipped:</code>.
+      </li>
+      <li>
+        <strong>Noise lessons.</strong>
+        One team got
+        <a href="https://cotera.co/articles/linear-slack-integration-guide"
+          >43 Linear notifications before lunch</a
+        >.
+        <a href="https://devin.ai/blog/devins-slack-etiquette">Devin</a>
+        stays silent by default and edits one message instead of posting new
+        ones.
+        <a href="https://www.g2.com/products/pylon-pylon/reviews"
+          >Pylon reviewers</a
+        >
+        complain about tickets opened for things that aren't tickets. So: notify
+        only on claimed, shipped and told, and keep guesses private.
+      </li>
+      <li>
+        <strong>Route to verify.</strong>
+        Marketplace review pushes back on member-token history scopes. A
+        per-customer internal app, created from a manifest on the setup call,
+        keeps full limits,
+        <a href="https://docs.slack.dev/apis/web-api/real-time-search-api"
+          >real-time search</a
+        >
+        and custom workflow steps.
+      </li>
+    </ul>
+  </section>
+
   <section id="rules">
-    <h2><span class="n">06</span>Rules</h2>
+    <h2><span class="n">07</span>Rules</h2>
     <ul>
       <li>
         <strong>Gate on a real limit, and let whole teams in.</strong>
         "We set up a few teams a week, by hand." No visible queue and no silent
-        waiting. Gmail and Superhuman worked because the limit was real;
-        Clubhouse fell from 9.6M to under 930K monthly downloads once
-        exclusivity became the product.
+        waiting.
+        <a href="https://en.wikipedia.org/wiki/History_of_Gmail">Gmail</a>
+        and
+        <a
+          href="https://review.firstround.com/how-superhuman-built-an-engine-to-find-product-market-fit"
+          >Superhuman</a
+        >
+        worked because the limit was real;
+        <a
+          href="https://www.imore.com/clubhouse-was-downloaded-fewer-930000-times-april"
+          >Clubhouse</a
+        >
+        fell from 9.6M to under 930K monthly downloads once exclusivity became
+        the product.
       </li>
       <li>
         <strong>A person sets up the first cohorts.</strong>
-        Superhuman's human onboarding about doubled both full switches and
-        referrals.
+        <a href="https://review.firstround.com/superhuman-onboarding-playbook/"
+          >Superhuman's human onboarding</a
+        >
+        about doubled both full switches and referrals.
       </li>
       <li>
         <strong
           >Only DM the installer, and never pitch anyone who isn't a member.</strong
         >
         Teammates start onboarding on their first reaction or App Home visit. No
-        promotional messages, which Slack's policy bans anyway.
+        promotional messages, which
+        <a href="https://docs.slack.dev/developer-policy">Slack's policy</a>
+        bans anyway.
       </li>
       <li>
         <strong>Nudges are few, relevant and self-limiting.</strong>
         The digest goes out only when something's new, and it rechecks state at
-        send time. Back off after five ignored. Put settings on every message.
+        send time. Back off after five ignored, as
+        <a href="https://blog.duolingo.com/hi-its-duo-the-ai-behind-the-meme/"
+          >Duolingo</a
+        >
+        does. Put settings on every message.
       </li>
       <li>
         <strong>Make it feel allowed.</strong>
@@ -1274,8 +1629,12 @@ footer {
       <li>
         <strong>Earn the desktop app.</strong>
         Show "Open in Avazal" only where Slack is the wrong tool (diffs,
-        parallel runs, long queues). Never a full-screen prompt: Google+ lost
-        69% of visits to one.
+        parallel runs, long queues). Never a full-screen prompt:
+        <a
+          href="https://developers.google.com/search/blog/2015/07/google-case-study-on-app-download-interstitials"
+          >Google+ lost 69% of visits</a
+        >
+        to one.
       </li>
       <li>
         <strong>Price as a signal.</strong>
@@ -1283,14 +1642,15 @@ footer {
       </li>
       <li>
         <strong>Never show anyone more than Slack shows them.</strong>
-        Shared pages follow channel membership. Public links are opt-in and
+        Shared pages follow channel membership (spec:
+        <code>docs/plans/shared-pages.md</code>). Public links are opt-in and
         read-only.
       </li>
     </ul>
   </section>
 
   <section id="compounds">
-    <h2><span class="n">07</span>What compounds</h2>
+    <h2><span class="n">08</span>What compounds</h2>
     <p>
       Every claim, link, run, ship and told time is a row in the commitments
       ledger, next to the Slack data synced into our Postgres. Only Avazal has
@@ -1300,7 +1660,7 @@ footer {
   </section>
 
   <section id="measure">
-    <h2><span class="n">08</span>How you'll know</h2>
+    <h2><span class="n">09</span>How you'll know</h2>
     <p>
       One funnel per cohort: viewer → request → install → first win → day-7
       digest → five loops → desktop. Run the four-question PMF survey on active
@@ -1336,10 +1696,29 @@ footer {
 
   <footer>
     <p>
-      Draft for 28 Nov 2026. Evidence: First Round on Superhuman and Linear,
-      Slack's onboarding and Marketplace guidance, Google's 2015 interstitial
-      study, Sensor Tower on Clubhouse (secondary). The thresholds (five loops,
-      five ignored digests) are starting guesses.
+      Draft for 28 Nov 2026. Evidence: First Round on
+      <a href="https://review.firstround.com/superhuman-onboarding-playbook/"
+        >Superhuman</a
+      >
+      and
+      <a
+        href="https://review.firstround.com/linears-path-to-product-market-fit/"
+        >Linear</a
+      >, Slack's
+      <a
+        href="https://docs.slack.dev/app-management/onboarding-users-to-your-app/"
+        >onboarding</a
+      >
+      and
+      <a
+        href="https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/"
+        >Marketplace</a
+      >
+      guidance,
+      <a href="https://eve.dev/docs/patterns/ambient-listening">eve</a>, and
+      <a href="https://sacra.com/c/pylon">Sacra on Pylon</a>. Clubhouse figures
+      are secondary. The thresholds (five loops, five ignored digests) are
+      starting guesses.
     </p>
   </footer>
 </div>
