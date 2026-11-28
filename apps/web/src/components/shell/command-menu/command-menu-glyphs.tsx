@@ -41,10 +41,6 @@ export const MenuActivityGlyph = glyph(
   />
 );
 
-export const MenuThreadsGlyph = glyph(
-  <path d="M3 4.5h8M3 8h10M3 11.5h6" strokeWidth="1.4" {...STROKE} />
-);
-
 export const MenuLaterGlyph = glyph(
   <path d="M4.5 2.5h7v11L8 11l-3.5 2.5z" strokeWidth="1.3" {...STROKE} />
 );

@@ -1,4 +1,3 @@
-import type { SidebarThreads } from "@avazal/schema/chat/api/read";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { useQuery } from "@tanstack/react-query";
@@ -14,11 +13,9 @@ import {
 import { SidebarNavRow } from "@/components/chat/sidebar/sidebar-nav-row";
 
 export function ChatSidebarNav({
-  threads,
   view,
   workspaceId,
 }: {
-  readonly threads: SidebarThreads;
   readonly view: ChatView;
   readonly workspaceId: ChatWorkspaceId;
 }) {
@@ -41,13 +38,6 @@ export function ChatSidebarNav({
         label="Later"
         note="Only in Avazal"
         to={{ kind: "later", state: "in_progress" }}
-      />
-      <SidebarNavRow
-        active={view.kind === "activity" && view.tab === "threads"}
-        count={threads.unread}
-        icon={<CommentIcon />}
-        label="Threads"
-        to={{ kind: "activity", tab: "threads" }}
       />
       {preferences.dmsTab ? (
         <SidebarNavRow

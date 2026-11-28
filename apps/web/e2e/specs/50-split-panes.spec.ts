@@ -1134,7 +1134,8 @@ test("a thread opens beside the channel it came from and stays where it is dragg
 
 const notificationsList = (page: Page) =>
   chatSidebar(page).getByRole("navigation", {
-    name: "Notifications conversations",
+    name: "Notifications",
+    exact: true,
   });
 
 const openNotifications = async (page: Page) => {
@@ -1143,10 +1144,8 @@ const openNotifications = async (page: Page) => {
     .getByRole("navigation", { name: "Apps" })
     .getByRole("link", { name: NOTIFICATIONS_TILE })
     .click();
-  await chatSidebar(page)
-    .getByRole("navigation", { name: "Notifications", exact: true })
-    .getByRole("link", { name: "All" })
-    .click();
+  await chatSidebar(page).getByRole("button", { name: "Show unread" }).click();
+  await page.getByRole("menuitem", { name: "All conversations" }).click();
   await expect(notificationsList(page)).toBeVisible();
   await pause(page);
 };

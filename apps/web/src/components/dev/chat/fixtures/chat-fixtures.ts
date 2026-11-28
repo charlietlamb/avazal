@@ -11,7 +11,7 @@ import type {
   ChatMessage,
 } from "@avazal/schema/chat/messages/message";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat/sidebar/sections";
-import { viewConversationId } from "@/chat/activity/activity-groups";
+import { viewTarget } from "@/chat/activity/activity-open";
 import { type ChatData, slot } from "@/chat/data/chat-data";
 import { isDirect } from "@/chat/directory/chat-directory";
 import type { ChatView } from "@/chat/view/chat-view";
@@ -332,12 +332,11 @@ export const chatFixtureData = (
   const quiet = state === "muted" ? { ...followed, threads: [] } : followed;
   const threads = loading ? null : quiet;
   const sidebarThreads = designSidebarThreads(threads);
-  const conversationId = viewConversationId(view, {
-    rows,
-    members: membersFor(state),
-    threads: sidebarThreads,
-  });
-  const threadId = view.kind === "conversation" ? view.threadId : null;
+  const { conversationId, threadId } = viewTarget(
+    view,
+    { rows, members: membersFor(state) },
+    threads
+  );
   const thread =
     conversationId === null || threadId === null
       ? null
@@ -376,7 +375,6 @@ export const chatFixtureData = (
     thread: slot(loading ? null : thread, loading),
     threadImporting: false,
     threads: slot(threads, loading),
-    moreThreads: null,
     emoji: board.emoji,
     workspaces: connection === null ? [] : [connection],
     workspacesFailure: state === "error" ? WORKSPACES_FAILURE : null,
