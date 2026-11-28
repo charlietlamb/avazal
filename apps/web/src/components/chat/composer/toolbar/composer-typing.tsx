@@ -1,7 +1,7 @@
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { TypingIndicator } from "@/components/chat/stream/typing-indicator";
 
-export function ComposerStatus({
+export function ComposerTyping({
   conversationId,
   threadRootId,
 }: {
@@ -9,12 +9,10 @@ export function ComposerStatus({
   readonly threadRootId: ExternalId | null;
 }) {
   return (
-    <div className="flex h-6 items-center">
-      <TypingIndicator
-        className="min-w-0 flex-1"
-        conversationId={conversationId}
-        threadRootId={threadRootId}
-      />
-    </div>
+    <TypingIndicator
+      className="min-w-0 flex-1"
+      conversationId={conversationId}
+      threadRootId={threadRootId}
+    />
   );
 }
