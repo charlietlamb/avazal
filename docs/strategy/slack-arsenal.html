@@ -1,0 +1,1130 @@
+<title>Avazal Slack Arsenal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap"
+>
+<style>
+/* Layout: one 70ch column. Verdict, a loop swimlane diagram, the surface tables by audience, recipes per loop moment, Slack Connect, noise rules, gates, build order. Companion to avazal-plan.html. */
+:root {
+  --bg: #fafafc;
+  --surface: #f0f1f7;
+  --fg: #15161d;
+  --muted: #5b5f70;
+  --rule: #dadce7;
+  --accent: #1200ff;
+  --accent-soft: rgba(18, 0, 255, 0.07);
+  --good: #047857;
+  --warn: #b45309;
+  --font-display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e0f15;
+    --surface: #181a24;
+    --fg: #e7e8f0;
+    --muted: #9ea2b4;
+    --rule: #2b2e3c;
+    --accent: #8f86ff;
+    --accent-soft: rgba(143, 134, 255, 0.12);
+    --good: #34d399;
+    --warn: #fbbf24;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e0f15;
+  --surface: #181a24;
+  --fg: #e7e8f0;
+  --muted: #9ea2b4;
+  --rule: #2b2e3c;
+  --accent: #8f86ff;
+  --accent-soft: rgba(143, 134, 255, 0.12);
+  --good: #34d399;
+  --warn: #fbbf24;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  font-family: var(--font-body);
+  font-size: 18px;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.6;
+  color: var(--fg);
+  background: var(--bg);
+}
+.page {
+  max-width: 820px;
+  padding-block: 56px 96px;
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  margin: 0 auto;
+}
+.eyebrow {
+  margin: 0 0 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+h1 {
+  margin: 0 0 18px;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5.2vw, 3.3rem);
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.lede {
+  max-width: 62ch;
+  margin: 0 0 18px;
+  font-size: 1.18rem;
+  line-height: 1.5;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding-bottom: 28px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--rule);
+}
+section {
+  padding-top: 44px;
+}
+h2 {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.2vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+h2 .n {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.5em;
+  font-weight: 400;
+  color: var(--muted);
+}
+h3 {
+  margin: 30px 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-wrap: balance;
+}
+p,
+li {
+  max-width: 68ch;
+}
+p {
+  margin: 0 0 16px;
+}
+ul,
+ol {
+  padding-left: 1.25em;
+  margin: 0 0 16px;
+}
+li {
+  margin-bottom: 7px;
+}
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+strong {
+  font-weight: 600;
+}
+code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+.verdict {
+  padding: 22px 24px 8px;
+  margin: 28px 0 8px;
+  background: var(--surface);
+  border-radius: 12px;
+}
+.verdict .tag {
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.verdict p {
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+.key {
+  max-width: none;
+  padding: 16px 20px;
+  margin: 20px 0 24px;
+  font-size: 1.1rem;
+  line-height: 1.5;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+}
+.key p:last-child {
+  margin-bottom: 0;
+}
+figure {
+  margin: 26px 0 30px;
+}
+.fig-wrap {
+  padding: 20px;
+  overflow-x: auto;
+  background: var(--surface);
+  border-radius: 12px;
+}
+figure svg {
+  display: block;
+  width: 100%;
+  min-width: 560px;
+  max-width: 100%;
+  height: auto;
+  color: var(--fg);
+}
+svg text {
+  font-family: var(--font-display);
+}
+figcaption {
+  max-width: 68ch;
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.table-wrap {
+  margin: 18px 0 26px;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+table {
+  width: 100%;
+  min-width: 620px;
+  font-size: 15px;
+  line-height: 1.45;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 11px 14px;
+  vertical-align: top;
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+}
+tr:last-child td {
+  border-bottom: none;
+}
+th {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--surface);
+}
+td:first-child {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+td .sub {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pill {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.pill::before {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  content: "";
+  border-radius: 50%;
+}
+.pill.lo::before {
+  background: var(--warn);
+}
+.pill.mid::before {
+  background: var(--muted);
+}
+.pill.hi::before {
+  background: var(--good);
+}
+.bets {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 18px 0 26px;
+}
+.bet {
+  padding: 18px 20px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+.bet.star {
+  border-color: var(--accent);
+}
+.bet-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.bet h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.bet .when {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.bet p {
+  font-size: 16.5px;
+}
+.bet dl {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 4px 0 14px;
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+.bet dt {
+  padding-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.bet dd {
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .bet dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .bet dd {
+    margin-bottom: 10px;
+  }
+}
+.weeks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0 26px;
+}
+@media (max-width: 760px) {
+  .weeks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.week {
+  min-width: 0;
+  padding: 12px 12px 6px;
+  font-size: 14px;
+  line-height: 1.4;
+  background: var(--surface);
+  border-radius: 10px;
+}
+.week h4 {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.week ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.week li {
+  margin-bottom: 8px;
+}
+.week .people {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--accent);
+}
+footer {
+  padding-top: 18px;
+  margin-top: 52px;
+  font-size: 14.5px;
+  color: var(--muted);
+  border-top: 1px solid var(--rule);
+}
+@media (max-width: 560px) {
+  body {
+    font-size: 17px;
+  }
+  .fig-wrap {
+    padding: 12px;
+  }
+}
+</style>
+
+<div class="page">
+  <header>
+    <p class="eyebrow">
+      Deep dive · 28 Nov 2026 · companion to the Avazal plan
+    </p>
+    <h1>Avazal Slack arsenal</h1>
+    <p class="lede">
+      Every Slack surface Avazal can use to show what it has classified and how
+      a loop is progressing, sorted by who sees it. Each comes with its growth
+      role and where it sits on the visibility line. Built from Slack's
+      developer docs as of late 2026, and from how Linear, Pylon, Plain,
+      Unthread, Rootly, incident.io, Cursor, Devin and Claude do it.
+    </p>
+    <div class="meta">
+      <span>~12 min read</span><span>Product and growth lens</span
+      ><span>Unverified items flagged</span>
+    </div>
+  </header>
+
+  <div class="verdict">
+    <p class="tag">The short version</p>
+    <p>
+      <strong>Three surfaces do most of the work.</strong>
+      Reactions on the original message show status to everyone without adding a
+      message. One card in the thread, edited in place, gives detail to whoever
+      clicks. The member's private surfaces carry everything else: App Home,
+      Avazal's DM, the side panel.
+    </p>
+    <p>
+      <strong>Slack shipped a full agent toolkit in 2026.</strong>
+      It has session status, streamed plan and task blocks, Work Objects with an
+      editable side panel, data tables and Slack Code channels. Teams will judge
+      Avazal next to Cursor, Devin and Claude, which already use them, so it
+      should be early on these too.
+    </p>
+    <p>
+      <strong
+        >Partners in a shared channel see reactions, bot posts, buttons and the
+        link previews our members post. They can't use our shortcuts or
+        commands.</strong
+      >
+      That fixes the growth surface: what partners can see and click, never
+      something they have to install.
+    </p>
+  </div>
+
+  <section id="swimlane">
+    <h2><span class="n">01</span>One loop, three layers</h2>
+    <figure>
+      <div class="fig-wrap">
+        <svg
+          viewBox="0 0 700 262"
+          role="img"
+          aria-label="A customer ask moves through five stages: asked, claimed, working, shipped and told. On the original message everyone sees a claim reaction from the member, a working reaction and a shipped reaction from the bot. In the thread, if the team opts in, a streamed plan, then a card that updates, then the reply sent as the member. Privately, the member sees an Owed item, the item moving to Mine in App Home, run status, a drafted reply, and the loop closing."
+        >
+          <g
+            font-size="12"
+            fill="currentColor"
+            text-anchor="middle"
+            font-weight="700"
+          >
+            <text x="195" y="22">Asked</text>
+            <text x="305" y="22">Claimed</text>
+            <text x="415" y="22">Working</text>
+            <text x="525" y="22">Shipped</text>
+            <text x="635" y="22">Told</text>
+          </g>
+          <rect
+            x="140"
+            y="36"
+            width="550"
+            height="62"
+            rx="8"
+            fill="var(--accent-soft)"
+            stroke="var(--accent)"
+            stroke-opacity="0.6"
+          />
+          <rect
+            x="140"
+            y="106"
+            width="550"
+            height="62"
+            rx="8"
+            fill="none"
+            stroke="currentColor"
+            stroke-opacity="0.35"
+          />
+          <rect
+            x="140"
+            y="176"
+            width="550"
+            height="62"
+            rx="8"
+            fill="none"
+            stroke="currentColor"
+            stroke-opacity="0.35"
+            stroke-dasharray="4 4"
+          />
+          <g stroke="currentColor" stroke-opacity="0.15">
+            <line x1="250" y1="36" x2="250" y2="238" />
+            <line x1="360" y1="36" x2="360" y2="238" />
+            <line x1="470" y1="36" x2="470" y2="238" />
+            <line x1="580" y1="36" x2="580" y2="238" />
+          </g>
+          <g font-size="12" fill="currentColor">
+            <text x="10" y="64" font-weight="700">On the message</text>
+            <text x="10" y="81" font-size="11" fill-opacity="0.65">
+              everyone
+            </text>
+            <text x="10" y="134" font-weight="700">In the thread</text>
+            <text x="10" y="151" font-size="11" fill-opacity="0.65">
+              everyone, opt-in
+            </text>
+            <text x="10" y="204" font-weight="700">Member only</text>
+            <text x="10" y="221" font-size="11" fill-opacity="0.65">
+              private
+            </text>
+          </g>
+          <g font-size="11.5" fill="currentColor" text-anchor="middle">
+            <text x="195" y="71" fill-opacity="0.5">nothing</text>
+            <text x="305" y="64">👀 claim</text>
+            <text x="305" y="81" font-size="10.5" fill-opacity="0.65">
+              as the member
+            </text>
+            <text x="415" y="64">⏳ working</text>
+            <text x="415" y="81" font-size="10.5" fill-opacity="0.65">
+              from the bot
+            </text>
+            <text x="525" y="64">✅ shipped</text>
+            <text x="525" y="81" font-size="10.5" fill-opacity="0.65">
+              from the bot
+            </text>
+            <text x="635" y="71" fill-opacity="0.5">the reply itself</text>
+            <text x="195" y="141" fill-opacity="0.5">nothing</text>
+            <text x="305" y="141" fill-opacity="0.5">nothing</text>
+            <text x="415" y="134">plan streams</text>
+            <text x="415" y="151" font-size="10.5" fill-opacity="0.65">
+              task cards
+            </text>
+            <text x="525" y="134">card updates</text>
+            <text x="525" y="151" font-size="10.5" fill-opacity="0.65">
+              Work Object
+            </text>
+            <text x="635" y="134">reply as member</text>
+            <text x="635" y="151" font-size="10.5" fill-opacity="0.65">
+              link previews
+            </text>
+            <text x="195" y="204">Owed item</text>
+            <text x="195" y="221" font-size="10.5" fill-opacity="0.65">
+              App Home
+            </text>
+            <text x="305" y="211">moves to Mine</text>
+            <text x="415" y="204">run status</text>
+            <text x="415" y="221" font-size="10.5" fill-opacity="0.65">
+              DM · side panel
+            </text>
+            <text x="525" y="204">draft ready</text>
+            <text x="525" y="221" font-size="10.5" fill-opacity="0.65">
+              DM with Send
+            </text>
+            <text x="635" y="211">loop closed</text>
+          </g>
+          <text
+            x="415"
+            y="256"
+            font-size="11"
+            text-anchor="middle"
+            fill="currentColor"
+            fill-opacity="0.7"
+          >
+            Claim is the member's commitment; working and shipped are the
+            agent's status.
+          </text>
+        </svg>
+      </div>
+      <figcaption>
+        Shared channels default to the top row with standard emoji and the
+        bottom row. The middle row is something a team turns on per channel.
+        Cursor, Devin, Plain and Pylon all use a reaction sequence on the
+        original message because it adds no new messages.
+      </figcaption>
+    </figure>
+  </section>
+
+  <section id="private">
+    <h2><span class="n">02</span>Surfaces only the member sees</h2>
+    <p>
+      This is where classification lives. A wrong guess here costs nothing, so
+      everything Avazal is unsure about goes here.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Surface</th>
+            <th>How</th>
+            <th>Avazal uses it for</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>App Home<span class="sub">Home tab</span></td>
+            <td>
+              <code>views.publish</code>, up to 100 blocks, pushed any time, no
+              notification
+            </td>
+            <td>
+              The Owed queue, open loops, setup progress ("2 of 5"), weekly
+              stats, and the team signal ("4 at Autumn used it")
+            </td>
+            <td>
+              Home base. Use the new <code>data_table</code> (sort, filter,
+              action buttons, opens Work Objects) and <code>card</code> blocks.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              Avazal's DM<span class="sub">Messages tab, agent view</span>
+            </td>
+            <td>
+              <code>agent_view</code>, sessions, suggested prompts (up to 4),
+              Tasks tab
+            </td>
+            <td>
+              "What do I owe customers today?", "Draft the fix reply", "Start
+              Claude on this". Also the digest and the "draft ready" message
+              with a Send button.
+            </td>
+            <td>
+              Turning on <code>agent_view</code> can't be undone and means a new
+              Marketplace review. New apps only get the agent experience.
+            </td>
+          </tr>
+          <tr>
+            <td>Side panel<span class="sub">split view</span></td>
+            <td>
+              <code>app_context_changed</code>
+              says which channel, thread, canvas or list is open
+            </td>
+            <td>
+              "3 asks open in #autumn-mintlify, 1 yours", next to the channel
+              itself
+            </td>
+            <td>
+              Guests can't use AI apps. Some AI features need a paid plan.
+            </td>
+          </tr>
+          <tr>
+            <td>Streaming and plan blocks</td>
+            <td>
+              <code>chat.startStream</code>
+              / <code>appendStream</code> / <code>stopStream</code> with
+              <code>task_update</code>
+              and <code>plan_update</code> chunks
+            </td>
+            <td>Live agent run progress in the member's DM by default</td>
+            <td>
+              10 minutes per stream, 50 tasks. In a channel it's always a thread
+              reply.
+            </td>
+          </tr>
+          <tr>
+            <td>Session status</td>
+            <td>
+              <code>agents.sessions.setStatus</code>: processing, active, closed
+            </td>
+            <td>"Working…" on a run thread</td>
+            <td>
+              In channel threads everyone sees the status and can rename it, so
+              use it only in the DM or on runs the member made public.
+            </td>
+          </tr>
+          <tr>
+            <td>Modals</td>
+            <td>Opened from a shortcut or button (trigger lasts 3 s)</td>
+            <td>Claim, run, link to issue, "tell them when it ships"</td>
+            <td>Can never open unprompted.</td>
+          </tr>
+          <tr>
+            <td>Ephemeral messages</td>
+            <td><code>chat.postEphemeral</code></td>
+            <td>The first-use tip after someone's first reaction</td>
+            <td>
+              Needs the bot in the channel. Not persistent, can't be updated.
+              Prefer the DM or App Home.
+            </td>
+          </tr>
+          <tr>
+            <td>Status and DND</td>
+            <td>
+              <code>users.profile.set</code>, <code>dnd.setSnooze</code> with
+              the member's token
+            </td>
+            <td>Heads-down: "🎧 Heads-down until 3pm", DND on, digest after</td>
+            <td>
+              Teammates see the status, Clockwise-style. "via Avazal" in the
+              text only if the member chooses. Opt-in.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="channel">
+    <h2><span class="n">03</span>Surfaces the channel sees</h2>
+    <p>
+      <span class="pill hi">Default</span>
+      on unless someone turns it off &nbsp;
+      <span class="pill mid">Opt-in</span>
+      a team or member turns it on &nbsp;
+      <span class="pill lo">Avoid</span>
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Surface</th>
+            <th>How</th>
+            <th>Use</th>
+            <th>Line</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Claim reaction</td>
+            <td><code>reactions.add</code>, member token</td>
+            <td>
+              👀 or <code>:av-on-it:</code> when the member claims. It's their
+              commitment, so it carries their name.
+            </td>
+            <td><span class="pill hi">Default</span></td>
+          </tr>
+          <tr>
+            <td>Status reactions</td>
+            <td>
+              <code>reactions.add</code>, bot token (bot must be in the channel)
+            </td>
+            <td>
+              ⏳ working, ✅ shipped, ❌ failed on the original message. The
+              agent's state, not the person's (Cursor, Devin).
+            </td>
+            <td>
+              <span class="pill hi">Default</span>
+              internal · <span class="pill mid">Opt-in</span> shared
+            </td>
+          </tr>
+          <tr>
+            <td>Thread card</td>
+            <td>
+              <code>chat.postMessage</code>
+              once, then <code>chat.update</code>, with metadata
+              <code>avazal_loop { id, stage}</code>
+            </td>
+            <td>
+              One message per loop, edited as it moves, like Linear's receipt
+              and Rootly's "replace parent message". Bot edits don't show
+              "(edited)".
+            </td>
+            <td><span class="pill mid">Opt-in</span></td>
+          </tr>
+          <tr>
+            <td>Work Object</td>
+            <td>
+              <code>metadata.entities</code>
+              (type <code>task</code>) on post or unfurl, plus
+              <code>entity_details_requested</code>
+              and
+              <code>entity.presentDetails</code>
+            </td>
+            <td>
+              The loop card: status, owner and PR in the preview. The side panel
+              has the timeline and editable fields, plus up to 2 primary and 5
+              overflow actions.
+            </td>
+            <td><span class="pill mid">Opt-in</span></td>
+          </tr>
+          <tr>
+            <td>Streamed run</td>
+            <td>
+              <code>chat.startStream</code>
+              in the thread, with plan and <code>task_card</code>
+            </td>
+            <td>
+              "Reading code → writing fix → PR open" in the thread where the run
+              started
+            </td>
+            <td><span class="pill mid">Opt-in</span> per run</td>
+          </tr>
+          <tr>
+            <td>Link previews</td>
+            <td>
+              <code>link_shared</code>
+              → <code>chat.unfurl</code> (<code>links:read</code>,
+              <code>links:write</code>), up to 5 domains
+            </td>
+            <td>
+              Shared pages (list, item, loop) preview as Work Objects when a
+              member pastes them
+            </td>
+            <td><span class="pill hi">Default</span></td>
+          </tr>
+          <tr>
+            <td>Slack List<span class="sub">the Todo tab</span></td>
+            <td>
+              <code>slackLists.items.create</code>
+              / <code>update</code>, status as a select column. Paid plans only.
+            </td>
+            <td>
+              Loops written as list items in the channel's own Todo, so the
+              team's list stays up to date without anyone typing
+            </td>
+            <td><span class="pill mid">Opt-in</span></td>
+          </tr>
+          <tr>
+            <td>Canvas tab</td>
+            <td>
+              <code>canvases.create</code>
+              with <code>channel_id</code>, then <code>canvases.edit</code> by
+              section. Paid plans; no Block Kit.
+            </td>
+            <td>
+              "Open with Autumn": a live summary of open asks for the channel,
+              like Unthread's tracker and Rootly's canvas
+            </td>
+            <td><span class="pill mid">Opt-in</span></td>
+          </tr>
+          <tr>
+            <td>Bookmark</td>
+            <td><code>bookmarks.add</code></td>
+            <td>One bookmark to the channel's shared page, added at setup</td>
+            <td>
+              <span class="pill mid">Opt-in</span>, once. Appending reorders
+              people's own bookmarks (incident.io's lesson).
+            </td>
+          </tr>
+          <tr>
+            <td>Channel topic</td>
+            <td><code>conversations.setTopic</code></td>
+            <td>None</td>
+            <td>
+              <span class="pill lo">Avoid</span>: posts a system message every
+              time
+            </td>
+          </tr>
+          <tr>
+            <td>Unprompted bot posts, custom username or icon</td>
+            <td>
+              <code>chat.postMessage</code>, <code>chat:write.customize</code>
+            </td>
+            <td>None</td>
+            <td>
+              <span class="pill lo">Avoid</span>: the visibility line, and
+              Slack's impersonation rule
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="platform">
+    <h2><span class="n">04</span>Bigger levers</h2>
+    <ul>
+      <li>
+        <strong>Slack Code channels.</strong>
+        Apps can open a code channel per task (<code
+          >features.code_channels</code
+        >, <code>agents.conversations.create</code>), with a context bar (repo,
+        branch, PR) and tabs for diff, HTML, Block Kit or canvas. Slack's
+        October post says it's generally available on all plans. Avazal runs
+        could live there next to Claude, Devin and Copilot. The channel inherits
+        privacy from where it started and archives when the task ends.
+      </li>
+      <li>
+        <strong>Slackbot as a door in.</strong>
+        Slackbot is now a personal agent with an MCP client. If Avazal exposes
+        an MCP server, "Slackbot, what do I owe customers?" reaches Avazal
+        without anyone opening it.
+      </li>
+      <li>
+        <strong>Real-time search and Slack's MCP server.</strong>
+        Search across everything a user can see, with no backfill. Available to
+        directory-published and internal apps only.
+      </li>
+      <li>
+        <strong>Workflow Builder.</strong>
+        There's a native "emoji reaction" trigger, so teams can chain their own
+        automations off <code>:av-shipped:</code>. Custom steps can't be
+        distributed publicly; only internal apps can ship them.
+      </li>
+      <li>
+        <strong>Opening shared channels.</strong>
+        <code>conversations.inviteShared</code>
+        (paid plans) could offer "open a shared channel with this customer" from
+        Avazal. More customer channels means more loops. This is a member
+        action, never automatic.
+      </li>
+    </ul>
+  </section>
+
+  <section id="connect">
+    <h2><span class="n">05</span>What partners see in Slack Connect</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Surface</th>
+            <th>Partner sees</th>
+            <th>Partner can act</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Reactions (including custom emoji)</td>
+            <td>Yes</td>
+            <td>
+              Can copy custom emoji into their workspace with a right-click
+            </td>
+          </tr>
+          <tr>
+            <td>Bot posts, thread cards, streamed runs</td>
+            <td>Yes</td>
+            <td>
+              Can click buttons. Check <code>authorized_users</code> and decline
+              politely if they can't do it.
+            </td>
+          </tr>
+          <tr>
+            <td>Link previews our members post</td>
+            <td>Yes</td>
+            <td>
+              Previews don't fire on links partners post, unless their workspace
+              installed Avazal
+            </td>
+          </tr>
+          <tr>
+            <td>Shortcuts, slash commands</td>
+            <td>No</td>
+            <td>Only after installing Avazal themselves</td>
+          </tr>
+          <tr>
+            <td>
+              Ephemeral, App Home, Work Object side panel, Lists, canvases
+            </td>
+            <td>Unverified</td>
+            <td>Test in the dev workspace before relying on them</td>
+          </tr>
+          <tr>
+            <td>Bot DMs to partners</td>
+            <td>Possible: a bot can DM anyone it shares a channel with</td>
+            <td>Never use it. It's exactly the Viktor mistake.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      <strong>Growth surfaces that respect partners:</strong>
+      the reaction sequence, the "Fixed and live" reply with a loop-page
+      preview, buttons partners are allowed to use (Pylon lets customers close
+      their own tickets), and a shared Todo or canvas tab the team chose to add.
+      Claude stays off in Slack Connect by default, and Unthread keeps ticket
+      creation invisible to customers. The best vendors start quiet and let the
+      host team turn on each visible piece.
+    </p>
+  </section>
+
+  <section id="noise">
+    <h2>
+      <span class="n">06</span>What annoys people, and the rule that follows
+    </h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Evidence</th>
+            <th>Rule</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              One team got 43 Linear notifications before lunch, about 60%
+              routine. Badly set-up GitHub feeds get channels muted.
+            </td>
+            <td>
+              Notify only on transitions that matter: claimed, shipped, told.
+              Everything else goes in the card.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              Devin cites channel takeovers and threads buried under 47 replies.
+              Claude documents "replies to every message" as a problem to fix.
+            </td>
+            <td>
+              Silent by default. One message per loop, edited in place. Never
+              reply to a conversation between people.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              Pylon reviewers say it opens "tickets that are not actual
+              tickets".
+            </td>
+            <td>
+              Classifications stay private until the member confirms them.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              incident.io's appended bookmarks reordered people's own; repeated
+              channel renames created noise.
+            </td>
+            <td>
+              Don't touch structure people own: topics, names, bookmark order.
+            </td>
+          </tr>
+          <tr>
+            <td>Geekbot posted to a team-wide channel nobody set up.</td>
+            <td>Nothing goes to a new audience without someone choosing it.</td>
+          </tr>
+          <tr>
+            <td>
+              Plain counts only reactions from the vendor's own team as status
+              changes.
+            </td>
+            <td>Partners' reactions never move a loop by accident.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="gates">
+    <h2><span class="n">07</span>Practical gates</h2>
+    <ul>
+      <li>
+        <strong>Marketplace review:</strong>
+        agent view, Work Objects and Slack Connect behaviour each trigger
+        review. Slack's guidelines push back on user-token history scopes, and
+        unlisted distributed apps get 1 history request a minute and no
+        real-time search.
+      </li>
+      <li>
+        <strong>Per-customer internal app:</strong>
+        the alternative route. On the setup call, the customer's admin creates
+        Avazal from a manifest, and Slack's manifest API can keep it updated.
+        Internal apps keep full limits, real-time search, the MCP server and
+        custom workflow steps. The cost is one app per workspace to manage.
+        Verify the manifest API flow before choosing.
+      </li>
+      <li>
+        <strong>Paid plans:</strong>
+        Lists, canvases, shared-channel invites and some AI features. Most
+        startups that use Slack Connect are on a paid plan, but check this per
+        customer.
+      </li>
+      <li><strong>Guests</strong> can't use AI apps.</li>
+    </ul>
+  </section>
+
+  <section id="order">
+    <h2><span class="n">08</span>Build order</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Surfaces</th>
+            <th>Why first</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Now (B1–B2)</td>
+            <td>
+              App Home with <code>data_table</code>, DM with buttons, claim and
+              status reactions, message shortcut and modal
+            </td>
+            <td>
+              No new review. Covers the whole loop privately, plus the reaction
+              row.
+            </td>
+          </tr>
+          <tr>
+            <td>Next (B3–B4)</td>
+            <td>
+              Thread card with metadata, link previews, Work Objects for loops
+              and shared pages, streamed runs in the DM
+            </td>
+            <td>The "Fixed and live" moment and the cross-company preview</td>
+          </tr>
+          <tr>
+            <td>Later</td>
+            <td>
+              Agent view and side panel, Lists sync, canvas tab, Slack Code
+              channels, Slackbot over MCP, heads-down status
+            </td>
+            <td>Bigger reviews or paid plans. Each needs a team to opt in.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <p>
+      Sources: docs.slack.dev (agent sessions, migrating to agent messaging,
+      chat.startStream, Block Kit block reference, Work Objects overview and
+      implementation, real-time search, Slack MCP server, Slack Code, App Home,
+      modals, chat.postEphemeral, chat.update, message metadata, reactions.add,
+      Lists API changelog, canvases, bookmarks, setTopic, users.profile.set,
+      unfurling, shortcuts, slash commands, workflow steps, Slack Connect for
+      apps, Marketplace guidelines, the May 2025 rate-limit change); Slack help
+      and blog (AI apps, Slack Connect, feature drops, Slack Code); vendor docs
+      from Linear, Pylon, Plain, Unthread, Thena, incident.io, Rootly, Jira,
+      Asana, GitHub, Cursor, Devin and Claude; G2 reviews for Pylon and Geekbot;
+      WorkOS on agents in shared threads. Partner visibility of ephemeral
+      messages, Work Object side panels, Lists and canvases is unverified.
+    </p>
+  </footer>
+</div>
