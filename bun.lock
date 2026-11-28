@@ -720,6 +720,9 @@
   "trustedDependencies": [
     "electron",
   ],
+  "patchedDependencies": {
+    "effect@3.22.3": "patches/effect@3.22.3.patch",
+  },
   "overrides": {
     "prosemirror-model": "1.25.4",
   },

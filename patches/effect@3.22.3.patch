@@ -1,0 +1,28 @@
+diff --git a/dist/cjs/internal/differ/contextPatch.js b/dist/cjs/internal/differ/contextPatch.js
+index d7b8a10f7afcee42880c9370960aef9551f0d107..ac785ba18d259903fe324dae1893f5f7f8fad4a4 100644
+--- a/dist/cjs/internal/differ/contextPatch.js
++++ b/dist/cjs/internal/differ/contextPatch.js
+@@ -69,6 +69,9 @@ const makeUpdateService = (key, update) => {
+ };
+ /** @internal */
+ const diff = (oldValue, newValue) => {
++  if (oldValue === newValue) {
++    return empty();
++  }
+   const missingServices = new Map(oldValue.unsafeMap);
+   let patch = empty();
+   for (const [tag, newService] of newValue.unsafeMap.entries()) {
+diff --git a/dist/esm/internal/differ/contextPatch.js b/dist/esm/internal/differ/contextPatch.js
+index bfc58222a3055425514a85648144bf95db6e7b8d..af502f0be22f4be52cf6f806c8f69fd776e5bf78 100644
+--- a/dist/esm/internal/differ/contextPatch.js
++++ b/dist/esm/internal/differ/contextPatch.js
+@@ -61,6 +61,9 @@ const makeUpdateService = (key, update) => {
+ };
+ /** @internal */
+ export const diff = (oldValue, newValue) => {
++  if (oldValue === newValue) {
++    return empty();
++  }
+   const missingServices = new Map(oldValue.unsafeMap);
+   let patch = empty();
+   for (const [tag, newService] of newValue.unsafeMap.entries()) {

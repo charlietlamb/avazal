@@ -6,6 +6,7 @@ import { Effect } from "effect";
 import { ApiHarness, apiClient } from "../../tests/api-client";
 import { connectWithCalendar } from "../../tests/worker/worker-harness";
 import { percentile } from "./percentile";
+import { threadDetails } from "./thread-details";
 
 const WARMUP = 30;
 const RUNS = 200;
@@ -100,6 +101,7 @@ const SCENARIOS = {
   "contacts-search": contactsSearch,
   "contacts-list": contactsList,
   "scheduling-suggest": schedulingSuggest,
+  "thread-details": threadDetails,
 } as const;
 
 const isScenario = (name: string | undefined): name is keyof typeof SCENARIOS =>

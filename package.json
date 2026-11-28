@@ -175,5 +175,8 @@
   "homepage": "https://github.com/charlietlamb/avazal#readme",
   "overrides": {
     "prosemirror-model": "1.25.4"
+  },
+  "patchedDependencies": {
+    "effect@3.22.3": "patches/effect@3.22.3.patch"
   }
 }
