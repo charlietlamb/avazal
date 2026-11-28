@@ -14,6 +14,22 @@ There are two event sources and nothing else: Jev labels and the clock. Out of s
 - Avazal's own agent runs on Avazal credits through Autumn by default, and a member's own key or subscription is an option.
 - Replies are drafts unless the rule says to post immediately.
 - The page keeps the name Triggers.
+- Triggers sits behind a `triggers` feature in Autumn until the owner turns it on for everyone. That covers the Triggers already on `main` as well as schedules.
+
+## Feature flag (A0, first)
+
+Triggers already shipped ungated. A0 puts all of it behind one Autumn feature, the same way `gmail` and `calendar` work today. The owner creates `triggers` in Autumn once, next to `assistant`.
+
+- **Schema:** add `"triggers"` to `WorkspaceFeature` (`packages/schema/src/workspace-features.ts`). Slack plan S0 makes `WorkspaceFeatures` derive from the literals. If A0 lands first, it adds the field by hand and S0 removes the hand-written list.
+- **API:** add a `TriggersAccess` middleware tag next to `GmailAccess`, implemented with `featureAccess("triggers")` in `apps/server/src/routes/authentication.ts`. Put it on `TriggersApi` (`packages/schema/src/ambient/triggers/api.ts`), which returns 403 `FeatureOff` when the feature is off. The public `triggers_*` operations from A3 use the same middleware.
+- **Engine:** `admit` gets the org's features in its context and refuses `feature_off`, so a `Matched` or `Due` from an org without the flag never starts a run. `AmbientLabels.candidates` returns no `about` topics for those orgs, so Jev isn't asked trigger questions nobody can use. `claimDue` still advances their slots, so turning the flag on later doesn't fire a backlog.
+- **Web:** Settings → Triggers, the describe input and the in-chat trigger pill read `useWorkspaceFeatures()` and are hidden when the flag is off. The bot DM entry replies that triggers aren't on for this workspace.
+- **Access:** `grant-access --feature=triggers` turns it on per workspace. The dev workspace gets it first.
+- **Tests:**
+  - `TriggersApi` returns 403 with the flag off;
+  - `admit` refuses `feature_off`;
+  - the classify call has no `about` questions for an org with the flag off;
+  - turning the flag on after a week fires only the next slot.
 
 ## Rules people will actually write
 
@@ -247,6 +263,7 @@ Priority rules turn the answers into urgent, attention, normal or quiet. Message
 
 | Step | Scope | Depends on |
 |---|---|---|
+| **A0 Feature flag** | The `triggers` Autumn feature across API, engine, Jev topics and web, as above | Owner creates the feature in Autumn |
 | **A1 Schedules** | `TriggerWhen` and the migration (existing rows become `Message`), `next_run_at` and the partial index, `nextSlot` and `slotDecision`, `TriggerClock` and the tick, `Fired`, `FireTrigger`, `admit` extracted, the `Due` packet, a `Schedule` run source, and the When pill with day and time pickers (Paper board first) | — |
 | **A2 Destinations and replies** | `replies`, `to`, `grantFor`'s `post` arm, `deliveriesFor`, `RunDelivery`, and the two editor pills | Slack S1 for `Me` and `Channel` (in-app until then) |
 | **A3 Tools** | the operations above, agent-created triggers saved off, and the Turn on card | Slack S3 for `owed_list` |
@@ -254,4 +271,4 @@ Priority rules turn the answers into urgent, attention, normal or quiet. Message
 | **A5 Avazal agent** | `TriggerAgent.Avazal` on the hosted loop, Autumn metering, the `no_credits` pause | `ambient-backend.md` PR 4 |
 | **J1 Jev gaps** | edits, short asks, the eval loop | — |
 
-Rule 1 works after A1 and A2. Rules 3–5 need A5, or a connected Claude key before it. Rules 6–8 need A1 and A2, plus A5 for the Avazal ones. A1 is the only step with new moving parts, and it's mostly the clock.
+A0 goes first, so every later step ships dark. Rule 1 works after A1 and A2. Rules 3–5 need A5, or a connected Claude key before it. Rules 6–8 need A1 and A2, plus A5 for the Avazal ones. A1 is the only step with new moving parts, and it's mostly the clock.
