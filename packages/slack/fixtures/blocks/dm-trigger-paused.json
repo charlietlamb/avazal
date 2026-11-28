@@ -1,0 +1,29 @@
+{
+  "text": "Customer bug acks paused",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "paused",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Customer bug acks paused*\nKey revoked"
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "paused-actions",
+      "elements": [
+        {
+          "type": "button",
+          "action_id": "link:open-trigger",
+          "text": {
+            "type": "plain_text",
+            "text": "Open trigger",
+            "emoji": true
+          },
+          "url": "https://avazal.com/settings/triggers?trigger=trg_bug_acks"
+        }
+      ]
+    }
+  ]
+}

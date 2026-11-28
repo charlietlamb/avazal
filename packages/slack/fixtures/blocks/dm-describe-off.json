@@ -1,0 +1,23 @@
+{
+  "text": "Triggers aren't on for Autumn yet, so I can't save rules.",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "describe-off",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Triggers aren't on for Autumn yet, so I can't save rules. An admin can turn them on in Settings."
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "describe-off-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Nothing was saved"
+        }
+      ]
+    }
+  ]
+}
