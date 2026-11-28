@@ -71,7 +71,7 @@ The owner decided the first four, and the three trigger rows, on 2026-11-28. The
 | Page name | Settings → Triggers, covering both message rules and schedules |
 | Autumn features | `assistant` and `triggers` gate everything new, and `triggers` also gates the Triggers already on `main`. The owner creates both in Autumn once, before S0 merges. `grant-access` then accepts `--feature=assistant,triggers`. |
 | Where notification settings live | The existing per-kind matrix (`NoticeSettings`) gets one new kind, `urgent`, and a `slackDm` column. There is no `assistantNotifications` field. |
-| Snooze and done | Owed means a live verdict reason of `direct_ask`, `thread_ask` or `customer_ask`, with no later reply by the viewer or the team, not done and not snoozed. Snooze is `reminders_set` (`AmbientEffects.remind`), a Later item with `remindAt` (`chat_later`). Done is `chat_activity_done`. There is no `owed_marks` table. |
+| Snooze and done | Owed means a live verdict whose `owed` is set (`direct`, `thread` or `customer`), with no later reply by the viewer or the team, not done and not snoozed. Snooze is `reminders_set` (`AmbientEffects.remind`), a Later item with `remindAt` (`chat_later`). Done is `chat_activity_done`. There is no `owed_marks` table. |
 | Customer asks | An ask in a Slack Connect channel from an external or guest author is owed to the whole team until anyone on the team replies or claims it. |
 | Default agent for 🤖 | `defaultAgent` in `ChatPreferences`, written when the member picks an agent. If it's unset, Avazal DMs a picker. |
 | Designs (D0) | Drawn from this swarm through the Paper connection, the same way the Triggers boards were. It no longer needs to run locally. |
@@ -105,7 +105,7 @@ The owner decided the first four, and the three trigger rows, on 2026-11-28. The
 Shared pages add no tables of their own: links and views are `access_grants` and `access_events` rows (S9).
 
 **Migrations to call out in their PRs:**
-- `ambient_feedback_kind_check` (`packages/db/src/schema/ambient/ambient.ts:137`) gains `not_mine` and `not_ask` (S3).
+- `ambient_feedback_kind_check` (`packages/db/src/schema/ambient/ambient.ts:137`) gains `not_mine` and `not_ask` (J1, `triggers-v2.md`).
 - `chat_drafts_source_check` gains `assistant` (S6).
 - New tables use `sameTenant`, and anything sensitive is sealed.
 
@@ -117,9 +117,20 @@ Everything Avazal sends a person goes through `AmbientEffect.Notify`, which alre
 
 - **Subject.** `Notify` today carries `conversationId` and `messageId` (`packages/schema/src/ambient/effects.ts:52`). It gets a `subject: ObjectRef` instead: `ChatRef` for a message, `Avazal{ id: arun_… }` for a run (a scheduled run's id is derived from its slot, so a trigger slot needs no ref of its own), `ChatMember` for the welcome. Receipts already stored decode through a `Schema.transform` to a `ChatRef` subject, so there's no data migration. The "is the person in the conversation" check applies to message subjects only.
 - **Templates.** `NoticeTemplate` is `needs_you`, `fyi`, `done` today. It gains `urgent`, `draft_ready`, `agent_report` and `welcome`.
-- **Idempotency.** The step key is unique per organization (`ambient_receipts_step_unique` is on `organization_id, step_key`, `packages/db/src/schema/ambient/ambient.ts:191`, so no schema change). Keys: `run:<runId>:<destinationKey>`, `welcome:<userId>` and `draft:<trackingKey>`, where the tracking key is `conversationId:messageId`.
-- **Routing.** After the receipt insert, Notify routes by the recipient's `NoticeSettings` for the template's kind. In-app goes through `SentNotices` (`packages/ambient/src/services/sent-notices.ts`), which maps template to `NoticeReason` and kind in one table (`urgent` → `urgent`; the rest → `agent`) instead of the hard-coded `agent` it has today. A Slack DM goes through `SlackSurfaces.postBlocks`, and `{ dmChannel, dmTs }` is stored in the receipt's effect so Send and Edit can update the DM in place. `welcome` skips `NoticeSettings`: the installer opened Home in Slack, and it's sent once.
-- **Budget.** The existing per-person limit (`AMBIENT_NOTICES_PER_PERSON` over 24 hours, `packages/ambient/src/services/ambient-effects.ts:82`) applies to every template. There's no separate daily cap.
+- **Idempotency.** The step key is unique per organization (`ambient_receipts_step_unique` is on `organization_id, step_key`, `packages/db/src/schema/ambient/ambient.ts:191`, so no schema change). Keys:
+  - `run:<runId>:<destinationKey>`, where `destinationKey` is the route tag plus a conversation id or user id: `Thread:<conversationId>`, `Channel:<conversationId>`, `Me:<userId>`, `InApp:<userId>`;
+  - `welcome:<userId>`;
+  - `draft:<trackingKey>:<shipmentKey>`, where the tracking key is `conversationId:messageId` and the shipment key is `<repo>#<number>` or `linear:<issueId>`, so a second shipment on the same ask gets its own draft;
+  - `urgent:<conversationId>:<messageId>:<userId>`.
+- **Delivery.** `AmbientEffects.once` returns the stored receipt whether this call inserted it or found it (`packages/ambient/src/services/ambient-effects.ts:120-140`, `receipt-store.ts:133-159`), so a receipt alone can't tell a first send from a repeat, and a crash after the insert would never send. Notify stops at the insert and hands delivery to a job:
+  1. Insert the receipt, or find it.
+  2. Enqueue `DeliverNotice { receiptId }`, deduplicated by receipt id, so a repeat Notify enqueues nothing new.
+  3. The job routes by the recipient's `NoticeSettings` for the template's kind. In-app goes through `SentNotices` (`packages/ambient/src/services/sent-notices.ts`), which maps template to `NoticeReason` and kind in one table (`urgent` → `urgent`; the rest → `agent`) instead of the hard-coded `agent` route in `notice-steps.ts` (S4). A Slack DM goes through `SlackSurfaces.postBlocks`.
+  4. It then fills `{ dmChannel, dmTs }` in the receipt's effect, only if they're still empty, so Send and Edit can update the DM in place and a redelivery after the fill posts nothing. A crash between the post and the fill can repeat one DM, which is accepted.
+
+  `welcome` skips `NoticeSettings`: the installer opened Home in Slack, and it's sent once.
+- **Recipient and sender.** The recipient is the person the notice is for (the receipt's `recipientId`): the run's requester or the trigger owner, the member who opened Home, the viewer an urgent message is for. System notices are sent by the Avazal bot, never as a member; the in-app copy has no sender.
+- **Budget.** The existing per-person limit (`AMBIENT_NOTICES_PER_PERSON` over 24 hours, `ambient-effects.ts:82`) applies to every template. There's no separate daily cap. `BudgetExceeded` fails before the receipt is inserted (`ambient-effects.ts:308`), so nothing is stored; the producer logs it, counts it in a `notice_budget_exceeded` metric and does not retry.
 
 ### Flow
 
@@ -131,6 +142,7 @@ Slack interactivity ─▶ SlackInteractions ─┬─ inline (≤2s): views.ope
                                           └─ RunAssistantCall job ─▶ delegate(AskAction) ─▶ catalog op
 PR merged, Linear issue completed ─▶ Shipments ─▶ chat_tracking.shipped ─▶ reply draft ─▶ chat_drafts + Notify(draft_ready)
 run reaches a final state ─▶ RunSettled observers ─▶ tracking update, then Notify per ReportRoute
+Notify ─▶ receipt ─▶ DeliverNotice {receiptId} ─▶ SentNotices (in-app) or SlackSurfaces.postBlocks (DM)
 TriggerTick (each minute) ─▶ due schedules ─▶ FireTrigger ─▶ run ─▶ RunSettled   (triggers-v2.md)
 ```
 
@@ -163,8 +175,9 @@ Small and mechanical. Everything else builds on it, including `triggers-v2.md`.
   - **Interplay.** Every Owed operation and producer needs `assistant`. An org with `triggers` but not `assistant` gets triggers without the Owed tools. Neither flag gates classification: `ClassifyChat` runs and bills as `classifications` as today, and the ambient pill is unchanged. The org-wide AI kill switch is a new config key checked where `MessageArrivals` enqueues, not a `NoticeKind`.
   - Ambient code and jobs gate through `Billing.entitled(org, feature)` (`packages/billing/src/ports/billing.ts`, cached), once at the start of each handler, not through the server's `WorkspaceFeatures`. `packages/ambient` gains the `@avazal/billing` dependency (the `./ports/billing` export already exists).
   - `triggers-v2.md` A0 applies the `triggers` flag to the API, engine and web with this same factory.
-- **Jobs.** One `AmbientJob` union in `packages/ambient/src/domain/jobs.ts` (new), schema only, holds the assistant jobs (`RefreshHome`, `RunAssistantCall`, `RunReaction`) and the trigger jobs (`FireTrigger`, `TriggerTick`).
-  - One `ambientGroupOf` rule: `assistant:<userId>` for assistant jobs, the trigger id for a fire, and the tick's own group.
+- **Jobs.** One `AmbientJob` union in `packages/ambient/src/domain/jobs.ts` (new), schema only, holds the assistant jobs (`RefreshHome`, `RunAssistantCall`, `RunReaction`, `DeliverNotice`) and the trigger jobs (`FireTrigger`, `TriggerTick`).
+  - One `ambientGroupOf` rule: `assistant:<userId>` for `RunAssistantCall` and `RunReaction`, `home:<userId>` for `RefreshHome`, `notice:<receiptId>` for `DeliverNotice`, the trigger id for a fire, and the tick's own group.
+  - `RefreshHome` has its own group because a deferred job holds its group (`packages/jobs/src/job-queue.ts:237-252`) and a debounced refresh waits up to 10 seconds, which would stall that member's button clicks in `assistant:<userId>`.
   - `apps/server/src/worker/worker-live.ts` gets an `isAmbientJob` branch that delegates to one handler service, `AmbientJob` joins `WorkerJob`, and the `Exclude` list in `groupOfJob` gains it. There's no second union in `WorkerJob`.
   - Enqueuers live in services built with `makeEnqueuer` (`packages/jobs/src/enqueuer.ts`), as `CalendarJobs` does. `packages/ambient` gains the `@avazal/jobs` dependency.
 - **`IngestAnnouncements`.** One port in `packages/chat/src/ports/ingest-announcements.ts` (new) takes `Arrived | Reacted | AppEvent` (S1 adds `AppEvent`, S5 adds `Reacted`). It replaces the hand-rolled `announceAppReplies` and `announceArrivals` in `packages/chat-sync/src/services/ingest/ingest.ts`.
@@ -259,8 +272,10 @@ The only bot path today is persona posting through `WriteContext` (`packages/cha
     - `owed_mark {mark: done | snoozed | not_mine | not_ask, until?}`, new
     - `tracking_claim`, new (👀 and 🔔; 🔔 skips the claimed signal)
     - `drafts_send`, new (S6)
-    - `settings_update`, new: wraps `setPreferences` (`PUT /v1/chat/preferences`, `packages/schema/src/chat/api/surfaces.ts:143`) with narrowed fields. An agent never edits notification matrices.
+    - `settings_update`, new: wraps `setPreferences` (`PUT /v1/chat/preferences`, `packages/schema/src/chat/api/surfaces.ts:143`) with narrowed fields and no notification matrices. It is `askFirst`, so an agent run needs approval and a member's click doesn't.
+    - `triggers_set_enabled`, new (`triggers-v2.md` A4): wraps `Triggers.toggle` (`PUT /v1/triggers/:triggerId/enabled`, in `TriggersApi` but not in the public catalog). It's what the "Turn on" card's button calls.
     - existing operations such as `messages_send` and `reminders_set`.
+  - **`askFirst`.** `Docs` in `packages/schema/src/public/rpc.ts` gains `askFirst`, annotated like `RequiredRisk` (`rpc.ts:23`) and copied onto `PublicOperation` in `catalog.ts`. Only `RunGate.authorize` (`apps/server/src/public/run-gate.ts`) reads it: an `askFirst` operation needs `asks.unlocks`, as an `outward` one does today. It never shrinks `PERSON_TOOLS`, and `delegate` never reads it. Marked here: `settings_update`; `triggers-v2.md` marks four more.
 - **Encoding.**
   - A button's `value` is `Schema.encode(Schema.parseJson(AssistantIntent))`. Its `action_id` is the intent tag plus a short suffix, so ids are unique within a view.
   - A modal's `private_metadata` carries its intent the same way.
@@ -278,7 +293,7 @@ The only bot path today is persona posting through `WriteContext` (`packages/cha
   1. Verify, unless trusted (socket mode).
   2. Decode, then resolve the actor: team id → chat workspace, then Slack user → Avazal member. A non-member gets `Ignored`, and nothing is sent to them.
   3. **Inline lane**, under `Effect.timeoutTo` with a logged fallback at 2 seconds: `OpenModal` (and an Edit that opens a prefilled modal) calls `views.open` while the `trigger_id` is live, and `ViewSubmission` validation errors return a `response_action: errors` reply.
-  4. **Everything else** is a `Call`. It's enqueued as a `RunAssistantCall` job (S0) and acknowledged with an empty 200. The job provides `CurrentMember` for the actor and runs `delegate`, so it goes through the same handler, rules and gate as MCP and the web app. The tool must be one a person may call (`PERSON_TOOLS` in `packages/schema/src/public/catalog.ts`).
+  4. **Everything else** is a `Call`. It's enqueued as a `RunAssistantCall` job (S0) and acknowledged with an empty 200. The job provides `CurrentMember` for the actor and runs the operation through `delegate`, so it goes through the same handler and rules as MCP and the web app. A click is the member acting, so there is no tool-list or `askFirst` check: `PERSON_TOOLS` and `askFirst` govern agent runs in `RunGate.authorize`, which `delegate` never calls. That's why `drafts_send` and `messages_send`, which post outward, work from a button.
   5. One exhaustive `Match.valueTags` over `AssistantIntent` sits in `apps/server/src/assistant/assistant-intents.ts`. Adding a tag without a handler doesn't compile.
 - **Feature gate:** an org without `assistant` gets `Ignored`.
 - **Done when:**
@@ -288,7 +303,7 @@ The only bot path today is persona posting through `WriteContext` (`packages/cha
 
 ## S3 · Owed
 
-The backend can start before D0, in parallel with S1.
+The backend can start before D0, in parallel with S1, and after J1 (`triggers-v2.md`), which builds the policy, feedback kinds and `answers` column it reads.
 
 **What's true today.**
 - `ambient_labels` holds one label per message per org: `type`, `asks_action_p`, no member column. Labels are written only for live messages less than 15 minutes old. Bot, short and failed messages get a label with no `asksActionP`.
@@ -297,18 +312,24 @@ The backend can start before D0, in parallel with S1.
 
 **Owed is the verdict.** There is no second rule set.
 
-- **Reasons.** `VerdictReason` (`packages/schema/src/ambient/verdict.ts`) gains `thread_ask` (the viewer started or posted in the thread) and `customer_ask` (a shared channel, an external or guest author, any type). `customer_bug` stays as the bug subset and keeps winning over `customer_ask`. `ViewerFacts` gains one boolean, `thread`, computed in `VerdictFacts.chat`. Both new reasons map to `attention` in `PRIORITY_OF`; that also changes the priority those messages show, which the precision sample below covers. `packages/ambient/tests/resolve.test.ts` gets cases for both.
-- **Threshold.** `ASKS_ACTION` moves into the `AmbientPolicy` below, so Owed and `resolve` read the same number.
-- **Owed** = a live verdict reason in {`direct_ask`, `thread_ask`, `customer_ask`}, **and** no later reply by the viewer (or, for `customer_ask`, by anyone on the team), **and** not claimed by someone else, **and** not done, **and** not snoozed. `customer_ask` that's claimed is owed only to the claimer, through their tracking row.
-- **The only new SQL** answers three things for a page of candidates: later replies by the viewer, a reply from the team, and a claim in `chat_tracking`. Done, snoozed and `not_mine`/`not_ask` marks are filtered out of the page.
+- **Reasons.** `VerdictReason` (`packages/schema/src/ambient/verdict.ts`) gains `thread_ask` (the viewer started or posted in the thread) and `customer_ask` (a shared channel, an external or guest author, any type), for priority only: both map to `attention` in `PRIORITY_OF`, which also changes the priority those messages show, and the precision sample below covers that. `customer_bug` stays. `resolve` keeps one reason per verdict, picked by precedence, and `incident`, `owner` and `customer_bug` beat the ask reasons (`resolve.ts:43-60`), so the reason can't say what's owed. `ViewerFacts` gains one boolean, `thread`, computed in `VerdictFacts.chat`.
+- **`owed`.** `Verdict` gains `owed: "direct" | "thread" | "customer" | null`, computed by `resolve` in the same pass, from the same facts and the same `ASKS_ACTION` threshold, independent of `reason`:
+  - `direct`: `facts.direct` and `asksActionP` at or above the threshold;
+  - `thread`: `facts.thread` and the same threshold;
+  - `customer`: a shared channel, an external or guest author, and either the threshold or `type = bug`.
 
-**Model thresholds.** One `AmbientPolicy { version, thresholds }` in `packages/schema/src/ambient/policy.ts` (new) holds `ASKS_ACTION`, `INCIDENT`, `ABOUT_THRESHOLD`, `TYPE_THRESHOLD` and the `0.9` literal at `packages/ai/src/services/jev/jev.ts:122`. It replaces `AMBIENT_POLICY_VERSION` (`packages/schema/src/ambient/classification.ts`) and the constants in `resolve.ts`, `questions.ts` and `label.ts`. New Jev answers that aren't hot go in an `answers jsonb` column on `ambient_labels` (the first step that needs one adds it); indexed columns are only for hot questions. Owed reads `policy_version` and the model from the label.
+  A customer bug and an urgent direct ask are therefore owed, whatever reason they carry. `packages/ambient/tests/resolve.test.ts` gets cases for both new reasons and for `owed` (a `customer_bug` is `customer`; an `incident` direct ask is `direct`).
+- **Threshold.** `ASKS_ACTION` lives in `AmbientPolicy` (J1), so Owed and `resolve` read the same number.
+- **Owed** = `verdict.owed` is not null, **and** no later reply by the viewer (or, for `customer`, by anyone on the team), **and** no later message that `answers` it (the `answers` brain link, `packages/ambient/src/services/brain-links.ts`), **and** not claimed by someone else, **and** not done, **and** not snoozed. A claimed `customer` ask is owed only to the claimer, through their tracking row.
+- **The only new SQL** answers four things for a page of candidates: later replies by the viewer, a reply from the team, an `answers` link, and a claim in `chat_tracking`. Done, snoozed and `not_mine`/`not_ask` marks are filtered out of the page.
 
-**Reuses:** `VerdictFacts.chat`, `resolve` and `AmbientState` as above; `chat_activity_done` (`packages/db/src/schema/chat/activity-done.ts`) for done; `AmbientEffects.remind` for snooze; and `ambientFeedback` for `not_mine` and `not_ask`, which join `FeedbackKind` (`packages/schema/src/ambient/classification.ts:48`) and its check constraint. Mail's `NEEDS_REPLY_THRESHOLD` and `tabOf` are not used.
+**Depends on J1** (`triggers-v2.md`). J1 builds `AmbientPolicy { version, thresholds }` (`ASKS_ACTION` among them), the `answers jsonb` column on `ambient_labels` and the `not_mine`/`not_ask` feedback kinds; S3 reads them and builds none. Owed reads `policy_version` and the model from the label.
+
+**Reuses:** `VerdictFacts.chat`, `resolve` and `AmbientState` as above; `chat_activity_done` (`packages/db/src/schema/chat/activity-done.ts`) for done; `AmbientEffects.remind` for snooze; and `ambientFeedback` for `not_mine` and `not_ask`, which J1 adds to `FeedbackKind` (`packages/schema/src/ambient/classification.ts:48`) and its check constraint. Mail's `NEEDS_REPLY_THRESHOLD` and `tabOf` are not used.
 
 **New:**
-- **Domain:** `packages/ambient/src/domain/assistant/owed.ts`, pure. `isOwed(verdict, after)` takes the verdict and `after: { viewerReplied, teamReplied, claimedBy }` and returns a boolean; it has no rules of its own beyond the list above. `OwedItem` and `OwedPage` are wire schemas in `packages/schema/src/assistant/owed.ts`: `OwedItem { ref, conversation, from, reason: VerdictReason, type, customer, receivedAt, tracking? }` and `OwedPage { items, cursor, counts: { yours, customers } }`.
-- **Repository:** `OwedStore.candidates(viewer, since, cursor)` in `packages/ambient/src/repositories/assistant/owed-store.ts`: one SQL query over labels above the threshold from the last 14 days, in conversations where the viewer is a member, using `ambient_labels_created_idx`, with the `exists` checks above and the viewer's marks excluded. The page then runs the survivors through `AmbientState.messages(..., "live")` and `isOwed`, so the SQL only narrows the set.
+- **Domain:** `packages/ambient/src/domain/assistant/owed.ts`, pure. `isOwed(verdict, after)` takes the verdict and `after: { viewerReplied, teamReplied, answered, claimedBy }` and returns a boolean; it reads `verdict.owed` and these four, and has no rules of its own beyond the list above. `OwedItem` and `OwedPage` are wire schemas in `packages/schema/src/assistant/owed.ts`: `OwedItem { ref, conversation, from, reason: VerdictReason, owed, type, customer, receivedAt, tracking? }` and `OwedPage { items, cursor, counts: { yours, customers } }`.
+- **Repository:** `OwedStore.candidates(viewer, since, cursor)` in `packages/ambient/src/repositories/assistant/owed-store.ts`: one SQL query over labels from the last 14 days that could be owed (`asks_action_p` at or above the threshold, or `type = 'bug'`), in conversations where the viewer is a member, using `ambient_labels_created_idx`, with the `exists` checks above and the viewer's marks excluded. The page then runs the survivors through `AmbientState.messages(..., "live")` and `isOwed`, so the SQL only narrows the set.
 - **Service:** `Owed` in `packages/ambient/src/services/assistant/owed.ts`.
 
   ```ts
@@ -325,8 +346,8 @@ The backend can start before D0, in parallel with S1.
   `OwedNotFound` is a new `Schema.TaggedError` with a 404 annotation. `mark` routes `done` to activity-done, `snoozed` to `AmbientEffects.remind`, and `not_mine` or `not_ask` to `ambientFeedback`. Then it emits the change.
 - **Label hook.** `LabelArrivals` port in `packages/ambient/src/ports`. The `ClassifyChat` handler calls it after a `"labelled"` outcome. The implementation does three things:
   - sends `AmbientChanged`;
-  - enqueues `RefreshHome` only for members who have `home_opened_at` set, are in that conversation, **and whose Owed set changed** (the message is now owed to them);
-  - for each such member whose live verdict is `urgent`, calls `Notify` with the `urgent` template (S4 supplies the template and routing). The producer reads `AmbientState.messages(member, [ref], "live")`, so the urgent gate (`AMBIENT_URGENT_LIVE`) and the per-sender budget (`withinBudget`) already applied; the per-person notice budget applies on top.
+  - finds the candidate recipients, the people who can be owed the message: the members it mentions (user groups included, as `VerdictFacts.chat` reads them), the thread's participants, the other participants of a DM, and, for a customer ask (a shared channel, an external or guest author), the team. It never fans out to everyone in the channel. Candidates are processed in batches of 50 and capped at `AMBIENT_RECIPIENTS_MAX` (default 200), and hitting the cap is logged;
+  - for each candidate, reads `AmbientState.messages(member, [ref], "live")`, so the urgent gate (`AMBIENT_URGENT_LIVE`) and the per-sender budget (`withinBudget`) already applied. If `owed` is set and the member has `home_opened_at`, it enqueues `RefreshHome`. If the verdict is `urgent`, it calls `Notify` with the `urgent` template (S4 supplies the template and routing), step key `urgent:<conversationId>:<messageId>:<userId>`; the per-person notice budget applies on top, and `BudgetExceeded` is logged and counted.
 - **No backfill** (owner decision). Owed only covers messages labelled live. Home's empty state says "New asks show up here as they arrive."
 - **API:**
   - A new `assistant` HttpApi group in `packages/schema/src/assistant/api.ts`, with the `FeatureAccess("assistant")` middleware: `GET /v1/assistant/owed?cursor=` and `PATCH /v1/assistant/owed/:conversationId/:messageId { mark, until? }`.
@@ -339,7 +360,8 @@ The backend can start before D0, in parallel with S1.
   - a parser in `chat-feed.ts`;
   - a listener in `chat-event-stream.ts`.
 - **Done when:**
-  - Pure tests cover each reason, "already replied", "a teammate replied to the customer" and "claimed by someone else".
+  - Pure tests cover each reason, "already replied", "a teammate replied to the customer", "a later message `answers` it" and "claimed by someone else".
+  - A customer bug report is owed to the team, and an urgent direct ask is both owed and sent as one urgent Notify to the member it mentions, with nobody else in the channel notified.
   - An integration test seeds one channel with two members and gets different pages for each.
   - A `not_mine` mark writes `ambientFeedback`, and the item leaves the page.
   - The Owed query's `EXPLAIN` uses `ambient_labels_created_idx` with the 14-day bound, checked in the integration test against the seeded large fixture.
@@ -352,7 +374,6 @@ Also builds the one delivery path from Architecture (generalized `Notify`, new t
   - `SlackSurfaces.publishHome` and `postBlocks`, plus `Owed.page`.
   - `ChatPreferences` (`packages/schema/src/chat/messages/saved.ts`, `GET`/`PUT /v1/chat/preferences`).
   - The notification matrix: `NoticeSettings`, `notices-table.tsx` and `NOTICE_GROUPS`.
-  - `chat_members.time_zone`.
 - **Preferences.** Add `reactionSignals`, `reactionTriggers` and `defaultAgent`. Each is `Schema.optionalWith(..., { default })`.
   - `reactionSignals`: per event (`claimed`, `working`, `shipped`, `failed`, `watching`), `{ enabled: false, emoji, as: "user" | "bot", sharedChannels: false }`. The signal emoji and the verb emoji are disjoint (a schema filter), so a signal Avazal writes is never read back as a verb.
   - `reactionTriggers`: `{ claim: "eyes", run: "robot_face", watch: "bell", done: "white_check_mark" }`.
@@ -360,8 +381,9 @@ Also builds the one delivery path from Architecture (generalized `Notify`, new t
   - **DRY fix:** a new preference currently has to be written in three places (struct, `DEFAULT_CHAT_PREFERENCES` and the patch). Make every field `optionalWith` and derive `DEFAULT_CHAT_PREFERENCES = Schema.decodeSync(ChatPreferences)({})`. That leaves one place, and the patch stays `Schema.partial`.
 - **Notifications** (`packages/schema/src/chat/notices/notice-settings.ts`):
   - **One new kind, `urgent`.** Draft-ready, agent reports and "agent run needs you" reuse `agent`; there's no digest or recap kind. `NoticeReason` (`notice.ts`) gains `urgent` too, and the template-to-reason table in `SentNotices` (Architecture) gives a Notify receipt its reason and kind. `MESSAGE_NOTICE_KIND` (`notice-rules.ts:91`) covers only reasons message rules produce and doesn't change.
+  - **Run reports and the welcome must get through.** `SentNotices.between` drops any receipt that has no conversation (`packages/ambient/src/services/sent-notices.ts:47-55`), which would lose run reports and the welcome, and `packages/chat/src/services/notice-steps.ts:263,287` sends every sent notice down the `agent` route. S4 changes both: `SentNotices` also returns receipts whose subject is a run or a member, linking to the run's `/o/arun_…` page or to Home, and `notice-steps.ts` resolves each notice's route from its own kind instead of the fixed `agent` one.
   - **Derive, don't list.** The `NoticeSettings` struct and `DEFAULT_NOTICE_SETTINGS` are built from `NoticeKind.literals` rather than eleven hand-written lines. `SLACK_NOTICE_KINDS` and `isSlackNoticeKind` are replaced by one `NOTICE_CHANNELS: Record<NoticeKind, { slackOpen: boolean; slackDm: boolean }>` saying which Slack columns apply to each kind (`slackOpen` for `dm`, `mention`, `reply` and `keyword` as today; `slackDm` for `urgent` and `agent`). `routeFor` and the matrix read it, and the table shows "—" where a column doesn't apply.
-  - **`slackDm`** is `Schema.optionalWith(Schema.Boolean, { default: () => false })`, so stored settings decode. It differs from `slackOpen`: `slackOpen` means "notify me on desktop even while Slack is open"; `slackDm` means "also deliver this as a DM from the Avazal bot". The default for `agent` is on, because those notices answer something the member started (a run, a claimed ask, a rule they wrote); `urgent` defaults off.
+  - **`slackDm`** is `Schema.optional(Schema.Boolean)` on `NoticeChannels`, and the `setting(kind)` wrapper (`notice-settings.ts`) fills a missing value from `DEFAULT_NOTICE_SETTINGS[kind].slackDm`: on for `agent`, off for `urgent` and every other kind. There is one default per kind, in one place, and stored settings decode without a migration. It differs from `slackOpen`: `slackOpen` means "notify me on desktop even while Slack is open"; `slackDm` means "also deliver this as a DM from the Avazal bot". `agent` is on because those notices answer something the member started (a run, a claimed ask, a rule they wrote); `urgent` stays off until the member asks.
   - The Settings → Notifications matrix picks up the new row and column with no new table.
 - **App Home:** `AssistantHome` in `packages/ambient/src/services/assistant/assistant-home.ts`.
   - `model(viewer)` returns `HomeModel` (schema in `packages/schema/src/assistant`): owed counts and the top items, asks in flight, setup progress and settings.
@@ -370,9 +392,9 @@ Also builds the one delivery path from Architecture (generalized `Notify`, new t
   - A member without Avazal sees one section, "Sign in with Slack to see what you owe", plus a button. This is a page they opened themselves, not a prompt.
 - **Refreshing.**
   - The `RefreshHome { userId }` job is deduplicated per user per 10-second bucket and delayed to the end of that bucket (`delaySeconds`, trailing edge), so a burst of changes publishes once with the final state. Dedup id: `userId:bucket`.
-  - Enqueued by `HomeOpened`, by `LabelArrivals` for members whose Owed set changed, by Owed marks, tracking changes and preference saves.
-  - **Budget:** S1 adds `views.publish` to `packages/slack/src/transport/tiers.ts` at Slack's published tier, which is per workspace. The PR states that figure and the peak refreshes per workspace per minute measured on the dev fixture; the trailing-edge debounce plus "only when the Owed set changed" is what keeps it under.
-  - The `assistant:<userId>` job group keeps publishes in order.
+  - Enqueued by `HomeOpened`, by `LabelArrivals` for candidate recipients with Home opened whose verdict is owed, by Owed marks, tracking changes and preference saves.
+  - **Budget:** S1 adds `views.publish` to `packages/slack/src/transport/tiers.ts` at Slack's published tier, which is per workspace. The PR states that figure and the peak refreshes per workspace per minute measured on the dev fixture; the trailing-edge debounce plus "only candidates whose Owed set changed" is what keeps it under.
+  - `RefreshHome` runs in its own group, `home:<userId>` (S0), which keeps one member's publishes in order without holding up their button clicks in `assistant:<userId>` while the debounce waits.
 - **First DM:**
   - On the first Home open after the bot grant links, the installer gets one welcome DM through `Notify` (`welcome:<userId>` receipt), and `home_opened_at` is set on their chat account.
   - Nobody else gets a DM until they've opened Home or signed in.
@@ -397,7 +419,7 @@ Needs S0's run-to-key binding.
   - `RunControl.start` (`packages/agents/src/services/run-control.ts`) with a `ChatThread { conversationId, threadRootId, messageId }` source. Run ids are deterministic per message and key, so a double 🤖 is idempotent.
   - `RunReplies.refresh` (`apps/server/src/agents/run-slack.ts`), which keeps posting the run card.
   - `ChatWrites.react`, for reactions as the member, and with the Avazal agent session for reactions as the bot.
-  - `chat_tracking` from `chat-requests.md`. S5 builds only the slice it needs: state, owner, requester, source and the new columns. Kinds, channel config and vocabulary stay in that plan, and until they land `kind_id` is null and the vocabulary is the member's `reactionTriggers`.
+  - `chat_tracking` from `chat-requests.md`. S5 builds only the slice it needs: state, owner, requester, source and the new columns. Kinds, channel config and vocabulary stay in that plan, and until they land the vocabulary is the member's `reactionTriggers`.
 - **Hook:** `Reacted` on `IngestAnnouncements` (S0), for live `ReactionAdded` changes only.
   - Its external conversation id is mapped through `store.conversationIdOf`, as `Arrived` is.
   - The implementation filters inline against a per-member emoji set (the member's four `reactionTriggers`), cached per workspace with `Cache` and refreshed every 60 seconds. It also ignores any reaction Avazal added itself. Only matching reactions are enqueued as `RunReaction` jobs.
@@ -415,7 +437,7 @@ Needs S0's run-to-key binding.
   4. Apply `signalsFor`.
   5. Emit `AmbientChanged` and enqueue `RefreshHome` for the owner.
 - **Runs, and the one observer list.** `RunSettled` is a list of observers called once when a run reaches a final state, from the run watcher (`packages/agents/src/services/run-watcher.ts`), beside the existing `RunReplies.refresh` call. It replaces any per-feature hook off `RunReplies.refresh`; `RunReplies.refresh` itself keeps posting the run card.
-  - **Consumers, in order:** (1) the tracking update: set `working`/clear it, and link PR URLs from the run's `PullRequest` events (`RunStore.recentPullRequests`, `packages/agents/src/repositories/run-store.ts:115`) onto the row's `pull_request_url`, `pull_request_number` and `repo`; (2) Notify, once per `ReportRoute` of a `Reported` outcome (`triggers-v2.md`).
+  - **Consumers, in order:** (1) the tracking update: set `working`/clear it, and link PR URLs from the run's `PullRequest` events (`RunStore.recentPullRequests`, `packages/agents/src/repositories/run-store.ts:115`) onto the row's `pull_request_url`, `pull_request_number` and `repo`; (2) Notify, once per `Me`, `InApp` and draft `Channel` route of a `Reported` outcome (`triggers-v2.md`). A `post` route is posted by the agent itself during the run, so no observer posts it.
   - `routesFor(trigger, report)` stays pure and returns `ReportRoute`s. `ReportRoute` replaces the name `Delivery`, which already means something in `packages/agents` (`harness.ts`) and `packages/jobs` (`job-queue.ts`).
   - `startRun` uses `defaultAgent`. With none, it DMs the D0 picker and writes the pick.
 - **Shortcut:** `avazal_actions` opens the D0 modal (inline lane) with the same verbs.
@@ -428,6 +450,8 @@ Needs S0's run-to-key binding.
   - A run that opens a PR links it to the row when it settles.
 
 ## S6 · Ship and tell
+
+Depends on J1 (`triggers-v2.md`) for `EvalSuite`.
 
 There is no "PR merged" event today. Merge is found only by the work-item poller, which needs a Slack List row with merge enabled. The stored GitHub delivery (`apps/server/src/routes/webhooks/github-delivery.ts`) keeps `merged`, `merged_at` and the SHAs, but not the PR's URL, title or body. Linear deliveries are stored and never processed, and they keep only the issue id.
 
@@ -457,10 +481,10 @@ There is no "PR merged" event today. Merge is found only by the work-item poller
   - The prompt is `TRACKING_REPLY_SYSTEM`, written in the owner's voice. It says the fix is done and rolling out, never that it's live.
   - The output schema is `{ body }`. The checks are: at most 600 characters, and no internal GitHub or Linear URLs in a shared channel.
 - **Where the draft lives, and not overwriting the member's own.** A reply draft is a `chat_drafts` row (unique per account, conversation and thread root), with `source: "assistant"`. `ChatDrafts.save` upserts unconditionally (`onConflictDoUpdate`, `chat-drafts.ts`), which would replace a reply the member is typing in that thread. So `ChatDrafts` gains `offer`, which inserts with `onConflictDoNothing` and says whether it placed the draft. If a draft is already there, nothing is written, and the DM says "You have a draft in that thread already" with a link and no Send button. The Slack draft sync (`replaceSlack`) only touches `source = "slack"` rows, so an assistant draft survives it.
-- **Draft DM:** `Notify` with the `draft_ready` template (step key `draft:<trackingKey>`), routed by the owner's `agent` settings: the in-app stream, or the D0 "draft ready" DM with Send and Edit.
-  - **Send** is `drafts_send` (new catalog operation, from the button's `Call`). It posts through `ChatWrites.send` as the owner, in the original thread, with `clientMessageId` derived from the tracking key, so a double click posts once. It clears the `chat_drafts` row, calls `Tracking.told`, and the DM is updated to "Sent" through `{ dmChannel, dmTs }`.
+- **Draft DM:** `Notify` with the `draft_ready` template (step key `draft:<trackingKey>:<shipmentKey>`), routed by the owner's `agent` settings: the in-app stream, or the D0 "draft ready" DM with Send and Edit.
+  - **Send** is `drafts_send` (new catalog operation, from the button's `Call`). It posts through `ChatWrites.send` as the owner, in the original thread, with `clientMessageId` derived from the step key, so a double click posts once. It clears the `chat_drafts` row, calls `Tracking.told`, and the DM is updated to "Sent" through `{ dmChannel, dmTs }`.
   - **Edit** opens a modal prefilled with the draft (inline lane). Submitting it saves the draft and sends the same way.
-- **Evals:** the `tracking-reply` suite in `packages/ai/evals` (see Quality bar): 20 fixture asks scored against a rubric (accurate, short, no internal leak, sounds like a person). A PR that changes the prompt reports the scores.
+- **Evals:** the `tracking-reply` suite, an `EvalSuite` instance (J1; see Quality bar): 20 fixture asks scored against a rubric (accurate, short, no internal leak, sounds like a person). A PR that changes the prompt reports the scores.
 - **Done when:**
   - A merged-PR fixture moves its tracking row to shipped.
   - The owner gets the DM.
@@ -492,7 +516,7 @@ Runs alongside S3–S4. It builds on `access-implementation.md` A0.2, where `Ens
 
 ## S9 · Shared pages and previews
 
-`docs/plans/shared-pages.md` is the spec. It's built in three PRs, because P1 needs object-access work that doesn't exist yet. Sharing reuses `access.md` rather than adding tables: "anyone with the link" is a `Link { token }` variant of `Grantee` in `access_grants`, with chat lists, list items and canvases added to `ShareableRef`; views are `access_events` rows (action `viewed`, with team and referral metadata); and the object stream's audience is `SharedChanged`. There is one URL scheme, `/o/<id>`.
+`docs/plans/shared-pages.md` is the spec, and its phases P0–P3 are S9a–S9d. It's built in four PRs, because P1 needs object-access work that doesn't exist yet. Sharing reuses `access.md` rather than adding tables: "anyone with the link" is a `Link { token }` variant of `Grantee` in `access_grants`, with chat lists, list items and canvases added to `ShareableRef`; views are `access_events` rows (action `viewed`, with team and referral metadata); and the object stream's audience is `SharedChanged`. There is one URL scheme, `/o/<id>`.
 
 **What's true today:**
 - `slackProvider` is link-only (`disableSignUp: true`), and it revokes Slack guests.
@@ -501,15 +525,16 @@ Runs alongside S3–S4. It builds on `access-implementation.md` A0.2, where `Ens
 - `ObjectPrefix` (`packages/schema/src/refs/object-id.ts`) has no `lst` or `tsk`.
 - None of `access-implementation.md` A1–A4 is built: no `Guest`, `PrincipalAuthentication`, `SharedApi`, `ObjectPolicy` or `Access`. In A0, the move of `Ensure` into `Authentication` (A0.2) isn't built either (see S8).
 
-**The three PRs:**
+**The four PRs:**
 
 | PR | Scope | Depends on |
 |---|---|---|
 | S9a (P0) | `slack-signin` OpenID provider; team-id join rule in `planMembership`; a Slack-only user with no matching team goes to S8's request access; session 30 days, refreshed daily; `lst`/`tsk` prefixes and kinds; `/o/$id` out of `_authed`, with the fallthrough fixed; `SharedFrame` with list and item pages for members, gated by the synced conversation roster; incremental `lists:read`/`lists:write` at first edit | S8 (shares the authentication split) |
-| S9b (P1) | Access A1–A4, then `Guest`, `SharedApi`, the object-scoped stream, Slack guests, and the `Link` grantee | S9a |
+| S9b (P1) | Access A1–A4, then `Guest`, `SharedApi`, the object-scoped stream, Slack guests | S9a |
 | S9c (P2) | Unfurls through `SlackSurfaces.unfurl` on `LinksShared`; Open Graph; `viewed` events; referral credit into S8; the "pull line" on shared pages | S1, S8, S9a |
+| S9d (P3) | The `Link { token }` grantee and its `access_grants` columns, "anyone with the link" read-only pages, canvases (`doc_`), agent run pages (`arun_`), presence on the object stream | S9b |
 
-**Which routes are whose.** The list and item routes under `/v1/shared/lists/:fileId/...` are `shared-pages.md`'s. `GET /v1/shared/:grantId`, `POST /v1/shared/:grantId/reply` and attachment downloads are `access.md` A3.2's, and S9b builds them there.
+**Which routes are whose.** Shared routes are keyed by object id (the `<id>` in `/o/<id>`), not grant id. The list and item routes under `/v1/shared/lists/:fileId/...` are `shared-pages.md`'s. `GET /v1/shared/:id`, `POST /v1/shared/:id/reply` and attachment downloads are `access.md` A3.2's, and S9b builds them there. Creating and revoking a link or channel grant is `AccessApi` (A2.2); S9d only calls it.
 
 **The S9a risk.** A teammate who signs in with OpenID only has no Slack token. Their page reads the org's synced list data and checks their Slack user id against the synced roster. It never calls Slack with someone else's token on their behalf. The leak tests in `shared-pages.md` are part of S9a, not S9b.
 
@@ -519,24 +544,24 @@ Work Objects come last, after the Marketplace submission.
 
 ```
 S0 ──┬─▶ S1 ─▶ S2 ──┐
-     ├─▶ S3 ────────┼─▶ S4 ─▶ S5 ─▶ S6
-     └─▶ S8 ─▶ S9a ─┼─▶ S9b           (A0.2 first)
+     ├─▶ S3 ────────┼─▶ S4 ─▶ S5 ─▶ S6        (S3 and S6 need J1)
+     └─▶ S8 ─▶ S9a ─┼─▶ S9b ─▶ S9d            (A0.2 first)
 D0 (Paper) ─────────┘   S1 + S8 + S9a ─▶ S9c
 ```
 
-- **Running together:** S1, S3 and S8 after S0, with D0 alongside. Their write sets don't overlap: S1 owns `packages/slack`, `packages/fakes` and `infra/slack`; S3 owns `packages/ambient/**/assistant`, the `assistant` API group and `packages/schema/src/ambient/{verdict,policy}.ts`; S8 owns billing, authentication and the waitlist.
+- **Running together:** S1, S3 and S8 after S0, with D0 alongside and J1 (`triggers-v2.md`) landing before S3. Their write sets don't overlap: S1 owns `packages/slack`, `packages/fakes` and `infra/slack`; S3 owns `packages/ambient/**/assistant`, the `assistant` API group and `packages/schema/src/ambient/verdict.ts`; S8 owns billing, authentication and the waitlist. J1 owns `packages/schema/src/ambient/policy.ts`.
 - **In sequence:** S4 → S5 → S6, because each extends the one before.
 - **S9a** waits for S8, because both touch authentication.
-- **Triggers v2** (`triggers-v2.md`): its A0 uses S0's `FeatureAccess` and lands right after S0. It then runs on its own lane, taking from here: `AmbientJob` and `IngestAnnouncements` (S0), `SlackSurfaces` (S1), Notify routing and `slackDm` (S4), `RunSettled` (S5), and the shared model plumbing (S6). `owed_list` comes with S3.
-- **Size:** 11 PRs here: S0–S6, S8, S9a, S9b and S9c. There is no S7. `triggers-v2.md` counts its own. S9b is the largest.
+- **Triggers v2** (`triggers-v2.md`): its A0 uses S0's `FeatureAccess` and lands right after S0. It then runs on its own lane, taking from here: `AmbientJob` and `IngestAnnouncements` (S0), `askFirst` and `settings_update` (S2), `SlackSurfaces` (S1), Notify routing and `slackDm` (S4), `RunSettled` (S5), and the shared model plumbing (S6). `owed_list` comes with S3. J1 goes the other way: S3 and S6 wait for it.
+- **Size:** 12 PRs here: S0–S6, S8, S9a, S9b, S9c and S9d. There is no S7. `triggers-v2.md` counts its own. S9b is the largest.
 
 ## Quality bar for the AI parts
 
 - **Owed precision:** before Owed is turned on for anyone but the owner, at least 80% of Owed items are real asks on a 200-message sample from the dev workspace. Report it in the S3 PR.
-- **One eval harness.** `EvalSuite { cases, run, score, gate }` in `packages/ai/evals` (new) replaces the hard-coded loaders (`load-cases.ts`, `run-classify.ts`, `run-drafts.ts`). The ambient classification suite, `tracking-reply` (S6) and `trigger-describe` (`triggers-v2.md`) are instances, each with its own gate in config. A model swap is a config change plus an eval run that reports every suite's scores.
+- **One eval harness.** `EvalSuite { cases, run, score, gate }` in `packages/ai/evals` is built in J1 (`triggers-v2.md`); it replaces the hard-coded loaders (`load-cases.ts`, `run-classify.ts`, `run-drafts.ts`). The ambient classification suite, `tracking-reply` (S6) and `trigger-describe` (`triggers-v2.md`) are instances, each with its own gate in config. A model swap is a config change plus an eval run that reports every suite's scores.
 - **Reply drafts:** the `tracking-reply` suite has 20 cases. Every prompt change reports the scores.
 - **Kill switch:** the org-wide AI switch is the config key in S0, not a `NoticeKind`. Owed is off without the `assistant` feature, and triggers are off without `triggers`.
-- **Classification:** the Jev questions, gaps and eval loop are in `triggers-v2.md` (Jev classification), with J1 landing alongside S3.
+- **Classification:** the Jev questions, gaps and eval loop are in `triggers-v2.md` (Jev classification). J1 lands before S3.
 
 ## Risks
 
