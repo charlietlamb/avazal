@@ -1,0 +1,1081 @@
+<title>Avazal Switch Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap"
+>
+<style>
+/* Layout: one 70ch plan column. Thesis, the loop diagram, the floor, six bets as cards, a week grid, then the test. Third in the docs/strategy series. */
+:root {
+  --bg: #fafafc;
+  --surface: #f0f1f7;
+  --fg: #15161d;
+  --muted: #5b5f70;
+  --rule: #dadce7;
+  --accent: #1200ff;
+  --accent-soft: rgba(18, 0, 255, 0.07);
+  --good: #047857;
+  --warn: #b45309;
+  --font-display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e0f15;
+    --surface: #181a24;
+    --fg: #e7e8f0;
+    --muted: #9ea2b4;
+    --rule: #2b2e3c;
+    --accent: #8f86ff;
+    --accent-soft: rgba(143, 134, 255, 0.12);
+    --good: #34d399;
+    --warn: #fbbf24;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e0f15;
+  --surface: #181a24;
+  --fg: #e7e8f0;
+  --muted: #9ea2b4;
+  --rule: #2b2e3c;
+  --accent: #8f86ff;
+  --accent-soft: rgba(143, 134, 255, 0.12);
+  --good: #34d399;
+  --warn: #fbbf24;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  font-family: var(--font-body);
+  font-size: 18px;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.6;
+  color: var(--fg);
+  background: var(--bg);
+}
+.page {
+  max-width: 820px;
+  padding-block: 56px 96px;
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  margin: 0 auto;
+}
+.eyebrow {
+  margin: 0 0 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+h1 {
+  margin: 0 0 18px;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5.2vw, 3.3rem);
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.lede {
+  max-width: 62ch;
+  margin: 0 0 18px;
+  font-size: 1.18rem;
+  line-height: 1.5;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding-bottom: 28px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--rule);
+}
+section {
+  padding-top: 44px;
+}
+h2 {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.2vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+h2 .n {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.5em;
+  font-weight: 400;
+  color: var(--muted);
+}
+h3 {
+  margin: 30px 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-wrap: balance;
+}
+p,
+li {
+  max-width: 68ch;
+}
+p {
+  margin: 0 0 16px;
+}
+ul,
+ol {
+  padding-left: 1.25em;
+  margin: 0 0 16px;
+}
+li {
+  margin-bottom: 7px;
+}
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+strong {
+  font-weight: 600;
+}
+code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+.verdict {
+  padding: 22px 24px 8px;
+  margin: 28px 0 8px;
+  background: var(--surface);
+  border-radius: 12px;
+}
+.verdict .tag {
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.verdict p {
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+.key {
+  max-width: none;
+  padding: 16px 20px;
+  margin: 20px 0 24px;
+  font-size: 1.1rem;
+  line-height: 1.5;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+}
+.key p:last-child {
+  margin-bottom: 0;
+}
+figure {
+  margin: 26px 0 30px;
+}
+.fig-wrap {
+  padding: 20px;
+  overflow-x: auto;
+  background: var(--surface);
+  border-radius: 12px;
+}
+figure svg {
+  display: block;
+  width: 100%;
+  min-width: 560px;
+  max-width: 100%;
+  height: auto;
+  color: var(--fg);
+}
+svg text {
+  font-family: var(--font-display);
+}
+figcaption {
+  max-width: 68ch;
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.table-wrap {
+  margin: 18px 0 26px;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+table {
+  width: 100%;
+  min-width: 620px;
+  font-size: 15px;
+  line-height: 1.45;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 11px 14px;
+  vertical-align: top;
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+}
+tr:last-child td {
+  border-bottom: none;
+}
+th {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--surface);
+}
+td:first-child {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+td .sub {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pill {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.pill::before {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  content: "";
+  border-radius: 50%;
+}
+.pill.lo::before {
+  background: var(--warn);
+}
+.pill.mid::before {
+  background: var(--muted);
+}
+.pill.hi::before {
+  background: var(--good);
+}
+.bets {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 18px 0 26px;
+}
+.bet {
+  padding: 18px 20px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+.bet.star {
+  border-color: var(--accent);
+}
+.bet-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.bet h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.bet .when {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.bet p {
+  font-size: 16.5px;
+}
+.bet dl {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 4px 0 14px;
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+.bet dt {
+  padding-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.bet dd {
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .bet dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .bet dd {
+    margin-bottom: 10px;
+  }
+}
+.weeks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0 26px;
+}
+@media (max-width: 760px) {
+  .weeks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.week {
+  min-width: 0;
+  padding: 12px 12px 6px;
+  font-size: 14px;
+  line-height: 1.4;
+  background: var(--surface);
+  border-radius: 10px;
+}
+.week h4 {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.week ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.week li {
+  margin-bottom: 8px;
+}
+.week .people {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--accent);
+}
+footer {
+  padding-top: 18px;
+  margin-top: 52px;
+  font-size: 14.5px;
+  color: var(--muted);
+  border-top: 1px solid var(--rule);
+}
+@media (max-width: 560px) {
+  body {
+    font-size: 17px;
+  }
+  .fig-wrap {
+    padding: 12px;
+  }
+}
+</style>
+
+<div class="page">
+  <header>
+    <p class="eyebrow">
+      Plan · 28 Nov 2026 · six weeks, you plus agents · third in docs/strategy
+    </p>
+    <h1>Avazal switch plan</h1>
+    <p class="lede">
+      How to get five people you know, at early-stage startups, to stop opening
+      Slack and live in Avazal, and why they'd stay. Built from what's already
+      in the repo, the customer research in <code>customer-model.md</code>, and
+      the moat map.
+    </p>
+    <div class="meta">
+      <span>~10 min read</span><span>Today: Autumn team only, internal</span
+      ><span>Target: 5 outside daily drivers by week 6</span>
+    </div>
+  </header>
+
+  <div class="verdict">
+    <p class="tag">The bet</p>
+    <p>
+      <strong
+        >One person switches alone, in five minutes, and nobody else on their
+        team has to change anything.</strong
+      >
+      That's Avazal's structural edge over Ando and Macro: two-way sync means
+      you can adopt it solo inside a Slack team.
+    </p>
+    <p>
+      <strong>They stay because Avazal sees the whole loop Slack can't:</strong>
+      someone asks for something in Slack or email, it gets owned, an agent or a
+      person does it, it ships, and the person who asked hears back. Slack only
+      sees the first and last steps.
+    </p>
+    <p>
+      <strong
+        >Every step of that loop is a row in the ledger the moat map says to
+        build.</strong
+      >
+      Winning users and building the moat are the same work.
+    </p>
+  </div>
+
+  <section id="who">
+    <h2><span class="n">01</span>Who you're building for</h2>
+    <p>
+      "Someone you know at an early-stage startup" sharpens into a profile that
+      probably fits most of them:
+    </p>
+    <ul>
+      <li>
+        <strong>5–25 person team</strong>, Slack plus Google Workspace, Linear
+        or GitHub Issues.
+      </li>
+      <li>
+        <strong>Already AI-heavy.</strong>
+        They use Claude Code, Capy, Cursor or Devin every day, and agent work is
+        scattered across terminals, PRs and Slack bots.
+      </li>
+      <li>
+        <strong>Talks to customers in Slack Connect and email</strong>, the way
+        Autumn does with Mintlify. Founders and early engineers both do support.
+      </li>
+      <li>
+        <strong>Usually a workspace admin</strong>, so they can install the
+        Slack app themselves without asking anyone.
+      </li>
+    </ul>
+    <p>
+      The research's warning still applies: the value sits with one to three
+      people per company, and team tools die when one holdout vetoes them. So
+      don't pitch "move your team". Pitch "move yourself, keep everyone else
+      where they are".
+    </p>
+  </section>
+
+  <section id="loop">
+    <h2><span class="n">02</span>The loop Slack can't see</h2>
+    <figure>
+      <div class="fig-wrap">
+        <svg
+          viewBox="0 0 700 250"
+          role="img"
+          aria-label="Five steps of a request: asked in Slack or email, owned by someone, worked on by an agent or person, shipped as a merged PR or closed issue, and told back to the asker. Slack sees only asked and told. Linear and GitHub see only worked and shipped. Avazal sees all five and records each as a row in the ledger."
+        >
+          <defs>
+            <marker
+              id="a1"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path d="M0 0 L10 5 L0 10 z" fill="currentColor" />
+            </marker>
+          </defs>
+          <g font-size="13" fill="currentColor" text-anchor="middle">
+            <rect
+              x="10"
+              y="60"
+              width="116"
+              height="64"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.5"
+            />
+            <text x="68" y="88" font-weight="700">Asked</text>
+            <text x="68" y="107" font-size="11.5" fill-opacity="0.65">
+              Slack · email
+            </text>
+            <rect
+              x="153"
+              y="60"
+              width="116"
+              height="64"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.5"
+            />
+            <text x="211" y="88" font-weight="700">Owned</text>
+            <text x="211" y="107" font-size="11.5" fill-opacity="0.65">
+              claimed by you
+            </text>
+            <rect
+              x="296"
+              y="60"
+              width="116"
+              height="64"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.5"
+            />
+            <text x="354" y="88" font-weight="700">Worked</text>
+            <text x="354" y="107" font-size="11.5" fill-opacity="0.65">
+              agent run · issue
+            </text>
+            <rect
+              x="439"
+              y="60"
+              width="116"
+              height="64"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.5"
+            />
+            <text x="497" y="88" font-weight="700">Shipped</text>
+            <text x="497" y="107" font-size="11.5" fill-opacity="0.65">
+              PR merged
+            </text>
+            <rect
+              x="582"
+              y="60"
+              width="108"
+              height="64"
+              rx="8"
+              fill="var(--accent-soft)"
+              stroke="var(--accent)"
+            />
+            <text x="636" y="88" font-weight="700">Told</text>
+            <text x="636" y="107" font-size="11.5" fill-opacity="0.65">
+              reply drafted
+            </text>
+          </g>
+          <g stroke="currentColor" stroke-opacity="0.65">
+            <line x1="126" y1="92" x2="151" y2="92" marker-end="url(#a1)" />
+            <line x1="269" y1="92" x2="294" y2="92" marker-end="url(#a1)" />
+            <line x1="412" y1="92" x2="437" y2="92" marker-end="url(#a1)" />
+            <line x1="555" y1="92" x2="580" y2="92" marker-end="url(#a1)" />
+          </g>
+          <g font-size="11.5" fill="currentColor">
+            <path
+              d="M68 50 V34 H636 V50"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.35"
+              stroke-dasharray="3 3"
+            />
+            <text x="352" y="26" text-anchor="middle" fill-opacity="0.7">
+              Slack sees only these two ends
+            </text>
+            <path
+              d="M354 134 V150 H497 V134"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.35"
+              stroke-dasharray="3 3"
+            />
+            <text x="425" y="166" text-anchor="middle" fill-opacity="0.7">
+              Linear and GitHub see the middle
+            </text>
+            <path
+              d="M10 196 H690"
+              fill="none"
+              stroke="var(--accent)"
+              stroke-width="1.5"
+            />
+            <text
+              x="350"
+              y="220"
+              text-anchor="middle"
+              fill="var(--accent)"
+              font-weight="700"
+              font-size="12.5"
+            >
+              Avazal sees all five. Each step is a row in the ledger.
+            </text>
+          </g>
+        </svg>
+      </div>
+      <figcaption>
+        Your research's top pattern is "customer left on read after an internal
+        fix". It goes unsolved because the ask lives in Slack or email and the
+        fix lives in GitHub or Linear, and each tool owns only its side.
+      </figcaption>
+    </figure>
+  </section>
+
+  <section id="ten-x">
+    <h2><span class="n">03</span>Where the 10× actually is</h2>
+    <p>
+      Be honest about which improvements are 10× and which are just the price of
+      entry. A faster client is 2× at best. People don't switch daily tools for
+      2×.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Their problem</th>
+            <th>Slack today</th>
+            <th>Avazal</th>
+            <th>Gain</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Read isn't done<span class="sub">research pattern 2</span></td>
+            <td>
+              Opening a message marks it read. Later, reminders and DMs to
+              yourself are the workarounds.
+            </td>
+            <td>
+              One <strong>Owed</strong> queue across Slack and email: things you
+              owe a reply on, things you're waiting on, each with a reason and a
+              draft ready.
+            </td>
+            <td><span class="pill hi">10×</span></td>
+          </tr>
+          <tr>
+            <td>Agent work is scattered</td>
+            <td>Bots post into channels. Runs live in terminals and PRs.</td>
+            <td>
+              Tab from any thread starts Claude, Capy or Devin. The run lives in
+              the thread, and the result posts back where the ask came from.
+            </td>
+            <td><span class="pill hi">10×</span></td>
+          </tr>
+          <tr>
+            <td>
+              Customer left on read<span class="sub">research pattern 1</span>
+            </td>
+            <td>Nothing connects the merged PR to the customer's message.</td>
+            <td>
+              The ask is linked to the issue, PR or run. When it ships, the
+              reply is drafted in the original thread, one key to send.
+            </td>
+            <td><span class="pill hi">10×</span></td>
+          </tr>
+          <tr>
+            <td>Always on<span class="sub">research pattern 4</span></td>
+            <td>Do Not Disturb is all or nothing.</td>
+            <td>
+              Heads-down mode: everything waits except what ambient marks
+              urgent, under a strict budget.
+            </td>
+            <td><span class="pill mid">3–5×</span></td>
+          </tr>
+          <tr>
+            <td>Who's on it<span class="sub">research pattern 3</span></td>
+            <td>Emoji claim systems and rotas.</td>
+            <td>
+              One key to claim. Teammates see 👀 and your name in Slack, without
+              installing anything.
+            </td>
+            <td><span class="pill mid">3×</span></td>
+          </tr>
+          <tr>
+            <td>Speed and keyboard</td>
+            <td>Slow switching, weak keyboard flow.</td>
+            <td>
+              The instant plan: everything paints from the device cache, plus
+              Cmd K.
+            </td>
+            <td><span class="pill lo">Floor</span></td>
+          </tr>
+          <tr>
+            <td>Slack, mail and calendar in one place</td>
+            <td>Three apps.</td>
+            <td>One shell.</td>
+            <td><span class="pill lo">Floor</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The three 10× rows are the product. The floor rows have to be flawless,
+      but they're why people don't leave, not why they come.
+    </p>
+  </section>
+
+  <section id="floor">
+    <h2><span class="n">04</span>The floor: lose nothing versus Slack</h2>
+    <p>
+      One missed important message ends the trial. The research is blunt about
+      this: Superhuman's reported lost deal, SaneBox misfiling, HEY users
+      quitting. Before any outside user, the Autumn team should pass a week
+      using Avazal as their <em>only</em> desktop Slack client.
+    </p>
+    <ul>
+      <li>
+        <strong>Never miss a message.</strong>
+        Sync gap detection, reconnect after sleep, and a visible "out of sync"
+        state instead of silence.
+      </li>
+      <li>
+        <strong>Notifications that are right.</strong>
+        No doubles, with the DND-in-Slack option from
+        <code>notifications.md</code>. Desktop notifications at least as fast as
+        Slack's.
+      </li>
+      <li>
+        <strong>Read state follows you to your phone.</strong>
+        Every read calls <code>conversations.mark</code>, so Slack mobile
+        clears. People will keep Slack on their phones.
+      </li>
+      <li>
+        <strong>The daily verbs:</strong>
+        threads, reactions, edit, delete, files, Slack Connect, huddle links
+        that open Slack, search across synced history.
+      </li>
+      <li>
+        <strong>An escape hatch:</strong>
+        "Open in Slack" on everything. Switching feels safe when going back is
+        one click.
+      </li>
+    </ul>
+  </section>
+
+  <section id="bets">
+    <h2><span class="n">05</span>Six bets, in order</h2>
+    <div class="bets">
+      <div class="bet">
+        <div class="bet-head">
+          <h3>B1 · Five-minute switch</h3>
+          <span class="when">Weeks 1–2</span>
+        </div>
+        <p>
+          Download, connect Google and Slack, and see value before the backfill
+          finishes. The first screen isn't an inbox. It's
+          <strong>"You owe 7 replies from the last 14 days"</strong>. That's the
+          moment someone tells a friend about.
+        </p>
+        <dl>
+          <dt>Exists</dt>
+          <dd>
+            Gmail and Slack sync, recent-first backfill, mail Needs reply and
+            Waiting views, ambient classification in shadow mode.
+          </dd>
+          <dt>Build</dt>
+          <dd>
+            A two-step onboarding, backfill of the last 14 days first, and an
+            owed-items scan on that window before anything else.
+          </dd>
+          <dt>Decide</dt>
+          <dd>
+            How outside workspaces install the Slack app. Non-Marketplace apps
+            get 1 history request a minute, 15 messages each, which kills
+            backfill. Apps a customer builds for their own workspace keep higher
+            limits, so a per-workspace app from a manifest may be the practical
+            path for friends. Weigh it alongside the Slack partner conversation.
+            For Google, unverified apps can sign in up to 100 test users, which
+            is plenty for now. Grant each org Gmail and Calendar with
+            <code>billing:grant-access</code>.
+          </dd>
+          <dt>Proof</dt>
+          <dd>
+            Median time from install to first owed item cleared under 5 minutes.
+          </dd>
+        </dl>
+      </div>
+
+      <div class="bet star">
+        <div class="bet-head">
+          <h3>B2 · Owed: one queue across Slack and email</h3>
+          <span class="when">Weeks 2–3</span>
+        </div>
+        <p>
+          The daily habit. Anything where someone asked <em>you</em> something
+          and you haven't answered, across DMs, mentions, threads, Slack Connect
+          and mail. Plus what you're waiting on from others. Done is separate
+          from read. Snooze, done and "not mine" are all one key.
+        </p>
+        <dl>
+          <dt>Exists</dt>
+          <dd>
+            Ambient type labels (question, request) and the priority backend
+            with the urgent budget. Mail's Needs reply and Waiting views,
+            typical reply times, and AI drafts for mail.
+          </dd>
+          <dt>Build</dt>
+          <dd>
+            Extend Needs reply and Waiting to Slack using data: who spoke last,
+            whether you were mentioned, whether it's a question. Show
+            <strong>why</strong>
+            each item is there and make dismissal undoable. Bring drafts to
+            Slack replies.
+          </dd>
+          <dt>Log</dt>
+          <dd>
+            Created, cleared, snoozed, dismissed, resurfaced, and draft sent,
+            edited or discarded. This is the first ledger data.
+          </dd>
+          <dt>Proof</dt>
+          <dd>
+            Each user clears 10+ owed items a day, and at least one item a week
+            they say they'd otherwise have missed.
+          </dd>
+        </dl>
+      </div>
+
+      <div class="bet">
+        <div class="bet-head">
+          <h3>B3 · Agents from any thread</h3>
+          <span class="when">Week 3</span>
+        </div>
+        <p>
+          Mostly built. Make it the most reliable thing in the app. A customer
+          reports a bug in Slack Connect: Tab, pick Claude or Capy, Enter. The
+          run lives in the thread, and the result posts back to that thread in
+          Slack, where teammates who never installed Avazal see it.
+        </p>
+        <dl>
+          <dt>Exists</dt>
+          <dd>
+            The agent-native composer (built except AN-8, This Mac),
+            orchestration with Capy, Devin and Claude, run cards, chips and the
+            Slack run card.
+          </dd>
+          <dt>Build</dt>
+          <dd>
+            Hardening, bring-your-own subscription setup during onboarding, and
+            a run card in Slack that looks great to people who don't use Avazal.
+          </dd>
+          <dt>Proof</dt>
+          <dd>
+            3+ runs per user per week, with 90% of results posted back to the
+            source thread.
+          </dd>
+        </dl>
+      </div>
+
+      <div class="bet star">
+        <div class="bet-head">
+          <h3>B4 · Close the loop</h3>
+          <span class="when">Weeks 4–5</span>
+        </div>
+        <p>
+          The signature feature, and the moat. An ask in Slack or email gets
+          linked to the Linear issue, PR or run that resolves it, automatically
+          when a run started from the thread, or one key otherwise. When the PR
+          merges or the issue closes, Avazal drafts the reply in the original
+          thread: "Fixed and live. Here's what changed." You press send.
+        </p>
+        <dl>
+          <dt>Exists</dt>
+          <dd>
+            Linear integration plan with Send to Linear, object refs (URLs as
+            references), run tracking, and the GitHub connection that change
+            requests use.
+          </dd>
+          <dt>Build</dt>
+          <dd>
+            An ask-to-work link table (the start of the commitments ledger),
+            watchers for merge and close events, and a "Ready to tell" section
+            at the top of Owed.
+          </dd>
+          <dt>Log</dt>
+          <dd>
+            Loop opened, linked, shipped, told, and the time between each step.
+          </dd>
+          <dt>Proof</dt>
+          <dd>
+            3+ loops closed per user per week, and median time from ship to told
+            under one hour.
+          </dd>
+        </dl>
+      </div>
+
+      <div class="bet">
+        <div class="bet-head">
+          <h3>B5 · Heads-down that's safe</h3>
+          <span class="when">Week 5</span>
+        </div>
+        <p>
+          For the engineer who needs three hours. Everything waits except what
+          ambient marks urgent, under a strict budget, with a short "why this
+          got through" line. Afterwards, Owed shows exactly what came in. It
+          works alone: senders see nothing different.
+        </p>
+        <dl>
+          <dt>Exists</dt>
+          <dd>
+            Per-viewer priority with the urgent budget, receipts and undo.
+          </dd>
+          <dt>Build</dt>
+          <dd>
+            The mode itself, a break-through notice, and a catch-up summary when
+            it ends.
+          </dd>
+          <dt>Proof</dt>
+          <dd>
+            Focus hours per week, with zero urgent messages missed
+            (user-confirmed).
+          </dd>
+        </dl>
+      </div>
+
+      <div class="bet">
+        <div class="bet-head">
+          <h3>B6 · Spread without asking</h3>
+          <span class="when">Week 6</span>
+        </div>
+        <p>
+          The second person in a workspace should arrive because they noticed
+          something, not because they were invited. Three surfaces do the
+          noticing: one-key claims show 👀 and the owner in Slack, run cards
+          land in threads, and loop-closing replies arrive faster than they ever
+          did.
+        </p>
+        <dl>
+          <dt>Build</dt>
+          <dd>
+            Claim with a Slack reaction plus an owner. A small "via Avazal" line
+            on run cards only, never on human replies. An "Open in Avazal" link
+            that leads to a two-minute setup.
+          </dd>
+          <dt>Proof</dt>
+          <dd>At least one second user in the same workspace by week 6.</dd>
+        </dl>
+      </div>
+    </div>
+
+    <h3>Cut for these six weeks</h3>
+    <p>
+      The task queue (TQ-0 to TQ-12), the full brain v1 API, canvas co-editing,
+      Slack Lists two-way, huddles, a mobile app, pixel parity beyond the floor,
+      and the live-sync browser layer. Each is a fine idea that doesn't move a
+      friend from Slack to Avazal this month.
+    </p>
+  </section>
+
+  <section id="weeks">
+    <h2><span class="n">06</span>The six weeks</h2>
+    <div class="weeks">
+      <div class="week">
+        <h4>Week 1</h4>
+        <ul>
+          <li>Floor audit with the Autumn team</li>
+          <li>Decide how Slack is installed</li>
+          <li>B1 onboarding</li>
+          <li class="people">Write down 8 names</li>
+        </ul>
+      </div>
+      <div class="week">
+        <h4>Week 2</h4>
+        <ul>
+          <li>Fix floor gaps</li>
+          <li>B1 owed scan</li>
+          <li>B2 Slack owed v1</li>
+          <li class="people">Autumn: Avazal only</li>
+        </ul>
+      </div>
+      <div class="week">
+        <h4>Week 3</h4>
+        <ul>
+          <li>B2 why, undo and drafts</li>
+          <li>B3 hardening</li>
+          <li class="people">Friends 1–2 onboard, watched</li>
+        </ul>
+      </div>
+      <div class="week">
+        <h4>Week 4</h4>
+        <ul>
+          <li>B4 linking and watchers</li>
+          <li>Fix what friends hit</li>
+          <li class="people">Friends 3–5 onboard</li>
+        </ul>
+      </div>
+      <div class="week">
+        <h4>Week 5</h4>
+        <ul>
+          <li>B4 Ready to tell</li>
+          <li>B5 heads-down</li>
+          <li class="people">Day-14 check-ins</li>
+        </ul>
+      </div>
+      <div class="week">
+        <h4>Week 6</h4>
+        <ul>
+          <li>B6 spread</li>
+          <li>Read the ledger</li>
+          <li>Decide next six weeks</li>
+          <li class="people">Disappointment survey</li>
+        </ul>
+      </div>
+    </div>
+    <p>
+      Run it the way you already work: one agent session per bet, each in its
+      own worktree, with you on design and review. B2 and B4 are the bets worth
+      your design time, the way the shell got it.
+    </p>
+  </section>
+
+  <section id="test">
+    <h2><span class="n">07</span>How you'll know it worked</h2>
+    <ol>
+      <li>
+        <strong>Watch every install.</strong>
+        Sit with each friend for the first 30 minutes and don't help. Your
+        <code>talk-to-customers</code>
+        skill says shadowing is the only real evidence of frequency, and this is
+        where you'll see the unspoken problems.
+      </li>
+      <li>
+        <strong>Day 3 and day 14 check-ins.</strong>
+        Ask what they opened Slack for. Each answer is a floor gap.
+      </li>
+      <li>
+        <strong>Week 6 question:</strong>
+        "How would you feel if you could no longer use Avazal?" If "very
+        disappointed" stays below 40% (Sean Ellis's line), the 10× isn't there
+        yet.
+      </li>
+    </ol>
+    <div class="key">
+      <p>
+        <strong>Success at week 6:</strong>
+        3 of 5 friends use Avazal as their only desktop Slack client for 10+
+        days running. Each closes 3+ loops a week. At least one has pulled in a
+        teammate. And the ledger has real rows for the investor chart in the
+        moat map.
+      </p>
+    </div>
+    <p>
+      If that doesn't happen, the data will show which of the three 10× bets
+      failed. That's a better next step than adding a fourth.
+    </p>
+  </section>
+
+  <footer>
+    <p>
+      Built from the repo's plans as of 28 Nov 2026 (agent-native,
+      agent-orchestration, ambient, ambient-backend, notifications, instant,
+      linear, object-refs, customer-model, avazal-wrap) and the two earlier docs
+      in this folder. The gain ratings are judgment. The research patterns are
+      desk evidence that hasn't been confirmed in the field.
+    </p>
+  </footer>
+</div>
