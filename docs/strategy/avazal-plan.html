@@ -622,7 +622,7 @@ footer {
           </tr>
           <tr>
             <td>Habit</td>
-            <td>Daily owed digest, Monday recap</td>
+            <td>Owed in App Home; digests only when a member asks for one</td>
             <td>Nothing</td>
           </tr>
           <tr>
@@ -1084,15 +1084,9 @@ footer {
         </thead>
         <tbody>
           <tr>
-            <td>Owed digest</td>
-            <td>Daily at your time, only when something's new</td>
-            <td>Slack DM</td>
-            <td>On</td>
-          </tr>
-          <tr>
             <td>Urgent customer ask</td>
             <td>Unanswered after 30 min</td>
-            <td>Slack DM</td>
+            <td>In app; Slack DM if you turn it on</td>
             <td>On</td>
           </tr>
           <tr>
@@ -1108,10 +1102,10 @@ footer {
             <td>On</td>
           </tr>
           <tr>
-            <td>Monday recap</td>
-            <td>Mondays at your time</td>
-            <td>Slack DM</td>
-            <td>On</td>
+            <td>Anything you asked for</td>
+            <td>On the schedule or event you described</td>
+            <td>Where you said</td>
+            <td>Only if you set it up</td>
           </tr>
         </tbody>
       </table>
@@ -1232,10 +1226,9 @@ footer {
       </li>
       <li>
         <strong>Few nudges.</strong>
-        Send the digest only when something's new; back off after five ignored,
-        <a href="https://blog.duolingo.com/hi-its-duo-the-ai-behind-the-meme/"
-          >as Duolingo does</a
-        >.
+        Nothing arrives on a schedule unless the member asked for it in their
+        own words, and an asked-for schedule stays quiet when there's nothing to
+        say.
       </li>
       <li>
         <strong>Feels allowed:</strong>
@@ -1369,10 +1362,11 @@ footer {
             </td>
           </tr>
           <tr>
-            <td>S7 Nudges</td>
-            <td>Scheduler, <code>runWhenDue</code></td>
+            <td>S7 + A1–A5</td>
+            <td>Triggers, <code>TriggerTick</code>, hosted loop</td>
             <td>
-              <code>OwedDigest</code>, recap, back-off, <code>nudges</code>
+              Scheduled triggers, plain-words rules, delivery to DM; see
+              <code>automations.md</code>
             </td>
           </tr>
           <tr>
