@@ -19,11 +19,7 @@ import { AgentPicturesApiLive } from "./agents/pictures";
 import { AgentRunsApiLive } from "./agents/runs";
 import { AmbientApiLive } from "./ambient/ambient";
 import { TriggersApiLive } from "./ambient/triggers";
-import {
-  AuthenticationLive,
-  CalendarAccessLive,
-  GmailAccessLive,
-} from "./authentication";
+import { AuthenticationLive } from "./authentication";
 import { CalendarApiLive } from "./calendar";
 import { ChangeRequestsApiLive } from "./change-requests";
 import { ChatChannelsApiLive } from "./chat/channels";
@@ -39,6 +35,7 @@ import { ChatSurfacesApiLive } from "./chat/surfaces";
 import { ChatWorkspacesApiLive } from "./chat/workspaces";
 import { ContactsApiLive } from "./contacts";
 import { DocumentsApiLive } from "./documents";
+import { CalendarAccessLive, GmailAccessLive } from "./feature-access";
 import { GithubWorkApiLive } from "./github-work";
 import { LinearApiLive } from "./linear";
 import { LinearConnectionApiLive } from "./linear-connection";
