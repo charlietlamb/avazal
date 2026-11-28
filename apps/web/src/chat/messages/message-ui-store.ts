@@ -6,6 +6,7 @@ export type MessagePlace = "stream" | "thread";
 
 export type MessageOverlay =
   | "menu"
+  | "context"
   | "picker"
   | "pills-picker"
   | "delete"
