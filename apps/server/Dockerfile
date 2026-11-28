@@ -3,6 +3,7 @@ FROM oven/bun:1.3.14-alpine AS manifests
 WORKDIR /app
 
 COPY package.json bun.lock ./
+COPY patches ./patches
 COPY apps ./apps
 COPY packages ./packages
 RUN find apps packages -type f ! -name package.json -delete \

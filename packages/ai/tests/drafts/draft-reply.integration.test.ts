@@ -19,6 +19,7 @@ import {
 import {
   classifyAndDraft,
   classifyMessage,
+  contextDraftOf,
   deliverReply,
   draftOf,
   draftRowCount,
@@ -75,6 +76,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
           to: ["Maya Chen <maya@fund.example>", "Sam <sam@acme.test>"],
           cc: ["Jo <jo@fund.example>"],
         });
+        expect(detail?.draft).toEqual(yield* contextDraftOf(seeded));
         expect(prompt?.user).toContain(
           '<example to="this sender">\nHappy to help, Maya. Talk Thursday.\n</example>'
         );

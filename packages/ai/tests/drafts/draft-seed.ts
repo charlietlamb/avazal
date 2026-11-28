@@ -138,16 +138,21 @@ export const draftOf = (seeded: SeededThread) =>
     (context) => context?.draft
   );
 
-export const suggestedRecipientsOf = (seeded: SeededThread) =>
+export const contextDraftOf = (seeded: SeededThread) =>
   Effect.gen(function* () {
     const toThreadDraft = yield* makeThreadDraft;
     const context = yield* (yield* DraftStore).context({
       organizationId: seeded.session.organizationId,
       threadId: seeded.threadId,
     });
-    const draft = yield* toThreadDraft(context);
-    return draft?.recipients ?? { to: [], cc: [] };
+    return yield* toThreadDraft(context, context?.messages ?? []);
   });
+
+export const suggestedRecipientsOf = (seeded: SeededThread) =>
+  Effect.map(
+    contextDraftOf(seeded),
+    (draft) => draft?.recipients ?? { to: [], cc: [] }
+  );
 
 export const draftRowCount = (threadId: string) =>
   Effect.flatMap(Database, (db) =>
