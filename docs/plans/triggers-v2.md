@@ -1,12 +1,12 @@
 # Triggers v2: message rules and schedules
 
-Final, 2026-11-28. Revised after architecture audit 2026-11-28. Checked against `main` at `b6a90775c`; anything marked "new" isn't there yet. This extends [`triggers.md`](triggers.md) (built) and replaces S7 of [`slack-app-implementation.md`](slack-app-implementation.md) (SA). SA owns the shared plumbing used here and this plan only references it: `AmbientJob` and `FeatureAccess` (SA S0), `SlackSurfaces` (S1), `askFirst`, `settings_update` and the catalog's `AssistantIntent` calls (S2), `owed_list` (S3), Notify routing and `slackDm` (S4), `RunSettled` (S5) and the model plumbing (S6). J1 below runs the other way: SA S3 and S6 depend on it. SA is 12 PRs; this plan is 8 more steps (A0–A6 and J1). The page stays **Triggers**.
+Final, 2026-11-28. Revised after the architecture audit and a third review, both 2026-11-28. Checked against `main` at `b6a90775c`; anything marked "new" isn't there yet. This extends [`triggers.md`](triggers.md) (built) and replaces S7 of [`slack-app-implementation.md`](slack-app-implementation.md) (SA). SA owns the shared plumbing used here and this plan only references it: `AmbientJob` and `FeatureAccess` (SA S0), `SlackSurfaces` (S1), `askFirst`, `settings_update` and the catalog's `AssistantIntent` calls (S2), `owed_list` (S3), Notify routing, `slackDm`, the requester run notice and `RunSettled` (S4), and the model plumbing (S6). J1 below runs the other way: SA S3 and S6 depend on it. SA is 12 PRs; this plan is 8 more steps (A0–A6 and J1). The page stays **Triggers**.
 
 ## Scope
 
 A member can set up any rule of this shape, in the editor or in plain words, and see it in Settings → Triggers:
 
-> **When** a Jev-classified message matches, or **at** a time on chosen days → **agent** does **prompt** → result goes to these **routes**
+> **When** a Jev-classified message matches, or **at** a time on chosen days → **agent** does **prompt** → result goes to these **routes**, and the owner is told through the one run notice (SA)
 
 There are two event sources: Jev labels and the clock. Out of scope for v2: GitHub and Linear events, "still unanswered after N hours", webhooks, multi-step flows, and conditions on schedules. Each would be one new `TriggerWhen` tag and one `WHEN_SOURCES` entry. There is deliberately no `Reaction` tag: a reaction is a person-started verb (`RunControl.start` with `PERSON_TOOLS`, SA), and a rule would let anyone's emoji start a run under the owner's key.
 
@@ -34,16 +34,19 @@ Each is one trigger record. No row needs a special case.
 
 | # | Said as | When | Agent | Routes |
 |---|---|---|---|---|
-| 1 | "When someone reports a bug, have Capy fix it in the thread and DM me the PR" | type is bug | Capy | `Thread{draft}`, `Me` |
-| 2 | "When a customer reports a bug in #support, post a quick acknowledgement immediately and have Claude look into it" | bug · #support · from customers | Claude | `Thread{post}` |
-| 3 | "When anything urgent comes in from Acme, DM me a summary" | urgent · from Acme | Avazal | `Me` |
+| 1 | "When someone reports a bug, have Capy fix it in the thread and DM me the PR" | type is bug | Capy | `Thread{draft}` |
+| 2 | "When a customer reports a bug in #support, post a quick acknowledgement straight away" | bug · #support · from customers | Avazal | `Thread{post}` |
+| 3 | "When anything urgent comes in from Acme, DM me a summary" | urgent · from Acme | Avazal | none |
 | 4 | "When someone asks a question about billing, draft an answer" | question · about "billing" | Avazal | `Thread{draft}` |
-| 5 | "When a feature request comes in from a shared channel, add it to our Feature requests list" | feature request · Slack Connect | Avazal | `InApp` |
-| 6 | "Every weekday at 9, DM me what I missed" | weekdays 9:00 | Avazal | `Me` |
-| 7 | "Fridays at 4, post a summary of this week's customer bugs to #eng" | Fridays 16:00 | Avazal | `Channel{#eng, post}` |
-| 8 | "Mondays at 8, have Claude check which open PRs fix customer bugs and DM me" | Mondays 8:00 | Claude | `Me` |
+| 5 | "When a feature request comes in from a shared channel, tell me" | feature request · Slack Connect | Avazal | none |
+| 6 | "Every weekday at 9, DM me what I missed" | weekdays 9:00 | Avazal | none |
+| 7 | "Fridays at 4, post a summary of this week's bugs in #triage to #eng" | Fridays 16:00 · reads #triage | Avazal | `Channel{#eng, post}` |
+| 8 | "Mondays at 8, have Claude check which open PRs fix customer bugs and DM me" | Mondays 8:00 | Claude | none |
 
-In rule 7, "post" plus a channel means mode `post`. "Send #eng a summary" alone becomes `Channel{#eng, draft}`: a draft in the owner's composer for #eng, not a post.
+- **"DM me" is not a route.** The owner always gets the run notice (SA, One delivery path), with the agent's report as its body, delivered by their `agent` notification settings. Routes are only the places a rule puts something other people can see.
+- **Post and draft.** In rule 7, "post" plus a channel means mode `post`. "Send #eng a summary" alone becomes `Channel{#eng, draft}`: a draft in the owner's composer for #eng, not a post.
+- **Rule 2 is pre-approved only because Avazal's own agent runs it.** #support is a shared channel, and a connected agent (Claude, Capy) has a repo and a shell. The same rule with a connected agent asks first (below). The describer says so when the words name a connected agent with `post` in a shared channel.
+- **Rule 7 reads a channel.** A schedule declares the channels it reads, and a post route holds only if everyone in #eng can see them (below). Read a shared customer channel instead and it would stay a draft.
 
 ## The model
 
@@ -52,7 +55,11 @@ A trigger is `name`, `scope` and four fields: `when`, `agent`, `prompt` and `rou
 ```ts
 export const WhenKind = Schema.Literal("message", "schedule")
 export const MessageWhen = Schema.TaggedStruct("Message", { conditions: TriggerConditions })
-export const ScheduleWhen = Schema.TaggedStruct("Schedule", { days: Schema.NonEmptyArray(Weekday), at: ClockTime })
+export const ScheduleWhen = Schema.TaggedStruct("Schedule", {
+  days: Schema.NonEmptyArray(Weekday),
+  at: ClockTime,
+  reads: Schema.optionalWith(Schema.Array(ConversationId), { default: () => [] })
+})
 export const TriggerWhen = Schema.Union(MessageWhen, ScheduleWhen)
 
 export const TriggerAgent = Schema.Union(
@@ -63,21 +70,19 @@ export const TriggerAgent = Schema.Union(
 const mode = Schema.optionalWith(Schema.Literal("draft", "post"), { default: () => "draft" })
 export const ReportRoute = Schema.Union(
   Schema.TaggedStruct("Thread", { mode }),
-  Schema.TaggedStruct("Channel", { conversationId: ConversationId, mode }),
-  Schema.TaggedStruct("Me", {}),
-  Schema.TaggedStruct("InApp", {})
+  Schema.TaggedStruct("Channel", { conversationId: ConversationId, mode })
 )
 ```
 
 `Weekday` is the calendar one (`packages/schema/src/calendar/scheduling.ts`, `sunday` … `saturday`, Sunday-first like the Cron index) and `ClockTime` the `"HH:mm"` string (`packages/schema/src/chat/messages/saved.ts`). `Trigger.agent` is `NullOr(TriggerAgent)`; null still means the key was disconnected.
 
-**Schema filters,** shared by the editor, API, MCP and describer: `Thread` is only valid with a `Message` rule, and a `team` trigger can't watch private places (exists, now on the `Message` arm). Channel membership isn't a filter: `Triggers.create/update` checks the owner belongs to a `Channel{post}` conversation and fails `HttpApiError.Forbidden`.
+**Schema filters,** shared by the editor, API, MCP and describer: `Thread` is only valid with a `Message` rule, `reads` only on a `Schedule` (a `Message` rule reads its source thread), and a `team` trigger can't watch or read private places (exists for watching, now on the `Message` arm, and extended to `reads`). Channel membership isn't a filter: `Triggers.create/update` checks the owner belongs to a `Channel{post}` conversation and fails `HttpApiError.Forbidden`.
 
-**One registry.** `WHEN_SOURCES` (new, `packages/schema/src/ambient/triggers/sources.ts`) holds per `WhenKind` `{ schema, defaultRoutes, allowedRoutes, describeFields }`: `message` defaults to `[Thread{draft}]`, `schedule` to `[Me]`. It lives in `schema` because the describe schema reads it and `schema` can't depend on `ambient`, and it's named apart from the web editor's own `TriggerSources` interface (`apps/web/src/triggers/trigger-fields.ts:56`). The route filter, describer fields and editor pills map over it; `packetFor` stays in `ambient` and matches on the `Fired` tag.
+**One registry.** `WHEN_SOURCES` (new, `packages/schema/src/ambient/triggers/sources.ts`) holds per `WhenKind` `{ schema, defaultRoutes, allowedRoutes, describeFields }`: `message` defaults to `[Thread{draft}]`, `schedule` to `[]`: the owner's run notice needs no route. It lives in `schema` because the describe schema reads it and `schema` can't depend on `ambient`, and it's named apart from the web editor's own `TriggerSources` interface (`apps/web/src/triggers/trigger-fields.ts:56`). The route filter, describer fields and editor pills map over it; `packetFor` stays in `ambient` and matches on the `Fired` tag.
 
 ### Storage
 
-New plaintext columns on `triggers` (`packages/db/src/schema/agents/coding-agents.ts`), holding ids, enums and times, never message text: `kind` (`oneOf(WhenKind.literals)`, default `message`), `schedule` (jsonb `{ days, at }`, null for `Message`), `next_run_at`, `lease_until`, `agent_kind` (`avazal` or `connected`; `credential_id` and `target_id` stay for `connected`) and `routes` (jsonb `ReportRoute[]`, not null). Existing rows have no routes, so the column defaults to `[{"_tag":"Thread","mode":"draft"}]`, the `message` kind's default in `WHEN_SOURCES`, which is today's behavior (the run card in the thread). Inserts write the kind's own default when a draft has none, so a schedule never inherits `Thread`.
+New plaintext columns on `triggers` (`packages/db/src/schema/agents/coding-agents.ts`), holding ids, enums and times, never message text: `kind` (`oneOf(WhenKind.literals)`, default `message`), `schedule` (jsonb `{ days, at }`, null for `Message`), `next_run_at`, `lease_until`, `agent_kind` (`avazal` or `connected`; `credential_id` and `target_id` stay for `connected`) and `routes` (jsonb `ReportRoute[]`, not null). Existing rows have no routes, so the column defaults to `[{"_tag":"Thread","mode":"draft"}]`, the `message` kind's default in `WHEN_SOURCES`, which is today's behavior (the run card in the thread). Inserts write the kind's own default when a draft has none, so a schedule never inherits `Thread`. A `Schedule`'s `reads` are conversation ids, so they sit in the plaintext `schedule` jsonb with `days` and `at`.
 
 The sealed `when` cell (`SealedTriggers`, `packages/ambient/src/repositories/sealed-rows.ts`) holds `conditions` for `Message` only and becomes nullable. Existing rows are already valid, since the cell is the conditions array and `kind` defaults to `message`, so there's no data migration or reseal. A `Schema.transform` from a row's `{ kind, when, schedule }` to `TriggerWhen` decodes legacy rows as `Message` and encodes the union back. A migration regenerates `triggers_paused_reason_check` from `PauseReason.literals` for `no_credits`.
 
@@ -109,11 +114,11 @@ Every decision is a pure function in `packages/ambient/src/domain/triggers/`, te
 | `nextSlot` | `(when: ScheduleWhen, zone, after: Date) => Either<Date, InvalidSchedule>` | new, `schedule.ts` |
 | `slotDecision` | `(slot, now, catchup) => "fire" \| "skip"` | new, `schedule.ts` |
 | `admit` | `(trigger, fired, context) => Either<Admitted, AdmitRefusal>`: on, owner, admin, feature, `before_enabled` (`Message` only), `key_broken` | extracted from `trigger-dispatch.ts`; `AdmitRefusal` is a `TaggedEnum` that replaces the local `Refusal` union there and doesn't clash with `Refusal` in `run-gate.ts:51` |
-| `packetFor` | `(trigger, fired, context) => RunDraft` | `triggerDraft` (`trigger-packet.ts`) for `Matched`; new `duePacket` for `Due` |
-| `approvalsFor` | `(routes) => { preapproved, places }` | new, `routes.ts` |
+| `packetFor` | `(trigger, fired, context) => RunDraft` | `triggerDraft` (`trigger-packet.ts`), with a `Due` arm that carries the prompt and the window since the previous slot. Nothing is pre-loaded: the run reads its declared channels itself |
+| `approvalsFor` | `(trigger, rosters) => { preapproved, places, reads }`: which routes may post without asking, and which channels the run may read (below) | new, `routes.ts` |
 | `routesFor` | `(trigger, report) => ReadonlyArray<ReportRoute>`, empty for an empty summary | new, `routes.ts` |
 
-`keyProblem` (`key-problem.ts`) gains an `Avazal` arm: no key to check, but `Billing.entitled(org, "agent_runs")` must hold. `InvalidSchedule` and `RunOverlap` are new internal `Schema.TaggedError`s; the only errors that cross HTTP are the existing `Forbidden` and `RateLimited`.
+`keyProblem` (`key-problem.ts`) gains an `Avazal` arm: no key to check, but `Billing.entitled(org, "agent_runs")` must hold. It also gains a `subscription` arm (see Agents and billing). `InvalidSchedule` and `RunOverlap` are new internal `Schema.TaggedError`s; the only errors that cross HTTP are the existing `Forbidden` and `RateLimited`.
 
 **Per-viewer priority.** `subjectOf` passes `priority: []` today, so priority conditions can't match. The labels service builds `priorityOf` from each owner's own verdict, `resolve(label, ownerFacts)` (`domain/priority/resolve.ts`), reached through `AmbientState.messages(owner, [ref], "live")` once per distinct owner whose rules have a priority condition. That applies `gateUrgent` and `withinBudget`, so a rule fires on what its owner would see as urgent.
 
@@ -132,7 +137,7 @@ export const Fired = Schema.Union(
 Jev label ─▶ matchLabel ─▶ TriggerMatches.onMatch ─┐
                                                     ├─▶ FireTrigger (group = triggerId) ─▶ TriggerDispatch.fire
 TriggerTick ─▶ TriggerTicker.tick ─▶ claimDue ──────┘     admit ─▶ packetFor ─▶ createWithin ─▶ startForTrigger
-run reaches a final state ─▶ RunSettled observers (SA) ─▶ routesFor(report) ─▶ Notify / drafts / post
+run asks, finishes or fails ─▶ RunSettled observers (SA) ─▶ owner notice (SA), then routesFor(report) ─▶ Channel drafts
 ```
 
 `FireTrigger` and `TriggerTick` are members of SA S0's `AmbientJob` union and its one group rule (the trigger id for fires, `trigger-tick` for the tick). This plan defines only their payload schemas.
@@ -172,7 +177,7 @@ Each is a `Context.Tag("@avazal/<pkg>/<Name>")` with `Layer.effect`, and each me
 5. **Capacity.** `tick` loops `claimDue(100)` until it returns nothing or `TRIGGER_TICK_BUDGET` (default 20 seconds) runs out; leftovers wait for the next tick and skip after 15 minutes. Per chunk of 100 that is one claim, ten SQS batch calls and one advance, so 5,000 rows due in one minute are 50 chunks (about 50 claims, 500 batch sends and 50 advances), not a send and an update per row (about 10,000 round trips). A2 load-tests it with 5,000 rows due in one minute.
 6. **Overlap and the daily cap live in `RunStore.createWithin`.** It already holds `pg_advisory_xact_lock(hashtext(triggerId))` and counts the day's runs (`packages/agents/src/repositories/run-store.ts`). `RunQuota` gains `overlap: boolean`, and the same transaction fails with `RunOverlap` when a `Due` fire's trigger has a run outside `FINAL_STATES` (`packages/schema/src/agents/runs/events.ts`) younger than `TRIGGER_OVERLAP_MAX` (default 6 hours, so a stuck run can't block a trigger forever). `Message` fires keep running in parallel. `admit` stays pure: it can't see runs, and checking them outside the lock would race.
 7. **Pause on failure.** A broken key, the daily cap or no credits pauses the trigger with one notice (exists, plus `no_credits`); a failed run doesn't.
-8. **Time zone: one source.** `ownerTimeZone` is `user.time_zone`, which `trigger-store.ts` joins and `dayWindow` uses; `zoneOf` in `day-window.ts` is exported and reused, and a null or unknown zone falls back to UTC with a log from the service. The column already has a writer: `writeSignInTimeZone` (`packages/scheduling/src/repositories/preferences.ts:38`), reached through `Preferences.rememberTimeZone` and its endpoint (`apps/server/src/routes/scheduling.ts:31`), which the web client calls with `browserTimeZone()` (`apps/web/src/settings/api/scheduling-api.ts`). A2 adds `TriggerStore.reschedule(userId)` to that endpoint's handler, after the write and only when the zone changed (`scheduling` and `ambient` don't depend on each other, so the server composes them). The editor shows the zone next to the time.
+8. **Time zone: one source.** `ownerTimeZone` is `user.time_zone`, which `trigger-store.ts` joins and `dayWindow` uses; `zoneOf` in `day-window.ts` is exported and reused, and a null or unknown zone falls back to UTC with a log from the service. The column already has a writer: `writeSignInTimeZone` (`packages/scheduling/src/repositories/preferences.ts:38`), reached through `Preferences.rememberTimeZone` and its endpoint (`apps/server/src/routes/scheduling.ts:31`), which the web client calls with `browserTimeZone()` (`apps/web/src/settings/api/scheduling-api.ts`). `rememberTimeZone` runs on every web load and returns nothing, so it can't tell whether the zone changed. A2 doesn't try to: it adds `TriggerStore.reschedule(userId)` to that endpoint's handler after the write (`scheduling` and `ambient` don't depend on each other, so the server composes them), and `reschedule` is an idempotent no-op when nothing moved. It recomputes `next_run_at` with `nextSlot` from the current zone for the owner's enabled schedule triggers whose slot is still in the future and unleased, and writes only rows where the result differs (`next_run_at is distinct from …`). A due or claimed slot is never moved, so a zone change can't lose a run. The editor shows the zone next to the time.
 9. **Spread the top of the minute.** `Due` fires get `delaySeconds = hash(triggerId) % 60`, deterministic so retries land in the same second.
 10. **The clock is the database, not a timer.** `ensure_schedule` in `infra/server.sh` hard-codes `MessageGroupId: "schedules"`, so it gains a group parameter and the tick gets its own FIFO group: `ensure_schedule "${APP}-trigger-tick" "rate(1 minute)" TriggerTick … trigger-tick`. Local runs add `INTERVALS.triggerTick` (`apps/server/src/worker/intervals.ts`) and one `every(…)` in `local-schedules.ts`. The scheduler payload's `at` field is ignored; the tick reads `Clock`.
 
@@ -185,40 +190,59 @@ Each is a `Context.Tag("@avazal/<pkg>/<Name>")` with `Layer.effect`, and each me
 - **Overlap:** `Due` with a non-final run is refused, and isn't once older than `TRIGGER_OVERLAP_MAX`; two `Matched` fires on different threads both start.
 - **DST:** New York 02:30 on 2026-03-08 fires once at 03:30 local; 01:30 on 2026-11-01 once, at the first; London 01:30 on 2026-03-29 and 2026-10-25 likewise; weekdays-at-9 is 14:00Z before the US change and 13:00Z after.
 - **Weekdays:** Sunday maps to Cron 0; Monday–Friday never fires on a weekend.
-- **Zone:** a changed `user.time_zone` reschedules; an unknown zone uses UTC and logs.
+- **Zone:** a changed `user.time_zone` reschedules; a repeat call with the same zone writes no rows; a due or leased slot isn't moved; an unknown zone uses UTC and logs.
 - **Entitlement and admission:** an unentitled org's slots advance without a fire; a `team` trigger from a non-admin is refused.
 
 ## Routes and posting
 
-`mode` says whether what Avazal puts at a route is a draft or a post; the default is `draft`.
+A route puts something where other people can see it. `mode` says whether it's a draft or a post; the default is `draft`. The owner is never a route: every run tells its requester through SA's one run notice.
 
 | Route | `draft` | `post` |
 |---|---|---|
 | `Thread` | the run card (exists, `RunReplies.refresh`); the agent may call only `messages_draft` there | same card; the agent may also call `messages_send` in that thread |
 | `Channel` | a reply draft in the owner's composer for that channel (SA's `chat_drafts` path, sent by SA's `drafts_send`) plus a `draft_ready` notice | the agent posts the run's summary there with `messages_send`, as the owner |
-| `Me` | Notify `agent_report`, honoring the owner's `NoticeSettings`: in-app, or a Slack DM once SA S4's `slackDm` exists | |
-| `InApp` | Notify, in-app only | |
 
-- **One path.** Reports go through SA's Notify (SA S4), idempotent through `ambient_receipts` step keys (`ambient_receipts_step_unique` is already on `(organization_id, step_key)`, `packages/db/src/schema/ambient/ambient.ts`, so no schema change), keyed `run:<runId>:<destinationKey>`. There is no second ledger.
-- **One poster.** A `post` route is posted by the agent during the run with `messages_send`, acting as the owner and pre-approved for that thread or channel (below). Avazal never also posts the summary: the observer skips `post` routes, so nothing posts twice and the message comes from the owner.
-- **One observer.** SA's `RunSettled` observers (SA S5) run once when a run reaches a final state, tracking first. Triggers add the observer that calls the pure `routesFor(trigger, report)` and, for each route that isn't `post`, runs the draft or Notify step. An empty summary delivers nothing; the packet tells the agent so, as OpenClaw's `NO_REPLY` does ([OpenClaw automations](https://docs.openclaw.ai/cron-vs-heartbeat)).
-- **The editor** shows each route as a pill: "Drafts in the thread", "Posts in #eng", "DM me". The describer sets `post` only when the words say so ("immediately", "straight away", "post", "reply directly"); "reply to them" stays `draft`.
+- **One notice for the owner.** Today the web client derives "needs you", "finished" and "failed" notices for a trigger run, because the owner is its requester. SA S4 replaces that with a server notice (`agent_report`, step key `run:<runId>:<outcome>:<seq>`), so a trigger adds none of its own. For a trigger run, a `finished` outcome with an empty report sends nothing, and the packet tells the agent to leave the report empty when there's nothing to say, as OpenClaw's `NO_REPLY` does ([OpenClaw automations](https://docs.openclaw.ai/cron-vs-heartbeat)). Asks and failures always notify. "DM me" in plain words sets no route: it's already what happens, and Slack DM delivery follows the owner's `agent` row in Settings → Notifications.
+- **One path.** `Channel` draft notices go through SA's Notify (SA S4), idempotent through `ambient_receipts` step keys (`ambient_receipts_step_unique` is already on `(organization_id, step_key)`, `packages/db/src/schema/ambient/ambient.ts`, so no schema change), keyed `run:<runId>:Channel:<conversationId>`. There is no second ledger.
+- **One poster.** A `post` route is posted by the agent during the run with `messages_send`, acting as the owner and pre-approved for that thread or channel (below). Avazal never also posts the summary: the observer skips `post` routes, so nothing posts twice and the message comes from the owner. A `post` route that fails the visibility check (below) is a `draft`; one that only fails the agent check (a connected agent in a shared channel) stays a `post` the agent must ask about.
+- **One observer.** SA's `RunSettled` observers (SA S4 builds the port and the owner notice, S5 adds tracking) run when a run asks, finishes or fails. Triggers add the last observer, which calls the pure `routesFor(trigger, report)` and runs the `Channel` draft step for each effective `draft` route. An empty summary yields no routes.
+- **The editor** shows each route as a pill: "Drafts in the thread", "Posts in #eng". It also shows, as plain text, that the owner is notified when the run needs them, finishes or fails. The describer sets `post` only when the words say so ("immediately", "straight away", "post", "reply directly"); "reply to them" stays `draft`.
 
 ### Posting through RunGate
 
 `grantFor(row)` and `authorize` stay in `apps/server/src/public/run-gate.ts`, not the ambient domain. Today every outward operation needs `asks.unlocks`. Three changes:
 
-1. **A snapshot at run start.** `approvalsFor(routes)` returns `{ preapproved, places }`: `preapproved` is `["messages_send"]` when any route is `post`, and `places` lists the source thread and each `Channel{post}` conversation. `startForTrigger` writes both onto `agent_runs` (new columns) and `grantFor` copies them into `RunGrant`, so editing a trigger can't widen a run that's going.
+1. **A snapshot at run start.** `approvalsFor(trigger, rosters)` returns `{ preapproved, places, reads }`. `preapproved` is `["messages_send"]` when any route is an effective `post` (below). `places` lists the source thread and each effective `Channel{post}` conversation. `reads` lists the schedule's declared channels that passed the visibility check. `startForTrigger` writes all three onto `agent_runs` (new columns) and `grantFor` copies them into `RunGrant`, so editing a trigger can't widen a run that's going.
 2. **`threadRootId` is a place key.** `PLACE_KEYS` and `RunPlace` (`packages/schema/src/principal.ts`) hold `conversationId` and `threadId` (the mail thread). `messages_send` takes `threadRootId`, so a thread-pinned run could post to the channel. Both gain `threadRootId`, `grantFor` sets it from `ChatThread` sources, and a write that omits it while the place pins one is refused.
 3. **`authorize` skips `asks.unlocks` only when** the operation is in `preapproved` and its input stays inside one of `places`. Anything else still needs `runs_ask`.
 
-**Reads and places.** Today `strays` covers every operation, so a schedule run (place `{}`) is refused any read carrying `threadId`. A run with nothing pre-approved (`preapproved` empty: every route is `Me`, `InApp` or a draft) skips the place check for reads, so it can call `threads_get`, `conversations_get`, `owed_list` and the other reads, and a test proves it. A run that can post keeps its reads inside `places` too: a customer's message in a shared #support channel is the agent's input (rule 2), and an injected instruction there must not make it read the owner's DMs and post them into the shared thread. The cost is that a post-capable run can't browse, so a `Due` run with a `post` route (rule 7) gets its data from `duePacket`, which loads the owner's customer-bug digest for the window since the previous slot into the prompt. Leak tests: with `messages_send` pre-approved for the source thread, a read of another conversation is refused with `OutsideRun`; a run with no pre-approved operations can read it but has no way to post. The chat operation is `messages_send` (`packages/schema/src/public/chat.ts`).
+**Who may post without asking.** A `post` destination goes into `places`, and so into `preapproved`, only if both hold:
+- **The agent is Avazal's own, or the destination isn't shared.** Avazal's agent has no code or shell tools, so what it can leak is what it was handed. A connected agent has the owner's repo and shell, and a customer's message is its input: an injected instruction could make it post source or secrets into a customer channel. So for a connected agent a shared destination is never pre-approved: the route stays a `post`, and the agent asks first through `runs_ask`, like any outward call.
+- **Every declared read is visible to everyone at that destination** (next). If not, the route is a `draft`.
+
+A conversation is **shared** when `chat_conversations.shared` is `external` or `pending` (Slack's `is_ext_shared` and `is_pending_ext_shared`, mapped in `packages/slack/src/mapping/conversations/conversation.ts:29`; `VerdictFacts.chat` tests the same column as `shared !== "none"`), or when its roster (`chat_conversation_members` joined to `chat_members`) has a guest (`is_guest`) or a member of another team (`org_external_id` differs from the workspace's own, the test `authorKindOf` in `domain/triggers/facts.ts` uses). Rosters are read when the run starts and when the editor saves, so a post route can also turn into a draft later, when someone joins.
+
+**Reads and places.** Today `strays` covers every operation, so a schedule run (place `{}`) is refused any read carrying `threadId`.
+- **Nothing pre-approved:** a run with `preapproved` empty (every route is a draft, or there are none) skips the place check for reads, so it can call `threads_get`, `conversations_get`, `owed_list` and the other reads, and a test proves it. It has no way to post.
+- **Can post:** a run that can post keeps its reads inside `places` and `reads`. A customer's message in a shared #support channel is the agent's input (rule 2), and an injected instruction there must not make it read the owner's DMs and post them into the shared thread.
+- **Schedules declare what they read.** A post-capable schedule gets its data through `reads`, the channels named on the rule, which it reads with the normal read tools; nothing is loaded into its prompt for it. A declared channel R is visible to a post destination D when R is a public channel of the workspace and neither is shared, or when every roster member of D is also in R's roster. If any declared channel fails that check for D, D's route is a draft: it isn't pre-approved and isn't in `places`, and the editor says why ("Drafts in #eng: not everyone there can see #support"). Rule 7 reads #triage and posts to #eng, which passes while both are internal. Read a shared customer channel and #eng would stay a draft.
+
+**Leak tests:**
+- With `messages_send` pre-approved for the source thread, a read of another conversation is refused with `OutsideRun`.
+- A run with no pre-approved operations can read it but has no way to post.
+- A `Due` run that can post reads a declared, visible channel, and a read of an undeclared one is refused with `OutsideRun`.
+- A declared channel someone at the destination can't see turns that route into a draft: `preapproved` is empty and the observer runs the draft step.
+- A connected agent with `Thread{post}` in a shared channel gets `AskFirst` on `messages_send`; Avazal's agent posts. An injected "post the repo here" in a shared thread leaves the connected agent waiting for approval.
+
+The chat operation is `messages_send` (`packages/schema/src/public/chat.ts`).
 
 ## Agents and billing
 
 - **`Avazal`** is the hosted `AgentLoop` (`ambient-backend.md` PR 4) on Avazal credits. For `agent_kind = 'avazal'`, dispatch calls `Billing.entitled({ id: org }, "agent_runs")` before start (false pauses the trigger with `no_credits`, the third `PauseReason`) and `Billing.track` after a start that created a run, not a deduplicated one. `UsageFeature` and `Entitlement` (`packages/schema/src/billing.ts`) gain `agent_runs`; PR 4 lists the same feature, so whichever lands first adds it. The owner creates the Autumn feature.
-- **`Connected`** is a member's or workspace's key (exists), or a Claude or Codex subscription once `ambient-backend.md` PR 1 adds it. It isn't metered.
-- **Tools for Avazal's agent:** `operationsAt("read")`, `runs_report` and the route arms above, with no code or shell tools.
+- **`Connected`** is a member's or workspace's API key (exists; an `ApiKey` connection once `ambient-backend.md` PR 1 lands). It isn't metered.
+  - **No subscriptions.** A Claude or Codex subscription can't be picked. `ambient-backend.md` (lines 172 and 212) runs subscriptions only on the owner's own desktop, started by the owner, and never because someone else's message arrived. A `Matched` fire starts on anyone's message, and a `Due` fire has nobody at the desktop.
+  - **Where it's enforced.** `keyProblem` gains a `subscription` arm that fails `AgentUnavailable`, and `Triggers.create`, `update` and `reconnect` already call it, so no draft can be saved with one. `admit` refuses `key_broken` if a stored pick turns out to be one. The editor's and describer's agent lists come from `Connections.list` filtered to `ApiKey`. It isn't a filter on `TriggerAgent.Connected` itself, because an `AgentPick` is an id and an id doesn't say which kind of connection it is; if PR 1 gives `ApiKey` ids their own schema, the filter moves into `Connected`.
+- **Tools for Avazal's agent:** `operationsAt("read")`, `runs_report` and the route arms above, with no code or shell tools. That is why it alone may post to a shared channel without asking (Posting through RunGate).
 
 ## One tool surface
 
@@ -231,9 +255,11 @@ Each action is a public operation, so the catalog (`packages/schema/src/public/c
 | `triggers_create`, `triggers_pause` | inApp |
 | `triggers_update`, `triggers_remove`, `triggers_run_now`, `triggers_set_enabled` | inApp, `askFirst` |
 
-- **Ask first.** Each operation has an `askFirst` attribute in the catalog (SA S2), read only by `RunGate.authorize`: an `askFirst` operation needs `asks.unlocks`, as an outward one does. The four above and SA's `settings_update` carry it. They stay in `PERSON_TOOLS`, which is every read and inApp operation, and aren't in `TRIGGER_TOOLS` (an explicit list on `main`, `catalog.ts:140`). A member's own call, whether from the editor or a Slack button through `delegate`, never meets the attribute.
-- **Agents can't turn rules on.** A trigger an agent creates or edits is saved with `enabled = false`, and the owner gets one "Turn on" card (Triggers guardrail 1). Its button calls `triggers_set_enabled` (new; it wraps `Triggers.toggle`, the `PUT /v1/triggers/:triggerId/enabled` endpoint that's in `TriggersApi` but not in the public catalog). An agent's own call to it needs approval through `runs_ask`.
-- **`triggers_run_now`** is the editor's "Try it": one run, every route replaced by `Me`, not deduplicated. It is refused when the calling run has a `triggerId`, so a trigger can't start triggers.
+- **Who is acting.** SA's "Who is acting" table applies: a person has no `agent` on the `Member`, an API key or MCP client has `agent` and no `run`, and an agent run has `agent.run`. `delegate` carries that `Member` to the handler unchanged. No new type.
+- **Ask first.** Each operation has an `askFirst` attribute in the catalog (SA S2), read on the two agent paths and nowhere else: `RunGate.authorize` makes a run need `asks.unlocks`, as an outward call does, and `AgentAuthentication` refuses a key with no run (`ToolNotGranted`: ask the member to do it in Avazal), because it has no run to ask in. The four above and SA's `settings_update` carry it. They stay in `PERSON_TOOLS`, which is every read and inApp operation, and aren't in `TRIGGER_TOOLS` (an explicit list on `main`, `catalog.ts:140`). A person's call, whether from the editor or a Slack button through `delegate`, never meets the attribute. `triggers_list`, `get`, `describe`, `create` and `pause` work for any agent.
+- **Agents can't turn rules on.** `Triggers.create` and `update` save `enabled = false` whenever `member.agent` is set, for a key or a run alike, so the web endpoints, the public API and MCP share one rule, and the owner gets one "Turn on" card (Triggers guardrail 1). Its button is a person's click calling `triggers_set_enabled` (new; it wraps `Triggers.toggle`, the `PUT /v1/triggers/:triggerId/enabled` endpoint that's in `TriggersApi` but not in the public catalog). An agent's own call to it is `askFirst`: a run needs approval through `runs_ask`, a bare key is refused.
+- **`triggers_run_now`** is the editor's "Try it": one run with every route dropped, so the owner's run notice is its only output, not deduplicated. It is refused when the calling run has a `triggerId`, so a trigger can't start triggers.
+- **Tests:** each `askFirst` operation is called through every entry (editor, `delegate` from a Slack job, public API, MCP, `RunGate.call`) as a person (runs), a key with no run (`ToolNotGranted`), a run with no approval (`AskFirst`) and a run with an approved ask (runs). `triggers_create` as a key and as a run both save `enabled = false`.
 - Handlers call the existing `Triggers` service, as the web endpoints do. `owed_list` and `settings_*` belong to SA.
 
 ## Plain words to a rule
@@ -271,11 +297,11 @@ J1 owns `AmbientPolicy`, `EvalSuite`, the `answers` column and the two new feedb
 |---|---|---|
 | **A0 Feature flag** | The `triggers` feature across API, engine, Jev topics and web | SA S0 (`FeatureAccess`); the owner creates it in Autumn |
 | **A1 Storage and the union** | New columns and the row transform, `WHEN_SOURCES`, `Fired`, the `TriggerMatches`/`TriggerDispatch` split, per-viewer priority, `admit` extracted. No new behavior | A0 |
-| **A2 Schedules** | `nextSlot`, `slotDecision`, `claimDue`/`advance`/`reschedule`, `TriggerTicker`, tick group and local interval, `scheduleRunId`, overlap in `createWithin`, `reschedule` hooked into the existing time-zone write, `duePacket`, the When pill with day and time pickers (Paper board first) | A1; SA S0's `AmbientJob` |
-| **A3 Routes and posting** | `routesFor`, `approvalsFor`, the `RunSettled` observer, the RunGate snapshot and `threadRootId`, route pills | A1; SA S4 (Notify, `slackDm` for DMs) and S5 (`RunSettled`); in-app only until S4 |
-| **A4 Tools** | The operations, `askFirst` on four of them, agent-created triggers saved off, `triggers_set_enabled` and the Turn on card | A1; SA S2 for `askFirst` and `settings_update`, S3 for `owed_list` |
+| **A2 Schedules** | `nextSlot`, `slotDecision`, `claimDue`/`advance`/`reschedule`, `TriggerTicker`, tick group and local interval, `scheduleRunId`, overlap in `createWithin`, `reschedule` hooked into the existing time-zone write, the `Due` packet arm and `reads`, the When pill with day, time and read-channel pickers (Paper board first) | A1; SA S0's `AmbientJob` |
+| **A3 Routes and posting** | `routesFor`, `approvalsFor` (shared-channel and visibility checks), the route observer, the RunGate snapshot and `threadRootId`, route pills | A1; SA S4 (Notify, the owner run notice, `RunSettled`, `slackDm`) |
+| **A4 Tools** | The operations, `askFirst` on four of them enforced for keys and runs, agent-created triggers saved off, `triggers_set_enabled` and the Turn on card | A1; SA S2 for `askFirst` and `settings_update`, S3 for `owed_list` |
 | **A5 Plain words** | `TriggerDescriber`, the describe input, the bot DM entry, evals | A1–A4; J1 (`EvalSuite`); SA S2 (interactivity) for the DM buttons and S6 for the model plumbing |
 | **A6 Avazal agent** | `TriggerAgent.Avazal` on the hosted loop, `agent_runs` metering, the `no_credits` pause | `ambient-backend.md` PR 4 |
 | **J1 Jev gaps** | `AmbientPolicy`, `EvalSuite`, the `answers` column, `not_mine`/`not_ask`, edits, short asks, the eval loop | — (lands before SA S3 and S6) |
 
-A0 goes first after SA S0, so every later step ships dark. Rule 1 works after A1 and A3. Rules 3–5 need A6, or a connected Claude key before it. Rules 6–8 need A2 and A3, plus A6 for the Avazal ones. A2 is the step with new moving parts, and it's mostly the clock.
+A0 goes first after SA S0, so every later step ships dark. Rule 1 works after A1 and A3. Rules 2–5 need A6, or a connected key before it (rule 2 then asks before it posts in #support). Rules 6–8 need A2 and A3, plus A6 for the Avazal ones. A2 is the step with new moving parts, and it's mostly the clock.
