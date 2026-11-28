@@ -100,7 +100,7 @@ The owner decided the first four, and the three trigger rows, on 2026-11-28. The
 | `chat_tracking` | S5 | The table in `chat-requests.md` (`conversation_id`, `message_id` as the key, `state`, `owner_member_id`, `requester_member_id`, `source`, `nudge_at`, `opened_at`, `closed_at`), plus nullable `run_id`, `work_item_id`, `linear_issue_id`, `pull_request_url`, `pull_request_number`, `repo`, `shipped_at`, `told_at`, `told_message_id`. `sameTenant` FKs like `chat_later`. | Nothing records a claim today. Run origin facts (conversation, thread root, message, requester) stay on `agent_runs.source` and are not copied. |
 | `chat_accounts` (one column) | S4 | `home_opened_at`, next to `import_seen_at` | Who has opened Home, so refreshes reach only those Homes. `chat_accounts` already holds organization, user, workspace and member id, so there is no members table. |
 | `chat_drafts.source` | S6 | `SavedSource` gains `"assistant"`, and `chat_drafts_source_check` changes with it | Reply drafts reuse `chat_drafts`; see S6 |
-| `access_requests` | S8 | `id`, `organization_id`, `user_id`, `role`, `shared_channels` (sealed), `slipped`, `referrer_user_id`, `source_object_id`, `status`, `created_at`, `reviewed_at` | Nothing records a request today. Access lives only in Autumn. |
+| `access_requests` | S8 | `id`, `organization_id`, `user_id`, `email`, `referrer_user_id`, `source_object_id`, `status`, `created_at`, `reviewed_at` | Nothing records a request today. Access lives only in Autumn. |
 
 Shared pages add no tables of their own: links and views are `access_grants` and `access_events` rows (S9).
 
@@ -180,7 +180,7 @@ Paper boards come first, then the spec, then code, as `AGENTS.md` says. Backend 
 | Shortcut modal | Claim, start agent (pick agent), watch for ship, link to issue |
 | Settings → Slack | Reactions table (emoji picker, You / Avazal, shared-channels switch), trigger emoji |
 | Settings → Notifications | The #718 matrix, board N4 in Paper "Charlie 2" (page "Settings · Notifications · sources and Slack overlap"), gains the `urgent` row and a "Slack DM" column ("—" where it doesn't apply). The board changes first, then the N4 section of `docs/design/preferences-spec.md` (and `docs/plans/notification-settings.md` where it lists rows and columns), then S4's code. |
-| Request access | Three questions, then the sent, approved and not-yet states |
+| Request access | One email field (filled from sign-in when known) and a Request access button, then the sent, approved and not-yet states. No questions. |
 | Shared pages | List page, item page, the sign-in card and every state in `shared-pages.md` |
 
 - **Block Kit specs** go in `docs/design/slack-app-spec.md` (new).
@@ -541,11 +541,11 @@ Runs alongside S3–S4. It builds on `access-implementation.md` A0.2, where `Ens
   - Move the grant logic into an `AccessApprovals` service (`apps/server/src/billing/access-approvals.ts`) with `find(match)` and `approve(organizationId, features)`. The script becomes a thin CLI over it, so review and the script share one path. (The name `AccessGrants` is not used: it clashes with the grants in `access.md`.)
   - A `PendingAuthentication` middleware identifies the member but allows `AccessPending`, and only the request routes use it.
   - Add the `access_requests` table, `POST /v1/access/requests` and `GET /v1/access/requests/mine`.
-  - Add the D0 form on the waitlist page (Charlie skill), with its sent and not-yet states.
+  - Add the D0 form on the waitlist page (Charlie skill): one email field, filled from the session's email when there is one, and one button. It has sent and not-yet states. There are no other questions.
   - A referral is `?via=<userId>&from=<objectId>` on shared-page and invite links. It's kept through sign-in and stored on the request.
-  - Add `grant-access --review`, which lists pending requests with their answers, and `--approve <id>`, which approves access plus the `assistant` feature and marks the request approved.
+  - Add `grant-access --review`, which lists pending requests by email and referral, and `--approve <id>`, which approves access plus the `assistant` feature and marks the request approved.
 - **Done when:**
-  - A request with a referral stores it, and its shared channels are sealed.
+  - A request stores its email and, when present, its referral. A second request from the same user updates the first.
   - Approving it flips the waitlist page to the app on the next focus.
   - The script and review share `AccessApprovals` tests.
   - There are screenshots of the form and its states, light and dark.
