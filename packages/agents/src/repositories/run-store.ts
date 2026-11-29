@@ -330,7 +330,7 @@ export const RunStoreLive = Layer.effect(
     });
 
     const contained = Effect.catchAllCause((cause: Cause.Cause<unknown>) =>
-      Effect.logWarning("run settled failed", cause)
+      Effect.logError("run settled failed", cause)
     );
 
     const settle = Effect.fn("RunStore.settle")(function* (
