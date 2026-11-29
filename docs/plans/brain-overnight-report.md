@@ -55,8 +55,9 @@ A0.2, S8 and S9a change sign-in and sign-up for every org, not only `assistant`/
 | Property | Break-it at `FC_RUNS=10000` on bdda083: all 6 `*.property.test.ts` files pass (ai 4, ambient 17, mail 2, scheduling 6). `drafts` and `mime` honour `FC_RUNS` only with #799 (BD-018), where they pass 4/4 and 2/2 at 10,000 runs |
 | Integration | b17712c: packages/ambient 26/26, packages/chat 80/80, apps/server 281/281; 0 leaked resources |
 | E2e | E2 subset only (see E2 checkpoints): all pass on bdda083 except `40-slack-agent-runs:210` (BD-017, stale spec). The full suite runs at E3 |
-| Contract | — |
-| Real Slack | not run: the owner skipped applying `infra/slack/manifest.dev.yml` (BD-003), so real-Slack Home, modal and unfurl checks were not run; fake Slack only |
+| Contract | E3 on bdda083: `bun run test:contract` 244 pass, 2 skip (the Linear fake against real GraphQL; real Slack list views), 0 fail |
+| Real Slack | not run: `test:slack-session` reports `SLACK_PARITY_STATE` expired (`invalid_auth`), so T3 is skipped until a person recaptures it (`bun apps/desktop/e2e/real-slack/capture.ts`). Separately, the owner skipped applying `infra/slack/manifest.dev.yml` (BD-003), so real-Slack Home, modal and unfurl checks can't run either; fake Slack only |
+| Quarantined integration | `E2E_QUARANTINE=only bun run test:integration apps/server` on bdda083: 11 pass, 8 fail (chat surfaces 5, BD-019; calendar API 2; Gmail push 1). All four files have been quarantined since before brain (#327) |
 | Evals | brain @ 7ae67b1, keys from Infisical dev `/ai` and `/anthropic`. Classify: all 7 targets pass (tabs 82/82, needs_reply precision 32/32, injection 7/7, p95 87 ms, $0.041 per 1,000) ([report](../../packages/ai/evals/reports/2026-11-29-classify.md)). Drafts (Haiku 5.5, judged by Sonnet 5.5), run twice: required gaps 31/32 both runs (draft-10, then draft-08); length 31/32 both runs (draft-25, ratio 0.45); voice 3.97 then 4.00 (target ≥ 4); invented facts 0 then 1 (draft-08 commits to a talk date). The 2026-10-19 baseline report passed all four (voice 4.13), but L3 re-ran that baseline commit (6e3ab869c) with the same models, and one run in two failed with 2 invented facts (draft-10, draft-31). So most of this is run-to-run noise, not a brain regression. L3's prompt fix is #798 (not merged): its last two runs had gaps 33/33 and one miss each, in different cases. Also, in 3 of L3's 12 runs the Sonnet judge returned output that failed its own schema even after retries, so a case went unjudged and counted as missing its gaps. That makes single drafts scores unreliable. Rescore after #798 merges ([run 2 report](../../packages/ai/evals/reports/2026-11-29-drafts.md)) |
 | Owed precision (200 messages, model-judged, for the owner) | — |
 
@@ -70,13 +71,19 @@ A0.2, S8 and S9a change sign-in and sign-up for every org, not only `assistant`/
 
 Implemented —/297 · failing-marked —
 
+Web chat fuzz (`22-chat-fuzz`, 40 steps per seed, bdda083 with #801): seeds 4–13 and 17–19 pass. Seeds 14, 15, 16 and 20 pass on a rerun after two more engine fixes: re-hover when a row reflows under the pointer, and return to chat through the rail instead of ⌘1, which is BD-021. Before #801, seeds 1, 4, 6, 7 and 8 failed on engine false positives (BD-020). The quarantined seeds 1–3 are still to be run.
+
 ## Defects
 
-Open P0 0 · P1 2 (BD-013, L5 + L0: Slack Approve on a run's ask skips `Asks.decide`. BD-014, L1 + L2: a large Slack list never loads, and lists over 1,000 items are cut) · P2 5 (BD-003, owner. BD-015 and BD-016, coordinator to assign: two mail e2e specs that also fail on `main`. BD-017, L2: `40-slack-agent-runs` expects the pre-#637 "Claude" name. BD-018, L7: two property suites ignored `FC_RUNS`, fix in #799) · P3 0 · fixed overnight 9 (BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-011, BD-012; BD-011 is still on `main`, which is left untouched); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
+Open P0 0 · P1 2 (BD-013, L5 + L0: Slack Approve on a run's ask skips `Asks.decide`. BD-014, L1 + L2: a large Slack list never loads, and lists over 1,000 items are cut) · P2 8 (BD-003, owner. BD-015 and BD-016, coordinator to assign: two mail e2e specs that also fail on `main`. BD-017, L2: `40-slack-agent-runs` expects the pre-#637 "Claude" name. BD-018, L7: two property suites ignored `FC_RUNS`, fix in #799. BD-019, L2: the quarantined chat-surfaces integration file fails 5 cases on stale link and list shapes. BD-020, L7: chat-fuzz false failures, fix in #801. BD-021, coordinator to assign: ⌘1 does nothing on a directly loaded Settings or Mail page) · P3 0 · fixed overnight 9 (BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-011, BD-012; BD-011 is still on `main`, which is left untouched); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
 
 ## Screenshots
 
 Not taken yet (§7, E3). Unverified surfaces: —
+
+## Incidents
+
+- 10:30Z, L7: while it generated `.e2e/e2e.env` for E3, a key-name listing split a multi-line value and printed the `GCP_SA_KEY_JSON` service-account key into L7's own thread log. It was not pushed or shared. The owner had already decided to keep that key after an earlier exposure, so it was not rotated. L7 now lists env names with a key-only parser.
 
 ## Local follow-ups for the owner
 
