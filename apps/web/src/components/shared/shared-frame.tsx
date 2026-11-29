@@ -31,7 +31,7 @@ export function SharedFrame({
   viewers,
 }: {
   readonly children: ReactNode;
-  readonly conversation: Conversation;
+  readonly conversation: Conversation | null;
   readonly id: string;
   readonly object: AccessibleObject;
   readonly viewers: readonly PresenceViewer[];
@@ -56,15 +56,19 @@ export function SharedFrame({
           </span>
           <span className={CRUMB}>{object.workspaceName}</span>
           {CARET}
-          <span className="flex min-w-0 items-center gap-1">
-            <ConversationIcon
-              aria-hidden
-              className="size-3.25 shrink-0 text-ink-faint"
-              conversation={conversation}
-            />
-            <span className={CRUMB}>{object.conversationName}</span>
-          </span>
-          {CARET}
+          {conversation === null ? null : (
+            <>
+              <span className="flex min-w-0 items-center gap-1">
+                <ConversationIcon
+                  aria-hidden
+                  className="size-3.25 shrink-0 text-ink-faint"
+                  conversation={conversation}
+                />
+                <span className={CRUMB}>{conversation.name}</span>
+              </span>
+              {CARET}
+            </>
+          )}
           <h1 className="truncate font-semibold text-ink text-message leading-5">
             {object.title}
           </h1>

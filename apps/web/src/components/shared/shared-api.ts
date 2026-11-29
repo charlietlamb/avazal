@@ -1,10 +1,10 @@
-import { RunState } from "@avazal/schema/agents/runs/events";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { ResolvedRefs } from "@avazal/schema/refs/refs-api";
 import {
   SharedCard,
   SharedObject,
   SharedRole,
+  SharedRun,
 } from "@avazal/schema/shared/api";
 import {
   Task,
@@ -45,31 +45,14 @@ const SharedDoc = Schema.TaggedStruct("Doc", {
   blocks: Schema.Array(DocBlock),
 });
 
-const RunStep = Schema.Struct({
-  label: Schema.String,
-  detail: Schema.optional(Schema.String),
-});
-
-const SharedRun = Schema.TaggedStruct("Run", {
-  ...SharedPlace.fields,
-  title: Schema.String,
-  agentName: Schema.String,
-  runBy: Schema.String,
-  state: RunState,
-  startedAt: Schema.DateFromString,
-  endedAt: Schema.NullOr(Schema.DateFromString),
-  prompt: Schema.String,
-  steps: Schema.Array(RunStep),
-  answer: Schema.Array(Schema.String),
-});
-
 const AccessibleObject = Schema.Union(
   Schema.extend(SharedList.omit("viewer"), SharedAccess),
   Schema.extend(SharedItem.omit("viewer"), SharedAccess),
   Schema.extend(SharedDoc, SharedAccess),
-  Schema.extend(SharedRun, SharedAccess)
+  Schema.extend(SharedRun.omit("viewer"), SharedAccess)
 );
 export type AccessibleObject = typeof AccessibleObject.Type;
+export type PlacedObject = Exclude<AccessibleObject, { _tag: "Run" }>;
 export type ListObject = Extract<AccessibleObject, { _tag: "List" | "Item" }>;
 export type ReadObject = Extract<AccessibleObject, { _tag: "Doc" | "Run" }>;
 export type SharedDocObject = Extract<ReadObject, { _tag: "Doc" }>;

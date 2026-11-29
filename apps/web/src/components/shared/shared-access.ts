@@ -10,10 +10,12 @@ export const isMember = (viewer: SharedViewer) => viewer._tag === "Member";
 
 export const canEdit = (viewer: SharedViewer) => viewer._tag !== "Link";
 
-export const partnerOf = (object: AccessibleObject) =>
-  object.viewer._tag === "Guest"
-    ? object.viewer.teamName
-    : object.partnerTeamName;
+export const partnerOf = (object: AccessibleObject) => {
+  if (object.viewer._tag === "Guest") {
+    return object.viewer.teamName;
+  }
+  return object._tag === "Run" ? undefined : object.partnerTeamName;
+};
 
 export const readOnlySource = (source: TaskSource): TaskSource => ({
   ...source,

@@ -7,10 +7,7 @@ import {
 } from "@/chat/directory/directory-backend";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import type { ChatDirectory } from "@/components/chat/shell/chat-context";
-import type {
-  AccessibleObject,
-  ListObject,
-} from "@/components/shared/shared-api";
+import type { ListObject, PlacedObject } from "@/components/shared/shared-api";
 import { tasksQuery } from "@/tasks/api/tasks-queries";
 
 const SHARED_CAPABILITIES: ChatCapabilities = {
@@ -29,12 +26,12 @@ const SHARED_CAPABILITIES: ChatCapabilities = {
   linkOut: { label: "Slack" },
 };
 
-const tabsOf = (object: AccessibleObject): Conversation["tabs"] =>
+const tabsOf = (object: PlacedObject): Conversation["tabs"] =>
   object._tag === "List" || object._tag === "Item"
     ? [{ kind: "list", label: object.title, fileId: object.fileId }]
     : [];
 
-export const sharedConversation = (object: AccessibleObject): Conversation => ({
+export const sharedConversation = (object: PlacedObject): Conversation => ({
   id: object.conversationId,
   workspaceId: object.workspaceId,
   externalId: ExternalId.make(object.conversationId),
@@ -54,7 +51,7 @@ export const sharedConversation = (object: AccessibleObject): Conversation => ({
 });
 
 export const sharedDirectory = (
-  object: AccessibleObject,
+  object: PlacedObject,
   now: Date
 ): ChatDirectory => ({
   capabilities: SHARED_CAPABILITIES,
