@@ -93,6 +93,11 @@ test("A2.3: an owner shares a contact with a teammate, changes the level and rem
     .fill("Priya Share");
   await dialog.getByRole("option", { name: TEAMMATE }).click();
   await dialog.getByRole("button", { name: `Share with ${TEAMMATE}` }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("main").getByText(`Shared with ${TEAMMATE}`)
+  ).toBeVisible();
+  await page.getByRole("main").getByRole("button", { name: "Share" }).click();
 
   const row = access.getByRole("button", { name: `Access for ${TEAMMATE}` });
   await expect(row).toBeVisible();
