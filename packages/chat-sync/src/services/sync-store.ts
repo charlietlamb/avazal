@@ -1,10 +1,14 @@
+import {
+  type ChatDelivery,
+  claimDelivery,
+  releaseDelivery,
+} from "@avazal/chat/repositories/chat-deliveries";
 import { importable } from "@avazal/chat/repositories/db/importable";
 import { joinedMembership } from "@avazal/chat/repositories/members/membership";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
   chatConversation,
-  chatDelivery,
   chatMembership,
   chatWorkspace,
 } from "@avazal/db/schema";
@@ -25,7 +29,17 @@ import {
   toConversationId,
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  sql,
+} from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 
 const decodeHistoryDays = Schema.decodeUnknownSync(StoredHistoryDays);
@@ -73,6 +87,17 @@ export const toSyncConversation = (row: {
   accountId: toAccountId(row.accountId),
 });
 
+const toSyncWorkspace = (
+  row: Omit<SyncWorkspace, "id" | "externalId"> & {
+    readonly externalId: string;
+    readonly id: string;
+  }
+): SyncWorkspace => ({
+  ...row,
+  id: toWorkspaceId(row.id),
+  externalId: ExternalId.make(row.externalId),
+});
+
 export const activeMembership = and(
   isNull(chatMembership.leftAt),
   eq(chatAccount.status, "active")
@@ -97,8 +122,8 @@ export interface SyncStoreShape {
     externalId: ExternalId
   ) => Effect.Effect<Option.Option<ConversationId>>;
   readonly forgetDelivery: (
-    provider: ChatProviderId,
-    deliveryId: string
+    workspaceId: ChatWorkspaceId,
+    delivery: ChatDelivery
   ) => Effect.Effect<void>;
   readonly importable: (
     workspaceId: ChatWorkspaceId,
@@ -110,14 +135,17 @@ export interface SyncStoreShape {
   readonly knownConversations: (
     workspaceId: ChatWorkspaceId,
     externalIds: readonly string[]
-  ) => Effect.Effect<ReadonlySet<string>>;
+  ) => Effect.Effect<ReadonlyMap<string, ConversationId>>;
+  readonly messagedConversations: (
+    accountId: ChatAccountId
+  ) => Effect.Effect<readonly SyncConversation[]>;
   readonly recentConversations: (
     accountId: ChatAccountId,
     limit: number
   ) => Effect.Effect<readonly SyncConversation[]>;
   readonly recordDelivery: (
-    provider: ChatProviderId,
-    deliveryId: string
+    workspaceId: ChatWorkspaceId,
+    delivery: ChatDelivery
   ) => Effect.Effect<boolean>;
   readonly setHistoryDays: (
     workspaceId: ChatWorkspaceId,
@@ -129,7 +157,7 @@ export interface SyncStoreShape {
   readonly workspacesFor: (
     provider: ChatProviderId,
     externalId: string
-  ) => Effect.Effect<readonly ChatWorkspaceId[]>;
+  ) => Effect.Effect<readonly SyncWorkspace[]>;
 }
 
 export class SyncStore extends Context.Tag("@avazal/chat-sync/SyncStore")<
@@ -151,6 +179,19 @@ export const SyncStoreLive = Layer.effect(
           eq(chatMembership.conversationId, chatConversation.id)
         )
         .innerJoin(chatAccount, eq(chatAccount.id, chatMembership.accountId));
+    const workspaceRows = () =>
+      db
+        .select({
+          id: chatWorkspace.id,
+          organizationId: chatWorkspace.organizationId,
+          provider: chatWorkspace.provider,
+          externalId: chatWorkspace.externalId,
+          retentionDays: chatWorkspace.retentionDays,
+          historyDays: chatWorkspace.historyDays,
+          importMode: chatWorkspace.importMode,
+          status: chatWorkspace.status,
+        })
+        .from(chatWorkspace);
 
     return SyncStore.of({
       setHistoryDays: (workspaceId, historyDays) =>
@@ -173,41 +214,22 @@ export const SyncStoreLive = Layer.effect(
         ),
       workspace: (workspaceId) =>
         traced("workspace")(() =>
-          db
-            .select({
-              id: chatWorkspace.id,
-              organizationId: chatWorkspace.organizationId,
-              provider: chatWorkspace.provider,
-              externalId: chatWorkspace.externalId,
-              retentionDays: chatWorkspace.retentionDays,
-              historyDays: chatWorkspace.historyDays,
-              importMode: chatWorkspace.importMode,
-              status: chatWorkspace.status,
-            })
-            .from(chatWorkspace)
-            .where(eq(chatWorkspace.id, workspaceId))
+          workspaceRows().where(eq(chatWorkspace.id, workspaceId))
         ).pipe(
           Effect.map(([row]) =>
-            Option.map(Option.fromNullable(row), (found) => ({
-              ...found,
-              id: toWorkspaceId(found.id),
-              externalId: ExternalId.make(found.externalId),
-            }))
+            Option.map(Option.fromNullable(row), toSyncWorkspace)
           )
         ),
       workspacesFor: (provider, externalId) =>
         traced("workspacesFor")(() =>
-          db
-            .select({ id: chatWorkspace.id })
-            .from(chatWorkspace)
-            .where(
-              and(
-                eq(chatWorkspace.provider, provider),
-                eq(chatWorkspace.externalId, externalId),
-                ne(chatWorkspace.status, "disconnected")
-              )
+          workspaceRows().where(
+            and(
+              eq(chatWorkspace.provider, provider),
+              eq(chatWorkspace.externalId, externalId),
+              ne(chatWorkspace.status, "disconnected")
             )
-        ).pipe(Effect.map((rows) => rows.map((row) => toWorkspaceId(row.id)))),
+          )
+        ).pipe(Effect.map((rows) => rows.map(toSyncWorkspace))),
       activeAccounts: (workspaceId) =>
         traced("activeAccounts")(() =>
           db
@@ -269,10 +291,13 @@ export const SyncStoreLive = Layer.effect(
         ),
       knownConversations: (workspaceId, externalIds) =>
         externalIds.length === 0
-          ? Effect.succeed(new Set<string>())
+          ? Effect.succeed(new Map<string, ConversationId>())
           : traced("knownConversations")(() =>
               db
-                .select({ externalId: chatConversation.externalId })
+                .select({
+                  id: chatConversation.id,
+                  externalId: chatConversation.externalId,
+                })
                 .from(chatConversation)
                 .where(
                   and(
@@ -281,7 +306,15 @@ export const SyncStoreLive = Layer.effect(
                   )
                 )
             ).pipe(
-              Effect.map((rows) => new Set(rows.map((row) => row.externalId)))
+              Effect.map(
+                (rows) =>
+                  new Map(
+                    rows.map((row) => [
+                      row.externalId,
+                      toConversationId(row.id),
+                    ])
+                  )
+              )
             ),
       conversation: (conversationId) =>
         traced("conversation")(() =>
@@ -316,6 +349,16 @@ export const SyncStoreLive = Layer.effect(
             and(eq(chatMembership.accountId, accountId), activeMembership)
           )
         ).pipe(Effect.map((rows) => rows.map(toSyncConversation))),
+      messagedConversations: (accountId) =>
+        traced("messagedConversations")(() =>
+          memberConversations().where(
+            and(
+              eq(chatMembership.accountId, accountId),
+              activeMembership,
+              isNotNull(chatConversation.latestMessageAt)
+            )
+          )
+        ).pipe(Effect.map((rows) => rows.map(toSyncConversation))),
       joinedConversations: (accountId) =>
         traced("joinedConversations")(() =>
           memberConversations().where(
@@ -329,29 +372,16 @@ export const SyncStoreLive = Layer.effect(
           Effect.map((rows) => rows.map(toSyncConversation)),
           Effect.annotateLogs({ accountId })
         ),
-      recordDelivery: (provider, deliveryId) =>
-        Effect.gen(function* () {
-          const receivedAt = new Date(yield* Clock.currentTimeMillis);
-          const inserted = yield* traced("recordDelivery")(() =>
-            db
-              .insert(chatDelivery)
-              .values({ provider, deliveryId, receivedAt })
-              .onConflictDoNothing()
-              .returning({ deliveryId: chatDelivery.deliveryId })
-          );
-          return inserted.length > 0;
-        }),
-      forgetDelivery: (provider, deliveryId) =>
+      recordDelivery: (workspaceId, delivery) =>
+        Effect.flatMap(Clock.currentTimeMillis, (now) =>
+          traced("recordDelivery")(() =>
+            claimDelivery(db, workspaceId, delivery, new Date(now))
+          )
+        ),
+      forgetDelivery: (workspaceId, delivery) =>
         traced("forgetDelivery")(() =>
-          db
-            .delete(chatDelivery)
-            .where(
-              and(
-                eq(chatDelivery.provider, provider),
-                eq(chatDelivery.deliveryId, deliveryId)
-              )
-            )
-        ).pipe(Effect.asVoid, Effect.annotateLogs({ deliveryId })),
+          releaseDelivery(db, workspaceId, delivery)
+        ).pipe(Effect.asVoid),
       recentConversations: (accountId, limit) =>
         traced("recentConversations")(() =>
           memberConversations()

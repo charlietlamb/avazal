@@ -3,10 +3,7 @@ import type {
   RichText,
   RichTextBlock,
 } from "@avazal/schema/chat/messages/rich-text";
-import type {
-  ComposerToken,
-  TokenLabels,
-} from "@/chat/composer/editor/composer-tokens";
+import type { ComposerToken } from "@/chat/composer/editor/composer-tokens";
 
 export interface Mentionable {
   readonly label: string;
@@ -27,6 +24,27 @@ const WORD_CHAR = /[\p{L}\p{N}_]/u;
 
 const tokenKey = (token: ComposerToken) => JSON.stringify(token);
 
+interface Indexed {
+  readonly lower: string;
+  readonly mentionable: Mentionable;
+}
+
+type MentionIndex = ReadonlyMap<string, readonly Indexed[]>;
+
+const indexMentionables = (mentionables: readonly Mentionable[]) => {
+  const index = new Map<string, Indexed[]>();
+  for (const mentionable of mentionables) {
+    const lower = mentionable.label.toLowerCase();
+    const first = lower.charAt(0);
+    const bucket = index.get(first) ?? [];
+    bucket.push({ lower, mentionable });
+    if (first !== "") {
+      index.set(first, bucket);
+    }
+  }
+  return index;
+};
+
 const fitsAt = (lower: string, at: number, label: string) =>
   lower.startsWith(label, at) &&
   !WORD_CHAR.test(lower.charAt(at + label.length));
@@ -34,12 +52,11 @@ const fitsAt = (lower: string, at: number, label: string) =>
 const bestMatch = (
   lower: string,
   at: number,
-  mentionables: readonly Mentionable[]
+  index: MentionIndex
 ): Mentionable | null => {
-  const fits = mentionables
-    .filter(
-      ({ label }) => label !== "" && fitsAt(lower, at, label.toLowerCase())
-    )
+  const fits = (index.get(lower.charAt(at)) ?? [])
+    .filter((entry) => fitsAt(lower, at, entry.lower))
+    .map((entry) => entry.mentionable)
     .toSorted(
       (left, right) =>
         right.label.length - left.label.length || left.priority - right.priority
@@ -57,9 +74,9 @@ const bestMatch = (
   return rivals.length === 0 ? best : null;
 };
 
-export const pasteMentions = (
+const splitMentions = (
   text: string,
-  mentionables: readonly Mentionable[]
+  mentionables: MentionIndex
 ): readonly PastePiece[] => {
   const lower = text.toLowerCase();
   const pieces: PastePiece[] = [];
@@ -86,62 +103,44 @@ export const pasteMentions = (
   return pieces;
 };
 
-const mentionId = (token: ComposerToken) => {
-  switch (token._tag) {
-    case "MemberMention":
-      return `member:${token.memberId}`;
-    case "GroupMention":
-      return `group:${token.groupId}`;
-    default:
-      return tokenKey(token);
-  }
+export const mentionMatcher = (mentionables: readonly Mentionable[]) => {
+  const index = indexMentionables(mentionables);
+  return (text: string) => splitMentions(text, index);
 };
+
+export const pasteMentions = (
+  text: string,
+  mentionables: readonly Mentionable[]
+): readonly PastePiece[] => mentionMatcher(mentionables)(text);
 
 const mentionInlines = (
   inlines: readonly Inline[],
-  split: (text: string) => readonly PastePiece[],
-  labels: Map<string, string>
+  split: (text: string) => readonly PastePiece[]
 ): readonly Inline[] =>
   inlines.flatMap((inline): readonly Inline[] => {
     if (inline._tag !== "Text" || inline.style?.code === true) {
       return [inline];
     }
-    return split(inline.text).map((piece) => {
-      if (piece._tag === "Text") {
-        return { ...inline, text: piece.text };
-      }
-      labels.set(mentionId(piece.token), piece.label);
-      return piece.token;
-    });
+    return split(inline.text).map((piece) =>
+      piece._tag === "Text" ? { ...inline, text: piece.text } : piece.token
+    );
   });
 
 export const markupMentions = (
   content: RichText,
   split: (text: string) => readonly PastePiece[]
-) => {
-  const labels = new Map<string, string>();
-  const blocks = content.blocks.map((block): RichTextBlock => {
+): RichText => ({
+  blocks: content.blocks.map((block): RichTextBlock => {
     switch (block._tag) {
       case "Code":
         return block;
       case "List":
         return {
           ...block,
-          items: block.items.map((item) => mentionInlines(item, split, labels)),
+          items: block.items.map((item) => mentionInlines(item, split)),
         };
       default:
-        return {
-          ...block,
-          inlines: mentionInlines(block.inlines, split, labels),
-        };
+        return { ...block, inlines: mentionInlines(block.inlines, split) };
     }
-  });
-  return {
-    content: { blocks },
-    labelled: (base: TokenLabels): TokenLabels => ({
-      ...base,
-      member: (id) => labels.get(`member:${id}`) ?? base.member(id),
-      group: (id) => labels.get(`group:${id}`) ?? base.group(id),
-    }),
-  };
-};
+  }),
+});

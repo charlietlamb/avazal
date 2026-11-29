@@ -14,6 +14,7 @@ import {
   conversation,
   joined,
   message,
+  person,
   setUpWorkspace,
   upsert,
   x,
@@ -84,28 +85,6 @@ const canvasFile = (id: string, title: string): ChatChange => ({
     deletedAt: null,
   },
   source: { url: null, thumbUrl: null },
-});
-
-const person = (id: string, displayName: string): ChatChange => ({
-  _tag: "MemberUpserted",
-  member: {
-    externalId: x(id),
-    orgExternalId: null,
-    kind: "person",
-    name: id.toLowerCase(),
-    displayName,
-    title: null,
-    email: null,
-    avatarUrl: null,
-    avatarImages: [],
-    timeZone: null,
-    pronouns: null,
-    fields: [],
-    status: null,
-    deleted: false,
-    guest: false,
-    admin: false,
-  },
 });
 
 it.effect(

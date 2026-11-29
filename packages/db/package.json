@@ -10,6 +10,7 @@
     "./config": "./src/config.ts",
     "./listen": "./src/listen.ts",
     "./migrations": "./src/migrations.ts",
+    "./pg-error": "./src/pg-error.ts",
     "./schema": "./src/schema.ts",
     "./schema/crypto/columns": "./src/schema/crypto/columns.ts",
     "./traced-query": "./src/traced-query.ts",
@@ -18,7 +19,7 @@
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
-    "test": "bun test --pass-with-no-tests",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "db:generate": "drizzle-kit generate --config drizzle.config.ts",
     "db:migrate": "drizzle-kit migrate --config drizzle.config.ts",
     "db:studio": "drizzle-kit studio --config drizzle.config.ts"

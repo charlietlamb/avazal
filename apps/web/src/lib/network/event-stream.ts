@@ -23,6 +23,7 @@ interface EventStreamOptions<Timer> {
   readonly clearTimer: (timer: Timer) => void;
   readonly create: () => EventStreamSource;
   readonly listeners: Readonly<Record<string, (data: unknown) => void>>;
+  readonly onLost?: () => void;
   readonly onMessage: (data: unknown) => void;
   readonly onOpen: () => void;
   readonly presence?: StreamPresence;
@@ -37,6 +38,7 @@ export const connectEventStream = <Timer>({
   clearTimer,
   create,
   listeners,
+  onLost,
   onMessage,
   onOpen,
   presence,
@@ -55,8 +57,11 @@ export const connectEventStream = <Timer>({
       clearTimer(timer);
       timer = undefined;
     }
-    source?.close();
-    source = undefined;
+    if (source !== undefined) {
+      onLost?.();
+      source.close();
+      source = undefined;
+    }
   };
 
   const open = () => {
@@ -75,7 +80,11 @@ export const connectEventStream = <Timer>({
       opened.addEventListener(type, (event) => listener(event.data));
     }
     opened.onerror = () => {
-      if (disposed || opened.readyState !== CLOSED) {
+      if (disposed) {
+        return;
+      }
+      onLost?.();
+      if (opened.readyState !== CLOSED) {
         return;
       }
       opened.close();

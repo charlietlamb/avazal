@@ -279,6 +279,7 @@
 
   --transition-duration-instant: 1ms;
   --transition-duration-exit: 100ms;
+  --transition-duration-control: 120ms;
   --transition-duration-tooltip: 125ms;
   --transition-duration-hover: 150ms;
   --transition-duration-enter: 150ms;

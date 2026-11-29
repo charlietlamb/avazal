@@ -52,8 +52,8 @@ Source: Paper "Charlie 2", page "Avazal run" (`p-2D-0`). Boards: B39O-0 (A2 pick
 
 - **Picker (A2).** One row per usable connection, badge from `accessBadge`: "your plan · {Mac}" with the online dot, "routine", the OAuth account, "API key ••••hint", "Shared · …". "Connect an agent…" opens settings with the dialog. A plan picked while its Mac is offline shows a grey dot on the chip.
 - **Route notice (A2).** Under the composer, from `routeNotice`. In the desktop app an offline Mac reads "{Mac} is offline. The run starts when it's back." with "Use {short}" for the same agent's next connection. In the browser a plan reads "Your {plan} plan runs from the Avazal app on your Mac." with "Open in {agent} ↗", and Start is disabled.
-- **Connect an agent (A3).** One dialog. Agents with several routes are grouped with their routes nested in `ROUTES` order (best first); single-route agents follow as named rows. Each row ends in its `ROUTE_COPY.action`, the connected hint, "Shared", or Reconnect when broken. Steps: key paste (the key's prefix picks the agent), routine paste (URL and token, personal), Mac link (lists registered Macs with each CLI's version, sign-in and plan), OAuth (opens sign-in in a new tab, then waits and polls until the connection arrives), connected, broken (`ROUTE_COPY.broken` and `reconnect`), failed.
-- **Settings (A6).** "Yours", "Shared with {workspace}", then one card per registered Mac headed by its name and "Seen {ago}", with a row per CLI: version · signed in · plan, and its repo count. Rows show Online/Offline for plans and the broken label with Reconnect.
+- **Connect an agent (E · Dropdown).** Paper "Avazal 2", page "Connect an agent · redesign" (`p-2I-1`), board BCSI-0 (E1–E5 dialog, P1–P4 page); supersedes B3FX-0 and B42A-0. A form-width dialog: an "Agent" dropdown (shared `LabelledSelect`, agent mark + name, `CONNECTABLE` order), then a "Connect with" segmented choice only when `routesOf` returns more than one route, best first and preselected. Below it the chosen route inline: key field (the key's prefix redirects to its agent), routine paste (URL and token, personal), OAuth (sign-in in a new tab, waiting, connected as), Mac link (registered Macs with version · sign-in · plan) or "Waiting for your Mac" when none is online. One primary button; no other agents and no statuses.
+- **Coding agents page (E · P1–P4).** Only what the user connected. "Connections": agent mark, name, route detail (wraps), Online/Offline/Connected or the `ROUTE_COPY.broken` label with Reconnect, which reopens the dialog preselected on that agent and route. "Computers": one row per Mac with Online or "Offline · seen {ago}", its tools nested beneath with their mark, plan · version · repos and Signed in/Signed out. Empty is one line, "No agents connected yet.", with the Connect an agent button.
 - **Link-only run card (A8).** Any run whose route has `transport: "link"` shows "Working in {agent}", "Waiting for its pull request · started {ago}", the route's short label and "Open in {agent} ↗" until it settles; the settled card then shows the pull request.
 
 | Board element | Source |
@@ -67,7 +67,23 @@ Source: Paper "Charlie 2", page "Avazal run" (`p-2D-0`). Boards: B39O-0 (A2 pick
 | Plan online, device name | `Access.Device` |
 | Link-only card | `RunView.access`, `routeOf(...).transport`, `RunView.externalUrl` |
 
+## Identities (I5)
+
+Source: Paper "Avazal 2", page "Connect an agent · redesign", Identities · A boards (B8M9-3). Plan: `docs/plans/agent-identities.md` phase I5. Owner: `apps/web/src/components/settings/agents/identities/`.
+
+- **List.** Title "Identities". A bot banner sits above the list: install when no Slack workspace has the bot ("Install the Avazal bot"), reinstall when any workspace reports `reinstall` or is missing scopes. Rows: avatar, name, `@handle · fronts · posting` (wraps), Personal/Org badge, status (Active, Needs reinstall, No keys, Paused, in that priority) and a row menu.
+- **Create/edit dialog.** Wide `DialogFrame`. Picture block (presets, upload, inline crop, error ringed with an alert line), Name and Handle with taken and teammate-name errors, then Scope, Fronts, Can, In and Prompted by pickers (shared menus). Choosing Org sets Prompted by to everyone and greys out Post as me. "Posts in Slack as" is a radio list (Shared Avazal bot, Post as me with a confirm) with a Slack preview that follows the bot's persona capability and the choice; "Post as me when the bot can't" is a switch for personal, owner-only identities.
+
+| Board element | Source |
+|---|---|
+| Install, reinstall, missing scopes, persona capability | `GET /v1/agents/bot` |
+| Identities, scope, fronts, posting, fallback | `GET`/`POST /v1/agents/identities`, `PATCH`/`DELETE …/:id` |
+| Name and handle errors | `HandleTaken`, `IdentityInvalid` |
+| Fronts picker | `GET /v1/agents/connections` |
+
 ## Gaps
+
+Identities: A Slack app per identity (I4) was dropped by owner decision, so there is no own-app option.
 
 Parked on the boards and not built (no run data): child runs (A5, 15Q4-4), plan checklist, PR checks status, PR numbers on list rows, archive, unread state.
 

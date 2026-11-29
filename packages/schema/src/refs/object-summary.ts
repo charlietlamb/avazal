@@ -53,6 +53,7 @@ export const ObjectSummary = Schema.Union(
     conversationId: Schema.NullOr(ConversationId),
     fileId: ExternalId,
     item: Schema.NullOr(ExternalId),
+    itemTitle: Schema.optional(Schema.String),
   }),
   Schema.TaggedStruct("File", {
     ...Base,

@@ -1,12 +1,14 @@
 import { expect } from "bun:test";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import type { ExternalId } from "@avazal/schema/chat/ids";
+import { chatWorkspace } from "@avazal/db/schema";
+import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { Notice } from "@avazal/schema/chat/notices/notice";
 import { noticeSettingsWith } from "@avazal/schema/chat/notices/notice-settings";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
+import { eq, sql } from "drizzle-orm";
 import {
   Chunk,
   Clock,
@@ -19,14 +21,21 @@ import {
   Stream,
 } from "effect";
 import type { ChatChange } from "../src/domain/changes";
-import { decodeNoticeCursor } from "../src/domain/notices/notice-cursor";
+import {
+  decodeNoticeCursor,
+  encodeNoticeCursor,
+} from "../src/domain/notices/notice-cursor";
 import { SlackClientPresence } from "../src/ports/slack-client-presence";
-import { ChatEventsLive } from "../src/repositories/chat-events";
+import { ChatEvents, ChatEventsLive } from "../src/repositories/chat-events";
 import { ChatPreferencesStore } from "../src/repositories/chat-preferences";
 import { NoticeReadsLive } from "../src/repositories/notices/notice-reads";
 import { replaceTaskRows } from "../src/repositories/tasks/task-rows";
 import { ChatHintsLive } from "../src/services/chat-hints";
-import type { NoticeEnvelope } from "../src/services/notice-steps";
+import {
+  type NoticeEnvelope,
+  type NoticeFrame,
+  RESUME_LIMIT,
+} from "../src/services/notice-steps";
 import { Notices, NoticesLive } from "../src/services/notices";
 import { ReminderChangesLive } from "../src/services/reminder-changes";
 import {
@@ -44,10 +53,36 @@ import {
 
 const slackOpen = Ref.unsafeMake(false);
 
+const listedAfter = Ref.unsafeMake<readonly number[]>([]);
+
+const RecordedChatEvents = Layer.effect(
+  ChatEvents,
+  Effect.map(ChatEvents, (events) =>
+    ChatEvents.of({
+      ...events,
+      list: (session, workspaceId, after) =>
+        Effect.zipRight(
+          Ref.update(listedAfter, (all) => [...all, after]),
+          events.list(session, workspaceId, after)
+        ),
+    })
+  )
+).pipe(Layer.provide(ChatEventsLive));
+
+const eventHead = (workspaceId: ChatWorkspaceId) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .select({ head: chatWorkspace.eventSeq })
+        .from(chatWorkspace)
+        .where(eq(chatWorkspace.id, workspaceId))
+    )
+  ).pipe(Effect.map(([row]) => row?.head ?? 0));
+
 const Harness = NoticesLive.pipe(
   Layer.provideMerge(
     Layer.mergeAll(
-      ChatEventsLive,
+      RecordedChatEvents,
       ChatHintsLive,
       NoticeReadsLive,
       Layer.succeed(SlackClientPresence, {
@@ -123,14 +158,10 @@ const workspace = (slug: string, connect = setUpWorkspace(slug)) =>
     return setup;
   });
 
-const collect = (
-  stream: Stream.Stream<NoticeEnvelope>,
+const collectFrames = <A>(
+  stream: Stream.Stream<A>,
   count: number
-): Effect.Effect<
-  Fiber.RuntimeFiber<readonly NoticeEnvelope[]>,
-  never,
-  Scope.Scope
-> =>
+): Effect.Effect<Fiber.RuntimeFiber<readonly A[]>, never, Scope.Scope> =>
   Effect.forkScoped(
     stream.pipe(
       Stream.take(count),
@@ -138,6 +169,12 @@ const collect = (
       Effect.map(Chunk.toReadonlyArray)
     )
   );
+
+const isNotice = (frame: NoticeFrame): frame is NoticeEnvelope =>
+  "notice" in frame;
+
+const collect = (stream: Stream.Stream<NoticeFrame>, count: number) =>
+  collectFrames(Stream.filter(stream, isNotice), count);
 
 const inThread = (rootId: ExternalId) => ({
   thread: {
@@ -153,7 +190,7 @@ const inThread = (rootId: ExternalId) => ({
 const notices = (envelopes: readonly NoticeEnvelope[]): readonly Notice[] =>
   envelopes.map((envelope) => envelope.notice);
 
-const nothingWithin = (stream: Stream.Stream<NoticeEnvelope>) =>
+const nothingWithin = (stream: Stream.Stream<NoticeFrame>) =>
   Effect.gen(function* () {
     const fiber = yield* collect(stream, 1);
     yield* Effect.sleep(QUIET_WINDOW);
@@ -491,6 +528,71 @@ it.live(Harness, 60_000)("Notices", (it) => {
       }).pipe(Effect.scoped)
   );
 
+  it.effect(
+    "every step sends the current cursor, even when nothing notifies",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_cursor");
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const frames = yield* collectFrames(stream, 2);
+        yield* Effect.sleep("200 millis");
+        yield* setup.apply([upsert(yield* fresh("muted chatter"), QUIET)]);
+        const [opened, stepped] = yield* Fiber.join(frames);
+        const head = yield* eventHead(setup.workspaceId);
+        expect(opened === undefined || isNotice(opened)).toBe(false);
+        expect(stepped === undefined || isNotice(stepped)).toBe(false);
+        expect(
+          Option.map(
+            decodeNoticeCursor(stepped?.cursor),
+            (cursor) => cursor.seqs[setup.workspaceId]
+          )
+        ).toEqual(Option.some(head));
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a resume far behind the head pages one bounded page and catches up",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_cap");
+        const db = yield* Database;
+        yield* Effect.promise(() =>
+          db
+            .update(chatWorkspace)
+            .set({ eventSeq: sql`${chatWorkspace.eventSeq} + 5000` })
+            .where(eq(chatWorkspace.id, setup.workspaceId))
+        );
+        yield* setup.apply([upsert(yield* fresh("after the gap"), DM)]);
+        const head = yield* eventHead(setup.workspaceId);
+        yield* Ref.set(listedAfter, []);
+        const stale = encodeNoticeCursor({
+          since: 0,
+          remindersAt: 0,
+          seqs: { [setup.workspaceId]: 0 },
+        });
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          decodeNoticeCursor(stale)
+        );
+        const [delivered] = yield* Fiber.join(yield* collect(stream, 1));
+        expect(delivered?.notice.body).toBe("after the gap");
+        expect(
+          Option.map(
+            decodeNoticeCursor(delivered?.cursor),
+            (cursor) => cursor.seqs[setup.workspaceId]
+          )
+        ).toEqual(Option.some(head));
+        const listed = yield* Ref.get(listedAfter);
+        expect(listed.length).toBe(1);
+        expect(listed.every((after) => after >= head - RESUME_LIMIT)).toBe(
+          true
+        );
+      }).pipe(Effect.scoped)
+  );
+
   it.effect("each row follows its own Desktop and In app choices", () =>
     Effect.gen(function* () {
       const setup = yield* workspace("notices_rows");
@@ -584,7 +686,15 @@ it.live(Harness, 60_000)("Notices", (it) => {
           commentCount: 0,
           updatedAt: new Date(0),
         };
-        yield* replaceTaskRows(db, sealed, scope, LIST, [row], [], new Date());
+        yield* replaceTaskRows(
+          db,
+          sealed,
+          scope,
+          LIST,
+          { before: [], after: [row] },
+          [],
+          new Date()
+        );
         const stream = yield* (yield* Notices).stream(
           setup.owner,
           Option.none()
@@ -606,7 +716,7 @@ it.live(Harness, 60_000)("Notices", (it) => {
           sealed,
           scope,
           LIST,
-          [mine],
+          { before: [row], after: [mine] },
           [assigned(ME)],
           new Date()
         );
@@ -615,7 +725,7 @@ it.live(Harness, 60_000)("Notices", (it) => {
           sealed,
           scope,
           LIST,
-          [mine],
+          { before: [mine], after: [mine] },
           [assigned(MAYA)],
           new Date()
         );

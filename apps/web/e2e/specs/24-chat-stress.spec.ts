@@ -148,3 +148,38 @@ test("a reconnect storm loses and duplicates nothing", async ({
   expect(errors, "console errors").toEqual([]);
   await peerContext.close();
 });
+
+test("messages sent while away on another view are there on return and keep arriving live", async ({
+  browser,
+  page,
+}) => {
+  const errors = errorsOf(page);
+  await openChat(page);
+  await sidebarLink(page, "general").click();
+  const peerContext = await browser.newContext({ storageState: CHAT_STATE });
+  const peer = await peerContext.newPage();
+  await peer.goto(page.url());
+  const box = composer(peer, "Message #general");
+  const send = async (text: string) => {
+    await box.click();
+    await peer.keyboard.insertText(text);
+    await box.press("Enter");
+    await expect(message(peer, text)).toBeVisible();
+  };
+  const rail = (label: string) =>
+    page
+      .getByRole("navigation", { name: "Apps" })
+      .getByRole("link", { name: label })
+      .click();
+  const away = `away-${STAMP}-end`;
+  const back = `back-${STAMP}-end`;
+  await rail("Files");
+  await send(away);
+  await rail("Home");
+  await sidebarLink(page, "general").click();
+  await expect(message(page, away)).toBeVisible({ timeout: ARRIVAL_MS });
+  await send(back);
+  await expect(message(page, back)).toBeVisible({ timeout: ARRIVAL_MS });
+  expect(errors, "console errors").toEqual([]);
+  await peerContext.close();
+});

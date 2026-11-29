@@ -214,13 +214,13 @@ test("Mark read on the pill clears the divider without scrolling", async ({
   const { messages } = (await (await loaded).json()) as {
     readonly messages: readonly { readonly id: string }[];
   };
-  await page.unroute(READ_REQUEST);
   const [newest] = messages
     .map((entry) => entry.id)
     .sort((a, b) => Number(b) - Number(a));
   await openChat(page, `${conversationHref}&message=${newest}`);
   await expect(message(page, NEWEST)).toBeInViewport();
   await expect(jumpPill(page)).toBeVisible();
+  await page.unroute(READ_REQUEST);
   await expectNoShift(page, "Mark as read", async () => {
     await syntheticClick(markRead(page));
     await expect(newLine(page)).toHaveCount(0);
