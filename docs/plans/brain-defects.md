@@ -22,7 +22,6 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 
 | Id | Case | Sev | Area | Owner | Summary | Test | Found (H) | Fixed in |
 |---|---|---|---|---|---|---|---|---|
-| BD-010 | LK-01 | P0 (leak class; never on `brain`) | trigger routes (A3 pure) | L6 | `approvalsFor` always puts the source thread in `places`, so whenever any route is an effective post, `messages_send` is pre-approved into the source: a connected agent can post into a shared customer thread without asking, and a `Thread{draft}` run can send to the source | `packages/ambient/tests/routes.property.test.ts` invariant on `places` (to add in #764); L7 LK-01 break-it probe on `brain` after #764 merges | H2.2 (R2 E1 on #764, filed by L7) | #764 (pending) |
 | BD-011 | — (TV schema filter; baseline) | P1 | trigger matching | L4 | A team trigger matches DMs: chat classification asks for candidates without an owner, and `prefilter`/`matchLabel` never check scope against `@dms`. The only guard is `TriggerDraft`'s `where Is @dms`, so a team rule with no `where` (e.g. `type Is bug`) or with `where IsNot #x` fires on the owner's DMs, and the run is listed to every member through `Triggers.runs` | `packages/ambient/tests/redteam/team-trigger-dms.test.ts` (`test.failing` ×4) | H2.3 (L7 red team r1) | |
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
 
@@ -38,6 +37,7 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | BD-007 | — (C1, withdrawn) | — | L5 | Not a product defect. On `brain-c1`, e2e `65-ambient-pill` found no pill because the spec still POSTs the old trigger body shape, which C1 rejects | stale spec, updated in L5's #755 |
 | BD-008 | — (C1 regression) | P1 | L0 | On `brain-c1`, the `agent_runs` billing feature added a usage row that `autumn-billing.test.ts` didn't expect, so `bun run test` and every pre-commit hook stacked on C1 failed | #753 |
 | BD-009 | — (gate integrity) | P1 | L7 | turbo's `test` task had no upstream dependency, so `bun run test` and every pre-commit hook replayed cached passes for packages whose imported packages had changed | #758 |
+| BD-010 | LK-01 | P0 (leak class; never on `brain`) | L6 | `approvalsFor` always put the source thread in `places`, so whenever any route was an effective post, `messages_send` was pre-approved into the source, including a shared customer thread for a connected agent | #764 (62e263b); LK-01 probe #773 |
 | BD-012 | — (gate spec matrix; baseline) | P1 | L7 | With the Slack fake on, `15-settings-auth:66` and `28-onboarding:51` assumed no Slack gate, and `28-slack-first-onboarding:62` asserted no Gmail fallback on "Connect your Slack", so the §0 "not dark" gate couldn't pass in either Slack mode | #772 |
 
 ### BD-001 · baseline · P1 · coordinator
@@ -149,7 +149,7 @@ Actual: only `@avazal/billing#test` re-ran; 29 of 31 tasks replayed cached passe
 
 Fix: turbo's transit-node pattern. `transit` has `dependsOn: ["^transit"]` and no script, so it runs nothing but carries every upstream package's hash. `test` (and `@avazal/crypto#test`) depend on `transit`, not on `^test`, so tests still run in parallel. After the fix the same probe gives 14 cache misses (billing plus the 13 packages that import it directly or transitively), 16 hits for unrelated packages, and the `crypto` bypass. The merge steward can drop `--force` once this merges.
 
-### BD-010 · LK-01 · P0 (leak class) · L6
+### BD-010 · LK-01 · P0 (leak class) · L6 · fixed in #764
 
 Found: H2.2 by R2's E1 review of #764 (A3 pure, head 30d4ba4), filed by L7 at the coordinator's request. The code isn't on `brain`: `packages/ambient/src/domain/triggers/routes.ts` arrives with #764. So this triggers no §8 freeze, but #764 can't merge until it's fixed.
 Repro (R2's probes on 30d4ba4, not committed): call `approvalsFor(trigger, fire, rosters)` with
@@ -167,7 +167,7 @@ Fix (L6, in #764): add the source to `places` only when the Thread route's effec
 
 Follow-up: once #764 merges, L7 runs an LK-01 break-it probe against `brain`: a shared #support source with a connected agent and an internal `Channel{post}`, asserting `messages_send` into the source is `AskFirst`.
 
-Fixed in: #764 (pending)
+Fixed in: #764, merged to `brain` as 62e263b. The source is in `places` only when the Thread route posts. L7's LK-01 probe (#773, `packages/ambient/tests/redteam/lk-01-shared-source.test.ts`) runs A, B and C on 62e263b: 3 pass, and all 3 fail when the pre-fix `places` is restored.
 
 ### BD-011 · TV schema filter (baseline) · P1 · L4
 
