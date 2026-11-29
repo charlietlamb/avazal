@@ -12,7 +12,7 @@ import {
   presenceLook,
   presenceNotes,
   typingIn,
-  typingLabel,
+  typingLine,
   withPresences,
   withSpoken,
   withTyping,
@@ -95,12 +95,18 @@ describe("typing", () => {
     expect(withSpoken(spoke, typing(ExternalId.make("U0ANA")))).toBe(spoke);
   });
 
-  test("labels name one or two people, then summarise", () => {
-    expect(typingLabel([])).toBeNull();
-    expect(typingLabel(["Maya"])).toBe("Maya is typing…");
-    expect(typingLabel(["Maya", "Jim"])).toBe("Maya and Jim are typing…");
-    expect(typingLabel(["Maya", "Jim", "Ana"])).toBe(
-      "Several people are typing…"
+  test("lines name one or two people, then count the others", () => {
+    expect(typingLine([])).toBeNull();
+    expect(typingLine(["Maya"])).toEqual({ verb: "is typing", who: "Maya" });
+    expect(typingLine(["Maya", "Jim"])).toEqual({
+      verb: "are typing",
+      who: "Maya and Jim",
+    });
+    expect(typingLine(["Maya", "Jim", "Ana"])?.who).toBe(
+      "Maya, Jim and 1 other"
+    );
+    expect(typingLine(["Maya", "Jim", "Ana", "Sam"])?.who).toBe(
+      "Maya, Jim and 2 others"
     );
   });
 });

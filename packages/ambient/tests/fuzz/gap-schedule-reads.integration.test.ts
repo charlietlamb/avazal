@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { Connections } from "@avazal/agents/repositories/connections";
 import type { ChatChange } from "@avazal/chat/domain/changes";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { Database } from "@avazal/db/client";
@@ -115,15 +115,19 @@ const world = (slug: string) =>
       ...privateRoom("tasks", [OWNER, MAYA]),
       ...privateRoom("triage", [MAYA]),
     ]);
-    const key = yield* Effect.flatMap(HarnessKeys, (keys) =>
-      keys.connect(owner, { key: "fake_secret_value_123", shared: true })
+    const key = yield* Effect.flatMap(Connections, (keys) =>
+      keys.connect(owner, {
+        _tag: "PasteKey",
+        key: "fake_secret_value_123",
+        shared: true,
+      })
     );
     const conversationNamed = yield* conversationIds(workspaceId);
     const readingOn = (...reads: ConversationId[]): TriggerDraft => ({
       name: "Morning digest",
       scope: "team",
       when: { _tag: "Schedule", days: ["monday"], at: "09:00", reads },
-      agent: { _tag: "Connected", credentialId: key.id, targetId: "demo" },
+      agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
       prompt: "Summarise the day.",
     });
     return { conversationNamed, owner, readingOn };

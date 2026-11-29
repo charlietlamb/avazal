@@ -10,7 +10,7 @@
     "./styles/*": "./src/styles/*"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
@@ -38,6 +38,7 @@
   "devDependencies": {
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "happy-dom": "catalog:"
+    "happy-dom": "catalog:",
+    "typescript": "catalog:"
   }
 }

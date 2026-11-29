@@ -7,6 +7,7 @@ import {
 } from "@effect/platform";
 import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
+import { makeHeavyGate } from "../http/heavy-gate";
 import { serverTiming } from "../http/server-timing";
 import { makeMcpHandler } from "../public/mcp/mcp-handler";
 import { makePublicApp } from "../public/public-api";
@@ -15,8 +16,9 @@ import {
   AccessRequestsApiLive,
   PendingAuthenticationLive,
 } from "./access-requests";
-import { AgentCredentialsApiLive } from "./agents/credentials";
+import { AgentConnectionsApiLive } from "./agents/connections";
 import { AgentDecisionsApiLive } from "./agents/decisions";
+import { AgentDevicesApiLive } from "./agents/devices";
 import { AgentIdentitiesApiLive } from "./agents/identities";
 import { AgentKeysApiLive } from "./agents/keys";
 import { AgentPicturesApiLive } from "./agents/pictures";
@@ -90,7 +92,8 @@ const GroupsLive = Layer.mergeAll(
   AgentKeysApiLive,
   AgentIdentitiesApiLive,
   AgentPicturesApiLive,
-  AgentCredentialsApiLive,
+  AgentConnectionsApiLive,
+  AgentDevicesApiLive,
   AgentRunsApiLive,
   AgentDecisionsApiLive,
   TriggersApiLive,
@@ -154,8 +157,11 @@ const isPublicPath = (pathname: string) => PUBLIC_PATH.test(pathname);
 
 export const makeDashboardApp = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
+  const heavyGate = yield* makeHeavyGate();
   return yield* Effect.gen(function* () {
-    const app = errorEnvelope(serverTiming(yield* HttpApiBuilder.httpApp));
+    const app = errorEnvelope(
+      serverTiming(heavyGate(yield* HttpApiBuilder.httpApp))
+    );
     const runtime =
       yield* Effect.runtime<HttpRouter.HttpRouter.DefaultServices>();
     return {

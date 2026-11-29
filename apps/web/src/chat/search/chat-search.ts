@@ -22,6 +22,10 @@ import {
   type ShownActivityTab,
   VIEWS,
 } from "@/chat/view/chat-view";
+import {
+  commentsPaneOf,
+  commentsParam,
+} from "@/documents/canvas/comments/comments-pane-search";
 import { isPaneId } from "@/objects/object-pane-search";
 
 const decodeWorkspace = Schema.decodeUnknownOption(ChatWorkspaceId);
@@ -111,10 +115,14 @@ const conversationParams = (
     : Option.getOrUndefined(decodeExternal(search.thread));
   const message = Option.getOrUndefined(decodeExternal(search.message));
   const details = Option.getOrUndefined(decodeDetailsTab(search.details));
-  const panel = panelParam(conversationPanel({ panel: search.panel }));
+  const shown = conversationPanel({ panel: search.panel });
+  const panel = panelParam(shown);
+  const comments =
+    shown.kind === "canvas" ? commentsParam(commentsPaneOf(search)) : undefined;
   return {
     conversation,
     ...(item ? { item: taskItemParam(item) } : {}),
+    ...(comments ? { comments } : {}),
     ...(thread ? { thread } : {}),
     ...(message ? { message } : {}),
     ...(details ? { details } : {}),

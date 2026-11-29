@@ -12,14 +12,6 @@ export interface SharedReach {
   readonly seat: Option.Option<SlackSeat>;
 }
 
-export const placeIn = (
-  places: readonly SharedPlace[],
-  organizationId: string
-) =>
-  Option.fromNullable(
-    places.find((place) => place.organizationId === organizationId)
-  );
-
 export const reachOf = (
   place: SharedPlace,
   seats: readonly SlackSeat[]

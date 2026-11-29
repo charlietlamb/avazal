@@ -34,28 +34,62 @@ const closesAt = (text: string, at: number) =>
 
 const visible = (text: string) => text.replaceAll(ZERO_WIDTH_SPACE, "");
 
-const closing = (text: string, marker: string, from: number) => {
-  const lineEnd = text.indexOf("\n", from);
-  const limit = lineEnd === -1 ? text.length : lineEnd;
+const positions = (text: string, needle: string) => {
+  const found: number[] = [];
   for (
-    let at = text.indexOf(marker, from + 1);
-    at !== -1 && at < limit;
-    at = text.indexOf(marker, at + 1)
+    let at = text.indexOf(needle);
+    at !== -1;
+    at = text.indexOf(needle, at + 1)
   ) {
-    if (
-      !SPACE.test(text.charAt(at - 1)) &&
-      closesAt(text, at + marker.length)
-    ) {
-      return at;
-    }
-    if (marker === "`") {
-      return -1;
-    }
+    found.push(at);
   }
-  return -1;
+  return found;
 };
 
-const spanAt = (text: string, start: number): MarkupSpan | null => {
+const firstAfter = (sorted: readonly number[], after: number) => {
+  let low = 0;
+  let high = sorted.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if ((sorted[middle] ?? 0) > after) {
+      high = middle;
+    } else {
+      low = middle + 1;
+    }
+  }
+  return sorted[low] ?? -1;
+};
+
+type Closing = (marker: string, from: number) => number;
+
+const closings = (text: string): Closing => {
+  const newlines = positions(text, "\n");
+  const markers = new Map<string, readonly number[]>();
+  const closes = (marker: string, at: number) =>
+    !SPACE.test(text.charAt(at - 1)) && closesAt(text, at + marker.length);
+  const candidates = (marker: string) => {
+    const known = markers.get(marker);
+    if (known !== undefined) {
+      return known;
+    }
+    const all = positions(text, marker);
+    const kept = marker === "`" ? all : all.filter((at) => closes(marker, at));
+    markers.set(marker, kept);
+    return kept;
+  };
+  return (marker, from) => {
+    const lineEnd = firstAfter(newlines, from - 1);
+    const limit = lineEnd === -1 ? text.length : lineEnd;
+    const at = firstAfter(candidates(marker), from);
+    return at !== -1 && at < limit && closes(marker, at) ? at : -1;
+  };
+};
+
+const spanAt = (
+  text: string,
+  start: number,
+  closing: Closing
+): MarkupSpan | null => {
   const found = MARKERS.find(([marker]) => text.startsWith(marker, start));
   if (found === undefined || !opensAt(text, start)) {
     return null;
@@ -66,7 +100,7 @@ const spanAt = (text: string, start: number): MarkupSpan | null => {
   if (first === "" || SPACE.test(first) || first === marker.charAt(0)) {
     return null;
   }
-  const at = closing(text, marker, from);
+  const at = closing(marker, from);
   const inner = at === -1 ? "" : visible(text.slice(from, at));
   return inner.trim() === ""
     ? null
@@ -75,9 +109,10 @@ const spanAt = (text: string, start: number): MarkupSpan | null => {
 
 const spans = (text: string): readonly MarkupSpan[] => {
   const found: MarkupSpan[] = [];
+  const closing = closings(text);
   let at = 0;
   while (at < text.length) {
-    const span = spanAt(text, at);
+    const span = spanAt(text, at, closing);
     if (span === null) {
       at += 1;
     } else {
@@ -112,21 +147,26 @@ export const parseInlines = (
   style: TextStyle = {}
 ): readonly Inline[] => {
   const out: Inline[] = [];
+  const append = (inlines: readonly Inline[]) => {
+    for (const inline of inlines) {
+      out.push(inline);
+    }
+  };
   let cursor = 0;
   for (const span of spans(text)) {
     if (span.start > cursor) {
-      out.push(...plain(text.slice(cursor, span.start), style));
+      append(plain(text.slice(cursor, span.start), style));
     }
     const inner = { ...style, [span.style]: true };
-    out.push(
-      ...(span.style === "code"
+    append(
+      span.style === "code"
         ? plain(span.inner, inner)
-        : parseInlines(span.inner, inner))
+        : parseInlines(span.inner, inner)
     );
     cursor = span.end;
   }
   if (cursor < text.length) {
-    out.push(...plain(text.slice(cursor), style));
+    append(plain(text.slice(cursor), style));
   }
   return out;
 };

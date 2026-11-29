@@ -5,7 +5,7 @@ import { Database } from "@avazal/db/client";
 import { chatWorkspace } from "@avazal/db/schema";
 import { mediaConversation } from "@avazal/fixtures/chat-board-media";
 import { BOARD_ME, chatBoard } from "@avazal/fixtures/chat-boards";
-import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Effect } from "effect";
 import { demoBoard } from "../demo/slack/board";
@@ -22,6 +22,7 @@ import {
   loadConversation,
   scrollConversation,
 } from "./bulk";
+import { heavyConversation } from "./heavy";
 
 export const CHAT_SEED_MODES = [
   "canonical",
@@ -30,11 +31,23 @@ export const CHAT_SEED_MODES = [
   "load",
   "scroll",
   "media",
+  "heavy",
   "demo",
 ] as const;
 export type ChatSeedMode = (typeof CHAT_SEED_MODES)[number];
 
 const APPLY_CHUNK = 4000;
+
+const extraConversation = (
+  mode: ChatSeedMode,
+  now: Date,
+  memberIds: readonly ExternalId[]
+) => {
+  if (mode === "media") {
+    return mediaConversation(now, memberIds);
+  }
+  return mode === "heavy" ? heavyConversation(now, memberIds) : null;
+};
 
 const applyAll = (
   workspaceId: ChatWorkspaceId,
@@ -87,16 +100,11 @@ export const seedChatFor = (owner: Session, mode: ChatSeedMode) =>
     const members = board.members
       .filter((member) => member.kind === "person")
       .map((member) => member.externalId);
+    const extra = extraConversation(mode, now, [BOARD_ME, ...members]);
     const changes = boardChanges(
-      mode === "media"
-        ? {
-            ...board,
-            conversations: [
-              ...board.conversations,
-              mediaConversation(now, [BOARD_ME, ...members]),
-            ],
-          }
-        : board,
+      extra === null
+        ? board
+        : { ...board, conversations: [...board.conversations, extra] },
       now
     );
     yield* applyAll(workspaceId, changes);

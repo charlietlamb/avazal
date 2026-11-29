@@ -40,6 +40,7 @@ const SLACK_METHODS = {
   "chat.delete": { tier: "tier3", retry: "never" },
   "chat.deleteScheduledMessage": { tier: "tier3", retry: "never" },
   "chat.getPermalink": { tier: "special", retry: "safe" },
+  "chat.postEphemeral": { tier: "special", retry: "never" },
   "chat.postMessage": { tier: "special", retry: "never" },
   "chat.scheduleMessage": { tier: "tier3", retry: "never" },
   "chat.scheduledMessages.list": { tier: "tier3", retry: "safe" },

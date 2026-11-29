@@ -9,8 +9,12 @@ const TAG_BYTES = 16;
 const HEADER_BYTES = ENVELOPE_KEY_ID_OFFSET + KEY_ID_BYTES + NONCE_BYTES;
 const ALGORITHM = "aes-256-gcm";
 
-const associatedData = (header: Uint8Array, aad: string) =>
-  Buffer.concat([header, Buffer.from(aad, "utf8")]);
+const associatedData = (header: Uint8Array, aad: string) => {
+  const data = Buffer.allocUnsafe(header.length + Buffer.byteLength(aad));
+  data.set(header);
+  data.write(aad, header.length, "utf8");
+  return data;
+};
 
 export const sealEnvelope = (
   contentKey: Buffer,
@@ -36,10 +40,9 @@ export const envelopeKeyId = (sealed: Uint8Array): Buffer => {
     throw new OpenError({ reason: `unknown format version ${sealed[0]}` });
   }
   return Buffer.from(
-    sealed.subarray(
-      ENVELOPE_KEY_ID_OFFSET,
-      ENVELOPE_KEY_ID_OFFSET + KEY_ID_BYTES
-    )
+    sealed.buffer,
+    sealed.byteOffset + ENVELOPE_KEY_ID_OFFSET,
+    KEY_ID_BYTES
   );
 };
 
@@ -60,9 +63,9 @@ export const openEnvelope = (
     });
     decipher.setAAD(associatedData(header, aad));
     decipher.setAuthTag(tag);
-    return new Uint8Array(
-      Buffer.concat([decipher.update(body), decipher.final()])
-    );
+    const opened = decipher.update(body);
+    decipher.final();
+    return new Uint8Array(opened.buffer, opened.byteOffset, opened.length);
   } catch {
     throw new OpenError({ reason: "authentication failed" });
   }

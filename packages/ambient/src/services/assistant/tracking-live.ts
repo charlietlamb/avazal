@@ -1,4 +1,4 @@
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { Connections } from "@avazal/agents/repositories/connections";
 import { stateOf } from "@avazal/agents/repositories/run-rows";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { RunControl } from "@avazal/agents/services/run-control";
@@ -107,7 +107,7 @@ const makeTracking = Effect.gen(function* () {
   const runs = yield* RunStore;
   const control = yield* RunControl;
   const reads = yield* ChatReads;
-  const keys = yield* HarnessKeys;
+  const keys = yield* Connections;
   const queue = yield* AmbientQueue;
   const surfaces = yield* Effect.serviceOption(SlackSurfaces);
 

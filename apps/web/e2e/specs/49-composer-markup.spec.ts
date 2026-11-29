@@ -76,7 +76,7 @@ test("pasted markdown lands formatted and sends formatted", async ({
   await expect(input.getByRole("link", { name: "the doc" })).toBeVisible();
   await expect(
     input.locator("[data-token=MemberMention][data-value=U0MAYA]")
-  ).toHaveText("@Maya");
+  ).toHaveText("@Maya Chen");
   await expect(input).not.toContainText("```");
   await page.screenshot({ path: testInfo.outputPath("pasted-markup.png") });
   await page.keyboard.press("Enter");
