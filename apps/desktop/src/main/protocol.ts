@@ -12,6 +12,7 @@ import type { CookieJar } from "./auth/cookie-jar";
 import { directUpload, isChatUpload } from "./direct-upload";
 import type { MediaCache } from "./media/media-cache";
 import { readController } from "./read-cancellation";
+import { makeRevalidationCache } from "./revalidation-cache";
 import { progressBody } from "./upload-progress";
 
 const APP_SCHEME = "app";
@@ -112,18 +113,37 @@ export interface ApiResult {
   readonly pathname: string;
 }
 
+const isPlainGet = (request: Request) =>
+  request.method === "GET" && !request.headers.has("range");
+
 const cacheKeyOf = (
   cache: MediaCache | undefined,
   request: Request,
   url: URL,
   jar: CookieJar
 ) =>
-  cache !== undefined &&
-  request.method === "GET" &&
-  !request.headers.has("range") &&
-  CHAT_FILE.test(url.pathname)
+  cache !== undefined && isPlainGet(request) && CHAT_FILE.test(url.pathname)
     ? cache.keyOf(url.pathname + url.search, sessionIdentity(jar.header()))
     : null;
+
+const revalidationKeyOf = (request: Request, url: URL, jar: CookieJar) =>
+  isPlainGet(request) && !CHAT_FILE.test(url.pathname)
+    ? `${sessionIdentity(jar.header())}\0${url.pathname}${url.search}`
+    : null;
+
+const forwardedHeaders = (pathname: string, response: Response) => {
+  const headers = new Headers(response.headers);
+  headers.delete("set-cookie");
+  if (headers.has("content-encoding")) {
+    headers.delete("content-encoding");
+    headers.delete("content-length");
+  }
+  headers.set(
+    "cache-control",
+    apiCacheControl(pathname, response.headers.get("cache-control"))
+  );
+  return headers;
+};
 
 export type UploadProgressListener = (id: string, fraction: number) => void;
 
@@ -207,17 +227,18 @@ const uploadToSlack = (
   }).catch(() => null);
 };
 
-const forwardToApi =
-  (
-    apiUrl: string,
-    jar: CookieJar,
-    onResult: (result: ApiResult) => void,
-    onUploadProgress: UploadProgressListener,
-    cache: MediaCache | undefined
-  ) =>
-  async (request: Request) => {
+const forwardToApi = (
+  apiUrl: string,
+  jar: CookieJar,
+  onResult: (result: ApiResult) => void,
+  onUploadProgress: UploadProgressListener,
+  cache: MediaCache | undefined
+) => {
+  const revalidation = makeRevalidationCache();
+  return async (request: Request) => {
     const url = new URL(request.url);
     const cacheKey = cacheKeyOf(cache, request, url, jar);
+    const revalidationKey = revalidationKeyOf(request, url, jar);
     const cached =
       cacheKey === null || cache === undefined
         ? null
@@ -239,6 +260,9 @@ const forwardToApi =
     });
     if (direct !== null) {
       return direct;
+    }
+    if (revalidationKey !== null) {
+      revalidation.conditional(revalidationKey, headers);
     }
     const target = new URL(url.pathname + url.search, apiUrl).href;
     const send = () =>
@@ -271,26 +295,25 @@ const forwardToApi =
       return unreachable();
     }
     absorbCookies(jar, response);
-    onResult({
-      method: request.method,
-      ok: response.ok,
-      pathname: url.pathname,
-    });
-    const out = new Headers(response.headers);
-    out.delete("set-cookie");
-    out.set(
-      "cache-control",
-      apiCacheControl(url.pathname, response.headers.get("cache-control"))
-    );
-    const forwarded = new Response(response.body, {
+    const upstream = new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
-      headers: out,
+      headers: forwardedHeaders(url.pathname, response),
+    });
+    const forwarded =
+      revalidationKey === null
+        ? upstream
+        : await revalidation.settle(revalidationKey, upstream);
+    onResult({
+      method: request.method,
+      ok: forwarded.ok,
+      pathname: url.pathname,
     });
     return cacheKey === null || cache === undefined
       ? forwarded
       : cache.keep(cacheKey, forwarded);
   };
+};
 
 const htmlResponse = (html: string, csp: string) =>
   new Response(markDesktop(html), {
