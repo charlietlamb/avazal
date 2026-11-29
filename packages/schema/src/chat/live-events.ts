@@ -49,6 +49,13 @@ export const ChatLinearFrame = Schema.Struct({
 });
 export type ChatLinearFrame = typeof ChatLinearFrame.Type;
 
+export const ChatAmbientFrame = Schema.Struct({
+  workspaceId: ChatWorkspaceId,
+  conversationId: ConversationId,
+  messageId: ExternalId,
+});
+export type ChatAmbientFrame = typeof ChatAmbientFrame.Type;
+
 export const ChatCanvasFrame = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   fileId: Schema.String,

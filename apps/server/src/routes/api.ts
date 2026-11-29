@@ -150,9 +150,9 @@ const ApiLive = Layer.mergeAll(
 
 const isPublicPath = (pathname: string) => PUBLIC_PATH.test(pathname);
 
-export const makeApiHandler = Effect.gen(function* () {
+export const makeDashboardApp = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
-  const dashboard = yield* Effect.gen(function* () {
+  return yield* Effect.gen(function* () {
     const app = errorEnvelope(serverTiming(yield* HttpApiBuilder.httpApp));
     const runtime =
       yield* Effect.runtime<HttpRouter.HttpRouter.DefaultServices>();
@@ -161,6 +161,10 @@ export const makeApiHandler = Effect.gen(function* () {
       handler: HttpApp.toWebHandlerRuntime(runtime)(app),
     };
   }).pipe(Effect.provide(context));
+});
+
+export const makeApiHandler = Effect.gen(function* () {
+  const dashboard = yield* makeDashboardApp;
   const publicApi = yield* makePublicApp(dashboard.app);
   const mcp = makeMcpHandler(publicApi);
   return (request: Request) => {

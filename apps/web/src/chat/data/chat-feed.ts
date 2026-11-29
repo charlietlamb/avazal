@@ -6,6 +6,7 @@ import type {
 } from "@avazal/schema/chat/ids";
 import {
   ChatAgentStatusFrame,
+  ChatAmbientFrame,
   ChatCanvasFrame,
   ChatChangedFrame,
   ChatPresenceFrame,
@@ -26,6 +27,7 @@ export const parsePresenceEvent = parseEvent(ChatPresenceFrame);
 export const parseTypingEvent = parseEvent(ChatTypingFrame);
 export const parseAgentStatusEvent = parseEvent(ChatAgentStatusFrame);
 export const parseCanvasEvent = parseEvent(ChatCanvasFrame);
+export const parseAmbientEvent = parseEvent(ChatAmbientFrame);
 
 export const deliveredKey = (
   conversationId: ConversationId,
