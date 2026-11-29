@@ -1,0 +1,147 @@
+{
+  "type": "modal",
+  "callback_id": "shortcut",
+  "title": {
+    "type": "plain_text",
+    "text": "Avazal actions",
+    "emoji": true
+  },
+  "submit": {
+    "type": "plain_text",
+    "text": "Link",
+    "emoji": true
+  },
+  "close": {
+    "type": "plain_text",
+    "text": "Cancel",
+    "emoji": true
+  },
+  "private_metadata": "{\"_tag\":\"OpenModal\",\"kind\":\"shortcut\",\"ref\":{\"source\":\"chat\",\"conversationId\":\"chcv_support\",\"id\":\"1764325140.001100\"}}",
+  "blocks": [
+    {
+      "type": "context",
+      "block_id": "ask-meta",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Leo Park at Mintlify in <#C0CBZASTGE8> · <!date^1764325140^{date_short_pretty} at {time}|Today at 10:14 AM>"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "block_id": "ask-quote",
+      "text": {
+        "type": "mrkdwn",
+        "text": "“Any ETA on proration for seat changes? We're adding 40 seats on the 1st and finance wants to know what the invoice will look like.”"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "action",
+      "dispatch_action": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Action",
+        "emoji": true
+      },
+      "element": {
+        "type": "radio_buttons",
+        "action_id": "OpenModal:action",
+        "initial_option": {
+          "text": {
+            "type": "plain_text",
+            "text": "Link to an issue",
+            "emoji": true
+          },
+          "value": "link"
+        },
+        "options": [
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Claim it",
+              "emoji": true
+            },
+            "value": "claim"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Start an agent",
+              "emoji": true
+            },
+            "value": "start_agent"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Watch for the fix to ship",
+              "emoji": true
+            },
+            "value": "watch"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Link to an issue",
+              "emoji": true
+            },
+            "value": "link"
+          }
+        ]
+      }
+    },
+    {
+      "type": "divider",
+      "block_id": "fields-divider"
+    },
+    {
+      "type": "input",
+      "block_id": "issue",
+      "label": {
+        "type": "plain_text",
+        "text": "Issue",
+        "emoji": true
+      },
+      "element": {
+        "type": "static_select",
+        "action_id": "issue",
+        "initial_option": {
+          "text": {
+            "type": "plain_text",
+            "text": "DATA-415 · Proration skips seats added mid-cycle",
+            "emoji": true
+          },
+          "value": "linear:DATA-415"
+        },
+        "options": [
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "DATA-415 · Proration skips seats added mid-cycle",
+              "emoji": true
+            },
+            "value": "linear:DATA-415"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "DATA-412 · CSV export drops rows over 10k",
+              "emoji": true
+            },
+            "value": "linear:DATA-412"
+          }
+        ]
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "link-note",
+      "text": {
+        "type": "mrkdwn",
+        "text": "The link shows in Avazal and in your Home. Nothing is posted in Slack."
+      }
+    }
+  ]
+}

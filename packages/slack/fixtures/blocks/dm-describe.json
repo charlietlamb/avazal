@@ -1,0 +1,60 @@
+{
+  "text": "Every weekday at 9:00 AM, Avazal DMs you what you missed in your channels.",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "describe",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Every weekday at 9:00 AM, Avazal DMs you what you missed in your channels.*"
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "describe-actions",
+      "elements": [
+        {
+          "type": "button",
+          "action_id": "Call:save",
+          "text": {
+            "type": "plain_text",
+            "text": "Save",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"triggers_create\",\"input\":{\"draftId\":\"trd_missed\"}}}",
+          "style": "primary"
+        },
+        {
+          "type": "button",
+          "action_id": "link:edit",
+          "text": {
+            "type": "plain_text",
+            "text": "Edit",
+            "emoji": true
+          },
+          "url": "https://avazal.com/settings/triggers?draft=trd_missed"
+        },
+        {
+          "type": "button",
+          "action_id": "Call:cancel",
+          "text": {
+            "type": "plain_text",
+            "text": "Cancel",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"triggers_discard\",\"input\":{\"draftId\":\"trd_missed\"}}}"
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "block_id": "describe-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Nothing runs until you save · Edit opens it in Triggers"
+        }
+      ]
+    }
+  ]
+}

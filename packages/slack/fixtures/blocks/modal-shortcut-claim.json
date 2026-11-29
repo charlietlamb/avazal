@@ -1,0 +1,108 @@
+{
+  "type": "modal",
+  "callback_id": "shortcut",
+  "title": {
+    "type": "plain_text",
+    "text": "Avazal actions",
+    "emoji": true
+  },
+  "submit": {
+    "type": "plain_text",
+    "text": "Claim",
+    "emoji": true
+  },
+  "close": {
+    "type": "plain_text",
+    "text": "Cancel",
+    "emoji": true
+  },
+  "private_metadata": "{\"_tag\":\"OpenModal\",\"kind\":\"shortcut\",\"ref\":{\"source\":\"chat\",\"conversationId\":\"chcv_support\",\"id\":\"1764325140.001100\"}}",
+  "blocks": [
+    {
+      "type": "context",
+      "block_id": "ask-meta",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Leo Park at Mintlify in <#C0CBZASTGE8> · <!date^1764325140^{date_short_pretty} at {time}|Today at 10:14 AM>"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "block_id": "ask-quote",
+      "text": {
+        "type": "mrkdwn",
+        "text": "“Any ETA on proration for seat changes? We're adding 40 seats on the 1st and finance wants to know what the invoice will look like.”"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "action",
+      "dispatch_action": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Action",
+        "emoji": true
+      },
+      "element": {
+        "type": "radio_buttons",
+        "action_id": "OpenModal:action",
+        "initial_option": {
+          "text": {
+            "type": "plain_text",
+            "text": "Claim it",
+            "emoji": true
+          },
+          "value": "claim"
+        },
+        "options": [
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Claim it",
+              "emoji": true
+            },
+            "value": "claim"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Start an agent",
+              "emoji": true
+            },
+            "value": "start_agent"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Watch for the fix to ship",
+              "emoji": true
+            },
+            "value": "watch"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Link to an issue",
+              "emoji": true
+            },
+            "value": "link"
+          }
+        ]
+      }
+    },
+    {
+      "type": "divider",
+      "block_id": "fields-divider"
+    },
+    {
+      "type": "section",
+      "block_id": "claim-note",
+      "text": {
+        "type": "mrkdwn",
+        "text": "It moves to In flight in your Home and off Customers waiting for everyone else."
+      }
+    }
+  ]
+}
