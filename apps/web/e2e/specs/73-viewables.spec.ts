@@ -315,3 +315,40 @@ test("the web link is denied to someone outside the workspace", async ({
   await expect(frame(page, "canvas")).toHaveCount(0);
   await context.close();
 });
+
+test("deleting a pinned to-do closes its viewable pane", async ({
+  page,
+}, info) => {
+  await openChannel(page);
+  await card(page, "todo").click();
+  const pane = paneOf(page, "todo");
+  const details = pane.getByRole("complementary", { name: "Item details" });
+  await expect(details.locator("[data-design=todo-pane-title]")).toHaveText(
+    TODO
+  );
+  await details.getByRole("button", { name: "Item actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete issue…" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Delete issue?",
+    exact: true,
+  });
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.screenshot({ path: info.outputPath("delete-pinned-todo.png") });
+  const deleted = page.waitForResponse(
+    (response) =>
+      response.request().method() === "DELETE" &&
+      new URL(response.url()).pathname ===
+        `/v1/chat/conversations/${channelId}/lists/${listId}/items/${itemId}`
+  );
+  await dialog
+    .getByRole("button", { name: "Delete issue", exact: true })
+    .click();
+  expect((await deleted).ok()).toBe(true);
+  await expect(dialog).toHaveCount(0);
+  await expect(pane).toHaveCount(0);
+  await expect(page.locator("[data-pane-card]")).toHaveCount(1);
+  await expect(
+    page.getByText("You don’t have access to this todo")
+  ).toHaveCount(0);
+  await expect(posted(page)).toBeVisible();
+});
