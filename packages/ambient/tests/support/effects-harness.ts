@@ -140,10 +140,11 @@ export interface Enqueued {
 
 export const queue = {
   enqueued: [] as Enqueued[],
+  calls: [] as number[],
   crashNext: false,
 };
 
-const recordedQueue = Layer.succeed(AmbientQueue, {
+export const recordedQueue = Layer.succeed(AmbientQueue, {
   enqueue: (jobs) => {
     if (queue.crashNext) {
       queue.crashNext = false;
@@ -152,6 +153,7 @@ const recordedQueue = Layer.succeed(AmbientQueue, {
       );
     }
     return Effect.sync(() => {
+      queue.calls.push(jobs.length);
       for (const job of jobs) {
         queue.enqueued.push({
           job,
@@ -169,6 +171,7 @@ export const resetFakes = Effect.sync(() => {
   slack.crashAfterPost = false;
   templateBlocks.message = Option.none();
   queue.enqueued.length = 0;
+  queue.calls.length = 0;
   queue.crashNext = false;
 });
 

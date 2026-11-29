@@ -1,4 +1,5 @@
 import { ReceiptStoreLive } from "@avazal/ambient/repositories/receipt-store";
+import { DraftNoticeBlocksLive } from "@avazal/ambient/services/assistant/draft-notice-blocks";
 import { TrackingLive } from "@avazal/ambient/services/assistant/tracking-live";
 import { NoticeDeliveryLive } from "@avazal/ambient/services/notices/deliver-notice";
 import { NoticeViewsLive } from "@avazal/ambient/services/notices/notice-views";
@@ -12,7 +13,9 @@ const TrackingServicesLive = TrackingLive.pipe(Layer.provide(ChatTrackingLive));
 
 export const BrainL0Live = Layer.mergeAll(
   NoticeDeliveryLive.pipe(
-    Layer.provide(Layer.mergeAll(ReceiptStoreLive, NoticeViewsLive))
+    Layer.provide(
+      Layer.mergeAll(ReceiptStoreLive, NoticeViewsLive, DraftNoticeBlocksLive)
+    )
   ),
   ReactionRunsLive.pipe(
     Layer.provide(Layer.mergeAll(MembershipLive, WorkspaceFeaturesLive))

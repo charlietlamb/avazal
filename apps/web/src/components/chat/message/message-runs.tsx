@@ -1,5 +1,6 @@
 import { useRunStart } from "@/agents/run-starts";
 import { useMessageRuns } from "@/agents/use-message-runs";
+import { useTrackingRow } from "@/components/chat/message/ambient/use-tracking-pill";
 import { useMessage } from "@/components/chat/message/message-context";
 import { RunCard } from "@/components/chat/message/run-card/run-card";
 import { RunStartFailed } from "@/components/chat/message/run-card/run-start-failed";
@@ -7,7 +8,8 @@ import { RunStartingCard } from "@/components/chat/message/run-card/run-starting
 
 export function MessageRuns() {
   const { message } = useMessage().state;
-  const runs = useMessageRuns(message);
+  const tracked = useTrackingRow(message)?.runId;
+  const runs = useMessageRuns(message).filter(({ id }) => id !== tracked);
   const start = useRunStart(message.id);
   if (runs.length === 0 && start === undefined) {
     return null;

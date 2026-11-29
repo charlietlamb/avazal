@@ -10,12 +10,15 @@ import {
 } from "@avazal/chat/repositories/chat-preferences";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTablesLive } from "@avazal/crypto/sealing/sealed-tables";
+import { Database } from "@avazal/db/client";
+import { chatAccount } from "@avazal/db/schema";
 import { DEFAULT_REACTION_TRIGGERS } from "@avazal/schema/assistant/reactions";
 import { ExternalId, toConversationId } from "@avazal/schema/chat/ids";
 import { EmojiName } from "@avazal/schema/slack/ids";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
+import { eq } from "drizzle-orm";
 import {
   Duration,
   Effect,
@@ -125,6 +128,26 @@ it.live(GateTestLive, 60_000)("ReactionGate", (it) => {
             ])
           )
         ).toEqual([]);
+      })
+  );
+
+  it.effect(
+    "RX-19: a reaction from an account that needs reconnecting is ignored",
+    () =>
+      Effect.gen(function* () {
+        const { owner, reaction } = yield* team("gate-reauth");
+        yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db
+              .update(chatAccount)
+              .set({ status: "reauth" })
+              .where(eq(chatAccount.organizationId, owner.organizationId))
+          )
+        );
+
+        expect(yield* gated(emojisOf([reaction("U0OWNER", "eyes")]))).toEqual(
+          []
+        );
       })
   );
 

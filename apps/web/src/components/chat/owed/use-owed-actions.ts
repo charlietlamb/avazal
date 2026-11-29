@@ -56,7 +56,8 @@ export function useOwedActions(): OwedActions {
     meta: INLINE_ERRORS,
     onError: (error) =>
       showChatFailure("owed-claim", "Couldn't claim the ask", detailOf(error)),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: chatKeys.owed }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: chatKeys.assistant }),
   });
   return {
     claim: (ref) => claiming.mutate(ref),

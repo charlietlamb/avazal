@@ -205,7 +205,7 @@ export const connectChatEvents = ({
         }),
       ambient: (data) =>
         Option.map(parseAmbientEvent(data), () => {
-          invalidate(chatKeys.owed);
+          invalidate(chatKeys.assistant);
         }),
       resync: recover,
     },
