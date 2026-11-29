@@ -522,7 +522,7 @@
           "text": "Turn on",
           "emoji": true
         },
-        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"urgentDm\":true}}}"
+        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"notices\":{\"urgent\":{\"slackDm\":true}}}}}"
       }
     },
     {
@@ -540,7 +540,7 @@
           "text": "Turn off",
           "emoji": true
         },
-        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"agentDm\":false}}}"
+        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"notices\":{\"agent\":{\"slackDm\":false}}}}}"
       }
     },
     {
