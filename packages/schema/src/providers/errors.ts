@@ -14,6 +14,9 @@ export class Transient extends Schema.TaggedError<Transient>()("Transient", {
   reason: Schema.String,
 }) {}
 
-export class NotVisible extends Schema.TaggedError<NotVisible>()("NotVisible", {
-  reason: Schema.String,
-}) {}
+export class ProviderNotVisible extends Schema.TaggedError<ProviderNotVisible>()(
+  "ProviderNotVisible",
+  {
+    reason: Schema.String,
+  }
+) {}

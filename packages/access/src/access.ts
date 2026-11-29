@@ -1,5 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { member } from "@avazal/db/schema";
+import { NotPermitted } from "@avazal/schema/access/errors";
 import {
   type ActionOf,
   atLeast,
@@ -27,7 +28,7 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer, Option, Schema } from "effect";
-import { NotPermitted, NotVisible } from "./domain/errors";
+import { NotVisible } from "./domain/errors";
 import { capFor, resolveLevel } from "./domain/resolve-level";
 import { GrantLevels } from "./grant-levels";
 import { type NativeLevels, ObjectPolicies } from "./policy";

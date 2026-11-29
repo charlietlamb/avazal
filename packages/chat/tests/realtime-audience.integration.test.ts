@@ -77,11 +77,11 @@ it.live(Harness, 30_000)("ChatRealtime.audience", (it) => {
               messageId: x("1700000000.000100"),
             })
           );
-        const ownerSees = realtime.audience({
+        const ownerSees = yield* realtime.audience({
           organizationId: owner.organizationId,
           userId: owner.userId,
         });
-        const colleagueSees = realtime.audience({
+        const colleagueSees = yield* realtime.audience({
           organizationId: owner.organizationId,
           userId: member.userId,
         });

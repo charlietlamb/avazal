@@ -263,7 +263,7 @@ Each action is a public operation, so the catalog (`packages/schema/src/public/c
 | Operation | Risk |
 |---|---|
 | `triggers_list`, `triggers_get` | read |
-| `triggers_describe` | inApp, rate limited per member with `RateLimited`, because it's a billable model call |
+| `triggers_describe` | inApp, rate limited per member with `RateLimited`, because it's a billable model call. DS-07: a token bucket in the shared `RateBudgets` store, so the limit holds across server instances: a burst of 30, then one call back every 2 seconds (30 a minute sustained) |
 | `triggers_create`, `triggers_pause` | inApp |
 | `triggers_update`, `triggers_remove`, `triggers_run_now`, `triggers_set_enabled` | inApp, `askFirst` |
 
