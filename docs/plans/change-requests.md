@@ -2,7 +2,7 @@
 
 Status: built. Design: Paper "Charlie 2", boards CR1–CR3. Setup: `docs/runbooks/change-requests.md`.
 
-A pull-request icon in the tab bar (⌘J) opens a popover. A teammate describes a change and presses Send. The server opens a Hoplite thread in the change-requests project; the agent edits `charlietlamb/avazal` and opens a PR that Charlie reviews and merges. Avazal links to the Hoplite thread; GitHub shows the PR.
+A pull-request icon in the tab bar (⌘E) opens a popover. A teammate describes a change and presses Send. The server opens a Hoplite thread in the change-requests project; the agent edits `charlietlamb/avazal` and opens a PR that Charlie reviews and merges. Avazal links to the Hoplite thread; GitHub shows the PR.
 
 ## Scope
 
