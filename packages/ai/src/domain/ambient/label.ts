@@ -1,11 +1,16 @@
+import { aboutOf } from "@avazal/ambient/domain/triggers/match";
+import type { LabelAnswers } from "@avazal/ambient/repositories/label-store";
+import type { Candidates } from "@avazal/ambient/services/labels";
 import { Probability } from "@avazal/schema/ai/probability";
-import {
-  AMBIENT_POLICY_VERSION,
-  type Classification,
-  type MessageRef,
-  type MessageType,
+import type {
+  Classification,
+  MessageRef,
+  MessageType,
 } from "@avazal/schema/ambient/classification";
-import { answeredTopics } from "./questions";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
+import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import { Array as Arr, Predicate } from "effect";
+import { answeredTopics, topicAnswers } from "./questions";
 
 interface AmbientAnswers {
   readonly asks_action: Probability;
@@ -21,19 +26,29 @@ export interface AmbientDecision {
   readonly model: string;
 }
 
-const TYPE_THRESHOLD = 0.6;
+export interface Decided {
+  readonly about: readonly string[];
+  readonly answers?: LabelAnswers;
+  readonly label: Classification;
+}
+
 const MIN_WORDS = 4;
 const WORD = /\S+/g;
+const SPOKEN = /[\p{L}\p{N}]/u;
+const SHORTCODE = /:[\w+-]+:/g;
+const { thresholds, version } = DEFAULT_AMBIENT_POLICY;
 
-export const asksModel = (text: string) =>
-  text.includes("?") || (text.match(WORD)?.length ?? 0) >= MIN_WORDS;
+export const asksModel = (text: string, conversational: boolean) =>
+  text.includes("?") ||
+  (text.match(WORD)?.length ?? 0) >= MIN_WORDS ||
+  (conversational && SPOKEN.test(text.replace(SHORTCODE, "")));
 
 const ruleLabel = (message: MessageRef): Classification => ({
   message,
   type: "other",
   typeP: Probability.make(1),
   source: "rule",
-  policyVersion: AMBIENT_POLICY_VERSION,
+  policyVersion: version,
 });
 
 export const fallbackLabel = (message: MessageRef): Classification => ({
@@ -41,7 +56,7 @@ export const fallbackLabel = (message: MessageRef): Classification => ({
   type: "other",
   typeP: Probability.make(0),
   source: "fallback",
-  policyVersion: AMBIENT_POLICY_VERSION,
+  policyVersion: version,
 });
 
 const labelOf = (
@@ -52,24 +67,45 @@ const labelOf = (
   const typeP = probabilities[choice];
   return {
     message,
-    type: typeP >= TYPE_THRESHOLD ? choice : "other",
+    type: typeP >= thresholds.type ? choice : "other",
     typeP,
     incidentP: answers.is_incident,
     asksActionP: answers.asks_action,
     source: "jev",
     model,
-    policyVersion: AMBIENT_POLICY_VERSION,
+    policyVersion: version,
   };
 };
+
+const triggerAnswers = (
+  triggers: readonly Trigger[],
+  byTopic: Readonly<Record<string, Probability>>
+): Readonly<Record<string, Probability>> =>
+  Object.fromEntries(
+    triggers.flatMap((trigger) => {
+      const answered = aboutOf(trigger).map((topic) => byTopic[topic]);
+      return Arr.isNonEmptyReadonlyArray(answered) &&
+        answered.every(Predicate.isNotUndefined)
+        ? [[trigger.id, Probability.make(Math.min(...answered))]]
+        : [];
+    })
+  );
 
 export const decidedLabel = (
   message: MessageRef,
   decision: AmbientDecision | undefined,
-  topics: readonly string[]
-) =>
+  { topics, triggers }: Candidates
+): Decided =>
   decision === undefined
     ? { label: ruleLabel(message), about: [] }
     : {
         label: labelOf(message, decision),
         about: answeredTopics(topics, decision.answers),
+        answers: {
+          messageType: decision.answers.message_type.probabilities,
+          about: triggerAnswers(
+            triggers,
+            topicAnswers(topics, decision.answers)
+          ),
+        },
       };

@@ -1,8 +1,8 @@
 import type { DraftOutcome } from "../src/services/drafts/draft-attempts";
-import { type Bar, quantile } from "./classify-scorecard";
 import type { DraftCase } from "./draft-case";
 import { inventedFacts, type Judgement } from "./draft-judge";
 import type { StyleCheck } from "./draft-style";
+import { type Bar, quantile } from "./suite";
 
 export interface DraftResult {
   readonly attempts: number;
