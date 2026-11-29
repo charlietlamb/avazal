@@ -1,5 +1,4 @@
 import { expect } from "bun:test";
-import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/auth/connections/chat-providers";
 import { Database } from "@avazal/db/client";
 import { accessRequest, account, member, user } from "@avazal/db/schema";
 import {
@@ -9,6 +8,7 @@ import {
 } from "@avazal/schema/access/requests";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { UserId } from "@avazal/schema/principal";
+import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";

@@ -20,6 +20,7 @@ import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTablesLive } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
+import { JobQueueError } from "@avazal/jobs";
 import {
   type ChatProviderId,
   type ConversationId,
@@ -49,7 +50,6 @@ import { ReceiptStoreLive } from "../../src/repositories/receipt-store";
 import { TriggerStoreLive } from "../../src/repositories/trigger-store";
 import { AmbientEffectsLive } from "../../src/services/ambient-effects";
 import { BrainLinksLive } from "../../src/services/brain-links";
-import { PauseNoticesLive } from "../../src/services/dispatch/trigger-pauses";
 import { NoticeDeliveryLive } from "../../src/services/notices/deliver-notice";
 import { NoticeBlocks } from "../../src/services/notices/notice-blocks";
 import { NoticeViewsLive } from "../../src/services/notices/notice-views";
@@ -59,6 +59,7 @@ import {
   RunNoticesLive,
 } from "../../src/services/notices/run-notices";
 import { SentNoticesLive } from "../../src/services/sent-notices";
+import { TriggerNoticesLive } from "../../src/services/trigger-notices";
 
 export const x = (value: string) => ExternalId.make(value);
 const CHANNEL = x("C0EFFECTS");
@@ -143,12 +144,14 @@ export const queue = {
 };
 
 const recordedQueue = Layer.succeed(AmbientQueue, {
-  enqueue: (jobs) =>
-    Effect.sync(() => {
-      if (queue.crashNext) {
-        queue.crashNext = false;
-        throw new Error("queue unavailable");
-      }
+  enqueue: (jobs) => {
+    if (queue.crashNext) {
+      queue.crashNext = false;
+      return Effect.fail(
+        new JobQueueError({ reason: "queue unavailable", cause: null })
+      );
+    }
+    return Effect.sync(() => {
       for (const job of jobs) {
         queue.enqueued.push({
           job,
@@ -156,7 +159,8 @@ const recordedQueue = Layer.succeed(AmbientQueue, {
           id: ambientDedupOf(job, Date.now(), (key) => key).id,
         });
       }
-    }),
+    });
+  },
 });
 
 export const resetFakes = Effect.sync(() => {
@@ -177,7 +181,7 @@ export const EffectsTestLive = Layer.mergeAll(
   AmbientEffectsLive,
   SentNoticesLive,
   NoticeDeliveryLive,
-  PauseNoticesLive
+  TriggerNoticesLive
 ).pipe(
   Layer.provideMerge(NoticeViewsLive),
   Layer.provideMerge(BrainLinksLive),

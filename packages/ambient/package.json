@@ -23,6 +23,7 @@
     "./services/ambient-state": "./src/services/ambient-state.ts",
     "./services/brain-links": "./src/services/brain-links.ts",
     "./services/dispatch/trigger-dispatch": "./src/services/dispatch/trigger-dispatch.ts",
+    "./services/dispatch/trigger-try": "./src/services/dispatch/trigger-try.ts",
     "./services/labels": "./src/services/labels.ts",
     "./services/notices/*": "./src/services/notices/*.ts",
     "./services/sent-notices": "./src/services/sent-notices.ts",

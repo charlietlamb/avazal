@@ -33,6 +33,7 @@ const trigger: Trigger = {
   enabled: true,
   paused: null,
   lastRunAt: null,
+  suggested: false,
 };
 
 const said = (id: string, text: string, deleted = false): ChatMessage => ({

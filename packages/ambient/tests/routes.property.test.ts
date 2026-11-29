@@ -1,4 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import {
+  canSee,
+  type Place,
+  type PlaceKind,
+  type RosterMember,
+  type Rosters,
+  type SharedState,
+} from "@avazal/chat/domain/rosters";
 import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import type {
   ReportRoute,
@@ -24,16 +32,7 @@ import {
   oversizedText,
 } from "@avazal/testing/property/strings";
 import { FastCheck, Schema } from "effect";
-import {
-  approvalsFor,
-  canSee,
-  listRowTitle,
-  type Place,
-  type PlaceKind,
-  type RosterMember,
-  type Rosters,
-  type SharedState,
-} from "../src/domain/triggers/routes";
+import { approvalsFor, listRowTitle } from "../src/domain/triggers/routes";
 
 const KINDS: readonly PlaceKind[] = [
   "channel",

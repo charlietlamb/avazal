@@ -23,6 +23,7 @@ import {
 } from "@avazal/testing/property/runs";
 import { and, eq } from "drizzle-orm";
 import {
+  Cause,
   Duration,
   Effect,
   Exit,
@@ -36,9 +37,9 @@ import {
 } from "../src/repositories/receipt-store";
 import { TriggerStore } from "../src/repositories/trigger-store";
 import { AmbientEffects } from "../src/services/ambient-effects";
-import { PauseNotices } from "../src/services/dispatch/trigger-pauses";
 import { NoticeDelivery } from "../src/services/notices/deliver-notice";
 import { AmbientNotices } from "../src/services/notices/notices";
+import { TriggerNotices } from "../src/services/trigger-notices";
 import {
   EffectsTestLive,
   queue,
@@ -210,7 +211,10 @@ it.live(EffectsTestLive, Math.max(60_000, propertyTimeout(400, BUDGET_RUNS)))(
         Effect.gen(function* () {
           const { send } = yield* needsYou("nt-crash-enqueue");
           queue.crashNext = true;
-          expect(Exit.isFailure(yield* Effect.exit(send))).toBe(true);
+          const crashed = yield* Effect.exit(send);
+          expect(Exit.isFailure(crashed) && Cause.isDie(crashed.cause)).toBe(
+            true
+          );
           expect(queue.enqueued).toEqual([]);
           const healed = yield* send;
           expect(queue.enqueued.map(({ id }) => id)).toEqual([healed.id]);
@@ -550,9 +554,9 @@ it.live(EffectsTestLive, Math.max(60_000, propertyTimeout(400, BUDGET_RUNS)))(
             reason: "key_broken" as const,
             since: new Date(),
           };
-          const pauses = yield* PauseNotices;
-          yield* pauses.send(paused);
-          yield* pauses.send(paused);
+          const notices = yield* TriggerNotices;
+          yield* notices.paused(paused);
+          yield* notices.paused(paused);
           expect(
             new Set(
               queue.enqueued.map(({ job }) =>
@@ -569,6 +573,46 @@ it.live(EffectsTestLive, Math.max(60_000, propertyTimeout(400, BUDGET_RUNS)))(
           ).toEqual([[x("U0OWNER"), "Support bugs paused"]]);
           expect((yield* inbox(owner)).map(({ title }) => title)).toEqual([
             "Support bugs paused",
+          ]);
+        })
+    );
+
+    it.effect(
+      "NT-21: a trigger pause with the queue down still succeeds and keeps its receipt",
+      () =>
+        Effect.gen(function* () {
+          const { owner } = yield* slackTeam("nt-pause-queue-down");
+          const trigger = yield* triggerOf(owner);
+          queue.crashNext = true;
+          yield* Effect.flatMap(TriggerNotices, (notices) =>
+            notices.paused({
+              owner,
+              trigger,
+              reason: "key_broken",
+              since: new Date(),
+            })
+          );
+          expect(queue.enqueued).toEqual([]);
+          expect((yield* inbox(owner)).map(({ title }) => title)).toEqual([
+            "Support bugs paused",
+          ]);
+        })
+    );
+
+    it.effect(
+      "NT-22: a turn-on ask with the queue down still succeeds and keeps its receipt",
+      () =>
+        Effect.gen(function* () {
+          const { owner } = yield* slackTeam("nt-turn-on-queue-down");
+          const trigger = yield* triggerOf(owner);
+          const notices = yield* TriggerNotices;
+          const savedAt = new Date();
+          queue.crashNext = true;
+          yield* notices.turnOn(owner, trigger, savedAt);
+          expect(queue.enqueued).toEqual([]);
+          yield* notices.turnOn(owner, trigger, savedAt);
+          expect(queue.enqueued.map(({ job }) => job._tag)).toEqual([
+            "DeliverNotice",
           ]);
         })
     );

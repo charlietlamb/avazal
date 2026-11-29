@@ -44,6 +44,7 @@ export const NOTICE_KIND: Readonly<Record<NoticeTemplate, SentNoticeKind>> = {
   agent_report: "agent",
   welcome: "agent",
   trigger_paused: "agent",
+  trigger_turn_on: "agent",
 };
 
 const MESSAGE_BODY = "From Avazal";

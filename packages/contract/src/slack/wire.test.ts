@@ -20,6 +20,7 @@ import {
   Effect,
   Fiber,
   Layer,
+  Logger,
   Option,
   Redacted,
   Ref,
@@ -422,6 +423,48 @@ it.live(Live)("SlackWire bot surfaces against slack-fake", (it) => {
           )
         ).toEqual(["block_actions"]);
         expect(yield* Ref.get(events)).toBe(0);
+      })
+  );
+
+  it.effect(
+    "a socket interaction slower than 2.5s is acked empty and logged as a warning",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
+        const warnings = yield* Ref.make<readonly unknown[]>([]);
+        const logger = Logger.make(({ logLevel, message }) => {
+          if (logLevel._tag === "Warning") {
+            Effect.runSync(Ref.update(warnings, (list) => [...list, message]));
+          }
+        });
+        const fiber = yield* Effect.fork(
+          runSocketMode(
+            () => Effect.void,
+            () => Effect.as(Effect.sleep("3 seconds"), { ignored: true })
+          ).pipe(Effect.provide(Logger.replace(Logger.defaultLogger, logger)))
+        );
+        yield* Effect.sleep("300 millis");
+        const delivery = yield* fake.deliverInteraction({
+          type: "block_actions",
+          user: { id: DEFAULT_WORKSPACE.alice },
+          actions: [
+            {
+              type: "button",
+              action_id: "Call.1",
+              block_id: "ask",
+              value: "{}",
+            },
+          ],
+        });
+        yield* Fiber.interrupt(fiber);
+        expect(delivery).toMatchObject({
+          transport: "socket",
+          reply: undefined,
+        });
+        expect(yield* Ref.get(warnings)).toEqual([
+          ["socket interaction acked empty after 2.5s"],
+        ]);
       })
   );
 });

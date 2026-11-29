@@ -16,6 +16,7 @@ export type RefreshHome = typeof RefreshHome.Type;
 export const RunAssistantCall = Schema.TaggedStruct("RunAssistantCall", {
   actor: Member,
   action: AskAction,
+  clickId: Schema.optional(Schema.String),
 });
 export type RunAssistantCall = typeof RunAssistantCall.Type;
 
@@ -117,7 +118,11 @@ export const ambientDedupOf = (
       return { id: `tick:${bucketOf(nowMillis, TICK_MS)}` };
     case "RunAssistantCall":
       return {
-        id: digest(`${job.actor.userId}:${encodeAction(job.action)}`),
+        id: digest(
+          [job.actor.userId, encodeAction(job.action), job.clickId]
+            .filter((part) => part !== undefined)
+            .join(":")
+        ),
       };
     case "RunReaction":
       return {

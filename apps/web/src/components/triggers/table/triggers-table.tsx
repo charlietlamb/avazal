@@ -21,7 +21,7 @@ import {
 } from "@/components/triggers/table/trigger-columns";
 import { TriggerNameCell } from "@/components/triggers/table/trigger-name-cell";
 import { TriggerOnCell } from "@/components/triggers/table/trigger-on-cell";
-import { TriggerReconnect } from "@/components/triggers/table/trigger-reconnect";
+import { rowActionOf } from "@/components/triggers/table/trigger-row-action";
 import { TriggerRowMenu } from "@/components/triggers/table/trigger-row-menu";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { firstName } from "@/mail/compose/recipients/addresses";
@@ -97,12 +97,7 @@ export function TriggersTable({
         nameColumn((trigger) => (
           <TriggerNameCell
             editable={meta.canEdit(trigger)}
-            trailing={
-              meta.canEdit(trigger) &&
-              pauseOf(trigger)?.reason === "key_broken" ? (
-                <TriggerReconnect meta={meta} trigger={trigger} />
-              ) : null
-            }
+            trailing={rowActionOf(meta, trigger)}
             trigger={trigger}
           />
         )),

@@ -1,4 +1,5 @@
 import { messageKey } from "@avazal/chat/domain/messages/message-key";
+import { authorKindOf } from "@avazal/chat/domain/rosters";
 import { Database } from "@avazal/db/client";
 import {
   ambientLabel,
@@ -17,7 +18,7 @@ import type { Member } from "@avazal/schema/principal";
 import { and, arrayContains, eq, gte, inArray, or } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import type { ViewerFacts } from "../domain/priority/resolve";
-import { authorKindOf, isDirectKind } from "../domain/triggers/facts";
+import { isDirectKind } from "../domain/triggers/facts";
 
 export type MessageFacts = Omit<ViewerFacts, "owner" | "duplicate">;
 
@@ -201,9 +202,9 @@ export const VerdictFactsLive = Layer.effect(
                 sender: row.authorExternalId ?? row.appExternalId ?? NOBODY,
                 facts: {
                   author: authorKindOf(row),
-                  direct:
-                    isDirectKind(row.kind) || mentioned.has(key) || inThread,
+                  direct: isDirectKind(row.kind) || mentioned.has(key),
                   shared: row.shared !== "none",
+                  thread: inThread,
                 },
               },
             ];

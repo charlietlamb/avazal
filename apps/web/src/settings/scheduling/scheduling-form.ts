@@ -141,5 +141,3 @@ export const timeZoneOptions = (current: TimeZone): readonly TimeZone[] =>
   [...new Set(["UTC", current, ...Intl.supportedValuesOf("timeZone")])]
     .filter(Schema.is(TimeZone))
     .sort((a, b) => a.localeCompare(b));
-
-export const timeZoneLabel = (zone: string) => zone.replaceAll("_", " ");

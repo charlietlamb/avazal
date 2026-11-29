@@ -53,6 +53,7 @@
     "./ai/probability": "./src/ai/probability.ts",
     "./api/api": "./src/api/api.ts",
     "./api/avazal-api": "./src/api/avazal-api.ts",
+    "./api/open-graph": "./src/api/open-graph.ts",
     "./billing": "./src/billing.ts",
     "./calendar/api": "./src/calendar/api.ts",
     "./calendar/calendar": "./src/calendar/calendar.ts",

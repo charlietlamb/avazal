@@ -190,6 +190,38 @@ describe("RunGate", () => {
     expect(invoked).toEqual(["messages_send"]);
   });
 
+  describe("an askFirst in-app operation", () => {
+    const urgentDm = { notices: { urgent: { slackDm: true } } };
+
+    test("AK-03: a run with no approval is AskFirst and nothing runs", async () => {
+      const { call, events, invoked } = harness();
+      expect(await call(hosted, "settings_update", urgentDm)).toBe("AskFirst");
+      expect(invoked).toEqual([]);
+      expect(events).toEqual([]);
+    });
+
+    test("AK-04: a run with an approved ask runs it once", async () => {
+      const { call, invoked } = harness([
+        { tool: "settings_update", input: urgentDm },
+      ]);
+      expect(await call(hosted, "settings_update", urgentDm)).toBe("ok");
+      expect(await call(hosted, "settings_update", urgentDm)).toBe("AskFirst");
+      expect(invoked).toEqual(["settings_update"]);
+    });
+
+    test("AK-05: an approved ask doesn't unlock a different input", async () => {
+      const { call, invoked } = harness([
+        { tool: "settings_update", input: urgentDm },
+      ]);
+      expect(
+        await call(hosted, "settings_update", {
+          notices: { agent: { slackDm: false } },
+        })
+      ).toBe("AskFirst");
+      expect(invoked).toEqual([]);
+    });
+  });
+
   test("a trigger grant drafts freely but every outward call asks first", async () => {
     const { call } = harness();
     expect(

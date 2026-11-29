@@ -78,6 +78,7 @@ export const RunNoticesLive = Layer.effect(
         Effect.catchTag("BudgetExceeded", (error) =>
           Effect.logWarning("run notice over budget", error)
         ),
+        Effect.orDie,
         Effect.annotateLogs({ runId: settled.run.id }),
         Effect.withSpan("RunNotices.settled")
       );

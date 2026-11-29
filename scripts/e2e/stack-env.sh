@@ -55,6 +55,7 @@ stack_slack_env() {
   export SLACK_CLIENT_ID=fake-client-id SLACK_CLIENT_SECRET=fake-client-secret
   export SLACK_API_URL="$slack/api" SLACK_TOKEN_URL="$slack/api/oauth.v2.access"
   export SLACK_AUTHORIZATION_URL="$slack/oauth/v2/authorize"
+  export SLACK_OPENID_DISCOVERY_URL="$slack/.well-known/openid-configuration"
   export E2E_SLACK_CONTROL_URL="http://127.0.0.1:$SLACK_CONTROL_PORT"
 }
 

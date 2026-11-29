@@ -51,7 +51,7 @@ export const IngestAnnouncementsLive = Layer.effect(
             gate.jobsOf(announcements.filter(isReacted)),
             (jobs) =>
               Arr.isNonEmptyReadonlyArray(jobs)
-                ? queue.enqueue(jobs)
+                ? Effect.orDie(queue.enqueue(jobs))
                 : Effect.void
           ),
           Effect.forEach(

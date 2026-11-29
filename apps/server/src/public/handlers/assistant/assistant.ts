@@ -22,12 +22,12 @@ export const PublicAssistantLive = HttpApiBuilder.group(
           features.require(organizationId, "assistant")
         ).pipe(Effect.zipRight(handler));
       return handlers
-        .handle("list", () => gated(owedList))
-        .handle("mark", () => gated(owedMark))
+        .handle("list", ({ payload }) => gated(owedList(payload)))
+        .handle("mark", ({ payload }) => gated(owedMark(payload)))
         .handle("claim", ({ payload }) => gated(trackingClaim(payload)))
         .handle("start", ({ payload }) => gated(trackingStart(payload)))
         .handle("link", ({ payload }) => gated(trackingLink(payload)))
         .handle("send", () => gated(trackingSend))
-        .handle("update", () => gated(settingsUpdate));
+        .handle("update", ({ payload }) => gated(settingsUpdate(payload)));
     })
 ).pipe(Layer.provide(WorkspaceFeaturesLive));

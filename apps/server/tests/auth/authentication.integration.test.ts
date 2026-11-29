@@ -1,5 +1,4 @@
 import { expect } from "bun:test";
-import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/auth/connections/chat-providers";
 import { Database } from "@avazal/db/client";
 import {
   account,
@@ -8,11 +7,12 @@ import {
   session as sessionTable,
   user,
 } from "@avazal/db/schema";
+import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { ApiHarness, apiClient } from "../api-client";
 import { authSession } from "../worker/worker-harness";
 
@@ -62,6 +62,30 @@ const signInOnlyWithSlack = (id: string) =>
         .update(account)
         .set({ providerId: SLACK_SIGNIN_PROVIDER_ID, accountId: `U_${id}` })
         .where(eq(account.userId, id))
+    )
+  );
+
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+const sessionExpiry = (id: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .select({ expiresAt: sessionTable.expiresAt })
+        .from(sessionTable)
+        .where(eq(sessionTable.userId, id))
+        .then(([row]) => row?.expiresAt.getTime() ?? 0)
+    )
+  );
+
+const expireSessionAt = (id: string, millis: number) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .update(sessionTable)
+        .set({ expiresAt: new Date(millis) })
+        .where(eq(sessionTable.userId, id))
     )
   );
 
@@ -228,7 +252,7 @@ it.live(ApiHarness, 60_000)("authentication", (it) => {
   );
 
   it.effect(
-    "a Slack-only guest gets no workspace, however often they call",
+    "SP-11 a Slack-only guest gets no workspace, however often they call",
     () =>
       Effect.gen(function* () {
         const browser = yield* signedUp("guest@slack-partner.test");
@@ -281,6 +305,28 @@ it.live(ApiHarness, 60_000)("authentication", (it) => {
         expect(yield* organizationsOf(id)).toEqual([
           { organizationId: owner.organizationId, role: "member" },
         ]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SP-18 a session lasts 30 days and is refreshed once it is a day old",
+    () =>
+      Effect.gen(function* () {
+        const browser = yield* signedUp("lasting@auth.test");
+        const id = yield* userId("lasting@auth.test");
+        const call = yield* apiClient(browser);
+        const now = yield* Clock.currentTimeMillis;
+        const fresh = yield* sessionExpiry(id);
+
+        expect(fresh - now).toBeGreaterThan(29 * DAY_MS);
+        expect(fresh - now).toBeLessThanOrEqual(30 * DAY_MS + MINUTE_MS);
+
+        yield* expireSessionAt(id, now + 28 * DAY_MS);
+        expect((yield* call("/v1/org/settings")).status).toBe(200);
+        expect((yield* sessionExpiry(id)) - now).toBeGreaterThan(29 * DAY_MS);
+
+        yield* expireSessionAt(id, now - MINUTE_MS);
+        expect((yield* call("/v1/org/settings")).status).toBe(401);
       }).pipe(Effect.scoped)
   );
 

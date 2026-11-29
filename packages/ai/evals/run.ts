@@ -11,8 +11,17 @@ import { runSuite } from "./suite";
 import { ambientCases, ambientSuite } from "./suites/ambient";
 import { classifySuite } from "./suites/classify";
 import { DraftsEvalLive, draftsSuite } from "./suites/drafts";
+import {
+  TrackingReplyEvalLive,
+  trackingReplySuite,
+} from "./suites/tracking-reply";
 
-const SuiteName = Schema.Literal("ambient", "classify", "drafts");
+const SuiteName = Schema.Literal(
+  "ambient",
+  "classify",
+  "drafts",
+  "tracking-reply"
+);
 
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((arg) => arg !== "--"),
@@ -50,6 +59,9 @@ const suites: Readonly<
   ambient: ambient(values.feedback).pipe(Effect.provide(JevEvalLive)),
   classify: runSuite(classifySuite).pipe(Effect.provide(JevEvalLive)),
   drafts: runSuite(draftsSuite).pipe(Effect.provide(DraftsEvalLive)),
+  "tracking-reply": runSuite(trackingReplySuite).pipe(
+    Effect.provide(TrackingReplyEvalLive)
+  ),
 };
 
 Schema.decodeUnknown(SuiteName)(values.suite).pipe(

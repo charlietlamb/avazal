@@ -55,11 +55,17 @@ import { eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
 import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { OrganizationDeletionLive } from "@/keys/repositories/organization-deletion-live";
+import { AssistantCallsNoop } from "../../src/assistant/run-assistant-call";
 import { DemoContactProjectionLive } from "../../src/dev/demo-contacts";
 import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";
 import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
-import { AmbientLive, withBrain } from "../../src/layers/ambient";
+import {
+  AmbientLive,
+  withBrain,
+  withTriggerDispatch,
+  withTriggerTry,
+} from "../../src/layers/ambient";
 import { BrainLanesLive } from "../../src/layers/brain-lanes";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
@@ -147,6 +153,7 @@ const FakeConfigs = Layer.effectContext(
           authorizationUrl: slack.authorizeUrl,
           tokenUrl: slack.tokenUrl,
           apiUrl: slack.apiUrl,
+          openIdDiscoveryUrl: slack.openIdDiscoveryUrl,
         },
         secret: Redacted.make("test-secret-at-least-32-characters-long"),
         trustedOrigins: [WEB_URL],
@@ -243,7 +250,7 @@ const domainHarness = <A, E, R>(
   ai: Layer.Layer<A, E, R>,
   sandbox: DevSandboxShape
 ) =>
-  BrainLanesLive.pipe(
+  Layer.merge(BrainLanesLive, AssistantCallsNoop).pipe(
     Layer.provideMerge(
       FeaturesLive.pipe(
         Layer.provide(TestDocumentContentStore),
@@ -253,6 +260,8 @@ const domainHarness = <A, E, R>(
         Layer.provideMerge(AgentsLive),
         Layer.provideMerge(MailProviderLive),
         withRunControl,
+        withTriggerDispatch,
+        withTriggerTry,
         withBrain,
         Layer.provideMerge(Infrastructure),
         Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))

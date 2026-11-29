@@ -75,6 +75,7 @@ describe("decided labels", () => {
     enabled: true,
     paused: null,
     lastRunAt: null,
+    suggested: false,
   });
 
   const candidates: Candidates = {

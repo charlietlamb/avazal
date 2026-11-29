@@ -154,17 +154,6 @@ const TableCell = Schema.Union(
   ActionCell
 );
 
-export const DataTableBlock = Schema.Struct({
-  type: Schema.Literal("data_table"),
-  caption: Schema.String,
-  rows: Schema.Array(
-    Schema.Array(TableCell).pipe(Schema.minItems(1), Schema.maxItems(20))
-  ).pipe(Schema.minItems(2), Schema.maxItems(201)),
-  page_size: Schema.optional(Schema.Int.pipe(Schema.between(1, 100))),
-  row_header_column_index: Schema.optional(Schema.Int),
-  ...BlockId,
-});
-
 const InputElement = Schema.Union(PlainTextInput, StaticSelect, RadioButtons);
 
 export const InputBlock = Schema.Struct({
@@ -189,6 +178,63 @@ const modalBlocks = [
 
 export const ModalBlock = Schema.Union(...modalBlocks);
 export type ModalBlock = typeof ModalBlock.Type;
+
+const tableTextLimit = 20_000;
+
+const richText = (node: unknown): number => {
+  if (Array.isArray(node)) {
+    return node.reduce((sum: number, child) => sum + richText(child), 0);
+  }
+  if (typeof node !== "object" || node === null) {
+    return 0;
+  }
+  const own =
+    "text" in node && typeof node.text === "string" ? node.text.length : 0;
+  return own + ("elements" in node ? richText(node.elements) : 0);
+};
+
+const cellText = (cell: typeof TableCell.Type): number => {
+  switch (cell.type) {
+    case "raw_text":
+      return cell.text.length;
+    case "raw_number":
+      return cell.text?.length ?? 0;
+    case "rich_text":
+      return richText(cell.elements);
+    default:
+      return cell.element.text.text.length;
+  }
+};
+
+const tableText = (rows: readonly (readonly (typeof TableCell.Type)[])[]) =>
+  rows.flat().reduce((sum, cell) => sum + cellText(cell), 0);
+
+export const DataTableBlock = Schema.Struct({
+  type: Schema.Literal("data_table"),
+  caption: Schema.String,
+  rows: Schema.Array(
+    Schema.Array(TableCell).pipe(Schema.minItems(1), Schema.maxItems(20))
+  ).pipe(Schema.minItems(2), Schema.maxItems(201)),
+  page_size: Schema.optional(Schema.Int.pipe(Schema.between(1, 100))),
+  row_header_column_index: Schema.optional(Schema.Int),
+  ...BlockId,
+}).pipe(
+  Schema.filter(
+    ({ rows }) =>
+      rows.every((row) => row.length === rows[0]?.length) ||
+      "every data_table row has the same number of cells"
+  ),
+  Schema.filter(
+    ({ rows }) =>
+      tableText(rows) <= tableTextLimit ||
+      `a data_table holds at most ${tableTextLimit} characters of cell text`
+  ),
+  Schema.filter(
+    ({ rows }) =>
+      (rows[0] ?? []).every((cell) => cell.type !== "rich_text") ||
+      "a data_table header row has no rich_text cells"
+  )
+);
 
 export const Block = Schema.Union(...modalBlocks, DataTableBlock);
 export type Block = typeof Block.Type;
@@ -239,7 +285,20 @@ const blocksUpTo = <B extends Block, I>(
     )
   );
 
-export const MessageBlocks = blocksUpTo(Block, 50);
+const messageTableText = (blocks: readonly Block[]) =>
+  blocks.reduce(
+    (sum, block) =>
+      block.type === "data_table" ? sum + tableText(block.rows) : sum,
+    0
+  );
+
+export const MessageBlocks = blocksUpTo(Block, 50).pipe(
+  Schema.filter(
+    (blocks) =>
+      messageTableText(blocks) <= tableTextLimit ||
+      `a message holds at most ${tableTextLimit} characters of table cell text`
+  )
+);
 export type MessageBlocks = typeof MessageBlocks.Type;
 
 export const ViewBlocks = blocksUpTo(Block, 100);

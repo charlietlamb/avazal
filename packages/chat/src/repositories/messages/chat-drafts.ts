@@ -41,11 +41,21 @@ export interface SlackDraftsOwner {
   readonly workspaceId: ChatWorkspaceId;
 }
 
+export interface OfferedDraft {
+  readonly content: RichText;
+  readonly conversationId: ConversationId;
+  readonly threadRootId: ExternalId | null;
+}
+
 export interface ChatDraftsShape {
   readonly list: (
     session: Session,
     workspaceId: ChatWorkspaceId
   ) => Effect.Effect<Option.Option<DraftsPage>>;
+  readonly offer: (
+    owner: SlackDraftsOwner,
+    draft: OfferedDraft
+  ) => Effect.Effect<boolean>;
   readonly remove: (
     session: Session,
     key: DraftKey
@@ -279,6 +289,39 @@ export const ChatDraftsLive = Layer.effect(
         Effect.annotateLogs({ count: drafts.length })
       );
 
-    return ChatDrafts.of({ list, save, remove, replaceSlack });
+    const offer = (owner: SlackDraftsOwner, draft: OfferedDraft) =>
+      Effect.gen(function* () {
+        const updatedAt = new Date(yield* Clock.currentTimeMillis);
+        const rows = yield* sealed.seal(Drafts, [
+          {
+            ...owner,
+            ...draft,
+            files: null,
+            source: "assistant" as const,
+            updatedAt,
+          },
+        ]);
+        const placed = yield* Effect.promise(() =>
+          db
+            .insert(chatDraft)
+            .values(rows)
+            .onConflictDoUpdate({
+              target: [
+                chatDraft.accountId,
+                chatDraft.conversationId,
+                chatDraft.threadRootId,
+              ],
+              set: { content: sql`excluded.content`, files: null, updatedAt },
+              setWhere: eq(chatDraft.source, "assistant"),
+            })
+            .returning({ conversationId: chatDraft.conversationId })
+        );
+        return placed.length > 0;
+      }).pipe(
+        Effect.withSpan("ChatDrafts.offer"),
+        Effect.annotateLogs({ conversationId: draft.conversationId })
+      );
+
+    return ChatDrafts.of({ list, offer, save, remove, replaceSlack });
   })
 );

@@ -6,29 +6,44 @@ import {
   workspaceSlug,
 } from "../src/membership/membership-plan";
 
+const none = {
+  domainOrganizationId: undefined,
+  guest: false,
+  teamOrganizationId: undefined,
+};
+
 describe("planMembership", () => {
   test("joins the domain org when the user has none", () => {
-    expect(
-      planMembership({ domainOrganizationId: "org_b", guest: false })
-    ).toEqual({ _tag: "Join", organizationId: "org_b" });
+    expect(planMembership({ ...none, domainOrganizationId: "org_b" })).toEqual({
+      _tag: "Join",
+      organizationId: "org_b",
+    });
   });
 
   test("a guest whose domain org exists still joins it", () => {
     expect(
-      planMembership({ domainOrganizationId: "org_b", guest: true })
+      planMembership({ ...none, domainOrganizationId: "org_b", guest: true })
     ).toEqual({ _tag: "Join", organizationId: "org_b" });
   });
 
-  test("never creates a workspace for a guest", () => {
+  test("SP-10 the Slack team's org comes before the domain org", () => {
     expect(
-      planMembership({ domainOrganizationId: undefined, guest: true })
-    ).toEqual({ _tag: "Guest" });
+      planMembership({
+        domainOrganizationId: "org_domain",
+        guest: true,
+        teamOrganizationId: "org_team",
+      })
+    ).toEqual({ _tag: "Join", organizationId: "org_team" });
+  });
+
+  test("never creates a workspace for a guest", () => {
+    expect(planMembership({ ...none, guest: true })).toEqual({
+      _tag: "Guest",
+    });
   });
 
   test("creates a workspace otherwise", () => {
-    expect(
-      planMembership({ domainOrganizationId: undefined, guest: false })
-    ).toEqual({ _tag: "Create" });
+    expect(planMembership(none)).toEqual({ _tag: "Create" });
   });
 });
 
