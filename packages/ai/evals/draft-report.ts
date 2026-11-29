@@ -25,7 +25,9 @@ const caseRow = (r: DraftResult) => {
     r.case.id,
     r.outcome._tag === "Accepted" ? "ok" : r.outcome.reason,
     String(r.attempts),
-    `${coveredGaps(r)}/${r.case.expected.requiredGaps.length}`,
+    r.judgeError === null
+      ? `${coveredGaps(r)}/${r.case.expected.requiredGaps.length}`
+      : "unjudged",
     j === null ? "-" : String(inventedFacts(j).length),
     j === null
       ? "-"

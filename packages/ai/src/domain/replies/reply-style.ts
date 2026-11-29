@@ -1,3 +1,4 @@
+import { GAP_TOKEN } from "@avazal/schema/mail/ai";
 import type { Example } from "../prompts/examples";
 
 export interface ReplyStyle {
@@ -62,13 +63,47 @@ const mostCommon = (values: readonly (string | null)[]) => {
   )[0];
 };
 
-const median = (values: readonly number[]) => {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor((sorted.length - 1) / 2)] ?? null;
-};
+const segments = new Intl.Segmenter(undefined, { granularity: "word" });
+
+export const countWords = (text: string) =>
+  [...segments.segment(text.replace(GAP_TOKEN, "gap"))].filter(
+    (segment) => segment.isWordLike
+  ).length;
+
+const mean = (values: readonly number[]) =>
+  values.length === 0
+    ? null
+    : values.reduce((sum, value) => sum + value, 0) / values.length;
 
 export const replyStyle = (examples: readonly Example[]): ReplyStyle => ({
   greeting: mostCommon(examples.map((example) => greetingLine(example.text))),
   signOff: mostCommon(examples.map((example) => signOffLines(example.text))),
-  words: median(examples.map((example) => wordCount(example.text))),
+  words: mean(examples.map((example) => countWords(example.text))),
 });
+
+const MAX_WORDS = 250;
+const LENGTH_FLOOR = 0.5;
+const LENGTH_CEILING = 2;
+
+export interface ReplyLength {
+  readonly ceiling: number;
+  readonly floor: number;
+  readonly target: number;
+}
+
+export const replyLength = ({ words }: ReplyStyle): ReplyLength | null => {
+  if (words === null) {
+    return null;
+  }
+  const target = Math.min(words, MAX_WORDS);
+  return {
+    target: Math.round(target),
+    floor: Math.max(Math.ceil(target * LENGTH_FLOOR), 1),
+    ceiling: Math.min(Math.floor(target * LENGTH_CEILING), MAX_WORDS),
+  };
+};
+
+export const withinLength = (text: string, length: ReplyLength | null) => {
+  const words = countWords(text);
+  return length === null || (words >= length.floor && words <= length.ceiling);
+};
