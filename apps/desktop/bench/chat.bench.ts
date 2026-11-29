@@ -20,45 +20,21 @@ const CHANNELS = Number(process.env.BENCH_CHANNELS ?? 20);
 const SEED = process.env.BENCH_SEED ?? "bulk";
 const PROFILE_DIR = process.env.BENCH_PROFILE_DIR;
 
-interface IpcCounts {
-  readonly invokes: Record<string, number>;
-  readonly sends: Record<string, number>;
-}
-
 const median = (values: readonly number[]) =>
   values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 
-const countIpc = (app: ElectronApplication) =>
-  app.evaluate(({ BrowserWindow, ipcMain }) => {
-    const store = globalThis as { __ipc?: IpcCounts };
-    const counts: IpcCounts = { invokes: {}, sends: {} };
-    store.__ipc = counts;
-    const handlers = (
-      ipcMain as unknown as {
-        _invokeHandlers: Map<string, (...args: unknown[]) => unknown>;
-      }
-    )._invokeHandlers;
-    for (const [channel, handler] of handlers) {
-      handlers.set(channel, (...args) => {
-        counts.invokes[channel] = (counts.invokes[channel] ?? 0) + 1;
-        return handler(...args);
-      });
-    }
-    const wrap = (window: import("electron").BrowserWindow) => {
-      const contents = window.webContents;
-      const send = contents.send.bind(contents);
-      contents.send = (channel: string, ...args: unknown[]) => {
-        counts.sends[channel] = (counts.sends[channel] ?? 0) + 1;
-        send(channel, ...args);
-      };
-    };
-    for (const window of BrowserWindow.getAllWindows()) {
-      wrap(window);
-    }
-  });
-
-const readIpc = (app: ElectronApplication) =>
-  app.evaluate(() => (globalThis as { __ipc?: IpcCounts }).__ipc);
+const readIpc = (app: ElectronApplication, reset = false) =>
+  app.evaluate(
+    (_electron, clear) =>
+      (
+        globalThis as {
+          __benchIpc?: (
+            reset: boolean
+          ) => Record<string, Record<string, number>>;
+        }
+      ).__benchIpc?.(clear),
+    reset
+  );
 
 const metrics = (app: ElectronApplication) =>
   app.evaluate(({ app: electronApp }) =>
@@ -145,14 +121,22 @@ const measureLaunch = async (
     ["-r", LAUNCH_HOOK]
   );
   const { app, window } = desktop;
-  await countIpc(app);
-  await expect(window.locator("[data-design=new-tab]")).toBeVisible({
-    timeout: 60_000,
-  });
+  await expect(
+    window
+      .locator(
+        launchedByLink
+          ? "[data-message], [data-design=new-tab]"
+          : "[data-design=new-tab]"
+      )
+      .first()
+  ).toBeVisible({ timeout: 60_000 });
   const paintMs = await now(app);
   const navigations = await app.evaluate(
     () => (globalThis as { __benchNavigations?: string[] }).__benchNavigations
   );
+  const newTabCovers = await window
+    .locator("[data-design=new-tab]")
+    .isVisible();
   if (!launchedByLink) {
     await desktop.openDeepLink(link);
     await expect(window.locator("[data-message]").first()).toBeVisible({
@@ -176,6 +160,7 @@ const measureLaunch = async (
     paintMs,
     channelMs,
     navigations: navigations?.length,
+    newTabCovers: Number(newTabCovers),
     memoryMb: await totalMemoryMb(app),
     ipc: await readIpc(app),
   };
@@ -224,6 +209,7 @@ test("cold and warm launch to a painted channel", async () => {
     "paintMs",
     "channelMs",
     "navigations",
+    "newTabCovers",
     "memoryMb",
   ] as const;
   const medians = (samples: readonly (typeof cold.sample)[]) =>
@@ -262,7 +248,7 @@ test("idle CPU, wake-ups and IPC after opening many channels", async () => {
     BrowserWindow.getAllWindows()[0]?.blur()
   );
   await window.waitForTimeout(10_000);
-  await countIpc(app);
+  await readIpc(app, true);
   await mainTimers(app, true);
   const before = total(await cpuMsByType(app));
   const memoryBefore = await totalMemoryMb(app);

@@ -1,7 +1,7 @@
 "use strict";
 const { writeFileSync } = require("node:fs");
 const { Session } = require("node:inspector");
-const { app } = require("electron");
+const { app, ipcMain } = require("electron");
 
 const link = process.env.BENCH_LAUNCH_LINK;
 const profile = process.env.BENCH_PROFILE;
@@ -16,6 +16,39 @@ on("web-contents-created", (_event, contents) =>
     }
   })
 );
+
+const emptyIpc = () => ({ invokes: {}, receives: {}, sends: {} });
+let ipc = emptyIpc();
+const count = (kind, channel) => {
+  ipc[kind][channel] = (ipc[kind][channel] ?? 0) + 1;
+};
+globalThis.__benchIpc = (reset) => {
+  const counts = ipc;
+  if (reset) {
+    ipc = emptyIpc();
+  }
+  return counts;
+};
+const handle = ipcMain.handle.bind(ipcMain);
+ipcMain.handle = (channel, listener) =>
+  handle(channel, (...args) => {
+    count("invokes", channel);
+    return listener(...args);
+  });
+const listen = ipcMain.on.bind(ipcMain);
+ipcMain.on = (channel, listener) =>
+  listen(channel, (...args) => {
+    count("receives", channel);
+    return listener(...args);
+  });
+
+on("web-contents-created", (_event, contents) => {
+  const send = contents.send.bind(contents);
+  contents.send = (channel, ...args) => {
+    count("sends", channel);
+    send(channel, ...args);
+  };
+});
 
 app.on = (event, listener) => {
   on(event, listener);
