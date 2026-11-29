@@ -1,0 +1,17 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1795987483001,"monotonicTime":191378.598,"sdkLanguage":"javascript","title":"45-todo-message-picker.spec.ts:327 › rapid typing waits 180ms and a distinguishable late response cannot replace current options"}
+{"type":"before","callId":"pltx@783","startTime":191476,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/search?workspaceId=chws_asfzsyrr1sav3xqxj9h2&q=Picker+launch&type=messages&provider=always&limit=20","method":"GET"}}
+{"type":"log","callId":"pltx@783","time":191476.86,"message":"→ GET http://127.0.0.1:35535/v1/chat/search?workspaceId=chws_asfzsyrr1sav3xqxj9h2&q=Picker+launch&type=messages&provider=always&limit=20"}
+{"type":"log","callId":"pltx@783","time":191476.868,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"pltx@783","time":191476.87,"message":"  accept: */*"}
+{"type":"log","callId":"pltx@783","time":191476.872,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"pltx@783","time":191476.873,"message":"  cookie: avazal.session_token=IslIbwQyXEonpx6SIHk9c0UVTJIh13nj.WayeBJ%2BUt7uee7eVrcz77QslmitWbNZzbtPy8R7s7MI%3D; avazal.session_token_multi-islibwqyxeonpx6sihk9c0uvtjih13nj=IslIbwQyXEonpx6SIHk9c0UVTJIh13nj.WayeBJ%2BUt7uee7eVrcz77QslmitWbNZzbtPy8R7s7MI%3D"}
+{"type":"log","callId":"pltx@783","time":191525.154,"message":"← 200 OK"}
+{"type":"log","callId":"pltx@783","time":191525.163,"message":"  content-length: 2462"}
+{"type":"log","callId":"pltx@783","time":191525.165,"message":"  content-type: application/json"}
+{"type":"log","callId":"pltx@783","time":191525.166,"message":"  date: Sun, 29 Nov 2026 21:24:42 GMT"}
+{"type":"log","callId":"pltx@783","time":191525.168,"message":"  server-timing: app;dur=34.1, slack;dur=19;desc=\"3 calls\""}
+{"type":"log","callId":"pltx@783","time":191525.169,"message":"  vary: accept-encoding"}
+{"type":"log","callId":"pltx@783","time":191525.171,"message":"  x-trace-id: e48b88d458f02cee34750d82e7a284b5"}
+{"type":"log","callId":"pltx@783","time":191525.172,"message":"  connection: keep-alive"}
+{"type":"log","callId":"pltx@783","time":191525.173,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"pltx@783","endTime":191525.247,"result":{"response":{"url":"http://127.0.0.1:35535/v1/chat/search?workspaceId=chws_asfzsyrr1sav3xqxj9h2&q=Picker+launch&type=messages&provider=always&limit=20","status":200,"statusText":"OK","headers":[{"name":"content-length","value":"2462"},{"name":"content-type","value":"application/json"},{"name":"date","value":"Sun, 29 Nov 2026 21:24:42 GMT"},{"name":"server-timing","value":"app;dur=34.1, slack;dur=19;desc=\"3 calls\""},{"name":"vary","value":"accept-encoding"},{"name":"x-trace-id","value":"e48b88d458f02cee34750d82e7a284b5"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":35535},"timing":{"startTime":1795987483099,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":0,"secureConnectionStart":-1,"connectEnd":0.5729999999748543,"requestStart":0.5729999999748543,"responseStart":48.09999999997672},"responseEndTiming":48.30399999997462,"fetchUid":"d1d0888401db0b7a70b9cef894d086fd"}}}
