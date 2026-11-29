@@ -75,12 +75,12 @@ const TriggersPerOrg = Config.integer("TRIGGERS_PER_ORG").pipe(
 const notFound = () =>
   new TriggerNotFound({ message: "No trigger with that id is yours." });
 
-const requireAvailable = ({ when, agent }: TriggerDraft) =>
-  when._tag === "Message" && agent._tag === "Connected"
+const requireAvailable = ({ agent }: TriggerDraft) =>
+  agent._tag === "Connected"
     ? Effect.void
     : Effect.fail(
         new AgentUnavailable({
-          message: "Schedules and the Avazal agent aren't available yet.",
+          message: "The Avazal agent isn't available yet.",
         })
       );
 
