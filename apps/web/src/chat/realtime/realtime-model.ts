@@ -101,18 +101,29 @@ export const nextTypingExpiry = (
   return live.length === 0 ? null : Math.min(...live);
 };
 
-export const typingLabel = (names: readonly string[]): string | null => {
+export interface TypingLine {
+  readonly verb: "is typing" | "are typing";
+  readonly who: string;
+}
+
+const others = (count: number) =>
+  `${count} ${count === 1 ? "other" : "others"}`;
+
+export const typingLine = (names: readonly string[]): TypingLine | null => {
   const [first, second] = names;
   if (first === undefined) {
     return null;
   }
   if (second === undefined) {
-    return `${first} is typing…`;
+    return { verb: "is typing", who: first };
   }
-  if (names.length === 2) {
-    return `${first} and ${second} are typing…`;
-  }
-  return "Several people are typing…";
+  return {
+    verb: "are typing",
+    who:
+      names.length === 2
+        ? `${first} and ${second}`
+        : `${first}, ${second} and ${others(names.length - 2)}`,
+  };
 };
 
 type PresenceDot = "live" | "approximate" | "away";

@@ -28,23 +28,48 @@ const errorBody = (response: Response): Promise<unknown> =>
   response.json().catch(() => null);
 
 const READ_TIMEOUT_MS = 30_000;
+const BUSY_RETRIES = 2;
+const MAX_RETRY_AFTER_MS = 10_000;
 
 const isRead = (init?: RequestInit) =>
   (init?.method ?? "GET").toUpperCase() === "GET";
 
 const withReadTimeout = (init?: RequestInit): RequestInit => ({
   ...init,
-  cache: "no-store",
+  cache: "no-cache",
   signal: AbortSignal.any([
     ...(init?.signal ? [init.signal] : []),
     AbortSignal.timeout(READ_TIMEOUT_MS),
   ]),
 });
 
+const send = (path: string, init?: RequestInit) =>
+  isRead(init) ? fetchRead(path, withReadTimeout(init)) : fetch(path, init);
+
+const busyDelay = (response: Response) => {
+  const seconds = Number(response.headers.get("retry-after"));
+  return response.status === 503 && seconds > 0
+    ? Math.min(seconds * 1000, MAX_RETRY_AFTER_MS)
+    : null;
+};
+
+const sendPatiently = async (
+  path: string,
+  init?: RequestInit,
+  retries = BUSY_RETRIES
+): Promise<Response> => {
+  const response = await send(path, init);
+  const delay = retries > 0 ? busyDelay(response) : null;
+  if (delay === null) {
+    return response;
+  }
+  await new Promise((done) => setTimeout(done, delay));
+  init?.signal?.throwIfAborted();
+  return sendPatiently(path, init, retries - 1);
+};
+
 export const request = async (path: string, init?: RequestInit) => {
-  const response = await (isRead(init)
-    ? fetchRead(path, withReadTimeout(init))
-    : fetch(path, init));
+  const response = await sendPatiently(path, init);
   if (!response.ok) {
     throw new ApiError(
       path,

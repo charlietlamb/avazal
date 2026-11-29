@@ -47,6 +47,7 @@
     "./testing/fixtures/canvas-live.json": "./tests/fixtures/canvas-live.json",
     "./testing/fixtures/canvas-real.json": "./tests/fixtures/canvas-real.json",
     "./testing/fixtures/canvas-shapes.json": "./tests/fixtures/canvas-shapes.json",
+    "./testing/fuzz/delivery-arbitraries": "./tests/fuzz/delivery-arbitraries.ts",
     "./transport/cursor-stream": "./src/transport/cursor-stream.ts",
     "./transport/error-codes": "./src/transport/error-codes.ts",
     "./transport/slack-tally": "./src/transport/slack-tally.ts",
@@ -54,7 +55,7 @@
     "./transport/wire": "./src/transport/wire.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --timeout 30000 --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "slack:capture": "infisical run --env=dev --path=/slack --silent -- bun scripts/capture.ts",
     "slack:smoke": "infisical run --env=dev --path=/slack --silent -- bun scripts/smoke.ts",
@@ -78,6 +79,7 @@
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "fast-check": "catalog:",
     "typescript": "catalog:"
   }
 }

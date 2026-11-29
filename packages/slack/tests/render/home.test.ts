@@ -76,7 +76,7 @@ const SETTINGS = {
   defaultAgent: null,
   agents: ["Claude", "Codex", "Capy"].map((name) => ({
     name,
-    pick: { credentialId: `acred_${name.toLowerCase()}`, targetId: null },
+    pick: { connectionId: `acred_${name.toLowerCase()}`, targetId: null },
   })),
 };
 
@@ -300,7 +300,7 @@ describe("renderHome", () => {
     const long = {
       name: "Long",
       pick: MODEL.settings.agents[0]?.pick ?? {
-        credentialId: "acred_x",
+        connectionId: "acred_x",
         targetId: null,
       },
     };
@@ -322,7 +322,7 @@ describe("renderHome", () => {
 });
 
 const agentPick = FastCheck.record({
-  credentialId: FastCheck.stringMatching(/^acred_[a-z0-9]{1,40}$/),
+  connectionId: FastCheck.stringMatching(/^acred_[a-z0-9]{1,40}$/),
   targetId: FastCheck.option(FastCheck.string({ maxLength: 60 }), {
     nil: null,
   }),

@@ -56,7 +56,7 @@ test("a pasted @name links the person like Slack", async ({
   await page.evaluate((text) => navigator.clipboard.writeText(text), PASTED);
   await page.keyboard.press("ControlOrMeta+V");
   const token = input.locator("[data-token=MemberMention][data-value=U0MAYA]");
-  await expect(token).toHaveText("@Maya");
+  await expect(token).toHaveText("@Maya Chen");
   await expect(input).toContainText("gonna ship this for");
   await page.screenshot({ path: testInfo.outputPath("pasted-mention.png") });
   await page.keyboard.type("Friday");

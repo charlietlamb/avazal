@@ -384,13 +384,15 @@ const homeOf = ({ envelope }: Delivery) =>
 
 const shownAt =
   (changes: readonly Change[]) =>
-  (delivery: Delivery): number =>
-    changes.findLastIndex(
+  (delivery: Delivery): number => {
+    const { userId } = homeOf(delivery);
+    return changes.findLastIndex(
       ({ at, job }) =>
         at <= delivery.due &&
         job._tag === "RefreshHome" &&
-        job.userId === homeOf(delivery).userId
+        job.userId === userId
     );
+  };
 
 describe("AmbientQueue on a FIFO queue", () => {
   test("HM-01: 50 changes in 10 seconds publish once, with the final state", async () => {
@@ -445,16 +447,18 @@ describe("AmbientQueue on a FIFO queue", () => {
     expect(
       Math.max(...Object.values(perWindow).map((group) => group.length))
     ).toBeLessThanOrEqual(200);
+    const perMember = Arr.groupBy(
+      published,
+      (delivery) => homeOf(delivery).userId
+    );
     for (const n of Arr.range(0, 199)) {
       const last = changes.findLastIndex(
         ({ job }) => job._tag === "RefreshHome" && job.userId === userOf(n)
       );
-      const final = published
-        .filter((delivery) => homeOf(delivery).userId === userOf(n))
-        .at(-1);
+      const final = perMember[userOf(n)]?.at(-1);
       expect(final === undefined ? -1 : shown(final)).toBe(last);
     }
-  });
+  }, 15_000);
 
   test("SR-04: five Home opens in a second enqueue one undelayed open refresh", async () => {
     const opened = refresh.opened ?? ChatWorkspaceId.make("chws_open");

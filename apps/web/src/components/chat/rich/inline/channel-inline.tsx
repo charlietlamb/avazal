@@ -17,10 +17,12 @@ export function ChannelInline({
       </InlineRef>
     );
   }
+  const name = conversation.name ?? "channel";
   return (
     <InlineRef
       render={
         <ChatLink
+          aria-label={`#${name}`}
           to={{
             kind: "conversation",
             conversationId: conversation.id,
@@ -32,7 +34,7 @@ export function ChannelInline({
       <InlineRef.Icon>
         <ChannelGlyph conversation={conversation} />
       </InlineRef.Icon>
-      <InlineRef.Label>{conversation.name ?? "channel"}</InlineRef.Label>
+      <InlineRef.Label>{name}</InlineRef.Label>
     </InlineRef>
   );
 }

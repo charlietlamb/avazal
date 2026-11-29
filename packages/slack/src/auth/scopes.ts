@@ -53,7 +53,7 @@ export const authorizationParams = (): Record<string, string> => ({
 export const SLACK_CONNECT_PROVIDER_ID = "slack-connect";
 export const SLACK_SIGNIN_PROVIDER_ID = "slack-signin";
 export const SLACK_SIGNIN_SCOPES = ["openid", "email", "profile"] as const;
-export const CONNECT_BOT_SCOPES = [
+export const BOT_SCOPES = [
   "chat:write",
   "chat:write.customize",
   "chat:write.public",
@@ -61,8 +61,12 @@ export const CONNECT_BOT_SCOPES = [
   "users:read.email",
   "conversations.connect:write",
   "conversations.connect:manage",
-  "im:write",
+  "app_mentions:read",
+  "channels:history",
+  "channels:read",
   "im:history",
+  "im:read",
+  "im:write",
   "reactions:write",
   "links:read",
   "links:write",
@@ -71,6 +75,7 @@ export const CONNECT_BOT_SCOPES = [
 
 export const BOT_EVENTS = [
   "app_home_opened",
+  "app_mention",
   "app_uninstalled",
   "link_shared",
   "message.im",

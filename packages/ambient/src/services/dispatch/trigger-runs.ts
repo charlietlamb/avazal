@@ -1,11 +1,11 @@
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { Connections } from "@avazal/agents/repositories/connections";
 import type { DailyRunLimit } from "@avazal/agents/repositories/run-store";
 import { RunControl } from "@avazal/agents/services/run-control";
 import { Billing } from "@avazal/billing/ports/billing";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
 import type {
   AgentRejected,
-  CredentialNotFound,
+  ConnectionNotFound,
 } from "@avazal/schema/agents/runs/errors";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { RunDraft, RunView } from "@avazal/schema/agents/runs/run";
@@ -50,7 +50,7 @@ export interface TriggerStart {
 
 export type LaunchError =
   | AgentRejected
-  | CredentialNotFound
+  | ConnectionNotFound
   | DailyRunLimit
   | RunOverlap;
 
@@ -75,7 +75,7 @@ export class TriggerRuns extends Context.Tag("@avazal/ambient/TriggerRuns")<
 export const TriggerRunsLive = Layer.effect(
   TriggerRuns,
   Effect.gen(function* () {
-    const keys = yield* HarnessKeys;
+    const keys = yield* Connections;
     const reads = yield* ChatReads;
     const control = yield* RunControl;
     const billing = yield* Billing;
@@ -193,7 +193,7 @@ export const TriggerRunsLive = Layer.effect(
             Effect.tapErrorTag("DailyRunLimit", () =>
               pauses.pause(member, trigger, "daily_limit", day.until)
             ),
-            Effect.tapErrorTag("CredentialNotFound", () => keyBroken),
+            Effect.tapErrorTag("ConnectionNotFound", () => keyBroken),
             Effect.tapErrorTag("AgentRejected", (error) =>
               error.reason === "unauthorized" ? keyBroken : Effect.void
             )

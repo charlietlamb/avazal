@@ -19,9 +19,13 @@ export class ChatWebhooksApi extends HttpApiGroup.make("chatWebhooks")
     HttpApiEndpoint.post("slackEvents", "/webhooks/slack/events")
       .addSuccess(Schema.Unknown)
       .addError(HttpApiError.Unauthorized)
+      .addError(HttpApiError.BadRequest)
+      .addError(HttpApiError.ServiceUnavailable)
   )
   .add(
     HttpApiEndpoint.post("slackInteractivity", "/webhooks/slack/interactivity")
       .addSuccess(HttpApiSchema.Empty(200))
       .addError(HttpApiError.Unauthorized)
+      .addError(HttpApiError.BadRequest)
+      .addError(HttpApiError.ServiceUnavailable)
   ) {}

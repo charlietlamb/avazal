@@ -65,13 +65,10 @@ export function ActivitySidebar({
         </SidebarSection.Skeleton>
       );
     }
-    const quiet = list.groups.every(
-      (group) => group.kind === "muted" || group.kind === "recent"
-    );
-    const caughtUp = list.groups.some((group) => group.kind === "recent");
+    const quiet = list.groups.every((group) => group.kind === "muted");
     return (
       <>
-        {quiet && !caughtUp ? (
+        {quiet ? (
           <EmptyState className="mx-2" data-activity-empty="" variant="sidebar">
             <EmptyState.Title>{ACTIVITY_EMPTY[tab].title}</EmptyState.Title>
           </EmptyState>

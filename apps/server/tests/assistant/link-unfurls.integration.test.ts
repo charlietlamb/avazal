@@ -97,15 +97,26 @@ const workspaceWithLists = (slug: string) =>
       sealed,
       scope,
       open.id,
-      [
-        row(fixSync, "Fix sync retry", { assignee: [SLACK.bob] }),
-        row(shipIt, ":partyparrot: Ship it"),
-        row(docs, "Write docs", { done: true }),
-      ],
+      {
+        before: [],
+        after: [
+          row(fixSync, "Fix sync retry", { assignee: [SLACK.bob] }),
+          row(shipIt, ":partyparrot: Ship it"),
+          row(docs, "Write docs", { done: true }),
+        ],
+      },
       [],
       new Date()
     );
-    yield* replaceTaskRows(db, sealed, scope, secret.id, [], [], new Date());
+    yield* replaceTaskRows(
+      db,
+      sealed,
+      scope,
+      secret.id,
+      { before: [], after: [] },
+      [],
+      new Date()
+    );
     yield* Effect.flatMap(
       fake.join({ channel: launch, user: poster }),
       receive

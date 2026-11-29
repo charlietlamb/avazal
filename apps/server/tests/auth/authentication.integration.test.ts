@@ -8,7 +8,7 @@ import {
   user,
 } from "@avazal/db/schema";
 import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
-import { signUp } from "@avazal/testing/auth-session";
+import { type Session, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
@@ -87,6 +87,11 @@ const expireSessionAt = (id: string, millis: number) =>
         .set({ expiresAt: new Date(millis) })
         .where(eq(sessionTable.userId, id))
     )
+  );
+
+const readUncached = (session: Session) =>
+  Effect.promise(() =>
+    session.get("/api/auth/get-session?disableCookieCache=true")
   );
 
 const forgetOrganization = (id: string) =>
@@ -322,10 +327,12 @@ it.live(ApiHarness, 60_000)("authentication", (it) => {
         expect(fresh - now).toBeLessThanOrEqual(30 * DAY_MS + MINUTE_MS);
 
         yield* expireSessionAt(id, now + 28 * DAY_MS);
+        yield* readUncached(browser);
         expect((yield* call("/v1/org/settings")).status).toBe(200);
         expect((yield* sessionExpiry(id)) - now).toBeGreaterThan(29 * DAY_MS);
 
         yield* expireSessionAt(id, now - MINUTE_MS);
+        yield* readUncached(browser);
         expect((yield* call("/v1/org/settings")).status).toBe(401);
       }).pipe(Effect.scoped)
   );

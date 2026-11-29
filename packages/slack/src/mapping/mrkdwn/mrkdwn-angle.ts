@@ -4,7 +4,7 @@ import type {
 } from "@avazal/schema/chat/messages/rich-text";
 import { toId } from "../ids";
 import { text } from "../rich-text/rich-text-inline";
-import { epochSecondsToDate } from "../ts";
+import { epochSecondsToDate, isValidDate } from "../ts";
 
 const ENTITY = /&(amp|lt|gt);/g;
 const ENTITIES: Readonly<Record<string, string>> = {
@@ -47,10 +47,10 @@ const group = idInline((groupId) => ({ _tag: "GroupMention", groupId }));
 
 const date = (angle: Angle): Inline => {
   const [, epoch = "", format = ""] = angle.target.split("^");
-  if (!EPOCH.test(epoch)) {
+  const at = epochSecondsToDate(EPOCH.test(epoch) ? Number(epoch) : Number.NaN);
+  if (!isValidDate(at)) {
     return fallbackText(angle);
   }
-  const at = epochSecondsToDate(Number(epoch));
   return {
     _tag: "Date",
     at,

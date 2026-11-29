@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 import {
-  HarnessKeys,
-  HarnessKeysLive,
-} from "@avazal/agents/repositories/harness-keys";
+  Connections,
+  ConnectionsLive,
+} from "@avazal/agents/repositories/connections";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { TriggerStore } from "@avazal/ambient/repositories/trigger-store";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { AssistantIntent } from "@avazal/schema/assistant/intent";
@@ -18,7 +18,7 @@ import { ConfigProvider, Effect, Either, Layer, Option, Schema } from "effect";
 import { makePersonCalls } from "../../src/public/public-api";
 import { ChatApiHarness } from "../chat/chat-read-harness";
 
-const ScriptedKeysLive = HarnessKeysLive.pipe(
+const ScriptedKeysLive = ConnectionsLive.pipe(
   Layer.provide(
     HarnessesLive.pipe(
       Layer.provide(
@@ -32,19 +32,23 @@ const ScriptedKeysLive = HarnessKeysLive.pipe(
 );
 
 const sharedKey = (owner: Member) =>
-  Effect.flatMap(HarnessKeys, (keys) =>
-    keys.connect(owner, { key: "fake_e2e_key_1234", shared: true })
+  Effect.flatMap(Connections, (keys) =>
+    keys.connect(owner, {
+      _tag: "PasteKey",
+      key: "fake_e2e_key_1234",
+      shared: true,
+    })
   ).pipe(
     Effect.orDie,
     Effect.map(({ id }) => id),
     Effect.provide(ScriptedKeysLive)
   );
 
-const draftFor = (credentialId: AgentCredentialId): TriggerDraft => ({
+const draftFor = (connectionId: AgentConnectionId): TriggerDraft => ({
   name: "Monday digest",
   scope: "team",
   when: { _tag: "Schedule", days: ["monday"], at: "08:00", reads: [] },
-  agent: { _tag: "Connected", credentialId, targetId: "demo" },
+  agent: { _tag: "Connected", connectionId, targetId: "demo" },
   prompt: "Summarise last week.",
 });
 

@@ -71,7 +71,7 @@ Every layout below has one fixture in `packages/slack/fixtures/blocks/`. The ren
 | `divider`, `header` | "Settings" | `settings` |
 | `section` | "*DM me urgent asks*\nOff · they show here and in Avazal" or "On", accessory "Turn on"/"Turn off" → `settings_update {notices: {urgent: {slackDm}}}` | `settings-urgent` |
 | `section` | "*DM me about my agents, drafts and reports*\nOn" or "Off", accessory "Turn off"/"Turn on" → `settings_update {notices: {agent: {slackDm}}}` | `settings-agent` |
-| `section` | "*Default agent*\nRuns when you react :<run emoji>:", accessory `static_select` (Avazal, then the member's connected agents), each option `settings_update {defaultAgent}` with an `AgentPick` (`{"credentialId":"acred_…","targetId":null}`) or `"avazal"`; a pick fits the 150-character option value | `settings-default-agent` |
+| `section` | "*Default agent*\nRuns when you react :<run emoji>:", accessory `static_select` (Avazal, then the member's connected agents), each option `settings_update {defaultAgent}` with an `AgentPick` (`{"connectionId":"acred_…","targetId":null}`) or `"avazal"`; a pick fits the 150-character option value | `settings-default-agent` |
 | `section` | "*Reactions*\n:<claim>: claim · :<run>: start agent · :<watch>: watch for ship · :<done>: done", accessory link "Edit on web" → `/settings/slack` | `settings-reactions` |
 | `context` | "Avazal reads your reactions and adds nothing to a message unless you turn that on." | `settings-note` |
 

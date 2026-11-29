@@ -8,7 +8,7 @@ import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import {
-  agentCredential,
+  agentConnection,
   agentRun,
   calendarEvent,
   chatConversation,
@@ -125,9 +125,9 @@ it.live(Live)("demo seed", (it) => {
       const counts = yield* Effect.all({
         credentials: query(() =>
           db
-            .select({ id: agentCredential.id })
-            .from(agentCredential)
-            .where(eq(agentCredential.organizationId, organizationId))
+            .select({ id: agentConnection.id })
+            .from(agentConnection)
+            .where(eq(agentConnection.organizationId, organizationId))
         ),
         pinned: query(() =>
           db

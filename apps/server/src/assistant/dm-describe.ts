@@ -1,4 +1,4 @@
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { Connections } from "@avazal/agents/repositories/connections";
 import type { DescribeInDm } from "@avazal/ambient/domain/jobs";
 import { Triggers } from "@avazal/ambient/services/triggers";
 import { SlackSurfaces } from "@avazal/chat/ports/slack-surfaces";
@@ -71,7 +71,7 @@ export const DmDescribeLive = Layer.effect(
     const triggers = yield* Triggers;
     const surfaces = yield* SlackSurfaces;
     const features = yield* WorkspaceFeatures;
-    const keys = yield* HarnessKeys;
+    const keys = yield* Connections;
     const reads = yield* ChatReads;
     const db = yield* Database;
     const dms = yield* BotDms;
@@ -87,7 +87,7 @@ export const DmDescribeLive = Layer.effect(
         : Effect.map(
             keys.list(member),
             (views) =>
-              views.find((view) => view.id === pick.credentialId)?.label ??
+              views.find((view) => view.id === pick.connectionId)?.label ??
               "Your agent"
           );
     };

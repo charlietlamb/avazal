@@ -1,5 +1,4 @@
-import { DatabaseConfig } from "@avazal/db/config";
-import { listenChannels } from "@avazal/db/listen";
+import { Listener } from "@avazal/db/listen";
 import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { type SQL, sql } from "drizzle-orm";
 import {
@@ -50,14 +49,12 @@ export class WorkspaceCacheSync extends Context.Tag(
 export const WorkspaceCacheSyncLive = Layer.scoped(
   WorkspaceCacheSync,
   Effect.gen(function* () {
-    const config = yield* DatabaseConfig;
+    const listener = yield* Listener;
     const origin = yield* Effect.sync(() => crypto.randomUUID());
     const hub = yield* PubSub.unbounded<Signal>();
     const runtime = yield* Effect.runtime<never>();
-    yield* listenChannels({
-      url: config.url,
+    yield* listener.listen({
       channels: [WORKSPACE_CACHE_CHANNEL],
-      label: "workspace cache",
       onNotification: (_, payload) =>
         Option.match(decodeNotice(payload), {
           onNone: () => undefined,

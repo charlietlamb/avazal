@@ -1,15 +1,20 @@
 import {
+  Context,
   Data,
   Deferred,
   Effect,
+  Layer,
+  Option,
   Redacted,
+  Ref,
   Schedule,
   type Scope,
+  Stream,
   SubscriptionRef,
 } from "effect";
 import { Client } from "pg";
 import { DatabaseActivity, queryAfter } from "./activity";
-import { listenUrl } from "./config";
+import { DatabaseConfig, listenUrl } from "./config";
 
 export class ListenLost extends Data.TaggedError("ListenLost")<{
   readonly cause: unknown;
@@ -18,60 +23,25 @@ export class ListenLost extends Data.TaggedError("ListenLost")<{
 
 export interface ListenOptions {
   readonly channels: readonly string[];
-  readonly label: string;
   readonly onNotification: (
     channel: string,
     payload: string | undefined
   ) => void;
   readonly onReconnect: Effect.Effect<void>;
-  readonly url: Redacted.Redacted<string>;
 }
 
-const connect = (options: ListenOptions, queries: () => number) =>
-  Effect.gen(function* () {
-    const lost = yield* Deferred.make<never, ListenLost>();
-    const lose = (cause: unknown) =>
-      Deferred.unsafeDone(
-        lost,
-        Effect.fail(new ListenLost({ cause, queries: queries() }))
-      );
-    const client = yield* Effect.acquireRelease(
-      Effect.sync(() => {
-        const client = new Client({
-          connectionString: Redacted.value(listenUrl(options.url)),
-        });
-        client.on("error", lose);
-        client.on("end", () => lose("connection ended"));
-        client.on("notification", (message) =>
-          options.onNotification(message.channel, message.payload)
-        );
-        return client;
-      }),
-      (client) => Effect.tryPromise(() => client.end()).pipe(Effect.ignore)
-    );
-    yield* Effect.tryPromise({
-      try: async () => {
-        await client.connect();
-        for (const channel of options.channels) {
-          await client.query(`LISTEN ${channel}`);
-        }
-      },
-      catch: (cause) => new ListenLost({ cause, queries: queries() }),
-    });
-    return lost;
-  });
+export class Listener extends Context.Tag("@avazal/db/Listener")<
+  Listener,
+  {
+    readonly listen: (
+      options: ListenOptions
+    ) => Effect.Effect<void, never, Scope.Scope>;
+  }
+>() {}
 
 const connectBackoff = Schedule.exponential("500 millis").pipe(
   Schedule.union(Schedule.spaced("30 seconds"))
 );
-
-const logLost = (options: ListenOptions) => (lost: ListenLost) =>
-  Effect.logWarning(`${options.label} listener lost`).pipe(
-    Effect.annotateLogs({
-      channels: options.channels.join(","),
-      reason: String(lost.cause),
-    })
-  );
 
 export const reconnectOnActivity = <E, R>(
   session: Effect.Effect<number, E, R>
@@ -82,26 +52,123 @@ export const reconnectOnActivity = <E, R>(
     Effect.forever
   );
 
-export const listenChannels = (
-  options: ListenOptions
-): Effect.Effect<void, never, Scope.Scope | DatabaseActivity> =>
+const channelsOf = (subscriptions: readonly ListenOptions[]) => [
+  ...new Set(subscriptions.flatMap(({ channels }) => channels)),
+];
+
+const listenOn = (client: Client, channels: readonly string[]) =>
+  Effect.tryPromise(async () => {
+    for (const channel of channels) {
+      await client.query(`LISTEN ${channel}`);
+    }
+  });
+
+export const ListenerLive = Layer.scoped(
+  Listener,
   Effect.gen(function* () {
+    const config = yield* DatabaseConfig;
     const activity = yield* DatabaseActivity;
+    const scope = yield* Effect.scope;
+    const lock = yield* Effect.makeSemaphore(1);
+    const subscriptions = yield* Ref.make<readonly ListenOptions[]>([]);
+    const connection = yield* SubscriptionRef.make(Option.none<Client>());
+    const connectedBefore = yield* Ref.make(false);
     const queries = () => Effect.runSync(SubscriptionRef.get(activity));
-    const connected = yield* Deferred.make<void>();
+    const subscribed = () => Effect.runSync(Ref.get(subscriptions));
+
+    const logLost = (lost: ListenLost) =>
+      Effect.logWarning("listener lost").pipe(
+        Effect.annotateLogs({
+          channels: channelsOf(subscribed()).join(","),
+          reason: String(lost.cause),
+        })
+      );
+
     const session = Effect.gen(function* () {
-      const lost = yield* connect(options, queries);
-      const first = yield* Deferred.succeed(connected, undefined);
-      if (!first) {
-        yield* options.onReconnect;
+      const lost = yield* Deferred.make<never, ListenLost>();
+      const toLost = (cause: unknown) =>
+        new ListenLost({ cause, queries: queries() });
+      const lose = (cause: unknown) =>
+        Deferred.unsafeDone(lost, Effect.fail(toLost(cause)));
+      const client = yield* Effect.acquireRelease(
+        Effect.sync(() => {
+          const client = new Client({
+            connectionString: Redacted.value(listenUrl(config.url)),
+          });
+          client.on("error", lose);
+          client.on("end", () => lose("connection ended"));
+          client.on("notification", (message) => {
+            for (const subscription of subscribed()) {
+              if (subscription.channels.includes(message.channel)) {
+                subscription.onNotification(message.channel, message.payload);
+              }
+            }
+          });
+          return client;
+        }),
+        (client) => Effect.tryPromise(() => client.end()).pipe(Effect.ignore)
+      );
+      yield* Effect.tryPromise({
+        try: () => client.connect(),
+        catch: toLost,
+      });
+      yield* lock.withPermits(1)(
+        Effect.gen(function* () {
+          yield* listenOn(client, channelsOf(subscribed())).pipe(
+            Effect.mapError(toLost)
+          );
+          yield* Effect.acquireRelease(
+            SubscriptionRef.set(connection, Option.some(client)),
+            () => SubscriptionRef.set(connection, Option.none())
+          );
+        })
+      );
+      if (yield* Ref.getAndSet(connectedBefore, true)) {
+        yield* Effect.forEach(subscribed(), ({ onReconnect }) => onReconnect, {
+          discard: true,
+        });
       }
       return yield* Deferred.await(lost).pipe(
         Effect.catchAll((error) =>
-          logLost(options)(error).pipe(Effect.as(error.queries))
+          logLost(error).pipe(Effect.as(error.queries))
         )
       );
-    }).pipe(Effect.scoped, Effect.tapError(logLost(options)));
+    }).pipe(Effect.scoped, Effect.tapError(logLost));
 
-    yield* Effect.forkScoped(reconnectOnActivity(session));
-    yield* Deferred.await(connected);
-  });
+    const start = yield* Effect.once(
+      Effect.forkIn(reconnectOnActivity(session), scope).pipe(
+        Effect.provideService(DatabaseActivity, activity)
+      )
+    );
+
+    const listen = (options: ListenOptions) =>
+      Effect.gen(function* () {
+        yield* start;
+        yield* Effect.acquireRelease(
+          lock.withPermits(1)(
+            Ref.update(subscriptions, (all) => [...all, options]).pipe(
+              Effect.zipRight(SubscriptionRef.get(connection)),
+              Effect.flatMap(
+                Option.match({
+                  onNone: () => Effect.void,
+                  onSome: (client) =>
+                    listenOn(client, options.channels).pipe(Effect.ignore),
+                })
+              )
+            )
+          ),
+          () =>
+            Ref.update(subscriptions, (all) =>
+              all.filter((subscription) => subscription !== options)
+            )
+        );
+        yield* connection.changes.pipe(
+          Stream.filter(Option.isSome),
+          Stream.take(1),
+          Stream.runDrain
+        );
+      }).pipe(Effect.withSpan("Listener.listen"));
+
+    return Listener.of({ listen });
+  })
+);

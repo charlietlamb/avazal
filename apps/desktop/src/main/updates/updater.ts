@@ -2,7 +2,11 @@ import type { UpdateState } from "@avazal/schema/desktop/desktop";
 import { powerMonitor, shell, autoUpdater as squirrel } from "electron";
 import type { AppUpdater } from "electron-updater";
 import { config } from "../config";
-import { canSelfUpdate, offerMoveToApplications } from "./install-location";
+import {
+  canSelfUpdate,
+  mustMove,
+  offerMoveToApplications,
+} from "./install-location";
 import { type CheckOutcome, showCheckOutcome } from "./update-dialogs";
 import { IDLE_UPDATE, nextUpdate, type UpdateEvent } from "./update-moves";
 
@@ -16,6 +20,8 @@ let updater: Promise<AppUpdater> | null = null;
 let lastCheck = 0;
 let retry: ReturnType<typeof setTimeout> | undefined;
 
+const downloadUrl = () => `${config.webUrl}/download`;
+
 const apply = (event: UpdateEvent) => {
   const next = nextUpdate(current, event);
   if (next === current) {
@@ -28,16 +34,19 @@ const apply = (event: UpdateEvent) => {
 const loadUpdater = async () => {
   squirrel.on("error", (error) => {
     console.error(`update rejected: ${error.message}`);
-    apply({ _tag: "Rejected", downloadUrl: `${config.webUrl}/download` });
+    apply({ _tag: "Rejected", downloadUrl: downloadUrl() });
   });
   const { autoUpdater } = await import("electron-updater");
-  autoUpdater.autoDownload = true;
+  autoUpdater.autoDownload = canSelfUpdate();
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.allowDowngrade = false;
   let downloaded: string | null = null;
-  autoUpdater.on("update-available", (info) =>
-    apply({ _tag: "Available", version: info.version })
-  );
+  autoUpdater.on("update-available", (info) => {
+    apply({ _tag: "Available", version: info.version });
+    if (!autoUpdater.autoDownload) {
+      apply({ _tag: "Rejected", downloadUrl: downloadUrl() });
+    }
+  });
   autoUpdater.on("download-progress", (progress) =>
     apply({ _tag: "Progress", percent: progress.percent })
   );
@@ -60,18 +69,33 @@ const loadUpdater = async () => {
   return autoUpdater;
 };
 
+const settledOutcome = (): CheckOutcome | null => {
+  switch (current.status) {
+    case "ready":
+      return { _tag: "Ready", version: current.version };
+    case "reinstall":
+      return { _tag: "Reinstall", version: current.version };
+    default:
+      return null;
+  }
+};
+
 const check = async () => {
   clearTimeout(retry);
   lastCheck = Date.now();
   updater ??= loadUpdater();
-  return (await updater).checkForUpdates();
+  const result = await (await updater).checkForUpdates();
+  result?.downloadPromise?.catch(() => undefined);
+  return result;
 };
 
 const checkQuietly = () =>
-  check().catch((error: unknown) => {
-    console.error(`update check failed: ${String(error)}`);
-    return null;
-  });
+  settledOutcome() === null
+    ? check().catch((error: unknown) => {
+        console.error(`update check failed: ${String(error)}`);
+        return null;
+      })
+    : Promise.resolve(null);
 
 const checkAfterWake = () => {
   if (Date.now() - lastCheck >= WAKE_CHECK_AFTER_MS) {
@@ -86,7 +110,7 @@ export const startUpdates = async (onChange: (state: UpdateState) => void) => {
   if (config.fromSource) {
     return;
   }
-  if (!canSelfUpdate()) {
+  if (mustMove()) {
     if (!config.hidden) {
       await offerMoveToApplications();
     }
@@ -110,18 +134,6 @@ export const installUpdate = async () => {
   autoUpdater.quitAndInstall();
 };
 
-const settledOutcome = (): CheckOutcome | null => {
-  const state = currentUpdate();
-  switch (state.status) {
-    case "ready":
-      return { _tag: "Ready", version: state.version };
-    case "reinstall":
-      return { _tag: "Reinstall", version: state.version };
-    default:
-      return null;
-  }
-};
-
 const checkOutcome = async (): Promise<CheckOutcome> => {
   const settled = settledOutcome();
   if (settled !== null) {
@@ -140,7 +152,7 @@ const checkOutcome = async (): Promise<CheckOutcome> => {
 };
 
 export const checkForUpdatesNow = async () => {
-  if (!canSelfUpdate()) {
+  if (mustMove()) {
     await offerMoveToApplications();
     return;
   }

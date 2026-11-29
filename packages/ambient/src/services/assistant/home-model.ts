@@ -1,4 +1,4 @@
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { Connections } from "@avazal/agents/repositories/connections";
 import { ChatBotGrants } from "@avazal/chat/repositories/accounts/chat-bot-grants";
 import { ChatPreferencesStore } from "@avazal/chat/repositories/chat-preferences";
 import { Database } from "@avazal/db/client";
@@ -51,7 +51,7 @@ export const makeHomeModel = Effect.gen(function* () {
   const store = yield* OwedStore;
   const objects = yield* ObjectRefs;
   const preferences = yield* ChatPreferencesStore;
-  const keys = yield* HarnessKeys;
+  const keys = yield* Connections;
   const grants = yield* ChatBotGrants;
 
   const exists = (query: PromiseLike<readonly unknown[]>) =>
@@ -137,7 +137,7 @@ export const makeHomeModel = Effect.gen(function* () {
         .map(
           (view): HomeAgent => ({
             name: view.label,
-            pick: { credentialId: view.id, targetId: null },
+            pick: { connectionId: view.id, targetId: null },
           })
         )
     );

@@ -73,14 +73,14 @@ const REASONS: Readonly<Record<string, string>> = {
   cannot_dm_bot: "Avazal can't message a bot",
 };
 
-const RETRY_LATER: Readonly<Record<string, Duration.Duration>> = {
-  views_publish_rate_limited: Duration.seconds(1),
-};
+const RETRY_LATER: ReadonlyMap<string, Duration.Duration> = new Map([
+  ["views_publish_rate_limited", Duration.seconds(1)],
+]);
 
 const refusalOf = (code: string): ChatWriteError => {
-  const retryAfter = RETRY_LATER[code];
+  const retryAfter = RETRY_LATER.get(code);
   return retryAfter === undefined
-    ? new Rejected({ reason: REASONS[code] ?? code })
+    ? new Rejected({ reason: REASONS[code] ?? code, code })
     : new RateLimited({ retryAfter });
 };
 
