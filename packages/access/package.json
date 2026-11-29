@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./domain/errors": "./src/domain/errors.ts",
     "./repositories/shared-places": "./src/repositories/shared-places.ts"
   },
   "scripts": {
