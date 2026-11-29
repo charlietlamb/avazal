@@ -158,6 +158,24 @@ const fieldsOf = (
   }
 };
 
+export const pickAgentModal = (input: {
+  readonly header: readonly ModalBlock[];
+  readonly agents: readonly SlackOption[];
+  readonly ref: MessageRef;
+}): ModalView => ({
+  type: "modal",
+  callback_id: "pick_agent",
+  title: plain("Start an agent", 24),
+  submit: plain("Start", 24),
+  close: plain("Cancel", 24),
+  private_metadata: encodeIntent({
+    _tag: "OpenModal",
+    kind: "pick_agent",
+    ref: input.ref,
+  }),
+  blocks: [...input.header, ...agentInput(input.agents)],
+});
+
 export const shortcutModal = (input: {
   readonly choice: ShortcutChoice;
   readonly header: readonly ModalBlock[];

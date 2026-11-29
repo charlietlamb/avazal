@@ -19,6 +19,7 @@ import type { ModalView } from "@avazal/schema/slack/views";
 import { submissionOf } from "@avazal/slack/mapping/interactions/submissions";
 import {
   askHeaderBlocks,
+  pickAgentModal,
   ShortcutChoice,
   type ShortcutPicks,
   shortcutModal,
@@ -70,6 +71,8 @@ export class AssistantIntents extends Context.Tag(
     ) => Effect.Effect<InteractionResult>;
   }
 >() {}
+
+type OpenModal = Extract<AssistantIntent, { readonly _tag: "OpenModal" }>;
 
 const INLINE_BUDGET = Duration.seconds(2);
 const SHORTCUT_CALLBACK = "avazal_actions";
@@ -151,6 +154,31 @@ export const AssistantIntentsLive = Layer.effect(
         shortcutModal({ choice, header, picks: found, ref })
       );
 
+    const modalFor = (
+      member: Member,
+      intent: OpenModal
+    ): Option.Option<Effect.Effect<ModalView>> => {
+      const ref = intent.ref;
+      if (ref === undefined) {
+        return Option.none();
+      }
+      switch (intent.kind) {
+        case "shortcut":
+          return Option.some(shortcutView(member, ref, [], "claim"));
+        case "pick_agent":
+          return Option.some(
+            Effect.map(picks.forAsk(member, ref), ({ agents }) =>
+              pickAgentModal({ header: [], agents, ref })
+            )
+          );
+        case "edit_draft":
+        case "settings":
+          return Option.none();
+        default:
+          return intent.kind satisfies never;
+      }
+    };
+
     const openFor = (
       triggerId: BlockActions["trigger_id"],
       { workspaceId }: IntentContext,
@@ -177,13 +205,10 @@ export const AssistantIntentsLive = Layer.effect(
               onRight: (merged) => enqueue(context.member, merged),
             }),
           OpenModal: (intent) =>
-            intent.kind === "shortcut" && intent.ref !== undefined
-              ? openFor(
-                  payload.trigger_id,
-                  context,
-                  shortcutView(context.member, intent.ref, [], "claim")
-                )
-              : skipped(`${intent.kind} modal isn't built yet`),
+            Option.match(modalFor(context.member, intent), {
+              onNone: () => skipped(`no ${intent.kind} modal for this action`),
+              onSome: (view) => openFor(payload.trigger_id, context, view),
+            }),
         }),
       });
 

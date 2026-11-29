@@ -325,6 +325,49 @@ describe("AssistantIntents", () => {
     })
   );
 
+  test.each([
+    "shortcut",
+    "pick_agent",
+  ])("a button's OpenModal %s opens that modal for its ask", async (kind) => {
+    const modals = await Effect.runPromise(
+      Effect.flatMap(
+        receive(
+          blockAction({
+            blockId: "ask-actions",
+            value: JSON.stringify({
+              _tag: "OpenModal",
+              kind,
+              ref: {
+                source: "chat",
+                conversationId: "chcv_support",
+                id: "1.000001",
+              },
+            }),
+          })
+        ),
+        ({ modals: opened }) => Ref.get(opened)
+      )
+    );
+    expect(modals.map((modal) => modal.callback_id)).toEqual([kind]);
+    expect(JSON.parse(modals[0]?.private_metadata ?? "{}")).toMatchObject({
+      kind,
+      ref: { conversationId: "chcv_support", id: "1.000001" },
+    });
+  });
+
+  it.effect("a closed modal is acknowledged and queues nothing", () =>
+    Effect.gen(function* () {
+      const { jobs, reply } = yield* receive({
+        type: "view_closed",
+        user: { id: ALICE },
+        team: { id: TEAM },
+        view: { id: "V0MODAL", callback_id: "shortcut" },
+      });
+      expect(Option.isNone(reply)).toBe(true);
+      expect(yield* Ref.get(jobs)).toEqual([]);
+    })
+  );
+
   it.effect(
     "the message shortcut opens the actions modal for the message",
     () =>
