@@ -37,6 +37,9 @@ export const lastRunLabel = (trigger: Trigger, now: Date) => {
   if (paused !== null) {
     return PAUSE_LABEL[paused.reason];
   }
+  if (trigger.suggested) {
+    return "Suggested";
+  }
   return trigger.lastRunAt === null
     ? "Never"
     : personTime(trigger.lastRunAt, now);
