@@ -64,7 +64,7 @@ Implemented —/297 · failing-marked —
 
 ## Defects
 
-Open P0 0 · P1 3 · P2 1 · P3 0 · fixed overnight 2 (BD-001, BD-002); BD-004 closed by workaround ([brain-defects.md](brain-defects.md))
+Open P0 0 · P1 3 · P2 1 · P3 0 · fixed overnight 3 (BD-001, BD-002, BD-009); BD-004 closed by workaround ([brain-defects.md](brain-defects.md))
 
 ## Screenshots
 
