@@ -1,4 +1,7 @@
-import type { RunAssistantCall } from "@avazal/ambient/domain/jobs";
+import type {
+  DescribeInDm,
+  RunAssistantCall,
+} from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { Membership } from "@avazal/auth/membership/membership";
 import { InvalidSignature } from "@avazal/chat/domain/errors";
@@ -18,6 +21,7 @@ import {
   UserId,
 } from "@avazal/schema/principal";
 import { ViewId } from "@avazal/schema/slack/ids";
+import type { BotMessage } from "@avazal/schema/slack/messages";
 import type { ModalView } from "@avazal/schema/slack/views";
 import { isValidSignature, signBody } from "@avazal/slack/auth/signature";
 import { Clock, Duration, Effect, Layer, Option, Ref } from "effect";
@@ -58,9 +62,11 @@ const MEMBERS = new Map([
 ]);
 
 export interface Recorder {
+  readonly describes: Ref.Ref<readonly DescribeInDm[]>;
   readonly jobs: Ref.Ref<readonly RunAssistantCall[]>;
   readonly lookups: Ref.Ref<readonly string[]>;
   readonly modals: Ref.Ref<readonly ModalView[]>;
+  readonly updates: Ref.Ref<readonly BotMessage[]>;
 }
 
 export interface Options {
@@ -159,12 +165,20 @@ const fakes = (recorder: Recorder, options: Options) =>
       AmbientQueue,
       AmbientQueue.of({
         enqueue: (jobs) =>
-          Ref.update(recorder.jobs, (list) => [
-            ...list,
-            ...jobs.flatMap((job) =>
-              job._tag === "RunAssistantCall" ? [job] : []
-            ),
-          ]),
+          Effect.zipRight(
+            Ref.update(recorder.jobs, (list) => [
+              ...list,
+              ...jobs.flatMap((job) =>
+                job._tag === "RunAssistantCall" ? [job] : []
+              ),
+            ]),
+            Ref.update(recorder.describes, (list) => [
+              ...list,
+              ...jobs.flatMap((job) =>
+                job._tag === "DescribeInDm" ? [job] : []
+              ),
+            ])
+          ),
       })
     ),
     Layer.succeed(
@@ -181,7 +195,8 @@ const fakes = (recorder: Recorder, options: Options) =>
         updateModal: (_, __, view) =>
           Ref.update(recorder.modals, (list) => [...list, view]),
         postBlocks: () => Effect.dieMessage("postBlocks is not used"),
-        updateBlocks: () => Effect.void,
+        updateBlocks: (_, message) =>
+          Ref.update(recorder.updates, (list) => [...list, message]),
         unfurl: () => Effect.void,
       })
     ),
@@ -191,7 +206,9 @@ const fakes = (recorder: Recorder, options: Options) =>
 export const interactionsWith = (options: Options = {}) =>
   Effect.gen(function* () {
     const recorder: Recorder = {
+      describes: yield* Ref.make<readonly DescribeInDm[]>([]),
       jobs: yield* Ref.make<readonly RunAssistantCall[]>([]),
+      updates: yield* Ref.make<readonly BotMessage[]>([]),
       modals: yield* Ref.make<readonly ModalView[]>([]),
       lookups: yield* Ref.make<readonly string[]>([]),
     };

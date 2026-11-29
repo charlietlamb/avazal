@@ -1,5 +1,7 @@
+import type { AmbientJob } from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import {
+  type Announced,
   type Announcement,
   type Arrived,
   IngestAnnouncements,
@@ -15,6 +17,7 @@ import {
 } from "@avazal/chat-sync/services/surfaces/app-replies";
 import { IdentityWakes } from "@avazal/chat-sync/services/surfaces/identity-wakes";
 import { Array as Arr, Effect, Layer, Option } from "effect";
+import { AppEventsGate } from "../assistant/app-events";
 import { ReactionGate } from "../assistant/reaction-gate";
 
 const arrivalOf = ({
@@ -54,24 +57,31 @@ const isArrived = (announcement: Announcement): announcement is Arrived =>
 const isReacted = (announcement: Announcement): announcement is Reacted =>
   announcement._tag === "Reacted";
 
+const isAnnounced = (announcement: Announcement): announcement is Announced =>
+  announcement._tag === "AppEvent";
+
 export const IngestAnnouncementsLive = Layer.effect(
   IngestAnnouncements,
   Effect.gen(function* () {
     const arrivals = yield* MessageArrivals;
     const replies = yield* AppReplies;
     const gate = yield* ReactionGate;
+    const appEvents = yield* AppEventsGate;
     const queue = yield* AmbientQueue;
+
+    const enqueue = (jobs: readonly AmbientJob[]) =>
+      Arr.isNonEmptyReadonlyArray(jobs)
+        ? Effect.orDie(queue.enqueue(jobs))
+        : Effect.void;
 
     const announce = (announcements: readonly Announcement[]) => {
       const arrived = announcements.filter(isArrived);
       return Effect.all(
         [
+          Effect.flatMap(gate.jobsOf(announcements.filter(isReacted)), enqueue),
           Effect.flatMap(
-            gate.jobsOf(announcements.filter(isReacted)),
-            (jobs) =>
-              Arr.isNonEmptyReadonlyArray(jobs)
-                ? Effect.orDie(queue.enqueue(jobs))
-                : Effect.void
+            appEvents.jobsOf(announcements.filter(isAnnounced)),
+            enqueue
           ),
           Effect.forEach(
             arrived.filter(isAppReply),
