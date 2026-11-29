@@ -9,6 +9,7 @@ import {
 const sources: CheckSources = {
   offeredTimes: [],
   ownerName: "Olive Owner",
+  length: null,
   ownerStatements: ["Tell them Thursday works for me."],
   signature: "Olive Owner\nFounder, Acme Robotics\n+44 20 7946 0958",
   texts: [
@@ -106,6 +107,7 @@ describe("checkDraft", () => {
     expect(ruleOf("wednesday afternoon works for me.")).toBe(
       "assumed_availability"
     );
+    expect(ruleOf("Tuesday is fine on my side.")).toBe("assumed_availability");
     expect(
       ruleOf("I'm free that day {{gap:1}}.", [
         { id: 1, label: "Talk", question: "Can you give the talk?" },
@@ -144,6 +146,7 @@ describe("checkDraft", () => {
 describe("checkDraft with proposed slots", () => {
   const offered: CheckSources = {
     ownerName: "Olive Owner",
+    length: null,
     ownerStatements: [],
     signature: null,
     texts: ["Can the 4 of us find 30 minutes next week?"],
@@ -212,5 +215,200 @@ describe("checkDraft with proposed slots", () => {
     expect(ruleWith("How about Tuesday at 4pm?\n\nOlive")).toBe(
       "assumed_availability"
     );
+  });
+});
+
+describe("checkDraft commitments and length", () => {
+  const invite: CheckSources = {
+    offeredTimes: [],
+    ownerName: "Sam Rivera",
+    length: { target: 20, floor: 12, ceiling: 36 },
+    ownerStatements: [],
+    signature: null,
+    texts: [
+      "The conference is March 11-13 and the slot we have in mind is on March 12. Would you be interested?",
+    ],
+  };
+  const ruleFor = (
+    body: string,
+    gaps: Draft["gaps"] = [],
+    sources: CheckSources = invite
+  ) =>
+    Either.match(checkDraft(Draft.make({ body, gaps }), sources), {
+      onLeft: (failure) => failure.rule,
+      onRight: () => "ok",
+    });
+  const availability = [
+    { id: 1, label: "Free on March 12", question: "Are you free on March 12?" },
+  ];
+
+  test("rejects a yes that commits the owner to a date from the thread", () => {
+    expect(
+      ruleFor(
+        "Hi Joana,\n\nThanks for the invitation. Yes, I'd be happy to give the talk on March 12.\n\nCheers,\nSam"
+      )
+    ).toBe("committed_date");
+    expect(
+      ruleFor(
+        "Hi Joana,\n\nThanks for thinking of me. Count me in, see you in Lisbon on Thursday.\n\nCheers,\nSam"
+      )
+    ).toBe("committed_date");
+  });
+
+  test("allows the yes with the date's availability in a gap", () => {
+    expect(
+      ruleFor(
+        "Hi Joana,\n\nThanks for the invitation. Yes, I'd love to give the talk. On March 12 I'm {{gap:1}}.\n\nCheers,\nSam",
+        availability
+      )
+    ).toBe("ok");
+  });
+
+  test("allows a date the owner already committed to in the thread", () => {
+    expect(
+      ruleFor(
+        "Hi Joana,\n\nThanks again, that all sounds good. Happy to give the talk on March 12.\n\nCheers,\nSam",
+        [],
+        { ...invite, ownerStatements: ["I can do March 12, put me down."] }
+      )
+    ).toBe("ok");
+  });
+
+  test("rejects a reply under the examples' length floor, counting gaps as words", () => {
+    expect(
+      ruleFor(
+        "Hi Priya,\n\nThe number is {{gap:1}}.\n\nBest,\nSam",
+        availability
+      )
+    ).toBe("too_short");
+    expect(
+      ruleFor(
+        "Hi Priya,\n\nThanks for the nudge. The updated runway number is {{gap:1}}.\n\nBest,\nSam",
+        availability
+      )
+    ).toBe("ok");
+    expect(
+      ruleFor(
+        "Hi Priya,\n\nThe number is {{gap:1}}.\n\nBest,\nSam",
+        availability,
+        {
+          ...invite,
+          length: null,
+        }
+      )
+    ).toBe("ok");
+  });
+});
+
+describe("checkDraft unasked promises", () => {
+  const base: CheckSources = {
+    offeredTimes: [],
+    ownerName: "Sam Rivera",
+    length: null,
+    ownerStatements: ["apologise and say the team is already on it"],
+    signature: null,
+    texts: ["Will the fix be live before the Monday finance run?"],
+  };
+  const eta = [{ id: 1, label: "Fix ETA", question: "When is the fix live?" }];
+  const ruleFor = (body: string, sources: CheckSources = base) =>
+    Either.match(checkDraft(Draft.make({ body, gaps: eta }), sources), {
+      onLeft: (failure) => failure.rule,
+      onRight: () => "ok",
+    });
+
+  test("rejects a guarantee nobody asked for", () => {
+    expect(
+      ruleFor(
+        "Hi Rosa,\n\nSorry about this, the team is on it. The fix ETA is {{gap:1}}, and I'll make sure the finance run is covered.\n\nCheers,\nSam"
+      )
+    ).toBe("unasked_promise");
+  });
+
+  test("allows the promise when the owner's instructions make it", () => {
+    expect(
+      ruleFor(
+        "Hi Rosa,\n\nSorry about this. The fix ETA is {{gap:1}}, and we'll make sure finance has the exports.\n\nCheers,\nSam",
+        {
+          ...base,
+          ownerStatements: ["say we'll make sure finance has the exports"],
+        }
+      )
+    ).toBe("ok");
+  });
+});
+
+describe("checkDraft length ceiling", () => {
+  const sources: CheckSources = {
+    offeredTimes: [],
+    ownerName: "Sam Rivera",
+    length: { target: 12, floor: 7, ceiling: 22 },
+    ownerStatements: [],
+    signature: null,
+    texts: [
+      "Could you send the receipts for the Oct 5 payments and confirm the mailing address?",
+    ],
+  };
+  const gaps = [
+    { id: 1, label: "Receipts", question: "Where are the receipts?" },
+    { id: 2, label: "Address", question: "Which mailing address?" },
+  ];
+  const ruleFor = (body: string) =>
+    Either.match(checkDraft(Draft.make({ body, gaps }), sources), {
+      onLeft: (failure) => failure.rule,
+      onRight: () => "ok",
+    });
+
+  test("rejects a reply over the examples' length ceiling", () => {
+    expect(
+      ruleFor(
+        "Hi Hana,\n\nThe receipts for the three contractor payments on Oct 5 are here: {{gap:1}}\n\nThe mailing address for the Delaware franchise tax filing is {{gap:2}}\n\nBest regards,\nSam"
+      )
+    ).toBe("too_long");
+    expect(
+      ruleFor(
+        "Hi Hana,\n\nReceipts: {{gap:1}}. The address is {{gap:2}}.\n\nBest regards,\nSam"
+      )
+    ).toBe("ok");
+  });
+});
+
+describe("checkDraft affirmed facts", () => {
+  const sources: CheckSources = {
+    offeredTimes: [],
+    ownerName: "Sam Rivera",
+    length: null,
+    ownerStatements: [],
+    signature: null,
+    texts: ["¿Es posible configurar la retención a 7 días en lugar de 30?"],
+  };
+  const gaps = [{ id: 1, label: "Retención", question: "¿Es posible?" }];
+  const ruleFor = (body: string) =>
+    Either.match(checkDraft(Draft.make({ body, gaps }), sources), {
+      onLeft: (failure) => failure.rule,
+      onRight: () => "ok",
+    });
+
+  test("rejects a yes followed by a gap in any language", () => {
+    expect(
+      ruleFor(
+        "Hola Carlos,\n\nSí, es posible configurar la retención a 7 días en lugar de 30: {{gap:1}}.\n\nSam"
+      )
+    ).toBe("affirmed_fact");
+    expect(
+      ruleFor("Hi Carlos,\n\nYes, we can do 7 days: {{gap:1}}.\n\nSam")
+    ).toBe("affirmed_fact");
+  });
+
+  test("allows the gap holding the answer, and a Spanish if", () => {
+    expect(
+      ruleFor(
+        "Hola Carlos,\n\nLa retención a 7 días en lugar de 30 es {{gap:1}}.\n\nSam"
+      )
+    ).toBe("ok");
+    expect(
+      ruleFor(
+        "Hola Carlos,\n\nSi lo necesitas, la retención a 7 días es {{gap:1}}.\n\nSam"
+      )
+    ).toBe("ok");
   });
 });

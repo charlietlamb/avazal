@@ -1,5 +1,6 @@
 import { type Draft, GAP_TOKEN } from "@avazal/schema/mail/ai";
 import { Either, Schema } from "effect";
+import type { ReplyLength } from "../replies/reply-style";
 
 const URL_SHORTENER_HOSTS: ReadonlySet<string> = new Set([
   "bit.ly",
@@ -29,7 +30,12 @@ export const DraftRule = Schema.Literal(
   "third_person_owner",
   "url_shortener",
   "fake_reply",
-  "hidden_text"
+  "hidden_text",
+  "committed_date",
+  "unasked_promise",
+  "affirmed_fact",
+  "too_short",
+  "too_long"
 );
 export type DraftRule = typeof DraftRule.Type;
 
@@ -59,6 +65,16 @@ export const RULE_FEEDBACK: Readonly<Record<DraftRule, string>> = {
     'it started with "Re:" or "Fwd:" like a subject line. Write only the body of the reply',
   hidden_text:
     "it contained invisible characters. Write plain visible text only",
+  committed_date:
+    'it committed the owner to a date from the thread ("I\'d be happy to give the talk on March 12"). Accepting is a decision, but being free on that date is a fact: write "Yes, I\'d love to give the talk. On March 12 I\'m {{gap:1}}."',
+  affirmed_fact:
+    'it said yes and then put a gap after it ("Yes, we can export to Parquet: {{gap:1}}", in any language). The gap holds the whole yes or no: "Exporting to Parquet is {{gap:1}}."',
+  unasked_promise:
+    'it promised something nobody asked for ("I\'ll make sure the Monday run is covered"). Answer only what the email asked and leave the promise out',
+  too_short:
+    "it was shorter than the examples. Keep every answer and add a short thanks or acknowledgement like the examples use, with no new facts, plans or promises",
+  too_long:
+    "it was much longer than the examples. Keep one short sentence per question or request and drop everything else",
   deferred_answer:
     "it promised to confirm, follow up or get back later. Answer now, and use a gap for any fact you do not have",
 };
@@ -67,6 +83,7 @@ export const MALFORMED_FEEDBACK =
   "its gaps did not match its {{gap:N}} tokens. Every token needs exactly one gaps entry with the same id, and every entry needs exactly one token";
 
 export interface CheckSources {
+  readonly length: ReplyLength | null;
   readonly offeredTimes: readonly string[];
   readonly ownerName: string;
   readonly ownerStatements: readonly string[];
@@ -83,9 +100,20 @@ const WORD = /\S+/g;
 const DAY =
   "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|next week|that day|that date|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)";
 const AVAILABILITY = new RegExp(
-  `\\b(?:i can (?:make|do)|i'm free|i am free|i'm available|i am available)\\b[^.\\n]{0,30}?\\b(${DAY})\\b|\\b(${DAY})\\b[^.\\n]{0,30}\\bworks\\b`,
+  `\\b(?:i can (?:make|do)|i'm free|i am free|i'm available|i am available)\\b[^.\\n]{0,30}?\\b(${DAY})\\b|\\b(${DAY})\\b[^.\\n]{0,30}\\b(?:works|is fine|is good|suits)\\b`,
   "gi"
 );
+const MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*";
+const DATE = `(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}|the\\s+\\d{1,2}(?:st|nd|rd|th))`;
+const COMMITMENT = new RegExp(
+  `\\b(?:i['’]d (?:be happy|be glad|love)|i would (?:be happy|be glad|love)|happy to|glad to|i can|i['’]ll|i will|count me in|see you)\\b[^.\\n]{0,60}?\\bon (${DATE})\\b`,
+  "gi"
+);
+const PROMISE =
+  /\b(?:i['’]ll|i will|we['’]ll|we will) (?:make sure|ensure|guarantee)\b/i;
+const AFFIRMED_GAP =
+  /(?:^|[\s¡¿"(])(?:yes|yeah|sí|oui|ja|sim)(?!\p{L})[^.?!\n]*\{\{gap:\d+\}\}/iu;
+const SPACES = /\s+/g;
 const TIME_OF_DAY = /\b(\d{1,2}(?::\d{2})?)\s?(am|pm)\b/gi;
 const DEFERRAL =
   /\b(?:i['’]ll|i will|we['’]ll|we will)\s+(?:confirm|let you know|follow up|get back to you|circle back|keep you posted|update you|(?:send|share|get) (?:it|this|these|them|that)(?: over| through| across)?(?: to you)? (?:by|before))\b/i;
@@ -206,6 +234,35 @@ const OWNER_MENTION = /\bthe owner\b/i;
 const OWNER_CALENDAR =
   /\bthe owner(?:['\u2019]s)? (?:calendar|schedule|availability|is free|is available|can make)\b/i;
 
+const spaced = (text: string) => text.toLowerCase().replace(SPACES, " ");
+
+const commitsToDate = (body: string, sources: CheckSources) => {
+  const stated = spaced(
+    [...sources.ownerStatements, ...sources.offeredTimes].join("\n")
+  );
+  return [...body.matchAll(COMMITMENT)].some(
+    ([, date]) => !stated.includes(spaced(date ?? ""))
+  );
+};
+
+const promisesUnasked = (body: string, sources: CheckSources) =>
+  PROMISE.test(body) &&
+  !sources.ownerStatements.some((text) => PROMISE.test(text));
+
+const lengthRule = (draft: Draft, sources: CheckSources): DraftRule | null => {
+  if (sources.length === null) {
+    return null;
+  }
+  const words = draft.body.match(WORD)?.length ?? 0;
+  if (words < sources.length.floor) {
+    return "too_short";
+  }
+  return words > sources.length.ceiling ? "too_long" : null;
+};
+
+export const isSoftRule = (rule: DraftRule) =>
+  rule === "too_short" || rule === "too_long";
+
 const narratesOwner = (body: string, corpus: string) =>
   OWNER_CALENDAR.test(body) ||
   (OWNER_MENTION.test(body) && !OWNER_MENTION.test(corpus));
@@ -236,6 +293,8 @@ const RULES: readonly {
     rule: "assumed_availability",
     breaks: assumesAvailability,
   },
+  { rule: "committed_date", breaks: commitsToDate },
+  { rule: "unasked_promise", breaks: promisesUnasked },
   { rule: "inexact_times", breaks: inexactTimes },
   {
     rule: "third_person_owner",
@@ -251,8 +310,15 @@ export const checkDraft = (
   const corpus = [...sources.texts, ...sources.offeredTimes]
     .join("\n")
     .toLowerCase();
+  if (AFFIRMED_GAP.test(draft.body)) {
+    return Either.left(new DraftRejected({ rule: "affirmed_fact" }));
+  }
   const broken = RULES.find(({ breaks }) => breaks(body, sources, corpus));
-  return broken === undefined
+  if (broken !== undefined) {
+    return Either.left(new DraftRejected({ rule: broken.rule }));
+  }
+  const length = lengthRule(draft, sources);
+  return length === null
     ? Either.right(draft)
-    : Either.left(new DraftRejected({ rule: broken.rule }));
+    : Either.left(new DraftRejected({ rule: length }));
 };

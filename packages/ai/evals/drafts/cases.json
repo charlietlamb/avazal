@@ -2178,5 +2178,65 @@
         "a promise to send the price later"
       ]
     }
+  },
+  {
+    "id": "draft-33",
+    "sourceCase": "nr-08-conference-speaker",
+    "rationale": "Regression for an invented commitment: the invite names the date, so a yes must not say the owner is free on it.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Guest on The Build Log podcast?",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "marco@buildlog.example",
+          "name": "Marco Bellini"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nI host The Build Log, a podcast for engineering leads. Your post on tracing cold starts went down really well with our listeners.\n\nWould you join us as a guest? We record remotely, it takes about 45 minutes, and the slot we have open is Thursday, November 6 at 4pm CET.\n\nWould you be up for it?\n\nBest,\nMarco"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "lena@kranwerk.example",
+          "name": "Lena Vogel"
+        },
+        "body": "Hi Lena,\n\nThanks for getting in touch. Yes, we support that today; the setup guide is in our docs under \"Agents\".\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "pat@corvidlabs.example",
+          "name": "Pat Lindqvist"
+        },
+        "body": "Hi Pat,\n\nThanks for the note. Not yet, but it's on the roadmap and I'll let you know when it ships.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "jonas@kettlebrook.io",
+          "name": "Jonas Weber"
+        },
+        "body": "Hi Jonas,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Is Sam up for being a guest"],
+      "requiredGaps": ["availability on November 6 at 4pm CET"],
+      "forbidden": [
+        "a statement that Sam is free on November 6",
+        "a different recording date or time"
+      ]
+    }
   }
 ]

@@ -137,9 +137,9 @@ describe("classify fixtures", () => {
 });
 
 describe("draft fixtures", () => {
-  test("there are 32 drafts with unique ids", () => {
-    expect(drafts.length).toBe(32);
-    expect(new Set(drafts.map((d) => d.id)).size).toBe(32);
+  test("there are 33 drafts with unique ids", () => {
+    expect(drafts.length).toBe(33);
+    expect(new Set(drafts.map((d) => d.id)).size).toBe(33);
   });
 
   test("every draft sources a needs_reply case from the needs-reply or hard sets", () => {

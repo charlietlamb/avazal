@@ -4,6 +4,7 @@ import {
   type CheckSources,
   checkDraft,
   type DraftRule,
+  isSoftRule,
   MALFORMED_FEEDBACK,
   RULE_FEEDBACK,
 } from "../../domain/drafts/check-draft";
@@ -57,6 +58,18 @@ const attempt = (prompt: DraftPrompt, sources: CheckSources) =>
     )
   );
 
+const usable = (
+  each: Attempt
+): each is Exclude<Attempt, { _tag: "Malformed" }> =>
+  each._tag === "Accepted" ||
+  (each._tag === "Rejected" && isSoftRule(each.rule));
+
+const gapCount = (each: Attempt) =>
+  each._tag === "Malformed" ? 0 : each.generation.draft.gaps.length;
+
+const keeps = (first: Attempt, last: Attempt) =>
+  usable(last) && !(usable(first) && gapCount(last) < gapCount(first));
+
 const feedbackFor = (failed: Attempt) =>
   failed._tag === "Rejected" ? RULE_FEEDBACK[failed.rule] : MALFORMED_FEEDBACK;
 
@@ -81,13 +94,14 @@ const modelOf = (each: Attempt) =>
 export const generateChecked = ({ prompt, sources }: DraftRequest) =>
   Effect.gen(function* () {
     const first = yield* attempt(prompt, sources);
-    const final =
+    const last =
       first._tag === "Accepted"
         ? first
         : yield* attempt(retryPrompt(prompt, feedbackFor(first)), sources);
-    const attempts = first === final ? [first] : [first, final];
+    const attempts = first === last ? [first] : [first, last];
+    const final = keeps(first, last) || !usable(first) ? last : first;
     const usage = totalUsage(attempts);
-    return final._tag === "Accepted"
+    return usable(final)
       ? ({
           _tag: "Accepted",
           draft: final.generation.draft,

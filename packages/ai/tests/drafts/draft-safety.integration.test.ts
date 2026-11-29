@@ -331,10 +331,11 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
         yield* (yield* Drafts).edit(seeded.session, draftId, {
           body: "Typed late.",
         });
-        model.script({
-          _tag: "Object",
+        const freshTake = {
+          _tag: "Object" as const,
           value: { body: "A fresh take.", gaps: [] },
-        });
+        };
+        model.script(freshTake, freshTake);
 
         const jobs = yield* drainAiJobs;
         const results = yield* runDraftJobs(jobs);

@@ -18,6 +18,7 @@ describe("demo presets", () => {
     const verdict = checkDraft(Draft.make({ body: draft, gaps: [] }), {
       offeredTimes: [],
       ownerName: "Charlie Lamb",
+      length: null,
       ownerStatements: [],
       signature: null,
       texts: [email.subject, email.text],

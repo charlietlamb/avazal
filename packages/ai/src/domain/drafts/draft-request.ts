@@ -3,6 +3,7 @@ import {
   draftPrompt,
   type PromptInput,
 } from "../prompts/prompt";
+import { replyLength, replyStyle } from "../replies/reply-style";
 import type { CheckSources } from "./check-draft";
 
 export interface DraftRequestInput extends PromptInput {
@@ -18,6 +19,7 @@ export interface DraftRequest {
 export const draftRequest = (input: DraftRequestInput): DraftRequest => ({
   prompt: draftPrompt(input),
   sources: {
+    length: replyLength(replyStyle(input.examples)),
     offeredTimes: input.offeredTimes ?? [],
     ownerName: input.owner.name,
     ownerStatements: [

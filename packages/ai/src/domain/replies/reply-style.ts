@@ -72,3 +72,25 @@ export const replyStyle = (examples: readonly Example[]): ReplyStyle => ({
   signOff: mostCommon(examples.map((example) => signOffLines(example.text))),
   words: median(examples.map((example) => wordCount(example.text))),
 });
+
+const MAX_WORDS = 250;
+const LENGTH_FLOOR = 0.6;
+const LENGTH_CEILING = 1.8;
+
+export interface ReplyLength {
+  readonly ceiling: number;
+  readonly floor: number;
+  readonly target: number;
+}
+
+export const replyLength = ({ words }: ReplyStyle): ReplyLength | null => {
+  if (words === null) {
+    return null;
+  }
+  const target = Math.min(words, MAX_WORDS);
+  return {
+    target,
+    floor: Math.max(Math.round(target * LENGTH_FLOOR), 1),
+    ceiling: Math.min(Math.ceil(target * LENGTH_CEILING), MAX_WORDS),
+  };
+};
