@@ -247,8 +247,8 @@ const aiHarness = (outbox: typeof OutboxConfig.Service) =>
     )
   );
 
-const domainHarness = <A, E, R>(
-  ai: Layer.Layer<A, E, R>,
+const domainHarness = (
+  ai: ReturnType<typeof aiHarness>,
   sandbox: DevSandboxShape
 ) =>
   Layer.merge(BrainLanesLive, AssistantCallsNoop).pipe(

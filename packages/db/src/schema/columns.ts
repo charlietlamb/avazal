@@ -14,8 +14,8 @@ export const instant = (name: string) =>
 
 export const sameTenant = (
   name: string,
-  columns: [PgColumn, PgColumn],
-  foreignColumns: [PgColumn, PgColumn]
+  columns: [PgColumn, ...PgColumn[]],
+  foreignColumns: [PgColumn, ...PgColumn[]]
 ) => foreignKey({ name, columns, foreignColumns }).onDelete("cascade");
 
 export const oneOf = (

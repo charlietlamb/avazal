@@ -6,7 +6,8 @@ import {
 import { Option } from "effect";
 import type { NamedChannel } from "./directory";
 
-const POST_WORDS = /\b(post|posts|posting|publish|announce)\b/i;
+const POST_WORDS =
+  /(?<!\b(?:a|an|the|this|that|each|every|any|my|your|our|their|blog)\s+)\b(post|posts|posting|publish|announce)\b(?!-)/i;
 
 const posts = (route: ReportRoute) =>
   route._tag !== "List" && route.mode === "post";

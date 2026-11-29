@@ -84,8 +84,8 @@ export class CurrentVisitor extends Context.Tag(
   "@avazal/schema/CurrentVisitor"
 )<CurrentVisitor, SharedVisitor>() {}
 
-export class SharedViewer extends HttpApiMiddleware.Tag<SharedViewer>()(
-  "SharedViewer",
+export class PrincipalAuthentication extends HttpApiMiddleware.Tag<PrincipalAuthentication>()(
+  "PrincipalAuthentication",
   { provides: CurrentVisitor }
 ) {}
 
@@ -99,7 +99,7 @@ export class SharedApi extends HttpApiGroup.make("shared")
       .setPath(ObjectPath)
       .addSuccess(Schema.Union(SharedObject, SharedCard))
   )
-  .middleware(SharedViewer) {}
+  .middleware(PrincipalAuthentication) {}
 
 export class SharedListsApi extends HttpApiGroup.make("sharedLists")
   .add(
