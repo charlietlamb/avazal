@@ -1,0 +1,25 @@
+{
+  "name": "@avazal/access",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./repositories/shared-places": "./src/repositories/shared-places.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@avazal/auth": "workspace:*",
+    "@avazal/chat": "workspace:*",
+    "@avazal/crypto": "workspace:*",
+    "@avazal/db": "workspace:*",
+    "@avazal/schema": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

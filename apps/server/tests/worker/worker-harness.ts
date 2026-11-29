@@ -147,6 +147,7 @@ const FakeConfigs = Layer.effectContext(
           authorizationUrl: slack.authorizeUrl,
           tokenUrl: slack.tokenUrl,
           apiUrl: slack.apiUrl,
+          openIdDiscoveryUrl: slack.openIdDiscoveryUrl,
         },
         secret: Redacted.make("test-secret-at-least-32-characters-long"),
         trustedOrigins: [WEB_URL],
