@@ -1,4 +1,7 @@
-import type { Classification } from "@avazal/schema/ambient/classification";
+import type {
+  Classification,
+  Priority,
+} from "@avazal/schema/ambient/classification";
 import {
   conditionsOf,
   isPrivatePlace,
@@ -66,14 +69,22 @@ export const aboutTopics = (
 
 type LabelFacts = Pick<Classification, "type" | "source">;
 
+type PriorityOf = (ownerId: string) => Priority | undefined;
+
+const unknownPriority: PriorityOf = () => undefined;
+
+export const readsPriority = (trigger: Trigger) =>
+  conditionsOf(trigger.when).some(({ fieldId }) => fieldId === "priority");
+
 export const subjectOf = (
   label: LabelFacts,
   about: readonly string[],
-  facts: TriggerFacts
+  facts: TriggerFacts,
+  priority?: Priority
 ): TriggerSubject => ({
   ...facts,
   type: [keyOf(label.type)],
-  priority: [],
+  priority: priority === undefined ? [] : [keyOf(priority)],
   label: [],
   about: about.map(keyOf),
 });
@@ -82,19 +93,27 @@ export const matchesWhen = (
   when: readonly TriggerCondition[],
   label: LabelFacts,
   about: readonly string[],
-  facts: TriggerFacts
+  facts: TriggerFacts,
+  priority?: Priority
 ) =>
   label.source !== "fallback" &&
-  when.every(holds(subjectOf(label, about, facts)));
+  when.every(holds(subjectOf(label, about, facts, priority)));
 
 export const matchLabel = (
   triggers: readonly Trigger[],
   label: Classification,
   about: readonly string[],
-  facts: TriggerFacts
+  facts: TriggerFacts,
+  priorityOf: PriorityOf = unknownPriority
 ): readonly Trigger[] =>
   triggers.filter(
     (trigger) =>
       reaches(trigger, facts) &&
-      matchesWhen(conditionsOf(trigger.when), label, about, facts)
+      matchesWhen(
+        conditionsOf(trigger.when),
+        label,
+        about,
+        facts,
+        priorityOf(trigger.ownerId)
+      )
   );

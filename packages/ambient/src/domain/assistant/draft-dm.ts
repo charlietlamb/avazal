@@ -2,6 +2,7 @@ import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { AssistantIntent } from "@avazal/schema/assistant/intent";
 import type { Block } from "@avazal/schema/slack/blocks";
 import type { BotMessage } from "@avazal/schema/slack/messages";
+import { escapedClip } from "@avazal/slack/render/text";
 import { Option, Schema } from "effect";
 import { draftRefOf } from "./draft-id";
 
@@ -18,6 +19,7 @@ export interface DraftDmText {
 }
 
 const SECTION_LIMIT = 3000;
+const CONTEXT_LIMIT = 2000;
 
 const encodeIntent = Schema.encodeSync(Schema.parseJson(AssistantIntent));
 
@@ -38,7 +40,7 @@ const headline = (draftId: string) =>
 const section = (blockId: string, text: string): Block => ({
   type: "section",
   block_id: blockId,
-  text: { type: "mrkdwn", text: text.slice(0, SECTION_LIMIT) },
+  text: { type: "mrkdwn", text },
 });
 
 const note = (text: string): Block => ({
@@ -47,9 +49,15 @@ const note = (text: string): Block => ({
   elements: [{ type: "mrkdwn", text }],
 });
 
+const wrapped = (limit: number, wrap: (text: string) => string, text: string) =>
+  wrap(escapedClip(text, limit - wrap("").length));
+
 const quoted = (draft: DraftDmText) => [
   section("draft", `${headline(draft.draftId)} Here's a reply for the thread:`),
-  section("draft-quote", `“${draft.text}”`),
+  section(
+    "draft-quote",
+    wrapped(SECTION_LIMIT, (text) => `“${text}”`, draft.text)
+  ),
 ];
 
 const actions = ({ ask, draftId }: DraftDmText): Block => ({
@@ -128,6 +136,12 @@ export const draftFailedDm = (
   blocks: [
     ...quoted(draft),
     actions(draft),
-    note(`:warning: Couldn't send: ${reason} Your draft is still there.`),
+    note(
+      wrapped(
+        CONTEXT_LIMIT,
+        (text) => `:warning: Couldn't send: ${text} Your draft is still there.`,
+        reason
+      )
+    ),
   ],
 });
