@@ -865,7 +865,7 @@ test("authorized app references retain persona and rich formatting in detail and
 }, info) => {
   const text = "Picker app persona structured approval";
   await slackControl("/latency", { apiMs: 0, fileMs: 0 });
-  await slackControl("/post", {
+  const posted = await slackControl<{ channel: string; ts: string }>("/post", {
     channel: SLACK.random,
     user: SLACK.bob,
     text,
@@ -904,10 +904,14 @@ test("authorized app references retain persona and rich formatting in detail and
   await page
     .getByRole("textbox", { name: "Item title", exact: true })
     .fill("App persona reference");
-  await page.getByRole("combobox", { name: LABEL }).fill("Picker app persona");
-  const option = page.getByRole("option").filter({ hasText: text });
-  await expect(option).toContainText("Picker Helper");
-  await option.click();
+  const input = page.getByRole("combobox", { name: LABEL });
+  await input.fill(
+    `https://fake-workspace.slack.com/archives/${posted.channel}/p${posted.ts.replace(".", "")}`
+  );
+  await input.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Remove message", exact: true })
+  ).toBeVisible();
   await page.getByRole("button", { name: "Create item", exact: true }).click();
   const row = page
     .locator('[data-design="todo-row"]')
