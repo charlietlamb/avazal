@@ -23,10 +23,11 @@ import {
   type MessageRef,
   type MessageType,
 } from "@avazal/schema/ambient/classification";
-import type {
-  Trigger,
-  TriggerConditions,
-  TriggerScope,
+import {
+  pickOf,
+  type Trigger,
+  type TriggerConditions,
+  type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
@@ -237,8 +238,8 @@ const addTrigger = (owner: Member, scope: TriggerScope, when = BUGS) =>
     return yield* (yield* Triggers).create(owner, {
       name: "Bugs",
       scope,
-      when,
-      agent: { credentialId: key.id, targetId: "demo" },
+      when: { _tag: "Message", conditions: when },
+      agent: { _tag: "Connected", credentialId: key.id, targetId: "demo" },
       prompt: "Find the cause.",
     });
   });
@@ -369,7 +370,7 @@ it.live(PastMatchesTestLive, 60_000)("past matches", (it) => {
               id: `arun_${trigger.id}` as AgentRunId,
               organizationId: admin.organizationId,
               requesterUserId: admin.userId,
-              credentialId: trigger.agent?.credentialId ?? null,
+              credentialId: pickOf(trigger.agent)?.credentialId ?? null,
               harness: "fake",
               title: `Run for ${trigger.scope}`,
               target: null,

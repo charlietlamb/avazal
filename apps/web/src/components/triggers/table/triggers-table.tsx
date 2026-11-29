@@ -1,6 +1,7 @@
-import type {
-  Trigger,
-  TriggerScope,
+import {
+  conditionsOf,
+  type Trigger,
+  type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import {
   type DataBlock,
@@ -101,7 +102,7 @@ export function TriggersTable({
             trigger={trigger}
           />
         )),
-        whenColumn(fields, (trigger) => trigger.when),
+        whenColumn(fields, (trigger) => conditionsOf(trigger.when)),
         agentColumn((trigger) => meta.harnessOf(trigger.agent)),
         {
           id: "owner",

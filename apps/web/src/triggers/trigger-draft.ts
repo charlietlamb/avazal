@@ -1,5 +1,7 @@
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import {
+  conditionsOf,
+  pickOf,
   type Trigger,
   TriggerDraft,
   type TriggerScope,
@@ -30,11 +32,21 @@ export const valuesOf = ({
   prompt,
   scope,
   when,
-}: Trigger): TriggerValues => ({ agent, name, prompt, scope, when });
+}: Trigger): TriggerValues => ({
+  agent: pickOf(agent),
+  name,
+  prompt,
+  scope,
+  when: conditionsOf(when),
+});
 
 const decodeDraft = Schema.decodeUnknownOption(TriggerDraft);
 
-export const draftOf = (values: TriggerValues) =>
+export const draftOf = ({ agent, when, ...values }: TriggerValues) =>
   Option.getOrNull(
-    decodeDraft({ ...values, when: values.when.filter(isComplete) })
+    decodeDraft({
+      ...values,
+      agent: agent === null ? null : { _tag: "Connected", ...agent },
+      when: { _tag: "Message", conditions: when.filter(isComplete) },
+    })
   );

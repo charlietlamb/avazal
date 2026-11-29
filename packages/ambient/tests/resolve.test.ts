@@ -141,6 +141,7 @@ describe("resolve", () => {
       priority,
       type: given.type,
       reason,
+      owed: null,
     });
   });
 
@@ -196,6 +197,7 @@ describe("budget", () => {
       priority: "attention",
       type: "bug",
       reason: "incident_held",
+      owed: null,
     });
     expect(gateUrgent(verdict, true)).toBe(verdict);
   });

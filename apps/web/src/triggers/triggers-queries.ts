@@ -4,7 +4,7 @@ import type {
   PastMatch,
   PastMatchesQuery,
 } from "@avazal/schema/ambient/triggers/past-match";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import { pickOf, type Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
   keepPreviousData,
@@ -111,7 +111,7 @@ export function useReconnectTrigger(trigger: Trigger) {
     mutationFn: (credentialId: AgentCredentialId) =>
       reconnectTrigger(trigger.id, {
         credentialId,
-        targetId: trigger.agent?.targetId ?? null,
+        targetId: pickOf(trigger.agent)?.targetId ?? null,
       }),
     meta: INLINE_ERRORS,
     onSuccess: cache.put,

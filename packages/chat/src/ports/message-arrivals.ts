@@ -3,6 +3,7 @@ import { Context, type Effect } from "effect";
 
 export interface MessageArrival {
   readonly conversationId: ConversationId;
+  readonly editedAt?: number;
   readonly messageId: ExternalId;
   readonly organizationId: string;
 }

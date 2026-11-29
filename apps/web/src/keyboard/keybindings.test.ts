@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { FEATURES_OFF } from "@avazal/schema/workspace-features";
 import { spaceOrderOf } from "@/components/shell/rail/rail-spaces";
 import {
   activeKeysOf,
@@ -57,7 +58,7 @@ describe("activeKeysOf", () => {
 
   test("space numbers follow the apps shown in the rail", () => {
     const spaces = spaceOrderOf(
-      featureSwitches({ gmail: false, calendar: false })
+      featureSwitches({ ...FEATURES_OFF, gmail: false, calendar: false })
     );
     const keyboard = { ...DEFAULT_KEYBOARD, spaces };
     expect([

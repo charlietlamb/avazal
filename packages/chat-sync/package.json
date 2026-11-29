@@ -14,6 +14,7 @@
     "./services/chat-search": "./src/services/chat-search.ts",
     "./services/chat-sync": "./src/services/chat-sync.ts",
     "./services/connections/account-control": "./src/services/connections/account-control.ts",
+    "./services/connections/bot-token": "./src/services/connections/bot-token.ts",
     "./services/connections/chat-connect-invites": "./src/services/connections/chat-connect-invites.ts",
     "./services/connections/chat-disconnect": "./src/services/connections/chat-disconnect.ts",
     "./services/connections/chat-tokens": "./src/services/connections/chat-tokens.ts",
