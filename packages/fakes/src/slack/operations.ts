@@ -17,7 +17,12 @@ import {
 import { changeReaction } from "./messages/reactions";
 import type { FakePosted, SlackFakeOperations } from "./operations-shape";
 import { answerMentions } from "./workspace/agents";
-import { changeMembership, revokeUser } from "./workspace/lifecycle";
+import {
+  changeMembership,
+  changeSharing,
+  revokeUser,
+  selfLeave,
+} from "./workspace/lifecycle";
 import { addConversation, addUser } from "./workspace/setup";
 import { makeSurfaceOperations } from "./workspace/surfaces";
 import {
@@ -91,6 +96,11 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       emitting((now) => changeMembership(workspace, now, input, true)),
     leave: (input) =>
       emitting((now) => changeMembership(workspace, now, input, false)),
+    selfLeave: (input) => emitting((now) => selfLeave(workspace, now, input)),
+    share: (input) =>
+      emitting((now) => changeSharing(workspace, now, input, true)),
+    unshare: (input) =>
+      emitting((now) => changeSharing(workspace, now, input, false)),
     setLastRead: (channel, userId, ts) =>
       configure(() =>
         conversationOf(workspace, channel).lastRead.set(userId, ts)

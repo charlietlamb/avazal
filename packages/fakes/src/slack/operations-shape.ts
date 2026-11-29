@@ -36,6 +36,11 @@ interface Membership {
   readonly user: string;
 }
 
+interface Sharing {
+  readonly channel: string;
+  readonly team: string;
+}
+
 export interface SlackFakeOperations {
   readonly acks: () => Effect.Effect<readonly string[]>;
   readonly addAgent: (input: FakeAgentInput) => Effect.Effect<void>;
@@ -119,6 +124,7 @@ export interface SlackFakeOperations {
   readonly revoke: (userId: string) => Effect.Effect<Envelope>;
   readonly scheduled: () => Effect.Effect<readonly FakeScheduled[]>;
   readonly scopeRequests: () => Effect.Effect<readonly ScopeRequest[]>;
+  readonly selfLeave: (input: Membership) => Effect.Effect<Envelope>;
   readonly setAutoEvents: (on: boolean) => Effect.Effect<void>;
   readonly setCdnFaults: (faults: FakeCdnFaults) => Effect.Effect<void>;
   readonly setFileLatency: (
@@ -130,6 +136,7 @@ export interface SlackFakeOperations {
     ts: string
   ) => Effect.Effect<void>;
   readonly setLatency: (latency: Duration.DurationInput) => Effect.Effect<void>;
+  readonly share: (input: Sharing) => Effect.Effect<Envelope>;
   readonly shareFile: (
     origin: string,
     input: FakeShareInput
@@ -141,6 +148,7 @@ export interface SlackFakeOperations {
   readonly surfaces: FakeSurfaceOperations;
   readonly throttleHistory: (on: boolean) => Effect.Effect<void>;
   readonly unreact: (input: FakeReactionInput) => Effect.Effect<Envelope>;
+  readonly unshare: (input: Sharing) => Effect.Effect<Envelope>;
   readonly user: (id: string) => Effect.Effect<SlackUserJson | undefined>;
   readonly views: {
     readonly home: (userId: string) => Effect.Effect<JsonObject | undefined>;
