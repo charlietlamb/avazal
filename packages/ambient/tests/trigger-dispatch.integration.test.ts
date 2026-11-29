@@ -1050,6 +1050,82 @@ it.live(DispatchTestLive)("trigger run now", (it) => {
     })
   );
 
+  const CROSS_ORG: readonly {
+    readonly name: string;
+    readonly call: (
+      caller: Member,
+      target: Trigger,
+      key: AgentCredentialId
+    ) => Effect.Effect<
+      unknown,
+      { readonly _tag: string },
+      Triggers | TriggerTry
+    >;
+  }[] = [
+    {
+      name: "get",
+      call: (caller, target) =>
+        Effect.flatMap(Triggers, (triggers) => triggers.get(caller, target.id)),
+    },
+    {
+      name: "update",
+      call: (caller, target, key) =>
+        Effect.flatMap(Triggers, (triggers) =>
+          triggers.update(caller, target.id, {
+            ...bugDraft(key),
+            name: "Taken over",
+          })
+        ),
+    },
+    {
+      name: "pause",
+      call: (caller, target) =>
+        Effect.flatMap(Triggers, (triggers) =>
+          triggers.pause(caller, target.id)
+        ),
+    },
+    {
+      name: "remove",
+      call: (caller, target) =>
+        Effect.flatMap(Triggers, (triggers) =>
+          triggers.remove(caller, target.id)
+        ),
+    },
+    {
+      name: "set_enabled",
+      call: (caller, target) =>
+        Effect.flatMap(Triggers, (triggers) =>
+          triggers.toggle(caller, target.id, false)
+        ),
+    },
+    {
+      name: "run_now",
+      call: (caller, target) =>
+        Effect.flatMap(TriggerTry, (tries) => tries.runNow(caller, target.id)),
+    },
+  ];
+
+  for (const [index, op] of CROSS_ORG.entries()) {
+    it.effect(
+      `AK-17: ${op.name} with another org's trigger id is not found and changes nothing`,
+      () =>
+        Effect.gen(function* () {
+          const { key, trigger: target } = yield* setup(`try-xorg-${index}`);
+          const { admin: outsider, key: theirKey } = yield* setup(
+            `try-xorg-${index}-b`
+          );
+          const before = yield* stored(target);
+          const result = yield* Effect.either(
+            op.call(outsider, target, theirKey)
+          );
+          expect(tagOf(result)).toBe("TriggerNotFound");
+          expect(yield* stored(target)).toEqual(before);
+          expect(yield* runsOf(target)).toEqual([]);
+          expect(key).not.toBe(theirKey);
+        })
+    );
+  }
+
   it.effect("AK-06: a trigger an agent creates is saved off", () =>
     Effect.gen(function* () {
       const { admin, key } = yield* setup("try-agent-create");
