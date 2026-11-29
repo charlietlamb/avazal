@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { TriggerId } from "../ambient/triggers/trigger-id";
 import { ChatWorkspaceId, ExternalId } from "../chat/ids";
 import { MessageBlocks } from "./blocks";
 
@@ -20,3 +21,16 @@ export const DmRef = Schema.Struct({
   ts: Schema.String,
 });
 export type DmRef = typeof DmRef.Type;
+
+export const TurnOnCard = Schema.Struct({
+  agentName: Schema.String,
+  issue: Schema.optional(
+    Schema.Struct({ key: Schema.String, url: Schema.String })
+  ),
+  trigger: Schema.Struct({
+    id: TriggerId,
+    name: Schema.String,
+    sentence: Schema.String,
+  }),
+});
+export type TurnOnCard = typeof TurnOnCard.Type;
