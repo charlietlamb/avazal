@@ -1,3 +1,4 @@
+import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { SlackSurfaces } from "@avazal/chat/ports/slack-surfaces";
 import { SlackActors } from "@avazal/chat/repositories/accounts/slack-actors";
 import type { AskAction } from "@avazal/schema/agents/runs/events";
@@ -35,7 +36,6 @@ import {
   Option,
   Schema,
 } from "effect";
-import { AssistantCallQueue } from "./assistant-call-queue";
 
 export type InteractionResult = Option.Option<InteractionReply>;
 
@@ -113,7 +113,7 @@ const headerOf = (view: InteractionView) =>
 export const AssistantIntentsLive = Layer.effect(
   AssistantIntents,
   Effect.gen(function* () {
-    const calls = yield* AssistantCallQueue;
+    const queue = yield* AmbientQueue;
     const surfaces = yield* SlackSurfaces;
     const actors = yield* SlackActors;
     const picks = yield* AssistantPicks;
@@ -135,13 +135,9 @@ export const AssistantIntentsLive = Layer.effect(
       );
 
     const enqueue = (member: Member, action: AskAction) =>
-      calls.enqueue({ _tag: "RunAssistantCall", actor: member, action }).pipe(
-        Effect.catchTag("JobQueueError", (error) =>
-          Effect.logError("assistant call not queued").pipe(
-            Effect.annotateLogs({ tool: action.tool, reason: error.reason })
-          )
-        ),
-        Effect.as(none)
+      Effect.as(
+        queue.enqueue([{ _tag: "RunAssistantCall", actor: member, action }]),
+        none
       );
 
     const shortcutView = (

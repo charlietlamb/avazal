@@ -1,4 +1,5 @@
 import type { RunAssistantCall } from "@avazal/ambient/domain/jobs";
+import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { Membership } from "@avazal/auth/membership/membership";
 import { InvalidSignature } from "@avazal/chat/domain/errors";
 import type { IngestRequest } from "@avazal/chat/ports/chat-provider-types";
@@ -20,7 +21,7 @@ import { ViewId } from "@avazal/schema/slack/ids";
 import type { ModalView } from "@avazal/schema/slack/views";
 import { isValidSignature, signBody } from "@avazal/slack/auth/signature";
 import { Clock, Duration, Effect, Layer, Option, Ref } from "effect";
-import { AssistantCallQueue } from "../../src/assistant/assistant-call-queue";
+
 import {
   AssistantIntentsLive,
   AssistantPicksNone,
@@ -148,9 +149,15 @@ const fakes = (recorder: Recorder, options: Options) =>
       })
     ),
     Layer.succeed(
-      AssistantCallQueue,
-      AssistantCallQueue.of({
-        enqueue: (job) => Ref.update(recorder.jobs, (list) => [...list, job]),
+      AmbientQueue,
+      AmbientQueue.of({
+        enqueue: (jobs) =>
+          Ref.update(recorder.jobs, (list) => [
+            ...list,
+            ...jobs.flatMap((job) =>
+              job._tag === "RunAssistantCall" ? [job] : []
+            ),
+          ]),
       })
     ),
     Layer.succeed(
