@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { makeFetch } from "../../src/app";
 import { ApiHarness, apiClient } from "../api-client";
+import { withhold } from "../test-billing";
 import { API_ORIGIN, authSession } from "../worker/worker-harness";
 
 const READ = ["mail:read", "search:read", "documents:read"];
@@ -154,6 +155,46 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
           tool: "settings_update",
         });
         expect(read.status).toBe(200);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "assistant tools refuse with FeatureOff while assistant is off",
+    () =>
+      Effect.gen(function* () {
+        const call = yield* owner("agent-assistant-off@agents.test");
+        const key = yield* createKey(call, [
+          ...READ,
+          "chat:read",
+          "chat:write",
+        ]);
+        const rpc = yield* machine;
+        const me = yield* rpc("/v1/me.get", { "x-api-key": key.secret });
+        yield* withhold(me.body.organizationId, "assistant");
+        const ask = { conversationId: "chcv_missing", messageId: "1.000100" };
+
+        const refused = yield* Effect.forEach(
+          [
+            ["/v1/tracking.start", { ...ask, agent: "avazal" }],
+            ["/v1/tracking.claim", ask],
+            [
+              "/v1/tracking.link",
+              {
+                ...ask,
+                link: {
+                  _tag: "PullRequest",
+                  url: "https://github.com/a/b/pull/1",
+                },
+              },
+            ],
+            ["/v1/owed.list", {}],
+          ] as const,
+          ([path, body]) => rpc(path, { "x-api-key": key.secret }, body)
+        );
+
+        expect(refused.map(({ status, body }) => [status, body._tag])).toEqual(
+          Array.from({ length: 4 }, () => [403, "FeatureOff"])
+        );
       }).pipe(Effect.scoped)
   );
 

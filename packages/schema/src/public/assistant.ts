@@ -17,6 +17,7 @@ import {
   TrackingView,
 } from "../assistant/tracking";
 import { DefaultAgent } from "../chat/messages/saved";
+import { FeatureOff } from "../workspace-features";
 import { AgentAuthentication } from "./agent-authentication";
 import { endpointOf, rpc, rpcList } from "./rpc";
 
@@ -159,4 +160,5 @@ export class PublicAssistantApi extends HttpApiGroup.make("assistant")
       .setPayload(SettingsUpdateInput)
       .addSuccess(Schema.Struct({}))
   )
+  .addError(FeatureOff)
   .middleware(AgentAuthentication) {}
