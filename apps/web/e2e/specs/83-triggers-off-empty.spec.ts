@@ -109,3 +109,50 @@ for (const theme of ["light", "dark"] as const) {
     });
   });
 }
+
+const gate = (page: Page) => page.locator('[data-design="triggers-gate"]');
+
+const triggersTable = (page: Page) =>
+  page.locator('[data-design="triggers-table"]');
+
+for (const theme of ["light", "dark"] as const) {
+  test(`while features load the page shows the settings skeleton, not a blank pane · ${theme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    const { promise: held, resolve: release } = Promise.withResolvers<void>();
+    await page.route("**/v1/features", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/settings/triggers");
+    await expect(gate(page).getByRole("status")).toHaveText("Loading triggers");
+    await page.screenshot({
+      path: join(BOARD_SHOTS, `gate-loading-${theme}.png`),
+    });
+    release();
+    await expect(gate(page)).toHaveCount(0);
+    await expect(triggersTable(page)).toBeVisible();
+  });
+
+  test(`when features fail the page says so and Try again recovers · ${theme}`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.emulateMedia({ colorScheme: theme });
+    let failing = true;
+    await page.route("**/v1/features", (route) =>
+      failing ? route.fulfill({ status: 500, json: {} }) : route.continue()
+    );
+    await page.goto("/settings/triggers");
+    await expect(gate(page).getByText("Couldn't load triggers")).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.screenshot({
+      path: join(BOARD_SHOTS, `gate-error-${theme}.png`),
+    });
+    failing = false;
+    await gate(page).getByRole("button", { name: "Try again" }).click();
+    await expect(triggersTable(page)).toBeVisible();
+  });
+}

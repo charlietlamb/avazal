@@ -22,7 +22,11 @@ import { ScopeField } from "@/components/triggers/editor/scope-field";
 import { TriggerWhen } from "@/components/triggers/editor/trigger-when";
 import { WhenKindSwitch } from "@/components/triggers/editor/when-kind-switch";
 import { matchesQueryOf } from "@/triggers/past-matches";
-import { draftOf, type TriggerValues } from "@/triggers/trigger-draft";
+import {
+  draftOf,
+  type TriggerValues,
+  withScope,
+} from "@/triggers/trigger-draft";
 import { useTriggerForm } from "@/triggers/use-trigger-form";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
 
@@ -47,11 +51,8 @@ export function TriggerEditor({
   const ready = useStore(form.store, (state) => draftOf(state.values) !== null);
   const conditions = useStore(form.store, (state) => state.values.conditions);
   const matches = kind === "message" ? matchesQueryOf(id, conditions) : null;
-  const options = agentOptions(
-    credentials.filter(
-      (credential) => scope === "personal" || credential.shared
-    )
-  );
+  const shared = credentials.filter((credential) => credential.shared);
+  const options = agentOptions(scope === "personal" ? credentials : shared);
   return (
     <>
       <form
@@ -87,7 +88,16 @@ export function TriggerEditor({
           <form.Field name="scope">
             {(field) => (
               <ScopeField
-                onChange={field.handleChange}
+                onChange={(next) => {
+                  const scoped = withScope(
+                    form.state.values,
+                    next,
+                    shared.map((credential) => credential.id)
+                  );
+                  field.handleChange(scoped.scope);
+                  form.setFieldValue("agent", scoped.agent);
+                  form.setFieldValue("conditions", scoped.conditions);
+                }}
                 scope={field.state.value}
                 scopes={admin ? ALL_SCOPES : PERSONAL_ONLY}
               />

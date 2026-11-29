@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { ensureFakeKey } from "../agents";
 
 const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 
@@ -80,4 +81,31 @@ test("the scope hint explains who can make team triggers", async ({ page }) => {
   await expect(
     editor(page).getByRole("button", { name: "Just you" })
   ).toBeVisible();
+});
+
+test("switching to Team clears a personal key, so Save waits for a team agent", async ({
+  page,
+}) => {
+  await page.goto("/settings/triggers/new");
+  await ensureFakeKey(page);
+  await page.reload();
+  const form = editor(page);
+  await form.getByLabel("Name").fill("Weekly bugs");
+  await form.getByLabel("Prompt").fill("Summarise this week's bugs.");
+  await form.getByRole("button", { name: "On a schedule" }).click();
+  await form.getByRole("button", { name: "Agent" }).click();
+  await page.getByRole("menuitem", { name: "Scripted" }).click();
+  await expect(form.getByRole("button", { name: "Agent" })).toContainText(
+    "Scripted"
+  );
+  await expect(form.getByRole("button", { name: "Save" })).toBeEnabled();
+
+  await form.getByRole("button", { name: "Team" }).click();
+  await expect(form.getByRole("button", { name: "Agent" })).toContainText(
+    "Pick an agent"
+  );
+  await expect(form.getByRole("button", { name: "Save" })).toBeDisabled();
+
+  await form.getByRole("button", { name: "Just you" }).click();
+  await expect(form.getByRole("button", { name: "Save" })).toBeDisabled();
 });

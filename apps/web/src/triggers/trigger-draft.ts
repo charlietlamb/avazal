@@ -1,5 +1,6 @@
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import {
+  PRIVATE_PLACES,
   pickOf,
   type Trigger,
   TriggerDraft,
@@ -43,6 +44,40 @@ export const newValues = (scope: TriggerScope): TriggerValues => ({
   schedule: NEW_SCHEDULE,
   scope,
 });
+
+const withoutPrivatePlaces = (condition: Filter): readonly Filter[] => {
+  if (condition.fieldId !== "where" || condition.op._tag !== "Is") {
+    return [condition];
+  }
+  const values = condition.op.values.filter(
+    (value) => !PRIVATE_PLACES.includes(value)
+  );
+  return values.length === 0
+    ? []
+    : [{ ...condition, op: { _tag: "Is", values } }];
+};
+
+const sharedPick = (
+  agent: AgentPick | null,
+  sharedCredentialIds: readonly string[]
+) =>
+  agent !== null && sharedCredentialIds.includes(agent.credentialId)
+    ? agent
+    : null;
+
+export const withScope = (
+  values: TriggerValues,
+  scope: TriggerScope,
+  sharedCredentialIds: readonly string[]
+): TriggerValues =>
+  scope === "personal"
+    ? { ...values, scope }
+    : {
+        ...values,
+        agent: sharedPick(values.agent, sharedCredentialIds),
+        conditions: values.conditions.flatMap(withoutPrivatePlaces),
+        scope,
+      };
 
 const whenValues = (
   when: TriggerWhen

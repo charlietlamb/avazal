@@ -20,7 +20,7 @@ export function ScopeField({
         value={scope}
         values={scopes}
       />
-      <span className="min-w-0 text-ink-faint text-xs leading-4">
+      <span className="min-w-0 text-pretty text-ink-faint text-xs leading-4">
         Team triggers need an admin; a connected agent also needs a team key
       </span>
     </span>
