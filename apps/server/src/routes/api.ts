@@ -62,9 +62,9 @@ import { BillingApiLive } from "./settings/billing";
 import { MailSettingsApiLive } from "./settings/mail";
 import { OrganizationApiLive } from "./settings/organization";
 import {
+  PrincipalAuthenticationLive,
   SharedApiLive,
   SharedListsApiLive,
-  SharedViewerLive,
 } from "./shared/shared";
 import { GithubWebhooksApiLive } from "./webhooks/github";
 import { WebhooksApiLive } from "./webhooks/google";
@@ -143,7 +143,7 @@ const ApiLive = Layer.mergeAll(
         AuthenticationLive,
         FeatureAccessLive,
         PendingAuthenticationLive,
-        SharedViewerLive
+        PrincipalAuthenticationLive
       )
     ),
     Layer.provide(WorkspaceFeaturesLive)

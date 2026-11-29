@@ -30,7 +30,7 @@ import {
   toConversationId,
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { Array as Arr, Effect, Option, Schema } from "effect";
 
 export interface SharedHost {
@@ -341,19 +341,26 @@ export const makeSharedPlaces = Effect.gen(function* () {
         ],
         { concurrency: "unbounded" }
       );
-      const teams = Arr.isEmptyReadonlyArray(signins)
+      const signedIn = Arr.isEmptyReadonlyArray(signins)
         ? []
-        : yield* traced("teams")(() =>
+        : yield* traced("signins")(() =>
             db
               .select({
-                id: chatWorkspace.id,
-                externalId: chatWorkspace.externalId,
+                workspaceId: chatMember.workspaceId,
+                externalId: chatMember.externalId,
               })
-              .from(chatWorkspace)
+              .from(chatMember)
               .where(
-                inArray(
-                  chatWorkspace.externalId,
-                  signins.map((signin) => signin.teamId)
+                and(
+                  eq(chatMember.isDeleted, false),
+                  or(
+                    ...signins.map((signin) =>
+                      and(
+                        eq(chatMember.externalId, signin.userId),
+                        eq(chatMember.orgExternalId, signin.teamId)
+                      )
+                    )
+                  )
                 )
               )
           );
@@ -365,16 +372,12 @@ export const makeSharedPlaces = Effect.gen(function* () {
             workspaceId: toWorkspaceId(row.workspaceId),
           })
         ),
-        ...signins.flatMap((signin) =>
-          teams
-            .filter((team) => team.externalId === signin.teamId)
-            .map(
-              (team): RosterSeat => ({
-                connected: false,
-                memberExternalId: signin.userId,
-                workspaceId: toWorkspaceId(team.id),
-              })
-            )
+        ...signedIn.map(
+          (row): RosterSeat => ({
+            connected: false,
+            memberExternalId: row.externalId,
+            workspaceId: toWorkspaceId(row.workspaceId),
+          })
         ),
       ];
       const full = yield* fullMembersOf(found);
