@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./access/calendar-event-policy": "./src/access/calendar-event-policy.ts",
     "./domain/calendar-event": "./src/domain/calendar-event.ts",
     "./domain/calendar-wire": "./src/domain/calendar-wire.ts",
     "./domain/event-time": "./src/domain/event-time.ts",
@@ -30,6 +31,7 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@avazal/access": "workspace:*",
     "@avazal/config": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
