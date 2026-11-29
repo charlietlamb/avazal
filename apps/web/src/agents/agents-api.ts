@@ -1,10 +1,12 @@
 import {
+  type AuthorizeInput,
   type ConnectInput,
   Connection,
 } from "@avazal/schema/agents/connections/connection";
 import {
   CONNECTIONS_PATH,
   captainsPath,
+  OAUTH_PATH,
 } from "@avazal/schema/agents/connections/connections-api";
 import { Captain } from "@avazal/schema/agents/runs/harness";
 import type {
@@ -60,6 +62,13 @@ export const fetchCaptains = (
 
 export const connectCredential = (input: ConnectInput) =>
   requestJson(Connection, CONNECTIONS_PATH, jsonBody("POST", input));
+
+export const authorizeConnection = (input: AuthorizeInput) =>
+  requestJson(
+    Schema.Struct({ url: Schema.String }),
+    OAUTH_PATH,
+    jsonBody("POST", input)
+  );
 
 export const removeCredential = async (id: AgentConnectionId) => {
   await request(`${CONNECTIONS_PATH}/${encodeURIComponent(id)}`, {

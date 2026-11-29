@@ -1,11 +1,14 @@
+import type { Access } from "@avazal/schema/agents/connections/access";
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
-import { isUsable } from "@/agents/agent-labels";
+import { accessBadge, isUsable } from "@/agents/agent-labels";
 
 export interface AgentOption {
+  readonly access: Access;
+  readonly badge: string;
   readonly harness: HarnessId;
   readonly id: AgentConnectionId;
   readonly name: string;
@@ -20,11 +23,13 @@ export interface AgentChoice extends AgentOption {
 export const agentOptions = (
   credentials: readonly Connection[]
 ): readonly AgentOption[] =>
-  credentials.filter(isUsable).map(({ harness, id, targets }) => ({
-    harness,
-    id,
-    name: HARNESS_INFO[harness].name,
-    targets,
+  credentials.filter(isUsable).map((connection) => ({
+    access: connection.access,
+    badge: accessBadge(connection),
+    harness: connection.harness,
+    id: connection.id,
+    name: HARNESS_INFO[connection.harness].name,
+    targets: connection.targets,
   }));
 
 export const choiceOf = (

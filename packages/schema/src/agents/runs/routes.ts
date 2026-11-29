@@ -1,5 +1,9 @@
 import { Option } from "effect";
-import type { AccessKind, RunAccess } from "../connections/access";
+import {
+  type AccessKind,
+  isConnectionAccess,
+  type RunAccess,
+} from "../connections/access";
 import { HARNESS_IDS, HARNESS_INFO } from "./catalog";
 import type { Capabilities, HarnessId } from "./harness";
 
@@ -37,7 +41,7 @@ export const ROUTES = {
   cursor: { key: stream(["queue", "steer"]) },
   devin: { key: poll(["steer"]) },
   capy: { key: stream(["steer", "queue", "interrupt"]) },
-  hoplite: { key: stream(["queue"]), oauth: poll(["queue"]) },
+  hoplite: { oauth: poll(["queue"]), key: stream(["queue"]) },
   fake: { key: stream(["steer", "queue"]) },
 } satisfies Record<HarnessId, Partial<Record<AccessKind, Capabilities>>>;
 
@@ -48,11 +52,23 @@ const routesOfHarness: Readonly<
 export const routeOf = (harness: HarnessId, access: RunAccess) =>
   Option.fromNullable(routesOfHarness[harness][access]);
 
+export const routesOf = (harness: HarnessId) =>
+  Object.keys(ROUTES[harness]).filter(isConnectionAccess);
+
 export const harnessesWith = (access: AccessKind) =>
   HARNESS_IDS.filter(
     (id) => id !== "fake" && Option.isSome(routeOf(id, access))
   );
 
-export const KEY_AGENT_NAMES = new Intl.ListFormat("en-GB", {
-  type: "disjunction",
-}).format(harnessesWith("key").map((id) => HARNESS_INFO[id].name));
+export const CONNECTABLE = (Object.keys(ROUTES) as HarnessId[]).filter(
+  (id) => id !== "fake"
+);
+
+const namesOf = (harnesses: readonly HarnessId[]) =>
+  new Intl.ListFormat("en-GB", { type: "disjunction" }).format(
+    harnesses.map((id) => HARNESS_INFO[id].name)
+  );
+
+export const KEY_AGENT_NAMES = namesOf(harnessesWith("key"));
+
+export const AGENT_NAMES = namesOf(CONNECTABLE);

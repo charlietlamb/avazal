@@ -31,6 +31,8 @@ export const ConnectionAccessKind = Schema.Literal(
 );
 export type ConnectionAccessKind = typeof ConnectionAccessKind.Type;
 
+export const isConnectionAccess = Schema.is(ConnectionAccessKind);
+
 const DeviceCli = Schema.Literal("claude", "codex");
 
 export const Access = Schema.Union(

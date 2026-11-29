@@ -38,6 +38,7 @@
     "./agents/connections/connection": "./src/agents/connections/connection.ts",
     "./agents/connections/connections-api": "./src/agents/connections/connections-api.ts",
     "./agents/connections/providers": "./src/agents/connections/providers.ts",
+  "./agents/connections/route-copy": "./src/agents/connections/route-copy.ts",
     "./agents/connections/secret": "./src/agents/connections/secret.ts",
     "./agents/runs/decisions-api": "./src/agents/runs/decisions-api.ts",
     "./agents/runs/catalog": "./src/agents/runs/catalog.ts",
