@@ -28,7 +28,7 @@ import {
   CanvasCommentsSplit,
   ConversationPanelView,
   TaskItemPane,
-  usePreloadPanesWhenIdle,
+  usePreloadPanes,
 } from "@/panes/lazy-panes";
 import {
   PaneBarPartContext,
@@ -91,7 +91,7 @@ export function ConversationScreen({
     threadOpen: thread !== null,
     threadRoot: thread === null || thread.loading ? null : thread.page.root,
   });
-  usePreloadPanesWhenIdle(!content.loading);
+  usePreloadPanes();
   const threadPane =
     thread === null ? null : (
       <ThreadPane content={thread} conversation={conversation} />
