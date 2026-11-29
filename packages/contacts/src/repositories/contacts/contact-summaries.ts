@@ -8,6 +8,7 @@ import {
 import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
+import { ownsContact } from "../../access/contact-policy";
 import { Contacts } from "../sealing/sealed-tables";
 import type { Db, Sealed } from "../types";
 import {
@@ -18,12 +19,6 @@ import {
 } from "./contacts";
 
 const toContactId = Schema.decodeUnknownSync(ContactId);
-
-export const ownedBy = (owner: Session) =>
-  and(
-    eq(contact.organizationId, owner.organizationId),
-    eq(contact.userId, owner.userId)
-  );
 
 export const summaryColumns = {
   id: contact.id,
@@ -101,7 +96,7 @@ const listContacts = (
       db
         .select(summaryColumns)
         .from(contact)
-        .where(and(ownedBy(owner), eq(contact.hidden, false)))
+        .where(and(ownsContact(owner), eq(contact.hidden, false)))
         .orderBy(
           desc(contact.pinned),
           strengthRank(contact.strength),
