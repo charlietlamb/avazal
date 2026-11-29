@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { Membership } from "@avazal/auth/membership/membership";
 import { SlackActors } from "@avazal/chat/repositories/accounts/slack-actors";
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
-import { ChatWebhooksApi } from "@avazal/schema/chat/api/webhooks";
+import { ChatWebhooksApi } from "@avazal/schema/api/chat/webhooks";
 import { Transient } from "@avazal/schema/providers/errors";
 import { HttpApi, HttpApiBuilder, HttpServer } from "@effect/platform";
 import { Effect, Layer } from "effect";

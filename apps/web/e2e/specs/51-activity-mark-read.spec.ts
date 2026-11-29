@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { CHAT_STATE, openNotifications, prepareChat } from "../chat";
 import { FULL_MOTION } from "../motion";
 
@@ -19,6 +19,62 @@ const expectTooltip = async (page: Page, label: string, key: string) => {
   const tooltip = page.locator("[data-open]").filter({ hasText: label }).last();
   await expect(tooltip).toContainText(label);
   await expect(tooltip.locator("kbd")).toHaveText(key);
+};
+
+const activity = (page: Page) =>
+  page.getByRole("navigation", { name: "Notifications", exact: true });
+
+const unopened = (scope: Locator, page: Page) =>
+  scope
+    .getByRole("link", { name: UNREAD_COUNT })
+    .and(page.locator("a:not([data-active])"));
+
+const loneGroup = async (page: Page) => {
+  const groups = activity(page).locator("section[data-group]");
+  await expect(groups.first()).toBeVisible();
+  for (const group of await groups.all()) {
+    if (
+      (await group.getByRole("link").count()) === 1 &&
+      (await unopened(group, page).count()) === 1
+    ) {
+      const kind = await group.getAttribute("data-group");
+      return activity(page).locator(`section[data-group="${kind}"]`);
+    }
+  }
+  throw new Error("No activity group holds a single unread row");
+};
+
+const expectCollapsesOut = async (
+  page: Page,
+  unread: Locator,
+  name: string
+) => {
+  await expect(unread).toBeVisible();
+  const href = await unread.getAttribute("href");
+  const row = page.locator(`a[href="${href}"]`);
+  await page.evaluate((selector) => {
+    const seen = { inert: false };
+    Object.assign(window, { leaving: seen });
+    new MutationObserver(() => {
+      seen.inert ||= document.querySelector(`[inert] ${selector}`) !== null;
+    }).observe(document.body, {
+      attributeFilter: ["inert"],
+      subtree: true,
+    });
+  }, `a[href="${href}"]`);
+  await row.click();
+  await page.keyboard.press("e");
+  await page.waitForTimeout(80);
+  await page.screenshot({
+    path: test.info().outputPath(`${name}-leaving.png`),
+  });
+  await expect(row).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { leaving: { inert: boolean } }).leaving
+    )
+  ).toEqual({ inert: true });
+  await page.screenshot({ path: test.info().outputPath(`${name}-left.png`) });
 };
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -55,38 +111,25 @@ test.describe("with motion", () => {
     }) => {
       await page.emulateMedia({ colorScheme });
       await openNotifications(page);
-      const unread = page
-        .getByRole("navigation", { name: "Notifications", exact: true })
-        .getByRole("link", { name: UNREAD_COUNT })
-        .first();
-      await expect(unread).toBeVisible();
-      const href = await unread.getAttribute("href");
-      const row = page.locator(`a[href="${href}"]`);
-      await unread.click();
-      await page.evaluate((selector) => {
-        const seen = { inert: false };
-        Object.assign(window, { leaving: seen });
-        new MutationObserver(() => {
-          seen.inert ||= document.querySelector(`[inert] ${selector}`) !== null;
-        }).observe(document.body, {
-          attributeFilter: ["inert"],
-          subtree: true,
-        });
-      }, `a[href="${href}"]`);
-      await page.keyboard.press("e");
-      await page.waitForTimeout(80);
-      await page.screenshot({
-        path: test.info().outputPath(`row-leaving-${colorScheme}.png`),
-      });
-      await expect(row).toHaveCount(0);
-      expect(
-        await page.evaluate(
-          () => (window as unknown as { leaving: { inert: boolean } }).leaving
-        )
-      ).toEqual({ inert: true });
-      await page.screenshot({
-        path: test.info().outputPath(`row-left-${colorScheme}.png`),
-      });
+      await expectCollapsesOut(
+        page,
+        unopened(activity(page), page).last(),
+        `row-${colorScheme}`
+      );
+    });
+
+    test(`a group's only row collapses out with its group (${colorScheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await openNotifications(page);
+      const group = await loneGroup(page);
+      await expectCollapsesOut(
+        page,
+        unopened(group, page),
+        `lone-row-${colorScheme}`
+      );
+      await expect(group).toHaveCount(0);
     });
   }
 

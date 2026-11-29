@@ -1,4 +1,5 @@
 import type { Server } from "bun";
+import { chaosPageLimit, methodFault, revokeDue } from "../chaos/chaos";
 import { authorize } from "../consent";
 import type { FakeState } from "../fake-state";
 import { rateLimitedFor, takeFailure, throttleFor } from "../harness";
@@ -34,6 +35,7 @@ import {
   openIdDiscovery,
   openIdKeys,
 } from "../openid";
+import { revokeUser } from "../workspace/lifecycle";
 import {
   bearerOf,
   loggable,
@@ -70,6 +72,51 @@ const METHODS: ReadonlyMap<string, SlackMethod> = new Map(
 );
 
 const slackError = (error: string) => Response.json({ ok: false, error });
+
+const rateLimited = (retryAfterSeconds: number) =>
+  Response.json(
+    { ok: false, error: "ratelimited" },
+    { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
+  );
+
+const revokeLiveUsers = ({ emit, state }: RouteDeps, now: number) => {
+  const users = new Set(
+    [...state.workspace.tokens.values()]
+      .filter((token) => token.appId === undefined && !token.revoked)
+      .map((token) => token.userId)
+  );
+  for (const userId of users) {
+    emit(revokeUser(state.workspace, now, userId), now);
+  }
+};
+
+const chaosResponse = async (deps: RouteDeps, name: string, now: number) => {
+  const { chaos } = deps.state.harness;
+  const fault = methodFault(chaos, name);
+  if (fault.delayMs > 0) {
+    await Bun.sleep(fault.delayMs);
+  }
+  if (revokeDue(chaos)) {
+    revokeLiveUsers(deps, now);
+  }
+  switch (fault._tag) {
+    case "None":
+      return;
+    case "RateLimited":
+      return rateLimited(fault.retryAfterSeconds);
+    case "Timeout":
+      return new Response("upstream request timeout", { status: 504 });
+    case "Status":
+      return fault.status === 500
+        ? Response.json({ ok: false, error: "fatal_error" }, { status: 500 })
+        : new Response("<html><body>502 Bad Gateway</body></html>", {
+            status: 502,
+            headers: { "content-type": "text/html" },
+          });
+    default:
+      return fault satisfies never;
+  }
+};
 
 const clampLimit = (params: Params, maxObjects: number): Params => {
   const asked = Number(textParam(params, "limit") ?? maxObjects);
@@ -154,6 +201,10 @@ const callMethod = async (deps: RouteDeps, request: Request, url: URL) => {
   if (method === undefined) {
     return slackError("unknown_method");
   }
+  const chaotic = await chaosResponse(deps, name, now);
+  if (chaotic !== undefined) {
+    return chaotic;
+  }
   const failure = takeFailure(state.harness, name);
   if (failure !== undefined) {
     return Response.json(
@@ -163,33 +214,24 @@ const callMethod = async (deps: RouteDeps, request: Request, url: URL) => {
   }
   const retryAfter = rateLimitedFor(state.harness, name, now);
   if (retryAfter !== undefined) {
-    return Response.json(
-      { ok: false, error: "ratelimited" },
-      { status: 429, headers: { "Retry-After": String(retryAfter) } }
-    );
+    return rateLimited(retryAfter);
   }
   if (pacedOut(state.harness.pacing, name, now)) {
-    return Response.json(
-      { ok: false, error: "ratelimited" },
-      { status: 429, headers: { "Retry-After": "1" } }
-    );
+    return rateLimited(1);
   }
   const verdict = throttleFor(state.harness, name, now);
   if (verdict._tag === "Wait") {
-    return Response.json(
-      { ok: false, error: "ratelimited" },
-      {
-        status: 429,
-        headers: { "Retry-After": String(verdict.retryAfterSeconds) },
-      }
-    );
+    return rateLimited(verdict.retryAfterSeconds);
   }
+  const maxObjects = Math.min(
+    verdict._tag === "Clamped" ? verdict.maxObjects : Number.POSITIVE_INFINITY,
+    chaosPageLimit(state.harness.chaos, name) ?? Number.POSITIVE_INFINITY
+  );
   const context: MethodContext = {
     state,
-    params:
-      verdict._tag === "Clamped"
-        ? clampLimit(params, verdict.maxObjects)
-        : params,
+    params: Number.isFinite(maxObjects)
+      ? clampLimit(params, maxObjects)
+      : params,
     now,
     request,
     url,

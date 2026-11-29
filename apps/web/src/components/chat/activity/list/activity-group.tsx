@@ -56,47 +56,55 @@ const ActivityGroupItem = memo(
     before.tab === after.tab
 );
 
+const NONE: readonly ActivityItem[] = [];
+
 export function ActivityGroup({
   folded,
   group,
+  leaving,
+  onLeft,
   onToggle,
   open,
   tab,
 }: {
   readonly folded: boolean;
   readonly group: Group;
+  readonly leaving: boolean;
+  readonly onLeft: (kind: Group["kind"]) => void;
   readonly onToggle: () => void;
   readonly open: ActivityOpen | null;
   readonly tab: ShownActivityTab;
 }) {
-  const listed = groupItems(group);
+  const listed = leaving ? NONE : groupItems(group);
   const items = useLeaving(listed, itemKey);
   return (
-    <SidebarSection
-      className={
-        group.kind === "muted"
-          ? "mt-3 border-border-subtle border-t"
-          : undefined
-      }
-      count={listed.length}
-      data-group={group.kind}
-      folded={folded}
-      label={ACTIVITY_GROUP_LABEL[group.kind]}
-      onToggle={onToggle}
-    >
-      {items.items.map((item) => {
-        const key = itemKey(item);
-        return (
-          <ActivityGroupItem
-            active={isActive(item, open)}
-            item={item}
-            key={key}
-            leaving={items.leaving(key)}
-            onLeft={items.left}
-            tab={tab}
-          />
-        );
-      })}
-    </SidebarSection>
+    <Leaving leaving={leaving} onLeft={() => onLeft(group.kind)}>
+      <SidebarSection
+        className={
+          group.kind === "muted"
+            ? "mt-3 border-border-subtle border-t"
+            : undefined
+        }
+        count={listed.length}
+        data-group={group.kind}
+        folded={folded}
+        label={ACTIVITY_GROUP_LABEL[group.kind]}
+        onToggle={onToggle}
+      >
+        {items.items.map((item) => {
+          const key = itemKey(item);
+          return (
+            <ActivityGroupItem
+              active={isActive(item, open)}
+              item={item}
+              key={key}
+              leaving={items.leaving(key)}
+              onLeft={items.left}
+              tab={tab}
+            />
+          );
+        })}
+      </SidebarSection>
+    </Leaving>
   );
 }

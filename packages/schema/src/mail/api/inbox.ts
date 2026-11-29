@@ -1,19 +1,5 @@
-import {
-  HttpApiEndpoint,
-  HttpApiError,
-  HttpApiGroup,
-  HttpApiSchema,
-} from "@effect/platform";
 import { Schema } from "effect";
-import { FeatureAccess } from "../../workspace-features";
-import {
-  Folder,
-  InboxTab,
-  TabCounts,
-  ThreadActionRequest,
-  ThreadDetail,
-  ThreadRow,
-} from "../ai";
+import { TabCounts, ThreadDetail, ThreadRow } from "../ai";
 
 export const SortProgress = Schema.Struct({
   sorted: Schema.Number,
@@ -51,50 +37,3 @@ export const ThreadKey = Schema.Struct({
   id: Schema.String,
 });
 export type ThreadKey = typeof ThreadKey.Type;
-
-export class InboxApi extends HttpApiGroup.make("inbox")
-  .add(
-    HttpApiEndpoint.get("threads", "/v1/mail/threads")
-      .setUrlParams(
-        Schema.Struct({
-          tab: Schema.optionalWith(InboxTab, { default: () => "all" }),
-          folder: Schema.optional(Folder),
-          limit: Schema.optionalWith(
-            Schema.NumberFromString.pipe(Schema.int(), Schema.positive()),
-            { default: () => 100 }
-          ),
-          after: Schema.optional(Schema.parseJson(ThreadKey)),
-        })
-      )
-      .addSuccess(InboxPage)
-  )
-  .add(
-    HttpApiEndpoint.get("threadDetails", "/v1/mail/thread-details")
-      .setUrlParams(
-        Schema.Struct({
-          ids: Schema.split(",").pipe(
-            Schema.compose(
-              Schema.Array(Schema.NonEmptyString).pipe(
-                Schema.minItems(1),
-                Schema.maxItems(THREAD_DETAILS_LIMIT)
-              )
-            )
-          ),
-        })
-      )
-      .addSuccess(ThreadDetails)
-  )
-  .add(
-    HttpApiEndpoint.get("thread", "/v1/mail/threads/:threadId")
-      .setPath(Schema.Struct({ threadId: Schema.String }))
-      .addSuccess(ThreadDetail)
-      .addError(HttpApiError.NotFound)
-  )
-  .add(
-    HttpApiEndpoint.post("act", "/v1/mail/threads/:threadId/actions")
-      .setPath(Schema.Struct({ threadId: Schema.String }))
-      .setPayload(ThreadActionRequest)
-      .addSuccess(HttpApiSchema.NoContent)
-      .addError(HttpApiError.NotFound)
-  )
-  .middleware(FeatureAccess("gmail")) {}

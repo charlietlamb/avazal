@@ -41,3 +41,23 @@ export function ToastAlertIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function ToastCloseIcon(props: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      height="10"
+      viewBox="0 0 24 24"
+      width="10"
+      {...props}
+    >
+      <path
+        d="M18 6 6 18M6 6l12 12"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="2.5"
+      />
+    </svg>
+  );
+}

@@ -5,7 +5,7 @@ import {
   type ChatAccountId,
   type ChatWorkspaceId,
   type ConversationId,
-  type ExternalId,
+  ExternalId,
   toAccountId,
   toConversationId,
 } from "@avazal/schema/chat/ids";
@@ -14,10 +14,16 @@ import type { Effect } from "effect";
 import { type ChatChange, conversationRefs } from "../../domain/changes";
 import type { Tx } from "../db/tx";
 
+export interface ApplyAccount {
+  readonly id: ChatAccountId;
+  readonly memberId: ExternalId;
+}
+
 export interface ApplyContext {
   readonly accountsByMember: ReadonlyMap<string, readonly ChatAccountId[]>;
   readonly conversations: Map<string, ConversationId>;
   readonly emit: (event: ChatFeedEvent) => void;
+  readonly freshMessages: Set<string>;
   readonly now: Date;
   readonly organizationId: string;
   readonly run: <A>(effect: Effect.Effect<A>) => Promise<A>;
@@ -29,11 +35,15 @@ export interface ApplyContext {
 export const loadConversations = async (
   tx: Tx,
   workspaceId: ChatWorkspaceId,
-  changes: readonly ChatChange[]
+  changes: readonly ChatChange[],
+  known: ReadonlyMap<string, ConversationId> = new Map()
 ) => {
-  const externalIds = [...new Set(changes.flatMap(conversationRefs))];
+  const conversations = new Map(known);
+  const externalIds = [...new Set(changes.flatMap(conversationRefs))].filter(
+    (externalId) => !conversations.has(externalId)
+  );
   if (externalIds.length === 0) {
-    return new Map<string, ConversationId>();
+    return conversations;
   }
   const rows = await tx
     .select({
@@ -47,19 +57,20 @@ export const loadConversations = async (
         inArray(chatConversation.externalId, externalIds)
       )
     );
-  return new Map(
-    rows.map((row) => [row.externalId, toConversationId(row.id)] as const)
-  );
+  for (const row of rows) {
+    conversations.set(row.externalId, toConversationId(row.id));
+  }
+  return conversations;
 };
 
-export const loadAccountsByMember = async (
+export const loadAccounts = async (
   tx: Tx,
   workspaceId: ChatWorkspaceId
-) => {
+): Promise<readonly ApplyAccount[]> => {
   const rows = await tx
     .select({
       id: chatAccount.id,
-      memberExternalId: chatAccount.memberExternalId,
+      memberId: chatAccount.memberExternalId,
     })
     .from(chatAccount)
     .where(
@@ -68,14 +79,19 @@ export const loadAccountsByMember = async (
         eq(chatAccount.status, "active")
       )
     );
-  return new Map(
+  return rows.map((row) => ({
+    id: toAccountId(row.id),
+    memberId: ExternalId.make(row.memberId),
+  }));
+};
+
+export const accountsByMember = (accounts: readonly ApplyAccount[]) =>
+  new Map<string, readonly ChatAccountId[]>(
     Array.from(
-      Map.groupBy(rows, (row) => row.memberExternalId),
-      ([memberId, accounts]) =>
-        [memberId, accounts.map((account) => toAccountId(account.id))] as const
+      Map.groupBy(accounts, (account) => account.memberId),
+      ([memberId, group]) => [memberId, group.map((account) => account.id)]
     )
   );
-};
 
 export const accountsOf = (context: ApplyContext, memberId: ExternalId) =>
   context.accountsByMember.get(memberId) ?? [];

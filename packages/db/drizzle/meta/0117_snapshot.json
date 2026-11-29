@@ -1,436 +1,9 @@
 {
-  "id": "5f1f78db-5b66-4344-b9bc-eccac2a8a279",
-  "prevId": "f14767d5-8e74-41c8-86df-d54c106fb4f0",
+  "id": "d3dcfe72-2952-412b-82d9-2e60c85f44ae",
+  "prevId": "b484e732-ebbf-4ce8-ad65-e10e2e6430df",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.access_events": {
-      "name": "access_events",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actor_user_id": {
-          "name": "actor_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "actor_agent_id": {
-          "name": "actor_agent_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "action": {
-          "name": "action",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "object_id": {
-          "name": "object_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "grant_id": {
-          "name": "grant_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "metadata": {
-          "name": "metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "at": {
-          "name": "at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "access_events_object_idx": {
-          "name": "access_events_object_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "object_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "access_events_at_idx": {
-          "name": "access_events_at_idx",
-          "columns": [
-            {
-              "expression": "at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "access_events_organization_id_organization_id_fk": {
-          "name": "access_events_organization_id_organization_id_fk",
-          "tableFrom": "access_events",
-          "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_events_actor_user_id_user_id_fk": {
-          "name": "access_events_actor_user_id_user_id_fk",
-          "tableFrom": "access_events",
-          "tableTo": "user",
-          "columnsFrom": [
-            "actor_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "access_events_action_check": {
-          "name": "access_events_action_check",
-          "value": "\"access_events\".\"action\" in ('granted', 'revoked', 'viewed')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.access_grants": {
-      "name": "access_grants",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mail_thread_id": {
-          "name": "mail_thread_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "contact_id": {
-          "name": "contact_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "calendar_event_id": {
-          "name": "calendar_event_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "grantee_user_id": {
-          "name": "grantee_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "grantee_conversation_id": {
-          "name": "grantee_conversation_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "object_id": {
-          "name": "object_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "generated": {
-            "as": "coalesce(mail_thread_id, contact_id, calendar_event_id)",
-            "type": "stored"
-          }
-        },
-        "grantee_key": {
-          "name": "grantee_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "generated": {
-            "as": "coalesce(grantee_user_id, grantee_conversation_id, '')",
-            "type": "stored"
-          }
-        },
-        "level": {
-          "name": "level",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "granted_by": {
-          "name": "granted_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "card_workspace_id": {
-          "name": "card_workspace_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "card_channel_id": {
-          "name": "card_channel_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "card_ts": {
-          "name": "card_ts",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "revoked_at": {
-          "name": "revoked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "access_grants_live_idx": {
-          "name": "access_grants_live_idx",
-          "columns": [
-            {
-              "expression": "object_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "grantee_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"access_grants\".\"revoked_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "access_grants_user_idx": {
-          "name": "access_grants_user_idx",
-          "columns": [
-            {
-              "expression": "grantee_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"access_grants\".\"revoked_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "access_grants_conversation_idx": {
-          "name": "access_grants_conversation_idx",
-          "columns": [
-            {
-              "expression": "grantee_conversation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"access_grants\".\"revoked_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "access_grants_organization_id_organization_id_fk": {
-          "name": "access_grants_organization_id_organization_id_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_grants_grantee_user_id_user_id_fk": {
-          "name": "access_grants_grantee_user_id_user_id_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "user",
-          "columnsFrom": [
-            "grantee_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_grants_granted_by_user_id_fk": {
-          "name": "access_grants_granted_by_user_id_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "user",
-          "columnsFrom": [
-            "granted_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "access_grants_thread_fk": {
-          "name": "access_grants_thread_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "mail_threads",
-          "columnsFrom": [
-            "mail_thread_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_grants_contact_fk": {
-          "name": "access_grants_contact_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "contacts",
-          "columnsFrom": [
-            "contact_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_grants_event_fk": {
-          "name": "access_grants_event_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "calendar_events",
-          "columnsFrom": [
-            "calendar_event_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_grants_conversation_fk": {
-          "name": "access_grants_conversation_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "chat_conversations",
-          "columnsFrom": [
-            "grantee_conversation_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "access_grants_one_object": {
-          "name": "access_grants_one_object",
-          "value": "num_nonnulls(\"access_grants\".\"mail_thread_id\", \"access_grants\".\"contact_id\", \"access_grants\".\"calendar_event_id\") = 1"
-        },
-        "access_grants_one_grantee": {
-          "name": "access_grants_one_grantee",
-          "value": "num_nonnulls(\"access_grants\".\"grantee_user_id\", \"access_grants\".\"grantee_conversation_id\") <= 1"
-        },
-        "access_grants_level_check": {
-          "name": "access_grants_level_check",
-          "value": "\"access_grants\".\"level\" in ('view', 'reply', 'manage')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.agent_threads": {
       "name": "agent_threads",
       "schema": "",
@@ -607,6 +180,114 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agent_artifacts": {
+      "name": "agent_artifacts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "thread_root_id": {
+          "name": "thread_root_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "items": {
+          "name": "items",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "agent_artifacts_run_idx": {
+          "name": "agent_artifacts_run_idx",
+          "columns": [
+            {
+              "expression": "run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agent_artifacts_run_id_agent_runs_id_fk": {
+          "name": "agent_artifacts_run_id_agent_runs_id_fk",
+          "tableFrom": "agent_artifacts",
+          "tableTo": "agent_runs",
+          "columnsFrom": [
+            "run_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "agent_artifacts_kind_check": {
+          "name": "agent_artifacts_kind_check",
+          "value": "\"agent_artifacts\".\"kind\" in ('page', 'images', 'report', 'file')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.agent_asks": {
@@ -5706,6 +5387,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'ok'"
+        },
+        "edited_at": {
+          "name": "edited_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "deleted_at": {
           "name": "deleted_at",

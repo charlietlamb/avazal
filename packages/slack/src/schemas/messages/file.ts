@@ -16,6 +16,7 @@ export const SlackFile = Schema.Struct({
   title: Schema.optional(Schema.String),
   mimetype: Schema.optional(Schema.String),
   filetype: Schema.optional(Schema.String),
+  updated: Schema.optional(Schema.Number),
   mode: Schema.optional(Schema.String),
   file_access: Schema.optional(Schema.String),
   size: Schema.optional(Schema.Number),

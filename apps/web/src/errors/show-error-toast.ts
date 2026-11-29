@@ -1,6 +1,6 @@
 import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import type { Capability } from "@avazal/schema/providers/capability";
-import { notifyError } from "@avazal/ui/lib/notifications/notify";
+import { showFailureToast } from "@avazal/ui/components/toast/show-failure-toast";
 import { connectChat } from "@/chat/connect/connect-chat";
 import { type AppError, toAppError } from "@/errors/app-error";
 import {
@@ -72,18 +72,23 @@ export const errorActionRun = (
   return action === null ? undefined : ACTIONS[action];
 };
 
+const TOAST_ACTION_LABELS: Record<ErrorAction, string> = {
+  ...ACTION_LABELS,
+  retry: "Retry",
+};
+
 export const presentToast = (shown: ErrorToast, retry?: () => void) => {
   if (shown.details) {
     console.error(`${shown.title} (${shown.details})`);
   }
   const run = errorActionRun(shown.action, retry);
-  notifyError({
+  showFailureToast({
     id: shown.id,
     title: shown.title,
-    description: shown.description ?? undefined,
+    detail: shown.description ?? undefined,
     action:
       run && shown.action
-        ? { label: ACTION_LABELS[shown.action], onClick: run }
+        ? { label: TOAST_ACTION_LABELS[shown.action], run }
         : undefined,
   });
 };

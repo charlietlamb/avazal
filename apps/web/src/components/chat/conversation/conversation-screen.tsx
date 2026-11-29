@@ -19,16 +19,17 @@ import { ConversationBookmarksStrip } from "@/components/chat/tabs/conversation/
 import { ConversationTabSwitcher } from "@/components/chat/tabs/conversation/conversation-tab-switcher";
 import { ConversationTabsBar } from "@/components/chat/tabs/conversation/conversation-tabs-bar";
 import {
-  CanvasCommentsSplit,
-  ConversationPanelView,
-  TaskItemPane,
-} from "@/components/chat/tabs/conversation/lazy-conversation-panels";
-import {
   TabActionsSlot,
   useTabActionsStore,
 } from "@/components/chat/tabs/tab-actions-slot";
 import { ThreadPane } from "@/components/chat/threads/thread-pane";
 import { commentsPaneOf } from "@/documents/canvas/comments/comments-pane-search";
+import {
+  CanvasCommentsSplit,
+  ConversationPanelView,
+  TaskItemPane,
+  usePreloadPanes,
+} from "@/panes/lazy-panes";
 import {
   PaneBarPartContext,
   useInPaneCard,
@@ -90,6 +91,7 @@ export function ConversationScreen({
     threadOpen: thread !== null,
     threadRoot: thread === null || thread.loading ? null : thread.page.root,
   });
+  usePreloadPanes();
   const threadPane =
     thread === null ? null : (
       <ThreadPane content={thread} conversation={conversation} />

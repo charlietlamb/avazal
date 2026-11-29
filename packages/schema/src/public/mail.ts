@@ -1,5 +1,8 @@
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
+import { ComposeApi } from "../api/mail/compose";
+import { DraftsApi } from "../api/mail/drafts";
+import { InboxApi } from "../api/mail/inbox";
 import {
   ComposeCreate,
   ComposeDraft,
@@ -11,9 +14,6 @@ import {
   ThreadAction,
   ThreadRow,
 } from "../mail/ai";
-import { ComposeApi } from "../mail/api/compose";
-import { DraftsApi } from "../mail/api/drafts";
-import { InboxApi } from "../mail/api/inbox";
 import { SendOptions } from "../mail/sending/outbox";
 import { AgentAuthentication } from "./agent-authentication";
 import { endpointOf, rpcFrom, rpcList } from "./rpc";
