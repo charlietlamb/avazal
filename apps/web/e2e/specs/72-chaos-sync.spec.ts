@@ -27,5 +27,10 @@ chaosSuite("chaos-sync", ["partial-pages", "event-chaos", "storm"], {
       journey: "react to a message",
       report: CHAOS_BUGS.writesNotRetried,
     },
+    {
+      profile: "storm",
+      journey: "upload a file",
+      report: CHAOS_BUGS.writesNotRetried,
+    },
   ],
 });
