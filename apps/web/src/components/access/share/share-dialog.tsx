@@ -1,5 +1,5 @@
+import type { ShareableRef } from "@avazal/schema/access/object-ref";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import type { ShareRef } from "@/access/share-api";
 import { ShareContext } from "@/access/share-context";
 import { nounOf } from "@/access/share-levels";
 import { granteeLabel } from "@/access/share-recipients";
@@ -19,7 +19,7 @@ export function ShareDialog({
 }: {
   readonly onClose: () => void;
   readonly preview: SharePreview;
-  readonly shareRef: ShareRef;
+  readonly shareRef: ShareableRef;
 }) {
   const value = useShareDialog({ onClose, shareRef });
   const { actions, meta, state } = value;

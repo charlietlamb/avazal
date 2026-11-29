@@ -1,43 +1,44 @@
-import { DateTime } from "effect";
 import type {
   Grant,
   GrantAudience,
-  Grantee,
   GrantList,
-  Level,
-  ShareBackend,
-  ShareCandidates,
-  ShareRef,
-} from "@/access/share-api";
+} from "@avazal/schema/access/api";
+import type { GrantId } from "@avazal/schema/access/ids";
+import type { Level } from "@avazal/schema/access/level";
+import type { Grantee, ShareableRef } from "@avazal/schema/access/object-ref";
+import { ConversationId } from "@avazal/schema/chat/ids";
+import { UserId } from "@avazal/schema/principal";
+import { DateTime } from "effect";
+import type { ShareBackend, ShareCandidates } from "@/access/share-api";
 import { granteeKey } from "@/access/share-recipients";
 import type { ShareFixture } from "@/components/dev/dev-states";
 import { settle } from "@/components/dev/settle";
 import { ApiError } from "@/lib/network/api";
 
 const CANDIDATES: ShareCandidates = {
-  me: "u-charlie",
+  me: UserId.make("u-charlie"),
   organization: { name: "Autumn", size: 23 },
   people: [
     {
-      userId: "u-charlie",
+      userId: UserId.make("u-charlie"),
       name: "Charlie Lamb",
       email: "charlie@useautumn.com",
       image: null,
     },
     {
-      userId: "u-priya",
+      userId: UserId.make("u-priya"),
       name: "Priya Raman",
       email: "priya@useautumn.com",
       image: null,
     },
     {
-      userId: "u-cushla",
+      userId: UserId.make("u-cushla"),
       name: "Cushla Byrne",
       email: "cushla@useautumn.com",
       image: null,
     },
     {
-      userId: "u-daniel",
+      userId: UserId.make("u-daniel"),
       name: "Daniel Ortiz",
       email: "daniel@useautumn.com",
       image: null,
@@ -45,19 +46,19 @@ const CANDIDATES: ShareCandidates = {
   ],
   channels: [
     {
-      conversationId: "c-cs",
+      conversationId: ConversationId.make("chcv_cs"),
       name: "customer-success",
       memberCount: 14,
       external: false,
     },
     {
-      conversationId: "c-mint",
+      conversationId: ConversationId.make("chcv_mint"),
       name: "customers-mintlify",
       memberCount: 9,
       external: true,
     },
     {
-      conversationId: "c-support",
+      conversationId: ConversationId.make("chcv_support"),
       name: "support",
       memberCount: 31,
       external: false,
@@ -65,8 +66,8 @@ const CANDIDATES: ShareCandidates = {
   ],
 };
 
-const THREAD: ShareRef = { _tag: "MailThread", id: "mthr_fixture" };
-const PRIYA = { userId: "u-priya", name: "Priya Raman" };
+const THREAD: ShareableRef = { _tag: "MailThread", id: "mthr_fixture" };
+const PRIYA = { userId: UserId.make("u-priya"), name: "Priya Raman" };
 
 const audienceOf = (to: Grantee): GrantAudience => {
   switch (to._tag) {
@@ -102,7 +103,7 @@ const audienceOf = (to: Grantee): GrantAudience => {
 };
 
 const grantOf = (
-  id: string,
+  id: GrantId,
   to: Grantee,
   level: Level,
   sharedBy: Grant["sharedBy"] = null
@@ -118,17 +119,21 @@ const grantOf = (
 
 const SEEDED: readonly Grant[] = [
   grantOf(
-    "g-cs",
-    { _tag: "Conversation", conversationId: "c-cs" },
+    "grt_cs",
+    { _tag: "Conversation", conversationId: ConversationId.make("chcv_cs") },
     "view",
     PRIYA
   ),
-  grantOf("g-priya", { _tag: "Person", userId: "u-priya" }, "manage"),
+  grantOf(
+    "grt_priya",
+    { _tag: "Person", userId: UserId.make("u-priya") },
+    "manage"
+  ),
 ];
 
 const RECEIVED = grantOf(
-  "g-me",
-  { _tag: "Person", userId: "u-charlie" },
+  "grt_me",
+  { _tag: "Person", userId: UserId.make("u-charlie") },
   "reply",
   PRIYA
 );
@@ -158,7 +163,7 @@ export const createShareFixtureBackend = (
         (grant) => granteeKey(grant.to) === granteeKey(request.to)
       );
       const grant = grantOf(
-        existing?.id ?? `g-${next}`,
+        existing?.id ?? `grt_${next}`,
         request.to,
         request.level
       );

@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import { type Grant, GrantList } from "@avazal/schema/access/api";
+import type { GrantId } from "@avazal/schema/access/ids";
+import { ConversationId } from "@avazal/schema/chat/ids";
+import { ContactId } from "@avazal/schema/contacts/contacts";
+import { UserId } from "@avazal/schema/principal";
 import { QueryClient } from "@tanstack/react-query";
 import { DateTime, Schema } from "effect";
-import {
-  type Grant,
-  GrantList,
-  type ShareBackend,
-  type ShareCandidates,
-} from "@/access/share-api";
+import type { ShareBackend, ShareCandidates } from "@/access/share-api";
 import { levelCopy, levelsOf } from "@/access/share-levels";
 import { grantsQuery, refreshSharedGrants } from "@/access/share-queries";
 import {
@@ -22,23 +22,23 @@ import {
 } from "@/access/share-summary";
 
 const candidates: ShareCandidates = {
-  me: "u-charlie",
+  me: UserId.make("u-charlie"),
   organization: { name: "Autumn", size: 23 },
   people: [
     {
-      userId: "u-charlie",
+      userId: UserId.make("u-charlie"),
       name: "Charlie Lamb",
       email: "charlie@a.com",
       image: null,
     },
     {
-      userId: "u-cushla",
+      userId: UserId.make("u-cushla"),
       name: "Cushla Byrne",
       email: "cushla@a.com",
       image: null,
     },
     {
-      userId: "u-priya",
+      userId: UserId.make("u-priya"),
       name: "Priya Raman",
       email: "priya@a.com",
       image: null,
@@ -46,19 +46,19 @@ const candidates: ShareCandidates = {
   ],
   channels: [
     {
-      conversationId: "c-cs",
+      conversationId: ConversationId.make("chcv_cs"),
       name: "customer-success",
       memberCount: 14,
       external: false,
     },
     {
-      conversationId: "c-mint",
+      conversationId: ConversationId.make("chcv_mint"),
       name: "customers-mintlify",
       memberCount: 9,
       external: true,
     },
     {
-      conversationId: "c-support",
+      conversationId: ConversationId.make("chcv_support"),
       name: "support",
       memberCount: 1,
       external: false,
@@ -66,7 +66,7 @@ const candidates: ShareCandidates = {
   ],
 };
 
-const grant = (id: string, to: Grant["to"]): Grant => ({
+const grant = (id: GrantId, to: Grant["to"]): Grant => ({
   id,
   ref: { _tag: "MailThread", id: "mthr_1" },
   to,
@@ -76,23 +76,23 @@ const grant = (id: string, to: Grant["to"]): Grant => ({
   card: null,
 });
 
-const csGrant = grant("g1", {
+const csGrant = grant("grt_1", {
   _tag: "Conversation",
-  conversationId: "c-cs",
+  conversationId: ConversationId.make("chcv_cs"),
   name: "customer-success",
   kind: "channel",
   memberCount: 14,
 });
 
-const priyaGrant = grant("g2", {
+const priyaGrant = grant("grt_2", {
   _tag: "Person",
-  userId: "u-priya",
+  userId: UserId.make("u-priya"),
   name: "Priya Raman",
   email: "priya@a.com",
   image: null,
 });
 
-const everyoneGrant = grant("g3", {
+const everyoneGrant = grant("grt_3", {
   _tag: "Organization",
   name: "Autumn",
   memberCount: 23,
@@ -156,20 +156,25 @@ describe("labels", () => {
   });
 
   test("grantee keys are stable per grantee", () => {
-    expect(granteeKey({ _tag: "Person", userId: "u1" })).toBe("person:u1");
+    expect(granteeKey({ _tag: "Person", userId: UserId.make("u1") })).toBe(
+      "person:u1"
+    );
     expect(granteeKey({ _tag: "Organization" })).toBe("organization");
   });
 
   test("only mail threads have a reply level", () => {
-    expect(levelsOf({ _tag: "MailThread", id: "t" })).toEqual([
+    expect(levelsOf({ _tag: "MailThread", id: "mthr_t" })).toEqual([
       "view",
       "reply",
       "manage",
     ]);
-    expect(levelsOf({ _tag: "Contact", id: "c" })).toEqual(["view", "manage"]);
-    expect(levelCopy({ _tag: "CalendarEvent", id: "e" }, "view").detail).toBe(
-      "See the event"
-    );
+    expect(levelsOf({ _tag: "Contact", id: ContactId.make("cnt_c") })).toEqual([
+      "view",
+      "manage",
+    ]);
+    expect(
+      levelCopy({ _tag: "CalendarEvent", id: "cevt_e" }, "view").detail
+    ).toBe("See the event");
   });
 });
 
@@ -198,7 +203,7 @@ describe("accessSummary", () => {
   test("someone who can't share sees who shared it with them and their level", () => {
     const mine = {
       ...priyaGrant,
-      sharedBy: { userId: "u-charlie", name: "Charlie Lamb" },
+      sharedBy: { userId: UserId.make("u-charlie"), name: "Charlie Lamb" },
     };
     const summary = accessSummary(list([csGrant, mine], false), "u-priya");
     expect(summary).toEqual({
@@ -237,7 +242,7 @@ describe("grant rows", () => {
       access: { level: "manage", canShare: true },
       grants: [
         {
-          id: "agr_1",
+          id: "grt_1",
           ref: { _tag: "MailThread", id: "mthr_1" },
           to: {
             _tag: "Conversation",
@@ -261,7 +266,7 @@ describe("grant rows", () => {
 });
 
 describe("shared.changed", () => {
-  const cached = (client: QueryClient, id: string) => {
+  const cached = (client: QueryClient, id: ContactId) => {
     const { queryKey } = grantsQuery({} as ShareBackend, {
       _tag: "Contact",
       id,
@@ -275,8 +280,8 @@ describe("shared.changed", () => {
 
   test("refreshes only the grants of the object that changed", () => {
     const client = new QueryClient();
-    const changed = cached(client, "cnt_1");
-    const other = cached(client, "cnt_2");
+    const changed = cached(client, ContactId.make("cnt_1"));
+    const other = cached(client, ContactId.make("cnt_2"));
     refreshSharedGrants(
       client,
       JSON.stringify({ kind: "Contact", id: "cnt_1" })
@@ -287,7 +292,7 @@ describe("shared.changed", () => {
 
   test("ignores an event it can't read", () => {
     const client = new QueryClient();
-    const changed = cached(client, "cnt_1");
+    const changed = cached(client, ContactId.make("cnt_1"));
     refreshSharedGrants(client, "not json");
     expect(changed()).toBe(false);
   });

@@ -1,14 +1,11 @@
+import type { GrantId } from "@avazal/schema/access/ids";
+import type { Level } from "@avazal/schema/access/level";
+import type { Grantee, ShareableRef } from "@avazal/schema/access/object-ref";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { KeyboardEvent } from "react";
-import {
-  type Grantee,
-  type Level,
-  type ShareCandidates,
-  type ShareRef,
-  useShareBackend,
-} from "@/access/share-api";
+import { type ShareCandidates, useShareBackend } from "@/access/share-api";
 import { candidatesQuery, grantsQuery } from "@/access/share-queries";
 import {
   type Recipient,
@@ -20,7 +17,7 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 
 type AccessChange =
   | { readonly kind: "level"; readonly to: Grantee; readonly level: Level }
-  | { readonly kind: "remove"; readonly grantId: string };
+  | { readonly kind: "remove"; readonly grantId: GrantId };
 
 const NO_CANDIDATES: ShareCandidates = {
   me: null,
@@ -37,7 +34,7 @@ export const useShareDialog = ({
   shareRef,
 }: {
   readonly onClose: () => void;
-  readonly shareRef: ShareRef;
+  readonly shareRef: ShareableRef;
 }) => {
   const backend = useShareBackend();
   const client = useQueryClient();

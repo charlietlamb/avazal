@@ -1,5 +1,5 @@
+import type { GrantAudience } from "@avazal/schema/access/api";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
-import type { GrantAudience } from "@/access/share-api";
 import { useShare } from "@/access/share-context";
 import { levelCopy } from "@/access/share-levels";
 import { audienceDetail, displayName } from "@/access/share-recipients";

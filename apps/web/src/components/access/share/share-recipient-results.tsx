@@ -1,3 +1,4 @@
+import type { Grantee } from "@avazal/schema/access/object-ref";
 import {
   MENU_ITEM,
   MENU_LABEL,
@@ -6,7 +7,6 @@ import {
 } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment } from "react";
-import type { Grantee } from "@/access/share-api";
 import { useShare } from "@/access/share-context";
 import { displayName } from "@/access/share-recipients";
 import { ShareRecipientTile } from "@/components/access/share/share-recipient-tile";

@@ -1,6 +1,7 @@
+import type { ShareableRef } from "@avazal/schema/access/object-ref";
 import { LockSimpleIcon, UsersIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { type ShareRef, useShareBackend } from "@/access/share-api";
+import { useShareBackend } from "@/access/share-api";
 import { levelCopy } from "@/access/share-levels";
 import { candidatesQuery, grantsQuery } from "@/access/share-queries";
 import {
@@ -19,7 +20,7 @@ export function ShareAccessLine({
   shareRef,
 }: {
   readonly onShare: () => void;
-  readonly shareRef: ShareRef;
+  readonly shareRef: ShareableRef;
 }) {
   const backend = useShareBackend();
   const me =

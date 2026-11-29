@@ -1,11 +1,8 @@
+import type { Grant, GrantAudience } from "@avazal/schema/access/api";
+import type { Grantee } from "@avazal/schema/access/object-ref";
 import { matchesWords } from "@avazal/schema/match";
 import { plural } from "@avazal/ui/lib/text/plural";
-import type {
-  Grant,
-  GrantAudience,
-  Grantee,
-  ShareCandidates,
-} from "@/access/share-api";
+import type { ShareCandidates } from "@/access/share-api";
 
 const SECTION_LIMIT = 5;
 

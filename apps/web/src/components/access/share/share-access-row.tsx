@@ -1,5 +1,5 @@
+import type { Grantee } from "@avazal/schema/access/object-ref";
 import type { ReactNode } from "react";
-import type { Grantee } from "@/access/share-api";
 import { displayName } from "@/access/share-recipients";
 import { ShareRecipientTile } from "@/components/access/share/share-recipient-tile";
 

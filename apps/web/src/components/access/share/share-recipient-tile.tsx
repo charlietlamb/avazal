@@ -1,3 +1,4 @@
+import type { Grantee } from "@avazal/schema/access/object-ref";
 import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import {
   AVATAR_SIZE,
@@ -5,7 +6,6 @@ import {
 } from "@avazal/ui/lib/styles/avatar-styles";
 import { initials } from "@avazal/ui/lib/text/initials";
 import { cn } from "@avazal/ui/lib/utils";
-import type { Grantee } from "@/access/share-api";
 
 const TILE = {
   16: "size-4 rounded-tile text-3xs leading-3",

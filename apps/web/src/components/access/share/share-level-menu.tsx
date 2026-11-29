@@ -1,3 +1,4 @@
+import type { Level } from "@avazal/schema/access/level";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,7 +8,6 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
-import type { Level } from "@/access/share-api";
 import { useShare } from "@/access/share-context";
 import { levelCopy, levelsOf } from "@/access/share-levels";
 

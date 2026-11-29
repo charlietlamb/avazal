@@ -1,5 +1,6 @@
+import type { Grant, GrantList } from "@avazal/schema/access/api";
+import type { Level } from "@avazal/schema/access/level";
 import { plural } from "@avazal/ui/lib/text/plural";
-import type { Grant, GrantList, Level } from "@/access/share-api";
 import { granteeLabel } from "@/access/share-recipients";
 
 export type AccessSummary =

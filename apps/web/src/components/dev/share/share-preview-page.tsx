@@ -1,12 +1,13 @@
+import type { ShareableRef } from "@avazal/schema/access/object-ref";
 import { useState } from "react";
-import { ShareBackendContext, type ShareRef } from "@/access/share-api";
+import { ShareBackendContext } from "@/access/share-api";
 import { ShareAccessLine } from "@/components/access/share/share-access-line";
 import { ShareDialog } from "@/components/access/share/share-dialog";
 import { SHARE_STATES, type ShareFixture } from "@/components/dev/dev-states";
 import { PreviewStateNav } from "@/components/dev/preview-state-nav";
 import { createShareFixtureBackend } from "@/components/dev/share/share-fixture-backend";
 
-const THREAD: ShareRef = { _tag: "MailThread", id: "mthr_csv_export" };
+const THREAD: ShareableRef = { _tag: "MailThread", id: "mthr_csv_export" };
 
 const PREVIEW = {
   title: "CSV export drops rows over 10k",

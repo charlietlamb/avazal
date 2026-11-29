@@ -1,4 +1,14 @@
-import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import {
+  GRANTS_PATH,
+  Grant,
+  GrantList,
+  GrantsQuery,
+  ShareInput,
+} from "@avazal/schema/access/api";
+import type { GrantId } from "@avazal/schema/access/ids";
+import type { ShareableRef } from "@avazal/schema/access/object-ref";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
+import { UserId } from "@avazal/schema/principal";
 import { Schema } from "effect";
 import { createContext, use } from "react";
 import { fetchWorkspaces } from "@/chat/api/chat-api";
@@ -7,115 +17,38 @@ import { authClient } from "@/lib/auth/auth-client";
 import { unwrap } from "@/lib/auth/auth-result";
 import { jsonBody, request, requestJson } from "@/lib/network/api";
 
-export const Level = Schema.Literal("view", "reply", "manage");
-export type Level = typeof Level.Type;
-
-export const ShareRef = Schema.Union(
-  Schema.TaggedStruct("MailThread", { id: Schema.String }),
-  Schema.TaggedStruct("Contact", { id: Schema.String }),
-  Schema.TaggedStruct("CalendarEvent", { id: Schema.String })
-);
-export type ShareRef = typeof ShareRef.Type;
-
-export const Grantee = Schema.Union(
-  Schema.TaggedStruct("Person", { userId: Schema.String }),
-  Schema.TaggedStruct("Conversation", { conversationId: Schema.String }),
-  Schema.TaggedStruct("Organization", {})
-);
-export type Grantee = typeof Grantee.Type;
-
-export const GrantAudience = Schema.Union(
-  Schema.TaggedStruct("Person", {
-    userId: Schema.String,
-    name: Schema.String,
-    email: Schema.String,
-    image: Schema.NullOr(Schema.String),
-  }),
-  Schema.TaggedStruct("Conversation", {
-    conversationId: Schema.String,
-    name: Schema.String,
-    kind: Schema.String,
-    memberCount: Schema.Number,
-  }),
-  Schema.TaggedStruct("Organization", {
-    name: Schema.String,
-    memberCount: Schema.Number,
-  })
-);
-export type GrantAudience = typeof GrantAudience.Type;
-
-export const Grant = Schema.Struct({
-  id: Schema.String,
-  ref: ShareRef,
-  to: GrantAudience,
-  level: Level,
-  sharedBy: Schema.NullOr(
-    Schema.Struct({ userId: Schema.String, name: Schema.String })
-  ),
-  createdAt: Schema.DateTimeUtc,
-  card: Schema.NullOr(Schema.Struct({ url: Schema.String })),
-});
-export type Grant = typeof Grant.Type;
-
-const ObjectAccess = Schema.Struct({
-  level: Level,
-  canShare: Schema.Boolean,
-});
-
-export const GrantList = Schema.Struct({
-  access: ObjectAccess,
-  grants: Schema.Array(Grant),
-});
-export type GrantList = typeof GrantList.Type;
-
-interface ShareRequest {
-  readonly card: boolean;
-  readonly level: Level;
-  readonly ref: ShareRef;
-  readonly to: Grantee;
-}
-
 export interface ShareCandidates {
   readonly channels: readonly {
-    readonly conversationId: string;
+    readonly conversationId: ConversationId;
     readonly name: string;
     readonly memberCount: number;
     readonly external: boolean;
   }[];
-  readonly me: string | null;
+  readonly me: UserId | null;
   readonly organization: { readonly name: string; readonly size: number };
   readonly people: readonly {
-    readonly userId: string;
+    readonly userId: UserId;
     readonly name: string;
     readonly email: string;
     readonly image: string | null;
   }[];
 }
 
-const encodeRef = Schema.encodeSync(ShareRef);
-const encodeGrantee = Schema.encodeSync(Grantee);
+const encodeQuery = Schema.encodeSync(GrantsQuery);
+const encodeShare = Schema.encodeSync(ShareInput);
 
-const fetchGrants = (ref: ShareRef, signal?: AbortSignal) =>
+const fetchGrants = (ref: ShareableRef, signal?: AbortSignal) =>
   requestJson(
     GrantList,
-    `/v1/access/grants?${new URLSearchParams({ kind: ref._tag, id: ref.id })}`,
+    `${GRANTS_PATH}?${new URLSearchParams(encodeQuery(ref))}`,
     { signal }
   );
 
-const share = (request: ShareRequest) =>
-  requestJson(
-    Grant,
-    "/v1/access/grants",
-    jsonBody("POST", {
-      ref: encodeRef(request.ref),
-      to: encodeGrantee(request.to),
-      level: request.level,
-      card: request.card,
-    })
-  );
+const share = (input: ShareInput) =>
+  requestJson(Grant, GRANTS_PATH, jsonBody("POST", encodeShare(input)));
 
-const revoke = async (grantId: string) => {
-  await request(`/v1/access/grants/${encodeURIComponent(grantId)}`, {
+const revoke = async (grantId: GrantId) => {
+  await request(`${GRANTS_PATH}/${encodeURIComponent(grantId)}`, {
     method: "DELETE",
   });
 };
@@ -143,13 +76,13 @@ const fetchCandidates = async (
   );
   const members = organization?.members ?? [];
   return {
-    me: session.data?.user.id ?? null,
+    me: session.data ? UserId.make(session.data.user.id) : null,
     organization: {
       name: organization?.name ?? "",
       size: members.length,
     },
     people: members.map((member) => ({
-      userId: member.userId,
+      userId: UserId.make(member.userId),
       name: member.user.name,
       email: member.user.email,
       image: member.user.image ?? null,

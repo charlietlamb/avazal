@@ -1,6 +1,7 @@
+import type { ShareableRef } from "@avazal/schema/access/object-ref";
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import { Option, Schema } from "effect";
-import type { ShareBackend, ShareRef } from "@/access/share-api";
+import type { ShareBackend } from "@/access/share-api";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const CANDIDATES_STALE_MS = 60_000;
@@ -8,7 +9,7 @@ const CANDIDATES_STALE_MS = 60_000;
 const grantsKey = (kind: string, id: string) =>
   ["access", "grants", kind, id] as const;
 
-export const grantsQuery = (backend: ShareBackend, ref: ShareRef) =>
+export const grantsQuery = (backend: ShareBackend, ref: ShareableRef) =>
   queryOptions({
     queryKey: grantsKey(ref._tag, ref.id),
     queryFn: ({ signal }) => backend.fetchGrants(ref, signal),
