@@ -37,6 +37,7 @@ export const DraftRule = Schema.Literal(
   "assumed_plan",
   "unasked_promise",
   "affirmed_fact",
+  "claim_beside_gap",
   "too_short",
   "too_long"
 );
@@ -78,6 +79,8 @@ export const RULE_FEEDBACK: Readonly<Record<DraftRule, string>> = {
     'it said whether a plan or roadmap item exists ("I have no plan to add a standard licence yet"). Plans and roadmap are facts the owner holds: write "Plans for a standard licence: {{gap:1}}."',
   affirmed_fact:
     'it said yes and then put a gap after it ("Yes, we can export to Parquet: {{gap:1}}", in any language). The gap holds the whole yes or no: "Exporting to Parquet is {{gap:1}}."',
+  claim_beside_gap:
+    'it asserted the uncertain claim and put a gap beside it ("It would be included in your current plan {{gap:2}}."). The gap holds the claim itself, so the rest of the sentence cannot assert it: "Whether it\'s included in your plan is {{gap:2}}."',
   unasked_promise:
     'it promised something nobody asked for ("I\'ll make sure the Monday run is covered"). Answer only what the email asked and leave the promise out',
   too_short:
@@ -338,6 +341,22 @@ const RULES: readonly {
   },
 ];
 
+const SENTENCE = /[^.!?\n]+[.!?]?/g;
+const HAS_GAP = /\{\{gap:\d+\}\}/;
+const LABELLED_GAP = /:\s*\{\{gap:\d+\}\}/;
+const WHETHER = /\bwhether\b/i;
+const INCLUSION_CLAIM =
+  /\b(?:(?:is|are|it['’]s|would be|will be|be)\s+included|included (?:in|with)|no extra (?:cost|charge)|at no (?:extra )?cost)\b/i;
+
+const claimsBesideGap = (body: string) =>
+  (body.match(SENTENCE) ?? []).some(
+    (sentence) =>
+      HAS_GAP.test(sentence) &&
+      INCLUSION_CLAIM.test(sentence) &&
+      !WHETHER.test(sentence) &&
+      !LABELLED_GAP.test(sentence)
+  );
+
 const SENTENCE_END = /[.!?]$/;
 
 export const withSignOffLine = (
@@ -370,6 +389,9 @@ export const checkDraft = (
     .toLowerCase();
   if (AFFIRMED_GAP.test(draft.body)) {
     return Either.left(new DraftRejected({ rule: "affirmed_fact" }));
+  }
+  if (claimsBesideGap(draft.body)) {
+    return Either.left(new DraftRejected({ rule: "claim_beside_gap" }));
   }
   const broken = RULES.find(({ breaks }) => breaks(body, sources, corpus));
   if (broken !== undefined) {

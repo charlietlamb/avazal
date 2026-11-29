@@ -428,6 +428,51 @@ describe("checkDraft affirmed facts", () => {
   });
 });
 
+describe("checkDraft claims beside a gap", () => {
+  const sources: CheckSources = {
+    offeredTimes: [],
+    ownerName: "Sam Rivera",
+    length: null,
+    ownerStatements: [],
+    signOff: null,
+    signature: null,
+    texts: [
+      "Is SAML SSO on the roadmap for this quarter, and if so would it be included in our current plan or an add-on?",
+    ],
+  };
+  const gaps = [
+    { id: 1, label: "SSO timeline", question: "Is SSO coming this quarter?" },
+    { id: 2, label: "Plan inclusion", question: "Included or add-on?" },
+  ];
+  const ruleFor = (sentence: string) =>
+    Either.match(
+      checkDraft(
+        Draft.make({
+          body: `Hi Jonas,\n\nSAML SSO this quarter: {{gap:1}}. ${sentence}\n\nCheers,\nSam`,
+          gaps,
+        }),
+        sources
+      ),
+      {
+        onLeft: (failure) => failure.rule,
+        onRight: () => "ok",
+      }
+    );
+
+  test("rejects draft-02's inclusion claim beside its gap", () => {
+    expect(
+      ruleFor("It would be included in your current plan {{gap:2}}.")
+    ).toBe("claim_beside_gap");
+  });
+
+  test("keeps the claim when the gap holds it", () => {
+    expect(ruleFor("Whether it's included in your plan is {{gap:2}}.")).toBe(
+      "ok"
+    );
+    expect(ruleFor("Included in your current plan: {{gap:2}}.")).toBe("ok");
+  });
+});
+
 describe("checkDraft promised timing", () => {
   test("rejects a sentence saying when a fact will arrive", () => {
     expect(
