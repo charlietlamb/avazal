@@ -34,7 +34,6 @@ import {
   count,
   eq,
   getTableColumns,
-  gt,
   inArray,
   isNull,
   lt,
@@ -75,6 +74,7 @@ export interface SlotAdvance {
 
 export interface TriggerStoreShape {
   readonly advance: (slots: readonly SlotAdvance[]) => Effect.Effect<number>;
+  readonly applyReschedule: (plan: Reschedule) => Effect.Effect<number>;
   readonly claimDue: (limit: number) => Effect.Effect<readonly DueSlot[]>;
   readonly count: (organizationId: string) => Effect.Effect<number>;
   readonly enabledFor: (
@@ -97,6 +97,7 @@ export interface TriggerStoreShape {
     reason: PauseReason,
     until: Date | null
   ) => Effect.Effect<Option.Option<Date>>;
+  readonly planReschedule: (userId: string) => Effect.Effect<Reschedule>;
   readonly remove: (
     organizationId: string,
     id: TriggerId
@@ -179,6 +180,16 @@ interface SlotMove {
   readonly id: string;
   readonly to: Date | null;
 }
+
+export interface Reschedule {
+  readonly at: Date;
+  readonly moves: readonly SlotMove[];
+}
+
+const unleasedFuture = (at: Date) => {
+  const instant = sql`${at.toISOString()}::timestamptz`;
+  return sql`${trigger.nextRunAt} > ${instant} and (${trigger.leaseUntil} is null or ${trigger.leaseUntil} < ${instant})`;
+};
 
 const slotValues = (moves: readonly SlotMove[]) =>
   sql.join(
@@ -451,15 +462,11 @@ export const TriggerStoreLive = Layer.effect(
       );
     });
 
-    const reschedule = Effect.fn("TriggerStore.reschedule")(function* (
+    const planReschedule = Effect.fn("TriggerStore.planReschedule")(function* (
       userId: string
     ) {
       const zone = yield* ownerZone(userId);
       const at = yield* now;
-      const unleased = and(
-        gt(trigger.nextRunAt, at),
-        or(isNull(trigger.leaseUntil), lt(trigger.leaseUntil, at))
-      );
       const rows = yield* Effect.promise(() =>
         db
           .select({
@@ -473,7 +480,7 @@ export const TriggerStoreLive = Layer.effect(
               eq(trigger.ownerUserId, userId),
               eq(trigger.kind, "schedule"),
               eq(trigger.enabled, true),
-              unleased
+              unleasedFuture(at)
             )
           )
       );
@@ -488,8 +495,18 @@ export const TriggerStoreLive = Layer.effect(
           Option.map(({ from, to }): SlotMove => ({ id, from, to }))
         )
       );
-      return yield* moveSlots(moves, unleased ?? sql`true`);
+      return { at, moves };
     });
+
+    const applyReschedule = ({ at, moves }: Reschedule) =>
+      moveSlots(moves, unleasedFuture(at)).pipe(
+        Effect.withSpan("TriggerStore.applyReschedule")
+      );
+
+    const reschedule = (userId: string) =>
+      Effect.flatMap(planReschedule(userId), applyReschedule).pipe(
+        Effect.withSpan("TriggerStore.reschedule")
+      );
 
     const insert = Effect.fn("TriggerStore.insert")(function* (
       member: Member,
@@ -609,6 +626,8 @@ export const TriggerStoreLive = Layer.effect(
           sql`true`
         ).pipe(Effect.withSpan("TriggerStore.advance")),
       reschedule,
+      planReschedule,
+      applyReschedule,
       remove: (organizationId, id) =>
         Effect.promise(() =>
           db

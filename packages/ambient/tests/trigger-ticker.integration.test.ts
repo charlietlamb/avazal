@@ -401,9 +401,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
           yield* clockAt(EIGHT_AM);
           const member = yield* owner("tick-leased-zone");
           const target = yield* create(member, "Digest");
-          yield* clockAt(MONDAY_NINE);
           const store = yield* TriggerStore;
-          const [claimed] = yield* store.claimDue(CLAIM_CHUNK);
           yield* exec((db) =>
             db
               .update(user)
@@ -411,8 +409,12 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
               .where(eq(user.id, member.userId))
           );
           yield* clockAt(MONDAY_NINE - minutes(1));
-          expect(yield* store.reschedule(member.userId)).toBe(0);
+          const plan = yield* store.planReschedule(member.userId);
+          expect(plan.moves.length).toBe(1);
           yield* clockAt(MONDAY_NINE);
+          const [claimed] = yield* store.claimDue(CLAIM_CHUNK);
+          expect(claimed?.id).toBe(target.id);
+          expect(yield* store.applyReschedule(plan)).toBe(0);
           expect((yield* slotOf(target)).next?.getTime()).toBe(MONDAY_NINE);
           const next = new Date("2026-12-01T03:15:00Z");
           expect(
