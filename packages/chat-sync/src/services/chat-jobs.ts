@@ -21,14 +21,24 @@ export class ChatJobs extends Context.Tag("@avazal/chat-sync/ChatJobs")<
 >() {}
 
 export const REPLIES_DEDUPE_WINDOW = Duration.minutes(10);
+export const LIST_SNAPSHOT_DEDUPE_WINDOW = Duration.minutes(1);
+
+const windowOf = (nowMillis: number, window: Duration.Duration) =>
+  Math.floor(nowMillis / Duration.toMillis(window));
 
 export const deduplicationKey = (job: ChatJob, nowMillis: number) => {
   switch (job._tag) {
     case "ChatIngest":
       return `ingest:${job.workspaceId}:${job.provider}:${job.deliveryId}`;
     case "ChatFetchReplies":
-      return `replies:${job.workspaceId}:${job.conversationId}:${job.rootId}:${Math.floor(
-        nowMillis / Duration.toMillis(REPLIES_DEDUPE_WINDOW)
+      return `replies:${job.workspaceId}:${job.conversationId}:${job.rootId}:${windowOf(
+        nowMillis,
+        REPLIES_DEDUPE_WINDOW
+      )}`;
+    case "ChatSnapshotList":
+      return `lists:${job.workspaceId}:${job.fileId}:${windowOf(
+        nowMillis,
+        LIST_SNAPSHOT_DEDUPE_WINDOW
       )}`;
     default:
       return `${encodeChatJob(job)}:${nowMillis}`;

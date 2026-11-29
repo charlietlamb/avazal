@@ -22,6 +22,7 @@ import type { SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
 import { AppReplies } from "../surfaces/app-replies";
 import { SyncStore, type SyncWorkspace } from "../sync-store";
+import { taskSnapshots } from "../tasks/task-snapshots";
 import { ingestFollowUps } from "./ingest-follow-ups";
 import { ingestDecoder, ingestReceiver, type Received } from "./ingest-receive";
 
@@ -63,6 +64,7 @@ export const ChatIngestLive = Layer.effect(
     const store = yield* SyncStore;
     const chatStore = yield* ChatStore;
     const members = yield* MemberResolve;
+    const tasks = yield* taskSnapshots;
     const payloads = yield* ingestPayloads;
     const jobs = yield* ChatJobs;
     const decode = yield* ingestDecoder;
@@ -158,6 +160,7 @@ export const ChatIngestLive = Layer.effect(
         yield* fetchUnknown(workspace.value, changes, accounts);
         yield* chatStore.apply(workspaceId, changes, { live: true });
         yield* members.afterApply(workspaceId, changes);
+        yield* tasks.seen(workspaceId, changes);
         yield* announceAppReplies(workspace.value, changes);
         yield* announceArrivals(workspace.value, changes);
         if (followUps.length > 0) {

@@ -16,6 +16,7 @@ import {
   SyncStore,
   type SyncWorkspace,
 } from "../sync-store";
+import { taskSnapshots } from "../tasks/task-snapshots";
 import { ReconcileStore } from "./reconcile-store";
 
 export interface ReconcileShape {
@@ -91,6 +92,7 @@ export const ReconcileLive = Layer.effect(
     const access = yield* ProviderAccess;
     const chatStore = yield* ChatStore;
     const members = yield* MemberResolve;
+    const tasks = yield* taskSnapshots;
     const jobs = yield* ChatJobs;
 
     const fetchIncompleteThreads = (
@@ -173,6 +175,7 @@ export const ReconcileLive = Layer.effect(
               ...deletes,
             ]);
             yield* members.afterApply(workspace.id, page.value.changes);
+            yield* tasks.seen(workspace.id, page.value.changes);
             yield* fetchIncompleteThreads(target, page.value.changes);
             if (deletes.length > 0) {
               yield* Effect.logInfo("reconcile found missed deletes").pipe(

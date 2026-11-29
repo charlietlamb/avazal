@@ -27,6 +27,7 @@ import { BackfillStore } from "../backfill/backfill-store";
 import { MemberResolve } from "../directory/member-resolve";
 import { snapshotScopeIn } from "../ingest/snapshot-scope";
 import { SyncStore } from "../sync-store";
+import { taskSnapshots } from "../tasks/task-snapshots";
 import {
   WriteContext,
   type WriteError,
@@ -52,6 +53,7 @@ export const ChatMessageImportLive = Layer.effect(
     const lookups = yield* ChatLookups;
     const store = yield* ChatStore;
     const members = yield* MemberResolve;
+    const tasks = yield* taskSnapshots;
     const backfills = yield* BackfillStore;
     const syncStore = yield* SyncStore;
     const snapshotScope = snapshotScopeIn(yield* WriteContext, lookups);
@@ -153,6 +155,7 @@ export const ChatMessageImportLive = Layer.effect(
               messages
             );
       yield* members.afterApply(writer.workspaceId, changes);
+      yield* tasks.seen(writer.workspaceId, changes);
       return {
         applied: unseen.length,
         skipped: batch.messages.length - unseen.length,

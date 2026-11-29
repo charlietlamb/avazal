@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import type { TaskRow } from "@avazal/chat/domain/tasks/task-changes";
 import { replaceTaskRows } from "@avazal/chat/repositories/tasks/task-rows";
 import { ingestPayloads } from "@avazal/chat-sync/repositories/ingest-payload";
 import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
@@ -24,6 +25,17 @@ import { authSession } from "../worker/worker-harness";
 import { signedInWithSlack } from "./slack-signin-harness";
 
 const LIST_METHOD = /^(lists|files|slackLists)\./;
+
+const row = (itemId: string, title: string): TaskRow => ({
+  itemId,
+  title,
+  assigneeIds: [SLACK.bob],
+  creatorId: null,
+  status: null,
+  done: false,
+  commentCount: 0,
+  updatedAt: new Date(0),
+});
 
 const sharedWorkspace = (slug: string) =>
   Effect.gen(function* () {
@@ -99,18 +111,7 @@ const sharedWorkspace = (slug: string) =>
         workspaceId: connected.workspaceId,
       },
       list.id,
-      [
-        {
-          itemId: item,
-          title: "Fix sync retry",
-          assigneeIds: [SLACK.bob],
-          creatorId: null,
-          status: null,
-          done: false,
-          commentCount: 0,
-          updatedAt: new Date(0),
-        },
-      ],
+      [row(item, "Fix sync retry")],
       [],
       new Date()
     );
@@ -135,6 +136,40 @@ const sharedWorkspace = (slug: string) =>
   });
 
 type Setup = Effect.Effect.Success<ReturnType<typeof sharedWorkspace>>;
+
+const LARGE_LIST = 400;
+
+const snapshot = (setup: Setup, rows: readonly TaskRow[]) =>
+  Effect.flatMap(SealedTables, (sealed) =>
+    replaceTaskRows(
+      setup.db,
+      sealed,
+      {
+        organizationId: setup.organizationId,
+        workspaceId: setup.workspaceId,
+      },
+      setup.list,
+      rows,
+      [],
+      new Date()
+    )
+  );
+
+const neverSynced = (setup: Setup) =>
+  Effect.zipRight(
+    snapshot(setup, []),
+    Effect.promise(() =>
+      setup.db
+        .update(chatFile)
+        .set({ tasksSyncedAt: null })
+        .where(
+          and(
+            eq(chatFile.workspaceId, setup.workspaceId),
+            eq(chatFile.externalId, setup.list)
+          )
+        )
+    )
+  );
 
 const asSlackGuest = (setup: Setup) =>
   Effect.promise(() =>
@@ -443,19 +478,8 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
     "SP-20 a connected member waits for Slack rather than seeing an empty list that was never synced",
     () =>
       Effect.gen(function* () {
-        const setup = yield* sharedWorkspace("sp20empty");
-        yield* replaceTaskRows(
-          setup.db,
-          yield* SealedTables,
-          {
-            organizationId: setup.organizationId,
-            workspaceId: setup.workspaceId,
-          },
-          setup.list,
-          [],
-          [],
-          new Date()
-        );
+        const setup = yield* sharedWorkspace("sp20never");
+        yield* neverSynced(setup);
         yield* setup.fake.setLatency("1 second");
 
         const read = yield* setup
@@ -466,6 +490,50 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
         expect(read.body.tasks.map((task: { id: string }) => task.id)).toEqual([
           setup.item,
         ]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SP-20 a list synced as empty answers empty when Slack is slow instead of waiting",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sp20empty");
+        yield* snapshot(setup, []);
+        yield* setup.fake.setLatency("3 seconds");
+
+        const started = Date.now();
+        const read = yield* setup
+          .call(`/v1/shared/lists/${setup.list}/tasks`)
+          .pipe(Effect.ensuring(setup.fake.setLatency(0)));
+
+        expect(read.status).toBe(200);
+        expect(read.body.tasks).toEqual([]);
+        expect(Date.now() - started).toBeLessThan(1500);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SP-20 a large synced list is served whole from the snapshot without reading Slack's items",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sp20big");
+        yield* snapshot(
+          setup,
+          Array.from({ length: LARGE_LIST }, (_, index) =>
+            row(`Rec${index}`, `Backlog item ${index + 1}`)
+          )
+        );
+        const before = (yield* setup.fake.requests()).length;
+
+        const read = yield* setup.call(`/v1/shared/lists/${setup.list}/tasks`);
+        const itemReads = (yield* setup.fake.requests())
+          .slice(before)
+          .filter((request) => request.method === "slackLists.items.list");
+
+        expect(read.status).toBe(200);
+        expect(read.body.tasks).toHaveLength(LARGE_LIST);
+        expect(read.body.tasks[0].id).toBe("Rec0");
+        expect(itemReads).toEqual([]);
       }).pipe(Effect.scoped)
   );
 

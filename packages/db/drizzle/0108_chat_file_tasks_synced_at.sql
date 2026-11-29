@@ -1,0 +1,1 @@
+ALTER TABLE "chat_files" ADD COLUMN "tasks_synced_at" timestamp with time zone;

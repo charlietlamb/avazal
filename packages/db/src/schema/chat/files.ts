@@ -24,6 +24,7 @@ export const chatFile = pgTable(
     durationMs: integer("duration_ms"),
     access: text("access").notNull().default("ok"),
     deletedAt: instant("deleted_at"),
+    tasksSyncedAt: instant("tasks_synced_at"),
     searchTerms: searchTerms(),
   },
   (table) => [

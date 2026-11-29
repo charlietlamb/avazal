@@ -46,6 +46,7 @@ const LISTS_CONSENT = new ChatRejected({
 });
 
 const LIVE_READ_BUDGET = Duration.millis(500);
+const LIVE_READ_ROWS = 300;
 
 const connected = (reach: SharedReach) =>
   Option.exists(reach.seat, (seat) => seat.connected);
@@ -93,8 +94,15 @@ export const SharedListsApiLive = HttpApiBuilder.group(
         .handle("tasks", ({ path }) =>
           Effect.gen(function* () {
             const { member, reach } = yield* reached(path.fileId);
-            if (!connected(reach)) {
-              return yield* objects.syncedTasks(reach);
+            const synced = yield* objects.syncedTasks(reach);
+            const complete = Option.isSome(synced.syncedAt);
+            const tooLargeToReadLive =
+              synced.source.tasks.length > LIVE_READ_ROWS;
+            if (!complete || tooLargeToReadLive) {
+              yield* objects.snapshot(reach);
+            }
+            if (!connected(reach) || (complete && tooLargeToReadLive)) {
+              return synced.source;
             }
             const live = Fiber.join(
               yield* Effect.forkDaemon(
@@ -104,12 +112,10 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             return yield* live.pipe(
               Effect.timeout(LIVE_READ_BUDGET),
               Effect.catchTag("TimeoutException", () =>
-                Effect.flatMap(objects.syncedTasks(reach), (synced) =>
-                  synced.tasks.length > 0 ? Effect.succeed(synced) : live
-                )
+                complete ? Effect.succeed(synced.source) : live
               ),
               Effect.catchTag("WriteNotFound", () =>
-                objects.syncedTasks(reach)
+                Effect.succeed(synced.source)
               ),
               answered("SharedListsApi.slackTasks")
             );

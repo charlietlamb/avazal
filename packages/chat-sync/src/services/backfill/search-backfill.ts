@@ -29,6 +29,7 @@ import {
   SyncStore,
   type SyncWorkspace,
 } from "../sync-store";
+import { taskSnapshots } from "../tasks/task-snapshots";
 import { SearchStore } from "./search-store";
 
 const WINDOW_PAGES = 3;
@@ -72,11 +73,16 @@ export const SearchBackfillLive = Layer.effect(
     const chatStore = yield* ChatStore;
     const jobs = yield* ChatJobs;
     const members = yield* MemberResolve;
+    const tasks = yield* taskSnapshots;
 
     const applyPage = (workspace: SyncWorkspace, page: RecentPage) =>
-      Effect.zipRight(
-        chatStore.apply(workspace.id, page.changes),
-        members.afterApply(workspace.id, page.changes)
+      Effect.all(
+        [
+          chatStore.apply(workspace.id, page.changes),
+          members.afterApply(workspace.id, page.changes),
+          tasks.seen(workspace.id, page.changes),
+        ],
+        { discard: true }
       );
 
     const runSeed = (
