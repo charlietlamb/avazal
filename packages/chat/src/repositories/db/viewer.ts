@@ -4,7 +4,6 @@ import {
   chatMembership,
   chatUsergroup,
   chatWorkspace,
-  member,
 } from "@avazal/db/schema";
 import {
   type ChatAccountId,
@@ -17,6 +16,7 @@ import {
 } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { liveAccount } from "../../access/chat-conversation-policy";
 import type { ConversationRow, WorkspaceRow } from "./rows";
 import type { Db } from "./tx";
 
@@ -38,8 +38,7 @@ export const ownedBy = (session: Session) =>
   and(
     eq(chatAccount.userId, session.userId),
     eq(chatAccount.organizationId, session.organizationId),
-    eq(chatAccount.status, "active"),
-    sql`exists (select 1 from ${member} where ${member.userId} = ${chatAccount.userId} and ${member.organizationId} = ${chatAccount.organizationId})`
+    liveAccount()
   );
 
 export const viewerIn = async (
