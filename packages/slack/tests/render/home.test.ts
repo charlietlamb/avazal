@@ -395,13 +395,14 @@ const anyModel = FastCheck.record({
     { maxLength: 99 }
   ),
   extra: FastCheck.nat({ max: 10_000 }),
+  customersExtra: FastCheck.nat({ max: 10_000 }),
 }).map((drawn) =>
   decodeModel({
     workspaceName: drawn.workspaceName,
     updatedAt: iso(NOW),
     counts: {
       yours: drawn.yours.length + drawn.extra,
-      customers: drawn.customers.length,
+      customers: drawn.customers.length + drawn.customersExtra,
       urgent: 0,
     },
     yours: drawn.yours,
@@ -413,12 +414,21 @@ const anyModel = FastCheck.record({
 );
 
 describe("renderHome property", () => {
-  test("HM-09: the largest Home stays schema-valid and under 100 blocks", () => {
+  test("HM-09: the largest Home stays schema-valid, under 100 blocks, and points the rest to Avazal", () => {
     assertProperty(
       FastCheck.property(anyModel, (model) => {
         const view = renderHome(model, LINKS);
         expect(view.blocks.length).toBeLessThanOrEqual(100);
         expect(isHome(view)).toBe(true);
+        for (const group of ["yours", "customers"] as const) {
+          const hidden = model.counts[group] - model[group].length;
+          const more = view.blocks.find(
+            (block) => block.block_id === `owed-${group}-more`
+          );
+          expect(
+            JSON.stringify(more ?? null).includes(`${hidden} more in Avazal`)
+          ).toBe(model[group].length > 0 && hidden > 0);
+        }
       })
     );
   });

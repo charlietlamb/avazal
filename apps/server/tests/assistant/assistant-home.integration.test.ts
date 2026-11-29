@@ -1,5 +1,9 @@
 import { expect } from "bun:test";
-import type { AmbientJob, RefreshHome } from "@avazal/ambient/domain/jobs";
+import type {
+  AmbientJob,
+  RefreshHome,
+  UnfurlLinks,
+} from "@avazal/ambient/domain/jobs";
 import { LabelStore } from "@avazal/ambient/repositories/label-store";
 import { AssistantHome } from "@avazal/ambient/services/assistant/assistant-home";
 import { NoticeDelivery } from "@avazal/ambient/services/notices/deliver-notice";
@@ -19,6 +23,7 @@ import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
+import { LinkUnfurls } from "../../src/assistant/link-unfurls";
 import {
   AssistantCalls,
   AssistantCallsLive,
@@ -139,6 +144,40 @@ const welcomeReceipts = (account: Installed) =>
     )
   );
 
+const unfurlPaste = (account: Installed, url: string) =>
+  Effect.gen(function* () {
+    const fake = yield* SlackFake;
+    const ingest = yield* ChatIngest;
+    const { envelope } = yield* fake.pushEvent({
+      type: "link_shared",
+      user: account.memberId,
+      channel: SLACK.general,
+      message_ts: "1700000000.000400",
+      unfurl_id: `Uf0${account.slug}`,
+      source: "conversations_history",
+      links: [{ domain: "avazal.com", url }],
+    });
+    yield* ingest.receive(
+      SLACK_PROVIDER_ID,
+      { headers: {}, rawBody: JSON.stringify(envelope) },
+      { trusted: true }
+    );
+    const unfurls = yield* LinkUnfurls;
+    yield* Effect.forEach(
+      (yield* queuedJobs).filter(
+        (job): job is UnfurlLinks =>
+          job._tag === "UnfurlLinks" && job.workspaceId === account.workspaceId
+      ),
+      unfurls.unfurl,
+      { discard: true }
+    );
+    const calls = (yield* fake.views.unfurls()).filter(
+      (call) => call.unfurlId === `Uf0${account.slug}`
+    );
+    expect(calls).toHaveLength(1);
+    return (calls[0]?.unfurls ?? {}) as Readonly<Record<string, unknown>>;
+  });
+
 const ALL_DMS_OFF = NoticeKind.literals.reduce(
   (settings, kind) => noticeSettingsWith(settings, kind, "slackDm", false),
   DEFAULT_NOTICE_SETTINGS
@@ -146,7 +185,7 @@ const ALL_DMS_OFF = NoticeKind.literals.reduce(
 
 it.live(ChatApiHarness, 180_000)("App Home on the Slack fake", (it) => {
   it.effect(
-    "E-01: opening Home publishes the Home view, sets home_opened_at and DMs the installer one welcome",
+    "E-01: Home renders, sets home_opened_at, the welcome DMs once across two opens, and a pasted link unfurls",
     () =>
       Effect.gen(function* () {
         const db = yield* Database;
@@ -165,6 +204,15 @@ it.live(ChatApiHarness, 180_000)("App Home on the Slack fake", (it) => {
         );
         expect(opened?.at).toBeInstanceOf(Date);
         expect(yield* welcomes(ivy)).toBe(1);
+
+        yield* refresh(yield* openHome(ivy));
+        yield* deliverAll;
+        expect(yield* welcomes(ivy)).toBe(1);
+
+        const link = "https://avazal.com/o/lst_F0HOMEUNFURL";
+        const cards = yield* unfurlPaste(ivy, link);
+        expect(Object.keys(cards)).toEqual([link]);
+        expect(JSON.stringify(cards[link])).toContain("Shared from Avazal");
       }).pipe(Effect.scoped)
   );
 
