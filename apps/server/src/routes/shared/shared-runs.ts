@@ -75,24 +75,21 @@ export const makeSharedRuns = Effect.gen(function* () {
   const store = yield* RunStore;
   const membership = yield* Membership;
 
-  const namesOf = (row: RunRow) =>
+  const workspaceNameOf = (row: RunRow) =>
     Effect.promise(() =>
-      Promise.all([
-        db
-          .select({ name: organization.name })
-          .from(organization)
-          .where(eq(organization.id, row.organizationId)),
-        db
-          .select({ name: user.name })
-          .from(user)
-          .where(eq(user.id, row.requesterUserId)),
-      ])
-    ).pipe(
-      Effect.map(([[workspace], [requester]]) => ({
-        workspaceName: workspace?.name ?? "Avazal",
-        runBy: requester?.name ?? "Someone",
-      }))
-    );
+      db
+        .select({ name: organization.name })
+        .from(organization)
+        .where(eq(organization.id, row.organizationId))
+    ).pipe(Effect.map(([workspace]) => workspace?.name ?? "Avazal"));
+
+  const runByOf = (row: RunRow) =>
+    Effect.promise(() =>
+      db
+        .select({ name: user.name })
+        .from(user)
+        .where(eq(user.id, row.requesterUserId))
+    ).pipe(Effect.map(([requester]) => requester?.name ?? "Someone"));
 
   const resolve = (visitor: SharedVisitor, id: AgentRunId) =>
     Effect.gen(function* () {
@@ -101,11 +98,11 @@ export const makeSharedRuns = Effect.gen(function* () {
         return { state: "gone" } satisfies SharedCard;
       }
       const row = found.value;
-      const names = yield* namesOf(row);
+      const workspaceName = yield* workspaceNameOf(row);
       const closed = (state: SharedCard["state"]): SharedCard => ({
         state,
         kind: "run",
-        workspaceName: names.workspaceName,
+        workspaceName,
       });
       if (visitor._tag === "SignedOut") {
         return closed("sign_in");
@@ -117,8 +114,14 @@ export const makeSharedRuns = Effect.gen(function* () {
       if (Option.isNone(member)) {
         return closed("request");
       }
-      const events = yield* store.events(row.organizationId, row.id, 0);
-      return runPage(row, foldAll(emptyTranscript, events), names);
+      const [events, runBy] = yield* Effect.all(
+        [store.events(row.organizationId, row.id, 0), runByOf(row)],
+        { concurrency: "unbounded" }
+      );
+      return runPage(row, foldAll(emptyTranscript, events), {
+        workspaceName,
+        runBy,
+      });
     }).pipe(Effect.withSpan("SharedRuns.resolve"));
 
   return { resolve };
