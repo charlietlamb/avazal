@@ -45,6 +45,13 @@ export const takeResume = <C extends Cursor>(scope: string) => {
   return point;
 };
 
+export const parkResume = (scope: string) => {
+  const point = tracked.get(scope);
+  if (point !== undefined) {
+    restored.set(scope, { since: point.since, through: point.through });
+  }
+};
+
 export const savedResumes = (
   queries: readonly Dehydrated[]
 ): readonly SavedResume[] =>
