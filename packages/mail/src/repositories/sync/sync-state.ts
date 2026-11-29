@@ -8,20 +8,18 @@ import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { Effect, Schema } from "effect";
 import { BACKFILLING_STATUSES, SYNCING_STATUSES } from "../../domain/account";
-import { SyncCursor } from "../../domain/cursor";
+import { cursorAfter, SyncCursor } from "../../domain/cursor";
 import type { MailStoreShape } from "../mail-store";
 import { statusOf } from "./events";
 
 const decodeCursor = Schema.decodeUnknownSync(SyncCursor);
 export const encodeCursor = Schema.encodeSync(SyncCursor);
 
-export const laterCursor = (stored: unknown, next: SyncCursor) => {
-  if (stored === null || stored === undefined) {
-    return next;
-  }
-  const current = decodeCursor(stored);
-  return next.historyId > current.historyId ? next : current;
-};
+export const cursorAdvances = (stored: unknown, next: SyncCursor) =>
+  cursorAfter(
+    next,
+    stored === null || stored === undefined ? undefined : decodeCursor(stored)
+  );
 
 const accountIds = (rows: readonly { readonly id: string }[]) =>
   rows.map((row) => toMailAccountId(row.id));

@@ -1,8 +1,13 @@
 import type {
   AgentIdentity,
   AgentIdentityId,
+  IdentityAudience,
+  IdentityScope,
 } from "@avazal/schema/agents/identity";
-import { HandleTaken } from "@avazal/schema/agents/identity-api";
+import {
+  HandleTaken,
+  IdentityInvalid,
+} from "@avazal/schema/agents/identity-api";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -12,6 +17,7 @@ import {
   formValues,
   type IdentityFormValues,
   toDraft,
+  withoutOwnerPosting,
 } from "@/settings/agents/identity-form-values";
 import {
   createAgentIdentity,
@@ -24,6 +30,7 @@ import {
 } from "@/settings/api/settings-queries";
 
 const takenBody = apiErrorBody(HandleTaken);
+const invalidBody = apiErrorBody(IdentityInvalid);
 
 const useRefreshIdentities = () => {
   const queryClient = useQueryClient();
@@ -87,12 +94,30 @@ export function useIdentityForm(
       ),
   });
   const taken = takenBody(mutation.error);
+  const failure = taken === null ? invalidBody(mutation.error)?.message : null;
   return {
-    failure: mutation.isError
-      ? (taken?.message ?? "Try again in a moment.")
-      : null,
+    clearTaken: mutation.reset,
+    failure:
+      mutation.isError && taken === null
+        ? (failure ?? "Try again in a moment.")
+        : null,
     form,
+    taken: taken?.field ?? null,
   };
 }
 
 export type IdentityForm = ReturnType<typeof useIdentityForm>["form"];
+
+export const setModel = (
+  form: IdentityForm,
+  scope: IdentityScope,
+  audience: IdentityAudience
+) => {
+  form.setFieldValue("scope", scope);
+  form.setFieldValue("audience", audience);
+  const { posting, postAsOwnerFallback } = withoutOwnerPosting(
+    form.state.values
+  );
+  form.setFieldValue("posting", posting);
+  form.setFieldValue("postAsOwnerFallback", postAsOwnerFallback);
+};

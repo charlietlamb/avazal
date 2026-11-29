@@ -107,6 +107,11 @@ const isScope = (scope: string) => (queryKey: QueryKey) =>
 
 export const isSidebarKey = isScope(SIDEBAR);
 
+export const isOlderPageKey = (queryKey: QueryKey) =>
+  isScope(MESSAGES)(queryKey) &&
+  typeof queryKey[4] === "object" &&
+  queryKey[4] !== null;
+
 export const isFileTasksKey =
   (workspaceId: ChatWorkspaceId, fileId: string) => (queryKey: QueryKey) =>
     queryKey[1] === workspaceId &&

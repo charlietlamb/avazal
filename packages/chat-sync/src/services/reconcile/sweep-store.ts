@@ -1,7 +1,9 @@
 import { importable } from "@avazal/chat/repositories/db/importable";
 import { Database } from "@avazal/db/client";
 import {
+  chatAccount,
   chatConversation,
+  chatMembership,
   chatRateBudget,
   chatWorkspace,
 } from "@avazal/db/schema";
@@ -14,12 +16,13 @@ import {
   exists,
   gt,
   inArray,
-  isNull,
   lt,
   notExists,
+  notInArray,
   sql,
 } from "drizzle-orm";
 import { type Cause, Context, Duration, Effect, Layer } from "effect";
+import { backfillPending } from "../backfill/backfill-store";
 import { type Pruned, pruneExpired } from "../backfill/retention-prune";
 
 const ACTIVE_WITHIN = Duration.days(1);
@@ -48,7 +51,8 @@ export interface SweepStoreShape {
   ) => Effect.Effect<Pruned, Cause.UnknownException>;
   readonly stalledBackfills: (
     now: number,
-    providers: Providers
+    providers: Providers,
+    throttled: Providers
   ) => Effect.Effect<readonly { readonly id: string }[]>;
   readonly stuckConnecting: (
     now: number,
@@ -139,7 +143,11 @@ export const SweepStoreLive = Layer.effect(
           )
       );
 
-    const stalledBackfills = (now: number, providers: Providers) =>
+    const stalledBackfills = (
+      now: number,
+      providers: Providers,
+      throttled: Providers
+    ) =>
       traced("stalledBackfills")(() =>
         db
           .select({ id: chatWorkspace.id })
@@ -152,10 +160,20 @@ export const SweepStoreLive = Layer.effect(
                 db
                   .select({ one: sql`1` })
                   .from(chatConversation)
+                  .innerJoin(
+                    chatMembership,
+                    eq(chatMembership.conversationId, chatConversation.id)
+                  )
+                  .innerJoin(
+                    chatAccount,
+                    eq(chatAccount.id, chatMembership.accountId)
+                  )
                   .where(
                     and(
                       eq(chatConversation.workspaceId, chatWorkspace.id),
-                      isNull(chatConversation.backfillCompletedAt)
+                      backfillPending(
+                        notInArray(chatWorkspace.provider, [...throttled])
+                      )
                     )
                   )
               ),

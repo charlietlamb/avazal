@@ -1,4 +1,4 @@
-import type { TaskRow } from "@avazal/chat/domain/tasks/task-changes";
+import type { TaskRowsChange } from "@avazal/chat/domain/tasks/task-changes";
 import type { WorkspaceScope } from "@avazal/chat/repositories/chat-events";
 import {
   loadTaskRows,
@@ -35,10 +35,10 @@ export const taskSnapshotRows = Effect.gen(function* () {
   const replace = (
     scope: WorkspaceScope,
     fileId: ExternalId,
-    rows: readonly TaskRow[],
+    change: TaskRowsChange,
     events: readonly ChatFeedEvent[],
     now: Date
-  ) => replaceTaskRows(db, sealed, scope, fileId, rows, events, now);
+  ) => replaceTaskRows(db, sealed, scope, fileId, change, events, now);
 
   return { isList, load, replace };
 });

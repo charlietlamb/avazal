@@ -45,44 +45,60 @@ const tokenInline = (token: Token, style: TextStyle): Inline => {
   }
 };
 
-const closerOf = (tokens: readonly Token[], from: number, to: number) => {
+const nextClosers = (tokens: readonly Token[]): readonly number[] => {
+  const next: Record<Marker, number> = { "*": -1, _: -1, "~": -1 };
+  const closers = new Array<number>(tokens.length).fill(-1);
+  for (let at = tokens.length - 1; at >= 0; at -= 1) {
+    const token = tokens[at];
+    if (token?.kind === "marker") {
+      closers[at] = next[token.char];
+      if (token.close) {
+        next[token.char] = at;
+      }
+    }
+  }
+  return closers;
+};
+
+interface Parse {
+  readonly closers: readonly number[];
+  readonly out: Inline[];
+  readonly tokens: readonly Token[];
+}
+
+const closerOf = ({ closers, tokens }: Parse, from: number, to: number) => {
   const opener = tokens[from];
   if (opener?.kind !== "marker" || !opener.open) {
     return -1;
   }
-  return tokens.findIndex(
-    (token, index) =>
-      index > from + 1 &&
-      index < to &&
-      token.kind === "marker" &&
-      token.char === opener.char &&
-      token.close
-  );
+  const next = closers[from] ?? -1;
+  const closer = next === from + 1 ? (closers[next] ?? -1) : next;
+  return closer < to ? closer : -1;
 };
 
 const parse = (
-  tokens: readonly Token[],
+  state: Parse,
   from: number,
   to: number,
   style: TextStyle
-): readonly Inline[] => {
-  const out: Inline[] = [];
+): void => {
   let at = from;
   while (at < to) {
-    const token = tokens[at];
-    const closer = closerOf(tokens, at, to);
+    const token = state.tokens[at];
+    const closer = closerOf(state, at, to);
     if (token?.kind === "marker" && closer !== -1) {
-      const inner = { ...style, [MARKER_STYLE[token.char]]: true };
-      out.push(...parse(tokens, at + 1, closer, inner));
+      parse(state, at + 1, closer, {
+        ...style,
+        [MARKER_STYLE[token.char]]: true,
+      });
       at = closer + 1;
     } else {
       if (token !== undefined) {
-        out.push(tokenInline(token, style));
+        state.out.push(tokenInline(token, style));
       }
       at += 1;
     }
   }
-  return out;
 };
 
 const sameStyle = (left?: TextStyle, right?: TextStyle) =>
@@ -105,5 +121,7 @@ const merge = (inlines: readonly Inline[]): readonly Inline[] =>
 
 export const mrkdwnInlines = (source: string): readonly Inline[] => {
   const tokens = tokenize(source);
-  return merge(parse(tokens, 0, tokens.length, {}));
+  const state: Parse = { closers: nextClosers(tokens), out: [], tokens };
+  parse(state, 0, tokens.length, {});
+  return merge(state.out);
 };

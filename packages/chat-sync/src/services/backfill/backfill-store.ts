@@ -13,7 +13,17 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { ImportBackfill } from "@avazal/schema/chat/messages/import";
-import { and, asc, desc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  isNotNull,
+  isNull,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { backfillPhaseOf } from "../../domain/backfill-phase";
 import {
@@ -77,6 +87,18 @@ const UNREAD_FIRST = sql`case when ${chatMembership.lastReadAt} is null or ${cha
 
 const CLAIM_LIFETIME = Duration.minutes(10);
 
+const eligible = and(activeMembership, importable);
+
+export const backfillPending = (deep: SQL) =>
+  and(
+    eligible,
+    isNull(chatConversation.backfillCompletedAt),
+    or(
+      isNull(chatConversation.backfillProgressAt),
+      and(deep, isNotNull(chatConversation.backfillPageToken))
+    )
+  );
+
 const movesBackward = (pageToken: string | null) =>
   and(
     isNull(chatConversation.backfillCompletedAt),
@@ -109,9 +131,8 @@ export const BackfillStoreLive = Layer.effect(
 
     const candidates = (
       workspaceId: ChatWorkspaceId,
-      only: Option.Option<ConversationId>,
       since: Date,
-      account: Option.Option<ChatAccountId> = Option.none()
+      scope: SQL | undefined
     ) =>
       db
         .selectDistinctOn([chatConversation.id], {
@@ -134,21 +155,7 @@ export const BackfillStoreLive = Layer.effect(
           eq(chatMembership.conversationId, chatConversation.id)
         )
         .innerJoin(chatAccount, eq(chatAccount.id, chatMembership.accountId))
-        .where(
-          and(
-            eq(chatConversation.workspaceId, workspaceId),
-            activeMembership,
-            importable,
-            Option.match(only, {
-              onNone: () => undefined,
-              onSome: (id) => eq(chatConversation.id, id),
-            }),
-            Option.match(account, {
-              onNone: () => undefined,
-              onSome: (id) => eq(chatMembership.accountId, id),
-            })
-          )
-        )
+        .where(and(eq(chatConversation.workspaceId, workspaceId), scope))
         .as("candidates");
 
     const next = (
@@ -158,7 +165,20 @@ export const BackfillStoreLive = Layer.effect(
     ) =>
       Effect.flatMap(aliveSince, (since) =>
         Effect.promise(() =>
-          nextFrom(candidates(workspaceId, only, since), deep)
+          nextFrom(
+            candidates(
+              workspaceId,
+              since,
+              and(
+                backfillPending(sql`${deep}`),
+                Option.match(only, {
+                  onNone: () => undefined,
+                  onSome: (id) => eq(chatConversation.id, id),
+                })
+              )
+            ),
+            deep
+          )
         )
       ).pipe(Effect.withSpan("BackfillStore.next"));
 
@@ -189,7 +209,7 @@ export const BackfillStoreLive = Layer.effect(
       const [older] = await db
         .select()
         .from(pool)
-        .where(and(isNull(pool.completedAt), isNotNull(pool.pageToken), free))
+        .where(free)
         .orderBy(
           asc(pool.unreadRank),
           asc(pool.kindRank),
@@ -214,9 +234,8 @@ export const BackfillStoreLive = Layer.effect(
           planFrom(
             candidates(
               workspaceId,
-              Option.none(),
               since,
-              Option.some(accountId)
+              and(eligible, eq(chatMembership.accountId, accountId))
             ),
             accountId
           )

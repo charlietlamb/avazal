@@ -31,7 +31,7 @@ export function BoardCard({
     "today"
   );
   const selected = useTasksSelect((tasks) => tasks.selected === task.id);
-  const prefetch = usePrefetchItem();
+  const prefetch = usePrefetchItem(task);
   const done = isTaskDone(task, doneField);
   const context = { done, faint: done, place: "list" as const, today };
   const titleField = fields.find((field) => field.role === "title");
@@ -69,9 +69,8 @@ export function BoardCard({
       data-done={done ? "" : undefined}
       data-row={task.id}
       onClick={() => open(task.id)}
-      onFocus={() => prefetch(task.id)}
-      onPointerEnter={() => prefetch(task.id)}
       type="button"
+      {...prefetch}
     >
       <span
         className={cn(

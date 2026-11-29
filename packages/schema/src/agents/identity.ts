@@ -3,6 +3,8 @@ import { ConversationId } from "../chat/ids";
 import { profilePhotoDimensions } from "../chat/profile-photo";
 import { randomCrockford } from "../ids/make-id";
 import { AgentScopes } from "./agent-scopes";
+import { HarnessId } from "./runs/harness";
+import { AgentConnectionId } from "./runs/ids";
 
 export const AgentIdentityId = Schema.TemplateLiteral("agid_", Schema.String)
   .pipe(Schema.brand("AgentIdentityId"))
@@ -57,6 +59,7 @@ export const IdentityPhoto = Schema.String.pipe(
 ).annotations({ identifier: "IdentityPhoto" });
 
 export const Persona = Schema.Struct({
+  identityId: AgentIdentityId,
   name: Schema.String,
   handle: Schema.String,
   avatarUrl: Schema.String,
@@ -75,10 +78,28 @@ export const IdentityReach = Schema.Union(
 );
 export type IdentityReach = typeof IdentityReach.Type;
 
+export const IdentityScope = Schema.Literal("personal", "org");
+export type IdentityScope = typeof IdentityScope.Type;
+
+export const Fronts = Schema.Union(
+  Schema.TaggedStruct("Keys", {}),
+  Schema.TaggedStruct("Connection", { connectionId: AgentConnectionId }),
+  Schema.TaggedStruct("Harness", { harness: HarnessId })
+);
+export type Fronts = typeof Fronts.Type;
+
+export const Posting = Schema.Union(
+  Schema.TaggedStruct("SharedBot", {}),
+  Schema.TaggedStruct("AsOwner", {})
+);
+export type Posting = typeof Posting.Type;
+
 export const ActingIdentity = Schema.Struct({
   persona: Persona,
   reach: IdentityReach,
   audience: IdentityAudience,
+  posting: Posting,
+  postAsOwnerFallback: Schema.Boolean,
 });
 export type ActingIdentity = typeof ActingIdentity.Type;
 
@@ -91,8 +112,19 @@ const IdentityFields = {
   audience: IdentityAudience,
 };
 
+const IdentityModel = {
+  scope: IdentityScope,
+  fronts: Fronts,
+  posting: Posting,
+  postAsOwnerFallback: Schema.Boolean,
+};
+
 export const IdentityDraft = Schema.Struct({
   ...IdentityFields,
+  scope: Schema.optional(IdentityScope),
+  fronts: Schema.optional(Fronts),
+  posting: Schema.optional(Posting),
+  postAsOwnerFallback: Schema.optional(Schema.Boolean),
   picture: Schema.optional(IdentityPicture),
   photo: Schema.optional(IdentityPhoto),
 });
@@ -107,12 +139,17 @@ export const IdentityPatch = Schema.Struct({
   permissions: Schema.optional(IdentityDraft.fields.permissions),
   reach: Schema.optional(IdentityDraft.fields.reach),
   audience: Schema.optional(IdentityDraft.fields.audience),
+  scope: IdentityDraft.fields.scope,
+  fronts: IdentityDraft.fields.fronts,
+  posting: IdentityDraft.fields.posting,
+  postAsOwnerFallback: IdentityDraft.fields.postAsOwnerFallback,
   enabled: Schema.optional(Schema.Boolean),
 });
 export type IdentityPatch = typeof IdentityPatch.Type;
 
 export const AgentIdentity = Schema.Struct({
   ...IdentityFields,
+  ...IdentityModel,
   picture: IdentityPicture,
   id: AgentIdentityId,
   ownerUserId: Schema.String,
@@ -126,11 +163,83 @@ export const personaOf = (
   identity: AgentIdentity,
   origin: string
 ): Persona => ({
+  identityId: identity.id,
   name: identity.name,
   handle: identity.handle,
   avatarUrl: new URL(picturePath(identity.picture), origin).href,
   instructions: identity.instructions,
 });
+
+export const actingOf = (
+  identity: AgentIdentity,
+  origin: string
+): ActingIdentity => ({
+  persona: personaOf(identity, origin),
+  reach: identity.reach,
+  audience: identity.audience,
+  posting: identity.posting,
+  postAsOwnerFallback: identity.postAsOwnerFallback,
+});
+
+export const speaksAsOwner = (
+  identity: Pick<AgentIdentity, "scope" | "audience">
+) => identity.scope === "personal" && identity.audience === "owner";
+
+export const DEFAULT_MODEL: Schema.Struct.Type<typeof IdentityModel> = {
+  scope: "personal",
+  fronts: { _tag: "Keys" },
+  posting: { _tag: "SharedBot" },
+  postAsOwnerFallback: false,
+};
+
+export const modelProblem = (
+  identity: Pick<
+    AgentIdentity,
+    "scope" | "audience" | "posting" | "postAsOwnerFallback"
+  >
+): string | null => {
+  const asOwner =
+    identity.posting._tag === "AsOwner" || identity.postAsOwnerFallback;
+  if (asOwner && !speaksAsOwner(identity)) {
+    return "Post as me is only for a personal identity that only you can prompt.";
+  }
+  return null;
+};
+
+const RESERVED_NAMES = ["slackbot", "avazal"];
+
+export const nameLooksTaken = (name: string, people: readonly string[]) => {
+  const wanted = name.trim().toLowerCase();
+  return [...RESERVED_NAMES, ...people.map((person) => person.toLowerCase())]
+    .map((taken) => taken.trim())
+    .includes(wanted);
+};
+
+export interface FrontedRun {
+  readonly connectionId: string | null;
+  readonly harness: HarnessId;
+}
+
+const fronting = (identity: AgentIdentity, run: FrontedRun) =>
+  identity.fronts._tag === "Connection"
+    ? identity.fronts.connectionId === run.connectionId
+    : identity.fronts._tag === "Harness" &&
+      identity.fronts.harness === run.harness;
+
+export const frontingIdentity = (
+  identities: readonly AgentIdentity[],
+  run: FrontedRun
+): AgentIdentity | undefined => {
+  const live = identities.filter(
+    (identity) => identity.enabled && fronting(identity, run)
+  );
+  return (
+    live.find((identity) => identity.fronts._tag === "Connection") ?? live[0]
+  );
+};
+
+export const harnessIdentityId = (harness: HarnessId) =>
+  AgentIdentityId.make(`agid_harness_${harness}`);
 
 export const reaches = (
   reach: IdentityReach | undefined,

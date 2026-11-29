@@ -7,13 +7,13 @@ The pull-request icon in the tab bar sends a teammate's request to `POST /v1/cha
 1. In Hoplite, create a project **Avazal change requests** bound to `charlietlamb/avazal`. Keep it separate from the main Avazal project and give it no environment variables: teammates' words drive these threads, and the main project carries `INFISICAL_E2E_*`, which can read staging and production. The thread uses only the hermetic tiers of `.agents/skills/cloud-e2e`.
 2. In that project, leave automatic PR fixes on if you want the review loop to address CI and review comments; it never merges.
 3. Under **Settings → Service accounts**, create `avazal-change-requests` with **Threads: Write** and nothing else. Don't grant `actAsMember`, so Hoplite authors the commits and PRs and no member's personal instructions apply. Copy its `hop_svc_…` key; it is shown once.
-4. Store the values in Infisical `prod` under `/change-requests`, and in AWS Secrets Manager as `avazal/server/core/<NAME>` attached to the App Runner service:
+4. Store the values in Infisical `prod` under `/change-requests`, and in SSM Parameter Store as the `SecureString` `/avazal/server/core/<NAME>` (the next deploy attaches it to the App Runner service):
    - `HOPLITE_CHANGE_REQUESTS_KEY`: the service-account key.
    - `HOPLITE_CHANGE_REQUESTS_PROJECT_ID`: the `proj_…` id of the project from step 1.
 5. Branch protection on `main`: one required review.
-6. After this deploys, remove the old Claude routine "Avazal change requests" at claude.ai/code/routines and delete `CLAUDE_ROUTINE_TOKEN` and `CLAUDE_ROUTINE_ID` from Infisical. `infra/deploy-server.sh` keeps every secret reference the App Runner service already has, so remove both from the service's runtime secrets before deleting them in Secrets Manager.
+6. After this deploys, remove the old Claude routine "Avazal change requests" at claude.ai/code/routines and delete `CLAUDE_ROUTINE_TOKEN` and `CLAUDE_ROUTINE_ID` from Infisical. `infra/deploy-server.sh` keeps every secret reference the App Runner service already has, so remove both from the service's runtime secrets before deleting them from Parameter Store or Secrets Manager.
 
-New secrets under `avazal/server/core/` are attached on the next deploy, so create them before deploying.
+New parameters under `/avazal/server/core/` are attached on the next deploy, so create them before deploying.
 
 Dev leaves `HOPLITE_CHANGE_REQUESTS_KEY` unset so local runs never open threads. `HOPLITE_API_URL` defaults to `https://api.hoplite.sh`; tests point it at a fake.
 

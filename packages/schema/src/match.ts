@@ -70,10 +70,16 @@ const everyTermStartsAWord = (
 };
 
 const spansWordStarts = (needle: string, parts: readonly string[]) => {
+  const failed = new Set<string>();
   const walk = (offset: number, at: number, used: number): boolean => {
     if (offset === needle.length) {
       return used > 1;
     }
+    const state = `${offset}:${at}:${Math.min(used, 2)}`;
+    if (failed.has(state)) {
+      return false;
+    }
+    failed.add(state);
     const part = parts[at] ?? "";
     for (
       let length = 1;

@@ -47,13 +47,35 @@ export const withOlder = (
 const bySent = (left: ChatMessage, right: ChatMessage) =>
   sortsBefore(left, right) ? -1 : 1;
 
+const appendsAfter = (
+  last: ChatMessage | undefined,
+  messages: readonly ChatMessage[]
+) =>
+  last !== undefined &&
+  messages.every((message, index) =>
+    sortsBefore(index === 0 ? last : (messages[index - 1] ?? last), message)
+  );
+
 export const withArrived = (
   window: MessagePage,
   arrived: ChatArrived
 ): MessagePage => {
+  if (
+    !window.hasNewer &&
+    appendsAfter(window.messages.at(-1), arrived.messages)
+  ) {
+    return {
+      ...window,
+      messages: [...window.messages, ...arrived.messages],
+      members: withMembers(window.members, arrived.members),
+    };
+  }
   const first = window.messages[0];
   const shown = new Set(window.messages.map((message) => message.id));
-  const fits = arrived.messages.filter(
+  const latest = new Map(
+    arrived.messages.map((message) => [message.id, message])
+  );
+  const fits = [...latest.values()].filter(
     (message) =>
       shown.has(message.id) ||
       (!window.hasNewer &&
@@ -62,7 +84,7 @@ export const withArrived = (
   if (fits.length === 0) {
     return window;
   }
-  const replaced = new Set(fits.map((message) => message.id));
+  const replaced = new Set(latest.keys());
   return {
     ...window,
     messages: [
@@ -72,6 +94,17 @@ export const withArrived = (
     members: withMembers(window.members, arrived.members),
   };
 };
+
+export const IDLE_WINDOW = OLDER_PAGE * 3;
+
+export const trimmedIdle = (window: MessagePage): MessagePage =>
+  window.messages.length <= IDLE_WINDOW + OLDER_PAGE || window.hasNewer
+    ? window
+    : {
+        ...window,
+        messages: window.messages.slice(-IDLE_WINDOW),
+        hasOlder: true,
+      };
 
 export const withLatest = (
   window: MessagePage | undefined,

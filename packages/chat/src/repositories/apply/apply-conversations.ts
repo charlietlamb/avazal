@@ -406,8 +406,16 @@ export const setThreadState = async (
   const moves = change.rewind
     ? sql`excluded.last_read_at is not null`
     : sql`excluded.last_read_at > coalesce(${chatThreadState.lastReadAt}, '-infinity'::timestamptz)`;
+  const next = {
+    following: sql`excluded.following`,
+    lastReadMessageId: sql`case when ${moves} then excluded.last_read_message_id else ${chatThreadState.lastReadMessageId} end`,
+    lastReadAt: sql`case when ${moves} then excluded.last_read_at else ${chatThreadState.lastReadAt} end`,
+    /* Source records who set the follow; a read alone keeps it, and Slack claims every follow it confirms so it can still unfollow. */
+    source: sql`case when excluded.source = 'avazal' and ${chatThreadState.following} = excluded.following then ${chatThreadState.source} else excluded.source end`,
+  };
+  let changed = false;
   for (const accountId of accountsOf(context, change.memberId)) {
-    await context.tx
+    const written = await context.tx
       .insert(chatThreadState)
       .values({
         accountId,
@@ -425,18 +433,17 @@ export const setThreadState = async (
           chatThreadState.conversationId,
           chatThreadState.rootMessageId,
         ],
-        set: {
-          following: change.following,
-          lastReadMessageId: sql`case when ${moves} then excluded.last_read_message_id else ${chatThreadState.lastReadMessageId} end`,
-          lastReadAt: sql`case when ${moves} then excluded.last_read_at else ${chatThreadState.lastReadAt} end`,
-          /* Source records who set the follow; a read alone keeps it, and Slack claims every follow it confirms so it can still unfollow. */
-          source: sql`case when excluded.source = 'avazal' and ${chatThreadState.following} = excluded.following then ${chatThreadState.source} else excluded.source end`,
-        },
-      });
+        set: next,
+        setWhere: sql`(${chatThreadState.following}, ${chatThreadState.lastReadMessageId}, ${chatThreadState.lastReadAt}, ${chatThreadState.source}) is distinct from (${next.following}, ${next.lastReadMessageId}, ${next.lastReadAt}, ${next.source})`,
+      })
+      .returning({ accountId: chatThreadState.accountId });
+    changed ||= written.length > 0;
   }
-  context.emit({
-    _tag: "thread.changed",
-    conversationId,
-    rootId: change.rootId,
-  });
+  if (changed) {
+    context.emit({
+      _tag: "thread.changed",
+      conversationId,
+      rootId: change.rootId,
+    });
+  }
 };

@@ -1,5 +1,13 @@
 import { symmetricDecrypt } from "better-auth/crypto";
-import { Context, Effect, Layer, Redacted, Schema } from "effect";
+import {
+  Clock,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schema,
+} from "effect";
 import { Auth, type AuthInstance } from "../auth";
 
 export class ConnectionNotFound extends Schema.TaggedError<ConnectionNotFound>()(
@@ -11,6 +19,8 @@ export class TokenUnavailable extends Schema.TaggedError<TokenUnavailable>()(
   "TokenUnavailable",
   { reason: Schema.String }
 ) {}
+
+const EXPIRY_MARGIN_MS = 5000;
 
 export interface ConnectionRef {
   readonly accountId: string;
@@ -86,18 +96,72 @@ const unreadable =
       )
     );
 
+type AuthContext = Awaited<AuthInstance["$context"]>;
+
+interface StoredTokens {
+  readonly accessToken: string | null;
+  readonly accessTokenExpiresAt: Date | string | null;
+  readonly refreshToken: string | null;
+}
+
+const findTokens = <Field extends keyof StoredTokens>(
+  context: AuthContext,
+  ref: ConnectionRef,
+  select: readonly Field[]
+) =>
+  context.adapter.findOne<Pick<StoredTokens, Field>>({
+    model: "account",
+    where: [
+      { field: "accountId", value: ref.accountId },
+      { field: "providerId", value: ref.providerId },
+      { field: "userId", value: ref.userId },
+    ],
+    select: [...select],
+  });
+
+const isFresh = (expiresAt: Date | string | null, now: number) =>
+  !expiresAt || new Date(expiresAt).getTime() - now >= EXPIRY_MARGIN_MS;
+
+const storedAccessToken = (auth: Pick<AuthInstance, "$context">) =>
+  Effect.fn("Connections.storedAccessToken")(function* (ref: ConnectionRef) {
+    const now = yield* Clock.currentTimeMillis;
+    return yield* Effect.tryPromise(async () => {
+      const context = await auth.$context;
+      const stored = await findTokens(context, ref, [
+        "accessToken",
+        "accessTokenExpiresAt",
+      ]);
+      return stored?.accessToken && isFresh(stored.accessTokenExpiresAt, now)
+        ? Redacted.make(
+            await symmetricDecrypt({
+              key: context.secretConfig,
+              data: stored.accessToken,
+            })
+          )
+        : undefined;
+    });
+  });
+
+export const fromStoredAccessToken =
+  (auth: Pick<AuthInstance, "$context">, refresh: TokenRequest): TokenRequest =>
+  (ref) =>
+    storedAccessToken(auth)(ref).pipe(
+      Effect.option,
+      Effect.map(Option.flatMap(Option.fromNullable)),
+      Effect.flatMap(
+        Option.match({ onNone: () => refresh(ref), onSome: Effect.succeed })
+      )
+    );
+
 export const fromStoredRefreshToken =
   (auth: Pick<AuthInstance, "$context">): TokenRequest =>
   (ref) =>
     Effect.gen(function* () {
       const context = yield* unreadable("context")(() => auth.$context);
       const stored = yield* unreadable("lookup")(() =>
-        context.internalAdapter.findAccountByProviderId(
-          ref.accountId,
-          ref.providerId
-        )
+        findTokens(context, ref, ["refreshToken"])
       );
-      if (stored === null || stored.userId !== ref.userId) {
+      if (stored === null) {
         return yield* new ConnectionNotFound();
       }
       const sealed = stored.refreshToken;
@@ -116,7 +180,10 @@ export const ConnectionsLive = Layer.effect(
     Connections.of({
       accessToken: traced(
         "accessToken",
-        fromAuthApi((ref) => auth.api.getAccessToken({ body: ref }))
+        fromStoredAccessToken(
+          auth,
+          fromAuthApi((ref) => auth.api.getAccessToken({ body: ref }))
+        )
       ),
       refreshAccessToken: traced(
         "refreshAccessToken",
