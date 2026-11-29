@@ -1,7 +1,7 @@
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
+import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { Badge } from "@avazal/ui/components/badge/badge";
 import { List } from "@avazal/ui/components/list/list";
-import { credentialLabel } from "@/agents/agent-labels";
+import { accessHint, credentialLabel } from "@/agents/agent-labels";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { SettingsRowMenu } from "@/components/settings/layout/settings-row-menu";
@@ -10,7 +10,7 @@ export function CredentialRow({
   credential,
   onRemove,
 }: {
-  readonly credential: CredentialView;
+  readonly credential: Connection;
   readonly onRemove: () => void;
 }) {
   const broken = credential.status === "broken";
@@ -21,7 +21,7 @@ export function CredentialRow({
       <List.Content>
         <List.Title>{label}</List.Title>
         <List.Description className="truncate">
-          {credential.principal} · {credential.hint}
+          {credential.principal} · {accessHint(credential.access)}
         </List.Description>
       </List.Content>
       <SettingsLane kind="status">

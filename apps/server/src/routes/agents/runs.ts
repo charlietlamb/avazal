@@ -56,7 +56,7 @@ export const AgentRunsApiLive = HttpApiBuilder.group(
             control.start(member, payload)
           ).pipe(
             Effect.withSpan("AgentRunsApi.start"),
-            Effect.annotateLogs({ credentialId: payload.credentialId })
+            Effect.annotateLogs({ connectionId: payload.connectionId })
           )
         )
         .handle("send", ({ path, payload }) =>

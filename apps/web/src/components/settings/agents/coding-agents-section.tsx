@@ -1,5 +1,5 @@
-import { KEY_HARNESS_NAMES } from "@avazal/schema/agents/runs/catalog";
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
+import type { Connection } from "@avazal/schema/agents/connections/connection";
+import { KEY_AGENT_NAMES } from "@avazal/schema/agents/runs/routes";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
@@ -20,7 +20,7 @@ export function CodingAgentsSection() {
   const credentials = useQuery(credentialsQuery());
   const remove = useRemoveCredential();
   const [connecting, setConnecting] = useState(false);
-  const [removing, setRemoving] = useState<CredentialView | null>(null);
+  const [removing, setRemoving] = useState<Connection | null>(null);
   return (
     <SettingsSection
       actions={
@@ -34,7 +34,7 @@ export function CodingAgentsSection() {
           Connect agent
         </Button>
       }
-      description={`Connect ${KEY_HARNESS_NAMES} with an API key to hand tasks off from Avazal and Slack.`}
+      description={`Connect ${KEY_AGENT_NAMES} with an API key to hand tasks off from Avazal and Slack.`}
       section="coding-agents"
     >
       <SettingsQueryState noun="coding agents" query={credentials}>

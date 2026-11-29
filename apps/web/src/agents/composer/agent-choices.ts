@@ -1,13 +1,13 @@
+import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
 import type { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import { isUsable } from "@/agents/agent-labels";
 
 export interface AgentOption {
   readonly harness: HarnessId;
-  readonly id: AgentCredentialId;
+  readonly id: AgentConnectionId;
   readonly name: string;
   readonly targets: readonly Target[];
 }
@@ -18,7 +18,7 @@ export interface AgentChoice extends AgentOption {
 }
 
 export const agentOptions = (
-  credentials: readonly CredentialView[]
+  credentials: readonly Connection[]
 ): readonly AgentOption[] =>
   credentials.filter(isUsable).map(({ harness, id, targets }) => ({
     harness,
@@ -37,13 +37,13 @@ export const choiceOf = (
     null;
   return {
     ...option,
-    pick: { credentialId: option.id, targetId: target?.id ?? null },
+    pick: { connectionId: option.id, targetId: target?.id ?? null },
     target,
   };
 };
 
 const pickFor = (picks: readonly AgentPick[], option: AgentOption) =>
-  picks.find((pick) => pick.credentialId === option.id);
+  picks.find((pick) => pick.connectionId === option.id);
 
 export const optionChoice = (
   option: AgentOption,
@@ -55,7 +55,7 @@ export const selectedChoice = (
   picks: readonly AgentPick[]
 ): AgentChoice | undefined => {
   const option =
-    options.find((candidate) => picks[0]?.credentialId === candidate.id) ??
+    options.find((candidate) => picks[0]?.connectionId === candidate.id) ??
     options.find((candidate) => pickFor(picks, candidate) !== undefined) ??
     options[0];
   return option === undefined ? undefined : optionChoice(option, picks);
@@ -63,7 +63,7 @@ export const selectedChoice = (
 
 export const remembered = (picks: readonly AgentPick[], pick: AgentPick) => [
   pick,
-  ...picks.filter((kept) => kept.credentialId !== pick.credentialId),
+  ...picks.filter((kept) => kept.connectionId !== pick.connectionId),
 ];
 
 export const stepped = <T>(

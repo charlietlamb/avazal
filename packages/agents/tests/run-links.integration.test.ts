@@ -153,7 +153,7 @@ it.live(AgentsTestLive)("run links", (it) => {
       const run = Option.getOrThrow(
         yield* links.mirror(alice, agent, mirrored, said("m1", "On it."))
       );
-      expect(run.credentialId).toBeNull();
+      expect(run.connectionId).toBeNull();
       expect(run.externalUrl).toBe("https://claude.ai/code/session_01");
       expect(
         Option.isNone(

@@ -1,6 +1,6 @@
 # Cloud sessions: start Claude, Codex, Cursor, Devin, Capy and Hoplite from Avazal
 
-Status: plan, 2026-11-29. Nothing built. This is the one plan for how Avazal connects to coding agents and starts their sessions. It supersedes [agent-subscriptions.md](agent-subscriptions.md) in full, the connections design in [ambient-backend.md](ambient-backend.md#connections), and the Codex sandbox and "This Mac" lanes in [agents.md](agents.md). Those documents now point here.
+Status: C0 and C1 built, 2026-11-29. This is the one plan for how Avazal connects to coding agents and starts their sessions. It supersedes [agent-subscriptions.md](agent-subscriptions.md) in full, the connections design in [ambient-backend.md](ambient-backend.md#connections), and the Codex sandbox and "This Mac" lanes in [agents.md](agents.md). Those documents now point here.
 
 ## Goal
 
@@ -110,7 +110,7 @@ export interface Harness {
 
 `HarnessClient` keeps `probe` and `start`. `events`, `send`, `cancel`, `find`, `recent` and `captains` become optional, and a test checks that each client implements what its `ROUTES` entry claims. `vendorHttp` takes `token: TokenSource` plus a per-vendor `authorize: (token) => headers` (Bearer, `x-api-key`), so it stays the only vendor HTTP path.
 
-One builder per access kind, in one exhaustive match (`packages/agents/src/connections/client-of.ts`):
+One builder per access kind, in one exhaustive match (`packages/agents/src/harness/client-of.ts`):
 
 ```ts
 export const clientOf = (harness: Harness, opened: Opened) =>
@@ -125,14 +125,16 @@ export const clientOf = (harness: Harness, opened: Opened) =>
 
 | Builder | File | Does |
 | --- | --- | --- |
-| `httpOf` | `connections/client-of.ts` | `harness.http(token)`. Fails `RouteUnsupported` when a harness has no HTTP client |
+| `httpOf` | `harness/client-of.ts` | `harness.http(token)`. Fails `RouteUnsupported` when a harness has no HTTP client |
 | `routineClient` | `harness/routine/routine-client.ts` | `start` fires and returns `claude_code_session_id` and its URL. `probe` checks the URL shape, because firing would start a run. Moves `apps/server/src/change-requests/routine-client.ts` here, and change requests call it |
 | `deviceClient` | `harness/device/device-client.ts` | `start`, `send` and `cancel` insert into `agent_device_commands` and wait for the desktop's `done`. `probe` reads the device row |
 | `mirrorClient` | `harness/mirror/mirror-client.ts` | `send` is `replies.ask`, the Slack @-mention path that `RunControl.live` special-cases today |
 
 New vendor files are `harness/codex/codex.ts` and `codex-events.ts` (Agents API sessions, `events.stream`, cancel), and `harness/hoplite/hoplite.ts` and `hoplite-events.ts`.
 
-### Connections (`packages/agents/src/connections/`)
+### Connections (`packages/agents/src/repositories/connections.ts`)
+
+It sits in `repositories/` because only repositories may open sealed rows. Rows sealed before the rename keep their `agent_credentials` AAD through `sealedTable({ sealedAs })`, and a bare key string from before `Secret` decodes as `Secret.Key`.
 
 `Connections` replaces `HarnessKeys` and is the service ambient-backend PR 1 planned, with OAuth, routines and devices added. Ambient's separate `link` becomes one `ConnectInput` case.
 
@@ -241,7 +243,7 @@ Each phase is one PR, merged when checks are green.
 | Phase | Builds | Done when |
 | --- | --- | --- |
 | C0 · Prove | Throwaway: Hoplite REST with an OAuth token (fallback: MCP `hoplite_call_api`) and its event shape. An Agents API session against a GitHub repo. `claude --cloud` from a detached worktree plus a follow-up. `codex cloud exec` and `status` output. A routine fire | Each item recorded pass or fail with output, plus golden fixtures |
-| C1 · Model | `PROVIDERS`, `ROUTES`, `ROUTE_COPY`, `Access`, `Secret`, the migration, `Connections` replacing `HarnessKeys` at every call site, `clientOf` with key and mirror, `TokenSource` in `vendorHttp`, `RunView.access`. Deletes `isMirrored`, `deliveriesOf`, `MIRRORED`, `KEY_HARNESSES`, `recogniseKey` and `HARNESS_INFO[*].key` | Existing rows read as `Key`, and every agents, ambient and web test passes unchanged |
+| C1 · Model ✓ | `PROVIDERS`, `ROUTES`, `Access`, `Secret`, migration `0107_agent_connections`, `Connections` replacing `HarnessKeys` at every call site, `clientOf` with key and OAuth tokens, `mirrorClient`, `TokenSource` in `vendorHttp`, `RunView.access`. Deletes `isMirrored`, `deliveriesOf`, `MIRRORED`, `KEY_HARNESSES`, `recogniseKey` and `HARNESS_INFO[*].key`. Each later phase adds the columns, errors and copy it first uses: `ROUTE_COPY` and `is_default` in C6, `agent_oauth_states` and the Hoplite provider in C3, the `Routine` secret in C4, and `device_id` with the nullable secret in C5 | Existing rows read as `Key`, and every agents, ambient and web test passes unchanged |
 | C2 · Codex key | `codex.http` on the Agents API | A Codex run from the composer streams steps, takes a follow-up, cancels and opens a PR |
 | C3 · Hoplite | `hoplite` harness and provider, `OAuthFlows`, `oauth-token.ts` | Connect with OAuth, the token refreshes under `TestClock`, rotation and `invalid_grant` work against a fake server, and a run streams and takes follow-ups |
 | C4 · Claude routine | `routineClient`, `PasteRoutine`, `SessionLinks`. Change requests use `routineClient` | A fire returns a session URL, and the PR it opens fills the run card |

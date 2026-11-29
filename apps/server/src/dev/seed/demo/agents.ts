@@ -1,7 +1,7 @@
 import {
-  HarnessKeys,
-  HarnessKeysLive,
-} from "@avazal/agents/repositories/harness-keys";
+  Connections,
+  ConnectionsLive,
+} from "@avazal/agents/repositories/connections";
 import { RunStore, RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
@@ -15,7 +15,7 @@ import { REPOSITORY } from "@avazal/fixtures/story";
 import { scopesToPermissions } from "@avazal/schema/agents/agent-scopes";
 import type { IdentityDraft } from "@avazal/schema/agents/identity";
 import {
-  type AgentCredentialId,
+  type AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
 import type { RunSource } from "@avazal/schema/agents/runs/run";
@@ -30,7 +30,7 @@ import { asOf, type DemoContext, minutesAgo, ownerMember } from "./context";
 
 export const AgentsSeedLive = Layer.mergeAll(
   AgentIdentitiesLive,
-  HarnessKeysLive,
+  ConnectionsLive,
   RunStoreLive.pipe(Layer.provide(RunWakeLive))
 ).pipe(
   Layer.provide(
@@ -49,8 +49,12 @@ const SCRIPTED_KEY = "fake_e2e_key_1234";
 const ENGINEERING_CHANNEL = "C0ENG";
 
 const connectScripted = (context: DemoContext, principal: Member) =>
-  Effect.flatMap(HarnessKeys, (keys) =>
-    keys.connect(principal, { key: SCRIPTED_KEY, shared: false })
+  Effect.flatMap(Connections, (connections) =>
+    connections.connect(principal, {
+      _tag: "PasteKey",
+      key: SCRIPTED_KEY,
+      shared: false,
+    })
   ).pipe(
     Effect.orDie,
     Effect.map((credential) => credential.id),
@@ -85,7 +89,7 @@ const engineeringThread = (context: DemoContext) =>
 
 const seedRun = (
   context: DemoContext,
-  credentialId: AgentCredentialId,
+  connectionId: AgentConnectionId,
   thread: Effect.Effect.Success<ReturnType<typeof engineeringThread>>,
   script: RunScript
 ) =>
@@ -111,7 +115,8 @@ const seedRun = (
       .create({
         ...run,
         requesterUserId: context.owner.userId,
-        credentialId,
+        connectionId,
+        access: "key",
         harness: "fake",
         title: script.title,
         target: { id: "demo", label: REPOSITORY.full },
@@ -229,11 +234,11 @@ const insertKeys = (context: DemoContext, ledgerId: string | undefined) =>
 export const seedAgents = (context: DemoContext) =>
   Effect.gen(function* () {
     const principal = yield* ownerMember(context);
-    const credentialId = yield* connectScripted(context, principal);
+    const connectionId = yield* connectScripted(context, principal);
     const thread = yield* engineeringThread(context);
     yield* Effect.forEach(
       RUN_SCRIPTS,
-      (script) => seedRun(context, credentialId, thread, script),
+      (script) => seedRun(context, connectionId, thread, script),
       { discard: true }
     );
     const [, ledger] = yield* seedIdentities(context, principal);

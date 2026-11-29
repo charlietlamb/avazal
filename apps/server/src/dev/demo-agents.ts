@@ -1,4 +1,4 @@
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { Connections } from "@avazal/agents/repositories/connections";
 import { RunControl } from "@avazal/agents/services/run-control";
 import { Database } from "@avazal/db/client";
 import type { DemoEventOf } from "@avazal/schema/dev/demo";
@@ -10,13 +10,13 @@ const SCRIPTED_HARNESS = "fake";
 
 export const makeDemoAgents = Effect.gen(function* () {
   const db = yield* Database;
-  const keys = yield* HarnessKeys;
+  const connections = yield* Connections;
   const runs = yield* RunControl;
 
   const start = ({ title, prompt }: DemoEventOf<"AgentRun">) =>
     Effect.gen(function* () {
       const member = yield* Effect.flatMap(demoMailbox, memberOf);
-      const scripted = (yield* keys.list(member)).find(
+      const scripted = (yield* connections.list(member)).find(
         (credential) => credential.harness === SCRIPTED_HARNESS
       );
       if (scripted === undefined) {
@@ -25,7 +25,7 @@ export const makeDemoAgents = Effect.gen(function* () {
         });
       }
       yield* runs.start(member, {
-        credentialId: scripted.id,
+        connectionId: scripted.id,
         targetId: scripted.targets[0]?.id ?? null,
         title,
         prompt,
@@ -35,7 +35,7 @@ export const makeDemoAgents = Effect.gen(function* () {
     }).pipe(
       Effect.provideService(Database, db),
       Effect.catchTags({
-        CredentialNotFound: ({ message }) =>
+        ConnectionNotFound: ({ message }) =>
           new DemoUnavailable({ reason: message }),
         AgentRejected: ({ message }) =>
           new DemoUnavailable({ reason: message }),

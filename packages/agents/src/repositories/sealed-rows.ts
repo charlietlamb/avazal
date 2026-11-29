@@ -5,20 +5,22 @@ import {
 } from "@avazal/crypto/sealing/sealed-table";
 import {
   agentAsk,
-  agentCredential,
+  agentConnection,
   agentRun,
   agentRunEvent,
 } from "@avazal/db/schema";
+import { SealedSecret } from "@avazal/schema/agents/connections/secret";
 import { AskAnswer } from "@avazal/schema/agents/runs/decisions-api";
 import { AskAction, RunEvent } from "@avazal/schema/agents/runs/events";
 import { RunSource } from "@avazal/schema/agents/runs/run";
 import { AskInput } from "@avazal/schema/public/runs";
 import { Schema } from "effect";
 
-export const SealedCredentials = sealedTable(agentCredential, {
+export const SealedConnections = sealedTable(agentConnection, {
   scope: ["organizationId", orgScope],
   rowId: ["id"],
-  cells: { secret: Schema.String },
+  sealedAs: "agent_credentials",
+  cells: { secret: SealedSecret },
 });
 
 export const SealedRuns = sealedTable(agentRun, {
@@ -44,7 +46,7 @@ export const SealedAsks = sealedTable(agentAsk, {
 });
 
 export const AgentsSealedTables: readonly AnySealedTable[] = [
-  SealedCredentials,
+  SealedConnections,
   SealedRuns,
   SealedRunEvents,
   SealedAsks,

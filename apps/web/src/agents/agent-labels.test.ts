@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
+import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { credentialDetail, credentialLabel } from "./agent-labels";
 
 const credential = (label: string, principal: string) =>
-  ({ harness: "capy", label, principal }) as CredentialView;
+  ({ harness: "capy", label, principal }) as Connection;
 
 describe("credential labels", () => {
   test("a key named after its agent is not repeated", () => {

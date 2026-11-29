@@ -86,21 +86,22 @@ const startTriggerRun = async (page: Page, spot: Spot, messageId: string) => {
   }
   const keys = await api<{ id: string; mine: boolean }[]>(
     page,
-    "/v1/agents/credentials"
+    "/v1/agents/connections"
   );
   for (const key of keys.filter(({ mine }) => mine)) {
-    await api(page, `/v1/agents/credentials/${key.id}`, "DELETE");
+    await api(page, `/v1/agents/connections/${key.id}`, "DELETE");
   }
   const key = await api<{ id: string }>(
     page,
-    "/v1/agents/credentials",
+    "/v1/agents/connections",
     "POST",
     {
+      _tag: "PasteKey",
       key: "fake_e2e_key_1234",
       shared: false,
     }
   );
-  const agent = { credentialId: key.id, targetId: "demo" };
+  const agent = { connectionId: key.id, targetId: "demo" };
   const trigger = await api<{ id: string }>(page, "/v1/triggers", "POST", {
     name: "Export bugs",
     scope: "personal",

@@ -11,7 +11,7 @@ import { serverTiming } from "../http/server-timing";
 import { makeMcpHandler } from "../public/mcp/mcp-handler";
 import { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
-import { AgentCredentialsApiLive } from "./agents/credentials";
+import { AgentConnectionsApiLive } from "./agents/connections";
 import { AgentDecisionsApiLive } from "./agents/decisions";
 import { AgentIdentitiesApiLive } from "./agents/identities";
 import { AgentKeysApiLive } from "./agents/keys";
@@ -82,7 +82,7 @@ const GroupsLive = Layer.mergeAll(
   AgentKeysApiLive,
   AgentIdentitiesApiLive,
   AgentPicturesApiLive,
-  AgentCredentialsApiLive,
+  AgentConnectionsApiLive,
   AgentRunsApiLive,
   AgentDecisionsApiLive,
   TriggersApiLive,

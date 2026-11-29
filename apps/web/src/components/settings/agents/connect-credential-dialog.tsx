@@ -1,22 +1,26 @@
 import {
-  HARNESS_INFO,
-  KEY_HARNESSES,
-  recogniseKey,
-} from "@avazal/schema/agents/runs/catalog";
-import {
-  type CredentialView,
+  type Connection,
   KEY_MIN_LENGTH,
-} from "@avazal/schema/agents/runs/credentials-api";
+} from "@avazal/schema/agents/connections/connection";
+import {
+  apiKeyOf,
+  harnessOfKey,
+} from "@avazal/schema/agents/connections/providers";
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
+import { harnessesWith } from "@avazal/schema/agents/runs/routes";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useStore } from "@tanstack/react-form";
+import { Option } from "effect";
 import {
   type ConnectDefaults,
   useConnectForm,
 } from "@/agents/use-credential-actions";
 import { AgentLabel, AgentMark } from "@/components/agents/agent-mark";
+
+const KEY_HARNESSES = harnessesWith("key");
 
 function KeyHint({
   harness,
@@ -25,7 +29,8 @@ function KeyHint({
   readonly harness: HarnessId;
   readonly mismatch: boolean;
 }) {
-  const { key, name } = HARNESS_INFO[harness];
+  const key = apiKeyOf(harness);
+  const { name } = HARNESS_INFO[harness];
   if (key === null) {
     return null;
   }
@@ -52,7 +57,7 @@ function KeyHint({
 interface ConnectProps {
   readonly defaults?: ConnectDefaults;
   readonly onClose: () => void;
-  readonly onConnected?: (key: CredentialView) => unknown;
+  readonly onConnected?: (key: Connection) => unknown;
 }
 
 function ConnectForm({
@@ -64,7 +69,7 @@ function ConnectForm({
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   const key = useStore(form.store, (state) => state.values.key.trim());
   const harness = useStore(form.store, (state) => state.values.harness);
-  const matches = recogniseKey(key) === harness;
+  const matches = Option.contains(harnessOfKey(key), harness);
   const options = (
     KEY_HARNESSES.includes(harness)
       ? KEY_HARNESSES
@@ -106,7 +111,7 @@ function ConnectForm({
       <form.AppField
         listeners={{
           onChange: ({ value }) => {
-            const found = recogniseKey(value.trim());
+            const found = Option.getOrNull(harnessOfKey(value.trim()));
             if (found !== null && found !== harness) {
               form.setFieldValue("harness", found);
             }
@@ -121,7 +126,7 @@ function ConnectForm({
               <KeyHint harness={harness} mismatch={key !== "" && !matches} />
             }
             label="API key"
-            placeholder={`${HARNESS_INFO[harness].key?.prefixes[0] ?? ""}…`}
+            placeholder={`${apiKeyOf(harness)?.prefixes[0] ?? ""}…`}
             size="default"
             type="password"
           />

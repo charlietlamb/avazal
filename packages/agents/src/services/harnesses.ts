@@ -1,4 +1,3 @@
-import { recogniseKey } from "@avazal/schema/agents/runs/catalog";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { Config, Context, Effect, Layer, Option } from "effect";
 import { capy } from "../harness/capy/capy";
@@ -10,7 +9,6 @@ import type { Harness } from "../harness/harness";
 
 export interface HarnessesShape {
   readonly get: (id: HarnessId) => Option.Option<Harness>;
-  readonly recognise: (key: string) => Option.Option<Harness>;
 }
 
 export class Harnesses extends Context.Tag("@avazal/agents/Harnesses")<
@@ -20,12 +18,7 @@ export class Harnesses extends Context.Tag("@avazal/agents/Harnesses")<
 
 export const harnessesOf = (list: readonly Harness[]): HarnessesShape => {
   const byId = new Map(list.map((harness) => [harness.id, harness]));
-  const get = (id: HarnessId) => Option.fromNullable(byId.get(id));
-  return {
-    get,
-    recognise: (key) =>
-      Option.flatMap(Option.fromNullable(recogniseKey(key)), get),
-  };
+  return { get: (id) => Option.fromNullable(byId.get(id)) };
 };
 
 export const HarnessesLive = Layer.effect(

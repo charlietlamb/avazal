@@ -14,7 +14,8 @@ const ME = "user_me";
 const run = (state: RunState, fields: Partial<RunView> = {}): RunView => ({
   id: AgentRunId.make("arun_1"),
   harness: "devin",
-  credentialId: null,
+  connectionId: null,
+  access: "key",
   title: "Fix invite links",
   target: null,
   state,

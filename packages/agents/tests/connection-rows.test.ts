@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { keyHint, viewOf } from "../src/repositories/harness-keys";
+import { keyHint, viewOf } from "../src/repositories/connection-rows";
 
 const row = {
   id: "acred_1",
   organizationId: "org_1",
   ownerUserId: "user_1",
-  harness: "capy",
+  provider: "capy",
+  accessKind: "key",
   label: "Capy",
   principal: "alice@example.com",
   hint: "••••1234",
@@ -16,7 +17,7 @@ const row = {
   updatedAt: new Date(0),
 };
 
-describe("harness key view", () => {
+describe("connection view", () => {
   test("shows only the last four characters of a key", () => {
     expect(keyHint("capy_secret_value_1234")).toBe("••••1234");
   });

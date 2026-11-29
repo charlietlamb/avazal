@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { Authentication } from "../../principal";
 import {
   AgentRejected,
-  CredentialNotFound,
+  ConnectionNotFound,
   QuestionClosed,
   RunFinished,
   RunNotFound,
@@ -37,7 +37,7 @@ export class AgentRunsApi extends HttpApiGroup.make("agentRuns")
     HttpApiEndpoint.post("start", RUNS_PATH)
       .setPayload(RunDraft)
       .addSuccess(RunView, { status: 201 })
-      .addError(CredentialNotFound)
+      .addError(ConnectionNotFound)
       .addError(AgentRejected)
   )
   .add(
