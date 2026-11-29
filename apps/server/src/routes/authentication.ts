@@ -1,17 +1,14 @@
 import { Auth } from "@avazal/auth";
 import { Membership } from "@avazal/auth/membership/membership";
 import { Billing } from "@avazal/billing/ports/billing";
-import { AccessPending, NoOrganization } from "@avazal/schema/errors";
-import {
-  Authentication,
-  OrganizationId,
-  UserId,
-} from "@avazal/schema/principal";
+import { Authentication } from "@avazal/schema/api/authentication";
 import {
   CalendarAccess,
   GmailAccess,
-  type WorkspaceFeature,
-} from "@avazal/schema/workspace-features";
+} from "@avazal/schema/api/workspace-features";
+import { AccessPending, NoOrganization } from "@avazal/schema/errors";
+import { OrganizationId, UserId } from "@avazal/schema/principal";
+import type { WorkspaceFeature } from "@avazal/schema/workspace-features";
 import { HttpApiError, HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Schema } from "effect";
 import { DelegatedMember } from "../public/delegated-member";

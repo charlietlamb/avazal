@@ -9,6 +9,7 @@
     "./gmail/mail/outgoing": "./src/gmail/mail/outgoing.ts",
     "./linear/linear-fake": "./src/linear/linear-fake.ts",
     "./linear/linear-fake-state": "./src/linear/linear-fake-state.ts",
+    "./slack/chaos/profiles": "./src/slack/chaos/profiles.ts",
     "./slack/canvas/canvas-markdown": "./src/slack/canvas/canvas-markdown.ts",
     "./slack/slack-fake": "./src/slack/slack-fake.ts",
     "./slack/workspace/default-workspace": "./src/slack/workspace/default-workspace.ts"

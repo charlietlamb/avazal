@@ -1,4 +1,5 @@
 import type { Duration, Effect } from "effect";
+import type { ChaosStats, FakeChaos } from "./chaos/chaos";
 import type { ScopeRequest } from "./consent";
 import type { FakeRequestLog } from "./harness";
 import type { Envelope, FakeDelivery } from "./http/events";
@@ -9,6 +10,10 @@ import type { FakeEvent, FakePostInput } from "./messages/messages";
 import type { FakeReactionInput } from "./messages/reactions";
 import type { FakeUserInput } from "./messages/render";
 import type { FakeAgentInput, FakeAppMention } from "./workspace/agents";
+import type {
+  FakeGeneratedWorkspace,
+  FakeWorkspaceInput,
+} from "./workspace/generate";
 import type { FakeConversationInput } from "./workspace/setup";
 import type { FakeSurfaceOperations } from "./workspace/surfaces";
 import type {
@@ -42,6 +47,10 @@ export interface SlackFakeOperations {
   readonly addUser: (input: FakeUserInput) => Effect.Effect<SlackUserJson>;
   readonly addUsergroup: (input: FakeUsergroup) => Effect.Effect<void>;
   readonly appMentions: () => Effect.Effect<readonly FakeAppMention[]>;
+  readonly chaos: () => Effect.Effect<{
+    readonly config: FakeChaos;
+    readonly stats: ChaosStats;
+  }>;
   readonly clearFaults: () => Effect.Effect<void>;
   readonly consentAs: (userId: string) => Effect.Effect<void>;
   readonly conversation: (
@@ -65,6 +74,9 @@ export interface SlackFakeOperations {
   readonly expireFileUrls: (id: string) => Effect.Effect<void>;
   readonly failNext: (method: string, status: number) => Effect.Effect<void>;
   readonly file: (id: string) => Effect.Effect<FakeFile | undefined>;
+  readonly generateWorkspace: (
+    input?: FakeWorkspaceInput
+  ) => Effect.Effect<FakeGeneratedWorkspace>;
   readonly grantBotToken: (
     appId: string,
     botUserId: string,
@@ -111,6 +123,7 @@ export interface SlackFakeOperations {
   readonly scopeRequests: () => Effect.Effect<readonly ScopeRequest[]>;
   readonly setAutoEvents: (on: boolean) => Effect.Effect<void>;
   readonly setCdnFaults: (faults: FakeCdnFaults) => Effect.Effect<void>;
+  readonly setChaos: (chaos: FakeChaos) => Effect.Effect<void>;
   readonly setFileLatency: (
     latency: Duration.DurationInput
   ) => Effect.Effect<void>;

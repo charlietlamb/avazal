@@ -26,11 +26,12 @@ export const call = (
         body: new URLSearchParams(params),
       });
       const scopes = response.headers.get("x-oauth-scopes");
+      const text = await response.text();
       return {
         status: response.status,
         retryAfter: response.headers.get("retry-after"),
         ...(scopes === null ? {} : { scopes }),
-        body: await response.json(),
+        body: text.startsWith("{") ? JSON.parse(text) : { raw: text },
       };
     });
   });

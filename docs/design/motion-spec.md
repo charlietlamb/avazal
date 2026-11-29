@@ -86,7 +86,7 @@ The quiet line above the composer (`composer-spec.md`, Typing line) is ambient. 
 |---|---|---|
 | Something mounts in place (a badge, a status line, a results panel, an incoming tab) | `ENTER_MOTION`, plus a `starting:` offset such as `starting:-translate-y-1` or `starting:scale-96` when it should come from somewhere | `packages/ui/src/lib/motion.ts` |
 | A Base UI popup: menu, popover, select, preview card, dialog | `POPUP_MOTION`, or `MODAL` and `OVERLAY` for dialogs | `packages/ui/src/lib/popup.ts` |
-| A dialog opened from app state (a store flag, a URL param, a selected message) | `DialogPresence` around the dialog, so it mounts closed-to-open and stays mounted through its exit | `packages/ui/src/components/ui/dialog/dialog-presence.tsx` |
+| A dialog opened from app state (a store flag, a URL param, a selected message) | `DialogPresence` around the dialog, so it mounts closed-to-open and stays mounted through its exit. Never render a dialog behind `cond ? <Dialog /> : null` or change its `key` on close: both unmount it before the exit plays. Reset a form with a `key` inside the presence callback | `packages/ui/src/components/ui/dialog/dialog-presence.tsx` |
 | The layout changes: the sidebar toggles, a pane opens, closes, splits, docks or is dropped | `animateLayout(update, { leaving })` | `apps/web/src/panes/pane-motion.ts` |
 | A control inside a plane that moves with the layout | `layout-end` (right-aligned) or `layout-centre` (centred reading column) | `packages/ui/src/styles/theme.css` |
 | A WAAPI animation from JS | `motionTiming("enter" \| "exit" \| "reveal")` | `packages/ui/src/lib/motion.ts` |
