@@ -11,6 +11,7 @@ import {
   CONNECT_BOT_SCOPES,
   SLACK_CONNECT_PROVIDER_ID,
   SLACK_SIGNIN_PROVIDER_ID,
+  SLACK_SIGNIN_SCOPES,
 } from "@avazal/slack/auth/scopes";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { FetchHttpClient, type HttpClient } from "@effect/platform";
@@ -114,7 +115,7 @@ const slackSigninProvider = (slack: SlackOAuthConfig): GenericOAuthConfig => {
     clientId: slack.clientId,
     clientSecret: Redacted.value(slack.clientSecret),
     discoveryUrl: slack.openIdDiscoveryUrl ?? SLACK_OPENID_DISCOVERY_URL,
-    scopes: ["openid", "email", "profile"],
+    scopes: [...SLACK_SIGNIN_SCOPES],
     ...(redirectURI ? { redirectURI } : {}),
     getUserInfo: (tokens) =>
       Promise.resolve(
