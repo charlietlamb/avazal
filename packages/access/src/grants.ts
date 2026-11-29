@@ -24,7 +24,7 @@ import {
   toStoredGrant,
 } from "./repositories/grant-row";
 
-export interface GrantList {
+export interface StoredGrantList {
   readonly grants: readonly StoredGrant[];
   readonly level: Level;
 }
@@ -33,7 +33,7 @@ export interface GrantsShape {
   readonly list: (
     member: Member,
     ref: ShareableRef
-  ) => Effect.Effect<GrantList, NotVisible | NotPermitted>;
+  ) => Effect.Effect<StoredGrantList, NotVisible | NotPermitted>;
   readonly revoke: (
     member: Member,
     grantId: GrantId
