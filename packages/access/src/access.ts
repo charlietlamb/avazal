@@ -1,4 +1,5 @@
 import { Database } from "@avazal/db/client";
+import { member } from "@avazal/db/schema";
 import {
   type ActionOf,
   atLeast,
@@ -15,7 +16,16 @@ import {
   permits,
 } from "@avazal/schema/access/org-permissions";
 import type { Member, Principal } from "@avazal/schema/principal";
-import { or, type SQL, type SQLWrapper, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  or,
+  type SQL,
+  type SQLWrapper,
+  sql,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { NotPermitted, NotVisible } from "./domain/errors";
 import { capFor, resolveLevel } from "./domain/resolve-level";
@@ -55,6 +65,8 @@ const NEVER = sql`false`;
 
 const decodeLevel = Schema.decodeUnknownOption(Level);
 
+const liveMember = alias(member, "access_member");
+
 const nativeCase = (native: NativeLevels): SQL => {
   const branches = [...Level.literals].reverse().flatMap((level) => {
     const when = native[level];
@@ -81,17 +93,27 @@ export const makeAccess = Effect.gen(function* () {
   const policies = yield* ObjectPolicies;
   const grants = yield* GrantLevels;
 
+  const inOrganization = (member: Member, kind: GuardedKind, id: SQLWrapper) =>
+    sql`(${policies[kind].organization(id)} = ${member.organizationId} and ${exists(
+      db
+        .select({ one: sql`1` })
+        .from(liveMember)
+        .where(
+          and(
+            eq(liveMember.id, member.memberId),
+            eq(liveMember.organizationId, member.organizationId),
+            eq(liveMember.userId, member.userId)
+          )
+        )
+    )})`;
+
   const where = (member: Member, kind: GuardedKind, id: SQLWrapper): SQL => {
     if (Option.isNone(capFor(member, kind))) {
       return NEVER;
     }
     const policy = policies[kind];
-    return (
-      or(
-        ...Object.values(policy.native(member, id)),
-        sql`(${policy.live(id)} and ${grants.level(member, kind, id)} is not null)`
-      ) ?? NEVER
-    );
+    const native = or(...Object.values(policy.native(member, id))) ?? NEVER;
+    return sql`((${inOrganization(member, kind, id)} and ${native}) or (${policy.live(id)} and ${grants.level(member, kind, id)} is not null))`;
   };
 
   const levels = Effect.fn("Access.levels")(
@@ -107,15 +129,11 @@ export const makeAccess = Effect.gen(function* () {
       const policy = policies[kind];
       const native =
         principal._tag === "Member"
-          ? nativeCase(policy.native(principal, REF_ID))
+          ? sql`case when ${inOrganization(principal, kind, REF_ID)} then ${nativeCase(policy.native(principal, REF_ID))} end`
           : NO_LEVEL;
-      const list = sql.join(
-        ids.map((id) => sql`${id}`),
-        sql`, `
-      );
       const { rows } = yield* Effect.promise(() =>
         db.execute<LevelRow>(
-          sql`select refs.id, ${native} as native, case when ${policy.live(REF_ID)} then ${grants.level(principal, kind, REF_ID)} end as granted from unnest(array[${list}]::text[]) as refs(id)`
+          sql`select refs.id, ${native} as native, case when ${policy.live(REF_ID)} then ${grants.level(principal, kind, REF_ID)} end as granted from unnest(${sql.param(ids.map(String))}::text[]) as refs(id)`
         )
       );
       const byId = new Map(ids.map((id) => [String(id), id] as const));

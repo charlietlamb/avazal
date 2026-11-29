@@ -290,17 +290,16 @@ export type ActionOf<K extends GuardedKind> = keyof (typeof actionLevel)[K];
 
 ### Policy
 
-Each policy gives two correlated predicates and one lookup. `live` is shared by native access and grants: an object whose source account is gone, or whose owner left, is unreachable either way.
+Each policy gives three correlated expressions. `live` is shared by native access and grants: an object whose source account is gone, or whose owner left, is unreachable either way. `organization` is the object's org. The core, not the policy, ANDs every native branch with `organization(id) = member.organizationId` and a live `member` row for the principal (`memberId`, org and user), in the same query, so no policy can grant native access across orgs or to a removed member. The crypto scope (`Located.scope`) is deferred until decryption goes through `Access`.
 
 `packages/access/src/policy.ts`
 
 ```ts
 export interface ObjectPolicy<K extends GuardedKind> {
-  readonly live: (id: AnyPgColumn) => SQL;
-  readonly native: (principal: OrgPrincipal, id: AnyPgColumn) => SQL;
-  readonly locate: (ref: Extract<GuardedRef, { _tag: K }>) => Effect.Effect<Option.Option<Located>>;
+  readonly live: (id: SQLWrapper) => SQL;
+  readonly native: (member: Member, id: SQLWrapper) => NativeLevels;
+  readonly organization: (id: SQLWrapper) => SQL;
 }
-export interface Located { readonly organizationId: OrganizationId; readonly scope: KeyScope }
 export type Policies = { readonly [K in GuardedKind]: ObjectPolicy<K> };
 export class ObjectPolicies extends Context.Tag("@avazal/access/ObjectPolicies")<ObjectPolicies, Policies>() {}
 ```
@@ -316,7 +315,7 @@ export const mailThreadPolicy = Effect.gen(function* () {
   return {
     live: (id) => exists(account(id).where(and(eq(mailThread.id, id), liveAccount))),
     native: (p, id) => exists(account(id).where(and(eq(mailThread.id, id), liveAccount, ownedBy(p)))),
-    locate: locateBy(db, mailThread, (thread) => mailScope(thread.accountId)),
+    organization: (id) => sql`(select ${mailThread.organizationId} from ${mailThread} where ${mailThread.id} = ${id})`,
   } satisfies ObjectPolicy<"MailThread">;
 });
 ```
@@ -376,9 +375,9 @@ const permit = Effect.fn("Access.permit")(
 );
 ```
 
-How `level` is resolved, in two queries at most:
+How `level` is resolved, in one query:
 
-1. `locate` finds the org and crypto scope. If the object is in a different org than the principal, only grants can apply. That's always the case for a guest.
+1. Native access applies only when `organization(id)` is the principal's org and its `member` row is live. Otherwise only grants can apply. That's always the case for a guest.
 2. One select works out the native level and the highest matching live grant in one go: `Person` matches the same user, `Organization` any live member, and `Conversation` a live chat membership or, for a guest, a roster entry.
 3. An agent is then capped: `lowest(level, scopeCap(scopes, kind))`.
 

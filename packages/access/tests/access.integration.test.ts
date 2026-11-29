@@ -15,12 +15,23 @@ import {
   type ObjectPolicy,
   type Policies,
 } from "../src/policy";
-import { agentOf, guestOf, memberOf } from "./principals";
+import {
+  agentOf,
+  guestOf,
+  memberOf,
+  ORG,
+  OTHER_ORG,
+  removeMember,
+  seedMembers,
+} from "./principals";
 
 const OWNER = memberOf("usr_owner");
 const PEER = memberOf("usr_peer");
 const ADMIN = memberOf("usr_admin", "admin");
 const GUEST = guestOf("usr_guest");
+const ELSEWHERE = memberOf("usr_owner", "owner", OTHER_ORG);
+const LEAVER = memberOf("usr_leaver");
+const LEAVER_THREAD = "mthr_usr_leaver" as const;
 
 const OWN_THREAD = "mthr_usr_owner" as const;
 const GONE_THREAD = "mthr_gone_usr_owner" as const;
@@ -33,7 +44,7 @@ const isGone = (id: SQLWrapper) => sql`${id} like 'mthr_gone%'`;
 const nothing = {
   live: () => sql`true`,
   native: () => ({}),
-  locate: () => Effect.succeedNone,
+  organization: () => sql`${ORG}::text`,
 };
 
 const mail: ObjectPolicy<"MailThread"> = {
@@ -41,7 +52,7 @@ const mail: ObjectPolicy<"MailThread"> = {
   native: (member, id) => ({
     manage: sql`${id} in (${`mthr_${member.userId}`}, ${`mthr_gone_${member.userId}`}) and not ${isGone(id)}`,
   }),
-  locate: () => Effect.succeedNone,
+  organization: () => sql`${ORG}::text`,
 };
 
 const chat: ObjectPolicy<"ChatConversation"> = {
@@ -50,7 +61,7 @@ const chat: ObjectPolicy<"ChatConversation"> = {
     reply: sql`${id} = ${JOINED} and ${member.userId} = 'usr_owner'`,
     view: sql`${id} = ${PUBLIC}`,
   }),
-  locate: () => Effect.succeedNone,
+  organization: () => sql`${ORG}::text`,
 };
 
 const policies: Policies = {
@@ -90,18 +101,24 @@ const FakeGrants = Layer.succeed(GrantLevels, {
   },
 });
 
+const Seeded = Layer.effectDiscard(
+  seedMembers([OWNER, PEER, ADMIN, ELSEWHERE, LEAVER])
+).pipe(Layer.provideMerge(TestDatabase));
+
 const layerWith = (grants: Layer.Layer<GrantLevels>) =>
   AccessLive.pipe(
     Layer.provide(Layer.succeed(ObjectPolicies, policies)),
     Layer.provide(grants),
-    Layer.provideMerge(TestDatabase)
+    Layer.provideMerge(Seeded)
   );
 
-const visibleThreads = (principal: typeof OWNER) =>
+const visibleThreads = (
+  principal: typeof OWNER,
+  ids: readonly string[] = [OWN_THREAD, GONE_THREAD, UNKNOWN_THREAD]
+) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const access = yield* Access;
-    const ids = [OWN_THREAD, GONE_THREAD, UNKNOWN_THREAD];
     const list = sql.join(
       ids.map((id) => sql`${id}`),
       sql`, `
@@ -253,6 +270,24 @@ it.layer(layerWith(FakeGrants))("Access with grants", (test) => {
     })
   );
 
+  test.effect(
+    "another org's member gets no native level on a colliding id, but its grants apply",
+    () =>
+      Effect.gen(function* () {
+        const access = yield* Access;
+        expect(
+          yield* access.level(ELSEWHERE, { _tag: "MailThread", id: OWN_THREAD })
+        ).toEqual(Option.some("view"));
+        expect(
+          yield* access.level(ELSEWHERE, {
+            _tag: "ChatConversation",
+            id: JOINED,
+          })
+        ).toEqual(Option.none());
+        expect(yield* visibleThreads(ELSEWHERE)).toEqual([OWN_THREAD]);
+      })
+  );
+
   test.effect("permit follows the role table", () =>
     Effect.gen(function* () {
       const access = yield* Access;
@@ -277,6 +312,38 @@ it.layer(layerWith(NoGrantsLive))("Access without grants", (test) => {
         yield* access.level(OWNER, { _tag: "MailThread", id: OWN_THREAD })
       ).toEqual(Option.some("manage"));
       expect(yield* visibleThreads(PEER)).toEqual([]);
+    })
+  );
+
+  test.effect("a removed member keeps no native level", () =>
+    Effect.gen(function* () {
+      const access = yield* Access;
+      const thread = { _tag: "MailThread", id: LEAVER_THREAD } as const;
+      expect(yield* access.level(LEAVER, thread)).toEqual(
+        Option.some("manage")
+      );
+      expect(yield* visibleThreads(LEAVER, [LEAVER_THREAD])).toEqual([
+        LEAVER_THREAD,
+      ]);
+      yield* removeMember(LEAVER);
+      expect(yield* access.level(LEAVER, thread)).toEqual(Option.none());
+      expect(yield* visibleThreads(LEAVER, [LEAVER_THREAD])).toEqual([]);
+    })
+  );
+
+  test.effect("a member of another org gets nothing on a colliding id", () =>
+    Effect.gen(function* () {
+      const access = yield* Access;
+      expect(
+        yield* access.level(ELSEWHERE, { _tag: "MailThread", id: OWN_THREAD })
+      ).toEqual(Option.none());
+      expect(
+        yield* access.level(ELSEWHERE, {
+          _tag: "ChatConversation",
+          id: PUBLIC,
+        })
+      ).toEqual(Option.none());
+      expect(yield* visibleThreads(ELSEWHERE)).toEqual([]);
     })
   );
 });
