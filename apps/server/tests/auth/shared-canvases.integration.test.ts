@@ -240,6 +240,7 @@ it.live(ChatApiHarness, 240_000)("shared canvas snapshots", (it) => {
     () =>
       Effect.gen(function* () {
         const setup = yield* canvasWorkspace("sc10");
+        yield* joinedLaunch(setup, setup.memberId);
 
         const { result, calls } = yield* slackCallsDuring(
           setup,
