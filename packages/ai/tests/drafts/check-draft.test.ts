@@ -489,6 +489,24 @@ describe("checkDraft claimed attachments", () => {
   });
 });
 
+describe("checkDraft assumed plans", () => {
+  test.each([
+    "I have no published plan to add a standard licence yet.",
+    "There are no plans to support SAML.",
+    "SSO isn't on the roadmap.",
+  ])("rejects %p", (body) => {
+    expect(ruleOf(body)).toBe("assumed_plan");
+  });
+
+  test("keeps a plan question left to a gap", () => {
+    expect(
+      ruleOf("Plans for a standard licence: {{gap:1}}.\n\nOlive", [
+        { id: 1, label: "Licence plans", question: "Any plans?" },
+      ])
+    ).toBe("ok");
+  });
+});
+
 describe("withSignOffLine", () => {
   const body = (text: string) =>
     withSignOffLine(Draft.make({ body: text, gaps: [] }), "s").body;

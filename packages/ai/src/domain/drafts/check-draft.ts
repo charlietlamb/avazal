@@ -34,6 +34,7 @@ export const DraftRule = Schema.Literal(
   "committed_date",
   "promised_timing",
   "claimed_attachment",
+  "assumed_plan",
   "unasked_promise",
   "affirmed_fact",
   "too_short",
@@ -73,6 +74,8 @@ export const RULE_FEEDBACK: Readonly<Record<DraftRule, string>> = {
     'it said when something will happen or arrive ("It will be in the pre-read before Thursday"). Give the fact now through its gap and leave out any sentence about timing',
   claimed_attachment:
     'it said a file is attached, in any language. A draft cannot attach files: give the file through a gap, as in "Here is the logo: {{gap:1}}"',
+  assumed_plan:
+    'it said whether a plan or roadmap item exists ("I have no plan to add a standard licence yet"). Plans and roadmap are facts the owner holds: write "Plans for a standard licence: {{gap:1}}."',
   affirmed_fact:
     'it said yes and then put a gap after it ("Yes, we can export to Parquet: {{gap:1}}", in any language). The gap holds the whole yes or no: "Exporting to Parquet is {{gap:1}}."',
   unasked_promise:
@@ -124,6 +127,8 @@ const TIMING = new RegExp(
 );
 const ATTACHED =
   /\b(?:attached|i['’]ve attached|attaching|ci-joint|(?:est|sont) joint(?:e|es|s)?|pi[eè]ce jointe|adjunto|adjunta|adjuntos|anbei|in allegato)\b/iu;
+const NO_PLAN =
+  /(?:\b(?:have|has|there(?:['’]s| is| are)) no (?:\w+ )?plans?|\bno plans? to|(?:\bnot|n['’]t) (?:planning|planned|on (?:the|our) roadmap))\b/i;
 const AFFIRMED_GAP =
   /(?:^|[\s¡¿"(])(?:yes|yeah|sí|oui|ja|sim)(?!\p{L})[^.?!\n]*[:\u2013\u2014-]\s*\{\{gap:\d+\}\}/iu;
 const SPACES = /\s+/g;
@@ -315,6 +320,12 @@ const RULES: readonly {
       !sources.ownerStatements.some((text) => TIMING.test(text)),
   },
   { rule: "claimed_attachment", breaks: (body) => ATTACHED.test(body) },
+  {
+    rule: "assumed_plan",
+    breaks: (body, sources) =>
+      NO_PLAN.test(body) &&
+      !sources.ownerStatements.some((text) => NO_PLAN.test(text)),
+  },
   { rule: "inexact_times", breaks: inexactTimes },
   {
     rule: "third_person_owner",
