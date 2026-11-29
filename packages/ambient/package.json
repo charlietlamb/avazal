@@ -22,6 +22,7 @@
     "./services/ambient-effects": "./src/services/ambient-effects.ts",
     "./services/ambient-state": "./src/services/ambient-state.ts",
     "./services/brain-links": "./src/services/brain-links.ts",
+    "./services/describe-rate-limit": "./src/services/describe-rate-limit.ts",
     "./services/dispatch/trigger-dispatch": "./src/services/dispatch/trigger-dispatch.ts",
     "./services/dispatch/trigger-try": "./src/services/dispatch/trigger-try.ts",
     "./services/labels": "./src/services/labels.ts",

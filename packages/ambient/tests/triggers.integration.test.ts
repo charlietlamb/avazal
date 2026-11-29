@@ -22,16 +22,22 @@ import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { eq, sql } from "drizzle-orm";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { Array as Arr, ConfigProvider, Effect, Layer, Option } from "effect";
 import {
   TriggerStore,
   TriggerStoreLive,
 } from "../src/repositories/trigger-store";
 import { Triggers, TriggersLive } from "../src/services/triggers";
+import {
+  DESCRIBED,
+  describeCalls,
+  RecordedDescribeLive,
+} from "./support/recorded-describer";
 import { StoredNoticesLive } from "./support/stored-notices";
 
 const TriggersTestLive = TriggersLive.pipe(
   Layer.provide(StoredNoticesLive),
+  Layer.provide(RecordedDescribeLive),
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))),
   Layer.provideMerge(HarnessKeysLive),
@@ -356,5 +362,52 @@ it.live(TriggersTestLive)("triggers", (it) => {
         "AgentUnavailable"
       );
     })
+  );
+
+  it.effect(
+    "describe hands the words and the draft being edited to the describer and returns its reply",
+    () =>
+      Effect.gen(function* () {
+        const { admin } = yield* tenancy("trg-describe");
+        const triggers = yield* Triggers;
+        const current = draftFor((yield* connect(admin, false)).id, "personal");
+        describeCalls.length = 0;
+        expect(yield* triggers.describe(admin, { text: "new rule" })).toEqual(
+          DESCRIBED
+        );
+        expect(
+          yield* triggers.describe(admin, { text: "make it urgent", current })
+        ).toEqual(DESCRIBED);
+        expect(describeCalls).toEqual([
+          { member: admin, text: "new rule", current: Option.none() },
+          {
+            member: admin,
+            text: "make it urgent",
+            current: Option.some(current),
+          },
+        ]);
+      })
+  );
+
+  it.effect(
+    "DS-07: a member's 31st describe in a minute is RateLimited before the describer runs, and others are unaffected",
+    () =>
+      Effect.gen(function* () {
+        const { admin, member } = yield* tenancy("trg-describe-limit");
+        const triggers = yield* Triggers;
+        yield* Effect.forEach(Arr.range(1, 30), () =>
+          triggers.describe(admin, { text: "a rule" })
+        );
+        describeCalls.length = 0;
+        const refused = yield* Effect.flip(
+          triggers.describe(admin, { text: "a rule" })
+        );
+        expect(refused._tag).toBe("RateLimited");
+        expect(refused.retryAfterSeconds).toBeGreaterThan(0);
+        expect(describeCalls).toEqual([]);
+        expect(yield* triggers.describe(member, { text: "a rule" })).toEqual(
+          DESCRIBED
+        );
+      })
   );
 });

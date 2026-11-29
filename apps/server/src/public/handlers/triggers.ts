@@ -5,7 +5,7 @@ import {
 } from "@avazal/ambient/services/triggers";
 import { CurrentMember, type Member } from "@avazal/schema/principal";
 import { PublicApi } from "@avazal/schema/public/public-api";
-import { HttpApiBuilder, HttpApiError } from "@effect/platform";
+import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 
 const withTriggers =
@@ -43,9 +43,10 @@ export const PublicTriggersLive = HttpApiBuilder.group(
           triggers.get(member, triggerId)
         )
       )
-      .handle("describe", () =>
-        Effect.fail(new HttpApiError.Forbidden()).pipe(
-          Effect.withSpan("PublicTriggers.triggers_describe")
+      .handle(
+        "describe",
+        withTriggers("triggers_describe", (triggers, member, input) =>
+          triggers.describe(member, input)
         )
       )
       .handle(
