@@ -3,9 +3,20 @@ display_information:
   description: Avazal development app for Slack sync and parity testing.
   background_color: "#0a0a0b"
 features:
+  app_home:
+    home_tab_enabled: true
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
   bot_user:
     display_name: Avazal Dev
     always_online: false
+  shortcuts:
+    - name: Avazal
+      type: message
+      callback_id: avazal_actions
+      description: Claim, run an agent or watch for a fix
+  unfurl_domains:
+    - avazal.com
 oauth_config:
   redirect_urls:
     - https://REPLACE-WITH-TUNNEL-HOST/api/auth/oauth2/callback/slack
@@ -59,15 +70,18 @@ oauth_config:
       - lists:write
       - usergroups:write
     bot:
-      - conversations.connect:write
-      - conversations.connect:manage
-      - users:read
-      - users:read.email
       - chat:write
       - chat:write.customize
-      - channels:join
-      - channels:read
-      - channels:history
+      - chat:write.public
+      - users:read
+      - users:read.email
+      - conversations.connect:write
+      - conversations.connect:manage
+      - im:write
+      - reactions:write
+      - links:read
+      - links:write
+      - commands
 settings:
   event_subscriptions:
     user_events:
@@ -125,7 +139,9 @@ settings:
       - dnd_updated
       - dnd_updated_user
     bot_events:
+      - app_home_opened
       - app_uninstalled
+      - link_shared
       - tokens_revoked
   interactivity:
     is_enabled: true

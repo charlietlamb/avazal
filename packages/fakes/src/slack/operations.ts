@@ -1,7 +1,9 @@
+import { CONNECT_BOT_SCOPES } from "@avazal/slack/auth/scopes";
 import { Clock, Duration, Effect } from "effect";
 import type { FakeState } from "./fake-state";
 import { unlistedThrottle } from "./harness";
 import { buildEnvelope, emitEvent, sendEnvelope } from "./http/events";
+import { deliverInteraction } from "./http/interactions";
 import { disconnectSockets } from "./http/socket";
 import { configureCdn } from "./messages/cdn-faults";
 import { shareFile, shareMedia } from "./messages/media";
@@ -130,8 +132,8 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       configure(() =>
         state.harness.failures.push({ method, status: 200, error })
       ),
-    grantBotToken: (appId, botUserId) =>
-      Effect.sync(() => issueToken(workspace, botUserId, [], appId)),
+    grantBotToken: (appId, botUserId, scopes = CONNECT_BOT_SCOPES) =>
+      Effect.sync(() => issueToken(workspace, botUserId, scopes, appId)),
     message: (channel, ts) =>
       Effect.sync(() => {
         const conversation = workspace.conversations.get(channel);
@@ -226,6 +228,19 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
     disconnectSocket: () => configure(() => disconnectSockets(state.hub)),
     emitted: () => Effect.sync(() => [...state.harness.emitted]),
     acks: () => Effect.sync(() => [...state.hub.acks]),
+    deliverInteractionsTo: (url, signingSecret) =>
+      configure(() => {
+        state.interactivity = { url, signingSecret };
+      }),
+    deliverInteraction: (payload) =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        Effect.promise(() => deliverInteraction(state, now, payload))
+      ),
+    views: {
+      home: (userId) => Effect.sync(() => state.views.homes.get(userId)),
+      modals: () => Effect.sync(() => [...state.views.modals.values()]),
+      unfurls: () => Effect.sync(() => [...state.views.unfurls]),
+    },
     surfaces: makeSurfaceOperations(workspace),
   };
 };

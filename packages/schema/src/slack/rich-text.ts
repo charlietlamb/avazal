@@ -1,5 +1,5 @@
-import { ExternalId } from "@avazal/schema/chat/ids";
 import { Schema } from "effect";
+import { ExternalId } from "../chat/ids";
 
 export const SlackTextStyle = Schema.Struct({
   bold: Schema.optional(Schema.Boolean),

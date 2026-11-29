@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./auth/oauth": "./src/auth/oauth.ts",
+    "./provider/writes/slack-surfaces": "./src/provider/writes/slack-surfaces.ts",
     "./auth/oauth-bot": "./src/auth/oauth-bot.ts",
     "./auth/scopes": "./src/auth/scopes.ts",
     "./auth/session-identity": "./src/auth/session-identity.ts",
@@ -55,6 +56,7 @@
     "test": "bun test --timeout 30000 --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "slack:capture": "infisical run --env=dev --path=/slack --silent -- bun scripts/capture.ts",
     "slack:smoke": "infisical run --env=dev --path=/slack --silent -- bun scripts/smoke.ts",
+    "slack:home": "infisical run --env=dev --path=/slack --silent -- bun scripts/home.ts",
     "slack:live-parity": "bun scripts/live-parity.ts",
     "slack:live-canvas": "bun scripts/live-canvas.ts"
   },

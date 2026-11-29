@@ -52,6 +52,10 @@ test("only reads and set-style writes are retried after an ambiguous failure", (
     "reactions.add",
     "pins.add",
     "oauth.v2.access",
+    "views.open",
+    "views.publish",
+    "views.update",
+    "chat.unfurl",
   ] as const;
   const retried = [
     "conversations.history",

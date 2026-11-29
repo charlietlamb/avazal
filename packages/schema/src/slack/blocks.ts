@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { SlackRichTextBlock } from "./rich-text";
 
 const text = (max: number) =>
   Schema.String.pipe(Schema.minLength(1), Schema.maxLength(max));
@@ -91,15 +92,15 @@ export const HeaderBlock = Schema.Struct({
   ...BlockId,
 });
 
+const Accessory = Schema.Union(Button, Overflow, StaticSelect, ImageElement);
+
 export const SectionBlock = Schema.Struct({
   type: Schema.Literal("section"),
   text: Schema.optional(TextObject(3000)),
   fields: Schema.optional(
     Schema.Array(TextObject(2000)).pipe(Schema.maxItems(10))
   ),
-  accessory: Schema.optional(
-    Schema.Union(Button, Overflow, StaticSelect, ImageElement)
-  ),
+  accessory: Schema.optional(Accessory),
   ...BlockId,
 });
 
@@ -111,24 +112,21 @@ export const ContextBlock = Schema.Struct({
   ...BlockId,
 });
 
+const ActionElement = Schema.Union(
+  Button,
+  Overflow,
+  StaticSelect,
+  RadioButtons
+);
+
 export const ActionsBlock = Schema.Struct({
   type: Schema.Literal("actions"),
-  elements: Schema.Array(Schema.Union(Button, Overflow, StaticSelect)).pipe(
-    Schema.maxItems(25)
-  ),
+  elements: Schema.Array(ActionElement).pipe(Schema.maxItems(25)),
   ...BlockId,
 });
 
 export const DividerBlock = Schema.Struct({
   type: Schema.Literal("divider"),
-  ...BlockId,
-});
-
-export const RichTextBlock = Schema.Struct({
-  type: Schema.Literal("rich_text"),
-  elements: Schema.Array(
-    Schema.Record({ key: Schema.String, value: Schema.Unknown })
-  ),
   ...BlockId,
 });
 
@@ -152,10 +150,7 @@ const ActionCell = Schema.Struct({
 const TableCell = Schema.Union(
   RawText,
   RawNumber,
-  Schema.Struct({
-    type: Schema.Literal("rich_text"),
-    elements: RichTextBlock.fields.elements,
-  }),
+  SlackRichTextBlock,
   ActionCell
 );
 
@@ -170,10 +165,12 @@ export const DataTableBlock = Schema.Struct({
   ...BlockId,
 });
 
+const InputElement = Schema.Union(PlainTextInput, StaticSelect, RadioButtons);
+
 export const InputBlock = Schema.Struct({
   type: Schema.Literal("input"),
   label: plainText(2000),
-  element: Schema.Union(PlainTextInput, StaticSelect, RadioButtons),
+  element: InputElement,
   hint: Schema.optional(plainText(2000)),
   optional: Schema.optional(Schema.Boolean),
   dispatch_action: Schema.optional(Schema.Boolean),
@@ -186,14 +183,57 @@ export const Block = Schema.Union(
   ContextBlock,
   ActionsBlock,
   DividerBlock,
-  RichTextBlock,
+  SlackRichTextBlock,
   DataTableBlock,
   InputBlock
 );
 export type Block = typeof Block.Type;
 
-export const MessageBlocks = Schema.Array(Block).pipe(Schema.maxItems(50));
+type Interactive =
+  | typeof Accessory.Type
+  | typeof ActionElement.Type
+  | typeof InputElement.Type;
+
+const cellElements = (cell: typeof TableCell.Type): readonly Interactive[] =>
+  cell.type === "action_cell" ? [cell.element] : [];
+
+const elementsOf = (block: Block): readonly Interactive[] => {
+  switch (block.type) {
+    case "actions":
+      return block.elements;
+    case "section":
+      return block.accessory === undefined ? [] : [block.accessory];
+    case "input":
+      return [block.element];
+    case "data_table":
+      return block.rows.flat().flatMap(cellElements);
+    default:
+      return [];
+  }
+};
+
+const isDistinct = (ids: readonly string[]) => new Set(ids).size === ids.length;
+
+const hasDistinctIds = (blocks: readonly Block[]) =>
+  isDistinct(blocks.flatMap((block) => block.block_id ?? [])) &&
+  isDistinct(
+    blocks
+      .flatMap(elementsOf)
+      .flatMap((element) => ("action_id" in element ? element.action_id : []))
+  );
+
+const blocksUpTo = (max: number) =>
+  Schema.Array(Block).pipe(
+    Schema.maxItems(max),
+    Schema.filter(
+      (blocks) =>
+        hasDistinctIds(blocks) ||
+        "block_id and action_id are unique within a view"
+    )
+  );
+
+export const MessageBlocks = blocksUpTo(50);
 export type MessageBlocks = typeof MessageBlocks.Type;
 
-export const ViewBlocks = Schema.Array(Block).pipe(Schema.maxItems(100));
+export const ViewBlocks = blocksUpTo(100);
 export type ViewBlocks = typeof ViewBlocks.Type;
