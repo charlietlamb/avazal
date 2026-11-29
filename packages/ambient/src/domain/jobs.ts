@@ -9,6 +9,7 @@ import { Match, Schema } from "effect";
 
 export const RefreshHome = Schema.TaggedStruct("RefreshHome", {
   userId: UserId,
+  change: Schema.optional(Schema.String),
 });
 export type RefreshHome = typeof RefreshHome.Type;
 
@@ -63,7 +64,6 @@ export const ambientGroupOf = Match.typeTags<AmbientJob>()({
   TriggerTick: () => "trigger-tick",
 });
 
-export const HOME_REFRESH_MS = 10_000;
 const TICK_MS = 60_000;
 
 const bucketOf = (nowMillis: number, size: number) =>
@@ -73,7 +73,6 @@ const encodeAction = Schema.encodeSync(Schema.parseJson(AskAction));
 const encodeRef = Schema.encodeSync(Schema.parseJson(MessageRef));
 
 export interface AmbientDedup {
-  readonly delaySeconds?: number;
   readonly id: string;
 }
 
@@ -85,15 +84,8 @@ export const ambientDedupOf = (
   switch (job._tag) {
     case "DeliverNotice":
       return { id: job.receiptId };
-    case "RefreshHome": {
-      const bucket = bucketOf(nowMillis, HOME_REFRESH_MS);
-      return {
-        id: `${job.userId}:${bucket}`,
-        delaySeconds: Math.ceil(
-          ((bucket + 1) * HOME_REFRESH_MS - nowMillis) / 1000
-        ),
-      };
-    }
+    case "RefreshHome":
+      return { id: digest(`${job.userId}:${job.change ?? nowMillis}`) };
     case "FireTrigger":
       return {
         id:

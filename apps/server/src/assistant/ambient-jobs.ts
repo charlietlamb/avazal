@@ -59,15 +59,13 @@ export const AmbientQueueLive = Layer.effect(
   AmbientQueue,
   Effect.map(JobQueue, (queue) => {
     const send = (job: AmbientJob) =>
-      Effect.flatMap(Clock.currentTimeMillis, (now) => {
-        const { id, delaySeconds } = ambientDedupOf(job, now, dedupHash);
-        return queue.send({
+      Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        queue.send({
           groupId: ambientGroupOf(job),
-          deduplicationId: id,
+          deduplicationId: ambientDedupOf(job, now, dedupHash).id,
           body: encodeAmbientJob(job),
-          ...(delaySeconds === undefined ? {} : { delaySeconds }),
-        });
-      }).pipe(Effect.annotateLogs(annotations(job)));
+        })
+      ).pipe(Effect.annotateLogs(annotations(job)));
     return AmbientQueue.of({
       enqueue: (jobs) =>
         Effect.forEach(jobs, send, { discard: true }).pipe(
