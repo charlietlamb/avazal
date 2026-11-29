@@ -11,6 +11,7 @@ import {
   type SharedCard,
   type SharedObject,
   type SharedRole,
+  type SharedRun,
   type SharedTarget,
   type SharedVisitor,
   sharedTarget,
@@ -29,6 +30,7 @@ import {
   type SharedReach,
   sharerSlackUrlOf,
 } from "./shared-access";
+import { makeSharedRuns, sharedRunId } from "./shared-runs";
 import { syncedList } from "./synced-list";
 
 export interface SharedVisit {
@@ -47,7 +49,7 @@ export interface SharedObjectsShape {
   readonly resolve: (
     visitor: SharedVisitor,
     id: string
-  ) => Effect.Effect<SharedObject | SharedCard>;
+  ) => Effect.Effect<SharedObject | SharedRun | SharedCard>;
   readonly snapshot: (reach: SharedReach) => Effect.Effect<void>;
   readonly syncedTasks: (reach: SharedReach) => Effect.Effect<SyncedTasks>;
   readonly visit: (
@@ -117,6 +119,7 @@ export const SharedObjectsLive = Layer.effect(
   SharedObjects,
   Effect.gen(function* () {
     const places = yield* makeSharedPlaces;
+    const runs = yield* makeSharedRuns;
     const jobs = yield* ChatJobs;
     const membership = yield* Membership;
 
@@ -219,6 +222,10 @@ export const SharedObjectsLive = Layer.effect(
 
     const resolve: SharedObjectsShape["resolve"] = (visitor, id) =>
       Effect.gen(function* () {
+        const run = sharedRunId(id);
+        if (Option.isSome(run)) {
+          return yield* runs.resolve(visitor, run.value);
+        }
         const target = sharedTarget(id);
         if (Option.isNone(target)) {
           return GONE;
