@@ -1,0 +1,150 @@
+services ready postgres=postgres://postgres:postgres@127.0.0.1:41847/postgres aws=http://127.0.0.1:36957
+bun test v1.3.14 (0d9b296a)
+
+apps/server/tests/access-confirmations.test.ts:
+(pass) a confirmed check is reused while fresh [32.50ms]
+(pass) a busy Slack falls back to the last confirmation [13.58ms]
+(pass) a busy Slack with nothing confirmed fails [5.73ms]
+(pass) a busy Slack past the stale window fails [12.17ms]
+(pass) a confirmation survives a restart and covers a busy Slack [7.06ms]
+(pass) a busy Slack hours after the last check keeps the canvas [9.73ms]
+(pass) a denial forgets the confirmation [7.06ms]
+(pass) listings return before delayed revalidation and share it with direct reads [14.88ms]
+(pass) successful delayed revalidation refreshes the confirmation [12.70ms]
+(pass) busy delayed revalidation does not renew or forget a confirmation [11.70ms]
+(pass) expiry during revalidation blocks later listings and rejects a busy provider [15.72ms]
+(pass) background revalidation ends with its service scope [7.29ms]
+(pass) a listing waits for Slack when nothing is confirmed [3.76ms]
+(pass) an unconfirmed listing waits for delayed provider approval [3.92ms]
+(pass) 40 delayed rechecks share an eight-request limit without blocking listings [15.38ms]
+
+apps/server/tests/documents/document-source-identity.integration.test.ts:
+(pass) document source identity > derives a source from the viewer and uses their own token and auth scopes [29.37ms]
+(pass) document source identity > refuses foreign orgs, wrong remote workspaces, and revoked memberships [9.77ms]
+(pass) document source identity > refuses revoked accounts and lost provider tokens without leaking token details [11.82ms]
+
+apps/server/tests/documents/document-sync-api.integration.test.ts:
+timestamp=2026-11-26T00:33:30.451Z level=INFO fiber=#1002 message="outbox worker polling"
+timestamp=2026-11-26T00:33:30.456Z level=INFO fiber=#1001 message="worker polling"
+timestamp=2026-11-26T00:33:30.934Z level=INFO fiber=#1295 message="chat search seed finished" job=ChatBackfill accountId=chac_t18p2mcg02vvxteyzsd5 workspaceId=chws_zwm1wph4qr6sdr38ax0f calls=1 group=chat:chws_zwm1wph4qr6sdr38ax0f:search conversations=1
+timestamp=2026-11-26T00:33:31.216Z level=INFO fiber=#1480 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_zwm1wph4qr6sdr38ax0f group=chat:chws_zwm1wph4qr6sdr38ax0f:history
+timestamp=2026-11-26T00:33:31.236Z level=INFO fiber=#1490 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_zwm1wph4qr6sdr38ax0f group=chat:chws_zwm1wph4qr6sdr38ax0f:history
+timestamp=2026-11-26T00:33:32.146Z level=INFO fiber=#1592 message="session organization healed" traceId=1b1cb310f6e5b53772c34eabe4e91136 organizationId=Yzps8LO1qajRsthwCs8kAxzBE0fqAX3o previous=null userId=HRMyedf7nRp2jsf4VjkUGVsLiQclWEgm
+(pass) Slack document HTTP integration > imports, refreshes, publishes and preserves newer typing with real provider readback [7106.70ms]
+timestamp=2026-11-26T00:33:37.893Z level=INFO fiber=#2327 message="chat search seed finished" job=ChatBackfill accountId=chac_d53qw91m5y5qdf3112j8 workspaceId=chws_naynttcetha22q8bj87d calls=1 group=chat:chws_naynttcetha22q8bj87d:search conversations=1
+timestamp=2026-11-26T00:33:39.295Z level=INFO fiber=#2570 message="session organization healed" traceId=f769211efc1e36d02a2c3c42d6af6e73 organizationId=DP5xVjeFd9juGBswBo3tQIfglkx6bDJ1 previous=null userId=7Omui4K5w688U5B1CisIG1mOjJXCHwmT
+timestamp=2026-11-26T00:33:41.050Z level=INFO fiber=#2797 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_naynttcetha22q8bj87d group=chat:chws_naynttcetha22q8bj87d:history
+timestamp=2026-11-26T00:33:41.150Z level=INFO fiber=#2815 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_naynttcetha22q8bj87d group=chat:chws_naynttcetha22q8bj87d:history
+(pass) Slack document HTTP integration > a Slack file_change refreshes the canvas and tells open clients who edited it [5596.05ms]
+timestamp=2026-11-26T00:33:45.578Z level=INFO fiber=#3477 message="chat search seed finished" job=ChatBackfill accountId=chac_ps5993twgycn86b6gdfh workspaceId=chws_4779ka02m87kgxf4k3kf calls=1 group=chat:chws_4779ka02m87kgxf4k3kf:search conversations=1
+timestamp=2026-11-26T00:33:46.296Z level=INFO fiber=#3663 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_4779ka02m87kgxf4k3kf group=chat:chws_4779ka02m87kgxf4k3kf:history
+timestamp=2026-11-26T00:33:46.383Z level=INFO fiber=#3673 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_4779ka02m87kgxf4k3kf group=chat:chws_4779ka02m87kgxf4k3kf:history
+timestamp=2026-11-26T00:33:46.706Z level=INFO fiber=#3775 message="session organization healed" traceId=a89b0e81380e0a94329d6e4b59420901 organizationId=PP1ZSNPx6FcaX5RS2TIyWizGfTKTznm1 previous=null userId=t79gbGMkStiozYmTGN41yELPgI8j6mOl
+(pass) Slack document HTTP integration > brings a Slack edit in as soon as Slack says it changed [3911.81ms]
+timestamp=2026-11-26T00:33:50.015Z level=INFO fiber=#4303 message="chat search seed finished" job=ChatBackfill accountId=chac_m4tq2hwvmkn7n38gse4r workspaceId=chws_hm4813vxcgvs942qvbm8 calls=1 group=chat:chws_hm4813vxcgvs942qvbm8:search conversations=1
+timestamp=2026-11-26T00:33:50.557Z level=INFO fiber=#4459 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_hm4813vxcgvs942qvbm8 group=chat:chws_hm4813vxcgvs942qvbm8:history
+timestamp=2026-11-26T00:33:50.600Z level=INFO fiber=#4469 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_hm4813vxcgvs942qvbm8 group=chat:chws_hm4813vxcgvs942qvbm8:history
+timestamp=2026-11-26T00:33:53.720Z level=INFO fiber=#4601 message="session organization healed" traceId=054fe1b1c2feab9d15ca079091bb1548 organizationId=jvf1Bls88Ou4c7ku5TpOXJrBJ7u1qGWO previous=null userId=PzrMVhMmEzXIglpYDNoCIC8MGuI8wkuy
+(pass) Slack document HTTP integration > merges a Slack edit that lands while an Avazal write is queued [12666.91ms]
+timestamp=2026-11-26T00:34:00.124Z level=INFO fiber=#5383 message="chat search seed finished" job=ChatBackfill accountId=chac_cjvt00jrjqvfc79m0d02 workspaceId=chws_w8hqby2jhcgnnsmcbrse calls=1 group=chat:chws_w8hqby2jhcgnnsmcbrse:search conversations=1
+timestamp=2026-11-26T00:34:01.304Z level=INFO fiber=#5633 message="session organization healed" traceId=9d4f65fdca6bf21c70b9b8b1f8b52120 organizationId=5jVRf28aXyqN8RTJ4nxGDBOVTVMACDpD previous=null userId=QvJ1XkxJtrNavXGHQrK1XjJBiwCdwTA3
+timestamp=2026-11-26T00:34:01.995Z level=INFO fiber=#5749 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_w8hqby2jhcgnnsmcbrse group=chat:chws_w8hqby2jhcgnnsmcbrse:history
+timestamp=2026-11-26T00:34:02.026Z level=INFO fiber=#5759 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_w8hqby2jhcgnnsmcbrse group=chat:chws_w8hqby2jhcgnnsmcbrse:history
+(pass) Slack document HTTP integration > merges a Slack edit to another paragraph without keeping a replaced version [7196.81ms]
+timestamp=2026-11-26T00:34:07.377Z level=INFO fiber=#6380 message="chat search seed finished" job=ChatBackfill accountId=chac_95yvrswd2xs2v2nwc98a workspaceId=chws_kjxkkb6vb865deyhgfnp calls=1 group=chat:chws_kjxkkb6vb865deyhgfnp:search conversations=1
+timestamp=2026-11-26T00:34:08.626Z level=INFO fiber=#6623 message="session organization healed" traceId=cbede44e55a8ca8054dbcef70a7a675a organizationId=u3JMTdY4Bt8g25veOdhqqzbEGM9MCVMY previous=null userId=DcSTP5uVTLV0NE9UPEOIiqLNCGRAixkX
+timestamp=2026-11-26T00:34:08.818Z level=INFO fiber=#6737 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_kjxkkb6vb865deyhgfnp group=chat:chws_kjxkkb6vb865deyhgfnp:history
+timestamp=2026-11-26T00:34:08.834Z level=INFO fiber=#6751 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_kjxkkb6vb865deyhgfnp group=chat:chws_kjxkkb6vb865deyhgfnp:history
+(pass) Slack document HTTP integration > a later Avazal edit wins a clash and keeps Slack's version in history [7210.82ms]
+timestamp=2026-11-26T00:34:14.640Z level=INFO fiber=#7392 message="chat search seed finished" job=ChatBackfill accountId=chac_frq2gkhvseffjkkgmwt9 workspaceId=chws_cs0642d7239e1bksxqcj calls=1 group=chat:chws_cs0642d7239e1bksxqcj:search conversations=1
+timestamp=2026-11-26T00:34:15.757Z level=INFO fiber=#7671 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_cs0642d7239e1bksxqcj group=chat:chws_cs0642d7239e1bksxqcj:history
+timestamp=2026-11-26T00:34:15.782Z level=INFO fiber=#7683 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_cs0642d7239e1bksxqcj group=chat:chws_cs0642d7239e1bksxqcj:history
+timestamp=2026-11-26T00:34:15.783Z level=INFO fiber=#7664 message="session organization healed" traceId=178ebe5c57b71c56988feeaa45328deb organizationId=G9xlBKCqwHTtxZd2EDNKnipkvDiFMCfG previous=null userId=v9YMiYmcOxVozMES8BtlC5sZ2GF0rGGX
+(pass) Slack document HTTP integration > a whole-canvas change in Slack still pauses an append-only write [5388.66ms]
+timestamp=2026-11-26T00:34:19.897Z level=INFO fiber=#8319 message="chat search seed finished" job=ChatBackfill accountId=chac_yxtdb43pqyhfzxshv9tk workspaceId=chws_fecr1f8fmxeq2ea1pxcw calls=1 group=chat:chws_fecr1f8fmxeq2ea1pxcw:search conversations=1
+timestamp=2026-11-26T00:34:21.517Z level=INFO fiber=#8482 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_fecr1f8fmxeq2ea1pxcw group=chat:chws_fecr1f8fmxeq2ea1pxcw:history
+timestamp=2026-11-26T00:34:21.534Z level=INFO fiber=#8492 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_fecr1f8fmxeq2ea1pxcw group=chat:chws_fecr1f8fmxeq2ea1pxcw:history
+timestamp=2026-11-26T00:34:22.974Z level=INFO fiber=#8616 message="session organization healed" traceId=0c4eb01e7547d7f4d34dcb525aef8e18 organizationId=3apGgqWx8oVPhukUsFQ0nKUUPgZyhxq2 previous=null userId=VAsp6i5Ba7AP8GqPzCnCvI5UmcOE7c7A
+timestamp=2026-11-26T00:34:24.223Z level=WARN fiber=#8004 message="Slack canvas write failed" step=InsertAfter error=OutcomeUnknown
+timestamp=2026-11-26T00:34:24.223Z level=WARN fiber=#8004 message="Document publish outcome unknown" cause="DocumentStorageFailed: { \"reason\": \"Slack may have applied this edit. Readback is required before retrying.\" }
+    at documentError (/tmp/hoplite/workspace/apps/server/src/adapters/document-sources.ts:59:14)
+    at DocumentProviders.applyStep (/tmp/hoplite/workspace/apps/server/src/adapters/document-sources.ts:149:24)
+    at DocumentSync.process (/tmp/hoplite/workspace/packages/documents/src/publish/publish-worker.ts:105:20)" operationId=dop_rzz9c4tfmgaycjngxrtg
+(pass) Slack document HTTP integration > recovers an applied write with a lost response without resending it [8254.21ms]
+timestamp=2026-11-26T00:34:28.125Z level=INFO fiber=#9341 message="chat search seed finished" job=ChatBackfill accountId=chac_k4h8y6tt41zpxxn1zvg6 workspaceId=chws_e72ryw3jaxwrysa69706 calls=1 group=chat:chws_e72ryw3jaxwrysa69706:search conversations=1
+timestamp=2026-11-26T00:34:30.198Z level=INFO fiber=#9634 message="session organization healed" traceId=ee6536e8bba25d0fbd84fb61fef73734 organizationId=ubzjqsiQFJkEiB1KCIm64FAlOYfwvGK9 previous=null userId=bVI4xCxtnGhxEEVMmK7TzAhfZZWWZInJ
+timestamp=2026-11-26T00:34:30.238Z level=INFO fiber=#9682 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_e72ryw3jaxwrysa69706 group=chat:chws_e72ryw3jaxwrysa69706:history
+timestamp=2026-11-26T00:34:30.253Z level=INFO fiber=#9690 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_e72ryw3jaxwrysa69706 group=chat:chws_e72ryw3jaxwrysa69706:history
+timestamp=2026-11-26T00:34:32.013Z level=WARN fiber=#9023 message="Slack canvas write failed" step=Append error=OutcomeUnknown
+timestamp=2026-11-26T00:34:32.013Z level=WARN fiber=#9023 message="Document publish outcome unknown" cause="DocumentStorageFailed: { \"reason\": \"Slack may have applied this edit. Readback is required before retrying.\" }
+    at documentError (/tmp/hoplite/workspace/apps/server/src/adapters/document-sources.ts:59:14)
+    at DocumentProviders.applyStep (/tmp/hoplite/workspace/apps/server/src/adapters/document-sources.ts:149:24)
+    at DocumentSync.process (/tmp/hoplite/workspace/packages/documents/src/publish/publish-worker.ts:105:20)" operationId=dop_8fjd5gp3prkfanmgrvz5
+(pass) Slack document HTTP integration > keeps uncertain appends blocked without replaying them [6599.44ms]
+timestamp=2026-11-26T00:34:34.753Z level=INFO fiber=#10362 message="chat search seed finished" job=ChatBackfill accountId=chac_zb2wc0196xpww52cnb82 workspaceId=chws_zxsqfbqrx2k5jxcmnjyf calls=1 group=chat:chws_zxsqfbqrx2k5jxcmnjyf:search conversations=1
+timestamp=2026-11-26T00:34:36.443Z level=INFO fiber=#10536 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_zxsqfbqrx2k5jxcmnjyf group=chat:chws_zxsqfbqrx2k5jxcmnjyf:history
+timestamp=2026-11-26T00:34:36.470Z level=INFO fiber=#10546 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_zxsqfbqrx2k5jxcmnjyf group=chat:chws_zxsqfbqrx2k5jxcmnjyf:history
+timestamp=2026-11-26T00:34:37.360Z level=INFO fiber=#10648 message="session organization healed" traceId=f1883d627e44098f779290e193b57982 organizationId=nDAR7nF8Msj40DZm541pl5kqaHWhFCL6 previous=null userId=3I3dQS0Zi2Zb0SxJGyadYO1bUGqb01sQ
+timestamp=2026-11-26T00:34:38.616Z level=WARN fiber=#10025 message="Slack canvas write failed" step=ReplaceBlock error=no_permission
+timestamp=2026-11-26T00:34:38.616Z level=WARN fiber=#10025 message="Document publish step rejected" reason="Slack refused this edit without changing the canvas" step=0 operationId=dop_18806m3n68vpk0tjnsyx
+timestamp=2026-11-26T00:34:42.210Z level=WARN fiber=#10025 message="Slack canvas write failed" step=ReplaceBlock error=no_permission
+timestamp=2026-11-26T00:34:42.210Z level=WARN fiber=#10025 message="Document publish step rejected" reason="Slack refused this edit without changing the canvas" step=0 operationId=dop_kddjw0t1kpqee42bkwc3
+(pass) Slack document HTTP integration > fails a definitively rejected edit without locking future publishing [8394.73ms]
+timestamp=2026-11-26T00:34:43.137Z level=INFO fiber=#11435 message="chat search seed finished" job=ChatBackfill accountId=chac_mtgd8vjc3x83gne7v0nr workspaceId=chws_9meq92xnvbvxz1xy6bsg calls=1 group=chat:chws_9meq92xnvbvxz1xy6bsg:search conversations=1
+timestamp=2026-11-26T00:34:44.574Z level=INFO fiber=#11680 message="session organization healed" traceId=3e0cb7fec2ff0f863eeb63454615c1c6 organizationId=RXYRLbUmncRHjD4WHLSBFAaibOhhWfgh previous=null userId=njWA4h7nVV9AOm1ehgpGbVjekge4q6tp
+timestamp=2026-11-26T00:34:45.139Z level=INFO fiber=#11784 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_9meq92xnvbvxz1xy6bsg group=chat:chws_9meq92xnvbvxz1xy6bsg:history
+timestamp=2026-11-26T00:34:45.145Z level=INFO fiber=#11791 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_9meq92xnvbvxz1xy6bsg group=chat:chws_9meq92xnvbvxz1xy6bsg:history
+timestamp=2026-11-26T00:34:45.254Z level=INFO fiber=#11906 message="session organization healed" traceId=7298e8885dc87abbc286c739a4eadece organizationId=ycV3dDHkNm2UzkSGSRjWNJXaTJ9IFhqo previous=null userId=cUoPgnKkoOg878MXDCJfdTUAqDGmFH1i
+(pass) Slack document HTTP integration > denies foreign tenants and publishing without current write scope [3009.90ms]
+timestamp=2026-11-26T00:34:46.152Z level=INFO fiber=#12553 message="chat search seed finished" job=ChatBackfill accountId=chac_h2t5mev44w7hesxrc6yw workspaceId=chws_wq7xmyzda0j9qevjzy2c calls=1 group=chat:chws_wq7xmyzda0j9qevjzy2c:search conversations=1
+timestamp=2026-11-26T00:34:46.570Z level=INFO fiber=#12209 message="reconcile found incomplete threads" conversationId=chcv_wxf0gbphyz3v1a541nyn threads=1
+timestamp=2026-11-26T00:34:48.599Z level=INFO fiber=#12719 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_wq7xmyzda0j9qevjzy2c group=chat:chws_wq7xmyzda0j9qevjzy2c:history
+timestamp=2026-11-26T00:34:48.605Z level=INFO fiber=#12726 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_wq7xmyzda0j9qevjzy2c group=chat:chws_wq7xmyzda0j9qevjzy2c:history
+timestamp=2026-11-26T00:34:51.766Z level=INFO fiber=#12858 message="session organization healed" traceId=e8edb86701e81fe49ea5b8c2b53213a8 organizationId=MRxs42y8EhsQ0Y5V71tFNxlnEbXqGvVL previous=null userId=lbikfX9eW2D9JqrSQHCxTslcAxAipT6m
+timestamp=2026-11-26T00:34:52.043Z level=INFO fiber=#13133 message="session organization healed" traceId=9947b1bbad0eb3feaa2594dbc68a40a5 organizationId=cKcD7sF9mb1HeLq9WULCv0vXP2QloAhH previous=null userId=V1c4LvNEFmtdWucA8syO3ZKFjSy3xJIg
+(pass) Slack document HTTP integration > reopens a canvas when Avazal's channel membership is stale but Slack still allows it [6592.51ms]
+timestamp=2026-11-26T00:34:52.702Z level=INFO fiber=#13707 message="chat search seed finished" job=ChatBackfill accountId=chac_8nbnh1zkf3bf8kme3mab workspaceId=chws_5s78d7hy3p4zna85aj84 calls=1 group=chat:chws_5s78d7hy3p4zna85aj84:search conversations=1
+timestamp=2026-11-26T00:34:52.804Z level=INFO fiber=#13847 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_5s78d7hy3p4zna85aj84 group=chat:chws_5s78d7hy3p4zna85aj84:history
+timestamp=2026-11-26T00:34:53.680Z level=INFO fiber=#13866 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_5s78d7hy3p4zna85aj84 group=chat:chws_5s78d7hy3p4zna85aj84:history
+timestamp=2026-11-26T00:34:53.681Z level=INFO fiber=#13874 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_5s78d7hy3p4zna85aj84 group=chat:chws_5s78d7hy3p4zna85aj84:history
+timestamp=2026-11-26T00:34:58.961Z level=INFO fiber=#14025 message="session organization healed" traceId=a5912c00e32003f19bdcc9b116988d06 organizationId=XZ4PUDLbEPcCaj5myRqvk5WUt2Tc6DwU previous=null userId=46HAUPnULsOSS0xfVfSBL1Sx1sDdYMfr
+(pass) Slack document HTTP integration > lists a connected canvas under its Slack channel [6667.03ms]
+timestamp=2026-11-26T00:34:59.358Z level=INFO fiber=#14566 message="chat search seed finished" job=ChatBackfill accountId=chac_zrybepqnp755h5kc5ec7 workspaceId=chws_c0e4v6kdm5m3581dfkk3 calls=1 group=chat:chws_c0e4v6kdm5m3581dfkk3:search conversations=1
+timestamp=2026-11-26T00:34:59.475Z level=INFO fiber=#14706 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_c0e4v6kdm5m3581dfkk3 group=chat:chws_c0e4v6kdm5m3581dfkk3:history
+timestamp=2026-11-26T00:35:00.282Z level=INFO fiber=#14725 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_c0e4v6kdm5m3581dfkk3 group=chat:chws_c0e4v6kdm5m3581dfkk3:history
+timestamp=2026-11-26T00:35:06.198Z level=INFO fiber=#14874 message="session organization healed" traceId=8afbe609edaf101684347cce70aa8940 organizationId=SnrfCE4mad5JMmqhTAXQC3igHxAikgVc previous=null userId=i8Xv9jVj0XkRdXD5WYaURy903JVWPhfV
+(pass) Slack document HTTP integration > a rate-limited Slack keeps listing a canvas confirmed earlier [7350.41ms]
+timestamp=2026-11-26T00:35:06.888Z level=INFO fiber=#15463 message="chat search seed finished" job=ChatBackfill accountId=chac_mjeb5f9dhxzje6rxesy6 workspaceId=chws_8vtgncwme1wzj7cr7n5t calls=1 group=chat:chws_8vtgncwme1wzj7cr7n5t:search conversations=1
+timestamp=2026-11-26T00:35:07.072Z level=INFO fiber=#15603 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_8vtgncwme1wzj7cr7n5t group=chat:chws_8vtgncwme1wzj7cr7n5t:history
+timestamp=2026-11-26T00:35:07.116Z level=INFO fiber=#15613 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_8vtgncwme1wzj7cr7n5t group=chat:chws_8vtgncwme1wzj7cr7n5t:history
+timestamp=2026-11-26T00:35:13.376Z level=INFO fiber=#15771 message="session organization healed" traceId=ebb1cbf9385386e33cf6709cb9bb664d organizationId=Bj7WrsUTmA8iURKaJ4wDktGE2Libejlq previous=null userId=PE8zVC0ehAxKKvA53VMB20wHsRpMrxrZ
+(pass) Slack document HTTP integration > revoking source access hides cached content, history and file names [7145.29ms]
+
+apps/server/tests/documents/document-list-credentials.integration.test.ts:
+timestamp=2026-11-26T00:35:14.521Z level=INFO fiber=#16515 message="outbox worker polling"
+timestamp=2026-11-26T00:35:14.523Z level=INFO fiber=#16514 message="worker polling"
+timestamp=2026-11-26T00:35:15.033Z level=INFO fiber=#16817 message="chat search seed finished" job=ChatBackfill accountId=chac_56cvzg0g3m541et76j2k workspaceId=chws_c4q46z6wmg1g6mkv77jj calls=1 group=chat:chws_c4q46z6wmg1g6mkv77jj:search conversations=1
+timestamp=2026-11-26T00:35:15.233Z level=INFO fiber=#16995 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_c4q46z6wmg1g6mkv77jj group=chat:chws_c4q46z6wmg1g6mkv77jj:history
+timestamp=2026-11-26T00:35:15.248Z level=INFO fiber=#17002 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_c4q46z6wmg1g6mkv77jj group=chat:chws_c4q46z6wmg1g6mkv77jj:history
+timestamp=2026-11-26T00:35:16.172Z level=INFO fiber=#17104 message="session organization healed" traceId=97044a77142d60e9b2f98a44ee740202 organizationId=X4vyQnqWgWKfkafWoC379NLyMGyVQEAH previous=null userId=VsSRGqBRm5TPiKlL93wjdzjk7H7LOMoW
+(pass) document listing credentials > applies a denied source recheck to the same stale listing [1869.02ms]
+timestamp=2026-11-26T00:35:16.705Z level=INFO fiber=#17715 message="chat search seed finished" job=ChatBackfill accountId=chac_jtvv0ycnxqkajnr1612x workspaceId=chws_a66dfff9j5e2jjw0cr18 calls=1 group=chat:chws_a66dfff9j5e2jjw0cr18:search conversations=1
+timestamp=2026-11-26T00:35:16.936Z level=INFO fiber=#17809 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_a66dfff9j5e2jjw0cr18 group=chat:chws_a66dfff9j5e2jjw0cr18:history
+timestamp=2026-11-26T00:35:18.287Z level=INFO fiber=#17912 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_a66dfff9j5e2jjw0cr18 group=chat:chws_a66dfff9j5e2jjw0cr18:history
+timestamp=2026-11-26T00:35:22.166Z level=INFO fiber=#18087 message="session organization healed" traceId=afbe9ec3fac109221ce9746a9af7553f organizationId=4LuXg1Wfsosqm1UNNW3yo0sonuU7xeEl previous=null userId=9dVGs7RFUTQ9sdOTMTSxR0TVgyNRwepe
+(pass) document listing credentials > applies a busy source recheck to the same stale listing [5985.07ms]
+timestamp=2026-11-26T00:35:22.655Z level=INFO fiber=#18716 message="chat search seed finished" job=ChatBackfill accountId=chac_myx8djw2nb2e6v0qj21k workspaceId=chws_68dmjc2rkffkge58zfvm calls=1 group=chat:chws_68dmjc2rkffkge58zfvm:search conversations=1
+timestamp=2026-11-26T00:35:23.110Z level=INFO fiber=#18810 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_68dmjc2rkffkge58zfvm group=chat:chws_68dmjc2rkffkge58zfvm:history
+timestamp=2026-11-26T00:35:24.039Z level=INFO fiber=#18937 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_68dmjc2rkffkge58zfvm group=chat:chws_68dmjc2rkffkge58zfvm:history
+timestamp=2026-11-26T00:35:28.260Z level=INFO fiber=#19090 message="session organization healed" traceId=3e7b3a6c73310775191f94c6cb46c9d7 organizationId=NjZoQpntcUV5227Bc5fW5rXnsqOjqk1C previous=null userId=WuzedFMDmeJncV0LOEWlYi6l9reKMA1K
+(pass) document listing credentials > checks revoked credentials before listing a fresh confirmed document [6129.73ms]
+timestamp=2026-11-26T00:35:28.822Z level=INFO fiber=#19737 message="chat search seed finished" job=ChatBackfill accountId=chac_g8j81e8k7xwnmgmf7jzb workspaceId=chws_as5h351w17zjk4rna5ek calls=1 group=chat:chws_as5h351w17zjk4rna5ek:search conversations=1
+timestamp=2026-11-26T00:35:29.854Z level=INFO fiber=#19891 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_as5h351w17zjk4rna5ek group=chat:chws_as5h351w17zjk4rna5ek:history
+timestamp=2026-11-26T00:35:30.005Z level=INFO fiber=#19941 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_as5h351w17zjk4rna5ek group=chat:chws_as5h351w17zjk4rna5ek:history
+timestamp=2026-11-26T00:35:35.372Z level=INFO fiber=#20123 message="session organization healed" traceId=18d30a8abc4b8dcffa3ee53d0885cc57 organizationId=9kOWafwwRErjxQ9YlaSYaZJZfy4MRkPN previous=null userId=E5sZ2WEMqCe4tYVWBLya77ZCbcS9jqsY
+(pass) document listing credentials > checks busy credentials before listing a fresh confirmed document [7112.58ms]
+
+ 37 pass
+ 0 fail
+ 184 expect() calls
+Ran 37 tests across 4 files. [127.73s]

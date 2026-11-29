@@ -1,0 +1,12 @@
+$ bash apps/web/e2e/run.sh "apps/web/e2e/specs/42-todo-sheet-slack.spec.ts" "apps/web/e2e/specs/47-todo-status-picker.spec.ts" --grep "F filters through|status picker keyboard" --output ".hoplite/dropdown-final-e2e"
+NOTICE:  database "e2e_18300" does not exist, skipping
+stack ready web=http://127.0.0.1:42365 server=http://127.0.0.1:42949 db=e2e_18300
+
+Running 3 tests using 1 worker
+
+  -  1 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1147:1 › F filters through three-part chips and ⇧D shows or hides properties
+  ✓  2 apps/web/e2e/specs/47-todo-status-picker.spec.ts:8:3 › status picker keyboard, selection, clear and focus in light (8.9s)
+  ✓  3 apps/web/e2e/specs/47-todo-status-picker.spec.ts:8:3 › status picker keyboard, selection, clear and focus in dark (4.9s)
+
+  1 skipped
+  2 passed (23.3s)

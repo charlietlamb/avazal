@@ -1,0 +1,7 @@
+Auto-merging apps/web/e2e/specs/42-todo-sheet-slack.spec.ts
+Auto-merging docs/design/todo-sheet-v2-spec.md
+Auto-merging packages/chat/src/ports/chat-provider.ts
+CONFLICT (content): Merge conflict in packages/chat/src/ports/chat-provider.ts
+Auto-merging packages/fakes/src/slack/messages/messages.ts
+Auto-merging packages/fakes/src/slack/methods/conversations.ts
+Automatic merge failed; fix conflicts and then commit the result.
