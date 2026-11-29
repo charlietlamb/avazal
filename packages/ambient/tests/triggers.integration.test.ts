@@ -15,6 +15,7 @@ import {
   type TriggerDraft,
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
+import { ConversationId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
@@ -294,6 +295,43 @@ it.live(TriggersTestLive)("triggers", (it) => {
           );
         expect(yield* ids("schedule")).toEqual([saved.id]);
         expect(yield* ids("message")).toEqual([]);
+      })
+  );
+
+  it.effect(
+    "saves a schedule on a connected key with its next slot; the Avazal agent stays refused",
+    () =>
+      Effect.gen(function* () {
+        const { admin } = yield* tenancy("trg-schedule");
+        const triggers = yield* Triggers;
+        const key = yield* connect(admin, true);
+        const schedule: TriggerDraft = {
+          ...draftFor(key.id, "team"),
+          when: {
+            _tag: "Schedule",
+            days: ["monday"],
+            at: "08:00",
+            reads: Array.from({ length: 50 }, (_, index) =>
+              ConversationId.make(`chcv_read_${index}`)
+            ),
+          },
+          routes: [],
+        };
+        const saved = yield* triggers.create(admin, schedule);
+        const [raw] = yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db.select().from(trigger).where(eq(trigger.id, saved.id))
+          )
+        );
+        expect(saved.when).toEqual(schedule.when);
+        expect(raw?.kind).toBe("schedule");
+        expect(raw?.nextRunAt?.getUTCDay()).toBe(1);
+        expect(raw?.nextRunAt?.getTime()).toBeGreaterThan(Date.now());
+        expect(
+          yield* tagOf(
+            triggers.create(admin, { ...schedule, agent: { _tag: "Avazal" } })
+          )
+        ).toBe("AgentUnavailable");
       })
   );
 

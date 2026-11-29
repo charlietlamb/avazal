@@ -1,3 +1,4 @@
+import { TriggerStore } from "@avazal/ambient/repositories/trigger-store";
 import { Preferences } from "@avazal/scheduling/preferences";
 import { Availability } from "@avazal/scheduling/services/availability";
 import { ConfirmMeeting } from "@avazal/scheduling/services/confirm-meeting";
@@ -16,6 +17,7 @@ export const SchedulingApiLive = HttpApiBuilder.group(
       const preferences = yield* Preferences;
       const availability = yield* Availability;
       const meetings = yield* ConfirmMeeting;
+      const triggers = yield* TriggerStore;
 
       return handlers
         .handle("preferences", ({ urlParams }) =>
@@ -30,7 +32,9 @@ export const SchedulingApiLive = HttpApiBuilder.group(
         )
         .handle("rememberTimeZone", ({ payload }) =>
           Effect.flatMap(currentUser, (userId) =>
-            preferences.rememberTimeZone(userId, payload.timeZone)
+            preferences
+              .rememberTimeZone(userId, payload.timeZone)
+              .pipe(Effect.zipRight(triggers.reschedule(userId)), Effect.asVoid)
           ).pipe(Effect.withSpan("SchedulingApi.rememberTimeZone"))
         )
         .handle("suggest", ({ payload }) =>
