@@ -293,8 +293,11 @@ test("Edit opens the described rule in the editor without saving", async ({
   const editor = page.locator('[data-design="trigger-editor"]');
   await expect(editor.getByLabel("Name")).toHaveValue("Morning catch-up");
 
-  await page.reload();
-  await expect(editor.getByLabel("Name")).toHaveValue("Morning catch-up");
+  const reopened = await page.context().newPage();
+  await reopened.goto(page.url());
+  await expect(
+    reopened.locator('[data-design="trigger-editor"]').getByLabel("Name")
+  ).toHaveValue("Morning catch-up");
   expect(posts).toEqual([]);
 });
 
