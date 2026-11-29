@@ -24,8 +24,8 @@ export interface AuthorRow {
   readonly orgExternalId: string | null;
 }
 
-const DIRECT_KINDS: readonly string[] = ["dm", "group", "self"];
-const MACHINE_KINDS: readonly string[] = ["bot", "app", "system"];
+export const DIRECT_KINDS: readonly string[] = ["dm", "group", "self"];
+export const MACHINE_KINDS: readonly string[] = ["bot", "app", "system"];
 
 export const isDirectKind = (kind: string) => DIRECT_KINDS.includes(kind);
 
