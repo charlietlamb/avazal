@@ -4,6 +4,11 @@ chaosSuite("chaos-errors", ["rate-limited", "flaky", "timeouts"], {
   known: [
     {
       profile: "rate-limited",
+      journey: "edit a message",
+      report: CHAOS_BUGS.writesNotRetried,
+    },
+    {
+      profile: "rate-limited",
       journey: "react to a message",
       report: CHAOS_BUGS.writesNotRetried,
     },

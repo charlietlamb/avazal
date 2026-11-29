@@ -14,7 +14,6 @@ import {
   postFrom,
   postMessage,
   RECOVER_MS,
-  roomComposer,
   setChaos,
   shoot,
   slackCalls,
@@ -129,6 +128,9 @@ test("a token revoked mid-session shows reconnect and keeps reading", async ({
     chatSidebar(page).getByRole("button", { name: "Reconnect" })
   ).toBeVisible();
   await expect(message(page, `Welcome to #${room.name}`)).toBeVisible();
-  await expect(roomComposer(page, room)).toBeVisible();
+  await expect(message(page, text)).toContainText(
+    "Not sent. Reconnect Slack to keep going."
+  );
+  await expect(page.getByText("Reconnect Slack to send")).toBeVisible();
   expect(await inSlack(room.channel, text)).toEqual([]);
 });
