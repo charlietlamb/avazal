@@ -38,7 +38,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | `Composer.Footer`, `Hint`, `Cancel`, `Save` | `composer-footer.tsx`, … | "Esc to cancel · ↵ to save", 26px Cancel line, Save brand, "Saving…" on `brand/60`. | 86 |
 | `Composer.Snippet` | `composer-snippet.tsx`, `snippet-dialog.tsx` | The 520px snippet dialog, open while `dialog` is `snippet`. | 85 |
 | Mentions | `packages/ui/src/lib/text/inline-ref.ts`, `rich/*-inline.tsx`, `chat/composer/composer-tokens.ts` | `inlineRefClass(tone)` for the stream inlines and the composer's token spans; `tokenIncludes` picks `attention`; `relabelTokens` fixes labels that load after a draft. | 77, 79, stream |
-| `Composer.Typing` | `chat/stream/typing-indicator.tsx` | The typing line: a 20px row always reserved inside `Composer.Frame` above the card, in channel and thread composers. | channel, thread |
+| `Composer.Typing` | `chat/stream/typing-indicator.tsx` | The typing line: a 20px row absolutely positioned above the card inside `Composer.Frame`, in channel and thread composers. It takes no layout space and paints `panel` only while someone is typing; `StreamFooter` keeps a 20px unmasked spacer before the sticky composer so the newest message never sits under it. | channel, thread |
 | `ComposerSlot` | `chat/composer-slot.tsx`, `composer/notices/*` | Wraps a variant; sending paused, archived or admins only swap it for `Notice variant="card"` in a slot as tall as the composer. | 87 |
 
 ## Composer (77)

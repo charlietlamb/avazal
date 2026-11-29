@@ -27,7 +27,7 @@
     "./repositories/sealed-registry": "./src/repositories/sealed-registry.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {

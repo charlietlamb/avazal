@@ -10,6 +10,7 @@ import type {
 const decodeExternal = Schema.decodeUnknownOption(ExternalId);
 
 const CLEARED = {
+  comments: undefined,
   conversation: undefined,
   item: undefined,
   message: undefined,
@@ -150,5 +151,6 @@ export const panelSearch =
   (panel: ConversationPanel) =>
   <Search extends object>(prev: Search) => ({
     ...prev,
+    comments: undefined,
     panel: panelParam(panel),
   });

@@ -10,9 +10,14 @@ import {
 import { ChatChangedFrame } from "@avazal/schema/chat/live-events";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { EMPTY_RICH_TEXT } from "@avazal/schema/chat/messages/rich-text";
-import { QueryClient, type QueryKey } from "@tanstack/react-query";
+import {
+  QueryClient,
+  type QueryKey,
+  QueryObserver,
+} from "@tanstack/react-query";
 import { Schema } from "effect";
 import { chatKeys } from "@/chat/data/chat-keys";
+import { IDLE_WINDOW, OLDER_PAGE } from "@/chat/messages/message-window";
 import { connectChatEvents } from "@/chat/realtime/chat-event-stream";
 import { resumeRestored } from "@/data/device-cache/resume-points";
 import type { EventStreamSource } from "@/lib/network/event-stream";
@@ -225,6 +230,53 @@ test("a pushed message paints into the open conversation without a refetch", () 
     chatKeys.sidebar(workspaceId),
     chatKeys.activity(workspaceId),
   ]);
+  close();
+});
+
+const history = (length: number) =>
+  Array.from({ length }, (_, index) =>
+    chatMessage(
+      `${index + 1}.0`,
+      new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString()
+    )
+  );
+
+test("arrivals trim a window nobody is reading and leave older pages alone", () => {
+  const live = chatKeys.messages(workspaceId, conversationId);
+  const older = chatKeys.olderPage(
+    workspaceId,
+    conversationId,
+    ExternalId.make("1.0")
+  );
+  const long = history(IDLE_WINDOW + OLDER_PAGE);
+  queryClient.setQueryData(live, page(long));
+  queryClient.setQueryData(older, page(long));
+  const { close, source } = connect();
+  source().onmessage?.(
+    frame(workspaceId, chatMessage("9999.0", "2026-02-01T00:00:00.000Z"))
+  );
+  expect(queryClient.getQueryData<MessagePage>(live)?.messages).toHaveLength(
+    IDLE_WINDOW
+  );
+  expect(queryClient.getQueryData<MessagePage>(older)?.messages).toBe(long);
+  close();
+});
+
+test("arrivals keep the whole window of a conversation on screen", () => {
+  const live = chatKeys.messages(workspaceId, conversationId);
+  queryClient.setQueryData(live, page(history(IDLE_WINDOW + OLDER_PAGE)));
+  const stop = new QueryObserver(queryClient, {
+    queryKey: live,
+    enabled: false,
+  }).subscribe(() => undefined);
+  const { close, source } = connect();
+  source().onmessage?.(
+    frame(workspaceId, chatMessage("9999.0", "2026-02-01T00:00:00.000Z"))
+  );
+  expect(queryClient.getQueryData<MessagePage>(live)?.messages).toHaveLength(
+    IDLE_WINDOW + OLDER_PAGE + 1
+  );
+  stop();
   close();
 });
 

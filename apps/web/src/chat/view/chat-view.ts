@@ -85,6 +85,7 @@ export const searchView = (query = ""): SearchView => ({
 
 export interface ChatSearch {
   readonly box?: DraftsTab;
+  readonly comments?: string;
   readonly conversation?: ConversationId;
   readonly date?: DateFilter;
   readonly details?: DetailsTab;
