@@ -14,16 +14,19 @@ export function TableToolbarAction({
 }) {
   const ref = useShortcutClick<HTMLButtonElement>(shortcut, {});
   return (
-    <Button
-      aria-keyshortcuts={shortcut.toUpperCase()}
-      className={cn("ml-1 gap-2 pr-1.5 pl-2.5", className)}
-      ref={ref}
-      size="mail"
-      variant="brand"
-      {...props}
-    >
-      {children}
-      <KbdChord aria-hidden keys={shortcut} variant="brand-tile" />
-    </Button>
+    <>
+      <span aria-hidden className="mx-1.5 h-4 w-px shrink-0 bg-border" />
+      <Button
+        aria-keyshortcuts={shortcut.toUpperCase()}
+        className={cn("gap-2 pr-1.5 pl-2.5 shadow-action", className)}
+        ref={ref}
+        size="mail"
+        variant="brand"
+        {...props}
+      >
+        {children}
+        <KbdChord aria-hidden keys={shortcut} variant="brand-tile" />
+      </Button>
+    </>
   );
 }

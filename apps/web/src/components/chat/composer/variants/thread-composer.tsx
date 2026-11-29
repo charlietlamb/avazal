@@ -18,6 +18,10 @@ export function ThreadComposer({
     >
       <Composer.Frame expandDropzone>
         <Composer.Suggestions />
+        <Composer.Typing
+          conversationId={conversation.id}
+          threadRootId={rootId}
+        />
         <Composer.Card>
           <Composer.AgentHeader />
           <Composer.Scheduled />
@@ -37,7 +41,6 @@ export function ThreadComposer({
           </Composer.Body>
         </Composer.Card>
       </Composer.Frame>
-      <Composer.Status conversationId={conversation.id} threadRootId={rootId} />
       <Composer.Snippet />
       <Composer.Link />
     </ConversationComposerProvider>

@@ -1,4 +1,5 @@
 import {
+  chatAccount,
   chatConversation,
   chatMembership,
   chatMention,
@@ -8,6 +9,11 @@ import { inArray, sql } from "drizzle-orm";
 import { showsInChannelSql } from "../messages/message-visibility";
 
 const UNREAD_CAP = 100;
+
+const readUntil = sql`coalesce(
+  ${chatMembership.lastReadAt},
+  (select ${chatAccount.createdAt} from ${chatAccount} where ${chatAccount.id} = ${chatMembership.accountId})
+)`;
 
 const visibleInStream = sql`${chatMessage.conversationId} = ${chatConversation.id}
   and ${chatMessage.deletedAt} is null
@@ -23,7 +29,7 @@ export const unreadOf = (
   select count(*)::int from (
     select 1 from ${chatMessage}
     where ${visibleInStream}
-      and ${chatMessage.sentAt} > coalesce(${chatMembership.lastReadAt}, '-infinity'::timestamptz)
+      and ${chatMessage.sentAt} > ${readUntil}
       and ${chatMessage.authorExternalId} is distinct from ${viewer.memberId}
       and ${said}
       and ${extra}

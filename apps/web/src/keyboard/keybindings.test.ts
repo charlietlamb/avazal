@@ -45,16 +45,6 @@ describe("activeKeysOf", () => {
     ]);
   });
 
-  test("turning single keys off drops letters and G sequences but keeps chords", () => {
-    const off = { ...DEFAULT_KEYBOARD, singleKeys: false };
-    expect([
-      activeKeysOf("thread.done", off, true),
-      activeKeysOf("go.chat", off, true),
-      activeKeysOf("go.chat", off, false),
-      activeKeysOf("menu.toggle", off, false),
-    ]).toEqual([[], ["mod+1"], [], ["mod+k"]]);
-  });
-
   test("space numbers follow the apps shown in the rail", () => {
     const spaces = spaceOrderOf(
       featureSwitches({ gmail: false, calendar: false })

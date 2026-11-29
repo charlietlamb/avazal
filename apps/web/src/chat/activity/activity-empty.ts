@@ -6,19 +6,11 @@ export const ACTIVITY_EMPTY: Record<
 > = {
   unread: {
     title: "Nothing unread",
-    description: "Unread channels, DMs, apps and thread replies show up here.",
-  },
-  mentions: {
-    title: "No mentions",
-    description: "Conversations where someone mentions you show up here.",
+    description: "Mentions, DMs, threads and channels show up here.",
   },
   dms: {
-    title: "No unread DMs",
-    description: "Direct messages with something new show up here.",
-  },
-  threads: {
-    title: "No unread threads",
-    description: "Followed threads show up here after their next reply.",
+    title: "No direct messages",
+    description: "Your direct messages show up here.",
   },
   all: {
     title: "No conversations yet",

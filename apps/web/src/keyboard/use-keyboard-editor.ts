@@ -83,7 +83,6 @@ export function useKeyboardEditor() {
       edit,
       loaded,
       overrides,
-      singleKeys: preferences.singleKeyShortcuts,
       spaces,
     },
     actions: {
@@ -114,8 +113,6 @@ export function useKeyboardEditor() {
       reset: (id: ShortcutId) =>
         save(withKeys(overrides, id, defaultKeysOf(id, spaces), spaces)),
       resetAll: () => save({}),
-      setSingleKeys: (singleKeyShortcuts: boolean) =>
-        set({ singleKeyShortcuts }),
       start: (target: KeyTarget) =>
         setEdit({ kind: "recording", target, refused: null }),
     },

@@ -4,16 +4,24 @@ import { useDesktopUpdate } from "@/lib/desktop/use-desktop-update";
 
 export function UpdateButton() {
   const { state, install } = useDesktopUpdate();
-  if (state.status !== "ready") {
+  if (state.status !== "ready" && state.status !== "reinstall") {
     return null;
   }
+  const label =
+    state.status === "ready"
+      ? "Restart to update Avazal"
+      : "Download the new Avazal";
+  const title =
+    state.status === "ready"
+      ? `Restart to update to Avazal ${state.version}`
+      : `Download Avazal ${state.version} and replace this version in Applications`;
   return (
     <Button
-      aria-label="Restart to update Avazal"
+      aria-label={label}
       data-design="update"
       onClick={install}
       size="mail"
-      title={`Restart to update to Avazal ${state.version}`}
+      title={title}
       variant="brand"
     >
       <DownloadSimpleIcon className="size-3.5" weight="bold" />

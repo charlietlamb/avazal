@@ -3,6 +3,7 @@ import {
   type ChatWriteError,
   Rejected,
 } from "@avazal/chat/domain/errors";
+import { isCommentRootSubtype } from "@avazal/chat/domain/messages/comment-root";
 import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
 import type { ExternalId } from "@avazal/schema/chat/ids";
@@ -49,9 +50,8 @@ export const taskCommentsSince =
         (since.getTime() / 1000).toFixed(3)
       );
       const root =
-        result.messages.find(
-          (message) => message.subtype === "list_record_comment"
-        )?.ts ??
+        result.messages.find((message) => isCommentRootSubtype(message.subtype))
+          ?.ts ??
         result.messages.find((message) => message.thread_ts !== undefined)
           ?.thread_ts;
       const rootId = root !== undefined && isTs(root) ? toId(root) : null;
@@ -79,6 +79,9 @@ export const taskCommentTarget =
       const channel = commentChannel(fileId);
       if (channel === null) {
         return yield* NO_COMMENTS;
+      }
+      if (isTs(itemId)) {
+        return { conversationId: channel, rootId: itemId };
       }
       const { messages } = yield* history(channel);
       const root = messages.find(

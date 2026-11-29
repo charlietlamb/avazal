@@ -44,24 +44,15 @@ export function TaskPane({
         position={position}
         task={task}
       />
-      <TaskComments painted={painted} task={task}>
+      <TaskComments key={task.id} painted={painted} task={task}>
         {task.work ? (
-          <TaskWorkHeading
-            field={title}
-            key={task.work.id}
-            task={task}
-            work={task.work}
-          />
+          <TaskWorkHeading field={title} task={task} work={task.work} />
         ) : (
           title && <TaskPaneTitle field={title} task={task} />
         )}
-        <TaskPaneFields key={task.id} task={task} />
-        {painted && task.work && (
-          <TaskDevelopment key={task.id} work={task.work} />
-        )}
-        {painted && task.work && (
-          <TaskDocuments id={task.work.id} key={`documents:${task.work.id}`} />
-        )}
+        <TaskPaneFields task={task} />
+        {painted && task.work && <TaskDevelopment work={task.work} />}
+        {painted && task.work && <TaskDocuments id={task.work.id} />}
       </TaskComments>
     </SidePane>
   );

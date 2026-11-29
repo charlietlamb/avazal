@@ -194,7 +194,8 @@ it.live(ChatApiHarness, 60_000)("chat events", (it) => {
             rootId: root.id,
             memberId: BOARD_ME,
             following: true,
-            lastReadMessageId: null,
+            lastRead: null,
+            rewind: false,
             source: "provider",
           },
         ]);

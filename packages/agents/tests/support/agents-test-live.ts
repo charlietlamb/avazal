@@ -1,20 +1,22 @@
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { agentRun } from "@avazal/db/schema";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Member } from "@avazal/schema/principal";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
-import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
+import { claude } from "../../src/harness/claude/claude";
 import { fakeHarness } from "../../src/harness/fake/fake";
+import { hoplite } from "../../src/harness/hoplite/hoplite";
 import { RunReplies } from "../../src/ports/run-replies";
 import {
-  HarnessKeys,
-  HarnessKeysLive,
-} from "../../src/repositories/harness-keys";
+  Connections,
+  ConnectionsLive,
+} from "../../src/repositories/connections";
 import { RunStoreLive } from "../../src/repositories/run-store";
+import { DeviceRunsLive } from "../../src/services/device-runs";
 import { Harnesses, harnessesOf } from "../../src/services/harnesses";
 import { RunCaptainsLive } from "../../src/services/run-captains";
 import { RunControl, RunControlLive } from "../../src/services/run-control";
@@ -22,6 +24,7 @@ import { RunFeedLive } from "../../src/services/run-feed";
 import { RunImportsLive } from "../../src/services/run-imports";
 import { RunLinksLive } from "../../src/services/run-links";
 import { RunWakeLive } from "../../src/services/run-wake";
+import { RoutineFakeHttp } from "./routine-fake";
 
 export const refreshedRuns: string[] = [];
 export const askedRuns: { runId: string; text: string }[] = [];
@@ -38,16 +41,17 @@ const RecordedReplies = Layer.succeed(
 );
 
 const Support = Layer.mergeAll(
-  Layer.succeed(Harnesses, harnessesOf([fakeHarness()])),
-  FetchHttpClient.layer
+  Layer.succeed(Harnesses, harnessesOf([fakeHarness(), claude, hoplite])),
+  RoutineFakeHttp
 );
 
 const Repositories = Layer.mergeAll(
   RunStoreLive.pipe(Layer.provideMerge(RunWakeLive)),
-  HarnessKeysLive
-).pipe(Layer.provide(Support));
+  ConnectionsLive
+).pipe(Layer.provideMerge(Support));
 
 export const AgentsTestLive = Layer.mergeAll(
+  DeviceRunsLive,
   RunCaptainsLive,
   RunControlLive,
   RunFeedLive,
@@ -71,18 +75,18 @@ export const tenancy = (slug: string) =>
 export const FAKE_KEY = "fake_secret_value_123";
 
 export const connectFake = (member: Member, shared = false) =>
-  Effect.flatMap(HarnessKeys, (keys) =>
-    keys.connect(member, { key: FAKE_KEY, shared })
+  Effect.flatMap(Connections, (connections) =>
+    connections.connect(member, { _tag: "PasteKey", key: FAKE_KEY, shared })
   );
 
 export const startRun = (
   member: Member,
-  credentialId: AgentCredentialId,
+  connectionId: AgentConnectionId,
   prompt = "Check the readme"
 ) =>
   Effect.flatMap(RunControl, (control) =>
     control.start(member, {
-      credentialId,
+      connectionId,
       targetId: "demo",
       prompt,
       source: { _tag: "Direct" },

@@ -14,6 +14,7 @@ import {
 import { channelTypeOf, richTextBlocks } from "./render";
 
 export interface FakeEvent {
+  readonly bot?: boolean;
   readonly event: (typeof EventCallback.Encoded)["event"];
   readonly userIds: readonly string[];
 }

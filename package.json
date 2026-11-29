@@ -90,7 +90,7 @@
     "tailwind-merge": "3.6.0",
     "tailwindcss": "4.3.5",
     "turbo": "^2.8.17",
-    "typescript": "5.9.3",
+    "typescript": "7.0.2",
     "ultracite": "7.8.1",
     "vite": "8.3.8",
     "zod": "4.4.3"
@@ -107,7 +107,7 @@
     "build": "turbo run build",
     "start": "bun --cwd apps/web start",
     "start:server": "bun --cwd apps/server start",
-    "typecheck": "turbo run typecheck typecheck:scripts",
+    "typecheck": "turbo run typecheck typecheck:scripts --concurrency=4",
     "typecheck:scripts": "tsc -p tsconfig.scripts.json",
     "bench:desktop": "bash apps/desktop/bench/run.sh",
     "bench:api": "bun run db:up && bun apps/server/scripts/perf/bench-api.ts",
@@ -141,6 +141,7 @@
     "demo:update": "bash scripts/demo/update.sh",
     "demo:record": "bun apps/web/e2e/demo-videos/cli.ts",
     "bench:sync": "bash apps/server/scripts/perf/bench-sync.sh",
+    "perf:typecheck": "bash scripts/perf/typecheck.sh",
     "bench:chat-search": "bun run db:up && bun --cwd apps/server bench:chat-search",
     "db:up": "docker compose up -d --no-recreate --wait postgres localstack",
     "db:down": "docker compose down",
@@ -161,7 +162,7 @@
     "husky": "catalog:",
     "knip": "catalog:",
     "turbo": "catalog:",
-    "typescript": "catalog:",
+    "typescript": "5.9.3",
     "ultracite": "catalog:"
   },
   "repository": {
@@ -175,5 +176,8 @@
   "homepage": "https://github.com/charlietlamb/avazal#readme",
   "overrides": {
     "prosemirror-model": "1.25.4"
+  },
+  "patchedDependencies": {
+    "effect@3.22.3": "patches/effect@3.22.3.patch"
   }
 }

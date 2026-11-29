@@ -36,7 +36,7 @@ Owner: `apps/web/src/components/chat/sidebar/chat-sidebar-nav.tsx` (`ChatSidebar
 | Count | 11 / 14 regular `ink-faint`, `tabular-nums` (`text-2xs leading-3.5`). Hidden when 0 (slot kept). |
 | New message | compose glyph, "New message", `<KbdKeys keys={["c"]} />` (18px keycap, 11 / 12 medium `ink-muted`). |
 | Notifications | moved to the app rail as the bell tile under Home, as in Slack (shell-nav R01). No sidebar row; on the Notifications view the sidebar shows its tabs and list instead (home-screens "Notifications list in the sidebar"). |
-| Threads | removed: followed threads are the Threads tab in Notifications, as in Slack (Paper page "Activity · Threads tab"). |
+| Threads | removed: followed threads with new replies are the Threads group in the Notifications list (home-screens 19a; Paper "avazal premium", page "Notifications · sidebar nav · round 2", board A). |
 | Drafts & sent | paper-plane glyph, count = drafts. |
 | Files | removed in section 3; files live on each channel's Files tab. |
 | Huddles | removed in section 3 (master shell); opens from ⌘K. |

@@ -81,7 +81,6 @@ describe("chatMenuGroups", () => {
         "always",
         [
           ["Notifications", null],
-          ["Threads", null],
           ["Later", null],
           ["Drafts & sent", null],
           ["Huddles", null],

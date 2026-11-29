@@ -1,4 +1,5 @@
 import type { agentRun } from "@avazal/db/schema";
+import { RunAccess } from "@avazal/schema/agents/connections/access";
 import {
   nextRunState,
   type RunEvent,
@@ -6,7 +7,7 @@ import {
 } from "@avazal/schema/agents/runs/events";
 import { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
 import type {
-  AgentCredentialId,
+  AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
 import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
@@ -20,18 +21,23 @@ export type RunRow = Omit<typeof agentRun.$inferSelect, "title" | "source"> & {
 };
 
 const decodeHarness = Schema.decodeUnknownSync(HarnessId);
+const decodeAccess = Schema.decodeUnknownSync(RunAccess);
 const decodeState = Schema.decodeUnknownSync(RunState);
 const decodeTarget = Schema.decodeUnknownOption(Target);
 const decodeReply = Schema.decodeUnknownOption(ThreadReply);
 
 export const harnessOf = (row: RunRow) => decodeHarness(row.harness);
 
+export const accessOf = (row: Pick<RunRow, "access">) =>
+  decodeAccess(row.access);
+
 export const stateOf = (row: Pick<RunRow, "state">) => decodeState(row.state);
 
 export const viewOf = (row: RunRow): RunView => ({
   id: row.id as AgentRunId,
   harness: harnessOf(row),
-  credentialId: row.credentialId as AgentCredentialId | null,
+  connectionId: row.connectionId as AgentConnectionId | null,
+  access: accessOf(row),
   title: row.title,
   target: Option.getOrNull(decodeTarget(row.target)),
   state: stateOf(row),

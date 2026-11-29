@@ -51,7 +51,7 @@ const VARIANTS = {
     full: "h-8 border-border-subtle border-b",
   },
   contained: {
-    head: "sticky top-0 z-3 bg-panel bg-linear-to-b from-soft to-soft shadow-head-rule",
+    head: "sticky top-0 z-3 bg-panel bg-linear-to-b from-fill-card to-fill-card shadow-head-rule",
     headCell: "self-stretch text-ink-muted not-first:shadow-lane",
     row: "h-auto min-h-9 gap-0 rounded-none px-0 shadow-rule has-focus-visible:bg-alpha-4 data-selected:bg-transparent data-selected:shadow-line",
     cell: "self-stretch not-first:shadow-lane",

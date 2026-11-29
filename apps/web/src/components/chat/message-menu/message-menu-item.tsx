@@ -22,7 +22,7 @@ export function MessageMenuItem({
       className={cn(MENU_ITEM, MESSAGE_MENU_ROW, className)}
       data-shortcut={shortcut}
       onClick={() => {
-        actions?.setOverlay("menu", false);
+        actions?.closeOverlay();
         onSelect();
       }}
     >

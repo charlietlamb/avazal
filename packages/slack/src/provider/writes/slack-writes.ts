@@ -8,7 +8,7 @@ import type {
   SendRequest,
   SentMessage,
 } from "@avazal/chat/ports/chat-provider-types";
-import type { Persona } from "@avazal/schema/agents/identity";
+import type { PostingPlan } from "@avazal/schema/agents/identity-posting";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { Transient } from "@avazal/schema/providers/errors";
@@ -16,9 +16,9 @@ import { type HttpClient, HttpClientRequest } from "@effect/platform";
 import { Clock, Effect, Option, Ref, Schedule, Schema } from "effect";
 import { messageChanges } from "../../mapping/history/from-history";
 import {
+  identityParams,
   messageBlocks,
   messageParams,
-  personaParams,
   threadParams,
   unfurlParams,
 } from "../../mapping/messages/post-params";
@@ -27,6 +27,7 @@ import type { SlackFile } from "../../schemas/messages/file";
 import { SlackMessage } from "../../schemas/messages/message";
 import {
   CompletedUpload,
+  Empty,
   FileInfo,
   PostedMessage,
   UpdatedMessage,
@@ -43,7 +44,7 @@ const SHARE_DELAY = "100 millis";
 export interface WriteDeps {
   readonly call: SessionCall<ChatWriteError>;
   readonly http: HttpClient.HttpClient;
-  readonly persona?: Persona | undefined;
+  readonly plan?: PostingPlan | undefined;
   readonly titles: Ref.Ref<ReadonlyMap<string, string>>;
 }
 
@@ -98,7 +99,7 @@ export const makeWrites = (
   | "unschedule"
   | "upload"
 > &
-  Required<Pick<ChatSession, "uploadTarget">> => {
+  Required<Pick<ChatSession, "uploadTarget" | "ephemeral">> => {
   const { call } = deps;
 
   const info = (file: ExternalId) =>
@@ -198,10 +199,10 @@ export const makeWrites = (
             {
               channel: conversationId,
               client_msg_id: request.clientMessageId,
-              ...messageParams(request.content),
+              ...messageParams(request.content, deps.plan),
               ...threadParams(request),
               ...unfurlParams(request),
-              ...personaParams(deps.persona),
+              ...identityParams(deps.plan),
             },
             PostedMessage
           ),
@@ -236,7 +237,10 @@ export const makeWrites = (
     content: RichText
   ) =>
     Effect.gen(function* () {
-      const params = messageParams(content);
+      const params = {
+        ...messageParams(content, deps.plan),
+        ...identityParams(deps.plan),
+      };
       const { result, self } = yield* call(
         "chat.update",
         { channel: conversationId, ts: messageId, ...params },
@@ -319,8 +323,26 @@ export const makeWrites = (
       return ExternalId.make(result.file_id);
     });
 
+  const ephemeral = (
+    conversationId: ExternalId,
+    memberId: ExternalId,
+    content: RichText,
+    threadRootId?: ExternalId
+  ) =>
+    call(
+      "chat.postEphemeral",
+      {
+        channel: conversationId,
+        user: memberId,
+        thread_ts: threadRootId,
+        ...messageParams(content),
+      },
+      Empty
+    ).pipe(Effect.asVoid);
+
   return {
     send,
+    ephemeral,
     sentMessage,
     edit,
     upload,

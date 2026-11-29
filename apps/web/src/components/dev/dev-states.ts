@@ -41,6 +41,8 @@ export const AGENTS_STATES = [
   "empty",
   "loading",
   "done",
+  "mac-offline",
+  "browser-fallback",
 ] as const;
 export type AgentsState = (typeof AGENTS_STATES)[number];
 

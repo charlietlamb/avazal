@@ -54,7 +54,7 @@ export function RemindItem() {
               key={preset}
               onClick={() => {
                 later.set(messageKeyOf(state.message), { remindAt: at });
-                actions?.setOverlay("menu", false);
+                actions?.closeOverlay();
               }}
             >
               <span className="flex-1">{label}</span>

@@ -1,8 +1,8 @@
 import { Database } from "@avazal/db/client";
-import { deliveriesOf, isMirrored } from "@avazal/schema/agents/runs/catalog";
+import { accessKindOf } from "@avazal/schema/agents/connections/access";
 import {
   AgentRejected,
-  type CredentialNotFound,
+  type ConnectionNotFound,
   QuestionClosed,
   RunFinished,
   RunNotFound,
@@ -12,7 +12,9 @@ import {
   isFinal,
   type RunEvent,
 } from "@avazal/schema/agents/runs/events";
+import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { routeOf } from "@avazal/schema/agents/runs/routes";
 import type {
   FollowUp,
   RunAnswer,
@@ -22,12 +24,13 @@ import type {
 } from "@avazal/schema/agents/runs/run";
 import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option } from "effect";
-import { isRetryable } from "../harness/harness-error";
-import { RunReplies } from "../ports/run-replies";
-import { HarnessKeys, rejected } from "../repositories/harness-keys";
+import { Array as Arr, Context, Effect, Layer, Match, Option } from "effect";
+import { isRetryable, rejected } from "../harness/harness-error";
+import { RepoAccess, usesRepos } from "../ports/repo-access";
+import { Connections } from "../repositories/connections";
 import { requesterOf } from "../repositories/requesters";
 import {
+  accessOf,
   harnessOf,
   type RunRow,
   stateOf,
@@ -39,7 +42,11 @@ import {
   type RunQuota,
   RunStore,
 } from "../repositories/run-store";
+import { Harnesses } from "./harnesses";
 import { messageRunId } from "./run-ids";
+import { makeSessionOf } from "./run-sessions";
+import { titleFrom } from "./run-title";
+import { SessionLinks, SessionLinksLive } from "./session-links";
 
 export interface RunSnapshotData {
   readonly events: readonly Envelope[];
@@ -71,14 +78,14 @@ export interface RunControlShape {
   readonly start: (
     member: Member,
     draft: RunDraft
-  ) => Effect.Effect<RunView, CredentialNotFound | AgentRejected>;
+  ) => Effect.Effect<RunView, ConnectionNotFound | AgentRejected>;
   readonly startForTrigger: (
     member: Member,
     draft: RunDraft,
     origin: RunOrigin
   ) => Effect.Effect<
     RunView,
-    CredentialNotFound | AgentRejected | DailyRunLimit
+    ConnectionNotFound | AgentRejected | DailyRunLimit
   >;
 }
 
@@ -92,19 +99,9 @@ export class RunControl extends Context.Tag("@avazal/agents/RunControl")<
   RunControlShape
 >() {}
 
-const TITLE_LENGTH = 80;
-
-export const titleFrom = (prompt: string) => {
-  const line = prompt.split("\n").find((text) => text.trim() !== "") ?? prompt;
-  const chars = Array.from(line.trim());
-  return chars.length > TITLE_LENGTH
-    ? `${chars.slice(0, TITLE_LENGTH - 1).join("")}…`
-    : chars.join("");
-};
-
 const runIdFor = (
   organizationId: string,
-  credentialId: string,
+  connectionId: string,
   source: RunSource
 ) =>
   source._tag === "ChatThread" && source.messageId !== undefined
@@ -113,7 +110,7 @@ const runIdFor = (
           organizationId,
           source.conversationId,
           source.messageId,
-          credentialId
+          connectionId
         )
       )
     : makeBrandedId(AgentRunId, "arun");
@@ -133,13 +130,37 @@ const keyGone = () =>
     message: "The agent key for this run was removed.",
   });
 
+const noMessages = () =>
+  new AgentRejected({
+    reason: "rejected",
+    message: "This agent can't take messages here. Open it to reply.",
+  });
+
+const noRoute = () =>
+  new AgentRejected({
+    reason: "rejected",
+    message: "This agent can't start runs with that connection.",
+  });
+
 export const RunControlLive = Layer.effect(
   RunControl,
   Effect.gen(function* () {
     const db = yield* Database;
     const store = yield* RunStore;
-    const keys = yield* HarnessKeys;
-    const replies = yield* RunReplies;
+    const connections = yield* Connections;
+    const harnesses = yield* Harnesses;
+    const repos = yield* RepoAccess;
+    const sessionOf = yield* makeSessionOf;
+    const sessionLinks = yield* SessionLinks;
+
+    const secretsFor = (
+      member: Member,
+      harness: HarnessId,
+      targetId: string | null
+    ) =>
+      targetId !== null && usesRepos(harnesses.get(harness))
+        ? repos.secrets(member.organizationId, targetId)
+        : Effect.succeed({});
 
     const owned = (member: Member, runId: AgentRunId) =>
       store.find(member, runId).pipe(
@@ -158,27 +179,24 @@ export const RunControlLive = Layer.effect(
         if (isFinal(stateOf(row)) || externalId === null) {
           return yield* finished();
         }
-        if (isMirrored(harnessOf(row), row.credentialId)) {
-          return {
-            row,
-            deliver: (message: FollowUp) => replies.ask(row, message.text),
-          };
-        }
-        const opened = yield* keys.open(
-          row.organizationId,
-          row.credentialId ?? ""
+        const route = routeOf(harnessOf(row), accessOf(row));
+        const send = Option.flatMapNullable(
+          yield* sessionOf(row),
+          (client) => client.send
         );
-        return yield* Option.match(opened, {
-          onNone: () => Effect.fail(keyGone()),
-          onSome: ({ client }) =>
-            Effect.succeed({
-              row,
-              deliver: (message: FollowUp) =>
-                client
-                  .send(externalId, message)
-                  .pipe(Effect.mapError(rejected)),
-            }),
-        });
+        if (Option.isNone(route) || Option.isNone(send)) {
+          return yield* Effect.fail(keyGone());
+        }
+        const deliveries = route.value.delivery;
+        if (!Arr.isNonEmptyReadonlyArray(deliveries)) {
+          return yield* Effect.fail(noMessages());
+        }
+        return {
+          row,
+          deliveries,
+          deliver: (message: FollowUp) =>
+            send.value(externalId, message).pipe(Effect.mapError(rejected)),
+        };
       });
 
     const record = (row: RunRow, event: RunEvent) =>
@@ -197,18 +215,27 @@ export const RunControlLive = Layer.effect(
       insert: (run: NewRun) => Effect.Effect<Option.Option<RunRow>, E>
     ) =>
       Effect.gen(function* () {
-        const { view, client } = yield* keys.usable(member, draft.credentialId);
+        const { connection, client } = yield* connections.resolve(
+          member,
+          draft.connectionId
+        );
+        const route = yield* Effect.orElseFail(
+          routeOf(connection.harness, accessKindOf(connection.access)),
+          noRoute
+        );
         const requester = yield* requesterOf(db, member);
         const title = draft.title?.trim() || titleFrom(draft.prompt);
         const target =
-          view.targets.find((candidate) => candidate.id === draft.targetId) ??
-          null;
+          connection.targets.find(
+            (candidate) => candidate.id === draft.targetId
+          ) ?? null;
         const created = yield* insert({
           id,
           organizationId: member.organizationId,
           requesterUserId: member.userId,
-          credentialId: view.id,
-          harness: view.harness,
+          connectionId: connection.id,
+          access: accessKindOf(connection.access),
+          harness: connection.harness,
           title,
           target,
           state: "queued",
@@ -251,7 +278,11 @@ export const RunControlLive = Layer.effect(
             targetId: draft.targetId,
             captainId: draft.captainId ?? null,
             requester,
-            secrets: {},
+            secrets: yield* secretsFor(
+              member,
+              connection.harness,
+              draft.targetId
+            ),
           })
           .pipe(
             Effect.tapError((error) =>
@@ -272,15 +303,21 @@ export const RunControlLive = Layer.effect(
             Effect.mapError(rejected)
           );
         yield* store.attach(id, external);
-        yield* store.wake(id);
-        if (view.status === "broken") {
-          yield* keys.mark(view.id, "ok");
-        }
-        return viewOf({
+        const attached = {
           ...row,
           externalId: external.id,
           externalUrl: external.url,
-        });
+        };
+        yield* Match.value(route.transport).pipe(
+          Match.whenOr("stream", "poll", () => store.wake(id)),
+          Match.when("push", () => store.stop(id)),
+          Match.when("link", () => sessionLinks.expect(attached)),
+          Match.exhaustive
+        );
+        if (connection.status === "broken") {
+          yield* connections.mark(connection.id, "ok");
+        }
+        return viewOf(attached);
       });
 
     const start = Effect.fn("RunControl.start")(function* (
@@ -289,7 +326,7 @@ export const RunControlLive = Layer.effect(
     ) {
       const id = yield* runIdFor(
         member.organizationId,
-        draft.credentialId,
+        draft.connectionId,
         draft.source
       );
       return yield* launch(member, draft, id, store.create);
@@ -307,8 +344,7 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId,
       message: FollowUp
     ) {
-      const { row, deliver } = yield* live(member, runId);
-      const deliveries = deliveriesOf(harnessOf(row), row.credentialId);
+      const { row, deliver, deliveries } = yield* live(member, runId);
       const delivery = deliveries.includes(message.delivery)
         ? message.delivery
         : deliveries[0];
@@ -329,7 +365,7 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId,
       reply: RunAnswer
     ) {
-      const { row, deliver } = yield* live(member, runId);
+      const { row, deliver, deliveries } = yield* live(member, runId);
       const events = yield* store.events(row.organizationId, row.id, 0);
       const has = (tag: "Asked" | "Answered") =>
         events.some(
@@ -341,7 +377,7 @@ export const RunControlLive = Layer.effect(
       }
       yield* deliver({
         text: reply.answer,
-        delivery: deliveriesOf(harnessOf(row), row.credentialId)[0],
+        delivery: deliveries[0],
       });
       const requester = yield* requesterOf(db, member);
       yield* record(row, {
@@ -360,12 +396,12 @@ export const RunControlLive = Layer.effect(
       if (isFinal(stateOf(row))) {
         return;
       }
-      const opened = yield* keys.open(
-        row.organizationId,
-        row.credentialId ?? ""
+      const stop = Option.flatMapNullable(
+        yield* sessionOf(row),
+        (client) => client.cancel
       );
-      if (Option.isSome(opened) && row.externalId !== null) {
-        yield* opened.value.client.cancel(row.externalId).pipe(
+      if (Option.isSome(stop) && row.externalId !== null) {
+        yield* stop.value(row.externalId).pipe(
           Effect.catchIf(
             (error) => !isRetryable(error),
             (error) =>
@@ -400,4 +436,4 @@ export const RunControlLive = Layer.effect(
       cancel,
     });
   })
-);
+).pipe(Layer.provideMerge(SessionLinksLive));

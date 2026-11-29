@@ -2285,6 +2285,18 @@ const desktopThroughFake = async (page: Page, asked: DesktopAsk[]) => {
           ? succeeded(viewId)
           : refused(String(saved.error));
       }
+      if (input._tag === "SetListItemArchived") {
+        const set = await slackApi(
+          token,
+          input.archived === true
+            ? "lists.records.archive"
+            : "lists.records.restore",
+          { list_id: String(input.fileId), id: String(input.itemId) }
+        );
+        return set.ok === true
+          ? succeeded(undefined)
+          : refused(String(set.error));
+      }
       if (input._tag === "ReadListComments") {
         const fileId = String(input.fileId);
         const read = await slackApi(token, "conversations.replies", {
@@ -2356,6 +2368,52 @@ test("inside the desktop app the pane reads and posts comments through its Slack
   );
   await page.reload();
   await expect(pane.getByText(REPLY)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+});
+
+const archivedInSlack = async () => {
+  const token = await slackControl<string>("/token", { user: SLACK.alice });
+  const read = await slackApi(token, "slackLists.items.list", {
+    list_id: list.id,
+    archived: "true",
+  });
+  return (read.items as readonly { readonly id: string }[]).map(
+    (item) => item.id
+  );
+};
+
+test("inside the desktop app archiving an item archives it in Slack and restoring brings it back", async ({
+  page,
+}) => {
+  const asked: DesktopAsk[] = [];
+  await desktopThroughFake(page, asked);
+  await openList(page);
+  const title = "Book the parity run";
+  const [, itemId = ""] = list.itemIds;
+  const target = row(page, title);
+  await target.hover();
+  await target.getByRole("button", { name: "Item actions" }).click();
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await expect(target).toHaveCount(0);
+  await expect(async () => {
+    expect(await archivedInSlack()).toEqual([itemId]);
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  expect(
+    asked.find((entry) => entry.channel === "SetListItemArchived")?.input
+  ).toEqual(
+    expect.objectContaining({ fileId: list.id, itemId, archived: true })
+  );
+  await page.reload();
+  await page.getByRole("tab", { name: ARCHIVED_1 }).click();
+  await expect(target).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await target.locator('[data-design="todo-title"] button[data-cell]').focus();
+  await page.keyboard.press("a");
+  await expect(page.getByText("Restored", { exact: true })).toBeVisible();
+  await expect(async () => {
+    expect(await archivedInSlack()).toEqual([]);
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await page.reload();
+  await expect(row(page, title)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await expect(page.getByRole("tab", { name: ARCHIVED })).toHaveCount(0);
 });
 
 interface FakeView {

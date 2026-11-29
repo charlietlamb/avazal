@@ -34,7 +34,7 @@ export function useTriggerMeta() {
       scope === "team" ? admin : ownerId === userId,
     credentials,
     harnessOf: (pick: AgentPick | null) =>
-      credentials.find(({ id }) => id === pick?.credentialId)?.harness ?? null,
+      credentials.find(({ id }) => id === pick?.connectionId)?.harness ?? null,
     ownerOf: (ownerId: string) =>
       organization?.members.find((member) => member.userId === ownerId)?.user ??
       null,

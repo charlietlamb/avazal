@@ -35,6 +35,7 @@ export interface SealedTableSpec<
   readonly lookups?: { readonly [K in L]: LookupSpec<C> };
   readonly rowId: readonly Columns<T>[];
   readonly scope: readonly [string, (id: string) => KeyScope];
+  readonly sealedAs?: string;
   readonly search?: SearchSpec<C>;
 }
 
@@ -133,7 +134,7 @@ export const sealedTable = <
       ])
     ),
     aad: (cell, row) =>
-      `${name}:${columns[cell]?.name ?? cell}:${rowIdOf(row)}`,
+      `${spec.sealedAs ?? name}:${columns[cell]?.name ?? cell}:${rowIdOf(row)}`,
     scopeOf: (row) => toScope(String(row[scopeKey])),
     matches: (cells, query, tags = []) => {
       const search = spec.search;

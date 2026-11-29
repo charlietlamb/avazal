@@ -12,7 +12,8 @@ import {
 } from "../chat";
 
 const CONVERSATION_URL = /conversation=chcv_/;
-const THREADS_TAB_URL = /tab=threads/;
+const ALL_URL = /tab=all/;
+const SHOW_UNREAD = "Show unread";
 const STAMP = Date.now();
 const LATER_ROW = /^Later/;
 const REPLIES_URL = /\/replies(\?|$)/;
@@ -294,29 +295,29 @@ test("the emoji picker heading hides emoji scrolling under it", async ({
     .toEqual({ covered: true, frosted: true });
 });
 
-test("each Activity tab lists its rows", async ({ browser, page }) => {
+test("Notifications lists mentions, DMs, threads and channels in one list", async ({
+  browser,
+  page,
+}) => {
   await prepareChat(browser);
   await openNotifications(page);
   const sidebar = chatSidebar(page);
-  const tabs = sidebar.getByRole("navigation", {
+  const list = sidebar.getByRole("navigation", {
     name: "Notifications",
     exact: true,
   });
-  const list = sidebar.getByRole("navigation", {
-    name: "Notifications conversations",
-  });
-  const listed = (name: string) => list.getByRole("link", { name });
-  await expect(listed("customers")).toBeVisible();
-  await expect(listed("billing-approvals")).toBeVisible();
-  await tabs.getByRole("link", { name: "Mentions" }).click();
-  await expect(listed("design")).toBeVisible();
-  await expect(listed("customers")).toBeHidden();
-  await tabs.getByRole("link", { name: "Threads" }).click();
-  await expect(page).toHaveURL(THREADS_TAB_URL);
-  await expect(list).toBeHidden();
+  const group = (name: string) => list.getByRole("list", { name });
+  await expect(group("Threads")).toContainText("Deploy approval: billing-api");
   await expect(
-    sidebar.getByRole("navigation", { name: "Followed threads" })
-  ).toContainText("Rollout started.");
+    group("Channels").getByRole("link", { name: "customers" })
+  ).toBeVisible();
+  await sidebar.getByRole("button", { name: SHOW_UNREAD }).click();
+  await page.getByRole("menuitem", { name: "All conversations" }).click();
+  await expect(page).toHaveURL(ALL_URL);
+  await expect(list.getByRole("link", { name: "customers" })).toBeVisible();
+  await expect(
+    list.getByRole("link", { exact: true, name: "design" })
+  ).toBeVisible();
 });
 
 test("search finds a seeded message and opens it", async ({ page }) => {
