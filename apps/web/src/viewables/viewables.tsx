@@ -17,7 +17,6 @@ import { ArtifactBody } from "@/viewables/artifacts/artifact-body";
 import { artifactMeta } from "@/viewables/artifacts/artifact-meta";
 import { VIEWABLE_KINDS } from "@/viewables/viewable-kinds";
 
-/* Chat kinds render inside their conversation's chat scope; artifacts stand alone. */
 type ViewableBody =
   | {
       readonly conversationId: ConversationId;
@@ -124,7 +123,6 @@ const detailOf = (summary: ViewableSummary, now: Date) => {
   }
 };
 
-/* Paper V5: the card's second line, the kind then what helps pick it out. */
 export const viewableMeta = ({ kind, summary }: Viewable, now: Date) => {
   const noun =
     summary._tag === "Artifact"

@@ -33,7 +33,6 @@ function StageImage({
   );
 }
 
-/* Paper V4: the screenshot set, one at a time with a strip to pick from. */
 export function ArtifactImages({
   summary,
 }: {

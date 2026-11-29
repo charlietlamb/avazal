@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
+import { AppReplies } from "@avazal/chat-sync/services/surfaces/app-replies";
 import { ChatWebhooksApi } from "@avazal/schema/chat/api/webhooks";
 import { Transient } from "@avazal/schema/providers/errors";
 import { HttpApi, HttpApiBuilder, HttpServer } from "@effect/platform";
@@ -22,7 +23,8 @@ const status = async (path: string) => {
     Layer.mergeAll(
       HttpApiBuilder.api(HttpApi.make("avazal").add(ChatWebhooksApi)).pipe(
         Layer.provide(ChatWebhooksApiLive),
-        Layer.provide(failingIngest)
+        Layer.provide(failingIngest),
+        Layer.provide(Layer.succeed(AppReplies, { seen: () => Effect.void }))
       ),
       HttpServer.layerContext
     )

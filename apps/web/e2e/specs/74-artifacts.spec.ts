@@ -165,7 +165,6 @@ for (const theme of ["dark", "light"] as const) {
     await expect(
       pagePane.getByRole("heading", { name: TITLES.page, exact: true })
     ).toBeVisible();
-    await expect(pagePane.getByText("Claude").first()).toBeVisible();
     const probe = pagePane
       .frameLocator("[data-artifact-frame]")
       .locator("#probe");
@@ -276,6 +275,7 @@ for (const theme of ["dark", "light"] as const) {
         shown.getByRole("heading", { name: TITLES[kind], exact: true })
       ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
       await expect(shown.getByRole("link", { name: "Open run" })).toBeVisible();
+      await expect(shown.getByText("Claude Code · # general")).toBeVisible();
       await expect(
         shown.locator("[data-viewable-access=workspace]")
       ).toHaveText("Workspace");

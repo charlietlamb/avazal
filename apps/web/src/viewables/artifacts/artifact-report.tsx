@@ -4,7 +4,6 @@ import { Markdown } from "@/components/agents/thread/markdown";
 import { artifactTextQuery } from "@/viewables/artifacts/artifact-queries";
 import { ArtifactUnavailable } from "@/viewables/artifacts/artifact-unavailable";
 
-/* Paper V4: a report reads like a message, through the same markdown renderer. */
 export function ArtifactReport({
   summary,
 }: {

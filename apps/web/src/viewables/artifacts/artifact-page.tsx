@@ -25,7 +25,6 @@ const VIEWPORTS = [
 
 type Viewport = (typeof VIEWPORTS)[number]["id"];
 
-/* Paper V1: the agent's page, sandboxed, with reload and a desktop or phone width. */
 export function ArtifactPage({
   summary,
 }: {

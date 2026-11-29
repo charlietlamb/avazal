@@ -7,7 +7,6 @@ import { artifactMeta } from "@/viewables/artifacts/artifact-meta";
 import { ViewableLink } from "@/viewables/viewable-link";
 import { ViewableTile } from "@/viewables/viewable-tile";
 
-/* Paper V5: what a run made, one row each, opening in the panel; ⌘-click opens the web link. */
 export function RunArtifacts({
   artifacts,
   className,

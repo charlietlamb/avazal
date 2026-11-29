@@ -8,7 +8,6 @@ import type { ChatView } from "@/chat/view/chat-view";
 import { ChatScope } from "@/components/chat/shell/chat-scope";
 import { useChatDirectoryValue } from "@/components/chat/shell/use-chat-directory-value";
 
-/* The chat directory a chat viewable's body reads, without the chat screen around it. */
 export function ViewableScope({
   children,
   conversationId,

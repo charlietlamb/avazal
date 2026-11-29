@@ -6,6 +6,7 @@ import {
   HttpServer,
 } from "@effect/platform";
 import { Effect, Layer } from "effect";
+import { SlackLinksLive } from "../agents/slack-links";
 import { errorEnvelope } from "../http/error-envelope";
 import { makeHeavyGate } from "../http/heavy-gate";
 import { serverTiming } from "../http/server-timing";
@@ -118,7 +119,7 @@ const GroupsLive = Layer.mergeAll(
   NoticesApiLive,
   ChatWriteApiLive,
   RealtimeApiLive,
-  ChatWebhooksApiLive,
+  ChatWebhooksApiLive.pipe(Layer.provide(SlackLinksLive)),
   GithubWebhooksApiLive,
   LinearWebhooksApiLive,
   WebhooksApiLive

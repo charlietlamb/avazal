@@ -1,6 +1,3 @@
-/* Paper V0: a page runs with no network and no way back to Avazal. The iframe's
-   sandbox gives it an opaque origin (no cookies, storage or parent access); this
-   policy shuts every request so nothing it holds can leave. */
 export const ARTIFACT_PAGE_POLICY = [
   "default-src 'none'",
   "script-src 'unsafe-inline'",

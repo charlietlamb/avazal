@@ -7,7 +7,6 @@ import { DownloadIcon } from "@/components/chat/chat-icons";
 
 const PDF = "application/pdf";
 
-/* Paper V4: a file is a download row, with the PDF itself below when it is one. */
 export function ArtifactFile({
   summary,
 }: {

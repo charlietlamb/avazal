@@ -12,7 +12,6 @@ import { viewableMeta, viewableOf } from "@/viewables/viewables";
 
 const CardedLinksContext = createContext(false);
 
-/* True in a message that unfurls its viewable links as cards, so their inline pills step aside. */
 export const useCardedLinks = () => use(CardedLinksContext);
 
 export function CardedLinks({ children }: { readonly children: ReactNode }) {
@@ -70,7 +69,6 @@ const viewableLinksOf = (content: RichText) =>
     return isViewableRef(ref) && ref !== null ? [{ ref, url }] : [];
   });
 
-/* Paper V5: every canvas, to-do or artifact a message links to unfurls as one compact card. */
 export function ViewableCards({ content }: { readonly content: RichText }) {
   const links = viewableLinksOf(content);
   return links.length === 0 ? null : (

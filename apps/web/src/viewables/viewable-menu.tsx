@@ -35,7 +35,6 @@ function SourceItem({ viewable }: { readonly viewable: Viewable }) {
   );
 }
 
-/* Paper V1: the header's overflow, for what the row of icons leaves out. */
 export function ViewableMenu({ viewable }: { readonly viewable: Viewable }) {
   const { summary } = viewable;
   return (

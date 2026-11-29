@@ -9,7 +9,6 @@ const chunk = (type: string, data: Buffer) => {
   return Buffer.concat([length, body, crc]);
 };
 
-/* A flat phone-sized screenshot with a header band, so the set reads as screens. */
 export const screenshotPng = (
   width: number,
   height: number,
@@ -48,7 +47,6 @@ export const PDF = Buffer.from(
   ].join("\n")
 ).toString("base64");
 
-/* Everything a page might try in order to reach Avazal, written into the page itself. */
 export const PROBE_PAGE = `<!doctype html>
 <html><head><style>body{font:14px system-ui;margin:24px;color:#17171a}</style></head>
 <body><h1>Pricing page preview</h1><pre id="probe">probing</pre><pre id="network">pending</pre>

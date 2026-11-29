@@ -2,7 +2,6 @@ import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import { AgentMark } from "@/components/agents/agent-mark";
 
-/* Paper V4: where an artifact came from, the agent that made it, in the header. */
 export function AgentSource({
   summary,
 }: {
