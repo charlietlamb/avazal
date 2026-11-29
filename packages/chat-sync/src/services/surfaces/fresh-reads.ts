@@ -153,10 +153,11 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
     const prepareSeed = (fileId: ExternalId) =>
       Effect.gen(function* () {
         const version = yield* versionOf(fileId).pipe(serialize);
-        return (
+        return <R = never>(
           accountId: ChatAccountId,
           value: A,
-          editor: ExternalId | undefined
+          editor: ExternalId | undefined,
+          persist: Effect.Effect<void, never, R> = Effect.void
         ) =>
           Effect.gen(function* () {
             if ((yield* versionOf(fileId)) !== version) {
@@ -170,8 +171,13 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
             yield* Ref.update(echoes, (all) =>
               new Map(all).set(fileId, { at, editor })
             );
+            yield* persist;
             return true;
-          }).pipe(serialize);
+          }).pipe(
+            Effect.onError(() => invalidate(fileId)),
+            Effect.uninterruptible,
+            serialize
+          );
       });
 
     return { changed, forget, forgetAll, patch, prepareSeed, read };

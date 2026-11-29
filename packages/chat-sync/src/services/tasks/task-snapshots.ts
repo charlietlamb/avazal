@@ -83,25 +83,29 @@ export const taskSnapshots = Effect.gen(function* () {
       const rows = content.tasks.map(
         (task): TaskRow => taskRowOf(task, content.fields)
       );
-      if (
-        seed !== undefined &&
-        !(yield* seed(read.value.accountId, content, editorId))
-      ) {
-        return;
+      const persist = Effect.gen(function* () {
+        const before = yield* store.load(scope, fileId);
+        const events =
+          before.length === 0
+            ? []
+            : taskChanges(fileId, before, rows, editorId ?? null);
+        const now = new Date(yield* Clock.currentTimeMillis);
+        yield* store.replace(
+          scope,
+          fileId,
+          { before, after: rows },
+          events,
+          now
+        );
+      });
+      if (seed === undefined) {
+        yield* persist;
+      } else {
+        yield* seed(read.value.accountId, content, editorId, persist);
       }
-      const before = yield* store.load(scope, fileId);
-      const events =
-        before.length === 0
-          ? []
-          : taskChanges(fileId, before, rows, editorId ?? null);
-      const now = new Date(yield* Clock.currentTimeMillis);
-      yield* store.replace(scope, fileId, { before, after: rows }, events, now);
     }).pipe(
       Effect.catchAllCause((cause) =>
-        Effect.zipRight(
-          forgetList(fileId),
-          Effect.logWarning("task snapshot not updated", cause)
-        )
+        Effect.logWarning("task snapshot not updated", cause)
       ),
       Effect.annotateLogs({ fileId }),
       Effect.withSpan("TaskSnapshots.refresh")
