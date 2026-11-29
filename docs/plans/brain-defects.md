@@ -23,6 +23,7 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | Id | Case | Sev | Area | Owner | Summary | Test | Found (H) | Fixed in |
 |---|---|---|---|---|---|---|---|---|
 | BD-011 | — (TV schema filter; baseline) | P1 | trigger matching | L4 | A team trigger matches DMs: chat classification asks for candidates without an owner, and `prefilter`/`matchLabel` never check scope against `@dms`. The only guard is `TriggerDraft`'s `where Is @dms`, so a team rule with no `where` (e.g. `type Is bug`) or with `where IsNot #x` fires on the owner's DMs, and the run is listed to every member through `Triggers.runs` | `packages/ambient/tests/redteam/team-trigger-dms.test.ts` (`test.failing` ×4) | H2.3 (L7 red team r1) | |
+| BD-013 | RX-11 (D0 contract) | P1 (double post once S2 wires it as specified) | Slack run-ask DM | L5 (spec, fixture) + L0 (catalog), coordinator to confirm | On the "Agent run needs you" DM, Approve is a person-run `Call` of the ask's stored `messages_send`, so it never goes through `Asks.decide`: no expiry check, no `Answered` event, the run stays `needs_input` and the ask stays `pending`. `AskInput.action` tells the agent to make the call itself once approved, so a later approval on the web sends the same message a second time. `asks_decide` isn't in the catalog | `packages/slack/tests/redteam/run-ask-approve.test.ts` (`test.failing` ×2) | H3.0 (reported by L2, test by L7) | |
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
 
 ## Closed
@@ -213,6 +214,30 @@ Actual: the specs disagree about the same screen. With Slack configured, `apps/w
 
 Fix (#772, L7; the coordinator ruled the Gmail fallback is shipped behaviour, added in #361): `28-slack-first-onboarding:62` now expects "No Slack? Start with Gmail." and one Connect Gmail button. Under the fake, `15:66` passes the Slack step the way a user does: it asserts "Connect your Slack", runs Connect Gmail through the Google fake, waits for mail home, then checks Members with the same Owner role assertion. `28-onboarding` pins `/v1/chat/providers` to `connectable: []` for the whole spec, the same route its "with Slack configured" block already used for `["slack"]`, so its no-Slack scenario is independent of the stack. No `test.skip` was added.
 After: with `E2E_SLACK_PORT=47311` the four specs give 21 passed; without it they give 16 passed and 5 skipped (`28-slack-first-onboarding`, which needs the fake).
+
+### BD-013 · RX-11 (D0 contract) · P1 · L5 + L0 (coordinator to confirm)
+
+Found: H3.0 on brain @ 3547c9e, reported by L2 from the D0 contract. It's in the spec and the fixture only; no Slack interaction handler on `brain` runs it yet.
+Repro: `cd packages/slack && bun test tests/redteam/run-ask-approve.test.ts` (flip `test.failing` to `test` to see the failures)
+Test: `packages/slack/tests/redteam/run-ask-approve.test.ts` › "Approve calls asks_decide with the ask id, not the stored action" and "asks_decide is a catalog operation" (`test.failing`); the control "Deny already decides the same ask" passes
+
+```
+(fail) red team BD-013: Approve on a run's ask decides the ask > Approve calls asks_decide with the ask id, not the stored action
+-     "tool": "asks_decide",
++     "tool": "messages_send",
+(fail) red team BD-013: Approve on a run's ask decides the ask > asks_decide is a catalog operation
+Expected: true
+Received: false
+ 1 pass
+ 2 fail
+```
+
+Expected (RX-11; `Asks.decide` in `packages/agents/src/services/asks.ts`): approving a run's ask decides that ask. An expired ask answers "That ask expired", the run gets an `Answered` event and returns to `working`, and `RunGate` lets the agent's own call through once (`Asks.unlocks`).
+Actual: `docs/design/slack-app-spec.md` ("Agent run needs you" row) and `packages/slack/fixtures/blocks/dm-run-needs-you.json` make Approve a `Call` of the stored `AskAction` (`messages_send {conversationId, threadRootId, content}`), run as the person. That bypasses every step of `Asks.decide`, so Approve works after expiry and RX-11 can't hold. The run waits on an ask that never closes. Because `AskInput.action` says "Once approved, call that tool with this input", approving the same ask later in the web app makes the agent send the message again.
+
+Why P1, not P0: nothing on `brain` runs the button yet. Once S2 wires the fixture as specified, it becomes a double post (P0).
+
+Fix (proposed by L2; the coordinator is deciding): Approve becomes `asks_decide {askId, decision: "approved"}`, the same operation Deny already uses, and `asks_decide` joins the catalog over `POST /v1/agents/asks/:askId` (the spec's Gaps already lists it for Deny). Then flip the two `test.failing` to `test`.
 
 ## Template
 
