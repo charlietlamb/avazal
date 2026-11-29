@@ -60,7 +60,6 @@ export function RailLink({
             unread.count > 0 ? `${label}, ${unread.count} for you` : label
           }
           className={cn(RAIL_TILE, active && ACTIVE_TILE)}
-          preload="viewport"
           search={search}
           to={to}
         >

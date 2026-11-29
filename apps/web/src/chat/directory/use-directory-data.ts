@@ -1,5 +1,6 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { isInvitable } from "@/chat/channels/channel-admin";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import {
@@ -18,7 +19,7 @@ export const usePeople = (query: string, workspace?: ChatWorkspaceId) => {
   const { workspaceId } = useChatDirectory();
   return useQuery({
     ...peopleDirectoryQuery(backend, workspace ?? workspaceId),
-    select: peopleMatching(query),
+    select: useMemo(() => peopleMatching(query), [query]),
   });
 };
 
@@ -30,7 +31,7 @@ export const useChannelDirectory = (
   const { workspaceId } = useChatDirectory();
   return useQuery({
     ...channelDirectoryQuery(backend, workspace ?? workspaceId),
-    select: channelsMatching(query),
+    select: useMemo(() => channelsMatching(query), [query]),
   });
 };
 

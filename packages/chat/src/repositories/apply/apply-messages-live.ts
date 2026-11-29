@@ -1,5 +1,5 @@
 import { chatConversation } from "@avazal/db/schema";
-import { inArray, sql } from "drizzle-orm";
+import { and, inArray, isNull } from "drizzle-orm";
 import type { ChatChange } from "../../domain/changes";
 import type { ApplyContext } from "./apply-context";
 
@@ -23,8 +23,11 @@ export const markLiveMessages = async (
   }
   await context.tx
     .update(chatConversation)
-    .set({
-      liveSince: sql`coalesce(${chatConversation.liveSince}, ${context.now})`,
-    })
-    .where(inArray(chatConversation.id, conversationIds));
+    .set({ liveSince: context.now })
+    .where(
+      and(
+        inArray(chatConversation.id, conversationIds),
+        isNull(chatConversation.liveSince)
+      )
+    );
 };

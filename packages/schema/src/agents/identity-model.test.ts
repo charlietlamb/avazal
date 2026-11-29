@@ -59,21 +59,6 @@ describe("modelProblem", () => {
       })
     ).toBeNull();
   });
-
-  test("only org identities get their own Slack app", () => {
-    const ownApp = { _tag: "OwnApp", appId: "A0CLAUDE" } as const;
-    expect(
-      modelProblem({ ...DEFAULT_MODEL, audience: "owner", posting: ownApp })
-    ).not.toBeNull();
-    expect(
-      modelProblem({
-        ...DEFAULT_MODEL,
-        scope: "org",
-        audience: "org",
-        posting: ownApp,
-      })
-    ).toBeNull();
-  });
 });
 
 describe("frontingIdentity", () => {

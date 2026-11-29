@@ -1,5 +1,4 @@
-import { DatabaseConfig } from "@avazal/db/config";
-import { listenChannels } from "@avazal/db/listen";
+import { Listener } from "@avazal/db/listen";
 import type { ChatHint } from "@avazal/schema/chat/chat";
 import {
   Context,
@@ -87,7 +86,7 @@ const signalFor =
 export const ChatHintsLive = Layer.scoped(
   ChatHints,
   Effect.gen(function* () {
-    const config = yield* DatabaseConfig;
+    const listener = yield* Listener;
     const hub = yield* PubSub.sliding<Published>(HINT_BUFFER);
     const runtime = yield* Effect.runtime<never>();
     const publish = (channel: string, payload: string | undefined) =>
@@ -96,10 +95,8 @@ export const ChatHintsLive = Layer.scoped(
         onSome: (hint) => Runtime.runFork(runtime)(PubSub.publish(hub, hint)),
       });
 
-    yield* listenChannels({
-      url: config.url,
+    yield* listener.listen({
       channels: [CHAT_EVENTS_CHANNEL, CHAT_REALTIME_CHANNEL],
-      label: "chat hint",
       onNotification: publish,
       onReconnect: PubSub.publish(hub, RESYNC),
     });

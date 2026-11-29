@@ -6,7 +6,10 @@ import { CHANGE_REJECTED_TOAST } from "@/errors/error-copy";
 import { presentToast } from "@/errors/show-error-toast";
 import { userPresence } from "@/lib/desktop/user-presence";
 import { connectEventStream, reconnectDelay } from "@/lib/network/event-stream";
-import { shareConnection } from "@/lib/network/shared-connection";
+import {
+  shareConnection,
+  VIEW_SWITCH_LINGER_MS,
+} from "@/lib/network/shared-connection";
 import { connectMailFeed, type FeedListener } from "@/mail/data/mail-feed";
 import { sendTracker } from "@/mail/sending/send-tracker";
 import { mailRefresher } from "@/mail/threads/refresh-after-actions";
@@ -95,7 +98,11 @@ export function useMailEvents() {
     const clock = setInterval(tick, CLOCK_TICK_MS);
     clocks.add(tick);
     const close = google
-      ? shareConnection("mail", () => connectMailEvents(queryClient))
+      ? shareConnection(
+          "mail",
+          () => connectMailEvents(queryClient),
+          VIEW_SWITCH_LINGER_MS
+        )
       : undefined;
     return () => {
       clearInterval(clock);

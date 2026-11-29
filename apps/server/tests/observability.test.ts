@@ -24,18 +24,96 @@ const axiom = Bun.serve({
 });
 afterAll(() => axiom.stop(true));
 
-const config = ConfigProvider.fromMap(
-  new Map([
-    ["AXIOM_TOKEN", "xaat-test"],
-    ["AXIOM_URL", `http://127.0.0.1:${axiom.port}`],
-    ["BUILD_REVISION", "rev-1"],
-  ])
-);
+const configFor = (env: Record<string, string>) =>
+  ConfigProvider.fromMap(
+    new Map(
+      Object.entries({
+        AXIOM_TOKEN: "xaat-test",
+        AXIOM_URL: `http://127.0.0.1:${axiom.port}`,
+        BUILD_REVISION: "rev-1",
+        ...env,
+      })
+    )
+  );
+const config = configFor({ NODE_ENV: "production" });
 
 const at = (path: string) => received.filter((entry) => entry.path === path);
 
+const exportedBody = async (
+  program: Effect.Effect<unknown, unknown>,
+  env: Record<string, string> = { NODE_ENV: "production" }
+) => {
+  received.length = 0;
+  await Effect.runPromise(
+    program.pipe(
+      Effect.ignore,
+      Effect.provide(ObservabilityLive),
+      Effect.withConfigProvider(configFor(env))
+    )
+  );
+  return received;
+};
+
+describe("quiet spans", () => {
+  test("fast successful keyring and sealed-table spans are not exported", async () => {
+    const sent = await exportedBody(
+      Effect.void.pipe(
+        Effect.withSpan("Keyring.forScope"),
+        Effect.zipRight(Effect.withSpan(Effect.void, "SealedTables.open")),
+        Effect.withSpan("mail.sync")
+      )
+    );
+    const body = sent.map((entry) => entry.body).join("");
+    expect(body).toContain("mail.sync");
+    expect(body).not.toContain("Keyring.forScope");
+    expect(body).not.toContain("SealedTables.open");
+  });
+
+  test("failed or slow quiet spans are still exported", async () => {
+    const sent = await exportedBody(
+      Effect.all(
+        [
+          Effect.fail(new Error("kms down")).pipe(
+            Effect.withSpan("Keyring.forScope")
+          ),
+          Effect.sleep("120 millis").pipe(Effect.withSpan("SealedTables.open")),
+        ],
+        { mode: "either" }
+      )
+    );
+    const body = sent.map((entry) => entry.body).join("");
+    expect(body).toContain("Keyring.forScope");
+    expect(body).toContain("SealedTables.open");
+  });
+});
+
+describe("Axiom datasets", () => {
+  test("development exports to dev datasets by default", async () => {
+    const sent = await exportedBody(
+      Effect.logInfo("dev line").pipe(Effect.withSpan("dev.span")),
+      {}
+    );
+    expect(sent.map((entry) => entry.dataset).sort()).toEqual([
+      "avazal-dev-logs",
+      "avazal-dev-traces",
+    ]);
+  });
+
+  test("explicit dataset names win", async () => {
+    const sent = await exportedBody(
+      Effect.logInfo("named").pipe(Effect.withSpan("named.span")),
+      { AXIOM_TRACES_DATASET: "t-custom", AXIOM_LOGS_DATASET: "l-custom" }
+    );
+    expect(sent.map((entry) => entry.dataset).sort()).toEqual([
+      "l-custom",
+      "t-custom",
+    ]);
+  });
+});
+
 describe("ObservabilityLive with AXIOM_TOKEN", () => {
   test("exports redacted traces and logs without managing datasets", async () => {
+    received.length = 0;
     await Effect.runPromise(
       Effect.fail(new Error("canary-error-message")).pipe(
         Effect.tapError(() => Effect.logError("send failed")),

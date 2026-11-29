@@ -77,6 +77,25 @@ describe("noticeFeed", () => {
     expect(server.asked).toEqual([null, "cursor-b"]);
   });
 
+  test("a cursor-only frame moves the resume id without a notice", async () => {
+    const server = scripted([
+      () =>
+        respond(
+          [frame("a"), "id: cursor-later\nevent: cursor\ndata: {}\n\n"],
+          false
+        ),
+      () => respond([frame("b")]),
+    ]);
+    const seen = await Effect.runPromise(
+      noticeFeed({ connect: server.connect, wake: Stream.never }).pipe(
+        Stream.take(2),
+        Stream.runCollect
+      )
+    );
+    expect(ids(seen)).toEqual(["a", "b"]);
+    expect(server.asked).toEqual([null, "cursor-later"]);
+  });
+
   test("keeps retrying while the endpoint is missing", async () => {
     const server = scripted([
       () => new Response("nope", { status: 404 }),
