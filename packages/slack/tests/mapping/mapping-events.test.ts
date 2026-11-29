@@ -360,9 +360,13 @@ describe("reaction and pin events", () => {
 });
 
 describe("conversation events", () => {
-  const roster = (memberId: ExternalId, present: boolean) => ({
+  const roster = (
+    memberId: ExternalId,
+    present: boolean,
+    conversationId = PARITY
+  ): ChatChangeOf<"ConversationMemberSet"> => ({
     _tag: "ConversationMemberSet",
-    conversationId: PARITY,
+    conversationId,
     memberId,
     present,
   });
@@ -417,13 +421,25 @@ describe("conversation events", () => {
     ["channelRename", "C0CBU6N0XKK"],
     ["channelArchive", "C0CBU6N0XKK"],
     ["channelUnarchive", "C0CBU6N0XKK"],
-    ["channelShared", "C0CBU6N0XKK"],
-    ["channelUnshared", "C0CBU6N0XKK"],
     ["groupRename", "C0CBU6V93RP"],
     ["groupArchive", "C0CBU6V93RP"],
     ["groupUnarchive", "C0CBU6V93RP"],
   ] as const)("%s refetches the conversation", (name, conversationId) => {
     expect(mapped(name)).toEqual(fetch(id(conversationId)));
+  });
+
+  test.each([
+    "channelShared",
+    "channelUnshared",
+    "sharedChannelInviteAccepted",
+  ] as const)("%s refetches the conversation and its roster", (name) => {
+    expect(mapped(name)).toEqual({
+      changes: [],
+      followUps: [
+        { _tag: "FetchConversation", conversationId: PARITY },
+        { _tag: "FetchRoster", conversationId: PARITY },
+      ],
+    });
   });
 
   test.each([
@@ -499,10 +515,13 @@ describe("conversation events", () => {
       }).changes
     ).toEqual([
       membership("C0CBU6N0XKK", SELF, "left", 1_792_910_024.0001),
+      roster(SELF, false),
       membership("C0CBU6N0XKK", id("U0CBOTHER"), "left", 1_792_910_024.0001),
+      roster(id("U0CBOTHER"), false),
     ]);
     expect(mapped("groupLeft").changes).toEqual([
       membership("C0CBU6V93RP", SELF, "left", 1_792_910_025.0001),
+      roster(SELF, false, id("C0CBU6V93RP")),
     ]);
   });
 

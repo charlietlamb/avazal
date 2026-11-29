@@ -8,10 +8,12 @@ import {
   RefreshHome,
   RunAssistantCall,
   RunReaction,
+  TrackRun,
   TriggerTick,
 } from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { AssistantHome } from "@avazal/ambient/services/assistant/assistant-home";
+import { TrackingVerbs } from "@avazal/ambient/services/assistant/tracking-live";
 import { TriggerDispatch } from "@avazal/ambient/services/dispatch/trigger-dispatch";
 import { NoticeDelivery } from "@avazal/ambient/services/notices/deliver-notice";
 import { TriggerTicker } from "@avazal/ambient/services/trigger-ticker";
@@ -46,6 +48,7 @@ const JOBS: readonly AmbientJob[] = [
   ...sampleOf(DeliverNotice),
   ...sampleOf(FireTrigger),
   ...sampleOf(TriggerTick),
+  ...sampleOf(TrackRun),
 ];
 
 const decodeBody = Schema.decodeUnknownSync(Schema.parseJson(AmbientJob));
@@ -72,6 +75,12 @@ const recordingHandlers = (handled: string[]) => {
     Layer.succeed(TriggerDispatch, { fire: record("FireTrigger") }),
     Layer.succeed(TriggerTicker, {
       tick: Effect.as(record("TriggerTick")(), 0),
+    }),
+    Layer.succeed(TrackingVerbs, {
+      release: () => Effect.void,
+      watch: () => Effect.void,
+      done: () => Effect.void,
+      settled: record("TrackRun"),
     })
   );
 };
@@ -129,6 +138,7 @@ describe("AmbientQueue", () => {
       ["DeliverNotice", "notice"],
       ["FireTrigger", expect.stringMatching(TRIGGER_GROUP)],
       ["TriggerTick", "trigger-tick"],
+      ["TrackRun", "run"],
     ]);
   });
 });
@@ -139,6 +149,7 @@ const [reaction] = sampleOf(RunReaction);
 const [notice] = sampleOf(DeliverNotice);
 const [fire] = sampleOf(FireTrigger);
 const [tick] = sampleOf(TriggerTick);
+const [track] = sampleOf(TrackRun);
 const SLOT = new Date(1_764_000_000_000);
 const keyOf = (key: string) => key;
 
@@ -184,6 +195,18 @@ describe("ambientDedupOf", () => {
     expect(ambientDedupOf(tick, 119_999, dedupHash)).toEqual({ id: "tick:1" });
   });
 
+  test("a run is tracked once per settled sequence", () => {
+    expect(ambientDedupOf(track, 0, dedupHash)).toEqual({
+      id: `track:${track.runId}:${track.seq}`,
+    });
+    expect(ambientDedupOf(track, 600_000, dedupHash)).toEqual(
+      ambientDedupOf(track, 0, dedupHash)
+    );
+    expect(
+      ambientDedupOf({ ...track, seq: track.seq + 1 }, 0, dedupHash)
+    ).not.toEqual(ambientDedupOf(track, 0, dedupHash));
+  });
+
   test("a call is keyed by actor, action and click, a reaction by its event", () => {
     const actorAction = `${call.actor.userId}:${JSON.stringify(Schema.encodeSync(AskAction)(call.action))}`;
     expect(ambientDedupOf({ ...call, clickId: undefined }, 0, keyOf)).toEqual({
@@ -224,6 +247,7 @@ describe("AmbientJobs", () => {
       "DeliverNotice",
       "FireTrigger",
       "TriggerTick",
+      "TrackRun",
     ]);
   });
 });

@@ -1,4 +1,5 @@
 import { MessageArrivalsLive } from "@avazal/ai/services/ambient/message-arrivals";
+import { ChatPreferencesStoreLive } from "@avazal/chat/repositories/chat-preferences";
 import { ChatSyncLive } from "@avazal/chat-sync/services/chat-sync";
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { SlackConfig } from "@avazal/slack/config";
@@ -6,6 +7,7 @@ import { runSocketMode } from "@avazal/slack/transport/socket-mode";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { Effect, Layer, Option } from "effect";
 import { SlackLinksLive } from "@/agents/slack-links";
+import { ReactionGateLive } from "@/assistant/reaction-gate";
 import { IngestAnnouncementsLive } from "@/chat/ingest-announcements";
 import {
   SlackInteractions,
@@ -60,7 +62,13 @@ export const ChatEngineLive = SocketModeLive.pipe(
   Layer.provideMerge(ChatSyncLive),
   Layer.provide(
     IngestAnnouncementsLive.pipe(
-      Layer.provide(Layer.mergeAll(MessageArrivalsLive, SlackLinksLive))
+      Layer.provide(
+        Layer.mergeAll(
+          MessageArrivalsLive,
+          SlackLinksLive,
+          ReactionGateLive.pipe(Layer.provide(ChatPreferencesStoreLive))
+        )
+      )
     )
   )
 );

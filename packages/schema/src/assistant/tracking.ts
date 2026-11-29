@@ -2,7 +2,9 @@ import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { AgentRunId } from "../agents/runs/ids";
 import { MessageRef } from "../ambient/classification";
+import { ConversationId } from "../chat/ids";
 import { MemberId } from "../principal";
+import { ObjectRef, type RefOf } from "../refs/object-ref";
 
 export const TrackStage = Schema.Literal(
   "open",
@@ -38,6 +40,34 @@ export const TrackingView = Schema.Struct({
   ),
 });
 export type TrackingView = typeof TrackingView.Type;
+
+export const TrackingQuery = Schema.Struct({
+  conversationId: Schema.optional(ConversationId),
+});
+export type TrackingQuery = typeof TrackingQuery.Type;
+
+export const PULL_REQUEST_URL =
+  /^https:\/\/github\.com\/([^/\s]+\/[^/\s]+)\/pull\/(\d+)/;
+
+const isLinearIssue = (ref: ObjectRef): ref is RefOf<"LinearIssue"> =>
+  ref._tag === "LinearIssue";
+
+export const TrackingLinkTarget = Schema.Union(
+  Schema.TaggedStruct("Issue", {
+    objectRef: ObjectRef.pipe(
+      Schema.filter(isLinearIssue, {
+        message: () => "Only a Linear issue can be linked.",
+      })
+    ),
+  }),
+  Schema.TaggedStruct("PullRequest", {
+    url: Schema.String.pipe(
+      Schema.maxLength(2048),
+      Schema.pattern(PULL_REQUEST_URL)
+    ),
+  })
+);
+export type TrackingLinkTarget = typeof TrackingLinkTarget.Type;
 
 export class TrackingNotFound extends Schema.TaggedError<TrackingNotFound>()(
   "TrackingNotFound",
