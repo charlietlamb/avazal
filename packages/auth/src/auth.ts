@@ -65,6 +65,9 @@ const MEMBERSHIP_LIMIT = 1000;
 const HANDOFF_SECONDS = 600;
 const SESSION_CACHE_SECONDS = 60;
 
+const cachedOnlyWithOrganization = (session: Record<string, unknown>) =>
+  session.activeOrganizationId ? "1" : crypto.randomUUID();
+
 const gmailProvider = (gmail: GmailOAuthConfig) => ({
   providerId: GMAIL_PROVIDER_ID,
   clientId: gmail.clientId,
@@ -183,7 +186,11 @@ const makeAuth = Effect.gen(function* () {
       cookiePrefix: "avazal",
     },
     session: {
-      cookieCache: { enabled: true, maxAge: SESSION_CACHE_SECONDS },
+      cookieCache: {
+        enabled: true,
+        maxAge: SESSION_CACHE_SECONDS,
+        version: cachedOnlyWithOrganization,
+      },
     },
     account: {
       encryptOAuthTokens: true,

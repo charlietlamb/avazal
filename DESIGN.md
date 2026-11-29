@@ -316,11 +316,12 @@ One primitive, `InlineRef`, covers everything that sits inside a line of text, i
 | `brand` | The one primary action of a view: Give access, Invite, Accept and join, Send. |
 | `line` | Secondary actions: Check again, Disconnect, Edit, Remove, Save. |
 | `quiet` | Dismiss and cancel: Not now, Cancel, Decline, Undo. |
-| `ghost` | Icon buttons and menu triggers. |
+| `ghost` | Icon buttons, menu triggers and toolbar controls. `alpha-4` hover, `alpha-8` press. |
+| `tint` | A borderless neutral soft fill (`alpha-8`, 12% `foreground` hover, 15% press) for a toolbar's main action, such as New item. |
 | `destructive` | Confirming a destructive dialog. |
 | `default`, `outline`, `bare` | Primitive internals: alert dialog actions, select triggers, copy buttons. |
 
-App sizes are `mail` (28px, `text-label`, `rounded-control`), `mail-sm` (26px, 12px) and `mail-icon` (28px square). Icons in buttons are 14 to 16px in `text-icon`. `titlebar` with `icon-sm` is the 28px titlebar glyph button (Back, Forward, sidebar and pane toggles, New tab), with `ink-ghost` when disabled.
+App sizes are `mail` (28px, `text-label`, `rounded-control`), `mail-sm` (26px, 12px), `toolbar` (28px, `text-label`, `rounded-control`, 16px icons) and `mail-icon` (28px square). Every button fades colour and fill over `duration-control` (120ms), never scales on press and shows the one `FOCUS_RING` (Paper "Avazal 2", "Todo · toolbar · round 4"). Icons in buttons are 14 to 16px in `text-icon`. `titlebar` with `icon-sm` is the 28px titlebar glyph button (Back, Forward, sidebar and pane toggles, New tab), with `ink-ghost` when disabled.
 
 Compact chat controls share one base (`flex`, medium, `FOCUS_RING`) and pair a variant with a `compact-*` size. Pass them as `<Button variant size>` or, on links and menu triggers, `buttonVariants({ variant, size })`.
 
