@@ -22,7 +22,7 @@ export function OwedScreen() {
   return (
     <HomeScreen data-design="owed">
       <HomeHeader icon={ArrowBendUpLeftIcon} title="Owed">
-        {loading ? null : (
+        {loading || items.length === 0 ? null : (
           <span className="text-ink-subtle text-label tabular-nums">
             {items.length}
           </span>
