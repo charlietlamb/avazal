@@ -19,6 +19,11 @@ import type { Member } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Clock, Config, Context, Effect, Layer, Option } from "effect";
 import { keyProblem } from "../domain/triggers/key-problem";
+import { isSharedId } from "../domain/triggers/routes";
+import {
+  TriggerRosters,
+  TriggerRostersLive,
+} from "../repositories/trigger-rosters";
 import { TriggerStore } from "../repositories/trigger-store";
 import { TriggerNotices, TriggerNoticesLive } from "./trigger-notices";
 
@@ -107,6 +112,11 @@ export const requireWrite = (
     ? Effect.void
     : Effect.fail(new HttpApiError.Forbidden());
 
+const listConversations = ({ routes = [] }: TriggerDraft) =>
+  routes.flatMap((route) =>
+    route._tag === "List" ? [route.conversationId] : []
+  );
+
 export const TriggersLive = Layer.effect(
   Triggers,
   Effect.gen(function* () {
@@ -115,6 +125,20 @@ export const TriggersLive = Layer.effect(
     const runStore = yield* RunStore;
     const limit = yield* TriggersPerOrg;
     const notices = yield* TriggerNotices;
+    const rosters = yield* TriggerRosters;
+
+    const requireInternalLists = Effect.fn("Triggers.requireInternalLists")(
+      function* (member: Member, draft: TriggerDraft) {
+        const ids = listConversations(draft);
+        if (ids.length === 0) {
+          return;
+        }
+        const loaded = yield* rosters.load(member.organizationId, ids);
+        if (ids.some((id) => isSharedId(loaded, id))) {
+          return yield* new HttpApiError.Forbidden();
+        }
+      }
+    );
 
     const askToTurnOn = (member: Member, saved: Trigger) =>
       member.agent === undefined
@@ -162,6 +186,7 @@ export const TriggersLive = Layer.effect(
     ) {
       yield* requireAvailable(draft);
       yield* requireWrite(member, draft.scope, member.userId);
+      yield* requireInternalLists(member, draft);
       yield* requireAgent(member, draft.scope, pickOf(draft.agent));
       if ((yield* store.count(member.organizationId)) >= limit) {
         return yield* new TriggerLimit({
@@ -185,6 +210,7 @@ export const TriggersLive = Layer.effect(
       yield* requireAvailable(draft);
       const existing = yield* writable(member, id);
       yield* requireWrite(member, draft.scope, existing.ownerId);
+      yield* requireInternalLists(member, draft);
       yield* requireAgent(member, draft.scope, pickOf(draft.agent));
       const saved = yield* stored(
         store.update(
@@ -271,4 +297,4 @@ export const TriggersLive = Layer.effect(
         remove(member, id).pipe(Effect.annotateLogs({ triggerId: id })),
     });
   })
-).pipe(Layer.provide(TriggerNoticesLive));
+).pipe(Layer.provide([TriggerNoticesLive, TriggerRostersLive]));
