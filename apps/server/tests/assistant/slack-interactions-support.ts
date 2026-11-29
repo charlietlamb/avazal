@@ -65,6 +65,7 @@ export interface Recorder {
 
 export interface Options {
   readonly assistant?: boolean;
+  readonly duplicateActor?: boolean;
   readonly openDelay?: Duration.DurationInput;
 }
 
@@ -103,17 +104,23 @@ const fakes = (recorder: Recorder, options: Options) =>
             Ref.update(recorder.lookups, (list) => [...list, `actor:${team}`]),
             Option.match(Option.fromNullable(MEMBERS.get(user)), {
               onNone: () => [],
-              onSome: (member) =>
-                team === TEAM
+              onSome: (member) => {
+                const actor = {
+                  accountId: toAccountId(`chac_${user}`),
+                  organizationId: ORG,
+                  userId: member.userId,
+                  workspaceId: WORKSPACE,
+                };
+                if (team !== TEAM) {
+                  return [];
+                }
+                return options.duplicateActor
                   ? [
-                      {
-                        accountId: toAccountId(`chac_${user}`),
-                        organizationId: ORG,
-                        userId: member.userId,
-                        workspaceId: WORKSPACE,
-                      },
+                      actor,
+                      { ...actor, accountId: toAccountId(`chac_${user}_2`) },
                     ]
-                  : [],
+                  : [actor];
+              },
             })
           ),
         conversation: (workspaceId, channel) =>
