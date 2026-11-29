@@ -169,6 +169,7 @@
     "./refs/object-refs": "./src/refs/object-refs.ts",
     "./refs/object-summary": "./src/refs/object-summary.ts",
     "./refs/parse-ref": "./src/refs/parse-ref.ts",
+    "./refs/viewable": "./src/refs/viewable.ts",
     "./refs/parsers/avazal": "./src/refs/parsers/avazal.ts",
     "./refs/parsers/gmail": "./src/refs/parsers/gmail.ts",
     "./refs/parsers/google-calendar": "./src/refs/parsers/google-calendar.ts",

@@ -13,8 +13,8 @@ const ObjectKindsLive = Layer.effect(
   Effect.all([
     makeMailObjectKind,
     makeCalendarObjectKind,
-    makeChatObjectKind,
     makeDocumentObjectKind,
+    makeChatObjectKind,
     makeRunObjectKind,
     makeLinearObjectKind,
   ])
