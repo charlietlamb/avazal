@@ -54,18 +54,13 @@ export const useConnect = (
   };
 };
 
-export interface ConnectDefaults {
-  readonly harness: HarnessId;
-  readonly shared: boolean;
-}
-
 export function useConnectForm(
   onConnected: (connection: Connection) => unknown,
-  defaults: ConnectDefaults
+  shared: boolean
 ) {
   const { failure, submit } = useConnect(onConnected);
   const form = useAppForm({
-    defaultValues: { ...defaults, key: "" },
+    defaultValues: { shared, key: "" },
     onSubmit: ({ value }) =>
       submit({ _tag: "PasteKey", key: value.key.trim(), shared: value.shared }),
   });

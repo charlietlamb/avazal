@@ -6,8 +6,6 @@ import { PROVIDERS, type ProviderInfo } from "./providers";
 export interface RouteCopy {
   readonly action: string;
   readonly broken: string;
-  readonly heading: string;
-  readonly reconnect: string;
   readonly short: string;
   readonly title: string;
 }
@@ -20,33 +18,25 @@ export const ROUTE_COPY: Readonly<
 > = {
   device: (harness) => ({
     title: `Use your ${harness.plan ?? harness.name} plan on this Mac`,
-    heading: `Connect your ${harness.plan ?? harness.name} plan`,
     action: "Connect",
-    reconnect: "Reconnect",
     short: "your plan",
     broken: "Signed out",
   }),
-  routine: (harness) => ({
+  routine: () => ({
     title: "Connect a routine",
-    heading: `Connect a ${harness.name} routine`,
     action: "Paste",
-    reconnect: "Reconnect",
     short: "routine",
     broken: "Token rejected",
   }),
-  oauth: (harness) => ({
+  oauth: () => ({
     title: "Connect with OAuth",
-    heading: `Connect ${harness.name}`,
     action: "Sign in ↗",
-    reconnect: "Reconnect ↗",
     short: "OAuth",
     broken: "Sign-in expired",
   }),
-  key: (harness, provider) => ({
+  key: (_, provider) => ({
     title: `${provider.name} API key`,
-    heading: `Connect ${harness.name}`,
     action: "Add key",
-    reconnect: "Reconnect",
     short: "API key",
     broken: "Key rejected",
   }),

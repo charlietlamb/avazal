@@ -1,18 +1,22 @@
 import type { AgentIdentity } from "@avazal/schema/agents/identity";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
-import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
-import { List } from "@avazal/ui/components/list/list";
 import { PlusIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { IdentityDialog } from "@/components/settings/agents/identity-dialog";
-import { IdentityRow } from "@/components/settings/agents/identity-row";
+import { credentialsQuery } from "@/agents/agents-queries";
+import { BotBanner } from "@/components/settings/agents/identities/bot-banner";
+import { IdentityDialog } from "@/components/settings/agents/identities/identity-dialog";
+import { IdentityEmpty } from "@/components/settings/agents/identities/identity-empty";
+import { IdentityRow } from "@/components/settings/agents/identities/identity-row";
 import { LocalMcpCard } from "@/components/settings/agents/local-mcp-card";
 import { CreateKeyDialog } from "@/components/settings/api-keys/create-key-dialog";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
+import { useWorkspaces } from "@/components/shell/account/use-workspaces";
 import { useAgentIdentities } from "@/settings/agents/use-agent-identities";
+import { useBot } from "@/settings/agents/use-bot";
 
 type Open =
   | { readonly _tag: "None" }
@@ -24,6 +28,9 @@ const NONE: Open = { _tag: "None" };
 
 export function IdentitiesSection() {
   const { identities, keyCount, remove } = useAgentIdentities();
+  const connections = useQuery(credentialsQuery());
+  const { bot, settled } = useBot();
+  const workspaces = useWorkspaces();
   const [open, setOpen] = useState<Open>(NONE);
   const close = () => setOpen(NONE);
   const current = open._tag === "None" ? undefined : open.identity;
@@ -40,26 +47,31 @@ export function IdentitiesSection() {
           New identity
         </Button>
       }
-      description="Give each agent its own name, avatar and permissions. It posts to Slack and Avazal as itself."
+      description="The names your agents post as in Slack and Avazal."
       section="agents"
     >
-      <SettingsQueryState noun="identities" query={identities}>
+      <SettingsQueryState
+        noun="identities"
+        query={{
+          data: settled && !workspaces.pending ? identities.data : undefined,
+          error: identities.error,
+          refetch: identities.refetch,
+        }}
+      >
         {(list) => (
           <>
+            <BotBanner />
             <SettingsCard
               title="Identities"
               trailing={list.length === 0 ? undefined : `${list.length}`}
             >
               {list.length === 0 ? (
-                <List.Empty variant="inline">
-                  <EmptyState.Title>No identities yet</EmptyState.Title>
-                  <EmptyState.Description>
-                    Create one for Claude Code, a Grok bot or your own scripts.
-                  </EmptyState.Description>
-                </List.Empty>
+                <IdentityEmpty />
               ) : (
                 list.map((identity) => (
                   <IdentityRow
+                    bot={bot}
+                    connections={connections.data ?? []}
                     identity={identity}
                     key={identity.id}
                     keys={keyCount(identity.id)}
