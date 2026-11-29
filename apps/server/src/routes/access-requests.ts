@@ -1,24 +1,40 @@
-import { PendingAuthentication } from "@avazal/schema/access/requests";
-import { AvazalApi } from "@avazal/schema/api/avazal-api";
-import { HttpApiBuilder, HttpApiError } from "@effect/platform";
-import { Effect, Layer } from "effect";
-
-export const PendingAuthenticationLive = Layer.succeed(
+import { AutumnConfigLive } from "@avazal/billing/services/autumn-config";
+import {
   PendingAuthentication,
-  Effect.fail(new HttpApiError.Unauthorized())
+  PendingUser,
+} from "@avazal/schema/access/requests";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import { HttpApiBuilder } from "@effect/platform";
+import { Effect, Layer } from "effect";
+import { AccessApprovalsLive } from "../billing/access-approvals";
+import { AccessRequests, AccessRequestsLive } from "../billing/access-requests";
+import { makeSignedIn } from "./authentication";
+
+export const PendingAuthenticationLive = Layer.effect(
+  PendingAuthentication,
+  Effect.map(makeSignedIn, (signedIn) =>
+    Effect.map(signedIn, ({ session, userId }) => ({
+      userId,
+      email: session.user.email,
+    }))
+  )
 );
 
 export const AccessRequestsApiLive = HttpApiBuilder.group(
   AvazalApi,
   "accessRequests",
   (handlers) =>
-    handlers
-      .handle("create", () =>
-        Effect.dieMessage("Access requests are not built yet").pipe(
-          Effect.withSpan("AccessRequestsApi.create")
+    Effect.map(AccessRequests, (requests) =>
+      handlers
+        .handle("create", ({ payload }) =>
+          Effect.flatMap(PendingUser, (requester) =>
+            requests.submit(requester, payload)
+          )
         )
-      )
-      .handle("mine", () =>
-        Effect.succeed(null).pipe(Effect.withSpan("AccessRequestsApi.mine"))
-      )
+        .handle("mine", () => Effect.flatMap(PendingUser, requests.mine))
+    )
+).pipe(
+  Layer.provide(AccessRequestsLive),
+  Layer.provide(AccessApprovalsLive),
+  Layer.provide(AutumnConfigLive)
 );

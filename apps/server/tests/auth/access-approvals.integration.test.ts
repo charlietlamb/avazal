@@ -1,57 +1,12 @@
 import { expect } from "bun:test";
-import { AutumnConfig } from "@avazal/billing/services/autumn-config";
+import { USAGE_FEATURES } from "@avazal/schema/billing";
 import { it } from "@avazal/testing/effect-test";
-import { FetchHttpClient } from "@effect/platform";
-import { Effect, Layer, Option, Redacted } from "effect";
+import { Effect, Option, Redacted } from "effect";
 import { makeAutumnFake } from "../../scripts/e2e/stack-autumn-fake";
-import {
-  AccessApprovals,
-  AccessApprovalsLive,
-} from "../../src/billing/access-approvals";
+import { AccessApprovals } from "../../src/billing/access-approvals";
 import { ApiHarness } from "../api-client";
 import { signUpAsOwner } from "../worker/worker-harness";
-
-const AUTUMN_URL = "https://autumn.test";
-
-const approvalsWith = (
-  secretKey: Option.Option<Redacted.Redacted>,
-  autumn: (request: Request) => Promise<Response>
-) =>
-  AccessApprovalsLive.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        FetchHttpClient.layer.pipe(
-          Layer.provide(
-            Layer.succeed(
-              FetchHttpClient.Fetch,
-              Object.assign(
-                (input: RequestInfo | URL, init?: RequestInit) =>
-                  autumn(new Request(input, init)),
-                { preconnect: fetch.preconnect }
-              )
-            )
-          )
-        ),
-        Layer.succeed(AutumnConfig, { apiUrl: AUTUMN_URL, secretKey })
-      )
-    )
-  );
-
-const featuresOf = (
-  autumn: (request: Request) => Promise<Response>,
-  id: string
-) =>
-  Effect.promise(async () => {
-    const response = await autumn(
-      new Request(`${AUTUMN_URL}/v1/customers`, {
-        method: "POST",
-        body: JSON.stringify({ id }),
-      })
-    );
-    const body: { readonly features: Record<string, unknown> } =
-      await response.json();
-    return Object.keys(body.features);
-  });
+import { approvalsWith, featuresOf } from "./autumn-approvals";
 
 it.live(ApiHarness, 60_000)("access approvals", (it) => {
   it.effect("find matches a workspace by id, owner email or name", () =>
@@ -76,7 +31,7 @@ it.live(ApiHarness, 60_000)("access approvals", (it) => {
     })
   );
 
-  it.effect("RA-07 approving twice grants once", () =>
+  it.effect("approving a workspace twice grants once", () =>
     Effect.gen(function* () {
       const { owner } = yield* signUpAsOwner("approve-twice");
       const autumn = makeAutumnFake();
@@ -95,13 +50,11 @@ it.live(ApiHarness, 60_000)("access approvals", (it) => {
       );
 
       expect(granted).toEqual({
-        first: ["emails", "classifications", "drafts", "gmail"],
+        first: [...USAGE_FEATURES, "gmail"],
         second: [],
       });
       expect(yield* featuresOf(autumn, owner.organizationId)).toEqual([
-        "emails",
-        "classifications",
-        "drafts",
+        ...USAGE_FEATURES,
         "gmail",
       ]);
     })

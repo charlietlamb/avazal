@@ -4,6 +4,7 @@ import {
 } from "@avazal/billing/services/autumn-config";
 import { Database } from "@avazal/db/client";
 import { member, organization, user } from "@avazal/db/schema";
+import type { AccessRequest } from "@avazal/schema/access/requests";
 import {
   type Entitlement,
   USAGE_FEATURES,
@@ -15,7 +16,14 @@ import {
   HttpClientResponse,
 } from "@effect/platform";
 import { and, asc, eq } from "drizzle-orm";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import {
+  markApproved,
+  type PendingRequest,
+  pendingRequests,
+  requestById,
+  toAccessRequest,
+} from "./access-request-rows";
 
 export const ApprovalWorkspace = Schema.Struct({
   id: Schema.String,
@@ -29,24 +37,43 @@ class ApprovalsUnavailable extends Schema.TaggedError<ApprovalsUnavailable>()(
   { reason: Schema.String }
 ) {}
 
+class RequestNotFound extends Schema.TaggedError<RequestNotFound>()(
+  "RequestNotFound",
+  { id: Schema.String }
+) {}
+
 const AutumnCustomer = Schema.Struct({
   features: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
 });
 
+const REQUEST_FEATURES: readonly Entitlement[] = ["assistant"];
+
 const unavailable = (error: { readonly _tag: string }) =>
   new ApprovalsUnavailable({ reason: error._tag });
+
+type Granted = readonly (Entitlement | UsageFeature)[];
+
+interface ApprovedRequest {
+  readonly granted: Granted;
+  readonly request: AccessRequest;
+}
 
 export interface AccessApprovalsShape {
   readonly approve: (
     workspace: ApprovalWorkspace,
     features: readonly Entitlement[]
-  ) => Effect.Effect<
-    readonly (Entitlement | UsageFeature)[],
-    ApprovalsUnavailable
-  >;
+  ) => Effect.Effect<Granted, ApprovalsUnavailable>;
+  readonly approveRequest: (
+    id: string,
+    features: readonly Entitlement[]
+  ) => Effect.Effect<ApprovedRequest, ApprovalsUnavailable | RequestNotFound>;
   readonly find: (
     matches: readonly string[]
   ) => Effect.Effect<readonly ApprovalWorkspace[]>;
+  readonly grantRequested: (
+    organizationId: string
+  ) => Effect.Effect<Granted, ApprovalsUnavailable>;
+  readonly review: () => Effect.Effect<readonly PendingRequest[]>;
 }
 
 export class AccessApprovals extends Context.Tag(
@@ -152,6 +179,47 @@ export const AccessApprovalsLive = Layer.effect(
         Effect.annotateLogs(effect, { organizationId: workspace.id })
     );
 
-    return AccessApprovals.of({ approve, find });
+    const grant = (organizationId: string, features: readonly Entitlement[]) =>
+      Effect.flatMap(find([organizationId]), ([workspace]) =>
+        workspace === undefined
+          ? Effect.succeed<Granted>([])
+          : approve(workspace, [...REQUEST_FEATURES, ...features])
+      );
+
+    const grantRequested = Effect.fn("AccessApprovals.grantRequested")(
+      (organizationId: string) => grant(organizationId, [])
+    );
+
+    const approveRequest = Effect.fn("AccessApprovals.approveRequest")(
+      function* (id: string, features: readonly Entitlement[]) {
+        const found = yield* Effect.promise(() => requestById(db, id));
+        if (found === undefined) {
+          return yield* new RequestNotFound({ id });
+        }
+        const granted =
+          found.organizationId === null
+            ? []
+            : yield* grant(found.organizationId, features);
+        const now = new Date(yield* Clock.currentTimeMillis);
+        const approved = yield* Effect.promise(() => markApproved(db, id, now));
+        if (approved === undefined) {
+          return yield* new RequestNotFound({ id });
+        }
+        return { granted, request: yield* toAccessRequest(approved) };
+      },
+      (effect, id) => Effect.annotateLogs(effect, { accessRequestId: id })
+    );
+
+    const review = Effect.fn("AccessApprovals.review")(() =>
+      Effect.promise(() => pendingRequests(db))
+    );
+
+    return AccessApprovals.of({
+      approve,
+      approveRequest,
+      find,
+      grantRequested,
+      review,
+    });
   })
 );
