@@ -2,20 +2,13 @@ import { HttpApiSchema } from "@effect/platform";
 import { identity, Option, Schema } from "effect";
 import { ConversationKind } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId } from "../chat/ids";
+import { PrefixedId } from "../ids/prefixed-id";
 
-export const DocumentId = Schema.TemplateLiteral("doc_", Schema.String).pipe(
-  Schema.brand("DocumentId")
-);
+export const DocumentId = PrefixedId("doc_", "DocumentId");
 export type DocumentId = typeof DocumentId.Type;
-export const DocumentRevisionId = Schema.TemplateLiteral(
-  "drev_",
-  Schema.String
-).pipe(Schema.brand("DocumentRevisionId"));
+export const DocumentRevisionId = PrefixedId("drev_", "DocumentRevisionId");
 export type DocumentRevisionId = typeof DocumentRevisionId.Type;
-export const DocumentOperationId = Schema.TemplateLiteral(
-  "dop_",
-  Schema.String
-).pipe(Schema.brand("DocumentOperationId"));
+export const DocumentOperationId = PrefixedId("dop_", "DocumentOperationId");
 export type DocumentOperationId = typeof DocumentOperationId.Type;
 export const DocumentName = Schema.Trimmed.pipe(
   Schema.minLength(1),

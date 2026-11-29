@@ -1,16 +1,10 @@
-import { Schema } from "effect";
+import { PrefixedId } from "../../ids/prefixed-id";
 
-export const AgentRunId = Schema.TemplateLiteral("arun_", Schema.String)
-  .pipe(Schema.brand("AgentRunId"))
-  .annotations({ identifier: "AgentRunId" });
+export const AgentRunId = PrefixedId("arun_", "AgentRunId");
 export type AgentRunId = typeof AgentRunId.Type;
 
-export const AgentCredentialId = Schema.TemplateLiteral("acred_", Schema.String)
-  .pipe(Schema.brand("AgentCredentialId"))
-  .annotations({ identifier: "AgentCredentialId" });
+export const AgentCredentialId = PrefixedId("acred_", "AgentCredentialId");
 export type AgentCredentialId = typeof AgentCredentialId.Type;
 
-export const AskId = Schema.TemplateLiteral("aask_", Schema.String)
-  .pipe(Schema.brand("AskId"))
-  .annotations({ identifier: "AskId" });
+export const AskId = PrefixedId("aask_", "AskId");
 export type AskId = typeof AskId.Type;

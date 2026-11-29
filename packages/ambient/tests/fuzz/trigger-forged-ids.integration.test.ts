@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   HarnessKeys,
   HarnessKeysLive,
@@ -28,7 +28,6 @@ import {
   Either,
   FastCheck,
   Layer,
-  ManagedRuntime,
   Schema,
 } from "effect";
 import { TriggerStoreLive } from "../../src/repositories/trigger-store";
@@ -228,29 +227,12 @@ it.live(TriggersFuzzLive, 120_000)("trigger forged ids", (it) => {
   );
 });
 
-const NUL_ID = Schema.decodeSync(TriggerId)("trg_\u0000");
+const CONTROL_IDS = ["trg_\u0000", "trg_a\u0000b", "trg_\u001f", "trg_\u007f"];
 
 describe("trigger NUL id", () => {
-  const runtime = ManagedRuntime.make(TriggersFuzzLive);
-  beforeAll(() => runtime.runtime(), 60_000);
-  afterAll(() => runtime.dispose(), 60_000);
-
-  for (const op of OPS) {
-    test.failing(
-      `AK-17: ${op.name} with a NUL byte in the id is TriggerNotFound, not a database defect`,
-      () =>
-        runtime.runPromise(
-          Effect.gen(function* () {
-            const mine = yield* arrange(`ak17-nul-${op.name}`);
-            const result = yield* Effect.either(
-              op.call(mine.admin, NUL_ID, mine.trigger)
-            );
-            expect(Either.isLeft(result) ? result.left._tag : "Succeeded").toBe(
-              "TriggerNotFound"
-            );
-          })
-        ),
-      60_000
+  test("AK-17: an id holding a NUL byte or other control character never decodes, so no op reaches the database with one", () => {
+    expect(CONTROL_IDS.filter((id) => Either.isRight(decodeId(id)))).toEqual(
+      []
     );
-  }
+  });
 });

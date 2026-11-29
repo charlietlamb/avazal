@@ -7,14 +7,15 @@ import { EventTime } from "../calendar/calendar";
 import { ConversationKind } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
 import { DocumentId } from "../documents/documents";
+import { PrefixedText } from "../ids/prefixed-id";
 import { LinearPriority, LinearState } from "../linear/linear";
 import { FileProvider } from "./object-ref";
 
 const Base = { url: Schema.String, title: Schema.String };
 
-export const MailThreadId = Schema.TemplateLiteral("mthr_", Schema.String);
-export const CalendarEventId = Schema.TemplateLiteral("cevt_", Schema.String);
-export const LinearIssueId = Schema.TemplateLiteral("lin_", Schema.String);
+export const MailThreadId = PrefixedText("mthr_");
+export const CalendarEventId = PrefixedText("cevt_");
+export const LinearIssueId = PrefixedText("lin_");
 
 export const DocumentSource = Schema.Literal(
   "avazal",
