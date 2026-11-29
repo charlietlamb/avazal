@@ -36,13 +36,17 @@ const createTrigger = (page: Page) =>
         )
       );
       const keys = await json<{ id: string; harness: string }[]>(
-        "/v1/agents/credentials"
+        "/v1/agents/connections"
       );
       const key =
         keys.find(({ harness }) => harness === "fake") ??
-        (await json<{ id: string }>("/v1/agents/credentials", {
+        (await json<{ id: string }>("/v1/agents/connections", {
           method: "POST",
-          body: JSON.stringify({ key: "fake_e2e_key_1234", shared: false }),
+          body: JSON.stringify({
+            _tag: "PasteKey",
+            key: "fake_e2e_key_1234",
+            shared: false,
+          }),
         }));
       const created = await json<{ id: string }>("/v1/triggers", {
         method: "POST",
@@ -50,7 +54,7 @@ const createTrigger = (page: Page) =>
           name,
           scope: "personal",
           when: [when],
-          agent: { credentialId: key.id, targetId: "demo" },
+          agent: { connectionId: key.id, targetId: "demo" },
           prompt: "Find the cause and open a draft PR.",
         }),
       });

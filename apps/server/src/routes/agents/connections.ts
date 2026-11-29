@@ -1,43 +1,43 @@
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { Connections } from "@avazal/agents/repositories/connections";
 import { RunCaptains } from "@avazal/agents/services/run-captains";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 
-export const AgentCredentialsApiLive = HttpApiBuilder.group(
+export const AgentConnectionsApiLive = HttpApiBuilder.group(
   AvazalApi,
-  "agentCredentials",
+  "agentConnections",
   (handlers) =>
     Effect.gen(function* () {
-      const keys = yield* HarnessKeys;
+      const connections = yield* Connections;
       const captains = yield* RunCaptains;
 
       return handlers
         .handle("list", () =>
-          Effect.flatMap(CurrentMember, keys.list).pipe(
-            Effect.withSpan("AgentCredentialsApi.list")
+          Effect.flatMap(CurrentMember, connections.list).pipe(
+            Effect.withSpan("AgentConnectionsApi.list")
           )
         )
         .handle("connect", ({ payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
-            keys.connect(member, payload)
-          ).pipe(Effect.withSpan("AgentCredentialsApi.connect"))
+            connections.connect(member, payload)
+          ).pipe(Effect.withSpan("AgentConnectionsApi.connect"))
         )
         .handle("captains", ({ path, urlParams }) =>
           Effect.flatMap(CurrentMember, (member) =>
-            captains.list(member, path.credentialId, urlParams.targetId)
+            captains.list(member, path.connectionId, urlParams.targetId)
           ).pipe(
-            Effect.withSpan("AgentCredentialsApi.captains"),
-            Effect.annotateLogs({ credentialId: path.credentialId })
+            Effect.withSpan("AgentConnectionsApi.captains"),
+            Effect.annotateLogs({ connectionId: path.connectionId })
           )
         )
         .handle("remove", ({ path }) =>
           Effect.flatMap(CurrentMember, (member) =>
-            keys.remove(member, path.credentialId)
+            connections.remove(member, path.connectionId)
           ).pipe(
-            Effect.withSpan("AgentCredentialsApi.remove"),
-            Effect.annotateLogs({ credentialId: path.credentialId })
+            Effect.withSpan("AgentConnectionsApi.remove"),
+            Effect.annotateLogs({ connectionId: path.connectionId })
           )
         );
     })

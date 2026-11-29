@@ -1,12 +1,14 @@
 import {
-  type ConnectCredential,
-  CREDENTIALS_PATH,
-  CredentialView,
+  type ConnectInput,
+  Connection,
+} from "@avazal/schema/agents/connections/connection";
+import {
+  CONNECTIONS_PATH,
   captainsPath,
-} from "@avazal/schema/agents/runs/credentials-api";
+} from "@avazal/schema/agents/connections/connections-api";
 import { Captain } from "@avazal/schema/agents/runs/harness";
 import type {
-  AgentCredentialId,
+  AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
 import {
@@ -43,24 +45,24 @@ export const cancelRun = async (id: AgentRunId) => {
 };
 
 export const fetchCredentials = (signal?: AbortSignal) =>
-  requestJson(Schema.Array(CredentialView), CREDENTIALS_PATH, { signal });
+  requestJson(Schema.Array(Connection), CONNECTIONS_PATH, { signal });
 
 export const fetchCaptains = (
-  credentialId: AgentCredentialId,
+  connectionId: AgentConnectionId,
   targetId: string,
   signal?: AbortSignal
 ) =>
   requestJson(
     Schema.Array(Captain),
-    `${captainsPath(credentialId)}?${new URLSearchParams({ targetId })}`,
+    `${captainsPath(connectionId)}?${new URLSearchParams({ targetId })}`,
     { signal }
   );
 
-export const connectCredential = (input: ConnectCredential) =>
-  requestJson(CredentialView, CREDENTIALS_PATH, jsonBody("POST", input));
+export const connectCredential = (input: ConnectInput) =>
+  requestJson(Connection, CONNECTIONS_PATH, jsonBody("POST", input));
 
-export const removeCredential = async (id: AgentCredentialId) => {
-  await request(`${CREDENTIALS_PATH}/${encodeURIComponent(id)}`, {
+export const removeCredential = async (id: AgentConnectionId) => {
+  await request(`${CONNECTIONS_PATH}/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
 };

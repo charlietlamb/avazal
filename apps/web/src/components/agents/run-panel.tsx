@@ -1,4 +1,4 @@
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
+import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { isFinal } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { RunView } from "@avazal/schema/agents/runs/run";
@@ -23,7 +23,7 @@ export function RunPanel({
   paneOpen,
   runId,
 }: {
-  readonly credentials: readonly CredentialView[];
+  readonly credentials: readonly Connection[];
   readonly live: boolean;
   readonly onEditPrompt: (prompt: string) => void;
   readonly onStarted: (run: RunView) => void;
@@ -62,7 +62,7 @@ export function RunPanel({
             paneOpen ? (
               <RunPane
                 credential={credentials.find(
-                  (credential) => credential.id === run.credentialId
+                  (credential) => credential.id === run.connectionId
                 )}
                 onCancel={cancel}
                 run={run}

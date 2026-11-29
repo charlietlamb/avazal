@@ -1,6 +1,6 @@
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
+import type { Connection } from "@avazal/schema/agents/connections/connection";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { failureMessage } from "@/agents/agent-failure";
@@ -21,7 +21,7 @@ export function useRemoveCredential() {
     meta: INLINE_ERRORS,
     onSettled: refresh,
   });
-  return (id: AgentCredentialId) => remove.mutateAsync(id);
+  return (id: AgentConnectionId) => remove.mutateAsync(id);
 }
 
 export interface ConnectDefaults {
@@ -32,7 +32,7 @@ export interface ConnectDefaults {
 const BLANK: ConnectDefaults = { harness: "capy", shared: false };
 
 export function useConnectForm(
-  onConnected: (key: CredentialView) => unknown,
+  onConnected: (key: Connection) => unknown,
   defaults: ConnectDefaults = BLANK
 ) {
   const refresh = useRefreshCredentials();
@@ -46,7 +46,11 @@ export function useConnectForm(
     defaultValues: { ...defaults, key: "" },
     onSubmit: ({ value }) =>
       mutation
-        .mutateAsync({ key: value.key.trim(), shared: value.shared })
+        .mutateAsync({
+          _tag: "PasteKey",
+          key: value.key.trim(),
+          shared: value.shared,
+        })
         .then(
           () => undefined,
           () => undefined

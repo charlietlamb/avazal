@@ -24,11 +24,11 @@ for (const theme of ["dark", "light"] as const) {
     await openChat(page);
     await page.evaluate(
       (key) =>
-        fetch("/v1/agents/credentials", {
+        fetch("/v1/agents/connections", {
           method: "POST",
           credentials: "include",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ key, shared: false }),
+          body: JSON.stringify({ _tag: "PasteKey", key, shared: false }),
         }),
       FAKE_AGENT_KEY
     );

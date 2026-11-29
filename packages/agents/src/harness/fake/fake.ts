@@ -196,5 +196,5 @@ export const fakeHarness = (): Harness => {
         : Effect.fail(harnessError("rejected", "fake answered 404")),
   };
 
-  return { id: "fake", connect: () => Effect.succeed(client) };
+  return { id: "fake", http: () => Effect.succeed(client) };
 };

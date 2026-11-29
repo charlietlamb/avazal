@@ -19,8 +19,8 @@ const FAIL_WORD = "fail";
 
 const MINUTE_MS = 60_000;
 
-const harnessOf = (credentialId: string): HarnessId => {
-  const harness = credentialId.replace("acred_", "");
+const harnessOf = (connectionId: string): HarnessId => {
+  const harness = connectionId.replace("acred_", "");
   return Schema.is(HarnessId)(harness) ? harness : "fake";
 };
 
@@ -106,8 +106,9 @@ export const fixtureBackend = ({
       const at = clock();
       return {
         id: AgentRunId.make(`arun_${at.getTime()}`),
-        harness: harnessOf(draft.credentialId),
-        credentialId: draft.credentialId,
+        harness: harnessOf(draft.connectionId),
+        connectionId: draft.connectionId,
+        access: "key",
         title: draft.prompt.split("\n")[0] ?? draft.prompt,
         target:
           draft.targetId === null

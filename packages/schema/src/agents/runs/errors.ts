@@ -19,8 +19,8 @@ export class QuestionClosed extends Schema.TaggedError<QuestionClosed>()(
   HttpApiSchema.annotations({ status: 409 })
 ) {}
 
-export class CredentialNotFound extends Schema.TaggedError<CredentialNotFound>()(
-  "CredentialNotFound",
+export class ConnectionNotFound extends Schema.TaggedError<ConnectionNotFound>()(
+  "ConnectionNotFound",
   { message: Schema.String },
   HttpApiSchema.annotations({ status: 404 })
 ) {}

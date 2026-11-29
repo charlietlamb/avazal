@@ -1,4 +1,4 @@
-import { HARNESS_INFO, isMirrored } from "@avazal/schema/agents/runs/catalog";
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { Link } from "@tanstack/react-router";
 import { PaneSection } from "@/components/agents/pane/pane-section";
@@ -7,7 +7,7 @@ const copyFor = (run: RunView, agent: string) => {
   if (run.bound) {
     return `${agent} posts its status, questions and result there. Replies that mention it, or yours, are sent to the run.`;
   }
-  return isMirrored(run.harness, run.credentialId)
+  return run.access === "mirror"
     ? `Mirrored from this thread. Messages you send here are posted there as you, mentioning ${agent}.`
     : `Started from this thread. ${agent} replies there itself.`;
 };

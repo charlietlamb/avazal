@@ -1,4 +1,4 @@
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import type {
   PastMatch,
@@ -108,9 +108,9 @@ export function useToggleTrigger() {
 export function useReconnectTrigger(trigger: Trigger) {
   const cache = useTriggerCache();
   return useMutation({
-    mutationFn: (credentialId: AgentCredentialId) =>
+    mutationFn: (connectionId: AgentConnectionId) =>
       reconnectTrigger(trigger.id, {
-        credentialId,
+        connectionId,
         targetId: trigger.agent?.targetId ?? null,
       }),
     meta: INLINE_ERRORS,

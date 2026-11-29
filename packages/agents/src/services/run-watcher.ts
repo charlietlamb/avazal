@@ -1,5 +1,4 @@
 import { runWhenDue } from "@avazal/db/wake";
-import { isMirrored } from "@avazal/schema/agents/runs/catalog";
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import {
   Chunk,
@@ -17,9 +16,10 @@ import {
 import type { Framed } from "../harness/harness";
 import type { HarnessError } from "../harness/harness-error";
 import { RunReplies } from "../ports/run-replies";
-import { HarnessKeys } from "../repositories/harness-keys";
-import { harnessOf, type RunRow } from "../repositories/run-rows";
+import { Connections } from "../repositories/connections";
+import type { RunRow } from "../repositories/run-rows";
 import { RunStore } from "../repositories/run-store";
+import { makeSessionOf } from "./run-sessions";
 import { RunWake } from "./run-wake";
 
 const LEASE = Duration.seconds(60);
@@ -43,7 +43,8 @@ const lastCursor = (batch: Chunk.Chunk<Framed>) =>
 
 export const makeRunWatcher = Effect.gen(function* () {
   const store = yield* RunStore;
-  const keys = yield* HarnessKeys;
+  const connections = yield* Connections;
+  const sessionOf = yield* makeSessionOf;
   const replies = yield* RunReplies;
   const wake = yield* RunWake;
   const owner = yield* Effect.sync(() => crypto.randomUUID());
@@ -56,8 +57,8 @@ export const makeRunWatcher = Effect.gen(function* () {
   const onError = (row: RunRow, error: HarnessError) =>
     error.reason === "unauthorized" || error.reason === "rejected"
       ? Effect.zipRight(
-          error.reason === "unauthorized" && row.credentialId !== null
-            ? keys.mark(row.credentialId, "broken")
+          error.reason === "unauthorized" && row.connectionId !== null
+            ? connections.mark(row.connectionId, "broken")
             : Effect.void,
           Effect.zipRight(
             fail(row, error.message),
@@ -68,16 +69,8 @@ export const makeRunWatcher = Effect.gen(function* () {
           Effect.annotateLogs({ runId: row.id, reason: error.message })
         );
 
-  const follow = (row: RunRow, externalId: string) =>
+  const follow = (row: RunRow, frames: Stream.Stream<Framed, HarnessError>) =>
     Effect.gen(function* () {
-      const opened = yield* keys.open(
-        row.organizationId,
-        row.credentialId ?? ""
-      );
-      if (Option.isNone(opened)) {
-        yield* fail(row, "The agent key for this run was removed.");
-        return yield* store.release(row.id, owner, false);
-      }
       const renewing = yield* store.renew(row.id, owner, LEASE).pipe(
         Effect.repeat({
           schedule: Schedule.spaced(RENEW_EVERY),
@@ -92,27 +85,25 @@ export const makeRunWatcher = Effect.gen(function* () {
         Effect.forever,
         Effect.fork
       );
-      const streaming = yield* opened.value.client
-        .events(externalId, Option.fromNullable(row.cursor))
-        .pipe(
-          Stream.groupedWithin(BATCH, BATCH_WINDOW),
-          Stream.mapEffect((batch) =>
-            store.append(
-              row,
-              Chunk.toReadonlyArray(batch).flatMap(({ event, key }) =>
-                event === null ? [] : [{ event, key }]
-              ),
-              lastCursor(batch)
-            )
-          ),
-          Stream.tap((appended) =>
-            appended.length === 0 ? Effect.void : Queue.offer(dirty, undefined)
-          ),
-          Stream.runDrain,
-          Effect.zipRight(store.release(row.id, owner, false)),
-          Effect.catchAll((error) => onError(row, error)),
-          Effect.fork
-        );
+      const streaming = yield* frames.pipe(
+        Stream.groupedWithin(BATCH, BATCH_WINDOW),
+        Stream.mapEffect((batch) =>
+          store.append(
+            row,
+            Chunk.toReadonlyArray(batch).flatMap(({ event, key }) =>
+              event === null ? [] : [{ event, key }]
+            ),
+            lastCursor(batch)
+          )
+        ),
+        Stream.tap((appended) =>
+          appended.length === 0 ? Effect.void : Queue.offer(dirty, undefined)
+        ),
+        Stream.runDrain,
+        Effect.zipRight(store.release(row.id, owner, false)),
+        Effect.catchAll((error) => onError(row, error)),
+        Effect.fork
+      );
       yield* Fiber.await(renewing).pipe(
         Effect.zipRight(Fiber.interrupt(streaming)),
         Effect.race(Fiber.join(streaming)),
@@ -121,16 +112,27 @@ export const makeRunWatcher = Effect.gen(function* () {
       );
     });
 
-  const begin = (row: RunRow) => {
-    if (isMirrored(harnessOf(row), row.credentialId)) {
-      return store.release(row.id, owner, false);
-    }
-    return row.externalId === null
-      ? fail(row, "The agent never accepted this run.").pipe(
-          Effect.zipRight(store.release(row.id, owner, false))
-        )
-      : follow(row, row.externalId);
-  };
+  const stopWith = (row: RunRow, detail: string) =>
+    Effect.zipRight(fail(row, detail), store.release(row.id, owner, false));
+
+  const begin = (row: RunRow) =>
+    Effect.flatMap(
+      sessionOf(row),
+      Option.match({
+        onNone: () => stopWith(row, "The agent key for this run was removed."),
+        onSome: ({ events }) => {
+          if (events === undefined) {
+            return store.release(row.id, owner, false);
+          }
+          return row.externalId === null
+            ? stopWith(row, "The agent never accepted this run.")
+            : follow(
+                row,
+                events(row.externalId, Option.fromNullable(row.cursor))
+              );
+        },
+      })
+    );
 
   const watch = (row: RunRow) =>
     begin(row).pipe(

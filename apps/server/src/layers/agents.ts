@@ -1,4 +1,4 @@
-import { HarnessKeysLive } from "@avazal/agents/repositories/harness-keys";
+import { ConnectionsLive } from "@avazal/agents/repositories/connections";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { AsksLive } from "@avazal/agents/services/asks";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
@@ -22,7 +22,7 @@ export const AgentsLive = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
-      HarnessKeysLive,
+      ConnectionsLive,
       RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))
     )
   ),

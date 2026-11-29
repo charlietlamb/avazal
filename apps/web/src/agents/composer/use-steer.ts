@@ -1,10 +1,12 @@
-import { deliveriesOf, HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
+import { routeOf } from "@avazal/schema/agents/runs/routes";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import {
   plainText,
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
 import { useQueryClient } from "@tanstack/react-query";
+import { Option } from "effect";
 import { failureMessage } from "@/agents/agent-failure";
 import { runKeys } from "@/agents/agents-queries";
 import type { RunDetail } from "@/agents/run-detail";
@@ -17,7 +19,8 @@ export function useSteer() {
   const queryClient = useQueryClient();
   return (run: RunView, content: RichText) => {
     const text = plainText(content).trim();
-    if (text === "") {
+    const route = routeOf(run.harness, run.access);
+    if (text === "" || Option.isNone(route)) {
       return "held";
     }
     markSteered(
@@ -27,7 +30,7 @@ export function useSteer() {
     );
     followUp(run.id, {
       text,
-      delivery: deliveriesOf(run.harness, run.credentialId)[0],
+      delivery: route.value.delivery[0],
     }).catch((error: unknown) => {
       clearSteered(run.id);
       showChatFailure(

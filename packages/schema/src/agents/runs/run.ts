@@ -3,9 +3,10 @@ import { TriggerId } from "../../ambient/triggers/trigger-id";
 import { ConversationId, ExternalId } from "../../chat/ids";
 import { MessageAuthor } from "../../chat/messages/message";
 import { ObjectId } from "../../refs/object-id";
+import { RunAccess } from "../connections/access";
 import { RunState } from "./events";
 import { Delivery, HarnessId, Target } from "./harness";
-import { AgentCredentialId, AgentRunId } from "./ids";
+import { AgentConnectionId, AgentRunId } from "./ids";
 import { RunImage } from "./image";
 
 export const RunSource = Schema.Union(
@@ -25,7 +26,8 @@ export type RunSource = typeof RunSource.Type;
 export const RunView = Schema.Struct({
   id: AgentRunId,
   harness: HarnessId,
-  credentialId: Schema.NullOr(AgentCredentialId),
+  connectionId: Schema.NullOr(AgentConnectionId),
+  access: RunAccess,
   title: Schema.String,
   target: Schema.NullOr(Target),
   state: RunState,
@@ -49,7 +51,7 @@ const Text = Schema.Trim.pipe(
 );
 
 export const AgentPick = Schema.Struct({
-  credentialId: AgentCredentialId,
+  connectionId: AgentConnectionId,
   targetId: Schema.NullOr(Schema.String),
 });
 export type AgentPick = typeof AgentPick.Type;
