@@ -7,7 +7,7 @@
     "dev": "bun --env-file=../../.env --env-file=../../.env.local --watch run src/server.ts",
     "dev:desktop": "bun run dev",
     "start": "bun --env-file=../../.env --env-file=../../.env.local run src/server.ts",
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "NODE_OPTIONS=--max-old-space-size=4096 tsc --project tsconfig.json --noEmit",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "billing:grant-access": "bun scripts/grant-access.ts",
     "chat:resync-members": "bun scripts/resync-members.ts",
