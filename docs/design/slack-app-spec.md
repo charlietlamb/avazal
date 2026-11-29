@@ -38,7 +38,10 @@ Every layout below has one fixture in `packages/slack/fixtures/blocks/`. The ren
 | `dm-trigger-paused.json` | `D4-1` Trigger paused · owner only | DM | `trigger_paused` | `trigger:<triggerId>:paused:<since>` |
 | `dm-pick-agent.json` | `D4-1` Pick a default agent · first agent reaction | DM | 🤖 with no `defaultAgent` (S5) | — (a reply to the reaction, not a notice) |
 | `dm-turn-on.json` | `D4-1` Rule an agent created · Turn on | DM | trigger saved off by an agent (TV A4) | — |
-| `dm-describe.json` | `D4-1` Describe a rule in the DM | DM reply | describer result (TV A5b) | — |
+| `dm-describe.json` | `D4-1` Describe a rule in the DM | DM reply | `Triggers.describe` → `Drafted` (TV A5b) | — |
+| `dm-describe-clarify.json` | `D4-1` Describe a rule · Clarify | DM reply | `Triggers.describe` → `Clarify` | — |
+| `dm-describe-saved.json` | `D4-1` Describe a rule · Saved | same DM reply, updated | Save → `Triggers.create` | — |
+| `dm-describe-limited.json` | `D4-1` Describe a rule · too many | DM reply | `RateLimited` (DS-07) | — |
 | `dm-describe-off.json` | `D4-1` Describe a rule · triggers aren't on | DM reply | `triggers` off (FF-05) | — |
 | `modal-shortcut-claim.json` | `OB-1` Claim | modal | `avazal_actions` shortcut | — |
 | `modal-shortcut-start-agent.json` | `OB-1` Start agent | modal, same view updated | radio change → `views.update` | — |
@@ -95,7 +98,10 @@ Each is a `BotMessage { text, blocks }` posted with `SlackSurfaces.postBlocks`. 
 | Trigger paused | section "*<rule name> paused*\n<`PAUSE_LABEL[reason]`>" ("Key revoked", "Until midnight", "No credits"); actions "Open trigger" (→ `/settings/triggers?trigger=<id>`) |
 | Pick a default agent | section "Which agent should start work when you react to a message? I'll use it from now on, starting with <author>'s ask in <#channel>."; actions (`block_id` `ask:…`), one button per agent, the first primary, each `tracking_start {conversationId, messageId, agent}` with an `AgentPick` or `"avazal"` (proposed, Gaps): it starts the reaction's ask with that agent (S5 `startRun`) and writes `defaultAgent`, and the message is updated to "Started <agent> on <author>'s ask"; context "Avazal runs on your team's credits · change it any time in Home" |
 | Rule an agent created | section "<agent> added a rule while working on <issue>. It stays off until you turn it on."; section "*<rule name>*\n<rule as a sentence>"; actions "Turn on" (primary, `triggers_set_enabled {triggerId, enabled: true}`), "Edit" (→ the rule in Triggers), "Delete" (`triggers_remove`); context "Added by <agent> · agents can write rules but can't turn them on" |
-| Describe a rule | the member's message, then the bot's reply: section "*<rule as a sentence>*"; actions "Save" (primary), "Edit" (→ the draft in Triggers), "Cancel"; context "Nothing runs until you save · Edit opens it in Triggers" |
+| Describe a rule | the member's message in the bot DM, then the bot's reply: section "*<rule as a sentence>*" and the prompt; actions "Save" (primary, `triggers_create` carrying the `TriggerDraft`), "Edit" (→ `/settings/triggers?describe=<words>`), "Cancel" (inline, the message becomes "Cancelled. Nothing was saved."); context "Nothing runs until you save · Edit opens it in Triggers", then the describer's notes. When Save's value would pass 2,000 characters, Save is left out, Edit is primary and the context reads "Too long to save from Slack · Edit opens it in Triggers to save" |
+| Describe · Clarify | section "*<question>*"; actions one button per choice (`triggers_describe {text: <words>\n<choice>}`), "Cancel"; context "Pick one, or describe it again with more detail · nothing was saved" |
+| Describe · Saved | the same message, updated: section the rule; actions "Open in Triggers" (→ `/settings/triggers?trigger=<id>`); context "Saved · it's on" or "Saved · it stays off until you turn it on in Triggers". A refused Save (a team rule from a member who isn't an admin) keeps the rule with Edit and Cancel and says "Not saved · <reason>" |
+| Describe · too many | section "You've described a lot of rules in the last minute. Try again in <n> seconds."; context "Nothing was saved" (DS-07, shared with the web box) |
 | Describe · triggers aren't on | section "Triggers aren't on for <workspace> yet. We'll let you know when they are."; context "Nothing was saved" |
 
 ## Modals
@@ -132,7 +138,7 @@ These are what the boards draw that the frozen contracts (`brain-overnight.md` �
 - **The picker DM needs an op that starts the run.** `settings_update` can't start one, so the fixture's buttons call `tracking_start {conversationId, messageId, agent}`, a proposed catalog operation backed by S5's `Tracking.startRun` that also writes `defaultAgent` when none is set. Assigned to L0 (W0a catalog, backed by S5).
 - **Mark done on a claimed ask** is `owed_mark done`. `Tracking` has no done verb, so whether that also moves the tracking row to `done` or Home keeps it In flight until told is open (L0, S5).
 - **Approve and Deny on a run's pending ask** call `asks_decide {askId, decision}` (`POST /v1/asks.decide`, person-only, over `Asks.decide`). Built by L2 (S2, BD-013).
-- **Save on a described rule** calls `triggers_create {draftId}`, but the describe result is never stored (TV "Plain words to a rule"), so there is no `draftId`. Either Save carries the `TriggerDraft` itself (within the 2,000-character button value, checked by the render) or the describer persists drafts Assigned to L4 (TV A5b). **Cancel** needs no catalog operation: S2 can handle it inline by updating the message (`triggers_discard` in the fixture is a placeholder).
+- **Save on a described rule carries the `TriggerDraft` (decided, A5b).** The describe result is never stored, so Save calls `triggers_create` with the encoded draft; the render leaves Save out when the value would pass 2,000 characters and makes Edit primary, which opens the web box with the words. Cancel is inline: the message is updated, no catalog operation (L2).
 - **Sending a reply draft is `tracking_send` (decided).** `drafts_send` is mail compose (`packages/schema/src/public/mail.ts:110`) and catalog op names are unique, so the assistant op is `tracking_send` over `POST /v1/tracking.send` (L0).
 - The permalink needs the workspace's Slack domain; `OwedItem` carries only the ref (L2 renders it from the chat workspace row).
 - The Slack app id in `slack://app?…&id=` (`A0CBAVAZAL1`) is a placeholder; the render reads it from config (L2, S1).
