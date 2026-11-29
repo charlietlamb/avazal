@@ -39,7 +39,7 @@
     "./services/thread-view": "./src/services/thread-view.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "eval:classify": "bun evals/run-classify.ts",
     "eval:backtest": "bun evals/backtest.ts",
     "eval:drafts": "bun evals/run-drafts.ts",
