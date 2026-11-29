@@ -1701,6 +1701,7 @@ test("Create item on a message prefills its text and link", async ({
       document.documentElement.style.colorScheme = value;
     }, theme);
     await page.screenshot({
+      animations: "disabled",
       path: test.info().outputPath(`new-item-from-message-${theme}.png`),
     });
   }
