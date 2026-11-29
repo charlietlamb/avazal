@@ -782,22 +782,29 @@
     {
       "idx": 111,
       "version": "7",
-      "when": 1795977136339,
-      "tag": "0111_brain",
+      "when": 1795977564601,
+      "tag": "0111_chat_read_indexes",
       "breakpoints": true
     },
     {
       "idx": 112,
       "version": "7",
-      "when": 1795977137795,
-      "tag": "0112_chat_file_tasks_synced_at",
+      "when": 1795980280010,
+      "tag": "0112_brain",
       "breakpoints": true
     },
     {
       "idx": 113,
       "version": "7",
-      "when": 1795977139231,
-      "tag": "0113_agent_run_routes",
+      "when": 1795980300608,
+      "tag": "0113_chat_file_tasks_synced_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1795980302087,
+      "tag": "0114_agent_run_routes",
       "breakpoints": true
     }
   ]

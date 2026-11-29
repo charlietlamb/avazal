@@ -53,10 +53,11 @@ const detailParts = (connection: Connection) =>
 export const accessBadge = (connection: Connection) =>
   joined([...(connection.shared ? ["Shared"] : []), ...badgeParts(connection)]);
 
-export const accessDetail = (connection: Connection) => {
-  const detail = joined(detailParts(connection));
-  return `${detail.charAt(0).toUpperCase()}${detail.slice(1)}`;
-};
+export const sentence = (text: string) =>
+  `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+export const accessDetail = (connection: Connection) =>
+  sentence(joined(detailParts(connection)));
 
 export const deviceOf = (access: Access) =>
   access._tag === "Device" ? access : null;

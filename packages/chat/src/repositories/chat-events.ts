@@ -9,7 +9,7 @@ import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import { ChatFeedEvent, type StoredChatEvent } from "@avazal/schema/chat/chat";
 import {
   type ChatAccountId,
-  type ChatWorkspaceId,
+  ChatWorkspaceId,
   ConversationId,
 } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
@@ -33,6 +33,8 @@ export interface WorkspaceScope {
 export interface AccountScope extends WorkspaceScope {
   readonly accountId: ChatAccountId;
 }
+
+const decodeWorkspace = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 const decodeConversation = Schema.decodeUnknownSync(
   Schema.NullOr(ConversationId)
@@ -109,6 +111,9 @@ export interface ChatEventBatch {
 }
 
 export interface ChatEventsShape {
+  readonly heads: (
+    session: Session
+  ) => Effect.Effect<ReadonlyMap<ChatWorkspaceId, number>>;
   readonly list: (
     session: Session,
     workspaceId: ChatWorkspaceId,
@@ -208,6 +213,37 @@ export const ChatEventsLive = Layer.effect(
         Effect.annotateLogs({ workspaceId })
       );
 
-    return ChatEvents.of({ list });
+    const heads = (session: Session) =>
+      Effect.promise(() =>
+        db
+          .select({
+            workspaceId: chatWorkspace.id,
+            head: chatWorkspace.eventSeq,
+          })
+          .from(chatAccount)
+          .innerJoin(
+            chatWorkspace,
+            eq(chatWorkspace.id, chatAccount.workspaceId)
+          )
+          .where(
+            and(
+              eq(chatAccount.userId, session.userId),
+              eq(chatAccount.organizationId, session.organizationId)
+            )
+          )
+      ).pipe(
+        Effect.map(
+          (rows) =>
+            new Map(
+              rows.map(({ workspaceId, head }) => [
+                decodeWorkspace(workspaceId),
+                head,
+              ])
+            )
+        ),
+        Effect.withSpan("ChatEvents.heads")
+      );
+
+    return ChatEvents.of({ heads, list });
   })
 );

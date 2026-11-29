@@ -1,6 +1,6 @@
 {
-  "id": "26c47545-84a8-4591-b783-74b914b0366b",
-  "prevId": "24fcf7f9-7dd7-4557-a84c-f14a45e74b60",
+  "id": "5a5631a7-0a76-4cbc-8905-2af9c00ca772",
+  "prevId": "b2a4239a-0a18-42ff-aef0-2bf1486819af",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4761,22 +4761,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "chat_conversations_backfill_claimed_by_idx": {
-          "name": "chat_conversations_backfill_claimed_by_idx",
-          "columns": [
-            {
-              "expression": "backfill_claimed_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"chat_conversations\".\"backfill_claimed_by\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -5277,12 +5261,6 @@
         },
         "deleted_at": {
           "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tasks_synced_at": {
-          "name": "tasks_synced_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -6170,8 +6148,8 @@
         }
       },
       "indexes": {
-        "chat_messages_conversation_sent_idx": {
-          "name": "chat_messages_conversation_sent_idx",
+        "chat_messages_conversation_sent_external_idx": {
+          "name": "chat_messages_conversation_sent_external_idx",
           "columns": [
             {
               "expression": "conversation_id",
@@ -6183,7 +6161,13 @@
               "expression": "sent_at",
               "isExpression": false,
               "asc": false,
-              "nulls": "last"
+              "nulls": "first"
+            },
+            {
+              "expression": "external_id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
             }
           ],
           "isUnique": false,
@@ -6739,8 +6723,8 @@
         }
       },
       "indexes": {
-        "chat_reactions_author_idx": {
-          "name": "chat_reactions_author_idx",
+        "chat_reactions_author_created_idx": {
+          "name": "chat_reactions_author_created_idx",
           "columns": [
             {
               "expression": "workspace_id",
@@ -6753,6 +6737,12 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
             }
           ],
           "isUnique": false,

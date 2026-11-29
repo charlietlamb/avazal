@@ -20,6 +20,7 @@ import {
   count,
   desc,
   eq,
+  getTableColumns,
   gt,
   gte,
   inArray,
@@ -47,7 +48,14 @@ import type { ThreadReply } from "../ports/run-replies";
 import { RunSettled } from "../ports/run-settled";
 import { RunWake } from "../services/run-wake";
 import { type SettledOutcome, settledOutcomes } from "./run-outcomes";
-import { nextState, type RunRow, stateOf, viewOf } from "./run-rows";
+import {
+  eventColumns,
+  nextState,
+  type RunRow,
+  stateOf,
+  viewColumns,
+  viewOf,
+} from "./run-rows";
 import { SealedRunEvents, SealedRuns } from "./sealed-rows";
 
 export const AGENT_RUNS_CHANNEL = "agent_runs";
@@ -200,15 +208,22 @@ export const RunStoreLive = Layer.effect(
         (at) => new Date(at.getTime() + Duration.toMillis(lease))
       );
 
-    const rows = (where: SQL | undefined, limit = MAX_LIST) =>
+    const read = <K extends keyof typeof agentRun.$inferSelect>(
+      fields: { readonly [P in K]: (typeof agentRun)[P] },
+      where: SQL | undefined,
+      limit = MAX_LIST
+    ) =>
       Effect.promise(() =>
         db
-          .select()
+          .select(fields)
           .from(agentRun)
           .where(where)
           .orderBy(desc(agentRun.updatedAt))
           .limit(limit)
       ).pipe(Effect.flatMap((found) => sealed.open(SealedRuns, found)));
+
+    const rows = (where: SQL | undefined, limit = MAX_LIST) =>
+      read(getTableColumns(agentRun), where, limit);
 
     const one = (where: SQL | undefined) =>
       Effect.map(rows(where, 1), Arr.head);
@@ -491,7 +506,7 @@ export const RunStoreLive = Layer.effect(
     const envelopes = (where: SQL | undefined) =>
       Effect.promise(() =>
         db
-          .select()
+          .select(eventColumns)
           .from(agentRunEvent)
           .where(where)
           .orderBy(asc(agentRunEvent.seq))
@@ -598,7 +613,7 @@ export const RunStoreLive = Layer.effect(
       recentPullRequests: (member, runId) =>
         Effect.promise(() =>
           db
-            .select({ event: agentRunEvent })
+            .select(eventColumns)
             .from(agentRunEvent)
             .innerJoin(
               agentRun,
@@ -618,12 +633,7 @@ export const RunStoreLive = Layer.effect(
             .orderBy(desc(agentRunEvent.seq))
             .limit(5)
         ).pipe(
-          Effect.flatMap((rows) =>
-            sealed.open(
-              SealedRunEvents,
-              rows.map(({ event }) => event)
-            )
-          ),
+          Effect.flatMap((found) => sealed.open(SealedRunEvents, found)),
           Effect.map((rows) =>
             rows.flatMap(({ event }) =>
               event._tag === "PullRequest" ? [event.url] : []
@@ -632,7 +642,8 @@ export const RunStoreLive = Layer.effect(
           Effect.withSpan("RunStore.recentPullRequests")
         ),
       list: (member) =>
-        rows(
+        read(
+          viewColumns,
           and(
             eq(agentRun.organizationId, member.organizationId),
             eq(agentRun.requesterUserId, member.userId)
@@ -641,7 +652,8 @@ export const RunStoreLive = Layer.effect(
       listForTriggers: (organizationId, triggerIds) =>
         (triggerIds.length === 0
           ? Effect.succeed([])
-          : rows(
+          : read(
+              viewColumns,
               and(
                 eq(agentRun.organizationId, organizationId),
                 inArray(agentRun.triggerId, [...triggerIds])
