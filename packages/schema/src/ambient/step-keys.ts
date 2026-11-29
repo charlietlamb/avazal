@@ -8,6 +8,8 @@ export const stepKeys = {
     `run:${runId}:${outcome}:${seq}`,
   triggerPaused: (triggerId: TriggerId, since: Date) =>
     `trigger:${triggerId}:paused:${since.getTime()}`,
+  triggerTurnOn: (triggerId: TriggerId, createdAt: Date) =>
+    `trigger:${triggerId}:turn_on:${createdAt.getTime()}`,
   channelDraft: (runId: AgentRunId, conversationId: string) =>
     `run:${runId}:Channel:${conversationId}`,
   listRow: (runId: AgentRunId, listId: string) => `run:${runId}:List:${listId}`,

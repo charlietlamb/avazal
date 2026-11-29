@@ -10,6 +10,7 @@ import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 import { compilerCache } from "./scripts/compiler-cache";
+import { crawlerRewrites } from "./scripts/crawler-rewrite";
 
 const desktop = process.env.AVAZAL_TARGET === "desktop";
 const port = Number(process.env.PORT ?? 3005);
@@ -24,15 +25,15 @@ const TEST_FILE = /\.test\.tsx?$/;
    in-app proxy (`src/lib/server/proxy.ts`). */
 const apiOrigin = process.env.AUTH_SERVER_URL ?? "";
 const API_PREFIXES = ["/v1", "/api"];
-const apiRewrites =
-  !desktop && apiOrigin.startsWith("https://")
-    ? Object.fromEntries(
-        API_PREFIXES.map((prefix) => [
-          `${prefix}/**`,
-          { proxy: { to: `${new URL(prefix, apiOrigin).href}/**` } },
-        ])
-      )
-    : {};
+const proxiesApi = !desktop && apiOrigin.startsWith("https://");
+const apiRewrites = proxiesApi
+  ? Object.fromEntries(
+      API_PREFIXES.map((prefix) => [
+        `${prefix}/**`,
+        { proxy: { to: `${new URL(prefix, apiOrigin).href}/**` } },
+      ])
+    )
+  : {};
 
 const HANDOFF_MODULES = [
   "./src/routes/__root.tsx",
@@ -80,6 +81,13 @@ export default defineConfig(({ command }) => ({
     nitro({
       compressPublicAssets: !desktop,
       routeRules: apiRewrites,
+      ...(proxiesApi
+        ? {
+            vercel: {
+              config: { version: 3, routes: crawlerRewrites(apiOrigin) },
+            },
+          }
+        : {}),
       ...(desktop ? { output: { dir: ".output-desktop" } } : {}),
       handlers: [
         { route: "/v1/mail/image/**", handler: "./src/server/image-proxy.ts" },

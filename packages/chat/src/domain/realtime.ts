@@ -42,12 +42,19 @@ const LinearChangedSignal = Schema.TaggedStruct("LinearChanged", {
   issueIds: Schema.Array(Schema.String),
 });
 
+const AmbientChangedSignal = Schema.TaggedStruct("AmbientChanged", {
+  workspaceId: ChatWorkspaceId,
+  conversationId: ConversationId,
+  messageId: ExternalId,
+});
+
 export const RealtimeSignal = Schema.Union(
   PresenceSignal,
   TypingSignal,
   AgentStatusSignal,
   CanvasActivitySignal,
-  LinearChangedSignal
+  LinearChangedSignal,
+  AmbientChangedSignal
 );
 export type RealtimeSignal = typeof RealtimeSignal.Type;
 

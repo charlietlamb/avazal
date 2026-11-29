@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { MessageRef } from "../ambient/classification";
+import { ConversationKind } from "../chat/chat";
 import { MemberId } from "../principal";
 import { TrackStage } from "./tracking";
 
@@ -12,11 +13,14 @@ export type OwedReason = typeof OwedReason.Type;
 export const OwedItem = Schema.Struct({
   ref: MessageRef,
   conversationName: Schema.String,
+  conversationKind: Schema.optional(ConversationKind),
+  permalink: Schema.optional(Schema.String),
   threadId: Schema.optional(Schema.String),
   author: Schema.Struct({
     memberId: Schema.optional(MemberId),
     name: Schema.String,
     external: Schema.Boolean,
+    workspace: Schema.optional(Schema.String),
   }),
   preview: Schema.String.pipe(Schema.maxLength(280)),
   askedAt: Schema.DateTimeUtc,
