@@ -3,7 +3,12 @@ import type { Member } from "@avazal/schema/chat/chat";
 import { toExternalId } from "@avazal/schema/chat/ids";
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { slackListUrl } from "@avazal/schema/refs/parsers/slack";
-import type { Task, TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
+import {
+  fieldWithRole,
+  type Task,
+  type TaskField,
+  type TaskSource,
+} from "@avazal/schema/tasks/tasks";
 import type { SharedReach } from "./shared-access";
 
 const FIELDS: readonly TaskField[] = [
@@ -32,6 +37,14 @@ const FIELDS: readonly TaskField[] = [
     system: false,
   },
 ];
+
+export const isSyncedField = (fieldId: string) =>
+  FIELDS.some((field) => field.id === fieldId);
+
+export const liveFieldId = (live: readonly TaskField[], fieldId: string) => {
+  const role = FIELDS.find((field) => field.id === fieldId)?.role;
+  return (role && fieldWithRole(live, role)?.id) ?? fieldId;
+};
 
 const taskOf = (row: TaskRow): Task => ({
   id: toExternalId(row.itemId),

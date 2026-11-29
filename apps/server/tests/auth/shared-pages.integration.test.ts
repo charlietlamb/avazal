@@ -23,7 +23,6 @@ import { connectSlack, json, SLACK } from "../chat/chat-write-harness";
 import { authSession } from "../worker/worker-harness";
 import { signedInWithSlack } from "./slack-signin-harness";
 
-const ITEM = "Rec0FIX";
 const LIST_METHOD = /^(lists|files|slackLists)\./;
 
 const sharedWorkspace = (slug: string) =>
@@ -45,9 +44,22 @@ const sharedWorkspace = (slug: string) =>
     const list = yield* fake.surfaces.addList({
       title: "Launch todo",
       user: SLACK.bob,
-      schema: [],
-      items: [],
+      schema: [
+        { id: "Col0", name: "Item", type: "text", is_primary_column: true },
+        { id: "Col1", name: "Done", type: "todo_completed" },
+        { id: "Col2", name: "Assignee", type: "todo_assignee" },
+      ],
+      items: [
+        {
+          fields: {
+            Col0: { text: "Fix sync retry" },
+            Col1: { checkbox: false },
+            Col2: { user: [SLACK.bob] },
+          },
+        },
+      ],
     });
+    const [item = ""] = list.itemIds;
     const secret = yield* fake.surfaces.addList({
       title: "Layoff plan",
       user: SLACK.bob,
@@ -89,7 +101,7 @@ const sharedWorkspace = (slug: string) =>
       list.id,
       [
         {
-          itemId: ITEM,
+          itemId: item,
           title: "Fix sync retry",
           assigneeIds: [SLACK.bob],
           creatorId: null,
@@ -112,6 +124,7 @@ const sharedWorkspace = (slug: string) =>
       fake,
       db,
       list: list.id,
+      item,
       secret: secret.id,
       team,
       launch,
@@ -193,7 +206,7 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
 
         const open = yield* resolve(call, `lst_${setup.list}`);
         const closed = yield* resolve(call, `lst_${setup.secret}`);
-        const item = yield* resolve(call, `tsk_${setup.list}.${ITEM}`);
+        const item = yield* resolve(call, `tsk_${setup.list}.${setup.item}`);
 
         expect(open.status).toBe(200);
         expect(open.body).toMatchObject({
@@ -228,7 +241,10 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
 
         const owner = yield* resolve(setup.call, `lst_${setup.list}`);
         const mate = yield* resolve(setup.mate, `lst_${setup.list}`);
-        const item = yield* resolve(setup.mate, `tsk_${setup.list}.${ITEM}`);
+        const item = yield* resolve(
+          setup.mate,
+          `tsk_${setup.list}.${setup.item}`
+        );
         const missing = yield* resolve(setup.mate, `tsk_${setup.list}.Rec0NO`);
 
         expect(owner.body).toMatchObject({
@@ -246,7 +262,7 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
         });
         expect(item.body).toMatchObject({
           _tag: "Item",
-          itemId: ITEM,
+          itemId: setup.item,
           title: "Fix sync retry",
         });
         expect(missing.body).toEqual({ state: "gone" });
@@ -370,7 +386,7 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
 
         const read = yield* setup.mate(`${path}/tasks`);
         const edit = yield* setup.mate(
-          `${path}/items/${ITEM}`,
+          `${path}/items/${setup.item}`,
           json("PATCH", {
             fieldId: "done",
             value: { _tag: "Checkbox", checked: true },
@@ -417,9 +433,41 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
 
         expect(read.status).toBe(200);
         expect(read.body.tasks.map((task: { id: string }) => task.id)).toEqual([
-          ITEM,
+          setup.item,
         ]);
         expect(elapsed).toBeLessThan(1500);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SP-02 a connected member's edit on synced rows lands on the list's own Slack column",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sp02");
+        const path = `/v1/shared/lists/${setup.list}`;
+        yield* setup.fake.setLatency("3 seconds");
+        const read = yield* setup
+          .call(`${path}/tasks`)
+          .pipe(Effect.ensuring(setup.fake.setLatency(0)));
+        const done = read.body.fields.find(
+          (field: { role: string }) => field.role === "done"
+        );
+
+        const edit = yield* setup.call(
+          `${path}/items/${setup.item}`,
+          json("PATCH", {
+            fieldId: done.id,
+            value: { _tag: "Checkbox", checked: true },
+          })
+        );
+        const stored = yield* setup.fake.surfaces.listItem(
+          setup.list,
+          setup.item
+        );
+
+        expect(done.id).toBe("done");
+        expect(edit.status).toBe(200);
+        expect(stored?.fields.get("Col1")).toMatchObject({ checkbox: true });
       }).pipe(Effect.scoped)
   );
 

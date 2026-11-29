@@ -9,11 +9,12 @@ import {
   type SharedVisitor,
 } from "@avazal/schema/shared/api";
 import { HttpApiBuilder } from "@effect/platform";
-import { Duration, Effect, Layer, Option } from "effect";
+import { Duration, Effect, Layer, Option, Record } from "effect";
 import { makeMemberOf, makeSignedIn } from "../authentication";
 import { answered } from "../chat/chat-errors";
 import type { SharedReach } from "./shared-access";
 import { SharedObjects, SharedObjectsLive } from "./shared-objects";
+import { isSyncedField, liveFieldId } from "./synced-list";
 
 const SIGNED_OUT: SharedVisitor = { _tag: "SignedOut" };
 
@@ -77,6 +78,18 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             reach,
           }))
         );
+      const liveIds = (
+        member: Session,
+        reach: SharedReach,
+        fileId: ExternalId,
+        fieldIds: readonly string[]
+      ) =>
+        fieldIds.some(isSyncedField)
+          ? Effect.map(
+              surfaces.tasks(member, reach.host.id, fileId),
+              (live) => (fieldId: string) => liveFieldId(live.fields, fieldId)
+            )
+          : Effect.succeed((fieldId: string) => fieldId);
       return handlers
         .handle("tasks", ({ path }) =>
           Effect.gen(function* () {
@@ -106,9 +119,19 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             if (!connected(reach)) {
               return yield* LISTS_CONSENT;
             }
-            return yield* surfaces
-              .createTask(member, reach.host.id, path.fileId, payload)
-              .pipe(answered("SharedListsApi.slackCreateTask"));
+            return yield* liveIds(
+              member,
+              reach,
+              path.fileId,
+              Record.keys(payload.values)
+            ).pipe(
+              Effect.flatMap((toLive) =>
+                surfaces.createTask(member, reach.host.id, path.fileId, {
+                  values: Record.mapKeys(payload.values, toLive),
+                })
+              ),
+              answered("SharedListsApi.slackCreateTask")
+            );
           }).pipe(
             Effect.withSpan("SharedListsApi.createTask"),
             Effect.annotateLogs(path)
@@ -120,15 +143,20 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             if (!connected(reach)) {
               return yield* LISTS_CONSENT;
             }
-            return yield* surfaces
-              .updateTask(
-                member,
-                reach.host.id,
-                path.fileId,
-                path.itemId,
-                payload
-              )
-              .pipe(answered("SharedListsApi.slackUpdateTask"));
+            return yield* liveIds(member, reach, path.fileId, [
+              payload.fieldId,
+            ]).pipe(
+              Effect.flatMap((toLive) =>
+                surfaces.updateTask(
+                  member,
+                  reach.host.id,
+                  path.fileId,
+                  path.itemId,
+                  { ...payload, fieldId: toLive(payload.fieldId) }
+                )
+              ),
+              answered("SharedListsApi.slackUpdateTask")
+            );
           }).pipe(
             Effect.withSpan("SharedListsApi.updateTask"),
             Effect.annotateLogs(path)
