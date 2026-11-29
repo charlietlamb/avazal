@@ -60,6 +60,25 @@ it.live(ChatApiHarness, 120_000)("person calls", (it) => {
       }).pipe(Effect.scoped)
   );
 
+  it.effect(
+    "AK-01 a person's askFirst operation is not held for approval and reaches the dashboard as them",
+    () =>
+      Effect.gen(function* () {
+        const { calls, member, seen } = yield* personAndCalls("person-ask");
+        yield* Effect.either(
+          calls.call(member, {
+            tool: "settings_update",
+            input: { notices: { urgent: { slackDm: true } } },
+          })
+        );
+        const [first] = yield* Ref.get(seen);
+        expect(first?.url).toContain("preferences");
+        expect(Option.getOrUndefined(first?.member ?? Option.none())).toEqual(
+          member
+        );
+      }).pipe(Effect.scoped)
+  );
+
   it.effect("an unknown tool fails without reaching the dashboard", () =>
     Effect.gen(function* () {
       const { calls, member, seen } = yield* personAndCalls("person-unknown");

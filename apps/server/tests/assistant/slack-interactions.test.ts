@@ -99,17 +99,19 @@ describe("SlackInteractions", () => {
       })
   );
 
-  it.effect("a Slack user who isn't a member gets nothing", () =>
-    Effect.gen(function* () {
-      const { jobs, reply } = yield* receive(
-        blockAction({ blockId: ASK, value: MARK_DONE }, "U0STRANGER")
-      );
-      expect(Option.isNone(reply)).toBe(true);
-      expect(yield* Ref.get(jobs)).toEqual([]);
-    })
+  it.effect(
+    "AK-10 a Slack click by a non-member is ignored with nothing sent",
+    () =>
+      Effect.gen(function* () {
+        const { jobs, reply } = yield* receive(
+          blockAction({ blockId: ASK, value: MARK_DONE }, "U0STRANGER")
+        );
+        expect(Option.isNone(reply)).toBe(true);
+        expect(yield* Ref.get(jobs)).toEqual([]);
+      })
   );
 
-  it.effect("an org without the assistant gets nothing", () =>
+  it.effect("AK-11 an org without the assistant is ignored", () =>
     Effect.gen(function* () {
       const { jobs } = yield* receive(
         blockAction({ blockId: ASK, type: "overflow", value: MARK_DONE }),
