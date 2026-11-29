@@ -30,6 +30,7 @@ export interface IdentityFormValues {
   readonly posting: Posting;
   readonly reach: IdentityReach["_tag"];
   readonly scope: IdentityScope;
+  readonly uploaded: boolean;
 }
 
 export const formValues = (
@@ -51,6 +52,7 @@ export const formValues = (
     identity?.postAsOwnerFallback ?? DEFAULT_MODEL.postAsOwnerFallback,
   reach: identity?.reach._tag ?? "Owner",
   scope: identity?.scope ?? DEFAULT_MODEL.scope,
+  uploaded: identity?.uploaded ?? false,
 });
 
 export const withoutOwnerPosting = (

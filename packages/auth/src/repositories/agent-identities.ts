@@ -21,7 +21,7 @@ import {
 } from "@avazal/schema/agents/identity-api";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { and, asc, eq, getTableColumns, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, or, type SQL, sql } from "drizzle-orm";
 import { Array as Arr, Clock, Context, Effect, Layer, Option } from "effect";
 import {
   frontsTaken,
@@ -146,8 +146,16 @@ export const AgentIdentitiesLive = Layer.effect(
     const select = (where: SQL | undefined) =>
       Effect.promise(() =>
         db
-          .select(listed)
+          .select({
+            ...listed,
+            uploaded: sql<boolean>`${agentIdentity.photo} is not null`,
+            transferredFromName: user.name,
+          })
           .from(agentIdentity)
+          .leftJoin(
+            user,
+            eq(user.id, sql`${agentIdentity.transfer}->>'fromUserId'`)
+          )
           .where(where)
           .orderBy(asc(agentIdentity.createdAt))
       ).pipe(

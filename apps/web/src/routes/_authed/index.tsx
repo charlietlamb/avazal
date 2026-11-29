@@ -8,11 +8,10 @@ import { requireFeature } from "@/workspace-features/require-feature";
 
 export const Route = createFileRoute("/_authed/")({
   beforeLoad: async ({ context, search }) => {
+    await requireFeature(context.session, "gmail");
     if (context.session === "signedIn") {
-      await deviceCacheReady();
       prefetchTarget(queryClient, mailView(search));
     }
-    await requireFeature(context.session, "gmail");
   },
   validateSearch: validateMailSearch,
   ssr: false,

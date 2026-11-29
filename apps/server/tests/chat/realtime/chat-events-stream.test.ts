@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import type { ChatEventsShape } from "@avazal/chat/repositories/chat-events";
 import type { ChatHintSignal } from "@avazal/chat/services/chat-hints";
 import {
   ChatWorkspaceId,
@@ -6,10 +7,11 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
-import { Chunk, Effect, Fiber, Stream, TestClock } from "effect";
+import { Chunk, Effect, Fiber, Option, Stream, TestClock } from "effect";
 import {
   type ChangedFrames,
   chatEventStream,
+  sharedChangedFrames,
 } from "../../../src/routes/chat/events";
 
 const mine = ChatWorkspaceId.make("chws_mine");
@@ -155,5 +157,66 @@ it.effect(
         'event: canvas\ndata: {"workspaceId":"chws_mine","fileId":"F0SPEC","memberId":"U0MAYA"}\n\n',
         'event: canvas\ndata: {"workspaceId":"chws_mine","fileId":"F0PLAN","memberId":null}\n\n',
       ]);
+    })
+);
+
+it.effect(
+  "open streams of one user share a single events read per change, other users read their own",
+  () =>
+    Effect.gen(function* () {
+      const conversationId = ConversationId.make("chcv_design");
+      const messageId = ExternalId.make("1700000000.000100");
+      let lists = 0;
+      let arrivals = 0;
+      const events: ChatEventsShape = {
+        heads: () => Effect.succeed(new Map([[mine, 199]])),
+        list: (_session, _workspaceId, after) =>
+          Effect.sync(() => {
+            lists++;
+            return Option.some({
+              events: [
+                {
+                  seq: after + 1,
+                  conversationId,
+                  event: {
+                    _tag: "message.upserted",
+                    conversationId,
+                    messageId,
+                  },
+                  createdAt: new Date("2026-11-29T12:00:00Z"),
+                },
+              ],
+              through: after + 1,
+            });
+          }),
+      };
+      const changedFor = yield* sharedChangedFrames(events, {
+        arrived: () =>
+          Effect.sync(() => {
+            arrivals++;
+            return Option.none();
+          }),
+      });
+      const maya = { organizationId: "org_1", userId: "user_maya" };
+      const jim = { organizationId: "org_1", userId: "user_jim" };
+      const streams = yield* Effect.forEach(
+        [maya, maya, maya, maya, maya, jim],
+        changedFor
+      );
+      const frames = yield* Effect.forEach(
+        streams,
+        (changedFrames) =>
+          changedFrames({ _tag: "Changed", workspaceId: mine, seq: 200 }),
+        { concurrency: "unbounded" }
+      );
+
+      expect(frames.map((sent) => sent.length)).toEqual([1, 1, 1, 1, 1, 1]);
+      expect({ lists, arrivals }).toEqual({ lists: 2, arrivals: 2 });
+
+      yield* Effect.forEach(streams, (changedFrames) =>
+        changedFrames({ _tag: "Changed", workspaceId: mine, seq: 201 })
+      );
+
+      expect({ lists, arrivals }).toEqual({ lists: 4, arrivals: 4 });
     })
 );

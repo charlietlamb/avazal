@@ -1,16 +1,14 @@
-import { makePicture, picturePath } from "@avazal/schema/agents/identity";
-import { Button } from "@avazal/ui/components/buttons/button";
+import { makePicture } from "@avazal/schema/agents/identity";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { Effect } from "effect";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useRef } from "react";
 import { PHOTO_ACCEPT } from "@/components/chat/profile/photo/decode-photo";
 import { usePhotoImage } from "@/components/chat/profile/photo/use-photo-image";
 import { IdentityAvatar } from "@/components/settings/agents/identities/identity-avatar";
+import { IdentityPictureMenu } from "@/components/settings/agents/identities/identity-picture-menu";
 import { PictureCrop } from "@/components/settings/agents/identities/picture-crop";
 import type { IdentityForm } from "@/settings/agents/use-agent-identities";
-
-const PRESETS = 4;
 
 export function IdentityPictureField({
   children,
@@ -22,22 +20,26 @@ export function IdentityPictureField({
   const values = useStore(form.store, (state) => state.values);
   const photo = usePhotoImage();
   const input = useRef<HTMLInputElement>(null);
-  const [presets] = useState(() => [
-    values.picture,
-    ...Array.from({ length: PRESETS - 1 }, () => Effect.runSync(makePicture)),
-  ]);
-  const choose = (picture: string) => {
-    form.setFieldValue("picture", picture);
+  const regenerate = () => {
+    form.setFieldValue("picture", Effect.runSync(makePicture));
     form.setFieldValue("photo", undefined);
+    form.setFieldValue("uploaded", false);
   };
+  const removeUpload = () =>
+    values.uploaded ? regenerate() : form.setFieldValue("photo", undefined);
+  const uploaded = values.photo !== undefined || values.uploaded;
   return (
     <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3">
-      <div className="flex flex-col items-start gap-2.5">
+      <IdentityPictureMenu
+        busy={photo.pending}
+        onRegenerate={regenerate}
+        onRemove={uploaded ? removeUpload : undefined}
+        onUpload={() => input.current?.click()}
+      >
         <IdentityAvatar
           className={cn(
             "rounded-xl",
-            photo.error !== null && "ring-2 ring-destructive",
-            photo.pending && "opacity-50"
+            photo.error !== null && "ring-2 ring-destructive"
           )}
           handle={values.handle}
           name={values.name}
@@ -45,55 +47,23 @@ export function IdentityPictureField({
           size={56}
           src={values.photo}
         />
-        <div className="flex gap-1.5">
-          {presets.map((preset, index) => (
-            <button
-              aria-label={`Preset picture ${index + 1}`}
-              aria-pressed={
-                values.photo === undefined && values.picture === preset
-              }
-              className={cn(
-                "size-3.5 overflow-hidden rounded-tile bg-chip",
-                values.photo === undefined &&
-                  values.picture === preset &&
-                  "ring-2 ring-ink"
-              )}
-              key={preset}
-              onClick={() => choose(preset)}
-              type="button"
-            >
-              <img alt="" height={14} src={picturePath(preset)} width={14} />
-            </button>
-          ))}
-        </div>
-        <input
-          accept={PHOTO_ACCEPT}
-          aria-label="Upload picture"
-          className="sr-only"
-          onChange={(event) => {
-            const picked = event.target.files?.[0];
-            event.target.value = "";
-            if (picked) {
-              photo.pick(picked);
-            }
-          }}
-          ref={input}
-          type="file"
-        />
-        <Button
-          className="h-auto px-0 text-xs"
-          onClick={() => input.current?.click()}
-          size="mail-sm"
-          type="button"
-          variant="quiet"
-        >
-          Upload
-        </Button>
-      </div>
+      </IdentityPictureMenu>
+      <input
+        accept={PHOTO_ACCEPT}
+        aria-label="Upload picture"
+        className="sr-only"
+        onChange={(event) => {
+          const picked = event.target.files?.[0];
+          event.target.value = "";
+          if (picked) {
+            photo.pick(picked);
+          }
+        }}
+        ref={input}
+        tabIndex={-1}
+        type="file"
+      />
       <div className="flex flex-col gap-2.5">{children}</div>
-      {photo.pending ? (
-        <p className="col-span-2 text-ink-muted text-xs">Preparing picture…</p>
-      ) : null}
       {photo.error === null ? null : (
         <p className="col-span-2 text-destructive text-xs" role="alert">
           {photo.error}

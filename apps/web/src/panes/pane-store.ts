@@ -1,3 +1,4 @@
+import { VIEWABLE_PATH } from "@avazal/schema/refs/viewable";
 import { Schema } from "effect";
 import { useMemo } from "react";
 import { parseChatSearch } from "@/chat/search/parse-chat-search";
@@ -486,6 +487,9 @@ export const openItemPane = (href: string, origin: Element | null) =>
 
 export const openCommentsPane = (href: string, origin: Element | null) =>
   openPaneOfKind(href, origin, isCanvasComments);
+
+export const openViewablePane = (href: string, origin: Element | null) =>
+  openPaneOfKind(href, origin, (url) => VIEWABLE_PATH.test(url.pathname));
 
 export const openObjectPane = (
   href: string,

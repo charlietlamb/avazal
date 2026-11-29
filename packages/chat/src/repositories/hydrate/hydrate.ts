@@ -224,8 +224,13 @@ export const loadMembers = (
           )
         )
     );
-    const opened = yield* sealed.open(ChatMembers, rows);
-    return opened.map(memberFromRow);
+    const byId = new Map(
+      (yield* sealed.open(ChatMembers, rows)).map((row) => [
+        row.externalId,
+        memberFromRow(row),
+      ])
+    );
+    return ids.flatMap((id) => byId.get(id) ?? []);
   });
 
 export type MemberLoader = (

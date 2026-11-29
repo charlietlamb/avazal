@@ -22,7 +22,15 @@ export const SealedIdentities = sealedTable(agentIdentity, {
 
 type Row = Omit<typeof agentIdentity.$inferSelect, "instructions" | "photo"> & {
   readonly instructions: string | null;
+  readonly transferredFromName: string | null;
+  readonly uploaded: boolean;
 };
+
+const StoredTransfer = Schema.Struct({
+  fromUserId: Schema.String,
+  byNewOwner: Schema.Boolean,
+  at: Schema.Date,
+});
 
 const isScope = Schema.is(AgentScope);
 const decodeReach = Schema.decodeUnknownOption(IdentityReach);
@@ -30,6 +38,8 @@ const decodeAudience = Schema.decodeUnknownOption(IdentityAudience);
 const decodeScope = Schema.decodeUnknownOption(IdentityScope);
 const decodeFronts = Schema.decodeUnknownOption(Fronts);
 const decodePosting = Schema.decodeUnknownOption(Posting);
+const decodeTransfer = Schema.decodeUnknownOption(StoredTransfer);
+export const encodeTransfer = Schema.encodeSync(StoredTransfer);
 
 export const toIdentity = (row: Row): AgentIdentity => ({
   id: row.id as AgentIdentityId,
@@ -37,6 +47,7 @@ export const toIdentity = (row: Row): AgentIdentity => ({
   name: row.name,
   handle: row.handle,
   picture: row.picture,
+  uploaded: row.uploaded,
   instructions: row.instructions ?? "",
   permissions: row.permissions.filter(isScope) as AgentIdentity["permissions"],
   reach: Option.getOrElse(
@@ -54,6 +65,13 @@ export const toIdentity = (row: Row): AgentIdentity => ({
     () => DEFAULT_MODEL.posting
   ),
   postAsOwnerFallback: row.postAsOwnerFallback,
+  transfer: Option.getOrNull(
+    Option.map(decodeTransfer(row.transfer), ({ byNewOwner, at }) => ({
+      fromName: row.transferredFromName ?? "A teammate",
+      byNewOwner,
+      at,
+    }))
+  ),
   enabled: row.enabled,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,

@@ -7,18 +7,12 @@ import {
 import { Context, Schema } from "effect";
 import type { AgentScope } from "../agents/agent-scopes";
 import { InvalidCursor, PageRequest, pageFields } from "./page";
+import type { Risk } from "./risk";
 
 export class RequiredScope extends Context.Tag("@avazal/schema/RequiredScope")<
   RequiredScope,
   AgentScope | null
 >() {}
-
-export const Risk = Schema.Literal("read", "inApp", "outward").annotations({
-  identifier: "Risk",
-  description:
-    "read changes nothing; inApp changes only Avazal; outward reaches people or systems outside Avazal.",
-});
-export type Risk = typeof Risk.Type;
 
 export class RequiredRisk extends Context.Tag("@avazal/schema/RequiredRisk")<
   RequiredRisk,

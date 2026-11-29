@@ -46,6 +46,31 @@ const failMutation = (
     .catch(() => undefined);
 
 describe("makeQueryClient", () => {
+  test("a refetch keeps unchanged objects with Dates, and replaces changed ones", async () => {
+    const { client } = clientWith([]);
+    const page = (edited: string | null) => [
+      { id: "1", sentAt: new Date("2026-11-29T12:00:00Z"), editedAt: null },
+      {
+        id: "2",
+        sentAt: new Date("2026-11-29T12:01:00Z"),
+        editedAt: edited === null ? null : new Date(edited),
+      },
+    ];
+    const fetchPage = async (edited: string | null) => {
+      await client.fetchQuery({
+        queryKey: ["messages"],
+        queryFn: () => Promise.resolve(page(edited)),
+        staleTime: 0,
+      });
+      return client.getQueryData<ReturnType<typeof page>>(["messages"]) ?? [];
+    };
+    const [first, second] = await fetchPage(null);
+    const [kept, changed] = await fetchPage("2026-11-29T12:05:00Z");
+    expect(kept).toBe(first);
+    expect(changed).not.toBe(second);
+    expect(changed?.sentAt).toBe(second?.sentAt);
+  });
+
   test("a NotFound a rule claims shows no toast", async () => {
     const claimed: QueryKey[] = [];
     const { client, toasts } = clientWith([
@@ -81,6 +106,33 @@ describe("makeQueryClient", () => {
     await failQuery(client, ["chat", "ws", "messages"], 403);
     expect(claimed).toEqual([]);
     expect(toasts).toEqual(["Forbidden"]);
+  });
+
+  test("a FeatureOff query refreshes features instead of toasting", async () => {
+    let refreshed = 0;
+    const { client, toasts } = clientWith([
+      {
+        featureOff: () => {
+          refreshed += 1;
+          return true;
+        },
+      },
+    ]);
+    await client
+      .fetchQuery({
+        queryKey: ["mail", "threads"],
+        queryFn: () =>
+          Promise.reject(
+            new ApiError("/v1/mail/threads", 403, {
+              _tag: "FeatureOff",
+              feature: "gmail",
+              message: "This feature is not enabled for this workspace",
+            })
+          ),
+      })
+      .catch(() => undefined);
+    expect(refreshed).toBe(1);
+    expect(toasts).toEqual([]);
   });
 
   test("an inline query failure shows nothing", async () => {

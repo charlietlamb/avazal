@@ -29,6 +29,7 @@ export function useLocalMcp() {
   });
   const change = useMutation({
     mutationFn: callLocalMcp,
+    meta: { inlineErrors: true },
     onSuccess: (next) => queryClient.setQueryData(LOCAL_MCP_KEY, next),
   });
   return { status, change };

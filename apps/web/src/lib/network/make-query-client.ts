@@ -13,6 +13,7 @@ import {
   makeQueryToastLedger,
   shouldRetryQuery,
 } from "@/errors/error-policy";
+import { shareDeep } from "@/lib/equal-deep";
 import { isOffline, makeReconnectWatch } from "@/lib/network/reconnect-watch";
 
 const HEALTH_PATH = "/v1/health";
@@ -20,6 +21,7 @@ const HEALTH_PATH = "/v1/health";
 notifyManager.setScheduler(queueMicrotask);
 
 export interface QueryErrorRule {
+  readonly featureOff?: (client: QueryClient) => boolean;
   readonly notFound?: (queryKey: QueryKey, client: QueryClient) => boolean;
   readonly unconfirmed?: (error: unknown) => string | null;
 }
@@ -70,6 +72,7 @@ export const makeQueryClient = ({
       queries: {
         retry: (failures, error) =>
           !isTimedOut(error) && shouldRetryQuery(failures, toAppError(error)),
+        structuralSharing: shareDeep,
       },
     },
     queryCache: new QueryCache({
@@ -84,6 +87,12 @@ export const makeQueryClient = ({
         if (
           appError._tag === "NotFound" &&
           rules.some((rule) => rule.notFound?.(query.queryKey, client))
+        ) {
+          return;
+        }
+        if (
+          appError._tag === "FeatureOff" &&
+          rules.some((rule) => rule.featureOff?.(client))
         ) {
           return;
         }

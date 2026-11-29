@@ -1,11 +1,15 @@
+import { fileURLToPath } from "node:url";
+import { IDENTITIES_PATH } from "@avazal/schema/agents/identity-api";
 import { expect, type Page, test } from "@playwright/test";
 import { connection } from "../agents";
 import {
   ALL_SCOPES,
   bot,
+  encodeIdentity,
   type IdentitiesFake,
   identity,
   serveIdentities,
+  sessionUser,
   shot,
 } from "../identities";
 import {
@@ -20,11 +24,20 @@ const IDENTITIES_URL = "/settings/agents";
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const TAKEN = /is taken in/;
-const REINSTALL_PREVIEW = /Reinstall the Avazal bot so Slack shows/;
+const REINSTALL_PREVIEW = /Until you reinstall the Avazal bot/;
 const POST_AS_ME = /Post as me/;
 const POST_AS_YOU = /post as you\?/;
 const VIA = /^via /;
 const TEAMMATE = /That’s a teammate’s name/;
+const REMOVE = "Remove upload";
+const ON_ANY = /On any of your connections/;
+const EVERYONE = /^Everyone in /;
+const CHANNEL = "general";
+const UPLOAD = fileURLToPath(
+  new URL("../fixtures/new-tab-backgrounds/bright-sky.jpg", import.meta.url)
+);
+const DATA_URL = /^data:image\/png/;
+const IDENTITIES_URL_PATTERN = /\/settings\/agents$/;
 
 const dialog = (page: Page) => page.getByRole("dialog");
 
@@ -106,10 +119,23 @@ for (const theme of ["light", "dark"] as const) {
       ).toBeVisible();
       await shot(page, info, "preview-persona", theme);
 
-      await dialog(page).getByRole("button", { name: "Fronts" }).click();
-      await expect(page.getByText("Already fronted by Claude")).toBeVisible();
+      const fronts = dialog(page).getByRole("button", { name: "Fronts" });
+      await expect(fronts).toContainText("Any key");
+      await fronts.scrollIntoViewIfNeeded();
+      await shot(page, info, "fronts-closed", theme);
+      await fronts.click();
+      await expect(page.getByRole("menuitem")).toHaveCount(7);
+      await expect(page.getByText(ON_ANY)).toHaveCount(0);
+      await expect(page.getByRole("menu")).toHaveCSS("opacity", "1");
       await shot(page, info, "fronts-menu", theme);
-      await page.keyboard.press("Escape");
+      await page.getByRole("menuitem", { name: "Claude Code" }).click();
+      await expect(page.getByText("Already fronted by Claude")).toBeVisible();
+      await expect(page.getByRole("menu").last()).toHaveCSS("opacity", "1");
+      await shot(page, info, "fronts-submenu", theme);
+      await page.getByRole("menuitem", { name: "E2E" }).click();
+      await expect(fronts).toContainText("Claude CodeE2E");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await shot(page, info, "fronts-connection", theme);
 
       await dialog(page).getByRole("button", { name: "Org" }).click();
       await expect(
@@ -128,6 +154,51 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByText(POST_AS_YOU)).toHaveCount(0);
       await expect(dialog(page).getByText(VIA)).toBeVisible();
       await shot(page, info, "preview-as-me", theme);
+    });
+
+    test(`can, in and prompted by sit inline · ${theme}`, async ({
+      page,
+    }, info) => {
+      await newIdentity(page, { bot: bot(ALL_SCOPES) });
+      const rows = dialog(page).getByRole("group", { name: "Can" });
+      await rows.scrollIntoViewIfNeeded();
+      await expect(rows.getByRole("button", { name: "Read" })).not.toHaveCount(
+        0
+      );
+      await expect(
+        dialog(page).getByRole("button", { exact: true, name: "In" })
+      ).toHaveCount(0);
+      await shot(page, info, "rows-can", theme);
+      await dialog(page)
+        .getByRole("button", { name: "Only you" })
+        .scrollIntoViewIfNeeded();
+      await shot(page, info, "rows-default", theme);
+
+      await dialog(page)
+        .getByRole("button", { name: "Chosen channels" })
+        .click();
+      await dialog(page).getByRole("button", { name: "Add channels" }).click();
+      const find = page.getByPlaceholder("Find a channel");
+      await find.fill(CHANNEL);
+      await expect(page.getByRole("dialog").last()).toHaveCSS("opacity", "1");
+      await shot(page, info, "rows-channel-search", theme);
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Escape");
+      const chip = dialog(page).getByRole("button", {
+        name: `Remove #${CHANNEL}`,
+      });
+      await expect(chip).toBeVisible();
+      await dialog(page).getByRole("button", { name: EVERYONE }).click();
+      await expect(find).toHaveCount(0);
+      await shot(page, info, "rows-channels", theme);
+
+      await chip.click();
+      await dialog(page)
+        .getByRole("button", { name: "Create identity" })
+        .click();
+      await expect(
+        dialog(page).getByText("Pick at least one channel.")
+      ).toBeVisible();
     });
 
     test(`missing permission preview offers a reinstall · ${theme}`, async ({
@@ -178,13 +249,7 @@ for (const theme of ["light", "dark"] as const) {
       });
       await page.goto(IDENTITIES_URL);
       await page.getByRole("button", { name: "New identity" }).click();
-      const me = await page.evaluate(async () => {
-        const response = await fetch("/api/auth/get-session", {
-          credentials: "include",
-        });
-        return ((await response.json()) as { user: { name: string } }).user
-          .name;
-      });
+      const me = (await sessionUser(page)).name;
       const create = dialog(page).getByRole("button", {
         name: "Create identity",
       });
@@ -207,6 +272,110 @@ for (const theme of ["light", "dark"] as const) {
       await expect(dialog(page).getByText("Try @zed-bot")).toBeVisible();
       await shot(page, info, "error-handle-taken", theme);
       expect(fake.created).toHaveLength(1);
+    });
+
+    test(`one picture menu regenerates, uploads and removes · ${theme}`, async ({
+      page,
+    }, info) => {
+      await newIdentity(page, { bot: bot(ALL_SCOPES) });
+      const avatar = dialog(page).getByRole("button", {
+        name: "Change picture",
+      });
+      const image = avatar.locator("img");
+      const before = (await image.getAttribute("src")) ?? "";
+      await avatar.click();
+      await expect(page.getByRole("menuitem", { name: REMOVE })).toHaveCount(0);
+      await expect(page.getByRole("menu")).toHaveCSS("opacity", "1");
+      await shot(page, info, "picture-menu", theme);
+      await page.getByRole("menuitem", { name: "Regenerate" }).click();
+      await expect(image).not.toHaveAttribute("src", before);
+
+      await dialog(page)
+        .getByLabel("Upload picture")
+        .setInputFiles({
+          buffer: Buffer.from(PNG, "base64"),
+          mimeType: "image/png",
+          name: "face.png",
+        });
+      await dialog(page)
+        .getByRole("button", { exact: true, name: "Use picture" })
+        .click();
+      await expect(image).toHaveAttribute("src", DATA_URL);
+      await avatar.click();
+      await page.getByRole("menuitem", { name: REMOVE }).click();
+      await expect(image).not.toHaveAttribute("src", DATA_URL);
+    });
+
+    test(`preview shows the identity or you, generated or uploaded · ${theme}`, async ({
+      page,
+    }, info) => {
+      await newIdentity(page, { bot: bot(ALL_SCOPES) });
+      await dialog(page).locator("#name").fill("Claude");
+      const caption = dialog(page).getByText("Posted by the Avazal app");
+      await caption.scrollIntoViewIfNeeded();
+      await shot(page, info, "preview-bot-generated", theme);
+
+      await dialog(page).getByLabel("Upload picture").setInputFiles(UPLOAD);
+      await dialog(page)
+        .getByRole("button", { exact: true, name: "Use picture" })
+        .click();
+      await dialog(page).locator("#name").scrollIntoViewIfNeeded();
+      await shot(page, info, "picture-uploaded", theme);
+      await caption.scrollIntoViewIfNeeded();
+      await shot(page, info, "preview-bot-uploaded", theme);
+
+      await dialog(page).getByRole("radio", { name: POST_AS_ME }).click();
+      await page.getByRole("button", { name: "Post as me" }).click();
+      await expect(page.getByText(POST_AS_YOU)).toHaveCount(0);
+      await dialog(page).getByText(VIA).scrollIntoViewIfNeeded();
+      await shot(page, info, "preview-as-me-uploaded", theme);
+    });
+
+    test(`removing a saved upload sends a fresh picture · ${theme}`, async ({
+      page,
+    }) => {
+      const saved = identity("claude", { uploaded: true });
+      await open(page, { bot: bot(ALL_SCOPES), identities: [saved] });
+      const patches: { picture?: string }[] = [];
+      await page.route(`**${IDENTITIES_PATH}/*`, (route) => {
+        patches.push(route.request().postDataJSON());
+        return route.fulfill({ json: encodeIdentity(saved) });
+      });
+      await page.getByRole("button", { name: "Edit Claude" }).click();
+      await dialog(page)
+        .getByRole("button", { name: "Change picture" })
+        .click();
+      await page.getByRole("menuitem", { name: REMOVE }).click();
+      await dialog(page).getByRole("button", { name: "Save" }).click();
+      await expect.poll(() => patches.length).toBe(1);
+      expect(patches[0]?.picture).not.toBe(saved.picture);
+    });
+
+    test(`the new owner of an org identity hears it moved · ${theme}`, async ({
+      page,
+    }, info) => {
+      const fake = await open(page, { bot: bot(ALL_SCOPES) });
+      const me = await sessionUser(page);
+      fake.identities = [
+        identity("triage", {
+          audience: "org",
+          name: "Triage",
+          ownerUserId: me.id,
+          scope: "org",
+          transfer: { at: new Date(), byNewOwner: true, fromName: "Sam" },
+        }),
+      ];
+      await page.goto("/agents");
+      await expect(page.getByText("Triage now belongs to you")).toBeVisible();
+      await expect(
+        page.getByText("You removed Sam, so their org identity moved to you.", {
+          exact: false,
+        })
+      ).toBeVisible();
+      await shot(page, info, "transfer-notice", theme);
+      await page.getByRole("button", { name: "Open" }).click();
+      await expect(page).toHaveURL(IDENTITIES_URL_PATTERN);
+      await expect(page.locator("[data-identity]")).toContainText("Triage");
     });
   });
 }

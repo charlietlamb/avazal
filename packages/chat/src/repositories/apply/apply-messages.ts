@@ -1,5 +1,5 @@
 import { chatConversation, chatMember, chatMessage } from "@avazal/db/schema";
-import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, or, type SQL, sql } from "drizzle-orm";
 import { Array as Arr, Schema } from "effect";
 import type { ChatChangeOf, IncomingMessage } from "../../domain/changes";
 import { onBehalfOfPerson } from "../../domain/members/on-behalf";
@@ -12,9 +12,10 @@ import {
 import { ChatMessages } from "../sealing/sealed-tables";
 import type { ApplyContext } from "./apply-context";
 import {
+  clearDerived,
   groupByConversation,
+  insertDerived,
   type Located,
-  replaceDerived,
 } from "./apply-derived";
 import { adoptEarlyReplies, countReplies, rootOf } from "./apply-replies";
 
@@ -359,10 +360,16 @@ const bumpLatest = async (context: ApplyContext, rows: readonly Located[]) => {
   for (const [conversationId, sentAt] of latest) {
     await context.tx
       .update(chatConversation)
-      .set({
-        latestMessageAt: sql`greatest(${chatConversation.latestMessageAt}, ${sentAt}::timestamptz)`,
-      })
-      .where(eq(chatConversation.id, conversationId));
+      .set({ latestMessageAt: sentAt })
+      .where(
+        and(
+          eq(chatConversation.id, conversationId),
+          or(
+            isNull(chatConversation.latestMessageAt),
+            lt(chatConversation.latestMessageAt, sentAt)
+          )
+        )
+      );
   }
 };
 
@@ -455,6 +462,12 @@ const insertMissing = async (
   return inserted;
 };
 
+const markFresh = (context: ApplyContext, rows: readonly Located[]) => {
+  for (const row of rows) {
+    context.freshMessages.add(messageKey(row.conversationId, row.message.id));
+  }
+};
+
 export const glimpseMessages = async (
   context: ApplyContext,
   changes: readonly ChatChangeOf<"MessageGlimpsed">[]
@@ -467,7 +480,8 @@ export const glimpseMessages = async (
       (row) => !stored.has(messageKey(row.conversationId, row.message.id))
     )
   );
-  await replaceDerived(context, inserted);
+  markFresh(context, inserted);
+  await insertDerived(context, inserted);
   await countReplies(
     context,
     inserted.filter((row) => rootOf(row.message) !== null)
@@ -497,10 +511,13 @@ export const upsertMessages = async (
     }
   }
   await writeMessages(context, byMerge.write);
-  await replaceDerived(context, byMerge.write);
-  const firstWrites = byMerge.write.filter(
+  const [rewrites, firstWrites] = Arr.partition(
+    byMerge.write,
     (row) => !stored.has(messageKey(row.conversationId, row.message.id))
   );
+  markFresh(context, firstWrites);
+  await clearDerived(context, rewrites);
+  await insertDerived(context, byMerge.write);
   await countReplies(
     context,
     firstWrites.filter((row) => rootOf(row.message) !== null)
