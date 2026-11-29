@@ -1,7 +1,9 @@
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
+import { WHEN_SOURCES } from "@avazal/schema/ambient/triggers/sources";
 import {
   PRIVATE_PLACES,
   pickOf,
+  type ReportRoute,
   type Trigger,
   TriggerDraft,
   type TriggerScope,
@@ -11,6 +13,7 @@ import {
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
 import type { Filter } from "@avazal/schema/filters/filter";
 import { Option, Schema } from "effect";
+import { routesAllowed } from "@/triggers/trigger-routes";
 import { isComplete } from "@/triggers/trigger-sentence";
 
 export interface ScheduleValues {
@@ -25,6 +28,7 @@ export interface TriggerValues {
   readonly kind: WhenKind;
   readonly name: string;
   readonly prompt: string;
+  readonly routes: readonly ReportRoute[];
   readonly schedule: ScheduleValues;
   readonly scope: TriggerScope;
 }
@@ -41,6 +45,7 @@ export const newValues = (scope: TriggerScope): TriggerValues => ({
   kind: "message",
   name: "",
   prompt: "",
+  routes: WHEN_SOURCES.message.defaultRoutes,
   schedule: NEW_SCHEDULE,
   scope,
 });
@@ -94,12 +99,14 @@ export const valuesOf = ({
   agent,
   name,
   prompt,
+  routes,
   scope,
   when,
 }: Trigger): TriggerValues => ({
   agent: pickOf(agent),
   name,
   prompt,
+  routes,
   scope,
   ...whenValues(when),
 });
@@ -118,6 +125,7 @@ export const draftOf = (values: TriggerValues) =>
         values.agent === null ? null : { _tag: "Connected", ...values.agent },
       name: values.name,
       prompt: values.prompt,
+      routes: routesAllowed(values.kind, values.routes),
       scope: values.scope,
       when: whenOf(values),
     })
