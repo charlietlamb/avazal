@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     "./access/errors": "./src/access/errors.ts",
+    "./access/events": "./src/access/events.ts",
+    "./access/ids": "./src/access/ids.ts",
     "./access/level": "./src/access/level.ts",
     "./access/object-ref": "./src/access/object-ref.ts",
     "./access/org-permissions": "./src/access/org-permissions.ts",
