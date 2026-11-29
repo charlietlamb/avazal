@@ -170,11 +170,13 @@ it.live(ApiHarness, 60_000)("access requests", (it) => {
   );
 
   it.effect(
-    "RA-04 a referral from the requester is stored, a referrer that doesn't exist is dropped",
+    "RA-04 a referral from the requester themselves, by id or by email, or from an id that doesn't exist is stored but not credited",
     () =>
       Effect.gen(function* () {
         const self = yield* waitlisted("ra04@waitlist.test");
-        const stranger = yield* waitlisted("ra04b@waitlist.test");
+        const sameEmail = yield* waitlisted("ra04b@waitlist.test");
+        const stranger = yield* waitlisted("ra04c@waitlist.test");
+        const referrer = yield* signedUp("ra04-referrer@elsewhere.test");
 
         const own = yield* self.call(
           ACCESS_REQUESTS_PATH,
@@ -184,20 +186,34 @@ it.live(ApiHarness, 60_000)("access requests", (it) => {
             sourceObjectId: "lst_F0SELF",
           })
         );
+        const ownEmail = yield* sameEmail.call(
+          ACCESS_REQUESTS_PATH,
+          post({
+            email: " RA04-Referrer@Elsewhere.TEST ",
+            referrerUserId: referrer.userId,
+          })
+        );
         const forged = yield* stranger.call(
           ACCESS_REQUESTS_PATH,
-          post({ email: "ra04b@waitlist.test", referrerUserId: "user_forged" })
+          post({ email: "ra04c@waitlist.test", referrerUserId: "user_forged" })
         );
 
-        expect(own.body.referrerUserId).toBe(self.userId);
+        expect([own.status, ownEmail.status, forged.status]).toEqual([
+          200, 200, 200,
+        ]);
         expect(own.body.sourceObjectId).toBe("lst_F0SELF");
-        expect(forged.status).toBe(200);
-        expect(forged.body.referrerUserId).toBeUndefined();
+        expect([
+          own.body.referrerUserId,
+          ownEmail.body.referrerUserId,
+          forged.body.referrerUserId,
+        ]).toEqual([undefined, undefined, undefined]);
+        const stored = yield* Effect.forEach(
+          [self, sameEmail, stranger],
+          ({ userId }) => requestRows(userId)
+        );
         expect(
-          (yield* requestRows(stranger.userId)).map(
-            ({ referrerUserId }) => referrerUserId
-          )
-        ).toEqual([null]);
+          stored.map((rows) => rows.map(({ referrerUserId }) => referrerUserId))
+        ).toEqual([[null], [null], [null]]);
       }).pipe(Effect.scoped)
   );
 

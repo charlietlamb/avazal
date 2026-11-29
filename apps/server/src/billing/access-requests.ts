@@ -12,10 +12,11 @@ import {
   type AccessRequestRow,
   claimRequest,
   latestRequest,
+  referrerOf,
   toAccessRequest,
   upsertRequest,
-  userExists,
 } from "./access-request-rows";
+import { isCreditable } from "./referral";
 
 const REQUEST_ID_PREFIX = "areq_";
 
@@ -51,10 +52,16 @@ export const AccessRequestsLive = Layer.effect(
     const submit = Effect.fn("AccessRequests.submit")(
       function* (requester: PendingIdentity, input: AccessRequestInput) {
         const organizationId = yield* organizationOf(requester);
-        const referrer = input.referrerUserId;
+        const referrerId = input.referrerUserId;
+        const referrer =
+          referrerId === undefined
+            ? undefined
+            : yield* Effect.promise(() => referrerOf(db, referrerId));
         const credited =
           referrer !== undefined &&
-          (yield* Effect.promise(() => userExists(db, referrer)));
+          isCreditable(requester, input.email, referrer)
+            ? referrer.id
+            : null;
         const createdAt = new Date(yield* Clock.currentTimeMillis);
         const row = yield* Effect.promise(() =>
           upsertRequest(db, {
@@ -62,7 +69,7 @@ export const AccessRequestsLive = Layer.effect(
             organizationId,
             userId: requester.userId,
             email: normalizeEmail(input.email),
-            referrerUserId: credited ? referrer : null,
+            referrerUserId: credited,
             sourceObjectId: input.sourceObjectId ?? null,
             createdAt,
           })

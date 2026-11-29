@@ -37,12 +37,12 @@ export const upsertRequest = async (db: Db, values: NewAccessRequest) => {
   return row;
 };
 
-export const userExists = async (db: Db, userId: string) => {
+export const referrerOf = async (db: Db, userId: string) => {
   const [row] = await db
-    .select({ id: user.id })
+    .select({ id: user.id, email: user.email })
     .from(user)
     .where(eq(user.id, userId));
-  return row !== undefined;
+  return row;
 };
 
 export const latestRequest = async (db: Db, userId: string) => {
