@@ -30,6 +30,15 @@ const historyCalls = Effect.flatMap(GmailFake, (fake) =>
   )
 );
 
+const syncStateVersion = (accountId: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.execute<{ version: string }>(
+        sql`select xmin::text as version from google_sync_states where account_id = ${accountId}`
+      )
+    )
+  ).pipe(Effect.map(({ rows }) => rows.map((row) => row.version)));
+
 it.live(WorkerHarness, 60_000)("WorkerLive syncs a mailbox", (it) => {
   it.effect(
     "backfills, then turns a delivery into message.synced then message.ready",
@@ -189,6 +198,45 @@ it.live(WorkerHarness, 60_000)("WorkerLive under a burst of pushes", (it) => {
             row.subject.startsWith("Burst")
           )
         ).toHaveLength(20);
+      })
+  );
+});
+
+it.live(WorkerHarness, 60_000)("WorkerLive sweeping an idle mailbox", (it) => {
+  it.effect(
+    "writes nothing until Gmail changes, then stores the message and moves the cursor",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const mailSync = yield* MailSync;
+        const accountId = yield* connect("idle");
+        yield* eventually(
+          accountState(accountId),
+          (state) => state?.status === "Live"
+        );
+        yield* jobsSettled;
+        const version = yield* syncStateVersion(accountId);
+        const before = yield* events(accountId);
+
+        yield* mailSync.sync(accountId, "sweep");
+        expect(yield* syncStateVersion(accountId)).toEqual(version);
+        expect(yield* events(accountId)).toEqual(before);
+
+        const arrived = yield* fake.deliver({
+          from: "late@example.com",
+          subject: "After an idle sweep",
+          text: "Late body",
+        });
+        yield* mailSync.sync(accountId, "sweep");
+        yield* jobsSettled;
+
+        expect((yield* accountState(accountId))?.cursor).toEqual({
+          _tag: "Gmail",
+          historyId: String(arrived.historyId),
+        });
+        expect(
+          (yield* messagesOf(accountId)).map((row) => row.subject)
+        ).toContain("After an idle sweep");
       })
   );
 });

@@ -13,6 +13,7 @@ import {
   Stream,
 } from "effect";
 import {
+  encodeNoticeCursor,
   freshCursor,
   type NoticeCursor,
 } from "../domain/notices/notice-cursor";
@@ -26,7 +27,7 @@ import { NoticeReads } from "../repositories/notices/notice-reads";
 import { type ChatHintSignal, ChatHints } from "./chat-hints";
 import {
   messageNotices,
-  type NoticeEnvelope,
+  type NoticeFrame,
   type NoticeStepDeps,
   reminderNotices,
 } from "./notice-steps";
@@ -70,7 +71,7 @@ export interface NoticesShape {
   readonly stream: (
     session: Session,
     resume: Option.Option<NoticeCursor>
-  ) => Effect.Effect<Stream.Stream<NoticeEnvelope>, never, Scope.Scope>;
+  ) => Effect.Effect<Stream.Stream<NoticeFrame>, never, Scope.Scope>;
 }
 
 export class Notices extends Context.Tag("@avazal/chat/Notices")<
@@ -172,10 +173,23 @@ export const NoticesLive = Layer.effect(
           signals.pipe(Stream.filterMap(triggerOf)),
           Stream.repeatEffect(nextReminder)
         );
+        const marked = (found: Effect.Effect<readonly NoticeFrame[]>) =>
+          Effect.zipWith(found, Ref.get(deps.cursor), (frames, cursor) => [
+            ...frames,
+            { cursor: encodeNoticeCursor(cursor) },
+          ]);
         return Stream.concat(
-          Option.isSome(resume) ? Stream.make(ALL) : Stream.empty,
-          triggers
-        ).pipe(Stream.mapEffect(step), Stream.flattenIterables);
+          Stream.fromEffect(
+            marked(Option.isSome(resume) ? step(ALL) : Effect.succeed([]))
+          ),
+          triggers.pipe(Stream.mapEffect((trigger) => marked(step(trigger))))
+        ).pipe(
+          Stream.flattenIterables,
+          Stream.changesWith(
+            (previous, next) =>
+              !("notice" in next) && previous.cursor === next.cursor
+          )
+        );
       }).pipe(Effect.withSpan("Notices.stream"));
 
     return Notices.of({ stream });

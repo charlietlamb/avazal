@@ -6,6 +6,7 @@ const CALENDAR_URL = /\/calendar/;
 const MONTH_URL = /view=month/;
 const CONVERSATION_URL = /conversation=chcv_/;
 const SEARCH_URL = /view=search/;
+const DESIGN_CHANNEL = /^design/;
 const QUERY_URL = /q=pricing/;
 const SEARCH_ROW = 'Search messages for "pricing"';
 
@@ -167,7 +168,7 @@ test("chat: ⌘K works while typing in the composer", async ({ page }) => {
   await openDevChat(page);
   await page
     .locator("[data-design=chat-sidebar]")
-    .getByRole("link", { name: "design" })
+    .getByRole("link", { name: DESIGN_CHANNEL })
     .click();
   await page.locator("[contenteditable=true]").last().click();
   const menu = await openMenu(page);

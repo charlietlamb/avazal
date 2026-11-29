@@ -1,12 +1,17 @@
 import { expect } from "bun:test";
+import {
+  AgentIdentities,
+  AgentIdentitiesLive,
+} from "@avazal/auth/repositories/agent-identities";
 import { transferOrgIdentities } from "@avazal/auth/repositories/identity-transfer";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { agentIdentity, member } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 
 const seedIdentity = (
   organizationId: string,
@@ -46,6 +51,20 @@ const ownersIn = (organizationId: string) =>
         .orderBy(agentIdentity.handle)
     )
   );
+
+const transfersOf = (organizationId: string, userId: string) =>
+  Effect.flatMap(AgentIdentities, (identities) =>
+    identities.ownedBy({ organizationId, userId })
+  ).pipe(
+    Effect.map((owned) =>
+      owned.map(({ handle, transfer }) => ({ handle, transfer }))
+    )
+  );
+
+const TestLayer = AgentIdentitiesLive.pipe(
+  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(TestDatabase)
+);
 
 const promote = (userId: string, joinedAt: number) =>
   Effect.flatMap(Database, (db) =>
@@ -98,7 +117,18 @@ it.effect(
         { handle: "other", owner: team.plain.userId },
         { handle: "shared", owner: team.actor.userId },
       ]);
-    }).pipe(Effect.provide(TestDatabase))
+      expect(
+        yield* transfersOf(team.organizationId, team.actor.userId)
+      ).toMatchObject([
+        {
+          handle: "shared",
+          transfer: { fromName: "transferactorleaving", byNewOwner: true },
+        },
+      ]);
+      expect(
+        yield* transfersOf(team.organizationId, team.leaving.userId)
+      ).toEqual([{ handle: "mine", transfer: null }]);
+    }).pipe(Effect.provide(TestLayer))
 );
 
 it.effect("with no admin actor, org identities move to the oldest admin", () =>
@@ -113,6 +143,14 @@ it.effect("with no admin actor, org identities move to the oldest admin", () =>
         (row) => row.handle === "shared"
       )?.owner
     ).toBe(team.elder.userId);
+    expect(
+      yield* transfersOf(team.organizationId, team.elder.userId)
+    ).toMatchObject([
+      {
+        handle: "shared",
+        transfer: { fromName: "transferelderleaving", byNewOwner: false },
+      },
+    ]);
     const unattended = yield* seedTeam("transfernobody");
     yield* transferOrgIdentities(
       {
@@ -126,5 +164,5 @@ it.effect("with no admin actor, org identities move to the oldest admin", () =>
         (row) => row.handle === "shared"
       )?.owner
     ).toBe(unattended.elder.userId);
-  }).pipe(Effect.provide(TestDatabase))
+  }).pipe(Effect.provide(TestLayer))
 );

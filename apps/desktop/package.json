@@ -13,7 +13,8 @@
     "test": "bun test ./src --pass-with-no-tests",
     "test:e2e": "bash e2e/run.sh",
     "package:local": "bash scripts/package-local.sh",
-    "bench": "bash bench/run.sh"
+    "bench": "bash bench/run.sh",
+    "perf:chat": "bash bench/run.sh chat.bench.ts"
   },
   "devDependencies": {
     "@avazal/schema": "workspace:*",

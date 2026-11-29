@@ -1,13 +1,6 @@
 import type { SearchQuery } from "@avazal/schema/search/query";
 import { type SQL, sql, type Table } from "drizzle-orm";
-import {
-  Array as Arr,
-  Context,
-  Effect,
-  Layer,
-  Predicate,
-  type Schema,
-} from "effect";
+import { Context, Effect, Layer, Predicate, type Schema } from "effect";
 import { lookupMatch, termsMatch } from "../blind/blind-sql";
 import { KeyDestroyed } from "../errors";
 import { Keyring } from "../keys/keyring";
@@ -133,30 +126,35 @@ const makeSealedTables = Effect.gen(function* () {
       })
     ).pipe(Effect.withSpan("SealedTables.seal"));
 
-  const open: SealedTablesShape["open"] = (spec, rows) =>
-    keysFor(rows.map(spec.scopeOf)).pipe(
+  const open: SealedTablesShape["open"] = (spec, rows) => {
+    const scoped = rows.map((row) => [row, spec.scopeOf(row)] as const);
+    return keysFor(scoped.map(([, scope]) => scope)).pipe(
       Effect.flatMap((loaded) =>
-        Effect.forEach(rows, (row) => {
-          const keys = loaded.get(spec.scopeOf(row));
-          if (keys === undefined || keys instanceof KeyDestroyed) {
-            return Effect.succeed([]);
-          }
-          return Effect.try({
-            try: () => [
-              openRow(spec, keys, row) as Opened<typeof spec.cells, typeof row>,
-            ],
-            catch: (error) => error,
-          }).pipe(
-            Effect.catchIf(Predicate.isTagged("KeyDestroyed"), () =>
-              Effect.succeed([])
-            ),
-            Effect.orDie
-          );
-        })
+        Effect.sync(() =>
+          scoped.flatMap(([row, scope]) => {
+            const keys = loaded.get(scope);
+            if (keys === undefined || keys instanceof KeyDestroyed) {
+              return [];
+            }
+            try {
+              return [
+                openRow(spec, keys, row) as Opened<
+                  typeof spec.cells,
+                  typeof row
+                >,
+              ];
+            } catch (error) {
+              if (Predicate.isTagged(error, "KeyDestroyed")) {
+                return [];
+              }
+              throw error;
+            }
+          })
+        )
       ),
-      Effect.map(Arr.flatten),
       Effect.withSpan("SealedTables.open")
     );
+  };
 
   const withKeys = (
     scope: KeyScope,

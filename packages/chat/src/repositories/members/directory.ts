@@ -19,7 +19,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { Effect } from "effect";
-import { fileFromRow, memberFromRow } from "../db/rows";
+import { fileFromRow, memberColumns, memberFromRow } from "../db/rows";
 import type { Db } from "../db/tx";
 import type { Viewer } from "../db/viewer";
 import { loadMembers } from "../hydrate/hydrate";
@@ -72,7 +72,7 @@ export const findMember = (
   Effect.gen(function* () {
     const rows = yield* Effect.promise(() =>
       db
-        .select()
+        .select(memberColumns)
         .from(chatMember)
         .where(
           and(

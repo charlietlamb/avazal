@@ -1,6 +1,7 @@
 import {
   isRecord,
   jsonParam,
+  pageOf,
   requiredParam,
   SlackError,
   textParam,
@@ -25,6 +26,7 @@ import {
 import { type MethodContext, type MethodFamily, userMethod } from "./method";
 
 const LINK = /^https?:\/\//;
+const LIST_ROW_LIMIT = 5000;
 
 const VALUE_KEYS = [
   "rich_text",
@@ -275,11 +277,17 @@ export const surfacesMethods: MethodFamily = {
   "slackLists.items.list": userMethod(({ state, params }) => {
     const list = listFor(state, params);
     const archived = String(params.archived) === "true";
+    const page = pageOf(
+      inApiOrder([...list.items.values()]).filter(
+        (item) => (item.archived === true) === archived
+      ),
+      (item) => item.id,
+      params,
+      LIST_ROW_LIMIT
+    );
     return {
-      items: inApiOrder([...list.items.values()])
-        .filter((item) => (item.archived === true) === archived)
-        .map((item) => listItemJson(list, item)),
-      response_metadata: { next_cursor: "" },
+      items: page.items.map((item) => listItemJson(list, item)),
+      response_metadata: page.response_metadata,
     };
   }),
   "lists.records.archive": userMethod(({ state, params }) =>

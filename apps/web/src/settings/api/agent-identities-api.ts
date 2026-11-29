@@ -9,6 +9,7 @@ import {
   IdentityPatch,
 } from "@avazal/schema/agents/identity";
 import { IDENTITIES_PATH } from "@avazal/schema/agents/identity-api";
+import { BotStatus } from "@avazal/schema/agents/identity-posting";
 import { Schema } from "effect";
 import { jsonBody, request, requestJson } from "@/lib/network/api";
 
@@ -17,6 +18,9 @@ const one = (identityId: AgentIdentityId) =>
 
 export const fetchAgentIdentities = (signal?: AbortSignal) =>
   requestJson(Schema.Array(AgentIdentity), IDENTITIES_PATH, { signal });
+
+export const fetchBotStatus = (signal?: AbortSignal) =>
+  requestJson(Schema.Array(BotStatus), "/v1/agents/bot", { signal });
 
 export const createAgentIdentity = (body: IdentityDraft) =>
   requestJson(
