@@ -14,7 +14,7 @@ import { makeMemberOf, makeSignedIn } from "../authentication";
 import { answered } from "../chat/chat-errors";
 import type { SharedReach } from "./shared-access";
 import { SharedObjects, SharedObjectsLive } from "./shared-objects";
-import { isSyncedField, liveFieldId } from "./synced-list";
+import { isSyncedField, SAME_FIELDS, syncedFieldMap } from "./synced-list";
 
 const SIGNED_OUT: SharedVisitor = { _tag: "SignedOut" };
 
@@ -78,18 +78,17 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             reach,
           }))
         );
-      const liveIds = (
+      const fieldMap = (
         member: Session,
         reach: SharedReach,
         fileId: ExternalId,
         fieldIds: readonly string[]
       ) =>
         fieldIds.some(isSyncedField)
-          ? Effect.map(
-              surfaces.tasks(member, reach.host.id, fileId),
-              (live) => (fieldId: string) => liveFieldId(live.fields, fieldId)
+          ? Effect.map(surfaces.tasks(member, reach.host.id, fileId), (live) =>
+              syncedFieldMap(live.fields)
             )
-          : Effect.succeed((fieldId: string) => fieldId);
+          : Effect.succeed(SAME_FIELDS);
       return handlers
         .handle("tasks", ({ path }) =>
           Effect.gen(function* () {
@@ -119,16 +118,18 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             if (!connected(reach)) {
               return yield* LISTS_CONSENT;
             }
-            return yield* liveIds(
+            return yield* fieldMap(
               member,
               reach,
               path.fileId,
               Record.keys(payload.values)
             ).pipe(
-              Effect.flatMap((toLive) =>
-                surfaces.createTask(member, reach.host.id, path.fileId, {
-                  values: Record.mapKeys(payload.values, toLive),
-                })
+              Effect.flatMap((fields) =>
+                surfaces
+                  .createTask(member, reach.host.id, path.fileId, {
+                    values: Record.mapKeys(payload.values, fields.toLive),
+                  })
+                  .pipe(Effect.map(fields.toSynced))
               ),
               answered("SharedListsApi.slackCreateTask")
             );
@@ -143,17 +144,16 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             if (!connected(reach)) {
               return yield* LISTS_CONSENT;
             }
-            return yield* liveIds(member, reach, path.fileId, [
+            return yield* fieldMap(member, reach, path.fileId, [
               payload.fieldId,
             ]).pipe(
-              Effect.flatMap((toLive) =>
-                surfaces.updateTask(
-                  member,
-                  reach.host.id,
-                  path.fileId,
-                  path.itemId,
-                  { ...payload, fieldId: toLive(payload.fieldId) }
-                )
+              Effect.flatMap((fields) =>
+                surfaces
+                  .updateTask(member, reach.host.id, path.fileId, path.itemId, {
+                    ...payload,
+                    fieldId: fields.toLive(payload.fieldId),
+                  })
+                  .pipe(Effect.map(fields.toSynced))
               ),
               answered("SharedListsApi.slackUpdateTask")
             );

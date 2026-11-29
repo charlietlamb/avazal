@@ -9,6 +9,7 @@ import {
   type TaskField,
   type TaskSource,
 } from "@avazal/schema/tasks/tasks";
+import { Record } from "effect";
 import type { SharedReach } from "./shared-access";
 
 const FIELDS: readonly TaskField[] = [
@@ -41,9 +42,28 @@ const FIELDS: readonly TaskField[] = [
 export const isSyncedField = (fieldId: string) =>
   FIELDS.some((field) => field.id === fieldId);
 
-export const liveFieldId = (live: readonly TaskField[], fieldId: string) => {
-  const role = FIELDS.find((field) => field.id === fieldId)?.role;
-  return (role && fieldWithRole(live, role)?.id) ?? fieldId;
+const renamed = (
+  from: readonly TaskField[],
+  to: readonly TaskField[],
+  fieldId: string
+) => {
+  const role = from.find((field) => field.id === fieldId)?.role;
+  return (role && fieldWithRole(to, role)?.id) ?? fieldId;
+};
+
+export const syncedFieldMap = (live: readonly TaskField[]) => ({
+  toLive: (fieldId: string) => renamed(FIELDS, live, fieldId),
+  toSynced: <T extends Task>(task: T): T => ({
+    ...task,
+    values: Record.mapKeys(task.values, (fieldId) =>
+      renamed(live, FIELDS, fieldId)
+    ),
+  }),
+});
+
+export const SAME_FIELDS = {
+  toLive: (fieldId: string) => fieldId,
+  toSynced: <T extends Task>(task: T): T => task,
 };
 
 const taskOf = (row: TaskRow): Task => ({

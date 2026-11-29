@@ -467,6 +467,11 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
 
         expect(done.id).toBe("done");
         expect(edit.status).toBe(200);
+        expect(edit.body.values).toMatchObject({
+          title: { _tag: "Text" },
+          done: { _tag: "Checkbox", checked: true },
+        });
+        expect(Object.keys(edit.body.values)).not.toContain("Col1");
         expect(stored?.fields.get("Col1")).toMatchObject({ checkbox: true });
       }).pipe(Effect.scoped)
   );
