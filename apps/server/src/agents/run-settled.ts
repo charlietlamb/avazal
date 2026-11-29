@@ -1,5 +1,5 @@
 import { RunSettled, type Settled } from "@avazal/agents/ports/run-settled";
-import { TrackRun } from "@avazal/ambient/domain/jobs";
+import { RouteRun, TrackRun } from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import {
   RunNotices,
@@ -22,8 +22,6 @@ export class RequesterNoticeOnSettled extends Context.Tag(
 export class RoutesOnSettled extends Context.Tag(
   "@avazal/server/RoutesOnSettled"
 )<RoutesOnSettled, SettledObserver>() {}
-
-const noop: SettledObserver = { settled: () => Effect.void };
 
 const RequesterNoticeOnSettledLive = Layer.effect(
   RequesterNoticeOnSettled,
@@ -50,12 +48,34 @@ const TrackingOnSettledLive = Layer.effect(
       ),
   }))
 );
-const RoutesOnSettledNoop = Layer.succeed(RoutesOnSettled, noop);
+
+const routeRunOf = Schema.decodeUnknownOption(RouteRun);
+
+export const RoutesOnSettledLive = Layer.effect(
+  RoutesOnSettled,
+  Effect.map(AmbientQueue, (queue) => ({
+    settled: ({ run, seq, outcome }: Settled) =>
+      run.triggerId === null || outcome !== "finished"
+        ? Effect.void
+        : Option.match(
+            routeRunOf({
+              _tag: "RouteRun",
+              organizationId: run.organizationId,
+              runId: run.id,
+              seq,
+            }),
+            {
+              onNone: () => Effect.logWarning("run not routable"),
+              onSome: (job) => Effect.orDie(queue.enqueue([job])),
+            }
+          ),
+  }))
+);
 
 export const SettledObserversLive = Layer.mergeAll(
   TrackingOnSettledLive,
   RequesterNoticeOnSettledLive,
-  RoutesOnSettledNoop
+  RoutesOnSettledLive
 );
 
 export const RunSettledLive = Layer.effect(
@@ -73,7 +93,7 @@ export const RunSettledLive = Layer.effect(
           ({ name, observer }) =>
             observer.settled(settled).pipe(
               Effect.catchAllCause((cause) =>
-                Effect.logWarning("run settled observer failed", cause)
+                Effect.logError("run settled observer failed", cause)
               ),
               Effect.annotateLogs({ observer: name })
             ),

@@ -1,10 +1,12 @@
-import {
-  makeSharedPlaces,
-  type SharedPlace,
-} from "@avazal/access/repositories/shared-places";
+import { Membership } from "@avazal/auth/membership/membership";
 import { ChatJobs } from "@avazal/chat-sync/services/chat-jobs";
 import { type ExternalId, toExternalId } from "@avazal/schema/chat/ids";
-import type { Session } from "@avazal/schema/principal";
+import {
+  Guest,
+  OrganizationId,
+  type Session,
+  type UserId,
+} from "@avazal/schema/principal";
 import {
   type SharedCard,
   type SharedObject,
@@ -13,8 +15,13 @@ import {
   sharedTarget,
 } from "@avazal/schema/shared/api";
 import type { TaskSource } from "@avazal/schema/tasks/tasks";
-import { HttpApiError } from "@effect/platform";
-import { Context, Effect, Layer, Option } from "effect";
+import type { HttpApiError } from "@effect/platform";
+import { Array as Arr, Context, Effect, Layer, Option } from "effect";
+import { notFound } from "../../http/api-errors";
+import {
+  makeSharedPlaces,
+  type SharedPlace,
+} from "../../repositories/shared-places";
 import {
   cardOf,
   placeIn,
@@ -85,32 +92,75 @@ export const SharedObjectsLive = Layer.effect(
   Effect.gen(function* () {
     const places = yield* makeSharedPlaces;
     const jobs = yield* ChatJobs;
+    const membership = yield* Membership;
 
     const titleOf = (target: SharedTarget, place: SharedPlace) =>
       target._tag === "List"
         ? Effect.succeed(Option.some(place.title))
         : places.itemTitle(place, target.fileId, target.itemId);
 
-    const visit = (
-      visitor: SharedVisitor,
+    const answer = (
       target: SharedTarget,
       place: SharedPlace,
-      home: Option.Option<SharedPlace>,
-      title: string
+      reach: Option.Option<SharedReach>,
+      closed: SharedCard["state"]
     ) =>
-      Effect.gen(function* () {
-        if (visitor._tag === "SignedOut") {
-          return cardOf("sign_in", target, place);
-        }
-        if (Option.isNone(visitor.member) || Option.isNone(home)) {
-          return cardOf("request", target, place);
-        }
-        const seats = yield* places.seats(visitor.member.value.userId);
-        return Option.match(reachOf(place, seats), {
-          onNone: (): SharedObject | SharedCard =>
-            cardOf("denied", target, place),
-          onSome: (reach) => objectOf(target, reach, title),
+      Effect.map(
+        titleOf(target, place),
+        Option.match({
+          onNone: (): SharedObject | SharedCard => GONE,
+          onSome: (title) =>
+            Option.match(reach, {
+              onNone: (): SharedObject | SharedCard =>
+                cardOf(closed, target, place),
+              onSome: (found) => objectOf(target, found, title),
+            }),
+        })
+      );
+
+    const homeOf = (userId: UserId, found: readonly SharedPlace[]) =>
+      Effect.map(
+        Effect.forEach(
+          found,
+          (place) =>
+            Effect.map(
+              membership.lookup(
+                userId,
+                OrganizationId.make(place.organizationId)
+              ),
+              Option.as(place)
+            ),
+          { concurrency: "unbounded" }
+        ),
+        (homes) => Arr.head(Arr.getSomes(homes))
+      );
+
+    const asMember = (
+      target: SharedTarget,
+      userId: UserId,
+      home: SharedPlace
+    ) =>
+      Effect.flatMap(places.seats(userId), (seats) =>
+        answer(target, home, reachOf(home, seats), "denied")
+      );
+
+    const asGuest = (
+      target: SharedTarget,
+      guest: Guest,
+      found: Arr.NonEmptyReadonlyArray<SharedPlace>
+    ) =>
+      Effect.flatMap(places.seats(guest.userId), (seats) => {
+        const asGuests = seats.map((seat) => ({ ...seat, guest: true }));
+        const reach = Arr.findFirst(found, (place) =>
+          Option.filter(reachOf(place, asGuests), ({ seat }) =>
+            Option.isSome(seat)
+          )
+        );
+        const place = Option.match(reach, {
+          onNone: () => found[0],
+          onSome: (reached) => reached.place,
         });
+        return answer(target, place, reach, "request");
       });
 
     const resolve: SharedObjectsShape["resolve"] = (visitor, id) =>
@@ -120,27 +170,23 @@ export const SharedObjectsLive = Layer.effect(
           return GONE;
         }
         const found = yield* places.places(target.value.fileId);
-        const home =
-          visitor._tag === "SignedIn"
-            ? Option.flatMap(visitor.member, (member) =>
-                placeIn(found, member.organizationId)
-              )
-            : Option.none<SharedPlace>();
-        const place = Option.orElse(home, () => Option.fromNullable(found[0]));
-        if (Option.isNone(place)) {
+        if (!Arr.isNonEmptyReadonlyArray(found)) {
           return GONE;
         }
-        const title = yield* titleOf(target.value, place.value);
-        if (Option.isNone(title)) {
-          return GONE;
+        if (visitor._tag === "SignedOut") {
+          return yield* answer(
+            target.value,
+            found[0],
+            Option.none(),
+            "sign_in"
+          );
         }
-        return yield* visit(
-          visitor,
-          target.value,
-          place.value,
-          home,
-          title.value
-        );
+        const { userId } = visitor.session;
+        const home = yield* homeOf(userId, found);
+        return yield* Option.match(home, {
+          onNone: () => asGuest(target.value, Guest.make({ userId }), found),
+          onSome: (place) => asMember(target.value, userId, place),
+        });
       }).pipe(Effect.withSpan("SharedObjects.resolve"));
 
     const reach: SharedObjectsShape["reach"] = (member, fileId) =>
@@ -150,11 +196,11 @@ export const SharedObjectsLive = Layer.effect(
           member.organizationId
         );
         if (Option.isNone(home)) {
-          return yield* new HttpApiError.NotFound();
+          return yield* notFound();
         }
         const seats = yield* places.seats(member.userId);
         return yield* Option.match(reachOf(home.value, seats), {
-          onNone: () => Effect.fail(new HttpApiError.NotFound()),
+          onNone: notFound,
           onSome: Effect.succeed,
         });
       }).pipe(Effect.withSpan("SharedObjects.reach"));

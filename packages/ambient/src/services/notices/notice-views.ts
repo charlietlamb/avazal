@@ -89,8 +89,13 @@ const notifyOf = (receipt: StoredReceipt): Sent[] =>
 
 const conversationOf = ({ effect }: Sent) => {
   const message = messageOf(effect.subject);
-  return message?.source === "chat"
-    ? decodeConversationId(message.conversationId)
+  if (message !== null) {
+    return message.source === "chat"
+      ? decodeConversationId(message.conversationId)
+      : Option.none();
+  }
+  return effect.subject._tag === "Avazal"
+    ? decodeConversationId(effect.subject.id)
     : Option.none();
 };
 

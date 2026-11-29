@@ -130,6 +130,7 @@ export const agentRun = pgTable(
     preapproved: jsonb("preapproved").$type<unknown>(),
     places: jsonb("places").$type<unknown>(),
     reads: jsonb("reads").$type<unknown>(),
+    routes: jsonb("routes").$type<unknown>(),
     leaseOwner: text("lease_owner"),
     leaseUntil: instant("lease_until"),
     createdAt: instant("created_at").notNull(),

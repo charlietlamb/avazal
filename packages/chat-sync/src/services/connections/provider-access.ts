@@ -9,13 +9,16 @@ import {
 } from "@avazal/chat/ports/chat-provider";
 import { ChatAccounts } from "@avazal/chat/repositories/accounts/chat-accounts";
 import type { ChatAccountId, ChatProviderId } from "@avazal/schema/chat/ids";
-import type { AuthRevoked, NotVisible } from "@avazal/schema/providers/errors";
+import type {
+  AuthRevoked,
+  ProviderNotVisible,
+} from "@avazal/schema/providers/errors";
 import { Context, Effect, Layer, Option, type Redacted } from "effect";
 import type { SyncWorkspace } from "../sync-store";
 import { ChatTokens, providerToken } from "./chat-tokens";
 
 export interface ProviderAccessShape {
-  readonly asAccount: <A, E extends ChatProviderError | NotVisible>(
+  readonly asAccount: <A, E extends ChatProviderError | ProviderNotVisible>(
     workspace: SyncWorkspace,
     accountId: ChatAccountId,
     use: (
@@ -47,7 +50,7 @@ export const ProviderAccessLive = Layer.effect(
 
     const provider = (id: ChatProviderId) => providers.forProvider(id);
 
-    const asAccount = <A, E extends ChatProviderError | NotVisible>(
+    const asAccount = <A, E extends ChatProviderError | ProviderNotVisible>(
       workspace: SyncWorkspace,
       accountId: ChatAccountId,
       use: (

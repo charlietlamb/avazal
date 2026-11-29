@@ -22,7 +22,7 @@ import type {
 } from "@avazal/schema/agents/runs/run";
 import type { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
-import type { Member, RunApprovals } from "@avazal/schema/principal";
+import type { Member } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
 import { isRetryable } from "../harness/harness-error";
 import { RunReplies } from "../ports/run-replies";
@@ -39,6 +39,7 @@ import {
   type NewRun,
   type RunQuota,
   RunStore,
+  type StartSnapshot,
 } from "../repositories/run-store";
 import { messageRunId } from "./run-ids";
 
@@ -84,7 +85,7 @@ export interface RunControlShape {
 }
 
 export interface RunOrigin {
-  readonly approvals: RunApprovals;
+  readonly approvals: StartSnapshot;
   readonly quota: RunQuota;
   readonly runId: AgentRunId;
 }

@@ -9,6 +9,7 @@ import {
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
+import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeId } from "@avazal/schema/ids/make-id";
 import type { Member, RunApprovals } from "@avazal/schema/principal";
@@ -68,7 +69,12 @@ export type NewRun = Omit<
   | "preapproved"
   | "places"
   | "reads"
+  | "routes"
 >;
+
+export interface StartSnapshot extends RunApprovals {
+  readonly routes?: readonly ReportRoute[];
+}
 
 export interface RunQuota {
   readonly limit: number;
@@ -98,7 +104,7 @@ export interface RunStoreShape {
   readonly createWithin: (
     run: NewRun,
     quota: RunQuota,
-    approvals?: RunApprovals
+    approvals?: StartSnapshot
   ) => Effect.Effect<Option.Option<RunRow>, DailyRunLimit | RunOverlap>;
   readonly events: (
     organizationId: string,
@@ -198,7 +204,7 @@ export const RunStoreLive = Layer.effect(
     const prepare = Effect.fn("RunStore.prepare")(function* (
       run: NewRun,
       triggerId: TriggerId | null,
-      approvals: RunApprovals | null
+      approvals: StartSnapshot | null
     ) {
       const at = yield* now;
       const full = {
@@ -212,6 +218,7 @@ export const RunStoreLive = Layer.effect(
         preapproved: approvals?.preapproved ?? null,
         places: approvals?.places ?? null,
         reads: approvals?.reads ?? null,
+        routes: approvals?.routes ?? null,
         createdAt: at,
         updatedAt: at,
       };
@@ -266,7 +273,7 @@ export const RunStoreLive = Layer.effect(
     const createWithin = Effect.fn("RunStore.createWithin")(function* (
       run: NewRun,
       quota: RunQuota,
-      approvals?: RunApprovals
+      approvals?: StartSnapshot
     ) {
       const { full, sealedRow } = yield* prepare(
         run,
@@ -323,7 +330,7 @@ export const RunStoreLive = Layer.effect(
     });
 
     const contained = Effect.catchAllCause((cause: Cause.Cause<unknown>) =>
-      Effect.logWarning("run settled failed", cause)
+      Effect.logError("run settled failed", cause)
     );
 
     const settle = Effect.fn("RunStore.settle")(function* (

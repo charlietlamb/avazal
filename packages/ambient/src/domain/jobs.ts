@@ -52,6 +52,13 @@ export const TrackRun = Schema.TaggedStruct("TrackRun", {
 });
 export type TrackRun = typeof TrackRun.Type;
 
+export const RouteRun = Schema.TaggedStruct("RouteRun", {
+  organizationId: OrganizationId,
+  runId: AgentRunId,
+  seq: Schema.Int,
+});
+export type RouteRun = typeof RouteRun.Type;
+
 export const AmbientJob = Schema.Union(
   RefreshHome,
   RunAssistantCall,
@@ -59,7 +66,8 @@ export const AmbientJob = Schema.Union(
   DeliverNotice,
   FireTrigger,
   TriggerTick,
-  TrackRun
+  TrackRun,
+  RouteRun
 );
 export type AmbientJob = typeof AmbientJob.Type;
 
@@ -73,6 +81,7 @@ export const ambientGroupOf = Match.typeTags<AmbientJob>()({
   FireTrigger: ({ triggerId }) => `${triggerId}`,
   TriggerTick: () => "trigger-tick",
   TrackRun: ({ runId }) => `run:${runId}`,
+  RouteRun: ({ runId }) => `run:${runId}`,
 });
 
 const TICK_MS = 60_000;
@@ -124,6 +133,8 @@ export const ambientDedupOf = (
       };
     case "TrackRun":
       return { id: `track:${job.runId}:${job.seq}` };
+    case "RouteRun":
+      return { id: `route:${job.runId}:${job.seq}` };
     default:
       return job satisfies never;
   }

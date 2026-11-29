@@ -69,6 +69,7 @@ import {
 import { BrainLanesLive } from "../../src/layers/brain-lanes";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
+import { triggerDescribeWith } from "../../src/layers/trigger-describe";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
 import { DueWakesLive } from "../../src/worker/due-wakes";
 import { OutboxWorkerLive } from "../../src/worker/outbox-worker-live";
@@ -209,7 +210,7 @@ const jev = makeJevMemory((request) =>
   Object.fromEntries(Object.keys(request.questions).map((key) => [key, 0]))
 );
 
-const draftModel = makeDraftModelScripted(() => ({
+export const draftModel = makeDraftModelScripted(() => ({
   _tag: "Object",
   value: { body: "Sounds good.", gaps: [] },
 }));
@@ -246,8 +247,8 @@ const aiHarness = (outbox: typeof OutboxConfig.Service) =>
     )
   );
 
-const domainHarness = <A, E, R>(
-  ai: Layer.Layer<A, E, R>,
+const domainHarness = (
+  ai: ReturnType<typeof aiHarness>,
   sandbox: DevSandboxShape
 ) =>
   Layer.merge(BrainLanesLive, AssistantCallsNoop).pipe(
@@ -257,6 +258,7 @@ const domainHarness = <A, E, R>(
         Layer.provideMerge(ai),
         Layer.provideMerge(AgentAccessLive),
         Layer.provideMerge(AmbientLive),
+        Layer.provideMerge(triggerDescribeWith(draftModel.layer)),
         Layer.provideMerge(AgentsLive),
         Layer.provideMerge(MailProviderLive),
         withRunControl,

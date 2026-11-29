@@ -21,6 +21,7 @@ import {
   chatConversation,
   chatConversationMember,
   chatMember,
+  chatMembership,
   chatWorkspace,
   member,
   trigger,
@@ -87,6 +88,7 @@ import {
 } from "../src/services/trigger-notices";
 import { Triggers, TriggersLive } from "../src/services/triggers";
 import { label } from "./label-fixture";
+import { RecordedDescribeLive } from "./support/recorded-describer";
 import { StoredNoticesLive } from "./support/stored-notices";
 
 const SUPPORT = ConversationId.make("chcv_support");
@@ -270,7 +272,7 @@ const DispatchTestLive = Layer.mergeAll(
   ),
   AmbientLabelsLive.pipe(Layer.provide(LabelStoreLive))
 ).pipe(
-  Layer.provideMerge(TriggersLive),
+  Layer.provideMerge(TriggersLive.pipe(Layer.provide(RecordedDescribeLive))),
   Layer.provideMerge(FakeBilling),
   Layer.provideMerge(TriggerNoticesLive),
   Layer.provideMerge(StoredNoticesLive),
@@ -500,6 +502,15 @@ const routed = (slug: string) =>
       { id: `U${slug}G`, guest: true },
     ]);
     yield* seedPlace(admin, places.eng, "private", "none", team);
+    yield* exec((db) =>
+      db.insert(chatMembership).values(
+        Object.values(places).map((conversationId) => ({
+          accountId: `cacc_${admin.organizationId}`,
+          conversationId,
+          organizationId: admin.organizationId,
+        }))
+      )
+    );
     return { admin, key: key.id, places };
   });
 
@@ -1363,6 +1374,28 @@ it.live(DispatchTestLive)("trigger run now", (it) => {
           expect.arrayContaining(ids)
         );
         expect(yield* runsOf(target)).toHaveLength(2);
+      })
+  );
+
+  it.effect(
+    "a run now stores an empty routes snapshot, so its settle drafts nothing",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("try-routes");
+        yield* exec((db) =>
+          db
+            .update(trigger)
+            .set({
+              routes: [
+                { _tag: "Channel", conversationId: SUPPORT, mode: "draft" },
+              ],
+            })
+            .where(eq(trigger.id, target.id))
+        );
+        Either.getOrThrow(yield* tryNow(admin, target));
+        expect((yield* runsOf(target)).map(({ routes }) => routes)).toEqual([
+          [],
+        ]);
       })
   );
 

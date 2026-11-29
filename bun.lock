@@ -178,15 +178,14 @@
       "name": "@avazal/access",
       "version": "0.0.0",
       "dependencies": {
-        "@avazal/auth": "workspace:*",
-        "@avazal/chat": "workspace:*",
-        "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/schema": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/testing": "workspace:*",
+        "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",
       },
@@ -315,6 +314,7 @@
       "name": "@avazal/calendar",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/access": "workspace:*",
         "@avazal/config": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
@@ -339,6 +339,7 @@
       "name": "@avazal/chat",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/access": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/schema": "workspace:*",
@@ -606,6 +607,7 @@
       "name": "@avazal/mail",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/access": "workspace:*",
         "@avazal/auth": "workspace:*",
         "@avazal/config": "workspace:*",
         "@avazal/crypto": "workspace:*",
