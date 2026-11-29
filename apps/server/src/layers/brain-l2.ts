@@ -1,7 +1,10 @@
+import { ReceiptStoreLive } from "@avazal/ambient/repositories/receipt-store";
 import { AssistantHomeNoop } from "@avazal/ambient/services/assistant/assistant-home";
+import { DraftEditsLive } from "@avazal/ambient/services/assistant/draft-edit";
 import { MembershipLive } from "@avazal/auth/membership/membership";
 import { SlackSurfaces } from "@avazal/chat/ports/slack-surfaces";
 import { SlackActorsLive } from "@avazal/chat/repositories/accounts/slack-actors";
+import { ChatDraftsLive } from "@avazal/chat/repositories/messages/chat-drafts";
 import { makeWorkspaceBotCredentials } from "@avazal/chat-sync/services/connections/bot-token";
 import { makeSlackSurfaces } from "@avazal/slack/provider/writes/slack-surfaces";
 import { Effect, Layer } from "effect";
@@ -27,7 +30,16 @@ const SlackMembersLive = Layer.mergeAll(
 );
 
 export const SlackInteractionsRouteLive = SlackInteractionsLive.pipe(
-  Layer.provide(AssistantIntentsLive.pipe(Layer.provide(AssistantPicksNone))),
+  Layer.provide(
+    AssistantIntentsLive.pipe(
+      Layer.provide(AssistantPicksNone),
+      Layer.provide(
+        DraftEditsLive.pipe(
+          Layer.provide(Layer.mergeAll(ReceiptStoreLive, ChatDraftsLive))
+        )
+      )
+    )
+  ),
   Layer.provide(SlackMembersLive),
   Layer.provideMerge(SlackSurfacesLive)
 );

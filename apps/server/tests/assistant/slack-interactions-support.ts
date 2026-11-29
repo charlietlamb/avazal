@@ -3,6 +3,10 @@ import type {
   RunAssistantCall,
 } from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
+import {
+  type DraftEdit,
+  DraftEdits,
+} from "@avazal/ambient/services/assistant/draft-edit";
 import { Membership } from "@avazal/auth/membership/membership";
 import { InvalidSignature } from "@avazal/chat/domain/errors";
 import type { IngestRequest } from "@avazal/chat/ports/chat-provider-types";
@@ -72,6 +76,7 @@ export interface Recorder {
 export interface Options {
   readonly assistant?: boolean;
   readonly duplicateActor?: boolean;
+  readonly edit?: { readonly owner: Member; readonly edit: DraftEdit };
   readonly openDelay?: Duration.DurationInput;
 }
 
@@ -200,7 +205,19 @@ const fakes = (recorder: Recorder, options: Options) =>
         unfurl: () => Effect.void,
       })
     ),
-    AssistantPicksNone
+    AssistantPicksNone,
+    Layer.succeed(DraftEdits, {
+      forEdit: (member, draftId) =>
+        Effect.succeed(
+          Option.fromNullable(options.edit).pipe(
+            Option.filter(
+              ({ owner, edit }) =>
+                owner.memberId === member.memberId && edit.draftId === draftId
+            ),
+            Option.map(({ edit }) => edit)
+          )
+        ),
+    })
   );
 
 export const interactionsWith = (options: Options = {}) =>
