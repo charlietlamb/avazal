@@ -435,7 +435,7 @@ export const GrantTarget = Schema.transform(
 - **Re-sharing** upserts the level with `onConflictDoUpdate({ target, targetWhere: sql`revoked_at is null` })`.
 - **Revoking** sets `revoked_at`, so the history stays. Grant rows aren't encrypted: they only hold ids and enum values.
 - **Columns move.** `organizationId()`, `instant`, `sameTenant` and `oneOf` move into `packages/db/src/schema/columns.ts` first, and every schema file imports from there.
-- **`access_events`** is append-only: `organization_id` (cascade), `actor_user_id` (set null), `actor_agent_id`, `action`, the same three object columns with no foreign keys so history outlives the object, `grant_id` with no foreign key, and `at`. Rows are kept for one year.
+- **`access_events`** is append-only: `organization_id` (cascade), `actor_user_id` (set null), `actor_agent_id`, `action`, one kind-prefixed `object_id` with no foreign key so history outlives the object and new kinds need no migration, `grant_id` with no foreign key, and `at`. Rows are kept for one year.
 
 ## Share flow
 

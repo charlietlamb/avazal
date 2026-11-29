@@ -1,5 +1,6 @@
 import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
 import { RunStore } from "@avazal/agents/repositories/run-store";
+import { isOpenInternal } from "@avazal/chat/domain/rosters";
 import { permits } from "@avazal/schema/access/org-permissions";
 import type { AgentPick, RunView } from "@avazal/schema/agents/runs/run";
 import type {
@@ -123,10 +124,24 @@ export const requireWrite = (
     ? Effect.void
     : Effect.fail(new HttpApiError.Forbidden());
 
-const listConversations = ({ routes = [] }: TriggerDraft) =>
-  routes.flatMap((route) =>
-    route._tag === "List" ? [route.conversationId] : []
+const draftPlaces = ({ routes = [], when }: TriggerDraft) => {
+  const placed = routes.flatMap((route) =>
+    route._tag === "Thread" ? [] : [route]
   );
+  const reads = when._tag === "Schedule" ? when.reads : [];
+  return {
+    all: [...placed.map(({ conversationId }) => conversationId), ...reads],
+    reads,
+    lists: placed.flatMap((route) =>
+      route._tag === "List" ? [route.conversationId] : []
+    ),
+    owned: placed.flatMap((route) =>
+      route._tag === "List" || route.mode === "post"
+        ? [route.conversationId]
+        : []
+    ),
+  };
+};
 
 export const TriggersLive = Layer.effect(
   Triggers,
@@ -140,18 +155,38 @@ export const TriggersLive = Layer.effect(
     const describeLimit = yield* DescribeRateLimit;
     const rosters = yield* TriggerRosters;
 
-    const requireInternalLists = Effect.fn("Triggers.requireInternalLists")(
-      function* (member: Member, draft: TriggerDraft) {
-        const ids = listConversations(draft);
-        if (ids.length === 0) {
-          return;
-        }
-        const loaded = yield* rosters.load(member.organizationId, ids);
-        if (ids.some((id) => isSharedId(loaded, id))) {
-          return yield* new HttpApiError.Forbidden();
-        }
+    const requirePlaces = Effect.fn("Triggers.requirePlaces")(function* (
+      member: Member,
+      ownerId: string,
+      draft: TriggerDraft
+    ) {
+      const { all, lists, owned, reads } = draftPlaces(draft);
+      if (all.length === 0) {
+        return;
       }
-    );
+      const { loaded, joined } = yield* Effect.all(
+        {
+          loaded: rosters.load(member.organizationId, all),
+          joined: rosters.joined(
+            { organizationId: member.organizationId, userId: ownerId },
+            [...owned, ...reads]
+          ),
+        },
+        { concurrency: "unbounded" }
+      );
+      const isOpen = (id: string) => {
+        const place = loaded.places.get(id);
+        return place !== undefined && isOpenInternal(place, loaded.homeOrg);
+      };
+      if (
+        !all.every((id) => loaded.places.has(id)) ||
+        lists.some((id) => isSharedId(loaded, id)) ||
+        !owned.every((id) => joined.has(id)) ||
+        !reads.every((id) => isOpen(id) || joined.has(id))
+      ) {
+        return yield* new HttpApiError.Forbidden();
+      }
+    });
 
     const askToTurnOn = (member: Member, saved: Trigger) =>
       member.agent === undefined
@@ -199,7 +234,7 @@ export const TriggersLive = Layer.effect(
     ) {
       yield* requireAvailable(draft);
       yield* requireWrite(member, draft.scope, member.userId);
-      yield* requireInternalLists(member, draft);
+      yield* requirePlaces(member, member.userId, draft);
       yield* requireAgent(member, draft.scope, pickOf(draft.agent));
       if ((yield* store.count(member.organizationId)) >= limit) {
         return yield* new TriggerLimit({
@@ -223,7 +258,7 @@ export const TriggersLive = Layer.effect(
       yield* requireAvailable(draft);
       const existing = yield* writable(member, id);
       yield* requireWrite(member, draft.scope, existing.ownerId);
-      yield* requireInternalLists(member, draft);
+      yield* requirePlaces(member, existing.ownerId, draft);
       yield* requireAgent(member, draft.scope, pickOf(draft.agent));
       const saved = yield* stored(
         store.update(
