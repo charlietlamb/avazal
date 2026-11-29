@@ -104,11 +104,9 @@ test("starts and follows up a Claude session and shows Codex status from this Ma
   const claude = await linked(deviceId, "claude");
   const claudeRun = await started(claude.id, "Fix the login bug");
   await expect
-    .poll(async () => (await snapshot(claudeRun.id)).run.state)
-    .toBe("working");
-  expect((await snapshot(claudeRun.id)).run.externalUrl).toBe(
-    `https://claude.ai/code/${SESSION}`
-  );
+    .poll(async () => (await snapshot(claudeRun.id)).run.externalUrl)
+    .toBe(`https://claude.ai/code/${SESSION}`);
+  expect((await snapshot(claudeRun.id)).run.state).toBe("working");
   await ok(`${RUNS_PATH}/${claudeRun.id}/messages`, {
     text: "Add a test too",
     delivery: "queue",

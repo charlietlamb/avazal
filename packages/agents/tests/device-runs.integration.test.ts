@@ -68,6 +68,8 @@ it.live(AgentsTestLive)("device runs", (it) => {
           _tag: "Device",
           deviceId,
           cli: "claude",
+          version: "2.1.0",
+          plan: "max",
           online: true,
         });
         const run = yield* startRun(alice, connection.id, "Fix the login bug");

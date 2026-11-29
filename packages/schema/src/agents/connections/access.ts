@@ -50,7 +50,10 @@ export const Access = Schema.Union(
     deviceId: AgentDeviceId,
     deviceName: Schema.String,
     cli: DeviceCli,
+    version: Schema.NullOr(Schema.String),
+    plan: Schema.NullOr(Schema.String),
     online: Schema.Boolean,
+    lastSeenAt: Schema.Date,
   })
 );
 export type Access = typeof Access.Type;

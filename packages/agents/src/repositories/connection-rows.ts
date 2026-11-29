@@ -12,7 +12,7 @@ import type {
   AgentDeviceId,
 } from "@avazal/schema/agents/runs/ids";
 import { Option, Schema } from "effect";
-import type { DeviceRow } from "./devices";
+import { clisOf, type DeviceRow } from "./devices";
 
 export type ConnectionRow = Omit<typeof agentConnection.$inferSelect, "secret">;
 
@@ -35,12 +35,17 @@ const accessOf = (
   device: DeviceSeen | null
 ): Access => {
   if (device !== null) {
+    const cli = decodeCli(harnessOfProvider(provider));
+    const status = clisOf(device.row).find((found) => found.cli === cli);
     return {
       _tag: "Device",
       deviceId: device.row.id as AgentDeviceId,
       deviceName: device.row.name,
-      cli: decodeCli(harnessOfProvider(provider)),
+      cli,
+      version: status?.version ?? null,
+      plan: status?.plan ?? null,
       online: device.online,
+      lastSeenAt: device.row.lastSeenAt,
     };
   }
   return row.accessKind === "routine"
