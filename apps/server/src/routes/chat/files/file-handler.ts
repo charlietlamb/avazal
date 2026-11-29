@@ -5,12 +5,9 @@ import type { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surf
 import type { WriteError } from "@avazal/chat-sync/services/writes/write-context";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { CurrentMember } from "@avazal/schema/principal";
-import {
-  HttpApiError,
-  HttpServerRequest,
-  type HttpServerResponse,
-} from "@effect/platform";
+import { HttpServerRequest, type HttpServerResponse } from "@effect/platform";
 import { Clock, Effect, Option } from "effect";
+import { notFound } from "../../../http/api-errors";
 import { chatRejected } from "../chat-errors";
 import {
   fileOptions,
@@ -58,7 +55,7 @@ const failed = (
       return tryAgainLater(error.retryAfter, timing);
     }
     return yield* error._tag === "Rejected" && unknownFile
-      ? Effect.fail(new HttpApiError.NotFound())
+      ? notFound()
       : Effect.fail(error);
   });
 
@@ -103,7 +100,7 @@ export const serveChatFile =
         : failed(body.left, meta === null, timing).pipe(logged);
     }).pipe(
       Effect.catchTags({
-        WriteNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+        WriteNotFound: notFound,
         Rejected: (error) => Effect.fail(chatRejected(error)),
       }),
       Effect.withSpan("ChatReadApi.file", {
