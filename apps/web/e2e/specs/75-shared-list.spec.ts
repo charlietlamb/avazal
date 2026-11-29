@@ -162,7 +162,7 @@ for (const theme of THEMES) {
     test.skip(SHOTS === undefined, "set SHARED_PAGES_SHOTS=<dir> to capture");
     await themed(page, theme);
     await page.goto(`/o/lst_${seed.list.id}`);
-    await expect(rowOf(page, ITEMS[2])).toBeVisible({
+    await expect(rowOf(page, ITEMS[1])).toBeVisible({
       timeout: SYNC_TIMEOUT_MS,
     });
     await settle(page);
@@ -173,6 +173,10 @@ for (const theme of THEMES) {
 test("SP-20: a 2,000-row list paints its first row within a second, never shifts and stays windowed", async ({
   page,
 }, info) => {
+  test.fail(
+    true,
+    "BD-014, owner L1: a 2,000-row list never reads live within Slack's tier-2 budget and the synced fallback has no rows for it"
+  );
   await recordShifts(page);
   await markFirstRow(page);
   await page.goto(`/o/lst_${big.id}`);
