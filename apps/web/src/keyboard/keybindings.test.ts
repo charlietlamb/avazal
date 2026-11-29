@@ -7,6 +7,7 @@ import {
   conflictOf,
   DEFAULT_KEYBOARD,
   isSingleKey,
+  isSpaceKey,
   keysAfter,
   matchKeys,
   reachesWhileTyping,
@@ -54,6 +55,12 @@ describe("activeKeysOf", () => {
       activeKeysOf("go.chat", off, false),
       activeKeysOf("menu.toggle", off, false),
     ]).toEqual([[], ["mod+1"], [], ["mod+k"]]);
+  });
+
+  test("only command 1 to 9 count as space keys", () => {
+    expect(
+      ["mod+1", "mod+9", "mod+0", "mod+shift+1", "1", "g 1"].map(isSpaceKey)
+    ).toEqual([true, true, false, false, false, false]);
   });
 
   test("space numbers follow the apps shown in the rail", () => {
