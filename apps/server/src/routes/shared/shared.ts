@@ -5,7 +5,7 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import { CurrentMember, type Session } from "@avazal/schema/principal";
 import {
   CurrentVisitor,
-  SharedViewer,
+  PrincipalAuthentication,
   type SharedVisitor,
 } from "@avazal/schema/shared/api";
 import { HttpApiBuilder } from "@effect/platform";
@@ -18,8 +18,8 @@ import { isSyncedField, SAME_FIELDS, syncedFieldMap } from "./synced-list";
 
 const SIGNED_OUT: SharedVisitor = { _tag: "SignedOut" };
 
-export const SharedViewerLive = Layer.effect(
-  SharedViewer,
+export const PrincipalAuthenticationLive = Layer.effect(
+  PrincipalAuthentication,
   Effect.gen(function* () {
     const signedIn = yield* makeSignedIn;
     const memberOf = yield* makeMemberOf;
