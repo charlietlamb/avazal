@@ -197,7 +197,7 @@ describe("fuzz: signal emoji and trigger emoji stay apart", () => {
     }
   );
 
-  test.failing("RX-04: two verbs sharing one trigger emoji are refused instead of the second verb going dead", () => {
+  test("RX-04: two verbs sharing one trigger emoji are refused instead of the second verb going dead", () => {
     assertProperty(
       FastCheck.property(
         validEmoji,
