@@ -1,9 +1,6 @@
 import { permits } from "@avazal/schema/access/org-permissions";
 import type { ShadowRow } from "@avazal/schema/ambient/api";
-import type {
-  Classification,
-  MessageRef,
-} from "@avazal/schema/ambient/classification";
+import type { Classification } from "@avazal/schema/ambient/classification";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
@@ -24,7 +21,11 @@ import {
   prefilter,
   type TriggerFacts,
 } from "../domain/triggers/match";
-import { LabelStore } from "../repositories/label-store";
+import {
+  LabelStore,
+  type LabelStored,
+  type LabelStoreShape,
+} from "../repositories/label-store";
 import { TriggerStore } from "../repositories/trigger-store";
 import { TriggerMatches } from "./trigger-matches";
 
@@ -33,7 +34,7 @@ export interface Candidates {
   readonly triggers: readonly Trigger[];
 }
 
-export interface LabelInput {
+export interface LabelInput extends LabelStored {
   readonly about: readonly string[];
   readonly candidates: Candidates;
   readonly facts: TriggerFacts;
@@ -48,8 +49,8 @@ export interface AmbientLabelsShape {
     facts: TriggerFacts,
     ownerId?: string
   ) => Effect.Effect<Candidates>;
-  readonly exists: (ref: MessageRef) => Effect.Effect<boolean>;
   readonly record: (input: LabelInput) => Effect.Effect<readonly Trigger[]>;
+  readonly seen: LabelStoreShape["seen"];
   readonly shadow: (
     member: Member
   ) => Effect.Effect<readonly ShadowRow[], HttpApiError.Forbidden>;
@@ -131,7 +132,7 @@ export const AmbientLabelsLive = Layer.effect(
     ) {
       const at = yield* now;
       const { label, organizationId, threadId } = input;
-      if (!(yield* labels.insert(organizationId, label, threadId, at))) {
+      if (!(yield* labels.insert(organizationId, label, threadId, at, input))) {
         return [];
       }
       const matching = matchLabel(
@@ -185,7 +186,7 @@ export const AmbientLabelsLive = Layer.effect(
 
     return AmbientLabels.of({
       candidates,
-      exists: labels.exists,
+      seen: labels.seen,
       record: (input) =>
         record(input).pipe(
           Effect.annotateLogs({

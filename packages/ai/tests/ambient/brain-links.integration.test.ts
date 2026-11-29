@@ -24,6 +24,9 @@ const FIRST = "export hangs on big CSVs in the dashboard";
 const SECOND = "exporting a large CSV from the dashboard just spins forever";
 const OTHER = "the login page shows a blank screen after the deploy";
 const FAILED = "export is broken again, see ENG-412";
+const REVIEW = "can someone review the billing migration before lunch";
+const OTHER_REVIEW = "could someone sign off the new onboarding copy today";
+const DONE = "done, merged";
 
 const bug = (link: number) => ({
   message_type: { bug: 0.9, question: 0.05, request: 0.05 },
@@ -120,6 +123,7 @@ it.live(BrainHarness, 60_000)("brain links", (it) => {
         } as const;
         const arrival = {
           label,
+          direct: false,
           organizationId: admin.organizationId,
           text: ASK,
           threadId: null,
@@ -196,6 +200,56 @@ it.live(BrainHarness, 60_000)("brain links", (it) => {
         jev.reset();
         expect(yield* rowsOf(admin.organizationId)).toHaveLength(1);
         expect(yield* runsOf(admin.organizationId)).toEqual([]);
+      })
+  );
+
+  it.effect(
+    "a plain thread reply answers the ask in its own thread, whatever its type",
+    () =>
+      Effect.gen(function* () {
+        jev.reset();
+        scriptJev({
+          [REVIEW]: {
+            message_type: { request: 0.9, other: 0.1 },
+            is_incident: 0.01,
+            asks_action: 0.9,
+          },
+          [OTHER_REVIEW]: {
+            message_type: { request: 0.9, other: 0.1 },
+            is_incident: 0.01,
+            asks_action: 0.9,
+          },
+          [DONE]: {
+            message_type: { other: 0.9, request: 0.1 },
+            is_incident: 0.01,
+            asks_action: 0.05,
+            link: 0.95,
+          },
+        });
+        const { admin, conversationId, post } =
+          yield* workspace("brain-answers");
+        const ask = yield* post("7.000100", REVIEW);
+        const elsewhere = yield* post("7.000200", OTHER_REVIEW);
+        const reply = yield* post("7.000300", DONE, { threadRoot: "7.000100" });
+        const loose = yield* post("7.000400", DONE);
+        for (const id of [ask, elsewhere, reply, loose]) {
+          yield* classify(admin.organizationId, conversationId, id);
+        }
+        expect(
+          (yield* rowsOf(admin.organizationId)).map((row) => [
+            row.fromKey,
+            row.toKey,
+            row.kind,
+            row.confidence,
+          ])
+        ).toEqual([
+          [
+            `Avazal:${conversationId}@${reply}`,
+            `Avazal:${conversationId}@${ask}`,
+            "answers",
+            0.95,
+          ],
+        ]);
       })
   );
 });

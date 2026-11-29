@@ -1,4 +1,5 @@
 import type { Classification } from "@avazal/schema/ambient/classification";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type { Verdict, VerdictReason } from "@avazal/schema/ambient/verdict";
 import { Duration } from "effect";
 import type { ChatAuthorKind } from "../triggers/facts";
@@ -25,13 +26,12 @@ interface Dated {
   readonly verdict: Verdict;
 }
 
-export const INCIDENT = 0.9;
-const ASKS_ACTION = 0.75;
+const { asksAction, incident } = DEFAULT_AMBIENT_POLICY.thresholds;
 export const URGENT_PER_SENDER = 3;
 const BUDGET_WINDOW = Duration.toMillis(Duration.hours(24));
 
 const isIncident = (label: Classification) =>
-  (label.incidentP ?? 0) >= INCIDENT;
+  (label.incidentP ?? 0) >= incident;
 
 const urgentAllowed = (label: Classification, facts: ViewerFacts) =>
   (label.type === "bug" || label.type === "other") &&
@@ -43,7 +43,7 @@ const reasonOf = (label: Classification, facts: ViewerFacts): VerdictReason => {
   if (isIncident(label)) {
     return urgentAllowed(label, facts) ? "incident" : "incident_held";
   }
-  if (facts.direct && (label.asksActionP ?? 0) >= ASKS_ACTION) {
+  if (facts.direct && (label.asksActionP ?? 0) >= asksAction) {
     return "direct_ask";
   }
   if (facts.owner) {

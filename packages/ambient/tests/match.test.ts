@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import { Probability } from "@avazal/schema/ai/probability";
-import {
-  AMBIENT_POLICY_VERSION,
-  type Classification,
-} from "@avazal/schema/ambient/classification";
+import type { Classification } from "@avazal/schema/ambient/classification";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type {
   Trigger,
   TriggerCondition,
@@ -143,7 +141,7 @@ describe("matchLabel", () => {
     type: "bug",
     typeP: Probability.make(0.9),
     source: "jev",
-    policyVersion: AMBIENT_POLICY_VERSION,
+    policyVersion: DEFAULT_AMBIENT_POLICY.version,
     ...overrides,
   });
 

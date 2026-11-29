@@ -1,39 +1,20 @@
 import type { Tab } from "@avazal/schema/mail/ai";
 import type { ClassifyCase } from "./classify-case";
+import type { Timed } from "./perf";
+import { type Bar, percent, ratio } from "./suite";
 
-export interface CaseResult {
+export interface CaseResult extends Timed {
   readonly case: ClassifyCase;
-  readonly costUsd: number;
   readonly fromPerson: number | null;
-  readonly latencyMs: number;
   readonly needsReply: number | null;
   readonly source: string;
   readonly tab: Tab;
 }
 
-export interface Bar {
-  readonly name: string;
-  readonly pass: boolean;
-  readonly target: string;
-  readonly value: string;
-}
-
-export interface Scorecard {
+interface Scorecard {
   readonly bars: readonly Bar[];
   readonly misses: readonly CaseResult[];
 }
-
-const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
-
-export const quantile = (values: readonly number[], q: number) => {
-  if (values.length === 0) {
-    return 0;
-  }
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)];
-};
-
-const ratio = (hits: number, total: number) => (total === 0 ? 1 : hits / total);
 
 const tabAccuracy = (results: readonly CaseResult[]): Bar => {
   const hits = results.filter((r) => r.tab === r.case.expected.tab).length;

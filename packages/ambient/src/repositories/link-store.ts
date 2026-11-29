@@ -1,13 +1,13 @@
 import { Database } from "@avazal/db/client";
 import { ambientFeedback, brainLink } from "@avazal/db/schema";
 import type { Probability } from "@avazal/schema/ai/probability";
-import { AMBIENT_POLICY_VERSION } from "@avazal/schema/ambient/classification";
 import {
   Link,
   type LinkBasis,
   LinkId,
   type LinkKind,
 } from "@avazal/schema/ambient/links";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import { ObjectRef, type RefKey, refKey } from "@avazal/schema/refs/object-ref";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
@@ -82,7 +82,7 @@ export const LinkStoreLive = Layer.effect(
               kind: link.kind,
               basis: link.basis,
               confidence: link.confidence ?? null,
-              policyVersion: AMBIENT_POLICY_VERSION,
+              policyVersion: DEFAULT_AMBIENT_POLICY.version,
               createdBy: link.by,
               createdAt: at,
             })
