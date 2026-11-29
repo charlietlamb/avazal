@@ -8,7 +8,9 @@ import { GrantFollowUpsLive } from "./adapters/grant-follow-ups";
 import { AssistantCallsLive } from "./assistant/run-assistant-call";
 import { ServerConfig } from "./config";
 import { DevSandbox } from "./dev/dev-sandbox";
+import { compress } from "./http/compression";
 import { unhandledResponse } from "./http/error-envelope";
+import { revalidate } from "./http/etag";
 import { AppLive } from "./layers/app";
 import { ObservabilityLive } from "./observability/observability";
 import { RuntimeStatsLive } from "./observability/runtime-stats";
@@ -45,8 +47,21 @@ export const makeFetch = Effect.gen(function* () {
   const devRoutes = yield* makeDevRoutes;
   const deepHealth = yield* makeDeepHealth(probeKeyProvider);
   const consentErrorUrlOf = yield* makeConsentErrorUrlOf;
-  return (request: Request) =>
-    route(request, auth, api, devRoutes, deepHealth, consentErrorUrlOf);
+  return async (request: Request) =>
+    compress(
+      request,
+      await revalidate(
+        request,
+        await route(
+          request,
+          auth,
+          api,
+          devRoutes,
+          deepHealth,
+          consentErrorUrlOf
+        )
+      )
+    );
 });
 
 const HttpServerLive = Layer.scoped(

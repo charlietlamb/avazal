@@ -57,6 +57,7 @@ export interface SealedTable<
     tags?: readonly string[]
   ): boolean;
   readonly name: string;
+  readonly rowAad: (row: Row) => (cell: string) => string;
   readonly scopeOf: (row: Row) => KeyScope;
   readonly table: T;
 }
@@ -123,6 +124,15 @@ export const sealedTable = <
   const [scopeKey, toScope] = spec.scope;
   const rowIdOf = (row: Row) =>
     spec.rowId.map((column) => idPart(row[column])).join("/");
+  const prefixOf = (cell: string) =>
+    `${spec.sealedAs ?? name}:${columns[cell]?.name ?? cell}:`;
+  const prefixes = new Map(
+    Object.keys(spec.cells).map((cell) => [cell, prefixOf(cell)])
+  );
+  const rowAad = (row: Row) => {
+    const rowId = rowIdOf(row);
+    return (cell: string) => `${prefixes.get(cell) ?? prefixOf(cell)}${rowId}`;
+  };
   return {
     ...spec,
     table,
@@ -133,8 +143,8 @@ export const sealedTable = <
         codecOf(schema),
       ])
     ),
-    aad: (cell, row) =>
-      `${spec.sealedAs ?? name}:${columns[cell]?.name ?? cell}:${rowIdOf(row)}`,
+    aad: (cell, row) => rowAad(row)(cell),
+    rowAad,
     scopeOf: (row) => toScope(String(row[scopeKey])),
     matches: (cells, query, tags = []) => {
       const search = spec.search;
