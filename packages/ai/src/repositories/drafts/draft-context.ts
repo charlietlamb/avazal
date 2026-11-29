@@ -102,19 +102,71 @@ const threadRow = (db: Db, scope: ThreadScope) =>
     .where(scopeFilter(scope));
 
 type ThreadRow = Awaited<ReturnType<typeof threadRow>>[number];
+type OpenedThread = Omit<ThreadRow, "subject"> & { readonly subject: string };
+
+export type DraftCard = Pick<
+  DraftContext,
+  "accountId" | "draft" | "held" | "owner" | "sending"
+>;
+
+export const contextMessages = (
+  stored: readonly StoredMessage[]
+): readonly ContextMessage[] =>
+  stored.map((message) => ({ ...message, fromOwner: isFromOwner(message) }));
+
+const ownerOf = (thread: OpenedThread) => ({
+  email: (thread.ownerEmail ?? "").toLowerCase(),
+  name: thread.ownerName,
+});
+
+const openThread = (db: Db, sealed: SealedTablesShape, scope: ThreadScope) =>
+  Effect.promise(() => threadRow(db, scope)).pipe(
+    Effect.flatMap((rows) => sealed.open(MailThreads, rows)),
+    Effect.map(([thread]) => thread)
+  );
+
+const sendState = (db: Db, sealed: SealedTablesShape, draft: StoredDraft) =>
+  Effect.all(
+    {
+      sending: Effect.promise(() => liveSend(db, "draft", draft.id)).pipe(
+        Effect.map(([row]) => (row ? decodeLiveSend(row) : undefined))
+      ),
+      held: heldSend(db, sealed, "draft", draft.id),
+    },
+    { concurrency: "unbounded" }
+  );
+
+export const draftCard = (
+  db: Db,
+  sealed: SealedTablesShape,
+  scope: ThreadScope
+): Effect.Effect<DraftCard | undefined> =>
+  Effect.gen(function* () {
+    const draft = yield* draftForThread(db, sealed, scope.threadId);
+    if (draft === undefined) {
+      return;
+    }
+    const thread = yield* openThread(db, sealed, scope);
+    if (thread === undefined) {
+      return;
+    }
+    return {
+      accountId: toMailAccountId(thread.accountId),
+      owner: ownerOf(thread),
+      draft,
+      ...(yield* sendState(db, sealed, draft)),
+    };
+  });
 
 const loadContext = (
   db: Db,
   sealed: SealedTablesShape,
   scope: ThreadScope,
-  thread: Omit<ThreadRow, "subject"> & { readonly subject: string },
+  thread: OpenedThread,
   stored: readonly StoredMessage[]
 ): Effect.Effect<DraftContext> =>
   Effect.gen(function* () {
-    const messages = stored.map((message) => ({
-      ...message,
-      fromOwner: isFromOwner(message),
-    }));
+    const messages = contextMessages(stored);
     const inbound = latestInbound(messages);
     const [draft, settings] = yield* Effect.all(
       [
@@ -137,10 +189,7 @@ const loadContext = (
         saved: thread.savedTimeZone,
         signedIn: thread.signedInTimeZone,
       },
-      owner: {
-        email: (thread.ownerEmail ?? "").toLowerCase(),
-        name: thread.ownerName,
-      },
+      owner: ownerOf(thread),
       settings,
       messages,
       latestInboundTab: inbound
@@ -160,12 +209,9 @@ const loadContext = (
           )
         : 0,
       draft,
-      sending: draft
-        ? yield* Effect.promise(() => liveSend(db, "draft", draft.id)).pipe(
-            Effect.map(([row]) => (row ? decodeLiveSend(row) : undefined))
-          )
-        : undefined,
-      held: draft ? yield* heldSend(db, sealed, "draft", draft.id) : null,
+      ...(draft
+        ? yield* sendState(db, sealed, draft)
+        : { sending: undefined, held: null }),
     };
   });
 
@@ -175,9 +221,7 @@ export const draftContext = (
   scope: ThreadScope
 ): Effect.Effect<DraftContext | undefined> =>
   Effect.gen(function* () {
-    const [thread] = yield* Effect.promise(() => threadRow(db, scope)).pipe(
-      Effect.flatMap((rows) => sealed.open(MailThreads, rows))
-    );
+    const thread = yield* openThread(db, sealed, scope);
     if (thread === undefined) {
       return;
     }

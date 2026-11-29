@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { connectFakeAgent, removeAllKeys } from "../agents";
+import { connectFakeAgent, removeAllKeys, routeRow } from "../agents";
 
 const SETTINGS_URL = /\/settings\/coding-agents$/;
 const LAUNCH_PLAN = /Launch plan/;
@@ -45,8 +45,11 @@ for (const theme of ["light", "dark"] as const) {
       path: info.outputPath(`settings-empty-${theme}.png`),
     });
 
-    await page.getByRole("button", { name: "Connect agent" }).click();
+    await page.getByRole("button", { name: "Connect an agent" }).click();
     const dialog = page.getByRole("dialog");
+    await routeRow(page, "capy.key")
+      .getByRole("button", { name: "Add key" })
+      .click();
     await expect(
       dialog.getByRole("heading", { name: "Connect Capy" })
     ).toBeVisible();
@@ -59,7 +62,7 @@ for (const theme of ["light", "dark"] as const) {
     });
 
     await dialog.getByLabel("API key").fill("fake_e2e_key_1234");
-    await dialog.getByRole("button", { name: "Connect" }).click();
+    await dialog.getByRole("button", { name: "Connect", exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.locator("[data-credential]")).toHaveCount(1);
     await page.screenshot({

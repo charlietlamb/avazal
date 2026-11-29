@@ -6,13 +6,9 @@ import {
   requiredParam,
   textParam,
 } from "../http/params";
-import {
-  commentListOf,
-  commentRoots,
-  commentThread,
-} from "../lists/list-comments";
 import { threadRootOf } from "../messages/messages";
 import { conversationJson } from "../messages/render";
+import { commentRoots, commentThread } from "../workspace/file-comments";
 import {
   isPublic,
   joinedConversation,
@@ -109,12 +105,12 @@ export const conversationsMethods: MethodFamily = {
     };
   }),
   "conversations.history": userMethod(({ state, params }, caller) => {
-    const list = commentListOf(
+    const roots = commentRoots(
       state.workspace,
       requiredParam(params, "channel")
     );
-    if (list !== undefined) {
-      return messagePage(commentRoots(list), params, 100);
+    if (roots !== undefined) {
+      return messagePage(roots, params, 100);
     }
     const conversation = visibleConversation(
       state.workspace,
@@ -123,17 +119,16 @@ export const conversationsMethods: MethodFamily = {
     );
     return messagePage([...conversation.messages].reverse(), params, 100);
   }),
-  "conversations.replies": userMethod(({ state, params }, caller) => {
-    const list = commentListOf(
+  "conversations.replies": userMethod(({ state, params, now }, caller) => {
+    const comments = commentThread(
       state.workspace,
-      requiredParam(params, "channel")
+      now,
+      requiredParam(params, "channel"),
+      requiredParam(params, "ts"),
+      textParam(params, "content_snippet")
     );
-    if (list !== undefined) {
-      return messagePage(
-        commentThread(list, requiredParam(params, "ts")),
-        params,
-        1000
-      );
+    if (comments !== undefined) {
+      return messagePage(comments, params, 1000);
     }
     const conversation = visibleConversation(
       state.workspace,

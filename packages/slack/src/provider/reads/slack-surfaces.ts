@@ -106,7 +106,13 @@ export const makeSurfaces = ({
         title,
         fields: columns.map(toTaskField),
         tasks: withCommentCounts(
-          items.map((item) => toTask(columns, item)),
+          [
+            ...items.open.map((item) => toTask(columns, item)),
+            ...items.archived.map((item) => ({
+              ...toTask(columns, item),
+              archived: true,
+            })),
+          ],
           counts
         ),
         capabilities: { create: true, comments: "native" },

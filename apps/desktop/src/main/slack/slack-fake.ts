@@ -146,6 +146,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
   const muted = new Set<string>();
   const zone = { tz: options.timeZone ?? "Europe/London", automatic: true };
   const subscribed = new Set<string>();
+  const archivedRecords = new Set<string>();
   const saved = new Map(
     (options.saved ?? []).map((item) => [
       `${item.channel}:${item.ts}`,
@@ -455,6 +456,20 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     "chat.postMessage": (params) => postMessage(params),
     "conversations.history": (params) => history(params),
     "conversations.replies": (params) => replies(params),
+    "lists.records.archive": (params) => {
+      archivedRecords.add(`${params.list_id}:${params.id}`);
+      return ok({});
+    },
+    "lists.records.restore": (params) => {
+      archivedRecords.delete(`${params.list_id}:${params.id}`);
+      return ok({});
+    },
+    "slackLists.items.list": (params) =>
+      ok({
+        items: [...archivedRecords]
+          .filter((key) => key.startsWith(`${params.list_id}:`))
+          .map((key) => ({ id: key.slice(key.indexOf(":") + 1) })),
+      }),
     "lists.views.create": () => ok({ id: "View0NEW" }),
     "lists.views.update": (params) =>
       params.id?.startsWith("View") === true

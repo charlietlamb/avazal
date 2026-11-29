@@ -6,7 +6,7 @@ const draft = (scope: string, where: string) => ({
   name: "  Bugs  ",
   scope,
   when: [{ fieldId: "where", op: { _tag: "Is", values: [where] } }],
-  agent: { credentialId: "acred_a", targetId: null },
+  agent: { connectionId: "acred_a", targetId: null },
   prompt: "Find the cause",
 });
 

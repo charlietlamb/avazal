@@ -52,6 +52,7 @@ const isState = (value: unknown): value is ChatFixtureState =>
   CHAT_FIXTURE_STATES.some((state) => state === value);
 
 export const Route = createFileRoute("/dev/chat")({
+  ssr: false,
   validateSearch: (
     search: ChatSearchInput & {
       readonly ambient?: unknown;

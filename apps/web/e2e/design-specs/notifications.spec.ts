@@ -1,14 +1,20 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { test } from "../design-test";
 
 const SIDEBAR = '[data-design="chat-sidebar"]';
 const MUTED = /^Muted\s*\d+$/;
-const MENTIONS_URL = /tab=mentions/;
-const DIRECT_GROUP = /^Mentions & DMs\d+$/;
-const TABS = ["Unread", "Mentions", "DMs", "Threads", "All"];
+const ALL_URL = /tab=all/;
+const TRAILING_COUNT = /\d+$/;
+const GROUP_ORDER = [
+  "Mentions",
+  "Direct messages",
+  "Threads",
+  "Channels",
+  "External connections",
+  "Apps",
+  "Muted",
+];
 const SIDEBAR_WIDTH = 252;
-const MIN_TAB_GAP = 10;
-const NARROW_STRIP = 180;
 const PANE_EMPTY = "[data-activity-pane-empty]";
 
 const open = async (page: Page, search: string, theme: "light" | "dark") => {
@@ -19,25 +25,6 @@ const open = async (page: Page, search: string, theme: "light" | "dark") => {
     page.locator(SIDEBAR).getByRole("heading", { name: "Notifications" })
   ).toBeVisible({ timeout: 20_000 });
 };
-
-const tabBoxes = (tabs: Locator) =>
-  tabs.evaluate((strip) => {
-    const bounds = strip.getBoundingClientRect();
-    return {
-      right: bounds.right,
-      tabs: [...strip.querySelectorAll("a")].map((tab) => {
-        const box = tab.getBoundingClientRect();
-        const label = tab.querySelector("span")?.getBoundingClientRect();
-        return {
-          left: box.left,
-          right: box.right,
-          labelRight: label?.right ?? 0,
-          labelWidth: label?.width ?? 0,
-          labelScroll: tab.querySelector("span")?.scrollWidth ?? 0,
-        };
-      }),
-    };
-  });
 
 const rowBoxes = (page: Page) =>
   page.locator(`${SIDEBAR} section li a`).evaluateAll((rows) =>
@@ -54,84 +41,62 @@ const headingHeights = (page: Page) =>
       headings.map((heading) => heading.getBoundingClientRect().height)
     );
 
+const groupLabels = (page: Page) =>
+  page
+    .locator(`${SIDEBAR} section[data-group]`)
+    .evaluateAll((groups) =>
+      groups.map((group) => group.querySelector("h2")?.textContent ?? "")
+    );
+
 for (const theme of ["light", "dark"] as const) {
-  test(`tabs: readable labels that fit the sidebar · ${theme}`, async ({
+  test(`one list: no tabs, groups in priority order · ${theme}`, async ({
     page,
   }, info) => {
     await open(page, "state=design", theme);
-    const tabs = page
-      .locator(SIDEBAR)
-      .getByRole("navigation", { exact: true, name: "Notifications" });
-    await expect(tabs.getByRole("link")).toHaveText(
-      TABS.map((label) => new RegExp(`^${label}(, \\d+ new)?$`))
+    const sidebar = page.locator(SIDEBAR);
+    await expect(sidebar.getByRole("tab")).toHaveCount(0);
+    await expect(
+      sidebar.getByRole("navigation", { exact: true, name: "Notifications" })
+    ).toBeVisible();
+    const labels = (await groupLabels(page)).map((label) =>
+      label.replace(TRAILING_COUNT, "").trim()
     );
-    await expect(tabs.getByRole("link", { name: "Unread" })).toHaveAttribute(
-      "aria-current",
-      "page"
-    );
-    const overflow = await tabs.evaluate(
-      (element) => element.scrollWidth - element.clientWidth
-    );
-    expect(overflow).toBe(0);
-    for (const label of TABS) {
-      await expect(
-        tabs.getByRole("link", { name: label }).getByText(label, {
-          exact: true,
-        })
-      ).toBeVisible();
-    }
+    expect(labels.length).toBeGreaterThan(2);
+    const ranks = labels.map((label) => GROUP_ORDER.indexOf(label));
+    expect(ranks.every((rank) => rank >= 0)).toBe(true);
+    expect(ranks).toEqual(ranks.toSorted((a, b) => a - b));
+    expect(labels).toContain("Threads");
     expect(
-      await page
-        .locator(SIDEBAR)
-        .evaluate((sidebar) => sidebar.getBoundingClientRect().width)
+      await sidebar.evaluate((node) => node.getBoundingClientRect().width)
     ).toBe(SIDEBAR_WIDTH);
-    const strip = await tabBoxes(tabs);
-    for (const [index, tab] of strip.tabs.entries()) {
-      expect(tab.labelScroll).toBeLessThanOrEqual(Math.ceil(tab.labelWidth));
-      expect(tab.labelRight).toBeLessThanOrEqual(strip.right);
-      const next = strip.tabs[index + 1];
-      if (next !== undefined) {
-        expect(next.left - tab.right).toBeGreaterThanOrEqual(MIN_TAB_GAP);
-      }
-    }
-    await page.screenshot({ path: info.outputPath(`items-${theme}.png`) });
-    await tabs.getByRole("link", { name: "Mentions" }).click();
-    await expect(page).toHaveURL(MENTIONS_URL);
+    await page.screenshot({ path: info.outputPath(`list-${theme}.png`) });
   });
 
-  test(`tabs: a narrow strip scrolls with an edge fade · ${theme}`, async ({
+  test(`filter: unread, DMs or everything from the head · ${theme}`, async ({
     page,
   }, info) => {
     await open(page, "state=design", theme);
-    const tabs = page
-      .locator(SIDEBAR)
-      .getByRole("navigation", { exact: true, name: "Notifications" });
-    await tabs.evaluate((strip, width) => {
-      strip.style.width = `${width}px`;
-    }, NARROW_STRIP);
-    const narrow = await tabs.evaluate((strip) => ({
-      animation: getComputedStyle(strip).animationName,
-      overflow: strip.scrollWidth - strip.clientWidth,
-    }));
-    expect(narrow.animation).toBe("scroll-fade-x");
-    expect(narrow.overflow).toBeGreaterThan(0);
-    for (const tab of (await tabBoxes(tabs)).tabs) {
-      expect(tab.labelScroll).toBeLessThanOrEqual(Math.ceil(tab.labelWidth));
-    }
-    await tabs.getByRole("link", { name: "All" }).focus();
-    const strip = await tabBoxes(tabs);
-    expect(strip.tabs.at(-1)?.labelRight).toBeLessThanOrEqual(strip.right);
-    await page.screenshot({ path: info.outputPath(`narrow-${theme}.png`) });
+    const sidebar = page.locator(SIDEBAR);
+    const filter = sidebar.getByRole("button", { name: "Show unread" });
+    await filter.click();
+    const menu = page.getByRole("menu");
+    await expect(menu.getByRole("menuitem")).toHaveText([
+      "Unread",
+      "Direct messages",
+      "All conversations",
+    ]);
+    await page.screenshot({ path: info.outputPath(`filter-${theme}.png`) });
+    await menu.getByRole("menuitem", { name: "All conversations" }).click();
+    await expect(page).toHaveURL(ALL_URL);
+    await expect(
+      sidebar.getByRole("button", { name: "Show all conversations" })
+    ).toBeVisible();
+    await expect(sidebar.getByRole("list", { name: "Threads" })).toBeVisible();
   });
 
-  test(`groups: plain counts, 28px rows, Muted folds · ${theme}`, async ({
-    page,
-  }, info) => {
+  test(`groups: 28px rows, Muted folds · ${theme}`, async ({ page }, info) => {
     await open(page, "state=unread", theme);
     const sidebar = page.locator(SIDEBAR);
-    await expect(sidebar.locator("section > h2").first()).toHaveText(
-      DIRECT_GROUP
-    );
     expect(new Set(await headingHeights(page))).toEqual(new Set([28]));
     expect(new Set((await rowBoxes(page)).map((row) => row.height))).toEqual(
       new Set([28])
@@ -151,20 +116,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(sidebar.getByRole("list", { name: "Muted" })).toHaveCount(0);
   });
 
-  test(`empty: caught up in the sidebar and the pane · ${theme}`, async ({
-    page,
-  }, info) => {
-    await open(page, "state=design&tab=dms", theme);
-    await expect(page.locator("[data-activity-empty]")).toContainText(
-      "No unread DMs"
-    );
-    await expect(
-      page.getByRole("heading", { name: "You're all caught up" })
-    ).toBeVisible();
-    await page.screenshot({ path: info.outputPath(`empty-${theme}.png`) });
-  });
-
-  test(`caught up: only muted left, pane empty centred · ${theme}`, async ({
+  test(`caught up: nothing unread above muted, pane empty centred · ${theme}`, async ({
     page,
   }, info) => {
     await open(page, "state=muted", theme);
@@ -172,6 +124,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(sidebar.locator("[data-activity-empty]")).toHaveText(
       "Nothing unread"
     );
+    await expect(sidebar.locator("a[data-active]")).toHaveCount(0);
     const muted = sidebar.getByRole("button", { name: MUTED });
     await expect(muted).toHaveAttribute("aria-expanded", "false");
     const pane = page.locator(PANE_EMPTY);
@@ -200,13 +153,6 @@ for (const theme of ["light", "dark"] as const) {
     expect(offset.x).toBeLessThan(1);
     expect(offset.y).toBeLessThan(20);
     await page.screenshot({ path: info.outputPath(`caught-up-${theme}.png`) });
-    await muted.click();
-    await expect(
-      sidebar.getByRole("list", { name: "Muted" }).getByRole("link")
-    ).not.toHaveCount(0);
-    await page.screenshot({
-      path: info.outputPath(`muted-open-${theme}.png`),
-    });
   });
 
   test(`selected: the pane shows the open conversation · ${theme}`, async ({
@@ -220,6 +166,23 @@ for (const theme of ["light", "dark"] as const) {
       page.getByRole("button", { name: "Mark read" }).first()
     ).toBeVisible();
     await page.screenshot({ path: info.outputPath(`selected-${theme}.png`) });
+  });
+
+  test(`thread: opening one docks it beside its conversation · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "state=design", theme);
+    const threads = page
+      .locator(SIDEBAR)
+      .getByRole("list", { name: "Threads" })
+      .getByRole("link");
+    await threads.first().click();
+    await expect(threads.first()).toHaveAttribute("data-active", "");
+    await expect(
+      page.locator(`${SIDEBAR} section li a[data-active]`)
+    ).toHaveCount(1);
+    await expect(page.getByText("Thread", { exact: true })).toHaveCount(1);
+    await page.screenshot({ path: info.outputPath(`thread-${theme}.png`) });
   });
 
   test(`skeleton: placeholder rows match loaded row geometry · ${theme}`, async ({

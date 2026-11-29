@@ -10,6 +10,7 @@
     "./auth/session-identity": "./src/auth/session-identity.ts",
     "./auth/signature": "./src/auth/signature.ts",
     "./auth/slack-session": "./src/auth/slack-session.ts",
+    "./canvas/canvas-comments": "./src/canvas/canvas-comments.ts",
     "./canvas/canvas-contract": "./src/canvas/canvas-contract.ts",
     "./canvas/canvas-fences": "./src/canvas/canvas-fences.ts",
     "./canvas/canvas-images": "./src/canvas/canvas-images.ts",
@@ -29,6 +30,7 @@
     "./mapping/mrkdwn/fallback-text": "./src/mapping/mrkdwn/fallback-text.ts",
     "./mapping/mrkdwn/mrkdwn": "./src/mapping/mrkdwn/mrkdwn.ts",
     "./mapping/rich-text/rich-text": "./src/mapping/rich-text/rich-text.ts",
+    "./mapping/tasks/task-comments": "./src/mapping/tasks/task-comments.ts",
     "./mapping/ts": "./src/mapping/ts.ts",
     "./provider/slack-provider": "./src/provider/slack-provider.ts",
     "./schemas/auth-test": "./src/schemas/auth-test.ts",
@@ -49,7 +51,7 @@
     "./transport/wire": "./src/transport/wire.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --timeout 30000 --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "slack:capture": "infisical run --env=dev --path=/slack --silent -- bun scripts/capture.ts",
     "slack:smoke": "infisical run --env=dev --path=/slack --silent -- bun scripts/smoke.ts",

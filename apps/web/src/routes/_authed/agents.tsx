@@ -3,13 +3,15 @@ import { credentialsQuery, runsQuery } from "@/agents/agents-queries";
 import { validateAgentsSearch } from "@/agents/agents-search";
 import { AgentsScreen } from "@/components/agents/agents-screen";
 import { useSessionUser } from "@/lib/auth/auth-session-actions";
+import { deviceCacheReady } from "@/lib/auth/get-session";
 import { queryClient } from "@/query-client";
 
 export const Route = createFileRoute("/_authed/agents")({
   ssr: false,
   validateSearch: validateAgentsSearch,
-  loader: ({ cause, context }) => {
+  loader: async ({ cause, context }) => {
     if (context.session === "signedIn" && cause !== "stay") {
+      await deviceCacheReady();
       queryClient.prefetchQuery(runsQuery()).catch(() => undefined);
       queryClient.prefetchQuery(credentialsQuery()).catch(() => undefined);
     }

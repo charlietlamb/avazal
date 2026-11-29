@@ -1,20 +1,18 @@
-import type { SidebarRow, SidebarThreads } from "@avazal/schema/chat/api/read";
+import type { SidebarRow, ThreadsPage } from "@avazal/schema/chat/api/read";
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+import { requestedOpen } from "@/chat/activity/activity-open";
 import { useMarkConversationRead } from "@/chat/messages/use-mark-conversation-read";
 import type { ChatView } from "@/chat/view/chat-view";
 import {
   conversationSearch,
   useChatNavigate,
 } from "@/chat/view/use-chat-navigate";
-import {
-  ActivitySidebar,
-  type FollowedThreads,
-} from "@/components/chat/activity/sidebar/activity-sidebar";
+import { ActivitySidebar } from "@/components/chat/activity/sidebar/activity-sidebar";
 import { ChatSidebarHead } from "@/components/chat/sidebar/chat-sidebar-head";
 import { ChatSidebarNav } from "@/components/chat/sidebar/chat-sidebar-nav";
 import { SidebarSections } from "@/components/chat/sidebar/sections/sidebar-sections";
@@ -37,19 +35,17 @@ export function ChatSidebar({
   rows,
   sections,
   slackSidebar,
-  threads,
   view,
 }: {
   readonly connection: WorkspaceConnection | null;
   readonly connections: readonly WorkspaceConnection[];
-  readonly followed: FollowedThreads;
+  readonly followed: ThreadsPage | null;
   readonly linking: boolean;
   readonly loading: boolean;
   readonly rail: ReactNode;
   readonly rows: readonly SidebarRow[] | null;
   readonly sections: readonly SidebarSection[];
   readonly slackSidebar: SlackSidebarPrefs | null;
-  readonly threads: SidebarThreads;
   readonly view: ChatView;
 }) {
   const activeId = view.kind === "conversation" ? view.conversationId : null;
@@ -85,11 +81,10 @@ export function ChatSidebar({
         <div className={cn(SIDEBAR_PANEL, "pt-0")} data-design="chat-sidebar">
           {view.kind === "activity" && connection !== null ? (
             <ActivitySidebar
-              followed={followed}
-              requested={view.conversationId}
+              requested={requestedOpen(view)}
               rows={rows}
               tab={view.tab}
-              threads={threads}
+              threads={followed}
             />
           ) : (
             <>
@@ -104,7 +99,6 @@ export function ChatSidebar({
               {connection === null ? null : (
                 <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
                   <ChatSidebarNav
-                    threads={threads}
                     view={view}
                     workspaceId={connection.workspace.id}
                   />

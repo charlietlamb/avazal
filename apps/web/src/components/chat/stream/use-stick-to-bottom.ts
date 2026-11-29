@@ -18,6 +18,7 @@ import {
   reachTop,
   restore,
   staysAtBottom,
+  toTop,
   watchThumbDrag,
 } from "@/components/chat/stream/stream-scroll-position";
 import type { StreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
@@ -25,6 +26,7 @@ import { openTabs } from "@/tabs/store/tab-store";
 
 export function useStickToBottom({
   content,
+  fromTop = false,
   loading = false,
   onBottomChange,
   onNearTop,
@@ -36,6 +38,7 @@ export function useStickToBottom({
   virtualizer,
 }: {
   readonly content: RefObject<HTMLElement | null>;
+  readonly fromTop?: boolean;
   readonly loading?: boolean;
   readonly onBottomChange?: (atBottom: boolean) => void;
   readonly onNearTop?: () => void;
@@ -70,14 +73,17 @@ export function useStickToBottom({
       Date.now()
     );
     followed.current = sent ?? followed.current;
-    if (target === undefined) {
+    if (target !== undefined) {
+      stuck.current = false;
+      virtualizer.scrollToIndex(target, { align: "center" });
+    } else if (fromTop) {
+      stuck.current = false;
+      toTop(element, virtualizer);
+    } else {
       stuck.current = !(anchor && restore(virtualizer, element, anchor));
       if (stuck.current) {
         pin(element, virtualizer);
       }
-    } else {
-      stuck.current = false;
-      virtualizer.scrollToIndex(target, { align: "center" });
     }
     lastTop.current = element.scrollTop;
     onBottomChange?.(stuck.current);

@@ -48,4 +48,29 @@ describe("update moves", () => {
       ready
     );
   });
+
+  test("an install macOS rejects turns into a reinstall that a failure or later check keeps", () => {
+    const reinstall = nextUpdate(downloading, {
+      _tag: "Rejected",
+      downloadUrl: "https://avazal.com/download",
+    });
+    expect(reinstall).toEqual({
+      status: "reinstall",
+      version: "2.0.0",
+      downloadUrl: "https://avazal.com/download",
+    });
+    expect(nextUpdate(reinstall, { _tag: "Failed" })).toBe(reinstall);
+    expect(nextUpdate(reinstall, { _tag: "Available", version: "2.0.0" })).toBe(
+      reinstall
+    );
+  });
+
+  test("a rejection never replaces an update that is ready to install", () => {
+    expect(
+      nextUpdate(ready, {
+        _tag: "Rejected",
+        downloadUrl: "https://avazal.com/download",
+      })
+    ).toBe(ready);
+  });
 });

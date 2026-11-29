@@ -31,7 +31,8 @@ const PRESET_LABEL: Readonly<Record<TabPreset, string>> = {
 
 const PRESET_ORDER: readonly ListViewPreset[] = ["open", "completed", "all"];
 
-export const isArchived = (task: Task) => task.work?.archived === true;
+export const isArchived = (task: Task) =>
+  task.archived === true || task.work?.archived === true;
 
 export const takesNewItems = (tab: ViewTab) =>
   tab.preset !== "completed" && tab.preset !== "archived";

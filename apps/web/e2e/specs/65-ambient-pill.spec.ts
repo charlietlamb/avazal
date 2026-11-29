@@ -86,21 +86,22 @@ const startTriggerRun = async (page: Page, spot: Spot, messageId: string) => {
   }
   const keys = await api<{ id: string; mine: boolean }[]>(
     page,
-    "/v1/agents/credentials"
+    "/v1/agents/connections"
   );
   for (const key of keys.filter(({ mine }) => mine)) {
-    await api(page, `/v1/agents/credentials/${key.id}`, "DELETE");
+    await api(page, `/v1/agents/connections/${key.id}`, "DELETE");
   }
   const key = await api<{ id: string }>(
     page,
-    "/v1/agents/credentials",
+    "/v1/agents/connections",
     "POST",
     {
+      _tag: "PasteKey",
       key: "fake_e2e_key_1234",
       shared: false,
     }
   );
-  const agent = { credentialId: key.id, targetId: "demo" };
+  const agent = { connectionId: key.id, targetId: "demo" };
   const trigger = await api<{ id: string }>(page, "/v1/triggers", "POST", {
     name: "Export bugs",
     scope: "personal",
@@ -134,44 +135,23 @@ test.beforeAll(async ({ browser }) => {
   await prepareChat(browser);
 });
 
-for (const theme of ["light", "dark"] as const) {
-  test(`a linked message shows one pill and Unlink on hover removes it · ${theme}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: theme });
-    const spot = await openGeneral(page);
-    const [first = "", second = ""] = spot.ids;
-    await stackQuery("DELETE FROM brain_links WHERE id LIKE 'blnk_e2e_%'");
-    await insertLink(spot, second, first);
-    await page.reload();
-
-    const linked = row(page, second);
-    await expect(pill(linked)).toHaveCount(1);
-    await expect(pill(linked)).toHaveAttribute("data-ambient-pill", "link");
-    await expect(pill(row(page, first))).toHaveCount(0);
-    const unlink = pill(linked).getByRole("button", { name: "Unlink" });
-    await expect(unlink).toBeHidden();
-    await shoot(linked, `link-${theme}`);
-
-    await pill(linked).hover();
-    await expect(unlink).toBeVisible();
-    await shoot(linked, `link-hover-${theme}`);
-
-    await unlink.click();
-    await expect(pill(linked)).toHaveCount(0);
-    await page.reload();
-    await expect(row(page, second)).toBeVisible();
-    await expect(pill(row(page, second))).toHaveCount(0);
-  });
-}
-
-test("a trigger run takes the pill and moves running → done → failed live", async ({
-  page,
-}) => {
+test("a linked message shows no pill", async ({ page }) => {
   const spot = await openGeneral(page);
   const [first = "", second = ""] = spot.ids;
   await stackQuery("DELETE FROM brain_links WHERE id LIKE 'blnk_e2e_%'");
   await insertLink(spot, second, first);
+  await page.reload();
+
+  await expect(row(page, second)).toBeVisible();
+  await expect(pill(row(page, second))).toHaveCount(0);
+  await shoot(row(page, second), "linked");
+});
+
+test("a trigger run shows a pill that moves running → done → failed live", async ({
+  page,
+}) => {
+  const spot = await openGeneral(page);
+  const [, second = ""] = spot.ids;
   const runId = await startTriggerRun(page, spot, second);
   await page.reload();
 

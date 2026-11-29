@@ -1,12 +1,9 @@
 import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat/api/read";
 import type { Conversation } from "@avazal/schema/chat/chat";
-import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import type { OpenThread } from "@/chat/activity/open-thread";
-import { type DayGroup, groupByDay } from "@/chat/chat-time";
+import { laterPreview } from "@/chat/later/later-view";
 import type { ChatView } from "@/chat/view/chat-view";
-import { placeholderActivity } from "@/chat/view/placeholders";
 
 export interface ThreadRowModel {
   readonly at: Date;
@@ -14,10 +11,9 @@ export interface ThreadRowModel {
   readonly key: string;
   readonly latest: ChatMessage;
   readonly newReplies: number;
-  readonly preview: string;
-  readonly replyCount: number;
   readonly target: ChatView;
   readonly thread: OpenThread;
+  readonly title: string;
 }
 
 const rowOf = (
@@ -35,44 +31,15 @@ const rowOf = (
     key: `${thread.root.conversationId}:${thread.root.id}`,
     latest,
     newReplies: thread.newReplies,
-    preview: shortcodeText(plainText(latest.content)),
-    replyCount: thread.root.thread?.replyCount ?? thread.replies.length,
     target: { kind: "conversation", ...open },
     thread: open,
+    title: laterPreview(thread.root) || laterPreview(latest),
   };
 };
 
-export const threadDays = (
-  page: ThreadsPage,
-  now: Date,
-  timeZone?: string
-): readonly DayGroup<ThreadRowModel>[] => {
+export const threadRows = (page: ThreadsPage): readonly ThreadRowModel[] => {
   const conversations = new Map(
     page.conversations.map((entry) => [entry.id, entry] as const)
   );
-  return groupByDay(
-    page.threads.map((thread) => rowOf(thread, conversations)),
-    (row) => row.at,
-    now,
-    timeZone
-  );
-};
-
-const THREAD_PLACEHOLDERS = 14;
-
-export const placeholderThreads = (now: Date): ThreadsPage => {
-  const { items, conversations } = placeholderActivity(
-    now,
-    THREAD_PLACEHOLDERS
-  );
-  return {
-    threads: items.map(({ message }) => ({
-      root: message,
-      replies: [message],
-      members: [],
-      newReplies: 0,
-    })),
-    conversations,
-    hasMore: false,
-  };
+  return page.threads.map((thread) => rowOf(thread, conversations));
 };

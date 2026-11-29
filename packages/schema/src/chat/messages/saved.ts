@@ -187,9 +187,6 @@ export const ChatPreferences = Schema.Struct({
     default: () => "wide",
   }),
   keybindings: Schema.optionalWith(Keybindings, { default: () => ({}) }),
-  singleKeyShortcuts: Schema.optionalWith(Schema.Boolean, {
-    default: () => true,
-  }),
   homeChannel: Schema.optionalWith(Schema.NullOr(Schema.String), {
     default: () => null,
   }),
@@ -218,7 +215,6 @@ export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
   showTabs: true,
   conversationWidth: "wide",
   keybindings: {},
-  singleKeyShortcuts: true,
   homeChannel: null,
   notices: DEFAULT_NOTICE_SETTINGS,
 };
@@ -231,7 +227,6 @@ export const ChatPreferencesPatch = Schema.partial(
     showTabs: Schema.Boolean,
     conversationWidth: ConversationWidth,
     keybindings: Keybindings,
-    singleKeyShortcuts: Schema.Boolean,
     homeChannel: Schema.NullOr(Schema.String),
     notices: NoticeSettings,
   })

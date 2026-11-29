@@ -5,6 +5,7 @@ import { selectConnection } from "@/chat/workspace/workspace-state";
 import { ConnectedStep } from "@/components/onboarding/connected-step";
 import { GoogleStep } from "@/components/onboarding/google-step";
 import { SlackStep } from "@/components/onboarding/slack-step";
+import { deviceCacheReady } from "@/lib/auth/get-session";
 import { validateWelcomeSearch } from "@/onboarding/welcome-search";
 import { queryClient } from "@/query-client";
 import { mailboxesQuery } from "@/settings/api/settings-queries";
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/_authed/welcome")({
     if (context.session !== "signedIn") {
       return;
     }
+    await deviceCacheReady();
     await Promise.allSettled([
       queryClient.ensureQueryData(workspacesQuery),
       queryClient.ensureQueryData(mailboxesQuery),

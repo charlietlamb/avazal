@@ -12,7 +12,6 @@ describe("chat desktop commands", () => {
     ).toEqual([
       ["Navigate", "Close tab", "CmdOrCtrl+W"],
       ["Navigate", "Notifications", undefined],
-      ["Navigate", "Threads", undefined],
       ["Navigate", "Drafts & sent", undefined],
       ["Navigate", "Huddles", undefined],
       ["Navigate", "Later", undefined],
@@ -30,9 +29,9 @@ describe("chat desktop commands", () => {
   });
 
   test("Go commands open their chat view", () => {
-    expect(chatCommandView("chat.threads")).toEqual({
+    expect(chatCommandView("chat.activity")).toEqual({
       kind: "activity",
-      tab: "threads",
+      tab: "unread",
     });
     expect(chatCommandView("chat.closeTab")).toBeNull();
   });

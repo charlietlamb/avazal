@@ -5,7 +5,10 @@ import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { Effect } from "effect";
 
 export const withChannelNames =
-  (member: Member) => (nodes: readonly FileNode[]) => {
+  (member: Member) =>
+  (
+    nodes: readonly FileNode[]
+  ): Effect.Effect<readonly FileNode[], never, ObjectRefs> => {
     const ids = [
       ...new Set(nodes.flatMap((node) => node.source?.conversationId ?? [])),
     ];

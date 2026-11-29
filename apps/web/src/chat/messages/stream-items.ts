@@ -43,6 +43,7 @@ export const followsUp = (previous: ChatMessage | null, message: ChatMessage) =>
   message.deletedAt === null &&
   GROUPABLE.has(previous.kind) &&
   GROUPABLE.has(message.kind) &&
+  (previous.thread?.replyCount ?? 0) === 0 &&
   message.thread?.broadcast !== true &&
   !message.attachments.some(
     (attachment) => attachment._tag === "ProviderBlocks"

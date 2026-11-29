@@ -66,6 +66,7 @@ export interface ChatLookupsShape {
   readonly providerFollowed: (accountId: ChatAccountId) => Effect.Effect<
     readonly {
       readonly conversationId: string;
+      readonly lastReadAt: Date | null;
       readonly missingReplies: boolean;
       readonly rootId: string;
     }[]
@@ -156,6 +157,7 @@ export const ChatLookupsLive = Layer.effect(
           .select({
             conversationId: chatConversation.externalId,
             rootId: chatThreadState.rootMessageId,
+            lastReadAt: chatThreadState.lastReadAt,
             missingReplies: sql<boolean>`${importable} and coalesce((
               select ${chatMessage.replyCount} > (
                 select count(*) from ${chatMessage} ${sql.identifier("reply")}

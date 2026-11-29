@@ -1,5 +1,3 @@
-import type { SidebarRow } from "@avazal/schema/chat/api/read";
-import type { ConversationId } from "@avazal/schema/chat/ids";
 import { Leaving } from "@avazal/ui/components/leaving";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { SidebarSection } from "@avazal/ui/components/sidebar-section/sidebar-section";
@@ -7,28 +5,29 @@ import { useLeaving } from "@avazal/ui/hooks/use-leaving";
 import {
   ACTIVITY_GROUP_LABEL,
   type ActivityGroup as Group,
+  groupItems,
+  itemKey,
 } from "@/chat/activity/activity-groups";
+import type { ActivityOpen } from "@/chat/activity/activity-open";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityListRow } from "@/components/chat/activity/list/activity-list-row";
-
-const rowKey = (row: SidebarRow) => row.conversation.id;
+import { ActivityThreadRow } from "@/components/chat/activity/list/activity-thread-row";
 
 export function ActivityGroup({
   folded,
   group,
   onToggle,
-  openId,
+  open,
   tab,
-  threaded,
 }: {
   readonly folded: boolean;
   readonly group: Group;
   readonly onToggle: () => void;
-  readonly openId: ConversationId | null;
+  readonly open: ActivityOpen | null;
   readonly tab: ShownActivityTab;
-  readonly threaded: ReadonlySet<ConversationId>;
 }) {
-  const rows = useLeaving(group.rows, rowKey);
+  const listed = groupItems(group);
+  const items = useLeaving(listed, itemKey);
   return (
     <SidebarSection
       className={
@@ -36,27 +35,39 @@ export function ActivityGroup({
           ? "mt-3 border-border-subtle border-t"
           : undefined
       }
-      count={group.rows.length}
+      count={listed.length}
       data-group={group.kind}
       folded={folded}
       label={ACTIVITY_GROUP_LABEL[group.kind]}
       onToggle={onToggle}
     >
-      {rows.items.map((row) => (
-        <SidebarItem key={row.conversation.id}>
-          <Leaving
-            leaving={rows.leaving(row.conversation.id)}
-            onLeft={() => rows.left(row.conversation.id)}
-          >
-            <ActivityListRow
-              active={row.conversation.id === openId}
-              replies={threaded.has(row.conversation.id)}
-              row={row}
-              tab={tab}
-            />
-          </Leaving>
-        </SidebarItem>
-      ))}
+      {items.items.map((item) => {
+        const key = itemKey(item);
+        return (
+          <SidebarItem key={key}>
+            <Leaving
+              leaving={items.leaving(key)}
+              onLeft={() => items.left(key)}
+            >
+              {item.kind === "thread" ? (
+                <ActivityThreadRow
+                  active={open?.threadId === key}
+                  row={item.row}
+                  tab={tab}
+                />
+              ) : (
+                <ActivityListRow
+                  active={
+                    open?.threadId === undefined && open?.conversationId === key
+                  }
+                  row={item.row}
+                  tab={tab}
+                />
+              )}
+            </Leaving>
+          </SidebarItem>
+        );
+      })}
     </SidebarSection>
   );
 }

@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { ReadCanvasComments } from "./slack-canvas-requests";
 import {
   ConvertToPrivate,
   ReadAgentMembers,
@@ -12,7 +13,11 @@ import {
 } from "./slack-command-requests";
 import { ReadConnectInvitations } from "./slack-connect-requests";
 import type { SlackFailure } from "./slack-failure";
-import { ReadListComments, WriteListView } from "./slack-list-requests";
+import {
+  ReadListComments,
+  SetListItemArchived,
+  WriteListView,
+} from "./slack-list-requests";
 import { SendMessage } from "./slack-message-requests";
 import {
   MarkThreadRead,
@@ -33,7 +38,9 @@ export const SlackRequest = Schema.Union(
   SetSaved,
   SetDraft,
   WriteListView,
+  SetListItemArchived,
   ReadListComments,
+  ReadCanvasComments,
   SendMessage,
   ReadAgentMembers,
   ReadChannelAutomations,

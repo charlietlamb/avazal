@@ -743,6 +743,41 @@
       "when": 1795636906604,
       "tag": "0105_chat_task_rows",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1795787136100,
+      "tag": "0106_chat_thread_read_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1795800000000,
+      "tag": "0107_agent_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1795957344602,
+      "tag": "0108_agent_oauth",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1795963180568,
+      "tag": "0109_agent_devices",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1795972118639,
+      "tag": "0110_agent_identity_model",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@ import { ChatJob, chatGroupOf } from "@avazal/chat/domain/jobs";
 import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
 import { AppReplies } from "@avazal/chat-sync/services/surfaces/app-replies";
 import { CanvasChanges } from "@avazal/chat-sync/services/surfaces/canvas-changes";
+import { IdentityWakes } from "@avazal/chat-sync/services/surfaces/identity-wakes";
 import { ContactJob, contactGroupOf } from "@avazal/contacts/domain/jobs";
 import { ContactJobHandler } from "@avazal/contacts/services/contact-ready-messages";
 import { PeopleCleanup } from "@avazal/contacts/services/people-cleanup";
@@ -87,6 +88,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const queue = yield* JobQueue;
     const canvasChanges = yield* CanvasChanges;
     const appReplies = yield* AppReplies;
+    const identityWakes = yield* Effect.serviceOption(IdentityWakes);
     const mailSync = yield* MailSync;
     const outbox = yield* Outbox;
     const contacts = yield* ContactJobHandler;
@@ -172,7 +174,15 @@ export const MailWorkerLive = Layer.scopedDiscard(
               .handle(ingest)
               .pipe(
                 Effect.provideService(CanvasChanges, canvasChanges),
-                Effect.provideService(AppReplies, appReplies)
+                Effect.provideService(AppReplies, appReplies),
+                (effect) =>
+                  Option.isSome(identityWakes)
+                    ? Effect.provideService(
+                        effect,
+                        IdentityWakes,
+                        identityWakes.value
+                      )
+                    : effect
               ),
           ChatWorkspaceSync: chatSync.handle,
           ChatBackfill: chatSync.handle,
@@ -187,6 +197,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ChatDelete: chatSync.handle,
           ChatSweep: (sweep) => chatGate.run(chatSync.handle(sweep)),
           ChatFollowUps: chatSync.handle,
+          ChatBotInspect: chatSync.handle,
         }).pipe(
           Effect.annotateLogs({
             group: groupOfJob(job),

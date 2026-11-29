@@ -28,7 +28,6 @@ import {
   MenuActivityGlyph,
   MenuComposeGlyph,
   MenuLaterGlyph,
-  MenuThreadsGlyph,
 } from "@/components/shell/command-menu/command-menu-glyphs";
 import { CommandMenuIcon } from "@/components/shell/command-menu/command-menu-icon";
 import type { ChatTab } from "@/tabs/store/tab-schema";
@@ -39,7 +38,6 @@ type ChatMenuCommand = readonly [ChatCommandId, MenuGlyph, string | null];
 
 const CHAT_GO_TO: readonly ChatMenuCommand[] = [
   ["chat.activity", MenuActivityGlyph, null],
-  ["chat.threads", MenuThreadsGlyph, null],
   ["chat.later", MenuLaterGlyph, null],
   ["chat.drafts", PaperPlaneIcon, null],
   ["chat.huddles", HuddleIcon, null],

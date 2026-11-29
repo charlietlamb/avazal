@@ -4,9 +4,14 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./harness/claude/routine-route": "./src/harness/claude/routine-route.ts",
     "./harness/harness": "./src/harness/harness.ts",
+    "./harness/harness-error": "./src/harness/harness-error.ts",
+    "./ports/repo-access": "./src/ports/repo-access.ts",
     "./ports/run-replies": "./src/ports/run-replies.ts",
-    "./repositories/harness-keys": "./src/repositories/harness-keys.ts",
+    "./repositories/connections": "./src/repositories/connections.ts",
+    "./repositories/devices": "./src/repositories/devices.ts",
+    "./services/device-runs": "./src/services/device-runs.ts",
     "./repositories/run-object-kind": "./src/repositories/run-object-kind.ts",
     "./repositories/run-rows": "./src/repositories/run-rows.ts",
     "./repositories/run-store": "./src/repositories/run-store.ts",
@@ -19,12 +24,14 @@
     "./services/run-ids": "./src/services/run-ids.ts",
     "./services/run-imports": "./src/services/run-imports.ts",
     "./services/run-links": "./src/services/run-links.ts",
+    "./services/session-links": "./src/services/session-links.ts",
+    "./services/run-title": "./src/services/run-title.ts",
     "./services/run-undo": "./src/services/run-undo.ts",
     "./services/run-wake": "./src/services/run-wake.ts",
     "./services/run-watcher": "./src/services/run-watcher.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {

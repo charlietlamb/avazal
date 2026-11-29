@@ -310,7 +310,8 @@ it.live(Harness, 60_000)("Notices", (it) => {
             rootId: unfollowed.id,
             memberId: ME,
             following: false,
-            lastReadMessageId: null,
+            lastRead: null,
+            rewind: false,
             source: "provider",
           },
         ]);

@@ -70,5 +70,8 @@ const REASONS: Readonly<Record<string, string>> = {
 
 export const mapWriteError = (error: WireError): ChatWriteError =>
   error._tag === "SlackApiError"
-    ? new Rejected({ reason: REASONS[error.error] ?? error.error })
+    ? new Rejected({
+        reason: REASONS[error.error] ?? error.error,
+        code: error.error,
+      })
     : error;

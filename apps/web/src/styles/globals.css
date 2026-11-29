@@ -246,26 +246,26 @@
 }
 
 @keyframes typing-dot {
-  0%,
-  60%,
-  100% {
-    opacity: 0.35;
-    transform: translateY(0);
-  }
-  30% {
+  50% {
     opacity: 1;
-    transform: translateY(-2px);
   }
 }
 
 @utility animate-typing-dot {
-  opacity: 0.35;
+  opacity: 0.3;
   animation: typing-dot var(--transition-duration-typing) ease-in-out infinite;
   animation-delay: calc(var(--dot) * var(--typing-dot-stagger));
 
   @media (prefers-reduced-motion: reduce) {
-    opacity: 0.7;
     animation: none;
+
+    &:nth-child(1) {
+      opacity: 1;
+    }
+
+    &:nth-child(2) {
+      opacity: 0.6;
+    }
   }
 }
 
@@ -457,7 +457,7 @@ html[data-pane-dragging] * {
   }
 
   &[data-focused] {
-    --pane-edge: var(--color-edge-focused);
+    --pane-edge: var(--color-pane-focused);
   }
 }
 
@@ -607,7 +607,7 @@ html[data-layout-motion]::view-transition-new(.composer) {
 }
 
 html[data-layout-motion]::view-transition-new(.pane-focused) {
-  outline-color: var(--color-edge-focused);
+  outline-color: var(--color-pane-focused);
 }
 
 html[data-layout-motion]::view-transition-old(.pane-leaving) {
