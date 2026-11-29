@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { AgentDeviceId } from "../runs/ids";
 
 export const Provider = Schema.Literal(
   "anthropic",
@@ -30,7 +31,13 @@ export const ConnectionAccessKind = Schema.Literal(
 );
 export type ConnectionAccessKind = typeof ConnectionAccessKind.Type;
 
-const DeviceCli = Schema.Literal("claude", "codex");
+export const PERSONAL_ONLY: ReadonlySet<AccessKind> = new Set([
+  "routine",
+  "device",
+]);
+
+export const DeviceCli = Schema.Literal("claude", "codex");
+export type DeviceCli = typeof DeviceCli.Type;
 
 export const Access = Schema.Union(
   Schema.TaggedStruct("Key", { hint: Schema.String }),
@@ -40,7 +47,7 @@ export const Access = Schema.Union(
   }),
   Schema.TaggedStruct("Routine", { routineId: Schema.String }),
   Schema.TaggedStruct("Device", {
-    deviceId: Schema.String,
+    deviceId: AgentDeviceId,
     deviceName: Schema.String,
     cli: DeviceCli,
     online: Schema.Boolean,

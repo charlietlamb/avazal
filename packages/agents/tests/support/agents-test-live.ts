@@ -15,6 +15,7 @@ import {
   ConnectionsLive,
 } from "../../src/repositories/connections";
 import { RunStoreLive } from "../../src/repositories/run-store";
+import { DeviceRunsLive } from "../../src/services/device-runs";
 import { Harnesses, harnessesOf } from "../../src/services/harnesses";
 import { RunCaptainsLive } from "../../src/services/run-captains";
 import { RunControl, RunControlLive } from "../../src/services/run-control";
@@ -48,6 +49,7 @@ const Repositories = Layer.mergeAll(
 ).pipe(Layer.provide(Support));
 
 export const AgentsTestLive = Layer.mergeAll(
+  DeviceRunsLive,
   RunCaptainsLive,
   RunControlLive,
   RunFeedLive,

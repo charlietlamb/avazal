@@ -1,6 +1,7 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { agentConnection } from "@avazal/db/schema";
+import { agentConnection, agentDevice } from "@avazal/db/schema";
+import { PERSONAL_ONLY } from "@avazal/schema/agents/connections/access";
 import type {
   ConnectInput,
   Connection,
@@ -20,7 +21,16 @@ import { KEY_AGENT_NAMES } from "@avazal/schema/agents/runs/routes";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { HttpClient } from "@effect/platform";
-import { and, asc, eq, getTableColumns, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  getTableColumns,
+  notInArray,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import {
   Array as Arr,
   Clock,
@@ -32,10 +42,14 @@ import {
   Redacted,
 } from "effect";
 import { clientOf } from "../harness/client-of";
+import { deviceClient } from "../harness/device/device-client";
 import type { HarnessClient } from "../harness/harness";
 import { rejected } from "../harness/harness-error";
 import { Harnesses } from "../services/harnesses";
-import { keyHint, viewOf } from "./connection-rows";
+import { type DeviceSeen, keyHint, viewOf } from "./connection-rows";
+import { DeviceCommands, DeviceCommandsLive } from "./device-commands";
+import { type DeviceRow, DevicesLive, isOnline } from "./devices";
+import { makeLinkDevice } from "./link-device";
 import { SealedConnections } from "./sealed-rows";
 
 export interface Resolved {
@@ -96,30 +110,62 @@ const visibleTo = (holder: Holder) =>
     )
   );
 
+const usableBy = (holder: Holder) =>
+  and(
+    visibleTo(holder),
+    or(
+      eq(agentConnection.ownerUserId, holder.userId),
+      notInArray(agentConnection.accessKind, [...PERSONAL_ONLY])
+    )
+  );
+
+const onDevice = eq(agentConnection.deviceId, agentDevice.id);
+
 export const ConnectionsLive = Layer.effect(
   Connections,
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
     const harnesses = yield* Harnesses;
+    const commands = yield* DeviceCommands;
     const http = yield* HttpClient.HttpClient;
+    const linkDevice = yield* makeLinkDevice;
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
+
+    const seen = (device: DeviceRow | null, at: Date): DeviceSeen | null =>
+      device === null ? null : { row: device, online: isOnline(device, at) };
 
     const select = (where: SQL | undefined) =>
       Effect.promise(() =>
         db
-          .select(listed)
+          .select({ connection: listed, device: agentDevice })
           .from(agentConnection)
+          .leftJoin(agentDevice, onDevice)
           .where(where)
           .orderBy(asc(agentConnection.createdAt))
       );
 
-    const clientFor = (harness: HarnessId, secret: Secret) =>
+    const httpClientFor = (harness: HarnessId, secret: Secret) =>
       harnesses.get(harness).pipe(
         Effect.orDieWith(() => new Error(`harness ${harness} is off`)),
         Effect.flatMap((found) => clientOf(found, secret)),
         Effect.provideService(HttpClient.HttpClient, http)
       );
+
+    const clientFor = (
+      connection: Connection,
+      secret: Secret | null,
+      device: DeviceRow | null
+    ) => {
+      if (connection.access._tag === "Device" && device !== null) {
+        return Effect.succeed(
+          deviceClient(device, connection.access.cli, commands)
+        );
+      }
+      return secret === null
+        ? Effect.die(new Error(`connection ${connection.id} has no secret`))
+        : httpClientFor(connection.harness, secret);
+    };
 
     const openRows = (
       organizationId: string,
@@ -127,25 +173,32 @@ export const ConnectionsLive = Layer.effect(
       limit: number,
       first: readonly SQL[] = []
     ) =>
-      Effect.promise(() =>
-        db
-          .select()
-          .from(agentConnection)
-          .where(and(eq(agentConnection.organizationId, organizationId), where))
-          .orderBy(...first, asc(agentConnection.createdAt))
-          .limit(limit)
-      ).pipe(
-        Effect.flatMap((rows) => sealed.open(SealedConnections, rows)),
-        Effect.flatMap((rows) =>
-          Effect.forEach(rows, (row) => {
-            const connection = viewOf(row, row.ownerUserId);
-            return Effect.map(
-              clientFor(connection.harness, row.secret),
-              (client): Resolved => ({ connection, client })
-            );
-          })
-        )
-      );
+      Effect.gen(function* () {
+        const rows = yield* Effect.promise(() =>
+          db
+            .select({ connection: agentConnection, device: agentDevice })
+            .from(agentConnection)
+            .leftJoin(agentDevice, onDevice)
+            .where(
+              and(eq(agentConnection.organizationId, organizationId), where)
+            )
+            .orderBy(...first, asc(agentConnection.createdAt))
+            .limit(limit)
+        );
+        const opened = yield* sealed.open(
+          SealedConnections,
+          rows.map(({ connection }) => connection)
+        );
+        const at = yield* now;
+        return yield* Effect.forEach(opened, (row, index) => {
+          const device = rows[index]?.device ?? null;
+          const connection = viewOf(row, row.ownerUserId, seen(device, at));
+          return Effect.map(
+            clientFor(connection, row.secret, device),
+            (client): Resolved => ({ connection, client })
+          );
+        });
+      });
 
     const openRow = (organizationId: string, where: SQL | undefined) =>
       Effect.map(openRows(organizationId, where, 1), Arr.head);
@@ -163,7 +216,7 @@ export const ConnectionsLive = Layer.effect(
           })
       );
       const secret: Secret = { _tag: "Key", key: Redacted.make(key) };
-      const client = yield* clientFor(harness, secret);
+      const client = yield* httpClientFor(harness, secret);
       const probe = yield* Effect.mapError(client.probe, rejected);
       const id = yield* makeBrandedId(AgentConnectionId, "acred");
       const at = yield* now;
@@ -179,6 +232,7 @@ export const ConnectionsLive = Layer.effect(
         shared,
         status: "ok",
         targets: probe.targets,
+        deviceId: null,
         createdAt: at,
         updatedAt: at,
       };
@@ -194,13 +248,15 @@ export const ConnectionsLive = Layer.effect(
 
     return Connections.of({
       list: (member) =>
-        select(visibleTo(member)).pipe(
-          Effect.map(Arr.map((row) => viewOf(row, member.userId))),
-          Effect.withSpan("Connections.list")
-        ),
+        Effect.zipWith(select(visibleTo(member)), now, (rows, at) =>
+          rows.map(({ connection, device }) =>
+            viewOf(connection, member.userId, seen(device, at))
+          )
+        ).pipe(Effect.withSpan("Connections.list")),
       connect: (member, input) =>
         Match.valueTags(input, {
           PasteKey: ({ key, shared }) => pasteKey(member, key, shared),
+          LinkDevice: ({ deviceId, cli }) => linkDevice(member, deviceId, cli),
         }),
       remove: (member, id) =>
         Effect.promise(() =>
@@ -222,7 +278,7 @@ export const ConnectionsLive = Layer.effect(
       resolve: (holder, id) =>
         openRow(
           holder.organizationId,
-          and(eq(agentConnection.id, id), visibleTo(holder))
+          and(eq(agentConnection.id, id), usableBy(holder))
         ).pipe(
           Effect.flatten,
           Effect.orElseFail(notFound),
@@ -255,4 +311,4 @@ export const ConnectionsLive = Layer.effect(
         ).pipe(Effect.asVoid, Effect.withSpan("Connections.mark")),
     });
   })
-);
+).pipe(Layer.provideMerge(Layer.mergeAll(DevicesLive, DeviceCommandsLive)));

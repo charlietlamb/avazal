@@ -1,0 +1,7 @@
+✓ Connected to GitHub · acme/web
+✓ Created cloud session
+✓ Cloning repository
+✓ Running setup script
+
+View: https://claude.ai/code/session_01HJKLMNOPQRSTUVWXYZ
+Resume with: claude --teleport session_01HJKLMNOPQRSTUVWXYZ

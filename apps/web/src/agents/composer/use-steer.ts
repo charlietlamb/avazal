@@ -6,7 +6,7 @@ import {
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
 import { useQueryClient } from "@tanstack/react-query";
-import { Option } from "effect";
+import { Array as Arr, Option } from "effect";
 import { failureMessage } from "@/agents/agent-failure";
 import { runKeys } from "@/agents/agents-queries";
 import type { RunDetail } from "@/agents/run-detail";
@@ -19,8 +19,10 @@ export function useSteer() {
   const queryClient = useQueryClient();
   return (run: RunView, content: RichText) => {
     const text = plainText(content).trim();
-    const route = routeOf(run.harness, run.access);
-    if (text === "" || Option.isNone(route)) {
+    const delivery = Option.flatMap(routeOf(run.harness, run.access), (route) =>
+      Arr.head(route.delivery)
+    );
+    if (text === "" || Option.isNone(delivery)) {
       return "held";
     }
     markSteered(
@@ -30,7 +32,7 @@ export function useSteer() {
     );
     followUp(run.id, {
       text,
-      delivery: route.value.delivery[0],
+      delivery: delivery.value,
     }).catch((error: unknown) => {
       clearSteered(run.id);
       showChatFailure(

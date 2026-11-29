@@ -1,27 +1,60 @@
 import type { agentConnection } from "@avazal/db/schema";
-import { Provider } from "@avazal/schema/agents/connections/access";
+import {
+  type Access,
+  DeviceCli,
+  Provider,
+} from "@avazal/schema/agents/connections/access";
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { harnessOfProvider } from "@avazal/schema/agents/connections/providers";
 import { Target } from "@avazal/schema/agents/runs/harness";
-import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
+import type {
+  AgentConnectionId,
+  AgentDeviceId,
+} from "@avazal/schema/agents/runs/ids";
 import { Option, Schema } from "effect";
+import type { DeviceRow } from "./devices";
 
 export type ConnectionRow = Omit<typeof agentConnection.$inferSelect, "secret">;
 
+export interface DeviceSeen {
+  readonly online: boolean;
+  readonly row: DeviceRow;
+}
+
 const decodeTargets = Schema.decodeUnknownOption(Schema.Array(Target));
 const decodeProvider = Schema.decodeUnknownSync(Provider);
+const decodeCli = Schema.decodeUnknownSync(DeviceCli);
 
 const HINT_LENGTH = 4;
 
 export const keyHint = (key: string) => `••••${key.slice(-HINT_LENGTH)}`;
 
-export const viewOf = (row: ConnectionRow, userId: string): Connection => {
+const accessOf = (
+  row: ConnectionRow,
+  provider: Provider,
+  device: DeviceSeen | null
+): Access =>
+  device === null
+    ? { _tag: "Key", hint: row.hint }
+    : {
+        _tag: "Device",
+        deviceId: device.row.id as AgentDeviceId,
+        deviceName: device.row.name,
+        cli: decodeCli(harnessOfProvider(provider)),
+        online: device.online,
+      };
+
+export const viewOf = (
+  row: ConnectionRow,
+  userId: string,
+  device: DeviceSeen | null = null
+): Connection => {
   const provider = decodeProvider(row.provider);
   return {
     id: row.id as AgentConnectionId,
     provider,
     harness: harnessOfProvider(provider),
-    access: { _tag: "Key", hint: row.hint },
+    access: accessOf(row, provider, device),
     label: row.label,
     principal: row.principal,
     shared: row.shared,

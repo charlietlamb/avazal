@@ -135,6 +135,12 @@ const keyGone = () =>
     message: "The agent key for this run was removed.",
   });
 
+const noFollowUps = () =>
+  new AgentRejected({
+    reason: "rejected",
+    message: "This agent doesn't take follow-ups from Avazal.",
+  });
+
 export const RunControlLive = Layer.effect(
   RunControl,
   Effect.gen(function* () {
@@ -168,8 +174,13 @@ export const RunControlLive = Layer.effect(
         if (Option.isNone(route) || Option.isNone(send)) {
           return yield* Effect.fail(keyGone());
         }
+        const [fallback] = route.value.delivery;
+        if (fallback === undefined) {
+          return yield* Effect.fail(noFollowUps());
+        }
         return {
           row,
+          fallback,
           deliveries: route.value.delivery,
           deliver: (message: FollowUp) =>
             send.value(externalId, message).pipe(Effect.mapError(rejected)),
@@ -307,10 +318,10 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId,
       message: FollowUp
     ) {
-      const { row, deliver, deliveries } = yield* live(member, runId);
+      const { row, deliver, deliveries, fallback } = yield* live(member, runId);
       const delivery = deliveries.includes(message.delivery)
         ? message.delivery
-        : deliveries[0];
+        : fallback;
       yield* deliver({ ...message, delivery });
       const requester = yield* requesterOf(db, member);
       yield* record(row, {
@@ -328,7 +339,7 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId,
       reply: RunAnswer
     ) {
-      const { row, deliver, deliveries } = yield* live(member, runId);
+      const { row, deliver, fallback } = yield* live(member, runId);
       const events = yield* store.events(row.organizationId, row.id, 0);
       const has = (tag: "Asked" | "Answered") =>
         events.some(
@@ -340,7 +351,7 @@ export const RunControlLive = Layer.effect(
       }
       yield* deliver({
         text: reply.answer,
-        delivery: deliveries[0],
+        delivery: fallback,
       });
       const requester = yield* requesterOf(db, member);
       yield* record(row, {

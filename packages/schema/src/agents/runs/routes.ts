@@ -21,9 +21,19 @@ const push = (delivery: Capabilities["delivery"]): Capabilities => ({
   steps: false,
 });
 
+const link = (delivery: Capabilities["delivery"]): Capabilities => ({
+  transport: "link",
+  delivery,
+  steps: false,
+});
+
 export const ROUTES = {
-  claude: { key: stream(["queue", "interrupt"]), mirror: push(["queue"]) },
-  codex: { mirror: push(["queue"]) },
+  claude: {
+    device: link(["queue"]),
+    key: stream(["queue", "interrupt"]),
+    mirror: push(["queue"]),
+  },
+  codex: { device: push([]), mirror: push(["queue"]) },
   cursor: { key: stream(["queue", "steer"]) },
   devin: { key: poll(["steer"]) },
   capy: { key: stream(["steer", "queue", "interrupt"]) },

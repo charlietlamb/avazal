@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+fixtures="$(cd "$(dirname "$0")/../../src/main/agents/fixtures" && pwd)"
+log="${AVAZAL_STUB_LOG:-/dev/null}"
+polled="$(grep -c $'^codex\t.*\tcloud status' "$log" 2>/dev/null || true)"
+printf 'codex\t%s\t%s\n' "$PWD" "$*" >>"$log"
+case "${1:-} ${2:-}" in
+  "--version "*) cat "$fixtures/codex-version.txt" ;;
+  "login status") cat "$fixtures/codex-login-status.txt" >&2 ;;
+  "cloud exec") cat "$fixtures/codex-cloud-exec.txt" ;;
+  "cloud status")
+    if [ "${polled:-0}" -gt 0 ]; then
+      cat "$fixtures/codex-cloud-status-ready.txt"
+    else
+      cat "$fixtures/codex-cloud-status-pending.txt"
+    fi
+    ;;
+  *)
+    echo "unexpected codex $*" >&2
+    exit 2
+    ;;
+esac

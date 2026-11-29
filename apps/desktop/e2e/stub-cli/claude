@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+fixtures="$(cd "$(dirname "$0")/../../src/main/agents/fixtures" && pwd)"
+printf 'claude\t%s\t%s\n' "$PWD" "$*" >>"${AVAZAL_STUB_LOG:-/dev/null}"
+case "${1:-}" in
+  --version) cat "$fixtures/claude-version.txt" ;;
+  auth) cat "$fixtures/claude-auth-status.json" ;;
+  --cloud)
+    git rev-parse --is-inside-work-tree >/dev/null
+    cat "$fixtures/claude-cloud-start.txt"
+    ;;
+  -p) cat "$fixtures/claude-cloud-send.txt" ;;
+  *)
+    echo "unexpected claude $*" >&2
+    exit 2
+    ;;
+esac

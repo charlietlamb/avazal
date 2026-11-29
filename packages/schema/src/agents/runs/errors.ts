@@ -25,6 +25,12 @@ export class ConnectionNotFound extends Schema.TaggedError<ConnectionNotFound>()
   HttpApiSchema.annotations({ status: 404 })
 ) {}
 
+export class DeviceNotFound extends Schema.TaggedError<DeviceNotFound>()(
+  "DeviceNotFound",
+  { message: Schema.String },
+  HttpApiSchema.annotations({ status: 404 })
+) {}
+
 export const AgentFailure = Schema.Literal(
   "unauthorized",
   "rate_limited",
