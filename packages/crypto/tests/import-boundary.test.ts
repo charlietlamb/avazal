@@ -10,8 +10,10 @@ const TEST = /\.test\.tsx?$/;
 const ALLOWED = [
   /^packages\/[^/]+\/src\/repositories\//,
   /^packages\/crypto\//,
-  /^apps\/server\/src\/(app\.ts|layers\/|keys\/repositories\/)/,
+  /^apps\/server\/src\/(app\.ts|layers\/|keys\/repositories\/|repositories\/)/,
 ];
+
+const allowed = (path: string) => ALLOWED.some((pattern) => pattern.test(path));
 
 const sourceFiles = () =>
   new TextDecoder()
@@ -42,9 +44,19 @@ describe("crypto stays behind repositories", () => {
   test("only repositories, the crypto package and the server composition root import @avazal/crypto beyond log redaction and constant-time compare", () => {
     const offenders = sourceFiles().filter(
       (path) =>
-        !ALLOWED.some((allowed) => allowed.test(path)) &&
+        !allowed(path) &&
         CRYPTO_IMPORT.test(readFileSync(resolve(ROOT, path), "utf8"))
     );
     expect(offenders).toEqual([]);
+  });
+
+  test("server repositories may import @avazal/crypto but server routes may not", () => {
+    expect(allowed("apps/server/src/repositories/shared-places.ts")).toBe(true);
+    expect(allowed("apps/server/src/routes/shared/shared-places.ts")).toBe(
+      false
+    );
+    expect(allowed("apps/server/src/routes/repositories/places.ts")).toBe(
+      false
+    );
   });
 });
