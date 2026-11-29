@@ -4,6 +4,7 @@ import {
   taskChanges,
   taskRowOf,
 } from "@avazal/chat/domain/tasks/task-changes";
+import { inBackground } from "@avazal/chat/ports/read-priority";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { Clock, Effect, Option } from "effect";
 import { taskSnapshotRows } from "../../repositories/task-snapshot-rows";
@@ -36,7 +37,7 @@ export const taskSnapshots = Effect.gen(function* () {
       for (const account of accounts) {
         const content = yield* access
           .asAccount(workspace, account.id, (session) =>
-            session.tasks(fileId).pipe(
+            inBackground(session.tasks(fileId)).pipe(
               Effect.catchTags({
                 OutcomeUnknown: Effect.die,
                 Rejected: Effect.die,
