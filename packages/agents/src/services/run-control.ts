@@ -12,6 +12,7 @@ import {
   isFinal,
   type RunEvent,
 } from "@avazal/schema/agents/runs/events";
+import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { routeOf } from "@avazal/schema/agents/runs/routes";
 import type {
@@ -25,6 +26,7 @@ import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { Array as Arr, Context, Effect, Layer, Match, Option } from "effect";
 import { isRetryable, rejected } from "../harness/harness-error";
+import { RepoAccess, usesRepos } from "../ports/repo-access";
 import { Connections } from "../repositories/connections";
 import { requesterOf } from "../repositories/requesters";
 import {
@@ -40,6 +42,7 @@ import {
   type RunQuota,
   RunStore,
 } from "../repositories/run-store";
+import { Harnesses } from "./harnesses";
 import { messageRunId } from "./run-ids";
 import { makeSessionOf } from "./run-sessions";
 import { titleFrom } from "./run-title";
@@ -145,8 +148,19 @@ export const RunControlLive = Layer.effect(
     const db = yield* Database;
     const store = yield* RunStore;
     const connections = yield* Connections;
+    const harnesses = yield* Harnesses;
+    const repos = yield* RepoAccess;
     const sessionOf = yield* makeSessionOf;
     const sessionLinks = yield* SessionLinks;
+
+    const secretsFor = (
+      member: Member,
+      harness: HarnessId,
+      targetId: string | null
+    ) =>
+      targetId !== null && usesRepos(harnesses.get(harness))
+        ? repos.secrets(member.organizationId, targetId)
+        : Effect.succeed({});
 
     const owned = (member: Member, runId: AgentRunId) =>
       store.find(member, runId).pipe(
@@ -264,7 +278,11 @@ export const RunControlLive = Layer.effect(
             targetId: draft.targetId,
             captainId: draft.captainId ?? null,
             requester,
-            secrets: {},
+            secrets: yield* secretsFor(
+              member,
+              connection.harness,
+              draft.targetId
+            ),
           })
           .pipe(
             Effect.tapError((error) =>

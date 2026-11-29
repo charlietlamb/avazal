@@ -7,6 +7,7 @@
     "./harness/claude/routine-route": "./src/harness/claude/routine-route.ts",
     "./harness/harness": "./src/harness/harness.ts",
     "./harness/harness-error": "./src/harness/harness-error.ts",
+    "./ports/repo-access": "./src/ports/repo-access.ts",
     "./ports/run-replies": "./src/ports/run-replies.ts",
     "./repositories/connections": "./src/repositories/connections.ts",
     "./repositories/run-object-kind": "./src/repositories/run-object-kind.ts",

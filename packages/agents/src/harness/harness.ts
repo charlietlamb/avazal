@@ -91,4 +91,5 @@ export interface Harness {
     token: TokenSource
   ) => Effect.Effect<SessionHarnessClient, never, HttpClient.HttpClient>;
   readonly id: HarnessId;
+  readonly repositories?: "github";
 }
