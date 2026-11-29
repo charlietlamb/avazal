@@ -28,7 +28,7 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 
 | Id | Case | Sev | Owner | Summary | Fixed in |
 |---|---|---|---|---|---|
-| BD-001 | — (baseline) | P1 | coordinator | The chat operation-journal integration test timed out at 30 s (pre-existing at `e5f85ef`): its 30-day `TestClock.adjust` replayed ~43,200 of the Keyring's one-minute sweeps | PR_NUMBER |
+| BD-001 | — (baseline) | P1 | coordinator | The chat operation-journal integration test timed out at 30 s (pre-existing at `e5f85ef`): its 30-day `TestClock.adjust` replayed ~43,200 of the Keyring's one-minute sweeps | #750 |
 | BD-002 | — (baseline) | P2 | L7 | `bun run check` failed on the `brain` tip (`docs/strategy/avazal-plan.html` unformatted), and `bun run fix` in every pre-commit hook dirtied it | #744 |
 | BD-004 | — (baseline) | P3 | all lanes | Full `bun run typecheck` OOMs in `@avazal/server` at Node's default 2 GB heap (exit 137); use `NODE_OPTIONS=--max-old-space-size=6144 bun run typecheck --concurrency=2` | workaround (coordinator broadcast) |
 
