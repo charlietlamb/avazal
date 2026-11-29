@@ -6,6 +6,7 @@ import { TriggerStoreLive } from "@avazal/ambient/repositories/trigger-store";
 import { VerdictFactsLive } from "@avazal/ambient/repositories/verdict-facts";
 import { AmbientEffectsLive } from "@avazal/ambient/services/ambient-effects";
 import { AmbientStateLive } from "@avazal/ambient/services/ambient-state";
+import { LabelArrivalsLive } from "@avazal/ambient/services/assistant/label-arrivals";
 import { OwedLive } from "@avazal/ambient/services/assistant/owed";
 import { BrainLinksLive } from "@avazal/ambient/services/brain-links";
 import {
@@ -43,7 +44,7 @@ export const withTriggerTry = <A, E, R>(features: Layer.Layer<A, E, R>) =>
     Layer.provideMerge(features)
   );
 
-const BrainLive = OwedLive.pipe(
+const BrainLive = Layer.mergeAll(OwedLive, LabelArrivalsLive).pipe(
   Layer.provideMerge(Layer.mergeAll(AmbientStateLive, AmbientEffectsLive)),
   Layer.provideMerge(AmbientNoticesServerLive),
   Layer.provideMerge(BrainLinksLive),

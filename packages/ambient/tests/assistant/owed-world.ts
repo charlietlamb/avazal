@@ -19,7 +19,7 @@ import { label } from "../label-fixture";
 export const NOW = Math.floor(Date.now() / 1000) * 1000;
 const DAY = 86_400_000;
 
-const x = (value: string) => ExternalId.make(value);
+export const x = (value: string) => ExternalId.make(value);
 
 export const A = x("U0A");
 export const B = x("U0B");
@@ -48,7 +48,7 @@ const nextId = () => {
   return `${clock}.000100`;
 };
 
-const person = (
+export const person = (
   externalId: ExternalId,
   kind: MemberKind = "person",
   orgExternalId: ExternalId | null = null
@@ -74,7 +74,7 @@ const person = (
   },
 });
 
-const conversation = (
+export const conversation = (
   externalId: ExternalId,
   kind: "channel" | "dm",
   shared: SharedState = "none"
@@ -110,7 +110,7 @@ const membership = (
   at,
 });
 
-const members = (
+export const members = (
   conversationId: ExternalId,
   ids: readonly ExternalId[]
 ): ChatChange[] => ids.map((id) => membership(conversationId, id));
