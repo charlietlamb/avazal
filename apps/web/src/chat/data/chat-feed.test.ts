@@ -49,12 +49,12 @@ describe("chat feed", () => {
       ["chat", "chws_a", "messages", "chcv_design"],
       ["chat", "chws_a", "sidebar"],
       ["chat", "chws_a", "activity"],
-      ["chat", "owed"],
+      ["chat", "assistant"],
       ["chat", "chws_a", "threads"],
     ]);
   });
 
-  test("a new message, a reaction or a reply refreshes Owed", () => {
+  test("a new message, a reaction or a reply refreshes the assistant views", () => {
     const stored = (event: StoredChatEvent["event"]) => ({
       seq: 1,
       conversationId,
@@ -70,7 +70,7 @@ describe("chat feed", () => {
     ]) {
       expect(staleKeys(workspaceId, [stored(event)])).toContainEqual([
         "chat",
-        "owed",
+        "assistant",
       ]);
     }
   });
@@ -92,14 +92,14 @@ describe("chat feed", () => {
     expect(staleKeys(workspaceId, [upserted("1.0")], delivered)).toEqual([
       ["chat", "chws_a", "sidebar"],
       ["chat", "chws_a", "activity"],
-      ["chat", "owed"],
+      ["chat", "assistant"],
     ]);
     expect(
       staleKeys(workspaceId, [upserted("1.0"), upserted("2.0")], delivered)
     ).toEqual([
       ["chat", "chws_a", "sidebar"],
       ["chat", "chws_a", "activity"],
-      ["chat", "owed"],
+      ["chat", "assistant"],
       ["chat", "chws_a", "messages", "chcv_design"],
     ]);
   });
