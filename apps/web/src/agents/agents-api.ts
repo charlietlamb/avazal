@@ -1,5 +1,3 @@
-import { DeviceView } from "@avazal/schema/agents/devices";
-import type { StartRunDraft } from "@avazal/schema/agents/run-selection";
 import {
   type ConnectInput,
   Connection,
@@ -8,6 +6,8 @@ import {
   CONNECTIONS_PATH,
   captainsPath,
 } from "@avazal/schema/agents/connections/connections-api";
+import { DeviceView } from "@avazal/schema/agents/devices";
+import type { StartRunDraft } from "@avazal/schema/agents/run-selection";
 import { Captain } from "@avazal/schema/agents/runs/harness";
 import type {
   AgentConnectionId,

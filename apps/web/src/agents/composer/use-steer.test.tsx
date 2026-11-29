@@ -14,7 +14,8 @@ const rootId = ExternalId.make("root");
 const run: RunView = {
   id: AgentRunId.make("arun_steer"),
   deviceId: null,
-  credentialId: null,
+  connectionId: null,
+  access: "key",
   harness: "devin",
   title: "Review",
   target: null,

@@ -4,7 +4,7 @@ import { RunSelection, StartRunDraft } from "./run-selection";
 
 test("selection supports cloud credentials and device folders", () => {
   expect(
-    Schema.is(RunSelection)({ credentialId: "acred_cloud", targetId: null })
+    Schema.is(RunSelection)({ connectionId: "acred_cloud", targetId: null })
   ).toBe(true);
   expect(
     Schema.is(RunSelection)({
@@ -27,7 +27,7 @@ test("start payload preserves validation for both destinations", () => {
   expect(
     Schema.is(StartRunDraft)({
       ...fields,
-      credentialId: "acred_cloud",
+      connectionId: "acred_cloud",
       targetId: null,
     })
   ).toBe(true);

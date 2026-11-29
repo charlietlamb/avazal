@@ -1,18 +1,18 @@
 import { expect, test } from "bun:test";
 import { AgentDeviceId } from "@avazal/schema/agents/device-id";
 import type { Captain } from "@avazal/schema/agents/runs/harness";
-import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { captainsQuery } from "./agents-queries";
 import { type AgentChoice, choiceOf } from "./composer/agent-choices";
 import { type RunCaptains, useRunCaptains } from "./use-run-captains";
 
-const credentialId = AgentCredentialId.make("acred_captains");
-const scope = { credentialId, targetId: "project" };
+const connectionId = AgentConnectionId.make("acred_captains");
+const scope = { connectionId, targetId: "project" };
 const cloud = choiceOf(
   {
-    id: credentialId,
+    id: connectionId,
     harness: "capy",
     name: "Capy",
     targets: [{ id: scope.targetId, label: "Project" }],

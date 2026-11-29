@@ -138,10 +138,7 @@ export function useConversationComposerSetup({
       const steering = agent.steer;
       if (steering !== undefined) {
         return steer(steering, submission.content).then((outcome) => {
-          if (
-            outcome === "sent" &&
-            steering.access !== "mirror"
-          ) {
+          if (outcome === "sent" && steering.access !== "mirror") {
             deliver(submission);
           }
           return outcome;

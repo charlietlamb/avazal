@@ -47,7 +47,7 @@ export function AgentPicker({
               key={option.id}
               onClick={() => {
                 const { pick } = choiceOf(option, value?.targetId);
-                if ("credentialId" in pick) {
+                if ("connectionId" in pick) {
                   onChange(pick);
                 }
               }}
