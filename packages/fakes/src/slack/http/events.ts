@@ -1,5 +1,6 @@
 import { signBody } from "@avazal/slack/auth/signature";
 import type { EventCallback } from "@avazal/slack/schemas/events/events";
+import { eventFate, pickEarlier } from "../chaos/chaos";
 import type { DeliveryTarget, FakeState } from "../fake-state";
 import type { FakeEvent } from "../messages/messages";
 import { nextSequence } from "../workspace/workspace-state";
@@ -111,7 +112,38 @@ export const emitEvent = async (
   const envelope = buildEnvelope(state, now, emitted);
   state.harness.emitted.push(envelope);
   if (state.config.autoEvents) {
-    await sendEnvelope(state, envelope, now);
+    await deliverChaotically(state, envelope, now);
   }
   return envelope;
+};
+
+const DUPLICATE_RETRY: SocketRetry = {
+  retryNum: 1,
+  retryReason: "http_timeout",
+};
+
+const deliverChaotically = async (
+  state: FakeState,
+  envelope: Envelope,
+  now: number
+) => {
+  const { chaos, emitted } = state.harness;
+  const fate = eventFate(chaos);
+  const stale = fate.replay ? pickEarlier(chaos, emitted) : undefined;
+  const send = async () => {
+    if (fate.copies > 0) {
+      await sendEnvelope(state, envelope, now);
+    }
+    if (fate.copies > 1) {
+      await sendEnvelope(state, envelope, now, DUPLICATE_RETRY);
+    }
+    if (stale !== undefined) {
+      await sendEnvelope(state, stale, now);
+    }
+  };
+  if (fate.delayMs > 0) {
+    setTimeout(send, fate.delayMs);
+    return;
+  }
+  await send();
 };

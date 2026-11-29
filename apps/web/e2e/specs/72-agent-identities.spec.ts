@@ -168,7 +168,26 @@ for (const theme of ["light", "dark"] as const) {
       await expect(
         dialog(page).getByRole("button", { exact: true, name: "In" })
       ).toHaveCount(0);
+      await expect(
+        dialog(page).getByText("Chat write · Search read")
+      ).toBeVisible();
+      await expect(
+        dialog(page).getByText("Conversations and messages")
+      ).toHaveCount(0);
       await shot(page, info, "rows-can", theme);
+      const chat = dialog(page).getByRole("group", { name: "Chat access" });
+      await chat.getByRole("button", { name: "Read" }).click();
+      await expect(
+        dialog(page).getByText("Read only: Chat, Search")
+      ).toBeVisible();
+      const widths = await Promise.all(
+        ["None", "Read", "Write"].map(
+          async (name) =>
+            (await chat.getByRole("button", { name }).boundingBox())?.width
+        )
+      );
+      expect(new Set(widths).size).toBe(1);
+      await chat.getByRole("button", { name: "Write" }).click();
       await dialog(page)
         .getByRole("button", { name: "Only you" })
         .scrollIntoViewIfNeeded();
