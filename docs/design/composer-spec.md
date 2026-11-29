@@ -189,3 +189,20 @@ Paper "avazal premium" → "Composer · premium · round 1": C6 dark (`RVC-3`), 
 | States | Empty: placeholder, Send `disabled`. Typing: the card grows upward and the stream stays put. File attached: chips between text and toolbar. Thread: Also send row above the toolbar. |
 
 Verification: `apps/web/e2e/specs/57-composer-outline.spec.ts` checks the outline, no drop shadow, the focus halo, disabled Send when empty and that a multi-line draft with a mention doesn't move the stream, in a channel, a DM, a thread and Agents New run, in dark and light.
+
+## Typing line · Quiet line (29 November 2026)
+
+Paper "avazal premium" → "Typing · round 1", direction A · Quiet line: dark `1MJ0-0`, light `1PJW-0`. One quiet line just above the composer card says who is typing. It replaces the dots and label that sat in the toolbar.
+
+| Element | Value |
+|---|---|
+| Slot | `Composer.Typing` (`chat/stream/typing-indicator.tsx`), the first row inside `Composer.Frame` in channel and thread composers. 20px tall (`h-5`), `panel` fill, always rendered. Showing, hiding or changing typers never moves the stream, the card or any toolbar control. |
+| Type | 12 / 16 `ink-faint`, the timestamp style. The names are `font-medium`, the verb is regular. One line, `px-4`, so the text starts where the editor text does; long names truncate and the dots stay. |
+| Copy | First names. 1: "Maya is typing". 2: "Maya and Daniel are typing". 3+: "Maya, Daniel and 2 others are typing". No ellipsis: the dots are the ellipsis. |
+| Dots | Three 5px circles (`size-1.25`), 4px gap, `ink-faint`, after the text. Fade only (`animate-typing-dot`): see `motion-spec.md`, Typing line. |
+| Enter / exit | Fades in on `enter` after `--typing-delay` (300ms). Leaves in the same frame when typing stops or the typer's message lands. |
+| Contrast | Measured in `/dev/chat`: dark `#8A8A8F` on `#141415` 5.36:1, light `#74747C` on `#FFFFFF` 4.63:1 (both AA for 12px text). |
+
+Departures from the boards. The boards draw 16px face tiles before the names, a second grey (`ink-secondary` names) and 4px dots with a 3px gap. The build drops the faces and keeps one grey, so the line has the weight of a timestamp. The dots are 5px with a 4px gap, per the round 1 brief. The narrow copy ("Maya and 3 others") is not built: the 3+ copy fits a 360px pane and truncates below that. Agents don't send typing signals. Their activity stays on the existing shimmer status lines (`thread-summary-agents.tsx`, `run-card-body.tsx`), so the line has no agent variant.
+
+Verification: `apps/web/e2e/specs/71-typing-line.spec.ts` drives `/dev/chat?scene=typing-cycle` (1 → 2 → 4 → nobody) at 1280px and 360px. It asserts identical bounding boxes for the card, the last message, the line and Send at every step, that the line sits directly above the card and its text lines up with the editor text, and that with reduced motion the dots hold at 1 / 0.6 / 0.3. `39-slack-typing.spec.ts` covers the real realtime path through the Slack fake. Dev scenes: `typing`, `typing-many`, `typing-cycle`.

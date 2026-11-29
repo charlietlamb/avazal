@@ -24,30 +24,34 @@ export function TypingIndicator({
   return (
     <div
       aria-live="polite"
-      className={cn(
-        "pointer-events-none flex h-5 items-center gap-1.5 px-4 text-ink-faint text-xs transition-opacity",
-        line === null
-          ? "opacity-0 duration-exit"
-          : "starting:opacity-0 delay-(--typing-delay) duration-enter"
-      )}
+      className="pointer-events-none h-5 bg-panel px-4 text-ink-faint text-xs"
       data-typing-line=""
     >
-      {line === null ? null : (
-        <>
-          <span className="truncate">
-            <span className="font-medium">{line.who}</span> {line.verb}
-          </span>
-          <span aria-hidden className="flex shrink-0 gap-1">
-            {DOTS.map((dot) => (
-              <span
-                className="size-1.25 animate-typing-dot rounded-full bg-ink-faint"
-                key={dot}
-                style={{ "--dot": dot } as CSSProperties}
-              />
-            ))}
-          </span>
-        </>
-      )}
+      <div
+        className={cn(
+          "flex h-full items-center gap-1.5 transition-opacity",
+          line === null
+            ? "opacity-0 duration-exit"
+            : "starting:opacity-0 delay-(--typing-delay) duration-enter"
+        )}
+      >
+        {line === null ? null : (
+          <>
+            <span className="truncate">
+              <span className="font-medium">{line.who}</span> {line.verb}
+            </span>
+            <span aria-hidden className="flex shrink-0 gap-1">
+              {DOTS.map((dot) => (
+                <span
+                  className="size-1.25 animate-typing-dot rounded-full bg-ink-faint"
+                  key={dot}
+                  style={{ "--dot": dot } as CSSProperties}
+                />
+              ))}
+            </span>
+          </>
+        )}
+      </div>
     </div>
   );
 }

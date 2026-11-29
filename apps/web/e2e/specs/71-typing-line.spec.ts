@@ -50,7 +50,14 @@ for (const width of [1280, 360]) {
       }
 
       await expect(typingLine(page)).toHaveText(ONE, { timeout: STEP_MS * 2 });
-      await expect(typingLine(page)).toHaveCSS("opacity", "1");
+      await expect(typingLine(page).locator(":scope > div")).toHaveCSS(
+        "opacity",
+        "1"
+      );
+      await expect(typingLine(page)).not.toHaveCSS(
+        "background-color",
+        "rgba(0, 0, 0, 0)"
+      );
       const [lineX, lineY, lineW, lineH] = idle.line ?? [];
       const [cardX, cardY, cardW] = idle.composer ?? [];
       expect(lineH).toBe(LINE_PX);
