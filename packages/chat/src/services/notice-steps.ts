@@ -19,7 +19,12 @@ import type { ChatEventsShape } from "../repositories/chat-events";
 import type { ChatPreferencesStoreShape } from "../repositories/chat-preferences";
 import type { Viewer } from "../repositories/db/viewer";
 import type { NoticeReadsShape } from "../repositories/notices/notice-reads";
-import { messageNotice, reminderNotice, todoNotice } from "./notice-build";
+import {
+  messageNotice,
+  reminderNotice,
+  sentNotice,
+  todoNotice,
+} from "./notice-build";
 
 export interface NoticeEnvelope {
   readonly cursor: string;
@@ -262,7 +267,6 @@ export const reminderNotices = (
     }));
     const prefs = yield* deps.preferences.get(deps.session);
     const reminderRoute = routeFor("reminder", prefs, false);
-    const agentRoute = routeFor("agent", prefs, false);
     const due = yield* Effect.forEach(viewers, (viewer) =>
       Effect.map(
         deps.reads.reminders(viewer, new Date(at.remindersAt), new Date(now)),
@@ -285,9 +289,7 @@ export const reminderNotices = (
     });
     return [
       ...due.flat(),
-      ...(agentRoute === null
-        ? []
-        : sent.map((notice): Notice => ({ ...notice, ...agentRoute }))),
+      ...sent.flatMap((notice) => sentNotice(notice, prefs)),
     ]
       .toSorted((a, b) => a.at.getTime() - b.at.getTime())
       .flatMap((notice) =>

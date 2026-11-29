@@ -16,6 +16,7 @@ import { RunEffectsLive } from "../ambient/run-effects";
 import { AmbientQueueLive } from "../assistant/ambient-jobs";
 import { RunGateLive } from "../public/run-gate";
 import { RunToolsLive } from "../public/run-tools";
+import { AmbientNoticesServerLive } from "./ambient-notices";
 
 export const AmbientLive = Layer.mergeAll(
   AmbientQueueLive,
@@ -27,6 +28,7 @@ export const withTriggerDispatch = <A, E, R>(features: Layer.Layer<A, E, R>) =>
   TriggerMatchesLive.pipe(Layer.provideMerge(features));
 
 const BrainLive = Layer.mergeAll(AmbientStateLive, AmbientEffectsLive).pipe(
+  Layer.provideMerge(AmbientNoticesServerLive),
   Layer.provideMerge(BrainLinksLive),
   Layer.provideMerge(
     Layer.mergeAll(

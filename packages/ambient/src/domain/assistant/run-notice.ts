@@ -1,34 +1,19 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { RunState } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type {
   Transcript,
   TranscriptPart,
 } from "@avazal/schema/agents/runs/transcript";
-import type { Notice } from "@avazal/schema/chat/notices/notice";
+import type { RunNoticeOutcome } from "@avazal/schema/ambient/effects";
 
-type Outcome = "asks" | "finished" | "failed";
-
-export interface RunChange {
-  readonly outcome: Outcome;
-  readonly run: RunView;
-}
-
-const OUTCOME: Partial<Record<RunState, Outcome>> = {
-  needs_input: "asks",
-  review: "finished",
-  done: "finished",
-  failed: "failed",
-};
-
-const HEADLINE: Readonly<Record<Outcome, string>> = {
+const HEADLINE: Readonly<Record<RunNoticeOutcome, string>> = {
   asks: "needs you",
   finished: "finished",
   failed: "failed",
 };
 
-const FALLBACK: Readonly<Record<Outcome, string>> = {
+const FALLBACK: Readonly<Record<RunNoticeOutcome, string>> = {
   asks: "Waiting for your answer",
   finished: "Ready for you to review",
   failed: "Stopped before it could finish",
@@ -36,30 +21,6 @@ const FALLBACK: Readonly<Record<Outcome, string>> = {
 
 const DETAIL_LIMIT = 140;
 const MARKDOWN_LEAD = /^(?:#+|[-*>]|\d+\.)\s+/;
-
-export type RunStates = ReadonlyMap<AgentRunId, RunState>;
-
-export const statesOf = (runs: readonly RunView[]): RunStates =>
-  new Map(runs.map((run) => [run.id, run.state]));
-
-const outcomeOf = (state: RunState | undefined) =>
-  state === undefined ? undefined : OUTCOME[state];
-
-export const runChanges = (
-  before: RunStates,
-  runs: readonly RunView[],
-  requesterId: string
-): readonly RunChange[] =>
-  runs.flatMap((run) => {
-    const outcome = outcomeOf(run.state);
-    const previous = before.get(run.id);
-    return outcome === undefined ||
-      previous === undefined ||
-      run.requesterId !== requesterId ||
-      outcomeOf(previous) === outcome
-      ? []
-      : [{ run, outcome }];
-  });
 
 const lineOf = (text: string | null | undefined) => {
   const line = text
@@ -86,7 +47,7 @@ const pullRequestLine = (parts: readonly TranscriptPart[]) => {
   return pr.title === null ? `Opened ${label}` : `Opened ${label}: ${pr.title}`;
 };
 
-const detailOf = (outcome: Outcome, { parts, reason }: Transcript) => {
+const detailOf = (outcome: RunNoticeOutcome, { parts, reason }: Transcript) => {
   const report = lineOf(latest(parts, "Report")?.summary);
   const text = lineOf(latest(parts, "Text")?.text);
   switch (outcome) {
@@ -99,25 +60,15 @@ const detailOf = (outcome: Outcome, { parts, reason }: Transcript) => {
   }
 };
 
-export const runNotice = (
-  { run, outcome }: RunChange,
+export const runNoticePath = (runId: AgentRunId) => `/agents?run=${runId}`;
+
+export const runNoticeText = (
+  run: Pick<RunView, "harness" | "title">,
+  outcome: RunNoticeOutcome,
   transcript: Transcript | null
-): Notice => ({
-  id: `agent:${run.id}:${outcome}:${run.updatedAt.getTime()}`,
-  reason: "agent",
-  delivery: "native",
-  inApp: true,
-  at: run.updatedAt,
+) => ({
   title: `${HARNESS_INFO[run.harness].name} ${HEADLINE[outcome]} · ${run.title}`,
   body:
     (transcript === null ? null : detailOf(outcome, transcript)) ??
     FALLBACK[outcome],
-  path: `/agents?run=${run.id}`,
-  place:
-    run.source._tag === "ChatThread"
-      ? {
-          conversationId: run.source.conversationId,
-          threadRootId: run.source.threadRootId,
-        }
-      : null,
 });
