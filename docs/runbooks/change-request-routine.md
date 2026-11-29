@@ -23,7 +23,7 @@ A rehearsal on the default environment (no Docker) took about 70 s for the hook'
 
 ## Who can use it
 
-Workspaces with the boolean `change_requests` feature in Autumn see the icon. Grant it from the Autumn dashboard (customer → add balance → Change requests) or `POST /v1/balances/create { customer_id: <org id>, feature_id: "change_requests" }`. The server caches the check for a minute; the app checks once per load.
+Workspaces with the boolean `change_requests` feature in Autumn see the icon. Grant it from the Autumn dashboard (customer → add balance → Change requests) or `POST /v1/balances/create { customer_id: <org id>, feature_id: "change_requests" }`. The server caches the check for a minute; the app checks once per load. The popover also opens with ⌘E.
 
 Turning it off for everyone: regenerate the routine token, or unset `CLAUDE_ROUTINE_TOKEN`.
 
