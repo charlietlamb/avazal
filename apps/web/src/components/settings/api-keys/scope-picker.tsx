@@ -1,5 +1,6 @@
 import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
+import { cn } from "@avazal/ui/lib/utils";
 import {
   levelOf,
   SCOPE_AREAS,
@@ -11,17 +12,26 @@ import {
 } from "@/workspace-features/use-workspace-features";
 
 export function ScopePicker({
+  legend = "Permissions",
+  legendHidden = false,
   onChange,
   value,
 }: {
+  readonly legend?: string;
+  readonly legendHidden?: boolean;
   readonly onChange: (scopes: AgentScope[]) => void;
   readonly value: readonly AgentScope[];
 }) {
   const features = useWorkspaceFeatures();
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 font-medium text-[13px] text-ink">
-        Permissions
+    <fieldset className="flex min-w-0 flex-col gap-2">
+      <legend
+        className={cn(
+          "mb-2 font-medium text-[13px] text-ink",
+          legendHidden && "sr-only"
+        )}
+      >
+        {legend}
       </legend>
       <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle">
         {SCOPE_AREAS.filter((area) => appShown(features, area.area)).map(

@@ -31,6 +31,8 @@ const VIA = /^via /;
 const TEAMMATE = /That’s a teammate’s name/;
 const REMOVE = "Remove upload";
 const ON_ANY = /On any of your connections/;
+const EVERYONE = /^Everyone in /;
+const CHANNEL = "general";
 const UPLOAD = fileURLToPath(
   new URL("../fixtures/new-tab-backgrounds/bright-sky.jpg", import.meta.url)
 );
@@ -152,6 +154,51 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByText(POST_AS_YOU)).toHaveCount(0);
       await expect(dialog(page).getByText(VIA)).toBeVisible();
       await shot(page, info, "preview-as-me", theme);
+    });
+
+    test(`can, in and prompted by sit inline · ${theme}`, async ({
+      page,
+    }, info) => {
+      await newIdentity(page, { bot: bot(ALL_SCOPES) });
+      const rows = dialog(page).getByRole("group", { name: "Can" });
+      await rows.scrollIntoViewIfNeeded();
+      await expect(rows.getByRole("button", { name: "Read" })).not.toHaveCount(
+        0
+      );
+      await expect(
+        dialog(page).getByRole("button", { exact: true, name: "In" })
+      ).toHaveCount(0);
+      await shot(page, info, "rows-can", theme);
+      await dialog(page)
+        .getByRole("button", { name: "Only you" })
+        .scrollIntoViewIfNeeded();
+      await shot(page, info, "rows-default", theme);
+
+      await dialog(page)
+        .getByRole("button", { name: "Chosen channels" })
+        .click();
+      await dialog(page).getByRole("button", { name: "Add channels" }).click();
+      const find = page.getByPlaceholder("Find a channel");
+      await find.fill(CHANNEL);
+      await expect(page.getByRole("dialog").last()).toHaveCSS("opacity", "1");
+      await shot(page, info, "rows-channel-search", theme);
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Escape");
+      const chip = dialog(page).getByRole("button", {
+        name: `Remove #${CHANNEL}`,
+      });
+      await expect(chip).toBeVisible();
+      await dialog(page).getByRole("button", { name: EVERYONE }).click();
+      await expect(find).toHaveCount(0);
+      await shot(page, info, "rows-channels", theme);
+
+      await chip.click();
+      await dialog(page)
+        .getByRole("button", { name: "Create identity" })
+        .click();
+      await expect(
+        dialog(page).getByText("Pick at least one channel.")
+      ).toBeVisible();
     });
 
     test(`missing permission preview offers a reinstall · ${theme}`, async ({
