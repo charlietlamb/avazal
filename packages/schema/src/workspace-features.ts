@@ -5,7 +5,7 @@ import {
   HttpApiMiddleware,
   HttpApiSchema,
 } from "@effect/platform";
-import { Schema } from "effect";
+import { Array as Arr, Record, Schema } from "effect";
 import { AccessPending, NoOrganization } from "./errors";
 import { Authentication, CurrentMember } from "./principal";
 
@@ -23,12 +23,11 @@ export const WorkspaceFeatures = Schema.Record({
 });
 export type WorkspaceFeatures = typeof WorkspaceFeatures.Type;
 
-export const FEATURES_OFF: WorkspaceFeatures = {
-  gmail: false,
-  calendar: false,
-  assistant: false,
-  triggers: false,
-};
+export const FEATURES_OFF = Schema.decodeUnknownSync(WorkspaceFeatures)(
+  Record.fromEntries(
+    Arr.map(WorkspaceFeature.literals, (feature) => [feature, false] as const)
+  )
+);
 
 export class FeatureOff extends Schema.TaggedError<FeatureOff>()(
   "FeatureOff",
@@ -41,46 +40,40 @@ export class FeatureOff extends Schema.TaggedError<FeatureOff>()(
   HttpApiSchema.annotations({ status: 403 })
 ) {}
 
+const FeatureAccessFailure = Schema.Union(
+  HttpApiError.Unauthorized,
+  NoOrganization,
+  AccessPending,
+  FeatureOff
+);
+
 const featureAccess = {
-  failure: Schema.Union(
-    HttpApiError.Unauthorized,
-    NoOrganization,
-    AccessPending,
-    FeatureOff
-  ),
+  failure: FeatureAccessFailure,
   provides: CurrentMember,
 } as const;
 
-export class GmailAccess extends HttpApiMiddleware.Tag<GmailAccess>()(
-  "GmailAccess",
-  featureAccess
-) {}
+export interface FeatureAccessService {
+  readonly [HttpApiMiddleware.TypeId]: {
+    readonly provides: CurrentMember;
+    readonly failure: typeof FeatureAccessFailure.Type;
+    readonly failureContext: never;
+  };
+}
 
-export class CalendarAccess extends HttpApiMiddleware.Tag<CalendarAccess>()(
-  "CalendarAccess",
-  featureAccess
-) {}
+const accessTag = (feature: WorkspaceFeature) =>
+  HttpApiMiddleware.Tag<FeatureAccessService>()(
+    `FeatureAccess/${feature}`,
+    featureAccess
+  );
 
-export class AssistantAccess extends HttpApiMiddleware.Tag<AssistantAccess>()(
-  "AssistantAccess",
-  featureAccess
-) {}
+export type FeatureAccessTag = ReturnType<typeof accessTag>;
 
-export class TriggersAccess extends HttpApiMiddleware.Tag<TriggersAccess>()(
-  "TriggersAccess",
-  featureAccess
-) {}
+const FEATURE_ACCESS = Record.map(FEATURES_OFF, (_, feature) =>
+  accessTag(feature)
+);
 
-const FEATURE_ACCESS = {
-  gmail: GmailAccess,
-  calendar: CalendarAccess,
-  assistant: AssistantAccess,
-  triggers: TriggersAccess,
-} as const satisfies Record<WorkspaceFeature, unknown>;
-
-export const FeatureAccess = <const F extends WorkspaceFeature>(
-  feature: F
-): (typeof FEATURE_ACCESS)[F] => FEATURE_ACCESS[feature];
+export const FeatureAccess = (feature: WorkspaceFeature): FeatureAccessTag =>
+  FEATURE_ACCESS[feature];
 
 export class WorkspaceFeaturesApi extends HttpApiGroup.make("workspaceFeatures")
   .add(

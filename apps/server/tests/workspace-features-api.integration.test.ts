@@ -67,4 +67,29 @@ it.live(apiWithoutWorker(), 60_000)("workspace features api", (it) => {
       expect(statusOf(yield* call(AI_SETTINGS))).toBe(200);
     }).pipe(Effect.scoped)
   );
+
+  it.effect("refuses assistant routes when the assistant is off", () =>
+    Effect.gen(function* () {
+      const call = yield* memberWithout("no-assistant", ["assistant"]);
+
+      const owed = yield* call("/v1/assistant/owed");
+      expect(owed.status).toBe(403);
+      expect(owed.body._tag).toBe("FeatureOff");
+      expect(owed.body.feature).toBe("assistant");
+      expect(statusOf(yield* call("/v1/triggers"))).toBe(200);
+      expect(statusOf(yield* call(AI_SETTINGS))).toBe(200);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("refuses trigger routes when triggers are off", () =>
+    Effect.gen(function* () {
+      const call = yield* memberWithout("no-triggers", ["triggers"]);
+
+      const triggers = yield* call("/v1/triggers");
+      expect(triggers.status).toBe(403);
+      expect(triggers.body._tag).toBe("FeatureOff");
+      expect(triggers.body.feature).toBe("triggers");
+      expect(statusOf(yield* call("/v1/assistant/owed"))).toBe(200);
+    }).pipe(Effect.scoped)
+  );
 });
