@@ -3,6 +3,7 @@ import { CHAT_STATE } from "../chat";
 import { layoutScore, recordShifts, settle, takeShifts } from "../layout-shift";
 import {
   disconnectSlack,
+  disconnectSlackOf,
   SLACK,
   SLACK_CONTROL,
   SYNC_TIMEOUT_MS,
@@ -33,6 +34,7 @@ const MOUNTED_ROWS = 200;
 const TICK_MS = 10_000;
 const CONSENT = "Let Avazal edit Slack lists as you.";
 const LIST_LINK = /conversation=.*panel=list/;
+const COMPLETED_TAB = /^Completed/;
 const WEB_MODE = process.env.E2E_WEB_MODE ?? "dev";
 
 let seed: SharedSeed;
@@ -120,17 +122,13 @@ test("SP-02 SP-19 P0: a member opens the list link and ticks an item into Slack 
 test("SP-16: a teammate without a Slack token is asked once, then the held edit lands in Slack", async ({
   browser,
 }) => {
-  test.fixme(
-    true,
-    "needs the Slack fake's /consent-as control route in stack-slack-fake.ts"
-  );
   const { page } = await teammate(browser, "sp16");
   await page.goto(`/o/lst_${seed.list.id}`);
   const row = rowOf(page, ITEMS[1]);
   await expect(row).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
 
   await row.getByRole("button", { name: "Mark done" }).click();
-  const dialog = page.getByRole("alertdialog", { name: CONSENT });
+  const dialog = page.getByRole("dialog", { name: CONSENT });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("then the item is marked done");
   await dialog.getByRole("button", { name: "Not now" }).click();
@@ -151,9 +149,12 @@ test("SP-16: a teammate without a Slack token is asked once, then the held edit 
       timeout: SYNC_TIMEOUT_MS,
     })
     .toBe(true);
-  await expect(rowOf(page, ITEMS[1])).toHaveAttribute("data-done", "", {
+  await expect(rowOf(page, ITEMS[1])).toHaveCount(0, {
     timeout: SYNC_TIMEOUT_MS,
   });
+  await page.getByRole("tab", { name: COMPLETED_TAB }).click();
+  await expect(rowOf(page, ITEMS[1])).toHaveAttribute("data-done", "");
+  await disconnectSlackOf(page);
   await page.context().close();
 });
 
