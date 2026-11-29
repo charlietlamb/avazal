@@ -1,0 +1,13 @@
+apps/web/e2e/design-specs/todo-pane-hover-fuzz.spec.ts
+apps/web/src/components/dev/todo-sheet/todo-sheet-scenes.ts
+apps/web/src/components/dev/todo-sheet/todo-sheet-schemas.ts
+apps/web/src/components/tasks/cells/cell-look.ts
+apps/web/src/components/tasks/cells/choice-chip.tsx
+apps/web/src/components/tasks/cells/field-cell.tsx
+apps/web/src/components/tasks/menus/picker-menu.test.ts
+apps/web/src/components/tasks/menus/picker-menu.tsx
+apps/web/src/components/tasks/pane/task-pane-fields.test.tsx
+apps/web/src/components/tasks/pane/task-pane-fields.tsx
+apps/web/src/tasks/cells/shown-value.test.ts
+apps/web/src/tasks/cells/shown-value.ts
+docs/design/side-panes-spec.md
