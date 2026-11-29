@@ -107,11 +107,15 @@ const membership = (
 
 const readCursor = (
   conversationId: ExternalId,
-  lastRead: string | undefined,
+  conversation: SlackConversation,
   self: ExternalId
 ): readonly ChatChange[] => {
+  const lastRead = conversation.last_read;
   const messageId =
-    lastRead === undefined || isUnreadTs(lastRead) ? null : toId(lastRead);
+    lastRead === undefined ||
+    (conversation.is_member === false && isUnreadTs(lastRead))
+      ? null
+      : toId(lastRead);
   return messageId === null || !isTs(messageId)
     ? []
     : [
@@ -141,6 +145,6 @@ export const conversationChanges = (
       conversation: conversationFields(externalId, conversation, self),
     },
     ...membership(externalId, conversation, self, at),
-    ...readCursor(externalId, conversation.last_read, self),
+    ...readCursor(externalId, conversation, self),
   ];
 };
