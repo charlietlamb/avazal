@@ -28,6 +28,7 @@ const fridaySchedule = (id: string, ownerId: string) => ({
   prompt: "Summarise this week's bugs.",
   routes: [],
   scope: "team",
+  suggested: false,
   when: { _tag: "Schedule", at: "16:00", days: ["friday"], reads: [] },
 });
 
