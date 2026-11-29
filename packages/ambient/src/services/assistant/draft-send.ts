@@ -4,7 +4,6 @@ import { ChatDrafts } from "@avazal/chat/repositories/messages/chat-drafts";
 import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
 import type { WriteNotFound } from "@avazal/chat-sync/services/writes/write-context";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
-import { stepKeys } from "@avazal/schema/ambient/step-keys";
 import {
   TrackingNotFound,
   type TrackingView,
@@ -14,23 +13,16 @@ import {
   plainText,
 } from "@avazal/schema/chat/messages/rich-text";
 import type { Member } from "@avazal/schema/principal";
-import type { BotMessage } from "@avazal/schema/slack/messages";
 import { Clock, Context, Effect, Layer, Option } from "effect";
+import { draftFailedDm, draftSentDm } from "../../domain/assistant/draft-dm";
+import { draftRefOf } from "../../domain/assistant/draft-id";
 import {
-  type DraftDmText,
-  draftFailedDm,
-  draftSentDm,
-} from "../../domain/assistant/draft-dm";
-import { draftRefOf, trackingKey } from "../../domain/assistant/draft-id";
-import {
-  type DraftPlace,
   ShipmentStore,
   ShipmentStoreLive,
 } from "../../repositories/assistant/shipment-store";
-import {
-  ReceiptStore,
-  type StoredReceipt,
-} from "../../repositories/receipt-store";
+import { ReceiptStore } from "../../repositories/receipt-store";
+import { draftDmUpdateOf } from "./draft-dm-update";
+import { draftNoticeOf, noDraft } from "./draft-notice";
 import { Tracking } from "./tracking";
 
 export interface DraftSendInput {
@@ -50,91 +42,26 @@ export class DraftSend extends Context.Tag("@avazal/ambient/DraftSend")<
   DraftSendShape
 >() {}
 
-const notFound = (message: string) => new TrackingNotFound({ message });
-
 const ANY_SOURCE = ["assistant", "avazal", "slack"] as const;
 const ASSISTANT_ONLY = ["assistant"] as const;
-
-const ownsNotice = (receipt: StoredReceipt, member: Member, draftId: string) =>
-  receipt.effect._tag === "Notify" &&
-  receipt.effect.template === "draft_ready" &&
-  receipt.effect.who === member.memberId &&
-  receipt.effect.draftId === draftId;
 
 export const DraftSendLive = Layer.effect(
   DraftSend,
   Effect.gen(function* () {
-    const receipts = yield* ReceiptStore;
     const store = yield* ShipmentStore;
     const drafts = yield* ChatDrafts;
     const writes = yield* ChatWrites;
     const tracking = yield* Tracking;
-    const surfaces = yield* Effect.serviceOption(SlackSurfaces);
-
-    const updateDm = (
-      receipt: StoredReceipt,
-      place: DraftPlace,
-      draft: Omit<DraftDmText, "facts">,
-      render: (draft: DraftDmText) => BotMessage
-    ) => {
-      const { effect } = receipt;
-      if (
-        Option.isNone(surfaces) ||
-        effect._tag !== "Notify" ||
-        effect.dmChannel === undefined ||
-        effect.dmTs === undefined
-      ) {
-        return Effect.void;
-      }
-      const ref = {
-        workspaceId: place.workspaceId,
-        channel: effect.dmChannel,
-        ts: effect.dmTs,
-      };
-      return Effect.flatMap(
-        store.dmFacts(receipt.organizationId, draft.ask),
-        Option.match({
-          onNone: () => Effect.logInfo("draft DM facts missing"),
-          onSome: (facts) =>
-            surfaces.value
-              .updateBlocks(ref, render({ ...draft, facts }))
-              .pipe(
-                Effect.catchAll((error) =>
-                  Effect.logWarning("draft DM not updated", error)
-                )
-              ),
-        })
-      );
-    };
-
-    const notice = (member: Member, ask: MessageRef, draftId: string) =>
-      Effect.flatMap(
-        Option.match(draftRefOf(draftId), {
-          onNone: () => Effect.succeed(Option.none<StoredReceipt>()),
-          onSome: (ref) =>
-            receipts.atStep(
-              member.organizationId,
-              stepKeys.draft(trackingKey(ask), ref.shipment)
-            ),
-        }),
-        (found) =>
-          Option.match(
-            Option.filter(found, (receipt) =>
-              ownsNotice(receipt, member, draftId)
-            ),
-            {
-              onNone: () =>
-                Effect.fail(notFound("There's no drafted reply with that id.")),
-              onSome: Effect.succeed,
-            }
-          )
-      );
+    const notice = draftNoticeOf(yield* ReceiptStore);
+    const updateDm = draftDmUpdateOf(
+      store,
+      yield* Effect.serviceOption(SlackSurfaces)
+    );
 
     const send = (member: Member, input: DraftSendInput) =>
       Effect.gen(function* () {
         const ref = yield* Option.match(draftRefOf(input.draftId), {
-          onNone: () =>
-            Effect.fail(notFound("There's no drafted reply with that id.")),
+          onNone: () => Effect.fail(noDraft()),
           onSome: Effect.succeed,
         });
         const ask: MessageRef = {
@@ -142,12 +69,16 @@ export const DraftSendLive = Layer.effect(
           conversationId: ref.conversationId,
           id: ref.messageId,
         };
-        const receipt = yield* notice(member, ask, input.draftId);
+        const receipt = yield* notice(member, ask, ref.shipment, input.draftId);
         const place = yield* Effect.flatMap(
           store.draftPlace(member.organizationId, ask, member.memberId),
           Option.match({
             onNone: () =>
-              Effect.fail(notFound("You're no longer in that conversation.")),
+              Effect.fail(
+                new TrackingNotFound({
+                  message: "You're no longer in that conversation.",
+                })
+              ),
             onSome: Effect.succeed,
           })
         );
@@ -166,7 +97,9 @@ export const DraftSendLive = Layer.effect(
           input.body === undefined ? ASSISTANT_ONLY : ANY_SOURCE
         );
         if (Option.isNone(taken)) {
-          return yield* notFound("That reply was already sent.");
+          return yield* new TrackingNotFound({
+            message: "That reply was already sent.",
+          });
         }
         const content =
           input.body === undefined ? taken.value : plainRichText(input.body);

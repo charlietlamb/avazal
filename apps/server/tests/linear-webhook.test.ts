@@ -82,8 +82,11 @@ test("an OAuthApp revoked delivery disconnects the workspace", () => {
 });
 
 test("a completed issue update yields its id and title, nothing else does", () => {
-  const completed = (data: Record<string, unknown>, action = "update") =>
-    completedIssue(bodyOf({ type: "Issue", action, data }));
+  const completed = (
+    data: Record<string, unknown>,
+    action = "update",
+    updatedFrom: Record<string, unknown> = { stateId: "state-started" }
+  ) => completedIssue(bodyOf({ type: "Issue", action, data, updatedFrom }));
   expect(
     completed({ id: "i1", title: "Fix export", state: { type: "completed" } })
   ).toEqual({
@@ -93,6 +96,16 @@ test("a completed issue update yields its id and title, nothing else does", () =
   });
   expect(completed({ id: "i1", state: { type: "started" } })).toBeNull();
   expect(completed({ id: "i1" })).toBeNull();
+  expect(
+    completed(
+      { id: "i1", title: "Renamed", state: { type: "completed" } },
+      "update",
+      { title: "Fix export" }
+    )
+  ).toBeNull();
+  expect(
+    completed({ id: "i1", state: { type: "completed" } }, "update", {})
+  ).toBeNull();
   expect(
     completed({ id: "i1", state: { type: "completed" } }, "remove")
   ).toBeNull();

@@ -18,6 +18,9 @@ const Envelope = Schema.parseJson(
         ),
       })
     ),
+    updatedFrom: Schema.optional(
+      Schema.Struct({ stateId: Schema.optional(Schema.NullOr(Schema.String)) })
+    ),
   })
 );
 
@@ -32,11 +35,12 @@ export const isLinearRevocation = (delivery: {
 export const completedIssue = (body: Uint8Array) =>
   Either.match(parseEnvelope(new TextDecoder().decode(body)), {
     onLeft: () => null,
-    onRight: ({ type, action, organizationId, data }) =>
+    onRight: ({ type, action, organizationId, data, updatedFrom }) =>
       type === "Issue" &&
       action === "update" &&
       data?.id !== undefined &&
-      data.state?.type === "completed"
+      data.state?.type === "completed" &&
+      updatedFrom?.stateId !== undefined
         ? {
             linearOrganizationId: organizationId,
             issueId: data.id,
