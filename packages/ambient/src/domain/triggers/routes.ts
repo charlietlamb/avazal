@@ -1,10 +1,11 @@
+import type { StartSnapshot } from "@avazal/agents/repositories/run-store";
 import { canSee, isShared, type Rosters } from "@avazal/chat/domain/rosters";
 import type {
   ReportRoute,
   Trigger,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { ConversationId } from "@avazal/schema/chat/ids";
-import type { RunApprovals, RunPlace } from "@avazal/schema/principal";
+import type { RunPlace } from "@avazal/schema/principal";
 import { Array as Arr, Option, Schema } from "effect";
 
 export interface Fire {
@@ -41,9 +42,16 @@ type RoutedTrigger = Pick<Trigger, "agent" | "routes" | "when">;
 
 interface Setting {
   readonly agent: Trigger["agent"];
+  readonly declared: readonly string[];
+  readonly matched: boolean;
   readonly rosters: Rosters;
   readonly source: string | null;
-  readonly when: Trigger["when"];
+}
+
+export interface RouteSnapshot {
+  readonly reads: readonly string[] | null;
+  readonly routes: readonly ReportRoute[];
+  readonly source: string | null;
 }
 
 const TITLE_CODE_POINTS = 200;
@@ -85,17 +93,17 @@ const effective = (
 const declaredReads = (when: Trigger["when"]) =>
   when._tag === "Schedule" ? when.reads.map(String) : [];
 
-const sourceReads = ({ source, when }: Setting) =>
-  when._tag === "Message" && source !== null ? [source] : [];
+const sourceReads = ({ source, matched }: Setting) =>
+  matched && source !== null ? [source] : [];
 
 const postReads = (setting: Setting) => [
   ...sourceReads(setting),
-  ...declaredReads(setting.when),
+  ...setting.declared,
 ];
 
 const listReads = (setting: Setting) =>
   setting.source !== null && isSharedId(setting.rosters, setting.source)
-    ? declaredReads(setting.when)
+    ? setting.declared
     : postReads(setting);
 
 const mustAsk = ({ agent, rosters }: Setting, destination: string) =>
@@ -105,7 +113,7 @@ const threadRoute = (
   route: Extract<ReportRoute, { readonly _tag: "Thread" }>,
   setting: Setting
 ) => {
-  if (setting.source === null || setting.when._tag !== "Message") {
+  if (setting.source === null || !setting.matched) {
     return effective(route, "dropped", { _tag: "NoThread" });
   }
   if (route.mode === "draft") {
@@ -194,9 +202,10 @@ export const approvalsFor = (
 ): Approvals => {
   const setting: Setting = {
     agent: trigger.agent,
+    declared: declaredReads(trigger.when),
+    matched: trigger.when._tag === "Message",
     rosters,
     source: fire.source,
-    when: trigger.when,
   };
   const routes = trigger.routes.map((route) => effectiveRoute(route, setting));
   const destinations = destinationsOf(routes);
@@ -207,7 +216,7 @@ export const approvalsFor = (
       : [],
     reads: unique([
       ...sourceReads(setting),
-      ...declaredReads(trigger.when).filter((read) =>
+      ...setting.declared.filter((read) =>
         destinations.every((destination) =>
           canSeeId(rosters, read, destination)
         )
@@ -250,7 +259,7 @@ export const runApprovalsOf = (
   trigger: RoutedTrigger,
   fire: ThreadFire,
   rosters: Rosters
-): RunApprovals => {
+): StartSnapshot => {
   const approvals = approvalsFor(trigger, fire, rosters);
   const confined =
     approvals.preapproved.length > 0 ||
@@ -263,20 +272,45 @@ export const runApprovalsOf = (
     reads: confined
       ? Arr.getSomes(approvals.reads.map((read) => conversationIdOf(read)))
       : null,
+    routes: approvals.routes
+      .filter(observed)
+      .map(({ route }) =>
+        route._tag === "Channel" ? { ...route, mode: "draft" as const } : route
+      ),
   };
 };
+
+const observed = ({ effect, route }: EffectiveRoute) =>
+  effect === "list" || (effect === "draft" && route._tag === "Channel");
 
 export const routesFor = (
   routes: readonly EffectiveRoute[],
   report: string
 ): readonly ReportRoute[] =>
-  report.trim() === ""
-    ? []
-    : routes.flatMap(({ effect, route }) =>
-        effect === "list" || (effect === "draft" && route._tag === "Channel")
-          ? [route]
-          : []
-      );
+  report.trim() === "" ? [] : routes.filter(observed).map(({ route }) => route);
+
+export const snapshotPlaces = ({ reads, routes, source }: RouteSnapshot) =>
+  unique([
+    ...(source === null ? [] : [source]),
+    ...(reads ?? []),
+    ...routes.flatMap((route) =>
+      route._tag === "Thread" ? [] : [route.conversationId]
+    ),
+  ]);
+
+export const settledEffects = (
+  snapshot: RouteSnapshot,
+  rosters: Rosters
+): readonly EffectiveRoute[] => {
+  const setting: Setting = {
+    agent: null,
+    declared: (snapshot.reads ?? []).filter((read) => read !== snapshot.source),
+    matched: snapshot.source !== null,
+    rosters,
+    source: snapshot.source,
+  };
+  return snapshot.routes.map((route) => effectiveRoute(route, setting));
+};
 
 const firstLine = (report: string) =>
   report
