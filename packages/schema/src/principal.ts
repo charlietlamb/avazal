@@ -78,6 +78,12 @@ export const Member = Schema.TaggedStruct("Member", {
 });
 export type Member = typeof Member.Type;
 
+export const Guest = Schema.TaggedStruct("Guest", { userId: UserId });
+export type Guest = typeof Guest.Type;
+
+export const Principal = Schema.Union(Member, Guest);
+export type Principal = typeof Principal.Type;
+
 export class CurrentMember extends Context.Tag("@avazal/schema/CurrentMember")<
   CurrentMember,
   Member
