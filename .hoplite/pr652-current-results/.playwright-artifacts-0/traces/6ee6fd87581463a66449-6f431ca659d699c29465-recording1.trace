@@ -1,0 +1,31 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1795989507955,"monotonicTime":15308.088,"sdkLanguage":"javascript","title":"44-todo-document-picker.spec.ts:42 › picker latency with 250ms Slack and 250ms files"}
+{"type":"before","callId":"jczy@42","startTime":15586.685,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"jczy@42","time":15595.76,"message":"→ GET http://127.0.0.1:36011/v1/chat/workspaces"}
+{"type":"log","callId":"jczy@42","time":15595.773,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"jczy@42","time":15595.778,"message":"  accept: */*"}
+{"type":"log","callId":"jczy@42","time":15595.782,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"jczy@42","time":15595.785,"message":"  cookie: avazal.session_token=ko64Vz4TzzVaAp3tmLPt9w1PdAbZRrVj.1rcsHASuiH83icQ3jokrFToU2ypTa0S56S8UGCd0zvg%3D; avazal.session_token_multi-ko64vz4tzzvaap3tmlpt9w1pdabzrrvj=ko64Vz4TzzVaAp3tmLPt9w1PdAbZRrVj.1rcsHASuiH83icQ3jokrFToU2ypTa0S56S8UGCd0zvg%3D"}
+{"type":"log","callId":"jczy@42","time":15641.782,"message":"← 401 Unauthorized"}
+{"type":"log","callId":"jczy@42","time":15641.795,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"jczy@42","time":15641.801,"message":"  content-length: 0"}
+{"type":"log","callId":"jczy@42","time":15641.812,"message":"  date: Sun, 29 Nov 2026 21:58:28 GMT"}
+{"type":"log","callId":"jczy@42","time":15641.819,"message":"  server-timing: app;dur=15.7, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"jczy@42","time":15641.823,"message":"  x-trace-id: c6500412c8e57e1c1febbc89d4aef001"}
+{"type":"log","callId":"jczy@42","time":15641.826,"message":"  connection: keep-alive"}
+{"type":"log","callId":"jczy@42","time":15645.543,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"jczy@42","endTime":15645.733,"result":{"response":{"url":"http://127.0.0.1:36011/v1/chat/workspaces","status":401,"statusText":"Unauthorized","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"0"},{"name":"date","value":"Sun, 29 Nov 2026 21:58:28 GMT"},{"name":"server-timing","value":"app;dur=15.7, slack;dur=0;desc=\"0 calls\""},{"name":"x-trace-id","value":"c6500412c8e57e1c1febbc89d4aef001"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":36011},"timing":{"startTime":1795989508240,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":0,"secureConnectionStart":-1,"connectEnd":3.856999999999971,"requestStart":3.856999999999971,"responseStart":44.550999999999476},"responseEndTiming":47.86700000000019,"fetchUid":"05086902d903e39b74651a9774adb3da"}}}
+{"type":"before","callId":"jczy@45","startTime":15650.523,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"jczy@45","time":15654.479,"message":"→ GET http://127.0.0.1:36011/v1/chat/workspaces"}
+{"type":"log","callId":"jczy@45","time":15654.488,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"jczy@45","time":15654.491,"message":"  accept: */*"}
+{"type":"log","callId":"jczy@45","time":15654.494,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"jczy@45","time":15654.496,"message":"  cookie: avazal.session_token=ko64Vz4TzzVaAp3tmLPt9w1PdAbZRrVj.1rcsHASuiH83icQ3jokrFToU2ypTa0S56S8UGCd0zvg%3D; avazal.session_token_multi-ko64vz4tzzvaap3tmlpt9w1pdabzrrvj=ko64Vz4TzzVaAp3tmLPt9w1PdAbZRrVj.1rcsHASuiH83icQ3jokrFToU2ypTa0S56S8UGCd0zvg%3D"}
+{"type":"log","callId":"jczy@45","time":15699.131,"message":"← 401 Unauthorized"}
+{"type":"log","callId":"jczy@45","time":15699.141,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"jczy@45","time":15699.145,"message":"  content-length: 0"}
+{"type":"log","callId":"jczy@45","time":15699.148,"message":"  date: Sun, 29 Nov 2026 21:58:28 GMT"}
+{"type":"log","callId":"jczy@45","time":15699.15,"message":"  server-timing: app;dur=23.7, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"jczy@45","time":15699.152,"message":"  x-trace-id: 233a47c4907a418c9705a95441dbd701"}
+{"type":"log","callId":"jczy@45","time":15699.154,"message":"  connection: keep-alive"}
+{"type":"log","callId":"jczy@45","time":15699.157,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"jczy@45","endTime":15699.241,"result":{"response":{"url":"http://127.0.0.1:36011/v1/chat/workspaces","status":401,"statusText":"Unauthorized","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"0"},{"name":"date","value":"Sun, 29 Nov 2026 21:58:28 GMT"},{"name":"server-timing","value":"app;dur=23.7, slack;dur=0;desc=\"0 calls\""},{"name":"x-trace-id","value":"233a47c4907a418c9705a95441dbd701"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":36011},"timing":{"startTime":1795989508300,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":-1,"secureConnectionStart":-1,"connectEnd":-1,"requestStart":1.3179999999993015,"responseStart":45.26900000000023},"responseEndTiming":45.498999999999796,"fetchUid":"668182cd29a4a015b07e40444ff7c6b7"}}}

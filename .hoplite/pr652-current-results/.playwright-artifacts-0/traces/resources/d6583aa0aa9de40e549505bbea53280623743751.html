@@ -1,0 +1,158 @@
+<!DOCTYPE html><html class="antialiased" lang="en"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="/@tanstack-start/styles.css?routes=__root__%2C%2F_authed%2C%2F_authed%2F" data-tanstack-router-dev-styles="true" data-precedence="default"/><title>Avazal</title><meta name="description" content="The agentic workspace for engineering teams."/><link rel="modulepreload" href="/@id/virtual:tanstack-start-dev-client-entry" fetchPriority="low"/><link rel="preload" href="/@fs/tmp/hoplite/workspace/node_modules/.bun/@fontsource-variable+geist-mono@5.2.8/node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin="anonymous"/><link rel="icon" type="image/svg+xml" href="/favicon.svg"/><style>@font-face{font-family:"Geist Mono Variable";font-style:normal;font-display:optional;font-weight:100 900;src:url(/@fs/tmp/hoplite/workspace/node_modules/.bun/@fontsource-variable+geist-mono@5.2.8/node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Geist Mono Variable";font-style:normal;font-display:optional;font-weight:100 900;src:url(/@fs/tmp/hoplite/workspace/node_modules/.bun/@fontsource-variable+geist-mono@5.2.8/node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-ext-wght-normal.woff2) format("woff2-variations");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Inter Variable";font-style:normal;font-display:optional;font-weight:100 900;src:url(/@fs/tmp/hoplite/workspace/node_modules/.bun/@fontsource-variable+inter@5.3.0/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Inter Variable";font-style:normal;font-display:optional;font-weight:100 900;src:url(/@fs/tmp/hoplite/workspace/node_modules/.bun/@fontsource-variable+inter@5.3.0/node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2) format("woff2-variations");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}</style><script>try{var t=localStorage.getItem("theme");if(["aubergine","dracula","github-dark","gruvbox-dark","kanagawa","midnight","monokai","night-owl","nord","rose-pine","tokyo-night","ultramarine-flood","ayu-light","catppuccin-latte","everforest-light","github-light","rose-pine-dawn","solarized-light","ultramarine"].includes(t))document.documentElement.dataset.theme=t}catch(e){}</script></head><body><script>((e,i,s,u,m,a,l,h)=>{let d=document.documentElement,w=["light","dark"];function p(n){(Array.isArray(e)?e:[e]).forEach(y=>{let k=y==="class",S=k&&a?m.map(f=>a[f]||f):m;k?(d.classList.remove(...S),d.classList.add(a&&a[n]?a[n]:n)):d.setAttribute(y,n)}),R(n)}function R(n){h&&w.includes(n)&&(d.style.colorScheme=n)}function c(){return window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}if(u)p(u);else try{let n=localStorage.getItem(i)||s,y=l&&n==="system"?c():n;p(y)}catch(n){}})("class","theme","system",null,["light","dark","aubergine","dracula","github-dark","gruvbox-dark","kanagawa","midnight","monokai","night-owl","nord","rose-pine","tokyo-night","ultramarine-flood","ayu-light","catppuccin-latte","everforest-light","github-light","rose-pine-dawn","solarized-light","ultramarine"],{"light":"light","dark":"dark","aubergine":"dark","dracula":"dark","github-dark":"dark","gruvbox-dark":"dark","kanagawa":"dark","midnight":"dark","monokai":"dark","night-owl":"dark","nord":"dark","rose-pine":"dark","tokyo-night":"dark","ultramarine-flood":"dark","ayu-light":"light","catppuccin-latte":"light","everforest-light":"light","github-light":"light","rose-pine-dawn":"light","solarized-light":"light","ultramarine":"light"},true,true)</script><!--$--><main class="relative isolate flex min-h-svh flex-col bg-panel text-foreground" data-landing="true"><div class="absolute inset-x-0 top-0 h-svh"><div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden" data-design="new-tab-backdrop"><div aria-hidden="true" class="pointer-events-none overflow-hidden bg-panel text-primary absolute inset-0" data-design="glow-dither"><canvas class="absolute top-0 left-0 [image-rendering:pixelated]"></canvas><script>try{((kit, source) => {
+	const canvas = document.currentScript?.previousElementSibling;
+	if (canvas instanceof HTMLCanvasElement && canvas.parentElement) {
+		kit().showDotScreen(canvas, source(canvas.parentElement), performance.now());
+	}
+})(() => {
+	const CELL = 2;
+	const BAYER = [
+		0,
+		8,
+		2,
+		10,
+		12,
+		4,
+		14,
+		6,
+		3,
+		11,
+		1,
+		9,
+		15,
+		7,
+		13,
+		5
+	];
+	const LEVEL = 35;
+	const DRIFT = .2;
+	const SPEED = .25;
+	const CLOUD = 24;
+	const MIN_LUM = 8;
+	const EXPOSURE = 1.2;
+	const SATURATION = 1.25;
+	const smoothstep = (value) => value * value * (3 - 2 * value);
+	const hash = (x, y, seed) => {
+		const s = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453;
+		return (s - Math.floor(s)) * 2 - 1;
+	};
+	const cloud = (field, cols, rows, seed) => {
+		const width = Math.ceil(cols / CLOUD) + 1;
+		const corners = Float64Array.from({ length: width * (Math.ceil(rows / CLOUD) + 1) }, (_, i) => hash(i % width, Math.floor(i / width), seed));
+		for (let i = 0; i < field.length; i++) {
+			const gx = i % cols / CLOUD;
+			const gy = Math.floor(i / cols) / CLOUD;
+			const corner = Math.floor(gy) * width + Math.floor(gx);
+			const fx = smoothstep(gx - Math.floor(gx));
+			const fy = smoothstep(gy - Math.floor(gy));
+			const top = (corners[corner] ?? 0) * (1 - fx) + (corners[corner + 1] ?? 0) * fx;
+			const bottom = (corners[corner + width] ?? 0) * (1 - fx) + (corners[corner + width + 1] ?? 0) * fx;
+			field[i] = top * (1 - fy) + bottom * fy;
+		}
+	};
+	const sampleDotScreen = (screen) => {
+		const { sampler, source } = screen;
+		const { width, height } = screen.pixels;
+		sampler.clearRect(0, 0, width, height);
+		source(sampler, width, height);
+		const cells = sampler.getImageData(0, 0, width, height).data;
+		for (let i = 0; i < screen.lum.length; i++) {
+			const rgb = cells.subarray(i * 4, i * 4 + 3);
+			const lum = .2126 * (rgb[0] ?? 0) + .7152 * (rgb[1] ?? 0) + .0722 * (rgb[2] ?? 0);
+			const hue = 1 / Math.max(lum, MIN_LUM);
+			for (let c = 0; c < 3; c++) {
+				const chroma = lum + ((rgb[c] ?? 0) - lum) * SATURATION;
+				screen.color[i * 3 + c] = Math.max(0, chroma * hue);
+			};
+			screen.lum[i] = lum * EXPOSURE / LEVEL;
+		}
+	};
+	const createDotScreen = (source, width, height) => {
+		const cols = Math.ceil(width / CELL);
+		const rows = Math.ceil(height / CELL);
+		const sampler = new OffscreenCanvas(cols, rows).getContext("2d", { willReadFrequently: true });
+		if (sampler === null) {
+			return null;
+		};
+		const count = cols * rows;
+		const screen = {
+			color: new Float32Array(count * 3),
+			flowA: new Float32Array(count),
+			flowB: new Float32Array(count),
+			lum: new Float32Array(count),
+			pixels: new ImageData(cols, rows),
+			sampler,
+			source,
+			threshold: new Float32Array(count)
+		};
+		for (let i = 0; i < count; i++) {
+			const x = i % cols;
+			const y = Math.floor(i / cols);
+			screen.threshold[i] = ((BAYER[y % 4 * 4 + x % 4] ?? 0) + .5) / 16;
+		};
+		cloud(screen.flowA, cols, rows, 1);
+		cloud(screen.flowB, cols, rows, 2);
+		screen.pixels.data.fill(255);
+		sampleDotScreen(screen);
+		return screen;
+	};
+	const paintDotScreen = (screen, seconds) => {
+		const out = screen.pixels.data;
+		const a = DRIFT * Math.cos(seconds * SPEED);
+		const b = DRIFT * Math.sin(seconds * SPEED);
+		for (let i = 0; i < screen.threshold.length; i++) {
+			const offset = (screen.threshold[i] ?? 0) + a * (screen.flowA[i] ?? 0) + b * (screen.flowB[i] ?? 0);
+			const lum = Math.floor((screen.lum[i] ?? 0) + offset) * LEVEL;
+			for (let c = 0; c < 3; c++) {
+				out[i * 4 + c] = (screen.color[i * 3 + c] ?? 0) * lum;
+			}
+		};
+		return screen.pixels;
+	};
+	const showDotScreen = (canvas, source, time) => {
+		const parent = canvas.parentElement;
+		const context = canvas.getContext("2d");
+		const screen = parent && createDotScreen(source, parent.clientWidth, parent.clientHeight);
+		if (!(screen && context)) {
+			return null;
+		};
+		canvas.width = screen.pixels.width;
+		canvas.height = screen.pixels.height;
+		canvas.style.width = `${screen.pixels.width * CELL}px`;
+		canvas.style.height = `${screen.pixels.height * CELL}px`;
+		context.putImageData(paintDotScreen(screen, time / 1e3), 0, 0);
+		return screen;
+	};
+	return {
+		paintDotScreen,
+		sampleDotScreen,
+		showDotScreen
+	};
+},(element) => {
+	const LIGHT_STRENGTH = .55;
+	const { backgroundColor: panel, color: primary } = getComputedStyle(element);
+	const dark = document.documentElement.classList.contains("dark");
+	const reach = dark ? .95 : .85;
+	return (context, cols, rows) => {
+		context.fillStyle = panel;
+		context.fillRect(0, 0, cols, rows);
+		context.setTransform(cols, 0, 0, rows, 0, 0);
+		const body = context.createRadialGradient(.5, -.15, 0, .5, -.15, reach);
+		body.addColorStop(dark ? .3 : .2, primary);
+		body.addColorStop(1, panel);
+		context.fillStyle = body;
+		context.globalAlpha = dark ? 1 : LIGHT_STRENGTH;
+		context.fillRect(0, 0, 1, 1);
+		context.globalAlpha = 1;
+		if (dark) {
+			const light = context.createRadialGradient(.5, -.15, 0, .5, -.15, .5);
+			light.addColorStop(0, "rgb(255 255 255 / 45%)");
+			light.addColorStop(1, "rgb(255 255 255 / 0%)");
+			context.fillStyle = light;
+			context.fillRect(0, 0, 1, 1);
+		};
+		context.setTransform(1, 0, 0, 1, 0, 0);
+	};
+})}catch{}</script></div><div class="absolute inset-0 bg-linear-to-b from-30% from-panel/0 via-55% via-panel/80 to-75% to-panel dark:via-65% dark:via-panel/70 dark:to-90%"></div></div></div><div aria-hidden="true" class="titlebar absolute inset-x-0 top-0 h-10"></div><div class="relative flex flex-1 flex-col px-6 sm:px-10"><section class="flex max-w-180 flex-1 flex-col items-start justify-center gap-11 py-16"><a aria-label="Avazal home" class="text-foreground transition-opacity hover:opacity-70 active" href="/" data-status="active" aria-current="page"><svg aria-hidden="true" class="size-7.5" fill="currentColor" viewBox="0 0 24 24"><path d="M9.75 1L14.25 1L16.75 3.5L14.25 5L15.25 6.25L14 7.5L10 7.5L8.75 6.25L9.75 5L7.25 3.5ZM20.4 4.55L22.65 8.45L21.74 11.86L19.19 10.45L18.6 11.94L16.9 11.48L14.9 8.02L15.35 6.31L16.94 6.55L16.99 3.64ZM22.65 15.55L20.4 19.45L16.99 20.36L16.94 17.45L15.35 17.69L14.9 15.98L16.9 12.52L18.6 12.06L19.19 13.55L21.74 12.14ZM14.25 23L9.75 23L7.25 20.5L9.75 19L8.75 17.75L10 16.5L14 16.5L15.25 17.75L14.25 19L16.75 20.5ZM3.6 19.45L1.35 15.55L2.26 12.14L4.81 13.55L5.4 12.06L7.1 12.52L9.1 15.98L8.65 17.69L7.06 17.45L7.01 20.36ZM1.35 8.45L3.6 4.55L7.01 3.64L7.06 6.55L8.65 6.31L9.1 8.02L7.1 11.48L5.4 11.94L4.81 10.45L2.26 11.86Z"></path></svg></a><div class="flex flex-col gap-4"><h1 class="text-balance font-display font-medium text-display-sm text-ink tracking-display-sm sm:text-display">The agentic workspace for engineering teams.</h1></div><div class="flex flex-wrap items-center gap-3"><button class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-md border-control border-transparent bg-clip-padding font-medium tracking-control outline-none transition-[color,background-color,border-color,box-shadow] duration-control ease-out focus-visible:ring-2 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-4 aria-invalid:ring-destructive/20 [&amp;_svg:not([class*=&#x27;size-&#x27;])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 skeleton:skeleton-block bg-foreground text-background shadow-(--shadow-control) hover:bg-foreground/90 h-11 gap-2 rounded-lg px-5 text-title" type="button">Request access</button><a class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-md border-control border-transparent bg-clip-padding font-medium tracking-control outline-none transition-[color,background-color,border-color,box-shadow] duration-control ease-out focus-visible:ring-2 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-4 aria-invalid:ring-destructive/20 [&amp;_svg:not([class*=&#x27;size-&#x27;])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-white/80 text-foreground shadow-[inset_0_0_0_1px_rgb(23_23_26/10%),0_1px_2px_rgb(0_0_0/5%)] backdrop-blur-md hover:bg-white/90 dark:bg-white/6 dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/12%)] dark:hover:bg-white/10 h-11 gap-2 rounded-lg px-5 text-title" download="" href="https://downloads.avazal.com/mac/Avazal-arm64.dmg"><svg aria-hidden="true" height="14" viewBox="0 0 24 24" width="14"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" fill="currentColor"></path></svg>Download for macOS</a></div><div class="flex flex-col items-start gap-1"><button type="button" tabindex="0" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border-control border-transparent bg-clip-padding outline-none transition-[color,background-color,border-color,box-shadow] duration-control ease-out focus-visible:ring-2 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-4 aria-invalid:ring-destructive/20 [&amp;_svg:not([class*=&#x27;size-&#x27;])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 font-normal text-ink-muted hover:text-ink h-7 gap-2 rounded-control px-2.5 text-label leading-4 tracking-normal -ml-2.5">Use test org</button></div></section><footer class="flex items-center justify-between py-8 text-label text-muted-foreground"><span>© <!-- -->2026<!-- --> Avazal</span><nav class="flex items-center gap-5"><a class="transition-opacity hover:opacity-70 text-label text-muted-foreground data-[status=active]:text-foreground" href="/privacy">Privacy</a><a class="transition-opacity hover:opacity-70 text-label text-muted-foreground data-[status=active]:text-foreground" href="/terms">Terms</a></nav></footer></div></main><!--/$--><div class="contents"></div><script data-tsr-stream-part="">(self.$R=self.$R||{})["tsr"]=[];self.$_TSR={h(){this.hydrated=!0,this.c()},e(){this.streamEnded=!0,this.c()},c(){this.hydrated&&this.streamEnded&&(delete self.$_TSR,delete self.$R.tsr)},p(e){this.initialized?e():this.buffer.push(e)},buffer:[]};$_TSR.router=($R=>$R[0]={manifest:$R[1]={routes:$R[2]={__root__:$R[3]={preloads:$R[4]=["/@id/virtual:tanstack-start-dev-client-entry"],scripts:$R[5]=[$R[6]={attrs:$R[7]={type:"module",async:!0,src:"/@id/virtual:tanstack-start-dev-client-entry"}}],css:$R[8]=[$R[9]={href:"/@tanstack-start/styles.css?routes=__root__%2C%2F_authed%2C%2F_authed%2F","data-tanstack-router-dev-styles":!0}]}}},matches:$R[10]=[$R[11]={i:"__root__#",u:1795989508060,s:"success",ssr:!0},$R[12]={i:"#_authed#",u:1795989508060,s:"success",b:$R[13]={session:"signedOut"},ssr:!0},$R[14]={i:"#_authed##{\"tab\":\"all\"}",u:1795989508053,s:"pending",ssr:!1}]})($R["tsr"]);$_TSR.e();{let s=document.currentScript,p;while((p=s.previousElementSibling)&&p.hasAttribute('data-tsr-stream-part'))p.remove();s.remove()}</script><script type="module" async="" src="/@id/virtual:tanstack-start-dev-client-entry"></script><script>document.currentScript.remove();/*$tsr-stream-boundary*/</script></body></html>
