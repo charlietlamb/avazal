@@ -1,4 +1,4 @@
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { Connections } from "@avazal/agents/repositories/connections";
 import { TriggerDescriber } from "@avazal/ambient/ports/trigger-describer";
 import {
   Clarify,
@@ -42,7 +42,7 @@ export const TriggerDescriberLive = Layer.effect(
   TriggerDescriber,
   Effect.gen(function* () {
     const model = yield* DraftModel;
-    const keys = yield* HarnessKeys;
+    const keys = yield* Connections;
     const lookups = yield* TriggerLookups;
 
     const directoryFor = (member: Member, query: SenderQuery) =>

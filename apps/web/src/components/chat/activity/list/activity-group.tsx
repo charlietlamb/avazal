@@ -28,7 +28,6 @@ export function ActivityGroup({
 }) {
   const listed = groupItems(group);
   const items = useLeaving(listed, itemKey);
-  const recent = group.kind === "recent";
   return (
     <SidebarSection
       className={
@@ -36,11 +35,11 @@ export function ActivityGroup({
           ? "mt-3 border-border-subtle border-t"
           : undefined
       }
-      count={recent ? undefined : listed.length}
+      count={listed.length}
       data-group={group.kind}
       folded={folded}
       label={ACTIVITY_GROUP_LABEL[group.kind]}
-      onToggle={recent ? undefined : onToggle}
+      onToggle={onToggle}
     >
       {items.items.map((item) => {
         const key = itemKey(item);
@@ -61,7 +60,6 @@ export function ActivityGroup({
                   active={
                     open?.threadId === undefined && open?.conversationId === key
                   }
-                  recent={recent}
                   row={item.row}
                   tab={tab}
                 />

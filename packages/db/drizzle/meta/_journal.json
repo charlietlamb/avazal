@@ -754,22 +754,43 @@
     {
       "idx": 107,
       "version": "7",
-      "when": 1795910798110,
-      "tag": "0107_brain",
+      "when": 1795800000000,
+      "tag": "0107_agent_connections",
       "breakpoints": true
     },
     {
       "idx": 108,
       "version": "7",
-      "when": 1795945658532,
-      "tag": "0108_chat_file_tasks_synced_at",
+      "when": 1795957344602,
+      "tag": "0108_agent_oauth",
       "breakpoints": true
     },
     {
       "idx": 109,
       "version": "7",
-      "when": 1795967489441,
-      "tag": "0109_agent_run_routes",
+      "when": 1795963180568,
+      "tag": "0109_agent_devices",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1795974210011,
+      "tag": "0110_brain",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1795974220654,
+      "tag": "0111_chat_file_tasks_synced_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1795974222508,
+      "tag": "0112_agent_run_routes",
       "breakpoints": true
     }
   ]

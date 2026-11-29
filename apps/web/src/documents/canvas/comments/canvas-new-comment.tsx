@@ -6,7 +6,6 @@ import { useState } from "react";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { TaskCommentComposer } from "@/components/tasks/comments/task-comment-composer";
 import { PANE_NOTE } from "@/components/tasks/pane/pane-section";
-import { CanvasCommentQuote } from "@/documents/canvas/comments/canvas-comment-quote";
 import { canvasCommentsKey } from "@/documents/canvas/comments/canvas-comments-query";
 import type { CanvasComments } from "@/documents/canvas/comments/use-canvas-comments";
 import type { TaskCommentOutcome } from "@/tasks/api/task-comment-mutations";
@@ -48,8 +47,7 @@ export function CanvasNewComment({
   };
   return (
     <>
-      <SidePane.Body className="gap-4 px-5 pt-4 pb-4">
-        <CanvasCommentQuote text={block} />
+      <SidePane.Body className="px-5 pt-4 pb-4">
         {failed ? (
           <p className={PANE_NOTE} role="status">
             Couldn’t start the thread in Slack. Try again.

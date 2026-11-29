@@ -143,7 +143,9 @@ export function ConnectedCanvasDocument({
       <div className="contents" hidden={query.isError}>
         <SidePane.Layout
           pane={
-            comments?.pane ? <CanvasCommentsPane comments={comments} /> : null
+            comments?.inline ? (
+              <CanvasCommentsPane target={comments.target} />
+            ) : null
           }
         >
           <CanvasFrame

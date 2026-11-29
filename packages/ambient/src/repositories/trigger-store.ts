@@ -7,7 +7,7 @@ import {
   user,
 } from "@avazal/db/schema";
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
-import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import { nextSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
 import { StoredRule } from "@avazal/schema/ambient/triggers/sources";
@@ -167,7 +167,7 @@ const decodeScope = Schema.decodeUnknownSync(TriggerScope);
 const decodeReason = Schema.decodeUnknownSync(PauseReason);
 const decodeRule = Schema.decodeUnknownSync(StoredRule);
 const encodeRule = Schema.encodeSync(StoredRule);
-const decodeCredentialId = Schema.decodeUnknownSync(AgentCredentialId);
+const decodeCredentialId = Schema.decodeUnknownSync(AgentConnectionId);
 const decodeStoredRule = Schema.decodeUnknownOption(StoredRule);
 
 const scheduleOf = (schedule: unknown) =>
@@ -206,11 +206,11 @@ const agentOf = (row: TriggerRow): TriggerAgent | null => {
   if (row.agentKind === "avazal") {
     return { _tag: "Avazal" };
   }
-  return row.credentialId === null
+  return row.connectionId === null
     ? null
     : {
         _tag: "Connected",
-        credentialId: decodeCredentialId(row.credentialId),
+        connectionId: decodeCredentialId(row.connectionId),
         targetId: row.targetId,
       };
 };
@@ -335,7 +335,7 @@ export const TriggerStoreLive = Layer.effect(
             schedule: rule.kind === "schedule" ? rule.schedule : null,
             routes: rule.routes,
             agentKind: draft.agent._tag === "Avazal" ? "avazal" : "connected",
-            credentialId: pick?.credentialId ?? null,
+            connectionId: pick?.connectionId ?? null,
             targetId: pick?.targetId ?? null,
           }))
         );
@@ -652,9 +652,9 @@ export const TriggerStoreLive = Layer.effect(
           ),
           Effect.withSpan("TriggerStore.update")
         ),
-      repoint: (organizationId, id, { credentialId, targetId }) =>
+      repoint: (organizationId, id, { connectionId, targetId }) =>
         rescheduled(organizationId, id, {
-          credentialId,
+          connectionId,
           targetId,
           ...resumed,
         }).pipe(Effect.withSpan("TriggerStore.repoint")),

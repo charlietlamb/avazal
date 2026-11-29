@@ -2,7 +2,7 @@ import { AgentPick, type RunView } from "@avazal/schema/agents/runs/run";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { useQuery } from "@tanstack/react-query";
 import { Schema } from "effect";
-import { useReducer } from "react";
+import { use, useReducer } from "react";
 import { credentialsQuery } from "@/agents/agents-queries";
 import {
   type AgentChoice,
@@ -18,9 +18,11 @@ import {
   selectedChoice,
   stepped,
 } from "@/agents/composer/agent-choices";
+import { type RouteNotice, routeNotice } from "@/agents/composer/route-notice";
 import { useThreadRun } from "@/agents/use-thread-run";
 import type { AgentKeys } from "@/chat/composer/editor/composer-keys";
 import type { AgentBinding } from "@/chat/composer/editor/use-composer-engine";
+import { InDesktopApp } from "@/lib/desktop/in-desktop-app";
 import { useStore } from "@/lib/storage/external-store";
 import { storedStore } from "@/lib/storage/stored-schema";
 
@@ -49,6 +51,7 @@ export interface ComposerAgentState {
   readonly active: boolean;
   readonly keys: AgentKeys;
   readonly menu: AgentMenu;
+  readonly notice: RouteNotice | null;
   readonly options: readonly AgentOption[];
   readonly picks: readonly AgentPick[];
   readonly selected: AgentChoice | undefined;
@@ -87,6 +90,7 @@ export function useAgentPicker({
   const [mode, dispatch] = useReducer(agentModeReducer, IDLE_AGENT);
   const picks = mode.pick === null ? recent : remembered(recent, mode.pick);
   const selected = selectedChoice(options, picks);
+  const notice = routeNotice(selected, options, use(InDesktopApp));
   const available = steering !== undefined || selected !== undefined;
   const active =
     available && (mode.active ?? (agentFirst || steering !== undefined));
@@ -151,6 +155,7 @@ export function useAgentPicker({
     active,
     keys,
     menu,
+    notice,
     options,
     picks,
     selected,

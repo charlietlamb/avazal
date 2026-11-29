@@ -1,5 +1,7 @@
 export * from "../agents/asks";
 export * from "../agents/coding-agents";
+export * from "../agents/device-commands";
+export * from "../agents/devices";
 export * from "../ambient/ambient";
 export * from "../auth/access-requests";
 export * from "../auth/accounts";

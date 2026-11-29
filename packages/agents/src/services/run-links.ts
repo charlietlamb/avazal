@@ -6,11 +6,11 @@ import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
 import type { ExternalRun } from "../harness/harness";
 import { isRetryable } from "../harness/harness-error";
-import { HarnessKeys, type OpenedKey } from "../repositories/harness-keys";
+import { Connections, type Resolved } from "../repositories/connections";
 import { type RunRow, stateOf, viewOf } from "../repositories/run-rows";
 import { type NewRun, RunStore } from "../repositories/run-store";
-import { titleFrom } from "./run-control";
 import { hashedRunId } from "./run-ids";
+import { titleFrom } from "./run-title";
 
 export interface SlackLink {
   readonly by: string;
@@ -65,7 +65,10 @@ export const linkedRunId = (
 export const externalRun = (
   holder: Session,
   spec: Pick<NewRun, "harness" | "title" | "source">,
-  fields: Pick<NewRun, "id" | "credentialId" | "externalId" | "externalUrl">
+  fields: Pick<
+    NewRun,
+    "id" | "connectionId" | "access" | "externalId" | "externalUrl"
+  >
 ): NewRun => ({
   ...spec,
   ...fields,
@@ -110,26 +113,26 @@ export const RunLinksLive = Layer.effect(
   RunLinks,
   Effect.gen(function* () {
     const store = yield* RunStore;
-    const keys = yield* HarnessKeys;
+    const connections = yield* Connections;
 
-    const visibleWith = (key: OpenedKey, sessionId: string) =>
-      key.client.find(sessionId).pipe(
+    const visibleWith = (key: Resolved, sessionId: string) =>
+      (key.client.find?.(sessionId) ?? Effect.succeedNone).pipe(
         Effect.map(Option.map((external) => ({ key, external }))),
         Effect.catchAll((error) =>
           Effect.logInfo("the agent session could not be checked").pipe(
             Effect.annotateLogs({
-              credentialId: key.view.id,
+              connectionId: key.connection.id,
               reason: isRetryable(error) ? "unavailable" : error.reason,
             }),
-            Effect.as(Option.none<{ key: OpenedKey; external: ExternalRun }>())
+            Effect.as(Option.none<{ key: Resolved; external: ExternalRun }>())
           )
         )
       );
 
-    const firstVisible = (opened: readonly OpenedKey[], sessionId: string) =>
+    const firstVisible = (opened: readonly Resolved[], sessionId: string) =>
       Effect.reduce(
         opened,
-        Option.none<{ key: OpenedKey; external: ExternalRun }>(),
+        Option.none<{ key: Resolved; external: ExternalRun }>(),
         (found, key) =>
           Option.isSome(found)
             ? Effect.succeed(found)
@@ -160,7 +163,10 @@ export const RunLinksLive = Layer.effect(
     const linkedRun = (
       holder: Session,
       link: SlackLink,
-      fields: Pick<NewRun, "id" | "credentialId" | "externalId" | "externalUrl">
+      fields: Pick<
+        NewRun,
+        "id" | "connectionId" | "access" | "externalId" | "externalUrl"
+      >
     ) =>
       externalRun(
         holder,
@@ -176,7 +182,7 @@ export const RunLinksLive = Layer.effect(
       holder: Session,
       link: SlackLink
     ) {
-      const opened = yield* keys.openAll(holder, link.harness);
+      const opened = yield* connections.openAll(holder, link.harness);
       const visible = yield* firstVisible(opened, link.sessionId);
       if (Option.isNone(visible)) {
         return Option.none<RunView>();
@@ -194,7 +200,8 @@ export const RunLinksLive = Layer.effect(
       const created = yield* open(
         linkedRun(holder, link, {
           id,
-          credentialId: key.view.id,
+          connectionId: key.connection.id,
+          access: "key",
           externalId: external.id,
           externalUrl: external.url ?? link.url,
         }),
@@ -231,7 +238,8 @@ export const RunLinksLive = Layer.effect(
         {
           ...linkedRun(holder, link, {
             id: threadRunId(agent),
-            credentialId: null,
+            connectionId: null,
+            access: "mirror",
             externalId: link.sessionId,
             externalUrl: link.url,
           }),

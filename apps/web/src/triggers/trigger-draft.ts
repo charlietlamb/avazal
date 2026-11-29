@@ -66,7 +66,7 @@ const sharedPick = (
   agent: AgentPick | null,
   sharedCredentialIds: readonly string[]
 ) =>
-  agent !== null && sharedCredentialIds.includes(agent.credentialId)
+  agent !== null && sharedCredentialIds.includes(agent.connectionId)
     ? agent
     : null;
 

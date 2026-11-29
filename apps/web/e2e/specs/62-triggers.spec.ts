@@ -75,7 +75,7 @@ const seedOffRule = (page: Page, name: string) =>
         ...init,
       }).then((response) => response.json());
     const keys: { id: string; harness: string }[] = await json(
-      "/v1/agents/credentials"
+      "/v1/agents/connections"
     );
     const key = keys.find(({ harness }) => harness === "fake");
     const created: { id: string } = await json("/v1/triggers", {
@@ -89,7 +89,7 @@ const seedOffRule = (page: Page, name: string) =>
             { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
           ],
         },
-        agent: { _tag: "Connected", credentialId: key?.id, targetId: "demo" },
+        agent: { _tag: "Connected", connectionId: key?.id, targetId: "demo" },
         prompt: "Tell me when it's urgent.",
       }),
     });

@@ -34,3 +34,6 @@ export const optionalTsDate = (ts: string | undefined): Date | null =>
 
 export const epochSecondsToDate = (seconds: number): Date =>
   new Date(seconds * 1000);
+
+export const isValidDate = (date: Date): boolean =>
+  !Number.isNaN(date.getTime());

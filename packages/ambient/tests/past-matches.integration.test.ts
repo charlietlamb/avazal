@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import {
-  HarnessKeys,
-  HarnessKeysLive,
-} from "@avazal/agents/repositories/harness-keys";
+  Connections,
+  ConnectionsLive,
+} from "@avazal/agents/repositories/connections";
 import { RunStore, RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
@@ -56,7 +56,7 @@ const PastMatchesTestLive = Layer.mergeAll(
       ChatStoreLive,
       ChatAccountsLive,
       RunStoreLive.pipe(Layer.provideMerge(RunWakeLive)),
-      HarnessKeysLive.pipe(
+      ConnectionsLive.pipe(
         Layer.provide(HarnessesLive),
         Layer.provide(FetchHttpClient.layer)
       )
@@ -233,7 +233,8 @@ const BUGS: TriggerConditions = [
 
 const addTrigger = (owner: Member, scope: TriggerScope, when = BUGS) =>
   Effect.gen(function* () {
-    const key = yield* (yield* HarnessKeys).connect(owner, {
+    const key = yield* (yield* Connections).connect(owner, {
+      _tag: "PasteKey",
       key: "fake_secret_value_123",
       shared: true,
     });
@@ -241,7 +242,7 @@ const addTrigger = (owner: Member, scope: TriggerScope, when = BUGS) =>
       name: "Bugs",
       scope,
       when: { _tag: "Message", conditions: when },
-      agent: { _tag: "Connected", credentialId: key.id, targetId: "demo" },
+      agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
       prompt: "Find the cause.",
     });
   });
@@ -372,7 +373,8 @@ it.live(PastMatchesTestLive, 60_000)("past matches", (it) => {
               id: `arun_${trigger.id}` as AgentRunId,
               organizationId: admin.organizationId,
               requesterUserId: admin.userId,
-              credentialId: pickOf(trigger.agent)?.credentialId ?? null,
+              connectionId: pickOf(trigger.agent)?.connectionId ?? null,
+              access: "key",
               harness: "fake",
               title: `Run for ${trigger.scope}`,
               target: null,

@@ -10,12 +10,13 @@ export type LinkSegment =
 const WWW = /^www\./i;
 const SCHEME = /^https?:\/\//i;
 const CANDIDATES = /\b(?:https?:\/\/|www\.)[^\s<>"　-〿＀-￯]+/gi;
-const TRAILING_PUNCTUATION = /[.,;:!?'"*_]+$/;
+const TRAILING_PUNCTUATION = new Set(".,;:!?'\"*_");
 const CLOSERS: Readonly<Record<string, string>> = {
   ")": "(",
   "]": "[",
   "}": "{",
 };
+const BRACKETS = new Set(Object.entries(CLOSERS).flat());
 
 export const linkUrl = (text: string): string | null => {
   const trimmed = text.trim();
@@ -28,16 +29,32 @@ export const linkUrl = (text: string): string | null => {
     : null;
 };
 
-const count = (text: string, character: string) =>
-  text.split(character).length - 1;
+const bracketCounts = (text: string) => {
+  const counts = new Map<string, number>();
+  for (const char of text) {
+    if (BRACKETS.has(char)) {
+      counts.set(char, (counts.get(char) ?? 0) + 1);
+    }
+  }
+  return counts;
+};
 
 const trimCandidate = (candidate: string): string => {
-  const trimmed = candidate.replace(TRAILING_PUNCTUATION, "");
-  const last = trimmed.at(-1) ?? "";
-  const opener = CLOSERS[last];
-  return opener !== undefined && count(trimmed, last) > count(trimmed, opener)
-    ? trimCandidate(trimmed.slice(0, -1))
-    : trimmed;
+  const counts = bracketCounts(candidate);
+  let end = candidate.length;
+  while (end > 0) {
+    const last = candidate.charAt(end - 1);
+    const opener = CLOSERS[last];
+    const unbalanced =
+      opener !== undefined &&
+      (counts.get(last) ?? 0) > (counts.get(opener) ?? 0);
+    if (!(TRAILING_PUNCTUATION.has(last) || unbalanced)) {
+      break;
+    }
+    counts.set(last, (counts.get(last) ?? 0) - 1);
+    end -= 1;
+  }
+  return candidate.slice(0, end);
 };
 
 const linkOf = (candidate: string) => {

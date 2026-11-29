@@ -1,3 +1,4 @@
+import { DeviceExpiryLive } from "@avazal/agents/services/device-runs";
 import { RunWatcherLive } from "@avazal/agents/services/run-watcher";
 import { Auth } from "@avazal/auth";
 import { probeKeyProvider } from "@avazal/crypto/keys/key-probe";
@@ -85,6 +86,7 @@ export const main = Layer.launch(
     GrantFollowUpsLive,
     DocumentWorkerLive,
     RunWatcherLive,
+    DeviceExpiryLive,
     RuntimeStatsLive
   )
 ).pipe(

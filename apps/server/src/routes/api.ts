@@ -15,8 +15,9 @@ import {
   AccessRequestsApiLive,
   PendingAuthenticationLive,
 } from "./access-requests";
-import { AgentCredentialsApiLive } from "./agents/credentials";
+import { AgentConnectionsApiLive } from "./agents/connections";
 import { AgentDecisionsApiLive } from "./agents/decisions";
+import { AgentDevicesApiLive } from "./agents/devices";
 import { AgentIdentitiesApiLive } from "./agents/identities";
 import { AgentKeysApiLive } from "./agents/keys";
 import { AgentPicturesApiLive } from "./agents/pictures";
@@ -90,7 +91,8 @@ const GroupsLive = Layer.mergeAll(
   AgentKeysApiLive,
   AgentIdentitiesApiLive,
   AgentPicturesApiLive,
-  AgentCredentialsApiLive,
+  AgentConnectionsApiLive,
+  AgentDevicesApiLive,
   AgentRunsApiLive,
   AgentDecisionsApiLive,
   TriggersApiLive,
