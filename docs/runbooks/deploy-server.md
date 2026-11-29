@@ -7,10 +7,30 @@ The API runs on AWS App Runner (`avazal-server`, `us-east-2`) behind `api.avazal
 `bash infra/deploy-server.sh` from a clean checkout of the commit to ship. It:
 
 1. Builds `apps/server/Dockerfile` for `linux/amd64` (App Runner runs x86 only) and pushes `avazal-server:<commit>` to ECR, skipping the build when that tag is already there.
-2. If a pending migration is listed in `packages/db/drizzle/data-loss.json`, first sets `WORKER_ENABLED=false` on the running service and waits for that rollout, so the old worker cannot write old-format rows into the rewritten tables while the migration runs. Then runs `drizzle-kit migrate` against the production database, using `avazal/server/core/DATABASE_URL` from Secrets Manager with the Neon pooler host swapped for the direct host.
-3. Updates the App Runner service to the new image, sets `DATA_KMS_KEY_ID` from `alias/avazal-data` and `WORKER_ENABLED=true`, and adds a secret reference for every secret under `avazal/server/core/` that the service does not reference yet (so a new secret such as `AXIOM_TOKEN` only needs creating in Secrets Manager). Every other variable and secret reference is kept as it is on the service.
-4. Waits for the operation, then polls `https://api.avazal.com/healthz/deep` until it reports `ok` with `revision` equal to the commit.
-5. On failure it points the service back at the previous image and exits non-zero. If step 2 stopped the worker and the deploy then fails or is interrupted, it turns the worker back on before exiting.
+2. Plans the pending migrations (see [Migration order](#migration-order)) and refuses to deploy, before building or changing anything, if one would break the running revision.
+3. If a migration that runs before the update is listed in `packages/db/drizzle/data-loss.json`, first sets `WORKER_ENABLED=false` on the running service and waits for that rollout, so the old worker cannot write old-format rows into the rewritten tables while the migration runs. Then applies the migrations planned for before the update against the production database, using `DATABASE_URL` (SSM parameter `/avazal/server/core/DATABASE_URL`, falling back to the Secrets Manager secret) with the Neon pooler host swapped for the direct host.
+4. Updates the App Runner service to the new image, sets `DATA_KMS_KEY_ID` from `alias/avazal-data` and `WORKER_ENABLED=true`, and adds a secret reference for every SSM parameter under `/avazal/server/core/` that the service does not reference yet (so a new secret such as `AXIOM_TOKEN` only needs `aws ssm put-parameter --type SecureString --name /avazal/server/core/AXIOM_TOKEN`). Every other variable and secret reference is kept as it is on the service.
+5. Waits for the operation, then polls `https://api.avazal.com/healthz/deep` until it reports `ok` with `revision` equal to the commit, then applies the migrations planned for after the update.
+6. On failure it points the service back at the previous image and exits non-zero. If step 3 stopped the worker and the deploy then fails or is interrupted, it turns the worker back on before exiting.
+
+## Migration order
+
+During a deploy the old revision keeps serving until App Runner switches traffic to the new one (about 2–3 minutes), and on a failed deploy it serves again. Every migration applied before the switch must therefore work with the old code, and every migration that removes something the old code reads must wait until the new code serves. On Nov 29 `0107_agent_connections` renamed `agent_runs.credential_id` while the old revision was still selecting it: 36 failed queries over 2.5 minutes.
+
+`infra/migrations.sh` classifies each pending migration from its SQL and the previous snapshot:
+
+| Class | Statements | When it runs |
+| --- | --- | --- |
+| expand | `CREATE`, `ADD COLUMN` that is nullable or has a default, `ADD CONSTRAINT` (FK, unique, check), `DROP NOT NULL`, `DROP CONSTRAINT`/`INDEX`, data `UPDATE`/`INSERT`/`DELETE`/`TRUNCATE` | before the update |
+| contract | `DROP TABLE`/`TYPE`/`VIEW`/…, `DROP COLUMN` of a nullable or defaulted column | after the new revision is healthy |
+| breaking | `RENAME`, column type changes, `SET NOT NULL`, `DROP DEFAULT`, `ADD COLUMN … NOT NULL` without a default, `DROP COLUMN` of a `NOT NULL` column without a default (the new code no longer writes it) | blocks the deploy |
+
+A migration file that both adds and drops is `mixed` and blocks too, as does a contract migration followed by an expand one in the same deploy (deploy the expand one first). To change a column without an error window, split it across deploys:
+
+1. Expand: add the new column, table or name (nullable or with a default), backfill it, and ship code that writes both and reads the new one.
+2. Contract, in a later deploy: drop the old column. Make a `NOT NULL` column nullable (`DROP NOT NULL`) in the expand step before dropping it.
+
+When a short burst of errors is acceptable (nothing uses the feature yet), list the tag in `packages/db/drizzle/breaking.json` with the reason instead; the whole batch then runs before the update. `bun run test` runs `bash infra/migrations.sh check`, which fails for any breaking or mixed migration missing from that file, so this shows up in the PR rather than at deploy time. `bash infra/migrations.sh plan <applied count>` prints what a deploy would do from a given point.
 
 Every deploy also reconciles, without failing the deploy if a call is denied:
 
@@ -35,19 +55,19 @@ Vercel builds every push to `main`. Production stays on whatever deployment was 
 
 ## Alarms
 
-`bash infra/alarms.sh` creates or updates the SNS topic `avazal-server-alarms`, subscribes `ALARM_EMAIL` (default `charlie@avazal.com`; confirm the email AWS sends), and these CloudWatch alarms, which notify on alarm and on recovery:
+`bash infra/alarms.sh` (preview with `DRY_RUN=1`) creates or updates the SNS topic `avazal-server-alarms` in `us-east-2` and `us-east-1`, subscribes `ALARM_EMAIL` (default `charlie@avazal.com`; confirm each of the two emails AWS sends), and these CloudWatch alarms, which notify on alarm and on recovery. Re-running it changes nothing that already matches.
 
 | Alarm | Fires when |
 | --- | --- |
+| `avazal-server-uptime` (`us-east-1`) | Route 53 checkers in 3 regions fail `https://api.avazal.com/healthz/deep` (database and KMS included) for 3 minutes |
 | `avazal-server-5xx-count` | 25 or more 5xx responses in 5 minutes |
 | `avazal-server-5xx-rate` | over 5% of requests are 5xx for two 5 minute windows (needs 20+ requests per window) |
-| `avazal-server-no-active-instances` | `ActiveInstances` is 0, or missing, for 5 minutes straight |
 | `avazal-server-memory-high` | average memory above 85% for 10 minutes |
 | `avazal-server-cpu-high` | average CPU above 90% for 15 minutes |
 
-Re-run it after the service is recreated, since the alarms use the service ID. Alarms cost about $0.60 a month.
+The down signal is the external uptime check, not App Runner's `ActiveInstances`: App Runner publishes no `ActiveInstances` datapoint while the instance is idle, so an alarm on it with missing data as breaching would have fired 65 times between Nov 23 and 29 (idle gaps up to 15 minutes). Route 53 metrics only exist in `us-east-1`, hence the second topic. `/healthz/deep` is cached for a minute, so the checkers cost at most one database and KMS round trip a minute. `UPTIME_CHECK=0` skips it and leaves no alarm for a down server.
 
-`UPTIME_CHECK=1 bash infra/alarms.sh` also adds a Route 53 HTTPS health check on `https://api.avazal.com/healthz/deep` from outside AWS, every 30s, and an `avazal-server-uptime` alarm in `us-east-1` (Route 53 metrics only exist there) with its own topic and subscription. That costs about $2.85 a month ($0.75 health check, $2 HTTPS, $0.10 alarm).
+Re-run it after the service is recreated, since the App Runner alarms use the service ID. Cost: about $1.50 a month for the health check (App Runner in this account counts as an AWS endpoint: $0.50 basic, $1 for HTTPS) and $0.50 for five alarms.
 
 ## Schedules and database cost
 
@@ -63,4 +83,6 @@ Neon suspends the compute after 5 minutes without a query, so anything that quer
 
 ## Configuration
 
-App Runner runs as `AppRunnerAvazalInstanceRole`. Provision or reconcile its KMS, SQS, S3 and schedule permissions with `TASK_ROLE=AppRunnerAvazalInstanceRole TASK_ROLE_SERVICE=tasks.apprunner.amazonaws.com SKIP_COMPUTE=1 bash infra/server.sh` (preview with `DRY_RUN=1`). Never set `AWS_ENDPOINT_URL*` in production; they point the SDKs at LocalStack.
+App Runner runs as `AppRunnerAvazalInstanceRole`. Provision or reconcile its KMS, SQS, S3, SSM and schedule permissions with `bash infra/server.sh` (preview with `DRY_RUN=1`). It defaults to that role and to `SKIP_COMPUTE=1`; `SKIP_COMPUTE=0` would build the old Fargate stack (load balancer, ECS service, about $16–25 a month next to App Runner) and refuses to run unless `TASK_ROLE=avazal-server-task TASK_ROLE_SERVICE=ecs-tasks.amazonaws.com` are set too. Never set `AWS_ENDPOINT_URL*` in production; they point the SDKs at LocalStack.
+
+Secrets are SSM Parameter Store `SecureString` parameters under `/avazal/server/core/`, encrypted with the AWS managed `aws/ssm` key and read by App Runner through the role's `read-parameters` policy (`ssm:GetParameters` on that path, `kms:Decrypt` via SSM). Standard parameters are free; the 15 Secrets Manager secrets they replace cost $6 a month. One-time move and rollback: [infra owner actions](infra-owner-actions.md).

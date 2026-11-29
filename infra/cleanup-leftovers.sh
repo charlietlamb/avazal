@@ -228,17 +228,19 @@ MFA devices $(aws_ iam list-mfa-devices --user-name henry --query 'length(MFADev
 }
 
 clean_avazal_ci_key() {
-  local keys stale
+  local keys used stale line
   keys="$(aws_ iam list-access-keys --user-name avazal-ci --query "AccessKeyMetadata[?Status=='Active'].AccessKeyId" \
     --output text | lines)"
   if [ "$(wc -l <<<"$keys" | tr -d ' ')" -lt 2 ]; then
     note "avazal-ci has one active key"
     return
   fi
-  stale="$(for key in $keys; do
+  used="$(for key in $keys; do
     printf '%s %s\n' "$(aws_ iam get-access-key-last-used --access-key-id "$key" --query 'AccessKeyLastUsed.LastUsedDate' \
       --output text 2>/dev/null || cloudtrail_events AccessKeyId "$key" | sort -r | head -1 | cut -f1)" "$key"
-  done | sort | tee >(sed "s/^/cleanup: avazal-ci key last used /" >&2) | head -1 | cut -d' ' -f2)"
+  done | sed -e 's/^None /0000-never /' -e 's/^ /0000-never /' | sort)"
+  while read -r line; do say "avazal-ci key last used $line"; done <<<"$used"
+  stale="$(head -1 <<<"$used" | cut -d' ' -f2)"
   say "deactivating the avazal-ci key used least recently (reactivate with update-access-key --status Active)"
   change iam update-access-key --user-name avazal-ci --access-key-id "$stale" --status Inactive >/dev/null
 }
