@@ -2,13 +2,19 @@ import type { Database } from "@avazal/db/client";
 import {
   accessRequest,
   account,
+  chatMember,
+  chatWorkspace,
   member,
   memberDeparture,
   organization,
   session,
   user,
 } from "@avazal/db/schema";
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
+import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
+import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
+import { Option } from "effect";
+import { slackSigninOf } from "../connections/slack-signin-claims";
 
 export type Db = typeof Database.Service;
 export type Reader = Pick<Db, "select">;
@@ -109,6 +115,63 @@ export const accessApproved = async (db: Reader, userId: string) => {
     )
     .limit(1);
   return row !== undefined;
+};
+
+export const slackSignins = async (db: Reader, userId: string) => {
+  const signins = await db
+    .select({ idToken: account.idToken })
+    .from(account)
+    .where(
+      and(
+        eq(account.userId, userId),
+        eq(account.providerId, SLACK_SIGNIN_PROVIDER_ID)
+      )
+    );
+  return signins.flatMap(({ idToken }) =>
+    Option.toArray(slackSigninOf(idToken))
+  );
+};
+
+export const teamOrganizationId = async (db: Reader, userId: string) => {
+  const people = await slackSignins(db, userId);
+  if (people.length === 0) {
+    return;
+  }
+  const [row] = await db
+    .select({ id: chatWorkspace.organizationId })
+    .from(chatWorkspace)
+    .innerJoin(
+      chatMember,
+      and(
+        eq(chatMember.workspaceId, chatWorkspace.id),
+        eq(chatMember.isGuest, false),
+        eq(chatMember.isDeleted, false)
+      )
+    )
+    .leftJoin(
+      memberDeparture,
+      and(
+        eq(memberDeparture.organizationId, chatWorkspace.organizationId),
+        eq(memberDeparture.userId, userId)
+      )
+    )
+    .where(
+      and(
+        eq(chatWorkspace.provider, SLACK_PROVIDER_ID),
+        isNull(memberDeparture.userId),
+        or(
+          ...people.map((person) =>
+            and(
+              eq(chatWorkspace.externalId, person.teamId),
+              eq(chatMember.externalId, person.userId)
+            )
+          )
+        )
+      )
+    )
+    .orderBy(asc(chatWorkspace.createdAt))
+    .limit(1);
+  return row?.id;
 };
 
 export const signsInOnlyWith = async (

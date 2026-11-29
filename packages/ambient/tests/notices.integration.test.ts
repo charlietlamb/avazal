@@ -36,9 +36,9 @@ import {
 } from "../src/repositories/receipt-store";
 import { TriggerStore } from "../src/repositories/trigger-store";
 import { AmbientEffects } from "../src/services/ambient-effects";
-import { PauseNotices } from "../src/services/dispatch/trigger-pauses";
 import { NoticeDelivery } from "../src/services/notices/deliver-notice";
 import { AmbientNotices } from "../src/services/notices/notices";
+import { TriggerNotices } from "../src/services/trigger-notices";
 import {
   EffectsTestLive,
   queue,
@@ -550,9 +550,9 @@ it.live(EffectsTestLive, Math.max(60_000, propertyTimeout(400, BUDGET_RUNS)))(
             reason: "key_broken" as const,
             since: new Date(),
           };
-          const pauses = yield* PauseNotices;
-          yield* pauses.send(paused);
-          yield* pauses.send(paused);
+          const notices = yield* TriggerNotices;
+          yield* notices.paused(paused);
+          yield* notices.paused(paused);
           expect(
             new Set(
               queue.enqueued.map(({ job }) =>

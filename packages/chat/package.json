@@ -33,6 +33,7 @@
     "./repositories/db/importable": "./src/repositories/db/importable.ts",
     "./repositories/db/viewer": "./src/repositories/db/viewer.ts",
     "./repositories/members/affinity": "./src/repositories/members/affinity.ts",
+    "./repositories/hydrate/hydrate": "./src/repositories/hydrate/hydrate.ts",
     "./repositories/members/chat-directory": "./src/repositories/members/chat-directory.ts",
     "./repositories/members/membership": "./src/repositories/members/membership.ts",
     "./repositories/members/member-names": "./src/repositories/members/member-names.ts",

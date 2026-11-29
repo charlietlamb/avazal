@@ -1,7 +1,10 @@
+import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { ensureFakeKey } from "../agents";
 
+const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 const LIST_URL = /\/settings\/triggers$/;
+const MINTLIFY = /Mintlify urgent/;
 const BUGS = /Checkout bugs/;
 const CUSTOMER_QUESTIONS = /Customer questions/;
 
@@ -60,6 +63,85 @@ for (const theme of ["light", "dark"] as const) {
     await expect(row).toBeVisible();
     await expect(table(page).getByText("Just you")).toBeVisible();
     await page.screenshot({ path: info.outputPath(`list-${theme}.png`) });
+  });
+}
+
+const seedOffRule = (page: Page, name: string) =>
+  page.evaluate(async (ruleName) => {
+    const json = (path: string, init?: RequestInit) =>
+      fetch(path, {
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        ...init,
+      }).then((response) => response.json());
+    const keys: { id: string; harness: string }[] = await json(
+      "/v1/agents/credentials"
+    );
+    const key = keys.find(({ harness }) => harness === "fake");
+    const created: { id: string } = await json("/v1/triggers", {
+      method: "POST",
+      body: JSON.stringify({
+        name: ruleName,
+        scope: "personal",
+        when: {
+          _tag: "Message",
+          conditions: [
+            { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+          ],
+        },
+        agent: { _tag: "Connected", credentialId: key?.id, targetId: "demo" },
+        prompt: "Tell me when it's urgent.",
+      }),
+    });
+    await json(`/v1/triggers/${created.id}/enabled`, {
+      method: "PUT",
+      body: JSON.stringify({ enabled: false }),
+    });
+  }, name);
+
+test("your own rule switched off before it ran is not a suggestion", async ({
+  page,
+}) => {
+  await openTriggers(page);
+  await seedOffRule(page, "Mintlify urgent");
+  await page.reload();
+
+  const row = table(page).getByRole("row", { name: MINTLIFY });
+  await expect(row).toHaveAttribute("data-off", "");
+  await expect(row.getByText("Never")).toBeVisible();
+  await expect(row.getByText("Suggested")).toHaveCount(0);
+  await expect(
+    row.getByRole("button", { name: "Turn on Mintlify urgent" })
+  ).toHaveCount(0);
+});
+
+for (const theme of ["light", "dark"] as const) {
+  test.fixme(`a suggested rule reads Suggested and turns on from its row (agent create lands in #774) · ${theme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await openTriggers(page);
+    await seedOffRule(page, "Mintlify urgent");
+    await page.reload();
+
+    const row = table(page).getByRole("row", { name: MINTLIFY });
+    const turnOn = row.getByRole("button", { name: "Turn on Mintlify urgent" });
+    const toggle = page.getByRole("switch", { name: "Mintlify urgent on" });
+    await expect(row).toHaveAttribute("data-off", "");
+    await expect(row.getByText("Suggested")).toBeVisible();
+    await expect(turnOn).toBeVisible();
+    await expect(toggle).not.toBeChecked();
+    await page.screenshot({
+      path: join(BOARD_SHOTS, `146-2-suggested-${theme}.png`),
+    });
+
+    await turnOn.click();
+    await expect(toggle).toBeChecked();
+    await expect(turnOn).toHaveCount(0);
+    await expect(row.getByText("Suggested")).toHaveCount(0);
+    await page.reload();
+    await expect(toggle).toBeChecked();
+    await expect(row).not.toHaveAttribute("data-off", "");
   });
 }
 

@@ -1,13 +1,15 @@
 import { OptionSelect } from "@/components/settings/forms/option-select";
-import { browserTimeZone } from "@/lib/browser-time-zone";
+import { timeZoneLabel } from "@/lib/time-zone-label";
 import { clockLabel, clockTimes } from "@/triggers/schedule-days";
 
 export function ScheduleTime({
   at,
   onChange,
+  zone,
 }: {
   readonly at: string;
   readonly onChange: (at: string) => void;
+  readonly zone: string | null;
 }) {
   return (
     <span className="flex items-center gap-1.5">
@@ -20,9 +22,11 @@ export function ScheduleTime({
         options={clockTimes(at)}
         value={at}
       />
-      <span className="whitespace-nowrap pl-0.5 text-ink-faint text-xs leading-4">
-        {browserTimeZone()}
-      </span>
+      {zone === null ? null : (
+        <span className="whitespace-nowrap pl-0.5 text-ink-faint text-xs leading-4">
+          {timeZoneLabel(zone)}
+        </span>
+      )}
     </span>
   );
 }
