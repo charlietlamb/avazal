@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
+import { DescribeBox } from "@/components/triggers/describe/describe-box";
 import { HistoryLink } from "@/components/triggers/history-link";
 import { TriggersTable } from "@/components/triggers/table/triggers-table";
 import { TriggersFrame } from "@/components/triggers/triggers-frame";
@@ -21,7 +22,11 @@ const NO_TRIGGERS = {
 
 const NO_MATCHES = { title: "No triggers match" };
 
-export function TriggersSection() {
+export function TriggersSection({
+  describe,
+}: {
+  readonly describe: string | undefined;
+}) {
   const triggers = useQuery(triggersQuery());
   const meta = useTriggerMeta();
   const { byId } = useTriggerFields("personal");
@@ -48,6 +53,7 @@ export function TriggersSection() {
           className="flex min-h-0 flex-1 flex-col px-6 pb-6"
           data-design="triggers-body"
         >
+          <DescribeBox linked={describe} />
           <TableToolbar.Bar>
             <TableToolbar.Tabs
               active={view.tab}
