@@ -29,16 +29,18 @@ const PANEL_CANVAS = /panel=canvas/;
 const CANVAS = "Pricing launch copy";
 const CANVAS_TEXT = "Volume tiers go live with the new page on Tuesday.";
 const TODO = "Ship volume tiers to prod";
+const STANDALONE_TODO = "Delete standalone launch follow-up";
 const MESSAGE = "Launch copy is in the canvas, and the follow-up is a to-do.";
 
 let canvasId = "";
 let listId = "";
 let itemId = "";
+let standaloneItemId = "";
 let workspaceId = "";
 let channelId = "";
 
 const canvasPath = () => `/${workspaceId}/v/canvas_${canvasId}`;
-const todoPath = () => `/${workspaceId}/v/todo_${listId}_${itemId}`;
+const todoPath = (id = itemId) => `/${workspaceId}/v/todo_${listId}_${id}`;
 
 const posted = (page: Page) =>
   page.locator("[data-message]", { hasText: MESSAGE });
@@ -93,10 +95,19 @@ test.beforeAll(async ({ browser }) => {
       { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
       { id: "Col1", name: "Done", type: "todo_completed" },
     ],
-    items: [{ fields: { Col0: { text: TODO }, Col1: { checkbox: false } } }],
+    items: [
+      { fields: { Col0: { text: TODO }, Col1: { checkbox: false } } },
+      {
+        fields: {
+          Col0: { text: STANDALONE_TODO },
+          Col1: { checkbox: false },
+        },
+      },
+    ],
   });
   listId = list.id;
   itemId = list.itemIds[0] ?? "";
+  standaloneItemId = list.itemIds[1] ?? "";
   await slackControl("/tab", {
     channel: CHANNEL,
     type: "list",
@@ -359,4 +370,63 @@ test("deleting a pinned to-do closes its viewable pane", async ({
   ).toHaveCount(0);
   await expect(posted(page)).toBeVisible();
   await page.screenshot({ path: info.outputPath("deleted-pinned-todo.png") });
+});
+
+test("deleting a standalone to-do returns to its list", async ({
+  page,
+}, info) => {
+  await page.goto(todoPath(standaloneItemId));
+  const details = frame(page, "todo").getByRole("complementary", {
+    name: "Item details",
+  });
+  await expect(details.locator("[data-design=todo-pane-title]")).toHaveText(
+    STANDALONE_TODO,
+    { timeout: SYNC_TIMEOUT_MS }
+  );
+  await details.getByRole("button", { name: "Item actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete issue…" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Delete issue?",
+    exact: true,
+  });
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.screenshot({
+    path: info.outputPath("delete-standalone-todo.png"),
+  });
+  const deleted = page.waitForResponse(
+    (response) =>
+      response.request().method() === "DELETE" &&
+      new URL(response.url()).pathname ===
+        `/v1/chat/conversations/${channelId}/lists/${listId}/items/${standaloneItemId}`
+  );
+  await dialog
+    .getByRole("button", { name: "Delete issue", exact: true })
+    .click();
+  expect((await deleted).status()).toBe(204);
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/chat" &&
+      url.searchParams.get("workspace") === workspaceId &&
+      url.searchParams.get("conversation") === channelId &&
+      url.searchParams.get("panel") === `list:${listId}` &&
+      !url.searchParams.has("item")
+  );
+  await expect(
+    page.getByRole("button", { name: "New item" }).first()
+  ).toBeVisible();
+  await expect(page.locator(`[data-row="${standaloneItemId}"]`)).toHaveCount(0);
+  await expect(
+    page.getByText("You don’t have access to this todo")
+  ).toHaveCount(0);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "New item" }).first()
+  ).toBeVisible();
+  await expect(page.locator(`[data-row="${standaloneItemId}"]`)).toHaveCount(0);
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.screenshot({
+      path: info.outputPath(`deleted-standalone-${theme}.png`),
+    });
+  }
 });

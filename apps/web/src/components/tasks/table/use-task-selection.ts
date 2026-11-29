@@ -1,3 +1,4 @@
+import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { Task, TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
 import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
@@ -25,6 +26,7 @@ import { isTaskDone } from "@/tasks/task-done";
    card; inside that pane, stepping navigates it and closing closes it. Without
    a pane grid the item opens in the card's side pane as before. */
 export function useTaskSelection(
+  conversation: Conversation,
   fileId: ExternalId,
   pinned: ExternalId | null = null
 ) {
@@ -120,7 +122,19 @@ export function useTaskSelection(
       });
     }
     if (opened === itemId && !matching.some((pane) => pane.id === paneId)) {
-      show(null, true);
+      if (pinned === itemId) {
+        navigate({
+          to: "/chat",
+          search: {
+            workspace: conversation.workspaceId,
+            conversation: conversation.id,
+            panel: `list:${fileId}`,
+          },
+          replace: true,
+        });
+      } else {
+        show(null, true);
+      }
     }
   };
   return { deleted, follow, paneOf, select, selected };

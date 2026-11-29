@@ -86,6 +86,7 @@ export function useTasksTab(
   const patchUi = (patch: Partial<TabUi>) =>
     setUi((current) => ({ ...current, ...patch }));
   const { deleted, follow, paneOf, select, selected } = useTaskSelection(
+    conversation,
     fileId,
     pinned
   );
