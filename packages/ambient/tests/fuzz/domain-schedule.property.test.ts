@@ -291,7 +291,7 @@ describe("fuzz: nextSlot across every supported zone", () => {
     propertyTimeout(80)
   );
 
-  test.failing("SC-02: recomputing after the clocks spring forward keeps the shifted slot of the same day", () => {
+  test("SC-02: recomputing after the clocks spring forward keeps the shifted slot of the same day", () => {
     const when = whenOf([0], "02:30");
     const timeZone = zoneOf("America/New_York");
     const slot = Either.getOrThrow(
@@ -310,7 +310,7 @@ describe("fuzz: nextSlot across every supported zone", () => {
     }
   });
 
-  test.failing("SC-01: a slot shifted out of a gap at the end of the day does not give the next day a second slot", () => {
+  test("SC-01: a slot shifted out of a gap at the end of the day does not give the next day a second slot", () => {
     const timeZone = zoneOf("America/Scoresbysund");
     const run = Either.getOrThrow(
       nextSlots(
@@ -323,7 +323,7 @@ describe("fuzz: nextSlot across every supported zone", () => {
     expect(new Set(run.map((slot) => dayKey(slot, timeZone))).size).toBe(2);
   });
 
-  test.failing("SC-01: a weekday that never happened on the local calendar still fires on a listed day", () => {
+  test("SC-01: a weekday that never happened on the local calendar still fires on a listed day", () => {
     const slot = slotOf(
       [5],
       "00:00",
