@@ -36,6 +36,13 @@ describe("typedLink", () => {
     });
   });
 
+  test("keeps balanced brackets inside the link, like rendered links", () => {
+    expect(
+      typedLink("read https://en.wikipedia.org/wiki/Go_(game). ")?.url
+    ).toBe("https://en.wikipedia.org/wiki/Go_(game)");
+    expect(typedLink("(see https://a.co/x) ")?.url).toBe("https://a.co/x");
+  });
+
   test("ignores plain words", () => {
     expect(typedLink("hello there ")).toBeNull();
   });

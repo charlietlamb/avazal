@@ -754,50 +754,92 @@
     {
       "idx": 107,
       "version": "7",
-      "when": 1795910798110,
-      "tag": "0107_brain",
+      "when": 1795800000000,
+      "tag": "0107_agent_connections",
       "breakpoints": true
     },
     {
       "idx": 108,
       "version": "7",
-      "when": 1795945658532,
-      "tag": "0108_chat_file_tasks_synced_at",
+      "when": 1795957344602,
+      "tag": "0108_agent_oauth",
       "breakpoints": true
     },
     {
       "idx": 109,
       "version": "7",
-      "when": 1795967489441,
-      "tag": "0109_agent_run_routes",
+      "when": 1795963180568,
+      "tag": "0109_agent_devices",
       "breakpoints": true
     },
     {
       "idx": 110,
       "version": "7",
-      "when": 1795971868061,
-      "tag": "0110_tenant_keys",
+      "when": 1795972118639,
+      "tag": "0110_agent_identity_model",
       "breakpoints": true
     },
     {
       "idx": 111,
       "version": "7",
-      "when": 1795971870020,
-      "tag": "0111_access_grants",
+      "when": 1795977564601,
+      "tag": "0111_chat_read_indexes",
       "breakpoints": true
     },
     {
       "idx": 112,
       "version": "7",
-      "when": 1795979212388,
-      "tag": "0112_link_chat_grants",
+      "when": 1795980336636,
+      "tag": "0112_agent_identity_transfer",
       "breakpoints": true
     },
     {
       "idx": 113,
       "version": "7",
-      "when": 1795982843467,
-      "tag": "0113_chat_file_canvas",
+      "when": 1795982963129,
+      "tag": "0113_brain",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1795982964549,
+      "tag": "0114_chat_file_tasks_synced_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1795982974907,
+      "tag": "0115_agent_run_routes",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1795982976483,
+      "tag": "0116_tenant_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1795982985137,
+      "tag": "0117_access_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1795983082664,
+      "tag": "0118_link_chat_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1795987987335,
+      "tag": "0119_chat_file_canvas",
       "breakpoints": true
     }
   ]

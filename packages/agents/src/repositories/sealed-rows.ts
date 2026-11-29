@@ -5,20 +5,37 @@ import {
 } from "@avazal/crypto/sealing/sealed-table";
 import {
   agentAsk,
-  agentCredential,
+  agentConnection,
+  agentDeviceCommand,
+  agentOAuthState,
   agentRun,
   agentRunEvent,
 } from "@avazal/db/schema";
+import { SealedSecret } from "@avazal/schema/agents/connections/secret";
+import { DeviceCommandPayload } from "@avazal/schema/agents/devices/device-command";
 import { AskAnswer } from "@avazal/schema/agents/runs/decisions-api";
 import { AskAction, RunEvent } from "@avazal/schema/agents/runs/events";
 import { RunSource } from "@avazal/schema/agents/runs/run";
 import { AskInput } from "@avazal/schema/public/runs";
 import { Schema } from "effect";
 
-export const SealedCredentials = sealedTable(agentCredential, {
+export const SealedConnections = sealedTable(agentConnection, {
   scope: ["organizationId", orgScope],
   rowId: ["id"],
-  cells: { secret: Schema.String },
+  sealedAs: "agent_credentials",
+  cells: { secret: SealedSecret },
+});
+
+export const SealedDeviceCommands = sealedTable(agentDeviceCommand, {
+  scope: ["organizationId", orgScope],
+  rowId: ["id"],
+  cells: { payload: DeviceCommandPayload },
+});
+
+export const SealedOAuthStates = sealedTable(agentOAuthState, {
+  scope: ["organizationId", orgScope],
+  rowId: ["id"],
+  cells: { verifier: Schema.Redacted(Schema.String) },
 });
 
 export const SealedRuns = sealedTable(agentRun, {
@@ -44,7 +61,9 @@ export const SealedAsks = sealedTable(agentAsk, {
 });
 
 export const AgentsSealedTables: readonly AnySealedTable[] = [
-  SealedCredentials,
+  SealedConnections,
+  SealedDeviceCommands,
+  SealedOAuthStates,
   SealedRuns,
   SealedRunEvents,
   SealedAsks,

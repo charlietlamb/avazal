@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { CryptoMemoryLive } from "@avazal/crypto/layers";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
-import { Effect, Either } from "effect";
+import { Effect, Either, Logger } from "effect";
 import { makeDocumentContentStore } from "../src/repositories/content-store";
 import { localstackFiles } from "./testing";
 
@@ -52,6 +52,36 @@ test(
           expect(Either.isLeft(missing) && missing.left._tag).toBe(
             "DocumentStorageFailed"
           );
+        })
+      ).pipe(Effect.provide(CryptoMemoryLive))
+    ),
+  30_000
+);
+
+test(
+  "a missing S3 object logs NoSuchKey with its status",
+  () =>
+    Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const lines: string[] = [];
+          const { files } = yield* localstackFiles;
+          const store = yield* makeDocumentContentStore(files);
+          yield* store
+            .get("org/org_test/documents/doc/revisions/drev/body.enc")
+            .pipe(
+              Effect.either,
+              Effect.provide(
+                Logger.replace(
+                  Logger.defaultLogger,
+                  Logger.map(Logger.logfmtLogger, (line) => lines.push(line))
+                )
+              )
+            );
+          const [line] = lines;
+          expect(line).toContain("storageCode=NotFound");
+          expect(line).toContain("s3Error=NoSuchKey");
+          expect(line).toContain("s3Status=404");
         })
       ).pipe(Effect.provide(CryptoMemoryLive))
     ),

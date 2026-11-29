@@ -83,8 +83,6 @@ const groupsOf = (
 ) =>
   activityGroups({
     conversations: conversationGroups(tab, listed, members),
-    members,
-    rows: listed,
     tab,
     threads,
   });
@@ -113,16 +111,13 @@ describe("activityGroups", () => {
     ]);
   });
 
-  test("caught up, the list offers recently read conversations above muted", () => {
+  test("caught up, only muted is left and nothing opens", () => {
     const read = rows.map((entry) =>
       entry.muted ? entry : { ...entry, unread: 0, mentions: 0 }
     );
     const groups = groupsOf("unread", read, []);
-    expect(groups.map((group) => group.kind)).toEqual(["recent", "muted"]);
+    expect(groups.map((group) => group.kind)).toEqual(["muted"]);
     expect(firstOpen(groups)).toBeNull();
-    expect(groupItems(groups[0] as ActivityGroup).map(itemKey)).not.toContain(
-      "chcv_billing-bot"
-    );
   });
 
   test("muted stays folded and out of J / K until opened", () => {

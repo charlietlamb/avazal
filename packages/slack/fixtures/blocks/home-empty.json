@@ -159,7 +159,7 @@
               "text": "Claude",
               "emoji": true
             },
-            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"credentialId\":\"acred_claude\",\"targetId\":null}}}}"
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_claude\",\"targetId\":null}}}}"
           },
           {
             "text": {
@@ -167,7 +167,7 @@
               "text": "Codex",
               "emoji": true
             },
-            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"credentialId\":\"acred_codex\",\"targetId\":null}}}}"
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_codex\",\"targetId\":null}}}}"
           },
           {
             "text": {
@@ -175,7 +175,7 @@
               "text": "Capy",
               "emoji": true
             },
-            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"credentialId\":\"acred_capy\",\"targetId\":null}}}}"
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_capy\",\"targetId\":null}}}}"
           }
         ]
       }

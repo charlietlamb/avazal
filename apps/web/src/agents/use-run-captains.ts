@@ -8,7 +8,7 @@ const NO_CAPTAINS: readonly Captain[] = [];
 
 const scopeOf = (selected: AgentChoice | undefined): CaptainScope | null =>
   selected?.target && HARNESS_INFO[selected.harness].captains
-    ? { credentialId: selected.id, targetId: selected.target.id }
+    ? { connectionId: selected.id, targetId: selected.target.id }
     : null;
 
 export function useRunCaptains(selected: AgentChoice | undefined) {

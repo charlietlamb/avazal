@@ -1,17 +1,19 @@
 import { describe, expect, test } from "bun:test";
-import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { AgentOption } from "@/agents/composer/agent-choices";
 import { defaultAgentView } from "@/components/settings/slack/default-agent-view";
 
 const DEVIN: AgentOption = {
+  access: { _tag: "Key", hint: "••••1234" },
+  badge: "Devin ••••1234",
   harness: "devin",
-  id: AgentCredentialId.make("acred_devin"),
+  id: AgentConnectionId.make("acred_devin"),
   name: "Devin",
   targets: [],
 };
 
 const pick = (id: string) => ({
-  credentialId: AgentCredentialId.make(`acred_${id}`),
+  connectionId: AgentConnectionId.make(`acred_${id}`),
   targetId: null,
 });
 

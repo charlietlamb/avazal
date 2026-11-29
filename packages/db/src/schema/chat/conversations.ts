@@ -1,5 +1,4 @@
 import { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
-import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -60,9 +59,6 @@ export const chatConversation = pgTable(
       table.latestMessageAt.desc()
     ),
     unique("chat_conversations_id_org_key").on(table.id, table.organizationId),
-    index("chat_conversations_backfill_claimed_by_idx")
-      .on(table.backfillClaimedBy)
-      .where(sql`${table.backfillClaimedBy} is not null`),
     oneOf(
       "chat_conversations_kind_check",
       table.kind,

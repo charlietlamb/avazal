@@ -94,6 +94,8 @@ Every write goes to Slack first (`slack-surface.md`). A viewer who signed in wit
 2. **The viewer doesn't:** at the first edit, ask once: "Let Avazal edit Slack lists as you." This is an incremental OAuth for `lists:read` and `lists:write` only. Then retry the edit. For someone in a partner org, this installs the Avazal app in their workspace, which may need their admin's approval. That counts as a cross-company install, and it's tracked as one.
 3. **Comments** follow the same path. `CommentsAccess` of `link` falls back to opening the item in Slack.
 
+4. **Guests (S9b):** a Slack Connect partner or a Slack guest account reads the synced snapshot of lists in channels on their roster, and an edit answers `LISTS_CONSENT`. No guest write reaches Slack yet. A partner's consent installs Avazal in *their* workspace, and routing that token to a list in our Connect channel is S9b-2 (L1c), matched on Slack user id plus team like sign-in. Slack guest accounts stay read-only, and `slackProvider` still revokes their sign-in token, because a guest account has no workspace token of its own to write with.
+
 Not chosen: writing with the bot token under the viewer's name. It would attribute the edit to Avazal rather than the person, and Slack's list API may need the bot in the channel (to verify).
 
 ## The frame
