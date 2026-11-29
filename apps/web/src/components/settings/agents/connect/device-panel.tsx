@@ -5,75 +5,72 @@ import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { LaptopIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { cliLine, onlineTone } from "@/agents/agent-labels";
+import { cliLine } from "@/agents/agent-labels";
 import { devicesQuery } from "@/agents/agents-queries";
 import { useConnect } from "@/agents/use-credential-actions";
-import { StatusLabel } from "@/components/agents/status-label";
-import { ConnectHeader } from "@/components/settings/agents/connect/connect-header";
-import { ConnectStatus } from "@/components/settings/agents/connect/connect-status";
+import { PendingNote } from "@/components/settings/agents/connect/pending-note";
 
 const POLL_MS = 3000;
 
-export function ConnectDeviceStep({
+export function DevicePanel({
   harness,
-  onBack,
+  onCancel,
   onConnected,
 }: {
   readonly harness: HarnessId;
-  readonly onBack: () => void;
+  readonly onCancel: () => void;
   readonly onConnected: (connection: Connection) => unknown;
 }) {
   const devices =
     useQuery({ ...devicesQuery(), refetchInterval: POLL_MS }).data ?? [];
   const { failure, pending, submit } = useConnect(onConnected);
   const { name } = HARNESS_INFO[harness];
-  const copy = routeCopy(harness, "device");
-  const back = (
-    <Button onClick={onBack} size="mail" variant="line">
-      Back
-    </Button>
-  );
   const found = devices.flatMap((device) => {
     const status = device.clis.find(({ cli }) => cli === harness);
     return status === undefined ? [] : [{ device, status }];
   });
-  if (!isDeviceCli(harness) || found.length === 0) {
+  if (!(isDeviceCli(harness) && found.some(({ device }) => device.online))) {
+    const offline = found[0]?.device.name;
     return (
-      <ConnectStatus
-        actions={back}
-        harness={harness}
-        headline="Waiting for your Mac"
-        title={copy.heading}
-        tone="pending"
-      >
-        Open the Avazal app on your Mac with {name} installed and signed in.
-      </ConnectStatus>
+      <>
+        <PendingNote title="Waiting for your Mac">
+          {offline === undefined
+            ? `Open Avazal on a Mac with ${name} installed and signed in.`
+            : `${offline} is offline. Open Avazal on it to connect.`}
+        </PendingNote>
+        <footer className="flex justify-end">
+          <Button onClick={onCancel} size="mail" variant="line">
+            Cancel
+          </Button>
+        </footer>
+      </>
     );
   }
   return (
     <>
-      <ConnectHeader harness={harness} title={copy.heading}>
-        Runs start from {name} on your Mac and use your plan.
-      </ConnectHeader>
-      <div className="-mx-2 flex flex-col">
+      <div className="flex flex-col divide-y divide-border-subtle rounded-control ring-1 ring-border ring-inset">
         {found.map(({ device, status }) => (
           <div
-            className="flex h-10 items-center gap-3 rounded-md px-2 hover:bg-menu-selected"
+            className="flex min-h-11 items-center gap-2.5 px-3 py-2"
             data-device={device.id}
             key={device.id}
           >
-            <StatusLabel
-              className="flex-1 text-ink text-label"
-              tone={onlineTone(device.online)}
-            >
-              {device.name}
-            </StatusLabel>
-            <span className="shrink-0 font-mono text-ink-muted text-xs">
-              {cliLine(status)}
-            </span>
+            <LaptopIcon
+              aria-hidden="true"
+              className="size-4.5 shrink-0 text-icon"
+            />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="font-medium text-ink text-label leading-5">
+                {device.name}
+              </span>
+              <span className="text-ink-faint text-xs leading-4">
+                {device.online ? "Online" : "Offline"} · {cliLine(status)}
+              </span>
+            </div>
             <Button
-              disabled={pending || !status.signedIn}
+              disabled={pending || !status.signedIn || !device.online}
               onClick={() =>
                 submit({
                   _tag: "LinkDevice",
@@ -81,10 +78,10 @@ export function ConnectDeviceStep({
                   cli: harness,
                 })
               }
-              size="compact-sm"
-              variant="hairline"
+              size="mail"
+              variant="default"
             >
-              {copy.action}
+              {routeCopy(harness, "device").action}
             </Button>
           </div>
         ))}
@@ -92,7 +89,9 @@ export function ConnectDeviceStep({
       {failure === null ? null : (
         <DialogFrame.Failure reason={failure} title="Couldn't link your Mac" />
       )}
-      <footer className="flex justify-end">{back}</footer>
+      <p className="text-ink-faint text-xs leading-4">
+        Runs start from {name} on your Mac and use your plan.
+      </p>
     </>
   );
 }
