@@ -10,7 +10,12 @@ import { RunLinksLive } from "@avazal/agents/services/run-links";
 import { RunUndoLive } from "@avazal/agents/services/run-undo";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Layer } from "effect";
+import { RunSettledLive, SettledObserversNoop } from "@/agents/run-settled";
 import { RunSlackLive } from "@/agents/run-slack";
+
+const RunSettledServerLive = RunSettledLive.pipe(
+  Layer.provide(SettledObserversNoop)
+);
 
 export const AgentsLive = Layer.mergeAll(
   RunCaptainsLive,
@@ -23,7 +28,10 @@ export const AgentsLive = Layer.mergeAll(
   Layer.provideMerge(
     Layer.mergeAll(
       HarnessKeysLive,
-      RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))
+      RunStoreLive.pipe(
+        Layer.provideMerge(RunWakeLive),
+        Layer.provide(RunSettledServerLive)
+      )
     )
   ),
   Layer.provideMerge(HarnessesLive)
