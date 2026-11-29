@@ -13,6 +13,7 @@ import {
   index,
   pgTable,
   text,
+  unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { instant, oneOf, organizationId } from "../columns";
@@ -54,6 +55,7 @@ export const calendarEvent = pgTable(
       columns: [table.calendarId],
       foreignColumns: [calendarCalendar.id],
     }).onDelete("cascade"),
+    unique("calendar_events_id_org_key").on(table.id, table.organizationId),
     uniqueIndex("calendar_events_calendar_google_idx").on(
       table.calendarId,
       table.googleId
