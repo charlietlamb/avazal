@@ -16,6 +16,7 @@ import { SealedTablesLive } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
+import type { ChatMessageRef } from "@avazal/schema/ambient/effects";
 import { DEFAULT_REACTION_TRIGGERS } from "@avazal/schema/assistant/reactions";
 import { ExternalId, toConversationId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
@@ -24,7 +25,7 @@ import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
-import { Array as Arr, DateTime, Effect, Layer } from "effect";
+import { Array as Arr, DateTime, Effect, Exit, Layer } from "effect";
 import { claimAsk, linkAsk } from "../../src/assistant/claim-ask";
 import {
   ReactionRuns,
@@ -48,7 +49,7 @@ const RecordingTracking = Layer.succeed(
         claims.push([actor, ref, signal]);
         return { ref, stage: "claimed", owner: actor.memberId, working: false };
       }),
-    link: (ref, link) =>
+    link: (_actor, ref, link) =>
       Effect.sync(() => {
         links.push([ref, link]);
         return { ref, stage: "open", working: false };
@@ -62,6 +63,7 @@ const RecordingTracking = Layer.succeed(
 
 const members: Member[] = [];
 const assistantOff = new Set<string>();
+const refusals: [Member, MessageRef, string][] = [];
 
 const ReactionRunsTestLive = ReactionRunsLive.pipe(
   Layer.provide(
@@ -83,7 +85,12 @@ const ReactionRunsTestLive = ReactionRunsLive.pipe(
             !(feature === "assistant" && assistantOff.has(organizationId))
           ),
       }),
-      Layer.mock(TrackingVerbs, {}),
+      Layer.mock(TrackingVerbs, {
+        refused: (actor, ref, reason) =>
+          Effect.sync(() => {
+            refusals.push([actor, ref, reason]);
+          }),
+      }),
       ChatPreferencesStoreLive
     )
   )
@@ -173,6 +180,25 @@ const team = (slug: string) =>
     };
   });
 
+const askRef = (ask: ChatMessageRef): MessageRef => ({
+  source: "chat",
+  conversationId: ask.conversationId,
+  id: ask.messageId,
+});
+
+const claimReaction = (actor: Member, ask: ChatMessageRef) =>
+  Effect.flatMap(ReactionRuns, (reactions) =>
+    reactions.run({
+      _tag: "RunReaction",
+      userId: actor.userId,
+      organizationId: actor.organizationId,
+      ref: askRef(ask),
+      emoji: EmojiName.make(DEFAULT_REACTION_TRIGGERS.claim),
+      added: true,
+      at: DateTime.unsafeNow(),
+    })
+  );
+
 const refused = <R>(
   effect: Effect.Effect<unknown, { readonly _tag: string }, R>
 ) => Effect.map(Effect.flip(effect), (error) => error._tag);
@@ -261,30 +287,44 @@ it.live(ClaimTestLive, 60_000)("claimAsk", (it) => {
       Effect.gen(function* () {
         const { owner, ask } = yield* team("react-gate");
         members.push(owner);
-        const react = Effect.flatMap(ReactionRuns, (reactions) =>
-          reactions.run({
-            _tag: "RunReaction",
-            userId: owner.userId,
-            organizationId: owner.organizationId,
-            ref: {
-              source: "chat",
-              conversationId: ask.conversationId,
-              id: MESSAGE,
-            },
-            emoji: EmojiName.make(DEFAULT_REACTION_TRIGGERS.claim),
-            added: true,
-            at: DateTime.unsafeNow(),
-          })
-        );
         claims.length = 0;
 
         assistantOff.add(owner.organizationId);
-        yield* react;
+        yield* claimReaction(owner, ask);
         expect(claims).toEqual([]);
 
         assistantOff.delete(owner.organizationId);
-        yield* react;
+        yield* claimReaction(owner, ask);
         expect(claims.map(([actor]) => actor)).toEqual([owner]);
       })
+  );
+
+  it.effect("a refused claim reaction tells the reactor why", () =>
+    Effect.gen(function* () {
+      const { bystander, ask } = yield* team("react-refused");
+      members.push(bystander);
+      claims.length = 0;
+      refusals.length = 0;
+
+      yield* claimReaction(bystander, ask);
+
+      expect(claims).toEqual([]);
+      expect(refusals).toEqual([
+        [bystander, askRef(ask), "Nothing is tracked on that message yet."],
+      ]);
+    })
+  );
+
+  it.effect("a reaction by someone who left the workspace is skipped", () =>
+    Effect.gen(function* () {
+      const { owner, ask } = yield* team("react-left");
+      claims.length = 0;
+      refusals.length = 0;
+
+      const exit = yield* Effect.exit(claimReaction(owner, ask));
+
+      expect(Exit.isSuccess(exit)).toBe(true);
+      expect([claims, refusals]).toEqual([[], []]);
+    })
   );
 });

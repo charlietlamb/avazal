@@ -22,6 +22,7 @@ export interface TrackingShape {
     options: { readonly signal: boolean }
   ) => Effect.Effect<TrackingView, TrackingNotFound>;
   readonly link: (
+    actor: Member,
     ref: MessageRef,
     link: TrackingLink
   ) => Effect.Effect<TrackingView, TrackingNotFound>;

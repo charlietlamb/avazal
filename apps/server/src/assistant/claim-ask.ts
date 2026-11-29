@@ -60,7 +60,7 @@ export const linkAsk = (
   link: TrackingLink
 ) =>
   asViewer(actor, ref, (message) =>
-    Effect.flatMap(Tracking, (tracking) => tracking.link(message, link))
+    Effect.flatMap(Tracking, (tracking) => tracking.link(actor, message, link))
   ).pipe(Effect.withSpan("Assistant.linkAsk"));
 
 export const startAsk = (

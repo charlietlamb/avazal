@@ -16,6 +16,7 @@ import { isFinal } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { AgentUnavailable } from "@avazal/schema/ambient/triggers/errors";
+import type { AskBlockRef } from "@avazal/schema/assistant/intent";
 import { TrackingNotFound } from "@avazal/schema/assistant/tracking";
 import {
   toConversationId,
@@ -24,6 +25,7 @@ import {
 } from "@avazal/schema/chat/ids";
 import type { DefaultAgent } from "@avazal/schema/chat/messages/saved";
 import { type Member, type Session, UserId } from "@avazal/schema/principal";
+import type { BotMessage } from "@avazal/schema/slack/messages";
 import {
   Array as Arr,
   Clock,
@@ -48,6 +50,7 @@ import {
   askDraft,
   pickerMessage,
   pullRequestOf,
+  refusalMessage,
 } from "../../domain/assistant/tracking-draft";
 import type { TrackRun } from "../../domain/jobs";
 import { AmbientQueue } from "../../ports/ambient-queue";
@@ -60,11 +63,21 @@ export class TrackingVerbs extends Context.Tag("@avazal/ambient/TrackingVerbs")<
     readonly watch: (actor: Member, ref: MessageRef) => Effect.Effect<void>;
     readonly done: (actor: Member, ref: MessageRef) => Effect.Effect<void>;
     readonly settled: (job: TrackRun) => Effect.Effect<void>;
+    readonly refused: (
+      actor: Member,
+      ref: MessageRef,
+      reason: string
+    ) => Effect.Effect<void>;
   }
 >() {}
 
 const notTracked = () =>
   new TrackingNotFound({ message: "Nothing is tracked on that message yet." });
+
+const notOwner = () =>
+  new TrackingNotFound({
+    message: "Only the person who claimed this ask can link it.",
+  });
 
 const noAvazalAgent = () =>
   new AgentUnavailable({
@@ -271,40 +284,48 @@ const makeTracking = Effect.gen(function* () {
       }));
     });
 
-  const offerPicker = (actor: Member, ref: MessageRef) =>
+  const directMessage = (
+    actor: Member,
+    ref: MessageRef,
+    message: (ask: AskBlockRef) => Effect.Effect<BotMessage>
+  ) =>
     Effect.gen(function* () {
       if (Option.isNone(surfaces)) {
-        return yield* Effect.logInfo("no slack surfaces for the agent picker");
+        return yield* Effect.logInfo("no slack surfaces for a direct message");
       }
       const conversationId = toConversationId(ref.conversationId);
       const viewer = yield* Effect.promise(() =>
         viewerOf(db, actor, conversationId)
       );
       if (viewer === undefined || viewer.workspace.provider !== "slack") {
-        return yield* Effect.logInfo("no slack account for the agent picker");
+        return yield* Effect.logInfo("no slack account for a direct message");
       }
-      const usable = (yield* keys.list(actor)).filter(
-        ({ status }) => status === "ok"
-      );
       yield* surfaces.value
         .postBlocks(
           {
             workspaceId: toWorkspaceId(viewer.workspace.id),
             userExternalId: viewer.memberId,
           },
-          pickerMessage(
-            { conversationId, messageId: toExternalId(ref.id) },
-            usable
-          )
+          yield* message({ conversationId, messageId: toExternalId(ref.id) })
         )
         .pipe(
           Effect.catchAll((error) =>
-            Effect.logWarning("agent picker DM failed").pipe(
+            Effect.logWarning("direct message failed").pipe(
               Effect.annotateLogs({ error: error._tag })
             )
           )
         );
     });
+
+  const offerPicker = (actor: Member, ref: MessageRef) =>
+    directMessage(actor, ref, (ask) =>
+      Effect.map(keys.list(actor), (listed) =>
+        pickerMessage(
+          ask,
+          listed.filter(({ status }) => status === "ok")
+        )
+      )
+    );
 
   const launch = (actor: Member, ref: MessageRef, agent: DefaultAgent) =>
     Effect.gen(function* () {
@@ -356,7 +377,7 @@ const makeTracking = Effect.gen(function* () {
           { signal: false }
         );
       }).pipe(Effect.withSpan("Tracking.startRun")),
-    link: (ref, link) =>
+    link: (actor, ref, link) =>
       Effect.gen(function* () {
         const event = linkEvent(link);
         if (Option.isNone(event)) {
@@ -365,6 +386,9 @@ const makeTracking = Effect.gen(function* () {
         const row = yield* store.findByRef(ref);
         if (Option.isNone(row)) {
           return yield* notTracked();
+        }
+        if (row.value.ownerMemberId !== actor.memberId) {
+          return yield* notOwner();
         }
         return yield* apply(row.value.organizationId, ref, event.value, {
           signal: true,
@@ -494,6 +518,10 @@ const makeTracking = Effect.gen(function* () {
         apply(actor.organizationId, ref, { _tag: "Done" }, { signal: true })
       ).pipe(Effect.withSpan("TrackingVerbs.done")),
     settled,
+    refused: (actor, ref, reason) =>
+      directMessage(actor, ref, () =>
+        Effect.succeed(refusalMessage(reason))
+      ).pipe(Effect.withSpan("TrackingVerbs.refused")),
   });
 
   return Context.make(Tracking, tracking).pipe(

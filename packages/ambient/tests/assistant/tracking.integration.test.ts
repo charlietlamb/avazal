@@ -198,7 +198,7 @@ it.live(TrackingTestLive, 90_000)("Tracking", (it) => {
         const conversation = Option.some(message.conversationId);
 
         yield* tracking.claim(owner, askOf(message), { signal: true });
-        yield* tracking.link(askOf(message), { linearIssueId: "ENG-7" });
+        yield* tracking.link(owner, askOf(message), { linearIssueId: "ENG-7" });
 
         expect(yield* tracking.list(maya, conversation)).toEqual([
           expect.objectContaining({
@@ -211,6 +211,55 @@ it.live(TrackingTestLive, 90_000)("Tracking", (it) => {
         expect(yield* tracking.list(maya, Option.none())).toEqual([]);
         expect(yield* tracking.list(outsider, conversation)).toEqual([]);
       })
+  );
+
+  it.effect("RX-17: only the member who claimed an ask can link it", () =>
+    Effect.gen(function* () {
+      const { owner, maya, message } = yield* team("track-link-owner");
+      yield* reset;
+      const tracking = yield* Tracking;
+      yield* tracking.claim(owner, askOf(message), { signal: true });
+      reacted.length = 0;
+
+      const refused = yield* Effect.flip(
+        tracking.link(maya, askOf(message), { linearIssueId: "ENG-9" })
+      );
+      expect([refused._tag, refused.message]).toEqual([
+        "TrackingNotFound",
+        "Only the person who claimed this ask can link it.",
+      ]);
+      expect(reacted).toEqual([]);
+
+      const linked = yield* tracking.link(owner, askOf(message), {
+        linearIssueId: "ENG-9",
+      });
+      expect(linked.issue).toEqual({ identifier: "ENG-9" });
+    })
+  );
+
+  it.effect("RX-18: a refused reaction DMs the reactor the reason", () =>
+    Effect.gen(function* () {
+      const { owner, message } = yield* team("track-refused", "slack");
+      yield* reset;
+
+      yield* (yield* TrackingVerbs).refused(
+        owner,
+        askOf(message),
+        "Nothing is tracked on that message yet."
+      );
+
+      expect(
+        slack.posted.map(({ to, message: sent }) => [
+          to.userExternalId,
+          sent.text,
+        ])
+      ).toEqual([
+        [
+          x("U0OWNER"),
+          "Couldn't do that: Nothing is tracked on that message yet.",
+        ],
+      ]);
+    })
   );
 
   it.effect("RX-07: removing the claim reaction recomputes the row", () =>

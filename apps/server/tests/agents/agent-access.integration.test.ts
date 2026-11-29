@@ -159,7 +159,7 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
   );
 
   it.effect(
-    "assistant tools refuse with FeatureOff while assistant is off",
+    "assistant tools pass the gate while assistant is on and refuse with FeatureOff while it is off",
     () =>
       Effect.gen(function* () {
         const call = yield* owner("agent-assistant-off@agents.test");
@@ -170,10 +170,9 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
         ]);
         const rpc = yield* machine;
         const me = yield* rpc("/v1/me.get", { "x-api-key": key.secret });
-        yield* withhold(me.body.organizationId, "assistant");
         const ask = { conversationId: "chcv_missing", messageId: "1.000100" };
 
-        const refused = yield* Effect.forEach(
+        const tools = Effect.forEach(
           [
             ["/v1/tracking.start", { ...ask, agent: "avazal" }],
             ["/v1/tracking.claim", ask],
@@ -191,8 +190,14 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
           ] as const,
           ([path, body]) => rpc(path, { "x-api-key": key.secret }, body)
         );
+        const outcomes = Effect.map(tools, (responses) =>
+          responses.map(({ status, body }) => [status, body._tag])
+        );
 
-        expect(refused.map(({ status, body }) => [status, body._tag])).toEqual(
+        expect(yield* outcomes).not.toContainEqual([403, "FeatureOff"]);
+
+        yield* withhold(me.body.organizationId, "assistant");
+        expect(yield* outcomes).toEqual(
           Array.from({ length: 4 }, () => [403, "FeatureOff"])
         );
       }).pipe(Effect.scoped)
