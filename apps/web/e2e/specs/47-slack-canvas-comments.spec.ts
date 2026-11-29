@@ -205,6 +205,8 @@ const OPEN_ROUNDS = 3;
 const PRELOADED = ["conversation-panel-view", "canvas-comments-split"];
 
 const PRELOAD_WAIT_MS = 5000;
+const BEFORE_LAZY_PANES_MS = { canvas: 123, comments: 106 };
+const PRODUCTION = process.env.E2E_WEB_MODE === "production";
 
 const preloads = (page: Page) =>
   Promise.all(
@@ -217,8 +219,6 @@ const preloads = (page: Page) =>
     )
   );
 
-/* Samples every frame from the click until `shown` renders, counting frames
-   that match `blank`: the old view gone with nothing in its place. */
 const watchOpen = (page: Page, shown: string, blank: string) =>
   page.evaluate(
     ([shownSelector, blankSelector]) =>
@@ -296,6 +296,14 @@ test("the canvas tab and its comments pane open without a blank frame", async ({
     expect
       .soft(commentsOpen.blankFrames, "blank frames opening comments")
       .toBe(0);
+    if (PRODUCTION) {
+      expect
+        .soft(canvasOpen.visibleMs, "canvas tab click to visible")
+        .toBeLessThanOrEqual(BEFORE_LAZY_PANES_MS.canvas);
+      expect
+        .soft(commentsOpen.visibleMs, "comments click to visible")
+        .toBeLessThanOrEqual(BEFORE_LAZY_PANES_MS.comments);
+    }
   }
   test.info().annotations.push({
     type: "click to visible",

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { lazyComponent } from "@/lib/lazy-component";
+import { whenIdle } from "@/lib/when-idle";
 
 export const ConversationPanelView = lazyComponent(() =>
   import("@/components/chat/tabs/conversation/conversation-panel-view").then(
@@ -25,8 +26,8 @@ export const ObjectPane = lazyComponent(() =>
 
 const PANES = [
   ConversationPanelView,
-  TaskItemPane,
   CanvasCommentsSplit,
+  TaskItemPane,
   ObjectPane,
 ];
 
@@ -36,4 +37,5 @@ export const preloadPanes = () => {
   }
 };
 
-export const usePreloadPanes = () => useEffect(preloadPanes, []);
+export const usePreloadPanes = () =>
+  useEffect(() => whenIdle(preloadPanes), []);

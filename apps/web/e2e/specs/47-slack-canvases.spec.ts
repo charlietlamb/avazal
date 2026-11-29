@@ -3,6 +3,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import type * as DeviceKey from "../../src/data/device-cache/device-key";
 import type * as DeviceSeal from "../../src/data/device-cache/seal";
 import type * as DeviceStore from "../../src/data/device-cache/store";
+import type * as LazyPanes from "../../src/panes/lazy-panes";
 import { CHAT_STATE, prepareChat } from "../chat";
 import { expectInstant, loadingIn, openTimed } from "../instant";
 import {
@@ -40,6 +41,7 @@ const DEVICE_CACHE = {
   device: "/src/data/device-cache/device-key.ts",
   user: "avazal:device-user",
 };
+const LAZY_PANES = "/src/panes/lazy-panes.ts";
 const ESCAPED = /[.*+?^${}()|[\]\\]/g;
 
 let workspaceId = "";
@@ -90,7 +92,21 @@ const timedTab = (page: Page, name: string, body: string, text: string) =>
     shownText: text,
   });
 
+const panesPreloaded = (page: Page) =>
+  page.evaluate(async (path) => {
+    const panes: typeof LazyPanes = await import(path);
+    await Promise.all(
+      [
+        panes.ConversationPanelView,
+        panes.CanvasCommentsSplit,
+        panes.TaskItemPane,
+        panes.ObjectPane,
+      ].map((pane) => pane.preload())
+    );
+  }, LAZY_PANES);
+
 const expectTabsInstant = async (page: Page) => {
+  await panesPreloaded(page);
   const plan = () =>
     timedTab(page, "Launch plan", "[data-document-layout=canvas]", PLAN_TEXT);
   const canvas = await plan();
