@@ -12,11 +12,12 @@ import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Layer } from "effect";
 import { RunSettledLive, SettledObserversLive } from "@/agents/run-settled";
 import { RunSlackLive } from "@/agents/run-slack";
+import { AmbientQueueLive } from "../assistant/ambient-jobs";
 import { AmbientNoticesServerLive } from "./ambient-notices";
 
 const RunSettledServerLive = RunSettledLive.pipe(
   Layer.provide(SettledObserversLive),
-  Layer.provide(AmbientNoticesServerLive)
+  Layer.provide(Layer.mergeAll(AmbientNoticesServerLive, AmbientQueueLive))
 );
 
 export const AgentsLive = Layer.mergeAll(

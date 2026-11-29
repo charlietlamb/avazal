@@ -5,12 +5,15 @@ import {
   TrackingNotFound,
   type TrackingView,
 } from "@avazal/schema/assistant/tracking";
+import type { ConversationId } from "@avazal/schema/chat/ids";
+import type { DefaultAgent } from "@avazal/schema/chat/messages/saved";
 import type { Member } from "@avazal/schema/principal";
 import { Context, type DateTime, Effect, Layer, type Option } from "effect";
 
 export type TrackingLink =
   | { readonly runId: AgentRunId }
-  | { readonly pullRequestUrl: string };
+  | { readonly pullRequestUrl: string }
+  | { readonly linearIssueId: string };
 
 export interface TrackingShape {
   readonly claim: (
@@ -22,7 +25,10 @@ export interface TrackingShape {
     ref: MessageRef,
     link: TrackingLink
   ) => Effect.Effect<TrackingView, TrackingNotFound>;
-  readonly list: (viewer: Member) => Effect.Effect<readonly TrackingView[]>;
+  readonly list: (
+    viewer: Member,
+    conversationId: Option.Option<ConversationId>
+  ) => Effect.Effect<readonly TrackingView[]>;
   readonly shipped: (
     ref: MessageRef,
     at: DateTime.Utc
@@ -30,7 +36,7 @@ export interface TrackingShape {
   readonly startRun: (
     actor: Member,
     ref: MessageRef,
-    agent: Option.Option<string>
+    agent: Option.Option<DefaultAgent>
   ) => Effect.Effect<TrackingView, TrackingNotFound | AgentUnavailable>;
   readonly told: (
     ref: MessageRef,
