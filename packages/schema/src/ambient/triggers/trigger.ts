@@ -121,8 +121,13 @@ export const TriggerPause = Schema.Struct({
 });
 export type TriggerPause = typeof TriggerPause.Type;
 
+export const TRIGGER_NAME_MAX = 60;
+
 const TriggerFields = Schema.Struct({
-  name: Schema.Trim.pipe(Schema.minLength(1), Schema.maxLength(60)),
+  name: Schema.Trim.pipe(
+    Schema.minLength(1),
+    Schema.maxLength(TRIGGER_NAME_MAX)
+  ),
   scope: TriggerScope,
   when: TriggerWhen,
   agent: TriggerAgent,
