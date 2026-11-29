@@ -105,3 +105,25 @@ export const previewMode = (
   }
   return bot?.capabilities.persona === true ? "persona" : "plain";
 };
+
+export const accountOf = (connection: Connection) =>
+  connection.label === "" ? connection.principal : connection.label;
+
+export const frontsSummary = (
+  fronts: Fronts,
+  connections: readonly Connection[]
+): { readonly hint: string; readonly label: string } => {
+  if (fronts._tag === "Keys") {
+    return { label: "Any key", hint: "Scripts, bots, the desktop app" };
+  }
+  if (fronts._tag === "Harness") {
+    return { label: HARNESS_INFO[fronts.harness].name, hint: "any connection" };
+  }
+  const connection = connections.find(({ id }) => id === fronts.connectionId);
+  return connection === undefined
+    ? { label: "A connection", hint: "no longer connected" }
+    : {
+        label: HARNESS_INFO[connection.harness].name,
+        hint: accountOf(connection),
+      };
+};
