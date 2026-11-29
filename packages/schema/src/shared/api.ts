@@ -12,9 +12,9 @@ import { Member, UserId } from "../principal";
 import { Task, TaskCreate, TaskSource, TaskValueUpdate } from "../tasks/tasks";
 
 export const SharedCard = Schema.Struct({
-  state: Schema.Literal("sign_in", "denied", "request", "gone"),
+  state: Schema.Literal("sign_in", "denied", "request", "gone", "pending"),
   workspaceName: Schema.optional(Schema.String),
-  kind: Schema.optional(Schema.Literal("list", "item")),
+  kind: Schema.optional(Schema.Literal("list", "item", "doc")),
   sharerName: Schema.optional(Schema.String),
   sharerSlackUrl: Schema.optional(Schema.String),
   source: Schema.optional(
@@ -28,7 +28,8 @@ export type SharedCard = typeof SharedCard.Type;
 
 export const SharedRole = Schema.Union(
   Schema.TaggedStruct("Member", {}),
-  Schema.TaggedStruct("Guest", { teamName: Schema.String })
+  Schema.TaggedStruct("Guest", { teamName: Schema.String }),
+  Schema.TaggedStruct("Link", {})
 );
 export type SharedRole = typeof SharedRole.Type;
 
@@ -60,21 +61,45 @@ export const SharedObject = Schema.Union(
 );
 export type SharedObject = typeof SharedObject.Type;
 
+export const DocBlock = Schema.Union(
+  Schema.TaggedStruct("Paragraph", { text: Schema.String }),
+  Schema.TaggedStruct("Heading", { text: Schema.String }),
+  Schema.TaggedStruct("Check", { text: Schema.String, checked: Schema.Boolean })
+);
+export type DocBlock = typeof DocBlock.Type;
+
+export const SharedDoc = Schema.TaggedStruct("Doc", {
+  ...SharedFrame,
+  fileId: ExternalId,
+  title: Schema.String,
+  authorName: Schema.String,
+  editedAt: Schema.NullOr(Schema.Date),
+  snapshotAt: Schema.Date,
+  blocks: Schema.Array(DocBlock),
+});
+export type SharedDoc = typeof SharedDoc.Type;
+
 export const SharedTarget = Schema.Union(
   Schema.TaggedStruct("List", { fileId: ExternalId }),
-  Schema.TaggedStruct("Item", { fileId: ExternalId, itemId: ExternalId })
+  Schema.TaggedStruct("Item", { fileId: ExternalId, itemId: ExternalId }),
+  Schema.TaggedStruct("Canvas", { fileId: ExternalId })
 );
 export type SharedTarget = typeof SharedTarget.Type;
 
 const SLACK_ID = "[A-Za-z0-9]+";
 const LIST_ID = new RegExp(`^lst_(${SLACK_ID})$`);
 const ITEM_ID = new RegExp(`^tsk_(${SLACK_ID})\\.(${SLACK_ID})$`);
+const CANVAS_ID = /^doc_(F[A-Z0-9]+)$/;
 const decodeTarget = Schema.decodeUnknownOption(SharedTarget);
 
 export const sharedTarget = (id: string): Option.Option<SharedTarget> => {
   const item = ITEM_ID.exec(id);
   if (item !== null) {
     return decodeTarget({ _tag: "Item", fileId: item[1], itemId: item[2] });
+  }
+  const canvas = CANVAS_ID.exec(id);
+  if (canvas !== null) {
+    return decodeTarget({ _tag: "Canvas", fileId: canvas[1] });
   }
   return decodeTarget({ _tag: "List", fileId: LIST_ID.exec(id)?.[1] });
 };
@@ -105,7 +130,8 @@ export class SharedApi extends HttpApiGroup.make("shared")
   .add(
     HttpApiEndpoint.get("resolve", "/v1/shared/:id")
       .setPath(ObjectPath)
-      .addSuccess(Schema.Union(SharedObject, SharedCard))
+      .setUrlParams(Schema.Struct({ link: Schema.optional(Schema.String) }))
+      .addSuccess(Schema.Union(SharedObject, SharedDoc, SharedCard))
   )
   .add(
     HttpApiEndpoint.get("events", "/v1/shared/:id/events")

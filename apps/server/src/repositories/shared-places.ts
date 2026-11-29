@@ -33,6 +33,7 @@ import {
   toConversationId,
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
+import type { FileMode } from "@avazal/schema/chat/messages/message";
 import {
   and,
   desc,
@@ -75,6 +76,8 @@ export interface SlackSeat {
 
 type RosterSeat = Omit<SlackSeat, "guest">;
 
+export type SharedFileMode = Extract<FileMode, "list" | "canvas">;
+
 const toKind = Schema.decodeUnknownSync(ConversationKind);
 const traced = tracedQuery("SharedPlaces");
 
@@ -82,7 +85,7 @@ export const makeSharedPlaces = Effect.gen(function* () {
   const db = yield* Database;
   const sealed = yield* SealedTables;
 
-  const listFiles = (fileId: ExternalId) =>
+  const filesOf = (fileId: ExternalId, mode: SharedFileMode) =>
     traced("files")(() =>
       db
         .select({
@@ -96,7 +99,7 @@ export const makeSharedPlaces = Effect.gen(function* () {
         .where(
           and(
             eq(chatFile.externalId, fileId),
-            eq(chatFile.mode, "list"),
+            eq(chatFile.mode, mode),
             isNull(chatFile.deletedAt)
           )
         )
@@ -200,9 +203,9 @@ export const makeSharedPlaces = Effect.gen(function* () {
             )
         ).pipe(Effect.flatMap((rows) => sealed.open(ChatMembers, rows)));
 
-  const places = (fileId: ExternalId) =>
+  const places = (fileId: ExternalId, mode: SharedFileMode) =>
     Effect.gen(function* () {
-      const files = yield* listFiles(fileId);
+      const files = yield* filesOf(fileId, mode);
       const workspaceIds = [...new Set(files.map((file) => file.workspaceId))];
       if (Arr.isEmptyReadonlyArray(workspaceIds)) {
         return [];
@@ -526,8 +529,48 @@ export const makeSharedPlaces = Effect.gen(function* () {
         .limit(1)
     ).pipe(Effect.map(Arr.isNonEmptyReadonlyArray));
 
+  const hasOutsiders = (place: SharedPlace) => {
+    const roster = [
+      ...new Set(place.hosts.flatMap((host) => [...host.roster])),
+    ];
+    return Arr.isEmptyReadonlyArray(roster)
+      ? Effect.succeed(false)
+      : traced("outsiders")(() =>
+          db
+            .select({ externalId: chatMember.externalId })
+            .from(chatMember)
+            .leftJoin(
+              chatOrg,
+              and(
+                eq(chatOrg.workspaceId, chatMember.workspaceId),
+                eq(chatOrg.externalId, chatMember.orgExternalId)
+              )
+            )
+            .where(
+              and(
+                eq(chatMember.workspaceId, place.workspaceId),
+                inArray(chatMember.externalId, roster),
+                eq(chatMember.isDeleted, false),
+                or(eq(chatMember.isGuest, true), eq(chatOrg.isHome, false))
+              )
+            )
+            .limit(1)
+        ).pipe(Effect.map(Arr.isNonEmptyReadonlyArray));
+  };
+
+  const memberName = (place: SharedPlace, memberId: string) =>
+    Effect.map(
+      namesOf([{ workspaceId: place.workspaceId, id: memberId }]),
+      ([name]) =>
+        Option.fromNullable(name).pipe(
+          Option.map((found) => found.displayName || found.name)
+        )
+    );
+
   return {
     places,
+    hasOutsiders,
+    memberName,
     itemTitle,
     seats,
     syncedRows,

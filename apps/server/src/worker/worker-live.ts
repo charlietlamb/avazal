@@ -22,6 +22,14 @@ import { AmbientJobs, AmbientJobsLive } from "@/assistant/ambient-jobs";
 import { KeyJob, keyGroupOf } from "@/keys/jobs";
 import { KeyLifecycle } from "@/keys/key-lifecycle";
 import { CanvasChangesLive } from "../adapters/canvas-changes";
+import {
+  CanvasSnapshotJob,
+  canvasSnapshotGroupOf,
+} from "../routes/shared/canvas-snapshot-job";
+import {
+  CanvasSnapshots,
+  CanvasSnapshotsLive,
+} from "../routes/shared/canvas-snapshots";
 import { makeActivityGate } from "./activity-gate";
 import { AiWorkerLive } from "./ai-worker-live";
 import { attemptEach } from "./attempt-each";
@@ -45,7 +53,8 @@ const WorkerJob = Schema.Union(
   RefreshWorkMergeJob,
   WorkCompletionJob,
   AmbientJob,
-  AccessJob
+  AccessJob,
+  CanvasSnapshotJob
 );
 const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
 const tagOfBody = Schema.decodeUnknownOption(
@@ -68,6 +77,7 @@ const isCalendarJob = Schema.is(CalendarJob);
 const isChatJob = Schema.is(ChatJob);
 const isKeyJob = Schema.is(KeyJob);
 const isAccessJob = Schema.is(AccessJob);
+const isCanvasSnapshotJob = Schema.is(CanvasSnapshotJob);
 
 const groupOfJob = (
   job: Exclude<
@@ -80,6 +90,9 @@ const groupOfJob = (
     | AccessJob
   >
 ) => {
+  if (isCanvasSnapshotJob(job)) {
+    return canvasSnapshotGroupOf(job);
+  }
   if (isChatJob(job)) {
     return chatGroupOf(job);
   }
@@ -93,6 +106,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
   Effect.gen(function* () {
     const queue = yield* JobQueue;
     const canvasChanges = yield* CanvasChanges;
+    const canvasSnapshots = yield* CanvasSnapshots;
     const mailSync = yield* MailSync;
     const outbox = yield* Outbox;
     const contacts = yield* ContactJobHandler;
@@ -201,6 +215,8 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ChatDelete: chatSync.handle,
           ChatSweep: (sweep) => chatGate.run(chatSync.handle(sweep)),
           ChatFollowUps: chatSync.handle,
+          SnapshotCanvas: ({ workspaceId, fileId }) =>
+            canvasSnapshots.refresh(workspaceId, fileId),
         }).pipe(
           Effect.annotateLogs({
             group: groupOfJob(job),
@@ -248,7 +264,11 @@ export const MailWorkerLive = Layer.scopedDiscard(
     );
     yield* Effect.logInfo("worker polling");
   })
-).pipe(Layer.provide(Layer.mergeAll(CanvasChangesLive, AmbientJobsLive)));
+).pipe(
+  Layer.provide(
+    Layer.mergeAll(CanvasChangesLive, CanvasSnapshotsLive, AmbientJobsLive)
+  )
+);
 
 export const WorkerLive = Layer.unwrapEffect(
   Config.boolean("WORKER_ENABLED").pipe(
