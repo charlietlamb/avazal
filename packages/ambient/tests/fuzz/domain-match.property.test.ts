@@ -626,7 +626,7 @@ describe("fuzz: about topics fed to the labeller", () => {
     }
   );
 
-  test.failing("fuzz: aboutTopics never hands the labeller an empty topic", () => {
+  test("fuzz: aboutTopics never hands the labeller an empty topic", () => {
     assertProperty(
       FastCheck.property(
         FastCheck.array(
@@ -640,7 +640,7 @@ describe("fuzz: about topics fed to the labeller", () => {
     );
   });
 
-  test.failing("fuzz: a rule whose about text is blank is refused when drafted", () => {
+  test("fuzz: a rule whose about text is blank is refused when drafted", () => {
     const blank = (text: string) => ({
       name: "Blank about",
       scope: "personal",

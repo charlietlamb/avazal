@@ -6,6 +6,7 @@ import {
   type TriggerCondition,
   type TriggerField,
 } from "@avazal/schema/ambient/triggers/trigger";
+import { isBlankText } from "@avazal/schema/filters/filter";
 import {
   type FilterKey,
   matchesFilter,
@@ -53,7 +54,9 @@ export const matchTrigger = (trigger: Trigger, subject: TriggerSubject) =>
 
 export const aboutOf = (trigger: Trigger): readonly string[] =>
   conditionsOf(trigger.when).flatMap(({ fieldId, op }) =>
-    fieldId === "about" && op._tag === "Contains" ? [op.text.trim()] : []
+    fieldId === "about" && op._tag === "Contains" && !isBlankText(op)
+      ? [op.text.trim()]
+      : []
   );
 
 export const aboutTopics = (
