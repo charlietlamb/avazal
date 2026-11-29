@@ -1,0 +1,33 @@
+bun test v1.3.14 (0d9b296a)
+
+packages/schema/src/match.test.ts:
+(pass) matchesWords > matches when every search word appears in any order [0.53ms]
+(pass) matchesWords > matches a conversation by the start of its name or of any word [0.04ms]
+(pass) matchSpan > prefers a word start over an earlier match inside a word [0.26ms]
+(pass) labelRank > "Design" for "design" [0.40ms]
+(pass) labelRank > "Maya Chen" for "maya chen" [0.02ms]
+(pass) labelRank > "design" for "des" [0.01ms]
+(pass) labelRank > "Maya Chen" for "maya c"
+(pass) labelRank > "Team design" for "des" [0.08ms]
+(pass) labelRank > "Charlie Lamb" for "la cha" [0.09ms]
+(pass) labelRank > "dev-webapp" for "devweb" [0.17ms]
+(pass) labelRank > "Charlie Lamb" for "cl" [0.02ms]
+(pass) labelRank > "devWebApp" for "dwa" [0.01ms]
+(pass) labelRank > "Pull request web app" for "wa" [0.01ms]
+(pass) labelRank > "Your October invoice is available" for "ya" [0.10ms]
+(pass) labelRank > "Maya Chen" for "ya"
+(pass) labelRank > "José Álvarez" for "alv" [0.49ms]
+(pass) labelRank > "Undesigned" for "des"
+(pass) labelRank > "Activity" for "des"
+(pass) labelRank > "anything" for "  " [0.02ms]
+(pass) bestRank > takes the best label and skips empty ones [0.13ms]
+(pass) rankBy > drops matches inside a word when better ones exist [0.15ms]
+(pass) rankBy > falls back to matches inside a word when nothing else matches [0.19ms]
+(pass) rankBy > keeps every item in order for an empty search [0.02ms]
+(pass) rankBy > ranks a long query against many repeated words without backtracking blowup [2.40ms]
+(pass) rankBy > ranks a 10k-member directory per keystroke within a frame [55.29ms]
+
+ 25 pass
+ 0 fail
+ 29 expect() calls
+Ran 25 tests across 1 file. [169.00ms]
