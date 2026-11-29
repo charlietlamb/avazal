@@ -7,10 +7,10 @@ ALTER TABLE "chat_files" ADD CONSTRAINT "chat_files_tenant_key" UNIQUE("workspac
 ALTER TABLE "access_grants" DROP CONSTRAINT "access_grants_one_object";--> statement-breakpoint
 ALTER TABLE "access_grants" DROP CONSTRAINT "access_grants_one_grantee";--> statement-breakpoint
 ALTER TABLE "access_grants" DROP COLUMN "object_id";--> statement-breakpoint
-ALTER TABLE "access_grants" ADD COLUMN "object_id" text GENERATED ALWAYS AS (coalesce(mail_thread_id, contact_id, calendar_event_id, document_id, chat_file_id || coalesce('.' || chat_item_id, ''))) STORED NOT NULL;--> statement-breakpoint
+ALTER TABLE "access_grants" ADD COLUMN "object_id" text GENERATED ALWAYS AS (coalesce(mail_thread_id, contact_id, calendar_event_id, document_id, chat_workspace_id || ':' || chat_file_id || coalesce('.' || chat_item_id, ''))) STORED NOT NULL;--> statement-breakpoint
 ALTER TABLE "access_grants" DROP COLUMN "grantee_key";--> statement-breakpoint
 ALTER TABLE "access_grants" ADD COLUMN "grantee_key" text GENERATED ALWAYS AS (coalesce(grantee_user_id, grantee_conversation_id, link_token_hash, '')) STORED NOT NULL;--> statement-breakpoint
-CREATE UNIQUE INDEX "access_grants_live_idx" ON "access_grants" USING btree ("object_id","grantee_key") WHERE "access_grants"."revoked_at" is null;--> statement-breakpoint
+CREATE UNIQUE INDEX "access_grants_live_idx" ON "access_grants" USING btree ("organization_id","object_id","grantee_key") WHERE "access_grants"."revoked_at" is null;--> statement-breakpoint
 ALTER TABLE "access_grants" ADD CONSTRAINT "access_grants_document_fk" FOREIGN KEY ("document_id","organization_id") REFERENCES "public"."file_nodes"("id","organization_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "access_grants" ADD CONSTRAINT "access_grants_chat_file_fk" FOREIGN KEY ("chat_workspace_id","chat_file_id","organization_id") REFERENCES "public"."chat_files"("workspace_id","external_id","organization_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "access_grants_link_idx" ON "access_grants" USING btree ("link_token_hash") WHERE "access_grants"."revoked_at" is null;--> statement-breakpoint

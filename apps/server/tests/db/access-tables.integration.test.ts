@@ -251,7 +251,11 @@ it.layer(TestDatabase)("access_grants and access_events", (it) => {
             createdAt: at,
           })
           .onConflictDoUpdate({
-            target: [accessGrant.objectId, accessGrant.granteeKey],
+            target: [
+              accessGrant.organizationId,
+              accessGrant.objectId,
+              accessGrant.granteeKey,
+            ],
             targetWhere: sql`${accessGrant.revokedAt} is null`,
             set: { level },
           });
@@ -273,6 +277,61 @@ it.layer(TestDatabase)("access_grants and access_events", (it) => {
       expect(
         yield* refused(() => f.grant({ mailThreadId: f.ids.thread }))
       ).toBe("access_grants_live_idx");
+    })
+  );
+
+  it.effect("two orgs sharing one Connect list keep separate live grants", () =>
+    Effect.gen(function* () {
+      const a = yield* seed("connect_a");
+      const b = yield* seed("connect_b");
+      const shared = "FCONNECT";
+      yield* run(() =>
+        a.db.insert(chatFile).values(
+          [a, b].map((f) => ({
+            workspaceId: f.ids.workspace,
+            externalId: shared,
+            organizationId: f.organizationId,
+            name: empty,
+            mode: "list",
+          }))
+        )
+      );
+      const share = (f: typeof a, level: string) =>
+        f.db
+          .insert(accessGrant)
+          .values({
+            id: `grt_${f.ids.workspace}_${level}` as GrantId,
+            organizationId: f.organizationId,
+            chatWorkspaceId: f.ids.workspace,
+            chatFileId: shared,
+            level,
+            createdAt: at,
+          })
+          .onConflictDoUpdate({
+            target: [
+              accessGrant.organizationId,
+              accessGrant.objectId,
+              accessGrant.granteeKey,
+            ],
+            targetWhere: sql`${accessGrant.revokedAt} is null`,
+            set: { level },
+          })
+          .returning();
+      const [first] = yield* run(() => share(a, "view"));
+      const [second] = yield* run(() => share(b, "view"));
+      const [upserted] = yield* run(() => share(b, "reply"));
+      expect(second?.id).not.toBe(first?.id);
+      expect(upserted?.id).toBe(second?.id);
+      expect(upserted?.organizationId).toBe(b.organizationId);
+      const levels = yield* run(() =>
+        a.db
+          .select({ org: accessGrant.organizationId, level: accessGrant.level })
+          .from(accessGrant)
+          .where(eq(accessGrant.chatFileId, shared))
+      );
+      expect(
+        Object.fromEntries(levels.map((row) => [row.org, row.level]))
+      ).toEqual({ [a.organizationId]: "view", [b.organizationId]: "reply" });
     })
   );
 
@@ -371,12 +430,12 @@ it.layer(TestDatabase)("access_grants and access_events", (it) => {
           })),
         ]);
         expect(rows.map((row) => [row.objectId, row.granteeKey])).toEqual([
-          [f.ids.list, f.teammate.userId],
-          [`${f.ids.list}.Rec1`, ""],
+          [`${f.ids.workspace}:${f.ids.list}`, f.teammate.userId],
+          [`${f.ids.workspace}:${f.ids.list}.Rec1`, ""],
           [f.ids.document, "h1"],
         ]);
         expect(yield* refused(() => f.grant({ chatFileId: f.ids.list }))).toBe(
-          "access_grants_chat_file"
+          "object_id"
         );
         expect(
           yield* refused(() =>

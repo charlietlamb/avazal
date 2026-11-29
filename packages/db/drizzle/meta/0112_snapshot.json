@@ -228,7 +228,7 @@
           "primaryKey": false,
           "notNull": true,
           "generated": {
-            "as": "coalesce(mail_thread_id, contact_id, calendar_event_id, document_id, chat_file_id || coalesce('.' || chat_item_id, ''))",
+            "as": "coalesce(mail_thread_id, contact_id, calendar_event_id, document_id, chat_workspace_id || ':' || chat_file_id || coalesce('.' || chat_item_id, ''))",
             "type": "stored"
           }
         },
@@ -305,6 +305,12 @@
         "access_grants_live_idx": {
           "name": "access_grants_live_idx",
           "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
             {
               "expression": "object_id",
               "isExpression": false,

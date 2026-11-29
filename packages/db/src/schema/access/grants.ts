@@ -34,7 +34,7 @@ export const accessGrant = pgTable(
     objectId: text("object_id")
       .notNull()
       .generatedAlwaysAs(
-        sql`coalesce(mail_thread_id, contact_id, calendar_event_id, document_id, chat_file_id || coalesce('.' || chat_item_id, ''))`
+        sql`coalesce(mail_thread_id, contact_id, calendar_event_id, document_id, chat_workspace_id || ':' || chat_file_id || coalesce('.' || chat_item_id, ''))`
       ),
     granteeKey: text("grantee_key")
       .notNull()
@@ -103,7 +103,7 @@ export const accessGrant = pgTable(
       .where(sql`${table.revokedAt} is null`),
     oneOf("access_grants_level_check", table.level, Level.literals),
     uniqueIndex("access_grants_live_idx")
-      .on(table.objectId, table.granteeKey)
+      .on(table.organizationId, table.objectId, table.granteeKey)
       .where(sql`${table.revokedAt} is null`),
     index("access_grants_user_idx")
       .on(table.granteeUserId)
