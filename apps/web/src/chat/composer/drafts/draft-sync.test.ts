@@ -6,6 +6,7 @@ import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import {
   decideDraft,
   draftFor,
+  reconcileRemote,
   withDraft,
   withoutDraft,
 } from "@/chat/composer/drafts/draft-sync";
@@ -119,5 +120,30 @@ describe("draft cache", () => {
         threadRootId: root,
       }).drafts.map((entry) => entry.content)
     ).toEqual([text("new")]);
+  });
+});
+
+describe("reconcileRemote", () => {
+  test("restores a newer server draft over the device-cached copy", () => {
+    expect(
+      reconcileRemote(body("cached"), body("cached and more"), true)
+    ).toEqual({ kind: "restore", body: body("cached and more") });
+  });
+
+  test("keeps a draft that matches the server", () => {
+    expect(reconcileRemote(body("same"), body("same"), true)).toEqual({
+      kind: "keep",
+    });
+  });
+
+  test("clears a cached draft the server no longer has once fetched", () => {
+    expect(reconcileRemote(body("sent already"), undefined, true)).toEqual({
+      kind: "restore",
+      body: null,
+    });
+    expect(reconcileRemote(body("sent already"), undefined, false)).toEqual({
+      kind: "keep",
+    });
+    expect(reconcileRemote(null, undefined, true)).toEqual({ kind: "keep" });
   });
 });

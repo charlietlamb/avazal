@@ -38,6 +38,7 @@ export const agentIdentity = pgTable(
     postAsOwnerFallback: boolean("post_as_owner_fallback")
       .notNull()
       .default(false),
+    transfer: jsonb("transfer").$type<unknown>(),
     enabled: boolean("enabled").notNull().default(true),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),

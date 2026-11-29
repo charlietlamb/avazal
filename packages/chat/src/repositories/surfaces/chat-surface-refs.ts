@@ -1,5 +1,5 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealing/sealed-tables";
-import { chatFile, chatMessageFile } from "@avazal/db/schema";
+import { chatFile, chatMessageFile, chatTaskRow } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { ConversationProperties } from "@avazal/schema/chat/chat";
 import {
@@ -16,8 +16,9 @@ import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { slackFileUrl, slackListUrl } from "@avazal/schema/refs/parsers/slack";
 import { and, desc, inArray, isNull } from "drizzle-orm";
 import { Effect } from "effect";
+import { keyed } from "../db/keyed";
 import type { Db } from "../db/tx";
-import { ChatFiles } from "../sealing/sealed-tables";
+import { ChatFiles, TaskRows } from "../sealing/sealed-tables";
 
 export type SurfaceRef = RefOf<"ChatList" | "RemoteFile">;
 
@@ -86,9 +87,13 @@ const placeOf = (
   };
 };
 
+const itemKey = (workspaceId: string, fileId: string, itemId: string) =>
+  `${workspaceId}:${fileId}:${itemId}`;
+
 const summarize = (
   ref: SurfaceRef,
-  place: Place | undefined
+  place: Place | undefined,
+  itemTitles: ReadonlyMap<string, string>
 ): ObjectSummary | undefined => {
   if (place === undefined) {
     return;
@@ -100,12 +105,17 @@ const summarize = (
     fileId: toExternalId(ref.fileId),
   };
   if (ref._tag === "ChatList") {
+    const itemTitle =
+      ref.item === null
+        ? undefined
+        : itemTitles.get(itemKey(workspace.workspaceId, ref.fileId, ref.item));
     return {
       _tag: "List",
       ...base,
       url: slackListUrl(workspace.workspaceExternalId, ref.fileId, ref.item),
       title: label ?? "List",
       item: ref.item === null ? null : toExternalId(ref.item),
+      ...(itemTitle === undefined ? {} : { itemTitle }),
     };
   }
   return {
@@ -130,7 +140,12 @@ export const resolveSurfaceRefs = (
     if (fileIds.length === 0 || hosts.length === 0) {
       return new Map<RefKey, ObjectSummary>();
     }
-    const [fileRows, shares] = yield* Effect.all(
+    const items = refs.flatMap((ref) =>
+      ref._tag === "ChatList" && ref.item !== null
+        ? [[ref.fileId, ref.item]]
+        : []
+    );
+    const [fileRows, shares, itemRows] = yield* Effect.all(
       [
         traced("files")(() =>
           db
@@ -169,8 +184,32 @@ export const resolveSurfaceRefs = (
             )
             .orderBy(desc(chatMessageFile.messageId))
         ),
+        items.length === 0
+          ? Effect.succeed([])
+          : traced("items")(() =>
+              db
+                .select({
+                  workspaceId: chatTaskRow.workspaceId,
+                  fileId: chatTaskRow.fileId,
+                  itemId: chatTaskRow.itemId,
+                  title: chatTaskRow.title,
+                })
+                .from(chatTaskRow)
+                .where(
+                  and(
+                    inArray(chatTaskRow.workspaceId, workspaceIds),
+                    keyed([chatTaskRow.fileId, chatTaskRow.itemId], items)
+                  )
+                )
+            ).pipe(Effect.flatMap((rows) => sealed.open(TaskRows, rows))),
       ],
       { concurrency: "unbounded" }
+    );
+    const itemTitles = new Map(
+      itemRows.map((row) => [
+        itemKey(row.workspaceId, row.fileId, row.itemId),
+        row.title,
+      ])
     );
     const files = new Map<string, FileRow>(
       fileRows.map((row) => [
@@ -185,7 +224,11 @@ export const resolveSurfaceRefs = (
 
     return new Map(
       refs.flatMap((ref) => {
-        const summary = summarize(ref, placeOf(ref, hosts, shares, files));
+        const summary = summarize(
+          ref,
+          placeOf(ref, hosts, shares, files),
+          itemTitles
+        );
         return summary === undefined ? [] : [[refKey(ref), summary] as const];
       })
     );

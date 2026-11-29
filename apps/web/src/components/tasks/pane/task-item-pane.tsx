@@ -61,11 +61,18 @@ function UnavailableItem({ onClose }: { readonly onClose: () => void }) {
 export function TaskItemPane({
   conversation,
   item,
+  pinned = false,
 }: {
   readonly conversation: Conversation;
   readonly item: TaskItem;
+  readonly pinned?: boolean;
 }) {
-  const tab = useTasksTab(conversation, item.fileId, 0);
+  const tab = useTasksTab(
+    conversation,
+    item.fileId,
+    0,
+    pinned ? item.itemId : null
+  );
   const [placeholder] = tab.context.source.tasks;
   const seeded = seededTaskPreview(item);
   if (!tab.enabled) {

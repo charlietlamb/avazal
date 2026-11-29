@@ -24,6 +24,8 @@ import { refQuery } from "@/objects/ref-queries";
 import { RunChip } from "@/objects/runs/run-chip";
 import { chatSearchOf } from "@/objects/use-open-object-link";
 import { useOpenObjectPane } from "@/objects/use-open-object-pane";
+import { ViewableLink } from "@/viewables/viewable-link";
+import { viewableOf } from "@/viewables/viewables";
 
 function RefBody({
   detail,
@@ -65,6 +67,19 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
       label={kind.label(summary)}
     />
   );
+  const viewable = viewableOf(summary);
+  if (viewable !== null) {
+    return (
+      <ViewableLink
+        className={inlineRefClass()}
+        data-object={summary._tag}
+        title={kind.label(summary)}
+        viewable={viewable}
+      >
+        {body}
+      </ViewableLink>
+    );
+  }
   const search = chatSearchOf(summary);
   if (search !== null) {
     return (
