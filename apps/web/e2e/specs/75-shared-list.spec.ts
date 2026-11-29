@@ -116,15 +116,16 @@ test("SP-02 SP-19 P0: a member opens the list link and ticks an item into Slack 
     page.getByRole("link", { name: "Open in Avazal" })
   ).toHaveAttribute("href", LIST_LINK);
   await expect(page.locator("[data-design=sidebar]")).toHaveCount(0);
-  await rowOf(page, ITEMS[0])
-    .getByRole("button", { name: "Mark done" })
-    .click();
+  const ticked = rowOf(page, ITEMS[0]);
+  await ticked.getByRole("button", { name: "Mark done" }).click();
+  await expect(ticked).toHaveAttribute("data-done", "");
   await expect
     .poll(() => doneInSlack(seed.list.id, seed.list.itemIds[0] ?? ""), {
       timeout: TICK_MS,
     })
     .toBe(true);
   expect(Date.now() - started).toBeLessThan(TICK_MS);
+  await page.getByRole("tab", { name: COMPLETED_TAB }).click();
   await expect(rowOf(page, ITEMS[0])).toHaveAttribute("data-done", "");
 });
 
