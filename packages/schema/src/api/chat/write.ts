@@ -3,6 +3,7 @@ import {
   HttpApiError,
   HttpApiGroup,
   HttpApiSchema,
+  Multipart,
 } from "@effect/platform";
 import { Schema } from "effect";
 import {
@@ -14,7 +15,6 @@ import {
 } from "../../chat/api/chat";
 import { ChatLink } from "../../chat/api/read";
 import {
-  FileUploadRequest,
   FileUploadTarget,
   FileUploadTargetRequest,
   ForwardRequest,
@@ -57,6 +57,14 @@ import {
   SlackSidebarSnapshot,
 } from "../../chat/sidebar/sections";
 import { Authentication } from "../authentication";
+
+const FileUploadRequest = HttpApiSchema.MultipartStream(
+  Schema.Struct({
+    file: Multipart.SingleFileSchema,
+    title: Schema.optional(Schema.String),
+    snippetType: Schema.optional(Schema.String),
+  })
+);
 
 export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
   .add(

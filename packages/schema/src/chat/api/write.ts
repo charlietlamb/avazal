@@ -1,4 +1,3 @@
-import { HttpApiSchema, Multipart } from "@effect/platform";
 import { Schema } from "effect";
 import { ConversationId, ExternalId } from "../ids";
 import { RichText } from "../messages/rich-text";
@@ -33,14 +32,6 @@ export const ScheduledMessage = Schema.Struct({
   content: RichText,
 });
 export type ScheduledMessage = typeof ScheduledMessage.Type;
-
-export const FileUploadRequest = HttpApiSchema.MultipartStream(
-  Schema.Struct({
-    file: Multipart.SingleFileSchema,
-    title: Schema.optional(Schema.String),
-    snippetType: Schema.optional(Schema.String),
-  })
-);
 
 export const FileUploadTargetRequest = Schema.Struct({
   name: Schema.NonEmptyString,
