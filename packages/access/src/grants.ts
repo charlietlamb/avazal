@@ -60,8 +60,12 @@ export interface GrantLimits {
 
 const query = tracedQuery("Grants");
 
-const live = (objectId: string) =>
-  and(eq(accessGrant.objectId, objectId), isNull(accessGrant.revokedAt));
+const live = (organizationId: string, objectId: string) =>
+  and(
+    eq(accessGrant.organizationId, organizationId),
+    eq(accessGrant.objectId, objectId),
+    isNull(accessGrant.revokedAt)
+  );
 
 const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
@@ -110,7 +114,7 @@ export const grantsLayer = (limits: GrantLimits = { maxLiveGrants: 50 }) =>
           })
         );
 
-      const slotFree = (ref: ShareableRef, key: string) =>
+      const slotFree = (by: Member, ref: ShareableRef, key: string) =>
         query("slots")(() =>
           db
             .select({
@@ -118,7 +122,7 @@ export const grantsLayer = (limits: GrantLimits = { maxLiveGrants: 50 }) =>
               taken: sql<boolean>`coalesce(bool_or(${accessGrant.granteeKey} = ${key}), false)`,
             })
             .from(accessGrant)
-            .where(live(ref.id))
+            .where(live(by.organizationId, ref.id))
         ).pipe(
           Effect.map(
             ([slots]) =>
@@ -133,7 +137,7 @@ export const grantsLayer = (limits: GrantLimits = { maxLiveGrants: 50 }) =>
           if (!(yield* granteeExists(by, to))) {
             return yield* new InvalidGrantee();
           }
-          if (!(yield* slotFree(ref, granteeKey(to)))) {
+          if (!(yield* slotFree(by, ref, granteeKey(to)))) {
             return yield* new GrantLimit();
           }
           const id = yield* makeBrandedId(GrantId, "grt");
@@ -150,7 +154,11 @@ export const grantsLayer = (limits: GrantLimits = { maxLiveGrants: 50 }) =>
                 createdAt,
               })
               .onConflictDoUpdate({
-                target: [accessGrant.objectId, accessGrant.granteeKey],
+                target: [
+                  accessGrant.organizationId,
+                  accessGrant.objectId,
+                  accessGrant.granteeKey,
+                ],
                 targetWhere: sql`${accessGrant.revokedAt} is null`,
                 set: { level },
               })
@@ -225,12 +233,7 @@ export const grantsLayer = (limits: GrantLimits = { maxLiveGrants: 50 }) =>
             db
               .select()
               .from(accessGrant)
-              .where(
-                and(
-                  live(ref.id),
-                  eq(accessGrant.organizationId, by.organizationId)
-                )
-              )
+              .where(live(by.organizationId, ref.id))
               .orderBy(asc(accessGrant.createdAt), asc(accessGrant.id))
           );
           const grants = yield* Effect.forEach(rows, toStoredGrant);
