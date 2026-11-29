@@ -94,7 +94,7 @@ describe("RunSettledLive", () => {
     expect(failures[0]).toContain("boom");
   });
 
-  test("RS-06: every observer runs in order when none fail", async () => {
+  test("every observer runs in order when none fail", async () => {
     const calls: string[] = [];
     const record = (name: string) => Effect.sync(() => calls.push(name));
     await Effect.runPromise(
@@ -128,7 +128,7 @@ describe("RunSettledLive", () => {
     expect(Exit.isFailure(await Effect.runPromiseExit(routes))).toBe(true);
   });
 
-  test("RS-06: a middle observer that dies does not stop the last", async () => {
+  test("a middle observer that dies does not stop the last", async () => {
     const calls: string[] = [];
     await Effect.runPromise(
       settleWith(
