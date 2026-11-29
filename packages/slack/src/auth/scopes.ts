@@ -59,4 +59,20 @@ export const CONNECT_BOT_SCOPES = [
   "users:read.email",
   "conversations.connect:write",
   "conversations.connect:manage",
+  "im:write",
+  "reactions:write",
+  "links:read",
+  "links:write",
+  "commands",
 ] as const;
+
+export const BOT_EVENTS = [
+  "app_home_opened",
+  "app_uninstalled",
+  "link_shared",
+  "tokens_revoked",
+] as const;
+
+export const MESSAGE_SHORTCUT = "avazal_actions";
+
+export const UNFURL_DOMAIN = "avazal.com";

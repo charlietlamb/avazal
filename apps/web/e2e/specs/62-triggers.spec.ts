@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { ensureFakeKey } from "../agents";
 
 const LIST_URL = /\/settings\/triggers$/;
 const BUGS = /Checkout bugs/;
@@ -17,22 +18,12 @@ const resetTriggers = (page: Page) =>
         })
       )
     );
-    const keys = (await (
-      await fetch("/v1/agents/credentials", { credentials: "include" })
-    ).json()) as { harness: string }[];
-    if (!keys.some(({ harness }) => harness === "fake")) {
-      await fetch("/v1/agents/credentials", {
-        method: "POST",
-        credentials: "include",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key: "fake_e2e_key_1234", shared: false }),
-      });
-    }
   });
 
 const openTriggers = async (page: Page) => {
   await page.goto("/settings/triggers");
   await resetTriggers(page);
+  await ensureFakeKey(page);
   await page.reload();
 };
 

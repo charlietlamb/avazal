@@ -1,8 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { Either, Schema } from "effect";
-import { ModalView } from "./views";
+import { HomeView, ModalView } from "./views";
 
 const decode = Schema.decodeUnknownEither(ModalView);
+
+const dataTable = {
+  type: "data_table",
+  caption: "Owed",
+  rows: [
+    [{ type: "raw_text", text: "Ask" }],
+    [{ type: "raw_text", text: "Ship the export" }],
+  ],
+};
 
 const modal = (title: string) => ({
   type: "modal",
@@ -40,6 +49,25 @@ describe("ModalView", () => {
         decode({
           ...modal("Settings"),
           blocks: Array.from({ length: 101 }, () => block),
+        })
+      )
+    ).toBe(true);
+  });
+
+  test("rejects a data_table, which Slack only renders in messages and Home", () => {
+    expect(
+      Either.isLeft(decode({ ...modal("Settings"), blocks: [dataTable] }))
+    ).toBe(true);
+  });
+});
+
+describe("HomeView", () => {
+  test("accepts a data_table", () => {
+    expect(
+      Either.isRight(
+        Schema.decodeUnknownEither(HomeView)({
+          type: "home",
+          blocks: [dataTable],
         })
       )
     ).toBe(true);

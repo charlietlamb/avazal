@@ -6,10 +6,7 @@ import {
 } from "@avazal/ambient/services/labels";
 import { Billing } from "@avazal/billing/ports/billing";
 import { SendAs } from "@avazal/mail/services/outbox/send-as";
-import type {
-  Classification as AmbientLabel,
-  MessageRef,
-} from "@avazal/schema/ambient/classification";
+import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { Classification } from "@avazal/schema/mail/ai";
 import type { Transient } from "@avazal/schema/providers/errors";
 import {
@@ -21,7 +18,11 @@ import {
   Layer,
   Option,
 } from "effect";
-import { decidedLabel, fallbackLabel } from "../../domain/ambient/label";
+import {
+  type Decided,
+  decidedLabel,
+  fallbackLabel,
+} from "../../domain/ambient/label";
 import { isDecided } from "../../domain/classification-source";
 import { CostWindowsConfig, windowStart } from "../../domain/cost-windows";
 import { inSpamOrTrash, isFromOwner } from "../../domain/facts/stored-facts";
@@ -83,10 +84,7 @@ export const ClassifierLive = Layer.effect(
       job: ClassifyJob,
       loaded: LoadedFacts,
       candidates: Candidates,
-      labelled: {
-        readonly label: AmbientLabel;
-        readonly about: readonly string[];
-      }
+      labelled: Decided
     ) =>
       Option.match(liveAmbient(job), {
         onNone: () => Effect.void,
@@ -186,11 +184,7 @@ export const ClassifierLive = Layer.effect(
           job,
           loaded,
           candidates,
-          decidedLabel(
-            mailRef(loaded, job),
-            outcome.decision,
-            candidates.topics
-          )
+          decidedLabel(mailRef(loaded, job), outcome.decision, candidates)
         );
         yield* afterClassified(job, loaded);
         return yield* billed(loaded, written);

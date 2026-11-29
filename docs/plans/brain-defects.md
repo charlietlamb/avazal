@@ -22,10 +22,8 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 
 | Id | Case | Sev | Area | Owner | Summary | Test | Found (H) | Fixed in |
 |---|---|---|---|---|---|---|---|---|
+| BD-010 | LK-01 | P0 (leak class; never on `brain`) | trigger routes (A3 pure) | L6 | `approvalsFor` always puts the source thread in `places`, so whenever any route is an effective post, `messages_send` is pre-approved into the source: a connected agent can post into a shared customer thread without asking, and a `Thread{draft}` run can send to the source | `packages/ambient/tests/routes.property.test.ts` invariant on `places` (to add in #764); L7 LK-01 break-it probe on `brain` after #764 merges | H2.2 (R2 E1 on #764, filed by L7) | #764 (pending) |
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
-| BD-005 | — (C1 regression) | P1 | ambient notices | L0 | On `brain-c1`, `notices.send` stores its subject as an `Avazal` ref, but `SentNotices.between` keeps only `ChatRef` subjects, so no new notice reaches the recipient's inbox | `packages/ambient/tests/ambient-effects.integration.test.ts:334` › "notices.send reaches the recipient from a template, stops at the budget, and undo withdraws it" | H1.0 (L3, reproduced by L7) | #753 |
-| BD-006 | — (C1 regression) | P1 | chat migrations | L0 | On `brain-c1`, migration `0107_brain.sql` creates `chat_tracking`, but the chat-tables security test's `CHAT_TABLES` list doesn't include it, so `bun run test:integration packages/chat` is red | `packages/chat/tests/security/chat-tables.integration.test.ts:120` › "the migration creates every chat table" | H1.1 (L2, reproduced by L7) | #753 |
-| BD-008 | — (C1 regression) | P1 | billing | L0 | On `brain-c1`, the new `agent_runs` billing feature adds a `{ feature: "agent_runs", limit: null, used: 0 }` row that `autumn-billing.test.ts` doesn't expect, so `bun run test` fails and every pre-commit hook on a branch stacked on C1 refuses commits | `packages/billing/tests/autumn-billing.test.ts:27` and `:38` (`accountOf`) | H1.3 (L2, reproduced by L7) | #753 |
 
 ## Closed
 
@@ -34,7 +32,10 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | BD-001 | — (baseline) | P1 | coordinator | The chat operation-journal integration test timed out at 30 s (pre-existing at `e5f85ef`): its 30-day `TestClock.adjust` replayed ~43,200 of the Keyring's one-minute sweeps | #750 |
 | BD-002 | — (baseline) | P2 | L7 | `bun run check` failed on the `brain` tip (`docs/strategy/avazal-plan.html` unformatted), and `bun run fix` in every pre-commit hook dirtied it | #744 |
 | BD-004 | — (baseline) | P3 | all lanes | Full `bun run typecheck` OOMs in `@avazal/server` at Node's default 2 GB heap (exit 137); use `NODE_OPTIONS=--max-old-space-size=6144 bun run typecheck --concurrency=2` | workaround (coordinator broadcast) |
+| BD-005 | — (C1 regression) | P1 | L0 | On `brain-c1`, `notices.send` stored its subject as an `Avazal` ref, but `SentNotices.between` kept only `ChatRef` subjects, so no new notice reached the recipient's inbox | #753 |
+| BD-006 | — (C1 regression) | P1 | L0 | On `brain-c1`, migration `0107_brain.sql` created `chat_tracking`, but the chat-tables security test's `CHAT_TABLES` didn't list it | #753 |
 | BD-007 | — (C1, withdrawn) | — | L5 | Not a product defect. On `brain-c1`, e2e `65-ambient-pill` found no pill because the spec still POSTs the old trigger body shape, which C1 rejects | stale spec, updated in L5's #755 |
+| BD-008 | — (C1 regression) | P1 | L0 | On `brain-c1`, the `agent_runs` billing feature added a usage row that `autumn-billing.test.ts` didn't expect, so `bun run test` and every pre-commit hook stacked on C1 failed | #753 |
 | BD-009 | — (gate integrity) | P1 | L7 | turbo's `test` task had no upstream dependency, so `bun run test` and every pre-commit hook replayed cached passes for packages whose imported packages had changed | #758 |
 
 ### BD-001 · baseline · P1 · coordinator
@@ -76,6 +77,8 @@ Cause: W0a changed `Notify` to `{ subject: ObjectRef }`. `AmbientEffects.notify`
 
 Still present on the re-tagged `brain-c1` @ 9d88e05: `SentNotices.between` keeps only `ChatRef` subjects at `packages/ambient/src/services/sent-notices.ts:48`.
 
+Fixed in: #753 (merged as 1614b54 at H2.0). The legacy `Notify` transform now decodes to the `Avazal` ref, and `SentNotices.between` reads every subject through `messageOf`. Verified by the steward's gate on #753's head b17712c: `test:integration packages/ambient` 26 pass, 0 fail, 0 leaked resources.
+
 ### BD-006 · C1 regression · P1 · L0
 
 Found: H1.1 on `brain-c1` @ 0b67b80 (reported by L2), reproduced by L7 on the re-tagged `brain-c1` @ 9d88e05. `brain` @ 0a45d56 passes, because C1 isn't merged yet.
@@ -97,6 +100,8 @@ integration failures: packages/chat
 Fix: add `chat_tracking` to `CHAT_TABLES`, and check that the same test's per-table organization isolation cases (line 250, which filter `CHAT_TABLES`) now cover it.
 
 On 9d88e05, the BD-001 timeout and the `leaks` step failure L2 saw on 0b67b80 don't recur. The run takes 38.7 s with only this test failing. L2 also reported that 0b67b80 conflicted with #747 in `apps/server/src/routes/api.ts` and `feature-access.ts`. `git merge-tree origin/brain brain-c1` at 9d88e05 is clean, so the re-tag resolves that.
+
+Fixed in: #753 (merged as 1614b54 at H2.0). `chat_tracking` is in `CHAT_TABLES`, and the per-table organization isolation cases have an insert fixture for it. Verified by the steward's gate on b17712c: `test:integration packages/chat` 80 pass, 0 fail, and `test:integration apps/server` 281 pass, 0 fail, both with 0 leaked resources.
 
 ### BD-007 · C1 · withdrawn · L5
 
@@ -130,6 +135,8 @@ Ran 5 tests across 1 file. [216.00ms]
 
 Fix: add the `agent_runs` row to both expectations, or keep it out of `accountOf` if it shouldn't show yet. This is a unit test, so it blocks the pre-commit hook for every branch stacked on C1, not only the integration tier.
 
+Fixed in: #753 (merged as 1614b54 at H2.0). `USAGE_FEATURES` is limited to emails, classifications and drafts. `agent_runs` stays in `UsageFeature`/`Entitlement`, so `accountOf` adds no row. Verified by the steward's gate on b17712c: `bun run test` 31/31 with the dependency-aware test task from #758.
+
 ### BD-009 · gate integrity · P1 · L7
 
 Found: H1.3 on brain by the merge steward (swarm evidence sc_ad41cf82d33eb73cdc7fc610ecf0b9301670965da2b5d328ae80bd1f73edeac4). Fixed by L7 in `turbo.json` (#758), with turbo 2.9.16.
@@ -139,6 +146,26 @@ Expected: every package that depends on `@avazal/billing` (`ai`, `auth`, `gmail`
 Actual: only `@avazal/billing#test` re-ran; 29 of 31 tasks replayed cached passes, so a change that breaks a dependent package's tests passed the gate.
 
 Fix: turbo's transit-node pattern. `transit` has `dependsOn: ["^transit"]` and no script, so it runs nothing but carries every upstream package's hash. `test` (and `@avazal/crypto#test`) depend on `transit`, not on `^test`, so tests still run in parallel. After the fix the same probe gives 14 cache misses (billing plus the 13 packages that import it directly or transitively), 16 hits for unrelated packages, and the `crypto` bypass. The merge steward can drop `--force` once this merges.
+
+### BD-010 · LK-01 · P0 (leak class) · L6
+
+Found: H2.2 by R2's E1 review of #764 (A3 pure, head 30d4ba4), filed by L7 at the coordinator's request. The code isn't on `brain`: `packages/ambient/src/domain/triggers/routes.ts` arrives with #764. So this triggers no §8 freeze, but #764 can't merge until it's fixed.
+Repro (R2's probes on 30d4ba4, not committed): call `approvalsFor(trigger, fire, rosters)` with
+- **A.** a connected agent, source `#support` with `shared: "external"`, routes `Thread{post}` + `Channel{#eng private ⊆ #support, post}`;
+- **B.** the Avazal agent, `Thread{draft}` + `Channel{#eng, post}`;
+- **C.** a connected agent, a source `group` holding a member of `T_cust`, and only `Channel{#eng, post}`.
+Test: a `routes.property.test.ts` invariant (#764): every entry in `places` is a `Channel` destination whose effect is `post`, or the source when the Thread effect is `post`; with a non-Avazal agent, no shared id is ever in `places`.
+
+Expected (TV "Posting through RunGate", leak rules): a connected agent never gets a shared destination pre-approved, and with `Thread{draft}` the agent may call only `messages_draft` in the source.
+Actual: A gives effects `["ask","post"]`, `places: ["chcv_support","chcv_eng"]`, `preapproved: ["messages_send"]`. `RunGate.authorize` skips `asks.unlocks` for a pre-approved op inside `places`, so the connected agent can post into the shared customer thread without asking (LK-01). C does the same with no Thread route at all. B puts the source in `places` with send pre-approved, despite the draft-only Thread route.
+
+Cause: `routes.ts:235-236` builds `places` as the source plus every effective `Channel` post, following TV's wording "places lists the source thread and each effective Channel{post}". That wording is ambiguous, and the coordinator is clarifying the spec line. The leak rules in the same section settle which reading is correct.
+
+Fix (L6, in #764): add the source to `places` only when the Thread route's effect is `post`. The run still has to read its source, so keep it readable through `reads` (or a separate read scope). The `agent_runs.{preapproved, places, reads}` columns are enough, so no contract change is needed.
+
+Follow-up: once #764 merges, L7 runs an LK-01 break-it probe against `brain`: a shared #support source with a connected agent and an internal `Channel{post}`, asserting `messages_send` into the source is `AskFirst`.
+
+Fixed in: #764 (pending)
 
 ## Template
 

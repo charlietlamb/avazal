@@ -17,12 +17,12 @@ import { Database } from "@avazal/db/client";
 import { ambientFeedback, chatConversation } from "@avazal/db/schema";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { Probability } from "@avazal/schema/ai/probability";
-import {
-  AMBIENT_POLICY_VERSION,
-  type LabelSource,
-  type MessageRef,
-  type MessageType,
+import type {
+  LabelSource,
+  MessageRef,
+  MessageType,
 } from "@avazal/schema/ambient/classification";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import {
   pickOf,
   type Trigger,
@@ -202,7 +202,7 @@ const workspace = (slug: string) =>
             type,
             typeP: Probability.make(0.9),
             source,
-            policyVersion: AMBIENT_POLICY_VERSION,
+            policyVersion: DEFAULT_AMBIENT_POLICY.version,
           },
           id,
           new Date()

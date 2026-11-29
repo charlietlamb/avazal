@@ -18,8 +18,9 @@ import {
   FUZZY_CHECKS,
   FUZZY_TYPES,
   FUZZY_WINDOW,
-  type FuzzyKind,
-  fuzzyKinds,
+  type FuzzyCheck,
+  type FuzzyPlace,
+  fuzzyChecks,
   linkable,
   SHOWN_LINKS,
 } from "../domain/links/decide";
@@ -30,7 +31,7 @@ import { SameThing } from "../ports/same-thing";
 import { LabelStore } from "../repositories/label-store";
 import { LinkStore, type NewLink } from "../repositories/link-store";
 
-export interface Arrival {
+export interface Arrival extends FuzzyPlace {
   readonly label: Classification;
   readonly organizationId: string;
   readonly text: string;
@@ -77,7 +78,7 @@ export const BrainLinksLive = Layer.effect(
         onSome: (port) => Effect.map(port.of(organizationId), Option.getOrNull),
       });
 
-    const fuzzy = (arrival: Arrival, kind: FuzzyKind) =>
+    const fuzzy = (arrival: Arrival, { kind, threadId }: FuzzyCheck) =>
       Option.match(same, {
         onNone: () => Effect.succeedNone,
         onSome: (port) =>
@@ -91,7 +92,8 @@ export const BrainLinksLive = Layer.effect(
               label.message,
               FUZZY_TYPES[kind],
               since,
-              FUZZY_CHECKS
+              FUZZY_CHECKS,
+              threadId
             );
             const answers = yield* Effect.forEach(candidates, (candidate) =>
               Effect.map(
@@ -127,9 +129,10 @@ export const BrainLinksLive = Layer.effect(
         const explicit = yield* Effect.forEach(references, ({ basis, to }) =>
           add({ organizationId, from, to, kind: "about", basis, by: null })
         );
-        const matched = yield* Effect.forEach(fuzzyKinds(label), (kind) =>
+        const checks = fuzzyChecks(label, arrival);
+        const matched = yield* Effect.forEach(checks, (check) =>
           Effect.flatMap(
-            fuzzy(arrival, kind),
+            fuzzy(arrival, check),
             Option.match({
               onNone: () => Effect.succeed([]),
               onSome: ({ candidate, confidence }) =>
@@ -138,7 +141,7 @@ export const BrainLinksLive = Layer.effect(
                     organizationId,
                     from,
                     to: messageObject(candidate),
-                    kind,
+                    kind: check.kind,
                     basis: "model",
                     confidence,
                     by: null,

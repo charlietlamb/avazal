@@ -44,17 +44,15 @@ export const prefilter = (
 export const matchTrigger = (trigger: Trigger, subject: TriggerSubject) =>
   isLive(trigger) && conditionsOf(trigger.when).every(holds(subject));
 
+export const aboutOf = (trigger: Trigger): readonly string[] =>
+  conditionsOf(trigger.when).flatMap(({ fieldId, op }) =>
+    fieldId === "about" && op._tag === "Contains" ? [op.text.trim()] : []
+  );
+
 export const aboutTopics = (
   triggers: readonly Trigger[],
   max: number
-): readonly string[] =>
-  Arr.dedupe(
-    triggers.flatMap((trigger) =>
-      conditionsOf(trigger.when).flatMap(({ fieldId, op }) =>
-        fieldId === "about" && op._tag === "Contains" ? [op.text.trim()] : []
-      )
-    )
-  ).slice(0, max);
+): readonly string[] => Arr.dedupe(triggers.flatMap(aboutOf)).slice(0, max);
 
 type LabelFacts = Pick<Classification, "type" | "source">;
 

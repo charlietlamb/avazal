@@ -1,6 +1,7 @@
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { ambientLabel, triggerMatch } from "@avazal/db/schema";
-import type { Probability } from "@avazal/schema/ai/probability";
+import { Probability } from "@avazal/schema/ai/probability";
 import {
   type Classification,
   LabelSource,
@@ -9,8 +10,17 @@ import {
   MessageType,
 } from "@avazal/schema/ambient/classification";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
-import { and, desc, eq, gte, inArray, ne } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
+import { LabelTexts } from "./label-texts";
+
+export const LabelAnswers = Schema.Struct({
+  messageType: Schema.partial(
+    Schema.Record({ key: MessageType, value: Probability })
+  ),
+  about: Schema.Record({ key: Schema.String, value: Probability }),
+});
+export type LabelAnswers = typeof LabelAnswers.Type;
 
 export interface StoredLabel extends Classification {
   readonly at: Date;
@@ -18,13 +28,20 @@ export interface StoredLabel extends Classification {
   readonly threadId: string | null;
 }
 
+export interface LabelStored {
+  readonly answers?: LabelAnswers;
+  readonly text?: string;
+}
+
+export type LabelSeen = "new" | "same" | "changed";
+
 export interface LabelStoreShape {
-  readonly exists: (ref: MessageRef) => Effect.Effect<boolean>;
   readonly insert: (
     organizationId: string,
     label: Classification,
     threadId: string | null,
-    at: Date
+    at: Date,
+    stored?: LabelStored
   ) => Effect.Effect<boolean>;
   readonly match: (
     organizationId: string,
@@ -42,8 +59,14 @@ export interface LabelStoreShape {
     message: MessageRef,
     types: readonly MessageType[],
     since: Date,
-    limit: number
+    limit: number,
+    threadId?: string | null
   ) => Effect.Effect<readonly MessageRef[]>;
+  readonly seen: (
+    organizationId: string,
+    ref: MessageRef,
+    text: string
+  ) => Effect.Effect<LabelSeen>;
   readonly since: (
     organizationId: string,
     since: Date
@@ -62,6 +85,7 @@ type LabelRow = typeof ambientLabel.$inferSelect;
 const decodeSource = Schema.decodeUnknownSync(MessageSource);
 const decodeType = Schema.decodeUnknownSync(MessageType);
 const decodeLabelSource = Schema.decodeUnknownSync(LabelSource);
+const encodeAnswers = Schema.encodeSync(LabelAnswers);
 const probability = (value: number) => value as Probability;
 const optionalProbability = (value: number | null) =>
   value === null ? undefined : probability(value);
@@ -86,49 +110,95 @@ export const LabelStoreLive = Layer.effect(
   LabelStore,
   Effect.gen(function* () {
     const db = yield* Database;
+    const sealed = yield* SealedTables;
 
-    const exists = (ref: MessageRef) =>
-      Effect.promise(() =>
-        db
-          .select({ id: ambientLabel.messageId })
-          .from(ambientLabel)
-          .where(refWhere(ambientLabel, ref))
-          .limit(1)
-      ).pipe(
-        Effect.map((rows) => rows.length > 0),
-        Effect.withSpan("LabelStore.exists")
-      );
+    const textHmac = (
+      organizationId: string,
+      ref: MessageRef,
+      text: string | undefined
+    ) =>
+      text === undefined
+        ? Effect.succeed(null)
+        : Effect.map(
+            sealed.seal(LabelTexts, [
+              {
+                organizationId,
+                messageSource: ref.source,
+                conversationId: ref.conversationId,
+                messageId: ref.id,
+                text,
+              },
+            ]),
+            ([row]) => row?.textHmac ?? null
+          );
+
+    const seen = (organizationId: string, ref: MessageRef, text: string) =>
+      Effect.gen(function* () {
+        const same = yield* sealed.lookup(
+          LabelTexts,
+          "textHmac",
+          organizationId,
+          text
+        );
+        const rows = yield* Effect.promise(() =>
+          db
+            .select({ same: sql<boolean>`coalesce(${same}, false)` })
+            .from(ambientLabel)
+            .where(refWhere(ambientLabel, ref))
+            .limit(1)
+        );
+        const [row] = rows;
+        if (row === undefined) {
+          return "new" as const;
+        }
+        return row.same ? ("same" as const) : ("changed" as const);
+      }).pipe(Effect.withSpan("LabelStore.seen"));
 
     const insert = (
       organizationId: string,
       label: Classification,
       threadId: string | null,
-      at: Date
+      at: Date,
+      stored: LabelStored = {}
     ) =>
-      Effect.promise(() =>
-        db
-          .insert(ambientLabel)
-          .values({
-            messageSource: label.message.source,
-            conversationId: label.message.conversationId,
-            messageId: label.message.id,
-            organizationId,
-            threadId,
-            type: label.type,
-            typeP: label.typeP,
-            incidentP: label.incidentP ?? null,
-            asksActionP: label.asksActionP ?? null,
-            source: label.source,
-            model: label.model ?? null,
-            policyVersion: label.policyVersion,
-            createdAt: at,
-          })
-          .onConflictDoNothing()
-          .returning({ id: ambientLabel.messageId })
-      ).pipe(
-        Effect.map((rows) => rows.length > 0),
-        Effect.withSpan("LabelStore.insert")
-      );
+      Effect.gen(function* () {
+        const labelled = {
+          threadId,
+          type: label.type,
+          typeP: label.typeP,
+          incidentP: label.incidentP ?? null,
+          asksActionP: label.asksActionP ?? null,
+          source: label.source,
+          model: label.model ?? null,
+          policyVersion: label.policyVersion,
+          answers:
+            stored.answers === undefined ? null : encodeAnswers(stored.answers),
+          textHmac: yield* textHmac(organizationId, label.message, stored.text),
+        };
+        const rows = yield* Effect.promise(() =>
+          db
+            .insert(ambientLabel)
+            .values({
+              messageSource: label.message.source,
+              conversationId: label.message.conversationId,
+              messageId: label.message.id,
+              organizationId,
+              createdAt: at,
+              ...labelled,
+            })
+            .onConflictDoUpdate({
+              target: [
+                ambientLabel.messageSource,
+                ambientLabel.conversationId,
+                ambientLabel.messageId,
+              ],
+              set: labelled,
+              setWhere: sql`${ambientLabel.textHmac} is distinct from excluded.text_hmac and excluded.text_hmac is not null`,
+            })
+            .returning({ id: ambientLabel.messageId })
+        );
+        return rows.length > 0;
+      }).pipe(Effect.withSpan("LabelStore.insert"));
 
     const match = (
       organizationId: string,
@@ -267,7 +337,8 @@ export const LabelStoreLive = Layer.effect(
       message: MessageRef,
       types: readonly MessageType[],
       from: Date,
-      limit: number
+      limit: number,
+      threadId: string | null = null
     ) =>
       Effect.promise(() =>
         db
@@ -281,7 +352,10 @@ export const LabelStoreLive = Layer.effect(
               ne(ambientLabel.messageId, message.id),
               ne(ambientLabel.source, "fallback"),
               inArray(ambientLabel.type, [...types]),
-              gte(ambientLabel.createdAt, from)
+              gte(ambientLabel.createdAt, from),
+              threadId === null
+                ? undefined
+                : eq(ambientLabel.threadId, threadId)
             )
           )
           .orderBy(desc(ambientLabel.createdAt))
@@ -293,6 +367,6 @@ export const LabelStoreLive = Layer.effect(
         Effect.withSpan("LabelStore.recent")
       );
 
-    return LabelStore.of({ exists, insert, match, of, recent, since });
+    return LabelStore.of({ insert, match, of, recent, seen, since });
   })
 );

@@ -25,3 +25,18 @@ export const connectFakeAgent = async (page: Page) => {
   await expect(connect).toHaveCount(0);
   await page.goto("/agents");
 };
+
+export const ensureFakeKey = (page: Page) =>
+  page.evaluate(async () => {
+    const keys: { harness: string }[] = await (
+      await fetch("/v1/agents/credentials", { credentials: "include" })
+    ).json();
+    if (!keys.some(({ harness }) => harness === "fake")) {
+      await fetch("/v1/agents/credentials", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: "fake_e2e_key_1234", shared: false }),
+      });
+    }
+  });

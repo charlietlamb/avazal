@@ -13,6 +13,14 @@ import { triggersQuery, useRemoveTrigger } from "@/triggers/triggers-queries";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
 import { useTriggersView } from "@/triggers/use-triggers-view";
 
+const NO_TRIGGERS = {
+  title: "No triggers yet",
+  description:
+    "A trigger runs an agent when a message arrives or on a schedule.",
+};
+
+const NO_MATCHES = { title: "No triggers match" };
+
 export function TriggersSection() {
   const triggers = useQuery(triggersQuery());
   const meta = useTriggerMeta();
@@ -25,7 +33,7 @@ export function TriggersSection() {
   const table = (
     <TriggersTable
       collapsed={view.collapsed}
-      emptyTitle={empty ? "No triggers yet" : "No triggers match"}
+      empty={empty ? NO_TRIGGERS : NO_MATCHES}
       fields={byId}
       groups={view.groups}
       meta={meta}
@@ -43,7 +51,7 @@ export function TriggersSection() {
           <TableToolbar.Bar>
             <TableToolbar.Tabs
               active={view.tab}
-              counts={triggers.data === undefined || empty ? null : view.counts}
+              counts={triggers.data === undefined ? null : view.counts}
               onChange={view.setTab}
               tabs={TRIGGER_TABS}
             />

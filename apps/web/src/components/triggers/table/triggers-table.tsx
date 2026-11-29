@@ -1,7 +1,6 @@
-import {
-  conditionsOf,
-  type Trigger,
-  type TriggerScope,
+import type {
+  Trigger,
+  TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import {
   type DataBlock,
@@ -31,7 +30,7 @@ import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 
 export function TriggersTable({
   collapsed,
-  emptyTitle,
+  empty,
   fields,
   groups,
   meta,
@@ -39,7 +38,7 @@ export function TriggersTable({
   onToggleGroup,
 }: {
   readonly collapsed: readonly string[];
-  readonly emptyTitle: string;
+  readonly empty: { readonly description?: string; readonly title: string };
   readonly fields: ReadonlyMap<string, FilterField>;
   readonly groups: readonly {
     readonly rows: readonly Trigger[];
@@ -72,7 +71,12 @@ export function TriggersTable({
           {
             _tag: "Full",
             key: "empty",
-            content: <TableMessage title={emptyTitle} />,
+            content: (
+              <TableMessage
+                description={empty.description}
+                title={empty.title}
+              />
+            ),
           },
         ]
       : blocks;
@@ -102,7 +106,7 @@ export function TriggersTable({
             trigger={trigger}
           />
         )),
-        whenColumn(fields, (trigger) => conditionsOf(trigger.when)),
+        whenColumn(fields, (trigger) => trigger.when),
         agentColumn((trigger) => meta.harnessOf(trigger.agent)),
         {
           id: "owner",

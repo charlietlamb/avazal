@@ -6,19 +6,34 @@ import {
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/chat/chat";
-import { useQuery } from "@tanstack/react-query";
+import type {
+  CanvasDirectory,
+  CanvasEntry,
+} from "@avazal/schema/chat/surfaces";
+import {
+  type UseQueryResult,
+  useQueries,
+  useQuery,
+} from "@tanstack/react-query";
 import { credentialsQuery } from "@/agents/agents-queries";
 import { useWorkspaceChannels } from "@/chat/channels/use-workspace-channels";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { peopleDirectoryQuery } from "@/chat/directory/directory-queries";
+import { canvasDirectoryQuery } from "@/chat/surfaces/surfaces-queries";
 import { useSessionUser } from "@/lib/auth/auth-session-actions";
 import {
   fullOrganizationQuery,
   organizationSettingsQuery,
 } from "@/settings/api/settings-queries";
 import { triggerFields } from "@/triggers/trigger-fields";
+import { routeNames } from "@/triggers/trigger-routes";
 
 const NO_PEOPLE: readonly Member[] = [];
+
+const NO_LISTS: readonly CanvasEntry[] = [];
+
+const listsOf = ([directory]: readonly UseQueryResult<CanvasDirectory>[]) =>
+  directory?.data?.canvases.filter(({ kind }) => kind === "list") ?? NO_LISTS;
 
 export function useTriggerMeta() {
   const credentialList = useQuery(credentialsQuery());
@@ -51,11 +66,19 @@ export function useTriggerFields(scope: TriggerScope) {
   const people =
     useQuery(peopleDirectoryQuery(useDirectoryBackend(), workspaceId)).data ??
     NO_PEOPLE;
+  const lists = useQueries({
+    queries: [workspaceId].flatMap((id) =>
+      id === null ? [] : [canvasDirectoryQuery(id)]
+    ),
+    combine: listsOf,
+  });
   const fields = triggerFields({ channels, people, scope });
   return {
     channels,
+    lists,
     people,
     fields,
     byId: new Map(fields.map((field) => [field.id, field])),
+    names: routeNames(channels, lists),
   };
 }

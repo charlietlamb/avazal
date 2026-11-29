@@ -1,4 +1,3 @@
-import type { Bar } from "./classify-scorecard";
 import { inventedFacts } from "./draft-judge";
 import {
   coveredGaps,
@@ -6,6 +5,7 @@ import {
   failureReasons,
 } from "./draft-scorecard";
 import { barTable } from "./report";
+import type { Bar } from "./suite";
 
 interface DraftReportInput {
   readonly draftModel: string;

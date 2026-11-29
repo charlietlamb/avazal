@@ -8,11 +8,22 @@ import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunControlLive } from "@avazal/agents/services/run-control";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
+import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
-import { agentCredential, agentRun, member, trigger } from "@avazal/db/schema";
+import {
+  agentCredential,
+  agentRun,
+  ambientReceipt,
+  chatAccount,
+  chatWorkspace,
+  member,
+  trigger,
+} from "@avazal/db/schema";
 import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import { AmbientEffect } from "@avazal/schema/ambient/effects";
+import { stepKeys } from "@avazal/schema/ambient/step-keys";
 import {
   pickOf,
   type Trigger,
@@ -28,17 +39,22 @@ import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
-import { and, eq } from "drizzle-orm";
-import { ConfigProvider, Effect, Layer, Option } from "effect";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
+import { MAIL_FACTS } from "../src/domain/triggers/facts";
 import {
   matchTrigger,
   type TriggerSubject,
 } from "../src/domain/triggers/match";
+import { LabelStoreLive } from "../src/repositories/label-store";
+import { ReceiptStoreLive } from "../src/repositories/receipt-store";
 import {
   TriggerStore,
   TriggerStoreLive,
 } from "../src/repositories/trigger-store";
-import { TriggerMatchesLive } from "../src/services/dispatch/trigger-dispatch";
+import { TriggerMatchesDispatch } from "../src/services/dispatch/trigger-dispatch";
+import { PauseNoticesLive } from "../src/services/dispatch/trigger-pauses";
+import { AmbientLabels, AmbientLabelsLive } from "../src/services/labels";
 import { TriggerMatches } from "../src/services/trigger-matches";
 import { Triggers, TriggersLive } from "../src/services/triggers";
 
@@ -95,8 +111,96 @@ const FakeReads = Layer.mock(ChatReads, {
     }),
 });
 
-const DispatchTestLive = TriggerMatchesLive.pipe(
+const unentitled = new Set<string>();
+
+const FakeBilling = Layer.succeed(
+  Billing,
+  Billing.of({
+    ...billingOff("tests"),
+    entitled: ({ id }, entitlement) =>
+      Effect.succeed(!(entitlement === "triggers" && unentitled.has(id))),
+  })
+);
+
+const decodeEffect = Schema.decodeUnknownSync(AmbientEffect);
+
+const noticesOf = (target: Trigger) =>
+  Effect.map(
+    Effect.flatMap(Database, (db) =>
+      Effect.promise(() =>
+        db
+          .select()
+          .from(ambientReceipt)
+          .where(sql`${ambientReceipt.effect}->>'triggerId' = ${target.id}`)
+          .orderBy(asc(ambientReceipt.createdAt))
+      )
+    ),
+    (rows) =>
+      rows.flatMap((row) => {
+        const effect = decodeEffect(row.effect);
+        return effect._tag === "Notify"
+          ? [
+              {
+                template: effect.template,
+                reason: effect.pauseReason,
+                who: effect.who,
+                subject: effect.subject,
+                recipientId: row.recipientId,
+                stepKey: row.stepKey,
+              },
+            ]
+          : [];
+      })
+  );
+
+type PauseNotice = Effect.Effect.Success<ReturnType<typeof noticesOf>>[number];
+
+const noticeOf = (
+  admin: Member,
+  target: Trigger,
+  paused: NonNullable<Trigger["paused"]>
+): PauseNotice => ({
+  template: "trigger_paused",
+  reason: paused.reason,
+  who: admin.memberId,
+  subject: { _tag: "ChatMember", member: `U${admin.organizationId}` },
+  recipientId: admin.userId,
+  stepKey: stepKeys.triggerPaused(target.id, paused.since),
+});
+
+const seedChatAccount = (owner: Member) =>
+  exec(async (db) => {
+    const at = new Date();
+    await db.insert(chatWorkspace).values({
+      id: `cws_${owner.organizationId}`,
+      organizationId: owner.organizationId,
+      provider: "slack",
+      externalId: `T${owner.organizationId}`,
+      name: Buffer.from("Acme"),
+      status: "live",
+      createdAt: at,
+      updatedAt: at,
+    });
+    await db.insert(chatAccount).values({
+      id: `cacc_${owner.organizationId}`,
+      organizationId: owner.organizationId,
+      workspaceId: `cws_${owner.organizationId}`,
+      userId: owner.userId,
+      memberExternalId: `U${owner.organizationId}`,
+      status: "active",
+      createdAt: at,
+      updatedAt: at,
+    });
+  });
+
+const DispatchTestLive = Layer.mergeAll(
+  TriggerMatchesDispatch,
+  AmbientLabelsLive.pipe(Layer.provide(LabelStoreLive))
+).pipe(
   Layer.provideMerge(TriggersLive),
+  Layer.provideMerge(FakeBilling),
+  Layer.provideMerge(PauseNoticesLive),
+  Layer.provideMerge(ReceiptStoreLive),
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(RunControlLive),
   Layer.provideMerge(FakeReads),
@@ -124,9 +228,16 @@ const DispatchTestLive = TriggerMatchesLive.pipe(
   )
 );
 
-const setup = (slug: string, scope: TriggerScope = "team") =>
+const setup = (
+  slug: string,
+  scope: TriggerScope = "team",
+  chat: "chat" | "no chat" = "chat"
+) =>
   Effect.gen(function* () {
     const admin = yield* seedOrganization(slug);
+    if (chat === "chat") {
+      yield* seedChatAccount(admin);
+    }
     const key = yield* Effect.flatMap(HarnessKeys, (keys) =>
       keys.connect(admin, { key: "fake_secret_value_123", shared: true })
     );
@@ -182,6 +293,13 @@ const stored = (target: Trigger) =>
 const pauseOf = (target: Trigger) =>
   Effect.map(stored(target), ({ trigger: loaded }) => loaded.paused);
 
+const pausedOf = (target: Trigger) =>
+  Effect.flatMap(pauseOf(target), (paused) =>
+    paused === null
+      ? Effect.die("the trigger isn't paused")
+      : Effect.succeed(paused)
+  );
+
 const breakKey = (id: AgentCredentialId) =>
   Effect.flatMap(HarnessKeys, (keys) => keys.mark(id, "broken"));
 
@@ -220,20 +338,39 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
   );
 
   it.effect(
-    "the daily cap pauses until midnight and tells the owner once",
+    "TP-01, TP-12: the daily cap pauses until midnight and tells the owner once",
     () =>
       Effect.gen(function* () {
-        const { trigger: target } = yield* setup("dsp-cap");
+        const { admin, trigger: target } = yield* setup("dsp-cap");
         for (const index of [1, 2, 3, 4, 5, 6]) {
           yield* match(target, post(`dsp-cap-${index}`));
         }
         expect(yield* runsOf(target)).toHaveLength(3);
-        const paused = yield* pauseOf(target);
-        expect(paused?.reason).toBe("daily_limit");
-        expect(paused?.until?.getTime()).toBeGreaterThan(Date.now());
+        const paused = yield* pausedOf(target);
+        expect(paused.reason).toBe("daily_limit");
+        expect(paused.until?.getTime()).toBeGreaterThan(Date.now());
         yield* match(target, post("dsp-cap-7"));
-        expect((yield* pauseOf(target))?.since).toEqual(paused?.since);
+        expect((yield* pauseOf(target))?.since).toEqual(paused.since);
         expect(yield* runsOf(target)).toHaveLength(3);
+        expect(yield* noticesOf(target)).toEqual([
+          noticeOf(admin, target, paused),
+        ]);
+      })
+  );
+
+  it.effect(
+    "a pause without an owner chat account is logged and sends no notice",
+    () =>
+      Effect.gen(function* () {
+        const { key, trigger: target } = yield* setup(
+          "dsp-nochat",
+          "team",
+          "no chat"
+        );
+        yield* breakKey(key);
+        yield* match(target, post("dsp-nochat-1"));
+        expect((yield* pausedOf(target)).reason).toBe("key_broken");
+        expect(yield* noticesOf(target)).toEqual([]);
       })
   );
 
@@ -257,16 +394,16 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
   );
 
   it.effect(
-    "a broken key pauses once, resuming clears it, and the next break notifies again",
+    "TP-02, TP-03, TP-13: a broken key pauses once, resuming clears it, and the next break notifies again",
     () =>
       Effect.gen(function* () {
         const { admin, key, trigger: target } = yield* setup("dsp-key");
         yield* breakKey(key);
         yield* match(target, post("dsp-key-1"));
-        const first = yield* pauseOf(target);
+        const first = yield* pausedOf(target);
         expect(first).toMatchObject({ reason: "key_broken", until: null });
         yield* match(target, post("dsp-key-2"));
-        expect((yield* pauseOf(target))?.since).toEqual(first?.since);
+        expect((yield* pauseOf(target))?.since).toEqual(first.since);
         expect(yield* runsOf(target)).toEqual([]);
         yield* Effect.flatMap(HarnessKeys, (keys) => keys.mark(key, "ok"));
         yield* Effect.flatMap(Triggers, (triggers) =>
@@ -276,11 +413,121 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         yield* breakKey(key);
         yield* Effect.sleep("5 millis");
         yield* match(target, post("dsp-key-3"));
-        const second = yield* pauseOf(target);
-        expect(second?.reason).toBe("key_broken");
-        expect(second?.since.getTime()).toBeGreaterThan(
-          first?.since.getTime() ?? 0
+        const second = yield* pausedOf(target);
+        expect(second.reason).toBe("key_broken");
+        expect(second.since.getTime()).toBeGreaterThan(first.since.getTime());
+        expect(yield* noticesOf(target)).toEqual([
+          noticeOf(admin, target, first),
+          noticeOf(admin, target, second),
+        ]);
+      })
+  );
+
+  it.effect("FF: an org without triggers never runs and is never paused", () =>
+    Effect.gen(function* () {
+      const { admin, key, trigger: target } = yield* setup("dsp-feature");
+      unentitled.add(admin.organizationId);
+      yield* breakKey(key);
+      yield* match(target, post("dsp-feature-1"));
+      unentitled.delete(admin.organizationId);
+      expect(yield* runsOf(target)).toEqual([]);
+      expect(yield* pauseOf(target)).toBeNull();
+      expect(yield* noticesOf(target)).toEqual([]);
+    })
+  );
+
+  it.effect(
+    "FF: Jev is asked no about topics for an org without triggers",
+    () =>
+      Effect.gen(function* () {
+        const topicsFor = (slug: string, entitled: boolean) =>
+          Effect.gen(function* () {
+            const { admin, key } = yield* setup(slug);
+            yield* Effect.flatMap(Triggers, (triggers) =>
+              triggers.create(admin, {
+                name: "Checkout",
+                scope: "team",
+                when: {
+                  _tag: "Message",
+                  conditions: [
+                    {
+                      fieldId: "about",
+                      op: { _tag: "Contains", text: "checkout" },
+                    },
+                  ],
+                },
+                agent: {
+                  _tag: "Connected",
+                  credentialId: key,
+                  targetId: "demo",
+                },
+                prompt: "Look into it.",
+              })
+            );
+            if (!entitled) {
+              unentitled.add(admin.organizationId);
+            }
+            const found = yield* Effect.flatMap(AmbientLabels, (labels) =>
+              labels.candidates(admin.organizationId, MAIL_FACTS)
+            );
+            unentitled.delete(admin.organizationId);
+            return found.topics;
+          });
+        expect(yield* topicsFor("dsp-about-on", true)).toEqual(["checkout"]);
+        expect(yield* topicsFor("dsp-about-off", false)).toEqual([]);
+      })
+  );
+
+  it.effect("TP-07: once the owner leaves the org the trigger is off", () =>
+    Effect.gen(function* () {
+      const { admin, trigger: target } = yield* setup("dsp-left");
+      yield* exec((db) =>
+        db
+          .delete(member)
+          .where(
+            and(
+              eq(member.organizationId, admin.organizationId),
+              eq(member.userId, admin.userId)
+            )
+          )
+      );
+      yield* match(target, post("dsp-left-1"));
+      expect(yield* runsOf(target)).toEqual([]);
+      expect(yield* noticesOf(target)).toEqual([]);
+    })
+  );
+
+  it.effect(
+    "CC-04: a fire uses the stored row, not the one it was queued with",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: queued } = yield* setup("dsp-edited");
+        const fresh = yield* Effect.flatMap(HarnessKeys, (keys) =>
+          keys.connect(admin, { key: "fake_secret_value_456", shared: true })
         );
+        yield* Effect.flatMap(Triggers, (triggers) =>
+          triggers.reconnect(admin, queued.id, {
+            credentialId: fresh.id,
+            targetId: "demo",
+          })
+        );
+        yield* match(queued, post("dsp-edited-1"));
+        const [run, ...rest] = yield* runsOf(queued);
+        expect(rest).toEqual([]);
+        expect(run?.credentialId).toBe(fresh.id);
+      })
+  );
+
+  it.effect(
+    "CC-05: a trigger removed while its fire is queued starts no run",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: queued } = yield* setup("dsp-removed");
+        yield* Effect.flatMap(Triggers, (triggers) =>
+          triggers.remove(admin, queued.id)
+        );
+        yield* match(queued, post("dsp-removed-1"));
+        expect(yield* runsOf(queued)).toEqual([]);
       })
   );
 
@@ -307,23 +554,25 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
     })
   );
 
-  it.effect("a team trigger stops once its owner is no longer an admin", () =>
-    Effect.gen(function* () {
-      const { admin, trigger: target } = yield* setup("dsp-demoted");
-      yield* exec((db) =>
-        db
-          .update(member)
-          .set({ role: "member" })
-          .where(
-            and(
-              eq(member.organizationId, admin.organizationId),
-              eq(member.userId, admin.userId)
+  it.effect(
+    "TP-09: a team trigger stops once its owner is no longer an admin",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("dsp-demoted");
+        yield* exec((db) =>
+          db
+            .update(member)
+            .set({ role: "member" })
+            .where(
+              and(
+                eq(member.organizationId, admin.organizationId),
+                eq(member.userId, admin.userId)
+              )
             )
-          )
-      );
-      yield* match(target, post("dsp-demoted-1"));
-      expect(yield* runsOf(target)).toEqual([]);
-    })
+        );
+        yield* match(target, post("dsp-demoted-1"));
+        expect(yield* runsOf(target)).toEqual([]);
+      })
   );
 
   it.effect(
@@ -416,7 +665,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         messages.set(message.id, message);
 
         const enabled = yield* Effect.flatMap(TriggerStore, (store) =>
-          store.enabledFor(admin.organizationId)
+          store.enabledFor(admin.organizationId, "message")
         );
         const subject: TriggerSubject = {
           type: [{ id: "bug", label: "Bug" }],

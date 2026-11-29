@@ -1,5 +1,5 @@
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
-import type { Filter } from "@avazal/schema/filters/filter";
+import type { TriggerWhen } from "@avazal/schema/ambient/triggers/trigger";
 import type { DataColumn } from "@avazal/ui/components/tables/data-table";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
 import {
@@ -32,7 +32,7 @@ export const nameColumn = <Row,>(
 
 export const whenColumn = <Row,>(
   fields: ReadonlyMap<string, FilterField>,
-  whenOf: (row: Row) => readonly Filter[]
+  whenOf: (row: Row) => TriggerWhen
 ): DataColumn<Row> => ({
   id: "when",
   width: 340,
