@@ -93,6 +93,7 @@ it.live(TriggersTestLive)("triggers", (it) => {
         enabled: true,
         paused: null,
         lastRunAt: null,
+        suggested: false,
       });
       expect(yield* triggers.list(admin)).toEqual([created]);
 
@@ -127,6 +128,39 @@ it.live(TriggersTestLive)("triggers", (it) => {
       );
       yield* triggers.remove(admin, created.id);
       expect(yield* triggers.list(admin)).toEqual([]);
+    })
+  );
+
+  it.effect("reads suggested only for a rule that was never turned on", () =>
+    Effect.gen(function* () {
+      const { admin } = yield* tenancy("trg-suggested");
+      const triggers = yield* Triggers;
+      const key = yield* connect(admin, true);
+      const draft = draftFor(key.id, "personal");
+      const suggestedOf = (id: string) =>
+        Effect.map(
+          triggers.list(admin),
+          (rows) => rows.find((row) => row.id === id)?.suggested
+        );
+
+      const own = yield* triggers.create(admin, draft);
+      expect(own.suggested).toBe(false);
+      yield* triggers.toggle(admin, own.id, false);
+      expect(yield* suggestedOf(own.id)).toBe(false);
+
+      const agent = yield* triggers.create(admin, draft);
+      yield* Effect.flatMap(Database, (db) =>
+        Effect.promise(() =>
+          db
+            .update(trigger)
+            .set({ enabled: false, enabledAt: null })
+            .where(eq(trigger.id, agent.id))
+        )
+      );
+      expect(yield* suggestedOf(agent.id)).toBe(true);
+      yield* triggers.toggle(admin, agent.id, true);
+      yield* triggers.toggle(admin, agent.id, false);
+      expect(yield* suggestedOf(agent.id)).toBe(false);
     })
   );
 

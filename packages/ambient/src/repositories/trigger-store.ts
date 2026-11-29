@@ -183,6 +183,7 @@ const viewOf = (row: TriggerRow, now: Date): Trigger => ({
   enabled: row.enabled,
   paused: pauseOf(row, now),
   lastRunAt: row.lastRunAt,
+  suggested: row.enabledAt === null,
 });
 
 const lastRunAt =

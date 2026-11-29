@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
-  isSuggested,
   lastRunLabel,
   tabCounts,
   triggerGroups,
@@ -28,6 +27,7 @@ const trigger = (
   enabled: true,
   paused: null,
   lastRunAt: null,
+  suggested: false,
 });
 
 const TRIGGERS = [
@@ -66,16 +66,12 @@ describe("trigger list", () => {
     ).toEqual(["personal"]);
   });
 
-  test("an off rule that never ran reads as a suggestion", () => {
+  test("only a suggested rule reads Suggested", () => {
     const now = new Date("2026-11-29T09:00:00Z");
     const off = { ...TRIGGERS[0], enabled: false };
-    expect(isSuggested(off)).toBe(true);
-    expect(lastRunLabel(off, now)).toBe("Suggested");
-    expect(isSuggested(TRIGGERS[0])).toBe(false);
+    expect(lastRunLabel({ ...off, suggested: true }, now)).toBe("Suggested");
+    expect(lastRunLabel(off, now)).toBe("Never");
     expect(lastRunLabel(TRIGGERS[0], now)).toBe("Never");
-    const ran = { ...off, lastRunAt: new Date("2026-11-28T09:00:00Z") };
-    expect(isSuggested(ran)).toBe(false);
-    expect(lastRunLabel(ran, now)).not.toBe("Suggested");
   });
 
   test("searches names and applies filters", () => {
