@@ -6,15 +6,14 @@ import type {
   TriggerAgent,
   TriggerWhen,
 } from "@avazal/schema/ambient/triggers/trigger";
+import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import { toConversationId } from "@avazal/schema/chat/ids";
 import { Schema } from "effect";
 import {
   approvalsFor,
   type Place,
-  type PlaceKind,
   type RosterMember,
   type Rosters,
-  type SharedState,
 } from "../../src/domain/triggers/routes";
 
 const HOME = "T_home";
@@ -33,7 +32,7 @@ const member = (
 
 const place = (
   name: string,
-  kind: PlaceKind,
+  kind: ConversationKind,
   members: readonly RosterMember[],
   shared: SharedState = "none"
 ): Place => ({ conversationId: cid(name), kind, members, shared });

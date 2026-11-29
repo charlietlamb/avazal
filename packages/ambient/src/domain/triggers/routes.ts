@@ -2,12 +2,11 @@ import type {
   ReportRoute,
   Trigger,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { Array as Arr } from "effect";
+import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
+import { ConversationId } from "@avazal/schema/chat/ids";
+import type { RunApprovals, RunPlace } from "@avazal/schema/principal";
+import { Array as Arr, Option, Schema } from "effect";
 import { authorKindOf } from "./facts";
-
-export type PlaceKind = "channel" | "private" | "group" | "dm" | "self";
-
-export type SharedState = "none" | "external" | "pending";
 
 export interface RosterMember {
   readonly id: string;
@@ -17,7 +16,7 @@ export interface RosterMember {
 
 export interface Place {
   readonly conversationId: string;
-  readonly kind: PlaceKind;
+  readonly kind: ConversationKind;
   readonly members: readonly RosterMember[];
   readonly shared: SharedState;
 }
@@ -29,6 +28,10 @@ export interface Rosters {
 
 export interface Fire {
   readonly source: string | null;
+}
+
+export interface ThreadFire extends Fire {
+  readonly threadRootId?: string;
 }
 
 export type Downgrade =
@@ -268,6 +271,55 @@ export const approvalsFor = (
       ),
     ]),
     routes,
+  };
+};
+
+export const placesNamed = (trigger: RoutedTrigger, fire: Fire) =>
+  unique([
+    ...(fire.source === null ? [] : [fire.source]),
+    ...declaredReads(trigger.when),
+    ...trigger.routes.flatMap((route) =>
+      route._tag === "Thread" ? [] : [route.conversationId]
+    ),
+  ]);
+
+const conversationIdOf = Schema.decodeUnknownOption(ConversationId);
+
+const placeOf =
+  (fire: ThreadFire) =>
+  ({ route }: EffectiveRoute): readonly RunPlace[] => {
+    if (route._tag === "Channel") {
+      return [{ conversationId: route.conversationId }];
+    }
+    if (route._tag !== "Thread" || fire.threadRootId === undefined) {
+      return [];
+    }
+    const { threadRootId } = fire;
+    return Option.toArray(
+      Option.map(conversationIdOf(fire.source), (conversationId) => ({
+        conversationId,
+        threadRootId,
+      }))
+    );
+  };
+
+export const runApprovalsOf = (
+  trigger: RoutedTrigger,
+  fire: ThreadFire,
+  rosters: Rosters
+): RunApprovals => {
+  const approvals = approvalsFor(trigger, fire, rosters);
+  const confined =
+    approvals.preapproved.length > 0 ||
+    approvals.routes.some(({ effect }) => effect === "list");
+  return {
+    preapproved: approvals.preapproved,
+    places: approvals.routes
+      .filter(({ effect }) => effect === "post")
+      .flatMap(placeOf(fire)),
+    reads: confined
+      ? Arr.getSomes(approvals.reads.map((read) => conversationIdOf(read)))
+      : null,
   };
 };
 
