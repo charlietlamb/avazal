@@ -22,7 +22,7 @@ const isOriginOf = (value: string, production: string) => {
   );
 };
 
-export const providerOrigin = (name: string, production: string) =>
+export const providerOriginZz = (name: string, production: string) =>
   Config.string(name).pipe(
     Config.withDefault(production),
     Config.validate({
