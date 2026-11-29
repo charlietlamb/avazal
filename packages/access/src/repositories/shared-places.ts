@@ -1,0 +1,418 @@
+import { slackSignins } from "@avazal/auth/membership/member-queries";
+import { loadMembers } from "@avazal/chat/repositories/hydrate/hydrate";
+import {
+  ChatConversations,
+  ChatFiles,
+  ChatMembers,
+  ChatWorkspaces,
+  TaskRows,
+} from "@avazal/chat/repositories/sealing/sealed-tables";
+import { loadTaskRows } from "@avazal/chat/repositories/tasks/task-rows";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
+import { Database } from "@avazal/db/client";
+import {
+  chatAccount,
+  chatConversation,
+  chatConversationMember,
+  chatFile,
+  chatMember,
+  chatMessage,
+  chatMessageFile,
+  chatTaskRow,
+  chatWorkspace,
+} from "@avazal/db/schema";
+import { tracedQuery } from "@avazal/db/traced-query";
+import { ConversationKind } from "@avazal/schema/chat/chat";
+import {
+  type ChatWorkspaceId,
+  type ConversationId,
+  type ExternalId,
+  toConversationId,
+  toWorkspaceId,
+} from "@avazal/schema/chat/ids";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { Array as Arr, Effect, Option, Schema } from "effect";
+
+export interface SharedHost {
+  readonly id: ConversationId;
+  readonly kind: ConversationKind;
+  readonly name: string | null;
+  readonly roster: ReadonlySet<string>;
+}
+
+export interface SharedPlace {
+  readonly fileId: ExternalId;
+  readonly hosts: readonly SharedHost[];
+  readonly organizationId: string;
+  readonly sharerId: Option.Option<string>;
+  readonly sharerName: Option.Option<string>;
+  readonly title: string;
+  readonly workspaceExternalId: string;
+  readonly workspaceId: ChatWorkspaceId;
+  readonly workspaceName: string;
+}
+
+export interface SlackSeat {
+  readonly connected: boolean;
+  readonly guest: boolean;
+  readonly memberExternalId: string;
+  readonly workspaceId: ChatWorkspaceId;
+}
+
+type RosterSeat = Omit<SlackSeat, "guest">;
+
+const toKind = Schema.decodeUnknownSync(ConversationKind);
+const traced = tracedQuery("SharedPlaces");
+
+export const makeSharedPlaces = Effect.gen(function* () {
+  const db = yield* Database;
+  const sealed = yield* SealedTables;
+
+  const listFiles = (fileId: ExternalId) =>
+    traced("files")(() =>
+      db
+        .select({
+          workspaceId: chatFile.workspaceId,
+          externalId: chatFile.externalId,
+          organizationId: chatFile.organizationId,
+          name: chatFile.name,
+          title: chatFile.title,
+        })
+        .from(chatFile)
+        .where(
+          and(
+            eq(chatFile.externalId, fileId),
+            eq(chatFile.mode, "list"),
+            isNull(chatFile.deletedAt)
+          )
+        )
+    ).pipe(Effect.flatMap((rows) => sealed.open(ChatFiles, rows)));
+
+  const workspacesOf = (ids: readonly string[]) =>
+    traced("workspaces")(() =>
+      db
+        .select({
+          id: chatWorkspace.id,
+          externalId: chatWorkspace.externalId,
+          name: chatWorkspace.name,
+        })
+        .from(chatWorkspace)
+        .where(inArray(chatWorkspace.id, [...ids]))
+    ).pipe(Effect.flatMap((rows) => sealed.open(ChatWorkspaces, rows)));
+
+  const conversationsIn = (workspaceIds: readonly string[]) =>
+    traced("conversations")(() =>
+      db
+        .select({
+          id: chatConversation.id,
+          workspaceId: chatConversation.workspaceId,
+          externalId: chatConversation.externalId,
+          kind: chatConversation.kind,
+          name: chatConversation.name,
+          properties: chatConversation.properties,
+        })
+        .from(chatConversation)
+        .where(
+          and(
+            inArray(chatConversation.workspaceId, [...workspaceIds]),
+            eq(chatConversation.isArchived, false)
+          )
+        )
+    ).pipe(Effect.flatMap((rows) => sealed.open(ChatConversations, rows)));
+
+  const sharesOf = (fileId: ExternalId, workspaceIds: readonly string[]) =>
+    traced("shares")(() =>
+      db
+        .select({
+          conversationId: chatMessageFile.conversationId,
+          workspaceId: chatMessageFile.workspaceId,
+          authorExternalId: chatMessage.authorExternalId,
+        })
+        .from(chatMessageFile)
+        .innerJoin(
+          chatMessage,
+          and(
+            eq(chatMessage.conversationId, chatMessageFile.conversationId),
+            eq(chatMessage.externalId, chatMessageFile.messageId)
+          )
+        )
+        .where(
+          and(
+            eq(chatMessageFile.fileExternalId, fileId),
+            inArray(chatMessageFile.workspaceId, [...workspaceIds])
+          )
+        )
+        .orderBy(desc(chatMessageFile.messageId))
+    );
+
+  const rostersOf = (conversationIds: readonly string[]) =>
+    Arr.isEmptyReadonlyArray(conversationIds)
+      ? Effect.succeed([])
+      : traced("rosters")(() =>
+          db
+            .select({
+              conversationId: chatConversationMember.conversationId,
+              memberExternalId: chatConversationMember.memberExternalId,
+            })
+            .from(chatConversationMember)
+            .where(
+              inArray(chatConversationMember.conversationId, [
+                ...conversationIds,
+              ])
+            )
+        );
+
+  const namesOf = (pairs: readonly { workspaceId: string; id: string }[]) =>
+    Arr.isEmptyReadonlyArray(pairs)
+      ? Effect.succeed([])
+      : traced("names")(() =>
+          db
+            .select({
+              workspaceId: chatMember.workspaceId,
+              externalId: chatMember.externalId,
+              name: chatMember.name,
+              displayName: chatMember.displayName,
+            })
+            .from(chatMember)
+            .where(
+              and(
+                inArray(chatMember.workspaceId, [
+                  ...new Set(pairs.map((pair) => pair.workspaceId)),
+                ]),
+                inArray(chatMember.externalId, [
+                  ...new Set(pairs.map((pair) => pair.id)),
+                ])
+              )
+            )
+        ).pipe(Effect.flatMap((rows) => sealed.open(ChatMembers, rows)));
+
+  const places = (fileId: ExternalId) =>
+    Effect.gen(function* () {
+      const files = yield* listFiles(fileId);
+      const workspaceIds = [...new Set(files.map((file) => file.workspaceId))];
+      if (Arr.isEmptyReadonlyArray(workspaceIds)) {
+        return [];
+      }
+      const [workspaces, conversations, shares] = yield* Effect.all(
+        [
+          workspacesOf(workspaceIds),
+          conversationsIn(workspaceIds),
+          sharesOf(fileId, workspaceIds),
+        ],
+        { concurrency: "unbounded" }
+      );
+      const shared = new Set(shares.map((share) => share.conversationId));
+      const hosts = conversations.filter(
+        (row) =>
+          shared.has(row.id) ||
+          row.properties.tabs.some((tab) => tab.fileId === fileId)
+      );
+      const [rosters, names] = yield* Effect.all(
+        [
+          rostersOf(hosts.map((host) => host.id)),
+          namesOf(
+            shares.flatMap((share) =>
+              share.authorExternalId === null
+                ? []
+                : [
+                    {
+                      workspaceId: share.workspaceId,
+                      id: share.authorExternalId,
+                    },
+                  ]
+            )
+          ),
+        ],
+        { concurrency: "unbounded" }
+      );
+      return files.flatMap((file): SharedPlace[] => {
+        const workspace = workspaces.find((row) => row.id === file.workspaceId);
+        if (workspace === undefined) {
+          return [];
+        }
+        const sharer = shares.find(
+          (share) =>
+            share.workspaceId === file.workspaceId &&
+            share.authorExternalId !== null
+        );
+        return [
+          {
+            fileId,
+            organizationId: file.organizationId,
+            workspaceId: toWorkspaceId(file.workspaceId),
+            workspaceExternalId: workspace.externalId,
+            workspaceName: workspace.name,
+            title: file.title?.trim() || file.name,
+            sharerId: Option.flatMap(Option.fromNullable(sharer), (found) =>
+              Option.fromNullable(found.authorExternalId)
+            ),
+
+            sharerName: Option.flatMap(Option.fromNullable(sharer), (found) =>
+              Option.fromNullable(
+                names.find(
+                  (name) =>
+                    name.workspaceId === found.workspaceId &&
+                    name.externalId === found.authorExternalId
+                )
+              ).pipe(Option.map((name) => name.displayName || name.name))
+            ),
+            hosts: hosts
+              .filter((host) => host.workspaceId === file.workspaceId)
+              .map((host) => ({
+                id: toConversationId(host.id),
+                kind: toKind(host.kind),
+                name: host.name,
+                roster: new Set(
+                  rosters
+                    .filter((row) => row.conversationId === host.id)
+                    .map((row) => row.memberExternalId)
+                ),
+              })),
+          },
+        ];
+      });
+    }).pipe(Effect.withSpan("SharedPlaces.places"));
+
+  const itemTitle = (place: SharedPlace, fileId: ExternalId, itemId: string) =>
+    traced("item")(() =>
+      db
+        .select({
+          workspaceId: chatTaskRow.workspaceId,
+          fileId: chatTaskRow.fileId,
+          itemId: chatTaskRow.itemId,
+          title: chatTaskRow.title,
+        })
+        .from(chatTaskRow)
+        .where(
+          and(
+            eq(chatTaskRow.workspaceId, place.workspaceId),
+            eq(chatTaskRow.fileId, fileId),
+            eq(chatTaskRow.itemId, itemId)
+          )
+        )
+    ).pipe(
+      Effect.flatMap((rows) => sealed.open(TaskRows, rows)),
+      Effect.map((rows) => Option.fromNullable(rows[0]?.title))
+    );
+
+  const fullMembersOf = (seats: readonly RosterSeat[]) =>
+    Arr.isEmptyReadonlyArray(seats)
+      ? Effect.succeed([])
+      : traced("fullMembers")(() =>
+          db
+            .select({
+              workspaceId: chatMember.workspaceId,
+              externalId: chatMember.externalId,
+            })
+            .from(chatMember)
+            .where(
+              and(
+                inArray(chatMember.workspaceId, [
+                  ...new Set(seats.map((seat) => seat.workspaceId)),
+                ]),
+                inArray(chatMember.externalId, [
+                  ...new Set(seats.map((seat) => seat.memberExternalId)),
+                ]),
+                eq(chatMember.isGuest, false),
+                eq(chatMember.isDeleted, false)
+              )
+            )
+        );
+
+  const seats = (userId: string) =>
+    Effect.gen(function* () {
+      const [accounts, signins] = yield* Effect.all(
+        [
+          traced("accounts")(() =>
+            db
+              .select({
+                workspaceId: chatAccount.workspaceId,
+                memberExternalId: chatAccount.memberExternalId,
+              })
+              .from(chatAccount)
+              .where(
+                and(
+                  eq(chatAccount.userId, userId),
+                  eq(chatAccount.status, "active")
+                )
+              )
+          ),
+          Effect.promise(() => slackSignins(db, userId)),
+        ],
+        { concurrency: "unbounded" }
+      );
+      const teams = Arr.isEmptyReadonlyArray(signins)
+        ? []
+        : yield* traced("teams")(() =>
+            db
+              .select({
+                id: chatWorkspace.id,
+                externalId: chatWorkspace.externalId,
+              })
+              .from(chatWorkspace)
+              .where(
+                inArray(
+                  chatWorkspace.externalId,
+                  signins.map((signin) => signin.teamId)
+                )
+              )
+          );
+      const found = [
+        ...accounts.map(
+          (row): RosterSeat => ({
+            connected: true,
+            memberExternalId: row.memberExternalId,
+            workspaceId: toWorkspaceId(row.workspaceId),
+          })
+        ),
+        ...signins.flatMap((signin) =>
+          teams
+            .filter((team) => team.externalId === signin.teamId)
+            .map(
+              (team): RosterSeat => ({
+                connected: false,
+                memberExternalId: signin.userId,
+                workspaceId: toWorkspaceId(team.id),
+              })
+            )
+        ),
+      ];
+      const full = yield* fullMembersOf(found);
+      return found.map(
+        (seat): SlackSeat => ({
+          ...seat,
+          guest: !full.some(
+            (row) =>
+              row.workspaceId === seat.workspaceId &&
+              row.externalId === seat.memberExternalId
+          ),
+        })
+      );
+    }).pipe(Effect.withSpan("SharedPlaces.seats"));
+
+  const syncedRows = (place: SharedPlace) =>
+    Effect.gen(function* () {
+      const rows = yield* loadTaskRows(
+        db,
+        sealed,
+        {
+          organizationId: place.organizationId,
+          workspaceId: place.workspaceId,
+        },
+        place.fileId
+      );
+      const members = yield* loadMembers(
+        db,
+        sealed,
+        place.workspaceId,
+        rows.flatMap((row) =>
+          row.creatorId === null
+            ? row.assigneeIds
+            : [...row.assigneeIds, row.creatorId]
+        )
+      );
+      return { rows, members };
+    }).pipe(Effect.withSpan("SharedPlaces.syncedRows"));
+
+  return { places, itemTitle, seats, syncedRows };
+});

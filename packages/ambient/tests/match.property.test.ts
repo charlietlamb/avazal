@@ -75,6 +75,7 @@ const triggerOf = (
   enabled: true,
   paused: null,
   lastRunAt: null,
+  suggested: false,
 });
 
 const factsOf = (direct: boolean) =>

@@ -80,6 +80,7 @@ const trigger: Trigger = {
   enabled: true,
   paused: null,
   lastRunAt: null,
+  suggested: false,
 };
 
 const matched: Fired = {

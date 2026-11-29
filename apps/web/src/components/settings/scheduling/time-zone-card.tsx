@@ -3,10 +3,8 @@ import { OptionSelect } from "@/components/settings/forms/option-select";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { CalendarRow } from "@/components/settings/scheduling/calendar-row";
-import {
-  timeZoneLabel,
-  timeZoneOptions,
-} from "@/settings/scheduling/scheduling-form";
+import { timeZoneLabel } from "@/lib/time-zone-label";
+import { timeZoneOptions } from "@/settings/scheduling/scheduling-form";
 import type { SchedulingForm } from "@/settings/scheduling/use-scheduling-form";
 
 export function TimeZoneCard({ form }: { readonly form: SchedulingForm }) {
