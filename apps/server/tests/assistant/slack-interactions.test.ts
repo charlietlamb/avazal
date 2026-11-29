@@ -112,6 +112,20 @@ describe("SlackInteractions", () => {
       })
   );
 
+  it.effect(
+    "a Slack user who resolves to two actors is ignored before any member lookup, with no job",
+    () =>
+      Effect.gen(function* () {
+        const { jobs, lookups, reply } = yield* receive(
+          blockAction({ blockId: ASK, type: "overflow", value: MARK_DONE }),
+          { duplicateActor: true }
+        );
+        expect(Option.isNone(reply)).toBe(true);
+        expect(yield* Ref.get(lookups)).toEqual([`actor:${TEAM}`]);
+        expect(yield* Ref.get(jobs)).toEqual([]);
+      })
+  );
+
   it.effect("AK-11 an org without the assistant is ignored", () =>
     Effect.gen(function* () {
       const { jobs } = yield* receive(
