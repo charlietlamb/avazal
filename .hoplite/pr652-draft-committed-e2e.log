@@ -1,0 +1,160 @@
+$ bash apps/web/e2e/run.sh "44-todo-document-picker.spec.ts" "45-todo-message-picker.spec.ts"
+NOTICE:  database "e2e_6328" does not exist, skipping
+stack ready web=http://127.0.0.1:37551 server=http://127.0.0.1:33169 db=e2e_6328
+
+Running 15 tests using 1 worker
+
+DOCUMENT PICKER files=250ms list=160ms cold=43ms warm=22ms requests=1
+  ✓   1 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 250ms files (6.0s)
+  ✘   2 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 1500ms files (5.7s)
+  -   3 apps/web/e2e/specs/44-todo-document-picker.spec.ts:101:1 › empty item prefetches the library before opening its picker
+  -   4 apps/web/e2e/specs/44-todo-document-picker.spec.ts:118:3 › attached document app tabs › create draft and pane links keep the Todo tab and draft
+  ✓   5 apps/web/e2e/specs/45-todo-message-picker.spec.ts:42:1 › searches across channels and persists an unimported message reference (13.2s)
+MESSAGE PICKER slack=250ms cold=1333ms warm=339ms coldRequests=1
+  ✓   6 apps/web/e2e/specs/45-todo-message-picker.spec.ts:112:1 › debounces, reuses cached results and supports keyboard selection and paste (9.6s)
+  ✓   7 apps/web/e2e/specs/45-todo-message-picker.spec.ts:181:1 › ignores stale results and allows genuine retry after a search failure (6.6s)
+  ✓   8 apps/web/e2e/specs/45-todo-message-picker.spec.ts:219:1 › resolves an unimported message in a known channel and exits an untouched editor (12.8s)
+  ✓   9 apps/web/e2e/specs/45-todo-message-picker.spec.ts:271:1 › persists a pasted bare reply permalink and resolves the reply after reload (9.3s)
+  ✓  10 apps/web/e2e/specs/45-todo-message-picker.spec.ts:326:1 › rapid typing waits 180ms and a distinguishable late response cannot replace current options (9.3s)
+  ✓  11 apps/web/e2e/specs/45-todo-message-picker.spec.ts:426:1 › offline authorization hides warmed detail and hover previews until revalidated (6.2s)
+  ✓  12 apps/web/e2e/specs/45-todo-message-picker.spec.ts:473:1 › revoked private access rejects cached selection and hides a warmed imported reference (9.7s)
+  ✓  13 apps/web/e2e/specs/45-todo-message-picker.spec.ts:651:1 › search and saved preview show an author absent from the loaded directory (8.7s)
+  ✓  14 apps/web/e2e/specs/45-todo-message-picker.spec.ts:701:1 › keeps focus during validation and lets an inline rejection retry (11.7s)
+  ✓  15 apps/web/e2e/specs/45-todo-message-picker.spec.ts:773:1 › keeps a new-item draft mounted when delayed list members arrive (11.3s)
+
+
+  1) apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 1500ms files 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 0
+    Received:   0
+
+      91 |       page.getByRole("menuitem", { name: DOCUMENT_NAME, exact: true })
+      92 |     ).toBeVisible();
+    > 93 |     expect(prefetched).toBeGreaterThan(0);
+         |                        ^
+      94 |     expect(requests).toBe(prefetched);
+      95 |     console.log(
+      96 |       `DOCUMENT PICKER files=${fileMs}ms list=${Math.round(listMs)}ms cold=${Math.round(cold.ms)}ms warm=${Math.round(warm.ms)}ms requests=${requests}`
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/44-todo-document-picker.spec.ts:93:24
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    apps/web/test-results/44-todo-document-picker-pi-a00a3-50ms-Slack-and-1500ms-files/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: apps/web/test-results/44-todo-document-picker-pi-a00a3-50ms-Slack-and-1500ms-files/error-context.md
+
+    Error Context: apps/web/test-results/44-todo-document-picker-pi-a00a3-50ms-Slack-and-1500ms-files/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/44-todo-document-picker-pi-a00a3-50ms-Slack-and-1500ms-files/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/44-todo-document-picker-pi-a00a3-50ms-Slack-and-1500ms-files/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 1500ms files 
+  2 did not run
+  12 passed (3.1m)
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...[2K[1G[⢿] applying migrations...[2K[1G[⣻] applying migrations...[2K[1G[⣽] applying migrations...[2K[1G[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[00:33:47.054] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_ha5hm74dgbejv8zefnst
+  organizationId: org_wczb2t297mmf7m85tkcd
+seeded chat canonical for charlie@avazal.test: workspace chws_ha5hm74dgbejv8zefnst, 149 board changes in 1185ms
+--- gmail.log
+fake gmail http://127.0.0.1:43271 control=39021
+--- slack.log
+fake slack http://127.0.0.1:3091 control=3092
+--- github.log
+--- server.log
+  fileId: F0LIST000060
+  itemId: Rec0000080
+timestamp=2026-11-26T00:36:39.724Z level=WARN fiber=#57946 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_qpz0dj4mjr0r5qn1s36w span=ChatSurfacesApi.taskComments traceId=c7b31c37e6298f1a7174c90a95eca74d fileId=F0LIST000060 itemId=Rec0000080
+[00:36:51.197] WARN (#63577): chat request rejected
+  reason: Slack did not respond
+  conversationId: chcv_qpz0dj4mjr0r5qn1s36w
+  span: ChatSurfacesApi.taskComments
+  traceId: 89cefd5b39e2108c801b5b629e28c0a2
+  fileId: F0LIST000060
+  itemId: Rec0000061
+timestamp=2026-11-26T00:36:51.197Z level=WARN fiber=#63577 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_qpz0dj4mjr0r5qn1s36w span=ChatSurfacesApi.taskComments traceId=89cefd5b39e2108c801b5b629e28c0a2 fileId=F0LIST000060 itemId=Rec0000061
+[00:36:52.264] INFO (#249): runtime stats
+  lagP99Ms: 13
+  lagMaxMs: 18
+  rssMb: 607
+  cpuPercent: 59
+timestamp=2026-11-26T00:36:52.264Z level=INFO fiber=#249 message="runtime stats" lagP99Ms=13 lagMaxMs=18 rssMb=607 cpuPercent=59
+[00:37:02.986] INFO (#67573): scope keys destroyed
+  keys: 1
+  accountId: chac_nwevjb65as1zqh6d8k5z
+  traceId: 9b516a07af0bfb20d14799e99a2c9888
+  scope: chat:chws_fq13hem01mx2ncnpctr9
+timestamp=2026-11-26T00:37:02.986Z level=INFO fiber=#67573 message="scope keys destroyed" keys=1 accountId=chac_nwevjb65as1zqh6d8k5z traceId=9b516a07af0bfb20d14799e99a2c9888 scope=chat:chws_fq13hem01mx2ncnpctr9
+[00:37:02.987] INFO (#67573): chat data deleted
+  memberships: 35
+  activityDone: 0
+  accountId: chac_nwevjb65as1zqh6d8k5z
+  traceId: 9b516a07af0bfb20d14799e99a2c9888
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 36
+timestamp=2026-11-26T00:37:02.987Z level=INFO fiber=#67573 message="chat data deleted" memberships=35 activityDone=0 accountId=chac_nwevjb65as1zqh6d8k5z traceId=9b516a07af0bfb20d14799e99a2c9888 later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=36
+[00:37:02.998] ERROR (#67573): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_nwevjb65as1zqh6d8k5z
+  traceId: 9b516a07af0bfb20d14799e99a2c9888
+timestamp=2026-11-26T00:37:02.998Z level=ERROR fiber=#67573 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_nwevjb65as1zqh6d8k5z traceId=9b516a07af0bfb20d14799e99a2c9888
+--- web.log
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+Error: aborted
+    at abortIncoming (node:_http_server:921:17)
+    at socketOnClose (node:_http_server:914:3)
+    at Socket.emit (node:events:526:24)
+    at TCP.<anonymous> (node:net:362:12) {
+  code: 'ECONNRESET'
+}
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+error: script "test:e2e" exited with code 1
