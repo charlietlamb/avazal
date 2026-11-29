@@ -2,6 +2,7 @@ import { CommentGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { cn } from "@avazal/ui/lib/utils";
 import type { CanvasComments } from "@/documents/canvas/comments/use-canvas-comments";
 import { HEADER_ICON_BUTTON } from "@/documents/document/document-header-actions";
+import { preloadPanes } from "@/panes/lazy-panes";
 
 export function CanvasCommentsButton({
   comments,
@@ -21,6 +22,8 @@ export function CanvasCommentsButton({
       )}
       data-canvas-comments-toggle
       onClick={comments.toggle}
+      onFocus={preloadPanes}
+      onPointerEnter={preloadPanes}
       title="Comments"
       type="button"
     >
