@@ -159,6 +159,7 @@ const workspaceOf = (
   owner: Member,
   slug: string,
   externalId: string,
+  domain: string | null,
   accounts: readonly (readonly [Member, ExternalId])[]
 ) =>
   Effect.gen(function* () {
@@ -168,7 +169,7 @@ const workspaceOf = (
       provider: "sandbox",
       externalId: x(externalId),
       name: slug,
-      domain: null,
+      domain,
       iconUrl: null,
       ownAppId: null,
       plan: null,
@@ -195,14 +196,24 @@ export const world = (slug: string, channels = 0) =>
     const owed = yield* Owed;
     const a = yield* seedOrganization(slug);
     const b = yield* seedMember(a.organizationId, `${slug}-b`);
-    const home = yield* workspaceOf(a, slug, `T0${slug}`, [
+    const home = yield* workspaceOf(a, slug, `T0${slug}`, slug, [
       [a, A],
       [b, B],
     ]);
-    const away = yield* workspaceOf(a, `${slug}-away`, `T1${slug}`, [
+    const away = yield* workspaceOf(a, `${slug}-away`, `T1${slug}`, null, [
       [a, A_ELSEWHERE],
     ]);
     yield* store.apply(home, [
+      {
+        _tag: "OrgUpserted",
+        org: {
+          externalId: CUSTOMER_ORG,
+          name: "Acme Corp",
+          domain: "acme",
+          iconUrl: null,
+          isHome: false,
+        },
+      },
       person(A),
       person(B),
       person(CUSTOMER, "person", CUSTOMER_ORG),

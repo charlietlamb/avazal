@@ -4,23 +4,36 @@ import {
 } from "@avazal/chat/repositories/sealing/sealed-tables";
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import type { Database } from "@avazal/db/client";
-import { chatMember, chatMessage, chatWorkspace } from "@avazal/db/schema";
+import {
+  chatConversation,
+  chatMember,
+  chatMessage,
+  chatWorkspace,
+} from "@avazal/db/schema";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
+import { ConversationKind } from "@avazal/schema/chat/chat";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import type { Member } from "@avazal/schema/principal";
+import { slackConversationUrl } from "@avazal/schema/refs/parsers/slack";
 import { and, eq, inArray } from "drizzle-orm";
-import { type Context, Effect } from "effect";
+import { type Context, Effect, Option, Schema } from "effect";
 import { authorKindOf, type ChatAuthorKind } from "../../domain/triggers/facts";
+import { orgKey, owedPlaces } from "./owed-places";
 
 export interface OwedDetail {
   readonly author: {
     readonly kind: ChatAuthorKind;
     readonly name: string;
+    readonly workspace: string | undefined;
   };
+  readonly conversationKind: ConversationKind | undefined;
+  readonly permalink: string | undefined;
   readonly preview: string;
 }
 
 const PREVIEW_MAX = 280;
+
+const kindOf = Schema.decodeUnknownOption(ConversationKind);
 
 const keyOf = (ref: MessageRef) => `${ref.conversationId}:${ref.id}`;
 
@@ -46,9 +59,15 @@ export const owedDetails = (
           appExternalId: chatMessage.appExternalId,
           appProfile: chatMessage.appProfile,
           homeOrg: chatWorkspace.externalId,
+          conversationExternalId: chatConversation.externalId,
+          conversationKind: chatConversation.kind,
         })
         .from(chatMessage)
         .innerJoin(chatWorkspace, eq(chatWorkspace.id, chatMessage.workspaceId))
+        .innerJoin(
+          chatConversation,
+          eq(chatConversation.id, chatMessage.conversationId)
+        )
         .where(
           and(
             eq(chatMessage.organizationId, viewer.organizationId),
@@ -94,24 +113,55 @@ export const owedDetails = (
         row,
       ])
     );
+    const places = yield* owedPlaces(
+      db,
+      sealed,
+      [...new Set(messages.map(({ workspaceId }) => workspaceId))],
+      [
+        ...new Set(
+          authors.flatMap(({ orgExternalId }) =>
+            orgExternalId === null ? [] : [orgExternalId]
+          )
+        ),
+      ]
+    );
     return new Map(
       opened.map((row): [string, OwedDetail] => {
         const author = people.get(
           `${row.workspaceId}:${row.authorExternalId ?? ""}`
         );
+        const kind = authorKindOf({
+          ...row,
+          memberKind: author?.kind ?? null,
+          orgExternalId: author?.orgExternalId ?? null,
+          isGuest: author?.isGuest ?? null,
+        });
+        const domain = places.domains.get(row.workspaceId);
         return [
           `${row.conversationId}:${row.externalId}`,
           {
             preview: plainText(row.content).trim().slice(0, PREVIEW_MAX),
             author: {
               name: author?.name ?? row.appProfile?.name ?? "Someone",
-              kind: authorKindOf({
-                ...row,
-                memberKind: author?.kind ?? null,
-                orgExternalId: author?.orgExternalId ?? null,
-                isGuest: author?.isGuest ?? null,
-              }),
+              kind,
+              workspace:
+                kind === "external" && author?.orgExternalId
+                  ? places.orgNames.get(
+                      orgKey(row.workspaceId, author.orgExternalId)
+                    )
+                  : undefined,
             },
+            conversationKind: Option.getOrUndefined(
+              kindOf(row.conversationKind)
+            ),
+            permalink:
+              domain === undefined
+                ? undefined
+                : slackConversationUrl(
+                    domain,
+                    row.conversationExternalId,
+                    row.externalId
+                  ),
           },
         ];
       })

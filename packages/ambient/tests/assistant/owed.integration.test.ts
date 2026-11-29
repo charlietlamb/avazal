@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { ambientFeedback } from "@avazal/db/schema";
+import type { OwedMark } from "@avazal/schema/assistant/owed";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
 import {
@@ -114,6 +115,33 @@ it.live(owedTestLayer(3), 60_000)("owed", (it) => {
           thread: root.external,
         });
         expect(yield* w.ids(w.a)).toEqual([later.ref.id]);
+      })
+  );
+
+  it.effect(
+    "an item carries its conversation kind, Slack permalink and the customer's workspace",
+    () =>
+      Effect.gen(function* () {
+        const w = yield* world("ow-item");
+        const fromCustomer = yield* w.ask(ACME, CUSTOMER, "can you send it?");
+        const fromTeammate = yield* w.ask(DM_B, B, "can you review?");
+        const elsewhere = yield* w.ask(ELSEWHERE, COLLEAGUE_ELSEWHERE, "and?", {
+          mention: A_ELSEWHERE,
+        });
+        const items = new Map(
+          (yield* w.everything(w.a)).map((item) => [item.ref.id, item])
+        );
+        const customer = items.get(fromCustomer.ref.id);
+        expect(customer?.conversationKind).toBe("channel");
+        expect(customer?.permalink).toBe(
+          `https://ow-item.slack.com/archives/${ACME}/p${fromCustomer.ref.id.replace(".", "")}`
+        );
+        expect(customer?.author.workspace).toBe("Acme Corp");
+        const teammate = items.get(fromTeammate.ref.id);
+        expect(teammate?.conversationKind).toBe("dm");
+        expect(teammate?.author.workspace).toBeUndefined();
+        expect(items.has(elsewhere.ref.id)).toBe(true);
+        expect(items.get(elsewhere.ref.id)?.permalink).toBeUndefined();
       })
   );
 
@@ -314,14 +342,40 @@ it.live(owedTestLayer(3), 60_000)("owed", (it) => {
   );
 
   it.effect(
-    "OW-25: marking a message the viewer can't see is OwedNotFound",
+    "OW-25: every mark on a message the viewer can't see is OwedNotFound",
     () =>
       Effect.gen(function* () {
         const w = yield* world("ow-25");
+        const db = yield* Database;
         const hidden = yield* w.ask(PRIVATE, B, "secret ask");
-        const error = yield* Effect.flip(w.owed.mark(w.a, hidden.ref, DONE));
-        expect(error._tag).toBe("OwedNotFound");
-        expect(error.message).not.toContain("secret");
+        const left = yield* w.ask(ENG, B, "can you check?", { mention: A });
+        yield* w.leave(ENG, A);
+        const now = yield* Clock.currentTimeMillis;
+        const marks: readonly OwedMark[] = [
+          DONE,
+          { mark: "not_mine" },
+          { mark: "not_ask" },
+          { mark: "snoozed", until: DateTime.unsafeMake(now + 60_000) },
+        ];
+        const errors = yield* Effect.forEach(
+          marks.flatMap((owedMark) =>
+            [hidden, left].map((said) => w.owed.mark(w.a, said.ref, owedMark))
+          ),
+          Effect.flip
+        );
+        expect(errors.map((error) => error._tag)).toEqual(
+          marks.flatMap(() => ["OwedNotFound", "OwedNotFound"])
+        );
+        expect(errors.map((error) => error.message).join(" ")).not.toContain(
+          "secret"
+        );
+        const rows = yield* Effect.promise(() =>
+          db
+            .select({ kind: ambientFeedback.kind })
+            .from(ambientFeedback)
+            .where(eq(ambientFeedback.organizationId, w.a.organizationId))
+        );
+        expect(rows).toEqual([]);
       })
   );
 });

@@ -69,6 +69,10 @@ export const owedItem = ({
   return {
     ref: candidate.ref,
     conversationName: title,
+    ...(detail.conversationKind === undefined
+      ? {}
+      : { conversationKind: detail.conversationKind }),
+    ...(detail.permalink === undefined ? {} : { permalink: detail.permalink }),
     ...(candidate.threadRootId === null
       ? {}
       : { threadId: candidate.threadRootId }),
@@ -76,6 +80,9 @@ export const owedItem = ({
       name: detail.author.name,
       external:
         detail.author.kind === "external" || detail.author.kind === "guest",
+      ...(detail.author.workspace === undefined
+        ? {}
+        : { workspace: detail.author.workspace }),
     },
     preview: detail.preview,
     askedAt: DateTime.unsafeFromDate(candidate.askedAt),
