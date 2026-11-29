@@ -6,8 +6,10 @@ import {
   calendarCalendar,
   calendarEvent,
   chatConversation,
+  chatFile,
   chatWorkspace,
   contact,
+  fileNode,
   mailThread,
   organization,
   user,
@@ -67,6 +69,8 @@ const seed = (slug: string) =>
       event: `cevt_${slug}`,
       workspace: `chws_${slug}`,
       conversation: `chcv_${slug}`,
+      list: `F${slug}`,
+      document: `doc_${slug}`,
     };
     yield* run(async () => {
       await db.insert(mailThread).values({
@@ -127,6 +131,21 @@ const seed = (slug: string) =>
         kind: "channel",
         properties: empty,
         syncedAt: at,
+      });
+      await db.insert(chatFile).values({
+        workspaceId: ids.workspace,
+        externalId: ids.list,
+        organizationId,
+        name: empty,
+        mode: "list",
+      });
+      await db.insert(fileNode).values({
+        id: ids.document,
+        organizationId,
+        name: empty,
+        kind: "folder",
+        createdAt: at,
+        updatedAt: at,
       });
     });
     let next = 0;
@@ -232,7 +251,11 @@ it.layer(TestDatabase)("access_grants and access_events", (it) => {
             createdAt: at,
           })
           .onConflictDoUpdate({
-            target: [accessGrant.objectId, accessGrant.granteeKey],
+            target: [
+              accessGrant.organizationId,
+              accessGrant.objectId,
+              accessGrant.granteeKey,
+            ],
             targetWhere: sql`${accessGrant.revokedAt} is null`,
             set: { level },
           });
@@ -254,6 +277,61 @@ it.layer(TestDatabase)("access_grants and access_events", (it) => {
       expect(
         yield* refused(() => f.grant({ mailThreadId: f.ids.thread }))
       ).toBe("access_grants_live_idx");
+    })
+  );
+
+  it.effect("two orgs sharing one Connect list keep separate live grants", () =>
+    Effect.gen(function* () {
+      const a = yield* seed("connect_a");
+      const b = yield* seed("connect_b");
+      const shared = "FCONNECT";
+      yield* run(() =>
+        a.db.insert(chatFile).values(
+          [a, b].map((f) => ({
+            workspaceId: f.ids.workspace,
+            externalId: shared,
+            organizationId: f.organizationId,
+            name: empty,
+            mode: "list",
+          }))
+        )
+      );
+      const share = (f: typeof a, level: string) =>
+        f.db
+          .insert(accessGrant)
+          .values({
+            id: `grt_${f.ids.workspace}_${level}` as GrantId,
+            organizationId: f.organizationId,
+            chatWorkspaceId: f.ids.workspace,
+            chatFileId: shared,
+            level,
+            createdAt: at,
+          })
+          .onConflictDoUpdate({
+            target: [
+              accessGrant.organizationId,
+              accessGrant.objectId,
+              accessGrant.granteeKey,
+            ],
+            targetWhere: sql`${accessGrant.revokedAt} is null`,
+            set: { level },
+          })
+          .returning();
+      const [first] = yield* run(() => share(a, "view"));
+      const [second] = yield* run(() => share(b, "view"));
+      const [upserted] = yield* run(() => share(b, "reply"));
+      expect(second?.id).not.toBe(first?.id);
+      expect(upserted?.id).toBe(second?.id);
+      expect(upserted?.organizationId).toBe(b.organizationId);
+      const levels = yield* run(() =>
+        a.db
+          .select({ org: accessGrant.organizationId, level: accessGrant.level })
+          .from(accessGrant)
+          .where(eq(accessGrant.chatFileId, shared))
+      );
+      expect(
+        Object.fromEntries(levels.map((row) => [row.org, row.level]))
+      ).toEqual({ [a.organizationId]: "view", [b.organizationId]: "reply" });
     })
   );
 
@@ -331,6 +409,91 @@ it.layer(TestDatabase)("access_grants and access_events", (it) => {
       );
       expect(yield* remaining()).toEqual([]);
     })
+  );
+
+  it.effect(
+    "lists, list items, canvases and view-only links are grantable in their own tenant",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* seed("link");
+        const other = yield* seed("link_other");
+        const list = {
+          chatWorkspaceId: f.ids.workspace,
+          chatFileId: f.ids.list,
+        };
+        const rows = yield* run(async () => [
+          ...(await f.grant({ ...list, granteeUserId: f.teammate.userId })),
+          ...(await f.grant({ ...list, chatItemId: "Rec1" })),
+          ...(await f.grant({
+            documentId: f.ids.document,
+            linkTokenHash: "h1",
+          })),
+        ]);
+        expect(rows.map((row) => [row.objectId, row.granteeKey])).toEqual([
+          [`${f.ids.workspace}:${f.ids.list}`, f.teammate.userId],
+          [`${f.ids.workspace}:${f.ids.list}.Rec1`, ""],
+          [f.ids.document, "h1"],
+        ]);
+        expect(yield* refused(() => f.grant({ chatFileId: f.ids.list }))).toBe(
+          "object_id"
+        );
+        expect(
+          yield* refused(() =>
+            f.grant({ mailThreadId: f.ids.thread, chatItemId: "Rec1" })
+          )
+        ).toBe("access_grants_chat_file");
+        expect(
+          yield* refused(() => f.grant({ mailThreadId: f.ids.thread, ...list }))
+        ).toBe("access_grants_one_object");
+        expect(
+          yield* refused(() =>
+            f.grant({
+              mailThreadId: f.ids.thread,
+              granteeUserId: f.teammate.userId,
+              linkTokenHash: "h2",
+            })
+          )
+        ).toBe("access_grants_one_grantee");
+        expect(
+          yield* refused(() =>
+            f.grant({
+              mailThreadId: f.ids.thread,
+              linkTokenHash: "h2",
+              level: "reply",
+            })
+          )
+        ).toBe("access_grants_link_view");
+        expect(
+          yield* refused(() =>
+            f.grant({ mailThreadId: f.ids.thread, linkTokenHash: "h1" })
+          )
+        ).toBe("access_grants_link_idx");
+        expect(
+          yield* refused(() => f.grant({ documentId: other.ids.document }))
+        ).toBe("access_grants_document_fk");
+        expect(
+          yield* refused(() =>
+            f.grant({
+              chatWorkspaceId: other.ids.workspace,
+              chatFileId: other.ids.list,
+            })
+          )
+        ).toBe("access_grants_chat_file_fk");
+        yield* run(async () => {
+          await f.db
+            .delete(chatFile)
+            .where(eq(chatFile.externalId, f.ids.list));
+          await f.db.delete(fileNode).where(eq(fileNode.id, f.ids.document));
+        });
+        expect(
+          yield* run(() =>
+            f.db
+              .select()
+              .from(accessGrant)
+              .where(eq(accessGrant.organizationId, f.organizationId))
+          )
+        ).toEqual([]);
+      })
   );
 
   it.effect("a sharer's account deletion keeps the grant with no sharer", () =>
