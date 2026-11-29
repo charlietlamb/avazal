@@ -6,10 +6,10 @@ import type {
   Trigger,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
-import { type ObjectRef, refKey } from "@avazal/schema/refs/object-ref";
+import type { ObjectRef } from "@avazal/schema/refs/object-ref";
 import { and, asc, eq } from "drizzle-orm";
-import { Array as Arr, Clock, Context, Effect, Layer, Option } from "effect";
-import { ReceiptStore, ReceiptStoreLive } from "../repositories/receipt-store";
+import { Array as Arr, Context, Effect, Layer, Option } from "effect";
+import { AmbientNotices } from "./notices/notices";
 
 interface PausedTrigger {
   readonly owner: Member;
@@ -43,7 +43,7 @@ export const TriggerNoticesLive = Layer.effect(
   TriggerNotices,
   Effect.gen(function* () {
     const db = yield* Database;
-    const receipts = yield* ReceiptStore;
+    const notices = yield* AmbientNotices;
 
     const chatMemberOf = (owner: Member) =>
       Effect.map(
@@ -81,25 +81,31 @@ export const TriggerNoticesLive = Layer.effect(
         _tag: "ChatMember",
         member: account.value.member,
       };
-      yield* receipts.insert(
-        {
-          actorId: owner.userId,
-          organizationId: owner.organizationId,
-          recipientId: owner.userId,
-          origin: { stepKey },
-          effect: {
-            _tag: "Notify",
-            subject,
-            who: owner.memberId,
-            template,
-            triggerId: trigger.id,
-            ...(pauseReason === undefined ? {} : { pauseReason }),
-          },
-          subject: refKey(subject),
-          target: subject,
-        },
-        new Date(yield* Clock.currentTimeMillis)
-      );
+      yield* notices
+        .send(
+          { organizationId: owner.organizationId, userId: owner.userId },
+          { stepKey },
+          Effect.succeed({
+            effect: {
+              _tag: "Notify" as const,
+              subject,
+              who: owner.memberId,
+              template,
+              triggerId: trigger.id,
+              ...(pauseReason === undefined ? {} : { pauseReason }),
+            },
+            recipientId: owner.userId,
+            target: subject,
+          })
+        )
+        .pipe(
+          Effect.catchTag("BudgetExceeded", () =>
+            Effect.logWarning("trigger notice over budget")
+          ),
+          Effect.catchTag("JobQueueError", (error) =>
+            Effect.logError("trigger notice not enqueued", error)
+          )
+        );
     });
 
     return TriggerNotices.of({
@@ -120,8 +126,4 @@ export const TriggerNoticesLive = Layer.effect(
         }).pipe(Effect.annotateLogs({ triggerId: trigger.id })),
     });
   })
-);
-
-export const TriggerNoticesStored = TriggerNoticesLive.pipe(
-  Layer.provide(ReceiptStoreLive)
 );

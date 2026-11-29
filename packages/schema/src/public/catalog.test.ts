@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { HttpApi } from "@effect/platform";
-import { operationName, PUBLIC_OPERATIONS } from "./catalog";
+import {
+  operationName,
+  PERSON_TOOLS,
+  PUBLIC_OPERATIONS,
+  TRIGGER_TOOLS,
+} from "./catalog";
 import { PublicApi } from "./public-api";
 
 const endpointPaths = () => {
@@ -33,5 +38,15 @@ describe("public catalog", () => {
     const names = PUBLIC_OPERATIONS.map(({ name }) => name);
     expect(names).toContain("tracking_send");
     expect(names).toContain("drafts_send");
+  });
+
+  test("tracking_link is a person tool that never asks first, and no trigger run gets it", () => {
+    const link = PUBLIC_OPERATIONS.filter(
+      ({ name }) => name === "tracking_link"
+    );
+    expect(link).toHaveLength(1);
+    expect(link[0]?.askFirst).toBe(false);
+    expect(PERSON_TOOLS).toContain("tracking_link");
+    expect(TRIGGER_TOOLS).not.toContain("tracking_link");
   });
 });

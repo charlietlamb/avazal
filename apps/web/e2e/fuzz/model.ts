@@ -26,6 +26,7 @@ const SEEDED_WITHOUT_SLACK =
   /\/files\/F0[A-Z]+$|^\/v1\/links\/icon$|^\/v1\/documents\/slack\/connect$/;
 const RESOURCE_FAILURE = /^Failed to load resource/;
 const COMPOSER_WAIT_MS = 5000;
+const MESSAGE_PAGE_MAX = 200;
 const MAIN_COMPOSER = /^(Message |Jot something down)/;
 const OFFLINE_NOISE =
   /ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkError|ERR_NETWORK_CHANGED|WebSocket/;
@@ -34,6 +35,66 @@ export const tokenFor = (fuzz: Fuzz) => {
   fuzz.serial += 1;
   return `fz${fuzz.seed}x${fuzz.serial}q`;
 };
+
+interface StoredMessage {
+  readonly content: unknown;
+  readonly deletedAt: string | null;
+  readonly id: string;
+  readonly sentAt: string;
+}
+
+interface StoredPage {
+  readonly hasOlder: boolean;
+  readonly messages: readonly StoredMessage[];
+}
+
+const storedPage = async (
+  page: Page,
+  conversation: string,
+  before: string | undefined
+) => {
+  const url = new URL(
+    `/v1/chat/conversations/${conversation}/messages`,
+    page.url()
+  );
+  url.searchParams.set("limit", String(MESSAGE_PAGE_MAX));
+  if (before !== undefined) {
+    url.searchParams.set("before", before);
+  }
+  const response = await page.request.get(url.toString());
+  expect(response.status(), `messages of ${conversation}`).toBe(200);
+  return (await response.json()) as StoredPage;
+};
+
+export const storedMessages = async (page: Page, conversation: string) => {
+  const stored: StoredMessage[] = [];
+  let before: string | undefined;
+  for (;;) {
+    const { hasOlder, messages } = await storedPage(page, conversation, before);
+    stored.push(...messages);
+    const oldest = messages.reduce<StoredMessage | undefined>(
+      (first, item) =>
+        first === undefined || item.sentAt < first.sentAt ? item : first,
+      undefined
+    );
+    if (!hasOlder || oldest === undefined || oldest.id === before) {
+      break;
+    }
+    before = oldest.id;
+  }
+  return stored
+    .filter((item) => item.deletedAt === null)
+    .map((item) => JSON.stringify(item.content));
+};
+
+export const storedCount = async (
+  page: Page,
+  conversation: string,
+  token: string
+) =>
+  (await storedMessages(page, conversation)).filter((content) =>
+    content.includes(token)
+  ).length;
 
 export const currentConversation = (page: Page) =>
   new URL(page.url()).searchParams.get("conversation");

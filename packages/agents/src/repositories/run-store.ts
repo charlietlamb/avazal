@@ -11,7 +11,7 @@ import type { RunView } from "@avazal/schema/agents/runs/run";
 import { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeId } from "@avazal/schema/ids/make-id";
-import type { Member } from "@avazal/schema/principal";
+import type { Member, RunApprovals } from "@avazal/schema/principal";
 import {
   and,
   asc,
@@ -97,13 +97,18 @@ export interface RunStoreShape {
   readonly create: (run: NewRun) => Effect.Effect<Option.Option<RunRow>>;
   readonly createWithin: (
     run: NewRun,
-    quota: RunQuota
+    quota: RunQuota,
+    approvals?: RunApprovals
   ) => Effect.Effect<Option.Option<RunRow>, DailyRunLimit | RunOverlap>;
   readonly events: (
     organizationId: string,
     runId: string,
     after: number
   ) => Effect.Effect<readonly Envelope[]>;
+  readonly eventsOf: (
+    organizationId: string,
+    runIds: readonly AgentRunId[]
+  ) => Effect.Effect<ReadonlyMap<string, readonly Envelope[]>>;
   readonly find: (
     member: Member,
     runId: AgentRunId
@@ -137,6 +142,10 @@ export interface RunStoreShape {
   ) => Effect.Effect<boolean>;
   readonly reply: (runId: string, reply: ThreadReply) => Effect.Effect<void>;
   readonly row: (runId: string) => Effect.Effect<Option.Option<RunRow>>;
+  readonly rowsOf: (
+    organizationId: string,
+    runIds: readonly AgentRunId[]
+  ) => Effect.Effect<readonly RunRow[]>;
   readonly stop: (runId: string) => Effect.Effect<void>;
   readonly touch: (
     organizationId: string,
@@ -188,7 +197,8 @@ export const RunStoreLive = Layer.effect(
 
     const prepare = Effect.fn("RunStore.prepare")(function* (
       run: NewRun,
-      triggerId: TriggerId | null
+      triggerId: TriggerId | null,
+      approvals: RunApprovals | null
     ) {
       const at = yield* now;
       const full = {
@@ -199,9 +209,9 @@ export const RunStoreLive = Layer.effect(
         leaseUntil: yield* later(START_GRACE),
         reply: null,
         triggerId,
-        preapproved: null,
-        places: null,
-        reads: null,
+        preapproved: approvals?.preapproved ?? null,
+        places: approvals?.places ?? null,
+        reads: approvals?.reads ?? null,
         createdAt: at,
         updatedAt: at,
       };
@@ -218,7 +228,7 @@ export const RunStoreLive = Layer.effect(
         : Option.none();
 
     const create = Effect.fn("RunStore.create")(function* (run: NewRun) {
-      const { full, sealedRow } = yield* prepare(run, null);
+      const { full, sealedRow } = yield* prepare(run, null, null);
       const ids = yield* Effect.promise(() =>
         db
           .insert(agentRun)
@@ -255,9 +265,14 @@ export const RunStoreLive = Layer.effect(
 
     const createWithin = Effect.fn("RunStore.createWithin")(function* (
       run: NewRun,
-      quota: RunQuota
+      quota: RunQuota,
+      approvals?: RunApprovals
     ) {
-      const { full, sealedRow } = yield* prepare(run, quota.triggerId);
+      const { full, sealedRow } = yield* prepare(
+        run,
+        quota.triggerId,
+        approvals ?? null
+      );
       const overlapSince = new Date(
         full.createdAt.getTime() - Duration.toMillis(overlapMax)
       );
@@ -454,18 +469,12 @@ export const RunStoreLive = Layer.effect(
       return committed.envelopes;
     });
 
-    const events = (organizationId: string, runId: string, after: number) =>
+    const envelopes = (where: SQL | undefined) =>
       Effect.promise(() =>
         db
           .select()
           .from(agentRunEvent)
-          .where(
-            and(
-              eq(agentRunEvent.organizationId, organizationId),
-              eq(agentRunEvent.runId, runId),
-              gt(agentRunEvent.seq, after)
-            )
-          )
+          .where(where)
           .orderBy(asc(agentRunEvent.seq))
       ).pipe(
         Effect.flatMap((found) => sealed.open(SealedRunEvents, found)),
@@ -478,9 +487,33 @@ export const RunStoreLive = Layer.effect(
               event: event.event,
             })
           )
-        ),
-        Effect.withSpan("RunStore.events")
+        )
       );
+
+    const events = (organizationId: string, runId: string, after: number) =>
+      envelopes(
+        and(
+          eq(agentRunEvent.organizationId, organizationId),
+          eq(agentRunEvent.runId, runId),
+          gt(agentRunEvent.seq, after)
+        )
+      ).pipe(Effect.withSpan("RunStore.events"));
+
+    const eventsOf = (organizationId: string, runIds: readonly AgentRunId[]) =>
+      Arr.isEmptyReadonlyArray(runIds)
+        ? Effect.succeed(new Map<string, readonly Envelope[]>())
+        : envelopes(
+            and(
+              eq(agentRunEvent.organizationId, organizationId),
+              inArray(agentRunEvent.runId, [...runIds])
+            )
+          ).pipe(
+            Effect.map(
+              (found): ReadonlyMap<string, readonly Envelope[]> =>
+                Map.groupBy(found, (envelope) => envelope.runId)
+            ),
+            Effect.withSpan("RunStore.eventsOf")
+          );
 
     const claim = Effect.fn("RunStore.claim")(function* (
       owner: string,
@@ -609,6 +642,16 @@ export const RunStoreLive = Layer.effect(
         ).pipe(Effect.withSpan("RunStore.find")),
       row: (runId) =>
         one(eq(agentRun.id, runId)).pipe(Effect.withSpan("RunStore.row")),
+      rowsOf: (organizationId, runIds) =>
+        Arr.isEmptyReadonlyArray(runIds)
+          ? Effect.succeed([])
+          : rows(
+              and(
+                eq(agentRun.organizationId, organizationId),
+                inArray(agentRun.id, [...runIds])
+              ),
+              runIds.length
+            ).pipe(Effect.withSpan("RunStore.rowsOf")),
       linked: (organizationId, harness, externalId) =>
         rows(
           and(
@@ -635,6 +678,7 @@ export const RunStoreLive = Layer.effect(
           Effect.withSpan("RunStore.touch")
         ),
       events,
+      eventsOf,
       append,
       attach: (runId, external) =>
         Effect.promise(() =>

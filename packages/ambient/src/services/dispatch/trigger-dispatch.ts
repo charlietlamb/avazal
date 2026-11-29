@@ -14,7 +14,7 @@ import {
   TriggerStore,
 } from "../../repositories/trigger-store";
 import { type Matched, TriggerMatches } from "../trigger-matches";
-import { TriggerNoticesStored } from "../trigger-notices";
+import { TriggerNoticesLive } from "../trigger-notices";
 import { scheduleDraft, triggerDraft } from "./trigger-packet";
 import { TriggerPausesLive } from "./trigger-pauses";
 import {
@@ -48,16 +48,20 @@ export const TriggerDispatchLive = Layer.effect(
       fired: Matched,
       { agent, member, thread }: Admitted
     ): Option.Option<TriggerStart> =>
-      Option.map(thread, ({ page, message }) => ({
-        draft: triggerDraft(trigger, agent, page, message),
-        runId: triggerRunId(
-          member.organizationId,
-          trigger.id,
-          fired.conversationId,
-          message.thread?.rootId ?? message.id
-        ),
-        overlap: false,
-      }));
+      Option.map(thread, ({ page, message }) => {
+        const threadRootId = message.thread?.rootId ?? message.id;
+        return {
+          draft: triggerDraft(trigger, agent, page, message),
+          fire: { source: fired.conversationId, threadRootId },
+          runId: triggerRunId(
+            member.organizationId,
+            trigger.id,
+            fired.conversationId,
+            threadRootId
+          ),
+          overlap: false,
+        };
+      });
 
     const dueStart = (
       { trigger, ownerTimeZone }: StoredTrigger,
@@ -76,6 +80,7 @@ export const TriggerDispatchLive = Layer.effect(
                 ),
                 until: slot,
               }),
+              fire: { source: null },
               runId: scheduleRunId(member.organizationId, trigger.id, slot),
               overlap: true,
             })
@@ -165,11 +170,11 @@ export const TriggerMatchesDispatch = Layer.effect(
 );
 
 export const TriggerMatchesLive = TriggerMatchesDispatch.pipe(
-  Layer.provide(TriggerNoticesStored)
+  Layer.provide(TriggerNoticesLive)
 );
 
 export const TriggerTryStored = TriggerTryLive.pipe(
   Layer.provide(TriggerRunsLive),
   Layer.provide(TriggerPausesLive),
-  Layer.provide(TriggerNoticesStored)
+  Layer.provide(TriggerNoticesLive)
 );

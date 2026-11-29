@@ -1,10 +1,20 @@
-import { TrackingNoop } from "@avazal/ambient/services/assistant/tracking";
-import { NoticeDeliveryNoop } from "@avazal/ambient/services/notices/deliver-notice";
+import { ReceiptStoreLive } from "@avazal/ambient/repositories/receipt-store";
+import { TrackingLive } from "@avazal/ambient/services/assistant/tracking-live";
+import { NoticeDeliveryLive } from "@avazal/ambient/services/notices/deliver-notice";
+import { NoticeViewsLive } from "@avazal/ambient/services/notices/notice-views";
+import { MembershipLive } from "@avazal/auth/membership/membership";
+import { ChatTrackingLive } from "@avazal/chat/repositories/messages/chat-tracking";
 import { Layer } from "effect";
-import { ReactionRunsNoop } from "../assistant/run-reaction";
+import { ReactionRunsLive } from "../assistant/run-reaction";
+import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
+
+const TrackingServicesLive = TrackingLive.pipe(Layer.provide(ChatTrackingLive));
 
 export const BrainL0Live = Layer.mergeAll(
-  TrackingNoop,
-  NoticeDeliveryNoop,
-  ReactionRunsNoop
-);
+  NoticeDeliveryLive.pipe(
+    Layer.provide(Layer.mergeAll(ReceiptStoreLive, NoticeViewsLive))
+  ),
+  ReactionRunsLive.pipe(
+    Layer.provide(Layer.mergeAll(MembershipLive, WorkspaceFeaturesLive))
+  )
+).pipe(Layer.provideMerge(TrackingServicesLive));

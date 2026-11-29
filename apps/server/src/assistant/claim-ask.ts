@@ -1,18 +1,23 @@
-import { Tracking } from "@avazal/ambient/services/assistant/tracking";
+import {
+  Tracking,
+  type TrackingLink,
+} from "@avazal/ambient/services/assistant/tracking";
 import { viewerOf } from "@avazal/chat/repositories/db/viewer";
 import { Database } from "@avazal/db/client";
+import type { MessageRef } from "@avazal/schema/ambient/classification";
 import type { ChatMessageRef } from "@avazal/schema/ambient/effects";
 import { TrackingNotFound } from "@avazal/schema/assistant/tracking";
+import type { DefaultAgent } from "@avazal/schema/chat/messages/saved";
 import type { Member } from "@avazal/schema/principal";
-import { Effect } from "effect";
+import { Effect, type Option } from "effect";
 
 export const notTracked = () =>
   new TrackingNotFound({ message: "Nothing is tracked on that message yet." });
 
-export const claimAsk = (
+export const asViewer = <A, E, R>(
   actor: Member,
   ref: ChatMessageRef,
-  options: { readonly signal: boolean }
+  verb: (ref: MessageRef) => Effect.Effect<A, E, R>
 ) =>
   Effect.gen(function* () {
     const db = yield* Database;
@@ -26,16 +31,45 @@ export const claimAsk = (
     if (viewer === undefined) {
       return yield* notTracked();
     }
-    const tracking = yield* Tracking;
-    return yield* tracking.claim(
-      actor,
-      { source: "chat", conversationId: ref.conversationId, id: ref.messageId },
-      options
-    );
+    return yield* verb({
+      source: "chat",
+      conversationId: ref.conversationId,
+      id: ref.messageId,
+    });
   }).pipe(
-    Effect.withSpan("Assistant.claimAsk"),
     Effect.annotateLogs({
       conversationId: ref.conversationId,
       messageId: ref.messageId,
     })
   );
+
+export const claimAsk = (
+  actor: Member,
+  ref: ChatMessageRef,
+  options: { readonly signal: boolean }
+) =>
+  asViewer(actor, ref, (message) =>
+    Effect.flatMap(Tracking, (tracking) =>
+      tracking.claim(actor, message, options)
+    )
+  ).pipe(Effect.withSpan("Assistant.claimAsk"));
+
+export const linkAsk = (
+  actor: Member,
+  ref: ChatMessageRef,
+  link: TrackingLink
+) =>
+  asViewer(actor, ref, (message) =>
+    Effect.flatMap(Tracking, (tracking) => tracking.link(message, link))
+  ).pipe(Effect.withSpan("Assistant.linkAsk"));
+
+export const startAsk = (
+  actor: Member,
+  ref: ChatMessageRef,
+  agent: Option.Option<DefaultAgent>
+) =>
+  asViewer(actor, ref, (message) =>
+    Effect.flatMap(Tracking, (tracking) =>
+      tracking.startRun(actor, message, agent)
+    )
+  ).pipe(Effect.withSpan("Assistant.startAsk"));

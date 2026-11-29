@@ -31,7 +31,7 @@ const connect = (lastEventId: string | null, signal: AbortSignal) =>
     signal,
   });
 
-export const opener = (router: AnyRouter, notice: Notice) => () => {
+const opener = (router: AnyRouter, notice: Notice) => () => {
   router.navigate({ href: notice.path }).catch(() => undefined);
 };
 

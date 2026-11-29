@@ -10,11 +10,14 @@ import { RunLinksLive } from "@avazal/agents/services/run-links";
 import { RunUndoLive } from "@avazal/agents/services/run-undo";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Layer } from "effect";
-import { RunSettledLive, SettledObserversNoop } from "@/agents/run-settled";
+import { RunSettledLive, SettledObserversLive } from "@/agents/run-settled";
 import { RunSlackLive } from "@/agents/run-slack";
+import { AmbientQueueLive } from "../assistant/ambient-jobs";
+import { AmbientNoticesServerLive } from "./ambient-notices";
 
 const RunSettledServerLive = RunSettledLive.pipe(
-  Layer.provide(SettledObserversNoop)
+  Layer.provide(SettledObserversLive),
+  Layer.provide(Layer.mergeAll(AmbientNoticesServerLive, AmbientQueueLive))
 );
 
 export const AgentsLive = Layer.mergeAll(

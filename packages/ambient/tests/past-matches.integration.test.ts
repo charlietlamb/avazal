@@ -42,11 +42,13 @@ import { PastMatchStoreLive } from "../src/repositories/past-match-store";
 import { TriggerStoreLive } from "../src/repositories/trigger-store";
 import { PastMatches, PastMatchesLive } from "../src/services/past-matches";
 import { Triggers, TriggersLive } from "../src/services/triggers";
+import { StoredNoticesLive } from "./support/stored-notices";
 
 const PastMatchesTestLive = Layer.mergeAll(
   TriggersLive,
   PastMatchesLive.pipe(Layer.provide(PastMatchStoreLive))
 ).pipe(
+  Layer.provide(StoredNoticesLive),
   Layer.provideMerge(
     Layer.mergeAll(
       TriggerStoreLive,
