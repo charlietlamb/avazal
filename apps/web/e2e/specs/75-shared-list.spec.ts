@@ -197,10 +197,11 @@ for (const theme of THEMES) {
     test.skip(SHOTS === undefined, "set SHARED_PAGES_SHOTS=<dir> to capture");
     await themed(page, theme);
     await page.goto(`/o/lst_${seed.list.id}`);
-    await page.getByRole("tab", { name: ALL_TAB }).click();
-    await expect(rowOf(page, ITEMS[1])).toBeVisible({
-      timeout: SYNC_TIMEOUT_MS,
-    });
+    const all = page.getByRole("tab", { name: ALL_TAB });
+    await expect(async () => {
+      await all.click();
+      await expect(rowOf(page, ITEMS[1])).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: SYNC_TIMEOUT_MS });
     await settle(page);
     await shot(page, `shared-list-${theme}`);
   });
