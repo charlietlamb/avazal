@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 const keysOf = <T>(items: readonly T[], keyOf: (item: T) => string) =>
   items.map(keyOf).join("\n");
@@ -32,10 +32,14 @@ export function useLeaving<T>(
     setPrevious(shown);
   }
   const present = new Set(items.map(keyOf));
+  const left = useCallback(
+    (key: string) =>
+      setPrevious((kept) => kept.filter((item) => keyOf(item) !== key)),
+    [keyOf]
+  );
   return {
     items: shown,
     leaving: (key: string) => !present.has(key),
-    left: (key: string) =>
-      setPrevious((kept) => kept.filter((item) => keyOf(item) !== key)),
+    left,
   };
 }

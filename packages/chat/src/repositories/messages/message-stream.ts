@@ -8,13 +8,15 @@ import {
   gt,
   inArray,
   isNull,
+  lte,
   ne,
   or,
   sql,
 } from "drizzle-orm";
+import { unionAll } from "drizzle-orm/pg-core";
 import { messageKey } from "../../domain/messages/message-key";
 import { keyed } from "../db/keyed";
-import type { MessageRow } from "../db/rows";
+import { type MessageRow, messageColumns } from "../db/rows";
 import type { Db } from "../db/tx";
 import type { ConversationViewer } from "../db/viewer";
 import { showsInChannelSql } from "./message-visibility";
@@ -48,10 +50,12 @@ const anchorOf = async (db: Db, conversationId: string, messageId: string) => {
 
 type Anchor = NonNullable<Awaited<ReturnType<typeof anchorOf>>>;
 
-const pageFrom = async (
+type Direction = "older" | "newer";
+
+const pageQuery = (
   db: Db,
   conversationId: string,
-  direction: "older" | "newer",
+  direction: Direction,
   anchor: Anchor | undefined,
   inclusive: boolean,
   limit: number
@@ -65,27 +69,78 @@ const pageFrom = async (
     direction === "older"
       ? [desc(chatMessage.sentAt), desc(chatMessage.externalId)]
       : [asc(chatMessage.sentAt), asc(chatMessage.externalId)];
-  const rows = await db
-    .select()
+  return db
+    .select(messageColumns)
     .from(chatMessage)
     .where(and(eq(chatMessage.conversationId, conversationId), inStream, bound))
     .orderBy(...order)
     .limit(limit + 1);
-  const more = rows.length > limit;
+};
+
+const pageOf = (
+  rows: readonly MessageRow[],
+  direction: Direction,
+  limit: number
+) => {
   const page = rows.slice(0, limit);
   return {
     rows: direction === "older" ? page.reverse() : page,
-    more,
+    more: rows.length > limit,
   };
 };
 
-const NO_PAGE = { rows: [], hasOlder: false, hasNewer: false } as const;
+const pageFrom = async (
+  db: Db,
+  conversationId: string,
+  direction: Direction,
+  anchor: Anchor | undefined,
+  inclusive: boolean,
+  limit: number
+) =>
+  pageOf(
+    await pageQuery(db, conversationId, direction, anchor, inclusive, limit),
+    direction,
+    limit
+  );
+
+export interface StreamPage {
+  readonly hasNewer: boolean;
+  readonly hasOlder: boolean;
+  readonly rows: readonly MessageRow[];
+}
+
+const NO_PAGE: StreamPage = { rows: [], hasOlder: false, hasNewer: false };
+
+export const latestPages = async (
+  db: Db,
+  conversationIds: readonly string[],
+  limit = PAGE
+): Promise<ReadonlyMap<string, StreamPage>> => {
+  const ids = [...new Set(conversationIds)];
+  const [first, second, ...rest] = ids.map((conversationId) =>
+    pageQuery(db, conversationId, "older", undefined, false, limit)
+  );
+  const rows =
+    first === undefined || second === undefined
+      ? await (first ?? [])
+      : await unionAll(first, second, ...rest);
+  const found = Map.groupBy(rows, (row) => row.conversationId);
+  return new Map(
+    ids.map((conversationId) => {
+      const latest = pageOf(found.get(conversationId) ?? [], "older", limit);
+      return [
+        conversationId,
+        { rows: latest.rows, hasOlder: latest.more, hasNewer: false },
+      ];
+    })
+  );
+};
 
 export const streamPage = async (
   db: Db,
   viewer: ConversationViewer,
   cursor: StreamCursor
-) => {
+): Promise<StreamPage> => {
   const limit = cursor.limit ?? PAGE;
   const conversationId = viewer.conversation.id;
   const messageId = cursor.after ?? cursor.around ?? cursor.before;
@@ -174,7 +229,7 @@ export const threadRows = async (
   rootId: string
 ) =>
   db
-    .select()
+    .select(messageColumns)
     .from(chatMessage)
     .where(
       and(
@@ -185,13 +240,43 @@ export const threadRows = async (
     )
     .orderBy(asc(chatMessage.sentAt), asc(chatMessage.externalId));
 
+interface MessageRef {
+  readonly conversationId: string;
+  readonly externalId: string;
+}
+
+const repliesTo = (roots: readonly MessageRef[]) =>
+  and(
+    keyed(
+      [chatMessage.conversationId, chatMessage.threadRootId],
+      roots.map((root) => [root.conversationId, root.externalId])
+    ),
+    ne(chatMessage.externalId, chatMessage.threadRootId)
+  );
+
+const byThread = (rows: readonly MessageRow[]) =>
+  Map.groupBy(rows, (row) =>
+    messageKey(row.conversationId, row.threadRootId ?? "")
+  );
+
+export const threadRowsOf = async (db: Db, roots: readonly MessageRef[]) =>
+  roots.length === 0
+    ? new Map<string, MessageRow[]>()
+    : byThread(
+        await db
+          .select(messageColumns)
+          .from(chatMessage)
+          .where(repliesTo(roots))
+          .orderBy(asc(chatMessage.sentAt), asc(chatMessage.externalId))
+      );
+
 export const arrivedRows = (
   db: Db,
   conversationId: string,
   messageIds: readonly string[]
 ) =>
   db
-    .select()
+    .select(messageColumns)
     .from(chatMessage)
     .where(
       and(
@@ -208,7 +293,7 @@ export const anchorRow = async (
   messageId: string
 ) => {
   const [row] = await db
-    .select()
+    .select(messageColumns)
     .from(chatMessage)
     .where(
       and(
@@ -219,30 +304,45 @@ export const anchorRow = async (
   return row;
 };
 
-export const threadRepliesOf = async (
+export const messagesAt = async (
   db: Db,
-  roots: readonly {
-    readonly conversationId: string;
-    readonly externalId: string;
-  }[]
+  refs: readonly MessageRef[]
+): Promise<MessageRow[]> =>
+  refs.length === 0
+    ? []
+    : await db
+        .select(messageColumns)
+        .from(chatMessage)
+        .where(
+          keyed(
+            [chatMessage.conversationId, chatMessage.externalId],
+            refs.map((ref) => [ref.conversationId, ref.externalId])
+          )
+        );
+
+export const latestRepliesOf = async (
+  db: Db,
+  roots: readonly MessageRef[],
+  latest: number
 ) => {
   if (roots.length === 0) {
     return new Map<string, MessageRow[]>();
   }
+  const ranked = db
+    .select({
+      ...messageColumns,
+      rank: sql<number>`row_number() over (
+        partition by ${chatMessage.conversationId}, ${chatMessage.threadRootId}
+        order by ${chatMessage.sentAt} desc, ${chatMessage.externalId} desc
+      )`.as("rank"),
+    })
+    .from(chatMessage)
+    .where(repliesTo(roots))
+    .as("ranked");
   const rows = await db
     .select()
-    .from(chatMessage)
-    .where(
-      and(
-        keyed(
-          [chatMessage.conversationId, chatMessage.threadRootId],
-          roots.map((root) => [root.conversationId, root.externalId])
-        ),
-        ne(chatMessage.externalId, chatMessage.threadRootId)
-      )
-    )
-    .orderBy(asc(chatMessage.sentAt), asc(chatMessage.externalId));
-  return Map.groupBy(rows, (row) =>
-    messageKey(row.conversationId, row.threadRootId ?? "")
-  );
+    .from(ranked)
+    .where(lte(ranked.rank, latest))
+    .orderBy(asc(ranked.sentAt), asc(ranked.externalId));
+  return byThread(rows.map(({ rank: _rank, ...row }): MessageRow => row));
 };

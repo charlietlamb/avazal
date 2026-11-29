@@ -63,6 +63,10 @@ export const GMAIL_PROVIDER_ID = "gmail";
 const GMAIL_SCOPES = [...scopesFor(["mail"])];
 const MEMBERSHIP_LIMIT = 1000;
 const HANDOFF_SECONDS = 600;
+const SESSION_CACHE_SECONDS = 60;
+
+const cachedOnlyWithOrganization = (session: Record<string, unknown>) =>
+  session.activeOrganizationId ? "1" : crypto.randomUUID();
 
 const gmailProvider = (gmail: GmailOAuthConfig) => ({
   providerId: GMAIL_PROVIDER_ID,
@@ -180,6 +184,13 @@ const makeAuth = Effect.gen(function* () {
     onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
     advanced: {
       cookiePrefix: "avazal",
+    },
+    session: {
+      cookieCache: {
+        enabled: true,
+        maxAge: SESSION_CACHE_SECONDS,
+        version: cachedOnlyWithOrganization,
+      },
     },
     account: {
       encryptOAuthTokens: true,

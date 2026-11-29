@@ -6,6 +6,7 @@ import { fixture, makeCheckout, stubEnv } from "../../../e2e/stub-cli/stub-cli";
 import {
   checkoutRoots,
   detect,
+  findCheckouts,
   parseClaudeAuth,
   parseCodexLogin,
   parseVersion,
@@ -82,6 +83,29 @@ describe("detect", () => {
         targets,
       },
     ]);
+  });
+
+  test("runs git only in repositories, a few at a time", async () => {
+    const root = mkdtempSync(join(tmpdir(), "avazal-detect-"));
+    for (let index = 0; index < 12; index++) {
+      makeCheckout(root, `acme/repo${index}`);
+      mkdirSync(join(root, `notes${index}`));
+    }
+    const real = makeRunCli(process.env);
+    const paths: string[] = [];
+    let active = 0;
+    let peak = 0;
+    const run: typeof real = async (command, args, cwd) => {
+      paths.push(args[1] ?? "");
+      active += 1;
+      peak = Math.max(peak, active);
+      const result = await real(command, args, cwd);
+      active -= 1;
+      return result;
+    };
+    expect(await findCheckouts(run, [root])).toHaveLength(12);
+    expect(paths.filter((path) => path.includes("notes"))).toEqual([]);
+    expect(peak).toBeLessThanOrEqual(8);
   });
 
   test("leaves out a CLI that isn't installed", async () => {

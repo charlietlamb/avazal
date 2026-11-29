@@ -39,7 +39,7 @@ const bracketCounts = (text: string) => {
   return counts;
 };
 
-const trimCandidate = (candidate: string): string => {
+export const trimCandidate = (candidate: string): string => {
   const counts = bracketCounts(candidate);
   let end = candidate.length;
   while (end > 0) {

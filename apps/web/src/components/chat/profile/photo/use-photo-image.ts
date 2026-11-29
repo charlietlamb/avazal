@@ -11,9 +11,15 @@ interface PhotoImageState {
   readonly crop: PhotoCrop;
   readonly error: string | null;
   readonly image: ImageBitmap | null;
+  readonly pending: boolean;
 }
 
-const EMPTY: PhotoImageState = { crop: INITIAL_CROP, error: null, image: null };
+const EMPTY: PhotoImageState = {
+  crop: INITIAL_CROP,
+  error: null,
+  image: null,
+  pending: false,
+};
 
 export function usePhotoImage() {
   const [state, setState] = useState(EMPTY);
@@ -26,7 +32,7 @@ export function usePhotoImage() {
     setState({ ...EMPTY, image });
   };
   const fail = (error: string | null) =>
-    setState((current) => ({ ...current, error }));
+    setState((current) => ({ ...current, error, pending: false }));
   const pick = (file: File) => {
     const problem = photoFileProblem(file);
     if (problem !== null) {
@@ -34,6 +40,7 @@ export function usePhotoImage() {
       return;
     }
     show(null);
+    setState((current) => ({ ...current, pending: true }));
     attempt.current += 1;
     const mine = attempt.current;
     decodePhoto(file)
@@ -56,5 +63,5 @@ export function usePhotoImage() {
       ...current,
       crop: { ...current.crop, [key]: value },
     }));
-  return { ...state, fail, pick, setCrop };
+  return { ...state, clear: () => show(null), fail, pick, setCrop };
 }

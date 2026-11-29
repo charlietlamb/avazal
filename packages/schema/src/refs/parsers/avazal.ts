@@ -1,5 +1,6 @@
 import { isObjectId, type ObjectId, prefixOf } from "../object-id";
 import type { ObjectRef } from "../object-ref";
+import { VIEWABLE_PATH, viewableRef } from "../viewable";
 
 const APP_ORIGIN = "https://www.avazal.com";
 
@@ -59,6 +60,10 @@ export const parseAvazal = (
   ownHost: string | null = null
 ): ObjectRef | null => {
   const url = appUrl(raw, ownHost);
+  const viewable = url === null ? undefined : VIEWABLE_PATH.exec(url.pathname);
+  if (viewable?.[2] !== undefined) {
+    return viewableRef(decodeURIComponent(viewable[2]));
+  }
   const id = url === null ? null : idIn(url);
   if (url === null || !isObjectId(id)) {
     return null;

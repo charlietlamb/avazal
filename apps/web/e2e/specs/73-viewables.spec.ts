@@ -1,0 +1,317 @@
+import { expect, type Page, test } from "@playwright/test";
+import { CHAT_STATE, prepareChat } from "../chat";
+import {
+  disconnectSlack,
+  linkSlack,
+  SLACK,
+  SLACK_CONTROL,
+  SYNC_TIMEOUT_MS,
+  slackControl,
+  slackWorkspaceId,
+} from "../slack";
+
+interface SidebarPage {
+  readonly rows: readonly {
+    readonly conversation: {
+      readonly externalId: string;
+      readonly id: string;
+    };
+  }[];
+}
+
+interface SeededList {
+  readonly id: string;
+  readonly itemIds: readonly string[];
+}
+
+const CHANNEL = "C0LAUNCH";
+const PANEL_CANVAS = /panel=canvas/;
+const CANVAS = "Pricing launch copy";
+const CANVAS_TEXT = "Volume tiers go live with the new page on Tuesday.";
+const TODO = "Ship volume tiers to prod";
+const MESSAGE = "Launch copy is in the canvas, and the follow-up is a to-do.";
+
+let canvasId = "";
+let listId = "";
+let itemId = "";
+let workspaceId = "";
+let channelId = "";
+
+const canvasPath = () => `/${workspaceId}/v/canvas_${canvasId}`;
+const todoPath = () => `/${workspaceId}/v/todo_${listId}_${itemId}`;
+
+const posted = (page: Page) =>
+  page.locator("[data-message]", { hasText: MESSAGE });
+
+const card = (page: Page, kind: "canvas" | "todo") =>
+  posted(page).locator(`[data-viewable-card=${kind}]`);
+
+const frame = (page: Page, kind: "canvas" | "todo") =>
+  page.locator(`[data-viewable=${kind}]`);
+
+const paneOf = (page: Page, kind: "canvas" | "todo") =>
+  page.locator("[data-pane-card]", { has: frame(page, kind) });
+
+const openChannel = async (page: Page) => {
+  await page.goto(`/chat?workspace=${workspaceId}&conversation=${channelId}`);
+  await expect(card(page, "canvas")).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+};
+
+test.use({ storageState: CHAT_STATE });
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async ({ browser }) => {
+  test.skip(
+    SLACK_CONTROL === undefined,
+    "needs the Slack fake: run with E2E_SLACK_PORT set"
+  );
+  await disconnectSlack(browser);
+  await prepareChat(browser);
+  await slackControl("/conversation", {
+    id: CHANNEL,
+    kind: "public_channel",
+    name: "launch",
+    members: [SLACK.alice, SLACK.bob],
+  });
+  const canvas = await slackControl<{ readonly id: string }>("/canvas", {
+    title: CANVAS,
+    html: `<h1>${CANVAS}</h1><p>${CANVAS_TEXT}</p>`,
+    markdown: CANVAS_TEXT,
+    user: SLACK.alice,
+  });
+  canvasId = canvas.id;
+  await slackControl("/tab", {
+    channel: CHANNEL,
+    type: "canvas",
+    fileId: canvasId,
+    label: CANVAS,
+  });
+  const list = await slackControl<SeededList>("/list", {
+    title: "Launch",
+    user: SLACK.bob,
+    schema: [
+      { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
+      { id: "Col1", name: "Done", type: "todo_completed" },
+    ],
+    items: [{ fields: { Col0: { text: TODO }, Col1: { checkbox: false } } }],
+  });
+  listId = list.id;
+  itemId = list.itemIds[0] ?? "";
+  await slackControl("/tab", {
+    channel: CHANNEL,
+    type: "list",
+    fileId: listId,
+    label: "Launch",
+  });
+  const listUrl = `https://acme.slack.com/lists/T0ACME/${listId}?record_id=${itemId}`;
+  await slackControl("/post", {
+    channel: CHANNEL,
+    user: SLACK.bob,
+    text: MESSAGE,
+    blocks: [
+      {
+        type: "rich_text",
+        elements: [
+          {
+            type: "rich_text_section",
+            elements: [
+              { type: "text", text: `${MESSAGE} ` },
+              {
+                type: "link",
+                url: `https://acme.slack.com/docs/T0ACME/${canvasId}`,
+              },
+              { type: "text", text: " " },
+              { type: "link", url: listUrl },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const context = await browser.newContext({ storageState: CHAT_STATE });
+  const page = await context.newPage();
+  await linkSlack(page);
+  workspaceId = await slackWorkspaceId(page);
+  const imported = await page.request.put(
+    `/v1/chat/workspaces/${workspaceId}/import`,
+    { data: { mode: "all" } }
+  );
+  expect(imported.status()).toBeLessThan(300);
+  await expect(async () => {
+    const response = await page.request.get(
+      `/v1/chat/sidebar?workspaceId=${workspaceId}&scope=imported`
+    );
+    const sidebar: SidebarPage = await response.json();
+    channelId =
+      sidebar.rows.find((row) => row.conversation.externalId === CHANNEL)
+        ?.conversation.id ?? "";
+    expect(channelId).not.toBe("");
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  const touched = await page.request.patch(
+    `/v1/chat/conversations/${channelId}/lists/${listId}/items/${itemId}`,
+    { data: { fieldId: "Col1", value: { _tag: "Checkbox", checked: false } } }
+  );
+  expect(touched.ok()).toBe(true);
+  await expect(async () => {
+    const response = await page.request.post("/v1/refs/resolve", {
+      data: { urls: [todoPath()] },
+    });
+    expect(JSON.stringify(await response.json())).toContain(TODO);
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await context.close();
+});
+
+test.afterAll(async ({ browser }) => {
+  if (SLACK_CONTROL !== undefined) {
+    await disconnectSlack(browser);
+  }
+});
+
+for (const theme of ["dark", "light"] as const) {
+  test(`a canvas link unfurls as a card that opens the canvas in the side panel · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await openChannel(page);
+    await expect(card(page, "canvas")).toContainText(CANVAS);
+    await expect(card(page, "todo")).toContainText(TODO);
+    await posted(page).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath(`chat-card-${theme}.png`) });
+    await card(page, "canvas").click();
+    const pane = paneOf(page, "canvas");
+    await expect(pane).toHaveCount(1);
+    await expect(page.locator("[data-pane-card]")).toHaveCount(2);
+    await expect(
+      pane.getByRole("heading", { name: CANVAS, exact: true })
+    ).toBeVisible();
+    await expect(pane.getByText(CANVAS_TEXT).first()).toBeVisible({
+      timeout: SYNC_TIMEOUT_MS,
+    });
+    await expect(pane.locator("[data-viewable-access=workspace]")).toHaveText(
+      "Workspace"
+    );
+    await expect(pane.getByRole("button", { name: "Copy link" })).toBeVisible();
+    await expect(
+      pane.getByRole("link", { name: "Open in new tab" })
+    ).toHaveAttribute("href", new RegExp(`${canvasPath()}$`));
+    await page.screenshot({
+      path: info.outputPath(`panel-canvas-${theme}.png`),
+    });
+  });
+}
+
+for (const theme of ["dark", "light"] as const) {
+  test(`a to-do card opens the to-do in the same side panel frame · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await openChannel(page);
+    await card(page, "todo").click();
+    const pane = paneOf(page, "todo");
+    await expect(pane).toHaveCount(1);
+    await expect(
+      pane.getByRole("heading", { name: TODO, exact: true })
+    ).toBeVisible();
+    const body = pane.locator("[data-design=todo-pane]");
+    await expect(body.getByText(TODO).first()).toBeVisible({
+      timeout: SYNC_TIMEOUT_MS,
+    });
+    await expect(pane.locator("[data-design=todo-pane-header]")).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath(`panel-todo-${theme}.png`) });
+    await card(page, "canvas").click();
+    await expect(paneOf(page, "canvas")).toHaveCount(1);
+    await expect(paneOf(page, "todo")).toHaveCount(0);
+    await expect(page.locator("[data-pane-card]")).toHaveCount(2);
+  });
+}
+
+test("⌘-click on a card opens the web link in a new tab", async ({
+  context,
+  page,
+}) => {
+  await openChannel(page);
+  const [opened] = await Promise.all([
+    context.waitForEvent("page"),
+    card(page, "canvas").click({ modifiers: ["ControlOrMeta"] }),
+  ]);
+  await expect(opened).toHaveURL(new RegExp(`${canvasPath()}$`));
+  await expect(page.locator("[data-pane-card]")).toHaveCount(1);
+});
+
+for (const theme of ["dark", "light"] as const) {
+  test(`the web link renders the same frame full width for a member · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto(canvasPath());
+    const canvas = frame(page, "canvas");
+    await expect(
+      canvas.getByRole("heading", { name: CANVAS, exact: true })
+    ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+    await expect(canvas.getByText(CANVAS_TEXT).first()).toBeVisible({
+      timeout: SYNC_TIMEOUT_MS,
+    });
+    await expect(
+      canvas.getByRole("link", { name: "Open in Avazal" })
+    ).toHaveAttribute("href", PANEL_CANVAS);
+    await page.screenshot({ path: info.outputPath(`web-canvas-${theme}.png`) });
+    await page.goto(todoPath());
+    await expect(
+      frame(page, "todo").getByRole("heading", { name: TODO, exact: true })
+    ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+    await expect(
+      frame(page, "todo")
+        .locator("[data-design=todo-pane]")
+        .getByText(TODO)
+        .first()
+    ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+    await page.screenshot({ path: info.outputPath(`web-todo-${theme}.png`) });
+  });
+}
+
+test("the web link shows nothing of the object to a signed-out visitor", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  const page = await context.newPage();
+  await page.goto(canvasPath());
+  await expect(page.locator("body")).toBeVisible();
+  await expect(page.getByText(CANVAS_TEXT)).toHaveCount(0);
+  await expect(frame(page, "canvas")).toHaveCount(0);
+  const resolved = await page.request.post("/v1/refs/resolve", {
+    data: { urls: [canvasPath()] },
+  });
+  expect(resolved.ok()).toBe(false);
+  await context.close();
+});
+
+test("the web link is denied to someone outside the workspace", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  const page = await context.newPage();
+  await page.goto("/");
+  const origin = new URL(page.url()).origin;
+  const signedUp = await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin },
+    data: {
+      email: `outsider.${Date.now()}@elsewhere.example`,
+      password: "correct-horse-battery-staple",
+      name: "Outside Olive",
+    },
+  });
+  expect(signedUp.status()).toBe(200);
+  const resolved = await page.request.post("/v1/refs/resolve", {
+    data: { urls: [canvasPath(), todoPath()] },
+  });
+  expect(resolved.ok()).toBe(true);
+  expect(Object.keys(await resolved.json())).toEqual([]);
+  await page.goto(canvasPath());
+  await expect(page.getByText(CANVAS_TEXT)).toHaveCount(0);
+  await expect(frame(page, "canvas")).toHaveCount(0);
+  await context.close();
+});
