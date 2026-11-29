@@ -11,7 +11,7 @@ import {
 import { CheckSquareIcon, type Icon, NoteIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { CanvasTab } from "@/components/chat/tabs/canvas/canvas-tab";
-import { TaskItemPane } from "@/components/chat/tabs/conversation/lazy-conversation-panels";
+import { TaskItemPane } from "@/panes/lazy-panes";
 
 export interface Viewable {
   readonly body: (conversation: Conversation) => ReactNode;
