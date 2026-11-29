@@ -48,6 +48,7 @@ import { GithubWorkApi, WorkApi } from "../tasks/work-api";
 import { WorkDevelopmentApi } from "../tasks/work-development";
 import { WorkDocumentsApi } from "../tasks/work-documents";
 import { WorkspaceFeaturesApi } from "../workspace-features";
+import { OpenGraphApi } from "./open-graph";
 
 export class AvazalApi extends HttpApi.make("avazal")
   .add(DocumentsApi)
@@ -101,4 +102,5 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(LinearApi)
   .add(LinearTasksApi)
   .add(LinearWebhooksApi)
-  .add(WebhooksApi) {}
+  .add(WebhooksApi)
+  .add(OpenGraphApi) {}
