@@ -1,0 +1,43 @@
+import { HttpApiSchema } from "@effect/platform";
+import { Schema } from "effect";
+import { AgentRunId } from "../agents/runs/ids";
+import { MessageRef } from "../ambient/classification";
+import { MemberId } from "../principal";
+
+export const TrackStage = Schema.Literal(
+  "open",
+  "claimed",
+  "shipped",
+  "told",
+  "done"
+);
+export type TrackStage = typeof TrackStage.Type;
+
+export const TrackingView = Schema.Struct({
+  ref: MessageRef,
+  stage: TrackStage,
+  owner: Schema.optional(MemberId),
+  working: Schema.Boolean,
+  runId: Schema.optional(AgentRunId),
+  pullRequest: Schema.optional(
+    Schema.Struct({
+      url: Schema.String,
+      number: Schema.Int,
+      repo: Schema.String,
+      merged: Schema.Boolean,
+    })
+  ),
+  draft: Schema.optional(
+    Schema.Struct({
+      draftId: Schema.String,
+      sentAt: Schema.optional(Schema.DateTimeUtc),
+    })
+  ),
+});
+export type TrackingView = typeof TrackingView.Type;
+
+export class TrackingNotFound extends Schema.TaggedError<TrackingNotFound>()(
+  "TrackingNotFound",
+  { message: Schema.String },
+  HttpApiSchema.annotations({ status: 404 })
+) {}

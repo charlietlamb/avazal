@@ -13,7 +13,11 @@ const trigger = (
   name,
   scope,
   ownerId,
-  when: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  when: {
+    _tag: "Message",
+    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  },
+  routes: [],
   agent: null,
   prompt: "Find it",
   enabled: true,

@@ -76,7 +76,7 @@ export const grantFor = (row: RunRow): RunGrant => ({
   tools: row.triggerId === null ? PERSON_TOOLS : TRIGGER_TOOLS,
 });
 
-const PLACE_KEYS = ["conversationId", "threadId"] as const;
+const PLACE_KEYS = ["conversationId", "threadId", "threadRootId"] as const;
 const DETAIL_LENGTH = 120;
 
 const strays = (place: RunPlace, input: ToolInput) =>

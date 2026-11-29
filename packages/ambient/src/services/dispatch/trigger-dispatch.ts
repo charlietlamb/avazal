@@ -3,9 +3,10 @@ import { RunControl } from "@avazal/agents/services/run-control";
 import { triggerRunId } from "@avazal/agents/services/run-ids";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
 import { permits } from "@avazal/schema/access/org-permissions";
-import type {
-  PauseReason,
-  Trigger,
+import {
+  type PauseReason,
+  pickOf,
+  type Trigger,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { Clock, Config, Effect, Layer, Option } from "effect";
 import { dayWindow } from "../../domain/triggers/day-window";
@@ -59,7 +60,7 @@ export const TriggerMatchesLive = Layer.effect(
         return yield* refuse("gone");
       }
       const { trigger, owner, enabledAt, ownerTimeZone } = found.value;
-      const agent = trigger.agent;
+      const agent = pickOf(trigger.agent);
       if (!trigger.enabled || trigger.paused !== null || agent === null) {
         return yield* refuse("off");
       }

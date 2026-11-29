@@ -25,6 +25,11 @@ export class RequiredRisk extends Context.Tag("@avazal/schema/RequiredRisk")<
   Risk
 >() {}
 
+export class AskFirst extends Context.Tag("@avazal/schema/AskFirst")<
+  AskFirst,
+  boolean
+>() {}
+
 export class Paginated extends Context.Tag("@avazal/schema/Paginated")<
   Paginated,
   boolean
@@ -52,6 +57,7 @@ export const endpointOf = <
   >;
 
 interface Docs {
+  readonly askFirst?: boolean;
   readonly description?: string;
   readonly risk: Risk;
   readonly scope: AgentScope | null;
@@ -80,6 +86,7 @@ export const rpc = <const R extends string, const A extends string>(
   Endpoint.post(action, rpcPath(resource, action))
     .annotate(RequiredScope, docs.scope)
     .annotate(RequiredRisk, docs.risk)
+    .annotate(AskFirst, docs.askFirst ?? false)
     .annotate(OpenApi.Summary, docs.summary)
     .annotate(OpenApi.Description, describe(docs));
 
@@ -139,6 +146,7 @@ export const rpcList = <
   Endpoint.post(action, rpcPath(resource, action))
     .annotate(RequiredScope, docs.scope)
     .annotate(RequiredRisk, docs.risk)
+    .annotate(AskFirst, docs.askFirst ?? false)
     .annotate(Paginated, true)
     .annotate(OpenApi.Summary, docs.summary)
     .annotate(OpenApi.Description, describe(docs, true))

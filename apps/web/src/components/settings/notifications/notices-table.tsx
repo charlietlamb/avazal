@@ -1,5 +1,5 @@
 import {
-  isSlackNoticeKind,
+  hasNoticeChannel,
   type NoticeChannel,
 } from "@avazal/schema/chat/notices/notice-settings";
 import { Checkbox } from "@avazal/ui/components/inputs/checkbox";
@@ -56,15 +56,15 @@ export function NoticesTable() {
         width,
         className: "justify-center",
         cell: (row) =>
-          channel === "slackOpen" && !isSlackNoticeKind(row.kind) ? (
-            <span className="text-ink-ghost">—</span>
-          ) : (
+          hasNoticeChannel(row.kind, channel) ? (
             <Checkbox
               aria-label={`${row.label} · ${header}`}
               checked={state.notices[row.kind][channel]}
               disabled={channel === "desktop" && !state.desktop}
               onCheckedChange={(on) => actions.setNotice(row.kind, channel, on)}
             />
+          ) : (
+            <span className="text-ink-ghost">—</span>
           ),
       })
     ),

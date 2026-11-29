@@ -20,6 +20,7 @@ import {
 import { trigger } from "../agents/coding-agents";
 import { organization } from "../auth/organizations";
 import { instant, oneOf, organizationId } from "../columns";
+import { bytea } from "../crypto/columns";
 
 const inOrganization = (name: string, column: PgColumn) =>
   foreignKey({
@@ -43,6 +44,8 @@ export const ambientLabel = pgTable(
     source: text("source").notNull(),
     model: text("model"),
     policyVersion: integer("policy_version").notNull(),
+    answers: jsonb("answers").$type<unknown>(),
+    textHmac: bytea("text_hmac"),
     createdAt: instant("created_at").notNull(),
   },
   (table) => [

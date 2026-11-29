@@ -5,7 +5,7 @@ import type {
 } from "@avazal/schema/chat/messages/saved";
 import type { NoticeReason } from "@avazal/schema/chat/notices/notice";
 import {
-  isSlackNoticeKind,
+  hasNoticeChannel,
   type NoticeKind,
   type NoticeRoute,
   noticeRoute,
@@ -103,7 +103,7 @@ export const routeFor = (
   slackOpen: boolean
 ): NoticeRoute | null => {
   const channels = prefs.notices[kind];
-  return slackOpen && isSlackNoticeKind(kind) && !channels.slackOpen
+  return slackOpen && hasNoticeChannel(kind, "slackOpen") && !channels.slackOpen
     ? null
     : noticeRoute(channels, prefs.desktopNotifications);
 };

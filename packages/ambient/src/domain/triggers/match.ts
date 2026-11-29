@@ -1,8 +1,9 @@
 import type { Classification } from "@avazal/schema/ambient/classification";
-import type {
-  Trigger,
-  TriggerCondition,
-  TriggerField,
+import {
+  conditionsOf,
+  type Trigger,
+  type TriggerCondition,
+  type TriggerField,
 } from "@avazal/schema/ambient/triggers/trigger";
 import {
   type FilterKey,
@@ -24,7 +25,10 @@ const holds =
   };
 
 const isLive = (trigger: Trigger) =>
-  trigger.enabled && trigger.paused === null && trigger.agent !== null;
+  trigger.when._tag === "Message" &&
+  trigger.enabled &&
+  trigger.paused === null &&
+  trigger.agent !== null;
 
 const keyOf = (id: string): FilterKey => ({ id, label: id });
 
@@ -33,11 +37,12 @@ export const prefilter = (
   facts: TriggerFacts
 ): readonly Trigger[] =>
   triggers.filter(
-    (trigger) => isLive(trigger) && trigger.when.every(holds(facts))
+    (trigger) =>
+      isLive(trigger) && conditionsOf(trigger.when).every(holds(facts))
   );
 
 export const matchTrigger = (trigger: Trigger, subject: TriggerSubject) =>
-  isLive(trigger) && trigger.when.every(holds(subject));
+  isLive(trigger) && conditionsOf(trigger.when).every(holds(subject));
 
 export const aboutTopics = (
   triggers: readonly Trigger[],
@@ -45,7 +50,7 @@ export const aboutTopics = (
 ): readonly string[] =>
   Arr.dedupe(
     triggers.flatMap((trigger) =>
-      trigger.when.flatMap(({ fieldId, op }) =>
+      conditionsOf(trigger.when).flatMap(({ fieldId, op }) =>
         fieldId === "about" && op._tag === "Contains" ? [op.text.trim()] : []
       )
     )
@@ -82,5 +87,6 @@ export const matchLabel = (
 ): readonly Trigger[] =>
   triggers.filter(
     (trigger) =>
-      isLive(trigger) && matchesWhen(trigger.when, label, about, facts)
+      isLive(trigger) &&
+      matchesWhen(conditionsOf(trigger.when), label, about, facts)
   );

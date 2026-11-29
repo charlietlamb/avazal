@@ -6,6 +6,7 @@
   "exports": {
     "./domain/drafts/check-draft": "./src/domain/drafts/check-draft.ts",
     "./domain/jobs": "./src/domain/jobs.ts",
+    "./evals/suite": "./evals/suite.ts",
     "./repositories/ai-store": "./src/repositories/ai-store.ts",
     "./repositories/ambient/chat-arrivals": "./src/repositories/ambient/chat-arrivals.ts",
     "./repositories/compose/compose-store": "./src/repositories/compose/compose-store.ts",

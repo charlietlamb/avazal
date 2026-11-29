@@ -263,8 +263,8 @@ export const addTrigger = (
     const created = yield* store.insert(admin, {
       name: "Checkout bugs",
       scope: "team",
-      when,
-      agent: { credentialId: key.id, targetId: "demo" },
+      when: { _tag: "Message", conditions: when },
+      agent: { _tag: "Connected", credentialId: key.id, targetId: "demo" },
       prompt: "Find the cause.",
     });
     return enabled

@@ -12,6 +12,7 @@
     "./effect-test": "./src/effect-test.ts",
     "./eventually": "./src/eventually.ts",
     "./fixtures": "./src/fixtures.ts",
+    "./fixtures/*": "./src/fixtures/*.ts",
     "./lane-probe": "./src/lane-probe.ts",
     "./property/*": "./src/property/*.ts",
     "./refusing-proxy": "./src/refusing-proxy.ts",

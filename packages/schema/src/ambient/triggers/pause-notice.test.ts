@@ -11,7 +11,11 @@ const trigger = (
   id: TriggerId.make("trg_a"),
   name: "Support bugs",
   scope: "team",
-  when: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  when: {
+    _tag: "Message",
+    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  },
+  routes: [],
   agent: null,
   prompt: "Find the cause",
   ownerId,
