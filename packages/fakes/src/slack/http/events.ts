@@ -11,7 +11,7 @@ type Authorization = NonNullable<
   EventCallbackJson["authorizations"]
 >[number] & {
   readonly enterprise_id: null;
-  readonly is_bot: false;
+  readonly is_bot: boolean;
   readonly is_enterprise_install: false;
   readonly team_id: string;
 };
@@ -53,7 +53,7 @@ export const buildEnvelope = (
       enterprise_id: null,
       team_id: teamId,
       user_id: userId,
-      is_bot: false,
+      is_bot: emitted.bot === true,
       is_enterprise_install: false,
     })),
     is_ext_shared_channel: false,

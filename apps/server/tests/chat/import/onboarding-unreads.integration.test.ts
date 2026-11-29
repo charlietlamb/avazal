@@ -1,12 +1,14 @@
 import { expect } from "bun:test";
+import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
 import {
   type FakeConversationKind,
   SlackFake,
 } from "@avazal/fakes/slack/slack-fake";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { ChatApiHarness } from "../chat-read-harness";
-import { connectSlack, SLACK } from "../chat-write-harness";
+import { connectSlack, json, SLACK } from "../chat-write-harness";
 
 const RUNS = Number(process.env.ONBOARDING_FUZZ_RUNS ?? 3);
 const FIRST_SEED = Number(process.env.ONBOARDING_FUZZ_SEED ?? 1);
@@ -22,25 +24,31 @@ const PREFIX: Record<FakeConversationKind, string> = {
   im: "D",
   mpim: "C",
 };
+const FAULTS = ["none", "read-lookups-fail"] as const;
+const READS = ["all", "partial", "never"] as const;
+
+const rich = (elements: readonly unknown[]) => [
+  {
+    type: "rich_text",
+    elements: [{ type: "rich_text_section", elements }],
+  },
+];
+
 const mentioning = (userId: string, rest: string) => ({
   text: `<@${userId}> ${rest}`,
-  blocks: [
-    {
-      type: "rich_text",
-      elements: [
-        {
-          type: "rich_text_section",
-          elements: [
-            { type: "user", user_id: userId },
-            { type: "text", text: ` ${rest}` },
-          ],
-        },
-      ],
-    },
-  ],
+  blocks: rich([
+    { type: "user", user_id: userId },
+    { type: "text", text: ` ${rest}` },
+  ]),
 });
 
-const FAULTS = ["none", "read-lookups-fail"] as const;
+const broadcast = (range: "channel" | "here") => ({
+  text: `<!${range}> heads up`,
+  blocks: rich([
+    { type: "broadcast", range },
+    { type: "text", text: " heads up" },
+  ]),
+});
 
 const randomOf = (seed: number) => {
   const modulus = 2_147_483_647;
@@ -56,10 +64,26 @@ const randomOf = (seed: number) => {
   return { chance: (odds: number) => next() < odds, int, pick };
 };
 
-interface Row {
-  readonly conversation: { readonly externalId: string };
-  readonly mentions: number;
-  readonly unread: number;
+interface Counts {
+  mentions: number;
+  unread: number;
+}
+
+const NOTHING: Counts = { unread: 0, mentions: 0 };
+
+interface Planned {
+  readonly expected: Counts;
+  readonly id: string;
+  readonly kind: FakeConversationKind;
+  readonly members: readonly string[];
+  readonly myThread: string | undefined;
+  readonly oldest: string;
+  readonly read: (typeof READS)[number];
+  readonly threads: readonly string[];
+}
+
+interface Row extends Counts {
+  readonly conversation: { readonly externalId: string; readonly id: string };
 }
 
 const scenario = (seed: number) =>
@@ -82,135 +106,255 @@ const scenario = (seed: number) =>
       clock += random.int(1, 600);
       return `${clock}.000${random.int(100, 999)}`;
     };
-    const text = () =>
+    const content = () =>
       random.pick([
-        { text: "on it" },
-        mentioning(me, "can you look?"),
-        { text: "<!channel> heads up" },
-        { text: "<!here> standup" },
-        { text: "done" },
+        { body: { text: "on it" }, mentionsMe: false },
+        { body: mentioning(me, "can you look?"), mentionsMe: true },
+        { body: mentioning(SLACK.bob, "yours"), mentionsMe: false },
+        { body: broadcast("channel"), mentionsMe: true },
+        { body: broadcast("here"), mentionsMe: true },
+        { body: { text: "done" }, mentionsMe: false },
       ]);
-    const conversations = Array.from(
-      { length: random.int(3, 8) },
-      (_, index) => {
-        const kind = random.pick(KINDS);
-        const other = random.chance(0.4) ? bot : random.pick(people);
-        return {
-          id: `${PREFIX[kind]}0FZ${seed}X${index}`,
-          kind,
-          members:
-            kind === "im"
-              ? [me, other]
-              : [me, ...people, ...(other === bot ? [bot] : [])],
-        };
-      }
-    );
-    for (const conversation of conversations) {
+    const authored = (author: string) =>
+      author === bot ? { extra: { bot_id: `B0FZ${seed}` } } : {};
+    const planned: Planned[] = [];
+    for (let index = random.int(3, 8); index > 0; index -= 1) {
+      const kind = random.pick(KINDS);
+      const other = random.chance(0.4) ? bot : random.pick(people);
+      const members =
+        kind === "im"
+          ? [me, other]
+          : [me, ...people, ...(other === bot ? [bot] : [])];
+      const id = `${PREFIX[kind]}0FZ${seed}X${index}`;
       yield* fake.addConversation({
-        ...conversation,
-        ...(conversation.kind === "im"
-          ? {}
-          : { name: conversation.id.toLowerCase() }),
+        id,
+        kind,
+        members,
+        ...(kind === "im" ? {} : { name: id.toLowerCase() }),
       });
-      let latest = "";
+      const roots: { ts: string; author: string; mentionsMe: boolean }[] = [];
+      let myThread: string | undefined;
+      const threads: string[] = [];
       for (let count = random.int(2, 10); count > 0; count -= 1) {
-        const author = random.pick(conversation.members);
+        const author = random.pick(members);
+        const said = content();
         const root = yield* fake.post({
-          channel: conversation.id,
+          channel: id,
           user: author,
-          ...text(),
+          ...said.body,
           ts: nextTs(),
-          ...(author === bot ? { extra: { bot_id: `B0FZ${seed}` } } : {}),
+          ...authored(author),
         });
-        latest = root.ts;
+        roots.push({ ts: root.ts, author, mentionsMe: said.mentionsMe });
         if (random.chance(0.4)) {
+          threads.push(root.ts);
+          if (author === me) {
+            myThread = root.ts;
+          }
           for (let replies = random.int(1, 4); replies > 0; replies -= 1) {
-            const replier = random.pick(conversation.members);
+            const replier = random.pick(members);
             yield* fake.reply({
-              channel: conversation.id,
+              channel: id,
               user: replier,
-              ...text(),
+              ...content().body,
               threadTs: root.ts,
               ts: nextTs(),
-              ...(replier === bot ? { extra: { bot_id: `B0FZ${seed}` } } : {}),
+              ...authored(replier),
             });
           }
         }
       }
-      yield* fake.setLastRead(conversation.id, me, latest);
+      const read = random.pick(READS);
+      const readIndex = {
+        all: roots.length - 1,
+        partial: random.int(0, roots.length - 2),
+        never: -1,
+      }[read];
+      const readTs = roots[readIndex]?.ts;
+      if (readTs !== undefined) {
+        yield* fake.setLastRead(id, me, readTs);
+      }
+      const unseen = roots
+        .slice(readIndex + 1)
+        .filter((root) => root.author !== me);
+      const unread = unseen.length;
+      const mentioned = unseen.filter((root) => root.mentionsMe).length;
+      planned.push({
+        id,
+        kind,
+        members,
+        myThread,
+        oldest: roots[0]?.ts ?? "",
+        read,
+        threads,
+        expected: {
+          unread,
+          mentions: kind === "im" || kind === "mpim" ? unread : mentioned,
+        },
+      });
     }
     if (fault === "read-lookups-fail") {
       for (let count = 0; count < 200; count += 1) {
         yield* fake.failNext("conversations.info", 500);
       }
     }
-    return { conversations, fault, me, slug };
+    return { planned, fault, me, slug };
   });
 
-it.live(ChatApiHarness, 600_000)("onboarding unread fuzz", (it) => {
+it.live(ChatApiHarness, 900_000)("onboarding unread fuzz", (it) => {
   it.effect(
-    "a workspace read in Slack imports with nothing unread, and new messages still count",
+    "imported unreads match Slack, never exceed it while Slack is unreachable, and follow live activity",
     () =>
       Effect.gen(function* () {
         const fake = yield* SlackFake;
         const problems: unknown[] = [];
         for (let seed = FIRST_SEED; seed < FIRST_SEED + RUNS; seed += 1) {
-          const { conversations, fault, me, slug } = yield* scenario(seed);
+          const { planned, fault, me, slug } = yield* scenario(seed);
           const connected = yield* connectSlack(slug);
-          yield* fake.clearFaults();
           const { call, workspaceId } = connected;
-          const sidebar = yield* call(
-            `/v1/chat/sidebar?workspaceId=${workspaceId}`
-          );
-          const ours = new Set(
-            conversations.map((conversation) => conversation.id)
-          );
-          for (const row of sidebar.body.rows as Row[]) {
-            if (
-              ours.has(row.conversation.externalId) &&
-              (row.unread > 0 || row.mentions > 0)
-            ) {
-              problems.push({
-                seed,
-                fault,
-                stage: "imported",
-                row: row.conversation.externalId,
-                unread: row.unread,
-                mentions: row.mentions,
-              });
-            }
+          const sync = yield* ChatSync;
+          const fetchReplies = (
+            conversation: Planned,
+            roots: readonly string[]
+          ) =>
+            Effect.forEach(
+              roots,
+              (rootId) =>
+                sync.handle({
+                  _tag: "ChatFetchReplies",
+                  workspaceId,
+                  conversationId: ExternalId.make(conversation.id),
+                  rootId: ExternalId.make(rootId),
+                }),
+              { discard: true }
+            );
+          for (const conversation of planned) {
+            yield* fetchReplies(conversation, conversation.threads);
           }
-          const threads = sidebar.body.threads;
-          if (threads.withReplies > 0 || threads.mentions > 0) {
-            problems.push({ seed, fault, stage: "imported", threads });
-          }
-          const target = conversations[seed % conversations.length];
-          if (target !== undefined) {
-            yield* fake.post({
-              channel: target.id,
-              user:
-                target.members.find((member) => member !== me) ?? SLACK.alice,
-              ...mentioning(me, "new since connecting"),
-              ts: `${Math.floor(Date.now() / 1000) + 5}.000100`,
+          const sidebar = () =>
+            Effect.map(
+              call(`/v1/chat/sidebar?workspaceId=${workspaceId}`),
+              (response) => ({
+                rows: new Map(
+                  (response.body.rows as Row[]).map((row) => [
+                    row.conversation.externalId,
+                    row,
+                  ])
+                ),
+                threads: response.body.threads as {
+                  readonly mentions: number;
+                  readonly withReplies: number;
+                },
+              })
+            );
+          const expectRows = (
+            stage: string,
+            expected: (conversation: Planned) => Counts,
+            threads: number
+          ) =>
+            Effect.gen(function* () {
+              const page = yield* sidebar();
+              for (const conversation of planned) {
+                const row = page.rows.get(conversation.id);
+                const want = expected(conversation);
+                if (
+                  row?.unread !== want.unread ||
+                  row.mentions !== want.mentions
+                ) {
+                  problems.push({
+                    seed,
+                    fault,
+                    stage,
+                    row: conversation.id,
+                    kind: conversation.kind,
+                    read: conversation.read,
+                    want,
+                    got: { unread: row?.unread, mentions: row?.mentions },
+                  });
+                }
+              }
+              if (
+                page.threads.withReplies !== threads ||
+                page.threads.mentions !== 0
+              ) {
+                problems.push({ seed, fault, stage, threads: page.threads });
+              }
+              return page;
             });
-            yield* connected.refresh(target.id);
-            const after = yield* call(
-              `/v1/chat/sidebar?workspaceId=${workspaceId}`
-            );
-            const row = (after.body.rows as Row[]).find(
-              (candidate) => candidate.conversation.externalId === target.id
-            );
-            if (row === undefined || row.unread < 1 || row.mentions < 1) {
-              problems.push({
-                seed,
-                fault,
-                stage: "after connect",
-                row: target.id,
-                unread: row?.unread,
-                mentions: row?.mentions,
-              });
-            }
+          yield* expectRows(
+            "imported",
+            (conversation) =>
+              fault === "none" ? conversation.expected : NOTHING,
+            0
+          );
+          yield* fake.clearFaults();
+          for (const conversation of planned) {
+            yield* connected.refresh(conversation.id);
           }
+          yield* expectRows(
+            "slack reachable",
+            (conversation) => conversation.expected,
+            0
+          );
+          const target = planned[seed % planned.length];
+          if (target === undefined) {
+            continue;
+          }
+          const other =
+            target.members.find((member) => member !== me) ?? SLACK.alice;
+          const now = Math.floor(Date.now() / 1000);
+          const fresh = yield* fake.post({
+            channel: target.id,
+            user: other,
+            ...mentioning(me, "new since connecting"),
+            ts: `${now + 5}.000100`,
+          });
+          const threaded = planned.find(
+            (conversation) => conversation.myThread !== undefined
+          );
+          if (threaded?.myThread !== undefined) {
+            yield* fake.reply({
+              channel: threaded.id,
+              user:
+                threaded.members.find((member) => member !== me) ?? SLACK.alice,
+              text: "replied after connecting",
+              threadTs: threaded.myThread,
+              ts: `${now + 6}.000100`,
+            });
+            yield* fetchReplies(threaded, [threaded.myThread]);
+          }
+          yield* connected.refresh(target.id);
+          const bumped = (conversation: Planned) =>
+            conversation === target
+              ? {
+                  unread: conversation.expected.unread + 1,
+                  mentions: conversation.expected.mentions + 1,
+                }
+              : conversation.expected;
+          const live = yield* expectRows(
+            "live message",
+            bumped,
+            threaded?.myThread === undefined ? 0 : 1
+          );
+          const targetId = live.rows.get(target.id)?.conversation.id;
+          if (targetId === undefined) {
+            problems.push({ seed, stage: "live message", missing: target.id });
+            continue;
+          }
+          const read = yield* call(
+            "/v1/realtime/read",
+            json("POST", { conversationId: targetId, messageId: fresh.ts })
+          );
+          if (read.status !== 204) {
+            problems.push({ seed, stage: "mark read", status: read.status });
+          }
+          const cleared = (conversation: Planned) =>
+            conversation === target ? NOTHING : conversation.expected;
+          const threads = threaded?.myThread === undefined ? 0 : 1;
+          yield* expectRows("read in avazal", cleared, threads);
+          yield* fake.setLastRead(target.id, me, target.oldest);
+          yield* connected.refresh(target.id);
+          yield* expectRows("stale slack position", cleared, threads);
         }
         expect(problems).toEqual([]);
       }).pipe(Effect.scoped)

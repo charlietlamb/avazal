@@ -1,4 +1,4 @@
-import { CONNECT_BOT_SCOPES } from "@avazal/slack/auth/scopes";
+import { BOT_SCOPES } from "@avazal/slack/auth/scopes";
 import { Clock, Duration, Effect } from "effect";
 import type { FakeState } from "./fake-state";
 import { unlistedThrottle } from "./harness";
@@ -17,6 +17,7 @@ import {
 import { changeReaction } from "./messages/reactions";
 import type { FakePosted, SlackFakeOperations } from "./operations-shape";
 import { answerMentions } from "./workspace/agents";
+import { botEvents } from "./workspace/bot-events";
 import {
   changeMembership,
   changeSharing,
@@ -44,12 +45,17 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
   const post = (input: FakePostInput) =>
     Effect.flatMap(Clock.currentTimeMillis, (now) => {
       const posted = postMessage(workspace, now, input);
-      const answers = answerMentions(workspace, now, input, posted);
+      const followers = [
+        ...botEvents(workspace, input, posted),
+        ...answerMentions(workspace, now, input, posted).map(
+          (answer) => answer.emitted
+        ),
+      ];
       return Effect.map(
         Effect.promise(async () => {
           const envelope = await emitEvent(state, now, posted.emitted);
-          for (const answer of answers) {
-            await emitEvent(state, now, answer.emitted);
+          for (const follower of followers) {
+            await emitEvent(state, now, follower);
           }
           return envelope;
         }),
@@ -142,7 +148,7 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       configure(() =>
         state.harness.failures.push({ method, status: 200, error })
       ),
-    grantBotToken: (appId, botUserId, scopes = CONNECT_BOT_SCOPES) =>
+    grantBotToken: (appId, botUserId, scopes = BOT_SCOPES) =>
       Effect.sync(() => issueToken(workspace, botUserId, scopes, appId)),
     message: (channel, ts) =>
       Effect.sync(() => {

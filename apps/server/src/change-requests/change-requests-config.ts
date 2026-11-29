@@ -1,14 +1,10 @@
+import { routineFireUrl } from "@avazal/agents/harness/claude/routine-route";
 import { optionalRedacted, optionalString } from "@avazal/config";
-import { Config, Context, Layer, Option, type Redacted } from "effect";
-
-export interface RoutineCredentials {
-  readonly id: string;
-  readonly token: Redacted.Redacted;
-}
+import type { RoutineSecret } from "@avazal/schema/agents/connections/secret";
+import { Config, Context, Layer, Option } from "effect";
 
 export interface ChangeRequestsConfigShape {
-  readonly apiUrl: string;
-  readonly routine: Option.Option<RoutineCredentials>;
+  readonly routine: Option.Option<RoutineSecret>;
 }
 
 export class ChangeRequestsConfig extends Context.Tag(
@@ -25,8 +21,14 @@ export const ChangeRequestsConfigLive = Layer.effect(
     token: optionalRedacted("CLAUDE_ROUTINE_TOKEN"),
   }).pipe(
     Config.map(({ apiUrl, id, token }) => ({
-      apiUrl,
-      routine: Option.all({ id, token }),
+      routine: Option.map(
+        Option.all({ id, token }),
+        (routine): RoutineSecret => ({
+          _tag: "Routine",
+          fireUrl: routineFireUrl(apiUrl, routine.id),
+          token: routine.token,
+        })
+      ),
     }))
   )
 );

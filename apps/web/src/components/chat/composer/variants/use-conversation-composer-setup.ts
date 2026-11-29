@@ -1,4 +1,3 @@
-import { isMirrored } from "@avazal/schema/agents/runs/catalog";
 import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
@@ -139,10 +138,7 @@ export function useConversationComposerSetup({
       const steering = agent.steer;
       if (steering !== undefined) {
         const steered = steer(steering, submission.content);
-        if (
-          steered === "sent" &&
-          !isMirrored(steering.harness, steering.credentialId)
-        ) {
+        if (steered === "sent" && steering.access !== "mirror") {
           deliver(submission);
         }
         return steered;

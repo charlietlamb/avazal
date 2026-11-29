@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   bestRank,
   labelRank,
+  labelRanker,
   MatchTier,
   matchesWords,
   matchSpan,
@@ -70,8 +71,9 @@ describe("labelRank", () => {
 
 describe("bestRank", () => {
   test("takes the best label and skips empty ones", () => {
-    expect(bestRank(["Maurice", null, "Mo"], "mo")).toBe(MatchTier.exact);
-    expect(bestRank([null], "mo")).toBe(MatchTier.none);
+    const rank = labelRanker("mo");
+    expect(bestRank(["Maurice", null, "Mo"], rank)).toBe(MatchTier.exact);
+    expect(bestRank([null], rank)).toBe(MatchTier.none);
   });
 });
 
@@ -94,5 +96,32 @@ describe("rankBy", () => {
 
   test("keeps every item in order for an empty search", () => {
     expect(rankBy(["b", "a"], (label) => label, " ")).toEqual(["b", "a"]);
+  });
+
+  test("ranks a long query against many repeated words without backtracking blowup", () => {
+    const label = Array.from({ length: 60 }, () => "aaa").join(" ");
+    const started = performance.now();
+    expect(labelRank(label, `${"a".repeat(120)}b`)).toBe(MatchTier.none);
+    expect(labelRank(label, "a".repeat(120))).toBe(MatchTier.initials);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  test("ranks a 10k-member directory per keystroke within a frame", () => {
+    const labels = Array.from(
+      { length: 10_000 },
+      (_, index) => `Person${index} Tester${index % 97}`
+    );
+    const queries = "person99"
+      .split("")
+      .map((_, end, all) => all.slice(0, end + 1).join(""));
+    rankBy(labels, (label) => label, "p");
+    const started = performance.now();
+    for (const query of [...queries, ...queries.slice(-2)]) {
+      rankBy(labels, (label) => label, query);
+    }
+    expect(performance.now() - started).toBeLessThan(80);
+    expect(rankBy(labels, (label) => label, "person99")[0]).toBe(
+      "Person99 Tester2"
+    );
   });
 });

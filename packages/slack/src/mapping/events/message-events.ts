@@ -106,17 +106,17 @@ const deleted = decoded(MessageDeletedEvent, (event) =>
   ])
 );
 
-const HIDDEN_SUBTYPES: Readonly<Record<string, EventHandler>> = {
-  message_changed: wrapped,
-  message_replied: wrapped,
-  message_deleted: deleted,
-};
+const HIDDEN_SUBTYPES: ReadonlyMap<string, EventHandler> = new Map([
+  ["message_changed", wrapped],
+  ["message_replied", wrapped],
+  ["message_deleted", deleted],
+]);
 
 const handlerFor = (raw: unknown): EventHandler =>
   decodeEnvelope(raw).pipe(
     Option.map(
       (envelope) =>
-        HIDDEN_SUBTYPES[envelope.subtype ?? ""] ??
+        HIDDEN_SUBTYPES.get(envelope.subtype ?? "") ??
         (envelope.message === undefined ? posted : wrapped)
     ),
     Option.getOrElse(() => posted)

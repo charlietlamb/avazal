@@ -20,7 +20,7 @@ export function AgentPicker({
   readonly options: readonly AgentOption[];
   readonly value: AgentPick | null;
 }) {
-  const selected = options.find(({ id }) => id === value?.credentialId);
+  const selected = options.find(({ id }) => id === value?.connectionId);
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger

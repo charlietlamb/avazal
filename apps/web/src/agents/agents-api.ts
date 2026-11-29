@@ -1,12 +1,18 @@
 import {
-  type ConnectCredential,
-  CREDENTIALS_PATH,
-  CredentialView,
+  type AuthorizeInput,
+  ConnectInput,
+  Connection,
+} from "@avazal/schema/agents/connections/connection";
+import {
+  CONNECTIONS_PATH,
   captainsPath,
-} from "@avazal/schema/agents/runs/credentials-api";
+  OAUTH_PATH,
+} from "@avazal/schema/agents/connections/connections-api";
+import { Device } from "@avazal/schema/agents/devices/device";
+import { DEVICES_PATH } from "@avazal/schema/agents/devices/devices-api";
 import { Captain } from "@avazal/schema/agents/runs/harness";
 import type {
-  AgentCredentialId,
+  AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
 import {
@@ -43,24 +49,40 @@ export const cancelRun = async (id: AgentRunId) => {
 };
 
 export const fetchCredentials = (signal?: AbortSignal) =>
-  requestJson(Schema.Array(CredentialView), CREDENTIALS_PATH, { signal });
+  requestJson(Schema.Array(Connection), CONNECTIONS_PATH, { signal });
 
 export const fetchCaptains = (
-  credentialId: AgentCredentialId,
+  connectionId: AgentConnectionId,
   targetId: string,
   signal?: AbortSignal
 ) =>
   requestJson(
     Schema.Array(Captain),
-    `${captainsPath(credentialId)}?${new URLSearchParams({ targetId })}`,
+    `${captainsPath(connectionId)}?${new URLSearchParams({ targetId })}`,
     { signal }
   );
 
-export const connectCredential = (input: ConnectCredential) =>
-  requestJson(CredentialView, CREDENTIALS_PATH, jsonBody("POST", input));
+const encodeConnectInput = Schema.encodeSync(ConnectInput);
 
-export const removeCredential = async (id: AgentCredentialId) => {
-  await request(`${CREDENTIALS_PATH}/${encodeURIComponent(id)}`, {
+export const connectCredential = (input: ConnectInput) =>
+  requestJson(
+    Connection,
+    CONNECTIONS_PATH,
+    jsonBody("POST", encodeConnectInput(input))
+  );
+
+export const authorizeConnection = (input: AuthorizeInput) =>
+  requestJson(
+    Schema.Struct({ url: Schema.String }),
+    OAUTH_PATH,
+    jsonBody("POST", input)
+  );
+
+export const fetchDevices = (signal?: AbortSignal) =>
+  requestJson(Schema.Array(Device), DEVICES_PATH, { signal });
+
+export const removeCredential = async (id: AgentConnectionId) => {
+  await request(`${CONNECTIONS_PATH}/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
 };

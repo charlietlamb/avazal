@@ -4,13 +4,18 @@ import {
 } from "@avazal/schema/agents/runs/harness";
 import type { RunImage } from "@avazal/schema/agents/runs/image";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
-import { Chunk, Effect, Option, Redacted, Schema, Stream } from "effect";
-import type { Framed, Harness, HarnessClient, Requester } from "../harness";
+import { Chunk, Effect, Option, Schema, Stream } from "effect";
+import type {
+  Framed,
+  Harness,
+  Requester,
+  SessionHarnessClient,
+} from "../harness";
 import { vendorSetting } from "../harness-config";
 import { harnessError, unlessHidden } from "../harness-error";
 import { imageBytes } from "../image-blob";
 import { sseFrames } from "../sse-frames";
-import { type VendorHttp, vendorHttp } from "../vendor-http";
+import { bearer, type VendorHttp, vendorHttp } from "../vendor-http";
 import { captainAvatar } from "./capy-avatar";
 import { capyDecoder } from "./capy-events";
 import {
@@ -150,8 +155,8 @@ const uploadImages = (
 const capyClient = (
   api: VendorHttp,
   http: HttpClient.HttpClient
-): HarnessClient => {
-  const start: HarnessClient["start"] = Effect.fn("Capy.start")(
+): SessionHarnessClient => {
+  const start: SessionHarnessClient["start"] = Effect.fn("Capy.start")(
     function* (input) {
       if (input.targetId === null) {
         return yield* harnessError("rejected", "Pick a Capy project.");
@@ -348,7 +353,7 @@ const capyClient = (
 
 export const capy: Harness = {
   id: "capy",
-  connect: (key) =>
+  http: (token) =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient;
       return capyClient(
@@ -358,7 +363,8 @@ export const capy: Harness = {
             "CAPY_API_URL",
             "https://api.capy.ai/api/v1"
           ),
-          headers: { authorization: `Bearer ${Redacted.value(key)}` },
+          token,
+          authorize: bearer,
         }),
         http
       );
