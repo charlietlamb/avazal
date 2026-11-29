@@ -1,5 +1,8 @@
 import { expect } from "bun:test";
-import { Tracking } from "@avazal/ambient/services/assistant/tracking";
+import {
+  Tracking,
+  type TrackingLink,
+} from "@avazal/ambient/services/assistant/tracking";
 import {
   ChatAccounts,
   ChatAccountsLive,
@@ -17,13 +20,15 @@ import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
-import { claimAsk } from "../../src/assistant/claim-ask";
+import { claimAsk, linkAsk } from "../../src/assistant/claim-ask";
 
 const x = (value: string) => ExternalId.make(value);
 const CHANNEL = x("C0CLAIM");
 const MESSAGE = x("1.000100");
 
 const claims: [Member, MessageRef, boolean][] = [];
+const links: [MessageRef, TrackingLink][] = [];
+const ISSUE: TrackingLink = { linearIssueId: "ENG-7" };
 
 const RecordingTracking = Layer.succeed(
   Tracking,
@@ -33,7 +38,11 @@ const RecordingTracking = Layer.succeed(
         claims.push([actor, ref, signal]);
         return { ref, stage: "claimed", owner: actor.memberId, working: false };
       }),
-    link: () => Effect.die("unused"),
+    link: (ref, link) =>
+      Effect.sync(() => {
+        links.push([ref, link]);
+        return { ref, stage: "open", working: false };
+      }),
     list: () => Effect.succeed([]),
     shipped: () => Effect.die("unused"),
     startRun: () => Effect.die("unused"),
@@ -170,5 +179,39 @@ it.live(ClaimTestLive, 60_000)("claimAsk", (it) => {
       );
       expect(claims).toEqual([]);
     })
+  );
+
+  it.effect("links for a member of the ask's conversation", () =>
+    Effect.gen(function* () {
+      const { owner, ask } = yield* team("link-member");
+      links.length = 0;
+
+      yield* linkAsk(owner, ask, ISSUE);
+
+      expect(links).toEqual([
+        [
+          { source: "chat", conversationId: ask.conversationId, id: MESSAGE },
+          ISSUE,
+        ],
+      ]);
+    })
+  );
+
+  it.effect(
+    "refuses a link from a teammate outside the conversation or another organization",
+    () =>
+      Effect.gen(function* () {
+        const { bystander, ask } = yield* team("link-home");
+        const { owner: stranger } = yield* team("link-away");
+        links.length = 0;
+
+        expect(yield* refused(linkAsk(bystander, ask, ISSUE))).toBe(
+          "TrackingNotFound"
+        );
+        expect(yield* refused(linkAsk(stranger, ask, ISSUE))).toBe(
+          "TrackingNotFound"
+        );
+        expect(links).toEqual([]);
+      })
   );
 });

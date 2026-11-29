@@ -122,6 +122,32 @@ describe("tracking.claim and tracking.send payloads", () => {
     ).toBe(true);
   });
 
+  test.each([
+    "https://github.com.evil.test/acme/api/pull/1",
+    "http://github.com/acme/api/pull/1",
+    "https://github.com/acme/api/issues/1",
+    "javascript:alert(1)//https://github.com/acme/api/pull/1",
+    `https://github.com/acme/api/pull/1/${"x".repeat(2048)}`,
+  ])("link refuses a forged pull request url %#", (url) => {
+    expect(
+      Either.isLeft(
+        Schema.decodeUnknownEither(TrackingLinkInput)({
+          conversationId,
+          messageId: "1.2",
+          link: { _tag: "PullRequest", url },
+        })
+      )
+    ).toBe(true);
+  });
+
+  test("link takes no actor, so the caller is always the authenticated member", () => {
+    expect(Object.keys(TrackingLinkInput.fields).toSorted()).toEqual([
+      "conversationId",
+      "link",
+      "messageId",
+    ]);
+  });
+
   test("send needs a draft id", () => {
     expect(
       Either.isLeft(

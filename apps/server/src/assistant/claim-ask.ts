@@ -1,4 +1,7 @@
-import { Tracking } from "@avazal/ambient/services/assistant/tracking";
+import {
+  Tracking,
+  type TrackingLink,
+} from "@avazal/ambient/services/assistant/tracking";
 import { viewerOf } from "@avazal/chat/repositories/db/viewer";
 import { Database } from "@avazal/db/client";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
@@ -50,6 +53,15 @@ export const claimAsk = (
       tracking.claim(actor, message, options)
     )
   ).pipe(Effect.withSpan("Assistant.claimAsk"));
+
+export const linkAsk = (
+  actor: Member,
+  ref: ChatMessageRef,
+  link: TrackingLink
+) =>
+  asViewer(actor, ref, (message) =>
+    Effect.flatMap(Tracking, (tracking) => tracking.link(message, link))
+  ).pipe(Effect.withSpan("Assistant.linkAsk"));
 
 export const startAsk = (
   actor: Member,
