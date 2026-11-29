@@ -3,7 +3,7 @@ import { AgentPick } from "../../agents/runs/run";
 import { Weekday } from "../../calendar/scheduling";
 import { ConversationId, ExternalId } from "../../chat/ids";
 import { ClockTime } from "../../chat/messages/saved";
-import { Filter } from "../../filters/filter";
+import { Filter, isBlankText } from "../../filters/filter";
 import { TriggerId } from "./trigger-id";
 
 export const TriggerScope = Schema.Literal("team", "personal");
@@ -136,6 +136,11 @@ const TriggerFields = Schema.Struct({
 });
 
 export const TriggerDraft = TriggerFields.pipe(
+  Schema.filter(
+    ({ when }) =>
+      !conditionsOf(when).some(({ op }) => isBlankText(op)) ||
+      "A condition that looks for text needs some text."
+  ),
   Schema.filter(
     ({ scope, when }) =>
       scope === "personal" ||
