@@ -6,12 +6,16 @@ import { prefetchCanvasTab, prefetchListTab } from "@/chat/tabs/tab-prefetch";
 import type { ConversationPanel } from "@/chat/view/chat-view";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { preloadRichEditor } from "@/documents/editor/editor-preload";
+import { preloadPanes } from "@/panes/lazy-panes";
 
 export const useTabWarmup = (conversationId: ConversationId) => {
   const queryClient = useQueryClient();
   const backend = useSurfacesBackend();
   const { capabilities, workspaceId } = useChatDirectory();
   return (panel: ConversationPanel) => {
+    if (panel.kind !== "messages") {
+      preloadPanes();
+    }
     if (panel.kind === "files") {
       queryClient
         .prefetchQuery(

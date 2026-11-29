@@ -76,7 +76,10 @@ export const ingestFollowUps = Effect.gen(function* () {
           })
         );
         if (Option.isSome(page)) {
-          yield* chatStore.apply(workspace.id, page.value.changes);
+          yield* chatStore.apply(workspace.id, page.value.changes, {
+            accounts,
+            organizationId: workspace.organizationId,
+          });
           yield* members.afterApply(workspace.id, page.value.changes);
           return true;
         }
@@ -124,6 +127,7 @@ export const ingestFollowUps = Effect.gen(function* () {
           fetchConversation(workspace, accounts, conversationId),
         { discard: true }
       );
+      return known;
     });
 
   const reconcileAll = (workspace: SyncWorkspace) =>

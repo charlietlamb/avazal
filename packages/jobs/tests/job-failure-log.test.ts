@@ -66,3 +66,69 @@ test("a job that fails to decode logs the error tag, not the payload", async () 
   expect(logged).toContain("failure=ParseError");
   expect(logged).not.toContain("canary");
 });
+
+const logsFrom = (
+  body: string,
+  handle: () => Effect.Effect<Outcome, unknown>,
+  until: string
+) =>
+  Effect.gen(function* () {
+    const lines: string[] = [];
+    const seen = yield* Deferred.make<void>();
+    const capture = Logger.map(Logger.logfmtLogger, (line) => {
+      lines.push(line);
+      if (line.includes(until)) {
+        Deferred.unsafeDone(seen, Effect.void);
+      }
+    });
+    const client = new SQSClient({ region: "us-east-2" });
+    let delivered = false;
+    spyOn(client, "send").mockImplementation((command: object) => {
+      if (command instanceof ReceiveMessageCommand && !delivered) {
+        delivered = true;
+        return Promise.resolve({
+          Messages: [{ ...canaryMessage, Body: body }],
+        });
+      }
+      return Promise.resolve({ Messages: [] });
+    });
+    const queue = yield* makeJobQueue(client, {
+      batchSize: 1,
+      concurrency: 1,
+      queueUrl: "http://127.0.0.1:4566/000000000000/test",
+      visibilityTimeoutSeconds: 60,
+      waitTimeSeconds: 0,
+    });
+    const consumer = yield* Effect.fork(
+      queue
+        .consume(handle)
+        .pipe(Effect.provide(Logger.replace(Logger.defaultLogger, capture)))
+    );
+    yield* Deferred.await(seen);
+    yield* Fiber.interrupt(consumer);
+    return lines.join("\n");
+  }).pipe(Effect.runPromise);
+
+test("a failed job logs its job tag and the defect", async () => {
+  const logged = await logsFrom(
+    JSON.stringify({ _tag: "ChatSweep" }),
+    () => Effect.die(new Error("sweep exploded")),
+    "job failed"
+  );
+  expect(logged).toContain("job=ChatSweep");
+  expect(logged).toContain("failure=defect:Error");
+  expect(logged).toContain("sweep exploded");
+});
+
+test("logs written while handling a job carry its job tag", async () => {
+  const logged = await logsFrom(
+    JSON.stringify({ _tag: "ChatHistoryStep", accountId: "canary-payload" }),
+    () =>
+      Effect.logInfo("job deferred, rate limited").pipe(
+        Effect.as(Outcome.Done())
+      ),
+    "job deferred"
+  );
+  expect(logged).toContain("job=ChatHistoryStep");
+  expect(logged).not.toContain("canary");
+});

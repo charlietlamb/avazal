@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { Risk } from "../../public/rpc";
+import { Risk } from "../../public/risk";
 import { Delivery } from "./harness";
 import { AgentRunId } from "./ids";
 import { RunImage } from "./image";

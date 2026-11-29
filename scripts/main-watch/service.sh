@@ -53,6 +53,7 @@ status() {
   [[ -f "$state/restart" ]] && echo "restart pending: Avazal was in front"
   [[ -f "$state/failed-build" ]] && echo "build failed at: $(cut -c1-9 "$state/failed-build")"
   [[ -f "$state/failed-deploy" ]] && echo "deploy failed at: $(cut -c1-9 "$state/failed-deploy")"
+  [[ -f "$state/deploy-note" ]] && echo "deploy:          $(cat "$state/deploy-note")"
   [[ -d "$tick_lock" ]] && echo "running now:     pid $(cat "$tick_lock/pid" 2>/dev/null)"
   echo "--- last log lines"
   tail -n 8 "$log_file" 2>/dev/null || true
@@ -68,15 +69,21 @@ retry() {
   run
 }
 
+deploy() {
+  rm -f "$state/failed-deploy"
+  MAIN_WATCH_FORCE=1 run
+}
+
 case "${1:-status}" in
   install) install ;;
   uninstall) uninstall ;;
   status) status ;;
   run) run ;;
   retry) retry ;;
+  deploy) deploy ;;
   logs) tail -n "${2:-60}" "$log_file" ;;
   *)
-    echo "Usage: bun main:watch [install|uninstall|status|run|retry|logs]" >&2
+    echo "Usage: bun main:watch [install|uninstall|status|run|retry|deploy|logs]" >&2
     exit 1
     ;;
 esac

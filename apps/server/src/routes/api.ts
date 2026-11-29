@@ -7,6 +7,7 @@ import {
 } from "@effect/platform";
 import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
+import { makeHeavyGate } from "../http/heavy-gate";
 import { serverTiming } from "../http/server-timing";
 import { makeMcpHandler } from "../public/mcp/mcp-handler";
 import { makePublicApp } from "../public/public-api";
@@ -138,8 +139,11 @@ const isPublicPath = (pathname: string) => PUBLIC_PATH.test(pathname);
 
 export const makeApiHandler = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
+  const heavyGate = yield* makeHeavyGate();
   const dashboard = yield* Effect.gen(function* () {
-    const app = errorEnvelope(serverTiming(yield* HttpApiBuilder.httpApp));
+    const app = errorEnvelope(
+      serverTiming(heavyGate(yield* HttpApiBuilder.httpApp))
+    );
     const runtime =
       yield* Effect.runtime<HttpRouter.HttpRouter.DefaultServices>();
     return {

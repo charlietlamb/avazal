@@ -4,7 +4,7 @@ set -u
 SKIP_BUILD=0
 RUN_BUILD=1
 
-NON_WEB_PATHS='^(docs/|apps/server/|apps/desktop/|apps/web/e2e/|apps/web/tests/|infra/|scripts/|\.claude/|\.agents/|packages/(slack-fake|gmail-fake|testing)/|packages/[^/]+/tests/)|\.md$|\.test\.tsx?$'
+source "$(dirname "${BASH_SOURCE[0]}")/../workspace-paths/changed.sh"
 
 case "${VERCEL_GIT_COMMIT_REF:-}" in
   devin/* | charlie/*)
@@ -21,12 +21,12 @@ if [ -z "$previous" ] || ! git cat-file -e "$previous^{commit}" 2>/dev/null; the
   exit "$RUN_BUILD"
 fi
 
-if ! changed="$(git diff --name-only "$previous" HEAD)"; then
+if ! changed="$(changed_paths web "$previous" HEAD)"; then
   echo "Could not compare with $previous; building"
   exit "$RUN_BUILD"
 fi
 
-if [ -n "$changed" ] && ! echo "$changed" | grep -qvE "$NON_WEB_PATHS"; then
+if [ -z "$changed" ]; then
   echo "No web changes since $previous; skipping the build"
   exit "$SKIP_BUILD"
 fi

@@ -1,12 +1,18 @@
-import type { Access } from "@avazal/schema/agents/connections/access";
+import type {
+  Access,
+  ConnectionAccessKind,
+} from "@avazal/schema/agents/connections/access";
 import { Connection } from "@avazal/schema/agents/connections/connection";
 import {
   CONNECTIONS_PATH,
   OAUTH_PATH,
 } from "@avazal/schema/agents/connections/connections-api";
+import { Device } from "@avazal/schema/agents/devices/device";
+import { DEVICES_PATH } from "@avazal/schema/agents/devices/devices-api";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
+import { routesOf } from "@avazal/schema/agents/runs/routes";
 import { RunView } from "@avazal/schema/agents/runs/run";
 import {
   RUNS_PATH,
@@ -36,16 +42,27 @@ export const openConnect = async (page: Page) => {
   return page.getByRole("dialog");
 };
 
-export const routeRow = (page: Page, route: string) =>
-  page.getByRole("dialog").locator(`[data-route="${route}"]`);
+export const chooseRoute = async (
+  page: Page,
+  harness: HarnessId,
+  access?: ConnectionAccessKind
+) => {
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("combobox", { name: "Agent" }).click();
+  await page
+    .getByRole("option", { name: HARNESS_INFO[harness].name, exact: true })
+    .click();
+  if (access !== undefined && routesOf(harness).length > 1) {
+    await dialog.locator(`[data-route="${harness}.${access}"]`).click();
+  }
+  return dialog;
+};
 
 export const connectFakeAgent = async (page: Page) => {
   await page.goto("/agents");
   await removeAllKeys(page);
-  const connect = await openConnect(page);
-  await routeRow(page, "capy.key")
-    .getByRole("button", { name: "Add key" })
-    .click();
+  await openConnect(page);
+  const connect = await chooseRoute(page, "capy");
   await connect.getByLabel("API key").fill("fake_e2e_key_1234");
   await connect.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(connect).toHaveCount(0);
@@ -80,6 +97,15 @@ export const serveConnections = (
   page.route(`**${CONNECTIONS_PATH}`, (route) =>
     route.request().method() === "GET"
       ? route.fulfill({ json: list().map((item) => encodeConnection(item)) })
+      : route.fallback()
+  );
+
+const encodeDevice = Schema.encodeSync(Device);
+
+export const serveDevices = (page: Page, list: readonly Device[]) =>
+  page.route(`**${DEVICES_PATH}`, (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({ json: list.map((item) => encodeDevice(item)) })
       : route.fallback()
   );
 

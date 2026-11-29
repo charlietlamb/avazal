@@ -1,4 +1,6 @@
+import { routeCopy } from "@avazal/schema/agents/connections/route-copy";
 import { DEVICES_PATH } from "@avazal/schema/agents/devices/devices-api";
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { AgentDeviceId, AgentRunId } from "@avazal/schema/agents/runs/ids";
 import {
   CONNECTABLE,
@@ -9,30 +11,25 @@ import type { RunView } from "@avazal/schema/agents/runs/run";
 import { expect, type Page, test } from "@playwright/test";
 import { Option } from "effect";
 import {
+  chooseRoute,
   connection,
   encodeConnection,
   openConnect,
   removeAllKeys,
-  routeRow,
   SIGN_IN_URL,
   serveConnections,
+  serveDevices,
   serveRuns,
   serveSignIn,
 } from "../agents";
-
-const [GROUPED, SINGLE] = [
-  CONNECTABLE.filter((harness) => routesOf(harness).length > 1),
-  CONNECTABLE.filter((harness) => routesOf(harness).length === 1),
-];
-
-const BEST_FIRST = [...GROUPED, ...SINGLE].flatMap((harness) =>
-  routesOf(harness).map((access) => `${harness}.${access}`)
-);
 
 const FIRE_URL =
   "https://api.anthropic.com/v1/claude_code/routines/trig_e2e/fire";
 
 const MAC_NAME = "E2E MacBook";
+
+const LONG_MAC_NAME =
+  "Charlie's MacBook Pro 16-inch (2024) · Studio desk by the window";
 
 const device = (online: boolean) =>
   ({
@@ -45,6 +42,31 @@ const device = (online: boolean) =>
     online,
     lastSeenAt: new Date(),
   }) as const;
+
+const mac = (online: boolean, name = MAC_NAME) => ({
+  id: AgentDeviceId.make("adev_e2e"),
+  name,
+  online,
+  lastSeenAt: new Date(Date.now() - 3_600_000),
+  clis: [
+    {
+      cli: "claude" as const,
+      version: "2.1.4",
+      signedIn: true,
+      account: "e2e@avazal.com",
+      plan: "Max",
+      targets: [{ id: "acme/demo", label: "acme/demo" }],
+    },
+    {
+      cli: "codex" as const,
+      version: "0.40.0",
+      signedIn: false,
+      account: null,
+      plan: null,
+      targets: [],
+    },
+  ],
+});
 
 const LIVE_ROUTES = CONNECTABLE.flatMap((harness) =>
   routesOf(harness).map((access) => ({
@@ -94,22 +116,46 @@ for (const theme of ["light", "dark"] as const) {
       await removeAllKeys(page);
     });
 
-    test(`Connect an agent lists every route best first and a key connects · ${theme}`, async ({
+    test(`the dropdown lists every agent in ROUTES order with its routes best first · ${theme}`, async ({
       page,
     }, info) => {
       const dialog = await openConnect(page);
       await expect(
         dialog.getByRole("heading", { name: "Connect an agent" })
       ).toBeVisible();
-      expect(await routesOnScreen(page)).toEqual(BEST_FIRST);
-      await page.screenshot({ path: info.outputPath(`routes-${theme}.png`) });
+      await page.screenshot({ path: info.outputPath(`dialog-${theme}.png`) });
+      await dialog.getByRole("combobox", { name: "Agent" }).click();
+      await expect(page.getByRole("option")).toHaveText(
+        CONNECTABLE.map(
+          (harness) => new RegExp(`${HARNESS_INFO[harness].name}$`)
+        )
+      );
+      await page.screenshot({
+        path: info.outputPath(`agent-menu-${theme}.png`),
+      });
+      await page.keyboard.press("Escape");
 
-      await routeRow(page, "capy.key")
-        .getByRole("button", { name: "Add key" })
-        .click();
-      await expect(
-        dialog.getByRole("heading", { name: "Connect Capy" })
-      ).toBeVisible();
+      for (const harness of CONNECTABLE) {
+        await chooseRoute(page, harness);
+        const routes = routesOf(harness);
+        expect(await routesOnScreen(page)).toEqual(
+          routes.length > 1
+            ? routes.map((access) => `${harness}.${access}`)
+            : []
+        );
+        if (routes.length > 1) {
+          await expect(
+            dialog.locator(`[data-route="${harness}.${routes[0]}"]`)
+          ).toHaveAttribute("aria-pressed", "true");
+        }
+      }
+    });
+
+    test(`a key connects from the dialog · ${theme}`, async ({
+      page,
+    }, info) => {
+      await openConnect(page);
+      const dialog = await chooseRoute(page, "capy");
       await dialog.getByLabel("API key").fill("fake_e2e_key_1234");
       await page.screenshot({ path: info.outputPath(`key-${theme}.png`) });
       await dialog
@@ -142,13 +188,8 @@ for (const theme of ["light", "dark"] as const) {
         saved = true;
         return route.fulfill({ json: encodeConnection(routine) });
       });
-      const dialog = await openConnect(page);
-      await routeRow(page, "claude.routine")
-        .getByRole("button", { name: "Paste" })
-        .click();
-      await expect(
-        dialog.getByRole("heading", { name: "Connect a Claude Code routine" })
-      ).toBeVisible();
+      await openConnect(page);
+      const dialog = await chooseRoute(page, "claude", "routine");
       const connect = dialog.getByRole("button", {
         name: "Connect",
         exact: true,
@@ -170,9 +211,6 @@ for (const theme of ["light", "dark"] as const) {
       await expect(
         page.locator("[data-credential]").getByText("Routine · E2E")
       ).toBeVisible();
-      await page.screenshot({
-        path: info.outputPath(`routine-connected-${theme}.png`),
-      });
     });
 
     test(`Hoplite OAuth opens sign-in, waits, then shows the account · ${theme}`, async ({
@@ -186,13 +224,14 @@ for (const theme of ["light", "dark"] as const) {
       let signedIn = false;
       await serveConnections(page, () => (signedIn ? [granted] : []));
       await serveSignIn(page);
-      const dialog = await openConnect(page);
+      await openConnect(page);
+      const dialog = await chooseRoute(page, "hoplite", "oauth");
+      await page.screenshot({ path: info.outputPath(`oauth-${theme}.png`) });
       const popup = page.waitForEvent("popup");
-      await routeRow(page, "hoplite.oauth")
-        .getByRole("button", { name: "Sign in ↗" })
+      await dialog
+        .getByRole("button", { name: routeCopy("hoplite", "oauth").action })
         .click();
-      const tab = await popup;
-      await expect(tab).toHaveURL(SIGN_IN_URL);
+      await expect(await popup).toHaveURL(SIGN_IN_URL);
       await page.bringToFront();
       await expect(dialog.getByText("Waiting for Hoplite")).toBeVisible();
       await expect(
@@ -211,7 +250,23 @@ for (const theme of ["light", "dark"] as const) {
       });
     });
 
-    test(`a broken connection reconnects from settings · ${theme}`, async ({
+    test(`the page is one line and a button when nothing is connected · ${theme}`, async ({
+      page,
+    }, info) => {
+      await serveConnections(page, () => []);
+      await serveDevices(page, []);
+      await page.goto("/settings/coding-agents");
+      await expect(page.getByText("No agents connected yet.")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Connect an agent" })
+      ).toHaveCount(1);
+      await expect(page.locator("[data-credential]")).toHaveCount(0);
+      await page.screenshot({
+        path: info.outputPath(`page-empty-${theme}.png`),
+      });
+    });
+
+    test(`a broken connection reconnects through the preselected dialog · ${theme}`, async ({
       page,
     }, info) => {
       const expired = connection(
@@ -225,28 +280,97 @@ for (const theme of ["light", "dark"] as const) {
       const row = page.locator(`[data-credential="${expired.id}"]`);
       await expect(row.getByText("Sign-in expired")).toBeVisible();
       await page.screenshot({
-        path: info.outputPath(`broken-row-${theme}.png`),
+        path: info.outputPath(`page-broken-${theme}.png`),
       });
 
       await row.getByRole("button", { name: "Reconnect" }).click();
       const dialog = page.getByRole("dialog");
-      await expect(dialog.getByText("Hoplite sign-in expired")).toBeVisible();
+      await expect(
+        dialog.getByRole("combobox", { name: "Agent" })
+      ).toContainText("Hoplite");
+      await expect(
+        dialog.locator('[data-route="hoplite.oauth"]')
+      ).toHaveAttribute("aria-pressed", "true");
       await page.screenshot({
         path: info.outputPath(`broken-dialog-${theme}.png`),
       });
       const popup = page.waitForEvent("popup");
-      await dialog.getByRole("button", { name: "Reconnect ↗" }).click();
+      await dialog
+        .getByRole("button", { name: routeCopy("hoplite", "oauth").action })
+        .click();
       await expect(await popup).toHaveURL(SIGN_IN_URL);
       await page.bringToFront();
       await expect(dialog.getByText("Waiting for Hoplite")).toBeVisible();
+    });
+
+    test(`an offline Mac keeps its tools and the dialog waits for it · ${theme}`, async ({
+      page,
+    }, info) => {
+      await serveConnections(page, () => [connection("claude", device(false))]);
+      await serveDevices(page, [mac(false)]);
+      await page.goto("/settings/coding-agents");
+      const computer = page.locator("[data-device=adev_e2e]");
+      await expect(computer).toContainText("Offline");
+      await expect(page.locator("[data-device-cli=claude]")).toContainText(
+        "Signed in"
+      );
+      await expect(page.locator("[data-device-cli=codex]")).toContainText(
+        "Signed out"
+      );
+      await page.screenshot({
+        path: info.outputPath(`page-mac-offline-${theme}.png`),
+      });
+
+      const dialog = await openConnect(page);
+      await expect(dialog.getByText("Waiting for your Mac")).toBeVisible();
+      await expect(dialog.getByText(`${MAC_NAME} is offline`)).toBeVisible();
+      await page.screenshot({
+        path: info.outputPath(`device-offline-${theme}.png`),
+      });
+    });
+
+    test(`many connections and a long Mac name wrap without truncating · ${theme}`, async ({
+      page,
+    }, info) => {
+      await serveConnections(page, () => [
+        connection("claude", device(true)),
+        connection("claude", { _tag: "Routine", routineId: "trig_e2e" }),
+        connection("codex", { _tag: "Key", hint: "••••c0d3" }),
+        connection(
+          "cursor",
+          { _tag: "Key", hint: "••••a11e" },
+          { shared: true }
+        ),
+        connection("devin", { _tag: "Key", hint: "••••d3v1" }),
+        connection("capy", { _tag: "Key", hint: "••••b7e1" }),
+        connection("hoplite", {
+          _tag: "OAuth",
+          scopes: ["runs"],
+          expiresAt: new Date(Date.now() + 3_600_000),
+        }),
+      ]);
+      await serveDevices(page, [mac(true, LONG_MAC_NAME)]);
+      await page.goto("/settings/coding-agents");
+      await expect(page.locator("[data-credential]")).toHaveCount(7);
+      const name = page
+        .locator("[data-device=adev_e2e]")
+        .getByText(LONG_MAC_NAME);
+      await expect(name).toBeVisible();
+      expect(
+        await name.evaluate((node) => node.scrollWidth <= node.clientWidth)
+      ).toBe(true);
+      await page.screenshot({
+        fullPage: true,
+        path: info.outputPath(`page-many-${theme}.png`),
+      });
     });
 
     test(`the picker shows each route and an offline Mac falls back · ${theme}`, async ({
       page,
     }, info) => {
       const capy = connection("capy", { _tag: "Key", hint: "••••b7e1" });
-      const mac = connection("claude", device(false));
-      await serveConnections(page, () => [mac, capy]);
+      const linked = connection("claude", device(false));
+      await serveConnections(page, () => [linked, capy]);
       await page.goto("/agents");
       const prompt = page.locator("#prompt");
       await prompt.fill("fix invite links");
@@ -303,14 +427,12 @@ for (const theme of ["light", "dark"] as const) {
           }),
         [DEVICES_PATH, MAC_NAME] as const
       );
-      const dialog = await openConnect(page);
-      await routeRow(page, "claude.device")
-        .getByRole("button", { name: "Connect" })
-        .click();
-      const mac = dialog.locator("[data-device=adev_e2e]");
-      await expect(mac).toContainText("2.1.4 · signed in · Max");
+      await openConnect(page);
+      const dialog = await chooseRoute(page, "claude", "device");
+      const linked = dialog.locator("[data-device=adev_e2e]");
+      await expect(linked).toContainText("2.1.4 · signed in · Max");
       await page.screenshot({ path: info.outputPath(`device-${theme}.png`) });
-      await mac.getByRole("button", { name: "Connect" }).click();
+      await linked.getByRole("button", { name: "Connect" }).click();
       await expect(dialog).toHaveCount(0);
       const row = page.locator("[data-credential]");
       await expect(row).toContainText(`Your plan · ${MAC_NAME}`);
@@ -325,7 +447,7 @@ for (const theme of ["light", "dark"] as const) {
 
     test(`a live run offers follow-ups only where its route takes them · ${theme}`, async ({
       page,
-    }, info) => {
+    }) => {
       await serveRuns(page, LIVE_ROUTES.map(liveRun));
       for (const route of LIVE_ROUTES) {
         const run = liveRun(route);
@@ -336,11 +458,6 @@ for (const theme of ["light", "dark"] as const) {
         await expect(page.getByLabel("Message the agent")).toHaveCount(
           route.followUps ? 1 : 0
         );
-        if (route.access === "routine") {
-          await page.screenshot({
-            path: info.outputPath(`link-run-${theme}.png`),
-          });
-        }
       }
     });
   });
