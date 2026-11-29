@@ -1,5 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import {
+  accessRequest,
   account,
   member,
   memberDeparture,
@@ -94,6 +95,20 @@ export const findUser = async (db: Reader, userId: string) => {
     .from(user)
     .where(eq(user.id, userId));
   return row;
+};
+
+export const accessApproved = async (db: Reader, userId: string) => {
+  const [row] = await db
+    .select({ id: accessRequest.id })
+    .from(accessRequest)
+    .where(
+      and(
+        eq(accessRequest.userId, userId),
+        eq(accessRequest.status, "approved")
+      )
+    )
+    .limit(1);
+  return row !== undefined;
 };
 
 export const signsInOnlyWith = async (
