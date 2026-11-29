@@ -102,7 +102,9 @@ export const TriggerNoticesLive = Layer.effect(
           Effect.catchTag("BudgetExceeded", () =>
             Effect.logWarning("trigger notice over budget")
           ),
-          Effect.orDie
+          Effect.catchTag("JobQueueError", (error) =>
+            Effect.logError("trigger notice not enqueued", error)
+          )
         );
     });
 
