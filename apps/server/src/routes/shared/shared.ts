@@ -9,7 +9,7 @@ import {
   type SharedVisitor,
 } from "@avazal/schema/shared/api";
 import { HttpApiBuilder } from "@effect/platform";
-import { Duration, Effect, Fiber, Layer, Option, Record } from "effect";
+import { Clock, Duration, Effect, Fiber, Layer, Option, Record } from "effect";
 import { makeMemberOf, makeSignedIn } from "../authentication";
 import { answered } from "../chat/chat-errors";
 import type { SharedReach } from "./shared-access";
@@ -47,6 +47,7 @@ const LISTS_CONSENT = new ChatRejected({
 
 const LIVE_READ_BUDGET = Duration.millis(500);
 const LIVE_READ_ROWS = 300;
+const SNAPSHOT_FRESH = Duration.minutes(5);
 
 const connected = (reach: SharedReach) =>
   Option.exists(reach.seat, (seat) => seat.connected);
@@ -98,7 +99,12 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             const complete = Option.isSome(synced.syncedAt);
             const tooLargeToReadLive =
               synced.source.tasks.length > LIVE_READ_ROWS;
-            if (!complete || tooLargeToReadLive) {
+            const now = yield* Clock.currentTimeMillis;
+            const fresh = Option.exists(
+              synced.syncedAt,
+              (at) => now - at.getTime() < Duration.toMillis(SNAPSHOT_FRESH)
+            );
+            if (!complete || (tooLargeToReadLive && !fresh)) {
               yield* objects.snapshot(reach);
             }
             if (!connected(reach) || (complete && tooLargeToReadLive)) {
@@ -116,6 +122,11 @@ export const SharedListsApiLive = HttpApiBuilder.group(
               ),
               Effect.catchTag("WriteNotFound", () =>
                 Effect.succeed(synced.source)
+              ),
+              Effect.catchTag("Rejected", (error) =>
+                complete && error.reconnect !== true
+                  ? Effect.succeed(synced.source)
+                  : Effect.fail(error)
               ),
               answered("SharedListsApi.slackTasks")
             );

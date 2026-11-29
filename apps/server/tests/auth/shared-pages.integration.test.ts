@@ -8,6 +8,7 @@ import { Database } from "@avazal/db/client";
 import {
   chatFile,
   chatMember,
+  chatRateBudget,
   member,
   memberDeparture,
 } from "@avazal/db/schema";
@@ -16,7 +17,7 @@ import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspa
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
-import { and, eq } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 import { Effect } from "effect";
 import { type ApiCall, apiClient } from "../api-client";
 import { ChatApiHarness } from "../chat/chat-read-harness";
@@ -471,6 +472,34 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
           setup.item,
         ]);
         expect(elapsed).toBeLessThan(1500);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SP-20 a connected member gets the synced rows while Slack rate-limits the list read",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sp20limited");
+        yield* setup.fake.rateLimit("slackLists.items.list", "1 minute", {
+          calls: 1,
+        });
+
+        const read = yield* setup
+          .call(`/v1/shared/lists/${setup.list}/tasks`)
+          .pipe(
+            Effect.ensuring(
+              Effect.promise(() =>
+                setup.db
+                  .delete(chatRateBudget)
+                  .where(like(chatRateBudget.bucket, "%:slackLists.items.list"))
+              )
+            )
+          );
+
+        expect(read.status).toBe(200);
+        expect(read.body.tasks.map((task: { id: string }) => task.id)).toEqual([
+          setup.item,
+        ]);
       }).pipe(Effect.scoped)
   );
 
