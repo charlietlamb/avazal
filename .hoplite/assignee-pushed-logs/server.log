@@ -1,0 +1,11 @@
+timestamp=2026-11-29T20:59:58.187Z level=WARN fiber=#31 message="dev sandbox enabled"
+timestamp=2026-11-29T20:59:58.193Z level=WARN fiber=#18 message="Context.dev is not configured, workspaces are not branded"
+timestamp=2026-11-29T20:59:58.195Z level=WARN fiber=#47 message="Autumn is not configured, usage is not tracked"
+2026-11-29T20:59:58.219Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+timestamp=2026-11-29T20:59:58.385Z level=INFO fiber=#270 message="ai worker polling"
+timestamp=2026-11-29T20:59:58.385Z level=INFO fiber=#271 message="outbox worker polling"
+timestamp=2026-11-29T20:59:58.386Z level=INFO fiber=#273 message="gmail pull subscriber disabled"
+timestamp=2026-11-29T20:59:58.394Z level=INFO fiber=#269 message="worker polling"
+timestamp=2026-11-29T20:59:58.499Z level=INFO fiber=#249 message="server listening on http://127.0.0.1:38745"
+timestamp=2026-11-29T21:00:07.504Z level=INFO fiber=#407 message="test org seeded" accountId=macc_brc8qb4ssvftnnxgng4s organizationId=org_m6frsxszn7q43nkb2n9k threads=50
+timestamp=2026-11-29T21:00:23.841Z level=INFO fiber=#2443 message="server stopped"
