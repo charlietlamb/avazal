@@ -1,88 +1,106 @@
 import { describe, expect, test } from "bun:test";
-import type { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
+import { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
 import { Weekday } from "@avazal/schema/calendar/scheduling";
-import { DateTime, Duration, Either, FastCheck } from "effect";
+import { assertProperty, propertyTimeout } from "@avazal/testing/property/runs";
 import {
-  dayIndex,
-  nextSlot,
-  spreadSeconds,
-} from "../src/domain/triggers/schedule";
-
-const ZONES = [
-  "UTC",
-  "America/New_York",
-  "America/Los_Angeles",
-  "America/Sao_Paulo",
-  "Europe/London",
-  "Europe/Berlin",
-  "Asia/Kathmandu",
-  "Asia/Kolkata",
-  "Asia/Tokyo",
-  "Australia/Lord_Howe",
-  "Australia/Adelaide",
-  "Pacific/Chatham",
-  "Antarctica/Troll",
-] as const;
+  DST_TRANSITIONS_2026,
+  DST_ZONES,
+  instant2026,
+  instantNearTransition,
+  localTime,
+  weekdays,
+  zone,
+} from "@avazal/testing/property/zones";
+import { DateTime, Duration, Either, FastCheck, Schema } from "effect";
+import { nextSlot, spreadSeconds } from "../src/domain/triggers/schedule";
 
 const LOOKBACK = Duration.toMillis(Duration.hours(3));
 
-const pad = (value: number) => String(value).padStart(2, "0");
+const decodeWhen = Schema.decodeUnknownSync(ScheduleWhen);
 
-const scheduleArbitrary = FastCheck.record({
-  days: FastCheck.tuple(
-    FastCheck.constantFrom(...Weekday.literals),
-    FastCheck.subarray([...Weekday.literals])
-  ).map(([first, rest]): readonly [Weekday, ...Weekday[]] => [first, ...rest]),
-  hours: FastCheck.integer({ min: 0, max: 23 }),
-  minutes: FastCheck.integer({ min: 0, max: 59 }),
-  zone: FastCheck.constantFrom(...ZONES),
-  after: FastCheck.date({
-    min: new Date("2020-01-01T00:00:00Z"),
-    max: new Date("2035-12-31T00:00:00Z"),
-    noInvalidDate: true,
-  }),
-});
+const minutesOf = (at: string) => {
+  const [hours = 0, minutes = 0] = at.split(":").map(Number);
+  return hours * 60 + minutes;
+};
 
-const localOf = (date: Date, zone: DateTime.TimeZone) =>
-  DateTime.unsafeMakeZoned(date, { timeZone: zone });
+const localOf = (date: Date, timeZone: DateTime.TimeZone) =>
+  DateTime.unsafeMakeZoned(date, { timeZone });
 
 describe("nextSlot properties", () => {
-  test("SC-01: the next slot is after `after`, on a listed day, at `at` or the DST-shifted time", () => {
-    FastCheck.assert(
-      FastCheck.property(
-        scheduleArbitrary,
-        ({ days, hours, minutes, zone, after }) => {
-          const when: ScheduleWhen = {
-            _tag: "Schedule",
-            days,
-            at: `${pad(hours)}:${pad(minutes)}`,
-            reads: [],
-          };
-          const timeZone = DateTime.zoneUnsafeMakeNamed(zone);
-          const slot = Either.getOrThrow(nextSlot(when, timeZone, after));
-          const local = localOf(slot, timeZone);
-          const parts = DateTime.toParts(local);
-          const shift =
-            DateTime.zonedOffset(local) -
-            DateTime.zonedOffset(
-              localOf(new Date(slot.getTime() - LOOKBACK), timeZone)
-            );
-          const lateBy =
-            (parts.hours * 60 + parts.minutes - (hours * 60 + minutes)) *
-            60_000;
+  test(
+    "SC-01: the next slot is after `after`, on a listed day, at `at` or the DST-shifted time",
+    () => {
+      assertProperty(
+        FastCheck.property(
+          weekdays,
+          localTime,
+          zone,
+          FastCheck.oneof(instantNearTransition, instant2026),
+          (days, at, name, after) => {
+            const when = decodeWhen({
+              _tag: "Schedule",
+              days: days.map((day) => Weekday.literals[day]),
+              at,
+            });
+            const timeZone = DateTime.zoneUnsafeMakeNamed(name);
+            const slot = Either.getOrThrow(nextSlot(when, timeZone, after));
+            const local = localOf(slot, timeZone);
+            const parts = DateTime.toParts(local);
+            const shift =
+              DateTime.zonedOffset(local) -
+              DateTime.zonedOffset(
+                localOf(new Date(slot.getTime() - LOOKBACK), timeZone)
+              );
+            const lateBy =
+              (parts.hours * 60 + parts.minutes - minutesOf(at)) * 60_000;
 
-          expect(slot.getTime()).toBeGreaterThan(after.getTime());
-          expect(days.map(dayIndex)).toContain(parts.weekDay);
-          expect(lateBy === 0 || (lateBy > 0 && lateBy <= shift)).toBe(true);
-        }
-      )
-    );
-  });
+            expect(slot.getTime()).toBeGreaterThan(after.getTime());
+            expect(days).toContain(parts.weekDay);
+            expect(lateBy === 0 || (lateBy > 0 && lateBy <= shift)).toBe(true);
+          }
+        )
+      );
+    },
+    propertyTimeout(1)
+  );
+});
+
+const justAfterTransition = FastCheck.tuple(
+  FastCheck.constantFrom(...DST_TRANSITIONS_2026),
+  FastCheck.integer({ min: 0, max: 120 })
+).map(
+  ([transition, minutes]) => new Date(Date.parse(transition) + minutes * 60_000)
+);
+
+describe("nextSlot inside a fall-back overlap", () => {
+  test(
+    "SC-01: asked from the repeated hour, the slot is still in the future",
+    () => {
+      assertProperty(
+        FastCheck.property(
+          localTime,
+          FastCheck.constantFrom(...DST_ZONES),
+          justAfterTransition,
+          (at, name, after) => {
+            const when = decodeWhen({
+              _tag: "Schedule",
+              days: Weekday.literals,
+              at,
+            });
+            const timeZone = DateTime.zoneUnsafeMakeNamed(name);
+            const slot = Either.getOrThrow(nextSlot(when, timeZone, after));
+            expect(slot.getTime()).toBeGreaterThan(after.getTime());
+          }
+        )
+      );
+    },
+    propertyTimeout(1)
+  );
 });
 
 describe("spreadSeconds properties", () => {
   test("SC-15: a whole second in [0, 60), the same on every retry", () => {
-    FastCheck.assert(
+    assertProperty(
       FastCheck.property(FastCheck.string(), (triggerId) => {
         const seconds = spreadSeconds(triggerId);
         expect(Number.isInteger(seconds)).toBe(true);

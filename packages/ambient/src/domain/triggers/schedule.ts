@@ -14,7 +14,7 @@ const clockParts = (at: string) => {
   return { hours: hours ?? 0, minutes: minutes ?? 0 };
 };
 
-export const dayIndex = (day: Weekday) => Weekday.literals.indexOf(day);
+const dayIndex = (day: Weekday) => Weekday.literals.indexOf(day);
 
 export const cronOf = (when: ScheduleWhen, zone: DateTime.TimeZone) => {
   const { hours, minutes } = clockParts(when.at);
