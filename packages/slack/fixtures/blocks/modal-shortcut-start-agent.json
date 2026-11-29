@@ -113,7 +113,7 @@
             "text": "Avazal · Credits",
             "emoji": true
           },
-          "value": "avazal",
+          "value": "\"avazal\"",
           "description": {
             "type": "plain_text",
             "text": "Your default",
@@ -127,7 +127,7 @@
               "text": "Avazal · Credits",
               "emoji": true
             },
-            "value": "avazal",
+            "value": "\"avazal\"",
             "description": {
               "type": "plain_text",
               "text": "Your default",
@@ -140,7 +140,7 @@
               "text": "Claude",
               "emoji": true
             },
-            "value": "claude"
+            "value": "{\"credentialId\":\"acred_claude\",\"targetId\":null}"
           },
           {
             "text": {
@@ -148,7 +148,7 @@
               "text": "Codex",
               "emoji": true
             },
-            "value": "codex"
+            "value": "{\"credentialId\":\"acred_codex\",\"targetId\":null}"
           },
           {
             "text": {
@@ -156,7 +156,7 @@
               "text": "Capy",
               "emoji": true
             },
-            "value": "capy"
+            "value": "{\"credentialId\":\"acred_capy\",\"targetId\":null}"
           }
         ]
       }

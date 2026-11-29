@@ -1,12 +1,12 @@
 {
-  "text": "Claude wants to open a pull request for DATA-412",
+  "text": "Claude wants to reply to Lena Fischer for DATA-412",
   "blocks": [
     {
       "type": "section",
       "block_id": "run-ask",
       "text": {
         "type": "mrkdwn",
-        "text": "*Claude wants to open a pull request* for <https://linear.app/autumn/issue/DATA-412|DATA-412> · CSV export drops rows over 10k"
+        "text": "*Claude wants to reply to Lena Fischer* for <https://linear.app/autumn/issue/DATA-412|DATA-412> · CSV export drops rows over 10k"
       }
     },
     {
@@ -15,19 +15,15 @@
       "fields": [
         {
           "type": "mrkdwn",
-          "text": "*Repository*\nautumn/api"
+          "text": "*Where*\n<#C0CBZASTGE8>, in Lena's thread"
         },
         {
           "type": "mrkdwn",
-          "text": "*Branch*\nclaude/data-412-csv-export"
+          "text": "*Pull request*\nautumn/api #1284, merged"
         },
         {
           "type": "mrkdwn",
-          "text": "*Changes*\n2 files in exports/csv"
-        },
-        {
-          "type": "mrkdwn",
-          "text": "*Tests*\nPassing"
+          "text": "*Reply*\nHi Lena, the CSV export fix is merged and rolling out today. Exports over 10k rows will come through in full."
         }
       ]
     },
@@ -43,7 +39,7 @@
             "text": "Approve",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_decide\",\"input\":{\"askId\":\"aask_csv_export\",\"decision\":\"approved\"}}}",
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"messages_send\",\"input\":{\"conversationId\":\"chcv_support\",\"threadRootId\":\"1764339360.000900\",\"content\":\"Hi Lena, the CSV export fix is merged and rolling out today. Exports over 10k rows will come through in full.\"}}}",
           "style": "primary"
         },
         {

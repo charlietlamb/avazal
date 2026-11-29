@@ -106,13 +106,12 @@
       },
       "hint": {
         "type": "plain_text",
-        "text": "Search open PRs in autumn/api or Linear issues",
+        "text": "Open PRs in autumn/api and Linear issues",
         "emoji": true
       },
       "element": {
-        "type": "external_select",
+        "type": "static_select",
         "action_id": "ship",
-        "min_query_length": 0,
         "initial_option": {
           "text": {
             "type": "plain_text",
@@ -120,7 +119,33 @@
             "emoji": true
           },
           "value": "pr:autumn/api#1292"
-        }
+        },
+        "options": [
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "PR #1292 · Prorate seats added mid-cycle",
+              "emoji": true
+            },
+            "value": "pr:autumn/api#1292"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "PR #1290 · Retry webhook deliveries",
+              "emoji": true
+            },
+            "value": "pr:autumn/api#1290"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "DATA-415 · Proration skips seats added mid-cycle",
+              "emoji": true
+            },
+            "value": "linear:DATA-415"
+          }
+        ]
       }
     },
     {

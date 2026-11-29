@@ -105,9 +105,8 @@
         "emoji": true
       },
       "element": {
-        "type": "external_select",
+        "type": "static_select",
         "action_id": "issue",
-        "min_query_length": 0,
         "initial_option": {
           "text": {
             "type": "plain_text",
@@ -115,7 +114,25 @@
             "emoji": true
           },
           "value": "linear:DATA-415"
-        }
+        },
+        "options": [
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "DATA-415 · Proration skips seats added mid-cycle",
+              "emoji": true
+            },
+            "value": "linear:DATA-415"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "DATA-412 · CSV export drops rows over 10k",
+              "emoji": true
+            },
+            "value": "linear:DATA-412"
+          }
+        ]
       }
     },
     {
