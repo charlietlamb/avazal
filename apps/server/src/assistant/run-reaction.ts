@@ -11,6 +11,7 @@ import type { TrackingNotFound } from "@avazal/schema/assistant/tracking";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Match, Option } from "effect";
+import { WorkspaceFeatures } from "../workspace-features/workspace-features";
 import { asViewer, claimAsk, startAsk } from "./claim-ask";
 
 export class ReactionRuns extends Context.Tag("@avazal/server/ReactionRuns")<
@@ -24,6 +25,7 @@ export const ReactionRunsLive = Layer.effect(
     const membership = yield* Membership;
     const preferences = yield* ChatPreferencesStore;
     const verbs = yield* TrackingVerbs;
+    const features = yield* WorkspaceFeatures;
     const context = yield* Effect.context<Database | Tracking>();
 
     const perform = (
@@ -56,6 +58,9 @@ export const ReactionRunsLive = Layer.effect(
 
     const run = (job: RunReaction) =>
       Effect.gen(function* () {
+        if (!(yield* features.enabled(job.organizationId, "assistant"))) {
+          return yield* Effect.logInfo("reaction skipped: assistant is off");
+        }
         const actor = yield* membership.lookup(job.userId, job.organizationId);
         if (Option.isNone(actor)) {
           return yield* Effect.logInfo("reaction by a non-member skipped");

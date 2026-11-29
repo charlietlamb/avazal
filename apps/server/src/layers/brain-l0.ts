@@ -6,6 +6,7 @@ import { MembershipLive } from "@avazal/auth/membership/membership";
 import { ChatTrackingLive } from "@avazal/chat/repositories/messages/chat-tracking";
 import { Layer } from "effect";
 import { ReactionRunsLive } from "../assistant/run-reaction";
+import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 
 const TrackingServicesLive = TrackingLive.pipe(Layer.provide(ChatTrackingLive));
 
@@ -13,5 +14,7 @@ export const BrainL0Live = Layer.mergeAll(
   NoticeDeliveryLive.pipe(
     Layer.provide(Layer.mergeAll(ReceiptStoreLive, NoticeViewsLive))
   ),
-  ReactionRunsLive.pipe(Layer.provide(MembershipLive))
+  ReactionRunsLive.pipe(
+    Layer.provide(Layer.mergeAll(MembershipLive, WorkspaceFeaturesLive))
+  )
 ).pipe(Layer.provideMerge(TrackingServicesLive));

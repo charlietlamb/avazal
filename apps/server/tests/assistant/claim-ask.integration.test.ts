@@ -3,24 +3,34 @@ import {
   Tracking,
   type TrackingLink,
 } from "@avazal/ambient/services/assistant/tracking";
+import { TrackingVerbs } from "@avazal/ambient/services/assistant/tracking-live";
+import { Membership } from "@avazal/auth/membership/membership";
 import {
   ChatAccounts,
   ChatAccountsLive,
 } from "@avazal/chat/repositories/accounts/chat-accounts";
+import { ChatPreferencesStoreLive } from "@avazal/chat/repositories/chat-preferences";
 import { ChatStore, ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTablesLive } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
+import { DEFAULT_REACTION_TRIGGERS } from "@avazal/schema/assistant/reactions";
 import { ExternalId, toConversationId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
+import { EmojiName } from "@avazal/schema/slack/ids";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
-import { Effect, Layer } from "effect";
+import { Array as Arr, DateTime, Effect, Layer } from "effect";
 import { claimAsk, linkAsk } from "../../src/assistant/claim-ask";
+import {
+  ReactionRuns,
+  ReactionRunsLive,
+} from "../../src/assistant/run-reaction";
+import { WorkspaceFeatures } from "../../src/workspace-features/workspace-features";
 
 const x = (value: string) => ExternalId.make(value);
 const CHANNEL = x("C0CLAIM");
@@ -50,11 +60,41 @@ const RecordingTracking = Layer.succeed(
   })
 );
 
+const members: Member[] = [];
+const assistantOff = new Set<string>();
+
+const ReactionRunsTestLive = ReactionRunsLive.pipe(
+  Layer.provide(
+    Layer.mergeAll(
+      Layer.mock(Membership, {
+        lookup: (userId, organizationId) =>
+          Effect.succeed(
+            Arr.findFirst(
+              members,
+              (member) =>
+                member.userId === userId &&
+                member.organizationId === organizationId
+            )
+          ),
+      }),
+      Layer.mock(WorkspaceFeatures, {
+        enabled: (organizationId, feature) =>
+          Effect.succeed(
+            !(feature === "assistant" && assistantOff.has(organizationId))
+          ),
+      }),
+      Layer.mock(TrackingVerbs, {}),
+      ChatPreferencesStoreLive
+    )
+  )
+);
+
 const ClaimTestLive = Layer.mergeAll(
-  RecordingTracking,
   ChatAccountsLive,
-  ChatStoreLive
+  ChatStoreLive,
+  ReactionRunsTestLive
 ).pipe(
+  Layer.provideMerge(RecordingTracking),
   Layer.provideMerge(SealedTablesLive),
   Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
@@ -212,6 +252,39 @@ it.live(ClaimTestLive, 60_000)("claimAsk", (it) => {
           "TrackingNotFound"
         );
         expect(links).toEqual([]);
+      })
+  );
+
+  it.effect(
+    "a claim reaction claims with assistant on and does nothing with it off",
+    () =>
+      Effect.gen(function* () {
+        const { owner, ask } = yield* team("react-gate");
+        members.push(owner);
+        const react = Effect.flatMap(ReactionRuns, (reactions) =>
+          reactions.run({
+            _tag: "RunReaction",
+            userId: owner.userId,
+            organizationId: owner.organizationId,
+            ref: {
+              source: "chat",
+              conversationId: ask.conversationId,
+              id: MESSAGE,
+            },
+            emoji: EmojiName.make(DEFAULT_REACTION_TRIGGERS.claim),
+            added: true,
+            at: DateTime.unsafeNow(),
+          })
+        );
+        claims.length = 0;
+
+        assistantOff.add(owner.organizationId);
+        yield* react;
+        expect(claims).toEqual([]);
+
+        assistantOff.delete(owner.organizationId);
+        yield* react;
+        expect(claims.map(([actor]) => actor)).toEqual([owner]);
       })
   );
 });
