@@ -1,0 +1,6 @@
+$ bash apps/web/e2e/run.sh "44-todo-document-picker.spec.ts" --output "/tmp/hoplite/workspace/.hoplite/pr652-nov29-doc-retry-results"
+NOTICE:  database "e2e_24961" does not exist, skipping
+stack ready web=http://127.0.0.1:34863 server=http://127.0.0.1:44123 db=e2e_24961
+
+Running 4 tests using 1 worker
+
