@@ -173,10 +173,6 @@ for (const theme of THEMES) {
 test("SP-20: a 2,000-row list paints its first row within a second, never shifts and stays windowed", async ({
   page,
 }, info) => {
-  test.fail(
-    true,
-    "owner L1: connected members read a 2,000-row list live and Slack's tier-2 budget fails it; needs synced rows first"
-  );
   await recordShifts(page);
   await markFirstRow(page);
   await page.goto(`/o/lst_${big.id}`);

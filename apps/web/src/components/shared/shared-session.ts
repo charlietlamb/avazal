@@ -1,11 +1,10 @@
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
+import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { toAppError } from "@/errors/app-error";
 import { toastAppError } from "@/errors/show-error-toast";
 import { authClient, currentPath } from "@/lib/auth/auth-client";
 import { unwrap } from "@/lib/auth/auth-result";
 import { signOut } from "@/lib/auth/auth-session-actions";
-
-const SLACK_SIGNIN_PROVIDER_ID = "slack-signin";
 
 export const continueWithSlack = () => {
   unwrap(
