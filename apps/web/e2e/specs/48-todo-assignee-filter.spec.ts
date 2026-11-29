@@ -17,7 +17,7 @@ for (const theme of ["light", "dark"]) {
     ).toBeVisible();
     const filter = page.getByRole("button", { name: "Filter", exact: true });
     await expectHydrated(filter);
-    await filter.click();
+    await filter.press("Enter");
     await expect(page.getByRole("textbox", { name: "Filter…" })).toBeVisible();
     await page.getByRole("menuitem", { name: "Assignee", exact: true }).hover();
     const self = page.getByRole("menuitemcheckbox", {
