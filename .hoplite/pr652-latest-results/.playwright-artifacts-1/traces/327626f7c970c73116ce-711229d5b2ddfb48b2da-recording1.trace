@@ -1,0 +1,33 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1795987393138,"monotonicTime":101515.473,"sdkLanguage":"javascript","title":"45-todo-message-picker.spec.ts:42 › searches across channels and persists an unimported message reference"}
+{"type":"before","callId":"pltx@42","startTime":101638.691,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"pltx@42","time":101642.865,"message":"→ GET http://127.0.0.1:35535/v1/chat/workspaces"}
+{"type":"log","callId":"pltx@42","time":101642.881,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"pltx@42","time":101642.888,"message":"  accept: */*"}
+{"type":"log","callId":"pltx@42","time":101642.892,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"pltx@42","time":101642.896,"message":"  cookie: avazal.session_token=GdNx7o4lbX4RHDQ8ZRrYUt8VpwmLNNiy.QpJw%2BHB6BgmQuN9E7PaKNA2zzsmYOrEVopM%2FLywyv50%3D; avazal.session_token_multi-gdnx7o4lbx4rhdq8zrryut8vpwmlnniy=GdNx7o4lbX4RHDQ8ZRrYUt8VpwmLNNiy.QpJw%2BHB6BgmQuN9E7PaKNA2zzsmYOrEVopM%2FLywyv50%3D"}
+{"type":"log","callId":"pltx@42","time":101661.044,"message":"← 200 OK"}
+{"type":"log","callId":"pltx@42","time":101661.058,"message":"  content-length: 1327"}
+{"type":"log","callId":"pltx@42","time":101661.064,"message":"  content-type: application/json"}
+{"type":"log","callId":"pltx@42","time":101661.075,"message":"  date: Sun, 29 Nov 2026 21:23:12 GMT"}
+{"type":"log","callId":"pltx@42","time":101661.094,"message":"  server-timing: app;dur=8.7, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"pltx@42","time":101661.098,"message":"  vary: accept-encoding"}
+{"type":"log","callId":"pltx@42","time":101661.101,"message":"  x-trace-id: dc3327951f666f1726a5132ba1425458"}
+{"type":"log","callId":"pltx@42","time":101661.104,"message":"  connection: keep-alive"}
+{"type":"log","callId":"pltx@42","time":101661.107,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"pltx@42","endTime":101661.218,"result":{"response":{"url":"http://127.0.0.1:35535/v1/chat/workspaces","status":200,"statusText":"OK","headers":[{"name":"content-length","value":"1327"},{"name":"content-type","value":"application/json"},{"name":"date","value":"Sun, 29 Nov 2026 21:23:12 GMT"},{"name":"server-timing","value":"app;dur=8.7, slack;dur=0;desc=\"0 calls\""},{"name":"vary","value":"accept-encoding"},{"name":"x-trace-id","value":"dc3327951f666f1726a5132ba1425458"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":35535},"timing":{"startTime":1795987393263,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":0,"secureConnectionStart":-1,"connectEnd":3.294000000008964,"requestStart":3.294000000008964,"responseStart":18.663000000000466},"responseEndTiming":19.53300000001036,"fetchUid":"dbdad171ac12148df019b0716f42ba07"}}}
+{"type":"before","callId":"pltx@46","startTime":101668.826,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"pltx@46","time":101672.825,"message":"→ GET http://127.0.0.1:35535/v1/chat/workspaces"}
+{"type":"log","callId":"pltx@46","time":101672.836,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"pltx@46","time":101672.839,"message":"  accept: */*"}
+{"type":"log","callId":"pltx@46","time":101672.842,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"pltx@46","time":101672.844,"message":"  cookie: avazal.session_token=GdNx7o4lbX4RHDQ8ZRrYUt8VpwmLNNiy.QpJw%2BHB6BgmQuN9E7PaKNA2zzsmYOrEVopM%2FLywyv50%3D; avazal.session_token_multi-gdnx7o4lbx4rhdq8zrryut8vpwmlnniy=GdNx7o4lbX4RHDQ8ZRrYUt8VpwmLNNiy.QpJw%2BHB6BgmQuN9E7PaKNA2zzsmYOrEVopM%2FLywyv50%3D"}
+{"type":"log","callId":"pltx@46","time":101698.164,"message":"← 200 OK"}
+{"type":"log","callId":"pltx@46","time":101698.176,"message":"  content-length: 1327"}
+{"type":"log","callId":"pltx@46","time":101698.179,"message":"  content-type: application/json"}
+{"type":"log","callId":"pltx@46","time":101698.182,"message":"  date: Sun, 29 Nov 2026 21:23:12 GMT"}
+{"type":"log","callId":"pltx@46","time":101698.184,"message":"  server-timing: app;dur=12.1, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"pltx@46","time":101698.187,"message":"  vary: accept-encoding"}
+{"type":"log","callId":"pltx@46","time":101698.189,"message":"  x-trace-id: b03b1af01b66dfd296626cfc35a60ebf"}
+{"type":"log","callId":"pltx@46","time":101698.192,"message":"  connection: keep-alive"}
+{"type":"log","callId":"pltx@46","time":101698.195,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"pltx@46","endTime":101698.299,"result":{"response":{"url":"http://127.0.0.1:35535/v1/chat/workspaces","status":200,"statusText":"OK","headers":[{"name":"content-length","value":"1327"},{"name":"content-type","value":"application/json"},{"name":"date","value":"Sun, 29 Nov 2026 21:23:12 GMT"},{"name":"server-timing","value":"app;dur=12.1, slack;dur=0;desc=\"0 calls\""},{"name":"vary","value":"accept-encoding"},{"name":"x-trace-id","value":"b03b1af01b66dfd296626cfc35a60ebf"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":35535},"timing":{"startTime":1795987393294,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":-1,"secureConnectionStart":-1,"connectEnd":-1,"requestStart":0.4989999999961583,"responseStart":25.152999999991152},"responseEndTiming":25.387999999991735,"fetchUid":"2cb8514fde46a62da14b8170ff46c0ac"}}}
