@@ -470,11 +470,6 @@ export const CHAOS_BUGS = {
     "sc_1491e9015df0d5c5f907fc773d5bd649a9c5c61c59a3da0ee991624c09891f61",
     "a send that hits a 5xx stays on Confirming delivery and never reaches Slack"
   ),
-  droppedEventsLate: report(
-    "CHAOS-2",
-    "sc_6119852528a932270f572a8a55383d8419e5ed922e79cee58346a64ba0288687",
-    "messages whose Slack events were dropped stay missing for minutes"
-  ),
   writesNotRetried: report(
     "CHAOS-3",
     "sc_1ae58a4345e9925eb3645b42879088e4155c7488b115a50617b12a5acb597459",
