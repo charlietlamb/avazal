@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     "./access": "./src/access.ts",
+    "./access-log": "./src/access-log.ts",
     "./domain/errors": "./src/domain/errors.ts",
+    "./domain/jobs": "./src/domain/jobs.ts",
     "./grant-levels": "./src/grant-levels.ts",
     "./policy": "./src/policy.ts",
     "./repositories/shared-places": "./src/repositories/shared-places.ts"
