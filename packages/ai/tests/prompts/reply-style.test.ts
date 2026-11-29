@@ -5,7 +5,7 @@ const examples = (...texts: string[]) =>
   texts.map((text) => ({ text, toSender: true }));
 
 describe("replyStyle", () => {
-  test("takes the most common greeting line, sign-off and median word count", () => {
+  test("takes the most common greeting line, sign-off and mean word count", () => {
     expect(
       replyStyle(
         examples(
@@ -14,7 +14,7 @@ describe("replyStyle", () => {
           "Hi Kenji,\n\nThanks, that is included.\n\nBest,\nSam"
         )
       )
-    ).toEqual({ greeting: "佐藤様", signOff: "Sam", words: 3 });
+    ).toEqual({ greeting: "佐藤様", signOff: "Sam", words: 8 });
   });
 
   test("treats an opening sentence as no greeting and a closing sentence as no sign-off", () => {
@@ -26,7 +26,7 @@ describe("replyStyle", () => {
           "Thanks for the update.\nSee you then."
         )
       )
-    ).toEqual({ greeting: null, signOff: "Sam", words: 7 });
+    ).toEqual({ greeting: null, signOff: "Sam", words: 23 / 3 });
   });
 
   test("has no style without examples", () => {

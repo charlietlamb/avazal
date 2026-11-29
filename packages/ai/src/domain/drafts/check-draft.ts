@@ -1,6 +1,6 @@
 import { type Draft, GAP_TOKEN } from "@avazal/schema/mail/ai";
 import { Either, Schema } from "effect";
-import type { ReplyLength } from "../replies/reply-style";
+import { countWords, type ReplyLength } from "../replies/reply-style";
 
 const URL_SHORTENER_HOSTS: ReadonlySet<string> = new Set([
   "bit.ly",
@@ -280,7 +280,7 @@ const lengthRule = (draft: Draft, sources: CheckSources): DraftRule | null => {
   if (sources.length === null) {
     return null;
   }
-  const words = draft.body.match(WORD)?.length ?? 0;
+  const words = countWords(draft.body);
   if (words < sources.length.floor) {
     return "too_short";
   }

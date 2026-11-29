@@ -1,13 +1,14 @@
-import { GAP_TOKEN } from "@avazal/schema/mail/ai";
+import {
+  countWords,
+  replyLength,
+  replyStyle,
+  withinLength,
+} from "../src/domain/replies/reply-style";
 
 const HONORIFIC_SALUTATION = /^\S+(?:様|さん)[,、]?$/u;
-const words = new Intl.Segmenter(undefined, { granularity: "word" });
 const LEADING_WORD = /^[\p{L}']+/u;
 const CLOSING_PUNCTUATION = /[.,!]+$/;
 const TIME_OF_DAY_GREETING = /^good (?:morning|afternoon|evening|day)\b/i;
-
-const MIN_LENGTH_RATIO = 0.5;
-const MAX_LENGTH_RATIO = 2;
 
 type Greeting = "hi" | "hello" | "dear" | "good" | "name" | "none";
 type SignOff = "name" | "initial" | "none";
@@ -32,11 +33,6 @@ const GREETING_WORDS: Readonly<Record<string, Greeting>> = {
   buenos: "good",
   buenas: "good",
 };
-
-const wordCount = (text: string) =>
-  [...words.segment(text.replace(GAP_TOKEN, "gap"))].filter(
-    (segment) => segment.isWordLike
-  ).length;
 
 const nonEmptyLines = (text: string) =>
   text
@@ -93,11 +89,10 @@ export const checkStyle = (
   examples: readonly StyledText[],
   ownerName: string
 ): StyleCheck => {
-  const meanExampleWords =
-    examples.reduce((sum, example) => sum + wordCount(example.body), 0) /
-    Math.max(examples.length, 1);
-  const lengthRatio =
-    meanExampleWords === 0 ? 1 : wordCount(draft.body) / meanExampleWords;
+  const style = replyStyle(
+    examples.map((example) => ({ text: example.body, toSender: false }))
+  );
+  const lengthRatio = style.words ? countWords(draft.body) / style.words : 1;
   const exampleGreetings = examples.map((example) =>
     greetingOf(example.body, example.recipient)
   );
@@ -108,8 +103,7 @@ export const checkStyle = (
   const draftSignOff = signOffOf(draft.body, ownerName);
   return {
     lengthRatio,
-    lengthWithinBounds:
-      lengthRatio >= MIN_LENGTH_RATIO && lengthRatio <= MAX_LENGTH_RATIO,
+    lengthWithinBounds: withinLength(draft.body, replyLength(style)),
     draftGreeting,
     draftSignOff,
     exampleGreetings,

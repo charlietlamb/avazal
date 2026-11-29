@@ -96,7 +96,7 @@ describe("draftPrompt", () => {
         [
           "<task>",
           "Write Olive Owner's reply to the latest email from Maya 'M' Chen.",
-          "Length: about 4 words including the greeting and sign-off, like the examples. Stay between 2 and 8 words even with one short answer or several questions. Only when the answers alone would fall short of 2 words, add a short thanks or acknowledgement like the examples use, never new facts, plans, timing or promises to send something.",
+          "Length: about 7 words including the greeting and sign-off, like the examples. Stay between 4 and 14 words even with one short answer or several questions. Only when the answers alone would fall short of 4 words, add a short thanks or acknowledgement like the examples use, never new facts, plans, timing or promises to send something.",
           "Greeting: none. Start straight with the reply, as the examples do.",
           "Sign-off: none. End with the last sentence, as the examples do.",
           "Even in a very short reply, pick in words any option the sender asks the owner to choose (which one, keep or drop, coming or not). Whether something is supported, offered, possible or fits the owner's calendar is a fact, not a choice: its gap holds the whole yes or no.",
@@ -173,17 +173,17 @@ describe("draftPrompt", () => {
         "Hi Jo,\n\nGood question, it is included.\n\nCheers,\nOlive",
       ])
     ).toEqual([
-      "Length: about 7 words including the greeting and sign-off, like the examples. Stay between 4 and 13 words even with one short answer or several questions. Only when the answers alone would fall short of 4 words, add a short thanks or acknowledgement like the examples use, never new facts, plans, timing or promises to send something.",
+      "Length: about 7 words including the greeting and sign-off, like the examples. Stay between 4 and 14 words even with one short answer or several questions. Only when the answers alone would fall short of 4 words, add a short thanks or acknowledgement like the examples use, never new facts, plans, timing or promises to send something.",
       'Greeting: open with a line in the same form as "Hi Lena,", addressed to Maya.',
       'Sign-off: end with "Cheers," on its own line, then "Olive" on the next line, as the examples do.',
     ]);
     expect(task(["yep, on it\n\no", "ship it\n\no"], "Leo")).toEqual([
-      "Length: about 3 words including the greeting and sign-off, like the examples. Stay between 2 and 6 words even with one short answer or several questions. Only when the answers alone would fall short of 2 words, add a short thanks or acknowledgement like the examples use, never new facts, plans, timing or promises to send something.",
+      "Length: about 4 words including the greeting and sign-off, like the examples. Stay between 2 and 7 words even with one short answer or several questions. Only when the answers alone would fall short of 2 words, add a short thanks or acknowledgement like the examples use, never new facts, plans, timing or promises to send something.",
       "Greeting: none. Start straight with the reply, as the examples do.",
       'Sign-off: end with "o" on its own line, as the examples do.',
     ]);
     expect(task(["w ".repeat(400).trim()])[0]).toBe(
-      "Length: about 250 words including the greeting and sign-off, like the examples. Stay between 150 and 250 words even with one short answer or several questions. Only when the answers alone would fall short of 150 words, add a short thanks or acknowledgement like the examples use, never new facts, plans, timing or promises to send something."
+      "Length: about 250 words including the greeting and sign-off, like the examples. Stay between 125 and 250 words even with one short answer or several questions. Only when the answers alone would fall short of 125 words, add a short thanks or acknowledgement like the examples use, never new facts, plans, timing or promises to send something."
     );
   });
 
