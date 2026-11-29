@@ -89,8 +89,11 @@ The E3 full run on `brain` d8610335 captured 16 board shots (light and dark), co
 | `6TK-0` Triggers empty | no rules | Table, tabs and empty copy match. The board's "Describe a rule" bar is W4 (`261-2`, `80-trigger-describe`, L6) and isn't built yet. The board's three starter rules contradict plan D2 ("no templates", TV A5), so the board is stale there, not the code |
 | `2MR-2` Trigger editor | name, scope, when, routes, route menu, schedule | Layout, copy and rows match. The chips are smaller and lighter (BD-029) |
 | gate | loading, error | No board to compare against; checked for token colours only |
+| `146-2` Triggers list | a row, a paused key-revoked row with Reconnect (`62-triggers`, `63-trigger-history` on 699557a7) | Toolbar, groups, owner, Last run ("Key revoked"), the muted "Paused" and Reconnect match. The board and plan disagree on the columns: the board has one "Rule" column that reads as a sentence including the agent and routes ("Bug → Capy → Drafts in the thread"), while `docs/plans/triggers.md` (List row) and the code have separate When and Agent columns, with no routes. The board also dims paused rows, and the plan dims only off rows. Owner to pick one, then update the other. The "Suggested" row isn't captured: that test waits on #774's agent create |
+| `3JW-2` Trigger history | runs with Failed, Idle and Needs you; dark | Columns, tabs, Agent and Result pills and status match. The fake's runs have no author, so the Message cell shows text without the sender avatar and name. `MessageCell` draws them when the author resolves |
+| `9Y-2` Owed | populated, hover actions, Snooze, after Snooze, empty (`71-assistant-owed`, 9/9) | Groups, rows, reason column, hover actions and empty copy match in light and dark. The count placement and short times differ (BD-031). The board's "Run agent ▾" row action isn't in plan D1's action list (Claim, Done, Snooze, Not mine, Not an ask), so the board is ahead of the plan |
 
-Not compared yet, because these runs didn't capture them: `146-2`/`3JW-2` (list and history with rows), `261-2` (Describe a rule, W4), `9Y-2`, `PW-2` and `8A8-0` (Slack and sharing surfaces, owned by the lanes running their specs).
+Not compared yet: `261-2` (Describe a rule, waits on W4 A5b), `PW-2` and its dark board `8A8-0` (In chat, waits on #787). L7 captures each once its PR is on `brain`.
 
 ## Incidents
 
@@ -107,4 +110,5 @@ Not compared yet, because these runs didn't capture them: `146-2`/`3JW-2` (list 
 - Deploy the API before merging `brain` → `main` (§9 Q9).
 - Run the drafts eval streak on `brain` once eval keys are available: #798 merges without two clean runs in a row (BD-027, L3).
 - Update board `6TK-0` (Triggers · empty): its three starter rules are stale against plan D2's "no templates" decision (TV A5). The code is right, so the board needs to change, per "board first".
+- Decide board or plan for the Triggers list columns: board `146-2` has one "Rule" sentence column with routes, while the plan and the code have When and Agent columns. Do the same for Owed's "Run agent ▾" action, which is on board `9Y-2` but not in D1.
 - Add a resend sweep for stored, unqueued notices: a trigger pause or turn-on notice sent while the queue is down is never delivered (BD-030, L4, non-blocking; found on #777 and #784).
