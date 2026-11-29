@@ -25,7 +25,6 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
 | BD-005 | — (C1 regression) | P1 | ambient notices | L0 | On `brain-c1`, `notices.send` stores its subject as an `Avazal` ref, but `SentNotices.between` keeps only `ChatRef` subjects, so no new notice reaches the recipient's inbox | `packages/ambient/tests/ambient-effects.integration.test.ts:334` › "notices.send reaches the recipient from a template, stops at the budget, and undo withdraws it" | H1.0 (L3, reproduced by L7) | |
 | BD-006 | — (C1 regression) | P1 | chat migrations | L0 | On `brain-c1`, migration `0107_brain.sql` creates `chat_tracking`, but the chat-tables security test's `CHAT_TABLES` list doesn't include it, so `bun run test:integration packages/chat` is red | `packages/chat/tests/security/chat-tables.integration.test.ts:120` › "the migration creates every chat table" | H1.1 (L2, reproduced by L7) | |
-| BD-007 | — (C1 regression) | P1 | trigger run pill | L0 | On `brain-c1`, a trigger run no longer shows its live pill: the pill locator count is 0, expected 1 | `apps/web/e2e/65-ambient-pill` › "a trigger run shows a pill that moves running → done → failed live" (spec line 158) | H1.2 (L5; not yet reproduced by L7) | |
 | BD-008 | — (C1 regression) | P1 | billing | L0 | On `brain-c1`, the new `agent_runs` billing feature adds a `{ feature: "agent_runs", limit: null, used: 0 }` row that `autumn-billing.test.ts` doesn't expect, so `bun run test` fails and every pre-commit hook on a branch stacked on C1 refuses commits | `packages/billing/tests/autumn-billing.test.ts:27` and `:38` (`accountOf`) | H1.3 (L2, reproduced by L7) | |
 
 ## Closed
@@ -35,6 +34,7 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | BD-001 | — (baseline) | P1 | coordinator | The chat operation-journal integration test timed out at 30 s (pre-existing at `e5f85ef`): its 30-day `TestClock.adjust` replayed ~43,200 of the Keyring's one-minute sweeps | #750 |
 | BD-002 | — (baseline) | P2 | L7 | `bun run check` failed on the `brain` tip (`docs/strategy/avazal-plan.html` unformatted), and `bun run fix` in every pre-commit hook dirtied it | #744 |
 | BD-004 | — (baseline) | P3 | all lanes | Full `bun run typecheck` OOMs in `@avazal/server` at Node's default 2 GB heap (exit 137); use `NODE_OPTIONS=--max-old-space-size=6144 bun run typecheck --concurrency=2` | workaround (coordinator broadcast) |
+| BD-007 | — (C1, withdrawn) | — | L5 | Not a product defect. On `brain-c1`, e2e `65-ambient-pill` found no pill because the spec still POSTs the old trigger body shape, which C1 rejects | stale spec, updated in L5's #755 |
 
 ### BD-001 · baseline · P1 · coordinator
 
@@ -97,16 +97,17 @@ Fix: add `chat_tracking` to `CHAT_TABLES`, and check that the same test's per-ta
 
 On 9d88e05, the BD-001 timeout and the `leaks` step failure L2 saw on 0b67b80 don't recur. The run takes 38.7 s with only this test failing. L2 also reported that 0b67b80 conflicted with #747 in `apps/server/src/routes/api.ts` and `feature-access.ts`. `git merge-tree origin/brain brain-c1` at 9d88e05 is clean, so the re-tag resolves that.
 
-### BD-007 · C1 regression · P1 · L0
+### BD-007 · C1 · withdrawn · L5
 
-Found: H1.2 on `brain-c1` @ 0b67b80, reported by L5 (reproduced twice on bare C1). The same spec passes 2/2 on `brain` @ 7d3f16b. L7 hasn't reproduced it yet, and will re-run it on 9d88e05 at E2a.
+Withdrawn at H1.4 by L5, the reporter. Cause, per L6: `65-ambient-pill` still POSTs the old trigger body shape, which C1 correctly rejects, so no trigger is saved and no pill appears. The spec is stale; C1's code is fine. L5's #755 updates the spec. L7 will confirm the spec passes on C1 at E2a.
+
+Found: H1.2 on `brain-c1` @ 0b67b80, reported by L5 (reproduced twice on bare C1). The same spec passes 2/2 on `brain` @ 7d3f16b.
 Repro: on `brain-c1`, `bun run test:e2e 65-ambient-pill`
 Test: `65-ambient-pill` › "a trigger run shows a pill that moves running → done → failed live", line 158
 
 Expected: one pill for the trigger run, moving running → done → failed live.
 Actual: the pill locator count is 0.
 
-Suspects (from L5): C1's changes to `trigger-dispatch.ts`, `triggers.ts`, `trigger-store.ts` and `ambient-effects.ts`. One likely lead: `isLive` in `packages/ambient/src/domain/triggers/match.ts` now also requires `trigger.when._tag === "Message"`, so a trigger the spec seeds in the legacy `when` shape may no longer match or dispatch.
 
 ### BD-008 · C1 regression · P1 · L0
 
