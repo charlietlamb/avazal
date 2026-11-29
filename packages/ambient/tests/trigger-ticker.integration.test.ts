@@ -108,19 +108,17 @@ const FakeQueue = Layer.succeed(
   })
 );
 
+const BUDGET = ConfigProvider.fromMap(
+  new Map([["TRIGGER_TICK_BUDGET", "20 seconds"]])
+).pipe(ConfigProvider.orElse(ConfigProvider.fromEnv));
+
 const TickerTestLive = TriggerTickerLive.pipe(
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(FakeQueue),
   Layer.provideMerge(FakeBilling),
   Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
-  Layer.provide(
-    Layer.setConfigProvider(
-      ConfigProvider.fromMap(
-        new Map([["TRIGGER_TICK_BUDGET", "20 seconds"]])
-      ).pipe(ConfigProvider.orElse(ConfigProvider.fromEnv))
-    )
-  )
+  Layer.provide(Layer.setConfigProvider(BUDGET))
 );
 
 const decodeJob = Schema.decodeUnknownSync(Schema.parseJson(AmbientJob));
@@ -229,19 +227,38 @@ const seedCopies = (seed: Trigger, copies: number) =>
     )
   );
 
-const tickWith = (store: typeof TriggerStore.Service) =>
-  settled(
-    TriggerTicker.pipe(
-      Effect.flatMap((ticker) => ticker.tick),
-      Effect.provide(
-        TriggerTickerLive.pipe(
-          Layer.provide(Layer.succeed(TriggerStore, store)),
-          Layer.provide(FakeQueue),
-          Layer.provide(FakeBilling)
-        )
+const tickOn = (store: typeof TriggerStore.Service) =>
+  TriggerTicker.pipe(
+    Effect.flatMap((ticker) => ticker.tick),
+    Effect.provide(
+      TriggerTickerLive.pipe(
+        Layer.provide(Layer.succeed(TriggerStore, store)),
+        Layer.provide(FakeQueue),
+        Layer.provide(FakeBilling)
       )
-    )
+    ),
+    Effect.withConfigProvider(BUDGET)
   );
+
+const tickWith = (store: typeof TriggerStore.Service) => settled(tickOn(store));
+
+const claimClock = (start: number, perClaim: Duration.Duration) => {
+  let claims = 0;
+  const millis = () => start + claims * Duration.toMillis(perClaim);
+  const nanos = () => BigInt(millis()) * 1_000_000n;
+  const clock: Clock.Clock = {
+    [Clock.ClockTypeId]: Clock.ClockTypeId,
+    unsafeCurrentTimeMillis: millis,
+    currentTimeMillis: Effect.sync(millis),
+    unsafeCurrentTimeNanos: nanos,
+    currentTimeNanos: Effect.sync(nanos),
+    sleep: () => Effect.void,
+  };
+  const claimed = Effect.sync(() => {
+    claims += 1;
+  });
+  return { clock, claimed };
+};
 
 const bucketsOf = (ids: readonly string[]) =>
   Object.values(Arr.groupBy(ids, (id) => `${spreadSeconds(id)}`)).reduce(
@@ -692,13 +709,15 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
           const member = yield* owner("tick-budget");
           yield* seedCopies(yield* create(member, "Digest 0"), 4999);
           const store = yield* TriggerStore;
-          const slowTick = tickWith({
+          const { clock, claimed } = claimClock(
+            MONDAY_NINE,
+            Duration.seconds(1)
+          );
+          const slowTick = tickOn({
             ...store,
             claimDue: (limit) =>
-              store
-                .claimDue(limit)
-                .pipe(Effect.tap(() => TestClock.adjust(Duration.seconds(1)))),
-          });
+              store.claimDue(limit).pipe(Effect.zipLeft(claimed)),
+          }).pipe(Effect.withClock(clock));
           yield* clockAt(MONDAY_NINE);
           expect(yield* slowTick).toBe(2000);
           const skippedBefore = (yield* Metric.value(skippedSlots)).count;
