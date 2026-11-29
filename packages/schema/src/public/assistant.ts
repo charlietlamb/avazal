@@ -35,7 +35,6 @@ export const TrackingStartInput = Schema.Struct({
 export type TrackingStartInput = typeof TrackingStartInput.Type;
 
 export const TrackingSendInput = Schema.Struct({
-  ...ChatMessageRef.fields,
   draftId: Schema.NonEmptyTrimmedString,
   body: Schema.optional(
     Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(4000))

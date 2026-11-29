@@ -66,12 +66,17 @@ export class RunGate extends Context.Tag("@avazal/server/RunGate")<
   }
 >() {}
 
-export const grantFor = (row: RunRow): RunGrant => ({
+export const grantFor = (
+  row: Pick<RunRow, "id" | "organizationId" | "source" | "triggerId">
+): RunGrant => ({
   runId: row.id as AgentRunId,
   organizationId: row.organizationId as OrganizationId,
   place:
     row.source._tag === "ChatThread"
-      ? { conversationId: row.source.conversationId }
+      ? {
+          conversationId: row.source.conversationId,
+          threadRootId: row.source.threadRootId,
+        }
       : {},
   tools: row.triggerId === null ? PERSON_TOOLS : TRIGGER_TOOLS,
 });

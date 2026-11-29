@@ -11,7 +11,9 @@ export const UsageFeature = Schema.Literal(
 );
 export type UsageFeature = typeof UsageFeature.Type;
 
-export const USAGE_FEATURES = UsageFeature.literals;
+export const USAGE_FEATURES = UsageFeature.pipe(
+  Schema.pickLiteral("emails", "classifications", "drafts")
+).literals;
 
 export const Entitlement = Schema.Union(
   Schema.Literal("change_requests", "agent_runs"),

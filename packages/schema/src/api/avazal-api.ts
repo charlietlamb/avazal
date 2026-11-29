@@ -43,7 +43,7 @@ import { WebhooksApi } from "../mail/api/webhooks";
 import { MailSettingsApi } from "../mail/settings";
 import { OrganizationApi } from "../organization";
 import { RefsApi } from "../refs/refs-api";
-import { SharedApi } from "../shared/api";
+import { SharedApi, SharedListsApi } from "../shared/api";
 import { GithubWorkApi, WorkApi } from "../tasks/work-api";
 import { WorkDevelopmentApi } from "../tasks/work-development";
 import { WorkDocumentsApi } from "../tasks/work-documents";
@@ -72,6 +72,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AssistantApi)
   .add(AccessRequestsApi)
   .add(SharedApi)
+  .add(SharedListsApi)
   .add(BillingApi)
   .add(ChangeRequestsApi)
   .add(WorkspaceFeaturesApi)

@@ -25,10 +25,15 @@ export const InteractionView = Schema.Struct({
 });
 export type InteractionView = typeof InteractionView.Type;
 
+const SelectedOption = Schema.Struct({ value: Schema.String });
+
 export const InteractionAction = Schema.Struct({
+  type: Schema.String,
   action_id: Schema.String,
   block_id: Schema.String,
   value: Schema.optional(Schema.String),
+  selected_option: Schema.optional(SelectedOption),
+  selected_options: Schema.optional(Schema.Array(SelectedOption)),
 });
 export type InteractionAction = typeof InteractionAction.Type;
 

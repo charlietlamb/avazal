@@ -7,6 +7,7 @@ import { noticePath } from "@avazal/schema/chat/notices/notice";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect, Layer, Option, Schema } from "effect";
+import { messageOf } from "../domain/links/message-object";
 import { ReceiptStore } from "../repositories/receipt-store";
 
 const NOTICE_BODY = "From Avazal";
@@ -45,16 +46,17 @@ export const SentNoticesLive = Layer.effect(
         const sent = (yield* receipts.noticesFor(session, from, to)).flatMap(
           (receipt) => {
             const { effect } = receipt;
-            return effect._tag === "Notify" && effect.subject._tag === "ChatRef"
-              ? Option.match(
-                  decodeConversationId(effect.subject.conversation),
-                  {
-                    onNone: () => [],
-                    onSome: (conversationId) => [
-                      { receipt, effect, conversationId },
-                    ],
-                  }
-                )
+            if (effect._tag !== "Notify") {
+              return [];
+            }
+            const message = messageOf(effect.subject);
+            return message?.source === "chat"
+              ? Option.match(decodeConversationId(message.conversationId), {
+                  onNone: () => [],
+                  onSome: (conversationId) => [
+                    { receipt, effect, conversationId },
+                  ],
+                })
               : [];
           }
         );

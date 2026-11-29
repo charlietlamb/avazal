@@ -63,7 +63,11 @@ import { SchedulingApiLive } from "./scheduling";
 import { BillingApiLive } from "./settings/billing";
 import { MailSettingsApiLive } from "./settings/mail";
 import { OrganizationApiLive } from "./settings/organization";
-import { SharedApiLive, SharedViewerLive } from "./shared/shared";
+import {
+  SharedApiLive,
+  SharedListsApiLive,
+  SharedViewerLive,
+} from "./shared/shared";
 import { GithubWebhooksApiLive } from "./webhooks/github";
 import { WebhooksApiLive } from "./webhooks/google";
 import { LinearWebhooksApiLive } from "./webhooks/linear";
@@ -98,6 +102,7 @@ const GroupsLive = Layer.mergeAll(
   AssistantApiLive,
   AccessRequestsApiLive,
   SharedApiLive,
+  SharedListsApiLive,
   BillingApiLive,
   ChangeRequestsApiLive,
   WorkspaceFeaturesApiLive,

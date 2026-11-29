@@ -15,7 +15,7 @@ import { Option } from "effect";
 
 export type MessageReason = Exclude<
   NoticeReason,
-  "reminder" | "mail" | "agent" | "todo"
+  "reminder" | "mail" | "agent" | "todo" | "urgent"
 >;
 
 export interface NoticeFacts {

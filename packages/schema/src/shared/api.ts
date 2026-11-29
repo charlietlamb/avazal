@@ -7,7 +7,7 @@ import {
 import { Context, type Option, Schema } from "effect";
 import { ChatRejected } from "../chat/api/chat";
 import { ConversationId, ExternalId } from "../chat/ids";
-import type { Member } from "../principal";
+import { Authentication, type Member } from "../principal";
 import { Task, TaskCreate, TaskSource, TaskValueUpdate } from "../tasks/tasks";
 
 export const SharedCard = Schema.Struct({
@@ -65,6 +65,9 @@ export class SharedApi extends HttpApiGroup.make("shared")
       .setPath(ObjectPath)
       .addSuccess(Schema.Union(SharedObject, SharedCard))
   )
+  .middleware(SharedViewer) {}
+
+export class SharedListsApi extends HttpApiGroup.make("sharedLists")
   .add(
     HttpApiEndpoint.get("tasks", "/v1/shared/lists/:fileId/tasks")
       .setPath(ListPath)
@@ -91,4 +94,4 @@ export class SharedApi extends HttpApiGroup.make("shared")
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )
-  .middleware(SharedViewer) {}
+  .middleware(Authentication) {}
