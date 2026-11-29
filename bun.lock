@@ -236,6 +236,7 @@
         "@avazal/chat-sync": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
+        "@avazal/jobs": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",

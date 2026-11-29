@@ -9,16 +9,19 @@ import {
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
+import { nextSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
 import { StoredRule } from "@avazal/schema/ambient/triggers/sources";
 import {
   kindOf,
   PauseReason,
   pickOf,
+  type ScheduleWhen,
   type Trigger,
   type TriggerAgent,
   type TriggerConditions,
   type TriggerDraft,
   TriggerScope,
+  type TriggerWhen,
   WHEN_ROUTES,
   type WhenKind,
 } from "@avazal/schema/ambient/triggers/trigger";
@@ -31,7 +34,10 @@ import {
   count,
   eq,
   getTableColumns,
+  gt,
+  inArray,
   isNull,
+  lt,
   lte,
   or,
   type SQL,
@@ -41,14 +47,35 @@ import {
   Array as Arr,
   Clock,
   Context,
+  Duration,
   Effect,
+  Either,
   Layer,
   Option,
   Schema,
 } from "effect";
+import { scheduleZone } from "../domain/triggers/schedule";
 import { SealedTriggers } from "./sealed-rows";
 
+export const CLAIM_LEASE = Duration.minutes(2);
+
+export interface DueSlot {
+  readonly id: TriggerId;
+  readonly organizationId: string;
+  readonly schedule: ScheduleWhen;
+  readonly slot: Date;
+  readonly timeZone: string | null;
+}
+
+export interface SlotAdvance {
+  readonly id: TriggerId;
+  readonly next: Date | null;
+  readonly slot: Date;
+}
+
 export interface TriggerStoreShape {
+  readonly advance: (slots: readonly SlotAdvance[]) => Effect.Effect<number>;
+  readonly claimDue: (limit: number) => Effect.Effect<readonly DueSlot[]>;
   readonly count: (organizationId: string) => Effect.Effect<number>;
   readonly enabledFor: (
     organizationId: string,
@@ -79,6 +106,7 @@ export interface TriggerStoreShape {
     id: TriggerId,
     agent: AgentPick
   ) => Effect.Effect<Option.Option<Trigger>>;
+  readonly reschedule: (userId: string) => Effect.Effect<number>;
   readonly setEnabled: (
     organizationId: string,
     id: TriggerId,
@@ -137,6 +165,29 @@ const decodeReason = Schema.decodeUnknownSync(PauseReason);
 const decodeRule = Schema.decodeUnknownSync(StoredRule);
 const encodeRule = Schema.encodeSync(StoredRule);
 const decodeCredentialId = Schema.decodeUnknownSync(AgentCredentialId);
+const decodeStoredRule = Schema.decodeUnknownOption(StoredRule);
+
+const scheduleOf = (schedule: unknown) =>
+  decodeStoredRule({ kind: "schedule", schedule }).pipe(
+    Option.flatMap(({ when }) =>
+      when._tag === "Schedule" ? Option.some(when) : Option.none()
+    )
+  );
+
+interface SlotMove {
+  readonly from: Date;
+  readonly id: string;
+  readonly to: Date | null;
+}
+
+const slotValues = (moves: readonly SlotMove[]) =>
+  sql.join(
+    moves.map(
+      ({ id, from, to }) =>
+        sql`(${id}, ${from.toISOString()}::timestamptz, ${to?.toISOString() ?? null}::timestamptz)`
+    ),
+    sql`, `
+  );
 
 const agentOf = (row: TriggerRow): TriggerAgent | null => {
   if (row.agentKind === "avazal") {
@@ -295,6 +346,151 @@ export const TriggerStoreLive = Layer.effect(
         )
       ).pipe(Effect.zipRight(one(organizationId, id)));
 
+    const ownerZone = (userId: string) =>
+      Effect.promise(() =>
+        db
+          .select({ timeZone: user.timeZone })
+          .from(user)
+          .where(eq(user.id, userId))
+      ).pipe(Effect.flatMap((rows) => scheduleZone(rows[0]?.timeZone ?? null)));
+
+    const firstSlot = (ownerUserId: string, when: TriggerWhen) =>
+      when._tag === "Message"
+        ? Effect.succeed(null)
+        : Effect.all([ownerZone(ownerUserId), now]).pipe(
+            Effect.flatMap(([zone, at]) =>
+              Either.match(nextSlot(when, zone, at), {
+                onLeft: (error) =>
+                  Effect.logWarning("schedule has no next slot").pipe(
+                    Effect.annotateLogs({ reason: error.message }),
+                    Effect.as(null)
+                  ),
+                onRight: (slot) => Effect.succeed(slot),
+              })
+            )
+          );
+
+    const rescheduled = (
+      organizationId: string,
+      id: TriggerId,
+      set: Partial<typeof trigger.$inferInsert>,
+      when?: TriggerWhen
+    ) =>
+      Effect.flatMap(
+        one(organizationId, id),
+        Option.match({
+          onNone: () => Effect.succeedNone,
+          onSome: (current) =>
+            Effect.flatMap(
+              firstSlot(current.ownerId, when ?? current.when),
+              (nextRunAt) => change(organizationId, id, { ...set, nextRunAt })
+            ),
+        })
+      );
+
+    const moveSlots = (moves: readonly SlotMove[], guard: SQL) =>
+      Arr.isNonEmptyReadonlyArray(moves)
+        ? Effect.promise(() =>
+            db.execute(
+              sql`update ${trigger} set next_run_at = v.next, lease_until = null from (values ${slotValues(moves)}) as v(id, slot, next) where ${trigger.id} = v.id and ${trigger.nextRunAt} = v.slot and ${guard}`
+            )
+          ).pipe(Effect.map((result) => result.rowCount ?? 0))
+        : Effect.succeed(0);
+
+    const claimDue = Effect.fn("TriggerStore.claimDue")(function* (
+      limit: number
+    ) {
+      const at = yield* now;
+      const due = db
+        .select({ id: trigger.id })
+        .from(trigger)
+        .where(
+          and(
+            eq(trigger.kind, "schedule"),
+            eq(trigger.enabled, true),
+            lte(trigger.nextRunAt, at),
+            or(isNull(trigger.leaseUntil), lt(trigger.leaseUntil, at)),
+            or(isNull(trigger.pausedReason), lte(trigger.pausedUntil, at))
+          )
+        )
+        .orderBy(asc(trigger.nextRunAt))
+        .limit(limit)
+        .for("update", { skipLocked: true });
+      const rows = yield* Effect.promise(() =>
+        db
+          .update(trigger)
+          .set({
+            leaseUntil: new Date(at.getTime() + Duration.toMillis(CLAIM_LEASE)),
+          })
+          .where(inArray(trigger.id, due))
+          .returning({
+            id: trigger.id,
+            organizationId: trigger.organizationId,
+            schedule: trigger.schedule,
+            slot: trigger.nextRunAt,
+            timeZone: sql<
+              string | null
+            >`(select ${user.timeZone} from ${user} where ${user.id} = ${trigger.ownerUserId})`,
+          })
+      );
+      return Arr.filterMap(rows, (row) =>
+        Option.all({
+          schedule: scheduleOf(row.schedule),
+          slot: Option.fromNullable(row.slot),
+        }).pipe(
+          Option.map(
+            ({ schedule, slot }): DueSlot => ({
+              id: decodeId(row.id),
+              organizationId: row.organizationId,
+              schedule,
+              slot,
+              timeZone: row.timeZone,
+            })
+          )
+        )
+      );
+    });
+
+    const reschedule = Effect.fn("TriggerStore.reschedule")(function* (
+      userId: string
+    ) {
+      const zone = yield* ownerZone(userId);
+      const at = yield* now;
+      const unleased = and(
+        gt(trigger.nextRunAt, at),
+        or(isNull(trigger.leaseUntil), lt(trigger.leaseUntil, at))
+      );
+      const rows = yield* Effect.promise(() =>
+        db
+          .select({
+            id: trigger.id,
+            schedule: trigger.schedule,
+            slot: trigger.nextRunAt,
+          })
+          .from(trigger)
+          .where(
+            and(
+              eq(trigger.ownerUserId, userId),
+              eq(trigger.kind, "schedule"),
+              eq(trigger.enabled, true),
+              unleased
+            )
+          )
+      );
+      const moves = Arr.filterMap(rows, ({ id, schedule, slot }) =>
+        Option.all({
+          from: Option.fromNullable(slot),
+          to: Option.flatMap(scheduleOf(schedule), (when) =>
+            Either.getRight(nextSlot(when, zone, at))
+          ),
+        }).pipe(
+          Option.filter(({ from, to }) => from.getTime() !== to.getTime()),
+          Option.map(({ from, to }): SlotMove => ({ id, from, to }))
+        )
+      );
+      return yield* moveSlots(moves, unleased ?? sql`true`);
+    });
+
     const insert = Effect.fn("TriggerStore.insert")(function* (
       member: Member,
       draft: TriggerDraft
@@ -302,10 +498,12 @@ export const TriggerStoreLive = Layer.effect(
       const id = yield* makeBrandedId(TriggerId, "trg");
       const at = yield* now;
       const row = yield* cells(member.organizationId, id, draft);
+      const nextRunAt = yield* firstSlot(member.userId, draft.when);
       yield* Effect.promise(() =>
         db.insert(trigger).values({
           ...row,
           ownerUserId: member.userId,
+          nextRunAt,
           enabled: true,
           enabledAt: at,
           createdAt: at,
@@ -384,22 +582,33 @@ export const TriggerStoreLive = Layer.effect(
       update: (organizationId, id, draft) =>
         cells(organizationId, id, draft).pipe(
           Effect.flatMap((row) =>
-            change(organizationId, id, { ...row, ...resumed })
+            rescheduled(organizationId, id, { ...row, ...resumed }, draft.when)
           ),
           Effect.withSpan("TriggerStore.update")
         ),
       repoint: (organizationId, id, { credentialId, targetId }) =>
-        change(organizationId, id, { credentialId, targetId, ...resumed }).pipe(
-          Effect.withSpan("TriggerStore.repoint")
-        ),
+        rescheduled(organizationId, id, {
+          credentialId,
+          targetId,
+          ...resumed,
+        }).pipe(Effect.withSpan("TriggerStore.repoint")),
       setEnabled: (organizationId, id, enabled) =>
         Effect.flatMap(now, (at) =>
-          change(
-            organizationId,
-            id,
-            enabled ? { enabled, enabledAt: at, ...resumed } : { enabled }
-          )
+          enabled
+            ? rescheduled(organizationId, id, {
+                enabled,
+                enabledAt: at,
+                ...resumed,
+              })
+            : change(organizationId, id, { enabled })
         ).pipe(Effect.withSpan("TriggerStore.setEnabled")),
+      claimDue,
+      advance: (slots) =>
+        moveSlots(
+          slots.map(({ id, slot, next }) => ({ id, from: slot, to: next })),
+          sql`true`
+        ).pipe(Effect.withSpan("TriggerStore.advance")),
+      reschedule,
       remove: (organizationId, id) =>
         Effect.promise(() =>
           db

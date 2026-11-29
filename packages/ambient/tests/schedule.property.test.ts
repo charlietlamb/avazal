@@ -1,4 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import {
+  nextSlot,
+  previousSlot,
+} from "@avazal/schema/ambient/triggers/schedule-slots";
 import { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
 import { Weekday } from "@avazal/schema/calendar/scheduling";
 import { assertProperty, propertyTimeout } from "@avazal/testing/property/runs";
@@ -22,11 +26,7 @@ import {
   LogLevel,
   Schema,
 } from "effect";
-import {
-  nextSlot,
-  scheduleZone,
-  spreadSeconds,
-} from "../src/domain/triggers/schedule";
+import { scheduleZone, spreadSeconds } from "../src/domain/triggers/schedule";
 
 const LOOKBACK = Duration.toMillis(Duration.hours(3));
 
@@ -104,6 +104,45 @@ describe("nextSlot inside a fall-back overlap", () => {
             const timeZone = DateTime.zoneUnsafeMakeNamed(name);
             const slot = Either.getOrThrow(nextSlot(when, timeZone, after));
             expect(slot.getTime()).toBeGreaterThan(after.getTime());
+          }
+        )
+      );
+    },
+    propertyTimeout(1)
+  );
+});
+
+describe("previousSlot properties", () => {
+  test(
+    "the previous slot is before `before`, and the next slot after it is not",
+    () => {
+      assertProperty(
+        FastCheck.property(
+          weekdays,
+          localTime,
+          zone,
+          FastCheck.oneof(
+            instantNearTransition,
+            justAfterTransition,
+            instant2026
+          ),
+          (days, at, name, before) => {
+            const when = decodeWhen({
+              _tag: "Schedule",
+              days: days.map((day) => Weekday.literals[day]),
+              at,
+            });
+            const timeZone = DateTime.zoneUnsafeMakeNamed(name);
+            const previous = Either.getOrThrow(
+              previousSlot(when, timeZone, before)
+            );
+            const following = Either.getOrThrow(
+              nextSlot(when, timeZone, previous)
+            );
+            expect(previous.getTime()).toBeLessThan(before.getTime());
+            expect(following.getTime()).toBeGreaterThanOrEqual(
+              before.getTime()
+            );
           }
         )
       );
