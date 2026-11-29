@@ -41,23 +41,23 @@ const TWO_HUNDRED = "n".repeat(200);
 
 const table = (page: Page) => page.locator('[data-design="triggers-table"]');
 
-const credentialOf = async (page: Page) => {
+const connectionOf = async (page: Page) => {
   const keys: { id: string; harness: string }[] = await (
-    await page.request.get("/v1/agents/credentials")
+    await page.request.get("/v1/agents/connections")
   ).json();
   const key = keys.find(({ harness }) => harness === "fake");
   expect(key, "fake agent key").toBeDefined();
   return key?.id ?? "";
 };
 
-const draftOf = (name: string, credentialId: string) => ({
+const draftOf = (name: string, connectionId: string) => ({
   name,
   scope: "personal",
   when: {
     _tag: "Message",
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
   },
-  agent: { _tag: "Connected", credentialId, targetId: "demo" },
+  agent: { _tag: "Connected", connectionId, targetId: "demo" },
   prompt: "Summarise the thread.",
 });
 
@@ -73,11 +73,11 @@ const removeAll = async (request: APIRequestContext) => {
 };
 
 const seed = async (page: Page, names: readonly string[]) => {
-  const credentialId = await credentialOf(page);
+  const connectionId = await connectionOf(page);
   const created: { id: string; name: string }[] = [];
   for (const name of names) {
     const response = await page.request.post("/v1/triggers", {
-      data: draftOf(name, credentialId),
+      data: draftOf(name, connectionId),
     });
     expect(
       response.status(),
@@ -163,7 +163,7 @@ test("hostile names save through the API clipped to the cap and never empty", as
     expect(name.length).toBeLessThanOrEqual(NAME_MAX);
   }
   const over = await page.request.post("/v1/triggers", {
-    data: draftOf(TWO_HUNDRED, await credentialOf(page)),
+    data: draftOf(TWO_HUNDRED, await connectionOf(page)),
   });
   expect(over.status(), "a 200 character name is refused, not stored").toBe(
     400
