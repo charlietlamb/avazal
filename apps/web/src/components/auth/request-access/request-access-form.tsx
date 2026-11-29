@@ -6,14 +6,20 @@ import { useRequestAccessForm } from "@/components/auth/request-access/use-reque
 import { LandingMark } from "@/components/landing/landing-mark";
 import { inviteEmailValidator } from "@/settings/members/invite-form";
 
+const OPENING = "Avazal is opening to teams a few at a time.";
+
 export function RequestAccessForm({
+  description = OPENING,
   email,
   onSent,
+  source,
 }: {
+  readonly description?: string;
   readonly email: string;
   readonly onSent: () => void;
+  readonly source?: string;
 }) {
-  const { failed, form } = useRequestAccessForm({ email, onSent });
+  const { failed, form } = useRequestAccessForm({ email, onSent, source });
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   const fromSignIn = useStore(
     form.store,
@@ -25,9 +31,7 @@ export function RequestAccessForm({
       <h1 className="pt-5 font-semibold text-ink text-subject tracking-[-0.01em]">
         Request access
       </h1>
-      <p className="pt-1.5 text-ink-muted text-message">
-        Avazal is opening to teams a few at a time.
-      </p>
+      <p className="pt-1.5 text-ink-muted text-message">{description}</p>
       <form
         className="flex flex-col gap-5 pt-7"
         noValidate

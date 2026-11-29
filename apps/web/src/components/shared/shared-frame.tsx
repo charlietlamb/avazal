@@ -1,0 +1,67 @@
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { SharedObject } from "@avazal/schema/shared/api";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { ArrowUpRightIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
+import { appSearchOf } from "@/components/shared/shared-links";
+
+const CRUMB = "truncate text-ink-faint text-label leading-4.5";
+const CARET = (
+  <CaretRightIcon aria-hidden className="size-3 shrink-0 text-ink-ghost" />
+);
+
+export function SharedFrame({
+  children,
+  conversation,
+  object,
+}: {
+  readonly children: ReactNode;
+  readonly conversation: Conversation;
+  readonly object: SharedObject;
+}) {
+  return (
+    <main
+      className="flex h-svh min-h-0 flex-col bg-panel text-ink"
+      data-design="shared-page"
+    >
+      <header className="flex h-13 shrink-0 items-center gap-2 border-border border-b px-6">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex min-w-0 flex-1 items-center gap-2"
+        >
+          <span
+            aria-hidden
+            className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-ink font-bold text-micro text-panel"
+          >
+            {object.workspaceName.slice(0, 1).toUpperCase()}
+          </span>
+          <span className={CRUMB}>{object.workspaceName}</span>
+          {CARET}
+          <span className="flex min-w-0 items-center gap-1">
+            <ConversationIcon
+              aria-hidden
+              className="size-3.25 shrink-0 text-ink-faint"
+              conversation={conversation}
+            />
+            <span className={CRUMB}>{object.conversationName}</span>
+          </span>
+          {CARET}
+          <h1 className="truncate font-semibold text-ink text-message leading-5">
+            {object.title}
+          </h1>
+        </nav>
+        <Link
+          className={buttonVariants({ variant: "line", size: "mail" })}
+          search={appSearchOf(object)}
+          to="/chat"
+        >
+          Open in Avazal
+          <ArrowUpRightIcon aria-hidden className="size-2.75 text-ink-muted" />
+        </Link>
+      </header>
+      <div className="flex min-h-0 min-w-0 flex-1">{children}</div>
+    </main>
+  );
+}
