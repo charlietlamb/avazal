@@ -201,6 +201,108 @@ test("comments started in Slack appear beside the block after a reload", async (
   });
 });
 
+const OPEN_ROUNDS = 3;
+const PRELOADED = ["conversation-panel-view", "canvas-comments-split"];
+
+const PRELOAD_WAIT_MS = 5000;
+
+const preloads = (page: Page) =>
+  Promise.all(
+    PRELOADED.map((name) =>
+      page
+        .waitForResponse((response) => response.url().includes(name), {
+          timeout: PRELOAD_WAIT_MS,
+        })
+        .catch(() => undefined)
+    )
+  );
+
+/* Samples every frame from the click until `shown` renders, counting frames
+   that match `blank`: the old view gone with nothing in its place. */
+const watchOpen = (page: Page, shown: string, blank: string) =>
+  page.evaluate(
+    ([shownSelector, blankSelector]) =>
+      new Promise<{ blankFrames: number; visibleMs: number }>((resolve) => {
+        let clickedAt = 0;
+        let blankFrames = 0;
+        addEventListener(
+          "pointerdown",
+          () => {
+            clickedAt = performance.now();
+          },
+          { capture: true, once: true }
+        );
+        const tick = () => {
+          if (clickedAt > 0 && document.querySelector(shownSelector) !== null) {
+            resolve({ blankFrames, visibleMs: performance.now() - clickedAt });
+            return;
+          }
+          if (clickedAt > 0 && document.querySelector(blankSelector) !== null) {
+            blankFrames += 1;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    [shown, blank] as const
+  );
+
+test("the canvas tab and its comments pane open without a blank frame", async ({
+  page,
+}, info) => {
+  const timings: string[] = [];
+  for (let round = 0; round < OPEN_ROUNDS; round += 1) {
+    const colorScheme = round % 2 === 0 ? "light" : "dark";
+    await page.emulateMedia({ colorScheme });
+    const preloaded = preloads(page);
+    await page.goto(`/chat?workspace=${workspaceId}&conversation=${channelId}`);
+    const tab = page
+      .getByRole("navigation", { name: "Conversation tabs" })
+      .getByRole("link", { name: TITLE, exact: true });
+    await tab.waitFor({ timeout: SYNC_TIMEOUT_MS });
+    await preloaded;
+    const canvas = watchOpen(
+      page,
+      "[data-chat-dropzone] [data-document-layout]",
+      "[data-chat-dropzone]:not(:has(article, [data-document-layout]))"
+    );
+    await tab.click();
+    const canvasOpen = await canvas;
+    await page.screenshot({
+      path: info.outputPath(`canvas-tab-open-${colorScheme}.png`),
+    });
+    const threadMarker = page.locator("[data-canvas-comment-marker]").first();
+    await threadMarker.waitFor({ timeout: SYNC_TIMEOUT_MS });
+    const comments = watchOpen(
+      page,
+      "[data-canvas-comments-pane]",
+      "[data-pane-card]:not(:has([data-document-layout], [data-canvas-comments-pane]))"
+    );
+    await threadMarker.click();
+    const commentsOpen = await comments;
+    await page.screenshot({
+      path: info.outputPath(`comments-pane-open-${colorScheme}.png`),
+    });
+    await pane(page).getByRole("heading").first().click();
+    await page.keyboard.press("Escape");
+    await expect(pane(page)).toHaveCount(0);
+    timings.push(
+      `canvas tab ${canvasOpen.visibleMs.toFixed(0)} ms (${canvasOpen.blankFrames} blank), comments ${commentsOpen.visibleMs.toFixed(0)} ms (${commentsOpen.blankFrames} blank)`
+    );
+    console.log(`click to visible: ${timings.at(-1)}`);
+    expect
+      .soft(canvasOpen.blankFrames, "blank frames opening the canvas tab")
+      .toBe(0);
+    expect
+      .soft(commentsOpen.blankFrames, "blank frames opening comments")
+      .toBe(0);
+  }
+  test.info().annotations.push({
+    type: "click to visible",
+    description: timings.join("; "),
+  });
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`canvas comments render cleanly (${colorScheme})`, async ({
     page,
