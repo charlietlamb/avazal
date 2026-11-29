@@ -52,6 +52,17 @@ describe("referralOf", () => {
     });
   });
 
+  test("a bad half never drops the good one", () => {
+    expect(referralOf("?via=%20&from=lst_onboarding")).toEqual({
+      referrerUserId: undefined,
+      sourceObjectId: "lst_onboarding",
+    });
+    expect(referralOf("?via=usr_charlie&from=%20")).toEqual({
+      referrerUserId: UserId.make("usr_charlie"),
+      sourceObjectId: undefined,
+    });
+  });
+
   test("is empty without a referral or with a blank one", () => {
     expect(referralOf("")).toEqual({});
     expect(referralOf("?tab=home")).toEqual({

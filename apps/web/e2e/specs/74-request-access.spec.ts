@@ -13,22 +13,31 @@ const run = promisify(execFile);
 
 test.describe.configure({ mode: "serial" });
 
-const waitlisted = async (browser: Browser, label: string) => {
-  const baseURL = test.info().project.use.baseURL ?? "";
+const baseUrl = () => test.info().project.use.baseURL ?? "";
+
+const signedOut = async (browser: Browser) => {
   const context = await browser.newContext({
-    baseURL,
+    baseURL: baseUrl(),
     storageState: { cookies: [], origins: [] },
     viewport: { width: 1440, height: 1000 },
     reducedMotion: "reduce",
   });
-  const page = await context.newPage();
+  return context.newPage();
+};
+
+const signUp = async (page: Page, label: string) => {
   const email = `${label}.${STAMP}+waitlist@acme.test`;
   const signedUp = await page.request.post("/api/auth/sign-up/email", {
-    headers: { origin: new URL(baseURL).origin },
+    headers: { origin: new URL(baseUrl()).origin },
     data: { email, password: PASSWORD, name: "Lena Waitlist" },
   });
   expect(signedUp.status()).toBe(200);
-  return { email, page };
+  return email;
+};
+
+const waitlisted = async (browser: Browser, label: string) => {
+  const page = await signedOut(browser);
+  return { email: await signUp(page, label), page };
 };
 
 const emailField = (page: Page) => page.getByLabel("Work email");
@@ -87,7 +96,7 @@ test("E-13 RA-06: a waitlisted user requests access, and approval flips the page
   await page.context().close();
 });
 
-test("RA-03: ?via and ?from on the waitlist URL are stored on the request", async ({
+test("RA-03: ?via and ?from survive sign-in and are stored on the request", async ({
   browser,
 }) => {
   const referrer = await waitlisted(browser, "ra-03-referrer");
@@ -96,8 +105,13 @@ test("RA-03: ?via and ?from on the waitlist URL are stored on the request", asyn
     [referrer.email]
   );
   await referrer.page.context().close();
-  const { email, page } = await waitlisted(browser, "ra-03");
+  const page = await signedOut(browser);
   await page.goto(`/?via=${referrerUser?.id}&from=${SOURCE}`);
+  await expect(
+    page.getByRole("button", { name: "Use test org" })
+  ).toBeVisible();
+  const email = await signUp(page, "ra-03");
+  await page.reload();
   await submit(page).click();
   await expect(
     page.getByRole("heading", { name: "Request sent" })

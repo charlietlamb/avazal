@@ -15,6 +15,10 @@ export function RequestAccessForm({
 }) {
   const { failed, form } = useRequestAccessForm({ email, onSent });
   const submitting = useStore(form.store, (state) => state.isSubmitting);
+  const fromSignIn = useStore(
+    form.store,
+    (state) => email !== "" && state.values.email === email
+  );
   return (
     <AccessCard>
       <LandingMark className="size-7" />
@@ -32,20 +36,30 @@ export function RequestAccessForm({
           form.handleSubmit().catch(() => undefined);
         }}
       >
-        <form.AppField
-          name="email"
-          validators={{ onSubmit: inviteEmailValidator }}
-        >
-          {(field) => (
-            <field.TextField
-              autoComplete="email"
-              description={email === "" ? undefined : "From your sign-in."}
-              label="Work email"
-              placeholder="name@company.com"
-              type="email"
-            />
-          )}
-        </form.AppField>
+        <div className="flex flex-col gap-1.5">
+          <form.AppField
+            name="email"
+            validators={{ onSubmit: inviteEmailValidator }}
+          >
+            {(field) => (
+              <field.TextField
+                autoComplete="email"
+                label="Work email"
+                placeholder="name@company.com"
+                type="email"
+              />
+            )}
+          </form.AppField>
+          <p
+            aria-hidden={!fromSignIn}
+            className={cn(
+              "text-ink-faint text-xs leading-4",
+              !fromSignIn && "invisible"
+            )}
+          >
+            From your sign-in.
+          </p>
+        </div>
         {failed ? (
           <p className="text-destructive text-label" role="alert">
             Couldn't send your request. Try again in a moment.
