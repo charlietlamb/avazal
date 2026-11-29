@@ -27,12 +27,16 @@ import {
   isOlderPageKey,
   isResumableKey,
 } from "@/chat/data/chat-keys";
-import { refreshWorkspace } from "@/chat/data/chat-queries";
+import { refreshReads, refreshWorkspace } from "@/chat/data/chat-queries";
 import { invalidateChat } from "@/chat/data/invalidate-chat";
 import { patchCachedMessage, tombstoned } from "@/chat/messages/message-cache";
 import { trimmedIdle, withArrived } from "@/chat/messages/message-window";
 import { realtimeStore } from "@/chat/realtime/realtime-store";
-import { takeResume, trackResume } from "@/data/device-cache/resume-points";
+import {
+  parkResume,
+  takeResume,
+  trackResume,
+} from "@/data/device-cache/resume-points";
 import { documentKeys } from "@/documents/api/documents-queries";
 import { canvasActivity } from "@/documents/canvas/canvas-activity";
 import {
@@ -42,6 +46,9 @@ import {
 } from "@/lib/network/event-stream";
 
 const HEAD_ONLY = Number.MAX_SAFE_INTEGER;
+export const READS_GAP_MS = 60_000;
+
+const lostAt = new Map<string, number>();
 
 interface ChatEventsOptions {
   readonly create: () => EventStreamSource;
@@ -79,6 +86,18 @@ export const connectChatEvents = ({
   const advance = (through: number) => {
     cursor = Math.max(cursor ?? 0, through);
     track();
+  };
+  const lose = () => {
+    if (!lostAt.has(scope)) {
+      lostAt.set(scope, Date.now());
+    }
+  };
+  const refreshAfterGap = () => {
+    const lost = lostAt.get(scope);
+    lostAt.delete(scope);
+    if (lost !== undefined && Date.now() - lost >= READS_GAP_MS) {
+      refreshReads(queryClient, workspaceId).catch(() => undefined);
+    }
   };
 
   const baseline = () =>
@@ -240,7 +259,7 @@ export const connectChatEvents = ({
     resync(last);
   };
 
-  return connectEventStream({
+  const close = connectEventStream({
     create,
     listeners: {
       presence: (data) =>
@@ -268,8 +287,10 @@ export const connectChatEvents = ({
       Option.map(parseHint(data), (hint) =>
         hint.workspaceId === workspaceId ? receive(hint) : undefined
       ),
+    onLost: lose,
     onOpen: () => {
       fresh = true;
+      refreshAfterGap();
       if (connected) {
         recover();
       } else {
@@ -282,4 +303,8 @@ export const connectChatEvents = ({
     setTimer: (run, delay) => setTimeout(run, delay),
     clearTimer: clearTimeout,
   });
+  return () => {
+    close();
+    parkResume(scope);
+  };
 };
