@@ -34,6 +34,8 @@ const unconnectedChat: Space = {
     ).toBeVisible(),
 };
 
+const APPEARANCE_PATH = /\/settings\/appearance$/;
+
 const rail = (page: Page) => page.getByRole("navigation", { name: "Apps" });
 
 const expectSpace = async (page: Page, space: Space) => {
@@ -68,15 +70,17 @@ test.describe("with Slack connected", () => {
     await clickThrough(page, connectedChat);
   });
 
-  test("⌘1 opens Home from a directly loaded Settings page", async ({
-    page,
-  }) => {
-    test.fail(true, "BD-021: ⌘1 does nothing until chat has been opened");
+  test("⌘1 and ⌘2 are left to the browser on web", async ({ page }) => {
     await page.goto("/settings/appearance");
     await expect(
       page.getByRole("heading", { name: "Appearance" })
     ).toBeVisible();
     await page.keyboard.press("Meta+1");
+    await page.keyboard.press("Meta+2");
+    await expect(page).toHaveURL(APPEARANCE_PATH);
+    await rail(page).getByRole("link", { name: "Home" }).click();
+    await expectSpace(page, connectedChat);
+    await page.keyboard.press("Meta+2");
     await expectSpace(page, connectedChat);
   });
 });

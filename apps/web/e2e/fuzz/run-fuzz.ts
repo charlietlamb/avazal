@@ -1,6 +1,7 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { chatSidebar } from "../chat";
 import { recordShifts } from "../layout-shift";
+import { serveRemoteImages } from "../support";
 import {
   burst,
   draft,
@@ -124,6 +125,7 @@ export const runFuzz = async (
     serial: 0,
   };
   watchErrors(fuzz, page);
+  await serveRemoteImages(page);
   page.setDefaultTimeout(ACTION_TIMEOUT_MS);
   await recordShifts(page);
   await page.goto(appUrl(page, "/chat"));

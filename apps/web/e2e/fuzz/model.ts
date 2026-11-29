@@ -77,7 +77,7 @@ export const storedMessages = async (page: Page, conversation: string) => {
         first === undefined || item.sentAt < first.sentAt ? item : first,
       undefined
     );
-    if (!hasOlder || oldest === undefined) {
+    if (!hasOlder || oldest === undefined || oldest.id === before) {
       break;
     }
     before = oldest.id;
