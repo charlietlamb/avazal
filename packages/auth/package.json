@@ -23,11 +23,12 @@
     "./organizations/organization-deletion": "./src/organizations/organization-deletion.ts",
     "./organizations/organization-settings": "./src/organizations/organization-settings.ts",
     "./repositories/agent-identities": "./src/repositories/agent-identities.ts",
+    "./repositories/identity-transfer": "./src/repositories/identity-transfer.ts",
     "./repositories/sealed-registry": "./src/repositories/sealed-registry.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
-    "test": "bun test --pass-with-no-tests"
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
     "@avazal/billing": "workspace:*",
@@ -49,6 +50,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@avazal/testing": "workspace:*",
     "@types/node": "catalog:",
     "@types/pngjs": "6.0.5",
     "typescript": "catalog:"

@@ -22,7 +22,7 @@ export type ListSchemas = Ref.Ref<
 export const newListSchemas = (): ListSchemas =>
   Ref.unsafeMake<ReadonlyMap<string, readonly SlackListColumn[]>>(new Map());
 
-const ITEM_PAGE = 100;
+const LIST_ROW_LIMIT = 5000;
 const SCHEMA_CAPACITY = 500;
 
 const NOT_A_LIST = new Rejected({ reason: "This file isn't a list" });
@@ -47,7 +47,7 @@ export const makeListReads = (
       Effect.map(
         call(
           "slackLists.items.list",
-          { list_id: fileId, limit: ITEM_PAGE, cursor, archived },
+          { list_id: fileId, limit: LIST_ROW_LIMIT, cursor, archived },
           ListItems
         ),
         ({ result }) => result

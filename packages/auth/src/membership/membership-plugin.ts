@@ -1,5 +1,5 @@
 import type { BetterAuthPlugin } from "better-auth";
-import { createAuthMiddleware } from "better-auth/api";
+import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { Option, Schema } from "effect";
 import type { MemberLifecycleShape } from "./member-lifecycle";
 
@@ -9,11 +9,30 @@ const LeftMember = Schema.Struct({
 });
 
 const decodeLeftMember = Schema.decodeUnknownOption(LeftMember);
+const decodeLeaving = Schema.decodeUnknownOption(
+  Schema.Struct({ organizationId: Schema.String })
+);
 
 export const membershipPlugin = (lifecycle: MemberLifecycleShape) =>
   ({
     id: "avazal-membership",
     hooks: {
+      before: [
+        {
+          matcher: (context) => context.path === "/organization/leave",
+          handler: createAuthMiddleware(async (ctx) => {
+            const session = await getSessionFromCtx(ctx);
+            const leaving = decodeLeaving(ctx.body);
+            if (session === null || Option.isNone(leaving)) {
+              return;
+            }
+            await lifecycle.leaving(
+              { ...leaving.value, userId: session.user.id },
+              null
+            );
+          }),
+        },
+      ],
       after: [
         {
           matcher: (context) => context.path === "/organization/leave",

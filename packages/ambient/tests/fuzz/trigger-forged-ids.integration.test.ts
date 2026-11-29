@@ -1,15 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import {
-  HarnessKeys,
-  HarnessKeysLive,
-} from "@avazal/agents/repositories/harness-keys";
+  Connections,
+  ConnectionsLive,
+} from "@avazal/agents/repositories/connections";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { trigger } from "@avazal/db/schema";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import {
   pickOf,
   type Trigger,
@@ -40,7 +40,7 @@ const TriggersFuzzLive = TriggersLive.pipe(
   Layer.provide(RecordedDescribeLive),
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))),
-  Layer.provideMerge(HarnessKeysLive),
+  Layer.provideMerge(ConnectionsLive),
   Layer.provide(HarnessesLive),
   Layer.provide(FetchHttpClient.layer),
   Layer.provideMerge(CryptoMemoryKmsLive),
@@ -59,22 +59,26 @@ const FORGED_RUNS = 40;
 
 const decodeId = Schema.decodeUnknownEither(TriggerId);
 
-const draftFor = (credentialId: AgentCredentialId): TriggerDraft => ({
+const draftFor = (connectionId: AgentConnectionId): TriggerDraft => ({
   name: "Support bugs",
   scope: "team",
   when: {
     _tag: "Message",
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
   },
-  agent: { _tag: "Connected", credentialId, targetId: "demo" },
+  agent: { _tag: "Connected", connectionId, targetId: "demo" },
   prompt: "Find the cause and open a draft PR.",
 });
 
 const arrange = (slug: string) =>
   Effect.gen(function* () {
     const admin = yield* seedOrganization(slug);
-    const key = yield* Effect.flatMap(HarnessKeys, (keys) =>
-      keys.connect(admin, { key: "fake_secret_value_123", shared: true })
+    const key = yield* Effect.flatMap(Connections, (keys) =>
+      keys.connect(admin, {
+        _tag: "PasteKey",
+        key: "fake_secret_value_123",
+        shared: true,
+      })
     );
     const created = yield* Effect.flatMap(Triggers, (triggers) =>
       triggers.create(admin, draftFor(key.id))
@@ -145,7 +149,7 @@ const OPS: readonly Op[] = [
     call: (caller, id, own) =>
       Effect.flatMap(Triggers, (triggers) =>
         triggers.reconnect(caller, id, {
-          credentialId: keyOf(own),
+          connectionId: keyOf(own),
           targetId: "demo",
         })
       ),
@@ -162,12 +166,12 @@ const OPS: readonly Op[] = [
   },
 ];
 
-const keyOf = (own: Trigger): AgentCredentialId => {
+const keyOf = (own: Trigger): AgentConnectionId => {
   const pick = pickOf(own.agent);
   if (pick === null) {
     throw new Error("trigger has no connected agent");
   }
-  return pick.credentialId;
+  return pick.connectionId;
 };
 
 it.live(TriggersFuzzLive, 120_000)("trigger forged ids", (it) => {

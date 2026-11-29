@@ -9,8 +9,12 @@ import {
   type MessageArrival,
   MessageArrivals,
 } from "@avazal/chat/ports/message-arrivals";
-import { AppReplies } from "@avazal/chat-sync/services/surfaces/app-replies";
-import { Array as Arr, Effect, Layer } from "effect";
+import {
+  AppReplies,
+  type HeardMessage,
+} from "@avazal/chat-sync/services/surfaces/app-replies";
+import { IdentityWakes } from "@avazal/chat-sync/services/surfaces/identity-wakes";
+import { Array as Arr, Effect, Layer, Option } from "effect";
 import { ReactionGate } from "../assistant/reaction-gate";
 
 const arrivalOf = ({
@@ -28,6 +32,21 @@ const arrivalOf = ({
 
 const isAppReply = ({ message }: Arrived) =>
   message.author._tag === "App" && message.thread !== null;
+
+const isWake = ({ message }: Arrived) =>
+  message.author._tag === "Member" && message.editedAt === null;
+
+const heardOf = ({
+  conversationId,
+  message,
+  organizationId,
+  workspaceId,
+}: Arrived): HeardMessage => ({
+  conversationId,
+  message,
+  organizationId,
+  workspaceId,
+});
 
 const isArrived = (announcement: Announcement): announcement is Arrived =>
   announcement._tag === "Arrived";
@@ -56,14 +75,20 @@ export const IngestAnnouncementsLive = Layer.effect(
           ),
           Effect.forEach(
             arrived.filter(isAppReply),
-            ({ conversationId, message, organizationId, workspaceId }) =>
-              replies.seen({
-                conversationId,
-                message,
-                organizationId,
-                workspaceId,
-              }),
+            (reply) => replies.seen(heardOf(reply)),
             { discard: true }
+          ),
+          Effect.flatMap(
+            Effect.serviceOption(IdentityWakes),
+            Option.match({
+              onNone: () => Effect.void,
+              onSome: ({ heard }) =>
+                Effect.forEach(
+                  arrived.filter(isWake),
+                  (wake) => heard(heardOf(wake)),
+                  { discard: true }
+                ),
+            })
           ),
           Arr.isNonEmptyReadonlyArray(arrived)
             ? arrivals.arrived(arrived.map(arrivalOf))

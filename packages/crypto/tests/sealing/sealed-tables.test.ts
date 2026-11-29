@@ -9,6 +9,7 @@ import { Keyring } from "../../src/keys/keyring";
 import { CryptoMemoryLive } from "../../src/layers";
 import { orgScope } from "../../src/scopes/scope";
 import { Cipher } from "../../src/sealing/cipher";
+import { openRow } from "../../src/sealing/sealed-row";
 import { sealedTable } from "../../src/sealing/sealed-table";
 import { SealedTables } from "../../src/sealing/sealed-tables";
 
@@ -195,6 +196,54 @@ describe("sealed tables", () => {
       }).pipe(Effect.orDie)
     );
     expect(result).toEqual(["Quarterly roadmap canary", '["x"]']);
+  });
+
+  test("a batch open returns what opening each row alone returns, in order", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const sealed = yield* SealedTables;
+        const keyring = yield* Keyring;
+        const rows = Array.from({ length: 30 }, (_, index) => ({
+          ...plain,
+          orgId: index % 3 === 0 ? "org_b" : "org_a",
+          id: `n${index}`,
+          email: index % 4 === 0 ? null : `user${index}@example.com`,
+          tags: [`t${index}`],
+        }));
+        const stored = yield* sealed.seal(Notes, rows);
+        const batch = yield* sealed.open(Notes, stored);
+        const single = yield* Effect.forEach(stored, (row) =>
+          Effect.map(keyring.forScope(Notes.scopeOf(row)), (keys) =>
+            openRow(Notes, keys, row)
+          )
+        );
+        return { batch, single, ids: batch.map((row) => row.id) };
+      }).pipe(Effect.orDie)
+    );
+    expect(result.single).toEqual(result.batch);
+    expect(result.ids).toEqual(Array.from({ length: 30 }, (_, i) => `n${i}`));
+  });
+
+  test("one tampered row fails the whole batch", async () => {
+    const exit = await Effect.runPromiseExit(
+      Effect.gen(function* () {
+        const sealed = yield* SealedTables;
+        const [first, second] = yield* sealed.seal(Notes, [
+          plain,
+          { ...plain, id: "n2" },
+        ]);
+        if (first === undefined || second === undefined) {
+          return [];
+        }
+        const tampered = Uint8Array.from(second.title);
+        tampered.set([255 - (tampered.at(-1) ?? 0)], tampered.length - 1);
+        return yield* sealed.open(Notes, [
+          first,
+          { ...second, title: tampered },
+        ]);
+      }).pipe(Effect.provide(Live))
+    );
+    expect(Exit.isFailure(exit) && Cause.isDie(exit.cause)).toBe(true);
   });
 
   test("match and lookup build SQL against the declared columns", async () => {

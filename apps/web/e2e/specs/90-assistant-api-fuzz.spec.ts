@@ -93,7 +93,7 @@ interface Outcome {
 }
 
 interface Fuzz {
-  readonly credentialId: string;
+  readonly connectionId: string;
   readonly log: string[];
   readonly outcomes: Outcome[];
   readonly request: APIRequestContext;
@@ -194,8 +194,8 @@ const draftOf = (fuzz: Fuzz) => {
     scope: rng.pick(["personal", "personal", "team", rng.pick(HOSTILE)]),
     when,
     agent: rng.chance(0.85)
-      ? { _tag: "Connected", credentialId: fuzz.credentialId, targetId: "demo" }
-      : { _tag: "Connected", credentialId: rng.pick(FORGED), targetId: null },
+      ? { _tag: "Connected", connectionId: fuzz.connectionId, targetId: "demo" }
+      : { _tag: "Connected", connectionId: rng.pick(FORGED), targetId: null },
     prompt: rng.chance(0.7) ? "Summarise the thread." : rng.pick(HOSTILE),
     ...(route === null ? {} : { routes: route }),
   };
@@ -259,7 +259,7 @@ const touchTrigger: Action = async (fuzz) => {
     reconnect: () => ({
       method: "PUT",
       path: `${path}/agent`,
-      body: { credentialId: fuzz.rng.pick(FORGED) },
+      body: { connectionId: fuzz.rng.pick(FORGED) },
     }),
     miss: () => ({
       method: "POST",
@@ -433,11 +433,11 @@ const ACTIONS: readonly (readonly [readonly [string, Action], number])[] = [
   [["matches", pastMatches], 1],
 ];
 
-const credentialOf = async (page: Page) => {
+const connectionOf = async (page: Page) => {
   await page.goto("/settings/triggers");
   await ensureFakeKey(page);
   const keys: { id: string; harness: string }[] = await (
-    await page.request.get("/v1/agents/credentials")
+    await page.request.get("/v1/agents/connections")
   ).json();
   const key = keys.find(({ harness }) => harness === "fake");
   expect(key, "fake agent key").toBeDefined();
@@ -486,10 +486,10 @@ for (const seed of SEEDS) {
     page,
   }, info) => {
     test.setTimeout(STEPS * STEP_BUDGET_MS + 60_000);
-    const credentialId = await credentialOf(page);
+    const connectionId = await connectionOf(page);
     await resetTriggers(page.request);
     const fuzz: Fuzz = {
-      credentialId,
+      connectionId,
       log: [],
       outcomes: [],
       request: page.request,
@@ -561,7 +561,7 @@ for (const entry of NUL_PATHS) {
   }) => {
     await page.goto("/settings/triggers");
     const fuzz: Fuzz = {
-      credentialId: "",
+      connectionId: "",
       log: [],
       outcomes: [],
       request: page.request,

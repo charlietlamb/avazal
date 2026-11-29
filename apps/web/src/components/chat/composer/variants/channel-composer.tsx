@@ -26,6 +26,7 @@ export function ChannelComposer({
       <Composer.Frame expandDropzone>
         <Composer.Suggestions />
         <SurfaceCreateMenu />
+        <Composer.Typing conversationId={conversation.id} threadRootId={null} />
         <Composer.Card>
           <Composer.Scheduled />
           <Composer.Body>
@@ -36,10 +37,7 @@ export function ChannelComposer({
               <Composer.Emoji />
               <Composer.More />
               <Composer.Agent />
-              <Composer.Typing
-                conversationId={conversation.id}
-                threadRootId={null}
-              />
+              <Composer.Spacer />
               <Composer.Waiting />
               <Composer.Send />
             </Composer.Toolbar>

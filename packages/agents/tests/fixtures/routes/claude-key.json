@@ -1,0 +1,374 @@
+{
+  "probe": {
+    "principal": "Claude API key",
+    "targets": [
+      {
+        "id": "env_012fnLiR8AgYJss4F2a5Tnrx",
+        "label": "Avazal"
+      }
+    ]
+  },
+  "start": {
+    "id": "sesn_01Ccy7DuwEyeDjWegVpFL17W",
+    "url": null
+  },
+  "events": [
+    {
+      "event": {
+        "_tag": "StateChanged",
+        "state": "working"
+      },
+      "key": "c:sevt_01Hg7e6bWNcqfLdXedP8Suwu",
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01Hg7e6bWNcqfLdXedP8Suwu"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01RGTgLRcEf29x77cQxRr8Wy"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01Q73QYojGtrWPBAVmZUNSFU"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01QKjm3wg1HEJzhWEYo7KVqS"
+      }
+    },
+    {
+      "event": {
+        "_tag": "StateChanged",
+        "state": "working"
+      },
+      "key": "c:sevt_01Hg7e6bWNcqfLdXedP8Suwu",
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01Hg7e6bWNcqfLdXedP8Suwu"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01RGTgLRcEf29x77cQxRr8Wy"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01Q73QYojGtrWPBAVmZUNSFU"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01QKjm3wg1HEJzhWEYo7KVqS"
+      }
+    },
+    {
+      "event": {
+        "_tag": "TextDelta",
+        "partId": "sevt_01SGhKBTCuT4zQbuCNCUMmEb",
+        "delta": "ok"
+      },
+      "key": "d:sevt_01SGhKBTCuT4zQbuCNCUMmEb:0",
+      "cursor": {
+        "_id": "Option",
+        "_tag": "None"
+      }
+    },
+    {
+      "event": {
+        "_tag": "TextDone",
+        "partId": "sevt_01SGhKBTCuT4zQbuCNCUMmEb",
+        "text": "ok"
+      },
+      "key": "c:sevt_01SGhKBTCuT4zQbuCNCUMmEb",
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01SGhKBTCuT4zQbuCNCUMmEb"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01VvY3gLgNsE1RWcsrtk38xk"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01WDtu6Bp8a2EbxvNFkyGM9c"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01LEXJ7jWoQafWj3dZ1usAv7"
+      }
+    },
+    {
+      "event": {
+        "_tag": "StateChanged",
+        "state": "review"
+      },
+      "key": "c:sevt_01JY7ZBMZ5fR7MTqZBLre4bH",
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01JY7ZBMZ5fR7MTqZBLre4bH"
+      },
+      "end": true
+    }
+  ],
+  "eventsAfterFollowUp": [
+    {
+      "event": {
+        "_tag": "StateChanged",
+        "state": "working"
+      },
+      "key": "c:sevt_01Hg7e6bWNcqfLdXedP8Suwu",
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01Hg7e6bWNcqfLdXedP8Suwu"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01RGTgLRcEf29x77cQxRr8Wy"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01Q73QYojGtrWPBAVmZUNSFU"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01QKjm3wg1HEJzhWEYo7KVqS"
+      }
+    },
+    {
+      "event": {
+        "_tag": "TextDone",
+        "partId": "sevt_01SGhKBTCuT4zQbuCNCUMmEb",
+        "text": "ok"
+      },
+      "key": "c:sevt_01SGhKBTCuT4zQbuCNCUMmEb",
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01SGhKBTCuT4zQbuCNCUMmEb"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01VvY3gLgNsE1RWcsrtk38xk"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01WDtu6Bp8a2EbxvNFkyGM9c"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01LEXJ7jWoQafWj3dZ1usAv7"
+      }
+    },
+    {
+      "event": {
+        "_tag": "StateChanged",
+        "state": "review"
+      },
+      "key": "c:sevt_01JY7ZBMZ5fR7MTqZBLre4bH",
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01JY7ZBMZ5fR7MTqZBLre4bH"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_011G4DAC4VjAULY94Uhdc6pn"
+      }
+    },
+    {
+      "event": {
+        "_tag": "StateChanged",
+        "state": "working"
+      },
+      "key": "c:sevt_013DFfXWddBFJvR32DVjJHQk",
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_013DFfXWddBFJvR32DVjJHQk"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01KB21zhwFic9Ai8V3GkxhRF"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_011G4DAC4VjAULY94Uhdc6pn"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01Mu93SSNHJPMV9ViYVbFkwn"
+      }
+    },
+    {
+      "event": {
+        "_tag": "TextDelta",
+        "partId": "sevt_018NJo6Hz18L4hvuw6Kgpigr",
+        "delta": "ok again"
+      },
+      "key": "d:sevt_018NJo6Hz18L4hvuw6Kgpigr:0",
+      "cursor": {
+        "_id": "Option",
+        "_tag": "None"
+      }
+    },
+    {
+      "event": {
+        "_tag": "TextDone",
+        "partId": "sevt_018NJo6Hz18L4hvuw6Kgpigr",
+        "text": "ok again"
+      },
+      "key": "c:sevt_018NJo6Hz18L4hvuw6Kgpigr",
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_018NJo6Hz18L4hvuw6Kgpigr"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01KFeKe7umg57hV9UEkD7xBx"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_012LYbm5FC4vg3tgg4HhoUxm"
+      }
+    },
+    {
+      "event": null,
+      "key": null,
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01D4sRPY6uz77G1VmpJVCxGw"
+      }
+    },
+    {
+      "event": {
+        "_tag": "StateChanged",
+        "state": "review"
+      },
+      "key": "c:sevt_01N9yAhyVp7z6YiU9YzT7Gat",
+      "cursor": {
+        "_id": "Option",
+        "_tag": "Some",
+        "value": "sevt_01N9yAhyVp7z6YiU9YzT7Gat"
+      },
+      "end": true
+    }
+  ],
+  "find": {
+    "_id": "Option",
+    "_tag": "Some",
+    "value": {
+      "id": "sesn_01Ccy7DuwEyeDjWegVpFL17W",
+      "url": null
+    }
+  }
+}

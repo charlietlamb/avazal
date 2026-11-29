@@ -72,7 +72,7 @@ describe("pasteMentions", () => {
 describe("markupMentions", () => {
   test("links names inside formatted markup but not inside code", () => {
     const split = (text: string) => pasteMentions(text, directory);
-    const { content } = markupMentions(
+    const content = markupMentions(
       parseMarkup("*@Ayush* ships `@Ayush`\n- ask @Maya Chen"),
       split
     );

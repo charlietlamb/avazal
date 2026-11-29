@@ -15,10 +15,10 @@ export const canSelfUpdate = () => {
   }
 };
 
+export const mustMove = () =>
+  !(canSelfUpdate() || app.isInApplicationsFolder());
+
 export const offerMoveToApplications = async () => {
-  if (app.isInApplicationsFolder()) {
-    return;
-  }
   const { response } = await dialog.showMessageBox({
     type: "question",
     message: `Move ${app.name} to Applications?`,

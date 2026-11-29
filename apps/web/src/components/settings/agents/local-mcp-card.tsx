@@ -14,6 +14,7 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { List } from "@avazal/ui/components/list/list";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { AgentMark } from "@/components/agents/agent-mark";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import {
@@ -39,18 +40,24 @@ const commandLine = ({ command, args }: CliCommand) =>
 const isLocalAgent = (client: string): client is LocalAgent =>
   LOCAL_AGENTS.some((agent) => agent === client);
 
+const MARKS = {
+  "claude-code": "claude",
+  codex: "codex",
+  cursor: "cursor",
+} as const;
+
 const noteOf = (
   agent: LocalAgent,
   added: boolean,
   postsAs: string | undefined
 ) => {
   const label = clientLabelOf(agent);
-  if (postsAs !== undefined) {
-    return `Posts as ${postsAs}`;
+  if (!added) {
+    return `Adds Avazal to ${label}’s servers`;
   }
-  return added
-    ? `Restart ${label} to connect.`
-    : `Adds Avazal to ${label}'s MCP servers.`;
+  return postsAs === undefined
+    ? "added · restart to connect"
+    : `added · posts as ${postsAs}`;
 };
 
 export function LocalMcpCard({
@@ -74,8 +81,8 @@ export function LocalMcpCard({
       <Button
         disabled={change.isPending}
         onClick={() => change.mutate(next)}
-        size="mail"
-        variant="line"
+        size="mail-sm"
+        variant="outline"
       >
         {label}
       </Button>
@@ -104,6 +111,7 @@ export function LocalMcpCard({
         return (
           <List.Row key={agent}>
             <SkeletonScope loading={loading}>
+              <AgentMark harness={MARKS[agent]} size={20} />
               <List.Content>
                 <List.Title>{clientLabelOf(agent)}</List.Title>
                 <List.Description>

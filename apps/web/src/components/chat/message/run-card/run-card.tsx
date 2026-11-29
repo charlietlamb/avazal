@@ -1,17 +1,32 @@
+import { isConnectionAccess } from "@avazal/schema/agents/connections/access";
+import { routeCopy } from "@avazal/schema/agents/connections/route-copy";
 import { isLive } from "@avazal/schema/agents/runs/describe";
+import { routeOf } from "@avazal/schema/agents/runs/routes";
 import type { RunView } from "@avazal/schema/agents/runs/run";
+import { Option } from "effect";
 import { useLiveTranscript } from "@/agents/use-live-transcript";
 import { RunStatus } from "@/components/agents/run-status";
 import { RunCardActions } from "@/components/chat/message/run-card/run-card-actions";
 import { RunCardBody } from "@/components/chat/message/run-card/run-card-body";
 import { RunCardFrame } from "@/components/chat/message/run-card/run-card-frame";
+import { RunCardLink } from "@/components/chat/message/run-card/run-card-link";
 import { RunCardSettled } from "@/components/chat/message/run-card/run-card-settled";
 import { useReportSight } from "@/components/chat/message/run-card/run-sight";
+
+const linkBadge = (run: RunView) =>
+  isConnectionAccess(run.access) &&
+  Option.exists(
+    routeOf(run.harness, run.access),
+    ({ transport }) => transport === "link"
+  )
+    ? routeCopy(run.harness, run.access).short
+    : null;
 
 export function RunCard({ run }: { readonly run: RunView }) {
   const transcript = useLiveTranscript(run);
   const state = transcript?.state ?? run.state;
   const sight = useReportSight(run.id);
+  const badge = linkBadge(run);
   if (!isLive(state)) {
     return (
       <RunCardSettled
@@ -21,6 +36,9 @@ export function RunCard({ run }: { readonly run: RunView }) {
         transcript={transcript}
       />
     );
+  }
+  if (badge !== null) {
+    return <RunCardLink badge={badge} ref={sight} run={run} />;
   }
   return (
     <RunCardFrame

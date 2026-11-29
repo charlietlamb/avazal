@@ -1,8 +1,11 @@
+import { Option } from "effect";
 import type { MessageAuthor } from "../../chat/messages/message";
 import type { RichText } from "../../chat/messages/rich-text";
 import { richTextUrls } from "../../refs/link-urls";
 import { HARNESS_IDS, HARNESS_INFO } from "./catalog";
 import type { HarnessId } from "./harness";
+import { routeOf } from "./routes";
+import { sessionIdIn } from "./session-links";
 
 export interface VendorSession {
   readonly harness: HarnessId;
@@ -47,12 +50,16 @@ export const vendorSessionIn = (reply: VendorReply): VendorSession | null => {
     if (app === null || (app.appId !== null && app.appId !== author.appId)) {
       return [];
     }
-    return urls.flatMap((url) => {
-      const sessionId = app.sessionLink.exec(url)?.[1];
-      return sessionId === undefined
-        ? []
-        : [{ harness, mirror: app.mirror, sessionId, url }];
-    });
+    return urls.flatMap((url) =>
+      Option.toArray(
+        Option.map(sessionIdIn(harness, url), (sessionId) => ({
+          harness,
+          mirror: Option.isSome(routeOf(harness, "mirror")),
+          sessionId,
+          url,
+        }))
+      )
+    );
   });
   return sessions[0] ?? null;
 };
