@@ -26,6 +26,7 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | BD-005 | — (C1 regression) | P1 | ambient notices | L0 | On `brain-c1`, `notices.send` stores its subject as an `Avazal` ref, but `SentNotices.between` keeps only `ChatRef` subjects, so no new notice reaches the recipient's inbox | `packages/ambient/tests/ambient-effects.integration.test.ts:334` › "notices.send reaches the recipient from a template, stops at the budget, and undo withdraws it" | H1.0 (L3, reproduced by L7) | |
 | BD-006 | — (C1 regression) | P1 | chat migrations | L0 | On `brain-c1`, migration `0107_brain.sql` creates `chat_tracking`, but the chat-tables security test's `CHAT_TABLES` list doesn't include it, so `bun run test:integration packages/chat` is red | `packages/chat/tests/security/chat-tables.integration.test.ts:120` › "the migration creates every chat table" | H1.1 (L2, reproduced by L7) | |
 | BD-007 | — (C1 regression) | P1 | trigger run pill | L0 | On `brain-c1`, a trigger run no longer shows its live pill: the pill locator count is 0, expected 1 | `apps/web/e2e/65-ambient-pill` › "a trigger run shows a pill that moves running → done → failed live" (spec line 158) | H1.2 (L5; not yet reproduced by L7) | |
+| BD-008 | — (C1 regression) | P1 | billing | L0 | On `brain-c1`, the new `agent_runs` billing feature adds a `{ feature: "agent_runs", limit: null, used: 0 }` row that `autumn-billing.test.ts` doesn't expect, so `bun run test` fails and every pre-commit hook on a branch stacked on C1 refuses commits | `packages/billing/tests/autumn-billing.test.ts:27` and `:38` (`accountOf`) | H1.3 (L2, reproduced by L7) | |
 
 ## Closed
 
@@ -106,6 +107,26 @@ Expected: one pill for the trigger run, moving running → done → failed live.
 Actual: the pill locator count is 0.
 
 Suspects (from L5): C1's changes to `trigger-dispatch.ts`, `triggers.ts`, `trigger-store.ts` and `ambient-effects.ts`. One likely lead: `isLive` in `packages/ambient/src/domain/triggers/match.ts` now also requires `trigger.when._tag === "Message"`, so a trigger the spec seeds in the legacy `when` shape may no longer match or dispatch.
+
+### BD-008 · C1 regression · P1 · L0
+
+Found: H1.3 on `brain-c1` @ 9d88e05 (reported by L2, reproduced by L7). `brain` @ 0a45d56 isn't affected, because C1 isn't merged yet.
+Repro: `git checkout brain-c1 && cd packages/billing && bun test tests/autumn-billing.test.ts`
+Test: `packages/billing/tests/autumn-billing.test.ts:27` › "accountOf › reads the active plan, counts unlimited features from event totals and limited ones from their balance" and `:38` › "accountOf › shows no plan and zero usage for a customer Autumn knows nothing about yet" (already failing on C1)
+
+Expected: the usage rows equal the test's feature list.
+Actual: both get an extra `agent_runs` row. 3 pass, 2 fail.
+
+```
++       "feature": "agent_runs",
+(fail) accountOf > reads the active plan, counts unlimited features from event totals and limited ones from their balance [0.97ms]
+(fail) accountOf > shows no plan and zero usage for a customer Autumn knows nothing about yet [0.06ms]
+ 3 pass
+ 2 fail
+Ran 5 tests across 1 file. [216.00ms]
+```
+
+Fix: add the `agent_runs` row to both expectations, or keep it out of `accountOf` if it shouldn't show yet. This is a unit test, so it blocks the pre-commit hook for every branch stacked on C1, not only the integration tier.
 
 ## Template
 
