@@ -25,6 +25,7 @@ import { ingestPayloads } from "../../repositories/ingest-payload";
 import { ChatJobs } from "../chat-jobs";
 import type { SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
+import { GapCheck } from "../reconcile/gap-check";
 import { AppReplies, type HeardMessage } from "../surfaces/app-replies";
 import { IdentityWakes } from "../surfaces/identity-wakes";
 import { SyncStore, type SyncWorkspace } from "../sync-store";
@@ -79,6 +80,7 @@ export const ChatIngestLive = Layer.effect(
     const decode = yield* ingestDecoder;
     const { fetchUnknown, firstSeeing, followUp } = yield* ingestFollowUps;
     const arrivals = yield* Effect.serviceOption(MessageArrivals);
+    const gaps = yield* GapCheck;
 
     const announce = (
       workspace: SyncWorkspace,
@@ -179,6 +181,25 @@ export const ChatIngestLive = Layer.effect(
         },
       });
 
+    const checkGaps = (
+      workspace: SyncWorkspace,
+      changes: readonly ChatChange[],
+      conversations: ReadonlyMap<string, ConversationId>
+    ) =>
+      gaps.active(
+        workspace,
+        [
+          ...new Set(
+            changes.flatMap((change) =>
+              "conversationId" in change ? [change.conversationId] : []
+            )
+          ),
+        ].flatMap((externalId) => {
+          const id = conversations.get(externalId);
+          return id === undefined ? [] : [id];
+        })
+      );
+
     const process: ProcessDelivery = (
       workspace,
       provider,
@@ -214,6 +235,7 @@ export const ChatIngestLive = Layer.effect(
         yield* announceAppReplies(workspace, changes, conversations);
         yield* announceArrivals(workspace, changes, conversations);
         yield* announceWakes(workspace, changes, conversations);
+        yield* checkGaps(workspace, changes, conversations);
         if (followUps.length > 0) {
           yield* jobs.enqueue({
             _tag: "ChatFollowUps",
