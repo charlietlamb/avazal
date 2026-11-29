@@ -1,13 +1,15 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { chatMessage, chatThreadState } from "@avazal/db/schema";
+import { chatEvent, chatMessage, chatThreadState } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { ChatApiHarness } from "../chat-read-harness";
 import { connectSlack, SLACK } from "../chat-write-harness";
 
 const READ_AT = "2026-01-01T00:00:00.000Z";
+const LATER_READ_AT = "2026-01-02T00:00:00.000Z";
+const OTHER_ROOT = "1.000200";
 
 const threadRows = (conversationId: string) =>
   Effect.gen(function* () {
@@ -188,6 +190,74 @@ it.live(ChatApiHarness, 180_000)("followed threads import", (it) => {
         }).toEqual({
           behind: [{ conversationId: SLACK.general, rootId }],
           caughtUp: [],
+        });
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a repeated snapshot rewrites and announces nothing, a moved read announces one thread",
+    () =>
+      Effect.gen(function* () {
+        const { call, conversationOf, memberId, workspaceId } =
+          yield* connectSlack("chat-follow-noop");
+        const general = conversationOf(SLACK.general);
+        const rootId = yield* rootIn(general);
+        const db = yield* Database;
+        const thread = (root: string, at: string) => ({
+          conversationId: SLACK.general,
+          rootId: root,
+          lastRead: { messageId: root, at },
+        });
+        const put = (threads: readonly unknown[]) =>
+          call(`/v1/chat/workspaces/${workspaceId}/followed-threads`, {
+            method: "PUT",
+            body: JSON.stringify({ memberId, threads }),
+          });
+        const state = Effect.promise(async () => ({
+          versions: await db
+            .select({
+              rootId: chatThreadState.rootMessageId,
+              version: sql<string>`${chatThreadState}.xmin::text`,
+            })
+            .from(chatThreadState)
+            .where(eq(chatThreadState.conversationId, general))
+            .orderBy(chatThreadState.rootMessageId),
+          announced: await db.$count(
+            chatEvent,
+            and(
+              eq(chatEvent.workspaceId, workspaceId),
+              eq(chatEvent.type, "thread.changed")
+            )
+          ),
+        }));
+        const snapshot = [thread(rootId, READ_AT), thread(OTHER_ROOT, READ_AT)];
+
+        yield* put(snapshot);
+        const first = yield* state;
+        yield* put(snapshot);
+        const repeated = yield* state;
+        yield* put([
+          thread(rootId, READ_AT),
+          thread(OTHER_ROOT, LATER_READ_AT),
+        ]);
+        const moved = yield* state;
+
+        expect({
+          repeated,
+          moved: {
+            announced: moved.announced - first.announced,
+            rewritten: moved.versions
+              .filter(
+                (row) =>
+                  !first.versions.some(
+                    (before) => before.version === row.version
+                  )
+              )
+              .map((row) => row.rootId),
+          },
+        }).toEqual({
+          repeated: first,
+          moved: { announced: 1, rewritten: [OTHER_ROOT] },
         });
       }).pipe(Effect.scoped)
   );

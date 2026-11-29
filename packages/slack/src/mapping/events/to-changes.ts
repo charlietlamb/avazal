@@ -24,6 +24,7 @@ export interface MappedEvent {
 const HANDLERS: ReadonlyMap<string, EventHandler> = new Map(
   Object.entries({
     message: messageEvent,
+    app_mention: messageEvent,
     ...REACTION_EVENTS,
     ...PIN_EVENTS,
     ...CONVERSATION_EVENTS,

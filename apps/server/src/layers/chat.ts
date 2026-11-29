@@ -2,6 +2,8 @@ import { ReceiptStoreLive } from "@avazal/ambient/repositories/receipt-store";
 import { SentNoticesLive } from "@avazal/ambient/services/sent-notices";
 import { ChatBotGrantsLive } from "@avazal/chat/repositories/accounts/chat-bot-grants";
 import { ChatActivityDoneLive } from "@avazal/chat/repositories/activity/chat-activity-done";
+import { AgentThreadsLive } from "@avazal/chat/repositories/agents/agent-threads";
+import { IdentityDirectoryLive } from "@avazal/chat/repositories/agents/identity-directory";
 import { ChatEventsLive } from "@avazal/chat/repositories/chat-events";
 import { ChatLookupsLive } from "@avazal/chat/repositories/chat-lookups";
 import { ChatOperationsLive } from "@avazal/chat/repositories/chat-operations";
@@ -96,7 +98,12 @@ export const ChatLive = Layer.mergeAll(
   TaskViewStoreLive,
   AgentInboxLive.pipe(
     Layer.provide(
-      Layer.mergeAll(ChatEventsLive, ChatHintsLive, NoticeReadsLive)
+      Layer.mergeAll(
+        ChatEventsLive,
+        ChatHintsLive,
+        NoticeReadsLive,
+        ChatBotGrantsLive
+      )
     )
   ),
   NoticesLive.pipe(
@@ -113,6 +120,7 @@ export const ChatLive = Layer.mergeAll(
   ),
   ChatWritesWithContextLive
 ).pipe(
+  Layer.provideMerge(Layer.mergeAll(AgentThreadsLive, IdentityDirectoryLive)),
   Layer.provideMerge(ChatEngineLive),
   Layer.provideMerge(ReminderChangesLive)
 );

@@ -6,7 +6,7 @@ import type {
   SavedSource,
 } from "@avazal/schema/chat/messages/saved";
 import { it } from "@avazal/testing/effect-test";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { ChatApiHarness } from "./chat-read-harness";
 import { connectSlack, SLACK } from "./chat-write-harness";
@@ -147,6 +147,53 @@ it.live(ChatApiHarness, 180_000)("slack saved import", (it) => {
           listed: [[second, "avazal"]],
         });
       }).pipe(Effect.scoped)
+  );
+
+  it.effect("a repeated snapshot rewrites no saved rows", () =>
+    Effect.gen(function* () {
+      const { call, conversationOf, memberId, workspaceId } =
+        yield* connectSlack("chat-slack-saved-repeat");
+      const general = conversationOf(SLACK.general);
+      const [first] = yield* topLevelIn(general);
+      const db = yield* Database;
+      const put = (state: string) =>
+        call(`/v1/chat/workspaces/${workspaceId}/slack-saved`, {
+          method: "PUT",
+          body: JSON.stringify({
+            memberId,
+            items: [
+              {
+                conversationId: SLACK.general,
+                messageId: first,
+                state,
+                remindAt: REMIND_AT,
+                savedAt: SAVED_AT,
+              },
+            ],
+          }),
+        });
+      const version = Effect.promise(() =>
+        db
+          .select({ version: sql<string>`${chatLater}.xmin::text` })
+          .from(chatLater)
+          .where(eq(chatLater.conversationId, general))
+      );
+
+      yield* put("in_progress");
+      const imported = yield* version;
+      yield* put("in_progress");
+      const repeated = yield* version;
+      yield* put("archived");
+      const archived = yield* version;
+
+      expect({
+        repeated,
+        archivedChanged: archived[0]?.version !== imported[0]?.version,
+      }).toEqual({
+        repeated: imported,
+        archivedChanged: true,
+      });
+    }).pipe(Effect.scoped)
   );
 
   it.effect("queues a fetch for a saved message Avazal hasn't stored", () =>
