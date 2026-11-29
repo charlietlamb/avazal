@@ -7,10 +7,11 @@ import {
   UndoToken,
 } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import type {
-  OrganizationId,
-  RunGrant,
-  RunPlace,
+import {
+  type OrganizationId,
+  RunApprovals,
+  type RunGrant,
+  type RunPlace,
 } from "@avazal/schema/principal";
 import {
   AskFirst,
@@ -66,8 +67,11 @@ export class RunGate extends Context.Tag("@avazal/server/RunGate")<
   }
 >() {}
 
+const decodeApprovals = Schema.decodeUnknownOption(RunApprovals);
+
 export const grantFor = (
-  row: Pick<RunRow, "id" | "organizationId" | "source" | "triggerId">
+  row: Pick<RunRow, "id" | "organizationId" | "source" | "triggerId"> &
+    Partial<Pick<RunRow, "preapproved" | "places" | "reads">>
 ): RunGrant => ({
   runId: row.id as AgentRunId,
   organizationId: row.organizationId as OrganizationId,
@@ -79,13 +83,86 @@ export const grantFor = (
         }
       : {},
   tools: row.triggerId === null ? PERSON_TOOLS : TRIGGER_TOOLS,
+  ...Option.getOrElse(
+    decodeApprovals({
+      preapproved: row.preapproved,
+      places: row.places,
+      reads: row.reads,
+    }),
+    () => ({})
+  ),
 });
 
 const PLACE_KEYS = ["conversationId", "threadId", "threadRootId"] as const;
 const DETAIL_LENGTH = 120;
 
-const strays = (place: RunPlace, input: ToolInput) =>
-  PLACE_KEYS.some((key) => key in input && input[key] !== place[key]);
+const fits = (place: RunPlace, input: ToolInput) =>
+  PLACE_KEYS.every((key) => !(key in input) || input[key] === place[key]);
+
+const keepsThread = (place: RunPlace, input: ToolInput) =>
+  !("conversationId" in input) ||
+  place.threadRootId === undefined ||
+  "threadRootId" in input;
+
+const postsInto = (place: RunPlace, input: ToolInput) =>
+  fits(place, input) && keepsThread(place, input);
+
+const namesPlace = (input: ToolInput) => PLACE_KEYS.some((key) => key in input);
+
+type ReadScope =
+  | { readonly _tag: "Place" }
+  | { readonly _tag: "Anywhere" }
+  | { readonly _tag: "Named"; readonly reads: readonly string[] };
+
+const readScopeOf = ({ reads }: RunGrant): ReadScope => {
+  if (reads === undefined) {
+    return { _tag: "Place" };
+  }
+  return reads === null ? { _tag: "Anywhere" } : { _tag: "Named", reads };
+};
+
+const readable = (grant: RunGrant, input: ToolInput) => {
+  const scope = readScopeOf(grant);
+  switch (scope._tag) {
+    case "Anywhere":
+      return true;
+    case "Place":
+      return fits(grant.place, input);
+    default:
+      return (
+        namesPlace(input) &&
+        ([grant.place, ...(grant.places ?? [])].some((each) =>
+          fits(each, input)
+        ) ||
+          (!("threadId" in input) &&
+            scope.reads.some((read) => read === input.conversationId)))
+      );
+  }
+};
+
+const preapproved = (
+  grant: RunGrant,
+  operation: PublicOperation,
+  input: ToolInput
+) =>
+  (grant.preapproved ?? []).some((name) => name === operation.name) &&
+  "conversationId" in input &&
+  (grant.places ?? []).some((place) => postsInto(place, input));
+
+const inside = (
+  grant: RunGrant,
+  operation: PublicOperation,
+  input: ToolInput
+) => {
+  if (operation.risk === "read") {
+    return readable(grant, input);
+  }
+  return (
+    (operation.risk === "outward"
+      ? postsInto(grant.place, input)
+      : fits(grant.place, input)) || preapproved(grant, operation, input)
+  );
+};
 
 const detailOf = (input: ToolInput) => {
   const text = JSON.stringify(input);
@@ -125,7 +202,7 @@ export const RunGateLive = Layer.effect(
           message: `${tool} isn't available in this run. Use the tools listed for it.`,
         });
       }
-      if (strays(grant.place, input)) {
+      if (!inside(grant, granted.value, input)) {
         return yield* new OutsideRun({
           message:
             "This run can only read and act in the conversation or thread it was handed.",
@@ -133,7 +210,9 @@ export const RunGateLive = Layer.effect(
       }
       const action = { tool, input };
       if (
-        granted.value.risk === "outward" &&
+        (granted.value.askFirst ||
+          (granted.value.risk === "outward" &&
+            !preapproved(grant, granted.value, input))) &&
         !(yield* asks.unlocks(grant.runId, action))
       ) {
         return yield* new AskFirst({

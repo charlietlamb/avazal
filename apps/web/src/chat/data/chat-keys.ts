@@ -40,6 +40,7 @@ export const chatKeys = {
   workspaces: [ROOT, "workspaces"] as const,
   providers: [ROOT, "providers"] as const,
   preferences: [ROOT, "preferences"] as const,
+  owed: [ROOT, "owed"] as const,
   snippet: (href: string | null) => [ROOT, "snippet", href] as const,
   readingPosition: (resetKey: string) => ["chat-reading", resetKey] as const,
   olderMessages: (conversationId: ConversationRef) =>

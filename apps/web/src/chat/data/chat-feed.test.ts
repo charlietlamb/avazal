@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { StoredChatEvent } from "@avazal/schema/chat/chat";
 import {
   ChatAccountId,
   ChatWorkspaceId,
@@ -48,8 +49,30 @@ describe("chat feed", () => {
       ["chat", "chws_a", "messages", "chcv_design"],
       ["chat", "chws_a", "sidebar"],
       ["chat", "chws_a", "activity"],
+      ["chat", "owed"],
       ["chat", "chws_a", "threads"],
     ]);
+  });
+
+  test("a new message, a reaction or a reply refreshes Owed", () => {
+    const stored = (event: StoredChatEvent["event"]) => ({
+      seq: 1,
+      conversationId,
+      createdAt: at,
+      event,
+    });
+    const messageId = ExternalId.make("1.0");
+    for (const event of [
+      { _tag: "message.upserted" as const, conversationId, messageId },
+      { _tag: "message.deleted" as const, conversationId, messageId },
+      { _tag: "reactions.changed" as const, conversationId, messageId },
+      { _tag: "thread.changed" as const, conversationId, rootId: messageId },
+    ]) {
+      expect(staleKeys(workspaceId, [stored(event)])).toContainEqual([
+        "chat",
+        "owed",
+      ]);
+    }
   });
 
   test("keeps messages fresh when the frame already carried the message", () => {
@@ -69,12 +92,14 @@ describe("chat feed", () => {
     expect(staleKeys(workspaceId, [upserted("1.0")], delivered)).toEqual([
       ["chat", "chws_a", "sidebar"],
       ["chat", "chws_a", "activity"],
+      ["chat", "owed"],
     ]);
     expect(
       staleKeys(workspaceId, [upserted("1.0"), upserted("2.0")], delivered)
     ).toEqual([
       ["chat", "chws_a", "sidebar"],
       ["chat", "chws_a", "activity"],
+      ["chat", "owed"],
       ["chat", "chws_a", "messages", "chcv_design"],
     ]);
   });

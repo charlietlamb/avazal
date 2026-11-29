@@ -20,7 +20,11 @@ export function EditTriggerPage({ id }: { readonly id: string }) {
             return <p className={NOTE}>This trigger was deleted.</p>;
           }
           return canEdit(trigger) ? (
-            <TriggerEditor id={trigger.id} values={valuesOf(trigger)} />
+            <TriggerEditor
+              id={trigger.id}
+              ownerId={trigger.ownerId}
+              values={valuesOf(trigger)}
+            />
           ) : (
             <p className={NOTE}>Only admins can edit team triggers.</p>
           );

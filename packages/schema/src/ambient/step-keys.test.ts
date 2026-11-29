@@ -12,6 +12,7 @@ describe("step keys", () => {
     expect([
       stepKeys.runNotice(run, "asks", 7),
       stepKeys.triggerPaused(TriggerId.make("trg_1"), new Date(1000)),
+      stepKeys.triggerTurnOn(TriggerId.make("trg_1"), new Date(2000)),
       stepKeys.channelDraft(run, "chcv_1"),
       stepKeys.listRow(run, "lst_1"),
       stepKeys.welcome(user),
@@ -20,6 +21,7 @@ describe("step keys", () => {
     ]).toEqual([
       "run:arun_1:asks:7",
       "trigger:trg_1:paused:1000",
+      "trigger:trg_1:turn_on:2000",
       "run:arun_1:Channel:chcv_1",
       "run:arun_1:List:lst_1",
       "welcome:usr_1",

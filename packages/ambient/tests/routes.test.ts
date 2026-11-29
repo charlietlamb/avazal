@@ -1,4 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import {
+  canSee,
+  type Place,
+  type PlaceKind,
+  type RosterMember,
+  type Rosters,
+  type SharedState,
+} from "@avazal/chat/domain/rosters";
 import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import type {
   ReportRoute,
@@ -10,16 +18,12 @@ import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { Schema } from "effect";
 import {
   approvalsFor,
-  canSee,
   type Downgrade,
   type EffectiveRoute,
   listRowTitle,
-  type Place,
-  type PlaceKind,
-  type RosterMember,
-  type Rosters,
+  placesNamed,
   routesFor,
-  type SharedState,
+  runApprovalsOf,
 } from "../src/domain/triggers/routes";
 
 const HOME = "T_home";
@@ -782,5 +786,117 @@ describe("listRowTitle", () => {
     expect(listRowTitle(cutting)).toBe("x".repeat(197));
     const accent = `${"x".repeat(199)}e\u0301`;
     expect(listRowTitle(accent)).toBe("x".repeat(199));
+  });
+});
+
+describe("runApprovalsOf", () => {
+  const conv = (name: string) => toConversationId(cid(name));
+  const sharedSupport = place("support", "channel", people("a"), "external");
+  const eng = place("eng", "private", people("a"));
+  const ROOT = "1700000000.000100";
+
+  test("a Thread post pins its place to the source thread", () => {
+    const internal = place("support", "private", people("a"));
+    expect(
+      runApprovalsOf(
+        triggerOf(messageWhen(), CONNECTED, thread("post")),
+        { source: cid("support"), threadRootId: ROOT },
+        rostersOf(internal)
+      )
+    ).toEqual({
+      preapproved: ["messages_send"],
+      places: [{ conversationId: conv("support"), threadRootId: ROOT }],
+      reads: [conv("support")],
+    });
+  });
+
+  test("LK-01 a shared source is a read, never a place, beside an internal channel post", () => {
+    expect(
+      runApprovalsOf(
+        triggerOf(
+          messageWhen(),
+          CONNECTED,
+          thread("post"),
+          channel("eng", "post")
+        ),
+        { source: cid("support"), threadRootId: ROOT },
+        rostersOf(sharedSupport, eng)
+      )
+    ).toEqual({
+      preapproved: ["messages_send"],
+      places: [{ conversationId: conv("eng") }],
+      reads: [conv("support")],
+    });
+  });
+
+  test("LK-04 drafts only leave the run unconfined with nothing pre-approved", () => {
+    expect(
+      runApprovalsOf(
+        triggerOf(messageWhen(), CONNECTED, thread("draft")),
+        { source: cid("support"), threadRootId: ROOT },
+        rostersOf(sharedSupport)
+      )
+    ).toEqual({ preapproved: [], places: [], reads: null });
+  });
+
+  test("TriggerTry with no routes and no source pre-approves nothing and reads anywhere", () => {
+    expect(
+      runApprovalsOf(
+        triggerOf(messageWhen(), CONNECTED),
+        { source: null },
+        rostersOf()
+      )
+    ).toEqual({ preapproved: [], places: [], reads: null });
+  });
+
+  test("a Thread post without a thread root never becomes a place", () => {
+    const internal = place("support", "private", people("a"));
+    expect(
+      runApprovalsOf(
+        triggerOf(messageWhen(), AVAZAL, thread("post")),
+        { source: cid("support") },
+        rostersOf(internal)
+      ).places
+    ).toEqual([]);
+  });
+
+  test("a place missing from the roster snapshot is never minted, for a Thread or a Channel post", () => {
+    expect(
+      runApprovalsOf(
+        triggerOf(
+          messageWhen(),
+          AVAZAL,
+          thread("post"),
+          channel("eng", "post")
+        ),
+        { source: cid("support"), threadRootId: ROOT },
+        rostersOf()
+      )
+    ).toEqual({ preapproved: [], places: [], reads: null });
+  });
+
+  test("a List route confines reads even with nothing pre-approved", () => {
+    const tasks = place("tasks", "private", people("a"));
+    expect(
+      runApprovalsOf(
+        triggerOf(messageWhen(), AVAZAL, list("tasks")),
+        { source: cid("support"), threadRootId: ROOT },
+        rostersOf(sharedSupport, tasks)
+      )
+    ).toEqual({ preapproved: [], places: [], reads: [conv("support")] });
+  });
+
+  test("placesNamed lists the source, declared reads and every routed conversation once", () => {
+    expect(
+      placesNamed(
+        triggerOf(
+          scheduleWhen("triage", "eng"),
+          AVAZAL,
+          channel("eng", "post"),
+          list("tasks")
+        ),
+        { source: null }
+      )
+    ).toEqual([cid("triage"), cid("eng"), cid("tasks")]);
   });
 });

@@ -1,4 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import {
+  canSee,
+  type Place,
+  type RosterMember,
+  type Rosters,
+} from "@avazal/chat/domain/rosters";
 import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import type {
   ReportRoute,
@@ -6,6 +12,7 @@ import type {
   TriggerAgent,
   TriggerWhen,
 } from "@avazal/schema/ambient/triggers/trigger";
+import { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import {
   coversRoster,
@@ -24,31 +31,14 @@ import {
   oversizedText,
 } from "@avazal/testing/property/strings";
 import { FastCheck, Schema } from "effect";
-import {
-  approvalsFor,
-  canSee,
-  listRowTitle,
-  type Place,
-  type PlaceKind,
-  type RosterMember,
-  type Rosters,
-  type SharedState,
-} from "../src/domain/triggers/routes";
+import { approvalsFor, listRowTitle } from "../src/domain/triggers/routes";
 
-const KINDS: readonly PlaceKind[] = [
-  "channel",
-  "private",
-  "group",
-  "dm",
-  "self",
-];
-const SHARED: readonly SharedState[] = ["none", "external", "pending"];
 const NAMES = ["c1", "c2", "c3", "c4"];
 const MISSING = "c9";
 const TITLE_LIMIT = 200;
 
 interface Spec {
-  readonly kind: PlaceKind;
+  readonly kind: ConversationKind;
   readonly members: readonly HarnessMember[];
   readonly shared: SharedState;
 }
@@ -73,8 +63,8 @@ const rostersOf = (places: readonly Place[]): Rosters => ({
   places: new Map(places.map((entry) => [entry.conversationId, entry])),
 });
 
-const kind = FastCheck.constantFrom(...KINDS);
-const shared = FastCheck.constantFrom(...SHARED);
+const kind = FastCheck.constantFrom(...ConversationKind.literals);
+const shared = FastCheck.constantFrom(...SharedState.literals);
 
 const spec = (pool: readonly HarnessMember[]) =>
   FastCheck.record({

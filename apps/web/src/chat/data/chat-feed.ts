@@ -6,6 +6,7 @@ import type {
 } from "@avazal/schema/chat/ids";
 import {
   ChatAgentStatusFrame,
+  ChatAmbientFrame,
   ChatCanvasFrame,
   ChatChangedFrame,
   ChatPresenceFrame,
@@ -26,6 +27,7 @@ export const parsePresenceEvent = parseEvent(ChatPresenceFrame);
 export const parseTypingEvent = parseEvent(ChatTypingFrame);
 export const parseAgentStatusEvent = parseEvent(ChatAgentStatusFrame);
 export const parseCanvasEvent = parseEvent(ChatCanvasFrame);
+export const parseAmbientEvent = parseEvent(ChatAmbientFrame);
 
 export const deliveredKey = (
   conversationId: ConversationId,
@@ -40,6 +42,7 @@ const keysFor = (
   const activity = chatKeys.activity(workspaceId);
   const workspace = chatKeys.workspace(workspaceId);
   const canvases = chatKeys.canvases(workspaceId);
+  const { owed } = chatKeys;
   const messages = (conversationId: ConversationId) => [
     chatKeys.messages(workspaceId, conversationId),
   ];
@@ -47,7 +50,7 @@ const keysFor = (
     conversationId,
   }: {
     readonly conversationId: ConversationId;
-  }) => [...messages(conversationId), sidebar, activity];
+  }) => [...messages(conversationId), sidebar, activity, owed];
   const fileChanged = () => [
     chatKeys.conversationFiles(workspaceId),
     canvases,
@@ -58,18 +61,20 @@ const keysFor = (
   return Match.typeTags<ChatFeedEvent, readonly QueryKey[]>()({
     "message.upserted": (event) =>
       delivered.has(deliveredKey(event.conversationId, event.messageId))
-        ? [sidebar, activity]
+        ? [sidebar, activity, owed]
         : messageChanged(event),
     "message.deleted": messageChanged,
     "reactions.changed": ({ conversationId }) => [
       ...messages(conversationId),
       activity,
+      owed,
     ],
     "thread.changed": ({ conversationId, rootId }) => [
       chatKeys.replies(workspaceId, conversationId, rootId),
       ...messages(conversationId),
       chatKeys.threads(workspaceId),
       activity,
+      owed,
     ],
     "conversation.changed": ({ conversationId }) => [
       ...messages(conversationId),

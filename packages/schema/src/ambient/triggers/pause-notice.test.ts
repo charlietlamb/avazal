@@ -22,6 +22,7 @@ const trigger = (
   enabled: true,
   paused,
   lastRunAt: null,
+  suggested: false,
 });
 
 const since = new Date(1000);

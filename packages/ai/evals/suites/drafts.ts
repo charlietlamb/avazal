@@ -41,6 +41,7 @@ const countingModel = (calls: Ref.Ref<number>) =>
       DraftModel.of({
         classifyAcceptance: model.classifyAcceptance,
         extractMeeting: model.extractMeeting,
+        object: model.object,
         generate: (prompt) =>
           Effect.zipRight(
             Ref.update(calls, (n) => n + 1),

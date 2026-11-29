@@ -12,9 +12,10 @@ import {
 } from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { AssistantHome } from "@avazal/ambient/services/assistant/assistant-home";
+import { TriggerDispatch } from "@avazal/ambient/services/dispatch/trigger-dispatch";
 import { NoticeDelivery } from "@avazal/ambient/services/notices/deliver-notice";
 import { TriggerTicker } from "@avazal/ambient/services/trigger-ticker";
-import { type Envelope, JobQueue } from "@avazal/jobs";
+import { type Envelope, JobQueue, JobQueueError } from "@avazal/jobs";
 import { dedupHash } from "@avazal/jobs/dedup-hash";
 import { AskAction } from "@avazal/schema/agents/runs/events";
 import { Fired } from "@avazal/schema/ambient/triggers/fired";
@@ -22,6 +23,7 @@ import {
   Arbitrary,
   Array as Arr,
   Effect,
+  Exit,
   FastCheck,
   Layer,
   Schema,
@@ -69,6 +71,7 @@ const recordingHandlers = (handled: string[]) => {
     Layer.succeed(AssistantCalls, { run: record("RunAssistantCall") }),
     Layer.succeed(ReactionRuns, { run: record("RunReaction") }),
     Layer.succeed(NoticeDelivery, { deliver: record("DeliverNotice") }),
+    Layer.succeed(TriggerDispatch, { fire: record("FireTrigger") }),
     Layer.succeed(TriggerTicker, {
       tick: Effect.as(record("TriggerTick")(), 0),
     })
@@ -92,6 +95,30 @@ describe("AmbientQueue", () => {
     expect(Arr.map(sent, ({ body }) => encodeBody(decodeBody(body)))).toEqual(
       Arr.map(JOBS, (job) => encodeBody(job))
     );
+  });
+
+  test("sends the jobs in one batch and fails when the queue refuses them", async () => {
+    const batches: (readonly Envelope[])[] = [];
+    const refusing = Layer.succeed(JobQueue, {
+      consume: () => Effect.void,
+      send: () => Effect.void,
+      sendBatch: (envelopes) =>
+        Effect.sync(() => batches.push(envelopes)).pipe(
+          Effect.zipRight(
+            Effect.fail(
+              new JobQueueError({ reason: "queue down", cause: null })
+            )
+          )
+        ),
+    });
+    const exit = await Effect.runPromiseExit(
+      Effect.flatMap(AmbientQueue, (queue) => queue.enqueue(JOBS)).pipe(
+        Effect.provide(AmbientQueueLive.pipe(Layer.provide(refusing)))
+      )
+    );
+
+    expect(batches.map((envelopes) => envelopes.length)).toEqual([JOBS.length]);
+    expect(Exit.isFailure(exit)).toBe(true);
   });
 
   test("groups by member, receipt, trigger and tick", () => {
@@ -163,9 +190,13 @@ describe("ambientDedupOf", () => {
     expect(ambientDedupOf(tick, 119_999, dedupHash)).toEqual({ id: "tick:1" });
   });
 
-  test("a call is keyed by actor and action, a reaction by its event", () => {
-    expect(ambientDedupOf(call, 0, keyOf)).toEqual({
-      id: `${call.actor.userId}:${JSON.stringify(Schema.encodeSync(AskAction)(call.action))}`,
+  test("a call is keyed by actor, action and click, a reaction by its event", () => {
+    const actorAction = `${call.actor.userId}:${JSON.stringify(Schema.encodeSync(AskAction)(call.action))}`;
+    expect(ambientDedupOf({ ...call, clickId: undefined }, 0, keyOf)).toEqual({
+      id: actorAction,
+    });
+    expect(ambientDedupOf({ ...call, clickId: "1.2" }, 0, keyOf)).toEqual({
+      id: `${actorAction}:1.2`,
     });
     expect(ambientDedupOf(call, 600_000, dedupHash)).toEqual(
       ambientDedupOf(call, 0, dedupHash)
@@ -181,16 +212,16 @@ describe("ambientDedupOf", () => {
 
 const fifoHome = (state: { version: number; shown: number[] }) => {
   const seen = new Set<string>();
+  const deliver = (envelope: Envelope) => {
+    if (!seen.has(envelope.deduplicationId)) {
+      seen.add(envelope.deduplicationId);
+      state.shown.push(state.version);
+    }
+  };
   return Layer.succeed(JobQueue, {
     consume: () => Effect.void,
-    send: (envelope) =>
-      Effect.sync(() => {
-        if (!seen.has(envelope.deduplicationId)) {
-          seen.add(envelope.deduplicationId);
-          state.shown.push(state.version);
-        }
-      }),
-    sendBatch: () => Effect.void,
+    send: (envelope) => Effect.sync(() => deliver(envelope)),
+    sendBatch: (envelopes) => Effect.sync(() => envelopes.forEach(deliver)),
   });
 };
 
@@ -253,6 +284,7 @@ describe("AmbientJobs", () => {
       "RunAssistantCall",
       "RunReaction",
       "DeliverNotice",
+      "FireTrigger",
       "TriggerTick",
     ]);
   });
