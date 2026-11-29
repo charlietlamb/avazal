@@ -47,6 +47,7 @@
     "./testing/fixtures/canvas-live.json": "./tests/fixtures/canvas-live.json",
     "./testing/fixtures/canvas-real.json": "./tests/fixtures/canvas-real.json",
     "./testing/fixtures/canvas-shapes.json": "./tests/fixtures/canvas-shapes.json",
+    "./testing/fuzz/delivery-arbitraries": "./tests/fuzz/delivery-arbitraries.ts",
     "./transport/cursor-stream": "./src/transport/cursor-stream.ts",
     "./transport/error-codes": "./src/transport/error-codes.ts",
     "./transport/slack-tally": "./src/transport/slack-tally.ts",
@@ -78,6 +79,7 @@
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "fast-check": "catalog:",
     "typescript": "catalog:"
   }
 }

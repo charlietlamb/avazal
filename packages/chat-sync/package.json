@@ -19,6 +19,7 @@
     "./services/connections/chat-disconnect": "./src/services/connections/chat-disconnect.ts",
     "./services/connections/chat-tokens": "./src/services/connections/chat-tokens.ts",
     "./services/connections/connect-chat": "./src/services/connections/connect-chat.ts",
+    "./services/connections/provider-access": "./src/services/connections/provider-access.ts",
     "./services/connections/workspace-bot": "./src/services/connections/workspace-bot.ts",
     "./services/directory/chat-usergroups": "./src/services/directory/chat-usergroups.ts",
     "./services/directory/member-resolve": "./src/services/directory/member-resolve.ts",
@@ -68,6 +69,7 @@
     "@effect/platform": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "fast-check": "catalog:",
     "typescript": "catalog:"
   }
 }

@@ -102,6 +102,15 @@ const sqs = <A>(reason: string, run: (signal: AbortSignal) => Promise<A>) =>
 export const delaySeconds = (seconds: number) =>
   Math.min(MAX_DELAY_SECONDS, Math.max(0, Math.ceil(seconds)));
 
+const jobTag = Schema.decodeUnknownOption(
+  Schema.parseJson(Schema.Struct({ _tag: Schema.String }))
+);
+const jobOf = (message: Message) =>
+  Option.match(jobTag(message.Body), {
+    onNone: () => "unknown",
+    onSome: ({ _tag }) => _tag,
+  });
+
 const visibilitySeconds = (duration: Duration.Duration) =>
   Math.min(
     MAX_VISIBILITY_SECONDS,
@@ -264,11 +273,8 @@ export const makeJobQueue = (
     const unsettled = (message: Message, cause: Cause.Cause<unknown>) =>
       Cause.isInterruptedOnly(cause)
         ? changeVisibility(message, 0)
-        : Effect.logWarning("job failed").pipe(
-            Effect.annotateLogs({
-              groupId: groupOfMessage(message),
-              failure: summarizeCause(cause),
-            })
+        : Effect.logWarning("job failed", Cause.stripFailures(cause)).pipe(
+            Effect.annotateLogs({ failure: summarizeCause(cause) })
           );
 
     const consume = <R>(
@@ -307,7 +313,12 @@ export const makeJobQueue = (
           }
           yield* defer(message, outcome.right.after);
           return false;
-        });
+        }).pipe(
+          Effect.annotateLogs({
+            groupId: groupOfMessage(message),
+            job: jobOf(message),
+          })
+        );
 
       const settleGroup = (
         messages: readonly Message[],

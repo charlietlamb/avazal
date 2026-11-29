@@ -27,7 +27,7 @@ export class OutboxQueue extends Context.Tag("@avazal/mail/OutboxQueue")<
 const OutboxQueueConfig = jobQueueConfig({
   queue: "OUTBOX",
   batchSize: 10,
-  concurrency: 4,
+  concurrency: 1,
 });
 
 const OutboxJobJson = Schema.parseJson(OutboxJob);

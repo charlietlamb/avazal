@@ -1,0 +1,14 @@
+{
+  "0012_mail_outbox": "Applied before deploys checked migration order.",
+  "0017_mail_sending_domain_first_check": "Applied before deploys checked migration order.",
+  "0024_google_sync_states": "Applied before deploys checked migration order.",
+  "0036_drop_hold_thread": "Applied before deploys checked migration order.",
+  "0042_chat_sealed": "Applied before deploys checked migration order.",
+  "0043_mail_sealed": "Applied before deploys checked migration order.",
+  "0044_phase5_sealed": "Applied before deploys checked migration order.",
+  "0051_real_lucky_pierre": "Applied before deploys checked migration order.",
+  "0059_illegal_night_thrasher": "Applied before deploys checked migration order.",
+  "0066_cleanup": "Applied before deploys checked migration order.",
+  "0076_drop_holds_and_maintenance_runs": "Applied before deploys checked migration order.",
+  "0107_agent_connections": "Applied before deploys checked migration order."
+}
