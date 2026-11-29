@@ -18,7 +18,7 @@
     "./wake": "./src/wake.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --pass-with-no-tests",
     "db:generate": "drizzle-kit generate --config drizzle.config.ts",
     "db:migrate": "drizzle-kit migrate --config drizzle.config.ts",

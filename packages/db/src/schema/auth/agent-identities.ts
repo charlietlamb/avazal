@@ -5,6 +5,7 @@ import {
   jsonb,
   pgTable,
   text,
+  unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
@@ -25,6 +26,18 @@ export const agentIdentity = pgTable(
     permissions: jsonb("permissions").$type<readonly string[]>().notNull(),
     reach: jsonb("reach").$type<unknown>().notNull(),
     audience: text("audience").notNull(),
+    scope: text("scope").notNull().default("personal"),
+    fronts: jsonb("fronts")
+      .$type<unknown>()
+      .notNull()
+      .default(sql`'{"_tag":"Keys"}'::jsonb`),
+    posting: jsonb("posting")
+      .$type<unknown>()
+      .notNull()
+      .default(sql`'{"_tag":"SharedBot"}'::jsonb`),
+    postAsOwnerFallback: boolean("post_as_owner_fallback")
+      .notNull()
+      .default(false),
     enabled: boolean("enabled").notNull().default(true),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
@@ -34,6 +47,7 @@ export const agentIdentity = pgTable(
       table.organizationId,
       table.handle
     ),
+    unique("agent_identities_id_org_key").on(table.id, table.organizationId),
     uniqueIndex("agent_identities_picture_key").on(table.picture),
     uniqueIndex("agent_identities_name_key").on(
       table.organizationId,
@@ -44,6 +58,10 @@ export const agentIdentity = pgTable(
       table.ownerUserId
     ),
     oneOf("agent_identities_audience_check", table.audience, ["owner", "org"]),
+    oneOf("agent_identities_scope_check", table.scope, ["personal", "org"]),
+    uniqueIndex("agent_identities_connection_key")
+      .on(table.organizationId, sql`(${table.fronts} ->> 'connectionId')`)
+      .where(sql`${table.fronts} ->> '_tag' = 'Connection'`),
     sameTenant(
       "agent_identities_member_fk",
       [table.organizationId, table.ownerUserId],

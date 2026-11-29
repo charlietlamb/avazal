@@ -1,6 +1,6 @@
 # Agent identities: one name and face per agent, in Slack and Avazal
 
-Status: plan, 2026-11-29. This replaces the earlier ID-1 to ID-7 autopilot plan in this file. Most of ID-1, ID-2, ID-4 and ID-7 shipped, so the section "What Avazal has today" records what is built and every phase below starts from it. The connections, harnesses and run model stay in [cloud-sessions.md](cloud-sessions.md). API keys, `AgentAuthentication`, `PublicApi`, `/mcp` and `apps/cli` stay in [agent-access.md](agent-access.md).
+Status: I0 recorded (live Slack unproven, see below), I1 to I3 built on 2026-11-29. I4 and I5 are open. The plan was written 2026-11-29. This replaces the earlier ID-1 to ID-7 autopilot plan in this file. Most of ID-1, ID-2, ID-4 and ID-7 shipped, so the section "What Avazal has today" records what is built and every phase below starts from it. The connections, harnesses and run model stay in [cloud-sessions.md](cloud-sessions.md). API keys, `AgentAuthentication`, `PublicApi`, `/mcp` and `apps/cli` stay in [agent-access.md](agent-access.md).
 
 ## Goal
 
@@ -225,6 +225,15 @@ Each phase is one PR, merged when checks are green.
 | I3 · Hear | Bot events route, `agent_threads`, `agent_dm_choices`, `routeOf`, `IdentityRouter`, ephemerals, `RunControl.send` for Slack follow-ups | `@Avazal claude …`, a typed `@claude`, a bare thread reply and a DM each wake Claude once, and an unknown handle gets the ephemeral |
 | I4 · Own app | `IdentityApps`, the config token, `agent_identity_apps`, per-app webhook secrets, OwnApp rung 1, delete on identity delete | An org identity gets its own app in the test workspace, is @-mentioned with autocomplete, answers its own DM, and falls back to the shared bot while approval is pending |
 | I5 · UI | The Paper boards from the design thread in code | Screenshots of every state above in light and dark, no layout shift |
+
+| Phase | Status |
+| --- | --- |
+| I0 | Recorded. No Slack bot token exists in Infisical (`dev/e2e`, loaded recursively), so every live item is **unproven**. The Slack fake models each item from Slack's documented payloads instead, and the defaults stand |
+| I1 | Built. Scopes live on the grant's auth account and are refreshed with `auth.test` (`x-oauth-scopes`), `bot_user_id` on `chat_bot_grants`, a `ChatBotInspect` backfill from the sweep, `GET /v1/agents/bot` returns `BotStatus` per workspace (installed, reinstall, capabilities, missing scopes), metadata on every identity post, and authorship by `identityId`. Display-name matching is removed. Install no longer needs a Slack admin. The Settings banners are I5 |
+| I2 | Built. `scope`, `fronts`, `posting` and `post_as_owner_fallback`, the posting ladder (Persona → Plain with byline → AsOwner with "via" only when opted in → `Rejected`), run cards posting as the fronting identity with no silent fallback, org identity edits by `agent: ["manage"]`, transfer to the removing admin or the oldest admin, and the reserved-name check. `OwnApp` and `AsOwner` are in the model with no UI |
+| I3 | Built. `app_mention` and `message.im` bot events, `agent_threads` (latest speaker wins, plus the DM's last identity under an empty root id instead of a separate `agent_dm_choices` table), `agent_wakes` dedupe of the bot and mirror copies, `routeOf`, the server `IdentityRouter`, ephemerals for `Ask` and denied addressed prompts, and `RunControl.send` follow-ups on the bound run |
+
+I0 items, all unproven live and covered by the fake: customized posts in a channel, thread and app DM; `chat.update` re-sending the persona; metadata from a bot token returned on history; `missing_scope` for `username` without `chat:write.customize`; `app_mention` for `@Avazal claude`; `message.im` for the app DM; `x-oauth-scopes` on `auth.test`; `chat.postEphemeral`. Not modelled: the Slack Connect rendering on the other side, what the composer does with a typed `@claude`, clicking the custom name, `assistant.threads.setStatus` with a persona, and `apps.manifest.create` (I4). Run them with `bun run test:real-slack` once `SLACK_E2E_BOT_TOKEN` is stored.
 
 I1 comes first and unblocks the rest. I2 and I3 can run in parallel after it. I4 waits for I3, because it reuses the bot event route. I5 can start on I1's states as soon as the boards land.
 

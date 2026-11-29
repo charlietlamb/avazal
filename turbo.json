@@ -39,8 +39,12 @@
     "@avazal/crypto#test": {
       "cache": false
     },
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "typecheck": {
-      "dependsOn": ["^typecheck"],
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json"],
       "outputs": []
     },
     "//#typecheck:scripts": {
@@ -48,7 +52,8 @@
       "outputs": []
     },
     "@avazal/web#typecheck": {
-      "dependsOn": ["^typecheck"],
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json"],
       "outputs": ["src/routeTree.gen.ts"]
     }
   }

@@ -1,6 +1,7 @@
 import { type ActingIdentity, reaches } from "@avazal/schema/agents/identity";
 import type { AgentPrompt, InboxPage } from "@avazal/schema/agents/inbox";
-import { toExternalId } from "@avazal/schema/chat/ids";
+import type { RoutableIdentity } from "@avazal/schema/agents/route";
+import { type ExternalId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import {
   Context,
@@ -17,12 +18,13 @@ import {
   type InboxCursor,
   remember,
 } from "../domain/agents/inbox-cursor";
-import { heardFrom, promptOf } from "../domain/agents/prompt-of";
+import { heardFrom } from "../domain/agents/route-of";
 import { ChatEvents } from "../repositories/chat-events";
 import type { Viewer } from "../repositories/db/viewer";
 import type { NoticeMessage } from "../repositories/notices/notice-messages";
 import { NoticeReads } from "../repositories/notices/notice-reads";
 import { ChatHints } from "./chat-hints";
+import { makeIdentityRoutes } from "./identity-routes";
 import { eventsAfter, isUpsert } from "./notice-steps";
 
 export interface AgentInboxShape {
@@ -38,6 +40,12 @@ export class AgentInbox extends Context.Tag("@avazal/chat/AgentInbox")<
   AgentInbox,
   AgentInboxShape
 >() {}
+
+interface Listener {
+  readonly identities: readonly RoutableIdentity[];
+  readonly session: Session;
+  readonly target: ActingIdentity;
+}
 
 const seqOf = (cursor: Option.Option<InboxCursor>, viewer: Viewer) =>
   Option.match(cursor, {
@@ -67,10 +75,40 @@ export const AgentInboxLive = Layer.effect(
     const reads = yield* NoticeReads;
     const events = yield* ChatEvents;
     const hints = yield* ChatHints;
+    const routes = yield* makeIdentityRoutes;
+
+    const promptOf = (
+      listener: Listener,
+      viewer: Viewer,
+      botUserId: ExternalId | null,
+      item: NoticeMessage
+    ) =>
+      Effect.gen(function* () {
+        const { message, conversation } = item;
+        const { target } = listener;
+        if (
+          !(
+            reaches(target.reach, message.conversationId) &&
+            heardFrom(message, target.audience, viewer.memberId)
+          )
+        ) {
+          return Option.none<AgentPrompt>();
+        }
+        const route = yield* routes.route({
+          organizationId: listener.session.organizationId,
+          conversation: { ...conversation, id: message.conversationId },
+          message,
+          identities: listener.identities,
+          botUserId,
+        });
+        return route._tag === "Wake" &&
+          route.identityId === target.persona.identityId
+          ? Option.some(toPrompt(viewer.workspace.id, item, route.prompt))
+          : Option.none<AgentPrompt>();
+      });
 
     const promptsIn = (
-      session: Session,
-      target: ActingIdentity,
+      listener: Listener,
       viewer: Viewer,
       after: number,
       seen: ReadonlySet<string>
@@ -78,25 +116,27 @@ export const AgentInboxLive = Layer.effect(
       Effect.gen(function* () {
         const { found, last } = yield* eventsAfter(
           events,
-          session,
+          listener.session,
           viewer,
           after
         );
         const upserts = found.filter(isUpsert).map((stored) => stored.event);
         const loaded =
           upserts.length === 0 ? [] : yield* reads.messages(viewer, upserts);
-        const prompts = loaded.flatMap((item) => {
-          const heard =
-            reaches(target.reach, item.message.conversationId) &&
-            heardFrom(item.message, target.audience, viewer.memberId);
-          const text = heard
-            ? promptOf(item.message, item.facts.text, target.persona)
-            : null;
-          const prompt =
-            text === null ? null : toPrompt(viewer.workspace.id, item, text);
-          return prompt === null || seen.has(prompt.id) ? [] : [prompt];
-        });
-        return { workspaceId: viewer.workspace.id, prompts, last };
+        const botUserId =
+          loaded.length === 0
+            ? null
+            : yield* routes.botUserOf(viewer.workspace.id);
+        const prompts = yield* Effect.forEach(loaded, (item) =>
+          promptOf(listener, viewer, botUserId, item)
+        );
+        return {
+          workspaceId: viewer.workspace.id,
+          prompts: prompts
+            .flatMap(Option.toArray)
+            .filter((prompt) => !seen.has(prompt.id)),
+          last,
+        };
       });
 
     const scan = (
@@ -106,13 +146,18 @@ export const AgentInboxLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const viewers = yield* reads.viewers(session);
+        const listener = {
+          session,
+          target,
+          identities: yield* routes.identities(session.organizationId),
+        };
         const seen = Option.match(cursor, {
           onNone: () => [],
           onSome: (at) => at.seen,
         });
         const known = new Set(seen);
         const pages = yield* Effect.forEach(viewers, (viewer) =>
-          promptsIn(session, target, viewer, seqOf(cursor, viewer), known)
+          promptsIn(listener, viewer, seqOf(cursor, viewer), known)
         );
         const seqs = Object.fromEntries(
           pages.map((page) => [page.workspaceId, page.last])

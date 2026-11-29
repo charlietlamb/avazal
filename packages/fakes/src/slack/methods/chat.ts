@@ -1,5 +1,6 @@
 import {
   flagParam,
+  jsonParam,
   type Params,
   requiredParam,
   SlackError,
@@ -13,9 +14,11 @@ import {
 } from "../messages/messages";
 import { changeReaction } from "../messages/reactions";
 import { answerMentions } from "../workspace/agents";
+import { botEvents } from "../workspace/bot-events";
 import { postComment } from "../workspace/file-comments";
 import {
   joinedConversation,
+  nextTs,
   visibleConversation,
   type WorkspaceState,
 } from "../workspace/workspace-state";
@@ -28,13 +31,30 @@ import {
 import { blocksParam } from "./writes";
 
 const postsPublicly = (workspace: WorkspaceState, caller: Caller) =>
-  caller.appId !== undefined &&
-  (workspace.tokens.get(caller.token)?.scopes.includes("chat:write.public") ??
-    false);
+  caller.appId !== undefined && holds(workspace, caller, "chat:write.public");
 
-const appAuthor = (appId: string, userId: string, params: Params) => {
+const holds = (workspace: WorkspaceState, caller: Caller, scope: string) =>
+  workspace.tokens.get(caller.token)?.scopes.includes(scope) ?? false;
+
+const metadataOf = (params: Params) => {
+  const metadata = jsonParam(params, "metadata");
+  return typeof metadata === "object" && metadata !== null ? { metadata } : {};
+};
+
+const appAuthor = (
+  workspace: WorkspaceState,
+  caller: Caller & { readonly appId: string },
+  params: Params
+) => {
+  const { appId, userId } = caller;
   const username = textParam(params, "username");
   const iconUrl = textParam(params, "icon_url");
+  if (
+    (username !== undefined || iconUrl !== undefined) &&
+    !holds(workspace, caller, "chat:write.customize")
+  ) {
+    throw new SlackError({ code: "missing_scope" });
+  }
   const icons = iconUrl === undefined ? {} : { image_48: iconUrl };
   return {
     bot_id: `B${appId.slice(1)}`,
@@ -129,7 +149,12 @@ export const chatMethods: MethodFamily = {
       extra: {
         ...(caller.appId === undefined
           ? {}
-          : appAuthor(caller.appId, caller.userId, params)),
+          : appAuthor(
+              state.workspace,
+              { ...caller, appId: caller.appId },
+              params
+            )),
+        ...metadataOf(params),
         ...(clientMessageId === undefined
           ? {}
           : { client_msg_id: clientMessageId }),
@@ -137,10 +162,24 @@ export const chatMethods: MethodFamily = {
     };
     const posted = postMessage(state.workspace, now, input);
     emit(posted.emitted);
+    for (const event of botEvents(state.workspace, input, posted)) {
+      emit(event);
+    }
     for (const answer of answerMentions(state.workspace, now, input, posted)) {
       emit(answer.emitted);
     }
     return { channel: posted.channel, ts: posted.ts, message: posted.message };
+  }),
+  "chat.postEphemeral": userMethod(({ state, params, now }, caller) => {
+    const conversation = joinedConversation(
+      state.workspace,
+      requiredParam(params, "channel"),
+      caller.userId
+    );
+    if (!conversation.members.has(requiredParam(params, "user"))) {
+      throw new SlackError({ code: "user_not_in_channel" });
+    }
+    return { message_ts: nextTs(state.workspace, now) };
   }),
   "reactions.add": userMethod((context, caller) =>
     reaction(context, caller, true)

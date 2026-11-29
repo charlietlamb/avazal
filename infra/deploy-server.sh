@@ -15,6 +15,18 @@ LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:-30}"
 HEALTH_CHECK='{"Protocol":"HTTP","Path":"/healthz","Interval":5,"Timeout":5,"HealthyThreshold":1,"UnhealthyThreshold":6}'
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORKER_STOPPED_ON=""
+MIGRATOR='import pg from "pg";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+await client.connect();
+try {
+  await migrate(drizzle(client), { migrationsFolder: process.env.MIGRATIONS_FOLDER });
+} finally {
+  await client.end();
+}'
+
+source "$ROOT/infra/migrations.sh"
 
 aws_() {
   aws --region "$REGION" "$@"
@@ -61,29 +73,55 @@ build_and_push() {
   docker push "$image"
 }
 
-direct_database_url() {
-  aws_ secretsmanager get-secret-value --secret-id "${SECRETS_PREFIX}/DATABASE_URL" \
-    --query SecretString --output text | sed 's/-pooler\././'
+secret_value() {
+  aws_ ssm get-parameter --name "/${SECRETS_PREFIX}/$1" --with-decryption \
+    --query Parameter.Value --output text 2>/dev/null \
+    || aws_ secretsmanager get-secret-value --secret-id "${SECRETS_PREFIX}/$1" --query SecretString --output text
 }
 
-migrate() {
-  log "applying migrations"
-  (cd "$ROOT" && bun install --frozen-lockfile --ignore-scripts >/dev/null)
-  (cd "$ROOT" && DATABASE_URL="$(direct_database_url)" bun run db:migrate)
-  local applied expected
-  applied="$(psql "$(direct_database_url)" -XAtc 'select count(*) from drizzle.__drizzle_migrations')"
-  expected="$(jq '.entries | length' "$ROOT/packages/db/drizzle/meta/_journal.json")"
-  if [ "$applied" != "$expected" ]; then
-    log "migrations incomplete: $applied of $expected applied"
+direct_database_url() {
+  local url
+  url="$(secret_value DATABASE_URL)" || return 1
+  [ -n "$url" ] || { log "DATABASE_URL is empty"; return 1; }
+  echo "${url/-pooler./.}"
+}
+
+applied_migrations() {
+  local url missing count
+  url="$(direct_database_url)" || return 1
+  missing="$(psql "$url" -XAtc "select to_regclass('drizzle.__drizzle_migrations') is null")" || return 1
+  if [ "$missing" = t ]; then
+    echo 0
+    return
+  fi
+  count="$(psql "$url" -XAtc 'select count(*) from drizzle.__drizzle_migrations')" || return 1
+  [[ "$count" =~ ^[0-9]+$ ]] || { log "unexpected migration count: $count"; return 1; }
+  echo "$count"
+}
+
+migrate_to() {
+  local count="$1" folder applied url
+  applied="$(applied_migrations)" || return 1
+  [ "$applied" -lt "$count" ] || return 0
+  url="$(direct_database_url)" || return 1
+  log "applying migrations through $(jq -r --argjson count "$count" '.entries[$count - 1].tag' "$JOURNAL")"
+  folder="$(mktemp -d)"
+  cp -R "$MIGRATIONS_DIR/." "$folder"
+  jq --argjson count "$count" '.entries |= .[:$count]' "$JOURNAL" >"$folder/meta/_journal.json"
+  (cd "$ROOT/packages/db" && DATABASE_URL="$url" MIGRATIONS_FOLDER="$folder" bun -e "$MIGRATOR") \
+    || { rm -rf "$folder"; return 1; }
+  rm -rf "$folder"
+  applied="$(applied_migrations)" || return 1
+  if [ "$applied" != "$count" ]; then
+    log "migrations incomplete: $applied of $count applied"
     return 1
   fi
 }
 
 pending_data_loss() {
-  local applied
-  applied="$(psql "$(direct_database_url)" -XAtc 'select count(*) from drizzle.__drizzle_migrations')"
-  jq -r --argjson applied "$applied" --slurpfile loss "$ROOT/packages/db/drizzle/data-loss.json" \
-    '.entries[$applied:][] | .tag | select($loss[0][.] != null)' "$ROOT/packages/db/drizzle/meta/_journal.json"
+  local from="${1:-$(applied_migrations)}" to="${2:-$(migration_count)}"
+  jq -r --argjson from "$from" --argjson to "$to" --slurpfile loss "$MIGRATIONS_DIR/data-loss.json" \
+    '.entries[$from:$to][] | .tag | select($loss[0][.] != null)' "$JOURNAL"
 }
 
 set_worker() {
@@ -96,7 +134,7 @@ set_worker() {
 
 quiesce_worker() {
   local arn="$1" lossy operation
-  lossy="$(pending_data_loss)"
+  lossy="$(pending_data_loss "$2" "$3")"
   if [ -z "$lossy" ]; then
     return
   fi
@@ -122,10 +160,10 @@ current_image() {
 }
 
 server_secrets() {
-  aws_ secretsmanager list-secrets --filters "Key=name,Values=${SECRETS_PREFIX}/" \
-    --query 'SecretList[].{name: Name, arn: ARN}' --output json \
-    | jq -c --arg prefix "${SECRETS_PREFIX}/" 'map({key: (.name | ltrimstr($prefix)), value: .arn}) | from_entries' \
-    || { log "could not list ${SECRETS_PREFIX} secrets; keeping the service's secret references"; echo '{}'; }
+  aws_ ssm get-parameters-by-path --path "/${SECRETS_PREFIX}/" \
+    --query 'Parameters[].{name: Name, arn: ARN}' --output json \
+    | jq -c --arg prefix "/${SECRETS_PREFIX}/" 'map({key: (.name | ltrimstr($prefix)), value: .arn}) | from_entries' \
+    || { log "could not list /${SECRETS_PREFIX} parameters; keeping the service's secret references"; echo '{}'; }
 }
 
 update_service() {
@@ -241,7 +279,7 @@ roll_back() {
 }
 
 main() {
-  local account registry tag image arn previous data_key operation
+  local account registry tag image arn previous data_key operation applied before total
   trap restore_worker EXIT
   trap 'exit 130' INT TERM
   account="$(aws_ sts get-caller-identity --query Account --output text)"
@@ -252,6 +290,13 @@ main() {
   [ -n "$arn" ] && [ "$arn" != "None" ] || fail "App Runner service $APP not found"
   previous="$(current_image "$arn")"
   data_key="$(aws_ kms describe-key --key-id "$DATA_KEY_ALIAS" --query KeyMetadata.Arn --output text)"
+  if [ "$SKIP_MIGRATE" = 1 ]; then
+    log "migrations skipped"
+  else
+    applied="$(applied_migrations)"
+    total="$(migration_count)"
+    before="$(before_update_count "$applied")" || fail "nothing changed; $tag is not deployed"
+  fi
   log "deploying $image (previous $previous)"
   ensure_log_retention
   ensure_image_lifecycle
@@ -262,11 +307,10 @@ main() {
     build_and_push "$registry" "$image" "$tag"
   fi
 
-  if [ "$SKIP_MIGRATE" = 1 ]; then
-    log "migrations skipped"
-  else
-    quiesce_worker "$arn"
-    migrate
+  if [ "$SKIP_MIGRATE" != 1 ] && [ "$applied" != "$total" ]; then
+    (cd "$ROOT" && bun install --frozen-lockfile --ignore-scripts >/dev/null)
+    quiesce_worker "$arn" "$applied" "$before"
+    migrate_to "$before" || fail "migrations failed; $tag is not deployed"
   fi
 
   operation="$(update_service "$arn" "$image" "$data_key")"
@@ -277,6 +321,10 @@ main() {
     log "deployed $tag"
     prune_images "$tag ${previous##*:}"
     echo "previous image: $previous" >&2
+    if [ "$SKIP_MIGRATE" != 1 ] && [ "$before" != "$total" ]; then
+      migrate_to "$total" \
+        || fail "$tag is serving, but the migrations after it did not apply; rerun with SKIP_BUILD=1 REVISION=$tag"
+    fi
     return 0
   fi
 

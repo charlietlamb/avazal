@@ -5,18 +5,25 @@ import type { MemberLifecycleShape } from "./member-lifecycle";
 
 const refuseSelf = async (target: { readonly userId: string }) => {
   const { context } = await getCurrentAuthContext();
-  if (context.session?.user.id === target.userId) {
+  const actorUserId = context.session?.user.id ?? null;
+  if (actorUserId === target.userId) {
     throw new APIError("FORBIDDEN", {
       code: "SELF_MEMBERSHIP_EDIT",
       message: "You can't change your own membership",
     });
   }
+  return actorUserId;
 };
 
 export const membershipHooks = (lifecycle: MemberLifecycleShape) =>
   ({
-    beforeUpdateMemberRole: ({ member }) => refuseSelf(member),
-    beforeRemoveMember: ({ member }) => refuseSelf(member),
+    beforeUpdateMemberRole: async ({ member }) => {
+      await refuseSelf(member);
+    },
+    beforeRemoveMember: async ({ member }) => {
+      const actorUserId = await refuseSelf(member);
+      await lifecycle.leaving(member, actorUserId);
+    },
     beforeAcceptInvitation: ({ invitation, user }) =>
       lifecycle.refuseExisting(invitation, user),
     afterAddMember: ({ member }) => lifecycle.joined(member),
