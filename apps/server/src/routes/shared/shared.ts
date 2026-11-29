@@ -87,8 +87,9 @@ export const SharedListsApiLive = HttpApiBuilder.group(
         fieldIds: readonly string[]
       ) =>
         fieldIds.some(isSyncedField)
-          ? Effect.map(surfaces.tasks(member, reach.host.id, fileId), (live) =>
-              syncedFieldMap(live.fields)
+          ? Effect.map(
+              surfaces.taskFields(member, reach.host.id, fileId),
+              syncedFieldMap
             )
           : Effect.succeed(SAME_FIELDS);
       return handlers

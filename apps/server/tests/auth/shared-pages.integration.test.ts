@@ -156,6 +156,13 @@ const snapshot = (setup: Setup, rows: readonly TaskRow[]) =>
     )
   );
 
+const clearItemsBudget = (setup: Setup) =>
+  Effect.promise(() =>
+    setup.db
+      .delete(chatRateBudget)
+      .where(like(chatRateBudget.bucket, "%:slackLists.items.list"))
+  );
+
 const neverSynced = (setup: Setup) =>
   Effect.zipRight(
     snapshot(setup, []),
@@ -486,15 +493,7 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
 
         const read = yield* setup
           .call(`/v1/shared/lists/${setup.list}/tasks`)
-          .pipe(
-            Effect.ensuring(
-              Effect.promise(() =>
-                setup.db
-                  .delete(chatRateBudget)
-                  .where(like(chatRateBudget.bucket, "%:slackLists.items.list"))
-              )
-            )
-          );
+          .pipe(Effect.ensuring(clearItemsBudget(setup)));
 
         expect(read.status).toBe(200);
         expect(read.body.tasks.map((task: { id: string }) => task.id)).toEqual([
@@ -572,20 +571,27 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
       Effect.gen(function* () {
         const setup = yield* sharedWorkspace("sp02");
         const path = `/v1/shared/lists/${setup.list}`;
-        yield* setup.fake.setLatency("3 seconds");
-        const read = yield* setup
-          .call(`${path}/tasks`)
-          .pipe(Effect.ensuring(setup.fake.setLatency(0)));
+        yield* setup.fake.rateLimit("slackLists.items.list", "1 minute", {
+          calls: 1,
+        });
+        const [read, edit] = yield* Effect.gen(function* () {
+          const synced = yield* setup.call(`${path}/tasks`);
+          const done = synced.body.fields.find(
+            (field: { role: string }) => field.role === "done"
+          );
+          return [
+            synced,
+            yield* setup.call(
+              `${path}/items/${setup.item}`,
+              json("PATCH", {
+                fieldId: done.id,
+                value: { _tag: "Checkbox", checked: true },
+              })
+            ),
+          ] as const;
+        }).pipe(Effect.ensuring(clearItemsBudget(setup)));
         const done = read.body.fields.find(
           (field: { role: string }) => field.role === "done"
-        );
-
-        const edit = yield* setup.call(
-          `${path}/items/${setup.item}`,
-          json("PATCH", {
-            fieldId: done.id,
-            value: { _tag: "Checkbox", checked: true },
-          })
         );
         const stored = yield* setup.fake.surfaces.listItem(
           setup.list,

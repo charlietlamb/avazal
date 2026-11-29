@@ -60,6 +60,7 @@ type SurfaceMethods = Required<
     | "deleteTask"
     | "pins"
     | "removeBookmark"
+    | "taskFields"
     | "tasks"
     | "updateTask"
     | "attachTaskFiles"
@@ -283,6 +284,8 @@ export const makeSurfaces = ({
             );
             return ExternalId.make(result.list_id);
           }),
+    taskFields: (fileId) =>
+      Effect.map(columnsFor(fileId, []), (columns) => columns.map(toTaskField)),
     tasks,
     createTask: (fileId, create) =>
       Effect.gen(function* () {

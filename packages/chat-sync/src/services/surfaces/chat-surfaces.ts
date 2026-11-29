@@ -43,6 +43,7 @@ import type {
 import {
   type Task,
   type TaskCreate,
+  type TaskField,
   type TaskFilesAttach,
   type TaskSource,
   type TaskValueUpdate,
@@ -157,6 +158,11 @@ export interface ChatSurfacesShape {
     session: Session,
     workspaceId: ChatWorkspaceId
   ) => Stored<MessageList>;
+  readonly taskFields: (
+    session: Session,
+    conversationId: ConversationId,
+    fileId: ExternalId
+  ) => Surface<readonly TaskField[]>;
   readonly tasks: (
     session: Session,
     conversationId: ConversationId,
@@ -414,6 +420,22 @@ export const ChatSurfacesLive = Layer.effect(
         Effect.annotateLogs({ conversationId, kind: request._tag })
       );
 
+    const taskFields: ChatSurfacesShape["taskFields"] = (
+      session,
+      conversationId,
+      fileId
+    ) =>
+      Effect.flatMap(gated(session, conversationId, "lists"), (writer) =>
+        writer.run((chat) =>
+          chat.taskFields === undefined
+            ? Effect.map(chat.tasks(fileId), (content) => content.fields)
+            : chat.taskFields(fileId)
+        )
+      ).pipe(
+        Effect.withSpan("ChatSurfaces.taskFields"),
+        Effect.annotateLogs({ conversationId, fileId })
+      );
+
     const tasks: ChatSurfacesShape["tasks"] = (
       session,
       conversationId,
@@ -554,6 +576,7 @@ export const ChatSurfacesLive = Layer.effect(
       fileBody,
       files,
       huddles,
+      taskFields,
       tasks,
       createSurface,
       createTask,
