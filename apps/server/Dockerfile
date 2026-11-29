@@ -31,6 +31,8 @@ RUN bun build apps/server/src/server.ts --target=bun --sourcemap=linked \
 
 FROM oven/bun:1.3.14-alpine AS release
 
+RUN apk upgrade --no-cache
+
 WORKDIR /app
 
 ENV NODE_ENV=production
