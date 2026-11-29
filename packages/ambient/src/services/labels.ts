@@ -1,3 +1,4 @@
+import { Billing } from "@avazal/billing/ports/billing";
 import { permits } from "@avazal/schema/access/org-permissions";
 import type { ShadowRow } from "@avazal/schema/ambient/api";
 import type {
@@ -97,11 +98,19 @@ export const AmbientLabelsLive = Layer.effect(
   Effect.gen(function* () {
     const labels = yield* LabelStore;
     const triggers = yield* TriggerStore;
+    const billing = yield* Billing;
     const aboutMax = yield* AboutPerMessage;
     const enabled = yield* Cache.make({
       capacity: 1000,
       timeToLive: Duration.seconds(30),
-      lookup: (organizationId: string) => triggers.enabledFor(organizationId),
+      lookup: (organizationId: string) =>
+        Effect.flatMap(
+          billing.entitled({ id: organizationId }, "triggers"),
+          (entitled) =>
+            entitled
+              ? triggers.enabledFor(organizationId, "message")
+              : Effect.succeed([])
+        ),
     });
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
 

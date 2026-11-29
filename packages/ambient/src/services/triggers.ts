@@ -19,11 +19,7 @@ import type { Member } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Config, Context, Effect, Layer, Option } from "effect";
 import { keyProblem } from "../domain/triggers/key-problem";
-import {
-  isStorable,
-  type StorableDraft,
-  TriggerStore,
-} from "../repositories/trigger-store";
+import { TriggerStore } from "../repositories/trigger-store";
 
 type Forbidden = HttpApiError.Forbidden;
 
@@ -79,11 +75,9 @@ const TriggersPerOrg = Config.integer("TRIGGERS_PER_ORG").pipe(
 const notFound = () =>
   new TriggerNotFound({ message: "No trigger with that id is yours." });
 
-const requireStorable = (
-  draft: TriggerDraft
-): Effect.Effect<StorableDraft, AgentUnavailable> =>
-  isStorable(draft)
-    ? Effect.succeed(draft)
+const requireAvailable = ({ when, agent }: TriggerDraft) =>
+  when._tag === "Message" && agent._tag === "Connected"
+    ? Effect.void
     : Effect.fail(
         new AgentUnavailable({
           message: "Schedules and the Avazal agent aren't available yet.",
@@ -145,7 +139,7 @@ export const TriggersLive = Layer.effect(
       member: Member,
       draft: TriggerDraft
     ) {
-      const storable = yield* requireStorable(draft);
+      yield* requireAvailable(draft);
       yield* requireWrite(member, draft.scope, member.userId);
       yield* requireAgent(member, draft.scope, pickOf(draft.agent));
       if ((yield* store.count(member.organizationId)) >= limit) {
@@ -153,7 +147,7 @@ export const TriggersLive = Layer.effect(
           message: `A workspace can have at most ${limit} triggers.`,
         });
       }
-      return yield* store.insert(member, storable);
+      return yield* store.insert(member, draft);
     });
 
     const update = Effect.fn("Triggers.update")(function* (
@@ -161,11 +155,11 @@ export const TriggersLive = Layer.effect(
       id: TriggerId,
       draft: TriggerDraft
     ) {
-      const storable = yield* requireStorable(draft);
+      yield* requireAvailable(draft);
       const existing = yield* writable(member, id);
       yield* requireWrite(member, draft.scope, existing.ownerId);
       yield* requireAgent(member, draft.scope, pickOf(draft.agent));
-      return yield* stored(store.update(member.organizationId, id, storable));
+      return yield* stored(store.update(member.organizationId, id, draft));
     });
 
     const toggle = Effect.fn("Triggers.toggle")(function* (

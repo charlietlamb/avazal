@@ -231,6 +231,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/agents": "workspace:*",
+        "@avazal/billing": "workspace:*",
         "@avazal/chat": "workspace:*",
         "@avazal/chat-sync": "workspace:*",
         "@avazal/crypto": "workspace:*",
