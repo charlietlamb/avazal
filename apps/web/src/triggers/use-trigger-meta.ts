@@ -21,10 +21,12 @@ import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { peopleDirectoryQuery } from "@/chat/directory/directory-queries";
 import { canvasDirectoryQuery } from "@/chat/surfaces/surfaces-queries";
 import { useSessionUser } from "@/lib/auth/auth-session-actions";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import {
   fullOrganizationQuery,
   organizationSettingsQuery,
 } from "@/settings/api/settings-queries";
+import { scheduleZone } from "@/triggers/schedule-zone";
 import { triggerFields } from "@/triggers/trigger-fields";
 import { routeNames } from "@/triggers/trigger-routes";
 
@@ -56,6 +58,8 @@ export function useTriggerMeta() {
       organization?.members.find((member) => member.userId === ownerId)?.user ??
       null,
     loading: credentialList.isPending || settingsQuery.isPending,
+    zoneOf: (ownerId: string | null) =>
+      scheduleZone(ownerId, userId, browserTimeZone()),
   };
 }
 

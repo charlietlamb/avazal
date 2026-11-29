@@ -49,13 +49,19 @@ const unseenMessage = (
     : Option.none();
 };
 
+export const offRefusal = (trigger: Trigger): Option.Option<AdmitRefusal> =>
+  !trigger.enabled || trigger.paused !== null || trigger.agent === null
+    ? Option.some(refusal("Off"))
+    : Option.none();
+
 export const admit = (
   trigger: Trigger,
   fired: Fired,
   context: AdmitContext
 ): Either.Either<Admitted, AdmitRefusal> => {
-  if (!trigger.enabled || trigger.paused !== null || trigger.agent === null) {
-    return Either.left(refusal("Off"));
+  const off = offRefusal(trigger);
+  if (Option.isSome(off)) {
+    return Either.left(off.value);
   }
   if (Option.isNone(context.owner)) {
     return Either.left(refusal("NoOwner"));
