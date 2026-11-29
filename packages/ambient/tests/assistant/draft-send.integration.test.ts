@@ -44,7 +44,7 @@ it.live(ShippingTestLive, 60_000)("DraftSend", (it) => {
         ]);
         expect(fakes.told).toEqual([w.draftId]);
         expect(yield* w.threadDrafts(w.maya)).toEqual([]);
-        expect(dmTitles()).toEqual(["Reply sent"]);
+        expect(dmTitles()).toEqual(["Sent in <#C0EFFECTS>"]);
         expect(fakes.dms[0]?.ref).toMatchObject({
           workspaceId: w.workspaceId,
           channel: "D0MAYA",
@@ -89,7 +89,7 @@ it.live(ShippingTestLive, 60_000)("DraftSend", (it) => {
         ).toBe("TrackingNotFound");
         expect(fakes.sent.map((sent) => sent.content)).toEqual([edited]);
         expect(yield* w.threadDrafts(w.maya)).toEqual([]);
-        expect(dmTitles()).toEqual(["Reply sent"]);
+        expect(dmTitles()).toEqual(["Sent in <#C0EFFECTS>"]);
       })
   );
 

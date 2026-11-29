@@ -25,12 +25,14 @@ import { Effect, Layer, Option } from "effect";
 import { Shipments } from "../../../src/ports/shipments";
 import { DraftFailed, TrackingReply } from "../../../src/ports/tracking-reply";
 import { ReceiptStore } from "../../../src/repositories/receipt-store";
+import { DraftNoticeBlocksLive } from "../../../src/services/assistant/draft-notice-blocks";
 import { DraftSendLive } from "../../../src/services/assistant/draft-send";
 import { ShipmentsLive } from "../../../src/services/assistant/shipments";
 import {
   Tracking,
   TrackingNoop,
 } from "../../../src/services/assistant/tracking";
+import { NoticeViewsLive } from "../../../src/services/notices/notice-views";
 import {
   EffectsTestLive,
   resetFakes,
@@ -174,6 +176,8 @@ const recordedDms = Layer.mock(SlackSurfaces, {
 
 export const ShippingTestLive = Layer.mergeAll(
   ShipmentsLive,
+  DraftNoticeBlocksLive,
+  NoticeViewsLive,
   DraftSendLive.pipe(Layer.provide(Layer.merge(scriptedWrites, recordedDms)))
 ).pipe(
   Layer.provideMerge(Layer.mergeAll(scriptedReplies, trackedOwners)),
@@ -270,6 +274,7 @@ export const shippingWorld = (
     return {
       ...t,
       ship,
+      receipt,
       notice,
       draftId,
       delivered,

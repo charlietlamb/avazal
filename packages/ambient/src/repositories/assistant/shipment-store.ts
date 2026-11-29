@@ -1,9 +1,12 @@
+import { ChatWorkspaces } from "@avazal/chat/repositories/sealing/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
   chatConversation,
   chatMessage,
   chatTracking,
+  chatWorkspace,
   member as memberTable,
 } from "@avazal/db/schema";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
@@ -19,8 +22,10 @@ import {
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
 import type { MemberId } from "@avazal/schema/principal";
+import { slackConversationUrl } from "@avazal/schema/refs/parsers/slack";
 import { and, eq, ne } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Match, Option } from "effect";
+import type { DraftDmFacts } from "../../domain/assistant/draft-dm";
 
 export interface DraftPlace {
   readonly accountId: ChatAccountId;
@@ -35,6 +40,10 @@ export interface ShipmentStoreShape {
     organizationId: string,
     shipment: Shipment
   ) => Effect.Effect<readonly MessageRef[]>;
+  readonly dmFacts: (
+    organizationId: string,
+    ref: MessageRef
+  ) => Effect.Effect<Option.Option<DraftDmFacts>>;
   readonly draftPlace: (
     organizationId: string,
     ref: MessageRef,
@@ -61,6 +70,7 @@ export const ShipmentStoreLive = Layer.effect(
   ShipmentStore,
   Effect.gen(function* () {
     const db = yield* Database;
+    const sealed = yield* SealedTables;
 
     const asks = (organizationId: string, shipment: Shipment) =>
       Effect.promise(() =>
@@ -147,6 +157,53 @@ export const ShipmentStoreLive = Layer.effect(
         Effect.withSpan("ShipmentStore.draftPlace")
       );
 
-    return ShipmentStore.of({ asks, draftPlace });
+    const dmFacts = (organizationId: string, ref: MessageRef) =>
+      Effect.gen(function* () {
+        const rows = yield* Effect.promise(() =>
+          db
+            .select({
+              channel: chatConversation.externalId,
+              provider: chatWorkspace.provider,
+              workspace: {
+                id: chatWorkspace.id,
+                name: chatWorkspace.name,
+                domain: chatWorkspace.domain,
+                iconUrl: chatWorkspace.iconUrl,
+              },
+            })
+            .from(chatTracking)
+            .innerJoin(
+              chatConversation,
+              eq(chatConversation.id, chatTracking.conversationId)
+            )
+            .innerJoin(
+              chatWorkspace,
+              eq(chatWorkspace.id, chatConversation.workspaceId)
+            )
+            .where(
+              and(
+                eq(chatTracking.organizationId, organizationId),
+                eq(chatTracking.conversationId, ref.conversationId),
+                eq(chatTracking.messageId, ref.id)
+              )
+            )
+            .limit(1)
+        );
+        const [row] = rows;
+        if (row === undefined) {
+          return Option.none<DraftDmFacts>();
+        }
+        const [workspace] = yield* sealed.open(ChatWorkspaces, [row.workspace]);
+        const domain = row.provider === "slack" ? workspace?.domain : null;
+        return Option.some<DraftDmFacts>({
+          channel: row.channel,
+          permalink:
+            domain === null || domain === undefined
+              ? undefined
+              : slackConversationUrl(domain, row.channel, ref.id),
+        });
+      }).pipe(Effect.withSpan("ShipmentStore.dmFacts"));
+
+    return ShipmentStore.of({ asks, draftPlace, dmFacts });
   })
 );
