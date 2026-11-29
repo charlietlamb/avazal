@@ -370,7 +370,9 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
               .set({ timeZone: "Asia/Kathmandu" })
               .where(eq(user.id, member.userId))
           );
+          yield* clockAt(MONDAY_NINE - minutes(1));
           expect(yield* store.reschedule(member.userId)).toBe(0);
+          yield* clockAt(MONDAY_NINE);
           expect((yield* slotOf(target)).next?.getTime()).toBe(MONDAY_NINE);
           const next = new Date("2026-12-01T03:15:00Z");
           expect(
