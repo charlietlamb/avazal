@@ -1,6 +1,7 @@
 export * from "../agents/asks";
 export * from "../agents/coding-agents";
 export * from "../ambient/ambient";
+export * from "../auth/access-requests";
 export * from "../auth/accounts";
 export * from "../auth/agent-identities";
 export * from "../auth/api-keys";

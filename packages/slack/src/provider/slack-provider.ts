@@ -70,6 +70,7 @@ const readSlackDelivery = (rawBody: string): ReadDelivery => {
       delivery: {
         deliveryId: `undecodable:${bodyHash(rawBody)}`,
         workspaceExternalId: UNKNOWN_TEAM,
+        appEvents: [],
         changes: [],
         followUps: [],
       },
@@ -83,6 +84,7 @@ const readSlackDelivery = (rawBody: string): ReadDelivery => {
         delivery: {
           deliveryId: `url_verification:${bodyHash(rawBody)}`,
           workspaceExternalId: UNKNOWN_TEAM,
+          appEvents: [],
           challenge: delivery.challenge,
           changes: [],
           followUps: [],
@@ -94,6 +96,7 @@ const readSlackDelivery = (rawBody: string): ReadDelivery => {
         delivery: {
           deliveryId: `app_rate_limited:${delivery.team_id}:${delivery.minute_rate_limited}`,
           workspaceExternalId: ExternalId.make(delivery.team_id),
+          appEvents: [],
           changes: [],
           followUps: [{ _tag: "ReconcileAll" }],
         },
@@ -109,6 +112,7 @@ const readSlackDelivery = (rawBody: string): ReadDelivery => {
         delivery: {
           deliveryId: delivery.event_id,
           workspaceExternalId: teamId,
+          appEvents: [],
           changes: mapped.changes,
           followUps: mapped.followUps,
         },

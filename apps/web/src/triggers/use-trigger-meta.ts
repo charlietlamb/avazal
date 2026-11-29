@@ -1,8 +1,9 @@
 import { permits } from "@avazal/schema/access/org-permissions";
-import type { AgentPick } from "@avazal/schema/agents/runs/run";
-import type {
-  Trigger,
-  TriggerScope,
+import {
+  pickOf,
+  type Trigger,
+  type TriggerAgent,
+  type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/chat/chat";
 import { useQuery } from "@tanstack/react-query";
@@ -33,8 +34,9 @@ export function useTriggerMeta() {
     canEdit: ({ ownerId, scope }: Pick<Trigger, "ownerId" | "scope">) =>
       scope === "team" ? admin : ownerId === userId,
     credentials,
-    harnessOf: (pick: AgentPick | null) =>
-      credentials.find(({ id }) => id === pick?.credentialId)?.harness ?? null,
+    harnessOf: (agent: TriggerAgent | null) =>
+      credentials.find(({ id }) => id === pickOf(agent)?.credentialId)
+        ?.harness ?? null,
     ownerOf: (ownerId: string) =>
       organization?.members.find((member) => member.userId === ownerId)?.user ??
       null,

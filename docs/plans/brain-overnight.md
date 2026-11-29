@@ -77,7 +77,7 @@ The assistant and triggers ship dark behind `assistant` and `triggers` (S0, A0).
 | 7 | `VerdictReason` + `thread_ask` and `customer_ask`; `Verdict.owed: direct \| thread \| customer \| null` | `packages/schema/src/ambient/verdict.ts` | SA S3 | L3, L0 |
 | 8 | `AmbientPolicy { version, thresholds }`; `FeedbackKind` + `not_mine` and `not_ask` | `packages/schema/src/ambient/policy.ts` (new), `classification.ts` | TV J1 | L3 |
 | 9 | Triggers: `WhenKind`, `MessageWhen`, `ScheduleWhen {days, at, reads}`, `TriggerWhen`, `TriggerAgent` (`Avazal`, `Connected`), `ReportRoute` (`Thread{mode}`, `Channel{conversationId, mode}`, `List{conversationId, listId}`), the route and `reads` filters, `Fired` (`Matched`, `Due`), `WHEN_SOURCES`, `PauseReason` + `no_credits`, the describe output and `Clarify`, `TriggerDraft`, `AdmitRefusal`, the errors `InvalidSchedule` and `RunOverlap` | `packages/schema/src/ambient/triggers/{trigger,sources,fired,describe}.ts` (`sources`, `fired`, `describe` new) | TV "The model", Engine | L4, L6, L3 |
-| 10 | Public catalog: `askFirst` on `Docs` (`packages/schema/src/public/rpc.ts`) copied onto `PublicOperation`. New operations: `owed_list`, `owed_mark`, `tracking_claim`, `drafts_send`, `settings_update` (askFirst), `triggers_list`, `_get`, `_describe`, `_create`, `_pause`, `_update`/`_remove`/`_run_now`/`_set_enabled` (askFirst), in new groups `assistant` and `triggers` | `packages/schema/src/public/{assistant,triggers}.ts` (new), `catalog.ts`, `rpc.ts` | SA S2, TV "One tool surface" | L2, L3, L4, L0 |
+| 10 | Public catalog: `askFirst` on `Docs` (`packages/schema/src/public/rpc.ts`) copied onto `PublicOperation`. New operations: `owed_list`, `owed_mark`, `tracking_claim`, `tracking_send` (askFirst; `drafts_send` is mail compose), `settings_update` (askFirst), `triggers_list`, `_get`, `_describe`, `_create`, `_pause`, `_update`/`_remove`/`_run_now`/`_set_enabled` (askFirst), in new groups `assistant` and `triggers` | `packages/schema/src/public/{assistant,triggers}.ts` (new), `catalog.ts`, `rpc.ts` | SA S2, TV "One tool surface" | L2, L3, L4, L0 |
 | 11 | Assistant wire schemas: `OwedItem`, `OwedPage`, `OwedCounts`, `OwedMark`, `OwedCursor`, `TrackStage`, `ReactionSignals`, `HomeModel`, `AssistantIntent` (`Call{action}`, `OpenModal{kind}`), `Shipment`, `OwedNotFound`; the dashboard `assistant` HttpApi group (`GET /v1/assistant/owed`, `PATCH /v1/assistant/owed/:conversationId/:messageId`, `GET /v1/assistant/tracking`) | `packages/schema/src/assistant/*` (new) | SA S2–S6 | L0, L2, L3, L5 |
 | 12 | Slack schemas: blocks with their length filters, `HomeView`, `ModalView`, `BotMessage`, `BotTarget`, `DmRef`, `ViewId`, `SlackTriggerId`, `EmojiName`, `LinksShared`, `Unfurls`; inbound interactions (`BlockActions`, `ViewSubmission`, `ViewClosed`, `MessageAction`) | `packages/schema/src/slack/*` (new) | SA S1, S2 | L2 |
 | 13 | Ports: `IngestAnnouncements` over `Arrived \| Reacted \| AppEvent{HomeOpened, LinksShared}` (all three tags now, so S1 and S5 don't edit the union); `SlackSurfaces`; `RunSettled {run, outcome, seq}`; `LabelArrivals`; `Shipments`; `TrackingReply`; the `TriggerDescriber` port; the `Tracking` service Tag shape (`claim`, `startRun`, `link`, `shipped`, `told`, `list`), so S6 can build against it while S5 runs | `packages/chat/src/ports/{ingest-announcements,slack-surfaces}.ts`, `packages/agents/src/ports/run-settled.ts`, `packages/ambient/src/ports/{label-arrivals,shipments,tracking-reply,trigger-describer}.ts`, `packages/ambient/src/services/assistant/tracking.ts` (all new) | SA, TV | all |
@@ -523,7 +523,7 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | AK-10 | a Slack click by a non-member | `Ignored`, nothing sent to them | I | L2 |
 | AK-11 | an org without `assistant` clicks | `Ignored` | I | L2 |
 | AK-12 | MCP `tools/list` | `destructiveHint` on every askFirst op | U | L0 |
-| AK-13 | `settings_update` tries a notification matrix field | rejected by the narrowed schema | U | L2 |
+| AK-13 | `settings_update` tries any other matrix field (only `notices.urgent.slackDm` and `notices.agent.slackDm` are allowed) | rejected by the narrowed schema | U | L2 |
 | AK-14 | `PERSON_TOOLS` before and after | unchanged by `askFirst` | U | L0 |
 | AK-15 | `owed_mark` with a `MessageRef` from another org | `OwedNotFound`, nothing written | I | L3 |
 | AK-16 | `tracking_claim` with another org's message | not found, no row, no reaction | I | L0 |
@@ -760,7 +760,7 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | CC-03 | `Tracking.shipped` vs `told` | told never before shipped | I | L3 |
 | CC-04 | trigger edited while a fire is queued | the fire uses the stored row at dispatch | I | L4 |
 | CC-05 | trigger removed while a fire is queued | no run | I | L4 |
-| CC-06 | two `drafts_send` jobs | one post | I | L3 |
+| CC-06 | two `tracking_send` jobs | one post | I | L3 |
 | CC-07 | Home publish vs mark done | final view shows the mark | I | L2 |
 | CC-08 | `reschedule` vs `advance` | no lost slot | I | L4 |
 | CC-09 | two matches in one thread at once | one run, its id derived from `threadRootId`; the second gets `RunOverlap` | I | L4 |

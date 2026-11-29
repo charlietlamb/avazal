@@ -25,6 +25,7 @@ const ClassifyChatJob = Schema.TaggedStruct("ClassifyChat", {
   organizationId: Schema.String,
   conversationId: ConversationId,
   messageId: ExternalId,
+  editedAt: Schema.optional(Schema.Number),
 });
 export type ClassifyChatJob = typeof ClassifyChatJob.Type;
 

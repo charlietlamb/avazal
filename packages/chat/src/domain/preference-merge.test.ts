@@ -1,4 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import {
+  DEFAULT_REACTION_SIGNALS,
+  DEFAULT_REACTION_TRIGGERS,
+} from "@avazal/schema/assistant/reactions";
 import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 import { DEFAULT_NOTICE_SETTINGS } from "@avazal/schema/chat/notices/notice-settings";
 import { resolvePreferences } from "./preference-merge";
@@ -25,6 +29,9 @@ const DEFAULTS: ChatPreferences = {
   singleKeyShortcuts: true,
   homeChannel: null,
   notices: DEFAULT_NOTICE_SETTINGS,
+  reactionSignals: DEFAULT_REACTION_SIGNALS,
+  reactionTriggers: DEFAULT_REACTION_TRIGGERS,
+  defaultAgent: null,
 };
 
 describe("resolvePreferences", () => {

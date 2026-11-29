@@ -1,6 +1,8 @@
 import {
+  AssistantAccess,
   CalendarAccess,
   GmailAccess,
+  TriggersAccess,
   type WorkspaceFeature,
 } from "@avazal/schema/workspace-features";
 import { Effect, Layer } from "effect";
@@ -24,4 +26,14 @@ export const GmailAccessLive = Layer.effect(
 export const CalendarAccessLive = Layer.effect(
   CalendarAccess,
   featureAccess("calendar")
+);
+
+export const AssistantAccessLive = Layer.effect(
+  AssistantAccess,
+  featureAccess("assistant")
+);
+
+export const TriggersAccessLive = Layer.effect(
+  TriggersAccess,
+  featureAccess("triggers")
 );

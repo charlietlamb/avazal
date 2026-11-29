@@ -9,12 +9,16 @@ import {
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
+import { StoredRule } from "@avazal/schema/ambient/triggers/sources";
 import {
+  type MessageWhen,
   PauseReason,
   type Trigger,
+  type TriggerAgent,
   type TriggerConditions,
   type TriggerDraft,
   TriggerScope,
+  WHEN_ROUTES,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
@@ -42,6 +46,14 @@ import {
 } from "effect";
 import { SealedTriggers } from "./sealed-rows";
 
+export type StorableDraft = TriggerDraft & {
+  readonly when: MessageWhen;
+  readonly agent: Extract<TriggerAgent, { readonly _tag: "Connected" }>;
+};
+
+export const isStorable = (draft: TriggerDraft): draft is StorableDraft =>
+  draft.when._tag === "Message" && draft.agent._tag === "Connected";
+
 export interface TriggerStoreShape {
   readonly count: (organizationId: string) => Effect.Effect<number>;
   readonly enabledFor: (
@@ -53,7 +65,7 @@ export interface TriggerStoreShape {
   ) => Effect.Effect<Option.Option<Trigger>>;
   readonly insert: (
     member: Member,
-    draft: TriggerDraft
+    draft: StorableDraft
   ) => Effect.Effect<Trigger>;
   readonly list: (member: Member) => Effect.Effect<readonly Trigger[]>;
   readonly load: (id: TriggerId) => Effect.Effect<Option.Option<StoredTrigger>>;
@@ -80,7 +92,7 @@ export interface TriggerStoreShape {
   readonly update: (
     organizationId: string,
     id: TriggerId,
-    draft: TriggerDraft
+    draft: StorableDraft
   ) => Effect.Effect<Option.Option<Trigger>>;
   readonly visible: (
     member: Member,
@@ -108,7 +120,7 @@ interface TriggerRow
   readonly ownerRole: string | null;
   readonly ownerTimeZone: string | null;
   readonly prompt: string;
-  readonly when: TriggerConditions;
+  readonly when: TriggerConditions | null;
 }
 
 const decodeMember = Schema.decodeUnknownOption(Member);
@@ -127,6 +139,7 @@ const ownerOf = (row: TriggerRow) =>
 const decodeId = Schema.decodeUnknownSync(TriggerId);
 const decodeScope = Schema.decodeUnknownSync(TriggerScope);
 const decodeReason = Schema.decodeUnknownSync(PauseReason);
+const decodeRule = Schema.decodeUnknownSync(StoredRule);
 
 const pauseOf = (row: TriggerRow, now: Date): Trigger["paused"] =>
   row.pausedReason === null ||
@@ -143,11 +156,17 @@ const viewOf = (row: TriggerRow, now: Date): Trigger => ({
   name: row.name,
   scope: decodeScope(row.scope),
   ownerId: row.ownerUserId,
-  when: row.when,
+  ...decodeRule({
+    kind: row.kind,
+    when: row.when,
+    schedule: row.schedule,
+    routes: row.routes,
+  }),
   agent:
     row.credentialId === null
       ? null
       : {
+          _tag: "Connected",
           credentialId: row.credentialId as AgentCredentialId,
           targetId: row.targetId,
         },
@@ -218,7 +237,7 @@ export const TriggerStoreLive = Layer.effect(
     const cells = (
       organizationId: string,
       id: TriggerId,
-      draft: TriggerDraft
+      draft: StorableDraft
     ) =>
       sealed
         .seal(SealedTriggers, [
@@ -226,7 +245,7 @@ export const TriggerStoreLive = Layer.effect(
             id,
             organizationId,
             name: draft.name,
-            when: draft.when,
+            when: draft.when.conditions,
             prompt: draft.prompt,
           },
         ])
@@ -236,6 +255,7 @@ export const TriggerStoreLive = Layer.effect(
           Effect.map((row) => ({
             ...row,
             scope: draft.scope,
+            routes: draft.routes ?? WHEN_ROUTES.message.defaultRoutes,
             credentialId: draft.agent.credentialId,
             targetId: draft.agent.targetId,
           }))
@@ -262,7 +282,7 @@ export const TriggerStoreLive = Layer.effect(
 
     const insert = Effect.fn("TriggerStore.insert")(function* (
       member: Member,
-      draft: TriggerDraft
+      draft: StorableDraft
     ) {
       const id = yield* makeBrandedId(TriggerId, "trg");
       const at = yield* now;

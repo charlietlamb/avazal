@@ -3,7 +3,7 @@ import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat/chat";
 import { toWorkspaceId } from "@avazal/schema/chat/ids";
 import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 import type { Notice } from "@avazal/schema/chat/notices/notice";
-import { SLACK_NOTICE_KINDS } from "@avazal/schema/chat/notices/notice-settings";
+import { kindsWithChannel } from "@avazal/schema/chat/notices/notice-settings";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Effect, Option, Ref } from "effect";
 import {
@@ -93,12 +93,14 @@ const envelope = (
     ? []
     : [{ notice, cursor: encodeNoticeCursor(cursor) }];
 
+const SLACK_OPEN_KINDS = kindsWithChannel("slackOpen");
+
 const slackClientOpen = (
   deps: NoticeStepDeps,
   viewer: Viewer,
   notices: ChatPreferences["notices"]
 ) =>
-  SLACK_NOTICE_KINDS.every((kind) => notices[kind].slackOpen)
+  SLACK_OPEN_KINDS.every((kind) => notices[kind].slackOpen)
     ? Effect.succeed(false)
     : Option.match(deps.presence, {
         onNone: () => Effect.succeed(false),

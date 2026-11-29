@@ -60,10 +60,14 @@ export type NewRun = Omit<
   | "updatedAt"
   | "reply"
   | "triggerId"
+  | "preapproved"
+  | "places"
+  | "reads"
 >;
 
 export interface RunQuota {
   readonly limit: number;
+  readonly overlap?: boolean;
   readonly since: Date;
   readonly triggerId: TriggerId;
 }
@@ -185,6 +189,9 @@ export const RunStoreLive = Layer.effect(
         leaseUntil: yield* later(START_GRACE),
         reply: null,
         triggerId,
+        preapproved: null,
+        places: null,
+        reads: null,
         createdAt: at,
         updatedAt: at,
       };

@@ -9,9 +9,11 @@ import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { trigger } from "@avazal/db/schema";
-import type {
-  TriggerDraft,
-  TriggerScope,
+import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import {
+  conditionsOf,
+  type TriggerDraft,
+  type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
@@ -53,16 +55,19 @@ const connect = (member: Member, shared: boolean) =>
   );
 
 const draftFor = (
-  credentialId: TriggerDraft["agent"]["credentialId"],
+  credentialId: AgentCredentialId,
   scope: TriggerScope
 ): TriggerDraft => ({
   name: "Support bugs",
   scope,
-  when: [
-    { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
-    { fieldId: "where", op: { _tag: "Is", values: ["C_support"] } },
-  ],
-  agent: { credentialId, targetId: "demo" },
+  when: {
+    _tag: "Message",
+    conditions: [
+      { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+      { fieldId: "where", op: { _tag: "Is", values: ["C_support"] } },
+    ],
+  },
+  agent: { _tag: "Connected", credentialId, targetId: "demo" },
   prompt: "Find the cause and open a draft PR.",
 });
 
@@ -98,10 +103,15 @@ it.live(TriggersTestLive)("triggers", (it) => {
       const edited = yield* triggers.update(admin, created.id, {
         ...draft,
         name: "Billing bugs",
-        when: [{ fieldId: "about", op: { _tag: "Contains", text: "billing" } }],
+        when: {
+          _tag: "Message",
+          conditions: [
+            { fieldId: "about", op: { _tag: "Contains", text: "billing" } },
+          ],
+        },
       });
       expect(edited.name).toBe("Billing bugs");
-      expect(edited.when).toEqual([
+      expect(conditionsOf(edited.when)).toEqual([
         { fieldId: "about", op: { _tag: "Contains", text: "billing" } },
       ]);
 

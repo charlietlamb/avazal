@@ -2,13 +2,16 @@ import { SentNotices } from "@avazal/chat/ports/sent-notices";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
 import { NOTICE_TITLE } from "@avazal/schema/ambient/effects";
+import { ConversationId } from "@avazal/schema/chat/ids";
 import { noticePath } from "@avazal/schema/chat/notices/notice";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, inArray } from "drizzle-orm";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { ReceiptStore } from "../repositories/receipt-store";
 
 const NOTICE_BODY = "From Avazal";
+
+const decodeConversationId = Schema.decodeUnknownOption(ConversationId);
 
 export const SentNoticesLive = Layer.effect(
   SentNotices,
@@ -40,22 +43,32 @@ export const SentNoticesLive = Layer.effect(
     const between = (session: Session, from: Date, to: Date) =>
       Effect.gen(function* () {
         const sent = (yield* receipts.noticesFor(session, from, to)).flatMap(
-          (receipt) =>
-            receipt.effect._tag === "Notify"
-              ? [{ receipt, effect: receipt.effect }]
-              : []
+          (receipt) => {
+            const { effect } = receipt;
+            return effect._tag === "Notify" && effect.subject._tag === "ChatRef"
+              ? Option.match(
+                  decodeConversationId(effect.subject.conversation),
+                  {
+                    onNone: () => [],
+                    onSome: (conversationId) => [
+                      { receipt, effect, conversationId },
+                    ],
+                  }
+                )
+              : [];
+          }
         );
         const workspaces = yield* workspacesOf(
           session,
-          sent.map(({ effect }) => effect.conversationId)
+          sent.map(({ conversationId }) => conversationId)
         );
-        return sent.flatMap(({ receipt, effect }) => {
-          const workspaceId = workspaces.get(effect.conversationId);
+        return sent.flatMap(({ receipt, effect, conversationId }) => {
+          const workspaceId = workspaces.get(conversationId);
           if (workspaceId === undefined) {
             return [];
           }
           const place = {
-            conversationId: effect.conversationId,
+            conversationId,
             threadRootId: null,
           };
           return [
