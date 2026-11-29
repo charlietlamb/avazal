@@ -20,8 +20,11 @@ export const Filter = Schema.Struct({
 });
 export type Filter = typeof Filter.Type;
 
+export const isBlankText = (op: FilterOp) =>
+  op._tag === "Contains" && op.text.trim() === "";
+
 export const isComplete = ({ op }: Filter) =>
   !(
     ((op._tag === "Is" || op._tag === "IsNot") && op.values.length === 0) ||
-    (op._tag === "Contains" && op.text.trim() === "")
+    isBlankText(op)
   );
