@@ -1,6 +1,11 @@
 import { matchesWords } from "@avazal/schema/match";
 import { plural } from "@avazal/ui/lib/text/plural";
-import type { Grant, Grantee, ShareCandidates } from "@/access/share-api";
+import type {
+  Grant,
+  GrantAudience,
+  Grantee,
+  ShareCandidates,
+} from "@/access/share-api";
 
 const SECTION_LIMIT = 5;
 
@@ -33,6 +38,17 @@ export const displayName = (to: Grantee, name: string) =>
 
 export const granteeLabel = (to: Grantee, name: string) =>
   to._tag === "Conversation" ? `#${name}` : displayName(to, name);
+
+export const audienceDetail = (to: GrantAudience) => {
+  switch (to._tag) {
+    case "Person":
+      return to.email;
+    case "Conversation":
+      return plural(to.memberCount, "member");
+    default:
+      return `All ${plural(to.memberCount, "member")} of your workspace`;
+  }
+};
 
 const recipient = (
   to: Grantee,

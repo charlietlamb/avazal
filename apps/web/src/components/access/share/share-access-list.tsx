@@ -1,7 +1,8 @@
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import type { GrantAudience } from "@/access/share-api";
 import { useShare } from "@/access/share-context";
 import { levelCopy } from "@/access/share-levels";
-import { displayName } from "@/access/share-recipients";
+import { audienceDetail, displayName } from "@/access/share-recipients";
 import { ShareAccessRow } from "@/components/access/share/share-access-row";
 import { ShareLevelMenu } from "@/components/access/share/share-level-menu";
 
@@ -31,8 +32,14 @@ export function ShareAccessList() {
       </div>
     );
   }
-  const { canShare } = list.viewer;
+  const { access } = list;
+  const { canShare } = access;
   const organization = state.directory.organization;
+  const me = state.directory.people.find(
+    (person) => person.userId === state.directory.me
+  );
+  const isMe = (to: GrantAudience) =>
+    to._tag === "Person" && to.userId === state.directory.me;
   const sharedWithOrganization = list.grants.some(
     (grant) => grant.to._tag === "Organization"
   );
@@ -40,50 +47,63 @@ export function ShareAccessList() {
     <section aria-label="Who has access" className="flex flex-col gap-1">
       <p className="pb-1 font-medium text-ink-faint text-xs">Who has access</p>
       <ul className="flex flex-col">
-        <ShareAccessRow
-          detail={list.owner.email}
-          name={list.owner.name}
-          note={list.owner.userId === list.viewer.userId ? "(you)" : undefined}
-          to={{ _tag: "Person", userId: list.owner.userId }}
-        >
-          <span className={STATIC_LEVEL}>Owner</span>
-        </ShareAccessRow>
-        {list.grants.map((grant) => {
-          const name = displayName(grant.to, grant.name);
-          return (
-            <ShareAccessRow
-              detail={
-                grant.sharedBy === undefined
-                  ? grant.detail
-                  : `${grant.detail} · shared by ${grant.sharedBy}`
-              }
-              key={grant.id}
-              name={grant.name}
-              to={grant.to}
-            >
-              {canShare ? (
-                <ShareLevelMenu
-                  label={`Access for ${name}`}
-                  onChange={(level) =>
-                    actions.change({ kind: "level", to: grant.to, level })
-                  }
-                  onRemove={() =>
-                    actions.change({ kind: "remove", grantId: grant.id })
-                  }
-                  value={grant.level}
-                  variant="row"
-                />
-              ) : (
-                <span className={STATIC_LEVEL}>
-                  {levelCopy(meta.shareRef, grant.level).label}
-                </span>
-              )}
-            </ShareAccessRow>
-          );
-        })}
+        {me === undefined ? null : (
+          <ShareAccessRow
+            detail={me.email}
+            image={me.image}
+            name={me.name}
+            note="(you)"
+            to={{ _tag: "Person", userId: me.userId }}
+          >
+            <span className={STATIC_LEVEL}>
+              {levelCopy(meta.shareRef, access.level).label}
+            </span>
+          </ShareAccessRow>
+        )}
+        {list.grants
+          .filter((grant) => !isMe(grant.to))
+          .map((grant) => {
+            const name = displayName(grant.to, grant.to.name);
+            const detail = audienceDetail(grant.to);
+            return (
+              <ShareAccessRow
+                detail={
+                  grant.sharedBy === null
+                    ? detail
+                    : `${detail} · shared by ${grant.sharedBy.name}`
+                }
+                image={grant.to._tag === "Person" ? grant.to.image : null}
+                key={grant.id}
+                name={grant.to.name}
+                to={grant.to}
+              >
+                {canShare ? (
+                  <ShareLevelMenu
+                    label={`Access for ${name}`}
+                    onChange={(level) =>
+                      actions.change({ kind: "level", to: grant.to, level })
+                    }
+                    onRemove={() =>
+                      actions.change({ kind: "remove", grantId: grant.id })
+                    }
+                    value={grant.level}
+                    variant="row"
+                  />
+                ) : (
+                  <span className={STATIC_LEVEL}>
+                    {levelCopy(meta.shareRef, grant.level).label}
+                  </span>
+                )}
+              </ShareAccessRow>
+            );
+          })}
         {canShare && !sharedWithOrganization && organization.name !== "" ? (
           <ShareAccessRow
-            detail={`All ${organization.size} members of your workspace`}
+            detail={audienceDetail({
+              _tag: "Organization",
+              name: organization.name,
+              memberCount: organization.size,
+            })}
             name={organization.name}
             to={ORGANIZATION}
           >

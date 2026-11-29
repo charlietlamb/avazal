@@ -1,12 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import type { Grant, GrantList, ShareCandidates } from "@/access/share-api";
+import { DateTime, Schema } from "effect";
+import {
+  type Grant,
+  GrantList,
+  type ShareCandidates,
+} from "@/access/share-api";
 import { levelCopy, levelsOf } from "@/access/share-levels";
 import {
+  audienceDetail,
   granteeKey,
   granteeLabel,
   recipientOptions,
 } from "@/access/share-recipients";
-import { accessSummary, sharedText } from "@/access/share-summary";
+import {
+  accessSummary,
+  receivedText,
+  sharedText,
+} from "@/access/share-summary";
 
 const candidates: ShareCandidates = {
   me: "u-charlie",
@@ -53,19 +63,37 @@ const candidates: ShareCandidates = {
   ],
 };
 
-const grant = (id: string, to: Grant["to"], name: string): Grant => ({
+const grant = (id: string, to: Grant["to"]): Grant => ({
   id,
+  ref: { _tag: "MailThread", id: "mthr_1" },
   to,
   level: "view",
-  name,
-  detail: "",
+  sharedBy: null,
+  createdAt: DateTime.unsafeMake(0),
+  card: null,
 });
 
-const csGrant = grant(
-  "g1",
-  { _tag: "Conversation", conversationId: "c-cs" },
-  "customer-success"
-);
+const csGrant = grant("g1", {
+  _tag: "Conversation",
+  conversationId: "c-cs",
+  name: "customer-success",
+  kind: "channel",
+  memberCount: 14,
+});
+
+const priyaGrant = grant("g2", {
+  _tag: "Person",
+  userId: "u-priya",
+  name: "Priya Raman",
+  email: "priya@a.com",
+  image: null,
+});
+
+const everyoneGrant = grant("g3", {
+  _tag: "Organization",
+  name: "Autumn",
+  memberCount: 23,
+});
 
 describe("recipientOptions", () => {
   test("an empty query shows nothing", () => {
@@ -143,28 +171,20 @@ describe("labels", () => {
 });
 
 describe("accessSummary", () => {
-  const list = (grants: readonly Grant[], me = "u-charlie"): GrantList => ({
-    owner: {
-      userId: "u-charlie",
-      name: "Charlie Lamb",
-      email: "charlie@a.com",
-    },
-    viewer: { userId: me, level: "manage", canShare: true },
+  const list = (grants: readonly Grant[], canShare = true): GrantList => ({
+    access: { level: canShare ? "manage" : "reply", canShare },
     grants,
   });
 
-  test("an owner with no grants sees it as private", () => {
-    expect(accessSummary(list([]))).toEqual({ kind: "private" });
+  test("a sharer with no grants sees it as private", () => {
+    expect(accessSummary(list([]), "u-charlie")).toEqual({ kind: "private" });
   });
 
-  test("an owner sees who it is shared with", () => {
-    const priya = grant(
-      "g2",
-      { _tag: "Person", userId: "u-priya" },
-      "Priya Raman"
+  test("a sharer sees who it is shared with", () => {
+    const summary = accessSummary(
+      list([csGrant, priyaGrant, everyoneGrant]),
+      "u-charlie"
     );
-    const everyone = grant("g3", { _tag: "Organization" }, "Autumn");
-    const summary = accessSummary(list([csGrant, priya, everyone]));
     expect(summary.kind).toBe("shared");
     expect(summary.kind === "shared" && sharedText(summary.grants)).toBe(
       "Shared with #customer-success and 2 others"
@@ -172,21 +192,67 @@ describe("accessSummary", () => {
     expect(sharedText([csGrant])).toBe("Shared with #customer-success");
   });
 
-  test("anyone else sees who shared it and their level", () => {
-    expect(accessSummary(list([csGrant], "u-priya"))).toEqual({
+  test("someone who can't share sees who shared it with them and their level", () => {
+    const mine = {
+      ...priyaGrant,
+      sharedBy: { userId: "u-charlie", name: "Charlie Lamb" },
+    };
+    const summary = accessSummary(list([csGrant, mine], false), "u-priya");
+    expect(summary).toEqual({
       kind: "received",
-      owner: {
-        userId: "u-charlie",
-        name: "Charlie Lamb",
-        email: "charlie@a.com",
-      },
-      level: "manage",
+      sharedBy: "Charlie Lamb",
+      level: "reply",
     });
+    expect(summary.kind === "received" && receivedText(summary.sharedBy)).toBe(
+      "Shared with you by Charlie Lamb"
+    );
+  });
+
+  test("access through a channel has no named sharer", () => {
+    expect(accessSummary(list([csGrant], false), "u-priya")).toMatchObject({
+      sharedBy: null,
+    });
+    expect(receivedText(null)).toBe("Shared with you");
   });
 });
 
-test("the workspace grant reads as everyone at the organisation", () => {
-  expect(sharedText([grant("g4", { _tag: "Organization" }, "Autumn")])).toBe(
-    "Shared with Everyone at Autumn"
-  );
+describe("grant rows", () => {
+  test("the workspace grant reads as everyone at the organisation", () => {
+    expect(sharedText([everyoneGrant])).toBe("Shared with Everyone at Autumn");
+  });
+
+  test("each audience describes itself", () => {
+    expect(audienceDetail(priyaGrant.to)).toBe("priya@a.com");
+    expect(audienceDetail(csGrant.to)).toBe("14 members");
+    expect(audienceDetail(everyoneGrant.to)).toBe(
+      "All 23 members of your workspace"
+    );
+  });
+
+  test("decodes the A2.2 GrantList wire shape", () => {
+    const decoded = Schema.decodeUnknownSync(GrantList)({
+      access: { level: "manage", canShare: true },
+      grants: [
+        {
+          id: "agr_1",
+          ref: { _tag: "MailThread", id: "mthr_1" },
+          to: {
+            _tag: "Conversation",
+            conversationId: "chcv_1",
+            name: "support",
+            kind: "channel",
+            memberCount: 31,
+          },
+          level: "view",
+          sharedBy: null,
+          createdAt: "2026-11-29T17:00:00.000Z",
+          card: { url: "https://slack.com/archives/C1/p1" },
+        },
+      ],
+    });
+    expect(decoded.grants[0]?.to.name).toBe("support");
+    expect(decoded.grants[0]?.card?.url).toBe(
+      "https://slack.com/archives/C1/p1"
+    );
+  });
 });

@@ -1,9 +1,13 @@
+import { DateTime } from "effect";
 import type {
   Grant,
+  GrantAudience,
+  Grantee,
   GrantList,
+  Level,
   ShareBackend,
   ShareCandidates,
-  ShareRequest,
+  ShareRef,
 } from "@/access/share-api";
 import { granteeKey } from "@/access/share-recipients";
 import type { ShareFixture } from "@/components/dev/dev-states";
@@ -61,43 +65,20 @@ const CANDIDATES: ShareCandidates = {
   ],
 };
 
-const OWNER = {
-  userId: "u-charlie",
-  name: "Charlie Lamb",
-  email: "charlie@useautumn.com",
-};
+const THREAD: ShareRef = { _tag: "MailThread", id: "mthr_fixture" };
+const PRIYA = { userId: "u-priya", name: "Priya Raman" };
 
-const SEEDED: readonly Grant[] = [
-  {
-    id: "g-cs",
-    to: { _tag: "Conversation", conversationId: "c-cs" },
-    level: "view",
-    name: "customer-success",
-    detail: "14 members",
-    sharedBy: "Priya Raman",
-  },
-  {
-    id: "g-priya",
-    to: { _tag: "Person", userId: "u-priya" },
-    level: "manage",
-    name: "Priya Raman",
-    detail: "priya@useautumn.com",
-  },
-];
-
-const grantFor = (request: ShareRequest, id: string): Grant => {
-  const { to } = request;
+const audienceOf = (to: Grantee): GrantAudience => {
   switch (to._tag) {
     case "Conversation": {
       const channel = CANDIDATES.channels.find(
         (candidate) => candidate.conversationId === to.conversationId
       );
       return {
-        id,
-        to,
-        level: request.level,
+        ...to,
         name: channel?.name ?? "",
-        detail: `${channel?.memberCount ?? 0} members`,
+        kind: "channel",
+        memberCount: channel?.memberCount ?? 0,
       };
     }
     case "Person": {
@@ -105,35 +86,63 @@ const grantFor = (request: ShareRequest, id: string): Grant => {
         (candidate) => candidate.userId === to.userId
       );
       return {
-        id,
-        to,
-        level: request.level,
+        ...to,
         name: person?.name ?? "",
-        detail: person?.email ?? "",
+        email: person?.email ?? "",
+        image: person?.image ?? null,
       };
     }
     default:
       return {
-        id,
-        to,
-        level: request.level,
-        name: "Autumn",
-        detail: "23 people",
+        ...to,
+        name: CANDIDATES.organization.name,
+        memberCount: CANDIDATES.organization.size,
       };
   }
 };
 
+const grantOf = (
+  id: string,
+  to: Grantee,
+  level: Level,
+  sharedBy: Grant["sharedBy"] = null
+): Grant => ({
+  id,
+  ref: THREAD,
+  to: audienceOf(to),
+  level,
+  sharedBy,
+  createdAt: DateTime.unsafeNow(),
+  card: null,
+});
+
+const SEEDED: readonly Grant[] = [
+  grantOf(
+    "g-cs",
+    { _tag: "Conversation", conversationId: "c-cs" },
+    "view",
+    PRIYA
+  ),
+  grantOf("g-priya", { _tag: "Person", userId: "u-priya" }, "manage"),
+];
+
+const RECEIVED = grantOf(
+  "g-me",
+  { _tag: "Person", userId: "u-charlie" },
+  "reply",
+  PRIYA
+);
+
 export const createShareFixtureBackend = (
   state: ShareFixture
 ): ShareBackend => {
-  let grants = [...SEEDED];
+  let grants = state === "viewer" ? [...SEEDED, RECEIVED] : [...SEEDED];
   let next = 0;
   const list = (): GrantList => ({
-    owner: OWNER,
-    viewer:
+    access:
       state === "viewer"
-        ? { userId: "u-priya", level: "reply", canShare: false }
-        : { userId: OWNER.userId, level: "manage", canShare: true },
+        ? { level: "reply", canShare: false }
+        : { level: "manage", canShare: true },
     grants,
   });
   return {
@@ -148,7 +157,11 @@ export const createShareFixtureBackend = (
       const existing = grants.find(
         (grant) => granteeKey(grant.to) === granteeKey(request.to)
       );
-      const grant = grantFor(request, existing?.id ?? `g-${next}`);
+      const grant = grantOf(
+        existing?.id ?? `g-${next}`,
+        request.to,
+        request.level
+      );
       grants = existing
         ? grants.map((candidate) =>
             candidate === existing

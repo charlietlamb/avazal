@@ -7,15 +7,25 @@ export type AccessSummary =
   | { readonly kind: "shared"; readonly grants: readonly Grant[] }
   | {
       readonly kind: "received";
-      readonly owner: GrantList["owner"];
+      readonly sharedBy: string | null;
       readonly level: Level;
     };
 
-const isOwner = (list: GrantList) => list.owner.userId === list.viewer.userId;
+const sharerOf = (list: GrantList, me: string | null) =>
+  list.grants.find(
+    (grant) => grant.to._tag === "Person" && grant.to.userId === me
+  )?.sharedBy?.name ?? null;
 
-export const accessSummary = (list: GrantList): AccessSummary => {
-  if (!isOwner(list)) {
-    return { kind: "received", owner: list.owner, level: list.viewer.level };
+export const accessSummary = (
+  list: GrantList,
+  me: string | null
+): AccessSummary => {
+  if (!list.access.canShare) {
+    return {
+      kind: "received",
+      sharedBy: sharerOf(list, me),
+      level: list.access.level,
+    };
   }
   return list.grants.length === 0
     ? { kind: "private" }
@@ -27,8 +37,11 @@ export const sharedText = (grants: readonly Grant[]) => {
   if (first === undefined) {
     return "Only you";
   }
-  const label = granteeLabel(first.to, first.name);
+  const label = granteeLabel(first.to, first.to.name);
   return rest.length === 0
     ? `Shared with ${label}`
     : `Shared with ${label} and ${plural(rest.length, "other")}`;
 };
+
+export const receivedText = (sharedBy: string | null) =>
+  sharedBy === null ? "Shared with you" : `Shared with you by ${sharedBy}`;

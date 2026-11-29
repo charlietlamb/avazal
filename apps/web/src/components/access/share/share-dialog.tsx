@@ -23,7 +23,7 @@ export function ShareDialog({
 }) {
   const value = useShareDialog({ onClose, shareRef });
   const { actions, meta, state } = value;
-  const canShare = state.grants.data?.viewer.canShare ?? true;
+  const canShare = state.grants.data?.access.canShare ?? true;
   const label =
     state.recipient === null
       ? "Share"

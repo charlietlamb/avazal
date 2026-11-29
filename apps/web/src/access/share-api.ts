@@ -24,34 +24,51 @@ export const Grantee = Schema.Union(
 );
 export type Grantee = typeof Grantee.Type;
 
-const Person = Schema.Struct({
-  userId: Schema.String,
-  name: Schema.String,
-  email: Schema.String,
-});
+export const GrantAudience = Schema.Union(
+  Schema.TaggedStruct("Person", {
+    userId: Schema.String,
+    name: Schema.String,
+    email: Schema.String,
+    image: Schema.NullOr(Schema.String),
+  }),
+  Schema.TaggedStruct("Conversation", {
+    conversationId: Schema.String,
+    name: Schema.String,
+    kind: Schema.String,
+    memberCount: Schema.Number,
+  }),
+  Schema.TaggedStruct("Organization", {
+    name: Schema.String,
+    memberCount: Schema.Number,
+  })
+);
+export type GrantAudience = typeof GrantAudience.Type;
 
 export const Grant = Schema.Struct({
   id: Schema.String,
-  to: Grantee,
+  ref: ShareRef,
+  to: GrantAudience,
   level: Level,
-  name: Schema.String,
-  detail: Schema.String,
-  sharedBy: Schema.optional(Schema.String),
+  sharedBy: Schema.NullOr(
+    Schema.Struct({ userId: Schema.String, name: Schema.String })
+  ),
+  createdAt: Schema.DateTimeUtc,
+  card: Schema.NullOr(Schema.Struct({ url: Schema.String })),
 });
 export type Grant = typeof Grant.Type;
 
+const ObjectAccess = Schema.Struct({
+  level: Level,
+  canShare: Schema.Boolean,
+});
+
 export const GrantList = Schema.Struct({
-  owner: Person,
-  viewer: Schema.Struct({
-    userId: Schema.String,
-    level: Level,
-    canShare: Schema.Boolean,
-  }),
+  access: ObjectAccess,
   grants: Schema.Array(Grant),
 });
 export type GrantList = typeof GrantList.Type;
 
-export interface ShareRequest {
+interface ShareRequest {
   readonly card: boolean;
   readonly level: Level;
   readonly ref: ShareRef;

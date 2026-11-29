@@ -4,9 +4,10 @@ import { granteeLabel } from "@/access/share-recipients";
 import { ApiError } from "@/lib/network/api";
 
 const REASON: Readonly<Record<number, string>> = {
+  400: "They can't be given access to this.",
   403: "You can no longer share this.",
   404: "It was deleted or you lost access to it.",
-  422: "They can't be given access to this.",
+  409: "It's shared with as many people as it can be. Remove someone first.",
   429: "Too many changes at once. Wait a moment and try again.",
 };
 
