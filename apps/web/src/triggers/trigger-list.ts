@@ -32,10 +32,16 @@ const SCOPES: readonly TriggerScope[] = ["team", "personal"];
 export const pauseOf = ({ enabled, paused }: Trigger) =>
   enabled ? paused : null;
 
+export const isSuggested = ({ enabled, lastRunAt }: Trigger) =>
+  !enabled && lastRunAt === null;
+
 export const lastRunLabel = (trigger: Trigger, now: Date) => {
   const paused = pauseOf(trigger);
   if (paused !== null) {
     return PAUSE_LABEL[paused.reason];
+  }
+  if (isSuggested(trigger)) {
+    return "Suggested";
   }
   return trigger.lastRunAt === null
     ? "Never"
