@@ -1,7 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { QuestionIcon } from "@phosphor-icons/react";
-import { openThread } from "@/chat/activity/open-thread";
+import { requestedOpen } from "@/chat/activity/activity-open";
 import type { ChatData } from "@/chat/data/chat-data";
 import type { ChatView } from "@/chat/view/chat-view";
 import { workspaceState } from "@/chat/workspace/workspace-state";
@@ -78,10 +78,9 @@ export function ChatMain({
       return (
         <ActivityScreen
           data={data}
-          requested={view.conversationId}
+          requested={requestedOpen(view)}
           rows={rows}
           tab={view.tab}
-          thread={openThread(view, data.threads.data)}
         />
       );
     }

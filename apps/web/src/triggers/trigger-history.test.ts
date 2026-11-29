@@ -21,7 +21,8 @@ const run = (
 ): RunView => ({
   id: AgentRunId.make(`arun_${id}`),
   harness: "devin",
-  credentialId: null,
+  connectionId: null,
+  access: "key",
   title: `Message ${id}`,
   target: null,
   state: "done",

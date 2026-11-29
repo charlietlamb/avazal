@@ -1,13 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MailPage } from "@/components/mail/shell/mail-page";
 import { deviceCacheReady } from "@/lib/auth/get-session";
-import { preloadMail } from "@/mail/data/mail-prefetch";
+import { prefetchTarget, preloadMail } from "@/mail/data/mail-prefetch";
 import { mailView, validateMailSearch } from "@/mail/data/mail-search";
 import { queryClient } from "@/query-client";
 import { requireFeature } from "@/workspace-features/require-feature";
 
 export const Route = createFileRoute("/_authed/")({
-  beforeLoad: ({ context }) => requireFeature(context.session, "gmail"),
+  beforeLoad: async ({ context, search }) => {
+    if (context.session === "signedIn") {
+      await deviceCacheReady();
+      prefetchTarget(queryClient, mailView(search));
+    }
+    await requireFeature(context.session, "gmail");
+  },
   validateSearch: validateMailSearch,
   ssr: false,
   loaderDeps: ({ search }) => search,

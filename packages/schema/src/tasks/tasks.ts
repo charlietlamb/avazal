@@ -159,6 +159,7 @@ export const EMPTY_VALUE: FieldValue = { _tag: "Empty" };
 export const Task = Schema.Struct({
   id: ExternalId,
   work: Schema.optional(WorkItem),
+  archived: Schema.optional(Schema.Boolean),
   values: Schema.Record({ key: Schema.String, value: FieldValue }),
   createdAt: Schema.NullOr(Schema.Date),
   createdBy: Schema.NullOr(ExternalId),

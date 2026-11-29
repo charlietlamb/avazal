@@ -68,12 +68,11 @@ const make = Effect.gen(function* () {
       if (stored === undefined) {
         return yield* new DraftNotFound();
       }
-      const draft = yield* threadDraft(
-        yield* draftStore.context({
-          userId: actor.userId,
-          threadId: stored.threadId,
-        })
-      );
+      const context = yield* draftStore.context({
+        userId: actor.userId,
+        threadId: stored.threadId,
+      });
+      const draft = yield* threadDraft(context, context?.messages ?? []);
       if (draft === null) {
         return yield* new DraftNotFound();
       }

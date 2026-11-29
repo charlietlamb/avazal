@@ -2,12 +2,12 @@ import { expect, type Page } from "@playwright/test";
 
 export const removeAllKeys = (page: Page) =>
   page.evaluate(async () => {
-    const response = await fetch("/v1/agents/credentials", {
+    const response = await fetch("/v1/agents/connections", {
       credentials: "include",
     });
     const keys = (await response.json()) as { id: string; mine: boolean }[];
     for (const key of keys.filter(({ mine }) => mine)) {
-      await fetch(`/v1/agents/credentials/${key.id}`, {
+      await fetch(`/v1/agents/connections/${key.id}`, {
         method: "DELETE",
         credentials: "include",
       });

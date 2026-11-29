@@ -18,7 +18,7 @@ export function RunStartingCard({
     ...credentialsQuery(),
     select: (credentials) => {
       const option = agentOptions(credentials).find(
-        (candidate) => candidate.id === pick.credentialId
+        (candidate) => candidate.id === pick.connectionId
       );
       return option === undefined ? undefined : choiceOf(option, pick.targetId);
     },

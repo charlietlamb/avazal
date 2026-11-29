@@ -1,6 +1,8 @@
+import { ContextMenuTrigger } from "@avazal/ui/components/overlays/context-menu";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { useMessage } from "@/components/chat/message/message-context";
+import { MessageContextMenu } from "@/components/chat/message-menu/message-context-menu";
 
 export function MessageRow({
   children,
@@ -33,19 +35,26 @@ export function MessageRow({
     };
   };
   return (
-    <article
-      className={cn(
-        "group/message relative flex gap-2",
-        className,
-        highlighted && "bg-fill-card",
-        !(state.editing || open) && "has-[[data-plan]:hover]:bg-transparent"
-      )}
-      data-message={state.message.id}
-      data-thread-fading={state.thread === "fading" || undefined}
-      data-thread-open={open || undefined}
-      ref={trackHover}
-    >
-      {children}
-    </article>
+    <MessageContextMenu>
+      <ContextMenuTrigger
+        data-message={state.message.id}
+        data-thread-fading={state.thread === "fading" || undefined}
+        data-thread-open={open || undefined}
+        ref={trackHover}
+        render={
+          <article
+            className={cn(
+              "group/message relative flex gap-2",
+              className,
+              highlighted && "bg-fill-card",
+              !(state.editing || open) &&
+                "has-[[data-plan]:hover]:bg-transparent"
+            )}
+          />
+        }
+      >
+        {children}
+      </ContextMenuTrigger>
+    </MessageContextMenu>
   );
 }

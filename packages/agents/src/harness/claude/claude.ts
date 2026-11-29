@@ -1,6 +1,6 @@
 import type { RunImage } from "@avazal/schema/agents/runs/image";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
-import { Chunk, Effect, Option, Redacted, Schema, Stream } from "effect";
+import { Chunk, Effect, Option, Schema, Stream } from "effect";
 import type { Harness, HarnessClient } from "../harness";
 import { vendorSetting } from "../harness-config";
 import {
@@ -229,7 +229,7 @@ const ensureAgent = (api: VendorHttp, model: string) =>
 
 export const claude: Harness = {
   id: "claude",
-  connect: (key) =>
+  http: (token) =>
     Effect.gen(function* () {
       const model = yield* vendorSetting("AGENT_MODEL", "claude-sonnet-5-5");
       const api = vendorHttp(yield* HttpClient.HttpClient, {
@@ -239,10 +239,11 @@ export const claude: Harness = {
           "https://api.anthropic.com/v1"
         ),
         headers: {
-          "x-api-key": Redacted.value(key),
           "anthropic-version": "2026-10-21",
           "anthropic-beta": "managed-agents-2026-04-01",
         },
+        token,
+        authorize: (key) => ({ "x-api-key": key }),
       });
       return claudeClient(api, yield* Effect.cached(ensureAgent(api, model)));
     }),

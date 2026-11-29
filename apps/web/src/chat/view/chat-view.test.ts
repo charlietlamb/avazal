@@ -20,9 +20,11 @@ const other = ChatWorkspaceId.make("chws_other");
 
 describe("chat search", () => {
   test("keeps a connect error code next to the view and drops a blank one", () => {
-    expect(
-      validateChatSearch({ error: "access_denied", tab: "mentions" })
-    ).toEqual({ tab: "mentions", error: "access_denied" });
+    expect(validateChatSearch({ error: "access_denied", tab: "all" })).toEqual({
+      tab: "all",
+      error: "access_denied",
+    });
+    expect(validateChatSearch({ tab: "threads" })).toEqual({});
     expect(validateChatSearch({ error: "" })).toEqual({});
   });
 
@@ -30,7 +32,7 @@ describe("chat search", () => {
     const search = validateChatSearch({
       conversation: "chcv_design",
       thread: "1792882206.393000",
-      tab: "mentions",
+      tab: "all",
       view: "huddles",
     });
     expect(search).toEqual({ conversation: design, thread: root });

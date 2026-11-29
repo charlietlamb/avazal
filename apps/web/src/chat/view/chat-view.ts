@@ -12,13 +12,7 @@ import {
 } from "@/chat/search/search-filters";
 import type { PaneId } from "@/objects/object-pane-search";
 
-export const ACTIVITY_TABS = [
-  "unread",
-  "mentions",
-  "dms",
-  "threads",
-  "all",
-] as const;
+export const ACTIVITY_TABS = ["unread", "dms", "all"] as const;
 export type ShownActivityTab = (typeof ACTIVITY_TABS)[number];
 
 export const DIRECTORY_TABS = [

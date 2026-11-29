@@ -1,10 +1,10 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
-import { Effect, Option, Redacted, Schema, Stream } from "effect";
+import { Effect, Option, Schema, Stream } from "effect";
 import type { Framed, Harness, HarnessClient } from "../harness";
 import { vendorSetting } from "../harness-config";
 import { harnessError, unlessHidden } from "../harness-error";
 import { sseFrames } from "../sse-frames";
-import { type VendorHttp, vendorHttp } from "../vendor-http";
+import { bearer, type VendorHttp, vendorHttp } from "../vendor-http";
 import { CursorAgent, CursorRun, cursorDecoder } from "./cursor-events";
 
 const SILENCE = "90 seconds";
@@ -171,7 +171,7 @@ const cursorClient = (api: VendorHttp): HarnessClient => {
 
 export const cursor: Harness = {
   id: "cursor",
-  connect: (key) =>
+  http: (token) =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient;
       return cursorClient(
@@ -181,7 +181,8 @@ export const cursor: Harness = {
             "CURSOR_API_URL",
             "https://api.cursor.com/v1"
           ),
-          headers: { authorization: `Bearer ${Redacted.value(key)}` },
+          token,
+          authorize: bearer,
         })
       );
     }),

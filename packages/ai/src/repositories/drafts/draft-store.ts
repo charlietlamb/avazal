@@ -10,7 +10,9 @@ import {
   writeSettings,
 } from "../settings/member-settings";
 import {
+  type DraftCard,
   type DraftContext,
+  draftCard,
   draftContext,
   type ThreadScope,
 } from "./draft-context";
@@ -44,6 +46,7 @@ import {
 
 export interface DraftStoreShape {
   readonly attachOutbox: (attach: DraftOutboxAttach) => Effect.Effect<boolean>;
+  readonly card: (scope: ThreadScope) => Effect.Effect<DraftCard | undefined>;
   readonly completeSend: (ref: DraftOutboxRef) => Effect.Effect<void>;
   readonly context: (
     scope: ThreadScope
@@ -91,6 +94,11 @@ export const DraftStoreLive = Layer.effect(
     const query = tracedQuery("DraftStore");
 
     return DraftStore.of({
+      card: (scope) =>
+        draftCard(db, sealed, scope).pipe(
+          Effect.withSpan("DraftStore.card"),
+          Effect.annotateLogs({ threadId: scope.threadId })
+        ),
       context: (scope) =>
         draftContext(db, sealed, scope).pipe(
           Effect.withSpan("DraftStore.context"),

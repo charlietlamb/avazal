@@ -1,7 +1,7 @@
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { agentRun } from "@avazal/db/schema";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Member } from "@avazal/schema/principal";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -11,9 +11,9 @@ import { Effect, Layer } from "effect";
 import { fakeHarness } from "../../src/harness/fake/fake";
 import { RunReplies } from "../../src/ports/run-replies";
 import {
-  HarnessKeys,
-  HarnessKeysLive,
-} from "../../src/repositories/harness-keys";
+  Connections,
+  ConnectionsLive,
+} from "../../src/repositories/connections";
 import { RunStoreLive } from "../../src/repositories/run-store";
 import { Harnesses, harnessesOf } from "../../src/services/harnesses";
 import { RunCaptainsLive } from "../../src/services/run-captains";
@@ -44,7 +44,7 @@ const Support = Layer.mergeAll(
 
 const Repositories = Layer.mergeAll(
   RunStoreLive.pipe(Layer.provideMerge(RunWakeLive)),
-  HarnessKeysLive
+  ConnectionsLive
 ).pipe(Layer.provide(Support));
 
 export const AgentsTestLive = Layer.mergeAll(
@@ -71,18 +71,18 @@ export const tenancy = (slug: string) =>
 export const FAKE_KEY = "fake_secret_value_123";
 
 export const connectFake = (member: Member, shared = false) =>
-  Effect.flatMap(HarnessKeys, (keys) =>
-    keys.connect(member, { key: FAKE_KEY, shared })
+  Effect.flatMap(Connections, (connections) =>
+    connections.connect(member, { _tag: "PasteKey", key: FAKE_KEY, shared })
   );
 
 export const startRun = (
   member: Member,
-  credentialId: AgentCredentialId,
+  connectionId: AgentConnectionId,
   prompt = "Check the readme"
 ) =>
   Effect.flatMap(RunControl, (control) =>
     control.start(member, {
-      credentialId,
+      connectionId,
       targetId: "demo",
       prompt,
       source: { _tag: "Direct" },

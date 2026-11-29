@@ -1,4 +1,4 @@
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { Connections } from "@avazal/agents/repositories/connections";
 import { RunControl } from "@avazal/agents/services/run-control";
 import { triggerRunId } from "@avazal/agents/services/run-ids";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
@@ -33,7 +33,7 @@ export const TriggerMatchesLive = Layer.effect(
   TriggerMatches,
   Effect.gen(function* () {
     const store = yield* TriggerStore;
-    const keys = yield* HarnessKeys;
+    const keys = yield* Connections;
     const reads = yield* ChatReads;
     const control = yield* RunControl;
     const dailyRuns = yield* TriggerDailyRuns;
@@ -121,7 +121,7 @@ export const TriggerMatchesLive = Layer.effect(
           Effect.catchTags({
             DailyRunLimit: () =>
               pause(trigger, member.organizationId, "daily_limit", day.until),
-            CredentialNotFound: () =>
+            ConnectionNotFound: () =>
               pause(trigger, member.organizationId, "key_broken", null),
             AgentRejected: (error) =>
               error.reason === "unauthorized"

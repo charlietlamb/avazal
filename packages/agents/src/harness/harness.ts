@@ -49,7 +49,24 @@ export interface Framed {
   readonly key: string | null;
 }
 
-export interface HarnessClient {
+export type TokenSource = Effect.Effect<
+  Redacted.Redacted<string>,
+  HarnessError
+>;
+
+export interface SessionClient {
+  readonly cancel?: (externalId: string) => Effect.Effect<void, HarnessError>;
+  readonly events?: (
+    externalId: string,
+    cursor: Option.Option<string>
+  ) => Stream.Stream<Framed, HarnessError>;
+  readonly send?: (
+    externalId: string,
+    message: FollowUp
+  ) => Effect.Effect<void, HarnessError>;
+}
+
+export interface HarnessClient extends SessionClient {
   readonly cancel: (externalId: string) => Effect.Effect<void, HarnessError>;
   readonly captains?: (
     targetId: string
@@ -75,8 +92,8 @@ export interface HarnessClient {
 }
 
 export interface Harness {
-  readonly connect: (
-    key: Redacted.Redacted<string>
+  readonly http: (
+    token: TokenSource
   ) => Effect.Effect<HarnessClient, never, HttpClient.HttpClient>;
   readonly id: HarnessId;
 }

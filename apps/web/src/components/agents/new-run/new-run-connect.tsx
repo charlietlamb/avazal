@@ -1,4 +1,4 @@
-import { KEY_HARNESS_NAMES } from "@avazal/schema/agents/runs/catalog";
+import { KEY_AGENT_NAMES } from "@avazal/schema/agents/runs/routes";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { useNavigate } from "@tanstack/react-router";
 
@@ -7,7 +7,7 @@ export function NewRunConnect({ onClose }: { readonly onClose: () => void }) {
   return (
     <div className="flex items-center gap-3 py-2.5 pr-2.5 pl-4">
       <p className="min-w-0 flex-1 text-ink-muted text-label">
-        Connect {KEY_HARNESS_NAMES} to start a run.
+        Connect {KEY_AGENT_NAMES} to start a run.
       </p>
       <Button
         className="h-7.5 px-3"

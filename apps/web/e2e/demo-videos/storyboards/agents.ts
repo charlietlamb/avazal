@@ -19,11 +19,11 @@ const connectScriptedAgent = async (page: Page) => {
   const status = await page.evaluate(
     async (key) =>
       (
-        await fetch("/v1/agents/credentials", {
+        await fetch("/v1/agents/connections", {
           method: "POST",
           credentials: "include",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ key, shared: false }),
+          body: JSON.stringify({ _tag: "PasteKey", key, shared: false }),
         })
       ).status,
     SCRIPTED_AGENT_KEY

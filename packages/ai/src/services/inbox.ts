@@ -11,6 +11,7 @@ import { sortProgress } from "../domain/sort-progress";
 import { type InboxView, inboxRows, toThreadRow } from "../domain/thread-rows";
 import { AiStore } from "../repositories/ai-store";
 import { ComposeStore } from "../repositories/compose/compose-store";
+import { contextMessages } from "../repositories/drafts/draft-context";
 import { DraftStore } from "../repositories/drafts/draft-store";
 import type { StoredMessage } from "../repositories/facts/message-facts";
 import { makeThreadDraft } from "./drafts/thread-draft";
@@ -102,15 +103,14 @@ export const InboxLive = Layer.effect(
           if (!facts) {
             return;
           }
-          const [stored, draft] = yield* Effect.all(
+          const [stored, card] = yield* Effect.all(
             [
               store.threadMessages(threadId),
-              draftStore
-                .context({ userId: viewer.userId, threadId })
-                .pipe(Effect.flatMap(threadDraft)),
+              draftStore.card({ userId: viewer.userId, threadId }),
             ],
             { concurrency: "unbounded" }
           );
+          const draft = yield* threadDraft(card, contextMessages(stored));
           return {
             thread: toThreadRow(facts),
             draft,

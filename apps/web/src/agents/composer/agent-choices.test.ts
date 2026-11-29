@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
-import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { Connection } from "@avazal/schema/agents/connections/connection";
+import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import {
   agentModeReducer,
   agentOptions,
@@ -12,13 +12,14 @@ import {
 
 const credential = (
   id: string,
-  fields: Partial<CredentialView> = {}
-): CredentialView => ({
-  id: AgentCredentialId.make(`acred_${id}`),
+  fields: Partial<Connection> = {}
+): Connection => ({
+  id: AgentConnectionId.make(`acred_${id}`),
   harness: "devin",
+  provider: "devin",
   label: "Team",
   principal: "team@acme.com",
-  hint: "••••",
+  access: { _tag: "Key", hint: "••••" },
   shared: true,
   mine: false,
   status: "ok",
@@ -27,8 +28,8 @@ const credential = (
   ...fields,
 });
 
-const DEVIN = AgentCredentialId.make("acred_devin");
-const CAPY = AgentCredentialId.make("acred_capy");
+const DEVIN = AgentConnectionId.make("acred_devin");
+const CAPY = AgentConnectionId.make("acred_capy");
 
 const OPTIONS = agentOptions([
   credential("devin", {
@@ -37,8 +38,12 @@ const OPTIONS = agentOptions([
       { id: "acme/api", label: "acme/api" },
     ],
   }),
-  credential("capy", { harness: "capy" }),
-  credential("claude", { harness: "claude", status: "broken" }),
+  credential("capy", { harness: "capy", provider: "capy" }),
+  credential("claude", {
+    harness: "claude",
+    provider: "anthropic",
+    status: "broken",
+  }),
 ]);
 
 describe("agentOptions", () => {
@@ -55,14 +60,14 @@ describe("agentOptions", () => {
 describe("selectedChoice", () => {
   test("defaults to the first agent and its first project", () => {
     expect(selectedChoice(OPTIONS, [])?.pick).toEqual({
-      credentialId: DEVIN,
+      connectionId: DEVIN,
       targetId: "acme/web",
     });
   });
 
   test("uses the last agent with the project it last used", () => {
-    const picks = remembered([{ credentialId: DEVIN, targetId: "acme/api" }], {
-      credentialId: CAPY,
+    const picks = remembered([{ connectionId: DEVIN, targetId: "acme/api" }], {
+      connectionId: CAPY,
       targetId: null,
     });
     expect(selectedChoice(OPTIONS, picks)?.name).toBe("Capy");
@@ -73,7 +78,7 @@ describe("selectedChoice", () => {
 
   test("falls back to the first project when the remembered one is gone", () => {
     expect(
-      selectedChoice(OPTIONS, [{ credentialId: DEVIN, targetId: "gone" }])
+      selectedChoice(OPTIONS, [{ connectionId: DEVIN, targetId: "gone" }])
         ?.target?.id
     ).toBe("acme/web");
   });
@@ -99,7 +104,7 @@ describe("stepped", () => {
 });
 
 describe("agentModeReducer", () => {
-  const pick = { credentialId: CAPY, targetId: null };
+  const pick = { connectionId: CAPY, targetId: null };
 
   test("choosing an agent enters agent mode", () => {
     expect(

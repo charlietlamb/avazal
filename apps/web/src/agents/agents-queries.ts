@@ -1,5 +1,5 @@
 import type {
-  AgentCredentialId,
+  AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
 import { queryOptions, skipToken } from "@tanstack/react-query";
@@ -24,7 +24,7 @@ export const runKeys = {
   captains: (scope: CaptainScope | null) =>
     [
       "agent-captains",
-      scope?.credentialId ?? null,
+      scope?.connectionId ?? null,
       scope?.targetId ?? null,
     ] as const,
   images: (fileIds: readonly string[]) => ["run-images", ...fileIds] as const,
@@ -53,7 +53,7 @@ export const credentialsQuery = () =>
   });
 
 export interface CaptainScope {
-  readonly credentialId: AgentCredentialId;
+  readonly connectionId: AgentConnectionId;
   readonly targetId: string;
 }
 
@@ -64,7 +64,7 @@ export const captainsQuery = (scope: CaptainScope | null) =>
       scope === null
         ? skipToken
         : ({ signal }) =>
-            fetchCaptains(scope.credentialId, scope.targetId, signal),
+            fetchCaptains(scope.connectionId, scope.targetId, signal),
     staleTime: CAPTAINS_FRESH,
     meta: INLINE_ERRORS,
   });

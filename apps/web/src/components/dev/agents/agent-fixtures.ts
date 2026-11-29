@@ -1,8 +1,9 @@
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
+import type { Connection } from "@avazal/schema/agents/connections/connection";
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { Envelope } from "@avazal/schema/agents/runs/events";
 import { foldAll } from "@avazal/schema/agents/runs/fold";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
-import { AgentCredentialId, AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { AgentConnectionId, AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
 import { emptyTranscript } from "@avazal/schema/agents/runs/transcript";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -22,13 +23,14 @@ const NOW = Date.now();
 
 const credential = (
   harness: HarnessId,
-  fields: Partial<CredentialView>
-): CredentialView => ({
-  id: AgentCredentialId.make(`acred_${harness}`),
+  fields: Partial<Connection>
+): Connection => ({
+  id: AgentConnectionId.make(`acred_${harness}`),
   harness,
+  provider: HARNESS_INFO[harness].provider,
   label: "Charlie",
   principal: "charlie@avazal.com",
-  hint: "••••4f2a",
+  access: { _tag: "Key", hint: "••••4f2a" },
   shared: false,
   mine: true,
   status: "ok",
@@ -37,7 +39,7 @@ const credential = (
   ...fields,
 });
 
-export const FIXTURE_CREDENTIALS: readonly CredentialView[] = [
+export const FIXTURE_CREDENTIALS: readonly Connection[] = [
   credential("devin", {
     targets: [
       { id: "acme/web", label: "acme/web" },
@@ -45,11 +47,11 @@ export const FIXTURE_CREDENTIALS: readonly CredentialView[] = [
     ],
   }),
   credential("capy", {
-    hint: "••••b7e1",
+    access: { _tag: "Key", hint: "••••b7e1" },
     targets: [{ id: "avazal", label: "Avazal" }],
   }),
   credential("claude", {
-    hint: "••••9d1c",
+    access: { _tag: "Key", hint: "••••9d1c" },
     status: "broken",
     targets: [{ id: "default", label: "Default" }],
   }),
@@ -88,7 +90,8 @@ export const fixtureRun = (
     view: {
       id,
       harness,
-      credentialId: AgentCredentialId.make(`acred_${harness}`),
+      connectionId: AgentConnectionId.make(`acred_${harness}`),
+      access: "key",
       title,
       target: target === null ? null : { id: target, label: target },
       state: foldAll(emptyTranscript, events).state,

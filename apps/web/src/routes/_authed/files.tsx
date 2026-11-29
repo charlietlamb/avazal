@@ -5,6 +5,7 @@ import {
 } from "@/documents/api/documents-queries";
 import { FilesPage } from "@/documents/files/files-page";
 import { validateFilesSearch } from "@/documents/files/files-search";
+import { deviceCacheReady } from "@/lib/auth/get-session";
 import { queryClient } from "@/query-client";
 
 const warmDocuments = async () => {
@@ -19,8 +20,9 @@ const warmDocuments = async () => {
 export const Route = createFileRoute("/_authed/files")({
   ssr: false,
   validateSearch: validateFilesSearch,
-  loader: ({ cause, context }) => {
+  loader: async ({ cause, context }) => {
     if (context.session === "signedIn" && cause !== "stay") {
+      await deviceCacheReady();
       warmDocuments().catch(() => undefined);
     }
   },

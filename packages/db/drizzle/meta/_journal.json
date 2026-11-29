@@ -754,8 +754,15 @@
     {
       "idx": 107,
       "version": "7",
-      "when": 1795788486826,
-      "tag": "0107_local_run_access",
+      "when": 1795800000000,
+      "tag": "0107_agent_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1795956718863,
+      "tag": "0108_local_run_access",
       "breakpoints": true
     }
   ]

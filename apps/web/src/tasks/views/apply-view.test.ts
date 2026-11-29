@@ -296,6 +296,19 @@ describe("applyView", () => {
     expect(ids(run("@all", { source }))).toEqual(["c", "b", "a"]);
   });
 
+  test("person groups keep name order whichever row sorts first, so archiving a row never moves its group", () => {
+    const keys = (direction: "asc" | "desc") =>
+      run(
+        "@open",
+        sorted({
+          groupBy: "Owner",
+          sorts: [{ fieldId: "Owner", direction }],
+        })
+      ).groups.map((group) => group.key);
+    expect(keys("desc")).toEqual(["U0ME", "U0YOU", null]);
+    expect(keys("asc")).toEqual(["U0ME", "U0YOU", null]);
+  });
+
   test("due windows group by today's date and stay out of the Slack view", () => {
     const view = sorted({ groupBy: DUE_WINDOWS });
     const applied = run("@open", { ...view, today: "2026-11-03" });

@@ -1,0 +1,35 @@
+import { Schema } from "effect";
+import { HarnessId, Target } from "../runs/harness";
+import { AgentConnectionId } from "../runs/ids";
+import { Access, Provider } from "./access";
+
+export const ConnectionStatus = Schema.Literal("ok", "broken");
+export type ConnectionStatus = typeof ConnectionStatus.Type;
+
+export const Connection = Schema.Struct({
+  id: AgentConnectionId,
+  provider: Provider,
+  harness: HarnessId,
+  access: Access,
+  label: Schema.String,
+  principal: Schema.String,
+  shared: Schema.Boolean,
+  mine: Schema.Boolean,
+  status: ConnectionStatus,
+  targets: Schema.Array(Target),
+  createdAt: Schema.Date,
+});
+export type Connection = typeof Connection.Type;
+
+export const KEY_MIN_LENGTH = 8;
+
+export const ConnectInput = Schema.Union(
+  Schema.TaggedStruct("PasteKey", {
+    key: Schema.Trim.pipe(
+      Schema.minLength(KEY_MIN_LENGTH),
+      Schema.maxLength(512)
+    ),
+    shared: Schema.Boolean,
+  })
+);
+export type ConnectInput = typeof ConnectInput.Type;

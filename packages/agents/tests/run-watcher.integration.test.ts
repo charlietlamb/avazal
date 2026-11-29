@@ -38,12 +38,13 @@ const watchUntil = (
 const createUnstarted = (member: Member) =>
   Effect.gen(function* () {
     const store = yield* RunStore;
-    const { id: credentialId } = yield* connectFake(member);
+    const { id: connectionId } = yield* connectFake(member);
     const created = yield* store.create({
       id: yield* makeBrandedId(AgentRunId, "arun"),
       organizationId: member.organizationId,
       requesterUserId: member.userId,
-      credentialId,
+      connectionId,
+      access: "key",
       harness: "fake",
       title: "Slow start",
       target: null,

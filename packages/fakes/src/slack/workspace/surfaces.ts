@@ -46,6 +46,7 @@ export interface FakeCanvas {
 }
 
 export interface FakeListItem {
+  archived?: boolean;
   readonly comments: FakeCommentThread | undefined;
   readonly fields: Map<string, JsonObject>;
   readonly id: string;

@@ -29,17 +29,17 @@ export function useRerun({
       onStarted(started);
     },
   });
-  const { credentialId } = run;
+  const { connectionId } = run;
   return {
-    available: credentialId !== null && prompt !== "",
+    available: connectionId !== null && prompt !== "",
     pending: mutation.isPending,
     prompt,
     rerun: () => {
-      if (credentialId === null || prompt === "") {
+      if (connectionId === null || prompt === "") {
         return;
       }
       mutation.mutate({
-        credentialId,
+        connectionId,
         targetId: run.target?.id ?? null,
         prompt,
         source: run.source,

@@ -1,4 +1,4 @@
-import type { BrowserContext } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 const SLACK_MS = Number(process.env.PERF_SLACK_MS ?? 800);
 const DOCUMENT_ID = "doc_perf_pilot_plan";
@@ -44,13 +44,29 @@ const afterSlack = () =>
     setTimeout(resolve, SLACK_MS);
   });
 
-export const stubSlackCanvas = async (context: BrowserContext) => {
-  await context.route("**/v1/documents/slack/connect", async (route) => {
-    await afterSlack();
-    await route.fulfill({ json: document });
+const BODY = Buffer.from(JSON.stringify(document)).toString("base64");
+
+/* Intercepts over CDP rather than page.route, which turns Chromium's HTTP cache off and makes every warm load refetch its scripts. */
+export const stubSlackCanvas = async (page: Page) => {
+  const cdp = await page.context().newCDPSession(page);
+  cdp.on("Fetch.requestPaused", ({ requestId }) => {
+    afterSlack()
+      .then(() =>
+        cdp.send("Fetch.fulfillRequest", {
+          requestId,
+          responseCode: 200,
+          responseHeaders: [
+            { name: "content-type", value: "application/json" },
+          ],
+          body: BODY,
+        })
+      )
+      .catch(() => undefined);
   });
-  await context.route(`**/v1/documents/${DOCUMENT_ID}`, async (route) => {
-    await afterSlack();
-    await route.fulfill({ json: document });
+  await cdp.send("Fetch.enable", {
+    patterns: [
+      { urlPattern: "*/v1/documents/slack/connect" },
+      { urlPattern: `*/v1/documents/${DOCUMENT_ID}` },
+    ],
   });
 };

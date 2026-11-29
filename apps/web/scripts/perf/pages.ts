@@ -121,9 +121,9 @@ const newPage = async (browser: Browser, state: State) => {
     viewport: VIEWPORT,
   });
   await context.addInitScript(observe);
-  await stubSlackCanvas(context);
   await stubLatency(context);
   const page = await context.newPage();
+  await stubSlackCanvas(page);
   page.on("crash", () => log("page crashed"));
   await recordRenders(page);
   if (CLIENT_RTT_MS > 0) {
