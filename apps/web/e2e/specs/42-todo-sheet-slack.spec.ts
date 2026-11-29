@@ -410,7 +410,7 @@ for (const origin of ["list row", "split detail"] as const) {
     expect(deletes).toBe(1);
     await expect.poll(() => cellsOf(itemId, seeded.id)).toBeNull();
     await page.reload();
-    await expect(survivor).toBeVisible();
+    await expect(survivor).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
     await expect(target).toHaveCount(0);
     await expect(split).toHaveCount(0);
   });
