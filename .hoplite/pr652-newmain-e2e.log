@@ -1,0 +1,6 @@
+$ bash apps/web/e2e/run.sh "44-todo-document-picker.spec.ts" "45-todo-message-picker.spec.ts" --output "/tmp/hoplite/workspace/.hoplite/pr652-newmain-results"
+NOTICE:  database "pr652_newmain" does not exist, skipping
+stack ready web=http://127.0.0.1:42557 server=http://127.0.0.1:46533 db=pr652_newmain
+
+Running 16 tests using 1 worker
+
