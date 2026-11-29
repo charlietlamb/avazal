@@ -8,8 +8,14 @@ const INTERNAL_HOSTS: readonly string[] = ["github.com", "linear.app"];
 const LINK =
   /\b(?:https?:\/\/|www\.)[^\s<>"')]+|\b(?:[\w-]+\.)*(?:github\.com|linear\.app)\b[^\s<>"')]*/gi;
 
+const SCHEME = /^https?:\/\//i;
+
+const TRAILING_DOTS = /\.+$/;
+
 const hostOf = (link: string) =>
-  URL.parse(link.startsWith("http") ? link : `https://${link}`)?.hostname ?? "";
+  (
+    URL.parse(SCHEME.test(link) ? link : `https://${link}`)?.hostname ?? ""
+  ).replace(TRAILING_DOTS, "");
 
 const isInternal = (host: string) =>
   INTERNAL_HOSTS.some(

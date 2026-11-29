@@ -55,15 +55,18 @@ import {
   Duration,
   Effect,
   Either,
+  Exit,
   Layer,
   Option,
   Schema,
 } from "effect";
+import type { FireTrigger } from "../src/domain/jobs";
 import {
   matchTrigger,
   type TriggerFacts,
   type TriggerSubject,
 } from "../src/domain/triggers/match";
+import { AmbientQueue } from "../src/ports/ambient-queue";
 import { LabelStoreLive } from "../src/repositories/label-store";
 import { ReceiptStoreLive } from "../src/repositories/receipt-store";
 import { TriggerBacklogStoreLive } from "../src/repositories/trigger-backlog";
@@ -73,7 +76,8 @@ import {
 } from "../src/repositories/trigger-store";
 import {
   TriggerDispatch,
-  TriggerMatchesDispatch,
+  TriggerDispatchRuns,
+  TriggerMatchesQueued,
 } from "../src/services/dispatch/trigger-dispatch";
 import { TriggerPausesLive } from "../src/services/dispatch/trigger-pauses";
 import { TriggerRunsLive } from "../src/services/dispatch/trigger-runs";
@@ -141,9 +145,14 @@ const lookups = new Map<string, string[]>();
 const lookedUp = (organizationId: string, what: string) =>
   lookups.set(organizationId, [...(lookups.get(organizationId) ?? []), what]);
 
+const readFailures = new Set<string>();
+
 const FakeReads = Layer.mock(ChatReads, {
   replies: (session, conversationId, rootId) =>
     Effect.sync(() => {
+      if (readFailures.delete(session.organizationId)) {
+        throw new Error("chat reads unavailable");
+      }
       lookedUp(session.organizationId, "thread");
       const thread = [...messages.values()].filter(
         (message) => message.id === rootId || message.thread?.rootId === rootId
@@ -265,8 +274,23 @@ const seedChatAccount = (owner: Member) =>
     });
   });
 
+const queued: FireTrigger[] = [];
+
+const RecordedFires = Layer.succeed(
+  AmbientQueue,
+  AmbientQueue.of({
+    enqueue: (jobs) =>
+      Effect.sync(() => {
+        queued.push(
+          ...jobs.flatMap((job) => (job._tag === "FireTrigger" ? [job] : []))
+        );
+      }),
+  })
+);
+
 const DispatchTestLive = Layer.mergeAll(
-  TriggerMatchesDispatch,
+  TriggerMatchesQueued.pipe(Layer.provide(RecordedFires)),
+  TriggerDispatchRuns,
   TriggerTryLive.pipe(
     Layer.provide(TriggerRunsLive),
     Layer.provide(TriggerPausesLive)
@@ -346,6 +370,19 @@ const post = (id: string, rootId = id, sentAt?: Date) => {
   return message;
 };
 
+const deliver = Effect.gen(function* () {
+  const dispatch = yield* TriggerDispatch;
+  const failed: FireTrigger[] = [];
+  for (const job of queued.splice(0)) {
+    const exit = yield* Effect.exit(dispatch.fire(job.triggerId, job.fired));
+    if (Exit.isFailure(exit)) {
+      failed.push(job);
+    }
+  }
+  queued.push(...failed);
+  return failed.length;
+});
+
 const match = (
   target: Trigger,
   message: ChatMessage,
@@ -358,7 +395,7 @@ const match = (
       messageId: message.id,
       threadId: message.thread?.rootId,
     })
-  );
+  ).pipe(Effect.zipRight(deliver));
 
 const runsOf = (target: Trigger) =>
   Effect.flatMap(Database, (db) =>
@@ -713,6 +750,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         const bug = post("dsp-legacy-bug");
         const matched = yield* labelled(bug.id, "bug");
         expect(matched.map(({ id }) => id)).toEqual([target.id]);
+        yield* deliver;
         const [run, ...rest] = yield* runsOf(target);
         expect(rest).toEqual([]);
         expect(run).toMatchObject({
@@ -720,6 +758,43 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
           requesterUserId: admin.userId,
           bound: false,
         });
+      })
+  );
+
+  it.effect(
+    "B5: a labelled match only enqueues its fire, and a failed fire is retried once into one run",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("dsp-retry");
+        const labels = yield* AmbientLabels;
+        const candidates = yield* labels.candidates(
+          admin.organizationId,
+          CHANNEL_FACTS
+        );
+        const bug = post("dsp-retry-bug");
+        const labelled = labels.record({
+          organizationId: admin.organizationId,
+          label: label({
+            message: { source: "chat", conversationId: SUPPORT, id: bug.id },
+            type: "bug",
+          }),
+          threadId: null,
+          about: [],
+          candidates,
+          facts: CHANNEL_FACTS,
+        });
+        readFailures.add(admin.organizationId);
+        const matched = yield* labelled;
+        expect(matched.map(({ id }) => id)).toEqual([target.id]);
+        expect(queued).toHaveLength(1);
+        expect(yield* runsOf(target)).toEqual([]);
+        expect(yield* deliver).toBe(1);
+        expect(yield* runsOf(target)).toEqual([]);
+        expect(yield* deliver).toBe(0);
+        expect(queued).toEqual([]);
+        expect(yield* labelled).toEqual([]);
+        expect(queued).toEqual([]);
+        expect(yield* runsOf(target)).toHaveLength(1);
       })
   );
 

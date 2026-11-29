@@ -1,5 +1,5 @@
 {
-  "id": "5397a605-0c0e-491b-8e0f-3455e368a32f",
+  "id": "074484cf-ff7d-4dfc-8acd-88e562fa6d18",
   "prevId": "2794ab0e-1c34-45fa-a845-6407c932e54d",
   "version": "7",
   "dialect": "postgresql",
@@ -180,6 +180,30 @@
           "primaryKey": false,
           "notNull": false
         },
+        "document_id": {
+          "name": "document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "chat_workspace_id": {
+          "name": "chat_workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "chat_file_id": {
+          "name": "chat_file_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "chat_item_id": {
+          "name": "chat_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "grantee_user_id": {
           "name": "grantee_user_id",
           "type": "text",
@@ -192,13 +216,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "link_token_hash": {
+          "name": "link_token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "object_id": {
           "name": "object_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "generated": {
-            "as": "coalesce(mail_thread_id, contact_id, calendar_event_id)",
+            "as": "coalesce(mail_thread_id, contact_id, calendar_event_id, document_id, chat_workspace_id || ':' || chat_file_id || coalesce('.' || chat_item_id, ''))",
             "type": "stored"
           }
         },
@@ -208,7 +238,7 @@
           "primaryKey": false,
           "notNull": true,
           "generated": {
-            "as": "coalesce(grantee_user_id, grantee_conversation_id, '')",
+            "as": "coalesce(grantee_user_id, grantee_conversation_id, link_token_hash, '')",
             "type": "stored"
           }
         },
@@ -256,9 +286,31 @@
         }
       },
       "indexes": {
+        "access_grants_link_idx": {
+          "name": "access_grants_link_idx",
+          "columns": [
+            {
+              "expression": "link_token_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"access_grants\".\"revoked_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "access_grants_live_idx": {
           "name": "access_grants_live_idx",
           "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
             {
               "expression": "object_id",
               "isExpression": false,
@@ -396,6 +448,38 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
+        "access_grants_document_fk": {
+          "name": "access_grants_document_fk",
+          "tableFrom": "access_grants",
+          "tableTo": "file_nodes",
+          "columnsFrom": [
+            "document_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "access_grants_chat_file_fk": {
+          "name": "access_grants_chat_file_fk",
+          "tableFrom": "access_grants",
+          "tableTo": "chat_files",
+          "columnsFrom": [
+            "chat_workspace_id",
+            "chat_file_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "workspace_id",
+            "external_id",
+            "organization_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
         "access_grants_conversation_fk": {
           "name": "access_grants_conversation_fk",
           "tableFrom": "access_grants",
@@ -418,11 +502,19 @@
       "checkConstraints": {
         "access_grants_one_object": {
           "name": "access_grants_one_object",
-          "value": "num_nonnulls(\"access_grants\".\"mail_thread_id\", \"access_grants\".\"contact_id\", \"access_grants\".\"calendar_event_id\") = 1"
+          "value": "num_nonnulls(\"access_grants\".\"mail_thread_id\", \"access_grants\".\"contact_id\", \"access_grants\".\"calendar_event_id\", \"access_grants\".\"document_id\", \"access_grants\".\"chat_file_id\") = 1"
+        },
+        "access_grants_chat_file": {
+          "name": "access_grants_chat_file",
+          "value": "(\"access_grants\".\"chat_file_id\" is null) = (\"access_grants\".\"chat_workspace_id\" is null) and (\"access_grants\".\"chat_item_id\" is null or \"access_grants\".\"chat_file_id\" is not null)"
         },
         "access_grants_one_grantee": {
           "name": "access_grants_one_grantee",
-          "value": "num_nonnulls(\"access_grants\".\"grantee_user_id\", \"access_grants\".\"grantee_conversation_id\") <= 1"
+          "value": "num_nonnulls(\"access_grants\".\"grantee_user_id\", \"access_grants\".\"grantee_conversation_id\", \"access_grants\".\"link_token_hash\") <= 1"
+        },
+        "access_grants_link_view": {
+          "name": "access_grants_link_view",
+          "value": "\"access_grants\".\"link_token_hash\" is null or \"access_grants\".\"level\" = 'view'"
         },
         "access_grants_level_check": {
           "name": "access_grants_level_check",
@@ -848,12 +940,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "routes_queued_at": {
-          "name": "routes_queued_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "lease_owner": {
           "name": "lease_owner",
           "type": "text",
@@ -946,22 +1032,6 @@
           ],
           "isUnique": false,
           "where": "\"agent_runs\".\"watch\"",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "agent_runs_unrouted_idx": {
-          "name": "agent_runs_unrouted_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"agent_runs\".\"routes_queued_at\" is null and \"agent_runs\".\"routes\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -2036,31 +2106,9 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
-        },
-        "queued_at": {
-          "name": "queued_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
-        "trigger_matches_unqueued_idx": {
-          "name": "trigger_matches_unqueued_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"trigger_matches\".\"queued_at\" is null and \"trigger_matches\".\"message_source\" = 'chat'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "trigger_matches_created_idx": {
           "name": "trigger_matches_created_idx",
           "columns": [
@@ -5178,7 +5226,17 @@
           ]
         }
       },
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "chat_files_tenant_key": {
+          "name": "chat_files_tenant_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "workspace_id",
+            "external_id",
+            "organization_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "chat_files_mode_check": {
