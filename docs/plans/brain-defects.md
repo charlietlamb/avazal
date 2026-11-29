@@ -24,6 +24,8 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 |---|---|---|---|---|---|---|---|---|
 | BD-013 | RX-11 (D0 contract) | P1 (double post once S2 wires it as specified) | Slack run-ask DM | L5 (spec, fixture) + L0 (catalog), coordinator to confirm | On the "Agent run needs you" DM, Approve is a person-run `Call` of the ask's stored `messages_send`, so it never goes through `Asks.decide`: no expiry check, no `Answered` event, the run stays `needs_input` and the ask stays `pending`. `AskInput.action` tells the agent to make the call itself once approved, so a later approval on the web sends the same message a second time. `asks_decide` isn't in the catalog | `packages/slack/tests/redteam/run-ask-approve.test.ts` (`test.failing` ×2) | H3.0 (reported by L2, test by L7) | |
 | BD-014 | SP-20 | P1 | Slack list reads | L1 (shared route) + L2 (`packages/slack` reads), coordinator to confirm | A large Slack list (about 500 items or more) never loads for a connected member: "Couldn't load <list> · Slack is busy". `listPages` pages `slackLists.items.list` one page at a time on the shared tier-2 bucket (burst 3, one call per 3 s), so other tier-2 traffic or a 429 penalty pushes a later page past `MAX_BUDGET_WAIT` (10 s) and the whole read fails `RateLimited`. Separately, `ITEM_PAGES = 10` silently cuts every list at 1,000 open items | `packages/slack/tests/redteam/large-list-items.test.ts` (`test.failing` ×1, the 1,000 cap); the rate-limit half reproduces only in L5's `75-shared-list` SP-20 on `brain-l5/s9a-pages` | H3.3 (reported by L5, test by L7) | |
+| BD-015 | — (baseline e2e) | P2 | Mail inbox | coordinator to assign | `15-gmail-inbox:96`: after the first Gmail import no thread is sorted, so "Needs reply" stays at 0 with "This tab fills in as each thread is sorted" and `ul[data-view="tab:needs_reply"]` never renders within `SYNC_TIMEOUT_MS` (30 s). Also fails on `main` 3f72696 | `bun run test:e2e 15-gmail-inbox` | H3.3 (reported by steward, checked on `main` by L7) | |
+| BD-016 | — (baseline e2e) | P2 | Mail composer | coordinator to assign | `15-thread-attachments:20` clicks Send on a reply with an attachment, then waits for a "Send anyway" dialog button that never appears, so it hits the 60 s test timeout. No mail-send confirm with that label exists in `apps/web/src` on `brain` or `main` (only the invite card says "Send anyway"), so either the spec is stale or the confirm was removed. Also fails on `main` 3f72696 | `bun run test:e2e 15-thread-attachments` | H3.3 (reported by steward, checked on `main` by L7) | |
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
 
 ## Closed
@@ -266,6 +268,37 @@ Why P1: a main flow (SP-20 shared list) fails for any large list, and lists over
 Fix (proposed by L5; owner to decide): for members, serve synced rows first (`objects.syncedTasks`), or catch `RateLimited` in the shared route (`shared.ts` on L5's branch, L1) and fall back to synced rows. Replace the silent 1,000 cap with a read that either finishes or reports it was cut (L2). Then flip the `test.failing` to `test`.
 
 Related note from L5 (not a defect): `TaskTable` skeleton rows carry `data-design="todo-row"` with ids `placeholder-N`, so an e2e that times "first row" with that selector measures skeletons. Use `:not([data-row^="placeholder-"])`.
+
+### BD-015 · baseline e2e · P2 · coordinator to assign
+
+Found: H3.3. The merge steward reported it on brain @ 8797591 without #772, and L7 reproduced it on `main` @ 3f72696, so it predates tonight's work.
+Repro: `bun run test:e2e 15-gmail-inbox`
+Test: `apps/web/e2e/specs/15-gmail-inbox.spec.ts:96` › "the first import sorts a question into Needs reply, a note into Other and a newsletter into Updates"
+
+```
+Error: expect(locator).toBeVisible() failed
+Locator: locator('ul[data-view="tab:needs_reply"]')
+Error: element(s) not found
+Timeout 30000ms exceeded while waiting on the predicate
+```
+
+Expected: after the first import, the question lands in Needs reply, the note in Other and the newsletter in Updates.
+Actual: the page snapshot shows "Needs reply 0" and the empty state "This tab fills in as each thread is sorted". The list never renders, so the imported threads aren't sorted within 30 s. The cause isn't established yet: sorting may not run in the hermetic stack, or it may run too slowly.
+
+### BD-016 · baseline e2e · P2 · coordinator to assign
+
+Found: H3.3. The merge steward reported it on brain @ 8797591 without #772, and L7 reproduced it on `main` @ 3f72696, so it predates tonight's work.
+Repro: `bun run test:e2e 15-thread-attachments`
+Test: `apps/web/e2e/specs/15-thread-attachments.spec.ts:20` › "a reply keeps its attachment across reload, sends it, and the sent copy downloads"
+
+```
+Error: locator.click: Test timeout of 60000ms exceeded.
+  - waiting for getByRole('dialog').getByRole('button', { name: 'Send anyway' })
+> 64 |     .click();
+```
+
+Expected: the reply with `agenda.txt` sends, and the sent copy downloads.
+Actual: the attachment survives the reload. After Send, the spec waits for a "Send anyway" dialog button that never appears. No mail-send confirm with that label exists in `apps/web/src` on `brain` or `main`; the only "Send anyway" is the invite card's conflict button. Either the spec is stale, in which case the dialog step should go, or a send confirm was removed. The mail composer owner should say which.
 
 ## Template
 
