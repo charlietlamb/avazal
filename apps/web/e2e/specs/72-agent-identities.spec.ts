@@ -30,6 +30,7 @@ const POST_AS_YOU = /post as you\?/;
 const VIA = /^via /;
 const TEAMMATE = /That’s a teammate’s name/;
 const REMOVE = "Remove upload";
+const ON_ANY = /On any of your connections/;
 const UPLOAD = fileURLToPath(
   new URL("../fixtures/new-tab-backgrounds/bright-sky.jpg", import.meta.url)
 );
@@ -116,10 +117,23 @@ for (const theme of ["light", "dark"] as const) {
       ).toBeVisible();
       await shot(page, info, "preview-persona", theme);
 
-      await dialog(page).getByRole("button", { name: "Fronts" }).click();
-      await expect(page.getByText("Already fronted by Claude")).toBeVisible();
+      const fronts = dialog(page).getByRole("button", { name: "Fronts" });
+      await expect(fronts).toContainText("Any key");
+      await fronts.scrollIntoViewIfNeeded();
+      await shot(page, info, "fronts-closed", theme);
+      await fronts.click();
+      await expect(page.getByRole("menuitem")).toHaveCount(7);
+      await expect(page.getByText(ON_ANY)).toHaveCount(0);
+      await expect(page.getByRole("menu")).toHaveCSS("opacity", "1");
       await shot(page, info, "fronts-menu", theme);
-      await page.keyboard.press("Escape");
+      await page.getByRole("menuitem", { name: "Claude Code" }).click();
+      await expect(page.getByText("Already fronted by Claude")).toBeVisible();
+      await expect(page.getByRole("menu").last()).toHaveCSS("opacity", "1");
+      await shot(page, info, "fronts-submenu", theme);
+      await page.getByRole("menuitem", { name: "E2E" }).click();
+      await expect(fronts).toContainText("Claude CodeE2E");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await shot(page, info, "fronts-connection", theme);
 
       await dialog(page).getByRole("button", { name: "Org" }).click();
       await expect(
