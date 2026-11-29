@@ -1,15 +1,15 @@
-import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import { useQuery } from "@tanstack/react-query";
 import { Markdown } from "@/components/agents/thread/markdown";
+import type { ArtifactContent } from "@/viewables/artifacts/artifact-content";
 import { artifactTextQuery } from "@/viewables/artifacts/artifact-queries";
 import { ArtifactUnavailable } from "@/viewables/artifacts/artifact-unavailable";
 
 export function ArtifactReport({
-  summary,
+  artifact,
 }: {
-  readonly summary: SummaryOf<"Artifact">;
+  readonly artifact: ArtifactContent;
 }) {
-  const text = useQuery(artifactTextQuery(summary.id));
+  const text = useQuery(artifactTextQuery(artifact.itemPath(0)));
   if (text.isError) {
     return <ArtifactUnavailable onRetry={() => text.refetch()} />;
   }

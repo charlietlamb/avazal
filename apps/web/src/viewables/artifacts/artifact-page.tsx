@@ -1,4 +1,3 @@
-import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { cn } from "@avazal/ui/lib/utils";
@@ -10,6 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import type { ArtifactContent } from "@/viewables/artifacts/artifact-content";
 import { artifactTextQuery } from "@/viewables/artifacts/artifact-queries";
 import { ArtifactToolbar } from "@/viewables/artifacts/artifact-toolbar";
 import { ArtifactUnavailable } from "@/viewables/artifacts/artifact-unavailable";
@@ -26,11 +26,11 @@ const VIEWPORTS = [
 type Viewport = (typeof VIEWPORTS)[number]["id"];
 
 export function ArtifactPage({
-  summary,
+  artifact,
 }: {
-  readonly summary: SummaryOf<"Artifact">;
+  readonly artifact: ArtifactContent;
 }) {
-  const html = useQuery(artifactTextQuery(summary.id));
+  const html = useQuery(artifactTextQuery(artifact.itemPath(0)));
   const [viewport, setViewport] = useState<Viewport>("desktop");
   const [loads, setLoads] = useState(0);
   return (
@@ -50,7 +50,7 @@ export function ArtifactPage({
         >
           <LockSimpleIcon className="size-3 shrink-0" weight="bold" />
           <span className="truncate">
-            {summary.items[0]?.name ?? summary.title}
+            {artifact.items[0]?.name ?? artifact.title}
           </span>
         </span>
         <span className="flex-1" />
@@ -84,7 +84,7 @@ export function ArtifactPage({
             referrerPolicy="no-referrer"
             sandbox={ARTIFACT_PAGE_SANDBOX}
             srcDoc={html.data === undefined ? "" : sandboxedHtml(html.data)}
-            title={summary.title}
+            title={artifact.title}
           />
         )}
       </div>

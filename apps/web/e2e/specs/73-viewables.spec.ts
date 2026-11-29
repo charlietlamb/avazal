@@ -313,5 +313,65 @@ test("the web link is denied to someone outside the workspace", async ({
   await page.goto(canvasPath());
   await expect(page.getByText(CANVAS_TEXT)).toHaveCount(0);
   await expect(frame(page, "canvas")).toHaveCount(0);
+  for (const id of [`canvas_${canvasId}`, `todo_${listId}_${itemId}`]) {
+    const share = await page.request.put(`/v1/viewables/${id}/share`);
+    expect(share.status()).toBe(404);
+  }
   await context.close();
 });
+
+for (const theme of ["dark", "light"] as const) {
+  test(`a canvas and a to-do publish read-only links that work signed out until turned off · ${theme}`, async ({
+    browser,
+    page,
+  }, info) => {
+    await page.goto(canvasPath());
+    const links = new Map<"canvas" | "todo", string>();
+    for (const [kind, id] of [
+      ["canvas", `canvas_${canvasId}`],
+      ["todo", `todo_${listId}_${itemId}`],
+    ] as const) {
+      const share = await page.request.put(`/v1/viewables/${id}/share`);
+      expect(share.status()).toBe(200);
+      const { token } = (await share.json()) as { readonly token: string };
+      links.set(kind, `/share/${token}`);
+    }
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    });
+    const visitor = await context.newPage();
+    await visitor.emulateMedia({ colorScheme: theme });
+    await visitor.goto(links.get("canvas") ?? "");
+    const canvas = visitor.locator("[data-shared-viewable=canvas]");
+    await expect(canvas.getByText(CANVAS_TEXT)).toBeVisible({
+      timeout: SYNC_TIMEOUT_MS,
+    });
+    await expect(visitor.getByText("launch", { exact: true })).toHaveCount(0);
+    await expect(visitor.getByText("edited")).toHaveCount(0);
+    await visitor.screenshot({
+      path: info.outputPath(`public-canvas-${theme}.png`),
+    });
+    await visitor.goto(links.get("todo") ?? "");
+    const todo = visitor.locator("[data-shared-viewable=todo]");
+    await expect(
+      todo.locator("header").getByRole("heading", { name: TODO })
+    ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+    await expect(todo.locator("[data-shared-status=open]")).toBeVisible();
+    await expect(visitor.getByRole("textbox")).toHaveCount(0);
+    await expect(visitor.getByText("Comment")).toHaveCount(0);
+    await visitor.screenshot({
+      path: info.outputPath(`public-todo-${theme}.png`),
+    });
+    for (const id of [`canvas_${canvasId}`, `todo_${listId}_${itemId}`]) {
+      const off = await page.request.delete(`/v1/viewables/${id}/share`);
+      expect(off.status()).toBe(204);
+    }
+    for (const link of links.values()) {
+      await visitor.goto(link);
+      await expect(
+        visitor.getByText("This link isn’t available")
+      ).toBeVisible();
+    }
+    await context.close();
+  });
+}

@@ -68,6 +68,7 @@ import {
   SharedApiLive,
   SharedListsApiLive,
 } from "./shared/shared";
+import { ViewablesApiLive } from "./viewables";
 import { GithubWebhooksApiLive } from "./webhooks/github";
 import { WebhooksApiLive } from "./webhooks/google";
 import { LinearWebhooksApiLive } from "./webhooks/linear";
@@ -98,6 +99,7 @@ const GroupsLive = Layer.mergeAll(
   AgentDevicesApiLive,
   AgentRunsApiLive,
   AgentArtifactsApiLive,
+  ViewablesApiLive,
   AgentDecisionsApiLive,
   TriggersApiLive,
   AmbientApiLive,

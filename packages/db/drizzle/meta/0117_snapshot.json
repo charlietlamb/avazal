@@ -1,6 +1,6 @@
 {
-  "id": "d3dcfe72-2952-412b-82d9-2e60c85f44ae",
-  "prevId": "b484e732-ebbf-4ce8-ad65-e10e2e6430df",
+  "id": "aed8e3b0-1512-4a6d-bff5-70cbd8104d9e",
+  "prevId": "82c13aa2-a331-4dec-8686-1e16f0aa063b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4165,16 +4165,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "calendar_events_id_org_key": {
-          "name": "calendar_events_id_org_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "organization_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "calendar_events_time_check": {
@@ -8626,16 +8617,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "contacts_id_org_key": {
-          "name": "contacts_id_org_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "organization_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "contacts_strength_check": {
@@ -12256,14 +12238,6 @@
             "id",
             "account_id"
           ]
-        },
-        "mail_threads_id_org_key": {
-          "name": "mail_threads_id_org_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "organization_id"
-          ]
         }
       },
       "policies": {},
@@ -12337,6 +12311,85 @@
           "tableTo": "user",
           "columnsFrom": [
             "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.viewable_shares": {
+      "name": "viewable_shares",
+      "schema": "",
+      "columns": {
+        "token": {
+          "name": "token",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "viewable_id": {
+          "name": "viewable_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled_by": {
+          "name": "enabled_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled_at": {
+          "name": "enabled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "viewable_shares_viewable_idx": {
+          "name": "viewable_shares_viewable_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "viewable_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "viewable_shares_enabled_by_user_id_fk": {
+          "name": "viewable_shares_enabled_by_user_id_fk",
+          "tableFrom": "viewable_shares",
+          "tableTo": "user",
+          "columnsFrom": [
+            "enabled_by"
           ],
           "columnsTo": [
             "id"

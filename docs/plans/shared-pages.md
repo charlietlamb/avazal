@@ -110,7 +110,7 @@ Not chosen: writing with the bot token under the viewer's name. It would attribu
 
 `/v1/chat/events` is scoped to a member's whole account. Shared pages get a stream scoped to one object.
 
-- The stream's audience is `access.md`'s `SharedChanged` signal, so a revoke or a channel leave ends it with the same cached audience as every other stream. `GET /v1/shared/:id/events` sends `file.changed` for that list or canvas only, plus, from P3, `presence` (who's viewing, kept in memory with a 30-second heartbeat).
+- The stream's audience is `access.md`'s `SharedChanged` signal, so a revoke or a channel leave ends it with the same cached audience as every other stream. `GET /v1/shared/objects/:id/events` sends `file.changed` for that list or canvas only, plus, from P3, `presence` (who's viewing, kept in memory with a 30-second heartbeat).
 - Members already on `/v1/chat/events` still get the same invalidations. The new stream doesn't replace it.
 
 ## Slack unfurls
@@ -135,8 +135,8 @@ Not chosen: writing with the bot token under the viewer's name. It would attribu
 
 | Route | Owner |
 |---|---|
-| The group, `PrincipalAuthentication`, `GET /v1/shared/:id` (resolve the object and the viewer's level, or return the redacted card), `POST /v1/shared/:id/reply`, attachment downloads | AI A3.2 (mail threads first). SP extends the resolve to `lst`, `tsk` and `doc`, adding the frame data (breadcrumb, sharer). |
-| `GET /v1/shared/:id/events` (object-scoped SSE) | SP, new |
+| The group, `PrincipalAuthentication`, `GET /v1/shared/objects/:id` (resolve the object and the viewer's level, or return the redacted card), `POST /v1/shared/objects/:id/reply`, attachment downloads | AI A3.2 (mail threads first). SP extends the resolve to `lst`, `tsk` and `doc`, adding the frame data (breadcrumb, sharer). |
+| `GET /v1/shared/objects/:id/events` (object-scoped SSE) | SP, new |
 | List and item routes under `/v1/shared/lists/:fileId/...` (`tasks`, `items`, `items/:itemId`, comments, `view`): the same handlers as `chatSurfaces`, mounted for `Member` and `Guest` | SP, new |
 | Creating and revoking a link or a channel grant | AI A2.2's `AccessApi`; SP only calls it |
 
