@@ -2,6 +2,7 @@ import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
 import { TriggerDescriber } from "@avazal/ambient/ports/trigger-describer";
 import {
   Clarify,
+  DESCRIBE_TEXT_MAX,
   type Described,
   type DescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
@@ -34,6 +35,10 @@ import { type SenderQuery, TriggerLookups } from "./trigger-lookups";
 
 const MODEL_FAILED = clarify(
   "I couldn't turn that into a rule just now. Try again, or set it up by hand."
+);
+
+const TOO_LONG = clarify(
+  `That's more than I can read at once. Describe the rule in under ${DESCRIBE_TEXT_MAX.toLocaleString("en")} characters.`
 );
 
 const isClarify = Schema.is(Clarify);
@@ -73,6 +78,9 @@ export const TriggerDescriberLive = Layer.effect(
       current: Option.Option<TriggerDraft>
     ) =>
       Effect.gen(function* () {
+        if (text.trim().length > DESCRIBE_TEXT_MAX) {
+          return TOO_LONG;
+        }
         const known = yield* directoryFor(member, {
           ids: Option.match(current, { onNone: () => [], onSome: senderIdsOf }),
           words: [],

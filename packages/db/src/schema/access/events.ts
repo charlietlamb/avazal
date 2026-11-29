@@ -1,4 +1,4 @@
-import { AccessAction } from "@avazal/schema/access/events";
+import { AccessAction, type ViewSource } from "@avazal/schema/access/events";
 import type { AccessEventId, GrantId } from "@avazal/schema/access/ids";
 import { index, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 import { organization } from "../auth/organizations";
@@ -19,7 +19,7 @@ export const accessEvent = pgTable(
     action: text("action").$type<AccessAction>().notNull(),
     objectId: text("object_id").notNull(),
     grantId: text("grant_id").$type<GrantId>(),
-    metadata: jsonb("metadata").$type<unknown>(),
+    metadata: jsonb("metadata").$type<ViewSource>(),
     at: instant("at").notNull(),
   },
   (table) => [
