@@ -108,6 +108,33 @@ describe("makeQueryClient", () => {
     expect(toasts).toEqual(["Forbidden"]);
   });
 
+  test("a FeatureOff query refreshes features instead of toasting", async () => {
+    let refreshed = 0;
+    const { client, toasts } = clientWith([
+      {
+        featureOff: () => {
+          refreshed += 1;
+          return true;
+        },
+      },
+    ]);
+    await client
+      .fetchQuery({
+        queryKey: ["mail", "threads"],
+        queryFn: () =>
+          Promise.reject(
+            new ApiError("/v1/mail/threads", 403, {
+              _tag: "FeatureOff",
+              feature: "gmail",
+              message: "This feature is not enabled for this workspace",
+            })
+          ),
+      })
+      .catch(() => undefined);
+    expect(refreshed).toBe(1);
+    expect(toasts).toEqual([]);
+  });
+
   test("an inline query failure shows nothing", async () => {
     const { client, toasts } = clientWith([]);
     await failQuery(client, ["mail", "thread"], 403, { inlineErrors: true });
