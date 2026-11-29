@@ -1,3 +1,4 @@
+import { ShareableRef } from "@avazal/schema/access/object-ref";
 import { Schema } from "effect";
 
 const CalendarHint = Schema.Struct({
@@ -13,6 +14,14 @@ const ContactsHint = Schema.Struct({
   userId: Schema.String,
 });
 
+const SharedHint = Schema.Struct({
+  kind: Schema.Literal("shared"),
+  organizationId: Schema.String,
+  userIds: Schema.NullOr(Schema.Array(Schema.String)),
+  ref: ShareableRef,
+});
+export type SharedHint = typeof SharedHint.Type;
+
 const AccountHint = Schema.Struct({
   accountId: Schema.String,
   organizationId: Schema.String,
@@ -23,6 +32,7 @@ const AccountHint = Schema.Struct({
 export const HintPayload = Schema.Union(
   CalendarHint,
   ContactsHint,
+  SharedHint,
   AccountHint
 );
 export type HintPayload = typeof HintPayload.Type;
