@@ -177,16 +177,20 @@ export const InputBlock = Schema.Struct({
   ...BlockId,
 });
 
-export const Block = Schema.Union(
+const modalBlocks = [
   HeaderBlock,
   SectionBlock,
   ContextBlock,
   ActionsBlock,
   DividerBlock,
   SlackRichTextBlock,
-  DataTableBlock,
-  InputBlock
-);
+  InputBlock,
+] as const;
+
+export const ModalBlock = Schema.Union(...modalBlocks);
+export type ModalBlock = typeof ModalBlock.Type;
+
+export const Block = Schema.Union(...modalBlocks, DataTableBlock);
 export type Block = typeof Block.Type;
 
 type Interactive =
@@ -222,8 +226,11 @@ const hasDistinctIds = (blocks: readonly Block[]) =>
       .flatMap((element) => ("action_id" in element ? element.action_id : []))
   );
 
-const blocksUpTo = (max: number) =>
-  Schema.Array(Block).pipe(
+const blocksUpTo = <B extends Block, I>(
+  block: Schema.Schema<B, I>,
+  max: number
+) =>
+  Schema.Array(block).pipe(
     Schema.maxItems(max),
     Schema.filter(
       (blocks) =>
@@ -232,8 +239,11 @@ const blocksUpTo = (max: number) =>
     )
   );
 
-export const MessageBlocks = blocksUpTo(50);
+export const MessageBlocks = blocksUpTo(Block, 50);
 export type MessageBlocks = typeof MessageBlocks.Type;
 
-export const ViewBlocks = blocksUpTo(100);
+export const ViewBlocks = blocksUpTo(Block, 100);
 export type ViewBlocks = typeof ViewBlocks.Type;
+
+export const ModalBlocks = blocksUpTo(ModalBlock, 100);
+export type ModalBlocks = typeof ModalBlocks.Type;
