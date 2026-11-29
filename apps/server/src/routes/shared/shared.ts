@@ -9,7 +9,7 @@ import {
   type SharedVisitor,
 } from "@avazal/schema/shared/api";
 import { HttpApiBuilder } from "@effect/platform";
-import { Duration, Effect, Fiber, Layer, Option, Record } from "effect";
+import { Clock, Duration, Effect, Fiber, Layer, Option, Record } from "effect";
 import { makeMemberOf, makeSignedIn } from "../authentication";
 import { answered } from "../chat/chat-errors";
 import type { SharedReach } from "./shared-access";
@@ -46,6 +46,8 @@ const LISTS_CONSENT = new ChatRejected({
 });
 
 const LIVE_READ_BUDGET = Duration.millis(500);
+const LIVE_READ_ROWS = 300;
+const SNAPSHOT_FRESH = Duration.minutes(5);
 
 const connected = (reach: SharedReach) =>
   Option.exists(reach.seat, (seat) => seat.connected);
@@ -85,16 +87,29 @@ export const SharedListsApiLive = HttpApiBuilder.group(
         fieldIds: readonly string[]
       ) =>
         fieldIds.some(isSyncedField)
-          ? Effect.map(surfaces.tasks(member, reach.host.id, fileId), (live) =>
-              syncedFieldMap(live.fields)
+          ? Effect.map(
+              surfaces.taskFields(member, reach.host.id, fileId),
+              syncedFieldMap
             )
           : Effect.succeed(SAME_FIELDS);
       return handlers
         .handle("tasks", ({ path }) =>
           Effect.gen(function* () {
             const { member, reach } = yield* reached(path.fileId);
-            if (!connected(reach)) {
-              return yield* objects.syncedTasks(reach);
+            const synced = yield* objects.syncedTasks(reach);
+            const complete = Option.isSome(synced.syncedAt);
+            const tooLargeToReadLive =
+              synced.source.tasks.length > LIVE_READ_ROWS;
+            const now = yield* Clock.currentTimeMillis;
+            const fresh = Option.exists(
+              synced.syncedAt,
+              (at) => now - at.getTime() < Duration.toMillis(SNAPSHOT_FRESH)
+            );
+            if (!complete || (tooLargeToReadLive && !fresh)) {
+              yield* objects.snapshot(reach);
+            }
+            if (!connected(reach) || (complete && tooLargeToReadLive)) {
+              return synced.source;
             }
             const live = Fiber.join(
               yield* Effect.forkDaemon(
@@ -104,12 +119,15 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             return yield* live.pipe(
               Effect.timeout(LIVE_READ_BUDGET),
               Effect.catchTag("TimeoutException", () =>
-                Effect.flatMap(objects.syncedTasks(reach), (synced) =>
-                  synced.tasks.length > 0 ? Effect.succeed(synced) : live
-                )
+                complete ? Effect.succeed(synced.source) : live
               ),
               Effect.catchTag("WriteNotFound", () =>
-                objects.syncedTasks(reach)
+                Effect.succeed(synced.source)
+              ),
+              Effect.catchTag("Rejected", (error) =>
+                complete && error.reconnect !== true
+                  ? Effect.succeed(synced.source)
+                  : Effect.fail(error)
               ),
               answered("SharedListsApi.slackTasks")
             );

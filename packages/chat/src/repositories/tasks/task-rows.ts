@@ -107,6 +107,15 @@ export const replaceTaskRows = (
               set: row,
             });
         }
+        await tx
+          .update(chatFile)
+          .set({ tasksSyncedAt: now })
+          .where(
+            and(
+              eq(chatFile.workspaceId, scope.workspaceId),
+              eq(chatFile.externalId, fileId)
+            )
+          );
         await appendChatEvents(tx, scope, events, now);
       })
     );
