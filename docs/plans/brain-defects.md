@@ -267,7 +267,17 @@ Why P1: a main flow (SP-20 shared list) fails for any large list, and lists over
 
 False-empty case (reported by L1, fixed): at `3b8728e5c..b2d307a3b`, `GET /v1/shared/lists/:fileId/tasks` for a connected member fell back to synced rows after 500 ms even when the list had never been snapshotted, so a 2,000-item list answered 200 with an empty list ("No items yet"). Fixed in #766 at 66417f409: the fallback is used only when synced rows exist, otherwise the route waits for the live read. The integration test "SP-20 a connected member waits for Slack rather than seeing an empty list that was never synced" goes red on revert. Still open here: the 1 s first-row target for a never-synced 2,000-row list, since the live read still hits the tier-2 budget (about 7 sequential pages) and the 1,000 cap. That needs a background full list snapshot in chat-sync or a paged `TaskSource`, which is L0 contract work. L5 keeps SP-20 as `test.fail`.
 
-Fix (proposed by L5; owner to decide): for members, serve synced rows first (`objects.syncedTasks`), or catch `RateLimited` in the shared route (`shared.ts` on L5's branch, L1) and fall back to synced rows. Replace the silent 1,000 cap with a read that either finishes or reports it was cut (L2). Then flip the `test.failing` to `test`.
+**Decision (coordinator, 09:32Z):** SP-20 stays a documented expected failure (`test.fail` in `75-shared-list`, owner L1) on brain tonight. No contract work now.
+
+**Done in #766 (L1):** a connected member's slow live read (over 500 ms) falls back to synced rows when there are some, so SP-20's API part is met for snapshotted lists. Edits keyed by synced field ids map by role to the list's Slack columns and answer with the same keys (SP-02). A list that was never synced waits for Slack instead of showing as empty.
+
+**Follow-up (owners L0 contract, L1 route, L2 reads), pick one:**
+1. *Background full snapshot.* chat-sync (`TaskSnapshots.refresh`) snapshots every list a connected conversation hosts when it's first seen, not only after an edit, and records a per-list `snapshotted_at` (migration). The shared route then serves synced rows first for members, shows freshness, and refreshes live in the background. No API shape change; the first row comes from Postgres within 1 s.
+2. *Paged `TaskSource`.* Add `nextCursor` to `TaskSource` (packages/schema/src/tasks, L0) and a `cursor` query on `GET /v1/shared/lists/:fileId/tasks` and the chat list route. The server returns the first 100-item page live, and the web appends pages through the windowed table. This also removes the silent 1,000 cap.
+
+Either way, L2 replaces `Stream.take(ITEM_PAGES)` with a read that finishes or reports it was cut. The recommended default is (1), because it keeps the contract and also serves OpenID-only members.
+
+**Done when:** `75-shared-list` SP-20 runs as `test`, and `packages/slack/tests/redteam/large-list-items.test.ts` runs as `test`.
 
 Related note from L5 (not a defect): `TaskTable` skeleton rows carry `data-design="todo-row"` with ids `placeholder-N`, so an e2e that times "first row" with that selector measures skeletons. Use `:not([data-row^="placeholder-"])`.
 
