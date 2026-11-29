@@ -1,5 +1,6 @@
 import {
   AmbientJob,
+  ambientDedupOf,
   ambientGroupOf,
   type FireTrigger,
 } from "@avazal/ambient/domain/jobs";
@@ -9,12 +10,9 @@ import { NoticeDelivery } from "@avazal/ambient/services/notices/deliver-notice"
 import { TriggerTicker } from "@avazal/ambient/services/trigger-ticker";
 import { JobQueue } from "@avazal/jobs";
 import { dedupHash } from "@avazal/jobs/dedup-hash";
-import { makeEnqueuer } from "@avazal/jobs/enqueuer";
-import { Context, Effect, Layer, Match, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Match, Schema } from "effect";
 import { AssistantCalls } from "./run-assistant-call";
 import { ReactionRuns } from "./run-reaction";
-
-const MINUTE_MS = 60_000;
 
 const encodeAmbientJob = Schema.encodeSync(Schema.parseJson(AmbientJob));
 
@@ -59,25 +57,26 @@ export const AmbientJobsLive = Layer.effect(
 
 export const AmbientQueueLive = Layer.effect(
   AmbientQueue,
-  Effect.gen(function* () {
-    const enqueue = makeEnqueuer(yield* JobQueue, {
-      span: "AmbientQueue.enqueue",
-      encode: encodeAmbientJob,
-      groupOf: ambientGroupOf,
-      deduplicationId: (job, nowMillis) =>
-        dedupHash(
-          `${encodeAmbientJob(job)}${Math.floor(nowMillis / MINUTE_MS)}`
-        ),
-      annotations,
-    });
+  Effect.map(JobQueue, (queue) => {
+    const send = (job: AmbientJob) =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) => {
+        const { id, delaySeconds } = ambientDedupOf(job, now, dedupHash);
+        return queue.send({
+          groupId: ambientGroupOf(job),
+          deduplicationId: id,
+          body: encodeAmbientJob(job),
+          ...(delaySeconds === undefined ? {} : { delaySeconds }),
+        });
+      }).pipe(Effect.annotateLogs(annotations(job)));
     return AmbientQueue.of({
       enqueue: (jobs) =>
-        Effect.forEach(jobs, enqueue, { discard: true }).pipe(
+        Effect.forEach(jobs, send, { discard: true }).pipe(
           Effect.catchAll((error) =>
             Effect.logError("ambient job not enqueued").pipe(
               Effect.annotateLogs({ reason: error.reason })
             )
-          )
+          ),
+          Effect.withSpan("AmbientQueue.enqueue")
         ),
     });
   })

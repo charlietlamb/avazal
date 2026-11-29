@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   AmbientJob,
+  ambientDedupOf,
   ambientGroupOf,
   DeliverNotice,
   FireTrigger,
@@ -14,6 +15,9 @@ import { AssistantHome } from "@avazal/ambient/services/assistant/assistant-home
 import { NoticeDelivery } from "@avazal/ambient/services/notices/deliver-notice";
 import { TriggerTicker } from "@avazal/ambient/services/trigger-ticker";
 import { type Envelope, JobQueue } from "@avazal/jobs";
+import { dedupHash } from "@avazal/jobs/dedup-hash";
+import { AskAction } from "@avazal/schema/agents/runs/events";
+import { Fired } from "@avazal/schema/ambient/triggers/fired";
 import {
   Arbitrary,
   Array as Arr,
@@ -99,6 +103,73 @@ describe("AmbientQueue", () => {
       ["FireTrigger", expect.stringMatching(TRIGGER_GROUP)],
       ["TriggerTick", "trigger-tick"],
     ]);
+  });
+});
+
+const [refresh] = sampleOf(RefreshHome);
+const [call] = sampleOf(RunAssistantCall);
+const [reaction] = sampleOf(RunReaction);
+const [notice] = sampleOf(DeliverNotice);
+const [fire] = sampleOf(FireTrigger);
+const [tick] = sampleOf(TriggerTick);
+const SLOT = new Date(1_764_000_000_000);
+const keyOf = (key: string) => key;
+
+describe("ambientDedupOf", () => {
+  test("a notice is keyed by its receipt, the same on either side of a minute", () => {
+    expect(ambientDedupOf(notice, 59_999, dedupHash)).toEqual({
+      id: notice.receiptId,
+    });
+    expect(ambientDedupOf(notice, 60_001, dedupHash)).toEqual({
+      id: notice.receiptId,
+    });
+  });
+
+  test("a home refresh is keyed by member and 10 second bucket, delayed to its end", () => {
+    expect(ambientDedupOf(refresh, 12_345, dedupHash)).toEqual({
+      id: `${refresh.userId}:1`,
+      delaySeconds: 8,
+    });
+    expect(ambientDedupOf(refresh, 19_999, dedupHash).id).toBe(
+      `${refresh.userId}:1`
+    );
+    expect(ambientDedupOf(refresh, 20_000, dedupHash).id).toBe(
+      `${refresh.userId}:2`
+    );
+  });
+
+  test("a scheduled fire is keyed by trigger and slot, a match by its message", () => {
+    const due = { ...fire, fired: { _tag: "Due" as const, slot: SLOT } };
+    expect(ambientDedupOf(due, 0, dedupHash)).toEqual({
+      id: `${fire.triggerId}:${SLOT.getTime()}`,
+    });
+    expect(ambientDedupOf(due, 600_000, dedupHash)).toEqual(
+      ambientDedupOf(due, 0, dedupHash)
+    );
+    const [match] = sampleOf(Fired.members[0]);
+    expect(ambientDedupOf({ ...fire, fired: match }, 0, keyOf)).toEqual({
+      id: `${fire.triggerId}:${match.conversationId}:${match.messageId}`,
+    });
+  });
+
+  test("a tick is keyed by its minute", () => {
+    expect(ambientDedupOf(tick, 61_000, dedupHash)).toEqual({ id: "tick:1" });
+    expect(ambientDedupOf(tick, 119_999, dedupHash)).toEqual({ id: "tick:1" });
+  });
+
+  test("a call is keyed by actor and action, a reaction by its event", () => {
+    expect(ambientDedupOf(call, 0, keyOf)).toEqual({
+      id: `${call.actor.userId}:${JSON.stringify(Schema.encodeSync(AskAction)(call.action))}`,
+    });
+    expect(ambientDedupOf(call, 600_000, dedupHash)).toEqual(
+      ambientDedupOf(call, 0, dedupHash)
+    );
+    expect(ambientDedupOf(reaction, 0, dedupHash)).toEqual(
+      ambientDedupOf(reaction, 600_000, dedupHash)
+    );
+    expect(ambientDedupOf(reaction, 0, keyOf).id).toContain(
+      `${reaction.userId}:`
+    );
   });
 });
 
