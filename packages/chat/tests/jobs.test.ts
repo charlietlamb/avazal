@@ -82,6 +82,47 @@ test("jobs group per workspace so one workspace never applies concurrently", () 
   ).toBe("chat:chws_autumn:resolve");
 });
 
+test("a follow-up job stored before roster refreshes still decodes", () => {
+  const stored = JSON.stringify({
+    _tag: "ChatFollowUps",
+    workspaceId,
+    followUps: [
+      { _tag: "FetchConversation", conversationId: "C0PARITY" },
+      { _tag: "FetchReplies", conversationId: "C0PARITY", rootId: "1.2" },
+    ],
+  });
+  expect(Effect.runSync(decodeChatJob(stored))).toEqual({
+    _tag: "ChatFollowUps",
+    workspaceId,
+    followUps: [
+      {
+        _tag: "FetchConversation",
+        conversationId: ExternalId.make("C0PARITY"),
+      },
+      {
+        _tag: "FetchReplies",
+        conversationId: ExternalId.make("C0PARITY"),
+        rootId: ExternalId.make("1.2"),
+      },
+    ],
+  });
+});
+
+test("a roster refresh follow-up survives the queue", () => {
+  const job: ChatJob = {
+    _tag: "ChatFollowUps",
+    workspaceId,
+    followUps: [
+      {
+        _tag: "FetchConversation",
+        conversationId: ExternalId.make("C0SHARED"),
+      },
+      { _tag: "FetchRoster", conversationId: ExternalId.make("C0SHARED") },
+    ],
+  };
+  expect(Effect.runSync(decodeChatJob(encodeChatJob(job)))).toEqual(job);
+});
+
 test("continuation jobs carry their cursor through the queue", () => {
   const jobs: ChatJob[] = [
     {
