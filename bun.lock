@@ -274,6 +274,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@avazal/testing": "workspace:*",
         "@types/node": "catalog:",
         "@types/pngjs": "6.0.5",
         "typescript": "catalog:",

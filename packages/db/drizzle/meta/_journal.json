@@ -778,6 +778,13 @@
       "when": 1795972118639,
       "tag": "0110_agent_identity_model",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1795977564601,
+      "tag": "0111_chat_read_indexes",
+      "breakpoints": true
     }
   ]
 }
