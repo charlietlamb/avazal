@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
+import { DESKTOP_ORIGIN } from "@avazal/schema/desktop/bridge";
+import { FastCheck } from "effect";
+import { isAppUrl } from "../security";
 import {
   challengeOf,
   decodeHandoff,
@@ -59,6 +62,39 @@ describe("deep links", () => {
       ),
     ]).toEqual([{ kind: "open", path: "/chat" }, { kind: "unknown" }]);
     expect(parseDeepLink("not a url")).toEqual({ kind: "unknown" });
+    expect(
+      ["%2F%2Fevil.com", "%2F%5Cevil.com"].map((path) =>
+        parseDeepLink(`com.avazal.desktop://open?path=${path}`)
+      )
+    ).toEqual([{ kind: "unknown" }, { kind: "unknown" }]);
+  });
+
+  test("only opens paths inside the app", () => {
+    const link = FastCheck.oneof(
+      FastCheck.string(),
+      FastCheck.webUrl(),
+      FastCheck.string().map(
+        (path) => `com.avazal.desktop://open?path=${encodeURIComponent(path)}`
+      ),
+      FastCheck.webPath().map(
+        (path) => `com.avazal.desktop://open?path=${encodeURIComponent(path)}`
+      ),
+      FastCheck.string().map(
+        (token) => `com.avazal.desktop://auth/callback#token=${token}`
+      )
+    );
+    FastCheck.assert(
+      FastCheck.property(link, (raw) => {
+        const parsed = parseDeepLink(raw);
+        if (parsed.kind === "open") {
+          const target = new URL(`${DESKTOP_ORIGIN}${parsed.path}`);
+          expect(target.protocol).toBe("app:");
+          expect(target.host).toBe("avazal");
+          expect(isAppUrl(target.href)).toBe(true);
+        }
+      }),
+      { numRuns: 3000, seed: 7 }
+    );
   });
 
   test("decodes the handoff code", () => {

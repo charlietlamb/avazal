@@ -23,6 +23,7 @@
     "perf:actions": "cd ../.. && E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/actions.ts",
     "perf:incoming": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/incoming.ts",
     "perf:outgoing": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/outgoing.ts",
+    "perf:timeline": "cd ../.. && E2E_WEB_MODE=${E2E_WEB_MODE:-production} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/timeline.ts",
     "perf:inbox-probe": "bun scripts/perf/inbox-lane.ts",
     "design:parity": "bun e2e/design/run.ts",
     "todo-sheet:parity": "bash e2e/todo-sheet/run.sh",
@@ -30,7 +31,9 @@
     "design:export": "bun e2e/design/export-specs.ts",
     "design:tag": "bun e2e/design/tag-layers.ts",
     "design:styles": "bun e2e/design/compare-styles.ts",
-    "emoji:generate": "bun scripts/generate-emoji-catalog.ts"
+    "emoji:generate": "bun scripts/generate-emoji-catalog.ts",
+    "perf:surfaces": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/surfaces-scale.ts",
+    "perf:composer": "bun scripts/perf/composer.ts"
   },
   "dependencies": {
     "@avazal/scheduling": "workspace:*",

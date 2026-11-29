@@ -8,9 +8,16 @@ import { type Members, membersById } from "@/chat/directory/chat-directory";
 import { type EmojiSet, emojiSet } from "@/chat/emoji/emoji";
 import { workspaceState } from "@/chat/workspace/workspace-state";
 import type { ChatDirectory } from "@/components/chat/shell/chat-context";
+import { equalDeep } from "@/lib/equal-deep";
 import { useGrowingMap, useStableMap } from "@/lib/use-stable-map";
 
 const NO_MEMBERS: readonly Member[] = [];
+
+const sameApartFromActivity = (held: Conversation, next: Conversation) =>
+  equalDeep(
+    { ...held, latestMessageAt: null },
+    { ...next, latestMessageAt: null }
+  );
 
 const directoryOf = ({
   connectable,
@@ -65,7 +72,8 @@ export function useChatDirectoryValue(
       rows.map(
         (row) => [row.conversation.externalId, row.conversation] as const
       )
-    )
+    ),
+    sameApartFromActivity
   );
   const members = useGrowingMap(
     membersById(

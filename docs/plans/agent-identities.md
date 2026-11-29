@@ -1,6 +1,6 @@
 # Agent identities: one name and face per agent, in Slack and Avazal
 
-Status: I0 recorded (live Slack unproven, see below), I1 to I3 built on 2026-11-29. I4 and I5 are open. The plan was written 2026-11-29. This replaces the earlier ID-1 to ID-7 autopilot plan in this file. Most of ID-1, ID-2, ID-4 and ID-7 shipped, so the section "What Avazal has today" records what is built and every phase below starts from it. The connections, harnesses and run model stay in [cloud-sessions.md](cloud-sessions.md). API keys, `AgentAuthentication`, `PublicApi`, `/mcp` and `apps/cli` stay in [agent-access.md](agent-access.md).
+Status: I0 recorded (live Slack unproven, see below), I1 to I3 and I5 built on 2026-11-29. I4 (an app per identity) was dropped by owner decision. The plan was written 2026-11-29. This replaces the earlier ID-1 to ID-7 autopilot plan in this file. Most of ID-1, ID-2, ID-4 and ID-7 shipped, so the section "What Avazal has today" records what is built and every phase below starts from it. The connections, harnesses and run model stay in [cloud-sessions.md](cloud-sessions.md). API keys, `AgentAuthentication`, `PublicApi`, `/mcp` and `apps/cli` stay in [agent-access.md](agent-access.md).
 
 ## Goal
 
@@ -68,7 +68,6 @@ export const Fronts = Schema.Union(
 
 export const Posting = Schema.Union(
   Schema.TaggedStruct("SharedBot", {}),
-  Schema.TaggedStruct("OwnApp", { appId: Schema.String }),
   Schema.TaggedStruct("AsOwner", {})
 );
 ```
@@ -93,10 +92,9 @@ Rules:
 | Strategy | What Slack shows | Inbound | Setup | Use when |
 | --- | --- | --- | --- | --- |
 | **(a) SharedBot** (default) | The identity's name and avatar, the APP badge, posted by the Avazal app with `chat:write.customize`. Clicking the name opens the Avazal app's profile | `@handle` and `handle:` typed as text, `@Avazal handle …`, replies in its threads, and DMs to the Avazal app that start with `handle:` | None beyond the workspace bot install | Every identity, from the first minute |
-| **(b) OwnApp** | A real Slack app and bot user named after the identity, with its own profile, DM and presence. It still sends `icon_url` with `chat:write.customize`, because no API sets an app icon | Real `@Claude` mentions with autocomplete, its own DM, thread replies | A Slack admin pastes an app configuration refresh token once per workspace. Each identity's app then needs an admin approval and takes an app slot | Org identities that people talk to all day and want to DM or @-mention like a colleague |
-| **(c) AsOwner** | The owner's own name and photo, with a context line "via Claude" under the message | None. It is the owner speaking | The owner turns on "Post as me" for that identity and confirms the warning | An assistant acting for one person, such as a Claude Code session drafting that person's replies. Never for an identity with `audience: org` |
+| **(b) AsOwner** | The owner's own name and photo, with a context line "via Claude" under the message | None. It is the owner speaking | The owner turns on "Post as me" for that identity and confirms the warning | An assistant acting for one person, such as a Claude Code session drafting that person's replies. Never for an identity with `audience: org` |
 
-**Recommended default: SharedBot.** It needs no admin and no extra apps, it works the minute the bot is installed, and it is what Capy does at scale. OwnApp is the upgrade for a small number of org identities, as Wallfacer shows, and it costs an admin step per identity. AsOwner exists because "posting as the user" is a real need for personal assistants, but Slack's signposting rule and Capy's "never posts as you" stance make it opt-in per identity, owner-only, and marked in the message every time.
+**Recommended default: SharedBot.** It needs no admin and no extra apps, it works the minute the bot is installed, and it is what Capy does at scale. A separate Slack app per identity (OwnApp, phase I4) was dropped by owner decision: every identity posts through the one Avazal app with its own name and avatar. AsOwner exists because "posting as the user" is a real need for personal assistants, but Slack's signposting rule and Capy's "never posts as you" stance make it opt-in per identity, owner-only, and marked in the message every time.
 
 ### Fallback when a scope or install is missing
 
@@ -104,13 +102,12 @@ Rules:
 
 | Rung | Needs | Shows |
 | --- | --- | --- |
-| 1. OwnApp | `posting: OwnApp`, an installed app for this workspace | Its own bot user |
-| 2. SharedBot with persona | A bot grant with `chat:write.customize` | Name and avatar |
-| 3. SharedBot plain | A bot grant with `chat:write` only | "Avazal" with a context block: the identity's avatar as an image element and "Claude · Charlie's agent" |
-| 4. AsOwner | `posting: AsOwner`, or the owner allowed "post as me when the bot can't" | The owner, with "via Claude" in a context block |
-| 5. Refuse | Nothing above | `Rejected` with `recovery: "installSlackBot"` or `"reinstallSlackBot"` |
+| 1. SharedBot with persona | A bot grant with `chat:write.customize` | Name and avatar |
+| 2. SharedBot plain | A bot grant with `chat:write` only | "Avazal" with a context block: the identity's avatar as an image element and "Claude · Charlie's agent" |
+| 3. AsOwner | `posting: AsOwner`, or the owner allowed "post as me when the bot can't" | The owner, with "via Claude" in a context block |
+| 4. Refuse | Nothing above | `Rejected` with `recovery: "installSlackBot"` or `"reinstallSlackBot"` |
 
-- Rung 4 is never automatic. Today's silent fallback in `RunSlack` to the requester's token becomes rung 4, used only when the requester allowed it, and always with the context block.
+- Rung 3 is never automatic. Today's silent fallback in `RunSlack` to the requester's token becomes rung 3, used only when the requester allowed it, and always with the context block.
 - A `missing_scope`, `not_allowed_token_type` or `invalid_auth` from Slack marks the grant's `scopes` stale, refreshes them with `auth.test` (the `x-oauth-scopes` header), and retries once on the next rung. Any other error fails as now.
 - `not_in_channel` in a private or shared channel stays `Rejected`, naming the channel, with an "Add Avazal to #channel" action that calls `conversations.invite` with the owner's user token. Public channels need no join, because `chat:write.public` is granted.
 
@@ -130,12 +127,10 @@ export const routeOf = (
 `Route` is `None`, `Wake { identityId, prompt, kind: "Mention" | "Reply" | "DirectMessage" }`, `Ask { candidates }` or `Deny { reason }`. The rules, in order:
 
 1. **Never from itself.** A message whose metadata names an identity (see Authorship) never wakes that identity. Persona-to-persona messages never wake anyone in v1.
-2. **OwnApp mention.** `<@U_identity_bot>` wakes that identity.
-3. **Shared bot mention.** `<@U_avazal> claude …`, `<@U_avazal> captain=claude …` and `<@U_avazal> handle: …` wake the identity named next. Like Capy, a handle matches on the full handle, then a unique name prefix. Several matches give `Ask`. `<@U_avazal>` with no handle in a thread an identity owns goes to that identity, otherwise `Ask`.
-4. **Typed handle.** `@claude` or `claude:` as plain text, as `promptOf` reads today.
-5. **Thread reply.** A reply in a thread that has an `agent_threads` row wakes that identity with `kind: Reply`, without a mention. With several identities in one thread, an unaddressed reply goes to the identity that posted last, as Wallfacer does.
-6. **DM to the Avazal app.** `handle: …` picks the identity. With no handle, the identity last used in that DM. With neither, `Ask`.
-7. **DM to an OwnApp bot.** Always that identity.
+2. **Shared bot mention.** `<@U_avazal> claude …`, `<@U_avazal> captain=claude …` and `<@U_avazal> handle: …` wake the identity named next. Like Capy, a handle matches on the full handle, then a unique name prefix. Several matches give `Ask`. `<@U_avazal>` with no handle in a thread an identity owns goes to that identity, otherwise `Ask`.
+3. **Typed handle.** `@claude` or `claude:` as plain text, as `promptOf` reads today.
+4. **Thread reply.** A reply in a thread that has an `agent_threads` row wakes that identity with `kind: Reply`, without a mention. With several identities in one thread, an unaddressed reply goes to the identity that posted last, as Wallfacer does.
+5. **DM to the Avazal app.** `handle: …` picks the identity. With no handle, the identity last used in that DM. With neither, `Ask`.
 
 After routing, the audience and reach checks run as today (`heardFrom`, `reaches`). A `Deny` or `Ask` from someone who addressed the bot gets a `chat.postEphemeral` listing the identities they may prompt, with buttons for `Ask`. A plain `@claude` that fails the audience check is ignored silently, because the person may not have meant the agent.
 
@@ -156,7 +151,6 @@ Every persona post carries Slack message metadata `{ event_type: "avazal_identit
 - Keep the current host: `/v1/agents/pictures/:picture` on the API origin, public, `image/png`, `immutable`. Slack fetches `icon_url` itself, so the URL must be public and stable for the life of a message.
 - A new photo or preset mints a new picture id, so Slack and browsers never show a stale face. Old ids keep answering with their generated picture, so old messages never show a broken image.
 - The browser crops to 512 px square and encodes PNG. The server checks the PNG header, 512 × 512, 2 MB at most, and decodes it fully before storing. Non-PNG bytes, animated PNG and larger files fail `IdentityPhoto` with the message the field already shows.
-- OwnApp apps still pass `icon_url`, and Settings links to the app's Slack settings page to set its profile picture once, because Slack has no API for it.
 - Names: 1 to 40 characters, unique per org, case-insensitive. A name equal to a member's display name, an existing app's name or "Slackbot" is refused with `HandleTaken { field: "name" }`, so a persona can't pass as a person.
 
 ### Scope and reinstall migration
@@ -165,7 +159,6 @@ Every persona post carries Slack message metadata `{ event_type: "avazal_identit
 - `chat_bot_grants` gains `scopes text[]`, `bot_user_id` and `app_id`, filled from the OAuth `scope` and `auth.test`. Existing rows get them from one `auth.test` call in a migration job. That call needs no new scopes.
 - `botCapabilities(scopes)` is pure and says what a grant can do: `persona`, `hear`, `dm`. Settings shows "Reinstall the Avazal bot to let agents hear mentions and DMs" when `hear` is false. Reinstall is the existing Slack Connect install flow and updates the grant row in place. Slack keeps old tokens working with their old scopes until then, so nothing breaks before the reinstall.
 - Installing the bot no longer needs a Slack admin, unless the member also wants Slack Connect. `identifyBot` splits: the admin check moves to the Connect operations that need it.
-- OwnApp scope changes go through each app's own reinstall and admin approval. Until then the app keeps working with its old scopes, and features that need the new ones use the shared bot rung.
 
 ## Services
 
@@ -175,15 +168,14 @@ No new package. Each piece goes beside the code it extends, and every boundary t
 | --- | --- | --- | --- |
 | `IdentityPosting` | `packages/chat-sync/src/services/writes/identity-posting.ts` | `plan(identity, viewer) → PostingPlan` with the fallback ladder, and `session(plan)`. Replaces the persona branch of `WriteContext.sessionFor` | `makeBotCredentials`, `ChatTokens`, `Connections.accessToken`, `writeRejection` |
 | `ChatBotGrants` (extended) | `packages/chat/src/repositories/accounts/chat-bot-grants.ts` | Stores and refreshes `scopes`, `bot_user_id`, `app_id` | The existing grant row |
-| `IdentityApps` | `packages/auth/src/agents/identity-apps.ts` | Holds the org's sealed configuration refresh token as a `Connection` with provider `slack-config`, rotates it under `SynchronizedRef` before its 12 hours run out, calls `apps.manifest.create`, finishes OAuth into a Better Auth account per app, and deletes the app with `apps.manifest.delete` when the identity is deleted | `Connections`, `OAuthFlows`-style state rows, `chat-providers.ts` OAuth config |
 | `AgentThreads` | `packages/chat/src/repositories/agents/agent-threads.ts` | `claim(identityId, conversationId, rootId)` when an identity posts a root or first reply, `ownerOf(conversationId, rootId)` | `sameTenant` keys |
 | `IdentityRouter` | `packages/chat/src/services/identity-router.ts` | Feeds `routeOf` from the mirror and bot events, dedupes, posts ephemerals, and wakes the inbox or the bound run | `promptOf` (folded into `routeOf`), `ChatHints`, `RunControl.send` |
 | `RunIdentity` | `packages/agents/src/services/run-identity.ts` | Picks the identity for a run from `fronts`. `RunSlack.agentFor` calls it | `AgentIdentities`, `HARNESS_INFO` as the fallback |
 
-- Methods use `Effect.fn("Service.method")`. Logs carry `identityId`, `organizationId` and `conversationId`, never a token, the configuration token or instructions. `xoxe-` and `xoxp-` join the log redaction keys.
+- Methods use `Effect.fn("Service.method")`. Logs carry `identityId`, `organizationId` and `conversationId`, never a token or instructions. `xoxe-` and `xoxp-` join the log redaction keys.
 - `routeOf`, `botCapabilities`, `PostingPlan` selection and the handle matcher are pure and table-tested. Effects only load, call Slack and store.
-- `IdentityRouter` and `IdentityApps` are read with `Effect.serviceOption` where base chat code calls them, as `AgentRefinement` is today.
-- New errors: `SlackConfigMissing` and `AppApprovalPending`. Everything else reuses `Rejected` (with new `recovery` values), `IdentityNotFound` and `HandleTaken`.
+- `IdentityRouter` is read with `Effect.serviceOption` where base chat code calls it, as `AgentRefinement` is today.
+- No new errors. Everything reuses `Rejected` (with new `recovery` values), `IdentityNotFound` and `HandleTaken`.
 
 ### Schema and storage
 
@@ -192,26 +184,24 @@ No new package. Each piece goes beside the code it extends, and every boundary t
 | `agent_identities` | Add `scope` (`personal`, `org`), `fronts` jsonb (default `{"_tag":"Keys"}`), `posting` jsonb (default `{"_tag":"SharedBot"}`), `post_as_owner_fallback` boolean (default false). A unique partial index allows one identity per `(organization_id, fronts.connectionId)` |
 | `chat_bot_grants` | Add `scopes text[]`, `bot_user_id`, `app_id` |
 | `agent_threads` | `identity_id`, `conversation_id`, `root_message_id`, `created_at`. Primary key all three. Cascades from `agent_identities` and the conversation |
-| `agent_identity_apps` | `identity_id`, `workspace_id`, `app_id`, `bot_user_id`, `auth_account_id` (the Better Auth account holding its bot token), `status` (`pending`, `approval`, `installed`, `broken`). Primary key `(identity_id, workspace_id)` |
-| `agent_dm_choices` | `workspace_id`, `dm_conversation_id`, `identity_id`, `updated_at`, for rule 6 |
+| `agent_dm_choices` | `workspace_id`, `dm_conversation_id`, `identity_id`, `updated_at`, for rule 5 |
 | Schema | `IdentityScope`, `Fronts`, `Posting`, `PostingPlan`, `Route`, `InboundMessage`, `BotCapabilities` in `packages/schema/src/agents/`. `IdentityDraft`, `IdentityPatch` and `AgentIdentity` gain `scope`, `fronts` and `posting`. `App` author gains `identityId: Schema.optional(AgentIdentityId)` |
-| API | `POST /v1/agents/identities/:id/slack-app` starts OwnApp, `DELETE` removes it. `PUT /v1/agents/slack-config` stores the configuration token (`agent: ["manage"]`). `GET /v1/agents/bot` returns the grant's capabilities for Settings |
-| Webhook | `/webhooks/slack/events` accepts bot `app_mention` and `message.im` for the Avazal app and for OwnApp apps, verified with each app's signing secret, which `IdentityApps` stores sealed |
+| API | `GET /v1/agents/bot` returns the grant's capabilities for Settings |
+| Webhook | `/webhooks/slack/events` accepts bot `app_mention` and `message.im` for the Avazal app |
 
 ## Designs
 
 The Identities settings UI is being redesigned in Paper by a parallel design thread, which owns the boards. This plan needs these states:
 
-1. **List** with each identity's avatar, name, handle, scope badge (Personal or Org), what it fronts ("Claude Code · Charlie's key", "Keys"), posting strategy, and status (Active, Paused, No keys, Needs reinstall, Waiting for Slack admin).
+1. **List** with each identity's avatar, name, handle, scope badge (Personal or Org), what it fronts ("Claude Code · Charlie's key", "Keys"), posting strategy, and status (Active, Paused, No keys, Needs reinstall).
 2. **Empty list**, with "New identity" and the local MCP card.
-3. **Create and edit dialog:** persona (name, handle, picture with presets and upload), scope, fronts (Keys, a connection, a harness), access (permissions, reach, audience), and posting (Shared Avazal bot, Own Slack app, Post as me).
+3. **Create and edit dialog:** persona (name, handle, picture with presets and upload), scope, fronts (Keys, a connection, a harness), access (permissions, reach, audience), and posting (Shared Avazal bot, Post as me).
 4. **Avatar upload states:** cropping, uploading, wrong size or type, and a live Slack-style preview of a message with the APP badge.
 5. **Bot missing** ("Install the Avazal bot") and **bot needs reinstall** ("Reinstall to hear mentions and DMs") banners.
-6. **Own Slack app flow:** no configuration token yet (admin only, with paste steps), creating, waiting for admin approval with the approval link, installed with the Slack handle, set the icon in Slack, and broken with Try again.
-7. **Post as me** confirmation, with the "via Claude" preview.
-8. **Name taken** and **name looks like a person** errors.
-9. **Org identity transferred** notice for the new owner.
-10. **Ephemeral in Slack** (Block Kit, not Paper): "Who do you want?" with identity buttons, and "You can prompt: Claude, Codex".
+6. **Post as me** confirmation, with the "via Claude" preview.
+7. **Name taken** and **name looks like a person** errors.
+8. **Org identity transferred** notice for the new owner.
+9. **Ephemeral in Slack** (Block Kit, not Paper): "Who do you want?" with identity buttons, and "You can prompt: Claude, Codex".
 
 ## Phases
 
@@ -219,32 +209,34 @@ Each phase is one PR, merged when checks are green.
 
 | Phase | Builds | Done when |
 | --- | --- | --- |
-| I0 · Prove | Throwaway, against real Slack in `avazal.slack.com` with a dev bot token. Customized posts in a channel, a thread, a Slack Connect channel and the app DM. `chat.update` on one. Metadata from a bot token. What Slack's composer does with a typed `@claude`. Clicking the custom name. `app_mention` for `@Avazal claude`. `assistant.threads.setStatus` with a persona. `apps.manifest.create` and the OAuth install of an app from a configuration token. Store the bot token as `SLACK_E2E_BOT_TOKEN` in Infisical `dev/e2e` | Each item recorded pass or fail with screenshots in this file, and the defaults below changed where they fail |
-| I1 · Grant | `BOT_SCOPES`, both manifests, `chat_bot_grants` columns and the backfill job, `botCapabilities`, `IdentityPosting` with rungs 2, 3 and 5, metadata on every persona post, `App.identityId` in the mirror, `ownedBy` and `isOwn` by id, `identifyBot` split, Settings "Install" and "Reinstall" banners | A grant without `chat:write.customize` posts on rung 3, a rename keeps edit rights, and existing grants read their scopes |
-| I2 · Model | `scope`, `fronts`, `posting` and `post_as_owner_fallback`, `RunIdentity`, `RunSlack` using it, rung 4 with its context block, org transfer in `MemberLifecycle.gone`, the name checks | A Claude run on a connection fronted by "Claude" posts its card as Claude, and the old silent fallback is gone |
+| I0 · Prove | Throwaway, against real Slack in `avazal.slack.com` with a dev bot token. Customized posts in a channel, a thread, a Slack Connect channel and the app DM. `chat.update` on one. Metadata from a bot token. What Slack's composer does with a typed `@claude`. Clicking the custom name. `app_mention` for `@Avazal claude`. `assistant.threads.setStatus` with a persona. Store the bot token as `SLACK_E2E_BOT_TOKEN` in Infisical `dev/e2e` | Each item recorded pass or fail with screenshots in this file, and the defaults below changed where they fail |
+| I1 · Grant | `BOT_SCOPES`, both manifests, `chat_bot_grants` columns and the backfill job, `botCapabilities`, `IdentityPosting` with rungs 1, 2 and 4, metadata on every persona post, `App.identityId` in the mirror, `ownedBy` and `isOwn` by id, `identifyBot` split, Settings "Install" and "Reinstall" banners | A grant without `chat:write.customize` posts on rung 2, a rename keeps edit rights, and existing grants read their scopes |
+| I2 · Model | `scope`, `fronts`, `posting` and `post_as_owner_fallback`, `RunIdentity`, `RunSlack` using it, rung 3 with its context block, org transfer in `MemberLifecycle.gone`, the name checks | A Claude run on a connection fronted by "Claude" posts its card as Claude, and the old silent fallback is gone |
 | I3 · Hear | Bot events route, `agent_threads`, `agent_dm_choices`, `routeOf`, `IdentityRouter`, ephemerals, `RunControl.send` for Slack follow-ups | `@Avazal claude …`, a typed `@claude`, a bare thread reply and a DM each wake Claude once, and an unknown handle gets the ephemeral |
-| I4 · Own app | `IdentityApps`, the config token, `agent_identity_apps`, per-app webhook secrets, OwnApp rung 1, delete on identity delete | An org identity gets its own app in the test workspace, is @-mentioned with autocomplete, answers its own DM, and falls back to the shared bot while approval is pending |
+| I4 · Own app | Dropped by owner decision. Every identity posts through the one Avazal Slack app with its own name and avatar, as Capy does | — |
 | I5 · UI | The Paper boards from the design thread in code | Screenshots of every state above in light and dark, no layout shift |
 
 | Phase | Status |
 | --- | --- |
 | I0 | Recorded. No Slack bot token exists in Infisical (`dev/e2e`, loaded recursively), so every live item is **unproven**. The Slack fake models each item from Slack's documented payloads instead, and the defaults stand |
 | I1 | Built. Scopes live on the grant's auth account and are refreshed with `auth.test` (`x-oauth-scopes`), `bot_user_id` on `chat_bot_grants`, a `ChatBotInspect` backfill from the sweep, `GET /v1/agents/bot` returns `BotStatus` per workspace (installed, reinstall, capabilities, missing scopes), metadata on every identity post, and authorship by `identityId`. Display-name matching is removed. Install no longer needs a Slack admin. The Settings banners are I5 |
-| I2 | Built. `scope`, `fronts`, `posting` and `post_as_owner_fallback`, the posting ladder (Persona → Plain with byline → AsOwner with "via" only when opted in → `Rejected`), run cards posting as the fronting identity with no silent fallback, org identity edits by `agent: ["manage"]`, transfer to the removing admin or the oldest admin, and the reserved-name check. `OwnApp` and `AsOwner` are in the model with no UI |
+| I2 | Built. `scope`, `fronts`, `posting` and `post_as_owner_fallback`, the posting ladder (Persona → Plain with byline → AsOwner with "via" only when opted in → `Rejected`), run cards posting as the fronting identity with no silent fallback, org identity edits by `agent: ["manage"]`, transfer to the removing admin or the oldest admin, and the reserved-name check. The `OwnApp` posting mode it added was removed when I4 was dropped |
 | I3 | Built. `app_mention` and `message.im` bot events, `agent_threads` (latest speaker wins, plus the DM's last identity under an empty root id instead of a separate `agent_dm_choices` table), `agent_wakes` dedupe of the bot and mirror copies, `routeOf`, the server `IdentityRouter`, ephemerals for `Ask` and denied addressed prompts, and `RunControl.send` follow-ups on the bound run |
+| I4 | Dropped by owner decision: no Slack app per identity |
+| I5 | Built (#893). List with statuses, install and reinstall banners, create and edit dialog with picture, scope, fronts, posting with Slack preview and Post as me. The org-identity transfer notice tells the new owner through the in-app notices when an org identity moves to them |
 
-I0 items, all unproven live and covered by the fake: customized posts in a channel, thread and app DM; `chat.update` re-sending the persona; metadata from a bot token returned on history; `missing_scope` for `username` without `chat:write.customize`; `app_mention` for `@Avazal claude`; `message.im` for the app DM; `x-oauth-scopes` on `auth.test`; `chat.postEphemeral`. Not modelled: the Slack Connect rendering on the other side, what the composer does with a typed `@claude`, clicking the custom name, `assistant.threads.setStatus` with a persona, and `apps.manifest.create` (I4). Run them with `bun run test:real-slack` once `SLACK_E2E_BOT_TOKEN` is stored.
+I0 items, all unproven live and covered by the fake: customized posts in a channel, thread and app DM; `chat.update` re-sending the persona; metadata from a bot token returned on history; `missing_scope` for `username` without `chat:write.customize`; `app_mention` for `@Avazal claude`; `message.im` for the app DM; `x-oauth-scopes` on `auth.test`; `chat.postEphemeral`. Not modelled: the Slack Connect rendering on the other side, what the composer does with a typed `@claude`, clicking the custom name, and `assistant.threads.setStatus` with a persona. Run them with `bun run test:real-slack` once `SLACK_E2E_BOT_TOKEN` is stored.
 
-I1 comes first and unblocks the rest. I2 and I3 can run in parallel after it. I4 waits for I3, because it reuses the bot event route. I5 can start on I1's states as soon as the boards land.
+I1 comes first and unblocks the rest. I2 and I3 can run in parallel after it. I5 can start on I1's states as soon as the boards land.
 
 ## Verification
 
 - **Pure:** table tests for `routeOf` (one row per rule plus prefix ties, a thread with two identities, self-authored messages, a Slack Connect author), `botCapabilities`, the posting ladder for every grant shape, the handle matcher, and `personaParams` with metadata.
-- **Fakes:** the Slack fake in `packages/fakes/src/slack/` rejects `username` and `icon_url` without `chat:write.customize`, stores metadata and returns it on history, emits `app_mention` and `message.im` for the bot, returns `missing_scope` on demand, and implements `apps.manifest.create`, `tooling.tokens.rotate` and per-app OAuth. `bun test packages/slack packages/fakes packages/chat packages/chat-sync`.
+- **Fakes:** the Slack fake in `packages/fakes/src/slack/` rejects `username` and `icon_url` without `chat:write.customize`, stores metadata and returns it on history, emits `app_mention` and `message.im` for the bot, and returns `missing_scope` on demand. `bun test packages/slack packages/fakes packages/chat packages/chat-sync`.
 - **Integration:** `bun run test:integration` for the new tables, the backfill, the org transfer, and the dedupe of bot events against the mirror.
 - **E2E:** `bun run test:e2e` specs for the Settings states against the fake, extending `51-coding-agents` and `71-connect-agent`.
-- **Real Slack:** `bun run test:real-slack` gains an identities lane that runs only when `SLACK_E2E_BOT_TOKEN` is present. Secrets load through `scripts/cloud/secrets.ts`, which writes `.e2e/e2e.env` and never prints a value. It gains `recursive=true`, so nested paths under `dev/e2e` load too. Jim Bob (`SLACK_JIMBOB_TOKEN`) writes the mentions, replies and DMs, and the lane deletes every message it posts. OwnApp live checks use the Avazal Dev app's configuration token and stay manual, because each app needs an admin's click. Today `dev/e2e` holds `SLACK_DEV_APP_CLIENT_ID`, `SLACK_DEV_APP_CLIENT_SECRET`, `SLACK_E2E_CLIENT_ID`, `SLACK_E2E_CLIENT_SECRET`, `SLACK_E2E_SIGNING_SECRET`, `SLACK_JIMBOB_TOKEN` and `SLACK_PARITY_STATE`, and no bot token, so I0 captures one.
-- **Security:** a test that no identity posts outside its owner's reach on any rung, that `AsOwner` is refused for `audience: org`, and that no token or configuration token appears in logs or spans.
+- **Real Slack:** `bun run test:real-slack` gains an identities lane that runs only when `SLACK_E2E_BOT_TOKEN` is present. Secrets load through `scripts/cloud/secrets.ts`, which writes `.e2e/e2e.env` and never prints a value. It gains `recursive=true`, so nested paths under `dev/e2e` load too. Jim Bob (`SLACK_JIMBOB_TOKEN`) writes the mentions, replies and DMs, and the lane deletes every message it posts. Today `dev/e2e` holds `SLACK_DEV_APP_CLIENT_ID`, `SLACK_DEV_APP_CLIENT_SECRET`, `SLACK_E2E_CLIENT_ID`, `SLACK_E2E_CLIENT_SECRET`, `SLACK_E2E_SIGNING_SECRET`, `SLACK_JIMBOB_TOKEN` and `SLACK_PARITY_STATE`, and no bot token, so I0 captures one.
+- **Security:** a test that no identity posts outside its owner's reach on any rung, that `AsOwner` is refused for `audience: org`, and that no token appears in logs or spans.
 
 ## Open
 
@@ -253,9 +245,9 @@ Decisions this plan made, with the default it builds. Charlie can overturn any o
 | Item | Default |
 | --- | --- |
 | Default posting strategy | SharedBot with `chat:write.customize`, as Capy does |
-| Offer an app per identity at all | Yes, as OwnApp in I4, for org identities only, because each one costs an admin approval and an app slot |
-| Post as the owner | Opt-in per identity, owner-only, never for `audience: org`, always with a "via" context block. Rung 4 is never automatic |
-| Org identities | Yes. Edited by `agent: ["manage"]`, still capped by their current owner, moved to an admin when the owner leaves |
+| Offer an app per identity at all | No, decided by Charlie. Every identity posts through the one Avazal app |
+| Post as the owner | Opt-in per identity, owner-only, never for `audience: org`, always with a "via" context block. Rung 3 is never automatic. Confirmed by Charlie |
+| Org identities | Yes, beside personal ones, confirmed by Charlie. Edited by `agent: ["manage"]`, still capped by their current owner, moved to an admin when the owner leaves |
 | Addressing syntax | `@Avazal claude`, `@Avazal captain=claude` (for people used to Capy), typed `@claude` and `claude:`. Unique-prefix matching, with a picker when ambiguous |
 | Unaddressed thread replies | Wake the thread's identity, and with several, the one that posted last |
 | DMs | The Avazal app DM routes by `handle:`, then the last identity used there, then a picker |

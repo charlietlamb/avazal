@@ -6,7 +6,7 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
-import { Chunk, Effect, Fiber, Option, Stream, TestClock } from "effect";
+import { Chunk, Effect, Fiber, Stream, TestClock } from "effect";
 import {
   type ChangedFrames,
   chatEventStream,
@@ -18,9 +18,7 @@ const empty = ChatWorkspaceId.make("chws_empty");
 
 const changed: ChangedFrames = ({ workspaceId, seq }) =>
   Effect.succeed(
-    workspaceId === empty
-      ? Option.none()
-      : Option.some({ workspaceId, seq, events: [], arrived: [] })
+    workspaceId === empty ? [] : [{ workspaceId, seq, events: [], arrived: [] }]
   );
 
 it.effect(
