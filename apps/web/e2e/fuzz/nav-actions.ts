@@ -21,7 +21,10 @@ const conversationLinks = (page: Page) =>
 
 const backToChat = async (page: Page) => {
   if (!CHAT_PATH.test(new URL(page.url()).pathname)) {
-    await page.keyboard.press("Meta+1");
+    await page
+      .getByRole("navigation", { name: "Apps" })
+      .getByRole("link", { name: "Home" })
+      .click();
   }
   await expect(chatSidebar(page)).toBeVisible();
 };

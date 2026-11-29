@@ -67,6 +67,18 @@ test.describe("with Slack connected", () => {
   }) => {
     await clickThrough(page, connectedChat);
   });
+
+  test("⌘1 opens Home from a directly loaded Settings page", async ({
+    page,
+  }) => {
+    test.fail(true, "BD-021: ⌘1 does nothing until chat has been opened");
+    await page.goto("/settings/appearance");
+    await expect(
+      page.getByRole("heading", { name: "Appearance" })
+    ).toBeVisible();
+    await page.keyboard.press("Meta+1");
+    await expectSpace(page, connectedChat);
+  });
 });
 
 test.describe("without Slack", () => {

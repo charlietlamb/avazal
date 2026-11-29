@@ -36,27 +36,55 @@ export const tokenFor = (fuzz: Fuzz) => {
   return `fz${fuzz.seed}x${fuzz.serial}q`;
 };
 
-interface StoredPage {
-  readonly hasOlder: boolean;
-  readonly messages: readonly {
-    readonly content: unknown;
-    readonly deletedAt: string | null;
-  }[];
+interface StoredMessage {
+  readonly content: unknown;
+  readonly deletedAt: string | null;
+  readonly id: string;
+  readonly sentAt: string;
 }
 
-export const storedMessages = async (page: Page, conversation: string) => {
-  const response = await page.request.get(
-    new URL(
-      `/v1/chat/conversations/${conversation}/messages?limit=${MESSAGE_PAGE_MAX}`,
-      page.url()
-    ).toString()
+interface StoredPage {
+  readonly hasOlder: boolean;
+  readonly messages: readonly StoredMessage[];
+}
+
+const storedPage = async (
+  page: Page,
+  conversation: string,
+  before: string | undefined
+) => {
+  const url = new URL(
+    `/v1/chat/conversations/${conversation}/messages`,
+    page.url()
   );
+  url.searchParams.set("limit", String(MESSAGE_PAGE_MAX));
+  if (before !== undefined) {
+    url.searchParams.set("before", before);
+  }
+  const response = await page.request.get(url.toString());
   expect(response.status(), `messages of ${conversation}`).toBe(200);
-  const body = (await response.json()) as StoredPage;
-  expect(body.hasOlder, `${conversation} fits one page`).toBe(false);
-  return body.messages
-    .filter((stored) => stored.deletedAt === null)
-    .map((stored) => JSON.stringify(stored.content));
+  return (await response.json()) as StoredPage;
+};
+
+export const storedMessages = async (page: Page, conversation: string) => {
+  const stored: StoredMessage[] = [];
+  let before: string | undefined;
+  for (;;) {
+    const { hasOlder, messages } = await storedPage(page, conversation, before);
+    stored.push(...messages);
+    const oldest = messages.reduce<StoredMessage | undefined>(
+      (first, item) =>
+        first === undefined || item.sentAt < first.sentAt ? item : first,
+      undefined
+    );
+    if (!hasOlder || oldest === undefined) {
+      break;
+    }
+    before = oldest.id;
+  }
+  return stored
+    .filter((item) => item.deletedAt === null)
+    .map((item) => JSON.stringify(item.content));
 };
 
 export const storedCount = async (
