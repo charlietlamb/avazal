@@ -11,7 +11,9 @@ interface Session {
 }
 
 export const ownerSession = async (page: Page) => {
-  const response = await page.request.get("/api/auth/get-session");
+  const response = await page.request.get(
+    "/api/auth/get-session?disableCookieCache=true"
+  );
   expect(response.ok()).toBe(true);
   return (await response.json()) as Session;
 };

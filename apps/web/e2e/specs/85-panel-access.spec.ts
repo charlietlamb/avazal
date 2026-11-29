@@ -7,7 +7,7 @@ import {
   PASSWORD,
   themedShots,
 } from "../share";
-import { gmailControl, sweep, threadRow } from "../support";
+import { gmailControl, stackQuery, sweep, threadRow } from "../support";
 
 const STAMP = Date.now();
 const PRIMARY = process.env.E2E_GMAIL_OWNER ?? "olive@northwind.example";
@@ -17,6 +17,8 @@ const TEAMMATE = "Priya Paneltest";
 const ASK = `Rollout plan ${STAMP}`;
 const KICKOFF = `Mintlify kickoff ${STAMP}`;
 const SENDER = "Maya Chen";
+const MAYA = `maya.${STAMP}@harborlight.example`;
+const OWNER = `panel.${STAMP}@northwind.example`;
 const HOUR_MS = 3_600_000;
 const THREAD_URL = /thread=(mthr_[^&]+)/;
 
@@ -24,6 +26,7 @@ test.describe.configure({ mode: "serial" });
 test.use({ viewport: { width: 1440, height: 1000 } });
 
 let page: Page;
+let threadId = "";
 
 const atMailHome = (url: URL) => url.pathname === "/";
 
@@ -62,12 +65,22 @@ const relevel = async (panel: Locator, noun: string, level: string) => {
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(240_000);
-  await gmailControl("/deliver", {
+  const asked = (await gmailControl("/deliver", {
     subject: ASK,
-    from: `${SENDER} <maya.${STAMP}@harborlight.example>`,
+    from: `Pan Elowner <${OWNER}>`,
+    to: MAYA,
+    labelIds: ["SENT"],
+    internalDate: Date.now() - HOUR_MS,
+    text: "Shall I share the rollout plan with you?",
+  })) as { threadId: string };
+  await gmailControl("/deliver", {
+    subject: `Re: ${ASK}`,
+    from: `${SENDER} <${MAYA}>`,
+    to: OWNER,
+    threadId: asked.threadId,
     labelIds: ["INBOX", "UNREAD"],
     internalDate: Date.now() - 60_000,
-    text: "Can you send the rollout plan before Thursday?",
+    text: "Yes please, can you send it before Thursday?",
   });
   await gmailControl("/calendar/event", {
     calendarId: PRIMARY,
@@ -88,7 +101,7 @@ test.beforeAll(async ({ browser }) => {
   });
   page = await context.newPage();
   await gmailControl("/sign-in-as", {
-    email: `panel.${STAMP}@northwind.example`,
+    email: OWNER,
   });
   const signedUp = await page.request.post("/api/auth/sign-up/email", {
     headers: { origin },
@@ -110,11 +123,23 @@ test.beforeAll(async ({ browser }) => {
   const { url } = (await link.json()) as { url: string };
   await page.goto(url);
   await page.waitForURL(atMailHome);
-  const { session } = await ownerSession(page);
-  await addTeammate(browser, session.activeOrganizationId, {
+  let organizationId = "";
+  await expect
+    .poll(async () => {
+      organizationId = (await ownerSession(page)).session.activeOrganizationId;
+      return organizationId;
+    })
+    .toBeTruthy();
+  await addTeammate(browser, organizationId, {
     email: `priya.panel.${STAMP}@avazal.test`,
     name: TEAMMATE,
   });
+});
+
+test.beforeEach(async () => {
+  const previous = page;
+  page = await previous.context().newPage();
+  await previous.close();
 });
 
 test.afterAll(async () => {
@@ -123,15 +148,15 @@ test.afterAll(async () => {
 });
 
 test("the thread reader shows who has access and shares from under the subject", async () => {
-  await page.goto("/?tab=needs_reply");
+  await page.goto("/?tab=all");
   await threadRow(page, ASK).click({ timeout: SYNC_TIMEOUT_MS });
   const article = page.locator("article");
   await expect(article.locator("h1")).toContainText(ASK);
   await share(article, "thread");
   await themedShots(page, SHOTS, "panel-thread");
   await relevel(article, "thread", "Can reply");
-  const id = THREAD_URL.exec(page.url())?.[1] ?? "";
-  const grants = await grantsOf(page, "MailThread", id);
+  threadId = THREAD_URL.exec(page.url())?.[1] ?? "";
+  const grants = await grantsOf(page, "MailThread", threadId);
   expect(grants.grants.map((grant) => grant.level)).toEqual(["reply"]);
   await page.reload();
   await expect(
@@ -140,11 +165,17 @@ test("the thread reader shows who has access and shares from under the subject",
 });
 
 test("the contact card shows who has access and shares the contact", async () => {
+  await stackQuery(
+    `INSERT INTO mail_classifications (message_id, organization_id, tab, source, from_person, needs_reply)
+     SELECT id, organization_id, 'needs_reply', 'rule', 1, 1 FROM mail_messages WHERE thread_id = $1
+     ON CONFLICT (message_id) DO UPDATE SET tab = 'needs_reply', source = 'rule'`,
+    [threadId]
+  );
   const open = page.getByRole("button", {
     name: `Open contact card for ${SENDER}`,
   });
   await expect(async () => {
-    await page.goto("/?tab=needs_reply");
+    await page.goto("/?tab=all");
     await expect(open).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await open.click();
