@@ -1,42 +1,40 @@
-import type { ThreadPage } from "@avazal/schema/chat/api/read";
-import { memberName, memberSpeaker } from "@/chat/directory/chat-directory";
-import { ChatAvatar } from "@/components/chat/members/chat-avatar";
-import { PreviewText } from "@/components/chat/rich/inline/preview-text";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { speakerOf } from "@/chat/directory/chat-directory";
+import { MessageRef } from "@/components/chat/message-ref/message-ref";
+import { RichTextView } from "@/components/chat/rich-text";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { useTasks } from "@/components/tasks/tasks-context";
-import { formatTaskDate, isoDayOf } from "@/tasks/cells/task-date";
 
 export function MessagePreviewBody({
-  channel,
-  thread,
+  conversation,
+  message,
 }: {
-  readonly channel: string;
-  readonly thread: ThreadPage;
+  readonly conversation: Conversation | undefined;
+  readonly message: ChatMessage | undefined;
 }) {
   const { members } = useChatDirectory();
-  const { today } = useTasks("today");
-  const message = thread.root;
-  const author =
-    message.author._tag === "Member" ? message.author.memberId : null;
+  if (conversation === undefined) {
+    return <MessageRef.Notice reason="private" size="compact" />;
+  }
+  if (message === undefined || message.deletedAt !== null) {
+    return <MessageRef.Notice reason="deleted" size="compact" />;
+  }
   return (
-    <div className="flex w-70 flex-col gap-1 px-2.75 py-2.25">
-      <div className="flex items-center gap-1.5">
-        {author === null ? null : (
-          <ChatAvatar size="xs" speaker={memberSpeaker(members, author)} />
-        )}
-        <span className="font-semibold text-ink text-xs leading-4">
-          {author === null ? "Slack" : memberName(members, author)}
-        </span>
-        <span className="text-ink-faint text-xs leading-4">
-          {`${formatTaskDate(isoDayOf(message.sentAt), today)} in #${channel}`}
-        </span>
-      </div>
-      <p className="line-clamp-3 text-ink-body text-label leading-4.5">
-        <PreviewText content={message.content} />
-      </p>
-      <span className="text-ink-faint text-xs leading-4">
-        Go to message · ⌘ click for a new tab
-      </span>
-    </div>
+    <MessageRef
+      className="inset-ring-0 w-96 max-w-full bg-transparent"
+      size="compact"
+    >
+      <MessageRef.Content>
+        <MessageRef.Header
+          conversation={conversation}
+          openable={false}
+          sentAt={message.sentAt}
+          speaker={speakerOf(message.author, members)}
+        />
+        <MessageRef.Body>
+          <RichTextView content={message.content} />
+        </MessageRef.Body>
+      </MessageRef.Content>
+    </MessageRef>
   );
 }
