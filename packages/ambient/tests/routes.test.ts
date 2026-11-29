@@ -285,7 +285,7 @@ describe("schedule posting", () => {
       rostersOf(publicEng)
     );
     expect(effects(result.routes)).toEqual(["draft"]);
-    expect(reasons(result.routes)).toEqual([hidden("ghost")]);
+    expect(reasons(result.routes)).toEqual([{ _tag: "UnknownPlace" }]);
     expect(result.preapproved).toEqual([]);
   });
 
@@ -358,7 +358,8 @@ describe("message rules", () => {
     expect(effects(result.routes)).toEqual(["draft"]);
     expect(reasons(result.routes)).toEqual([hidden("leads")]);
     expect(result.preapproved).toEqual([]);
-    expect(result.places).toEqual([cid("leads")]);
+    expect(result.places).toEqual([]);
+    expect(result.reads).toEqual([cid("leads")]);
   });
 
   test("RD-08 a public internal source into a public channel posts", () => {
@@ -368,7 +369,8 @@ describe("message rules", () => {
       rostersOf(publicSupport, publicGeneral)
     );
     expect(effects(result.routes)).toEqual(["post"]);
-    expect(result.places).toEqual([cid("support"), cid("general")]);
+    expect(result.places).toEqual([cid("general")]);
+    expect(result.reads).toEqual([cid("support")]);
     expect(result.preapproved).toEqual(["messages_send"]);
   });
 
@@ -391,7 +393,7 @@ describe("message rules", () => {
     expect(reasons(result.routes)).toEqual([null]);
   });
 
-  test("a run with nothing pre-approved has preapproved empty and keeps its source place", () => {
+  test("a run with nothing pre-approved reads its source but has no place to send", () => {
     const result = approve(
       triggerOf(messageWhen(), AVAZAL, thread("draft")),
       "support",
@@ -399,7 +401,8 @@ describe("message rules", () => {
     );
     expect(result.preapproved).toEqual([]);
     expect(effects(result.routes)).toEqual(["draft"]);
-    expect(result.places).toEqual([cid("support")]);
+    expect(result.places).toEqual([]);
+    expect(result.reads).toEqual([cid("support")]);
   });
 
   test("a trigger with no routes pre-approves nothing", () => {
@@ -422,7 +425,7 @@ describe("message rules", () => {
     expect(effects(connected.routes)).toEqual(["ask"]);
     expect(reasons(connected.routes)).toEqual([{ _tag: "SharedNeedsAvazal" }]);
     expect(connected.preapproved).toEqual([]);
-    expect(connected.places).toEqual([cid("support")]);
+    expect(connected.places).toEqual([]);
   });
 
   test("a trigger whose key was disconnected asks like a connected agent", () => {
@@ -505,6 +508,66 @@ describe("message rules", () => {
     expect(effects(result.routes)).toEqual(["dropped"]);
   });
 
+  test("LK-01 a connected agent asked to post in a shared thread can't send there through a channel post", () => {
+    const eng = place("eng", "private", people("a"));
+    const result = approve(
+      triggerOf(
+        messageWhen(),
+        CONNECTED,
+        thread("post"),
+        channel("eng", "post")
+      ),
+      "support",
+      rostersOf(sharedSupport, eng)
+    );
+    expect(effects(result.routes)).toEqual(["ask", "post"]);
+    expect(result.preapproved).toEqual(["messages_send"]);
+    expect(result.places).toEqual([cid("eng")]);
+    expect(result.reads).toEqual([cid("support")]);
+  });
+
+  test("LK-01 a channel post alone never opens the shared source to sends", () => {
+    const customerGroup = place("support", "group", [
+      member("a"),
+      member("c", { orgExternalId: "T_cust" }),
+    ]);
+    const result = approve(
+      triggerOf(messageWhen(), CONNECTED, channel("eng", "post")),
+      "support",
+      rostersOf(customerGroup, place("eng", "private", people("a")))
+    );
+    expect(result.preapproved).toEqual(["messages_send"]);
+    expect(result.places).not.toContain(cid("support"));
+  });
+
+  test("a Thread post into a source with no roster fails closed to a draft", () => {
+    const result = approve(
+      triggerOf(messageWhen(), CONNECTED, thread("post")),
+      "support",
+      rostersOf()
+    );
+    expect(effects(result.routes)).toEqual(["draft"]);
+    expect(reasons(result.routes)).toEqual([{ _tag: "UnknownPlace" }]);
+    expect(result.places).toEqual([]);
+    expect(result.preapproved).toEqual([]);
+  });
+
+  test("Thread draft beside a channel post never pre-approves a send to the source", () => {
+    const result = approve(
+      triggerOf(
+        messageWhen(),
+        AVAZAL,
+        thread("draft"),
+        channel("general", "post")
+      ),
+      "support",
+      rostersOf(publicSupport, place("general", "channel", people("a")))
+    );
+    expect(effects(result.routes)).toEqual(["draft", "post"]);
+    expect(result.places).toEqual([cid("general")]);
+    expect(result.reads).toEqual([cid("support")]);
+  });
+
   test("places are deduplicated when the thread and a channel post share a conversation", () => {
     const result = approve(
       triggerOf(
@@ -519,13 +582,13 @@ describe("message rules", () => {
     expect(result.places).toEqual([cid("support")]);
   });
 
-  test("a Message rule declares no reads", () => {
+  test("a Message rule reads only its source", () => {
     const result = approve(
       triggerOf(messageWhen(), AVAZAL, channel("general", "post")),
       "support",
       rostersOf(publicSupport, publicGeneral)
     );
-    expect(result.reads).toEqual([]);
+    expect(result.reads).toEqual([cid("support")]);
   });
 });
 
@@ -643,7 +706,8 @@ describe("list routes", () => {
       rostersOf(privateLeads, internalList)
     );
     expect(result.preapproved).toEqual([]);
-    expect(result.places).toEqual([cid("leads")]);
+    expect(result.places).toEqual([]);
+    expect(result.reads).toEqual([cid("leads")]);
   });
 });
 

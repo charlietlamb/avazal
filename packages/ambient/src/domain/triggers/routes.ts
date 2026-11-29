@@ -2,6 +2,8 @@ import type {
   ReportRoute,
   Trigger,
 } from "@avazal/schema/ambient/triggers/trigger";
+import { Array as Arr } from "effect";
+import { authorKindOf } from "./facts";
 
 export type PlaceKind = "channel" | "private" | "group" | "dm" | "self";
 
@@ -31,6 +33,7 @@ export interface Fire {
 
 export type Downgrade =
   | { readonly _tag: "HiddenRead"; readonly conversationId: string }
+  | { readonly _tag: "UnknownPlace" }
   | { readonly _tag: "SharedNeedsAvazal" }
   | { readonly _tag: "SharedList" }
   | { readonly _tag: "NoThread" };
@@ -64,9 +67,19 @@ const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 const unique = <T>(items: readonly T[]) => [...new Set(items)];
 
+const OUTSIDERS: readonly string[] = ["guest", "external"];
+
 const isForeign = (member: RosterMember, homeOrg: string) =>
-  member.isGuest ||
-  (member.orgExternalId !== null && member.orgExternalId !== homeOrg);
+  OUTSIDERS.includes(
+    authorKindOf({
+      appExternalId: null,
+      authorExternalId: member.id,
+      homeOrg,
+      isGuest: member.isGuest,
+      memberKind: null,
+      orgExternalId: member.orgExternalId,
+    })
+  );
 
 const isShared = (place: Place, homeOrg: string) =>
   place.shared !== "none" ||
@@ -103,13 +116,19 @@ const canSeeId = (rosters: Rosters, read: string, destination: string) => {
   return from !== undefined && to !== undefined && canSee(from, to, rosters);
 };
 
-const firstHidden = (
+const hiddenFrom = (
   rosters: Rosters,
   reads: readonly string[],
   destination: string
-) =>
-  reads.find((read) => !canSeeId(rosters, read, destination)) ??
-  (rosters.places.has(destination) ? undefined : destination);
+): Downgrade | undefined => {
+  if (!rosters.places.has(destination)) {
+    return { _tag: "UnknownPlace" };
+  }
+  const hidden = reads.find((read) => !canSeeId(rosters, read, destination));
+  return hidden === undefined
+    ? undefined
+    : { _tag: "HiddenRead", conversationId: hidden };
+};
 
 const effective = (
   route: ReportRoute,
@@ -136,11 +155,6 @@ const listReads = (setting: Setting) =>
 const mustAsk = ({ agent, rosters }: Setting, destination: string) =>
   agent?._tag !== "Avazal" && isSharedId(rosters, destination);
 
-const hiddenReadFor = (conversationId: string): Downgrade => ({
-  _tag: "HiddenRead",
-  conversationId,
-});
-
 const threadRoute = (
   route: Extract<ReportRoute, { readonly _tag: "Thread" }>,
   setting: Setting
@@ -150,6 +164,9 @@ const threadRoute = (
   }
   if (route.mode === "draft") {
     return effective(route, "draft");
+  }
+  if (!setting.rosters.places.has(setting.source)) {
+    return effective(route, "draft", { _tag: "UnknownPlace" });
   }
   return mustAsk(setting, setting.source)
     ? effective(route, "ask", { _tag: "SharedNeedsAvazal" })
@@ -163,13 +180,13 @@ const channelRoute = (
   if (route.mode === "draft") {
     return effective(route, "draft");
   }
-  const hidden = firstHidden(
+  const hidden = hiddenFrom(
     setting.rosters,
     postReads(setting),
     route.conversationId
   );
   if (hidden !== undefined) {
-    return effective(route, "draft", hiddenReadFor(hidden));
+    return effective(route, "draft", hidden);
   }
   return mustAsk(setting, route.conversationId)
     ? effective(route, "ask", { _tag: "SharedNeedsAvazal" })
@@ -183,14 +200,14 @@ const listRoute = (
   if (isSharedId(setting.rosters, route.conversationId)) {
     return effective(route, "dropped", { _tag: "SharedList" });
   }
-  const hidden = firstHidden(
+  const hidden = hiddenFrom(
     setting.rosters,
     listReads(setting),
     route.conversationId
   );
   return hidden === undefined
     ? effective(route, "list")
-    : effective(route, "dropped", hiddenReadFor(hidden));
+    : effective(route, "dropped", hidden);
 };
 
 const effectiveRoute = (route: ReportRoute, setting: Setting) => {
@@ -206,10 +223,16 @@ const effectiveRoute = (route: ReportRoute, setting: Setting) => {
   }
 };
 
-const channelPostPlaces = (routes: readonly EffectiveRoute[]) =>
-  routes.flatMap(({ effect, route }) =>
-    effect === "post" && route._tag === "Channel" ? [route.conversationId] : []
-  );
+const postPlaces = (routes: readonly EffectiveRoute[], source: string | null) =>
+  routes.flatMap(({ effect, route }) => {
+    if (effect !== "post") {
+      return [];
+    }
+    if (route._tag === "Channel") {
+      return [route.conversationId];
+    }
+    return route._tag === "Thread" && source !== null ? [source] : [];
+  });
 
 const destinationsOf = (routes: readonly EffectiveRoute[]) =>
   routes.flatMap(({ effect, route }) =>
@@ -232,20 +255,18 @@ export const approvalsFor = (
   const routes = trigger.routes.map((route) => effectiveRoute(route, setting));
   const destinations = destinationsOf(routes);
   return {
-    places: unique([
-      ...(fire.source === null ? [] : [fire.source]),
-      ...channelPostPlaces(routes),
-    ]),
+    places: unique(postPlaces(routes, fire.source)),
     preapproved: routes.some(({ effect }) => effect === "post")
       ? ["messages_send"]
       : [],
-    reads: unique(
-      declaredReads(trigger.when).filter((read) =>
+    reads: unique([
+      ...sourceReads(setting),
+      ...declaredReads(trigger.when).filter((read) =>
         destinations.every((destination) =>
           canSeeId(rosters, read, destination)
         )
-      )
-    ),
+      ),
+    ]),
     routes,
   };
 };
@@ -271,14 +292,17 @@ const firstLine = (report: string) =>
 const codePointsIn = (text: string) => Array.from(text).length;
 
 export const listRowTitle = (report: string) => {
-  let title = "";
-  let used = 0;
-  for (const { segment } of GRAPHEMES.segment(firstLine(report))) {
-    used += codePointsIn(segment);
-    if (used > TITLE_CODE_POINTS) {
-      break;
-    }
-    title += segment;
-  }
-  return title;
+  const segments = Array.from(
+    GRAPHEMES.segment(firstLine(report)),
+    ({ segment }) => segment
+  );
+  const ends = Arr.scan(
+    segments,
+    0,
+    (used, segment) => used + codePointsIn(segment)
+  ).slice(1);
+  return Arr.takeWhile(
+    segments,
+    (_, index) => (ends[index] ?? Number.POSITIVE_INFINITY) <= TITLE_CODE_POINTS
+  ).join("");
 };

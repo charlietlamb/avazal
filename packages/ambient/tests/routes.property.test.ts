@@ -279,7 +279,7 @@ describe("approvalsFor invariants", () => {
     );
   });
 
-  test("every place is the source or a Channel post and every Channel post is a place", () => {
+  test("places are exactly the effective post targets, and a connected agent never has a shared one", () => {
     assertProperty(
       FastCheck.property(
         world,
@@ -290,19 +290,26 @@ describe("approvalsFor invariants", () => {
             { source },
             rostersOf(placesOf(entries))
           );
-          const channelPosts = result.routes.flatMap(
-            ({ effect, route: entry }) =>
-              effect === "post" && entry._tag === "Channel"
-                ? [String(entry.conversationId)]
-                : []
+          const postTargets = result.routes.flatMap(
+            ({ effect, route: entry }) => {
+              if (effect !== "post") {
+                return [];
+              }
+              if (entry._tag === "Channel") {
+                return [String(entry.conversationId)];
+              }
+              return entry._tag === "Thread" && source !== null ? [source] : [];
+            }
           );
-          for (const entry of result.places) {
-            expect(entry === source || channelPosts.includes(entry)).toBe(true);
+          expect([...result.places].sort()).toEqual(
+            [...new Set(postTargets)].sort()
+          );
+          if (who?._tag !== "Avazal") {
+            for (const entry of result.places) {
+              const target = specNamed(entries, entry);
+              expect(target !== undefined && !sharedOracle(target)).toBe(true);
+            }
           }
-          for (const entry of channelPosts) {
-            expect(result.places).toContain(entry);
-          }
-          expect(new Set(result.places).size).toBe(result.places.length);
         }
       )
     );
@@ -356,7 +363,7 @@ describe("approvalsFor invariants", () => {
             }
           }
           for (const read of result.reads) {
-            expect(declared).toContain(read);
+            expect(reads).toContain(read);
           }
         }
       )
