@@ -1,10 +1,9 @@
 import { OrganizationSettings } from "@avazal/auth/organizations/organization-settings";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
-import { HttpApiBuilder, HttpApiError } from "@effect/platform";
+import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
-
-const forbidden = () => new HttpApiError.Forbidden();
+import { forbidden } from "../../http/api-errors";
 
 export const OrganizationApiLive = HttpApiBuilder.group(
   AvazalApi,
