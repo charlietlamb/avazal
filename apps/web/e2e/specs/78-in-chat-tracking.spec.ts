@@ -248,8 +248,8 @@ for (const theme of THEMES) {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracking = await fakeTracking(page);
     const ask = await openAsk(page);
-    const steps = stepsFor(await startRun(page, ask));
-    for (const [index, step] of steps.entries()) {
+    const runId = await startRun(page, ask);
+    for (const [index, step] of stepsFor(runId).entries()) {
       tracking.rows = [rowOf(ask, step.row)];
       await nudge(page, `tracking shot ${index} ${Date.now()}`);
       await expectPill(page, ask, step.kind, step.label);
@@ -257,12 +257,16 @@ for (const theme of THEMES) {
       await shoot(article(page, ask), `in-chat-${index}-${step.kind}-${theme}`);
     }
     await shoot(page, `in-chat-told-page-${theme}`);
+    await page.request.post(`/v1/agents/runs/${runId}/answers`, {
+      data: { questionId: "q0", answer: "Yes" },
+    });
     tracking.rows = [
       rowOf(ask, {
         stage: "shipped",
         pullRequest: { ...PULL, merged: true },
         mine: true,
         draft: { draftId: "drf_e2e" },
+        runId,
       }),
     ];
     await page.reload();
