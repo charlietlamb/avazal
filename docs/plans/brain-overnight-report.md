@@ -2,9 +2,9 @@
 
 Kept current by L7 on every merge into `brain` (plan §8). The coordinator turns it into the owner's morning report. H0 = 2026-11-28T23:45Z.
 
-brain @ b8d075384 (after #867) · final PR — (not opened yet)
+brain @ ea3eaafe5 (after #853) · final PR — (not opened yet)
 
-L7d rebuilt the unit tables on b8d075384 from `git log origin/brain` and `gh pr list --base brain --state all`. Every PR merged through the steward's §1 gate. Where Checks says "§1 gate", the counts are in that PR's body and L7 didn't re-run them.
+L7d rebuilt the unit tables on ea3eaafe5 from `git log origin/brain` and `gh pr list --base brain --state all`. Every PR merged through the steward's §1 gate. Where Checks says "§1 gate", the counts are in that PR's body and L7 didn't re-run them.
 
 ## Landed
 
@@ -95,8 +95,10 @@ L7d rebuilt the unit tables on b8d075384 from `git log origin/brain` and `gh pr 
 | A5b describe box (`261-2`) | W4 | #847 | 586bae00c | L6 | H19.5 | §1 gate | describe box above the Triggers table |
 | A2.1 grants and events tables | W4 | #841 | 90dd93801 | L0b | H19.5 | §1 gate | migrations `0110_tenant_keys`, `0111_access_grants`; renumbered by the main sync (BD-041) |
 | A1.4 chat policy | W4 | #855 | e90296dd6 | L1b | H19.5 | §1 gate | one cached audience per stream; closes BD-033 |
-| L8 fuzz: security and integrity | W4 | #862 | f4c85d66b | L8 | H19.5 | §1 gate | files BD-042–BD-059 |
+| L8 fuzz: security and integrity | W4 | #862 | f4c85d66b | L8 | H19.5 | §1 gate | files BD-042–BD-060 |
 | L8 fuzz: domain properties | W4 | #867 | b8d075384 | L8 | H19.5 | §1 gate | trigger matching, routes, schedule slots, admit, reactions, Slack blocks and inbound, injection |
+| LR-10 route outside the owner's conversations | W3 | #851 | 0c6c78ea8 | L4 | H19.6 | §1 gate | with #846, closes BD-039 |
+| A4 `AccessLog` | W4 | #853 | ea3eaafe5 | L0b | H19.6 | §1 gate | grant, revoke and first-open events, history, one-year retention (`prune-access-events`) |
 
 ## Not landed yet
 
@@ -104,16 +106,14 @@ L7d rebuilt the unit tables on b8d075384 from `git log origin/brain` and `gh pr 
 |---|---|---|---|
 | S4b Home, welcome DM, Home settings, unfurl service | W2 | building (L2c) | BD-032 |
 | Main sync (renumbered migrations, `connection_id`) | — | building on `brain-l0/sync-main` (L0s) | BD-041 |
-| LR-10 route-membership check | W3 | #851 (L4), approved, queued; LR-09 landed in #846 | fixes BD-039 |
 | A5b DM describe | W4 | #854 (L2b), in review | — |
-| A4 `AccessLog` | W4 | #853 (L0b), in review; #841 landed | — |
 | A2.2 `AccessApi`, `SharedChanged` | W4 | not opened | A2.1 (plan order) |
 | A2.3 share dialog | W4 | #839 (L5), draft | A2.2 |
 | A3.2 `PrincipalAuthentication` | W4 | #857 (L1c), in review | — |
 | S9b and S9d | W4 | pages #842 (L5), draft; backend L1c | A3.2 |
 | S9c `viewed` | W4 | queued | A4 |
 | Draft Edit modal, live agent picker | W2 | assigned to L2b, starts after #854 | BD-035, BD-036 |
-| Per-viewer priority, enqueue-only `TriggerMatches` | W1 (A1) | #868 (L4), stacked on #851, in review | fixes BD-037, BD-038 |
+| Per-viewer priority, enqueue-only `TriggerMatches` | W1 (A1) | #868 (L4), in review | fixes BD-037, BD-038 |
 
 ## Open
 
@@ -126,7 +126,7 @@ Findings from the evaluator (E, `thr_2770efa313c04a69a1d142e35142e8ec`) on `brai
 | BD-036 (E B3) | P2 | L2b, after #854 | The live agent picker is the `AssistantPicksNone` stub, so Pick agent lists no agents (`brain-l2.ts:23`) | open |
 | BD-037 (E B4) | P2 | L4 | Trigger priority conditions never match: `subjectOf` passes `priority: []` (`packages/ambient/src/domain/triggers/match.ts:73-74`), with no per-viewer `priorityOf` | fixed by #868, in review |
 | BD-038 (E B5) | P2 | L4 | `TriggerMatches` fires inline instead of enqueueing `FireTrigger`, so a fire that fails is lost | fixed by #868, in review |
-| BD-039 (E B6) | P1 | L4 | `Triggers.create/update` skip the route-membership check (triggers-v2.md:81) | #846 landed (d1a9480b8); #851 approved and queued |
+| BD-039 (E B6) | P1 | L4 | `Triggers.create/update` skip the route-membership check (triggers-v2.md:81) | fixed in #846 (d1a9480b8) + #851 (0c6c78ea8), closed |
 | BD-040 | P3 | L6b | `62-triggers:119` Suggested case is still `test.fixme`, though #774 landed | fixed by #881, in review |
 | BD-041 | P1 | L0s | `brain` and `main` both number migrations 0107–0109 | building on `brain-l0/sync-main` |
 | BD-061 | P1 | steward | `brain` ddca3da23 failed the `apps/server` typecheck: #836 imports `@avazal/access`, which #845 removed from `apps/server/package.json` | fixed in #880 (5e4c23031), closed; red 18:25Z–18:42Z |
@@ -185,7 +185,7 @@ Web chat fuzz (`22-chat-fuzz`, 40 steps per seed, bdda083 with #801): seeds 4–
 
 ## Defects
 
-Open P0 0 · P1 2 (BD-039, L4: `Triggers.create/update` skip the route-membership check; #846 landed, #851 queued. BD-041, L0s: `brain` and `main` both number migrations 0107–0109; the main sync renumbers them) · P2 13 (BD-003, owner. BD-015 and BD-016, coordinator to assign: two mail e2e specs that also fail on `main`. BD-017, L2: `40-slack-agent-runs` expects the pre-#637 "Claude" name, also on `main`. BD-019, L2: the quarantined chat-surfaces integration file fails 5 cases on stale link and list shapes. BD-023, L6: ⌘1 or the Home tile before the chat sidebar loads goes to a bare `/chat`. BD-024, L6 to confirm: five desktop `06-chat` tests fail or flake on plain brain on Linux. BD-025, coordinator to assign: inbox thread warmup makes the image proxy fetch a hostile mail's stripped iframe URL, also on `main`. BD-032, L2c: App Home, the welcome DM and link unfurls do nothing end to end. BD-035, L2b: a draft's Edit button opens nothing. BD-036, L2b: the live agent picker is a stub with no agents. BD-037, L4: trigger priority conditions never match; fix in #868. BD-038, L4: a matched fire runs inline, so a failed fire is lost; fix in #868) · P3 5 (BD-022, L3: the drafts `claim_beside_gap` check misses colon, other-phrasing and non-English inclusion claims. BD-027, L3: the drafts two-clean-runs eval streak is still owed after #798. BD-029, unassigned until the coordinator routes it: Triggers editor chips and the in-chat tracking pill are smaller than boards `2MR-2` and `PW-2`. BD-031, L5: the Owed count sits at the far right and times use the long form, against board `9Y-2`; #856 fixed the chip radius. BD-040, L6b: `62-triggers`' Suggested case is still `test.fixme`; fix in #881) · L8's fuzz defects BD-042–BD-060, BD-062 and BD-063 (owners L9a, L9b, L8 and L6b) land with L8's PRs (#862 and #867 have landed) and aren't counted here · fixed overnight 20 (BD-033 in #855, BD-061 in #880, BD-034 in #849, BD-026 in #814, BD-030 in #821, BD-028 in #819, BD-014 in #800, BD-018 in #799, BD-020 in #801, BD-021 in #807, BD-013 in #794. BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-011, BD-012; BD-011 is still on `main`, which is left untouched); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
+Open P0 0 · P1 1 (BD-041, L0s: `brain` and `main` both number migrations 0107–0109; the main sync renumbers them) · P2 13 (BD-003, owner. BD-015 and BD-016, coordinator to assign: two mail e2e specs that also fail on `main`. BD-017, L2: `40-slack-agent-runs` expects the pre-#637 "Claude" name, also on `main`. BD-019, L2: the quarantined chat-surfaces integration file fails 5 cases on stale link and list shapes. BD-023, L6: ⌘1 or the Home tile before the chat sidebar loads goes to a bare `/chat`. BD-024, L6 to confirm: five desktop `06-chat` tests fail or flake on plain brain on Linux. BD-025, coordinator to assign: inbox thread warmup makes the image proxy fetch a hostile mail's stripped iframe URL, also on `main`. BD-032, L2c: App Home, the welcome DM and link unfurls do nothing end to end. BD-035, L2b: a draft's Edit button opens nothing. BD-036, L2b: the live agent picker is a stub with no agents. BD-037, L4: trigger priority conditions never match; fix in #868. BD-038, L4: a matched fire runs inline, so a failed fire is lost; fix in #868) · P3 5 (BD-022, L3: the drafts `claim_beside_gap` check misses colon, other-phrasing and non-English inclusion claims. BD-027, L3: the drafts two-clean-runs eval streak is still owed after #798. BD-029, unassigned until the coordinator routes it: Triggers editor chips and the in-chat tracking pill are smaller than boards `2MR-2` and `PW-2`. BD-031, L5: the Owed count sits at the far right and times use the long form, against board `9Y-2`; #856 fixed the chip radius. BD-040, L6b: `62-triggers`' Suggested case is still `test.fixme`; fix in #881) · L8's fuzz defects BD-042–BD-060, BD-062 and BD-063 (owners L9a, L9b, L8 and L6b) land with L8's PRs (#862 and #867 have landed) and aren't counted here · fixed overnight 21 (BD-039 in #846 and #851, BD-033 in #855, BD-061 in #880, BD-034 in #849, BD-026 in #814, BD-030 in #821, BD-028 in #819, BD-014 in #800, BD-018 in #799, BD-020 in #801, BD-021 in #807, BD-013 in #794. BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-011, BD-012; BD-011 is still on `main`, which is left untouched); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
 
 ## Screenshots
 
@@ -218,7 +218,7 @@ Nothing has been deployed. Work through these, in this order, before the API dep
 2. **`AVAZAL_APP_ORIGIN` (#777).** Set it for staging and preview. `deliver-notice.ts` defaults to `https://www.avazal.com`, so outside production every notice link would otherwise point at production.
 3. **Trigger-tick schedule (#804).** The deploy creates the `${APP}-trigger-tick` EventBridge schedule (`infra/server.sh:542`). It runs `rate(1 minute)` and sends `TriggerTick` to the jobs queue on message group `trigger-tick`. Until it exists, scheduled triggers and the #821 resend never run in production, so confirm it after the deploy.
 4. **The #821 resend backlog.** From the first tick, the sweep re-queues every Notify receipt from the past 24 hours that has no `dmTs` and isn't undone, because rows stored before #821 have no `queuedAt`. It takes at most 100 receipts a tick (`RESEND_CHUNK`, so 100 a minute), and delivery re-checks each recipient's DM setting, so people with DMs off get nothing. Count those rows first: a backlog of N drains in about N/100 minutes, and up to a day of old notices arrives as a burst.
-5. **Prune-access-events schedule (#853, once merged).** The deploy creates `${APP}-prune-access-events` at `rate(1 day)` in `infra/server.sh`, next to `sweep-keys`. It sends `PruneAccessEvents`, which deletes `access_events` rows older than 365 days in batches of 1,000. Confirm it after the deploy.
+5. **Prune-access-events schedule (#853).** The deploy creates `${APP}-prune-access-events` at `rate(1 day)` in `infra/server.sh`, next to `sweep-keys`. It sends `PruneAccessEvents` on message group `access:schedules`, which deletes `access_events` rows older than 365 days in batches of 1,000. If it fires before the new worker runs, the old worker logs the job as undecodable and drops it, which is harmless. Confirm it after the deploy.
 6. **Slack manifest.** Apply `infra/slack/manifest.prod.yml` (S1, #761) to the production Slack app: App Home tab, `unfurl_domains`, `links:read`/`links:write`, `im:history`, and the `app_home_opened` bot event. Until it's applied, Home, unfurls and DM describe do nothing in production. Apply `infra/slack/manifest.dev.yml` to the dev app too (BD-003), so real-Slack Home, modal and unfurl checks can run.
 7. **Autumn features.** Create `assistant` and `triggers` (§9 Q7). Both features stay dark until they exist.
 

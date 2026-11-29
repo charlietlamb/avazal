@@ -538,6 +538,7 @@ main() {
   ensure_schedule "${APP}-extend-calendar-window" "rate(1 day)" ExtendCalendarWindow "$queue_arn_value" "$scheduler_role_arn"
   retire_schedule "${APP}-release-expired-holds"
   ensure_schedule "${APP}-sweep-keys" "rate(1 day)" SweepKeys "$queue_arn_value" "$scheduler_role_arn"
+  ensure_schedule "${APP}-prune-access-events" "rate(1 day)" PruneAccessEvents "$queue_arn_value" "$scheduler_role_arn" access:schedules
   ensure_schedule "${APP}-chat-sweep" "rate(5 minutes)" ChatSweep "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-trigger-tick" "rate(1 minute)" TriggerTick "$queue_arn_value" "$scheduler_role_arn" trigger-tick
 

@@ -123,10 +123,22 @@ export const requireWrite = (
     ? Effect.void
     : Effect.fail(new HttpApiError.Forbidden());
 
-const listConversations = ({ routes = [] }: TriggerDraft) =>
-  routes.flatMap((route) =>
-    route._tag === "List" ? [route.conversationId] : []
+const routePlaces = ({ routes = [] }: TriggerDraft) => {
+  const placed = routes.flatMap((route) =>
+    route._tag === "Thread" ? [] : [route]
   );
+  return {
+    all: placed.map(({ conversationId }) => conversationId),
+    lists: placed.flatMap((route) =>
+      route._tag === "List" ? [route.conversationId] : []
+    ),
+    owned: placed.flatMap((route) =>
+      route._tag === "List" || route.mode === "post"
+        ? [route.conversationId]
+        : []
+    ),
+  };
+};
 
 export const TriggersLive = Layer.effect(
   Triggers,
@@ -140,14 +152,27 @@ export const TriggersLive = Layer.effect(
     const describeLimit = yield* DescribeRateLimit;
     const rosters = yield* TriggerRosters;
 
-    const requireInternalLists = Effect.fn("Triggers.requireInternalLists")(
-      function* (member: Member, draft: TriggerDraft) {
-        const ids = listConversations(draft);
-        if (ids.length === 0) {
+    const requireRoutePlaces = Effect.fn("Triggers.requireRoutePlaces")(
+      function* (member: Member, ownerId: string, draft: TriggerDraft) {
+        const { all, lists, owned } = routePlaces(draft);
+        if (all.length === 0) {
           return;
         }
-        const loaded = yield* rosters.load(member.organizationId, ids);
-        if (ids.some((id) => isSharedId(loaded, id))) {
+        const { loaded, joined } = yield* Effect.all(
+          {
+            loaded: rosters.load(member.organizationId, all),
+            joined: rosters.joined(
+              { organizationId: member.organizationId, userId: ownerId },
+              owned
+            ),
+          },
+          { concurrency: "unbounded" }
+        );
+        if (
+          !all.every((id) => loaded.places.has(id)) ||
+          lists.some((id) => isSharedId(loaded, id)) ||
+          !owned.every((id) => joined.has(id))
+        ) {
           return yield* new HttpApiError.Forbidden();
         }
       }
@@ -199,7 +224,7 @@ export const TriggersLive = Layer.effect(
     ) {
       yield* requireAvailable(draft);
       yield* requireWrite(member, draft.scope, member.userId);
-      yield* requireInternalLists(member, draft);
+      yield* requireRoutePlaces(member, member.userId, draft);
       yield* requireAgent(member, draft.scope, pickOf(draft.agent));
       if ((yield* store.count(member.organizationId)) >= limit) {
         return yield* new TriggerLimit({
@@ -223,7 +248,7 @@ export const TriggersLive = Layer.effect(
       yield* requireAvailable(draft);
       const existing = yield* writable(member, id);
       yield* requireWrite(member, draft.scope, existing.ownerId);
-      yield* requireInternalLists(member, draft);
+      yield* requireRoutePlaces(member, existing.ownerId, draft);
       yield* requireAgent(member, draft.scope, pickOf(draft.agent));
       const saved = yield* stored(
         store.update(
