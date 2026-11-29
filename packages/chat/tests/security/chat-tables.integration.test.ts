@@ -35,6 +35,7 @@ const CHAT_TABLES = [
   "chat_task_rows",
   "chat_task_views",
   "chat_thread_states",
+  "chat_tracking",
   "chat_usergroups",
   "chat_workspaces",
 ];
@@ -60,6 +61,8 @@ const tenantRows: Record<string, (org: string, user: string) => string> = {
     `INSERT INTO chat_memberships (account_id, conversation_id, organization_id) VALUES ('chac_a', 'chcv_a', '${org}')`,
   chat_thread_states: (org) =>
     `INSERT INTO chat_thread_states (account_id, conversation_id, root_message_id, organization_id, source) VALUES ('chac_a', 'chcv_a', '1.1', '${org}', 'avazal')`,
+  chat_tracking: (org) =>
+    `INSERT INTO chat_tracking (organization_id, conversation_id, message_id, workspace_id, state, source, opened_at, updated_at) VALUES ('${org}', 'chcv_a', '1.1', 'chws_a', 'open', 'reaction', now(), now())`,
   chat_activity_done: (org) =>
     `INSERT INTO chat_activity_done (account_id, conversation_id, message_id, organization_id, done_at) VALUES ('chac_a', 'chcv_a', '1.1', '${org}', now())`,
   chat_scheduled_metadata: (org) =>

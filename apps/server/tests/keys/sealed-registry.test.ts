@@ -6,6 +6,7 @@ import { SealedTablesRegistry } from "../../src/keys/repositories/sealed-registr
 const UNSEALED_BYTES = new Set([
   "data_keys.wrappedKey",
   "agent_identities.photo",
+  "ambient_labels.textHmac",
 ]);
 
 const registered = new Set(

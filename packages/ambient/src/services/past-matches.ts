@@ -6,7 +6,10 @@ import {
   type PastMatch,
   type PastMatchesQuery,
 } from "@avazal/schema/ambient/triggers/past-match";
-import { TriggerConditions } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  MessageWhen,
+  TriggerWhen,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
 import {
@@ -44,7 +47,7 @@ const DraftScan = Config.integer("TRIGGER_DRAFT_SCAN").pipe(
   Config.withDefault(500)
 );
 
-const sameWhen = Schema.equivalence(TriggerConditions);
+const sameWhen = Schema.equivalence(TriggerWhen);
 
 const notFound = () =>
   new TriggerNotFound({
@@ -77,7 +80,10 @@ export const PastMatchesLive = Layer.effect(
         (yield* Clock.currentTimeMillis) -
           Duration.toMillis(Duration.days(PAST_MATCH_DAYS))
       );
-      if (saved !== undefined && sameWhen(saved.when, when)) {
+      if (
+        saved !== undefined &&
+        sameWhen(saved.when, MessageWhen.make({ conditions: when }))
+      ) {
         const recorded = yield* store.recent(member, {
           since,
           limit: MAX_PAST_MATCHES,

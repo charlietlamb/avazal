@@ -14,7 +14,7 @@ import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces"
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTablesLive } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { brainLink, chatConversation } from "@avazal/db/schema";
+import { ambientReceipt, brainLink, chatConversation } from "@avazal/db/schema";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { ObjectRefs } from "@avazal/schema/refs/object-refs";
@@ -355,6 +355,46 @@ it.live(EffectsTestLive, 60_000)("ambient effects", (it) => {
         expect((yield* window()).map(({ title }) => title)).toEqual([
           "For you to see",
         ]);
+      })
+  );
+
+  it.effect(
+    "a notice stored with conversationId and messageId still reaches the recipient (BD-005)",
+    () =>
+      Effect.gen(function* () {
+        const { owner, maya, message } = yield* team("fx-legacy");
+        const db = yield* Database;
+        yield* Effect.promise(() =>
+          db.insert(ambientReceipt).values({
+            id: "arcp_legacy",
+            organizationId: owner.organizationId,
+            stepKey: "legacy-notice",
+            actorId: owner.userId,
+            recipientId: maya.userId,
+            effect: {
+              _tag: "Notify",
+              ...message,
+              who: maya.memberId,
+              template: "done",
+            },
+            subjectKey: "legacy",
+            targetRef: {
+              _tag: "Avazal",
+              id: message.conversationId,
+              message: message.messageId,
+              thread: null,
+            },
+            createdAt: new Date(),
+          })
+        );
+        const notices = yield* (yield* SentNotices).between(
+          { organizationId: maya.organizationId, userId: maya.userId },
+          new Date(0),
+          new Date(Date.now() + 1000)
+        );
+        expect(
+          notices.map(({ title, place }) => [title, place?.conversationId])
+        ).toEqual([["Done", message.conversationId]]);
       })
   );
 

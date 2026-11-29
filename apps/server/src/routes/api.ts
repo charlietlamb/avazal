@@ -11,6 +11,10 @@ import { serverTiming } from "../http/server-timing";
 import { makeMcpHandler } from "../public/mcp/mcp-handler";
 import { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
+import {
+  AccessRequestsApiLive,
+  PendingAuthenticationLive,
+} from "./access-requests";
 import { AgentCredentialsApiLive } from "./agents/credentials";
 import { AgentDecisionsApiLive } from "./agents/decisions";
 import { AgentIdentitiesApiLive } from "./agents/identities";
@@ -19,6 +23,7 @@ import { AgentPicturesApiLive } from "./agents/pictures";
 import { AgentRunsApiLive } from "./agents/runs";
 import { AmbientApiLive } from "./ambient/ambient";
 import { TriggersApiLive } from "./ambient/triggers";
+import { AssistantApiLive } from "./assistant/assistant";
 import { AuthenticationLive } from "./authentication";
 import { CalendarApiLive } from "./calendar";
 import { ChangeRequestsApiLive } from "./change-requests";
@@ -35,7 +40,12 @@ import { ChatSurfacesApiLive } from "./chat/surfaces";
 import { ChatWorkspacesApiLive } from "./chat/workspaces";
 import { ContactsApiLive } from "./contacts";
 import { DocumentsApiLive } from "./documents";
-import { CalendarAccessLive, GmailAccessLive } from "./feature-access";
+import {
+  AssistantAccessLive,
+  CalendarAccessLive,
+  GmailAccessLive,
+  TriggersAccessLive,
+} from "./feature-access";
 import { GithubWorkApiLive } from "./github-work";
 import { LinearApiLive } from "./linear";
 import { LinearConnectionApiLive } from "./linear-connection";
@@ -53,6 +63,11 @@ import { SchedulingApiLive } from "./scheduling";
 import { BillingApiLive } from "./settings/billing";
 import { MailSettingsApiLive } from "./settings/mail";
 import { OrganizationApiLive } from "./settings/organization";
+import {
+  SharedApiLive,
+  SharedListsApiLive,
+  SharedViewerLive,
+} from "./shared/shared";
 import { GithubWebhooksApiLive } from "./webhooks/github";
 import { WebhooksApiLive } from "./webhooks/google";
 import { LinearWebhooksApiLive } from "./webhooks/linear";
@@ -84,6 +99,10 @@ const GroupsLive = Layer.mergeAll(
   AgentDecisionsApiLive,
   TriggersApiLive,
   AmbientApiLive,
+  AssistantApiLive,
+  AccessRequestsApiLive,
+  SharedApiLive,
+  SharedListsApiLive,
   BillingApiLive,
   ChangeRequestsApiLive,
   WorkspaceFeaturesApiLive,
@@ -120,7 +139,15 @@ const ApiLive = Layer.mergeAll(
   HttpApiBuilder.api(AvazalApi).pipe(
     Layer.provide(GroupsLive),
     Layer.provide(
-      Layer.mergeAll(AuthenticationLive, GmailAccessLive, CalendarAccessLive)
+      Layer.mergeAll(
+        AuthenticationLive,
+        GmailAccessLive,
+        CalendarAccessLive,
+        AssistantAccessLive,
+        TriggersAccessLive,
+        PendingAuthenticationLive,
+        SharedViewerLive
+      )
     ),
     Layer.provide(WorkspaceFeaturesLive)
   ),

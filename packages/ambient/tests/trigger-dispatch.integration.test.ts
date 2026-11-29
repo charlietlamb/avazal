@@ -13,9 +13,10 @@ import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { agentCredential, agentRun, member, trigger } from "@avazal/db/schema";
 import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
-import type {
-  Trigger,
-  TriggerScope,
+import {
+  pickOf,
+  type Trigger,
+  type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -133,8 +134,13 @@ const setup = (slug: string, scope: TriggerScope = "team") =>
       triggers.create(admin, {
         name: "Support bugs",
         scope,
-        when: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-        agent: { credentialId: key.id, targetId: "demo" },
+        when: {
+          _tag: "Message",
+          conditions: [
+            { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+          ],
+        },
+        agent: { _tag: "Connected", credentialId: key.id, targetId: "demo" },
         prompt: "Find the cause and open a draft PR.",
       })
     );
@@ -365,7 +371,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
           targetId: "demo",
         });
         expect(moved.paused).toBeNull();
-        expect(moved.agent?.credentialId).toBe(fresh.id);
+        expect(pickOf(moved.agent)?.credentialId).toBe(fresh.id);
         yield* match(moved, post("dsp-reconnect-2"));
         expect(yield* runsOf(target)).toHaveLength(1);
       })
@@ -446,8 +452,17 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         triggers.create(person, {
           name: "Mine",
           scope: "personal",
-          when: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-          agent: { credentialId: key.id, targetId: "demo" },
+          when: {
+            _tag: "Message",
+            conditions: [
+              { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+            ],
+          },
+          agent: {
+            _tag: "Connected",
+            credentialId: key.id,
+            targetId: "demo",
+          },
           prompt: "Look into it.",
         })
       );

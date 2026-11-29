@@ -1,11 +1,12 @@
 import { Billing } from "@avazal/billing/ports/billing";
 import type { OrganizationId } from "@avazal/schema/principal";
 import {
+  FEATURES_OFF,
   FeatureOff,
   type WorkspaceFeature,
   type WorkspaceFeatures as WorkspaceFeatureFlags,
 } from "@avazal/schema/workspace-features";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Record } from "effect";
 
 export interface WorkspaceFeaturesShape {
   readonly current: (
@@ -37,10 +38,9 @@ export const WorkspaceFeaturesLive = Layer.effect(
 
     const current = (organizationId: OrganizationId) =>
       Effect.all(
-        {
-          gmail: enabled(organizationId, "gmail"),
-          calendar: enabled(organizationId, "calendar"),
-        },
+        Record.map(FEATURES_OFF, (_, feature) =>
+          enabled(organizationId, feature)
+        ),
         { concurrency: "unbounded" }
       ).pipe(
         Effect.withSpan("WorkspaceFeatures.current"),

@@ -1,0 +1,97 @@
+import {
+  HttpApiEndpoint,
+  HttpApiError,
+  HttpApiGroup,
+  HttpApiMiddleware,
+} from "@effect/platform";
+import { Context, type Option, Schema } from "effect";
+import { ChatRejected } from "../chat/api/chat";
+import { ConversationId, ExternalId } from "../chat/ids";
+import { Authentication, type Member } from "../principal";
+import { Task, TaskCreate, TaskSource, TaskValueUpdate } from "../tasks/tasks";
+
+export const SharedCard = Schema.Struct({
+  state: Schema.Literal("sign_in", "denied", "request", "gone"),
+  workspaceName: Schema.optional(Schema.String),
+  kind: Schema.optional(Schema.Literal("list", "item")),
+  sharerName: Schema.optional(Schema.String),
+  source: Schema.optional(
+    Schema.Union(
+      Schema.TaggedStruct("Channel", { name: Schema.String }),
+      Schema.TaggedStruct("Private", {})
+    )
+  ),
+});
+export type SharedCard = typeof SharedCard.Type;
+
+const SharedFrame = {
+  conversationId: ConversationId,
+  conversationName: Schema.String,
+  workspaceName: Schema.String,
+  sharerName: Schema.optional(Schema.String),
+};
+
+export const SharedObject = Schema.Union(
+  Schema.TaggedStruct("List", {
+    ...SharedFrame,
+    fileId: ExternalId,
+    title: Schema.String,
+  }),
+  Schema.TaggedStruct("Item", {
+    ...SharedFrame,
+    fileId: ExternalId,
+    itemId: ExternalId,
+    title: Schema.String,
+  })
+);
+export type SharedObject = typeof SharedObject.Type;
+
+export class SharedViewerMember extends Context.Tag(
+  "@avazal/schema/SharedViewerMember"
+)<SharedViewerMember, Option.Option<Member>>() {}
+
+export class SharedViewer extends HttpApiMiddleware.Tag<SharedViewer>()(
+  "SharedViewer",
+  { provides: SharedViewerMember }
+) {}
+
+const ObjectPath = Schema.Struct({ id: Schema.String });
+const ListPath = Schema.Struct({ fileId: ExternalId });
+const ItemPath = Schema.Struct({ ...ListPath.fields, itemId: ExternalId });
+
+export class SharedApi extends HttpApiGroup.make("shared")
+  .add(
+    HttpApiEndpoint.get("resolve", "/v1/shared/:id")
+      .setPath(ObjectPath)
+      .addSuccess(Schema.Union(SharedObject, SharedCard))
+  )
+  .middleware(SharedViewer) {}
+
+export class SharedListsApi extends HttpApiGroup.make("sharedLists")
+  .add(
+    HttpApiEndpoint.get("tasks", "/v1/shared/lists/:fileId/tasks")
+      .setPath(ListPath)
+      .addSuccess(TaskSource)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post("createTask", "/v1/shared/lists/:fileId/items")
+      .setPath(ListPath)
+      .setPayload(TaskCreate)
+      .addSuccess(Task)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.patch(
+      "updateTask",
+      "/v1/shared/lists/:fileId/items/:itemId"
+    )
+      .setPath(ItemPath)
+      .setPayload(TaskValueUpdate)
+      .addSuccess(Task)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .middleware(Authentication) {}

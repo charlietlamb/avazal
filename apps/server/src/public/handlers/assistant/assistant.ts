@@ -1,0 +1,19 @@
+import { PublicApi } from "@avazal/schema/public/public-api";
+import { HttpApiBuilder } from "@effect/platform";
+import { trackingSend } from "./drafts";
+import { owedList, owedMark } from "./owed";
+import { settingsUpdate } from "./settings";
+import { trackingClaim, trackingStart } from "./tracking";
+
+export const PublicAssistantLive = HttpApiBuilder.group(
+  PublicApi,
+  "assistant",
+  (handlers) =>
+    handlers
+      .handle("list", () => owedList)
+      .handle("mark", () => owedMark)
+      .handle("claim", () => trackingClaim)
+      .handle("start", () => trackingStart)
+      .handle("send", () => trackingSend)
+      .handle("update", () => settingsUpdate)
+);

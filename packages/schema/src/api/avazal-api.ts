@@ -1,4 +1,5 @@
 import { HttpApi } from "@effect/platform";
+import { AccessRequestsApi } from "../access/requests";
 import { AgentKeysApi } from "../agents/agent-keys";
 import { AgentIdentitiesApi, AgentPicturesApi } from "../agents/identity-api";
 import { AgentCredentialsApi } from "../agents/runs/credentials-api";
@@ -6,6 +7,7 @@ import { AgentDecisionsApi } from "../agents/runs/decisions-api";
 import { AgentRunsApi } from "../agents/runs/runs-api";
 import { AmbientApi } from "../ambient/api";
 import { TriggersApi } from "../ambient/triggers/api";
+import { AssistantApi } from "../assistant/api";
 import { BillingApi } from "../billing";
 import { CalendarApi } from "../calendar/api";
 import { SchedulingApi } from "../calendar/scheduling";
@@ -41,6 +43,7 @@ import { WebhooksApi } from "../mail/api/webhooks";
 import { MailSettingsApi } from "../mail/settings";
 import { OrganizationApi } from "../organization";
 import { RefsApi } from "../refs/refs-api";
+import { SharedApi, SharedListsApi } from "../shared/api";
 import { GithubWorkApi, WorkApi } from "../tasks/work-api";
 import { WorkDevelopmentApi } from "../tasks/work-development";
 import { WorkDocumentsApi } from "../tasks/work-documents";
@@ -66,6 +69,10 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AgentDecisionsApi)
   .add(TriggersApi)
   .add(AmbientApi)
+  .add(AssistantApi)
+  .add(AccessRequestsApi)
+  .add(SharedApi)
+  .add(SharedListsApi)
   .add(BillingApi)
   .add(ChangeRequestsApi)
   .add(WorkspaceFeaturesApi)

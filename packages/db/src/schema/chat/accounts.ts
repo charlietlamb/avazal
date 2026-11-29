@@ -23,6 +23,7 @@ export const chatAccount = pgTable(
     permissionRequestedAt: instant("permission_requested_at"),
     importSeenAt: instant("import_seen_at"),
     searchSeededAt: instant("search_seeded_at"),
+    homeOpenedAt: instant("home_opened_at"),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
