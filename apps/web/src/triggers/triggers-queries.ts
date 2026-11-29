@@ -4,16 +4,25 @@ import type {
   PastMatch,
   PastMatchesQuery,
 } from "@avazal/schema/ambient/triggers/past-match";
-import { pickOf, type Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  pickOf,
+  type Trigger,
+  type TriggerDraft,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
   keepPreviousData,
   queryOptions,
+  type UseMutationResult,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { Schema } from "effect";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { apiErrorBody } from "@/lib/network/api";
 import {
+  createTrigger,
+  describeTrigger,
   fetchPastMatches,
   fetchTriggerRuns,
   fetchTriggers,
@@ -21,6 +30,7 @@ import {
   reconnectTrigger,
   removeTrigger,
   toggleTrigger,
+  updateTrigger,
 } from "@/triggers/triggers-api";
 
 const TRIGGERS_KEY = ["triggers"] as const;
@@ -68,7 +78,7 @@ export function useNotAMatch(triggerId: TriggerId, query: PastMatchesQuery) {
 
 type Triggers = readonly Trigger[];
 
-export function useTriggerCache() {
+function useTriggerCache() {
   const queryClient = useQueryClient();
   return {
     patch: (id: TriggerId, change: (trigger: Trigger) => Trigger | null) =>
@@ -89,6 +99,31 @@ export function useTriggerCache() {
       ),
     refresh: () => queryClient.invalidateQueries({ queryKey: TRIGGERS_KEY }),
   };
+}
+
+const refusal = apiErrorBody(Schema.Struct({ message: Schema.String }));
+
+export const saveFailure = ({
+  error,
+  isError,
+}: Pick<UseMutationResult, "error" | "isError">) =>
+  isError ? (refusal(error)?.message ?? "Couldn't save. Try again.") : null;
+
+export function useSaveTrigger(id: TriggerId | null) {
+  const cache = useTriggerCache();
+  return useMutation({
+    mutationFn: (draft: TriggerDraft) =>
+      id === null ? createTrigger(draft) : updateTrigger(id, draft),
+    meta: INLINE_ERRORS,
+    onSuccess: cache.put,
+  });
+}
+
+export function useDescribeTrigger() {
+  return useMutation({
+    mutationFn: describeTrigger,
+    meta: INLINE_ERRORS,
+  });
 }
 
 export function useToggleTrigger() {
