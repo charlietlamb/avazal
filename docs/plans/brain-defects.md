@@ -23,9 +23,6 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | Id | Case | Sev | Area | Owner | Summary | Test | Found (H) | Fixed in |
 |---|---|---|---|---|---|---|---|---|
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
-| BD-005 | — (C1 regression) | P1 | ambient notices | L0 | On `brain-c1`, `notices.send` stores its subject as an `Avazal` ref, but `SentNotices.between` keeps only `ChatRef` subjects, so no new notice reaches the recipient's inbox | `packages/ambient/tests/ambient-effects.integration.test.ts:334` › "notices.send reaches the recipient from a template, stops at the budget, and undo withdraws it" | H1.0 (L3, reproduced by L7) | #753 |
-| BD-006 | — (C1 regression) | P1 | chat migrations | L0 | On `brain-c1`, migration `0107_brain.sql` creates `chat_tracking`, but the chat-tables security test's `CHAT_TABLES` list doesn't include it, so `bun run test:integration packages/chat` is red | `packages/chat/tests/security/chat-tables.integration.test.ts:120` › "the migration creates every chat table" | H1.1 (L2, reproduced by L7) | #753 |
-| BD-008 | — (C1 regression) | P1 | billing | L0 | On `brain-c1`, the new `agent_runs` billing feature adds a `{ feature: "agent_runs", limit: null, used: 0 }` row that `autumn-billing.test.ts` doesn't expect, so `bun run test` fails and every pre-commit hook on a branch stacked on C1 refuses commits | `packages/billing/tests/autumn-billing.test.ts:27` and `:38` (`accountOf`) | H1.3 (L2, reproduced by L7) | #753 |
 
 ## Closed
 
@@ -34,7 +31,10 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | BD-001 | — (baseline) | P1 | coordinator | The chat operation-journal integration test timed out at 30 s (pre-existing at `e5f85ef`): its 30-day `TestClock.adjust` replayed ~43,200 of the Keyring's one-minute sweeps | #750 |
 | BD-002 | — (baseline) | P2 | L7 | `bun run check` failed on the `brain` tip (`docs/strategy/avazal-plan.html` unformatted), and `bun run fix` in every pre-commit hook dirtied it | #744 |
 | BD-004 | — (baseline) | P3 | all lanes | Full `bun run typecheck` OOMs in `@avazal/server` at Node's default 2 GB heap (exit 137); use `NODE_OPTIONS=--max-old-space-size=6144 bun run typecheck --concurrency=2` | workaround (coordinator broadcast) |
+| BD-005 | — (C1 regression) | P1 | L0 | On `brain-c1`, `notices.send` stored its subject as an `Avazal` ref, but `SentNotices.between` kept only `ChatRef` subjects, so no new notice reached the recipient's inbox | #753 |
+| BD-006 | — (C1 regression) | P1 | L0 | On `brain-c1`, migration `0107_brain.sql` created `chat_tracking`, but the chat-tables security test's `CHAT_TABLES` didn't list it | #753 |
 | BD-007 | — (C1, withdrawn) | — | L5 | Not a product defect. On `brain-c1`, e2e `65-ambient-pill` found no pill because the spec still POSTs the old trigger body shape, which C1 rejects | stale spec, updated in L5's #755 |
+| BD-008 | — (C1 regression) | P1 | L0 | On `brain-c1`, the `agent_runs` billing feature added a usage row that `autumn-billing.test.ts` didn't expect, so `bun run test` and every pre-commit hook stacked on C1 failed | #753 |
 | BD-009 | — (gate integrity) | P1 | L7 | turbo's `test` task had no upstream dependency, so `bun run test` and every pre-commit hook replayed cached passes for packages whose imported packages had changed | #758 |
 
 ### BD-001 · baseline · P1 · coordinator
@@ -76,6 +76,8 @@ Cause: W0a changed `Notify` to `{ subject: ObjectRef }`. `AmbientEffects.notify`
 
 Still present on the re-tagged `brain-c1` @ 9d88e05: `SentNotices.between` keeps only `ChatRef` subjects at `packages/ambient/src/services/sent-notices.ts:48`.
 
+Fixed in: #753 (merged as 1614b54 at H2.0). The legacy `Notify` transform now decodes to the `Avazal` ref, and `SentNotices.between` reads every subject through `messageOf`. Verified by the steward's gate on #753's head b17712c: `test:integration packages/ambient` 26 pass, 0 fail, 0 leaked resources.
+
 ### BD-006 · C1 regression · P1 · L0
 
 Found: H1.1 on `brain-c1` @ 0b67b80 (reported by L2), reproduced by L7 on the re-tagged `brain-c1` @ 9d88e05. `brain` @ 0a45d56 passes, because C1 isn't merged yet.
@@ -97,6 +99,8 @@ integration failures: packages/chat
 Fix: add `chat_tracking` to `CHAT_TABLES`, and check that the same test's per-table organization isolation cases (line 250, which filter `CHAT_TABLES`) now cover it.
 
 On 9d88e05, the BD-001 timeout and the `leaks` step failure L2 saw on 0b67b80 don't recur. The run takes 38.7 s with only this test failing. L2 also reported that 0b67b80 conflicted with #747 in `apps/server/src/routes/api.ts` and `feature-access.ts`. `git merge-tree origin/brain brain-c1` at 9d88e05 is clean, so the re-tag resolves that.
+
+Fixed in: #753 (merged as 1614b54 at H2.0). `chat_tracking` is in `CHAT_TABLES`, and the per-table organization isolation cases have an insert fixture for it. Verified by the steward's gate on b17712c: `test:integration packages/chat` 80 pass, 0 fail, and `test:integration apps/server` 281 pass, 0 fail, both with 0 leaked resources.
 
 ### BD-007 · C1 · withdrawn · L5
 
@@ -129,6 +133,8 @@ Ran 5 tests across 1 file. [216.00ms]
 ```
 
 Fix: add the `agent_runs` row to both expectations, or keep it out of `accountOf` if it shouldn't show yet. This is a unit test, so it blocks the pre-commit hook for every branch stacked on C1, not only the integration tier.
+
+Fixed in: #753 (merged as 1614b54 at H2.0). `USAGE_FEATURES` is limited to emails, classifications and drafts. `agent_runs` stays in `UsageFeature`/`Entitlement`, so `accountOf` adds no row. Verified by the steward's gate on b17712c: `bun run test` 31/31 with the dependency-aware test task from #758.
 
 ### BD-009 · gate integrity · P1 · L7
 

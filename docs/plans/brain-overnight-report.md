@@ -2,7 +2,7 @@
 
 Kept current by L7 on every merge into `brain` (plan §8). The coordinator turns it into the owner's morning report. H0 = 2026-11-28T23:45Z.
 
-brain @ 0a45d56 · final PR — (not opened yet)
+brain @ 1614b54 · final PR — (not opened yet)
 
 ## Landed
 
@@ -15,18 +15,27 @@ brain @ 0a45d56 · final PR — (not opened yet)
 | A0.2 + run-key | W0 | #747 | L1 | H0.8 | check, typecheck 32/32, knip, test, `test:integration apps/server` | red-teamed (PD-07, AK-02 binding, SP-11 guest): no defect |
 | D0 fixture fixes | W0 | #749 | L5 | H0.8 | check, typecheck, knip, test | Block Kit limits test re-run on the new fixtures: 25/25 |
 | BD-001 fix | W0 | #750 | fix thread | H1.0 | check, typecheck, knip, test, `test:integration packages/chat` | operation-journal test no longer replays ~43,200 Keyring sweeps; closes BD-001 |
+| L7 defect log | W0 | #752 | L7 | H1.1 | check | files BD-005 |
+| L7 defect log | W0 | #756 | L7 | H1.4 | check | files BD-006, BD-008; withdraws BD-007 |
+| Dependency-aware `test` (BD-009) | W0 | #758 | L7 | H1.5 | check, typecheck, knip, test | `test` depends on a `transit` node, so changing a package re-runs its dependents' tests; closes BD-009 |
+| W0a contracts (C1) | W0 | #753 | L0 | H2.0 | check, typecheck 32/32, knip, `test` 31/31, `test:integration` ambient 26/26, chat 80/80, apps/server 281/281, 0 leaks (steward gate on b17712c) | frozen contracts, stubs, exports and migration `0107_brain.sql`; closes BD-005, BD-006, BD-008 |
 
 ## Not landed yet
 
 | Unit | Wave | State | Blocker |
 |---|---|---|---|
-| W0a | W0 | building (C1 = 9d88e05) | BD-005 (P1): C1 fails `test:integration packages/ambient` 24/25; BD-006 (P1): C1 fails `test:integration packages/chat` 79/80; BD-008 (P1): C1 fails `bun run test` in `packages/billing` 3/5 |
-| W0b | W0 | queued | W0a |
-| S1 | W0 | building | — |
-| J1 | W0 | building | — |
-| A2 pure, When pill UI | W0 | queued | C1 |
-| S8, S2, S3, S4a, S4 web, A1 | W1 | queued | W0 |
-| S5, S4b, A2, Owed web, S9a backend, S6 (built) | W2 | queued | W1 |
+| W0b | W0 | building | — (carries the session-auth Owed claim route from R1's E0 on #753) |
+| S1 | W0 | PR #761, awaiting merge | — |
+| J1 | W0 | PR #754, awaiting merge | — |
+| A2 pure | W0 | PR #751, awaiting merge | — |
+| When pill UI (A0 web) | W0 | PR #760, awaiting merge | — |
+| S8 backend | W1 | PR #757, awaiting merge | — |
+| S8 form | W1 | PR #762, awaiting merge | — |
+| S4 web | W1 | PR #755, awaiting merge | — |
+| A1 | W1 | PR #759, awaiting merge | — |
+| S2, S3, S4a | W1 | queued | W0 |
+| Owed web | W2 | PR #763 open | needs the W0b Owed claim route before Claim is wired |
+| S5, S4b, A2, S9a backend, S6 (built) | W2 | queued | W1 |
 | A3 wiring, A4, A5a, S9a pages, S9c, A1.1a, A1.2 | W3 | queued | W2 |
 | A5b, In chat, A1.1b–A4, S9b, S9d, S9c `viewed` | W4 | queued | E3 |
 
@@ -42,13 +51,13 @@ A0.2, S8 and S9a change sign-in and sign-up for every org, not only `assistant`/
 
 | Tier | Result |
 |---|---|
-| Unit | — |
+| Unit | `bun run test` 31/31 tasks on b17712c (= brain @ 1614b54), dependency-aware since #758 |
 | Property | — (runs: 100 per PR, 10,000 at break-it) |
-| Integration | — |
+| Integration | b17712c: packages/ambient 26/26, packages/chat 80/80, apps/server 281/281; 0 leaked resources |
 | E2e | — |
 | Contract | — |
-| Real Slack | — |
-| Evals | — |
+| Real Slack | — (waits on BD-003, the owner applying `infra/slack/manifest.dev.yml`; fake Slack meanwhile) |
+| Evals | unscored: no model keys (`TYPESAFE_API_KEY`, `ANTHROPIC_API_KEY` missing from Infisical dev:/e2e; with the owner) |
 | Owed precision (200 messages, model-judged, for the owner) | — |
 
 ## E2 checkpoints
@@ -64,7 +73,7 @@ Implemented —/297 · failing-marked —
 
 ## Defects
 
-Open P0 0 · P1 3 · P2 1 · P3 0 · fixed overnight 3 (BD-001, BD-002, BD-009); BD-004 closed by workaround ([brain-defects.md](brain-defects.md))
+Open P0 0 · P1 0 · P2 1 (BD-003, owner) · P3 0 · fixed overnight 6 (BD-001, BD-002, BD-005, BD-006, BD-008, BD-009); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
 
 ## Screenshots
 
