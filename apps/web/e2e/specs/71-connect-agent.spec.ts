@@ -1,7 +1,13 @@
 import { DEVICES_PATH } from "@avazal/schema/agents/devices/devices-api";
-import { AgentDeviceId } from "@avazal/schema/agents/runs/ids";
-import { CONNECTABLE, routesOf } from "@avazal/schema/agents/runs/routes";
+import { AgentDeviceId, AgentRunId } from "@avazal/schema/agents/runs/ids";
+import {
+  CONNECTABLE,
+  routeOf,
+  routesOf,
+} from "@avazal/schema/agents/runs/routes";
+import type { RunView } from "@avazal/schema/agents/runs/run";
 import { expect, type Page, test } from "@playwright/test";
+import { Option } from "effect";
 import {
   connection,
   encodeConnection,
@@ -10,6 +16,7 @@ import {
   routeRow,
   SIGN_IN_URL,
   serveConnections,
+  serveRuns,
   serveSignIn,
 } from "../agents";
 
@@ -38,6 +45,38 @@ const device = (online: boolean) =>
     online,
     lastSeenAt: new Date(),
   }) as const;
+
+const LIVE_ROUTES = CONNECTABLE.flatMap((harness) =>
+  routesOf(harness).map((access) => ({
+    harness,
+    access,
+    followUps: Option.exists(
+      routeOf(harness, access),
+      ({ delivery }) => delivery.length > 0
+    ),
+  }))
+);
+
+const liveRun = ({
+  harness,
+  access,
+}: (typeof LIVE_ROUTES)[number]): RunView => ({
+  id: AgentRunId.make(`arun_e2e_${harness}_${access}`),
+  harness,
+  connectionId: null,
+  access,
+  title: `Rename Later to Saved ${harness} ${access}`,
+  target: null,
+  state: "working",
+  externalUrl: "https://claude.ai/code/session_01E2E",
+  replyId: null,
+  source: { _tag: "Direct" },
+  bound: false,
+  requesterId: "u_e2e",
+  lastSeq: 0,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+});
 
 const routesOnScreen = (page: Page) =>
   page
@@ -282,6 +321,27 @@ for (const theme of ["light", "dark"] as const) {
       await page.screenshot({
         path: info.outputPath(`device-connected-${theme}.png`),
       });
+    });
+
+    test(`a live run offers follow-ups only where its route takes them · ${theme}`, async ({
+      page,
+    }, info) => {
+      await serveRuns(page, LIVE_ROUTES.map(liveRun));
+      for (const route of LIVE_ROUTES) {
+        const run = liveRun(route);
+        await page.goto(`/agents?run=${run.id}`);
+        await expect(
+          page.getByRole("heading", { name: run.title })
+        ).toBeVisible();
+        await expect(page.getByLabel("Message the agent")).toHaveCount(
+          route.followUps ? 1 : 0
+        );
+        if (route.access === "routine") {
+          await page.screenshot({
+            path: info.outputPath(`link-run-${theme}.png`),
+          });
+        }
+      }
     });
   });
 }
