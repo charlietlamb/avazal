@@ -16,7 +16,7 @@ export function NewTabBackdrop({
       {background === null ? (
         <>
           <GlowDither className="absolute inset-0" />
-          <div className="absolute inset-0 bg-linear-to-b from-30% from-panel/0 via-65% via-panel/70 to-90% to-panel" />
+          <div className="absolute inset-0 bg-linear-to-b from-30% from-panel/0 via-55% via-panel/80 to-75% to-panel dark:via-65% dark:via-panel/70 dark:to-90%" />
         </>
       ) : (
         <>

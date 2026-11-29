@@ -5,6 +5,14 @@ type ListBlock = Extract<RichTextBlock, { readonly _tag: "List" }>;
 const BULLETS = ["•", "◦", "▪"] as const;
 const ALPHA_START = 97;
 const ROMAN: readonly [number, string][] = [
+  [1000, "m"],
+  [900, "cm"],
+  [500, "d"],
+  [400, "cd"],
+  [100, "c"],
+  [90, "xc"],
+  [50, "l"],
+  [40, "xl"],
   [10, "x"],
   [9, "ix"],
   [5, "v"],
@@ -12,9 +20,19 @@ const ROMAN: readonly [number, string][] = [
   [1, "i"],
 ];
 
+const MAX_ROMAN = 3999;
+
 const roman = (value: number): string => {
-  const step = ROMAN.find(([size]) => size <= value);
-  return step === undefined ? "" : step[1] + roman(value - step[0]);
+  if (value > MAX_ROMAN) {
+    return String(value);
+  }
+  let rest = value;
+  let numeral = "";
+  for (const [size, digits] of ROMAN) {
+    numeral += digits.repeat(Math.floor(rest / size));
+    rest %= size;
+  }
+  return numeral;
 };
 
 const orderedMarker = (indent: number, number: number) => {

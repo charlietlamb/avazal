@@ -42,6 +42,25 @@ export const decideDraft = (
   return { kind: "save", body: current };
 };
 
+export type RemoteChange =
+  | { readonly kind: "keep" }
+  | { readonly kind: "restore"; readonly body: DraftBody | null };
+
+const KEEP: RemoteChange = { kind: "keep" };
+
+export const reconcileRemote = (
+  saved: DraftBody | null,
+  remote: DraftBody | undefined,
+  fetched: boolean
+): RemoteChange => {
+  if (remote === undefined) {
+    return fetched && saved !== null ? { kind: "restore", body: null } : KEEP;
+  }
+  return saved !== null && sameBody(saved, remote)
+    ? KEEP
+    : { kind: "restore", body: remote };
+};
+
 const sameKey = (left: DraftKey, right: DraftKey) =>
   left.conversationId === right.conversationId &&
   left.threadRootId === right.threadRootId;

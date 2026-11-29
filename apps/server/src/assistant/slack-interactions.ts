@@ -5,6 +5,7 @@ import {
   type SlackActor,
   SlackActors,
 } from "@avazal/chat/repositories/accounts/slack-actors";
+import type { SyncError } from "@avazal/chat-sync/services/connections/provider-access";
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { OrganizationId, UserId } from "@avazal/schema/principal";
 import {
@@ -25,7 +26,7 @@ export class SlackInteractions extends Context.Tag(
     readonly receive: (
       request: IngestRequest,
       options: { readonly trusted: boolean }
-    ) => Effect.Effect<InteractionResult, InvalidSignature>;
+    ) => Effect.Effect<InteractionResult, InvalidSignature | SyncError>;
   }
 >() {}
 
@@ -96,13 +97,7 @@ export const SlackInteractionsLive = Layer.effect(
       receive: (request, { trusted }) =>
         Effect.gen(function* () {
           if (!trusted) {
-            yield* ingest.verify(SLACK_PROVIDER_ID, request).pipe(
-              Effect.catchTags({
-                Transient: Effect.die,
-                RateLimited: Effect.die,
-                ProviderUnavailable: Effect.die,
-              })
-            );
+            yield* ingest.verify(SLACK_PROVIDER_ID, request);
           }
           return yield* Option.match(payloadOf(request), {
             onNone: () => ignored("undecodable payload"),

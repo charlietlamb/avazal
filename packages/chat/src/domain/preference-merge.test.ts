@@ -33,7 +33,6 @@ const DEFAULTS: ChatPreferences = {
   showTabs: true,
   conversationWidth: "wide",
   keybindings: {},
-  singleKeyShortcuts: true,
   homeChannel: null,
   notices: DEFAULT_NOTICE_SETTINGS,
   reactionSignals: DEFAULT_REACTION_SIGNALS,

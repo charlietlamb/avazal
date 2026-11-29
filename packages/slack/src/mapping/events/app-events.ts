@@ -85,18 +85,18 @@ const directMessaged = (
     ],
   });
 
-const APP_EVENTS: Readonly<
-  Record<
-    string,
-    (event: EventCallback["event"], teamId: ExternalId) => readonly AppEvent[]
-  >
-> = {
-  app_home_opened: homeOpened,
-  link_shared: linksShared,
-  message: directMessaged,
-};
+const APP_EVENTS: ReadonlyMap<
+  string,
+  (event: EventCallback["event"], teamId: ExternalId) => readonly AppEvent[]
+> = new Map(
+  Object.entries({
+    app_home_opened: homeOpened,
+    link_shared: linksShared,
+    message: directMessaged,
+  })
+);
 
 export const appEventsOf = (
   event: EventCallback["event"],
   teamId: ExternalId
-): readonly AppEvent[] => APP_EVENTS[event.type]?.(event, teamId) ?? [];
+): readonly AppEvent[] => APP_EVENTS.get(event.type)?.(event, teamId) ?? [];

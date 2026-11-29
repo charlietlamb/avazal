@@ -1,4 +1,4 @@
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { Connections } from "@avazal/agents/repositories/connections";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { isOpenInternal } from "@avazal/chat/domain/rosters";
 import { permits } from "@avazal/schema/access/org-permissions";
@@ -147,7 +147,7 @@ export const TriggersLive = Layer.effect(
   Triggers,
   Effect.gen(function* () {
     const store = yield* TriggerStore;
-    const keys = yield* HarnessKeys;
+    const keys = yield* Connections;
     const runStore = yield* RunStore;
     const limit = yield* TriggersPerOrg;
     const notices = yield* TriggerNotices;

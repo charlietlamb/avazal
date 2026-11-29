@@ -29,6 +29,7 @@ import {
   type CalendarCursor,
   Calendars,
   type StoredCalendar,
+  sameCursor,
 } from "../repositories/calendars";
 import { CalendarEvents } from "../repositories/events";
 import { makeCalendarChannels } from "./calendar-channels";
@@ -212,18 +213,22 @@ export const makeCalendarResources = Effect.gen(function* () {
           (page) => pageOf(page, calendar, cursor)
         ),
       apply: (batch) =>
-        Effect.flatMap(DateTime.nowAsDate, (at) =>
-          events.apply(calendar, batch).pipe(
-            Effect.zipRight(
-              /* Every finished listing reprojects, so sweeps retry lost jobs. */
-              batch.changes.length > 0 ||
-                batch.reset ||
-                Option.isSome(batch.cursor)
-                ? projectMeetings(calendar.accountId, at)
-                : Effect.void
-            )
-          )
-        ),
+        Effect.gen(function* () {
+          const changed = batch.reset || batch.changes.length > 0;
+          const advanced = Option.exists(
+            batch.cursor,
+            (cursor) => !sameCursor(calendar.cursor, cursor)
+          );
+          if (changed || advanced) {
+            yield* events.apply(calendar, batch);
+          }
+          if (changed) {
+            yield* projectMeetings(
+              calendar.accountId,
+              yield* DateTime.nowAsDate
+            );
+          }
+        }),
       isCursorExpired: (error): error is SyncTokenExpired =>
         error._tag === "SyncTokenExpired",
       watch: watch(calendar),

@@ -48,7 +48,7 @@ const vendor = HttpClient.make((request) =>
 
 test("a Capy run reports the thread's model and cost once it stops", async () => {
   const events = await Effect.gen(function* () {
-    const client = yield* capy.connect(Redacted.make("capy_test"));
+    const client = yield* capy.http(Effect.succeed(Redacted.make("capy_test")));
     return yield* Stream.runCollect(client.events("jam_01", Option.none()));
   }).pipe(
     Effect.provideService(HttpClient.HttpClient, vendor),

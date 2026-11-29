@@ -1,10 +1,10 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
-import { Effect, Option, Redacted, Schema, Stream } from "effect";
-import type { Framed, Harness, HarnessClient } from "../harness";
+import { Effect, Option, Schema, Stream } from "effect";
+import type { Framed, Harness, SessionHarnessClient } from "../harness";
 import { vendorSetting } from "../harness-config";
 import { harnessError, unlessHidden } from "../harness-error";
 import { sseFrames } from "../sse-frames";
-import { type VendorHttp, vendorHttp } from "../vendor-http";
+import { bearer, type VendorHttp, vendorHttp } from "../vendor-http";
 import { CursorAgent, CursorRun, cursorDecoder } from "./cursor-events";
 
 const SILENCE = "90 seconds";
@@ -26,7 +26,7 @@ const agentPath = (agentId: string) => `/agents/${encodeURIComponent(agentId)}`;
 
 const repoLabel = (url: string) => url.replace(GITHUB_PREFIX, "");
 
-const cursorClient = (api: VendorHttp): HarnessClient => {
+const cursorClient = (api: VendorHttp): SessionHarnessClient => {
   const agent = (agentId: string) =>
     api.json(HttpClientRequest.get(agentPath(agentId)), CursorAgent);
 
@@ -171,7 +171,7 @@ const cursorClient = (api: VendorHttp): HarnessClient => {
 
 export const cursor: Harness = {
   id: "cursor",
-  connect: (key) =>
+  http: (token) =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient;
       return cursorClient(
@@ -181,7 +181,8 @@ export const cursor: Harness = {
             "CURSOR_API_URL",
             "https://api.cursor.com/v1"
           ),
-          headers: { authorization: `Bearer ${Redacted.value(key)}` },
+          token,
+          authorize: bearer,
         })
       );
     }),

@@ -2,8 +2,10 @@ import { Leaving } from "@avazal/ui/components/leaving";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { SidebarSection } from "@avazal/ui/components/sidebar-section/sidebar-section";
 import { useLeaving } from "@avazal/ui/hooks/use-leaving";
+import { memo } from "react";
 import {
   ACTIVITY_GROUP_LABEL,
+  type ActivityItem,
   type ActivityGroup as Group,
   groupItems,
   itemKey,
@@ -12,6 +14,47 @@ import type { ActivityOpen } from "@/chat/activity/activity-open";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityListRow } from "@/components/chat/activity/list/activity-list-row";
 import { ActivityThreadRow } from "@/components/chat/activity/list/activity-thread-row";
+
+interface ItemProps {
+  readonly active: boolean;
+  readonly item: ActivityItem;
+  readonly leaving: boolean;
+  readonly onLeft: (key: string) => void;
+  readonly tab: ShownActivityTab;
+}
+
+const isActive = (item: ActivityItem, open: ActivityOpen | null) =>
+  item.kind === "thread"
+    ? open?.threadId === itemKey(item)
+    : open?.threadId === undefined && open?.conversationId === itemKey(item);
+
+const ActivityGroupItem = memo(
+  function ActivityGroupItem({
+    active,
+    item,
+    leaving,
+    onLeft,
+    tab,
+  }: ItemProps) {
+    return (
+      <SidebarItem>
+        <Leaving leaving={leaving} onLeft={() => onLeft(itemKey(item))}>
+          {item.kind === "thread" ? (
+            <ActivityThreadRow active={active} row={item.row} tab={tab} />
+          ) : (
+            <ActivityListRow active={active} row={item.row} tab={tab} />
+          )}
+        </Leaving>
+      </SidebarItem>
+    );
+  },
+  (before, after) =>
+    before.item.row === after.item.row &&
+    before.active === after.active &&
+    before.leaving === after.leaving &&
+    before.onLeft === after.onLeft &&
+    before.tab === after.tab
+);
 
 export function ActivityGroup({
   folded,
@@ -28,7 +71,6 @@ export function ActivityGroup({
 }) {
   const listed = groupItems(group);
   const items = useLeaving(listed, itemKey);
-  const recent = group.kind === "recent";
   return (
     <SidebarSection
       className={
@@ -36,38 +78,23 @@ export function ActivityGroup({
           ? "mt-3 border-border-subtle border-t"
           : undefined
       }
-      count={recent ? undefined : listed.length}
+      count={listed.length}
       data-group={group.kind}
       folded={folded}
       label={ACTIVITY_GROUP_LABEL[group.kind]}
-      onToggle={recent ? undefined : onToggle}
+      onToggle={onToggle}
     >
       {items.items.map((item) => {
         const key = itemKey(item);
         return (
-          <SidebarItem key={key}>
-            <Leaving
-              leaving={items.leaving(key)}
-              onLeft={() => items.left(key)}
-            >
-              {item.kind === "thread" ? (
-                <ActivityThreadRow
-                  active={open?.threadId === key}
-                  row={item.row}
-                  tab={tab}
-                />
-              ) : (
-                <ActivityListRow
-                  active={
-                    open?.threadId === undefined && open?.conversationId === key
-                  }
-                  recent={recent}
-                  row={item.row}
-                  tab={tab}
-                />
-              )}
-            </Leaving>
-          </SidebarItem>
+          <ActivityGroupItem
+            active={isActive(item, open)}
+            item={item}
+            key={key}
+            leaving={items.leaving(key)}
+            onLeft={items.left}
+            tab={tab}
+          />
         );
       })}
     </SidebarSection>

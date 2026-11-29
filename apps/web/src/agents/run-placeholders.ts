@@ -22,7 +22,8 @@ export const PLACEHOLDER_SECTIONS = groupRuns(
     ([state, title], index): RunView => ({
       id: AgentRunId.make(`arun_placeholder_${index}`),
       harness: "fake",
-      credentialId: null,
+      connectionId: null,
+      access: "key",
       title,
       target: null,
       state,

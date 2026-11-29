@@ -44,3 +44,21 @@ test("panel toasts follow the open lightbox and survive it closing", async () =>
   await act(() => root.unmount());
   expect(holdsToaster(window.document.body)).toBe(false);
 });
+
+test("a panel toast sent while no panel toaster is mounted shows once one mounts", async () => {
+  const { PanelToaster } = await import("@avazal/ui/components/toast/sonner");
+  const { notifyPanel } = await import("@avazal/ui/lib/notifications/notify");
+  notifyPanel(
+    "moved",
+    () => <span>Triage now belongs to you</span>,
+    60_000,
+    () => undefined
+  );
+  const panel = window.document.createElement("main");
+  window.document.body.append(panel);
+  const root = createRoot(panel as never);
+  await act(() => root.render(<PanelToaster />));
+  await act(() => Bun.sleep(20));
+  expect(panel.textContent).toContain("Triage now belongs to you");
+  await act(() => root.unmount());
+});

@@ -4,6 +4,7 @@ import {
   ChatConversations,
   ChatFiles,
   ChatMembers,
+  ChatOrgs,
   ChatWorkspaces,
   TaskRows,
 } from "@avazal/chat/repositories/sealing/sealed-tables";
@@ -14,10 +15,12 @@ import {
   chatAccount,
   chatConversation,
   chatConversationMember,
+  chatEvent,
   chatFile,
   chatMember,
   chatMessage,
   chatMessageFile,
+  chatOrg,
   chatTaskRow,
   chatWorkspace,
 } from "@avazal/db/schema";
@@ -30,7 +33,18 @@ import {
   toConversationId,
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
-import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lte,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { Array as Arr, Effect, Option, Schema } from "effect";
 
 export interface SharedHost {
@@ -436,5 +450,90 @@ export const makeSharedPlaces = Effect.gen(function* () {
       return { rows, members, syncedAt: synced };
     }).pipe(Effect.withSpan("SharedPlaces.syncedRows"));
 
-  return { places, itemTitle, seats, syncedRows };
+  const teamOf = (
+    name: string,
+    workspaceId: string,
+    memberIds: readonly string[],
+    orgFilter: SQL | undefined
+  ) =>
+    Arr.isEmptyReadonlyArray(memberIds)
+      ? Effect.succeedNone
+      : traced(name)(() =>
+          db
+            .select({
+              workspaceId: chatOrg.workspaceId,
+              externalId: chatOrg.externalId,
+              name: chatOrg.name,
+            })
+            .from(chatMember)
+            .innerJoin(
+              chatOrg,
+              and(
+                eq(chatOrg.workspaceId, chatMember.workspaceId),
+                eq(chatOrg.externalId, chatMember.orgExternalId),
+                orgFilter
+              )
+            )
+            .where(
+              and(
+                eq(chatMember.workspaceId, workspaceId),
+                inArray(chatMember.externalId, [...memberIds])
+              )
+            )
+            .orderBy(chatOrg.externalId)
+            .limit(1)
+        ).pipe(
+          Effect.flatMap((rows) => sealed.open(ChatOrgs, rows)),
+          Effect.map(([team]) => Option.fromNullable(team?.name))
+        );
+
+  const teamName = (place: SharedPlace, seat: SlackSeat) =>
+    Effect.map(
+      teamOf("team", seat.workspaceId, [seat.memberExternalId], undefined),
+      Option.getOrElse(() => place.workspaceName)
+    );
+
+  const partnerTeamName = (place: SharedPlace, host: SharedHost) =>
+    teamOf(
+      "partnerTeam",
+      place.workspaceId,
+      [...host.roster],
+      eq(chatOrg.isHome, false)
+    );
+
+  const eventHead = (place: SharedPlace) =>
+    traced("eventHead")(() =>
+      db
+        .select({ seq: chatWorkspace.eventSeq })
+        .from(chatWorkspace)
+        .where(eq(chatWorkspace.id, place.workspaceId))
+    ).pipe(Effect.map(([head]) => head?.seq ?? 0));
+
+  const fileChanged = (place: SharedPlace, after: number, through: number) =>
+    traced("fileChanged")(() =>
+      db
+        .select({ seq: chatEvent.seq })
+        .from(chatEvent)
+        .where(
+          and(
+            eq(chatEvent.workspaceId, place.workspaceId),
+            gt(chatEvent.seq, after),
+            lte(chatEvent.seq, through),
+            inArray(chatEvent.type, ["file.changed", "task.changed"]),
+            sql`${chatEvent.payload}->>'fileId' = ${place.fileId}`
+          )
+        )
+        .limit(1)
+    ).pipe(Effect.map(Arr.isNonEmptyReadonlyArray));
+
+  return {
+    places,
+    itemTitle,
+    seats,
+    syncedRows,
+    teamName,
+    partnerTeamName,
+    eventHead,
+    fileChanged,
+  };
 });

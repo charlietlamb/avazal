@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AgentPill } from "@/components/triggers/pills/agent-pill";
 import { shownAgent } from "@/triggers/shown-agent";
 
 const connected = {
   _tag: "Connected",
-  credentialId: "acred_a" as AgentCredentialId,
+  connectionId: "acred_a" as AgentConnectionId,
   targetId: null,
 } as const;
 

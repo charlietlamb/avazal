@@ -20,7 +20,7 @@ export const TitleCell = memo(function TitleCell({
   readonly task: Task;
 }) {
   const { doneField, open } = useTasks("doneField", "open");
-  const prefetch = usePrefetchItem();
+  const prefetch = usePrefetchItem(task);
   const { active, commit, initial, start } = useCellEdit(task, field);
   const done = isTaskDone(task, doneField);
   const withCheck = doneField !== undefined;
@@ -53,9 +53,8 @@ export const TitleCell = memo(function TitleCell({
           className="flex h-full min-w-0 flex-1 items-center gap-1.25 text-left text-label leading-4.5 outline-none"
           data-cell={cellKey(task.id, field.id)}
           onClick={() => open(task.id)}
-          onFocus={() => prefetch(task.id)}
-          onPointerEnter={() => prefetch(task.id)}
           type="button"
+          {...prefetch}
         >
           <TitleText done={done} field={field} task={task} />
           {development && (

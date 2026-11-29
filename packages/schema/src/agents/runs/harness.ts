@@ -6,6 +6,7 @@ export const HarnessId = Schema.Literal(
   "devin",
   "claude",
   "codex",
+  "hoplite",
   "fake"
 );
 export type HarnessId = typeof HarnessId.Type;
@@ -13,12 +14,11 @@ export type HarnessId = typeof HarnessId.Type;
 export const Delivery = Schema.Literal("steer", "queue", "interrupt");
 export type Delivery = typeof Delivery.Type;
 
-export const Capabilities = Schema.Struct({
-  transport: Schema.Literal("stream", "poll"),
-  delivery: Schema.NonEmptyArray(Delivery),
-  steps: Schema.Boolean,
-});
-export type Capabilities = typeof Capabilities.Type;
+export interface Capabilities {
+  readonly delivery: readonly Delivery[];
+  readonly steps: boolean;
+  readonly transport: "stream" | "poll" | "push" | "link";
+}
 
 export const Target = Schema.Struct({
   id: Schema.String,

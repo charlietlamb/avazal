@@ -36,7 +36,12 @@ import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { fileKind, modesOf } from "../../domain/messages/file-kind";
 import { messageKey } from "../../domain/messages/message-key";
 import { keyed } from "../db/keyed";
-import type { MessageRow, OpenedConversation, OpenedMessage } from "../db/rows";
+import {
+  type MessageRow,
+  messageColumns,
+  type OpenedConversation,
+  type OpenedMessage,
+} from "../db/rows";
 import type { Db } from "../db/tx";
 import type { ConversationViewer, Viewer } from "../db/viewer";
 import { hydrateMessages, loadMembers, membersOf } from "../hydrate/hydrate";
@@ -455,7 +460,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
           const rows = yield* Effect.promise(() =>
             db
               .select({
-                message: chatMessage,
+                message: messageColumns,
                 externalId: chatConversation.externalId,
               })
               .from(chatMessage)
@@ -504,7 +509,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
       Effect.gen(function* () {
         const rows = yield* Effect.promise(() =>
           db
-            .select({ message: chatMessage })
+            .select({ message: messageColumns })
             .from(chatMessage)
             .innerJoin(
               chatMembership,

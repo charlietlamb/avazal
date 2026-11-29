@@ -36,6 +36,7 @@ The `--transition-duration-*` names map straight to Tailwind (`duration-enter`, 
 | Dither backdrop fade | `backdrop` | 700ms | `--ease-out` |
 | Collaborator edit marks | `linger` | 1200ms | `--ease-out` |
 | Typing dots cycle / step | `typing` / `--typing-dot-stagger` | 1.2s / 160ms | `ease-in-out` |
+| Typing line show delay | `--typing-delay` | 300ms | — |
 | Agent shimmer | `shimmer` | 2s | `linear` |
 | Outbox "stalled" grace | `--send-grace` / `--send-grace-files` | 1s / 4s | — |
 
@@ -67,6 +68,10 @@ The shell is made of planes. One user action moves one plane as the lead. Every 
 | Sheet | Slides from its side, `sheet`, `--ease-sheet` | `sheet-exit` | — |
 
 The same action always moves the same plane in the same direction, and exits leave the way they came. Only one entrance per container: if the pane animates, its content is already there.
+
+## Typing line
+
+The quiet line above the composer (`composer-spec.md`, Typing line) is ambient. It fades in on `enter` after `--typing-delay`, so a single keystroke elsewhere never flashes it. It leaves in the same frame when the last typer stops or their message lands, so a sent message and "is typing" are never on screen together. Only opacity animates. The three dots (`animate-typing-dot`, `apps/web/src/styles/globals.css`) fade from 0.3 to 1 and back over `typing`, each `--typing-dot-stagger` after the last, `ease-in-out`, with no travel. With reduced motion they hold still at 1 / 0.6 / 0.3.
 
 ## Reduced motion and keyboard
 

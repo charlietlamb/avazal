@@ -2,6 +2,8 @@ import { FOCUS_RING_INSET } from "./keyboard/focus";
 
 const SURFACE = "outline-none";
 
+export const BESIDE_MENU_OFFSET = 7;
+
 export const FLOATING_SURFACE = "bg-menu text-ink-menu shadow-dropdown";
 
 export const FLOATING_BAR = `${FLOATING_SURFACE} flex h-8 items-center gap-0.5 rounded-lg p-0.75`;
