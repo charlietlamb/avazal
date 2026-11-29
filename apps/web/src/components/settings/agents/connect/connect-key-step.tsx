@@ -51,7 +51,10 @@ export function ConnectKeyStep({
         submit();
       }}
     >
-      <ConnectHeader harness={harness} title={routeCopy(harness, "key").heading}>
+      <ConnectHeader
+        harness={harness}
+        title={routeCopy(harness, "key").heading}
+      >
         Avazal checks the key with {name}, then stores it encrypted.
       </ConnectHeader>
       <form.AppField
@@ -87,7 +90,10 @@ export function ConnectKeyStep({
         )}
       </form.AppField>
       {failure === null ? null : (
-        <DialogFrame.Failure reason={failure} title="Couldn't connect the key" />
+        <DialogFrame.Failure
+          reason={failure}
+          title="Couldn't connect the key"
+        />
       )}
       <button className="hidden" type="submit" />
       <DialogFooter

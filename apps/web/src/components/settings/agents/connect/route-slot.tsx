@@ -7,7 +7,9 @@ const connectedLabel = (connection: Connection) => {
   if (!connection.mine) {
     return "Shared";
   }
-  return connection.access._tag === "Key" ? connection.access.hint : "Connected";
+  return connection.access._tag === "Key"
+    ? connection.access.hint
+    : "Connected";
 };
 
 export function RouteSlot({

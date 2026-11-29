@@ -4,6 +4,7 @@ import {
 } from "@avazal/schema/agents/connections/access";
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { routeCopy } from "@avazal/schema/agents/connections/route-copy";
+import type { CliStatus } from "@avazal/schema/agents/devices/device";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { RunSource } from "@avazal/schema/agents/runs/run";
 import { Match } from "effect";
@@ -50,10 +51,7 @@ const detailParts = (connection: Connection) =>
   });
 
 export const accessBadge = (connection: Connection) =>
-  joined([
-    ...(connection.shared ? ["Shared"] : []),
-    ...badgeParts(connection),
-  ]);
+  joined([...(connection.shared ? ["Shared"] : []), ...badgeParts(connection)]);
 
 export const accessDetail = (connection: Connection) => {
   const detail = joined(detailParts(connection));
@@ -62,5 +60,19 @@ export const accessDetail = (connection: Connection) => {
 
 export const deviceOf = (access: Access) =>
   access._tag === "Device" ? access : null;
+
+const onlineTone = (online: boolean) => (online ? "ok" : "neutral");
+
+export const accessTone = (access: Access) => {
+  const device = deviceOf(access);
+  return device === null ? null : onlineTone(device.online);
+};
+
+export const cliLine = ({ version, signedIn, plan }: CliStatus) =>
+  joined([
+    ...(version === null ? [] : [version]),
+    signedIn ? "signed in" : "signed out",
+    ...(plan === null ? [] : [plan]),
+  ]);
 
 export const isUsable = (credential: Connection) => credential.status === "ok";

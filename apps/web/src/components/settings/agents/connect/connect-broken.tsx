@@ -34,7 +34,10 @@ export function ConnectBroken({
       note={
         connection.mine ? (
           <button
-            className={cn(NOTE_ACTION, "text-destructive hover:text-destructive")}
+            className={cn(
+              NOTE_ACTION,
+              "text-destructive hover:text-destructive"
+            )}
             onClick={() => remove(connection.id).then(onClose, onClose)}
             type="button"
           >

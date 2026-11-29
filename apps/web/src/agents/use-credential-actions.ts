@@ -33,7 +33,9 @@ export function useRemoveCredential() {
   return (id: AgentConnectionId) => remove.mutateAsync(id);
 }
 
-const useConnect = (onConnected: (connection: Connection) => unknown) => {
+export const useConnect = (
+  onConnected: (connection: Connection) => unknown
+) => {
   const refresh = useRefreshCredentials();
   const mutation = useMutation({
     mutationFn: connectCredential,
@@ -43,6 +45,7 @@ const useConnect = (onConnected: (connection: Connection) => unknown) => {
   });
   return {
     failure: mutation.isError ? failureMessage(mutation.error) : null,
+    pending: mutation.isPending,
     submit: (input: ConnectInput) =>
       mutation.mutateAsync(input).then(
         () => undefined,

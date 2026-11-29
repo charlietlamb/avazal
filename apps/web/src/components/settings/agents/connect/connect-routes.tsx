@@ -36,7 +36,10 @@ export function ConnectRoutes({
   onConnect,
 }: {
   readonly onBroken: (connection: Connection) => void;
-  readonly onConnect: (harness: HarnessId, access: ConnectionAccessKind) => void;
+  readonly onConnect: (
+    harness: HarnessId,
+    access: ConnectionAccessKind
+  ) => void;
 }) {
   const list = useQuery(credentialsQuery()).data ?? [];
   const row = (

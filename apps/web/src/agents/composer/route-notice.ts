@@ -4,19 +4,37 @@ import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { deviceOf } from "@/agents/agent-labels";
 import type { AgentOption } from "@/agents/composer/agent-choices";
 
-export type RouteNotice =
+export type NoticeAction =
   | {
-      readonly _tag: "Offline";
-      readonly fallback: AgentOption | undefined;
-      readonly fallbackLabel: string;
-      readonly text: string;
-    }
-  | {
-      readonly _tag: "Browser";
+      readonly _tag: "Use";
       readonly label: string;
-      readonly text: string;
-      readonly url: string | undefined;
-    };
+      readonly option: AgentOption;
+    }
+  | { readonly _tag: "Open"; readonly label: string; readonly url: string };
+
+export interface RouteNotice {
+  readonly _tag: "Offline" | "Browser";
+  readonly action: NoticeAction | null;
+  readonly text: string;
+}
+
+const fallbackAction = (
+  selected: AgentOption,
+  options: readonly AgentOption[]
+): NoticeAction | null => {
+  const option = options.find(
+    (candidate) =>
+      candidate.harness === selected.harness &&
+      deviceOf(candidate.access) === null
+  );
+  return option === undefined
+    ? null
+    : {
+        _tag: "Use",
+        label: `Use ${routeCopy(option.harness, accessKindOf(option.access)).short}`,
+        option,
+      };
+};
 
 export const routeNotice = (
   selected: AgentOption | undefined,
@@ -28,25 +46,19 @@ export const routeNotice = (
     return null;
   }
   const info = HARNESS_INFO[selected.harness];
-  if (!inDesktopApp) {
+  if (inDesktopApp) {
     return {
-      _tag: "Browser",
-      label: `Open in ${info.name} ↗`,
-      text: `Your ${info.plan ?? info.name} plan runs from the Avazal app on your Mac.`,
-      url: info.web,
+      _tag: "Offline",
+      action: fallbackAction(selected, options),
+      text: `${device.deviceName} is offline. The run starts when it's back.`,
     };
   }
-  const fallback = options.find(
-    (option) =>
-      option.harness === selected.harness && deviceOf(option.access) === null
-  );
   return {
-    _tag: "Offline",
-    fallback,
-    fallbackLabel:
-      fallback === undefined
-        ? ""
-        : `Use ${routeCopy(fallback.harness, accessKindOf(fallback.access)).short}`,
-    text: `${device.deviceName} is offline. The run starts when it's back.`,
+    _tag: "Browser",
+    action:
+      info.web === undefined
+        ? null
+        : { _tag: "Open", label: `Open in ${info.name} ↗`, url: info.web },
+    text: `Your ${info.plan ?? info.name} plan runs from the Avazal app on your Mac.`,
   };
 };

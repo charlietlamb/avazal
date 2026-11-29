@@ -15,7 +15,9 @@ const ICONS = {
     <CircleNotchIcon className="size-4 animate-spin text-ink-muted motion-reduce:animate-none" />
   ),
   ok: <CheckCircleIcon className="size-4 text-success" weight="fill" />,
-  error: <WarningCircleIcon className="size-4 text-destructive" weight="fill" />,
+  error: (
+    <WarningCircleIcon className="size-4 text-destructive" weight="fill" />
+  ),
 } as const;
 
 export function ConnectStatus({

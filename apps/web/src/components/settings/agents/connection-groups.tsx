@@ -1,7 +1,8 @@
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { List } from "@avazal/ui/components/list/list";
-import { deviceGroups } from "@/agents/device-groups";
+import { useQuery } from "@tanstack/react-query";
+import { devicesQuery } from "@/agents/agents-queries";
 import { ConnectionRow } from "@/components/settings/agents/connection-row";
 import { DeviceCard } from "@/components/settings/agents/device-card";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
@@ -17,6 +18,7 @@ export function ConnectionGroups({
   readonly onRemove: (connection: Connection) => void;
 }) {
   const workspace = useWorkspaces().active?.name ?? "the team";
+  const devices = useQuery(devicesQuery()).data ?? [];
   const yours = list.filter(({ mine, shared }) => mine && !shared);
   const shared = list.filter((connection) => connection.shared);
   const rows = (connections: readonly Connection[]) =>
@@ -47,8 +49,8 @@ export function ConnectionGroups({
           {rows(shared)}
         </SettingsCard>
       )}
-      {deviceGroups(yours).map((group) => (
-        <DeviceCard group={group} key={group.device.deviceId} />
+      {devices.map((device) => (
+        <DeviceCard device={device} key={device.id} />
       ))}
     </>
   );

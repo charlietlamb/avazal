@@ -8,6 +8,8 @@ import {
   captainsPath,
   OAUTH_PATH,
 } from "@avazal/schema/agents/connections/connections-api";
+import { Device } from "@avazal/schema/agents/devices/device";
+import { DEVICES_PATH } from "@avazal/schema/agents/devices/devices-api";
 import { Captain } from "@avazal/schema/agents/runs/harness";
 import type {
   AgentConnectionId,
@@ -69,6 +71,9 @@ export const authorizeConnection = (input: AuthorizeInput) =>
     OAUTH_PATH,
     jsonBody("POST", input)
   );
+
+export const fetchDevices = (signal?: AbortSignal) =>
+  requestJson(Schema.Array(Device), DEVICES_PATH, { signal });
 
 export const removeCredential = async (id: AgentConnectionId) => {
   await request(`${CONNECTIONS_PATH}/${encodeURIComponent(id)}`, {
