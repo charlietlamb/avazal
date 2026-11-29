@@ -250,6 +250,7 @@ it.live(ApiHarness, 90_000)("linear api", (it) => {
               title: "Fix export",
               state: { type: state },
             },
+            updatedFrom: { stateId: "state-before" },
           });
         const started = issueUpdate("started");
         const startedHeaders = signed(started);

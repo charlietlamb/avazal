@@ -5,8 +5,8 @@ import type { BotMessage } from "@avazal/schema/slack/messages";
 import { Array as Arr, Effect, Layer, Option } from "effect";
 import { draftExistsDm, draftReadyDm } from "../../domain/assistant/draft-dm";
 import { draftRefOf } from "../../domain/assistant/draft-id";
+import type { DraftPlace } from "../../repositories/assistant/draft-place";
 import {
-  type DraftPlace,
   ShipmentStore,
   ShipmentStoreLive,
 } from "../../repositories/assistant/shipment-store";
