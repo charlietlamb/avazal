@@ -29,6 +29,7 @@ import {
   ReceiptStore,
   type StoredReceipt,
 } from "../../repositories/receipt-store";
+import { NoticeBlocks } from "./notice-blocks";
 import { NOTICE_KIND, type NoticeView, NoticeViews } from "./notice-views";
 
 export class NoticeDelivery extends Context.Tag(
@@ -107,6 +108,17 @@ export const NoticeDeliveryLive = Layer.effect(
     const preferences = yield* ChatPreferencesStore;
     const surfaces = yield* Effect.serviceOption(SlackSurfaces);
     const origin = yield* AppOrigin;
+    const custom = yield* Effect.serviceOption(NoticeBlocks);
+
+    const messageFor = (receipt: StoredReceipt, view: NoticeView) =>
+      Option.match(custom, {
+        onNone: () => Effect.succeed(noticeMessage(view, origin)),
+        onSome: ({ blocks }) =>
+          Effect.map(
+            blocks(receipt, view),
+            Option.getOrElse(() => noticeMessage(view, origin))
+          ),
+      });
 
     const wantsDm = (session: Session, view: NoticeView) =>
       view.template === "welcome"
@@ -183,7 +195,8 @@ export const NoticeDeliveryLive = Layer.effect(
       view: NoticeView,
       to: BotTarget
     ) =>
-      slack.postBlocks(to, noticeMessage(view, origin)).pipe(
+      messageFor(receipt, view).pipe(
+        Effect.flatMap((message) => slack.postBlocks(to, message)),
         Effect.retry({
           schedule: rateLimitedRetry,
           while: (error) => error._tag === "RateLimited",

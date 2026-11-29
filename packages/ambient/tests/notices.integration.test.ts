@@ -45,6 +45,7 @@ import {
   slack,
   step,
   team,
+  templateBlocks,
   x,
 } from "./support/effects-harness";
 
@@ -264,6 +265,19 @@ it.live(EffectsTestLive, Math.max(60_000, propertyTimeout(400, BUDGET_RUNS)))(
           "Scripted needs you · Fix invite links",
         ]);
       })
+    );
+
+    it.effect(
+      "a template's own blocks replace the generic DM when its renderer has them",
+      () =>
+        Effect.gen(function* () {
+          const { send } = yield* needsYou("nt-blocks");
+          yield* send;
+          const drafted = { text: "Draft ready", blocks: [] };
+          templateBlocks.message = Option.some(drafted);
+          yield* deliverQueued;
+          expect(slack.posted.map(({ message }) => message)).toEqual([drafted]);
+        })
     );
 
     it.effect("NT-09: a rate-limited post is retried into one DM", () =>

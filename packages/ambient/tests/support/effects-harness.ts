@@ -36,7 +36,7 @@ import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { ConfigProvider, Effect, Layer, Option } from "effect";
 import {
   type AmbientJob,
   ambientDedupOf,
@@ -50,6 +50,7 @@ import { TriggerStoreLive } from "../../src/repositories/trigger-store";
 import { AmbientEffectsLive } from "../../src/services/ambient-effects";
 import { BrainLinksLive } from "../../src/services/brain-links";
 import { NoticeDeliveryLive } from "../../src/services/notices/deliver-notice";
+import { NoticeBlocks } from "../../src/services/notices/notice-blocks";
 import { NoticeViewsLive } from "../../src/services/notices/notice-views";
 import { AmbientNoticesLive } from "../../src/services/notices/notices";
 import {
@@ -121,6 +122,14 @@ const slackSurfaces = Layer.mock(SlackSurfaces, {
     }),
 });
 
+export const templateBlocks = {
+  message: Option.none<BotMessage>(),
+};
+
+const noticeBlocks = Layer.succeed(NoticeBlocks, {
+  blocks: () => Effect.sync(() => templateBlocks.message),
+});
+
 export interface Enqueued {
   readonly group: string;
   readonly id: string;
@@ -153,6 +162,7 @@ export const resetFakes = Effect.sync(() => {
   slack.posted.length = 0;
   slack.failures.length = 0;
   slack.crashAfterPost = false;
+  templateBlocks.message = Option.none();
   queue.enqueued.length = 0;
   queue.crashNext = false;
 });
@@ -193,6 +203,7 @@ export const EffectsTestLive = Layer.mergeAll(
       ),
       chatSurfaces,
       slackSurfaces,
+      noticeBlocks,
       recordedQueue,
       Layer.mock(ObjectRefs, {})
     )
