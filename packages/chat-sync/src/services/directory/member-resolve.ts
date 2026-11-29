@@ -2,7 +2,7 @@ import type { ChatChange } from "@avazal/chat/domain/changes";
 import { referencedMemberIds } from "@avazal/chat/domain/members/member-refs";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
-import { Chunk, Context, Effect, Layer, Option } from "effect";
+import { Chunk, Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { ChatJobs } from "../chat-jobs";
 import { ProviderAccess, type SyncError } from "../connections/provider-access";
 import { SyncStore } from "../sync-store";
@@ -11,6 +11,13 @@ import { DirectoryStore } from "./directory-store";
 const BATCH = 25;
 
 const LOOKUPS = 8;
+
+const RESOLVED_TTL = Duration.minutes(10);
+
+const RESOLVED_LIMIT = 50_000;
+
+const resolvedKey = (workspaceId: ChatWorkspaceId, memberId: string) =>
+  `${workspaceId}:${memberId}`;
 
 export interface MemberResolveShape {
   readonly afterApply: (
@@ -40,6 +47,8 @@ export const MemberResolveLive = Layer.effect(
     const chatStore = yield* ChatStore;
     const jobs = yield* ChatJobs;
 
+    const resolved = new Map<string, number>();
+
     const missing = (
       workspaceId: ChatWorkspaceId,
       memberIds: readonly string[]
@@ -56,6 +65,28 @@ export const MemberResolveLive = Layer.effect(
           )
         );
     };
+
+    const missingCached = (
+      workspaceId: ChatWorkspaceId,
+      memberIds: readonly string[]
+    ) =>
+      Effect.gen(function* () {
+        const now = yield* Clock.currentTimeMillis;
+        const unchecked = memberIds.filter(
+          (id) => (resolved.get(resolvedKey(workspaceId, id)) ?? 0) <= now
+        );
+        const unknown = yield* missing(workspaceId, unchecked);
+        if (resolved.size > RESOLVED_LIMIT) {
+          resolved.clear();
+        }
+        const expiresAt = now + Duration.toMillis(RESOLVED_TTL);
+        for (const id of unchecked) {
+          if (!unknown.includes(ExternalId.make(id))) {
+            resolved.set(resolvedKey(workspaceId, id), expiresAt);
+          }
+        }
+        return unknown;
+      });
 
     const missingOrgs = (
       workspaceId: ChatWorkspaceId,
@@ -79,12 +110,12 @@ export const MemberResolveLive = Layer.effect(
         .pipe(Effect.map((known) => ids.filter((id) => !known.has(id))));
     };
 
-    const request = (
+    const enqueueMissing = (
       workspaceId: ChatWorkspaceId,
-      memberIds: readonly string[]
+      find: Effect.Effect<readonly ExternalId[]>
     ) =>
       Effect.gen(function* () {
-        const unknown = yield* missing(workspaceId, memberIds);
+        const unknown = yield* find;
         const batches = Chunk.chunksOf(Chunk.fromIterable(unknown), BATCH);
         yield* Effect.forEach(
           batches,
@@ -111,7 +142,25 @@ export const MemberResolveLive = Layer.effect(
     const afterApply = (
       workspaceId: ChatWorkspaceId,
       changes: readonly ChatChange[]
-    ) => Effect.asVoid(request(workspaceId, referencedMemberIds(changes)));
+    ) =>
+      Effect.suspend(() => {
+        for (const change of changes) {
+          if (change._tag === "MemberUpserted") {
+            resolved.delete(resolvedKey(workspaceId, change.member.externalId));
+          }
+        }
+        return Effect.asVoid(
+          enqueueMissing(
+            workspaceId,
+            missingCached(workspaceId, referencedMemberIds(changes))
+          )
+        );
+      });
+
+    const request = (
+      workspaceId: ChatWorkspaceId,
+      memberIds: readonly string[]
+    ) => enqueueMissing(workspaceId, missing(workspaceId, memberIds));
 
     const resolve = (
       workspaceId: ChatWorkspaceId,
