@@ -371,6 +371,21 @@ const actions: readonly Action[] = [
   },
 ];
 
+const readThrough = async (page: Page, conversationId: string) => {
+  const { messages } = (await (
+    await page.request.get(`/v1/chat/conversations/${conversationId}/messages`)
+  ).json()) as { messages: readonly { id: string }[] };
+  const newest = messages
+    .map((message) => message.id)
+    .sort((a, b) => Number(b) - Number(a))[0];
+  const response = await page.request.post("/v1/realtime/read", {
+    data: { conversationId, messageId: newest },
+  });
+  if (!response.ok()) {
+    throw new Error(`[actions] could not mark ${conversationId} read`);
+  }
+};
+
 const measure = async (
   page: Page,
   recorder: ReturnType<typeof record>,
@@ -509,6 +524,7 @@ const main = async () => {
   const general = sidebarRows.rows.find(
     (row) => row.conversation.externalId === GENERAL
   )?.conversation.id;
+  await readThrough(page, general ?? "");
   await page.goto(`/chat?workspace=${workspaceId}&conversation=${general}`);
   await page.waitForTimeout(20_000);
   await control("/latency", { apiMs: SLACK_MS, fileMs: 0 });
@@ -517,10 +533,12 @@ const main = async () => {
   const only = new RegExp(process.env.PERF_ONLY ?? "", "u");
   const plan = actions.filter((action) => only.test(action.name));
   const samples = new Map<string, Sample[]>(plan.map((a) => [a.name, []]));
+  let failures = 0;
   for (let index = 0; index < RUNS; index += 1) {
     for (const action of plan) {
       const sample = await measure(page, recorder, action, index).catch(
         async (error: unknown) => {
+          failures += 1;
           console.log(
             `[actions] ${action.name} #${index} failed: ${String(error).split("\n")[0]}`
           );
@@ -571,6 +589,10 @@ const main = async () => {
     );
   }
   await browser.close();
+  if (failures > 0) {
+    console.log(`\n[actions] ${failures} step runs failed`);
+    process.exitCode = 1;
+  }
 };
 
 await main();
