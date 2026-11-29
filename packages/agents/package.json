@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./harness/claude/routine-route": "./src/harness/claude/routine-route.ts",
+    "./harness/hoplite/hoplite-thread-route": "./src/harness/hoplite/hoplite-thread-route.ts",
     "./harness/harness": "./src/harness/harness.ts",
     "./harness/harness-error": "./src/harness/harness-error.ts",
     "./ports/repo-access": "./src/ports/repo-access.ts",

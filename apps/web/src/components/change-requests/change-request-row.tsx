@@ -29,7 +29,7 @@ export function ChangeRequestRow({
         {request.title}
       </span>
       <span className="w-28 shrink-0 text-right text-ink-muted text-xs">
-        {current ? "Open session ↗" : age}
+        {current ? "Open thread ↗" : age}
       </span>
     </a>
   );

@@ -1,10 +1,9 @@
-import { routineFireUrl } from "@avazal/agents/harness/claude/routine-route";
+import type { HopliteThreadTarget } from "@avazal/agents/harness/hoplite/hoplite-thread-route";
 import { optionalRedacted, optionalString } from "@avazal/config";
-import type { RoutineSecret } from "@avazal/schema/agents/connections/secret";
 import { Config, Context, Layer, Option } from "effect";
 
 export interface ChangeRequestsConfigShape {
-  readonly routine: Option.Option<RoutineSecret>;
+  readonly hoplite: Option.Option<HopliteThreadTarget>;
 }
 
 export class ChangeRequestsConfig extends Context.Tag(
@@ -14,21 +13,17 @@ export class ChangeRequestsConfig extends Context.Tag(
 export const ChangeRequestsConfigLive = Layer.effect(
   ChangeRequestsConfig,
   Config.all({
-    apiUrl: Config.string("CLAUDE_ROUTINE_API_URL").pipe(
-      Config.withDefault("https://api.anthropic.com")
+    apiUrl: Config.string("HOPLITE_API_URL").pipe(
+      Config.withDefault("https://api.hoplite.sh")
     ),
-    id: optionalString("CLAUDE_ROUTINE_ID"),
-    token: optionalRedacted("CLAUDE_ROUTINE_TOKEN"),
+    key: optionalRedacted("HOPLITE_CHANGE_REQUESTS_KEY"),
+    projectId: optionalString("HOPLITE_CHANGE_REQUESTS_PROJECT_ID"),
   }).pipe(
-    Config.map(({ apiUrl, id, token }) => ({
-      routine: Option.map(
-        Option.all({ id, token }),
-        (routine): RoutineSecret => ({
-          _tag: "Routine",
-          fireUrl: routineFireUrl(apiUrl, routine.id),
-          token: routine.token,
-        })
-      ),
+    Config.map(({ apiUrl, key, projectId }) => ({
+      hoplite: Option.map(Option.all({ key, projectId }), (target) => ({
+        ...target,
+        apiUrl,
+      })),
     }))
   )
 );
