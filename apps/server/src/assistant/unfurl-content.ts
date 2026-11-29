@@ -1,12 +1,9 @@
-import type {
-  SharedHost,
-  SharedPlace,
-} from "@avazal/access/repositories/shared-places";
 import type { TaskRow } from "@avazal/chat/domain/tasks/task-changes";
 import type { Member } from "@avazal/schema/chat/chat";
 import { type SharedTarget, sharedTarget } from "@avazal/schema/shared/api";
 import type { UnfurlContent, UnfurlLine } from "@avazal/schema/slack/links";
 import { Array as Arr, Option } from "effect";
+import type { SharedHost, SharedPlace } from "../repositories/shared-places";
 
 const TOP_ITEMS = 3;
 const OBJECT_PATH = /^\/o\/([^/]+)\/?$/;

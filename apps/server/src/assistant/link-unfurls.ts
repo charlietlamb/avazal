@@ -1,7 +1,3 @@
-import {
-  makeSharedPlaces,
-  type SharedPlace,
-} from "@avazal/access/repositories/shared-places";
 import type { UnfurlLinks } from "@avazal/ambient/domain/jobs";
 import { SlackSurfaces } from "@avazal/chat/ports/slack-surfaces";
 import { SlackActors } from "@avazal/chat/repositories/accounts/slack-actors";
@@ -22,6 +18,10 @@ import {
   Order,
   Schedule,
 } from "effect";
+import {
+  makeSharedPlaces,
+  type SharedPlace,
+} from "../repositories/shared-places";
 import { reachOf } from "../routes/shared/shared-access";
 import { contentOf, targetOf } from "./unfurl-content";
 
