@@ -86,9 +86,10 @@ export const matchMessage = (
   id: match.messageId,
   sentAt: match.sentAt,
   author:
-    match.authorId === null
+    match.author ??
+    (match.authorId === null
       ? { _tag: "Unknown" }
-      : { _tag: "Member", memberId: match.authorId },
+      : { _tag: "Member", memberId: match.authorId }),
   kind: "message",
   system: null,
   content: match.content,

@@ -41,9 +41,10 @@ export function MessageSearchRefCard({
     );
   }
   const speaker = speakerOf(
-    message.authorId === null
-      ? { _tag: "Unknown" }
-      : { _tag: "Member", memberId: message.authorId },
+    message.author ??
+      (message.authorId === null
+        ? { _tag: "Unknown" }
+        : { _tag: "Member", memberId: message.authorId }),
     new Map([...members, ...membersById(authors ?? [])])
   );
   return (

@@ -4,6 +4,7 @@ import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type { SearchMatch } from "@avazal/chat/ports/chat-provider-types";
 import {
   RemoteMessagePage,
+  SearchPage,
   type SearchParams,
 } from "@avazal/schema/chat/api/search";
 import { Member } from "@avazal/schema/chat/chat";
@@ -180,4 +181,40 @@ test("empty search and missing-message responses never request author profiles",
 test("remote message schema accepts older responses without author hydration", () => {
   const legacy = { message: null, provider: "searched" } as const;
   expect(Schema.decodeUnknownSync(RemoteMessagePage)(legacy)).toEqual(legacy);
+});
+
+test("search and reference schemas retain app authors and structured content", async () => {
+  const app: SearchMatch = {
+    ...match(null),
+    author: {
+      _tag: "App",
+      appId: ExternalId.make("AHELPER"),
+      name: "Helper persona",
+      iconUrl: "https://example.com/helper.png",
+      iconEmoji: ":robot:",
+      memberId: null,
+    },
+    content: {
+      blocks: [
+        {
+          _tag: "Section",
+          inlines: [{ _tag: "Text", text: "Approved", style: { bold: true } }],
+        },
+      ],
+    },
+  };
+  const remote = writer(() => Effect.die("app needs no member lookup"), [app]);
+  const page = await Effect.runPromise(
+    providerMessageSearch(remote, params, null)
+  );
+  const saved = await Effect.runPromise(providerMessageRead(remote, target));
+  const decodedSearch = Schema.decodeUnknownSync(SearchPage)(
+    Schema.encodeSync(SearchPage)(page)
+  );
+  const decodedRead = Schema.decodeUnknownSync(RemoteMessagePage)(
+    Schema.encodeSync(RemoteMessagePage)(saved)
+  );
+  expect(decodedSearch.remoteMessages?.[0]?.author).toEqual(app.author);
+  expect(decodedRead.message?.author).toEqual(app.author);
+  expect(decodedRead.message?.content).toEqual(app.content);
 });

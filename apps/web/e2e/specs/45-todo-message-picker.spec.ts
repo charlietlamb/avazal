@@ -859,3 +859,81 @@ test("keeps a new-item draft mounted when delayed list members arrive", async ({
       .filter({ hasText: "Draft survives member arrival" })
   ).toBeVisible();
 });
+
+test("authorized app references retain persona and rich formatting in detail and hover", async ({
+  page,
+}, info) => {
+  const text = "Picker app persona structured approval";
+  await slackControl("/latency", { apiMs: 0, fileMs: 0 });
+  await slackControl("/post", {
+    channel: SLACK.random,
+    user: SLACK.bob,
+    text,
+    extra: {
+      subtype: "bot_message",
+      bot_id: "B0PICKER",
+      username: "Picker Helper",
+      bot_profile: {
+        id: "B0PICKER",
+        app_id: "A0PICKER",
+        name: "Helper",
+        icons: {},
+      },
+    },
+    blocks: [
+      {
+        type: "rich_text",
+        elements: [
+          {
+            type: "rich_text_list",
+            style: "ordered",
+            indent: 0,
+            elements: [
+              {
+                type: "rich_text_section",
+                elements: [{ type: "text", text, style: { bold: true } }],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  await page.goto(listUrl());
+  await page.getByRole("button", { name: "New item" }).first().click();
+  await page
+    .getByRole("textbox", { name: "Item title", exact: true })
+    .fill("App persona reference");
+  await page.getByRole("combobox", { name: LABEL }).fill("Picker app persona");
+  const option = page.getByRole("option").filter({ hasText: text });
+  await expect(option).toContainText("Picker Helper");
+  await option.click();
+  await page.getByRole("button", { name: "Create item", exact: true }).click();
+  const row = page
+    .locator('[data-design="todo-row"]')
+    .filter({ hasText: "App persona reference" });
+  const title = row.getByRole("button", {
+    name: "App persona reference",
+    exact: true,
+  });
+  await title.click();
+  const card = page
+    .getByRole("complementary", { name: "Item details" })
+    .locator('[data-design="todo-message-card"]');
+  await expect(card).toContainText("Picker Helper");
+  await expect(card.locator("ol li strong")).toHaveText(text);
+  await row.locator('button[data-cell$=":Col4"]').hover();
+  const hover = page.locator('[data-design="todo-message-preview"]');
+  await expect(hover).toContainText("Picker Helper");
+  await expect(hover.locator("ol li strong")).toHaveText(text);
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((value) => {
+      document.documentElement.classList.toggle("dark", value === "dark");
+      document.documentElement.style.colorScheme = value;
+    }, theme);
+    await page.screenshot({
+      path: info.outputPath(`app-reference-${theme}.png`),
+      animations: "disabled",
+    });
+  }
+});

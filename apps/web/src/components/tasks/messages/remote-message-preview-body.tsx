@@ -1,6 +1,6 @@
 import type { RemoteMessageHit } from "@avazal/schema/chat/api/search";
 import type { Member } from "@avazal/schema/chat/chat";
-import { memberSpeaker, membersById } from "@/chat/directory/chat-directory";
+import { membersById, speakerOf } from "@/chat/directory/chat-directory";
 import { sharedMessageTime } from "@/chat/messages/shared-message-content";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 import { MessageRef } from "@/components/chat/message-ref/message-ref";
@@ -17,8 +17,12 @@ export function RemoteMessagePreviewBody({
   const directory = useChatDirectory();
   const members = new Map([...directory.members, ...membersById(authors)]);
   const conversation = directory.conversations.get(message.conversationId);
-  const speaker =
-    message.authorId === null ? null : memberSpeaker(members, message.authorId);
+  const author =
+    message.author ??
+    (message.authorId === null
+      ? { _tag: "Unknown" as const }
+      : { _tag: "Member" as const, memberId: message.authorId });
+  const speaker = author._tag === "Unknown" ? null : speakerOf(author, members);
   return (
     <MessageRef
       className="inset-ring-0 w-96 max-w-full bg-transparent"

@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { Conversation, Member } from "../chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
-import { ChatFile, ChatMessage } from "../messages/message";
+import { ChatFile, ChatMessage, MessageAuthor } from "../messages/message";
 import { RichText } from "../messages/rich-text";
 
 export const SearchType = Schema.Literal(
@@ -92,6 +92,7 @@ export const RemoteMessageHit = Schema.Struct({
   channelName: Schema.NullOr(Schema.String),
   messageId: ExternalId,
   authorId: Schema.NullOr(ExternalId),
+  author: Schema.optional(MessageAuthor),
   sentAt: Schema.Date,
   content: RichText,
   threadRootId: Schema.NullOr(ExternalId),

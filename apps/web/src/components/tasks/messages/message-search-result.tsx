@@ -15,9 +15,10 @@ export function MessageSearchResult({
   readonly disabled: boolean;
 }) {
   const speaker = speakerOf(
-    message.authorId === null
-      ? { _tag: "Unknown" }
-      : { _tag: "Member", memberId: message.authorId },
+    message.author ??
+      (message.authorId === null
+        ? { _tag: "Unknown" }
+        : { _tag: "Member", memberId: message.authorId }),
     lookups.members
   );
   const place = message.channelName ?? "Conversation";

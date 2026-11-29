@@ -1,6 +1,9 @@
 import type { SearchHas } from "@avazal/schema/chat/api/search";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import type { ChatFile } from "@avazal/schema/chat/messages/message";
+import type {
+  ChatFile,
+  MessageAuthor,
+} from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { TaskCommentContinuation } from "@avazal/schema/tasks/comments";
 import type {
@@ -133,6 +136,7 @@ export interface ProviderSearchQuery {
 }
 
 export interface SearchMatch {
+  readonly author?: MessageAuthor;
   readonly authorId: ExternalId | null;
   readonly channelName?: string | null;
   readonly content: RichText;
