@@ -209,6 +209,11 @@ const READABLE: Readonly<Record<string, string>> = {
   "agent_artifacts.conversation_id": ID,
   "agent_artifacts.thread_root_id": ID,
   "agent_artifacts.kind": ENUM,
+  "viewable_shares.token":
+    "public link token, looked up on every public read; turning the link off deletes it",
+  "viewable_shares.organization_id": ID,
+  "viewable_shares.viewable_id": ID,
+  "viewable_shares.enabled_by": ID,
   "member_departures.organization_id": ID,
   "member_departures.user_id": ID,
   "member_settings.organization_id": ID,

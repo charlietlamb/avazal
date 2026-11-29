@@ -1,6 +1,6 @@
 import type { ArtifactKind } from "@avazal/schema/agents/runs/artifacts";
-import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import type { ComponentType } from "react";
+import type { ArtifactContent } from "@/viewables/artifacts/artifact-content";
 import { ArtifactFile } from "@/viewables/artifacts/artifact-file";
 import { ArtifactImages } from "@/viewables/artifacts/artifact-images";
 import { ArtifactPage } from "@/viewables/artifacts/artifact-page";
@@ -8,7 +8,7 @@ import { ArtifactReport } from "@/viewables/artifacts/artifact-report";
 
 const BODIES: {
   readonly [K in ArtifactKind]: ComponentType<{
-    readonly summary: SummaryOf<"Artifact">;
+    readonly artifact: ArtifactContent;
   }>;
 } = {
   page: ArtifactPage,
@@ -18,10 +18,10 @@ const BODIES: {
 };
 
 export function ArtifactBody({
-  summary,
+  artifact,
 }: {
-  readonly summary: SummaryOf<"Artifact">;
+  readonly artifact: ArtifactContent;
 }) {
-  const Body = BODIES[summary.kind];
-  return <Body summary={summary} />;
+  const Body = BODIES[artifact.kind];
+  return <Body artifact={artifact} />;
 }

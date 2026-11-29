@@ -799,6 +799,13 @@
       "when": 1795983864278,
       "tag": "0113_agent_artifacts",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1795989392792,
+      "tag": "0114_viewable_shares",
+      "breakpoints": true
     }
   ]
 }

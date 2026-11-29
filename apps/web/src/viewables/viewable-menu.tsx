@@ -35,7 +35,13 @@ function SourceItem({ viewable }: { readonly viewable: Viewable }) {
   );
 }
 
-export function ViewableMenu({ viewable }: { readonly viewable: Viewable }) {
+export function ViewableMenu({
+  onShare,
+  viewable,
+}: {
+  readonly onShare: () => void;
+  readonly viewable: Viewable;
+}) {
   const { summary } = viewable;
   return (
     <DropdownMenu>
@@ -47,6 +53,7 @@ export function ViewableMenu({ viewable }: { readonly viewable: Viewable }) {
         }
       />
       <DropdownMenuContent align="end" className="min-w-44">
+        <DropdownMenuItem onClick={onShare}>Share…</DropdownMenuItem>
         <SourceItem viewable={viewable} />
         {summary._tag === "Artifact" && summary.items.length === 1 ? (
           <DropdownMenuItem

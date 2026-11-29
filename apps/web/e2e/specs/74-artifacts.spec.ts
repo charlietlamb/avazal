@@ -351,5 +351,220 @@ test("someone outside the workspace is denied every artifact and its bytes", asy
     await page.goto(pathOf(kind));
     await expect(frame(page, kind)).toHaveCount(0);
   }
+  const share = `/v1/viewables/${idOf("images")}/share`;
+  expect((await page.request.get(share)).status()).toBe(404);
+  expect((await page.request.put(share)).status()).toBe(404);
+  expect((await page.request.delete(share)).status()).toBe(404);
+  await context.close();
+});
+
+const SIGNED_OUT = { storageState: { cookies: [], origins: [] } };
+const tokens = new Map<Kind, string>();
+const sharedPath = (kind: Kind) => `/share/${tokens.get(kind) ?? ""}`;
+const sharedApi = (kind: Kind) => `/v1/shared/${tokens.get(kind) ?? ""}`;
+const UNAVAILABLE = "This link isn’t available";
+
+const accessPill = (page: Page, kind: Kind) =>
+  frame(page, kind).locator("[data-viewable-access]");
+
+const sharePopover = (page: Page) => page.locator("[data-share-popover]");
+
+const settled = (locator: Locator) =>
+  locator.evaluate((node) =>
+    Promise.all(
+      node.getAnimations({ subtree: true }).map((motion) => motion.finished)
+    )
+  );
+
+const choose = (page: Page, access: "Workspace" | "Anyone with the link") =>
+  sharePopover(page).getByRole("radio", { name: access }).click();
+
+const publish = async (page: Page, kind: Kind) => {
+  await page.goto(pathOf(kind));
+  await accessPill(page, kind).click();
+  await choose(page, "Anyone with the link");
+  await expect(accessPill(page, kind)).toHaveText("Public");
+  const share = await page.request.get(`/v1/viewables/${idOf(kind)}/share`);
+  const { token } = (await share.json()) as { readonly token: string };
+  tokens.set(kind, token);
+  await page.keyboard.press("Escape");
+};
+
+for (const theme of ["dark", "light"] as const) {
+  test(`the more menu opens the Share popover · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto(pathOf("report"));
+    await frame(page, "report")
+      .getByRole("button", { name: "More actions" })
+      .click();
+    await page.getByRole("menuitem", { name: "Share…" }).click();
+    const popover = sharePopover(page);
+    await expect(
+      popover.getByRole("radio", { name: "Workspace" })
+    ).toBeChecked();
+    await expect(
+      popover.getByRole("button", { name: "Copy link" })
+    ).toBeVisible();
+    await settled(popover);
+    await page.screenshot({
+      path: info.outputPath(`share-popover-workspace-${theme}.png`),
+    });
+    await choose(page, "Anyone with the link");
+    await expect(accessPill(page, "report")).toHaveText("Public");
+    await expect(
+      popover.getByRole("radio", { name: "Anyone with the link" })
+    ).toBeChecked();
+    await settled(popover);
+    await page.screenshot({
+      path: info.outputPath(`share-popover-public-${theme}.png`),
+    });
+    await choose(page, "Workspace");
+    await expect(accessPill(page, "report")).toHaveText("Workspace");
+    await page.keyboard.press("Escape");
+    await expect(popover).toHaveCount(0);
+  });
+}
+
+test("each kind publishes a link that works signed out, with nothing of the workspace", async ({
+  browser,
+  page,
+}) => {
+  for (const kind of KINDS) {
+    await publish(page, kind);
+  }
+  const context = await browser.newContext(SIGNED_OUT);
+  const visitor = await context.newPage();
+  for (const kind of KINDS) {
+    await visitor.goto(sharedPath(kind));
+    const shown = visitor.locator(`[data-shared-viewable=${kind}]`);
+    await expect(
+      shown.getByRole("heading", { name: TITLES[kind], exact: true })
+    ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+    await expect(visitor.locator("[data-viewable-access]")).toHaveCount(0);
+    await expect(
+      visitor.getByRole("button", { name: "More actions" })
+    ).toHaveCount(0);
+    await expect(visitor.getByText("Open run")).toHaveCount(0);
+    await expect(visitor.getByText("Claude Code")).toHaveCount(0);
+    await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "noindex, nofollow"
+    );
+  }
+  await visitor.goto(sharedPath("report"));
+  await expect(
+    visitor.getByText("the slider has no accessible name")
+  ).toBeVisible();
+  await visitor.goto(sharedPath("file"));
+  const downloaded = visitor.waitForEvent("download");
+  await visitor.getByRole("link", { name: "Download" }).click();
+  expect((await downloaded).suggestedFilename()).toBe("launch-checklist.pdf");
+  const body = await visitor.request.get(sharedApi("report"));
+  expect(body.status()).toBe(200);
+  expect(body.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  expect(body.headers()["cache-control"]).toBe("no-store");
+  expect(Object.keys(await body.json()).sort()).toEqual([
+    "_tag",
+    "items",
+    "kind",
+    "title",
+  ]);
+  const item = await visitor.request.get(
+    `${sharedApi("file")}/items/0?download=1`
+  );
+  expect(item.status()).toBe(200);
+  expect(item.headers()["content-type"]).toBe("application/pdf");
+  expect(item.headers()["content-disposition"]).toContain("attachment");
+  expect(item.headers()["content-security-policy"]).toBe("sandbox");
+  expect(item.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(item.headers()["cache-control"]).toBe("no-store");
+  await context.close();
+});
+
+for (const theme of ["dark", "light"] as const) {
+  test(`a public page stays sandboxed from its visitor · ${theme}`, async ({
+    browser,
+  }, info) => {
+    const context = await browser.newContext(SIGNED_OUT);
+    const visitor = await context.newPage();
+    await visitor.emulateMedia({ colorScheme: theme });
+    await visitor.goto(sharedPath("page"));
+    await visitor.evaluate(() =>
+      localStorage.setItem("e2e-secret", "parent-only")
+    );
+    await visitor.reload();
+    const inside = visitor.frameLocator("[data-artifact-frame]");
+    await expect(inside.locator("#probe")).toHaveText(SANDBOXED, {
+      timeout: SYNC_TIMEOUT_MS,
+    });
+    await expect(inside.locator("#network")).toHaveText("blocked");
+    await expect(visitor.locator("[data-artifact-frame]")).toHaveAttribute(
+      "sandbox",
+      "allow-scripts"
+    );
+    await visitor.screenshot({
+      path: info.outputPath(`public-page-${theme}.png`),
+    });
+    await visitor.goto(sharedPath("images"));
+    await expect(
+      visitor.locator("[data-artifact-images] img").first()
+    ).toHaveJSProperty("complete", true);
+    await visitor.screenshot({
+      path: info.outputPath(`public-images-${theme}.png`),
+    });
+    await context.close();
+  });
+}
+
+test("a public token reaches its own artifact and nothing else", async ({
+  browser,
+}) => {
+  const context = await browser.newContext(SIGNED_OUT);
+  const visitor = await context.newPage();
+  const token = tokens.get("page") ?? "";
+  const own = await visitor.request.get(`${sharedApi("page")}/items/0`);
+  expect(own.status()).toBe(200);
+  const past = await visitor.request.get(`${sharedApi("page")}/items/1`);
+  expect(past.status()).toBe(404);
+  const guessed = await visitor.request.get(`/v1/shared/${"x".repeat(32)}`);
+  expect(guessed.status()).toBe(404);
+  for (const path of [
+    `/v1/agents/artifacts/${idOf("report")}/items/0`,
+    `/v1/agents/artifacts/${idOf("page")}/items/0`,
+    `/v1/viewables/${idOf("page")}/share`,
+    "/v1/agents/runs",
+  ]) {
+    for (const headers of [
+      { authorization: `Bearer ${token}` },
+      { "x-api-key": token },
+      { cookie: `token=${token}` },
+    ] as Record<string, string>[]) {
+      const response = await visitor.request.get(path, { headers });
+      expect(response.ok(), path).toBe(false);
+    }
+  }
+  await context.close();
+});
+
+test("turning the link off makes the old link fail at once", async ({
+  browser,
+  page,
+}) => {
+  const old = sharedPath("report");
+  await page.goto(pathOf("report"));
+  await accessPill(page, "report").click();
+  await choose(page, "Workspace");
+  await expect(accessPill(page, "report")).toHaveText("Workspace");
+  const context = await browser.newContext(SIGNED_OUT);
+  const visitor = await context.newPage();
+  await visitor.goto(old);
+  await expect(visitor.getByText(UNAVAILABLE)).toBeVisible();
+  expect((await visitor.request.get(sharedApi("report"))).status()).toBe(404);
+  await publish(page, "report");
+  expect(sharedPath("report")).not.toBe(old);
+  await visitor.goto(old);
+  await expect(visitor.getByText(UNAVAILABLE)).toBeVisible();
   await context.close();
 });

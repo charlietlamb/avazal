@@ -60,6 +60,7 @@ import { SchedulingApiLive } from "./scheduling";
 import { BillingApiLive } from "./settings/billing";
 import { MailSettingsApiLive } from "./settings/mail";
 import { OrganizationApiLive } from "./settings/organization";
+import { ViewablesApiLive } from "./viewables";
 import { GithubWebhooksApiLive } from "./webhooks/github";
 import { WebhooksApiLive } from "./webhooks/google";
 import { LinearWebhooksApiLive } from "./webhooks/linear";
@@ -90,6 +91,7 @@ const GroupsLive = Layer.mergeAll(
   AgentDevicesApiLive,
   AgentRunsApiLive,
   AgentArtifactsApiLive,
+  ViewablesApiLive,
   AgentDecisionsApiLive,
   TriggersApiLive,
   AmbientApiLive,

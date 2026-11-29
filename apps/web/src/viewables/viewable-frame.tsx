@@ -1,9 +1,4 @@
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@avazal/ui/components/overlays/tooltip";
 import { useCopy } from "@avazal/ui/hooks/use-copy";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { ICON_BUTTON_LOOKS } from "@avazal/ui/lib/styles/buttons/icon-button-looks";
@@ -13,12 +8,12 @@ import {
   CaretRightIcon,
   CheckIcon,
   LinkIcon,
-  LockSimpleIcon,
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { chatSearchOf } from "@/objects/use-open-object-link";
 import { usePaneBar } from "@/panes/frame/pane-header";
+import { ViewableShare } from "@/viewables/share/viewable-share";
 import { ViewableFramedContext } from "@/viewables/viewable-framed";
 import { ViewableMenu } from "@/viewables/viewable-menu";
 import { ViewableTile } from "@/viewables/viewable-tile";
@@ -26,35 +21,6 @@ import type { Viewable } from "@/viewables/viewables";
 
 const linkOf = (viewable: Viewable) =>
   new URL(viewable.href, window.location.origin).href;
-
-/* Stage 1 shares with the workspace only; Public arrives with public links. */
-function ViewableAccess({
-  workspaceName,
-}: {
-  readonly workspaceName: string | null;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span
-            className={cn(
-              buttonVariants({ variant: "hairline", size: "compact-md" }),
-              "gap-1.5 px-2.5 text-ink-secondary"
-            )}
-            data-viewable-access="workspace"
-          />
-        }
-      >
-        <LockSimpleIcon className="size-3.5" weight="bold" />
-        Workspace
-      </TooltipTrigger>
-      <TooltipContent side="bottom">
-        Only members of {workspaceName ?? "this workspace"} can open the link
-      </TooltipContent>
-    </Tooltip>
-  );
-}
 
 function CopyLink({ viewable }: { readonly viewable: Viewable }) {
   const { copied, copy } = useCopy();
@@ -138,6 +104,7 @@ export function ViewableFrame({
 }) {
   const bar = usePaneBar();
   const inPane = bar.id !== null;
+  const [sharing, setSharing] = useState(false);
   return (
     <section
       aria-label={viewable.title}
@@ -165,14 +132,19 @@ export function ViewableFrame({
           {source}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-0.5">
-          <ViewableAccess workspaceName={workspace} />
+          <ViewableShare
+            onOpenChange={setSharing}
+            open={sharing}
+            viewable={viewable}
+            workspaceName={workspace}
+          />
           <CopyLink viewable={viewable} />
           {inPane ? (
             <OpenInNewTab viewable={viewable} />
           ) : (
             <OpenInAvazal viewable={viewable} />
           )}
-          <ViewableMenu viewable={viewable} />
+          <ViewableMenu onShare={() => setSharing(true)} viewable={viewable} />
         </span>
         {bar.trail}
       </header>

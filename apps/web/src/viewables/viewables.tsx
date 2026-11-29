@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { CanvasTab } from "@/components/chat/tabs/canvas/canvas-tab";
 import { TaskItemPane } from "@/panes/lazy-panes";
 import { ArtifactBody } from "@/viewables/artifacts/artifact-body";
+import { memberArtifact } from "@/viewables/artifacts/artifact-content";
 import { artifactMeta } from "@/viewables/artifacts/artifact-meta";
 import { VIEWABLE_KINDS } from "@/viewables/viewable-kinds";
 
@@ -67,7 +68,7 @@ const viewableBodyOf = (summary: ObjectSummary): ViewableBody | null =>
   summary._tag === "Artifact"
     ? {
         conversationId: null,
-        render: () => <ArtifactBody summary={summary} />,
+        render: () => <ArtifactBody artifact={memberArtifact(summary)} />,
       }
     : chatBodyOf(summary);
 
