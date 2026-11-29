@@ -101,13 +101,13 @@ const NUMBER = /\d+(?:[.,:]\d+)*/g;
 const TRAILING_PUNCTUATION = /[.,;:!?)\]'"]+$/;
 const PARAGRAPH_BREAK = /\n\s*\n/;
 const WORD = /\S+/g;
-const DAY =
-  "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|next week|that day|that date|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)";
+const MONTH =
+  "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const DAY = `(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|next week|that day|that date|${MONTH})`;
 const AVAILABILITY = new RegExp(
   `\\b(?:i can (?:make|do)|i'm free|i am free|i'm available|i am available)\\b[^.\\n]{0,30}?\\b(${DAY})\\b|\\b(${DAY})\\b[^.\\n]{0,30}\\b(?:works|is fine|is good|suits)\\b`,
   "gi"
 );
-const MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*";
 const DATE = `(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}|the\\s+\\d{1,2}(?:st|nd|rd|th))`;
 const COMMITMENT = new RegExp(
   `\\b(?:i['’]d (?:be happy|be glad|love)|i would (?:be happy|be glad|love)|happy to|glad to|i can|i['’]ll|i will|count me in|see you)\\b[^.\\n]{0,60}?\\bon (${DATE})\\b`,

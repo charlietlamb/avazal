@@ -437,6 +437,17 @@ describe("checkDraft promised timing", () => {
     expect(ruleOf("The deck'll be with you by end of day.\n\nOlive")).toBe(
       "promised_timing"
     );
+    expect(ruleOf("The report will be ready by March.\n\nOlive")).toBe(
+      "promised_timing"
+    );
+  });
+
+  test.each([
+    "The invoice will be approved by Mark.",
+    "The draft will be reviewed by Janet.",
+    "The date will be decided by marketing.",
+  ])("keeps %p, where a name only starts like a month", (sentence) => {
+    expect(ruleOf(`${sentence}\n\nOlive`)).toBe("ok");
   });
 
   test("keeps the owner's own commitment to act today", () => {
