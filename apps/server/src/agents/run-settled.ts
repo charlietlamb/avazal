@@ -1,0 +1,65 @@
+import { RunSettled, type Settled } from "@avazal/agents/ports/run-settled";
+import { Context, Effect, Layer } from "effect";
+
+interface SettledObserver {
+  readonly settled: (settled: Settled) => Effect.Effect<void>;
+}
+
+export class TrackingOnSettled extends Context.Tag(
+  "@avazal/server/TrackingOnSettled"
+)<TrackingOnSettled, SettledObserver>() {}
+
+export class RequesterNoticeOnSettled extends Context.Tag(
+  "@avazal/server/RequesterNoticeOnSettled"
+)<RequesterNoticeOnSettled, SettledObserver>() {}
+
+export class RoutesOnSettled extends Context.Tag(
+  "@avazal/server/RoutesOnSettled"
+)<RoutesOnSettled, SettledObserver>() {}
+
+const noop: SettledObserver = { settled: () => Effect.void };
+
+const TrackingOnSettledNoop = Layer.succeed(TrackingOnSettled, noop);
+const RequesterNoticeOnSettledNoop = Layer.succeed(
+  RequesterNoticeOnSettled,
+  noop
+);
+const RoutesOnSettledNoop = Layer.succeed(RoutesOnSettled, noop);
+
+export const SettledObserversNoop = Layer.mergeAll(
+  TrackingOnSettledNoop,
+  RequesterNoticeOnSettledNoop,
+  RoutesOnSettledNoop
+);
+
+export const RunSettledLive = Layer.effect(
+  RunSettled,
+  Effect.gen(function* () {
+    const observers = [
+      { name: "tracking", observer: yield* TrackingOnSettled },
+      { name: "requester-notice", observer: yield* RequesterNoticeOnSettled },
+      { name: "routes", observer: yield* RoutesOnSettled },
+    ];
+    return RunSettled.of({
+      settled: (settled) =>
+        Effect.forEach(
+          observers,
+          ({ name, observer }) =>
+            observer.settled(settled).pipe(
+              Effect.catchAllCause((cause) =>
+                Effect.logWarning("run settled observer failed", cause)
+              ),
+              Effect.annotateLogs({ observer: name })
+            ),
+          { discard: true }
+        ).pipe(
+          Effect.annotateLogs({
+            runId: settled.run.id,
+            seq: settled.seq,
+            outcome: settled.outcome,
+          }),
+          Effect.withSpan("RunSettled.settled")
+        ),
+    });
+  })
+);
