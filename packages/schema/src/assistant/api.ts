@@ -4,7 +4,7 @@ import { ChatMessageRef } from "../ambient/effects";
 import { FeatureAccess } from "../workspace-features";
 import { OwedNotFound } from "./errors";
 import { OwedCursor, OwedGroup, OwedMark, OwedPage } from "./owed";
-import { TrackingView } from "./tracking";
+import { TrackingNotFound, TrackingView } from "./tracking";
 
 export const OwedQuery = Schema.Struct({
   group: Schema.optional(OwedGroup),
@@ -27,6 +27,15 @@ export class AssistantApi extends HttpApiGroup.make("assistant")
       .setPayload(OwedMark)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(OwedNotFound)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "claimOwed",
+      "/v1/assistant/owed/:conversationId/:messageId/claim"
+    )
+      .setPath(ChatMessageRef)
+      .addSuccess(TrackingView)
+      .addError(TrackingNotFound)
   )
   .add(
     HttpApiEndpoint.get("tracking", "/v1/assistant/tracking").addSuccess(

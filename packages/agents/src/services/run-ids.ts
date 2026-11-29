@@ -27,6 +27,12 @@ export const triggerRunId = (
     threadRootId
   );
 
+export const scheduleRunId = (
+  organizationId: string,
+  triggerId: string,
+  slot: Date
+) => hashedRunId(organizationId, "schedule", triggerId, `${slot.getTime()}`);
+
 export const messageRunId = (
   organizationId: string,
   conversationId: string,

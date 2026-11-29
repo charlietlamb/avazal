@@ -1,7 +1,7 @@
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { HttpApiBuilder } from "@effect/platform";
 import { listOwed, markOwed } from "./owed";
-import { listTracking } from "./tracking";
+import { claimOwed, listTracking } from "./tracking";
 
 export const AssistantApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -10,5 +10,6 @@ export const AssistantApiLive = HttpApiBuilder.group(
     handlers
       .handle("owed", ({ urlParams }) => listOwed(urlParams))
       .handle("markOwed", ({ payload }) => markOwed(payload))
+      .handle("claimOwed", ({ path }) => claimOwed(path))
       .handle("tracking", () => listTracking)
 );

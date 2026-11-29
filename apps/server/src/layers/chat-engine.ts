@@ -5,6 +5,8 @@ import { SlackConfig } from "@avazal/slack/config";
 import { runSocketMode } from "@avazal/slack/transport/socket-mode";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { Effect, Layer } from "effect";
+import { SlackLinksLive } from "@/agents/slack-links";
+import { IngestAnnouncementsLive } from "@/chat/ingest-announcements";
 
 const SocketModeLive = Layer.scopedDiscard(
   Effect.gen(function* () {
@@ -36,5 +38,9 @@ const SocketModeLive = Layer.scopedDiscard(
 
 export const ChatEngineLive = SocketModeLive.pipe(
   Layer.provideMerge(ChatSyncLive),
-  Layer.provide(MessageArrivalsLive)
+  Layer.provide(
+    IngestAnnouncementsLive.pipe(
+      Layer.provide(Layer.mergeAll(MessageArrivalsLive, SlackLinksLive))
+    )
+  )
 );

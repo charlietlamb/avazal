@@ -8,9 +8,13 @@ import {
   MAX_PROMPT,
   type RunDraft,
 } from "@avazal/schema/agents/runs/run";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import type {
+  ScheduleWhen,
+  Trigger,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { Array as Arr } from "effect";
 
 const READ_ONLY_NOTE =
   "This run was started by a trigger. Read only: open pull requests as drafts, draft replies instead of sending them, and ask before anything that reaches people.";
@@ -27,6 +31,33 @@ const nameIn = (page: ThreadPage) => (message: ChatMessage) => {
     ({ externalId }) => externalId === author.memberId
   );
   return found?.displayName || found?.name || "Someone";
+};
+
+export interface SlotWindow {
+  readonly since: Date;
+  readonly until: Date;
+}
+
+export const scheduleDraft = (
+  trigger: Trigger,
+  when: ScheduleWhen,
+  agent: AgentPick,
+  { since, until }: SlotWindow
+): RunDraft => {
+  const window = `This run covers ${since.toISOString()} to ${until.toISOString()}.`;
+  const reads = Arr.isNonEmptyReadonlyArray(when.reads)
+    ? `Read only these channels: ${when.reads.join(", ")}.`
+    : "";
+  const prompt = [trigger.prompt, READ_ONLY_NOTE, window, reads]
+    .filter((part) => part !== "")
+    .join("\n\n");
+  return {
+    ...agent,
+    title: trigger.name,
+    prompt: prompt.slice(0, MAX_PROMPT),
+    source: { _tag: "Direct" },
+    bound: false,
+  };
 };
 
 export const triggerDraft = (

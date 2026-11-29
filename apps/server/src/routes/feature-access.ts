@@ -1,11 +1,8 @@
 import {
-  AssistantAccess,
-  CalendarAccess,
-  GmailAccess,
-  TriggersAccess,
-  type WorkspaceFeature,
+  FeatureAccess,
+  WorkspaceFeature,
 } from "@avazal/schema/workspace-features";
-import { Effect, Layer } from "effect";
+import { Array as Arr, Effect, Layer } from "effect";
 import { WorkspaceFeatures } from "../workspace-features/workspace-features";
 import { makeAuthenticate } from "./authentication";
 
@@ -18,22 +15,8 @@ const featureAccess = (feature: WorkspaceFeature) =>
     );
   });
 
-export const GmailAccessLive = Layer.effect(
-  GmailAccess,
-  featureAccess("gmail")
-);
-
-export const CalendarAccessLive = Layer.effect(
-  CalendarAccess,
-  featureAccess("calendar")
-);
-
-export const AssistantAccessLive = Layer.effect(
-  AssistantAccess,
-  featureAccess("assistant")
-);
-
-export const TriggersAccessLive = Layer.effect(
-  TriggersAccess,
-  featureAccess("triggers")
+export const FeatureAccessLive = Layer.mergeAll(
+  ...Arr.map(WorkspaceFeature.literals, (feature) =>
+    Layer.effect(FeatureAccess(feature), featureAccess(feature))
+  )
 );
