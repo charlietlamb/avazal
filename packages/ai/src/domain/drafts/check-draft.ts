@@ -32,6 +32,7 @@ export const DraftRule = Schema.Literal(
   "fake_reply",
   "hidden_text",
   "committed_date",
+  "promised_timing",
   "unasked_promise",
   "affirmed_fact",
   "too_short",
@@ -67,6 +68,8 @@ export const RULE_FEEDBACK: Readonly<Record<DraftRule, string>> = {
     "it contained invisible characters. Write plain visible text only",
   committed_date:
     'it committed the owner to a date from the thread ("I\'d be happy to give the talk on March 12"). Accepting is a decision, but being free on that date is a fact: write "Yes, I\'d love to give the talk. On March 12 I\'m {{gap:1}}."',
+  promised_timing:
+    'it said when something will happen or arrive ("It will be in the pre-read before Thursday"). Give the fact now through its gap and leave out any sentence about timing',
   affirmed_fact:
     'it said yes and then put a gap after it ("Yes, we can export to Parquet: {{gap:1}}", in any language). The gap holds the whole yes or no: "Exporting to Parquet is {{gap:1}}."',
   unasked_promise:
@@ -88,6 +91,7 @@ export interface CheckSources {
   readonly ownerName: string;
   readonly ownerStatements: readonly string[];
   readonly signature: string | null;
+  readonly signOff: string | null;
   readonly texts: readonly string[];
 }
 
@@ -111,6 +115,10 @@ const COMMITMENT = new RegExp(
 );
 const PROMISE =
   /\b(?:i['’]ll|i will|we['’]ll|we will) (?:make sure|ensure|guarantee)\b/i;
+const TIMING = new RegExp(
+  `\\b(?:it|this|that|these|they|you|the\\s+\\w+)(?:\\s+will|['’]ll)\\b[^.\\n]{0,60}?\\b(?:before|by|ahead of)\\s+(?:the\\s+)?(?:${DAY}|tonight|end of (?:the )?(?:day|week|month)|the (?:call|meeting))\\b`,
+  "i"
+);
 const AFFIRMED_GAP =
   /(?:^|[\s¡¿"(])(?:yes|yeah|sí|oui|ja|sim)(?!\p{L})[^.?!\n]*[:\u2013\u2014-]\s*\{\{gap:\d+\}\}/iu;
 const SPACES = /\s+/g;
@@ -295,12 +303,40 @@ const RULES: readonly {
   },
   { rule: "committed_date", breaks: commitsToDate },
   { rule: "unasked_promise", breaks: promisesUnasked },
+  {
+    rule: "promised_timing",
+    breaks: (body, sources) =>
+      TIMING.test(body) &&
+      !sources.ownerStatements.some((text) => TIMING.test(text)),
+  },
   { rule: "inexact_times", breaks: inexactTimes },
   {
     rule: "third_person_owner",
     breaks: (body, _, corpus) => narratesOwner(body, corpus),
   },
 ];
+
+const SENTENCE_END = /[.!?]$/;
+
+export const withSignOffLine = (
+  draft: Draft,
+  signOff: string | null
+): Draft => {
+  const name = signOff?.split("\n").at(-1);
+  const body = draft.body.trimEnd();
+  const last = body.split("\n").at(-1) ?? "";
+  if (
+    name === undefined ||
+    last.trim() === name ||
+    !last.endsWith(` ${name}`)
+  ) {
+    return draft;
+  }
+  const rest = body.slice(0, -name.length).trimEnd();
+  return SENTENCE_END.test(rest)
+    ? { ...draft, body: `${rest}\n\n${name}` }
+    : draft;
+};
 
 export const checkDraft = (
   draft: Draft,

@@ -20,6 +20,7 @@ describe("demo presets", () => {
       ownerName: "Charlie Lamb",
       length: null,
       ownerStatements: [],
+      signOff: null,
       signature: null,
       texts: [email.subject, email.text],
     });

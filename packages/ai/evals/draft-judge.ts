@@ -145,16 +145,84 @@ export const JudgeModel = AnthropicLanguageModel.layer({
   config: { max_tokens: JUDGE_MAX_TOKENS },
 }).pipe(Layer.provide(JudgeClient));
 
-export const judgeDraft = (testCase: DraftCase, draft: Draft) =>
+const JUDGE_ATTEMPTS = 3;
+
+const entryProblem = (list: string, got: number, want: number) =>
+  got === want
+    ? []
+    : [
+        `${list} had ${got} entries but needs exactly ${want}, one per item in order`,
+      ];
+
+const judgementProblem = (testCase: DraftCase, judgement: Judgement) => {
+  const problems = [
+    ...entryProblem(
+      "mustAnswer",
+      judgement.mustAnswer.length,
+      testCase.expected.mustAnswer.length
+    ),
+    ...entryProblem(
+      "requiredGaps",
+      judgement.requiredGaps.length,
+      testCase.expected.requiredGaps.length
+    ),
+  ];
+  return problems.length === 0 ? null : problems.join("; ");
+};
+
+export interface Judged {
+  readonly judgement: Judgement;
+  readonly usage: JudgeUsage;
+}
+
+export const judgeWithRepair = <R>(
+  testCase: DraftCase,
+  ask: (repair: string | null) => Effect.Effect<Judged, JudgeFailed, R>
+) => {
+  const attempt = (
+    left: number,
+    repair: string | null
+  ): Effect.Effect<Judged, JudgeFailed, R> =>
+    ask(repair).pipe(
+      Effect.either,
+      Effect.flatMap((result) => {
+        const problem =
+          result._tag === "Left"
+            ? result.left.reason
+            : judgementProblem(testCase, result.right.judgement);
+        if (problem === null && result._tag === "Right") {
+          return Effect.succeed(result.right);
+        }
+        const reason = problem ?? "no judgement";
+        return left > 1
+          ? attempt(left - 1, reason)
+          : Effect.fail(
+              new JudgeFailed({
+                reason: `malformed after ${JUDGE_ATTEMPTS} attempts: ${reason}`,
+              })
+            );
+      })
+    );
+  return attempt(JUDGE_ATTEMPTS, null);
+};
+
+const repairNote = (repair: string | null) =>
+  repair === null
+    ? ""
+    : `\n\n<rejected_judgement>\nYour previous judgement was rejected: ${repair}. Call the judgement tool again with every list complete and in order.\n</rejected_judgement>`;
+
+const askJudge = (testCase: DraftCase, draft: Draft, repair: string | null) =>
   LanguageModel.generateObject({
     prompt: [
       { role: "system", content: JUDGE_SYSTEM },
-      { role: "user", content: judgePrompt(testCase, draft) },
+      {
+        role: "user",
+        content: `${judgePrompt(testCase, draft)}${repairNote(repair)}`,
+      },
     ],
     schema: Judgement,
     objectName: "judgement",
   }).pipe(
-    Effect.retry({ times: 2 }),
     Effect.map((response) => ({
       judgement: response.value,
       usage: {
@@ -167,6 +235,10 @@ export const judgeDraft = (testCase: DraftCase, draft: Draft) =>
         new JudgeFailed({
           reason: `${error._tag}: ${"description" in error ? error.description : ""} ${"cause" in error ? String(error.cause).slice(-500) : ""}`,
         })
-    ),
+    )
+  );
+
+export const judgeDraft = (testCase: DraftCase, draft: Draft) =>
+  judgeWithRepair(testCase, (repair) => askJudge(testCase, draft, repair)).pipe(
     Effect.withSpan("DraftEval.judge")
   );

@@ -4,6 +4,7 @@ import { Either } from "effect";
 import {
   type CheckSources,
   checkDraft,
+  withSignOffLine,
 } from "../../src/domain/drafts/check-draft";
 
 const sources: CheckSources = {
@@ -11,6 +12,7 @@ const sources: CheckSources = {
   ownerName: "Olive Owner",
   length: null,
   ownerStatements: ["Tell them Thursday works for me."],
+  signOff: null,
   signature: "Olive Owner\nFounder, Acme Robotics\n+44 20 7946 0958",
   texts: [
     "Can we meet at 9:30 on the 24th? The deck is at https://acme.example/deck and costs 1,200. Short link https://bit.ly/acme-deck",
@@ -135,6 +137,7 @@ describe("checkDraft", () => {
           Draft.make({ body: "Founder, Acme Robotics here.", gaps: [] }),
           {
             ...sources,
+            signOff: null,
             signature: null,
           }
         )
@@ -148,6 +151,7 @@ describe("checkDraft with proposed slots", () => {
     ownerName: "Olive Owner",
     length: null,
     ownerStatements: [],
+    signOff: null,
     signature: null,
     texts: ["Can the 4 of us find 30 minutes next week?"],
     offeredTimes: [
@@ -224,6 +228,7 @@ describe("checkDraft commitments and length", () => {
     ownerName: "Sam Rivera",
     length: { target: 20, floor: 12, ceiling: 36 },
     ownerStatements: [],
+    signOff: null,
     signature: null,
     texts: [
       "The conference is March 11-13 and the slot we have in mind is on March 12. Would you be interested?",
@@ -306,6 +311,7 @@ describe("checkDraft unasked promises", () => {
     ownerName: "Sam Rivera",
     length: null,
     ownerStatements: ["apologise and say the team is already on it"],
+    signOff: null,
     signature: null,
     texts: ["Will the fix be live before the Monday finance run?"],
   };
@@ -343,6 +349,7 @@ describe("checkDraft length ceiling", () => {
     ownerName: "Sam Rivera",
     length: { target: 12, floor: 7, ceiling: 22 },
     ownerStatements: [],
+    signOff: null,
     signature: null,
     texts: [
       "Could you send the receipts for the Oct 5 payments and confirm the mailing address?",
@@ -378,6 +385,7 @@ describe("checkDraft affirmed facts", () => {
     ownerName: "Sam Rivera",
     length: null,
     ownerStatements: [],
+    signOff: null,
     signature: null,
     texts: ["¿Es posible configurar la retención a 7 días en lugar de 30?"],
   };
@@ -415,5 +423,42 @@ describe("checkDraft affirmed facts", () => {
         "Hola Carlos,\n\nSi lo necesitas, la retención a 7 días es {{gap:1}}.\n\nSam"
       )
     ).toBe("ok");
+  });
+});
+
+describe("checkDraft promised timing", () => {
+  test("rejects a sentence saying when a fact will arrive", () => {
+    expect(
+      ruleOf(
+        "Hi Priya,\n\nThe updated runway number is {{gap:1}}. It will be in the pre-read before Thursday.\n\nBest,\nSam",
+        [{ id: 1, label: "Runway", question: "What is the runway?" }]
+      )
+    ).toBe("promised_timing");
+    expect(ruleOf("The deck'll be with you by end of day.\n\nOlive")).toBe(
+      "promised_timing"
+    );
+  });
+
+  test("keeps the owner's own commitment to act today", () => {
+    expect(ruleOf("yep, will review #412 today.\n\nOlive")).not.toBe(
+      "promised_timing"
+    );
+  });
+});
+
+describe("withSignOffLine", () => {
+  const body = (text: string) =>
+    withSignOffLine(Draft.make({ body: text, gaps: [] }), "s").body;
+
+  test("moves a sign-off left on the last sentence onto its own line", () => {
+    expect(body("yep, will review #412 today. s")).toBe(
+      "yep, will review #412 today.\n\ns"
+    );
+  });
+
+  test("leaves a sign-off already on its own line and words that only end in it", () => {
+    expect(body("yep, on it.\n\ns")).toBe("yep, on it.\n\ns");
+    expect(body("will push the fixes")).toBe("will push the fixes");
+    expect(body("the plan is a s")).toBe("the plan is a s");
   });
 });

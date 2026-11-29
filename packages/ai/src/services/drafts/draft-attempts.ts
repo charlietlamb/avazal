@@ -7,6 +7,7 @@ import {
   isSoftRule,
   MALFORMED_FEEDBACK,
   RULE_FEEDBACK,
+  withSignOffLine,
 } from "../../domain/drafts/check-draft";
 import type { DraftRequest } from "../../domain/drafts/draft-request";
 import { type DraftPrompt, retryPrompt } from "../../domain/prompts/prompt";
@@ -44,7 +45,10 @@ const attempt = (prompt: DraftPrompt, sources: CheckSources) =>
   Effect.flatMap(DraftModel, (model) => model.generate(prompt)).pipe(
     Effect.map((generation) => ({
       ...generation,
-      draft: withOfferedTimes(generation.draft, sources.offeredTimes),
+      draft: withSignOffLine(
+        withOfferedTimes(generation.draft, sources.offeredTimes),
+        sources.signOff
+      ),
     })),
     Effect.map(
       (generation): Attempt =>

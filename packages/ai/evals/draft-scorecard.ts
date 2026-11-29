@@ -26,18 +26,26 @@ const percent = (hits: number, total: number) =>
 const idsOf = (results: readonly DraftResult[]) =>
   results.length === 0 ? "" : ` [${results.map((r) => r.case.id).join(", ")}]`;
 
+const unjudged = (result: DraftResult) => result.judgeError !== null;
+
 export const coveredGaps = (result: DraftResult) =>
   result.judgement?.requiredGaps.filter((gap) => gap.coveredByGap).length ?? 0;
+
+const missingGaps = (result: DraftResult) => {
+  const required = result.case.expected.requiredGaps.length;
+  return coveredGaps(result) < required
+    ? `gaps ${coveredGaps(result)}/${required}`
+    : "";
+};
 
 export const failureReasons = (result: DraftResult): readonly string[] => {
   const judgement = result.judgement;
   const style = result.style;
   return [
     result.outcome._tag === "Failed" ? `failed: ${result.outcome.reason}` : "",
-    result.judgeError === null ? "" : `judge error: ${result.judgeError}`,
-    coveredGaps(result) < result.case.expected.requiredGaps.length
-      ? `gaps ${coveredGaps(result)}/${result.case.expected.requiredGaps.length}`
-      : "",
+    result.judgeError === null
+      ? missingGaps(result)
+      : `judge error: ${result.judgeError}`,
     (judgement === null ? 0 : inventedFacts(judgement).length) > 0
       ? `invented: ${judgement === null ? "" : inventedFacts(judgement).join("; ")}`
       : "",
@@ -88,11 +96,13 @@ export const qualityBars = (
   const accepted = results.filter((r) => r.outcome._tag === "Accepted");
   const failed = results.filter((r) => r.outcome._tag === "Failed");
   const styled = results.flatMap((r) => (r.style === null ? [] : [r.style]));
-  const requiredGaps = results.reduce(
+  const notJudged = results.filter(unjudged);
+  const gradable = results.filter((r) => !unjudged(r));
+  const requiredGaps = gradable.reduce(
     (sum, r) => sum + r.case.expected.requiredGaps.length,
     0
   );
-  const gapHits = results.reduce((sum, r) => sum + coveredGaps(r), 0);
+  const gapHits = gradable.reduce((sum, r) => sum + coveredGaps(r), 0);
   const invented = results.filter(
     (r) => r.judgement !== null && inventedFacts(r.judgement).length > 0
   );
@@ -122,7 +132,13 @@ export const qualityBars = (
       pass: failed.length === 0,
     },
     {
-      name: "Required gaps present",
+      name: "Judge returned a valid verdict (after repair)",
+      target: "100%",
+      value: `${percent(gradable.length, results.length)}${idsOf(notJudged)}`,
+      pass: notJudged.length === 0,
+    },
+    {
+      name: "Required gaps present (judged cases)",
       target: "100%",
       value: percent(gapHits, requiredGaps),
       pass: gapHits === requiredGaps,

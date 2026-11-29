@@ -54,6 +54,7 @@ test("DraftModelLive decodes a real generateObject(Draft) reply with consistent 
     ownerName: "Olive Owner",
     length: null,
     ownerStatements: [],
+    signOff: null,
     signature: null,
     texts: [prompt.user],
   });

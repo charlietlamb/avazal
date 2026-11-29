@@ -12,6 +12,7 @@ const sources: CheckSources = {
   ownerName: "Sam Rivera",
   length: { target: 14, floor: 10, ceiling: 26 },
   ownerStatements: [],
+  signOff: null,
   signature: null,
   texts: ["Can you share the updated runway number before Thursday?"],
 };
