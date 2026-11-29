@@ -1683,9 +1683,41 @@ test("Create item on a message prefills its text and link", async ({
   await expect(dialog.getByRole("button", { name: "Create item" })).toBeEnabled(
     { timeout: SYNC_TIMEOUT_MS }
   );
-  await page.screenshot({
-    path: test.info().outputPath("new-item-from-message.png"),
+  const source = dialog.getByRole("button", {
+    name: "Alice Archer in #general",
+    exact: true,
   });
+  await expect(source).toBeVisible();
+  const url = page.url();
+  const preview = page.locator('[data-design="todo-message-preview"]');
+  await source.hover();
+  await expect(preview).toContainText(PINNED_TEXT);
+  await expect(preview).toContainText("Alice Archer");
+  await expect(preview.locator("time")).toBeVisible();
+  expect(page.url()).toBe(url);
+  for (const theme of ["light", "dark"] as const) {
+    await page.evaluate((value) => {
+      document.documentElement.classList.toggle("dark", value === "dark");
+      document.documentElement.style.colorScheme = value;
+    }, theme);
+    await page.screenshot({
+      animations: "disabled",
+      path: test.info().outputPath(`new-item-from-message-${theme}.png`),
+    });
+  }
+  await dialog.getByRole("textbox", { name: "Item title" }).focus();
+  await page.mouse.move(0, 0);
+  await expect(preview).toBeHidden();
+  await dialog.getByRole("button", { name: "Remove message" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(source).toBeFocused();
+  await expect(preview).toContainText(PINNED_TEXT);
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeHidden();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("textbox", { name: "Item title" })).toHaveValue(
+    PINNED_TEXT
+  );
   const created = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&
