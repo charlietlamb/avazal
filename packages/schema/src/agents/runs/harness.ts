@@ -6,6 +6,7 @@ export const HarnessId = Schema.Literal(
   "devin",
   "claude",
   "codex",
+  "hoplite",
   "fake"
 );
 export type HarnessId = typeof HarnessId.Type;
@@ -14,7 +15,7 @@ export const Delivery = Schema.Literal("steer", "queue", "interrupt");
 export type Delivery = typeof Delivery.Type;
 
 export interface Capabilities {
-  readonly delivery: readonly [Delivery, ...Delivery[]];
+  readonly delivery: readonly Delivery[];
   readonly steps: boolean;
   readonly transport: "stream" | "poll" | "push" | "link";
 }

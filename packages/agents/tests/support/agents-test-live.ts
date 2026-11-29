@@ -5,10 +5,11 @@ import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Member } from "@avazal/schema/principal";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
-import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
+import { claude } from "../../src/harness/claude/claude";
 import { fakeHarness } from "../../src/harness/fake/fake";
+import { hoplite } from "../../src/harness/hoplite/hoplite";
 import { RunReplies } from "../../src/ports/run-replies";
 import {
   Connections,
@@ -22,6 +23,7 @@ import { RunFeedLive } from "../../src/services/run-feed";
 import { RunImportsLive } from "../../src/services/run-imports";
 import { RunLinksLive } from "../../src/services/run-links";
 import { RunWakeLive } from "../../src/services/run-wake";
+import { RoutineFakeHttp } from "./routine-fake";
 
 export const refreshedRuns: string[] = [];
 export const askedRuns: { runId: string; text: string }[] = [];
@@ -38,14 +40,14 @@ const RecordedReplies = Layer.succeed(
 );
 
 const Support = Layer.mergeAll(
-  Layer.succeed(Harnesses, harnessesOf([fakeHarness()])),
-  FetchHttpClient.layer
+  Layer.succeed(Harnesses, harnessesOf([fakeHarness(), claude, hoplite])),
+  RoutineFakeHttp
 );
 
 const Repositories = Layer.mergeAll(
   RunStoreLive.pipe(Layer.provideMerge(RunWakeLive)),
   ConnectionsLive
-).pipe(Layer.provide(Support));
+).pipe(Layer.provideMerge(Support));
 
 export const AgentsTestLive = Layer.mergeAll(
   RunCaptainsLive,

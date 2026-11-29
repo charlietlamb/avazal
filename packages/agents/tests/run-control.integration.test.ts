@@ -6,7 +6,8 @@ import { FAKE_CAPTAINS } from "../src/harness/fake/fake";
 import { Connections } from "../src/repositories/connections";
 import { RunStore } from "../src/repositories/run-store";
 import { RunCaptains } from "../src/services/run-captains";
-import { RunControl, titleFrom } from "../src/services/run-control";
+import { RunControl } from "../src/services/run-control";
+import { titleFrom } from "../src/services/run-title";
 import {
   AgentsTestLive,
   connectFake,
@@ -143,7 +144,7 @@ it.live(AgentsTestLive)("run control", (it) => {
       const { externalId } = yield* rowOf(run.id);
       const { client } = yield* connections.resolve(alice, connectionId);
       const frames = yield* Stream.runCollect(
-        client.events(externalId ?? "", Option.none())
+        client.events?.(externalId ?? "", Option.none()) ?? Stream.empty
       );
       expect(
         Chunk.toArray(frames).some(

@@ -6,6 +6,7 @@ import {
 import {
   agentAsk,
   agentConnection,
+  agentOAuthState,
   agentRun,
   agentRunEvent,
 } from "@avazal/db/schema";
@@ -21,6 +22,12 @@ export const SealedConnections = sealedTable(agentConnection, {
   rowId: ["id"],
   sealedAs: "agent_credentials",
   cells: { secret: SealedSecret },
+});
+
+export const SealedOAuthStates = sealedTable(agentOAuthState, {
+  scope: ["organizationId", orgScope],
+  rowId: ["id"],
+  cells: { verifier: Schema.Redacted(Schema.String) },
 });
 
 export const SealedRuns = sealedTable(agentRun, {
@@ -47,6 +54,7 @@ export const SealedAsks = sealedTable(agentAsk, {
 
 export const AgentsSealedTables: readonly AnySealedTable[] = [
   SealedConnections,
+  SealedOAuthStates,
   SealedRuns,
   SealedRunEvents,
   SealedAsks,

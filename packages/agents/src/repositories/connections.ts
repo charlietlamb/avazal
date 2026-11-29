@@ -1,18 +1,24 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { agentConnection } from "@avazal/db/schema";
+import type { ConnectionAccessKind } from "@avazal/schema/agents/connections/access";
 import type {
+  AuthorizeInput,
   ConnectInput,
   Connection,
   ConnectionStatus,
 } from "@avazal/schema/agents/connections/connection";
-import { harnessOfKey } from "@avazal/schema/agents/connections/providers";
+import {
+  harnessOfKey,
+  harnessOfProvider,
+} from "@avazal/schema/agents/connections/providers";
 import type { Secret } from "@avazal/schema/agents/connections/secret";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import {
   type AgentRejected,
   ConnectionNotFound,
   KeyNotRecognised,
+  type OAuthUnsupported,
 } from "@avazal/schema/agents/runs/errors";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
@@ -31,11 +37,18 @@ import {
   type Option,
   Redacted,
 } from "effect";
-import { clientOf } from "../harness/client-of";
+import { clientOf, issuedToken, type OAuthTokens } from "../harness/client-of";
 import type { HarnessClient } from "../harness/harness";
 import { rejected } from "../harness/harness-error";
+import { RepoAccess, usesRepos } from "../ports/repo-access";
 import { Harnesses } from "../services/harnesses";
 import { keyHint, viewOf } from "./connection-rows";
+import { makeConnectionTokens } from "./connection-tokens";
+import {
+  OAuthFlows,
+  OAuthFlowsLive,
+  type OAuthFlowsShape,
+} from "./oauth-flows";
 import { SealedConnections } from "./sealed-rows";
 
 export interface Resolved {
@@ -49,6 +62,14 @@ export interface Holder {
 }
 
 export interface ConnectionsShape {
+  readonly authorize: (
+    member: Member,
+    input: AuthorizeInput,
+    redirectUri: string
+  ) => Effect.Effect<
+    { readonly url: string },
+    OAuthUnsupported | AgentRejected
+  >;
   readonly connect: (
     member: Member,
     input: ConnectInput
@@ -87,6 +108,64 @@ const { secret: _secret, ...listed } = getTableColumns(agentConnection);
 
 const MAX_OPEN = 20;
 
+interface Routed {
+  readonly harness: HarnessId;
+  readonly hint: string;
+  readonly scopes: readonly string[] | null;
+  readonly secret: Secret;
+  readonly shared: boolean;
+}
+
+const ACCESS_OF_SECRET = {
+  Key: "key",
+  OAuth: "oauth",
+  Routine: "routine",
+} as const satisfies Record<Secret["_tag"], ConnectionAccessKind>;
+
+const inputRoute = (
+  flows: OAuthFlowsShape,
+  member: Member,
+  input: ConnectInput
+) =>
+  Match.valueTags(input, {
+    PasteKey: ({ key, shared }) =>
+      Effect.map(
+        Effect.orElseFail(
+          harnessOfKey(key),
+          () =>
+            new KeyNotRecognised({
+              message: `That key is not a ${KEY_AGENT_NAMES} key. Check you copied the whole key.`,
+            })
+        ),
+        (harness): Routed => ({
+          harness,
+          hint: keyHint(key),
+          scopes: null,
+          secret: { _tag: "Key", key: Redacted.make(key) },
+          shared,
+        })
+      ),
+    PasteRoutine: ({ fireUrl, token }) =>
+      Effect.succeed<Routed>({
+        harness: "claude",
+        hint: "",
+        scopes: null,
+        secret: { _tag: "Routine", fireUrl, token },
+        shared: false,
+      }),
+    OAuthCallback: ({ state, code }) =>
+      Effect.map(
+        flows.exchange(member, state, code),
+        ({ provider, secret, scopes, shared }): Routed => ({
+          harness: harnessOfProvider(provider),
+          hint: "",
+          scopes,
+          secret,
+          shared,
+        })
+      ),
+  });
+
 const visibleTo = (holder: Holder) =>
   and(
     eq(agentConnection.organizationId, holder.organizationId),
@@ -102,7 +181,10 @@ export const ConnectionsLive = Layer.effect(
     const db = yield* Database;
     const sealed = yield* SealedTables;
     const harnesses = yield* Harnesses;
+    const flows = yield* OAuthFlows;
+    const repos = yield* RepoAccess;
     const http = yield* HttpClient.HttpClient;
+    const tokens = yield* makeConnectionTokens;
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
 
     const select = (where: SQL | undefined) =>
@@ -114,10 +196,14 @@ export const ConnectionsLive = Layer.effect(
           .orderBy(asc(agentConnection.createdAt))
       );
 
-    const clientFor = (harness: HarnessId, secret: Secret) =>
+    const clientFor = (
+      harness: HarnessId,
+      secret: Secret,
+      oauth: OAuthTokens
+    ) =>
       harnesses.get(harness).pipe(
         Effect.orDieWith(() => new Error(`harness ${harness} is off`)),
-        Effect.flatMap((found) => clientOf(found, secret)),
+        Effect.flatMap((found) => clientOf(found, secret, oauth)),
         Effect.provideService(HttpClient.HttpClient, http)
       );
 
@@ -140,7 +226,7 @@ export const ConnectionsLive = Layer.effect(
           Effect.forEach(rows, (row) => {
             const connection = viewOf(row, row.ownerUserId);
             return Effect.map(
-              clientFor(connection.harness, row.secret),
+              clientFor(connection.harness, row.secret, tokens.tokenOf(row)),
               (client): Resolved => ({ connection, client })
             );
           })
@@ -150,21 +236,15 @@ export const ConnectionsLive = Layer.effect(
     const openRow = (organizationId: string, where: SQL | undefined) =>
       Effect.map(openRows(organizationId, where, 1), Arr.head);
 
-    const pasteKey = Effect.fn("Connections.pasteKey")(function* (
+    const insert = Effect.fn("Connections.insert")(function* (
       member: Member,
-      key: string,
-      shared: boolean
+      { harness, secret, hint, scopes, shared }: Routed
     ) {
-      const harness = yield* Effect.orElseFail(
-        harnessOfKey(key),
-        () =>
-          new KeyNotRecognised({
-            message: `That key is not a ${KEY_AGENT_NAMES} key. Check you copied the whole key.`,
-          })
-      );
-      const secret: Secret = { _tag: "Key", key: Redacted.make(key) };
-      const client = yield* clientFor(harness, secret);
+      const client = yield* clientFor(harness, secret, issuedToken);
       const probe = yield* Effect.mapError(client.probe, rejected);
+      const targets = usesRepos(harnesses.get(harness))
+        ? yield* repos.targets(member.organizationId)
+        : probe.targets;
       const id = yield* makeBrandedId(AgentConnectionId, "acred");
       const at = yield* now;
       const row = {
@@ -172,13 +252,15 @@ export const ConnectionsLive = Layer.effect(
         organizationId: member.organizationId,
         ownerUserId: member.userId,
         provider: HARNESS_INFO[harness].provider,
-        accessKind: "key",
+        accessKind: ACCESS_OF_SECRET[secret._tag],
         label: HARNESS_INFO[harness].name,
         principal: probe.principal,
-        hint: keyHint(key),
+        hint,
         shared,
         status: "ok",
-        targets: probe.targets,
+        targets,
+        scopes: scopes === null ? null : [...scopes],
+        expiresAt: secret._tag === "OAuth" ? secret.expiresAt : null,
         createdAt: at,
         updatedAt: at,
       };
@@ -198,10 +280,16 @@ export const ConnectionsLive = Layer.effect(
           Effect.map(Arr.map((row) => viewOf(row, member.userId))),
           Effect.withSpan("Connections.list")
         ),
+      authorize: (member, input, redirectUri) =>
+        flows.begin(member, input, redirectUri).pipe(
+          Effect.withSpan("Connections.authorize", {
+            attributes: { provider: input.provider },
+          })
+        ),
       connect: (member, input) =>
-        Match.valueTags(input, {
-          PasteKey: ({ key, shared }) => pasteKey(member, key, shared),
-        }),
+        Effect.flatMap(inputRoute(flows, member, input), (routed) =>
+          insert(member, routed)
+        ),
       remove: (member, id) =>
         Effect.promise(() =>
           db
@@ -255,4 +343,4 @@ export const ConnectionsLive = Layer.effect(
         ).pipe(Effect.asVoid, Effect.withSpan("Connections.mark")),
     });
   })
-);
+).pipe(Layer.provide(OAuthFlowsLive));

@@ -2,10 +2,12 @@ import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { Config, Context, Effect, Layer, Option } from "effect";
 import { capy } from "../harness/capy/capy";
 import { claude } from "../harness/claude/claude";
+import { codex } from "../harness/codex/codex-agents";
 import { cursor } from "../harness/cursor/cursor";
 import { devin } from "../harness/devin/devin";
 import { fakeHarness } from "../harness/fake/fake";
 import type { Harness } from "../harness/harness";
+import { hoplite } from "../harness/hoplite/hoplite";
 
 export interface HarnessesShape {
   readonly get: (id: HarnessId) => Option.Option<Harness>;
@@ -33,6 +35,8 @@ export const HarnessesLive = Layer.effect(
         cursor,
         devin,
         claude,
+        codex,
+        hoplite,
         ...(scripted ? [fakeHarness()] : []),
       ])
     );

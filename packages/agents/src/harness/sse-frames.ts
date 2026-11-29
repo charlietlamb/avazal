@@ -19,9 +19,20 @@ const RECONNECT = Schedule.exponential("1 second").pipe(
 
 export type Decoded = readonly Framed[] | HarnessError;
 
+type Decoding = Decoded | Effect.Effect<readonly Framed[], HarnessError>;
+
+const framesOf = (decoded: Decoding) => {
+  if (decoded instanceof HarnessError) {
+    return Stream.fail(decoded);
+  }
+  return Effect.isEffect(decoded)
+    ? Stream.fromIterableEffect(decoded)
+    : Stream.fromIterable(decoded);
+};
+
 export interface SseOptions {
   readonly cursor: Option.Option<string>;
-  readonly decode: () => (frame: SseFrame) => Decoded;
+  readonly decode: () => (frame: SseFrame) => Decoding;
   readonly reconnect?: Schedule.Schedule<unknown, HarnessError>;
   readonly replay?: (
     cursor: Option.Option<string>
@@ -54,12 +65,7 @@ export const sseFrames = (
           ).pipe(
             Stream.timeoutFail(dropped, options.silence),
             Stream.filterMap((block) => Option.fromNullable(parseSse(block))),
-            Stream.flatMap((frame) => {
-              const decoded = decode(frame);
-              return decoded instanceof HarnessError
-                ? Stream.fail(decoded)
-                : Stream.fromIterable(decoded);
-            }),
+            Stream.flatMap((frame) => framesOf(decode(frame))),
             Stream.concat(Stream.fail(dropped()))
           );
           const replayed = options.replay?.(from) ?? Stream.empty;
