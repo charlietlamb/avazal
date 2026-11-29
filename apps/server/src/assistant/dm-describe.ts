@@ -5,6 +5,7 @@ import { SlackSurfaces } from "@avazal/chat/ports/slack-surfaces";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
+import { permits } from "@avazal/schema/access/org-permissions";
 import {
   conditionsOf,
   pickOf,
@@ -48,6 +49,23 @@ const conversationIdsOf = (rule: RuleShape) => [
     route._tag === "Thread" ? [] : [route.conversationId]
   ),
 ];
+
+type CreateError = Effect.Effect.Error<
+  ReturnType<Context.Tag.Service<typeof Triggers>["create"]>
+>;
+
+export const refusalOf = (
+  actor: Member,
+  draft: TriggerDraft,
+  error: CreateError
+) => {
+  if (error._tag !== "Forbidden") {
+    return error.message;
+  }
+  return draft.scope === "team" && !permits(actor.role, { agent: ["manage"] })
+    ? "only workspace admins can save team rules"
+    : "you can't post to one of those conversations";
+};
 
 export class DmDescribe extends Context.Tag("@avazal/server/DmDescribe")<
   DmDescribe,
@@ -170,10 +188,7 @@ export const DmDescribeLive = Layer.effect(
               renderDescribeRefused(
                 {
                   draft,
-                  reason:
-                    error._tag === "Forbidden"
-                      ? "only workspace admins can save team rules"
-                      : error.message,
+                  reason: refusalOf(job.actor, draft, error),
                   words: draft.name,
                 },
                 names,

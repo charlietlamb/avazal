@@ -24,6 +24,8 @@ import { type Envelope, JobQueue, JobQueueError } from "@avazal/jobs";
 import { dedupHash } from "@avazal/jobs/dedup-hash";
 import { AskAction } from "@avazal/schema/agents/runs/events";
 import { Fired } from "@avazal/schema/ambient/triggers/fired";
+import { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import {
   Arbitrary,
   Array as Arr,
@@ -174,6 +176,16 @@ const [track] = sampleOf(TrackRun);
 const [routed] = sampleOf(RouteRun);
 const SLOT = new Date(1_764_000_000_000);
 const keyOf = (key: string) => key;
+const SAVED_DRAFT = Schema.decodeUnknownSync(TriggerDraft)({
+  name: "Bug acks",
+  scope: "personal",
+  when: {
+    _tag: "Message",
+    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  },
+  agent: { _tag: "Avazal" },
+  prompt: "Say we're on it.",
+});
 
 describe("ambientDedupOf", () => {
   test("a DM describe is keyed by its message and click, so a Slack retry runs once", () => {
@@ -195,6 +207,24 @@ describe("ambientDedupOf", () => {
     );
     expect(ambientDedupOf({ ...message, clickId: "1" }, 0, keyOf)).not.toEqual(
       ambientDedupOf(typed, 0, keyOf)
+    );
+  });
+
+  test("a DM Save is keyed by its message alone, so a double click saves once", () => {
+    const [describe] = sampleOf(DescribeInDm);
+    const save = {
+      ...describe,
+      step: { _tag: "Save", draft: SAVED_DRAFT },
+    } as const;
+    expect(ambientDedupOf({ ...save, clickId: "1" }, 0, keyOf)).toEqual(
+      ambientDedupOf({ ...save, clickId: "2" }, 0, keyOf)
+    );
+    expect(ambientDedupOf({ ...save, clickId: "1" }, 0, keyOf)).not.toEqual(
+      ambientDedupOf(
+        { ...save, ts: ExternalId.make("9.9"), clickId: "1" },
+        0,
+        keyOf
+      )
     );
   });
 

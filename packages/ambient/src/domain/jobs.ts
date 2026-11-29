@@ -163,7 +163,7 @@ export const ambientDedupOf = (
             job.channel,
             job.ts,
             job.step._tag,
-            job.clickId,
+            job.step._tag === "Save" ? undefined : job.clickId,
           ]
             .filter((part) => part !== undefined)
             .join(":")

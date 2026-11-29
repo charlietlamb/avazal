@@ -211,7 +211,10 @@ export const AssistantIntentsLive = Layer.effect(
         )
       );
 
-    const inDm = (payload: BlockActions, action: InteractionAction) =>
+    const inDescribeReply = (
+      payload: BlockActions,
+      action: InteractionAction
+    ) =>
       action.block_id === DESCRIBE_BLOCK &&
       payload.channel !== undefined &&
       payload.message !== undefined
@@ -243,7 +246,7 @@ export const AssistantIntentsLive = Layer.effect(
       call: AskAction,
       context: IntentContext
     ) =>
-      Option.map(inDm(payload, action), (dm) =>
+      Option.map(inDescribeReply(payload, action), (dm) =>
         Option.match(describeStep(call), {
           onNone: () => skipped("undecodable describe step"),
           onSome: (step) =>
@@ -271,7 +274,7 @@ export const AssistantIntentsLive = Layer.effect(
       action: InteractionAction,
       context: IntentContext
     ) =>
-      Option.match(inDm(payload, action), {
+      Option.match(inDescribeReply(payload, action), {
         onNone: () => skipped("cancel outside a DM"),
         onSome: (dm) =>
           inline(
