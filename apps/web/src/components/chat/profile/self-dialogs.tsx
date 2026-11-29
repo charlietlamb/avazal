@@ -1,4 +1,5 @@
 import type { Member } from "@avazal/schema/chat/chat";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
 import { StatusDialog } from "@/components/chat/status/status-dialog";
 
@@ -20,9 +21,9 @@ export function SelfDialogs({
         open={dialog === "status"}
         status={member.status}
       />
-      {dialog === "edit" ? (
-        <EditProfileDialog member={member} onClose={onClose} />
-      ) : null}
+      <DialogPresence value={dialog === "edit"}>
+        {() => <EditProfileDialog member={member} onClose={onClose} />}
+      </DialogPresence>
     </>
   );
 }
