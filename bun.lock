@@ -317,6 +317,7 @@
       "name": "@avazal/calendar",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/access": "workspace:*",
         "@avazal/config": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
@@ -608,6 +609,7 @@
       "name": "@avazal/mail",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/access": "workspace:*",
         "@avazal/auth": "workspace:*",
         "@avazal/config": "workspace:*",
         "@avazal/crypto": "workspace:*",
