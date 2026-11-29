@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import type { RosterSnapshot } from "../../chat/src/domain/members/roster";
+import type { RosterSnapshot } from "@avazal/chat/domain/members/roster";
 import type { Rosters } from "../src/domain/triggers/routes";
 
 const asRosters = (snapshot: RosterSnapshot): Rosters => snapshot;
