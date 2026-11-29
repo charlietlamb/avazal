@@ -4,11 +4,15 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./access": "./src/access.ts",
     "./domain/errors": "./src/domain/errors.ts",
+    "./grant-levels": "./src/grant-levels.ts",
+    "./policy": "./src/policy.ts",
     "./repositories/shared-places": "./src/repositories/shared-places.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit"
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
     "@avazal/auth": "workspace:*",
@@ -20,6 +24,8 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   }
