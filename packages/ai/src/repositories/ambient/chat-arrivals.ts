@@ -1,10 +1,9 @@
 import {
-  authorKindOf,
   type ChatAuthor,
-  type ChatAuthorKind,
   type ChatPlace,
   isDirectKind,
 } from "@avazal/ambient/domain/triggers/facts";
+import { authorKindOf, type ChatAuthorKind } from "@avazal/chat/domain/rosters";
 import { ChatMessages } from "@avazal/chat/repositories/sealing/sealed-tables";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";

@@ -30,6 +30,27 @@ export const clip = (value: string, max: number) =>
 export const escapedClip = (value: string, max: number) =>
   clipPieces(segmentsOf(value).map(escapeGrapheme), max);
 
+export const escaped = (value: string) =>
+  segmentsOf(value).map(escapeGrapheme).join("");
+
+const LINK_BREAKERS = /[\s|<>]/;
+
+export const linkUrl = (value: string) => {
+  if (!URL.canParse(value)) {
+    return;
+  }
+  const { href, protocol } = new URL(value);
+  return protocol === "https:" && !LINK_BREAKERS.test(href) ? href : undefined;
+};
+
+export const linked = (href: string, label: string) =>
+  `<${escaped(href)}|${label}>`;
+
+export const markup = (value: string, max: number) => ({
+  type: "mrkdwn" as const,
+  text: clip(value, max),
+});
+
 export const plain = (value: string, max: number) => ({
   type: "plain_text" as const,
   text: clip(value.trim() === "" ? " " : value, max),
