@@ -1,4 +1,3 @@
-import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import type { TriggerWhen } from "@avazal/schema/ambient/triggers/trigger";
 import type { DataColumn } from "@avazal/ui/components/tables/data-table";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
@@ -11,6 +10,7 @@ import type { ReactNode } from "react";
 import { AgentPill } from "@/components/triggers/pills/agent-pill";
 import { TriggerSentence } from "@/components/triggers/pills/trigger-sentence";
 import { ColumnHead } from "@/components/triggers/table/column-head";
+import type { ShownAgent } from "@/triggers/shown-agent";
 
 export const LANE = "flex h-full min-w-0 flex-1 items-center px-3";
 
@@ -45,14 +45,14 @@ export const whenColumn = <Row,>(
 });
 
 export const agentColumn = <Row,>(
-  harnessOf: (row: Row) => HarnessId | null
+  agentOf: (row: Row) => ShownAgent
 ): DataColumn<Row> => ({
   id: "agent",
   width: 150,
   header: <ColumnHead icon={TerminalWindowIcon} label="Agent" />,
   cell: (row) => (
     <span className={`${LANE} ${DIM}`}>
-      <AgentPill harness={harnessOf(row)} />
+      <AgentPill harness={agentOf(row)} />
     </span>
   ),
 });

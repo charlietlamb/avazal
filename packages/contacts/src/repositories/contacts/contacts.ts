@@ -3,6 +3,7 @@ import type { ContactId, Strength } from "@avazal/schema/contacts/contacts";
 import { and, eq, inArray, isNull, lte, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
+import { ownsContact } from "../../access/contact-policy";
 import type { ContactFacts } from "../../domain/project-contact";
 import { byAddressChunks, emailIsOneOf } from "../addresses";
 import { ContactEmails, Contacts } from "../sealing/sealed-tables";
@@ -133,13 +134,7 @@ export const pastNextMeetings = async (db: Db, owner: Owner, now: Date) => {
   const rows = await db
     .select({ id: contact.id })
     .from(contact)
-    .where(
-      and(
-        eq(contact.organizationId, owner.organizationId),
-        eq(contact.userId, owner.userId),
-        lte(contact.nextMeetingAt, now)
-      )
-    );
+    .where(and(ownsContact(owner), lte(contact.nextMeetingAt, now)));
   return rows.map((row) => row.id);
 };
 
@@ -197,11 +192,7 @@ export const mergeContacts = (db: Db, intoId: string, fromId: string) =>
     if (!into || intoId === fromId) {
       return false;
     }
-    const owned = and(
-      eq(contact.id, fromId),
-      eq(contact.organizationId, into.organizationId),
-      eq(contact.userId, into.userId)
-    );
+    const owned = and(eq(contact.id, fromId), ownsContact(into));
     const [from] = await tx
       .select({ id: contact.id })
       .from(contact)

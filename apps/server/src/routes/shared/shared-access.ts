@@ -1,10 +1,10 @@
+import type { SharedCard, SharedTarget } from "@avazal/schema/shared/api";
+import { Option } from "effect";
 import type {
   SharedHost,
   SharedPlace,
   SlackSeat,
-} from "@avazal/access/repositories/shared-places";
-import type { SharedCard, SharedTarget } from "@avazal/schema/shared/api";
-import { Option } from "effect";
+} from "../../repositories/shared-places";
 
 export interface SharedReach {
   readonly host: SharedHost;

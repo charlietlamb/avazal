@@ -156,12 +156,14 @@ export const AmbientLabelsLive = Layer.effect(
       const owners = Arr.dedupe(
         candidates.filter(readsPriority).map(({ ownerId }) => ownerId)
       );
+      if (owners.length === 0 || message.source !== "chat") {
+        return new Map<string, Priority>();
+      }
       const state = yield* Effect.serviceOption(AmbientState);
-      if (
-        owners.length === 0 ||
-        message.source !== "chat" ||
-        Option.isNone(state)
-      ) {
+      if (Option.isNone(state)) {
+        yield* Effect.logWarning(
+          "priority conditions unmatched: AmbientState is not provided"
+        ).pipe(Effect.annotateLogs({ owners: owners.length }));
         return new Map<string, Priority>();
       }
       const viewers = yield* recipients.members(organizationId, owners);
