@@ -74,7 +74,7 @@ export interface TriggerStoreShape {
     id: TriggerId,
     reason: PauseReason,
     until: Date | null
-  ) => Effect.Effect<boolean>;
+  ) => Effect.Effect<Option.Option<Date>>;
   readonly remove: (
     organizationId: string,
     id: TriggerId
@@ -357,11 +357,14 @@ export const TriggerStoreLive = Layer.effect(
                 )
               )
               .returning({ id: trigger.id })
+          ).pipe(
+            Effect.map((rows) =>
+              Arr.isNonEmptyReadonlyArray(rows)
+                ? Option.some(at)
+                : Option.none()
+            )
           )
-        ).pipe(
-          Effect.map(Arr.isNonEmptyReadonlyArray),
-          Effect.withSpan("TriggerStore.pause")
-        ),
+        ).pipe(Effect.withSpan("TriggerStore.pause")),
       update: (organizationId, id, draft) =>
         cells(organizationId, id, draft).pipe(
           Effect.flatMap((row) =>

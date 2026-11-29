@@ -4,12 +4,17 @@ import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import type { Fired } from "@avazal/schema/ambient/triggers/fired";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { Member } from "@avazal/schema/principal";
 import { Either, Option, Schema } from "effect";
-import { type AdmitContext, admit } from "../src/domain/triggers/admit";
+import {
+  type AdmitContext,
+  admit,
+  type MatchedThread,
+} from "../src/domain/triggers/admit";
 
 const KEY = AgentCredentialId.make("acred_shared");
 const ENABLED_AT = new Date("2026-11-20T00:00:00Z");
@@ -55,12 +60,21 @@ const sentAt = (at: string): ChatMessage => ({
   deletedAt: null,
 });
 
+const threadOf = (message: ChatMessage): MatchedThread => {
+  const page: ThreadPage = { root: message, replies: [], members: [] };
+  return { message, page };
+};
+
 const trigger: Trigger = {
   id: TriggerId.make("trg_a"),
   name: "Support bugs",
   scope: "team",
-  when: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-  agent: { credentialId: KEY, targetId: "demo" },
+  when: {
+    _tag: "Message",
+    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  },
+  agent: { _tag: "Connected", credentialId: KEY, targetId: "demo" },
+  routes: [{ _tag: "Thread", mode: "draft" }],
   prompt: "Find the cause.",
   ownerId: "u_owner",
   enabled: true,
@@ -81,7 +95,7 @@ const context: AdmitContext = {
   entitled: true,
   enabledAt: ENABLED_AT,
   keys: [keyWith("ok", true)],
-  message: Option.some(sentAt("2026-11-28T10:00:00Z")),
+  thread: Option.some(threadOf(sentAt("2026-11-28T10:00:00Z"))),
 };
 
 const outcome = (result: ReturnType<typeof admit>) =>
@@ -159,7 +173,7 @@ describe("admit", () => {
       name: "a message the owner can't read",
       trigger,
       fired: matched,
-      context: { ...context, message: Option.none() },
+      context: { ...context, thread: Option.none() },
       expected: "Unreadable",
     },
     {
@@ -168,7 +182,7 @@ describe("admit", () => {
       fired: matched,
       context: {
         ...context,
-        message: Option.some(sentAt("2026-11-19T23:59:59Z")),
+        thread: Option.some(threadOf(sentAt("2026-11-19T23:59:59Z"))),
       },
       expected: "BeforeEnabled",
     },
@@ -194,10 +208,31 @@ describe("admit", () => {
       expected: "KeyBroken",
     },
     {
+      name: "TP-08: a stored pick that isn't a listed API key, such as a subscription",
+      trigger: {
+        ...trigger,
+        agent: {
+          _tag: "Connected" as const,
+          credentialId: AgentCredentialId.make("acred_subscription"),
+          targetId: "demo",
+        },
+      },
+      fired: matched,
+      context,
+      expected: "KeyBroken",
+    },
+    {
+      name: "Avazal's own agent has no key until A6",
+      trigger: { ...trigger, agent: { _tag: "Avazal" as const } },
+      fired: matched,
+      context,
+      expected: "KeyBroken",
+    },
+    {
       name: "a schedule slot needs no message",
       trigger,
       fired: due,
-      context: { ...context, message: Option.none(), enabledAt: null },
+      context: { ...context, thread: Option.none(), enabledAt: null },
       expected: "Admitted",
     },
     {

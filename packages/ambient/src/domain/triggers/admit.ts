@@ -1,42 +1,51 @@
 import { permits } from "@avazal/schema/access/org-permissions";
 import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
-import {
+import type {
   AdmitRefusal,
-  type Fired,
+  Fired,
 } from "@avazal/schema/ambient/triggers/fired";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import { pickOf, type Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { Member } from "@avazal/schema/principal";
 import { Either, Option } from "effect";
 import { keyProblem } from "./key-problem";
 
+export interface MatchedThread {
+  readonly message: ChatMessage;
+  readonly page: ThreadPage;
+}
+
 export interface AdmitContext {
   readonly enabledAt: Date | null;
   readonly entitled: boolean;
   readonly keys: readonly CredentialView[];
-  readonly message: Option.Option<ChatMessage>;
   readonly owner: Option.Option<Member>;
+  readonly thread: Option.Option<MatchedThread>;
 }
 
 export interface Admitted {
   readonly agent: AgentPick;
   readonly member: Member;
+  readonly thread: Option.Option<MatchedThread>;
 }
 
-const sentBeforeEnabled = (
+const refusal = (tag: AdmitRefusal["_tag"]): AdmitRefusal => ({ _tag: tag });
+
+const unseenMessage = (
   fired: Fired,
   context: AdmitContext
 ): Option.Option<AdmitRefusal> => {
   if (fired._tag === "Due") {
     return Option.none();
   }
-  if (Option.isNone(context.message)) {
-    return Option.some(AdmitRefusal.Unreadable());
+  if (Option.isNone(context.thread)) {
+    return Option.some(refusal("Unreadable"));
   }
   return context.enabledAt === null ||
-    context.message.value.sentAt < context.enabledAt
-    ? Option.some(AdmitRefusal.BeforeEnabled())
+    context.thread.value.message.sentAt < context.enabledAt
+    ? Option.some(refusal("BeforeEnabled"))
     : Option.none();
 };
 
@@ -45,28 +54,29 @@ export const admit = (
   fired: Fired,
   context: AdmitContext
 ): Either.Either<Admitted, AdmitRefusal> => {
-  const { agent } = trigger;
-  if (!trigger.enabled || trigger.paused !== null || agent === null) {
-    return Either.left(AdmitRefusal.Off());
+  if (!trigger.enabled || trigger.paused !== null || trigger.agent === null) {
+    return Either.left(refusal("Off"));
   }
   if (Option.isNone(context.owner)) {
-    return Either.left(AdmitRefusal.NoOwner());
+    return Either.left(refusal("NoOwner"));
   }
   const member = context.owner.value;
   if (
     trigger.scope === "team" &&
     !permits(member.role, { agent: ["manage"] })
   ) {
-    return Either.left(AdmitRefusal.NotAdmin());
+    return Either.left(refusal("NotAdmin"));
   }
   if (!context.entitled) {
-    return Either.left(AdmitRefusal.FeatureOff());
+    return Either.left(refusal("FeatureOff"));
   }
-  const unseen = sentBeforeEnabled(fired, context);
+  const unseen = unseenMessage(fired, context);
   if (Option.isSome(unseen)) {
     return Either.left(unseen.value);
   }
-  return Option.isSome(keyProblem(context.keys, trigger.scope, agent))
-    ? Either.left(AdmitRefusal.KeyBroken())
-    : Either.right({ agent, member });
+  const agent = pickOf(trigger.agent);
+  return agent === null ||
+    Option.isSome(keyProblem(context.keys, trigger.scope, agent))
+    ? Either.left(refusal("KeyBroken"))
+    : Either.right({ agent, member, thread: context.thread });
 };

@@ -8,6 +8,7 @@ import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunControlLive } from "@avazal/agents/services/run-control";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
+import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
@@ -38,7 +39,11 @@ import {
   TriggerStore,
   TriggerStoreLive,
 } from "../src/repositories/trigger-store";
-import { TriggerMatchesLive } from "../src/services/dispatch/trigger-dispatch";
+import { TriggerMatchesDispatch } from "../src/services/dispatch/trigger-dispatch";
+import {
+  type PausedTrigger,
+  PauseNotices,
+} from "../src/services/dispatch/trigger-pauses";
 import { TriggerMatches } from "../src/services/trigger-matches";
 import { Triggers, TriggersLive } from "../src/services/triggers";
 
@@ -95,8 +100,39 @@ const FakeReads = Layer.mock(ChatReads, {
     }),
 });
 
-const DispatchTestLive = TriggerMatchesLive.pipe(
+const unentitled = new Set<string>();
+const notices: PausedTrigger[] = [];
+
+const FakeBilling = Layer.succeed(
+  Billing,
+  Billing.of({
+    ...billingOff("tests"),
+    entitled: ({ id }, entitlement) =>
+      Effect.succeed(!(entitlement === "triggers" && unentitled.has(id))),
+  })
+);
+
+const RecordedPauseNotices = Layer.succeed(
+  PauseNotices,
+  PauseNotices.of({
+    send: (paused) =>
+      Effect.sync(() => {
+        notices.push(paused);
+      }),
+  })
+);
+
+const noticesOf = (target: Trigger) =>
+  Effect.sync(() =>
+    notices
+      .filter(({ trigger: paused }) => paused.id === target.id)
+      .map(({ reason, since }) => ({ reason, since }))
+  );
+
+const DispatchTestLive = TriggerMatchesDispatch.pipe(
   Layer.provideMerge(TriggersLive),
+  Layer.provideMerge(FakeBilling),
+  Layer.provideMerge(RecordedPauseNotices),
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(RunControlLive),
   Layer.provideMerge(FakeReads),
@@ -182,6 +218,13 @@ const stored = (target: Trigger) =>
 const pauseOf = (target: Trigger) =>
   Effect.map(stored(target), ({ trigger: loaded }) => loaded.paused);
 
+const pausedOf = (target: Trigger) =>
+  Effect.flatMap(pauseOf(target), (paused) =>
+    paused === null
+      ? Effect.die("the trigger isn't paused")
+      : Effect.succeed(paused)
+  );
+
 const breakKey = (id: AgentCredentialId) =>
   Effect.flatMap(HarnessKeys, (keys) => keys.mark(id, "broken"));
 
@@ -220,7 +263,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
   );
 
   it.effect(
-    "the daily cap pauses until midnight and tells the owner once",
+    "TP-01, TP-12: the daily cap pauses until midnight and tells the owner once",
     () =>
       Effect.gen(function* () {
         const { trigger: target } = yield* setup("dsp-cap");
@@ -228,12 +271,15 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
           yield* match(target, post(`dsp-cap-${index}`));
         }
         expect(yield* runsOf(target)).toHaveLength(3);
-        const paused = yield* pauseOf(target);
-        expect(paused?.reason).toBe("daily_limit");
-        expect(paused?.until?.getTime()).toBeGreaterThan(Date.now());
+        const paused = yield* pausedOf(target);
+        expect(paused.reason).toBe("daily_limit");
+        expect(paused.until?.getTime()).toBeGreaterThan(Date.now());
         yield* match(target, post("dsp-cap-7"));
-        expect((yield* pauseOf(target))?.since).toEqual(paused?.since);
+        expect((yield* pauseOf(target))?.since).toEqual(paused.since);
         expect(yield* runsOf(target)).toHaveLength(3);
+        expect(yield* noticesOf(target)).toEqual([
+          { reason: "daily_limit", since: paused.since },
+        ]);
       })
   );
 
@@ -257,16 +303,16 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
   );
 
   it.effect(
-    "a broken key pauses once, resuming clears it, and the next break notifies again",
+    "TP-02, TP-03, TP-13: a broken key pauses once, resuming clears it, and the next break notifies again",
     () =>
       Effect.gen(function* () {
         const { admin, key, trigger: target } = yield* setup("dsp-key");
         yield* breakKey(key);
         yield* match(target, post("dsp-key-1"));
-        const first = yield* pauseOf(target);
+        const first = yield* pausedOf(target);
         expect(first).toMatchObject({ reason: "key_broken", until: null });
         yield* match(target, post("dsp-key-2"));
-        expect((yield* pauseOf(target))?.since).toEqual(first?.since);
+        expect((yield* pauseOf(target))?.since).toEqual(first.since);
         expect(yield* runsOf(target)).toEqual([]);
         yield* Effect.flatMap(HarnessKeys, (keys) => keys.mark(key, "ok"));
         yield* Effect.flatMap(Triggers, (triggers) =>
@@ -276,11 +322,79 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         yield* breakKey(key);
         yield* Effect.sleep("5 millis");
         yield* match(target, post("dsp-key-3"));
-        const second = yield* pauseOf(target);
-        expect(second?.reason).toBe("key_broken");
-        expect(second?.since.getTime()).toBeGreaterThan(
-          first?.since.getTime() ?? 0
+        const second = yield* pausedOf(target);
+        expect(second.reason).toBe("key_broken");
+        expect(second.since.getTime()).toBeGreaterThan(first.since.getTime());
+        expect(yield* noticesOf(target)).toEqual([
+          { reason: "key_broken", since: first.since },
+          { reason: "key_broken", since: second.since },
+        ]);
+      })
+  );
+
+  it.effect("FF: an org without triggers never runs and is never paused", () =>
+    Effect.gen(function* () {
+      const { admin, key, trigger: target } = yield* setup("dsp-feature");
+      unentitled.add(admin.organizationId);
+      yield* breakKey(key);
+      yield* match(target, post("dsp-feature-1"));
+      unentitled.delete(admin.organizationId);
+      expect(yield* runsOf(target)).toEqual([]);
+      expect(yield* pauseOf(target)).toBeNull();
+      expect(yield* noticesOf(target)).toEqual([]);
+    })
+  );
+
+  it.effect("TP-07: once the owner leaves the org the trigger is off", () =>
+    Effect.gen(function* () {
+      const { admin, trigger: target } = yield* setup("dsp-left");
+      yield* exec((db) =>
+        db
+          .delete(member)
+          .where(
+            and(
+              eq(member.organizationId, admin.organizationId),
+              eq(member.userId, admin.userId)
+            )
+          )
+      );
+      yield* match(target, post("dsp-left-1"));
+      expect(yield* runsOf(target)).toEqual([]);
+      expect(yield* noticesOf(target)).toEqual([]);
+    })
+  );
+
+  it.effect(
+    "CC-04: a fire uses the stored row, not the one it was queued with",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: queued } = yield* setup("dsp-edited");
+        const fresh = yield* Effect.flatMap(HarnessKeys, (keys) =>
+          keys.connect(admin, { key: "fake_secret_value_456", shared: true })
         );
+        yield* Effect.flatMap(Triggers, (triggers) =>
+          triggers.reconnect(admin, queued.id, {
+            credentialId: fresh.id,
+            targetId: "demo",
+          })
+        );
+        yield* match(queued, post("dsp-edited-1"));
+        const [run, ...rest] = yield* runsOf(queued);
+        expect(rest).toEqual([]);
+        expect(run?.credentialId).toBe(fresh.id);
+      })
+  );
+
+  it.effect(
+    "CC-05: a trigger removed while its fire is queued starts no run",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: queued } = yield* setup("dsp-removed");
+        yield* Effect.flatMap(Triggers, (triggers) =>
+          triggers.remove(admin, queued.id)
+        );
+        yield* match(queued, post("dsp-removed-1"));
+        expect(yield* runsOf(queued)).toEqual([]);
       })
   );
 
@@ -307,23 +421,25 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
     })
   );
 
-  it.effect("a team trigger stops once its owner is no longer an admin", () =>
-    Effect.gen(function* () {
-      const { admin, trigger: target } = yield* setup("dsp-demoted");
-      yield* exec((db) =>
-        db
-          .update(member)
-          .set({ role: "member" })
-          .where(
-            and(
-              eq(member.organizationId, admin.organizationId),
-              eq(member.userId, admin.userId)
+  it.effect(
+    "TP-09: a team trigger stops once its owner is no longer an admin",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("dsp-demoted");
+        yield* exec((db) =>
+          db
+            .update(member)
+            .set({ role: "member" })
+            .where(
+              and(
+                eq(member.organizationId, admin.organizationId),
+                eq(member.userId, admin.userId)
+              )
             )
-          )
-      );
-      yield* match(target, post("dsp-demoted-1"));
-      expect(yield* runsOf(target)).toEqual([]);
-    })
+        );
+        yield* match(target, post("dsp-demoted-1"));
+        expect(yield* runsOf(target)).toEqual([]);
+      })
   );
 
   it.effect(
