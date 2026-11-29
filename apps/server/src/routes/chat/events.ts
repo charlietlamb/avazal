@@ -194,12 +194,13 @@ export const ChatEventsApiLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const member = yield* CurrentMember;
             const sessionValid = yield* sessionCheck(member);
+            const visible = yield* realtime.audience(member);
             const body = Stream.unwrapScoped(
               Effect.gen(function* () {
                 const signals = yield* hints.subscribe(member.organizationId);
                 return chatEventStream(
                   signals,
-                  realtime.audience(member),
+                  visible,
                   sessionValid,
                   yield* changedFrames(member, events, reads)
                 );

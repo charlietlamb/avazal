@@ -45,7 +45,7 @@ export const taskSnapshots = Effect.gen(function* () {
             )
           )
           .pipe(
-            Effect.catchTag("NotVisible", () =>
+            Effect.catchTag("ProviderNotVisible", () =>
               Effect.succeed(Option.none<never>())
             )
           );

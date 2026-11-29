@@ -59,7 +59,7 @@ const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 const unique = <T>(items: readonly T[]) => [...new Set(items)];
 
-const isSharedId = (rosters: Rosters, id: string) => {
+export const isSharedId = (rosters: Rosters, id: string) => {
   const place = rosters.places.get(id);
   return place !== undefined && isShared(place, rosters.homeOrg);
 };

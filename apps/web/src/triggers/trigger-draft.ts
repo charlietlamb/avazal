@@ -99,10 +99,11 @@ export const valuesOf = ({
   agent,
   name,
   prompt,
-  routes,
+  routes = [],
   scope,
   when,
-}: Trigger): TriggerValues => ({
+}: Pick<Trigger, "agent" | "name" | "prompt" | "scope" | "when"> &
+  Pick<TriggerDraft, "routes">): TriggerValues => ({
   agent: pickOf(agent),
   name,
   prompt,

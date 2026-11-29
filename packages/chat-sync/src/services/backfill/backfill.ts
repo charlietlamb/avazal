@@ -127,7 +127,7 @@ export const BackfillLive = Layer.effect(
             })
           )
           .pipe(
-            Effect.catchTag("NotVisible", () =>
+            Effect.catchTag("ProviderNotVisible", () =>
               Effect.succeed(
                 Option.some<ChangePage>({ changes: [], next: Option.none() })
               )

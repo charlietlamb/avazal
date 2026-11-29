@@ -8,14 +8,21 @@ import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
-import { trigger } from "@avazal/db/schema";
+import {
+  chatAccount,
+  chatConversation,
+  chatMembership,
+  chatWorkspace,
+  trigger,
+} from "@avazal/db/schema";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import {
   conditionsOf,
   type TriggerDraft,
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { ConversationId } from "@avazal/schema/chat/ids";
+import type { SharedState } from "@avazal/schema/chat/chat";
+import { ConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
@@ -87,6 +94,68 @@ const draftFor = (
   agent: { _tag: "Connected", connectionId, targetId: "demo" },
   prompt: "Find the cause and open a draft PR.",
 });
+
+const LIST = toExternalId("F_lr09_list");
+
+const seedConversation = (
+  owner: Member,
+  name: string,
+  shared: SharedState,
+  seated = true
+) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(async () => {
+      const at = new Date();
+      const { organizationId, userId } = owner;
+      const workspaceId = `cws_${organizationId}`;
+      const memberExternalId = `U${organizationId}`;
+      const id = ConversationId.make(`chcv_${organizationId}_${name}`);
+      await db
+        .insert(chatWorkspace)
+        .values({
+          id: workspaceId,
+          organizationId,
+          provider: "slack",
+          externalId: `T${organizationId}`,
+          name: Buffer.from("Acme"),
+          status: "live",
+          createdAt: at,
+          updatedAt: at,
+        })
+        .onConflictDoNothing();
+      await db
+        .insert(chatAccount)
+        .values({
+          id: `cacc_${organizationId}`,
+          organizationId,
+          workspaceId,
+          userId,
+          memberExternalId,
+          status: "active",
+          createdAt: at,
+          updatedAt: at,
+        })
+        .onConflictDoNothing();
+      await db.insert(chatConversation).values({
+        id,
+        organizationId,
+        workspaceId,
+        externalId: `C_${name}`,
+        kind: "channel",
+        shared,
+        properties: Buffer.from("{}"),
+        syncedAt: at,
+      });
+      if (seated) {
+        await db.insert(chatMembership).values({
+          accountId: `cacc_${organizationId}`,
+          conversationId: id,
+          organizationId,
+        });
+      }
+      return id;
+    })
+  );
 
 const tagOf = <A, E extends { readonly _tag: string }, R>(
   effect: Effect.Effect<A, E, R>
@@ -344,6 +413,117 @@ it.live(TriggersTestLive)("triggers", (it) => {
             triggers.create(admin, { ...schedule, agent: { _tag: "Avazal" } })
           )
         ).toBe("AgentUnavailable");
+      })
+  );
+
+  it.effect("LR-09: a List route in a shared conversation is Forbidden", () =>
+    Effect.gen(function* () {
+      const { admin } = yield* tenancy("trg-lr09");
+      const triggers = yield* Triggers;
+      const key = yield* connect(admin, true);
+      const internal = yield* seedConversation(admin, "internal", "none");
+      const external = yield* seedConversation(admin, "external", "external");
+      const pending = yield* seedConversation(admin, "pending", "pending");
+      const listRoutes = (conversationId: ConversationId) =>
+        [{ _tag: "List", conversationId, listId: LIST }] as const;
+      const listIn = (conversationId: ConversationId): TriggerDraft => ({
+        ...draftFor(key.id, "team"),
+        routes: listRoutes(conversationId),
+      });
+
+      const saved = yield* triggers.create(admin, listIn(internal));
+      expect(saved.routes).toEqual(listRoutes(internal));
+      expect(yield* tagOf(triggers.create(admin, listIn(external)))).toBe(
+        "Forbidden"
+      );
+      expect(yield* tagOf(triggers.create(admin, listIn(pending)))).toBe(
+        "Forbidden"
+      );
+      expect(
+        yield* tagOf(triggers.update(admin, saved.id, listIn(external)))
+      ).toBe("Forbidden");
+      expect((yield* triggers.get(admin, saved.id)).routes).toEqual(
+        listRoutes(internal)
+      );
+    })
+  );
+
+  it.effect(
+    "LR-10: a Channel{post} or List route in a conversation the owner isn't in is Forbidden",
+    () =>
+      Effect.gen(function* () {
+        const { admin, outsider } = yield* tenancy("trg-lr10");
+        const triggers = yield* Triggers;
+        const key = yield* connect(admin, true);
+        const joined = yield* seedConversation(admin, "joined", "none");
+        const away = yield* seedConversation(admin, "away", "none", false);
+        const routed = (
+          ...routes: NonNullable<TriggerDraft["routes"]>
+        ): TriggerDraft => ({ ...draftFor(key.id, "team"), routes });
+        const post = (conversationId: ConversationId) =>
+          ({ _tag: "Channel", conversationId, mode: "post" }) as const;
+        const list = (conversationId: ConversationId) =>
+          ({ _tag: "List", conversationId, listId: LIST }) as const;
+
+        const saved = yield* triggers.create(
+          admin,
+          routed(post(joined), list(joined))
+        );
+        expect(yield* tagOf(triggers.create(admin, routed(post(away))))).toBe(
+          "Forbidden"
+        );
+        expect(yield* tagOf(triggers.create(admin, routed(list(away))))).toBe(
+          "Forbidden"
+        );
+        expect(
+          yield* tagOf(triggers.update(admin, saved.id, routed(post(away))))
+        ).toBe("Forbidden");
+        expect((yield* triggers.get(admin, saved.id)).routes).toEqual([
+          post(joined),
+          list(joined),
+        ]);
+        yield* triggers.create(
+          admin,
+          routed({ _tag: "Channel", conversationId: away, mode: "draft" })
+        );
+
+        const left = yield* seedConversation(admin, "left", "none");
+        yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db
+              .update(chatMembership)
+              .set({ leftAt: new Date() })
+              .where(eq(chatMembership.conversationId, left))
+          )
+        );
+        expect(yield* tagOf(triggers.create(admin, routed(post(left))))).toBe(
+          "Forbidden"
+        );
+
+        const foreign = yield* seedConversation(outsider, "foreign", "none");
+        const foreignDraft = routed({
+          _tag: "Channel",
+          conversationId: foreign,
+          mode: "draft",
+        });
+        expect(yield* tagOf(triggers.create(admin, foreignDraft))).toBe(
+          "Forbidden"
+        );
+        expect(
+          yield* tagOf(triggers.create(admin, routed(list(foreign))))
+        ).toBe("Forbidden");
+
+        yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db
+              .update(chatAccount)
+              .set({ status: "revoked" })
+              .where(eq(chatAccount.userId, admin.userId))
+          )
+        );
+        expect(yield* tagOf(triggers.create(admin, routed(post(joined))))).toBe(
+          "Forbidden"
+        );
       })
   );
 

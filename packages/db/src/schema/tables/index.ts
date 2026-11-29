@@ -1,3 +1,5 @@
+export * from "../access/events";
+export * from "../access/grants";
 export * from "../agents/agent-threads";
 export * from "../agents/asks";
 export * from "../agents/coding-agents";

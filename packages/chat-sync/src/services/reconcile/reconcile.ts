@@ -156,7 +156,9 @@ export const ReconcileLive = Layer.effect(
               .asAccount(workspace, target.accountId, (session) =>
                 session.history(target.externalId, { limit: NEWEST_PAGE })
               )
-              .pipe(Effect.catchTag("NotVisible", () => Effect.succeedNone));
+              .pipe(
+                Effect.catchTag("ProviderNotVisible", () => Effect.succeedNone)
+              );
             if (Option.isNone(page)) {
               return;
             }
@@ -211,7 +213,7 @@ export const ReconcileLive = Layer.effect(
                 chatStore.apply(workspace.id, page.changes)
               ),
               Effect.catchTags({
-                NotVisible: () => Effect.void,
+                ProviderNotVisible: () => Effect.void,
                 Transient: (error) =>
                   Effect.logWarning("read refresh skipped").pipe(
                     Effect.annotateLogs({ reason: error.reason })

@@ -1,3 +1,5 @@
+import { AccessLog } from "@avazal/access/access-log";
+import { AccessJob } from "@avazal/access/domain/jobs";
 import { ProposalChecks } from "@avazal/ai/services/scheduling/proposal-checks";
 import { AmbientJob, isAmbientJob } from "@avazal/ambient/domain/jobs";
 import {
@@ -43,7 +45,8 @@ const WorkerJob = Schema.Union(
   GithubDeliveryJob,
   RefreshWorkMergeJob,
   WorkCompletionJob,
-  AmbientJob
+  AmbientJob,
+  AccessJob
 );
 const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
 const undecodable = Effect.logError("job dropped, body does not decode").pipe(
@@ -54,6 +57,7 @@ const isContactJob = Schema.is(ContactJob);
 const isCalendarJob = Schema.is(CalendarJob);
 const isChatJob = Schema.is(ChatJob);
 const isKeyJob = Schema.is(KeyJob);
+const isAccessJob = Schema.is(AccessJob);
 
 const groupOfJob = (
   job: Exclude<
@@ -63,6 +67,7 @@ const groupOfJob = (
     | typeof WorkCompletionJob.Type
     | typeof RefreshWorkMergeJob.Type
     | AmbientJob
+    | AccessJob
   >
 ) => {
   if (isChatJob(job)) {
@@ -94,6 +99,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const githubWake = yield* GithubWake;
     const completionWake = yield* CompletionWake;
     const ambient = yield* AmbientJobs;
+    const accessLog = yield* AccessLog;
 
     const handle = (job: typeof WorkerJob.Type) =>
       Effect.gen(function* () {
@@ -115,6 +121,10 @@ export const MailWorkerLive = Layer.scopedDiscard(
         }
         if (isAmbientJob(job)) {
           yield* ambient.handle(job);
+          return Outcome.Done();
+        }
+        if (isAccessJob(job)) {
+          yield* accessLog.prune;
           return Outcome.Done();
         }
         if (isKeyJob(job)) {

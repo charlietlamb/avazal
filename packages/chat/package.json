@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./access/chat-conversation-policy": "./src/access/chat-conversation-policy.ts",
     "./domain/capabilities": "./src/domain/capabilities.ts",
     "./domain/changes": "./src/domain/changes.ts",
     "./domain/errors": "./src/domain/errors.ts",
@@ -70,6 +71,7 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@avazal/access": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/schema": "workspace:*",
