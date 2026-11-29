@@ -16,7 +16,7 @@ import { JobQueue, Outcome } from "@avazal/jobs";
 import { groupOf, MailJob } from "@avazal/mail/domain/jobs";
 import { Outbox } from "@avazal/mail/services/outbox/outbox";
 import { MailSync } from "@avazal/mail/services/sync/sync-mailbox";
-import { Config, Duration, Effect, Layer, Match, Option, Schema } from "effect";
+import { Config, Duration, Effect, Layer, Match, Schema } from "effect";
 import { SlackLinksLive } from "@/agents/slack-links";
 import { KeyJob, keyGroupOf } from "@/keys/jobs";
 import { KeyLifecycle } from "@/keys/key-lifecycle";
@@ -45,20 +45,9 @@ const WorkerJob = Schema.Union(
   WorkCompletionJob
 );
 const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
-const tagOfBody = Schema.decodeUnknownOption(
-  Schema.parseJson(Schema.Struct({ _tag: Schema.String }))
+const undecodable = Effect.logError("job dropped, body does not decode").pipe(
+  Effect.as(Outcome.Done())
 );
-
-const undecodable = (body: string) =>
-  Effect.logError("job dropped, body does not decode").pipe(
-    Effect.annotateLogs({
-      job: Option.match(tagOfBody(body), {
-        onNone: () => "unreadable",
-        onSome: ({ _tag }) => _tag,
-      }),
-    }),
-    Effect.as(Outcome.Done())
-  );
 
 const isContactJob = Schema.is(ContactJob);
 const isCalendarJob = Schema.is(CalendarJob);
@@ -237,7 +226,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
       queue.consume(({ body }) =>
         decodeWorkerJob(body).pipe(
           Effect.matchEffect({
-            onFailure: () => undecodable(body),
+            onFailure: () => undecodable,
             onSuccess: handle,
           })
         )

@@ -16,4 +16,4 @@ const keepWatching: Teardown = (exit, onExit) => {
   defaultTeardown(exit, onExit);
 };
 
-BunRuntime.runMain(main, { teardown: keepWatching });
+BunRuntime.runMain(main, { disablePrettyLogger: true, teardown: keepWatching });

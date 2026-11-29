@@ -205,7 +205,7 @@ ensure_bucket() {
     "$encryption" put-bucket-encryption --server-side-encryption-configuration "$encryption"
 
   lifecycle="$(jq -cn --argjson days "$ATTACHMENT_DAYS" \
-    '{Rules: [{ID: "expire-org-attachments", Status: "Enabled", Filter: {Prefix: "org/"}, Expiration: {Days: $days}}]}')"
+    '{Rules: [{ID: "expire-org-attachments", Status: "Disabled", Filter: {Prefix: "org/"}, Expiration: {Days: $days}}]}')"
   ensure_bucket_setting "$bucket" "lifecycle" \
     "$(aws_ s3api get-bucket-lifecycle-configuration --bucket "$bucket" --output json 2>/dev/null \
       | jq -c '{Rules: [.Rules[] | {ID, Status, Filter: {Prefix: .Filter.Prefix}, Expiration: {Days: .Expiration.Days}}]}' 2>/dev/null \
