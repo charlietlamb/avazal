@@ -1,6 +1,7 @@
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { ChatMessageRef } from "../ambient/effects";
+import { ConversationId } from "../chat/ids";
 import { FeatureAccess } from "../workspace-features";
 import { OwedNotFound } from "./errors";
 import { OwedCursor, OwedGroup, OwedMark, OwedPage } from "./owed";
@@ -11,6 +12,11 @@ export const OwedQuery = Schema.Struct({
   cursor: Schema.optional(Schema.parseJson(OwedCursor)),
 });
 export type OwedQuery = typeof OwedQuery.Type;
+
+export const TrackingQuery = Schema.Struct({
+  conversationId: Schema.optional(ConversationId),
+});
+export type TrackingQuery = typeof TrackingQuery.Type;
 
 export class AssistantApi extends HttpApiGroup.make("assistant")
   .add(
@@ -38,8 +44,8 @@ export class AssistantApi extends HttpApiGroup.make("assistant")
       .addError(TrackingNotFound)
   )
   .add(
-    HttpApiEndpoint.get("tracking", "/v1/assistant/tracking").addSuccess(
-      Schema.Array(TrackingView)
-    )
+    HttpApiEndpoint.get("tracking", "/v1/assistant/tracking")
+      .setUrlParams(TrackingQuery)
+      .addSuccess(Schema.Array(TrackingView))
   )
   .middleware(FeatureAccess("assistant")) {}

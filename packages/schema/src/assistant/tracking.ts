@@ -17,6 +17,8 @@ export const TrackingView = Schema.Struct({
   ref: MessageRef,
   stage: TrackStage,
   owner: Schema.optional(MemberId),
+  ownerName: Schema.optional(Schema.String),
+  mine: Schema.optional(Schema.Boolean),
   working: Schema.Boolean,
   runId: Schema.optional(AgentRunId),
   pullRequest: Schema.optional(
@@ -27,6 +29,7 @@ export const TrackingView = Schema.Struct({
       merged: Schema.Boolean,
     })
   ),
+  issue: Schema.optional(Schema.Struct({ identifier: Schema.String })),
   draft: Schema.optional(
     Schema.Struct({
       draftId: Schema.String,
