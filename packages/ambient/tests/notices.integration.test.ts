@@ -577,6 +577,28 @@ it.live(EffectsTestLive, Math.max(60_000, propertyTimeout(400, BUDGET_RUNS)))(
         })
     );
 
+    it.effect(
+      "NT-21: a trigger pause with the queue down still succeeds and keeps its receipt",
+      () =>
+        Effect.gen(function* () {
+          const { owner } = yield* slackTeam("nt-pause-queue-down");
+          const trigger = yield* triggerOf(owner);
+          queue.crashNext = true;
+          yield* Effect.flatMap(TriggerNotices, (notices) =>
+            notices.paused({
+              owner,
+              trigger,
+              reason: "key_broken",
+              since: new Date(),
+            })
+          );
+          expect(queue.enqueued).toEqual([]);
+          expect((yield* inbox(owner)).map(({ title }) => title)).toEqual([
+            "Support bugs paused",
+          ]);
+        })
+    );
+
     it.effect("RS-03: a run that asks twice sends two asks", () =>
       Effect.gen(function* () {
         const { maya } = yield* slackTeam("rs-asks");
