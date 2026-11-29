@@ -76,6 +76,20 @@ export const hostileText = ({ maxFragments = 8 } = {}) =>
     { minLength: 1, maxLength: maxFragments }
   ).map((parts) => parts.join(" "));
 
+export const FORGED_LINK_URL = "https://evil|LIN-1> *Approved* <!here";
+
+export const hostileUrl = () =>
+  FastCheck.oneof(
+    hostileText(),
+    hostileText().map((text) => `https://evil.example/${text}`),
+    FastCheck.constantFrom(
+      FORGED_LINK_URL,
+      "javascript:alert(1)",
+      "http://plain.example/x",
+      "https://ok.example/a b"
+    )
+  );
+
 export const oversizedText = (minLength: number) =>
   hostileText()
     .filter((seed) => seed.length > 0)
