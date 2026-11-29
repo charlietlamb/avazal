@@ -66,9 +66,9 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@avazal/fixtures": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/fixtures": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@babel/core": "catalog:",
@@ -86,6 +86,7 @@
     "babel-plugin-react-compiler": "catalog:",
     "drizzle-orm": "catalog:",
     "emoji-datasource": "16.0.0",
+    "fast-check": "4.5.3",
     "happy-dom": "catalog:",
     "jsdom": "catalog:",
     "pg": "catalog:",
