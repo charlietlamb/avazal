@@ -403,6 +403,27 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
   );
 
   it.effect(
+    "SP-20 a connected member gets the synced rows when Slack is slow to read the list",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sp20");
+        yield* setup.fake.setLatency("3 seconds");
+
+        const started = Date.now();
+        const read = yield* setup
+          .call(`/v1/shared/lists/${setup.list}/tasks`)
+          .pipe(Effect.ensuring(setup.fake.setLatency(0)));
+        const elapsed = Date.now() - started;
+
+        expect(read.status).toBe(200);
+        expect(read.body.tasks.map((task: { id: string }) => task.id)).toEqual([
+          ITEM,
+        ]);
+        expect(elapsed).toBeLessThan(1500);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
     "a member with a Slack connection reads the list from Slack as themselves; a denied member's list routes 404",
     () =>
       Effect.gen(function* () {

@@ -9,7 +9,7 @@ import {
   type SharedVisitor,
 } from "@avazal/schema/shared/api";
 import { HttpApiBuilder } from "@effect/platform";
-import { Effect, Layer, Option } from "effect";
+import { Duration, Effect, Layer, Option } from "effect";
 import { makeMemberOf, makeSignedIn } from "../authentication";
 import { answered } from "../chat/chat-errors";
 import type { SharedReach } from "./shared-access";
@@ -43,6 +43,8 @@ const LISTS_CONSENT = new ChatRejected({
   reconnect: true,
   recovery: "reconnectSlack",
 });
+
+const LIVE_READ_BUDGET = Duration.millis(500);
 
 const connected = (reach: SharedReach) =>
   Option.exists(reach.seat, (seat) => seat.connected);
@@ -85,9 +87,12 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             return yield* surfaces
               .tasks(member, reach.host.id, path.fileId)
               .pipe(
-                Effect.catchTag("WriteNotFound", () =>
-                  objects.syncedTasks(reach)
-                ),
+                Effect.disconnect,
+                Effect.timeout(LIVE_READ_BUDGET),
+                Effect.catchTags({
+                  TimeoutException: () => objects.syncedTasks(reach),
+                  WriteNotFound: () => objects.syncedTasks(reach),
+                }),
                 answered("SharedListsApi.slackTasks")
               );
           }).pipe(
