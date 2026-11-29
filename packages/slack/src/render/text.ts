@@ -10,7 +10,8 @@ const ESCAPES: Readonly<Record<string, string>> = {
   ">": "&gt;",
 };
 
-const escapeGrapheme = (segment: string) => ESCAPES[segment] ?? segment;
+const escapeGrapheme = (segment: string) =>
+  segment.replace(/[&<>]/g, (character) => ESCAPES[character] ?? character);
 
 const clipPieces = (pieces: readonly string[], max: number) => {
   const totals = Arr.scan(pieces, 0, (total, piece) => total + piece.length);

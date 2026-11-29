@@ -4,6 +4,8 @@ import { Database } from "@avazal/db/client";
 import { DatabaseConfig } from "@avazal/db/config";
 import { ListenerLive } from "@avazal/db/listen";
 import { mailAccount } from "@avazal/db/schema";
+import type { ShareableRef } from "@avazal/schema/access/object-ref";
+import { ContactId } from "@avazal/schema/contacts/contacts";
 import type { MailAccountId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
@@ -11,12 +13,17 @@ import { refusingProxy } from "@avazal/testing/refusing-proxy";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { sql } from "drizzle-orm";
 import { Chunk, Context, Effect, Fiber, Layer, Redacted, Stream } from "effect";
+import { encodeHintPayload } from "../src/domain/hint-payload";
 import {
   appendEvents,
   MAIL_EVENTS_CHANNEL,
   notifyAccountChanged,
 } from "../src/repositories/sync/events";
-import { MailHints, MailHintsLive } from "../src/services/threads/mail-hints";
+import {
+  type MailHintSignal,
+  MailHints,
+  MailHintsLive,
+} from "../src/services/threads/mail-hints";
 
 const Harness = MailHintsLive.pipe(Layer.provideMerge(TestDatabase));
 
@@ -133,6 +140,63 @@ it.live(Harness, 30_000)("MailHintsLive", (it) => {
         { _tag: "CalendarChanged", accountId: viewerAccount },
       ]);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a shared hint reaches only the users it covers, and an org-wide one reaches the whole org but not another org",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const hints = yield* MailHints;
+        const toPerson: ShareableRef = {
+          _tag: "Contact",
+          id: ContactId.make("cnt_shared_person"),
+        };
+        const toOrg: ShareableRef = {
+          _tag: "Contact",
+          id: ContactId.make("cnt_shared_org"),
+        };
+        const changed = (ref: ShareableRef): MailHintSignal => ({
+          _tag: "SharedChanged",
+          ref,
+        });
+        const covered = { organizationId: "org_shared", userId: "user_in" };
+        const uncovered = { organizationId: "org_shared", userId: "user_out" };
+        const elsewhere = { organizationId: "org_other", userId: "user_in" };
+        const take = (viewer: typeof covered, n: number) =>
+          Effect.flatMap(hints.subscribe(viewer), (stream) =>
+            Effect.fork(Stream.runCollect(Stream.take(stream, n)))
+          );
+        const coveredSeen = yield* take(covered, 2);
+        const uncoveredSeen = yield* take(uncovered, 1);
+        const elsewhereSeen = yield* take(elsewhere, 1);
+        const shared = (ref: ShareableRef, userIds: readonly string[] | null) =>
+          Effect.promise(() =>
+            db.execute(
+              sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, ${encodeHintPayload({
+                kind: "shared",
+                organizationId: "org_shared",
+                userIds,
+                ref,
+              })})`
+            )
+          );
+
+        yield* shared(toPerson, ["user_in"]);
+        yield* shared(toOrg, null);
+        yield* notify("org_other", "user_in", 9);
+
+        expect(Chunk.toReadonlyArray(yield* Fiber.join(coveredSeen))).toEqual([
+          changed(toPerson),
+          changed(toOrg),
+        ]);
+        expect(Chunk.toReadonlyArray(yield* Fiber.join(uncoveredSeen))).toEqual(
+          [changed(toOrg)]
+        );
+        expect(Chunk.toReadonlyArray(yield* Fiber.join(elsewhereSeen))).toEqual(
+          [{ _tag: "Changed", accountId: "macc_hints", seq: 9 }]
+        );
+      }).pipe(Effect.scoped)
   );
 
   it.effect(
