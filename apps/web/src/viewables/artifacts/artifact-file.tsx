@@ -1,4 +1,4 @@
-import { artifactItemPath } from "@avazal/schema/agents/runs/artifacts-api";
+import { artifactItemPath } from "@avazal/schema/api/agents/artifacts";
 import { formatSize } from "@avazal/schema/mail/content/attachment";
 import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";

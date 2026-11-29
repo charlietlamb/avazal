@@ -1,5 +1,5 @@
 import type { ArtifactItem } from "@avazal/schema/agents/runs/artifacts";
-import { artifactItemPath } from "@avazal/schema/agents/runs/artifacts-api";
+import { artifactItemPath } from "@avazal/schema/api/agents/artifacts";
 import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";

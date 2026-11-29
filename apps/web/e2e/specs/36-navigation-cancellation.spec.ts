@@ -94,7 +94,7 @@ test("leaving a loading conversation aborts its request without an error toast",
       )
       .toContain(path);
     await expect(
-      page.locator('[data-sonner-toast][data-type="error"]')
+      page.locator('[data-sonner-toast]:has([role="alert"])')
     ).toHaveCount(0);
   } finally {
     release();

@@ -2,6 +2,7 @@ import type { MessagePage, ThreadPage } from "@avazal/schema/chat/api/read";
 import { Context, Duration, Effect, Layer, Option } from "effect";
 import { ChatJobs } from "../chat-jobs";
 import { makeDueKeys } from "../due-keys";
+import { GapCheck } from "../reconcile/gap-check";
 import { SyncStore } from "../sync-store";
 
 const NUDGE_EVERY = Duration.minutes(1);
@@ -21,12 +22,16 @@ export const HistoryNudgeLive = Layer.effect(
   Effect.gen(function* () {
     const jobs = yield* ChatJobs;
     const store = yield* SyncStore;
+    const gaps = yield* GapCheck;
     const due = yield* makeDueKeys(NUDGE_EVERY);
 
     const afterRead = (page: MessagePage) =>
       Effect.gen(function* () {
         const { conversation } = page;
-        if (!(page.backfilling && (yield* due(conversation.id)))) {
+        if (!page.backfilling) {
+          return yield* gaps.opened(conversation.workspaceId, conversation.id);
+        }
+        if (!(yield* due(conversation.id))) {
           return;
         }
         yield* jobs

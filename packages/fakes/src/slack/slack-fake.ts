@@ -14,6 +14,7 @@ import {
 } from "./workspace/default-workspace";
 import type { FakeTeam } from "./workspace/workspace-state";
 
+export type { ChaosStats, FakeChaos } from "./chaos/chaos";
 export type { ScopeRequest } from "./consent";
 export type { FakeRequestLog } from "./harness";
 export type { Envelope, FakeDelivery } from "./http/events";
@@ -23,6 +24,10 @@ export type { FakePostInput } from "./messages/messages";
 export type { FakeReactionInput } from "./messages/reactions";
 export type { FakeUserInput } from "./messages/render";
 export type { FakePosted, SlackFakeOperations } from "./operations-shape";
+export type {
+  FakeGeneratedWorkspace,
+  FakeWorkspaceInput,
+} from "./workspace/generate";
 export type { FakeConversationInput } from "./workspace/setup";
 export type {
   FakeBookmark,

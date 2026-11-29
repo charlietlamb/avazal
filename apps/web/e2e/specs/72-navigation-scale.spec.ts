@@ -96,10 +96,16 @@ const openLarge = async (page: Page, url: string, label: string) => {
     await page.evaluate(() => window.__largeFixture?.bump());
     await nextFrame(page);
   });
-  await sample(page, `${label} refetch`, REFETCHES, async () => {
-    await page.evaluate(() => window.__largeFixture?.refetch());
-    await nextFrame(page);
-  });
+  const refetch = await sample(
+    page,
+    `${label} refetch`,
+    REFETCHES,
+    async () => {
+      await page.evaluate(() => window.__largeFixture?.refetch());
+      await nextFrame(page);
+    }
+  );
+  expect(refetch.renders).toBeGreaterThan(0);
   return count;
 };
 

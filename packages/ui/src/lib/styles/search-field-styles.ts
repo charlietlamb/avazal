@@ -12,7 +12,7 @@ export const SEARCH_FIELD_VARIANT = {
     input: "text-label leading-4",
   },
   tool: {
-    root: "inset-ring inset-ring-line-strong mr-1.5 h-7 w-47.5 gap-1.5 rounded-control px-2 text-ink-muted",
+    root: "inset-ring inset-ring-line-strong h-7 w-47.5 gap-1.5 rounded-control px-2 text-ink-muted",
     icon: "size-3.25 shrink text-current",
     input:
       "w-full flex-initial text-label leading-4 placeholder:text-ink-faint",

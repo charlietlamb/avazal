@@ -1,7 +1,7 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../../principal";
-import { ArtifactId } from "./artifacts";
+import { ArtifactId } from "../../agents/runs/artifacts";
+import { Authentication } from "../authentication";
 
 const ARTIFACTS_PATH = "/v1/agents/artifacts";
 

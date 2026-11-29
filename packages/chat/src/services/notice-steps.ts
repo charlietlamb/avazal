@@ -26,6 +26,10 @@ export interface NoticeEnvelope {
   readonly notice: Notice;
 }
 
+export type NoticeFrame = NoticeEnvelope | { readonly cursor: string };
+
+export const RESUME_LIMIT = CHAT_EVENT_PAGE;
+
 export interface NoticeStepDeps {
   readonly cursor: Ref.Ref<NoticeCursor>;
   readonly events: ChatEventsShape;
@@ -109,11 +113,19 @@ export const messageNotices = (deps: NoticeStepDeps, viewer: Viewer) =>
   Effect.gen(function* () {
     const workspaceId = viewer.workspace.id;
     const at = yield* Ref.get(deps.cursor);
+    const head = viewer.workspace.eventSeq;
+    const resumed = at.seqs[workspaceId] ?? head;
+    const behind = head - resumed;
+    if (behind > RESUME_LIMIT) {
+      yield* Effect.logInfo("notice resume too far behind, resynced").pipe(
+        Effect.annotateLogs({ workspaceId, behind })
+      );
+    }
     const { found, last } = yield* eventsAfter(
       deps.events,
       deps.session,
       viewer,
-      at.seqs[workspaceId] ?? viewer.workspace.eventSeq
+      Math.max(resumed, head - RESUME_LIMIT)
     );
     yield* Ref.update(deps.cursor, (current) => ({
       ...current,

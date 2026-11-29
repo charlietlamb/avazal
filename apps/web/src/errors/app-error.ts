@@ -17,6 +17,7 @@ import {
 import { InvalidSendTime } from "@avazal/schema/mail/sending/outbox";
 import { InvalidSender } from "@avazal/schema/mail/sending/send-as";
 import { DomainIneligible, DomainTaken } from "@avazal/schema/organization";
+import { FeatureOff } from "@avazal/schema/workspace-features";
 import { Option, Schema } from "effect";
 import { fromStatus, type Received } from "@/errors/app-error-status";
 import { AuthRequestError } from "@/lib/auth/auth-result";
@@ -39,6 +40,7 @@ export const AppError = Schema.Union(
   plain("Conflict"),
   plain("NoOrganization"),
   plain("AccessPending"),
+  plain("FeatureOff"),
   plain("ReconnectRequired"),
   plain("NoMailbox"),
   plain("AlreadySent"),
@@ -76,6 +78,7 @@ const decodeKnown = Schema.decodeUnknownOption(
   Schema.Union(
     NoOrganization,
     AccessPending,
+    FeatureOff,
     ReconnectRequired,
     RateLimited,
     ServerError,

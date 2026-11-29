@@ -1,8 +1,6 @@
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "@effect/platform";
+import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../../principal";
 import { AskInput } from "../../public/runs";
-import { QuestionClosed, RunNotFound } from "./errors";
 import { ToolInput } from "./events";
 import { AgentRunId, AskId } from "./ids";
 import { MAX_PROMPT } from "./run";
@@ -59,36 +57,3 @@ export class NotUndoable extends Schema.TaggedError<NotUndoable>()(
   { message: Schema.String },
   HttpApiSchema.annotations({ status: 409 })
 ) {}
-
-const ASKS_PATH = "/v1/agents/asks";
-const RUNS_PATH = "/v1/agents/runs";
-
-export class AgentDecisionsApi extends HttpApiGroup.make("agentDecisions")
-  .add(
-    HttpApiEndpoint.get("pending", ASKS_PATH).addSuccess(Schema.Array(AskView))
-  )
-  .add(
-    HttpApiEndpoint.post("decide", `${ASKS_PATH}/:askId`)
-      .setPath(Schema.Struct({ askId: AskId }))
-      .setPayload(AskAnswer)
-      .addSuccess(HttpApiSchema.NoContent)
-      .addError(AskNotFound)
-      .addError(AskExpired)
-      .addError(NotApprover)
-      .addError(QuestionClosed)
-  )
-  .add(
-    HttpApiEndpoint.post("undoRun", `${RUNS_PATH}/:runId/undo`)
-      .setPath(Schema.Struct({ runId: AgentRunId }))
-      .addSuccess(HttpApiSchema.NoContent)
-      .addError(RunNotFound)
-      .addError(NotUndoable)
-  )
-  .add(
-    HttpApiEndpoint.post("undoStep", `${RUNS_PATH}/:runId/steps/:stepId/undo`)
-      .setPath(Schema.Struct({ runId: AgentRunId, stepId: Schema.String }))
-      .addSuccess(HttpApiSchema.NoContent)
-      .addError(RunNotFound)
-      .addError(NotUndoable)
-  )
-  .middleware(Authentication) {}

@@ -44,10 +44,17 @@ export const withOperator = (
   }
 };
 
-export const toggleValue = (op: FilterOp, value: string): FilterOp =>
-  op._tag === "IsNot"
-    ? { _tag: "IsNot", values: toggle(op.values, value) }
-    : { _tag: "Is", values: toggle(valuesOf(op), value) };
+export const toggleValue = (
+  op: FilterOp,
+  value: string,
+  aliases: readonly string[] = []
+): FilterOp => ({
+  _tag: op._tag === "IsNot" ? "IsNot" : "Is",
+  values: toggle(
+    valuesOf(op).filter((id) => !aliases.includes(id)),
+    value
+  ),
+});
 
 const boundChoice = (tag: FilterOpTag, today: string): FilterChoice | null => {
   switch (tag) {

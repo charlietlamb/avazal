@@ -2,7 +2,8 @@ import { HttpApi, OpenApi } from "@effect/platform";
 import { Context, Option } from "effect";
 import type { AgentScope } from "../agents/agent-scopes";
 import { PublicApi } from "./public-api";
-import { Paginated, RequiredRisk, RequiredScope, type Risk } from "./rpc";
+import type { Risk } from "./risk";
+import { Paginated, RequiredRisk, RequiredScope } from "./rpc";
 
 export interface ObjectSchema {
   readonly properties?: Readonly<Record<string, unknown>>;

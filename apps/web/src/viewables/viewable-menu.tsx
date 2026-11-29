@@ -1,4 +1,4 @@
-import { artifactItemPath } from "@avazal/schema/agents/runs/artifacts-api";
+import { artifactItemPath } from "@avazal/schema/api/agents/artifacts";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import {
   DropdownMenu,

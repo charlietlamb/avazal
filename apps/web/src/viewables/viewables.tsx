@@ -12,7 +12,7 @@ import {
 import { ago } from "@avazal/ui/lib/time/time-label";
 import type { ReactNode } from "react";
 import { CanvasTab } from "@/components/chat/tabs/canvas/canvas-tab";
-import { TaskItemPane } from "@/components/chat/tabs/conversation/lazy-conversation-panels";
+import { TaskItemPane } from "@/panes/lazy-panes";
 import { ArtifactBody } from "@/viewables/artifacts/artifact-body";
 import { artifactMeta } from "@/viewables/artifacts/artifact-meta";
 import { VIEWABLE_KINDS } from "@/viewables/viewable-kinds";
