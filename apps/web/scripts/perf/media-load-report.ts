@@ -1,3 +1,4 @@
+import { percentile } from "./chat-bench";
 import type { PhaseRecord } from "./media-load-recorder";
 
 export type PhaseKind = "view" | "scroll";
@@ -52,18 +53,6 @@ export const afterSeen = (sample: PhaseSample) =>
         sample.record.started
       )
   );
-
-const percentile = (values: readonly number[], p: number) => {
-  if (values.length === 0) {
-    return Number.NaN;
-  }
-  const sorted = [...values].sort((a, b) => a - b);
-  const index = Math.min(
-    sorted.length - 1,
-    Math.ceil((p / 100) * sorted.length) - 1
-  );
-  return sorted[Math.max(0, index)] ?? Number.NaN;
-};
 
 const ms = (value: number) =>
   Number.isNaN(value) ? "-" : String(Math.round(value));
