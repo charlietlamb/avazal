@@ -6,7 +6,7 @@ import {
 } from "@avazal/chat/services/chat-hints";
 import { ChatRealtime } from "@avazal/chat/services/realtime";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
-import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import {
   ChatAgentStatusFrame,
   ChatAmbientFrame,
@@ -18,16 +18,7 @@ import {
 } from "@avazal/schema/chat/live-events";
 import { CurrentMember, type Member } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
-import {
-  Chunk,
-  Effect,
-  identity,
-  Match,
-  Option,
-  Ref,
-  Schema,
-  Stream,
-} from "effect";
+import { Chunk, Effect, Match, Option, Ref, Schema, Stream } from "effect";
 import { found } from "../../http/api-errors";
 import {
   latestPerKey,
@@ -36,7 +27,6 @@ import {
   sseResponse,
 } from "../../http/hint-stream";
 
-const LOOKBACK = 100;
 const ARRIVED_LIMIT = 20;
 
 type ChangedSignal = Extract<ChatHintSignal, { _tag: "Changed" }>;
@@ -44,7 +34,7 @@ type LiveSignal = Exclude<ChatHintSignal, ChangedSignal>;
 
 export type ChangedFrames = (
   signal: ChangedSignal
-) => Effect.Effect<Option.Option<ChatChangedFrame>>;
+) => Effect.Effect<readonly ChatChangedFrame[]>;
 
 const key = (signal: ChatHintSignal) =>
   signal._tag === "Changed" ? `Changed:${signal.workspaceId}` : liveKey(signal);
@@ -122,13 +112,12 @@ export const chatEventStream = (
       Stream.filterEffect(visible),
       Stream.mapEffect((signal) =>
         signal._tag === "Changed"
-          ? Effect.map(
-              changed(signal),
-              Option.map((data) => `data: ${changedFrame(data)}`)
+          ? Effect.map(changed(signal), (frames) =>
+              frames.map((data) => `data: ${changedFrame(data)}`)
             )
-          : Effect.succeedSome(line(signal))
+          : Effect.succeed([line(signal)])
       ),
-      Stream.filterMap(identity)
+      Stream.flattenIterables
     ),
     sessionValid
   );
@@ -146,46 +135,47 @@ const arrivedIds = (events: ChatChangedFrame["events"]) => {
   );
 };
 
-const changedFrames = (
+export const changedFrames = (
   member: Member,
   events: typeof ChatEvents.Service,
-  reads: typeof ChatReads.Service
+  reads: Pick<typeof ChatReads.Service, "arrived">
 ) =>
   Effect.map(
-    Ref.make(new Map<ChatWorkspaceId, number>()),
+    Effect.flatMap(events.heads(member), (heads) => Ref.make(new Map(heads))),
     (cursors): ChangedFrames =>
       ({ workspaceId, seq }) =>
         Effect.gen(function* () {
-          const after =
-            (yield* Ref.get(cursors)).get(workspaceId) ??
-            Math.max(0, seq - LOOKBACK);
-          if (seq <= after) {
-            return Option.none();
+          const frames: ChatChangedFrame[] = [];
+          let after = (yield* Ref.get(cursors)).get(workspaceId) ?? 0;
+          while (seq > after) {
+            const listed = yield* events.list(member, workspaceId, after);
+            if (Option.isNone(listed)) {
+              break;
+            }
+            const { events: found, through } = listed.value;
+            after = through;
+            yield* Ref.update(cursors, (current) =>
+              new Map(current).set(workspaceId, through)
+            );
+            if (found.length > 0) {
+              const arrived = yield* Effect.forEach(
+                arrivedIds(found),
+                ({ conversationId, messageIds }) =>
+                  reads.arrived(member, conversationId, messageIds),
+                { concurrency: "unbounded" }
+              );
+              frames.push({
+                workspaceId,
+                seq: through,
+                events: found,
+                arrived: arrived.flatMap(Option.toArray),
+              });
+            }
+            if (found.length < CHAT_EVENT_PAGE) {
+              break;
+            }
           }
-          const listed = yield* events.list(member, workspaceId, after);
-          if (Option.isNone(listed)) {
-            return Option.none();
-          }
-          const { events: found, through } = listed.value;
-          const latest = Math.max(seq, through);
-          yield* Ref.update(cursors, (current) =>
-            new Map(current).set(workspaceId, latest)
-          );
-          if (found.length === 0) {
-            return Option.none();
-          }
-          const arrived = yield* Effect.forEach(
-            arrivedIds(found),
-            ({ conversationId, messageIds }) =>
-              reads.arrived(member, conversationId, messageIds),
-            { concurrency: "unbounded" }
-          );
-          return Option.some({
-            workspaceId,
-            seq: latest,
-            events: found,
-            arrived: arrived.flatMap(Option.toArray),
-          });
+          return frames;
         }).pipe(Effect.withSpan("ChatEventsApi.changed"))
   );
 
@@ -204,12 +194,17 @@ export const ChatEventsApiLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const member = yield* CurrentMember;
             const sessionValid = yield* sessionCheck(member);
-            const changed = yield* changedFrames(member, events, reads);
             const visible = yield* realtime.audience(member);
             const body = Stream.unwrapScoped(
-              Effect.map(hints.subscribe(member.organizationId), (signals) =>
-                chatEventStream(signals, visible, sessionValid, changed)
-              )
+              Effect.gen(function* () {
+                const signals = yield* hints.subscribe(member.organizationId);
+                return chatEventStream(
+                  signals,
+                  visible,
+                  sessionValid,
+                  yield* changedFrames(member, events, reads)
+                );
+              })
             );
             return sseResponse(body);
           }).pipe(Effect.withSpan("ChatEventsApi.stream"))

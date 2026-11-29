@@ -92,7 +92,7 @@ export const CALENDAR_WEBHOOK = "http://127.0.0.1:3013/webhooks/calendar";
 
 export const TEST_APP_ID = "A0FAKEAPP";
 export const TEST_BOT_USER = "U0FAKEBOT";
-const TEST_SLACK_SIGNING_SECRET = "test-slack-signing-secret";
+export const TEST_SLACK_SIGNING_SECRET = "test-slack-signing-secret";
 
 const SlackConfigs = Layer.effect(
   SlackConfig,

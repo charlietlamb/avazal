@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { AgentIdentityId } from "../../agents/identity";
 import { Task, TaskField } from "../../tasks/tasks";
 import { ChatProviderId, ConversationId, ExternalId } from "../ids";
 import { RichText } from "./rich-text";
@@ -184,11 +185,15 @@ export const AppAuthor = Schema.Struct({
   iconUrl: Schema.NullOr(Schema.String),
   iconEmoji: Schema.NullOr(Schema.String),
   memberId: Schema.NullOr(ExternalId),
+  identityId: Schema.optional(AgentIdentityId),
 });
 export type AppAuthor = typeof AppAuthor.Type;
 
 export const MessageAuthor = Schema.Union(
-  Schema.TaggedStruct("Member", { memberId: ExternalId }),
+  Schema.TaggedStruct("Member", {
+    memberId: ExternalId,
+    identityId: Schema.optional(AgentIdentityId),
+  }),
   Schema.TaggedStruct("App", AppAuthor.fields),
   Schema.TaggedStruct("Unknown", {})
 );

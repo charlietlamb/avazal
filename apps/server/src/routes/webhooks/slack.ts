@@ -9,20 +9,25 @@ import {
 } from "@effect/platform";
 import { Effect, Option } from "effect";
 import { SlackInteractions } from "../../assistant/slack-interactions";
+import { readBody } from "./signed-body";
+
+const SLACK_MAX_DELIVERY_BYTES = 1024 * 1024;
+
+const decoder = new TextDecoder();
 
 const ingestRequest = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
-  const rawBody = yield* request.text.pipe(
-    Effect.mapError(() => new HttpApiError.Unauthorized())
-  );
-  return { headers: { ...request.headers }, rawBody };
+  const body = yield* readBody(request, SLACK_MAX_DELIVERY_BYTES);
+  return { headers: { ...request.headers }, rawBody: decoder.decode(body) };
 });
+
+const unavailable = () => Effect.fail(new HttpApiError.ServiceUnavailable());
 
 const ingestFailures = {
   InvalidSignature: () => Effect.fail(new HttpApiError.Unauthorized()),
-  Transient: Effect.die,
-  RateLimited: Effect.die,
-  ProviderUnavailable: Effect.die,
+  Transient: unavailable,
+  RateLimited: unavailable,
+  ProviderUnavailable: unavailable,
 };
 
 export const ChatWebhooksApiLive = HttpApiBuilder.group(
@@ -51,11 +56,7 @@ export const ChatWebhooksApiLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const reply = yield* interactions
               .receive(yield* ingestRequest, { trusted: false })
-              .pipe(
-                Effect.catchTags({
-                  InvalidSignature: ingestFailures.InvalidSignature,
-                })
-              );
+              .pipe(Effect.catchTags(ingestFailures));
             return Option.match(reply, {
               onNone: () => HttpServerResponse.empty({ status: 200 }),
               onSome: (body) => HttpServerResponse.unsafeJson(body),

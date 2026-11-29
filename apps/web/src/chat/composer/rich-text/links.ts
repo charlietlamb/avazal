@@ -1,5 +1,5 @@
 import { NBSP, ZERO_WIDTH_SPACE } from "@/chat/composer/editor/chars";
-import { linkSegments, linkUrl } from "@/lib/links/linkify";
+import { linkSegments, linkUrl, trimCandidate } from "@/lib/links/linkify";
 
 export interface LinkShortcut {
   readonly end: number;
@@ -13,7 +13,6 @@ export type LinkPart =
   | { readonly _tag: "Link"; readonly text: string; readonly url: string };
 
 const SCHEME = /^https?:\/\//i;
-const TRAILING_PUNCTUATION = /[.,;:!?'")\]]+$/;
 const TYPED_TOKEN = /(?:^|[\s​])([^\s​]+) $/;
 const MARKDOWN_LINK = /\[([^\]\n]+)\]\(([^\s()]+)\)$/;
 const MARKDOWN_LINKS = /\[([^\]\n]+)\]\(([^\s()]+)\)/g;
@@ -29,9 +28,6 @@ export const linkTarget = (text: string): string | null => {
     : null;
 };
 
-const withoutPunctuation = (token: string) =>
-  token.replace(TRAILING_PUNCTUATION, "");
-
 const spaced = (text: string) => text.replaceAll(NBSP, " ");
 
 export const typedLink = (textBeforeCaret: string): LinkShortcut | null => {
@@ -41,7 +37,7 @@ export const typedLink = (textBeforeCaret: string): LinkShortcut | null => {
   if (match === null || token === undefined) {
     return null;
   }
-  const core = withoutPunctuation(token);
+  const core = trimCandidate(token);
   const url = linkUrl(core);
   if (url === null) {
     return null;

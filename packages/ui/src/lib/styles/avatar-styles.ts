@@ -10,6 +10,7 @@ export const AVATAR_SIZE = {
   32: { box: "size-8 text-sm leading-5", letters: 1 },
   36: { box: "size-9 text-sm leading-5", letters: 1 },
   40: { box: "size-10 text-sm leading-5", letters: 2 },
+  56: { box: "size-14 text-page leading-7", letters: 1 },
   72: { box: "size-18 text-jumbo leading-9", letters: 1 },
 } as const satisfies Record<number, { box: string; letters: 1 | 2 }>;
 

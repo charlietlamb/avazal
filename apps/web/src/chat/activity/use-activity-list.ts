@@ -46,8 +46,6 @@ export function useActivityList({
   const listed = (conversations: readonly ConversationGroup[]) =>
     activityGroups({
       conversations,
-      members,
-      rows,
       tab,
       threads: threads === null ? [] : threadRows(threads),
     });

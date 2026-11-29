@@ -10,8 +10,10 @@ import {
   DONE_RUN,
   FAILED_RUN,
   FIXTURE_CREDENTIALS,
+  FIXTURE_DEVICES,
   FIXTURE_RUNS,
   INVITE_RUN,
+  OFFLINE_CREDENTIALS,
   REVIEW_RUN,
   STREAM_LIVE,
   STREAM_RUN,
@@ -21,9 +23,14 @@ import type { AgentsState } from "@/components/dev/dev-states";
 import { useFixtureSidebarData } from "@/components/dev/hooks/use-fixture-sidebar-data";
 import { seedQuery } from "@/components/dev/mail/seed-query";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
+import { InDesktopApp } from "@/lib/desktop/in-desktop-app";
 
 const STEP_MS = 700;
 const PENDING = new Promise<never>(() => undefined);
+const OFFLINE_STATES: ReadonlySet<AgentsState> = new Set([
+  "mac-offline",
+  "browser-fallback",
+]);
 
 const SELECTED: Readonly<Record<AgentsState, AgentRunId | null>> = {
   "needs-you": INVITE_RUN.view.id,
@@ -34,6 +41,8 @@ const SELECTED: Readonly<Record<AgentsState, AgentRunId | null>> = {
   empty: null,
   loading: null,
   done: DONE_RUN.view.id,
+  "mac-offline": null,
+  "browser-fallback": null,
 };
 
 export function AgentsPreview({ state }: { readonly state: AgentsState }) {
@@ -52,7 +61,12 @@ export function AgentsPreview({ state }: { readonly state: AgentsState }) {
         runs.map((run) => run.view)
       );
     }
-    seedQuery(queryClient, runKeys.credentials(), FIXTURE_CREDENTIALS);
+    seedQuery(
+      queryClient,
+      runKeys.credentials(),
+      OFFLINE_STATES.has(state) ? OFFLINE_CREDENTIALS : FIXTURE_CREDENTIALS
+    );
+    seedQuery(queryClient, runKeys.devices(), FIXTURE_DEVICES);
     for (const run of runs) {
       seedQuery(
         queryClient,
@@ -79,13 +93,15 @@ export function AgentsPreview({ state }: { readonly state: AgentsState }) {
     };
   }, [queryClient, state]);
   return (
-    <RunActionsOverride value={localActions(queryClient)}>
-      <AgentsScreen
-        live={false}
-        onSelect={setSelected}
-        selectedId={selected}
-        user={PREVIEW_USER}
-      />
-    </RunActionsOverride>
+    <InDesktopApp value={state === "mac-offline"}>
+      <RunActionsOverride value={localActions(queryClient)}>
+        <AgentsScreen
+          live={false}
+          onSelect={setSelected}
+          selectedId={selected}
+          user={PREVIEW_USER}
+        />
+      </RunActionsOverride>
+    </InDesktopApp>
   );
 }
