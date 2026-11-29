@@ -105,6 +105,40 @@ describe("SlackFake OpenID", () => {
       })
     ));
 
+  test("a user added with an unverified email signs in with email_verified false", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        yield* fake.addUser({
+          id: "U0UNVERIFIED",
+          name: "dana",
+          realName: "Dana Unverified",
+          email: "dana@example.test",
+          emailVerified: false,
+        });
+        yield* fake.consentAs("U0UNVERIFIED");
+        const { location } = yield* signIn({});
+        const token = yield* call("openid.connect.token", {
+          ...CLIENT,
+          code: location.searchParams.get("code") ?? "",
+          redirect_uri: CALLBACK,
+          grant_type: "authorization_code",
+        });
+        const userInfo = yield* call(
+          "openid.connect.userInfo",
+          {},
+          token.body.access_token
+        );
+        const [, claims] = String(token.body.id_token).split(".");
+        expect(decodeSegment(claims)).toMatchObject({
+          sub: "U0UNVERIFIED",
+          email: "dana@example.test",
+          email_verified: false,
+        });
+        expect(userInfo.body).toMatchObject({ email_verified: false });
+      })
+    ));
+
   test("an OpenID code can't be exchanged through oauth.v2.access", () =>
     run(
       Effect.gen(function* () {

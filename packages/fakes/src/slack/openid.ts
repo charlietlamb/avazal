@@ -82,7 +82,7 @@ export const openIdClaims = (state: FakeState, userId: string): JsonObject => {
     "https://slack.com/team_name": team.name,
     "https://slack.com/team_domain": team.domain,
     email: String(profile.email ?? `${user.name}@${team.domain}.test`),
-    email_verified: true,
+    email_verified: user.is_email_confirmed !== false,
     name: realName,
     picture: String(profile.image_192 ?? ""),
     given_name: String(profile.first_name ?? realName),
