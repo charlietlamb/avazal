@@ -1,6 +1,6 @@
 import type { ShareableRef } from "@avazal/schema/access/object-ref";
 import { useState } from "react";
-import { ShareBackendContext } from "@/access/share-api";
+import { ShareBackendContext, useShareBackend } from "@/access/share-api";
 import { ShareAccessLine } from "@/components/access/share/share-access-line";
 import { ShareDialog } from "@/components/access/share/share-dialog";
 import { SHARE_STATES, type ShareFixture } from "@/components/dev/dev-states";
@@ -16,16 +16,18 @@ const PREVIEW = {
     "Lena Fischer: Exports over 10,000 rows stop at row 9,998 since Tuesday. Can you check before Friday's billing run?",
 };
 
-export function SharePreviewPage({ state }: { readonly state: ShareFixture }) {
-  const [backend] = useState(() => createShareFixtureBackend(state));
+function SharePreview({ shareRef }: { readonly shareRef: ShareableRef }) {
   const [open, setOpen] = useState(true);
   return (
-    <ShareBackendContext value={backend}>
+    <>
       <main className="flex min-h-dvh justify-center bg-background p-10">
         <div className="flex w-110 flex-col gap-3">
           <p className="text-ink-faint text-xs">Thread side panel</p>
           <div className="rounded-panel bg-panel px-4 py-2 ring-1 ring-border-subtle ring-inset">
-            <ShareAccessLine onShare={() => setOpen(true)} shareRef={THREAD} />
+            <ShareAccessLine
+              onShare={() => setOpen(true)}
+              shareRef={shareRef}
+            />
           </div>
         </div>
       </main>
@@ -33,10 +35,34 @@ export function SharePreviewPage({ state }: { readonly state: ShareFixture }) {
         <ShareDialog
           onClose={() => setOpen(false)}
           preview={PREVIEW}
-          shareRef={THREAD}
+          shareRef={shareRef}
         />
       ) : null}
-      <PreviewStateNav current={state} options={SHARE_STATES} to="/dev/share" />
+    </>
+  );
+}
+
+export function SharePreviewPage({
+  live,
+  state,
+}: {
+  readonly live: ShareableRef | null;
+  readonly state: ShareFixture;
+}) {
+  const api = useShareBackend();
+  const [backend] = useState(() =>
+    live === null ? createShareFixtureBackend(state) : api
+  );
+  return (
+    <ShareBackendContext value={backend}>
+      <SharePreview shareRef={live ?? THREAD} />
+      {live === null ? (
+        <PreviewStateNav
+          current={state}
+          options={SHARE_STATES}
+          to="/dev/share"
+        />
+      ) : null}
     </ShareBackendContext>
   );
 }
