@@ -2,12 +2,17 @@ import type { ChatJob } from "@avazal/chat/domain/jobs";
 import { ChatProviders } from "@avazal/chat/ports/chat-provider";
 import { ChatBotGrants } from "@avazal/chat/repositories/accounts/chat-bot-grants";
 import { toConversationId, toWorkspaceId } from "@avazal/schema/chat/ids";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Clock, Context, Duration, Effect, Layer } from "effect";
 import { ChatJobs } from "../chat-jobs";
 import { budgetKey, SweepStore } from "./sweep-store";
 
 const RECONCILE_LIMIT = 100;
 export const THROTTLED_RECONCILES_PER_WORKSPACE = 2;
+const SWEEP_EVERY = Duration.minutes(5);
+const PRUNE_EVERY = Duration.hours(1);
+
+export const pruneDue = (now: number) =>
+  now % Duration.toMillis(PRUNE_EVERY) < Duration.toMillis(SWEEP_EVERY);
 
 export interface SweepShape {
   readonly sweep: () => Effect.Effect<void>;
@@ -25,27 +30,27 @@ export const SweepLive = Layer.effect(
     const jobs = yield* ChatJobs;
     const { registered, forProvider } = yield* ChatProviders;
     const grants = yield* ChatBotGrants;
-    const throttled = new Set<string>(
-      yield* Effect.filter(registered, (provider) =>
-        forProvider(provider).pipe(
-          Effect.map((found) => found.historyThrottled),
-          Effect.orElseSucceed(() => false)
-        )
+    const throttled = yield* Effect.filter(registered, (provider) =>
+      forProvider(provider).pipe(
+        Effect.map((found) => found.historyThrottled),
+        Effect.orElseSucceed(() => false)
       )
     );
 
     const providers = [...registered];
 
     const prune = (now: number) =>
-      store
-        .prune(now)
-        .pipe(
-          Effect.catchAll((error) =>
-            Effect.logWarning("chat sweep prune failed", error.cause).pipe(
-              Effect.as({})
+      pruneDue(now)
+        ? store
+            .prune(now)
+            .pipe(
+              Effect.catchAll((error) =>
+                Effect.logWarning("chat sweep prune failed", error.cause).pipe(
+                  Effect.as({})
+                )
+              )
             )
-          )
-        );
+        : Effect.succeed({});
 
     const reconcilable = (now: number) =>
       Effect.gen(function* () {
@@ -53,7 +58,7 @@ export const SweepLive = Layer.effect(
         const busy = yield* store.backedUp(now);
         const taken = new Map<string, number>();
         const kept = candidates.filter((row) => {
-          if (!throttled.has(row.provider)) {
+          if (!throttled.includes(row.provider)) {
             return true;
           }
           const count = taken.get(row.workspaceId) ?? 0;
@@ -81,7 +86,11 @@ export const SweepLive = Layer.effect(
         const now = yield* Clock.currentTimeMillis;
         const conversations = yield* reconcilable(now);
         const connecting = yield* store.stuckConnecting(now, providers);
-        const stalled = yield* store.stalledBackfills(now, providers);
+        const stalled = yield* store.stalledBackfills(
+          now,
+          providers,
+          throttled
+        );
         const uninspected = yield* grants.uninspected();
         yield* enqueueAll([
           ...uninspected.map(
