@@ -1,3 +1,4 @@
+import { authorKindOf } from "@avazal/chat/domain/rosters";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -17,7 +18,7 @@ import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { Member } from "@avazal/schema/principal";
 import { and, eq, inArray, isNotNull, isNull, or, type SQL } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option, Schema } from "effect";
-import { authorKindOf, isDirectKind } from "../../domain/triggers/facts";
+import { isDirectKind } from "../../domain/triggers/facts";
 
 export interface ArrivalAudience {
   readonly threadRootId: string | null;

@@ -76,9 +76,11 @@ export const LabelArrivalsLive = Layer.effect(
         )
         .pipe(
           Effect.asVoid,
-          Effect.catchTag("BudgetExceeded", (error) =>
-            Effect.logWarning("urgent notice over budget", error)
-          )
+          Effect.catchTags({
+            BudgetExceeded: (error) =>
+              Effect.logWarning("urgent notice over budget", error),
+            JobQueueError: Effect.die,
+          })
         );
     };
 
@@ -106,14 +108,14 @@ export const LabelArrivalsLive = Layer.effect(
             : [];
         }).pipe(
           Effect.catchAllDefect((defect) =>
-            Effect.logWarning("arrival not delivered", defect).pipe(
+            Effect.logError("arrival not delivered", defect).pipe(
               Effect.as<readonly AmbientJob[]>([])
             )
           )
         );
 
     const refreshed = (jobs: readonly AmbientJob[]) =>
-      jobs.length === 0 ? Effect.void : queue.enqueue(jobs);
+      jobs.length === 0 ? Effect.void : Effect.orDie(queue.enqueue(jobs));
 
     const labelled = (arrival: LabelArrival) =>
       Effect.gen(function* () {
