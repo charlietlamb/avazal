@@ -61,6 +61,7 @@ import {
 import { surfaceFiles } from "./chat-surface-files";
 import { FetchKey } from "./fetch-key";
 import { makeFreshReads } from "./fresh-reads";
+import { listFields } from "./list-fields";
 import { ListReads } from "./list-reads";
 
 type Surface<A> = Effect.Effect<A, WriteError>;
@@ -426,11 +427,7 @@ export const ChatSurfacesLive = Layer.effect(
       fileId
     ) =>
       Effect.flatMap(gated(session, conversationId, "lists"), (writer) =>
-        writer.run((chat) =>
-          chat.taskFields === undefined
-            ? Effect.map(chat.tasks(fileId), (content) => content.fields)
-            : chat.taskFields(fileId)
-        )
+        writer.run((chat) => listFields(chat, fileId))
       ).pipe(
         Effect.withSpan("ChatSurfaces.taskFields"),
         Effect.annotateLogs({ conversationId, fileId })
