@@ -1,0 +1,1 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1795986208663,"monotonicTime":37265.112,"sdkLanguage":"javascript","title":"45-todo-message-picker.spec.ts:181 › ignores stale results and allows genuine retry after a search failure"}

@@ -1,0 +1,17 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker.spec.ts" --output "/tmp/hoplite/workspace/.hoplite/pr652-final-results"
+NOTICE:  database "e2e_698" does not exist, skipping
+stack ready web=http://127.0.0.1:35479 server=http://127.0.0.1:35193 db=e2e_698
+
+Running 11 tests using 1 worker
+
+  ✓   1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:42:1 › searches across channels and persists an unimported message reference (12.5s)
+MESSAGE PICKER slack=250ms cold=826ms warm=201ms coldRequests=1
+  ✓   2 apps/web/e2e/specs/45-todo-message-picker.spec.ts:112:1 › debounces, reuses cached results and supports keyboard selection and paste (8.3s)
+  ✓   3 apps/web/e2e/specs/45-todo-message-picker.spec.ts:181:1 › ignores stale results and allows genuine retry after a search failure (7.0s)
+  ✓   4 apps/web/e2e/specs/45-todo-message-picker.spec.ts:219:1 › resolves an unimported message in a known channel and exits an untouched editor (9.7s)
+  ✓   5 apps/web/e2e/specs/45-todo-message-picker.spec.ts:271:1 › persists a pasted bare reply permalink and resolves the reply after reload (9.7s)
+  ✓   6 apps/web/e2e/specs/45-todo-message-picker.spec.ts:327:1 › rapid typing waits 180ms and a distinguishable late response cannot replace current options (6.0s)
+  ✓   7 apps/web/e2e/specs/45-todo-message-picker.spec.ts:428:1 › offline authorization hides warmed detail and hover previews until revalidated (7.3s)
+  ✓   8 apps/web/e2e/specs/45-todo-message-picker.spec.ts:475:1 › revoked private access rejects cached selection and hides a warmed imported reference (8.3s)
+  ✓   9 apps/web/e2e/specs/45-todo-message-picker.spec.ts:653:1 › search and saved preview show an author absent from the loaded directory (9.8s)
+  ✓  10 apps/web/e2e/specs/45-todo-message-picker.spec.ts:703:1 › keeps focus during validation and lets an inline rejection retry (10.9s)
