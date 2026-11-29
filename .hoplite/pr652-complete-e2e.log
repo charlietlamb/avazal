@@ -1,0 +1,10 @@
+$ bash apps/web/e2e/run.sh "44-todo-document-picker.spec.ts" "45-todo-message-picker.spec.ts"
+NOTICE:  database "e2e_27601" does not exist, skipping
+stack ready web=http://127.0.0.1:37281 server=http://127.0.0.1:46497 db=e2e_27601
+
+Running 15 tests using 1 worker
+
+DOCUMENT PICKER files=250ms list=175ms cold=41ms warm=35ms requests=1
+  ✓   1 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 250ms files (6.8s)
+DOCUMENT PICKER files=1500ms list=174ms cold=38ms warm=9ms requests=1
+  ✓   2 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 1500ms files (6.5s)
