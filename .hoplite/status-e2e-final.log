@@ -1,0 +1,25 @@
+$ bash apps/web/e2e/run.sh "47-todo-status-picker.spec.ts" "42-todo-sheet.spec.ts"
+NOTICE:  database "e2e_11981" does not exist, skipping
+stack ready web=http://127.0.0.1:43411 server=http://127.0.0.1:46387 db=e2e_11981
+
+Running 17 tests using 1 worker
+
+  ✓   1 apps/web/e2e/specs/42-todo-sheet.spec.ts:51:3 › todo sheet v2 › the merge switch saves before GitHub or a branch is linked (16.9s)
+  ✓   2 apps/web/e2e/specs/42-todo-sheet.spec.ts:70:3 › todo sheet v2 › rows follow Slack position while the API returns them reversed (4.0s)
+  ✓   3 apps/web/e2e/specs/42-todo-sheet.spec.ts:81:3 › todo sheet v2 › views switch between Open, Completed and All items (4.3s)
+  ✓   4 apps/web/e2e/specs/42-todo-sheet.spec.ts:96:3 › todo sheet v2 › a custom Slack view applies its viewer and date filters (4.1s)
+  ✓   5 apps/web/e2e/specs/42-todo-sheet.spec.ts:109:3 › todo sheet v2 › a text cell saves on Enter, cancels on Escape and saves on blur (4.6s)
+  ✓   6 apps/web/e2e/specs/42-todo-sheet.spec.ts:130:3 › todo sheet v2 › Tab saves the title and moves to the next cell (4.3s)
+  ✓   7 apps/web/e2e/specs/42-todo-sheet.spec.ts:143:3 › todo sheet v2 › a title cleared and saved reads Untitled (4.1s)
+  ✓   8 apps/web/e2e/specs/42-todo-sheet.spec.ts:155:3 › todo sheet v2 › a failed save puts the value back and offers Retry (4.3s)
+  ✓   9 apps/web/e2e/specs/42-todo-sheet.spec.ts:166:3 › todo sheet v2 › an invalid message link keeps the cell open and says why (4.2s)
+  ✓  10 apps/web/e2e/specs/42-todo-sheet.spec.ts:181:3 › todo sheet v2 › completing holds the row in Open, Undo brings it back (4.3s)
+  ✓  11 apps/web/e2e/specs/42-todo-sheet.spec.ts:197:3 › todo sheet v2 › the row menu copies both links (4.3s)
+  ✓  12 apps/web/e2e/specs/42-todo-sheet.spec.ts:216:3 › todo sheet v2 › keyboard: arrows move, Enter opens, E completes, R renames, ⌘C copies (4.4s)
+  ✓  13 apps/web/e2e/specs/42-todo-sheet.spec.ts:252:3 › todo sheet v2 › the pane menu renames in the pane (4.4s)
+  ✓  14 apps/web/e2e/specs/42-todo-sheet.spec.ts:264:3 › todo sheet v2 › pane text edits in place: same spot, wraps, keeps its lines (4.3s)
+  ✓  15 apps/web/e2e/specs/42-todo-sheet.spec.ts:307:3 › todo sheet v2 › the pane shows the linked message as a card (4.0s)
+  ✓  16 apps/web/e2e/specs/47-todo-status-picker.spec.ts:8:3 › status picker keyboard, selection, clear and focus in light (4.8s)
+  ✓  17 apps/web/e2e/specs/47-todo-status-picker.spec.ts:8:3 › status picker keyboard, selection, clear and focus in dark (4.9s)
+
+  17 passed (1.6m)
