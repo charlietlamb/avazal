@@ -53,7 +53,7 @@ export interface FakeConversation {
   archived: boolean;
   readonly created: number;
   readonly creator: string;
-  readonly externalHost: string | null;
+  externalHost: string | null;
   readonly id: string;
   readonly isGeneral: boolean;
   readonly kind: FakeConversationKind;

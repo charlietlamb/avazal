@@ -1,4 +1,8 @@
 import { expect } from "bun:test";
+import {
+  Rosters,
+  RostersLive,
+} from "@avazal/chat/repositories/members/rosters";
 import { ChatConversations } from "@avazal/chat/repositories/sealing/sealed-tables";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
@@ -11,7 +15,11 @@ import {
 } from "@avazal/db/schema";
 import { type Envelope, SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
-import { type ChatWorkspaceId, toWorkspaceId } from "@avazal/schema/chat/ids";
+import {
+  type ChatWorkspaceId,
+  toConversationId,
+  toWorkspaceId,
+} from "@avazal/schema/chat/ids";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { it } from "@avazal/testing/effect-test";
 import { and, asc, eq } from "drizzle-orm";
@@ -21,6 +29,8 @@ import { connect, drainJobs, harness, signed } from "../harness";
 
 const { alice, bob, general } = DEFAULT_WORKSPACE;
 const LAUNCH = "C0LAUNCH";
+const PARTNER_TEAM = "T0PARTNER";
+const PARTNER_GUEST = "U0DANA";
 
 const connected = (slug: string) =>
   Effect.gen(function* () {
@@ -85,6 +95,40 @@ const rosterOf = (workspaceId: ChatWorkspaceId, externalId: string) =>
     );
     return rows.map((row) => row.member);
   });
+
+const placeOf = (workspaceId: ChatWorkspaceId, externalId: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const [row] = yield* Effect.promise(() =>
+      db
+        .select({
+          organizationId: chatWorkspace.organizationId,
+          conversationId: chatConversation.id,
+        })
+        .from(chatConversation)
+        .innerJoin(
+          chatWorkspace,
+          eq(chatWorkspace.id, chatConversation.workspaceId)
+        )
+        .where(
+          and(
+            eq(chatConversation.workspaceId, workspaceId),
+            eq(chatConversation.externalId, externalId)
+          )
+        )
+    );
+    if (row === undefined) {
+      return yield* Effect.dieMessage("unknown conversation");
+    }
+    const rosters = yield* Rosters;
+    const snapshot = yield* rosters.rosters(row.organizationId, workspaceId, [
+      toConversationId(row.conversationId),
+    ]);
+    return {
+      homeOrg: snapshot.homeOrg,
+      place: snapshot.places.get(row.conversationId),
+    };
+  }).pipe(Effect.provide(RostersLive));
 
 const conversationOf = (workspaceId: ChatWorkspaceId, externalId: string) =>
   Effect.gen(function* () {
@@ -172,6 +216,89 @@ it.live(harness(true), 120_000)("event parity against slack-fake", (it) => {
       yield* deliver(left);
       expect([afterJoin, yield* rosterOf(workspaceId, general)]).toEqual([
         [alice, bob, "U0CAROL"],
+        [alice, bob],
+      ]);
+    })
+  );
+
+  it.effect("a guest from another team joins a channel and reads foreign", () =>
+    Effect.gen(function* () {
+      const workspaceId = yield* connected("parity_roster_guest");
+      const fake = yield* SlackFake;
+      yield* fake.setAutoEvents(false);
+      yield* fake.addUser({
+        id: PARTNER_GUEST,
+        name: "dana",
+        realName: "Dana Partner",
+        team: PARTNER_TEAM,
+        isGuest: true,
+      });
+      yield* deliver(
+        yield* fake.join({ channel: general, user: PARTNER_GUEST })
+      );
+      const { homeOrg, place } = yield* placeOf(workspaceId, general);
+      expect([homeOrg, place?.members]).toEqual([
+        DEFAULT_WORKSPACE.team,
+        [
+          { id: alice, isGuest: false, orgExternalId: DEFAULT_WORKSPACE.team },
+          { id: bob, isGuest: false, orgExternalId: DEFAULT_WORKSPACE.team },
+          { id: PARTNER_GUEST, isGuest: true, orgExternalId: PARTNER_TEAM },
+        ],
+      ]);
+    })
+  );
+
+  it.effect("a self leave removes the leaver from the roster", () =>
+    Effect.gen(function* () {
+      const fake = yield* SlackFake;
+      yield* fake.addConversation({
+        id: LAUNCH,
+        kind: "public_channel",
+        name: "launch",
+        members: [alice, bob],
+      });
+      const workspaceId = yield* connected("parity_roster_self_leave");
+      yield* fake.setAutoEvents(false);
+      yield* deliver(yield* fake.selfLeave({ channel: LAUNCH, user: bob }));
+      expect(yield* rosterOf(workspaceId, LAUNCH)).toEqual([alice]);
+    })
+  );
+
+  it.effect("sharing adds the partner team and unsharing drops it", () =>
+    Effect.gen(function* () {
+      const workspaceId = yield* connected("parity_roster_share");
+      const fake = yield* SlackFake;
+      yield* fake.setAutoEvents(false);
+      yield* fake.addUser({
+        id: PARTNER_GUEST,
+        name: "dana",
+        realName: "Dana Partner",
+        team: PARTNER_TEAM,
+      });
+      yield* deliver(
+        yield* fake.share({ channel: general, team: PARTNER_TEAM })
+      );
+      const shared = yield* placeOf(workspaceId, general);
+      yield* deliver(
+        yield* fake.unshare({ channel: general, team: PARTNER_TEAM })
+      );
+      const unshared = yield* placeOf(workspaceId, general);
+      expect([
+        shared.place?.shared,
+        shared.place?.members.map(({ id, orgExternalId }) => [
+          id,
+          orgExternalId,
+        ]),
+        unshared.place?.shared,
+        unshared.place?.members.map(({ id }) => id),
+      ]).toEqual([
+        "external",
+        [
+          [alice, DEFAULT_WORKSPACE.team],
+          [bob, DEFAULT_WORKSPACE.team],
+          [PARTNER_GUEST, PARTNER_TEAM],
+        ],
+        "none",
         [alice, bob],
       ]);
     })

@@ -295,6 +295,26 @@
     "is_ext_shared": false,
     "event_ts": "1792910027.000100"
   },
+  "sharedChannelInviteAccepted": {
+    "type": "shared_channel_invite_accepted",
+    "approval_required": false,
+    "invite": {
+      "id": "I0CBINVITE",
+      "date_created": 1792910000,
+      "date_invalid": 1793000000,
+      "recipient_email": "dana@partner.example",
+      "recipient_user_id": "U0CBPARTNER"
+    },
+    "channel": {
+      "id": "C0CBU6N0XKK",
+      "is_private": false,
+      "is_im": false,
+      "name": "parity"
+    },
+    "teams_in_channel": [{ "id": "T0CBPARTNER", "name": "Partner" }],
+    "accepting_user": { "id": "U0CBPARTNER", "team_id": "T0CBPARTNER" },
+    "event_ts": "1792910028.000100"
+  },
   "groupRename": {
     "type": "group_rename",
     "channel": {

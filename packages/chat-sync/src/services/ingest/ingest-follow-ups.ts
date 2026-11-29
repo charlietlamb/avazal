@@ -163,6 +163,12 @@ export const ingestFollowUps = Effect.gen(function* () {
     switch (next._tag) {
       case "FetchConversation":
         return fetchConversation(workspace, accounts, next.conversationId);
+      case "FetchRoster":
+        return Effect.asVoid(
+          firstSeeing(workspace, accounts, (session) =>
+            session.conversationMembers(next.conversationId)
+          )
+        );
       case "FetchReplies":
         return jobs.enqueue({
           _tag: "ChatFetchReplies",

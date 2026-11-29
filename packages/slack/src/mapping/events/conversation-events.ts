@@ -57,11 +57,30 @@ const removed = decoded(ConversationRefEvent, (event) =>
   changesOnly([{ _tag: "ConversationRemoved", conversationId: event.channel }])
 );
 
+const rosterMember = (
+  conversationId: ExternalId,
+  memberId: ExternalId,
+  present: boolean
+): ChatChangeOf<"ConversationMemberSet"> => ({
+  _tag: "ConversationMemberSet",
+  conversationId,
+  memberId,
+  present,
+});
+
+const refetchRoster = decoded(ConversationRefEvent, (event) =>
+  followUpsOnly([
+    { _tag: "FetchConversation", conversationId: event.channel },
+    { _tag: "FetchRoster", conversationId: event.channel },
+  ])
+);
+
 const selfLeft = decoded(ConversationLeftEvent, (event, context) =>
   changesOnly(
-    context.authorizedMemberIds.map((memberId) =>
-      membership(event.channel, memberId, "left", event.event_ts)
-    )
+    context.authorizedMemberIds.flatMap((memberId) => [
+      membership(event.channel, memberId, "left", event.event_ts),
+      rosterMember(event.channel, memberId, false),
+    ])
   )
 );
 
@@ -81,17 +100,6 @@ const imCreated = decoded(ImCreatedEvent, (event) =>
     )
   )
 );
-
-const rosterMember = (
-  conversationId: ExternalId,
-  memberId: ExternalId,
-  present: boolean
-): ChatChangeOf<"ConversationMemberSet"> => ({
-  _tag: "ConversationMemberSet",
-  conversationId,
-  memberId,
-  present,
-});
 
 const historyChanged = decoded(HistoryChangedEvent, (event) =>
   followUpsOnly(
@@ -133,8 +141,9 @@ export const CONVERSATION_EVENTS: Readonly<Record<string, EventHandler>> = {
   channel_rename: refetch,
   channel_archive: refetch,
   channel_unarchive: refetch,
-  channel_shared: refetch,
-  channel_unshared: refetch,
+  channel_shared: refetchRoster,
+  channel_unshared: refetchRoster,
+  shared_channel_invite_accepted: refetchRoster,
   group_rename: refetch,
   group_archive: refetch,
   group_unarchive: refetch,

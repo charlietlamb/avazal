@@ -11,6 +11,7 @@ export const ChatFollowUp = Schema.Union(
     messageId: ExternalId,
   }),
   Schema.TaggedStruct("FetchConversation", { conversationId: ExternalId }),
+  Schema.TaggedStruct("FetchRoster", { conversationId: ExternalId }),
   Schema.TaggedStruct("FetchFile", {
     fileId: ExternalId,
     editorId: Schema.optional(ExternalId),
