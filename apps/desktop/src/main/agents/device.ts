@@ -90,9 +90,9 @@ export const startDevice = (options: DeviceOptions) => {
 
   const register = async () => {
     const id = await deviceId;
+    detectedAt = Date.now();
     const found = await detect(options.run, options.roots);
     checkouts = found.checkouts;
-    detectedAt = Date.now();
     const response = await call(devicePath(id), {
       method: "PUT",
       body: JSON.stringify(
