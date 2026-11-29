@@ -35,6 +35,7 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | BD-002 | — (baseline) | P2 | L7 | `bun run check` failed on the `brain` tip (`docs/strategy/avazal-plan.html` unformatted), and `bun run fix` in every pre-commit hook dirtied it | #744 |
 | BD-004 | — (baseline) | P3 | all lanes | Full `bun run typecheck` OOMs in `@avazal/server` at Node's default 2 GB heap (exit 137); use `NODE_OPTIONS=--max-old-space-size=6144 bun run typecheck --concurrency=2` | workaround (coordinator broadcast) |
 | BD-007 | — (C1, withdrawn) | — | L5 | Not a product defect. On `brain-c1`, e2e `65-ambient-pill` found no pill because the spec still POSTs the old trigger body shape, which C1 rejects | stale spec, updated in L5's #755 |
+| BD-009 | — (gate integrity) | P1 | L7 | turbo's `test` task had no upstream dependency, so `bun run test` and every pre-commit hook replayed cached passes for packages whose imported packages had changed | #758 |
 
 ### BD-001 · baseline · P1 · coordinator
 
@@ -128,6 +129,16 @@ Ran 5 tests across 1 file. [216.00ms]
 ```
 
 Fix: add the `agent_runs` row to both expectations, or keep it out of `accountOf` if it shouldn't show yet. This is a unit test, so it blocks the pre-commit hook for every branch stacked on C1, not only the integration tier.
+
+### BD-009 · gate integrity · P1 · L7
+
+Found: H1.3 on brain by the merge steward (swarm evidence sc_ad41cf82d33eb73cdc7fc610ecf0b9301670965da2b5d328ae80bd1f73edeac4). Fixed by L7 in `turbo.json` (#758), with turbo 2.9.16.
+Repro: warm the cache with `bun run test`, append a line to `packages/billing/src/ports/billing.ts`, then run `bunx turbo run test --output-logs=hash-only`.
+
+Expected: every package that depends on `@avazal/billing` (`ai`, `auth`, `gmail`, `mail`, `server` and their dependents) is a cache miss.
+Actual: only `@avazal/billing#test` re-ran; 29 of 31 tasks replayed cached passes, so a change that breaks a dependent package's tests passed the gate.
+
+Fix: turbo's transit-node pattern. `transit` has `dependsOn: ["^transit"]` and no script, so it runs nothing but carries every upstream package's hash. `test` (and `@avazal/crypto#test`) depend on `transit`, not on `^test`, so tests still run in parallel. After the fix the same probe gives 14 cache misses (billing plus the 13 packages that import it directly or transitively), 16 hits for unrelated packages, and the `crypto` bypass. The merge steward can drop `--force` once this merges.
 
 ## Template
 
