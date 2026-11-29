@@ -17,6 +17,7 @@ const MARK: Readonly<
 const BOX = {
   12: "size-3 rounded-[3px] text-5xs font-bold leading-2.5",
   16: "size-4 rounded-xs text-4xs font-medium leading-3",
+  18: "size-4.5 rounded-xs text-4xs font-semibold leading-3",
   20: "size-5 rounded-sm text-3xs font-medium leading-3",
   32: "size-8 rounded-md text-sm font-medium leading-5",
 } as const;

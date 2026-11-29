@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { connectFakeAgent, removeAllKeys, routeRow } from "../agents";
+import { chooseRoute, connectFakeAgent, removeAllKeys } from "../agents";
 
+const KEY_REDIRECT = /It connects Claude/;
 const SETTINGS_URL = /\/settings\/coding-agents$/;
 const LAUNCH_PLAN = /Launch plan/;
 const LAST_USED_NOW = /fix invite links\s*now$/;
@@ -39,24 +40,16 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       page.getByRole("heading", { name: "Coding agents" })
     ).toBeVisible();
-    await expect(page.getByText("No coding agents yet")).toBeVisible();
+    await expect(page.getByText("No agents connected yet.")).toBeVisible();
     await expect(page.getByText("Identities", { exact: true })).toBeVisible();
     await page.screenshot({
       path: info.outputPath(`settings-empty-${theme}.png`),
     });
 
     await page.getByRole("button", { name: "Connect an agent" }).click();
-    const dialog = page.getByRole("dialog");
-    await routeRow(page, "capy.key")
-      .getByRole("button", { name: "Add key" })
-      .click();
-    await expect(
-      dialog.getByRole("heading", { name: "Connect Capy" })
-    ).toBeVisible();
+    const dialog = await chooseRoute(page, "capy");
     await dialog.getByLabel("API key").fill("sk-ant-api03-e2e-placeholder");
-    await expect(
-      dialog.getByRole("heading", { name: "Connect Claude" })
-    ).toBeVisible();
+    await expect(dialog.getByText(KEY_REDIRECT)).toBeVisible();
     await page.screenshot({
       path: info.outputPath(`connect-claude-${theme}.png`),
     });

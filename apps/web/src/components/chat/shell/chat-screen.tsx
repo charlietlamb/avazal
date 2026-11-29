@@ -55,6 +55,7 @@ import type { SidebarUserInfo } from "@/components/shell/account/account-menu-it
 import { AppPanel } from "@/components/shell/app-panel";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import type { RailUnread } from "@/components/shell/rail/rail-spaces";
+import { equalDeep } from "@/lib/equal-deep";
 import { useStableCallbacks } from "@/lib/use-stable-callbacks";
 import { useGrowingMap, useStableMap } from "@/lib/use-stable-map";
 
@@ -74,6 +75,12 @@ export interface ChatScreenProps {
   readonly view: ChatView;
   readonly withFiles: boolean;
 }
+
+const sameApartFromActivity = (held: Conversation, next: Conversation) =>
+  equalDeep(
+    { ...held, latestMessageAt: null },
+    { ...next, latestMessageAt: null }
+  );
 
 const directoryOf = ({
   connectable,
@@ -140,7 +147,8 @@ export function ChatScreen({
       rows.map(
         (row) => [row.conversation.externalId, row.conversation] as const
       )
-    )
+    ),
+    sameApartFromActivity
   );
   const members = useGrowingMap(
     membersById(

@@ -56,10 +56,11 @@ export const openRow = <C extends CellSchemas>(
   row: Row
 ) => {
   const out: Record<string, unknown> = { ...row };
+  const aadOf = spec.rowAad(row);
   for (const [cell, codec] of Object.entries(spec.codecs)) {
     const value = row[cell];
     if (value instanceof Uint8Array) {
-      out[cell] = codec.fromBytes(openBytes(keys, spec.aad(cell, row), value));
+      out[cell] = codec.fromBytes(openBytes(keys, aadOf(cell), value));
     }
   }
   return out;

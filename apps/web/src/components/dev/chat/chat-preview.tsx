@@ -35,6 +35,7 @@ import { EditingPreview } from "@/components/dev/editing-preview";
 import { useFixtureAgents } from "@/components/dev/hooks/use-fixture-agents";
 import { useFixtureAmbient } from "@/components/dev/hooks/use-fixture-ambient";
 import { useFixtureCrossLinks } from "@/components/dev/hooks/use-fixture-cross-links";
+import { useFixtureLargeWorkspace } from "@/components/dev/hooks/use-fixture-large-workspace";
 import { useFixtureRuns } from "@/components/dev/hooks/use-fixture-runs";
 import { useFixtureTyping } from "@/components/dev/hooks/use-fixture-typing";
 import { DESIGN_USER } from "@/components/dev/preview-user";
@@ -69,7 +70,11 @@ export function ChatPreview({
   useFixtureCrossLinks();
   const preview = useComposerPreview(
     composer,
-    chatFixtureData(state, view),
+    useFixtureLargeWorkspace(
+      state,
+      chatFixtureData(state, view),
+      CHAT_FIXTURE_NOW
+    ),
     view,
     CHAT_FIXTURE_NOW
   );

@@ -59,6 +59,7 @@ const RecordedChatEvents = Layer.effect(
   ChatEvents,
   Effect.map(ChatEvents, (events) =>
     ChatEvents.of({
+      ...events,
       list: (session, workspaceId, after) =>
         Effect.zipRight(
           Ref.update(listedAfter, (all) => [...all, after]),
@@ -685,7 +686,15 @@ it.live(Harness, 60_000)("Notices", (it) => {
           commentCount: 0,
           updatedAt: new Date(0),
         };
-        yield* replaceTaskRows(db, sealed, scope, LIST, [row], [], new Date());
+        yield* replaceTaskRows(
+          db,
+          sealed,
+          scope,
+          LIST,
+          { before: [], after: [row] },
+          [],
+          new Date()
+        );
         const stream = yield* (yield* Notices).stream(
           setup.owner,
           Option.none()
@@ -707,7 +716,7 @@ it.live(Harness, 60_000)("Notices", (it) => {
           sealed,
           scope,
           LIST,
-          [mine],
+          { before: [row], after: [mine] },
           [assigned(ME)],
           new Date()
         );
@@ -716,7 +725,7 @@ it.live(Harness, 60_000)("Notices", (it) => {
           sealed,
           scope,
           LIST,
-          [mine],
+          { before: [mine], after: [mine] },
           [assigned(MAYA)],
           new Date()
         );

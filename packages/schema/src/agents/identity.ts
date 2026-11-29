@@ -90,7 +90,6 @@ export type Fronts = typeof Fronts.Type;
 
 export const Posting = Schema.Union(
   Schema.TaggedStruct("SharedBot", {}),
-  Schema.TaggedStruct("OwnApp", { appId: Schema.String }),
   Schema.TaggedStruct("AsOwner", {})
 );
 export type Posting = typeof Posting.Type;
@@ -203,9 +202,6 @@ export const modelProblem = (
     identity.posting._tag === "AsOwner" || identity.postAsOwnerFallback;
   if (asOwner && !speaksAsOwner(identity)) {
     return "Post as me is only for a personal identity that only you can prompt.";
-  }
-  if (identity.posting._tag === "OwnApp" && identity.scope !== "org") {
-    return "Only org identities can have their own Slack app.";
   }
   return null;
 };

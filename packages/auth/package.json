@@ -28,7 +28,7 @@
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
-    "test": "bun test --pass-with-no-tests"
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
     "@avazal/billing": "workspace:*",
@@ -50,6 +50,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@avazal/testing": "workspace:*",
     "@types/node": "catalog:",
     "@types/pngjs": "6.0.5",
     "typescript": "catalog:"

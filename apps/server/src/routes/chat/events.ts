@@ -12,6 +12,7 @@ import {
 } from "@avazal/chat/services/chat-hints";
 import { ChatRealtime } from "@avazal/chat/services/realtime";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import {
   ChatAgentStatusFrame,
@@ -29,7 +30,6 @@ import {
   Data,
   Duration,
   Effect,
-  identity,
   Match,
   Option,
   Ref,
@@ -44,17 +44,16 @@ import {
   sseResponse,
 } from "../../http/hint-stream";
 
-const LOOKBACK = 100;
 const ARRIVED_LIMIT = 20;
-const SHARED_READS = 64;
-const SHARED_READ_TTL = Duration.seconds(5);
+const SHARED_PAGES = 64;
+const SHARED_PAGE_TTL = Duration.seconds(5);
 
 type ChangedSignal = Extract<ChatHintSignal, { _tag: "Changed" }>;
 type LiveSignal = Exclude<ChatHintSignal, ChangedSignal>;
 
 export type ChangedFrames = (
   signal: ChangedSignal
-) => Effect.Effect<Option.Option<ChatChangedFrame>>;
+) => Effect.Effect<readonly ChatChangedFrame[]>;
 
 const key = (signal: ChatHintSignal) =>
   signal._tag === "Changed" ? `Changed:${signal.workspaceId}` : liveKey(signal);
@@ -127,13 +126,12 @@ export const chatEventStream = (
       Stream.filterEffect(visible),
       Stream.mapEffect((signal) =>
         signal._tag === "Changed"
-          ? Effect.map(
-              changed(signal),
-              Option.map((data) => `data: ${changedFrame(data)}`)
+          ? Effect.map(changed(signal), (frames) =>
+              frames.map((data) => `data: ${changedFrame(data)}`)
             )
-          : Effect.succeedSome(line(signal))
+          : Effect.succeed([line(signal)])
       ),
-      Stream.filterMap(identity)
+      Stream.flattenIterables
     ),
     sessionValid
   );
@@ -151,87 +149,103 @@ const arrivedIds = (events: ChatChangedFrame["events"]) => {
   );
 };
 
-interface ChangedKey extends Session {
+type ArrivedReads = Pick<ChatReadsShape, "arrived">;
+
+interface PageKey extends Session {
   readonly after: number;
   readonly seq: number;
   readonly workspaceId: ChatWorkspaceId;
 }
 
-interface ChangedRead {
+interface Page {
   readonly frame: Option.Option<ChatChangedFrame>;
-  readonly latest: number;
+  readonly full: boolean;
+  readonly through: number;
 }
 
-const readChanged =
-  (events: ChatEventsShape, reads: ChatReadsShape) =>
-  ({ organizationId, userId, workspaceId, after, seq }: ChangedKey) =>
+const readPage =
+  (events: ChatEventsShape, reads: ArrivedReads) =>
+  ({ organizationId, userId, workspaceId, after }: PageKey) =>
     Effect.gen(function* () {
       const session = { organizationId, userId };
       const listed = yield* events.list(session, workspaceId, after);
       if (Option.isNone(listed)) {
-        return Option.none<ChangedRead>();
+        return Option.none<Page>();
       }
       const { events: found, through } = listed.value;
-      const latest = Math.max(seq, through);
-      if (found.length === 0) {
-        return Option.some<ChangedRead>({ frame: Option.none(), latest });
-      }
       const arrived = yield* Effect.forEach(
         arrivedIds(found),
         ({ conversationId, messageIds }) =>
           reads.arrived(session, conversationId, messageIds),
         { concurrency: "unbounded" }
       );
-      return Option.some<ChangedRead>({
-        latest,
-        frame: Option.some({
-          workspaceId,
-          seq: latest,
-          events: found,
-          arrived: arrived.flatMap(Option.toArray),
-        }),
+      return Option.some<Page>({
+        through,
+        full: found.length >= CHAT_EVENT_PAGE,
+        frame:
+          found.length === 0
+            ? Option.none()
+            : Option.some({
+                workspaceId,
+                seq: through,
+                events: found,
+                arrived: arrived.flatMap(Option.toArray),
+              }),
       });
+    });
+
+const followPages =
+  (
+    pages: Cache.Cache<PageKey, Option.Option<Page>>,
+    session: Session,
+    cursors: Ref.Ref<Map<ChatWorkspaceId, number>>
+  ): ChangedFrames =>
+  ({ workspaceId, seq }) =>
+    Effect.gen(function* () {
+      const frames: ChatChangedFrame[] = [];
+      let after = (yield* Ref.get(cursors)).get(workspaceId) ?? 0;
+      while (seq > after) {
+        const page = yield* pages.get(
+          Data.struct({
+            organizationId: session.organizationId,
+            userId: session.userId,
+            workspaceId,
+            after,
+            seq,
+          })
+        );
+        if (Option.isNone(page)) {
+          break;
+        }
+        const { frame, full, through } = page.value;
+        after = through;
+        yield* Ref.update(cursors, (current) =>
+          new Map(current).set(workspaceId, through)
+        );
+        frames.push(...Option.toArray(frame));
+        if (!full) {
+          break;
+        }
+      }
+      return frames;
     }).pipe(Effect.withSpan("ChatEventsApi.changed"));
 
 export const sharedChangedFrames = (
   events: ChatEventsShape,
-  reads: ChatReadsShape
+  reads: ArrivedReads
 ) =>
   Effect.map(
     Cache.make({
-      capacity: SHARED_READS,
-      timeToLive: SHARED_READ_TTL,
-      lookup: readChanged(events, reads),
+      capacity: SHARED_PAGES,
+      timeToLive: SHARED_PAGE_TTL,
+      lookup: readPage(events, reads),
     }),
-    (shared) => (session: Session) =>
+    (pages) => (session: Session) =>
       Effect.map(
-        Ref.make(new Map<ChatWorkspaceId, number>()),
-        (cursors): ChangedFrames =>
-          ({ workspaceId, seq }) =>
-            Effect.gen(function* () {
-              const after =
-                (yield* Ref.get(cursors)).get(workspaceId) ??
-                Math.max(0, seq - LOOKBACK);
-              if (seq <= after) {
-                return Option.none();
-              }
-              const read = yield* shared.get(
-                Data.struct({
-                  organizationId: session.organizationId,
-                  userId: session.userId,
-                  workspaceId,
-                  after,
-                  seq,
-                })
-              );
-              if (Option.isNone(read)) {
-                return Option.none();
-              }
-              yield* Ref.update(cursors, (current) =>
-                new Map(current).set(workspaceId, read.value.latest)
-              );
-              return read.value.frame;
-            })
+        Effect.flatMap(events.heads(session), (heads) =>
+          Ref.make(new Map(heads))
+        ),
+        (cursors) => followPages(pages, session, cursors)
       )
   );
 
@@ -250,16 +264,16 @@ export const ChatEventsApiLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const member = yield* CurrentMember;
             const sessionValid = yield* sessionCheck(member);
-            const changed = yield* changedFor(member);
             const body = Stream.unwrapScoped(
-              Effect.map(hints.subscribe(member.organizationId), (signals) =>
-                chatEventStream(
+              Effect.gen(function* () {
+                const signals = yield* hints.subscribe(member.organizationId);
+                return chatEventStream(
                   signals,
                   realtime.audience(member),
                   sessionValid,
-                  changed
-                )
-              )
+                  yield* changedFor(member)
+                );
+              })
             );
             return sseResponse(body);
           }).pipe(Effect.withSpan("ChatEventsApi.stream"))

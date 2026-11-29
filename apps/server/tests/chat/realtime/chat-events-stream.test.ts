@@ -1,6 +1,5 @@
 import { expect } from "bun:test";
 import type { ChatEventsShape } from "@avazal/chat/repositories/chat-events";
-import type { ChatReadsShape } from "@avazal/chat/repositories/chat-reads";
 import type { ChatHintSignal } from "@avazal/chat/services/chat-hints";
 import {
   ChatWorkspaceId,
@@ -21,9 +20,7 @@ const empty = ChatWorkspaceId.make("chws_empty");
 
 const changed: ChangedFrames = ({ workspaceId, seq }) =>
   Effect.succeed(
-    workspaceId === empty
-      ? Option.none()
-      : Option.some({ workspaceId, seq, events: [], arrived: [] })
+    workspaceId === empty ? [] : [{ workspaceId, seq, events: [], arrived: [] }]
   );
 
 it.effect(
@@ -172,6 +169,7 @@ it.effect(
       let lists = 0;
       let arrivals = 0;
       const events: ChatEventsShape = {
+        heads: () => Effect.succeed(new Map([[mine, 199]])),
         list: (_session, _workspaceId, after) =>
           Effect.sync(() => {
             lists++;
@@ -192,14 +190,13 @@ it.effect(
             });
           }),
       };
-      const reads = {
+      const changedFor = yield* sharedChangedFrames(events, {
         arrived: () =>
           Effect.sync(() => {
             arrivals++;
             return Option.none();
           }),
-      } as unknown as ChatReadsShape;
-      const changedFor = yield* sharedChangedFrames(events, reads);
+      });
       const maya = { organizationId: "org_1", userId: "user_maya" };
       const jim = { organizationId: "org_1", userId: "user_jim" };
       const streams = yield* Effect.forEach(
@@ -213,7 +210,7 @@ it.effect(
         { concurrency: "unbounded" }
       );
 
-      expect(frames.every(Option.isSome)).toBe(true);
+      expect(frames.map((sent) => sent.length)).toEqual([1, 1, 1, 1, 1, 1]);
       expect({ lists, arrivals }).toEqual({ lists: 2, arrivals: 2 });
 
       yield* Effect.forEach(streams, (changedFrames) =>

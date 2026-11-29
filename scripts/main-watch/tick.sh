@@ -2,11 +2,14 @@
 set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../workspace-paths/changed.sh"
 
 app=/Applications/Avazal.app
 binary="$app/Contents/MacOS/Avazal"
 bundle_id=com.avazal.desktop
 api_url="${AVAZAL_PROD_API_URL:-https://api.avazal.com}"
+quiet_seconds="${MAIN_WATCH_QUIET_SECONDS:-900}"
+max_wait_seconds="${MAIN_WATCH_MAX_WAIT_SECONDS:-3600}"
 
 log() {
   echo "$(date '+%F %T') $*"
@@ -110,19 +113,76 @@ use_file_docker_credentials() {
 }
 
 verify() {
-  bun run typecheck 2>&1 | tail -30 &&
-    (cd apps/server && bun run test) &&
-    (cd packages/agents && bun run test)
+  bunx turbo run typecheck test --filter=@avazal/server... --concurrency=4 --output-logs=errors-only 2>&1 | tail -40
+}
+
+now() {
+  date +%s
+}
+
+note_once() {
+  if [[ $(cat "$state/deploy-note" 2>/dev/null) != "$1" ]]; then
+    echo "$1" >"$state/deploy-note"
+    log "$1"
+  fi
+}
+
+known_revision() {
+  [[ -n $1 ]] && { git cat-file -e "$1^{commit}" 2>/dev/null || git fetch --quiet origin "$1" 2>/dev/null; }
+}
+
+server_changed() {
+  local changed
+  known_revision "$1" || return 0
+  changed="$(changed_paths server "$1" "$target")" || return 0
+  [[ -n $changed ]]
+}
+
+seen_since() {
+  local seen
+  seen="$(cat "$state/main-seen" 2>/dev/null)"
+  if [[ ${seen%% *} != "$target" ]]; then
+    seen="$target $(now)"
+    echo "$seen" >"$state/main-seen"
+  fi
+  echo "${seen##* }"
+}
+
+deploy_due() {
+  local production="$1" seen pending
+  seen="$(seen_since)"
+  if [[ ${MAIN_WATCH_FORCE:-0} == 1 ]]; then
+    log "forced deploy of ${target:0:8}"
+    return 0
+  fi
+  if ! server_changed "$production"; then
+    rm -f "$state/deploy-pending"
+    note_once "no server changes between ${production:0:8} and ${target:0:8}; not deploying"
+    return 1
+  fi
+  [[ -f "$state/deploy-pending" ]] || now >"$state/deploy-pending"
+  pending="$(cat "$state/deploy-pending")"
+  if (($(now) - seen < quiet_seconds && $(now) - pending < max_wait_seconds)); then
+    note_once "server changed at ${target:0:8}; deploying once main is quiet for $((quiet_seconds / 60)) min"
+    return 1
+  fi
 }
 
 deploy_server() {
-  if [[ $(production_revision) == "$target" ]] || failed_on deploy; then
+  local production
+  production="$(production_revision)"
+  if [[ $production == "$target" ]]; then
+    rm -f "$state/deploy-pending"
+    return
+  fi
+  if failed_on deploy || ! deploy_due "$production"; then
     return
   fi
   log "deploying ${target:0:8} to production"
   use_file_docker_credentials
   if ensure_docker && bun install --frozen-lockfile >/dev/null && verify &&
     bash infra/backup-data-loss.sh && bash infra/deploy-server.sh; then
+    rm -f "$state/deploy-pending"
     log "production is on ${target:0:8}"
   else
     mark_failed deploy
@@ -162,4 +222,6 @@ main() {
   restart_app
 }
 
-main
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+  main
+fi
