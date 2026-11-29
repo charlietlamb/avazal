@@ -1,0 +1,11 @@
+[21:18:22.873] WARN (#1): chat apply slow
+  tags: OrgUpserted:5,MemberUpserted:13,EmojiChanged:1,UsergroupsSet:1,ConversationUpserted:17,ConversationMembersSet:17,MembershipSet:17,MessageUpserted:48,FileUpserted:4,ReadCursorSet:17,ReactionsReplaced:2,ThreadStateSet:3,PresenceSeen:4
+  workspaceId: chws_4kk297y3fr123mv576nr
+  changes: 149
+  live: false
+  millis: 1409
+[21:18:22.873] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_4kk297y3fr123mv576nr
+  organizationId: org_8r78rha7ayr53cjvfcn9
+seeded chat canonical for charlie@avazal.test: workspace chws_4kk297y3fr123mv576nr, 149 board changes in 1798ms

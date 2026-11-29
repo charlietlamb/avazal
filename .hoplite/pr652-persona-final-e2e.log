@@ -1,0 +1,9 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker.spec.ts" --grep "authorized app references" --output "/tmp/hoplite/workspace/.hoplite/pr652-persona-final-results"
+NOTICE:  database "pr652_persona_final" does not exist, skipping
+stack ready web=http://127.0.0.1:34513 server=http://127.0.0.1:43215 db=pr652_persona_final
+
+Running 1 test using 1 worker
+
+  ✓  1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:863:1 › authorized app references retain persona and rich formatting in detail and hover (9.7s)
+
+  1 passed (33.4s)
