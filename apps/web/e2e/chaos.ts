@@ -275,11 +275,15 @@ export const roomComposer = (page: Page, room: ChaosRoom) =>
   composer(page, `Message #${room.name}`);
 
 const hoverAction = async (page: Page, target: Locator, action: string) => {
-  await target.hover();
-  await page
+  const button = page
     .locator("[data-hover-bar]")
-    .getByRole("button", { name: action })
-    .click();
+    .getByRole("button", { name: action });
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await target.hover();
+    await expect(button).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: RECOVER_MS });
+  await button.click();
 };
 
 const clearComposer = async (page: Page, room: ChaosRoom) => {
