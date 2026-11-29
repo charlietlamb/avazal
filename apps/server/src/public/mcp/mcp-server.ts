@@ -85,7 +85,7 @@ const describeTool = (tool: PublicOperation) => ({
   annotations: {
     title: tool.title,
     readOnlyHint: tool.risk === "read",
-    destructiveHint: tool.risk === "outward",
+    destructiveHint: tool.risk === "outward" || tool.askFirst,
     idempotentHint: tool.risk === "read",
     openWorldHint: tool.risk === "outward",
   },
