@@ -1,5 +1,9 @@
-import type { FilterOpTag } from "@avazal/schema/filters/filter";
-import type { TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
+import type { Filter, FilterOpTag } from "@avazal/schema/filters/filter";
+import {
+  type TaskField,
+  type TaskSource,
+  VIEWER,
+} from "@avazal/schema/tasks/tasks";
 import {
   type FilterDates,
   type FilterField,
@@ -40,19 +44,27 @@ const optionLabel = (field: TaskField, value: string) =>
 export const taskFilterField = (
   field: TaskField,
   source: TaskSource,
-  nameOf: NameOf
+  nameOf: NameOf,
+  me: string | null = null,
+  selected: readonly string[] = []
 ): FilterField => {
-  const options = () => valueOptions(field, source, nameOf);
+  const options = () => valueOptions(field, source, nameOf, me, selected);
   return {
     hidden: field.role === "title" || field.role === "done",
     icon: createElement(FieldIcon, { field }),
     id: field.id,
     label: field.name,
     ops: operatorsFor(field),
-    valueLabel: (id) =>
-      options().find((option) => option.id === id)?.label ??
-      optionLabel(field, id) ??
-      id,
+    valueLabel: (id) => {
+      if (field.type._tag === "Person") {
+        return id === VIEWER ? "me" : nameOf(id);
+      }
+      return (
+        options().find((option) => option.id === id)?.label ??
+        optionLabel(field, id) ??
+        id
+      );
+    },
     values: (query) => {
       const matches = matchesQuery(query);
       return options().filter((option) => matches(option.label));
@@ -60,8 +72,17 @@ export const taskFilterField = (
   };
 };
 
-export const taskFilterFields = (source: TaskSource, nameOf: NameOf) =>
-  source.fields.map((field) => taskFilterField(field, source, nameOf));
+export const taskFilterFields = (
+  source: TaskSource,
+  nameOf: NameOf,
+  me: string | null = null,
+  filters: readonly Filter[] = []
+) =>
+  source.fields.map((field) => {
+    const op = filters.find((filter) => filter.fieldId === field.id)?.op;
+    const selected = op?._tag === "Is" || op?._tag === "IsNot" ? op.values : [];
+    return taskFilterField(field, source, nameOf, me, selected);
+  });
 
 export const taskDates = (today: string): FilterDates => ({
   label: (iso) => formatTaskDate(iso, today),
