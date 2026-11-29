@@ -5,9 +5,9 @@ import {
   makeChatProviders,
 } from "@avazal/chat/ports/chat-provider";
 import {
-  type MessageArrival,
-  MessageArrivals,
-} from "@avazal/chat/ports/message-arrivals";
+  type Announcement,
+  IngestAnnouncements,
+} from "@avazal/chat/ports/ingest-announcements";
 import {
   type RateBudgets,
   RateBudgetsLive,
@@ -57,17 +57,31 @@ const RecordedJobs = Layer.succeed(
   })
 );
 
-const arrivalLog = Effect.runSync(Ref.make<readonly MessageArrival[]>([]));
+const announcementLog = Effect.runSync(Ref.make<readonly Announcement[]>([]));
 
-const RecordedArrivals = Layer.succeed(
-  MessageArrivals,
-  MessageArrivals.of({
-    arrived: (arrivals) =>
-      Ref.update(arrivalLog, (seen) => [...seen, ...arrivals]),
+const RecordedAnnouncements = Layer.succeed(
+  IngestAnnouncements,
+  IngestAnnouncements.of({
+    announce: (announcements) =>
+      Ref.update(announcementLog, (seen) => [...seen, ...announcements]),
   })
 );
 
-export const takeArrivals = Ref.getAndSet(arrivalLog, []);
+const takeAnnouncements = Ref.getAndSet(announcementLog, []);
+
+export const takeArrivals = Effect.map(takeAnnouncements, (announcements) =>
+  announcements.flatMap((announcement) =>
+    announcement._tag === "Arrived"
+      ? [
+          {
+            conversationId: announcement.conversationId,
+            messageId: announcement.message.id,
+            organizationId: announcement.organizationId,
+          },
+        ]
+      : []
+  )
+);
 
 const memory = makeConnectionsMemory();
 const connections = memory.control;
@@ -107,7 +121,7 @@ export const harness = (
         slackConfig(listed),
         budgets,
         RecordedJobs,
-        RecordedArrivals
+        RecordedAnnouncements
       )
     ),
     Layer.provideMerge(

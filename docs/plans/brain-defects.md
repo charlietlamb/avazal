@@ -22,8 +22,8 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 
 | Id | Case | Sev | Area | Owner | Summary | Test | Found (H) | Fixed in |
 |---|---|---|---|---|---|---|---|---|
-| BD-010 | LK-01 | P0 (leak class; never on `brain`) | trigger routes (A3 pure) | L6 | `approvalsFor` always puts the source thread in `places`, so whenever any route is an effective post, `messages_send` is pre-approved into the source: a connected agent can post into a shared customer thread without asking, and a `Thread{draft}` run can send to the source | `packages/ambient/tests/routes.property.test.ts` invariant on `places` (to add in #764); L7 LK-01 break-it probe on `brain` after #764 merges | H2.2 (R2 E1 on #764, filed by L7) | #764 (pending) |
 | BD-011 | — (TV schema filter; baseline) | P1 | trigger matching | L4 | A team trigger matches DMs: chat classification asks for candidates without an owner, and `prefilter`/`matchLabel` never check scope against `@dms`. The only guard is `TriggerDraft`'s `where Is @dms`, so a team rule with no `where` (e.g. `type Is bug`) or with `where IsNot #x` fires on the owner's DMs, and the run is listed to every member through `Triggers.runs` | `packages/ambient/tests/redteam/team-trigger-dms.test.ts` (`test.failing` ×4) | H2.3 (L7 red team r1) | |
+| BD-013 | RX-11 (D0 contract) | P1 (double post once S2 wires it as specified) | Slack run-ask DM | L5 (spec, fixture) + L0 (catalog), coordinator to confirm | On the "Agent run needs you" DM, Approve is a person-run `Call` of the ask's stored `messages_send`, so it never goes through `Asks.decide`: no expiry check, no `Answered` event, the run stays `needs_input` and the ask stays `pending`. `AskInput.action` tells the agent to make the call itself once approved, so a later approval on the web sends the same message a second time. `asks_decide` isn't in the catalog | `packages/slack/tests/redteam/run-ask-approve.test.ts` (`test.failing` ×2) | H3.0 (reported by L2, test by L7) | |
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
 
 ## Closed
@@ -38,6 +38,8 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | BD-007 | — (C1, withdrawn) | — | L5 | Not a product defect. On `brain-c1`, e2e `65-ambient-pill` found no pill because the spec still POSTs the old trigger body shape, which C1 rejects | stale spec, updated in L5's #755 |
 | BD-008 | — (C1 regression) | P1 | L0 | On `brain-c1`, the `agent_runs` billing feature added a usage row that `autumn-billing.test.ts` didn't expect, so `bun run test` and every pre-commit hook stacked on C1 failed | #753 |
 | BD-009 | — (gate integrity) | P1 | L7 | turbo's `test` task had no upstream dependency, so `bun run test` and every pre-commit hook replayed cached passes for packages whose imported packages had changed | #758 |
+| BD-010 | LK-01 | P0 (leak class; never on `brain`) | L6 | `approvalsFor` always put the source thread in `places`, so whenever any route was an effective post, `messages_send` was pre-approved into the source, including a shared customer thread for a connected agent | #764 (62e263b); LK-01 probe #773 |
+| BD-012 | — (gate spec matrix; baseline) | P1 | L7 | With the Slack fake on, `15-settings-auth:66` and `28-onboarding:51` assumed no Slack gate, and `28-slack-first-onboarding:62` asserted no Gmail fallback on "Connect your Slack", so the §0 "not dark" gate couldn't pass in either Slack mode | #772 |
 
 ### BD-001 · baseline · P1 · coordinator
 
@@ -148,7 +150,7 @@ Actual: only `@avazal/billing#test` re-ran; 29 of 31 tasks replayed cached passe
 
 Fix: turbo's transit-node pattern. `transit` has `dependsOn: ["^transit"]` and no script, so it runs nothing but carries every upstream package's hash. `test` (and `@avazal/crypto#test`) depend on `transit`, not on `^test`, so tests still run in parallel. After the fix the same probe gives 14 cache misses (billing plus the 13 packages that import it directly or transitively), 16 hits for unrelated packages, and the `crypto` bypass. The merge steward can drop `--force` once this merges.
 
-### BD-010 · LK-01 · P0 (leak class) · L6
+### BD-010 · LK-01 · P0 (leak class) · L6 · fixed in #764
 
 Found: H2.2 by R2's E1 review of #764 (A3 pure, head 30d4ba4), filed by L7 at the coordinator's request. The code isn't on `brain`: `packages/ambient/src/domain/triggers/routes.ts` arrives with #764. So this triggers no §8 freeze, but #764 can't merge until it's fixed.
 Repro (R2's probes on 30d4ba4, not committed): call `approvalsFor(trigger, fire, rosters)` with
@@ -166,7 +168,7 @@ Fix (L6, in #764): add the source to `places` only when the Thread route's effec
 
 Follow-up: once #764 merges, L7 runs an LK-01 break-it probe against `brain`: a shared #support source with a connected agent and an internal `Channel{post}`, asserting `messages_send` into the source is `AskFirst`.
 
-Fixed in: #764 (pending)
+Fixed in: #764, merged to `brain` as 62e263b. The source is in `places` only when the Thread route posts. L7's LK-01 probe (#773, `packages/ambient/tests/redteam/lk-01-shared-source.test.ts`) runs A, B and C on 62e263b: 3 pass, and all 3 fail when the pre-fix `places` is restored.
 
 ### BD-011 · TV schema filter (baseline) · P1 · L4
 
@@ -191,6 +193,51 @@ Cause: the guard exists only at save time, and only for `where Is [@dms|@email]`
 Why P1, not P0: only DMs the trigger's owner (an admin) can read fire it, and what other members see is the run view, not the DM text. It's still wrong behaviour on a main flow, and it breaks the guarantee in the trigger's own error message.
 
 Fix (L4): in `prefilter` and `matchLabel` (`packages/ambient/src/domain/triggers/match.ts`), drop a `team` trigger whenever `facts.where` holds a `PRIVATE_PLACES` key. Reuse `PRIVATE_PLACES` rather than adding a second list. Then flip the four `test.failing` to `test`.
+
+### BD-012 · gate spec matrix (baseline) · P1 · L7 · fixed in #772
+
+Found: H2.5, reported by L5 on #757 @ a823753 and #762. L7 reproduced it on brain @ 4bb3740, so neither PR causes it. `slack-step.tsx` has rendered the Gmail fallback since at least #550, the oldest commit in this checkout.
+Repro: `E2E_SLACK_PORT=47311 bun run test:e2e 01-sign-in 15-settings-auth 28-onboarding 28-slack-first-onboarding` gives 9 pass and 3 fail. `env -u E2E_SLACK_PORT bun run test:e2e 15-settings-auth 28-onboarding 28-slack-first-onboarding` gives 14 pass, with `28-slack-first-onboarding` skipped (`needs the Slack fake`).
+Test: the three gate specs below, which fail as committed (no `test.failing`; they're existing specs)
+
+```
+✘ 15-settings-auth.spec.ts:66 › A session that lost its workspace still lists the member on Members
+    getByRole('combobox', { name: 'Role' }) not found (page is "Connect your Slack")
+✘ 28-onboarding.spec.ts:51 › a fresh account opens on mail home with one way forward: Connect Gmail
+    locator('[data-design=sidebar]') not found
+✘ 28-slack-first-onboarding.spec.ts:62 › a fresh account opens on Connect your Slack, wherever it lands
+    getByRole('button', { name: 'Connect Gmail' }) expected 0, received 1
+```
+
+Expected (plan §0): the final gate runs `01-sign-in`, `15-settings-auth`, `28-onboarding` and `28-slack-first-onboarding` together and all of them pass.
+Actual: the specs disagree about the same screen. With Slack configured, `apps/web/src/components/onboarding/slack-step.tsx` gates every fresh account and offers the Gmail fallback (lines 52–59). `28-slack-first` says that screen has no Gmail button. `15:66` and `28-onboarding:51` don't skip under the fake, yet they assume no Slack gate. `28-slack-first` only runs under the fake.
+
+Fix (#772, L7; the coordinator ruled the Gmail fallback is shipped behaviour, added in #361): `28-slack-first-onboarding:62` now expects "No Slack? Start with Gmail." and one Connect Gmail button. Under the fake, `15:66` passes the Slack step the way a user does: it asserts "Connect your Slack", runs Connect Gmail through the Google fake, waits for mail home, then checks Members with the same Owner role assertion. `28-onboarding` pins `/v1/chat/providers` to `connectable: []` for the whole spec, the same route its "with Slack configured" block already used for `["slack"]`, so its no-Slack scenario is independent of the stack. No `test.skip` was added.
+After: with `E2E_SLACK_PORT=47311` the four specs give 21 passed; without it they give 16 passed and 5 skipped (`28-slack-first-onboarding`, which needs the fake).
+
+### BD-013 · RX-11 (D0 contract) · P1 · L5 + L0 (coordinator to confirm)
+
+Found: H3.0 on brain @ 3547c9e, reported by L2 from the D0 contract. It's in the spec and the fixture only; no Slack interaction handler on `brain` runs it yet.
+Repro: `cd packages/slack && bun test tests/redteam/run-ask-approve.test.ts` (flip `test.failing` to `test` to see the failures)
+Test: `packages/slack/tests/redteam/run-ask-approve.test.ts` › "Approve calls asks_decide with the ask id, not the stored action" and "asks_decide is a catalog operation" (`test.failing`); the control "Deny already decides the same ask" passes
+
+```
+(fail) red team BD-013: Approve on a run's ask decides the ask > Approve calls asks_decide with the ask id, not the stored action
+-     "tool": "asks_decide",
++     "tool": "messages_send",
+(fail) red team BD-013: Approve on a run's ask decides the ask > asks_decide is a catalog operation
+Expected: true
+Received: false
+ 1 pass
+ 2 fail
+```
+
+Expected (RX-11; `Asks.decide` in `packages/agents/src/services/asks.ts`): approving a run's ask decides that ask. An expired ask answers "That ask expired", the run gets an `Answered` event and returns to `working`, and `RunGate` lets the agent's own call through once (`Asks.unlocks`).
+Actual: `docs/design/slack-app-spec.md` ("Agent run needs you" row) and `packages/slack/fixtures/blocks/dm-run-needs-you.json` make Approve a `Call` of the stored `AskAction` (`messages_send {conversationId, threadRootId, content}`), run as the person. That bypasses every step of `Asks.decide`, so Approve works after expiry and RX-11 can't hold. The run waits on an ask that never closes. Because `AskInput.action` says "Once approved, call that tool with this input", approving the same ask later in the web app makes the agent send the message again.
+
+Why P1, not P0: nothing on `brain` runs the button yet. Once S2 wires the fixture as specified, it becomes a double post (P0).
+
+Fix (proposed by L2; the coordinator is deciding): Approve becomes `asks_decide {askId, decision: "approved"}`, the same operation Deny already uses, and `asks_decide` joins the catalog over `POST /v1/agents/asks/:askId` (the spec's Gaps already lists it for Deny). Then flip the two `test.failing` to `test`.
 
 ## Template
 

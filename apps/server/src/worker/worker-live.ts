@@ -1,4 +1,5 @@
 import { ProposalChecks } from "@avazal/ai/services/scheduling/proposal-checks";
+import { AmbientJob, isAmbientJob } from "@avazal/ambient/domain/jobs";
 import {
   CalendarJob,
   groupOf as calendarGroupOf,
@@ -6,7 +7,6 @@ import {
 import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
 import { ChatJob, chatGroupOf } from "@avazal/chat/domain/jobs";
 import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
-import { AppReplies } from "@avazal/chat-sync/services/surfaces/app-replies";
 import { CanvasChanges } from "@avazal/chat-sync/services/surfaces/canvas-changes";
 import { ContactJob, contactGroupOf } from "@avazal/contacts/domain/jobs";
 import { ContactJobHandler } from "@avazal/contacts/services/contact-ready-messages";
@@ -16,7 +16,7 @@ import { groupOf, MailJob } from "@avazal/mail/domain/jobs";
 import { Outbox } from "@avazal/mail/services/outbox/outbox";
 import { MailSync } from "@avazal/mail/services/sync/sync-mailbox";
 import { Config, Duration, Effect, Layer, Match, Option, Schema } from "effect";
-import { SlackLinksLive } from "@/agents/slack-links";
+import { AmbientJobs, AmbientJobsLive } from "@/assistant/ambient-jobs";
 import { KeyJob, keyGroupOf } from "@/keys/jobs";
 import { KeyLifecycle } from "@/keys/key-lifecycle";
 import { CanvasChangesLive } from "../adapters/canvas-changes";
@@ -41,7 +41,8 @@ const WorkerJob = Schema.Union(
   KeyJob,
   GithubDeliveryJob,
   RefreshWorkMergeJob,
-  WorkCompletionJob
+  WorkCompletionJob,
+  AmbientJob
 );
 const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
 const tagOfBody = Schema.decodeUnknownOption(
@@ -71,6 +72,7 @@ const groupOfJob = (
     | typeof GithubDeliveryJob.Type
     | typeof WorkCompletionJob.Type
     | typeof RefreshWorkMergeJob.Type
+    | AmbientJob
   >
 ) => {
   if (isChatJob(job)) {
@@ -86,7 +88,6 @@ export const MailWorkerLive = Layer.scopedDiscard(
   Effect.gen(function* () {
     const queue = yield* JobQueue;
     const canvasChanges = yield* CanvasChanges;
-    const appReplies = yield* AppReplies;
     const mailSync = yield* MailSync;
     const outbox = yield* Outbox;
     const contacts = yield* ContactJobHandler;
@@ -101,6 +102,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const chatGate = yield* makeActivityGate();
     const githubWake = yield* GithubWake;
     const completionWake = yield* CompletionWake;
+    const ambient = yield* AmbientJobs;
 
     const handle = (job: typeof WorkerJob.Type) =>
       Effect.gen(function* () {
@@ -118,6 +120,10 @@ export const MailWorkerLive = Layer.scopedDiscard(
           yield* github
             .refreshWork(job.organizationId, job.workItemId)
             .pipe(Effect.ignoreLogged);
+          return Outcome.Done();
+        }
+        if (isAmbientJob(job)) {
+          yield* ambient.handle(job);
           return Outcome.Done();
         }
         if (isKeyJob(job)) {
@@ -170,10 +176,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ChatIngest: (ingest) =>
             chatSync
               .handle(ingest)
-              .pipe(
-                Effect.provideService(CanvasChanges, canvasChanges),
-                Effect.provideService(AppReplies, appReplies)
-              ),
+              .pipe(Effect.provideService(CanvasChanges, canvasChanges)),
           ChatWorkspaceSync: chatSync.handle,
           ChatBackfill: chatSync.handle,
           ChatHistoryStep: chatSync.handle,
@@ -234,7 +237,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     );
     yield* Effect.logInfo("worker polling");
   })
-).pipe(Layer.provide(Layer.mergeAll(CanvasChangesLive, SlackLinksLive)));
+).pipe(Layer.provide(Layer.mergeAll(CanvasChangesLive, AmbientJobsLive)));
 
 export const WorkerLive = Layer.unwrapEffect(
   Config.boolean("WORKER_ENABLED").pipe(

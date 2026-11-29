@@ -60,6 +60,7 @@ import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";
 import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
 import { AmbientLive, withBrain } from "../../src/layers/ambient";
+import { BrainLanesLive } from "../../src/layers/brain-lanes";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
@@ -146,6 +147,7 @@ const FakeConfigs = Layer.effectContext(
           authorizationUrl: slack.authorizeUrl,
           tokenUrl: slack.tokenUrl,
           apiUrl: slack.apiUrl,
+          openIdDiscoveryUrl: slack.openIdDiscoveryUrl,
         },
         secret: Redacted.make("test-secret-at-least-32-characters-long"),
         trustedOrigins: [WEB_URL],
@@ -238,7 +240,8 @@ const aiHarness = (outbox: typeof OutboxConfig.Service) =>
     )
   );
 
-const TestFeaturesLive = FeaturesLive.pipe(
+const TestFeaturesLive = BrainLanesLive.pipe(
+  Layer.provideMerge(FeaturesLive),
   Layer.provide(TestDocumentContentStore)
 );
 

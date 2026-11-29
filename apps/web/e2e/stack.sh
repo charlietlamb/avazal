@@ -12,6 +12,7 @@ SERVER_PORT="${E2E_SERVER_PORT:-$(free_port)}"
 WEB_PORT="${E2E_WEB_PORT:-$(free_port)}"
 GMAIL_PORT="${E2E_GMAIL_PORT:-$(free_port)}"
 GMAIL_CONTROL_PORT="${E2E_GMAIL_CONTROL_PORT:-$(free_port)}"
+AUTUMN_PORT="${E2E_AUTUMN_PORT:-$(free_port)}"
 SLACK_PORT="${E2E_SLACK_PORT:-}"
 GITHUB_PORT="${E2E_GITHUB_PORT:-}"
 SLACK_CONTROL_PORT="${E2E_SLACK_CONTROL_PORT:-$((${SLACK_PORT:-0} + 1))}"
@@ -22,7 +23,7 @@ PIDS=()
 cleanup() {
   local code=$?
   if [ "$code" -ne 0 ]; then
-    tail_logs "$WORK" 40 migrate seed-chat gmail slack github server web
+    tail_logs "$WORK" 40 migrate autumn seed-chat gmail slack github server web
   fi
   stop_pids ${PIDS[@]+"${PIDS[@]}"}
   if [ -n "${LOCALSTACK_URL:-}" ]; then
@@ -39,7 +40,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-ports_free "$SERVER_PORT" "$WEB_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" \
+ports_free "$SERVER_PORT" "$WEB_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" "$AUTUMN_PORT" \
   ${SLACK_PORT:+"$SLACK_PORT" "$SLACK_CONTROL_PORT"} ${GITHUB_PORT:+"$GITHUB_PORT"}
 
 cd "$ROOT"
@@ -56,6 +57,10 @@ DATABASE_URL="$DB_URL" bun run db:migrate >"$WORK/migrate.log" 2>&1
 
 eval "$(bun "$ROOT/packages/testing/scripts/aws-resources.ts" create "$QUEUE_PREFIX")"
 stack_env
+stack_autumn_env
+start_autumn_fake "$WORK"
+PIDS+=($!)
+wait_autumn_fake
 
 offline bun run apps/server/scripts/seed-chat.ts canonical >"$WORK/seed-chat.log" 2>&1
 
