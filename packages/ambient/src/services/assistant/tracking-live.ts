@@ -36,6 +36,7 @@ import {
 } from "effect";
 import {
   advance,
+  listedView,
   type RunFacts,
   signalStateOf,
   signalsFor,
@@ -396,12 +397,30 @@ const makeTracking = Effect.gen(function* () {
           { signal: true }
         );
       }).pipe(Effect.withSpan("Tracking.told")),
-    list: (viewer) =>
+    list: (viewer, conversationId) =>
       Effect.gen(function* () {
-        const rows = yield* store.owned(viewer.organizationId, viewer.memberId);
+        const rows = yield* Option.match(conversationId, {
+          onNone: () => store.owned(viewer.organizationId, viewer.memberId),
+          onSome: (id) =>
+            Effect.flatMap(
+              Effect.promise(() => viewerOf(db, viewer, id)),
+              (member) =>
+                member === undefined
+                  ? Effect.succeed([])
+                  : store.inConversation(viewer.organizationId, id)
+            ),
+        });
+        const names = yield* store.ownerNames(
+          viewer.organizationId,
+          Arr.dedupe(
+            Arr.filterMap(rows, ({ ownerMemberId }) =>
+              Option.fromNullable(ownerMemberId)
+            )
+          )
+        );
         return yield* Effect.forEach(rows, (row) =>
           Effect.map(runFacts(Option.some(row)), ({ working }) =>
-            viewOf(row, working)
+            listedView(viewOf(row, working), viewer, names)
           )
         );
       }).pipe(Effect.withSpan("Tracking.list")),

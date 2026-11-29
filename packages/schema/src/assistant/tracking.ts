@@ -2,6 +2,7 @@ import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { AgentRunId } from "../agents/runs/ids";
 import { MessageRef } from "../ambient/classification";
+import { ConversationId } from "../chat/ids";
 import { MemberId } from "../principal";
 import { ObjectRef, type RefOf } from "../refs/object-ref";
 
@@ -18,6 +19,8 @@ export const TrackingView = Schema.Struct({
   ref: MessageRef,
   stage: TrackStage,
   owner: Schema.optional(MemberId),
+  ownerName: Schema.optional(Schema.String),
+  mine: Schema.optional(Schema.Boolean),
   working: Schema.Boolean,
   runId: Schema.optional(AgentRunId),
   pullRequest: Schema.optional(
@@ -28,6 +31,7 @@ export const TrackingView = Schema.Struct({
       merged: Schema.Boolean,
     })
   ),
+  issue: Schema.optional(Schema.Struct({ identifier: Schema.String })),
   draft: Schema.optional(
     Schema.Struct({
       draftId: Schema.String,
@@ -36,6 +40,11 @@ export const TrackingView = Schema.Struct({
   ),
 });
 export type TrackingView = typeof TrackingView.Type;
+
+export const TrackingQuery = Schema.Struct({
+  conversationId: Schema.optional(ConversationId),
+});
+export type TrackingQuery = typeof TrackingQuery.Type;
 
 export const PULL_REQUEST_URL =
   /^https:\/\/github\.com\/([^/\s]+\/[^/\s]+)\/pull\/(\d+)/;
