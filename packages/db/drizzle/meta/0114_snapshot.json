@@ -1,6 +1,6 @@
 {
-  "id": "fb47c868-632d-49e2-94dc-c66772b3e741",
-  "prevId": "eb1e0d48-711c-43c4-a212-4b290644fb1f",
+  "id": "39b3b4d7-7136-4a91-9cb8-d14125af73c7",
+  "prevId": "1d5c5ec2-1228-4051-98f4-201d0dae3c8e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -769,12 +769,6 @@
         },
         "reads": {
           "name": "reads",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "routes": {
-          "name": "routes",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
@@ -2581,6 +2575,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "transfer": {
+          "name": "transfer",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "enabled": {
           "name": "enabled",

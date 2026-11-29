@@ -26,6 +26,7 @@
     "./agents/identity": "./src/agents/identity.ts",
     "./agents/identity-api": "./src/agents/identity-api.ts",
     "./agents/identity-posting": "./src/agents/identity-posting.ts",
+    "./agents/transfer-notice": "./src/agents/transfer-notice.ts",
     "./agents/inbox": "./src/agents/inbox.ts",
     "./agents/route": "./src/agents/route.ts",
     "./agents/pick-identity": "./src/agents/pick-identity.ts",

@@ -6,6 +6,7 @@ import {
   type IdentitiesFake,
   identity,
   serveIdentities,
+  sessionUser,
   shot,
 } from "../identities";
 import {
@@ -25,6 +26,10 @@ const POST_AS_ME = /Post as me/;
 const POST_AS_YOU = /post as you\?/;
 const VIA = /^via /;
 const TEAMMATE = /That’s a teammate’s name/;
+const PRESET = /^Preset picture/;
+const IDENTITIES_URL_PATTERN = /\/settings\/agents$/;
+const DARKEST_PICTURE =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#1d0c0b"/></svg>';
 
 const dialog = (page: Page) => page.getByRole("dialog");
 
@@ -178,13 +183,7 @@ for (const theme of ["light", "dark"] as const) {
       });
       await page.goto(IDENTITIES_URL);
       await page.getByRole("button", { name: "New identity" }).click();
-      const me = await page.evaluate(async () => {
-        const response = await fetch("/api/auth/get-session", {
-          credentials: "include",
-        });
-        return ((await response.json()) as { user: { name: string } }).user
-          .name;
-      });
+      const me = (await sessionUser(page)).name;
       const create = dialog(page).getByRole("button", {
         name: "Create identity",
       });
@@ -207,6 +206,49 @@ for (const theme of ["light", "dark"] as const) {
       await expect(dialog(page).getByText("Try @zed-bot")).toBeVisible();
       await shot(page, info, "error-handle-taken", theme);
       expect(fake.created).toHaveLength(1);
+    });
+
+    test(`dark presets stay visible as tiles · ${theme}`, async ({
+      page,
+    }, info) => {
+      await page.route("**/v1/agents/pictures/*", (route) =>
+        route.fulfill({ body: DARKEST_PICTURE, contentType: "image/svg+xml" })
+      );
+      await newIdentity(page, { bot: bot(ALL_SCOPES) });
+      const presets = dialog(page).getByRole("button", { name: PRESET });
+      await expect(presets).toHaveCount(4);
+      await expect(presets.first()).toHaveAttribute("aria-pressed", "true");
+      for (const preset of await presets.all()) {
+        await expect(preset).toBeVisible();
+      }
+      await shot(page, info, "dialog-dark-presets", theme);
+    });
+
+    test(`the new owner of an org identity hears it moved · ${theme}`, async ({
+      page,
+    }, info) => {
+      const fake = await open(page, { bot: bot(ALL_SCOPES) });
+      const me = await sessionUser(page);
+      fake.identities = [
+        identity("triage", {
+          audience: "org",
+          name: "Triage",
+          ownerUserId: me.id,
+          scope: "org",
+          transfer: { at: new Date(), byNewOwner: true, fromName: "Sam" },
+        }),
+      ];
+      await page.goto("/agents");
+      await expect(page.getByText("Triage now belongs to you")).toBeVisible();
+      await expect(
+        page.getByText("You removed Sam, so their org identity moved to you.", {
+          exact: false,
+        })
+      ).toBeVisible();
+      await shot(page, info, "transfer-notice", theme);
+      await page.getByRole("button", { name: "Open" }).click();
+      await expect(page).toHaveURL(IDENTITIES_URL_PATTERN);
+      await expect(page.locator("[data-identity]")).toContainText("Triage");
     });
   });
 }

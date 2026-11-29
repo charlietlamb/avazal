@@ -47,6 +47,7 @@ export const identity = (
   permissions: [...DEFAULT_IDENTITY_SCOPES],
   picture: "0123456789ab",
   reach: { _tag: "Owner" },
+  transfer: null,
   updatedAt: new Date(),
   ...fields,
 });
@@ -106,6 +107,15 @@ export const serveIdentities = async (
   );
   return fake;
 };
+
+export const sessionUser = (page: Page) =>
+  page.evaluate(async () => {
+    const response = await fetch("/api/auth/get-session", {
+      credentials: "include",
+    });
+    return ((await response.json()) as { user: { id: string; name: string } })
+      .user;
+  });
 
 const IDENTITY_SHOTS = "identities";
 

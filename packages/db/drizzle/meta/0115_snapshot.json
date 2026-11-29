@@ -1,6 +1,6 @@
 {
-  "id": "0928f677-67aa-46b4-b2bd-4d3fcf4005e7",
-  "prevId": "fb47c868-632d-49e2-94dc-c66772b3e741",
+  "id": "ae19dbdd-e932-4132-8f5a-7a0f729dc7d6",
+  "prevId": "39b3b4d7-7136-4a91-9cb8-d14125af73c7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2582,6 +2582,12 @@
           "notNull": true,
           "default": false
         },
+        "transfer": {
+          "name": "transfer",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "enabled": {
           "name": "enabled",
           "type": "boolean",
@@ -4051,16 +4057,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "calendar_events_id_org_key": {
-          "name": "calendar_events_id_org_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "organization_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "calendar_events_time_check": {
@@ -8506,16 +8503,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "contacts_id_org_key": {
-          "name": "contacts_id_org_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "organization_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "contacts_strength_check": {
@@ -12135,14 +12123,6 @@
           "columns": [
             "id",
             "account_id"
-          ]
-        },
-        "mail_threads_id_org_key": {
-          "name": "mail_threads_id_org_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "organization_id"
           ]
         }
       },

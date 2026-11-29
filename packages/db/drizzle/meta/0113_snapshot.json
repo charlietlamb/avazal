@@ -1,6 +1,6 @@
 {
-  "id": "eb1e0d48-711c-43c4-a212-4b290644fb1f",
-  "prevId": "5a5631a7-0a76-4cbc-8905-2af9c00ca772",
+  "id": "1d5c5ec2-1228-4051-98f4-201d0dae3c8e",
+  "prevId": "e7a5d4b6-6178-4570-9d6a-14206badd0aa",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2575,6 +2575,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "transfer": {
+          "name": "transfer",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "enabled": {
           "name": "enabled",
@@ -5261,12 +5267,6 @@
         },
         "deleted_at": {
           "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tasks_synced_at": {
-          "name": "tasks_synced_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
