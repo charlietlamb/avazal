@@ -78,6 +78,20 @@ interface MediaRequest {
   readonly width: number;
 }
 
+const leafText = (value: unknown): string => {
+  if (Array.isArray(value)) {
+    return value.map(leafText).join("");
+  }
+  if (typeof value !== "object" || value === null) {
+    return "";
+  }
+  return Object.entries(value)
+    .map(([key, entry]) =>
+      key === "text" && typeof entry === "string" ? entry : leafText(entry)
+    )
+    .join("");
+};
+
 type ControlInput = RouteInput<SlackFake> & { readonly fake: SlackFakeShape };
 
 const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
@@ -97,6 +111,17 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
         url.searchParams.get("ts") ?? ""
       )
     )) ?? null,
+  "GET /history": async ({ fake, run, url }) =>
+    (
+      (await run(fake.conversation(url.searchParams.get("channel") ?? "")))
+        ?.messages ?? []
+    ).map((message) => ({
+      ts: message.ts,
+      user: message.user,
+      text: message.text || leafText(message.blocks),
+      files: (message.files ?? []).length,
+      reactions: (message.reactions ?? []).map((reaction) => reaction.name),
+    })),
   "GET /app-mentions": ({ fake, run }) => run(fake.appMentions()),
   "GET /list-item": async ({ fake, run, url }) => {
     const item = await run(
