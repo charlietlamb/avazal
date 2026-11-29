@@ -20,7 +20,7 @@ import { HttpApiError } from "@effect/platform";
 import { Clock, Config, Context, Effect, Layer, Option } from "effect";
 import { keyProblem } from "../domain/triggers/key-problem";
 import { TriggerStore } from "../repositories/trigger-store";
-import { TriggerNotices, TriggerNoticesStored } from "./trigger-notices";
+import { TriggerNotices, TriggerNoticesLive } from "./trigger-notices";
 
 type Forbidden = HttpApiError.Forbidden;
 
@@ -271,4 +271,4 @@ export const TriggersLive = Layer.effect(
         remove(member, id).pipe(Effect.annotateLogs({ triggerId: id })),
     });
   })
-).pipe(Layer.provide(TriggerNoticesStored));
+).pipe(Layer.provide(TriggerNoticesLive));

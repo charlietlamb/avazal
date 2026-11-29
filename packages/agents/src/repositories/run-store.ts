@@ -105,6 +105,10 @@ export interface RunStoreShape {
     runId: string,
     after: number
   ) => Effect.Effect<readonly Envelope[]>;
+  readonly eventsOf: (
+    organizationId: string,
+    runIds: readonly AgentRunId[]
+  ) => Effect.Effect<ReadonlyMap<string, readonly Envelope[]>>;
   readonly find: (
     member: Member,
     runId: AgentRunId
@@ -138,6 +142,10 @@ export interface RunStoreShape {
   ) => Effect.Effect<boolean>;
   readonly reply: (runId: string, reply: ThreadReply) => Effect.Effect<void>;
   readonly row: (runId: string) => Effect.Effect<Option.Option<RunRow>>;
+  readonly rowsOf: (
+    organizationId: string,
+    runIds: readonly AgentRunId[]
+  ) => Effect.Effect<readonly RunRow[]>;
   readonly stop: (runId: string) => Effect.Effect<void>;
   readonly touch: (
     organizationId: string,
@@ -461,18 +469,12 @@ export const RunStoreLive = Layer.effect(
       return committed.envelopes;
     });
 
-    const events = (organizationId: string, runId: string, after: number) =>
+    const envelopes = (where: SQL | undefined) =>
       Effect.promise(() =>
         db
           .select()
           .from(agentRunEvent)
-          .where(
-            and(
-              eq(agentRunEvent.organizationId, organizationId),
-              eq(agentRunEvent.runId, runId),
-              gt(agentRunEvent.seq, after)
-            )
-          )
+          .where(where)
           .orderBy(asc(agentRunEvent.seq))
       ).pipe(
         Effect.flatMap((found) => sealed.open(SealedRunEvents, found)),
@@ -485,9 +487,33 @@ export const RunStoreLive = Layer.effect(
               event: event.event,
             })
           )
-        ),
-        Effect.withSpan("RunStore.events")
+        )
       );
+
+    const events = (organizationId: string, runId: string, after: number) =>
+      envelopes(
+        and(
+          eq(agentRunEvent.organizationId, organizationId),
+          eq(agentRunEvent.runId, runId),
+          gt(agentRunEvent.seq, after)
+        )
+      ).pipe(Effect.withSpan("RunStore.events"));
+
+    const eventsOf = (organizationId: string, runIds: readonly AgentRunId[]) =>
+      Arr.isEmptyReadonlyArray(runIds)
+        ? Effect.succeed(new Map<string, readonly Envelope[]>())
+        : envelopes(
+            and(
+              eq(agentRunEvent.organizationId, organizationId),
+              inArray(agentRunEvent.runId, [...runIds])
+            )
+          ).pipe(
+            Effect.map(
+              (found): ReadonlyMap<string, readonly Envelope[]> =>
+                Map.groupBy(found, (envelope) => envelope.runId)
+            ),
+            Effect.withSpan("RunStore.eventsOf")
+          );
 
     const claim = Effect.fn("RunStore.claim")(function* (
       owner: string,
@@ -616,6 +642,16 @@ export const RunStoreLive = Layer.effect(
         ).pipe(Effect.withSpan("RunStore.find")),
       row: (runId) =>
         one(eq(agentRun.id, runId)).pipe(Effect.withSpan("RunStore.row")),
+      rowsOf: (organizationId, runIds) =>
+        Arr.isEmptyReadonlyArray(runIds)
+          ? Effect.succeed([])
+          : rows(
+              and(
+                eq(agentRun.organizationId, organizationId),
+                inArray(agentRun.id, [...runIds])
+              ),
+              runIds.length
+            ).pipe(Effect.withSpan("RunStore.rowsOf")),
       linked: (organizationId, harness, externalId) =>
         rows(
           and(
@@ -642,6 +678,7 @@ export const RunStoreLive = Layer.effect(
           Effect.withSpan("RunStore.touch")
         ),
       events,
+      eventsOf,
       append,
       attach: (runId, external) =>
         Effect.promise(() =>

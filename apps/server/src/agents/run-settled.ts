@@ -1,4 +1,8 @@
 import { RunSettled, type Settled } from "@avazal/agents/ports/run-settled";
+import {
+  RunNotices,
+  RunNoticesLive,
+} from "@avazal/ambient/services/notices/run-notices";
 import { Context, Effect, Layer } from "effect";
 
 interface SettledObserver {
@@ -19,16 +23,17 @@ export class RoutesOnSettled extends Context.Tag(
 
 const noop: SettledObserver = { settled: () => Effect.void };
 
-const TrackingOnSettledNoop = Layer.succeed(TrackingOnSettled, noop);
-const RequesterNoticeOnSettledNoop = Layer.succeed(
+const RequesterNoticeOnSettledLive = Layer.effect(
   RequesterNoticeOnSettled,
-  noop
-);
+  Effect.map(RunNotices, (notices) => ({ settled: notices.settled }))
+).pipe(Layer.provide(RunNoticesLive));
+
+const TrackingOnSettledNoop = Layer.succeed(TrackingOnSettled, noop);
 const RoutesOnSettledNoop = Layer.succeed(RoutesOnSettled, noop);
 
-export const SettledObserversNoop = Layer.mergeAll(
+export const SettledObserversLive = Layer.mergeAll(
   TrackingOnSettledNoop,
-  RequesterNoticeOnSettledNoop,
+  RequesterNoticeOnSettledLive,
   RoutesOnSettledNoop
 );
 

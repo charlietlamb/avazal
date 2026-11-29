@@ -87,6 +87,7 @@ import {
 } from "../src/services/trigger-notices";
 import { Triggers, TriggersLive } from "../src/services/triggers";
 import { label } from "./label-fixture";
+import { StoredNoticesLive } from "./support/stored-notices";
 
 const SUPPORT = ConversationId.make("chcv_support");
 const CHANNEL_FACTS: TriggerFacts = {
@@ -272,6 +273,7 @@ const DispatchTestLive = Layer.mergeAll(
   Layer.provideMerge(TriggersLive),
   Layer.provideMerge(FakeBilling),
   Layer.provideMerge(TriggerNoticesLive),
+  Layer.provideMerge(StoredNoticesLive),
   Layer.provideMerge(ReceiptStoreLive),
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(RunControlLive),

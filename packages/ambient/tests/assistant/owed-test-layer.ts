@@ -19,6 +19,7 @@ import { AmbientEffectsLive } from "../../src/services/ambient-effects";
 import { AmbientStateLive } from "../../src/services/ambient-state";
 import { OwedLive } from "../../src/services/assistant/owed";
 import { BrainLinksLive } from "../../src/services/brain-links";
+import { StoredNoticesLive } from "../support/stored-notices";
 
 const objectRefs = Layer.mock(ObjectRefs, {
   summaries: (_viewer, refs) =>
@@ -56,6 +57,7 @@ export const owedTestLayer = (pageSize: number) =>
         ChatAccountsLive,
         ChatActivityDoneLive,
         Layer.mock(ChatSurfaces, {}),
+        StoredNoticesLive,
         objectRefs
       )
     ),
