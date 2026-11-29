@@ -124,15 +124,20 @@ export const requireWrite = (
     : Effect.fail(new HttpApiError.Forbidden());
 
 const routePlaces = ({ routes = [] }: TriggerDraft) => {
-  const lists = routes.flatMap((route) =>
-    route._tag === "List" ? [route.conversationId] : []
+  const placed = routes.flatMap((route) =>
+    route._tag === "Thread" ? [] : [route]
   );
-  const posts = routes.flatMap((route) =>
-    route._tag === "Channel" && route.mode === "post"
-      ? [route.conversationId]
-      : []
-  );
-  return { lists, owned: [...lists, ...posts] };
+  return {
+    all: placed.map(({ conversationId }) => conversationId),
+    lists: placed.flatMap((route) =>
+      route._tag === "List" ? [route.conversationId] : []
+    ),
+    owned: placed.flatMap((route) =>
+      route._tag === "List" || route.mode === "post"
+        ? [route.conversationId]
+        : []
+    ),
+  };
 };
 
 export const TriggersLive = Layer.effect(
@@ -149,24 +154,24 @@ export const TriggersLive = Layer.effect(
 
     const requireRoutePlaces = Effect.fn("Triggers.requireRoutePlaces")(
       function* (member: Member, ownerId: string, draft: TriggerDraft) {
-        const { lists, owned } = routePlaces(draft);
-        if (owned.length === 0) {
+        const { all, lists, owned } = routePlaces(draft);
+        if (all.length === 0) {
           return;
         }
-        const { loaded, ownerIds } = yield* Effect.all(
+        const { loaded, joined } = yield* Effect.all(
           {
-            loaded: rosters.load(member.organizationId, owned),
-            ownerIds: rosters.memberIds(member.organizationId, ownerId),
+            loaded: rosters.load(member.organizationId, all),
+            joined: rosters.joined(
+              { organizationId: member.organizationId, userId: ownerId },
+              owned
+            ),
           },
           { concurrency: "unbounded" }
         );
-        const ownerIn = (id: string) =>
-          loaded.places
-            .get(id)
-            ?.members.some((seat) => ownerIds.includes(seat.id)) ?? false;
         if (
+          !all.every((id) => loaded.places.has(id)) ||
           lists.some((id) => isSharedId(loaded, id)) ||
-          !owned.every(ownerIn)
+          !owned.every((id) => joined.has(id))
         ) {
           return yield* new HttpApiError.Forbidden();
         }

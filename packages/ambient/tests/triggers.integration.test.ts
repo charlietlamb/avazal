@@ -11,8 +11,7 @@ import { Database } from "@avazal/db/client";
 import {
   chatAccount,
   chatConversation,
-  chatConversationMember,
-  chatMember,
+  chatMembership,
   chatWorkspace,
   trigger,
 } from "@avazal/db/schema";
@@ -133,18 +132,6 @@ const seedConversation = (
           updatedAt: at,
         })
         .onConflictDoNothing();
-      await db
-        .insert(chatMember)
-        .values({
-          workspaceId,
-          externalId: memberExternalId,
-          organizationId,
-          kind: "person",
-          name: Buffer.from(memberExternalId),
-          fields: Buffer.from("[]"),
-          syncedAt: at,
-        })
-        .onConflictDoNothing();
       await db.insert(chatConversation).values({
         id,
         organizationId,
@@ -156,11 +143,10 @@ const seedConversation = (
         syncedAt: at,
       });
       if (seated) {
-        await db.insert(chatConversationMember).values({
+        await db.insert(chatMembership).values({
+          accountId: `cacc_${organizationId}`,
           conversationId: id,
-          memberExternalId,
           organizationId,
-          workspaceId,
         });
       }
       return id;
@@ -462,7 +448,7 @@ it.live(TriggersTestLive)("triggers", (it) => {
     "LR-10: a Channel{post} or List route in a conversation the owner isn't in is Forbidden",
     () =>
       Effect.gen(function* () {
-        const { admin } = yield* tenancy("trg-lr10");
+        const { admin, outsider } = yield* tenancy("trg-lr10");
         const triggers = yield* Triggers;
         const key = yield* connect(admin, true);
         const joined = yield* seedConversation(admin, "joined", "none");
@@ -495,6 +481,44 @@ it.live(TriggersTestLive)("triggers", (it) => {
         yield* triggers.create(
           admin,
           routed({ _tag: "Channel", conversationId: away, mode: "draft" })
+        );
+
+        const left = yield* seedConversation(admin, "left", "none");
+        yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db
+              .update(chatMembership)
+              .set({ leftAt: new Date() })
+              .where(eq(chatMembership.conversationId, left))
+          )
+        );
+        expect(yield* tagOf(triggers.create(admin, routed(post(left))))).toBe(
+          "Forbidden"
+        );
+
+        const foreign = yield* seedConversation(outsider, "foreign", "none");
+        const foreignDraft = routed({
+          _tag: "Channel",
+          conversationId: foreign,
+          mode: "draft",
+        });
+        expect(yield* tagOf(triggers.create(admin, foreignDraft))).toBe(
+          "Forbidden"
+        );
+        expect(
+          yield* tagOf(triggers.create(admin, routed(list(foreign))))
+        ).toBe("Forbidden");
+
+        yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db
+              .update(chatAccount)
+              .set({ status: "revoked" })
+              .where(eq(chatAccount.userId, admin.userId))
+          )
+        );
+        expect(yield* tagOf(triggers.create(admin, routed(post(joined))))).toBe(
+          "Forbidden"
         );
       })
   );
