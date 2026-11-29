@@ -2,7 +2,7 @@ import type { DraftFailed } from "@avazal/ambient/ports/tracking-reply";
 import type { TrackingView } from "@avazal/schema/assistant/tracking";
 import { Context, type Effect, Schema } from "effect";
 
-const THREAD_FACTS_MAX = 10;
+export const THREAD_FACTS_MAX = 10;
 
 export const ShippedWork = Schema.Union(
   Schema.TaggedStruct("Pull", {

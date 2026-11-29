@@ -84,10 +84,7 @@ const workPull = (pull: GithubPull, repository: string): WorkPull => ({
   mergeSha: pull.merge_commit_sha,
 });
 
-const observePull = (
-  { canonical, path, repo, get }: RepositoryRead,
-  number: number
-) =>
+const fetchPull = ({ path, repo, get }: RepositoryRead, number: number) =>
   Effect.gen(function* () {
     const pull = yield* get(`${path}/pulls/${number}`, GithubPull);
     if (
@@ -97,6 +94,13 @@ const observePull = (
     ) {
       return yield* new HttpApiError.Forbidden();
     }
+    return pull;
+  });
+
+const observePull = (read: RepositoryRead, number: number) =>
+  Effect.gen(function* () {
+    const { canonical } = read;
+    const pull = yield* fetchPull(read, number);
     const verified = workPull(pull, canonical);
     return {
       kind: "pull" as const,
@@ -193,15 +197,12 @@ const observeBranch = (
     };
   });
 
-const observe = (
+const openRepository = (
   app: App,
   origin: string,
   grant: Grant,
   identity: DevelopmentIdentity,
-  expectedRepositoryId?: string,
-  allowAbsentBranch = false,
-  verifyGeneration = false,
-  linkedHead?: string
+  expectedRepositoryId?: string
 ) =>
   Effect.gen(function* () {
     const token = yield* githubInstallationToken(app, grant.id, origin);
@@ -222,12 +223,33 @@ const observe = (
       return yield* new HttpApiError.Forbidden();
     }
     const canonical = `${repo.owner.login}/${repo.name}`;
-    const repository = {
+    const repository: RepositoryRead = {
       canonical,
       path: `/repos/${canonical}`,
       repo,
       get,
     };
+    return { repositoryId, repository };
+  });
+
+const observe = (
+  app: App,
+  origin: string,
+  grant: Grant,
+  identity: DevelopmentIdentity,
+  expectedRepositoryId?: string,
+  allowAbsentBranch = false,
+  verifyGeneration = false,
+  linkedHead?: string
+) =>
+  Effect.gen(function* () {
+    const { repositoryId, repository } = yield* openRepository(
+      app,
+      origin,
+      grant,
+      identity,
+      expectedRepositoryId
+    );
     const observation: {
       readonly branchCreatedAt?: Date;
       readonly branchCreationId?: number;
@@ -253,6 +275,30 @@ const observe = (
     return { repositoryId, ...observation };
   });
 
+const firstGrantThatReads = <A extends object>(
+  grants: readonly Grant[],
+  attempt: (
+    grant: Grant
+  ) => Effect.Effect<
+    A,
+    HttpApiError.Forbidden | HttpApiError.ServiceUnavailable
+  >
+) =>
+  Effect.gen(function* () {
+    let unavailable = false;
+    for (const grant of grants) {
+      const result = yield* Effect.either(attempt(grant));
+      if (result._tag === "Right") {
+        return { ...result.right, installationId: grant.id };
+      }
+      unavailable ||= result.left._tag === "ServiceUnavailable";
+    }
+    if (unavailable) {
+      return yield* new HttpApiError.ServiceUnavailable();
+    }
+    return yield* new HttpApiError.Forbidden();
+  });
+
 export const resolveGithubDevelopment = (
   app: App,
   origin: string,
@@ -263,28 +309,34 @@ export const resolveGithubDevelopment = (
   verifyGeneration = false,
   linkedHead?: string
 ) =>
-  Effect.gen(function* () {
-    let unavailable = false;
-    for (const grant of grants) {
-      const result = yield* Effect.either(
-        observe(
-          app,
-          origin,
-          grant,
-          identity,
-          expectedRepositoryId,
-          allowAbsentBranch,
-          verifyGeneration,
-          linkedHead
-        )
+  firstGrantThatReads(grants, (grant) =>
+    observe(
+      app,
+      origin,
+      grant,
+      identity,
+      expectedRepositoryId,
+      allowAbsentBranch,
+      verifyGeneration,
+      linkedHead
+    )
+  ).pipe(Effect.withSpan("GitHubDevelopment.resolve"));
+
+export const readGithubPullText = (
+  app: App,
+  origin: string,
+  grants: readonly Grant[],
+  identity: Extract<DevelopmentIdentity, { readonly kind: "pull" }>
+) =>
+  firstGrantThatReads(grants, (grant) =>
+    Effect.gen(function* () {
+      const { repository } = yield* openRepository(
+        app,
+        origin,
+        grant,
+        identity
       );
-      if (result._tag === "Right") {
-        return { ...result.right, installationId: grant.id };
-      }
-      unavailable ||= result.left._tag === "ServiceUnavailable";
-    }
-    if (unavailable) {
-      return yield* new HttpApiError.ServiceUnavailable();
-    }
-    return yield* new HttpApiError.Forbidden();
-  }).pipe(Effect.withSpan("GitHubDevelopment.resolve"));
+      const { title, body } = yield* fetchPull(repository, identity.number);
+      return { title, body: body ?? undefined };
+    })
+  ).pipe(Effect.withSpan("GitHubDevelopment.readPullText"));
