@@ -1,10 +1,23 @@
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
-import { holdEdit } from "@/components/shared/pending-edit";
+import { connectChat } from "@/chat/connect/connect-chat";
+import { holdEdit, takeEdit } from "@/components/shared/pending-edit";
 import { consentLine } from "@/components/shared/shared-copy";
 import type { ConsentAsk } from "@/components/shared/shared-surfaces";
-import { startChatConnect } from "@/errors/show-error-toast";
 import { currentPath } from "@/lib/auth/auth-client";
+
+const LEAVING = new Promise<never>(() => undefined);
+
+const consent = ({ edit }: ConsentAsk) => {
+  holdEdit(sessionStorage, edit);
+  return connectChat("slack", currentPath()).then(
+    () => LEAVING,
+    (error: unknown) => {
+      takeEdit(sessionStorage, edit.fileId);
+      throw error;
+    }
+  );
+};
 
 export function SharedConsentDialog({
   ask,
@@ -24,10 +37,7 @@ export function SharedConsentDialog({
             shown.decline();
             onClose();
           }}
-          onConfirm={() => {
-            holdEdit(sessionStorage, shown.edit);
-            startChatConnect("slack", currentPath());
-          }}
+          onConfirm={() => consent(shown)}
           title="Let Avazal edit Slack lists as you."
         />
       )}
