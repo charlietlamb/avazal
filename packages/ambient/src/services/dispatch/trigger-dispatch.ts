@@ -19,7 +19,6 @@ import {
   admit,
 } from "../../domain/triggers/admit";
 import { dayWindow } from "../../domain/triggers/day-window";
-import { ReceiptStoreLive } from "../../repositories/receipt-store";
 import {
   type StoredTrigger,
   TriggerStore,
@@ -226,5 +225,5 @@ export const TriggerMatchesDispatch = Layer.effect(
 ).pipe(Layer.provide(TriggerDispatchLive));
 
 export const TriggerMatchesLive = TriggerMatchesDispatch.pipe(
-  Layer.provide(PauseNoticesLive.pipe(Layer.provide(ReceiptStoreLive)))
+  Layer.provide(PauseNoticesLive)
 );

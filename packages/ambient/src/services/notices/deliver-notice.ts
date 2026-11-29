@@ -11,7 +11,7 @@ import {
 import { slackDmOn } from "@avazal/schema/chat/notices/notice-settings";
 import type { Session } from "@avazal/schema/principal";
 import type { BotMessage, BotTarget } from "@avazal/schema/slack/messages";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import {
   Array as Arr,
   Config,
@@ -149,6 +149,7 @@ export const NoticeDeliveryLive = Layer.effect(
                   : eq(chatAccount.memberExternalId, member)
               )
             )
+            .orderBy(asc(chatAccount.createdAt))
             .limit(1)
         ),
         (rows) =>

@@ -10,6 +10,7 @@ import { RunControlLive } from "@avazal/agents/services/run-control";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
+import { ReminderChangesLive } from "@avazal/chat/services/reminder-changes";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import {
@@ -46,6 +47,7 @@ import {
   type TriggerFacts,
   type TriggerSubject,
 } from "../src/domain/triggers/match";
+import { AmbientQueue } from "../src/ports/ambient-queue";
 import { LabelStoreLive } from "../src/repositories/label-store";
 import { ReceiptStoreLive } from "../src/repositories/receipt-store";
 import {
@@ -55,6 +57,7 @@ import {
 import { TriggerMatchesDispatch } from "../src/services/dispatch/trigger-dispatch";
 import { PauseNoticesLive } from "../src/services/dispatch/trigger-pauses";
 import { AmbientLabels, AmbientLabelsLive } from "../src/services/labels";
+import { AmbientNoticesLive } from "../src/services/notices/notices";
 import { TriggerMatches } from "../src/services/trigger-matches";
 import { Triggers, TriggersLive } from "../src/services/triggers";
 
@@ -204,6 +207,11 @@ const DispatchTestLive = Layer.mergeAll(
   Layer.provideMerge(TriggersLive),
   Layer.provideMerge(FakeBilling),
   Layer.provideMerge(PauseNoticesLive),
+  Layer.provideMerge(AmbientNoticesLive),
+  Layer.provideMerge(ReminderChangesLive),
+  Layer.provideMerge(
+    Layer.succeed(AmbientQueue, { enqueue: () => Effect.void })
+  ),
   Layer.provideMerge(ReceiptStoreLive),
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(RunControlLive),

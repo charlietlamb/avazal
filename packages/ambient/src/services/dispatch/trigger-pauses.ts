@@ -6,11 +6,11 @@ import type {
   Trigger,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
-import { type ObjectRef, refKey } from "@avazal/schema/refs/object-ref";
+import type { ObjectRef } from "@avazal/schema/refs/object-ref";
 import { and, asc, eq } from "drizzle-orm";
-import { Array as Arr, Clock, Context, Effect, Layer, Option } from "effect";
-import { ReceiptStore } from "../../repositories/receipt-store";
+import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import { TriggerStore } from "../../repositories/trigger-store";
+import { AmbientNotices } from "../notices/notices";
 
 export interface PausedTrigger {
   readonly owner: Member;
@@ -28,7 +28,7 @@ export const PauseNoticesLive = Layer.effect(
   PauseNotices,
   Effect.gen(function* () {
     const db = yield* Database;
-    const receipts = yield* ReceiptStore;
+    const notices = yield* AmbientNotices;
 
     const chatMemberOf = (owner: Member) =>
       Effect.map(
@@ -65,27 +65,28 @@ export const PauseNoticesLive = Layer.effect(
         _tag: "ChatMember",
         member: account.value.member,
       };
-      yield* receipts.insert(
-        {
-          actorId: owner.userId,
-          organizationId: owner.organizationId,
-          recipientId: owner.userId,
-          origin: {
-            stepKey: stepKeys.triggerPaused(trigger.id, since),
-          },
-          effect: {
-            _tag: "Notify",
-            subject,
-            who: owner.memberId,
-            template: "trigger_paused",
-            triggerId: trigger.id,
-            pauseReason: reason,
-          },
-          subject: refKey(subject),
-          target: subject,
-        },
-        new Date(yield* Clock.currentTimeMillis)
-      );
+      yield* notices
+        .send(
+          { organizationId: owner.organizationId, userId: owner.userId },
+          { stepKey: stepKeys.triggerPaused(trigger.id, since) },
+          Effect.succeed({
+            effect: {
+              _tag: "Notify" as const,
+              subject,
+              who: owner.memberId,
+              template: "trigger_paused" as const,
+              triggerId: trigger.id,
+              pauseReason: reason,
+            },
+            recipientId: owner.userId,
+            target: subject,
+          })
+        )
+        .pipe(
+          Effect.catchTag("BudgetExceeded", () =>
+            Effect.logWarning("trigger pause notice over budget")
+          )
+        );
     });
 
     return PauseNotices.of({

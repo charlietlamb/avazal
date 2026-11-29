@@ -25,7 +25,10 @@ export const AmbientLive = Layer.mergeAll(
 ).pipe(Layer.provideMerge(TriggerStoreLive));
 
 export const withTriggerDispatch = <A, E, R>(features: Layer.Layer<A, E, R>) =>
-  TriggerMatchesLive.pipe(Layer.provideMerge(features));
+  TriggerMatchesLive.pipe(
+    Layer.provide(AmbientNoticesServerLive),
+    Layer.provideMerge(features)
+  );
 
 const BrainLive = Layer.mergeAll(AmbientStateLive, AmbientEffectsLive).pipe(
   Layer.provideMerge(AmbientNoticesServerLive),

@@ -36,6 +36,7 @@ import {
 } from "../src/repositories/receipt-store";
 import { TriggerStore } from "../src/repositories/trigger-store";
 import { AmbientEffects } from "../src/services/ambient-effects";
+import { PauseNotices } from "../src/services/dispatch/trigger-pauses";
 import { NoticeDelivery } from "../src/services/notices/deliver-notice";
 import { AmbientNotices } from "../src/services/notices/notices";
 import {
@@ -522,6 +523,53 @@ it.live(EffectsTestLive, Math.max(60_000, propertyTimeout(400, BUDGET_RUNS)))(
             delivery.deliver({ _tag: "DeliverNotice", receiptId: receipt.id })
           );
           expect(slack.posted).toHaveLength(1);
+        })
+    );
+
+    it.effect("NT-19: a notice undone before its job runs sends no DM", () =>
+      Effect.gen(function* () {
+        const { send, maya } = yield* needsYou("nt-undone");
+        const receipt = yield* send;
+        yield* Effect.flatMap(AmbientEffects, (effects) =>
+          effects.undo(maya, receipt.id)
+        );
+        yield* deliverQueued;
+        expect(slack.posted).toEqual([]);
+      })
+    );
+
+    it.effect(
+      "NT-20: a trigger pause takes the one delivery path, once per pause, and DMs its owner",
+      () =>
+        Effect.gen(function* () {
+          const { owner } = yield* slackTeam("nt-pause");
+          const trigger = yield* triggerOf(owner);
+          const paused = {
+            owner,
+            trigger,
+            reason: "key_broken" as const,
+            since: new Date(),
+          };
+          const pauses = yield* PauseNotices;
+          yield* pauses.send(paused);
+          yield* pauses.send(paused);
+          expect(
+            new Set(
+              queue.enqueued.map(({ job }) =>
+                job._tag === "DeliverNotice" ? job.receiptId : job._tag
+              )
+            ).size
+          ).toBe(1);
+          yield* deliverQueued;
+          expect(
+            slack.posted.map(({ to, message }) => [
+              to.userExternalId,
+              message.text,
+            ])
+          ).toEqual([[x("U0OWNER"), "Support bugs paused"]]);
+          expect((yield* inbox(owner)).map(({ title }) => title)).toEqual([
+            "Support bugs paused",
+          ]);
         })
     );
 

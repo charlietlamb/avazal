@@ -49,6 +49,7 @@ import { ReceiptStoreLive } from "../../src/repositories/receipt-store";
 import { TriggerStoreLive } from "../../src/repositories/trigger-store";
 import { AmbientEffectsLive } from "../../src/services/ambient-effects";
 import { BrainLinksLive } from "../../src/services/brain-links";
+import { PauseNoticesLive } from "../../src/services/dispatch/trigger-pauses";
 import { NoticeDeliveryLive } from "../../src/services/notices/deliver-notice";
 import { NoticeBlocks } from "../../src/services/notices/notice-blocks";
 import { NoticeViewsLive } from "../../src/services/notices/notice-views";
@@ -175,7 +176,8 @@ const settledToNotices = Layer.effect(
 export const EffectsTestLive = Layer.mergeAll(
   AmbientEffectsLive,
   SentNoticesLive,
-  NoticeDeliveryLive
+  NoticeDeliveryLive,
+  PauseNoticesLive
 ).pipe(
   Layer.provideMerge(NoticeViewsLive),
   Layer.provideMerge(BrainLinksLive),
