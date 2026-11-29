@@ -29,7 +29,7 @@ import { heldBy } from "./membership";
 
 const MEMBER_SEARCH_LIMIT = 20;
 
-const NOT_PEOPLE = ["bot", "app", "system"] as const;
+export const NOT_PEOPLE = ["bot", "app", "system"] as const;
 
 const isNonPersonMember = (db: Db) =>
   db
