@@ -1,0 +1,40 @@
+bun test v1.3.14 (0d9b296a)
+
+apps/web/src/tasks/api/task-comments-read.test.ts:
+(pass) desktop comments read > a hanging read reaches server fallback after a finite deadline [38.37ms]
+(pass) desktop comments read > cancelling a hanging read never starts fallback [21.70ms]
+(pass) normalization comments read > a hanging read reaches server fallback after a finite deadline [15.30ms]
+(pass) normalization comments read > cancelling a hanging read never starts fallback [17.43ms]
+(pass) a hanging server fallback becomes an error instead of empty comments [17.99ms]
+147 |     ) => {
+148 |       calls.push(next ?? "first");
+149 |       return Promise.resolve(page);
+150 |     },
+151 |   };
+152 |   expect(await Effect.runPromise(readTaskComments(backend, key, itemId, cursor))).toEqual(page);
+                                                                                        ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "continuation": {
+-     "availableAt": 1970-01-01T00:01:00.000Z,
+-     "direction": "newer",
+-   },
+-   "hasMore": true,
++   "hasMore": false,
+    "members": [],
+    "messages": [],
+-   "nextCursor": "comments:7e315240-d8d3-4ed1-b6e6-dd714c64dba8",
++   "nextCursor": null,
+  }
+
+- Expected  - 6
++ Received  + 2
+
+      at <anonymous> (/tmp/hoplite/workspace/apps/web/src/tasks/api/task-comments-read.test.ts:152:83)
+(fail) opaque forward cursors resume only through the server and retain continuation metadata [0.74ms]
+
+ 5 pass
+ 1 fail
+ 10 expect() calls
+Ran 6 tests across 1 file. [351.00ms]
