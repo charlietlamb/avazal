@@ -46,7 +46,7 @@ const Support = Layer.mergeAll(
 const Repositories = Layer.mergeAll(
   RunStoreLive.pipe(Layer.provideMerge(RunWakeLive)),
   ConnectionsLive
-).pipe(Layer.provide(Support));
+).pipe(Layer.provideMerge(Support));
 
 export const AgentsTestLive = Layer.mergeAll(
   DeviceRunsLive,

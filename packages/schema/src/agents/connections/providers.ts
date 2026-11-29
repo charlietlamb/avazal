@@ -24,7 +24,10 @@ export const PROVIDERS: Readonly<Record<Provider, ProviderInfo>> = {
   },
   openai: {
     name: "OpenAI",
-    key: { prefixes: ["sk-"], help: "https://platform.openai.com/api-keys" },
+    key: {
+      prefixes: ["sk-proj-", "sk-"],
+      help: "https://platform.openai.com/api-keys",
+    },
   },
   cursor: {
     name: "Cursor",
