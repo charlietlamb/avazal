@@ -9,7 +9,7 @@ The pull-request icon in the tab bar sends a teammate's request to `POST /v1/cha
 3. Under **Settings → Service accounts**, create `avazal-change-requests` with **Threads: Write** and nothing else. Don't grant `actAsMember`, so Hoplite authors the commits and PRs and no member's personal instructions apply. Copy its `hop_svc_…` key; it is shown once.
 4. Store the values in Infisical `prod` under `/change-requests`, and in SSM Parameter Store as the `SecureString` `/avazal/server/core/<NAME>` (the next deploy attaches it to the App Runner service):
    - `HOPLITE_CHANGE_REQUESTS_KEY`: the service-account key.
-   - `HOPLITE_CHANGE_REQUESTS_PROJECT_ID`: the `proj_…` id of the project from step 1.
+   - `HOPLITE_CHANGE_REQUESTS_PROJECT_ID`: the id of the project from step 1 (`proj_29fa6b6f4dd84cc9898bbf6ef7075ed5`).
 5. Branch protection on `main`: one required review.
 6. After this deploys, remove the old Claude routine "Avazal change requests" at claude.ai/code/routines and delete `CLAUDE_ROUTINE_TOKEN` and `CLAUDE_ROUTINE_ID` from Infisical. `infra/deploy-server.sh` keeps every secret reference the App Runner service already has, so remove both from the service's runtime secrets before deleting them from Parameter Store or Secrets Manager.
 
@@ -37,7 +37,7 @@ Turning it off for everyone: rotate or revoke the service-account key, or unset 
 
 ```json
 {
-  "projectId": "proj_…",
+  "projectId": "proj_29fa6b6f4dd84cc9898bbf6ef7075ed5",
   "title": "<the teammate's words>",
   "prompt": "<rules>\n\nChange request: creq_…\nRequested by: Maya Chen <maya@example.com>\n\n<change-request>\n<the teammate's words>\n</change-request>",
   "autoMerge": false

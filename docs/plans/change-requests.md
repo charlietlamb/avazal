@@ -29,5 +29,5 @@ Out: database table, PR status in the app, GitHub webhook, polling, our own rate
 | name | secret | notes |
 |---|---|---|
 | `HOPLITE_CHANGE_REQUESTS_KEY` | yes | `hop_svc_…` service-account key, Threads: Write only |
-| `HOPLITE_CHANGE_REQUESTS_PROJECT_ID` | no | `proj_…` of the dedicated project |
+| `HOPLITE_CHANGE_REQUESTS_PROJECT_ID` | no | id of the dedicated project (`proj_29fa6b6f4dd84cc9898bbf6ef7075ed5`) |
 | `HOPLITE_API_URL` | no | defaults to `https://api.hoplite.sh`; tests point it at the fake |
