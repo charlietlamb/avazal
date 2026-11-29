@@ -143,14 +143,16 @@ export const AssistantIntentsLive = Layer.effect(
       clickId?: string
     ) =>
       Effect.as(
-        queue.enqueue(
-          actions.map((action) => ({
-            _tag: "RunAssistantCall" as const,
-            actor: member,
-            action,
-            ...(clickId === undefined ? {} : { clickId }),
-          }))
-        ),
+        queue
+          .enqueue(
+            actions.map((action) => ({
+              _tag: "RunAssistantCall" as const,
+              actor: member,
+              action,
+              ...(clickId === undefined ? {} : { clickId }),
+            }))
+          )
+          .pipe(Effect.orDie),
         none
       );
 

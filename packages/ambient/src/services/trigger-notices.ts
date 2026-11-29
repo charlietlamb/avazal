@@ -101,7 +101,8 @@ export const TriggerNoticesLive = Layer.effect(
         .pipe(
           Effect.catchTag("BudgetExceeded", () =>
             Effect.logWarning("trigger notice over budget")
-          )
+          ),
+          Effect.orDie
         );
     });
 

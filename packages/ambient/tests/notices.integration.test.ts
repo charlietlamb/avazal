@@ -23,6 +23,7 @@ import {
 } from "@avazal/testing/property/runs";
 import { and, eq } from "drizzle-orm";
 import {
+  Cause,
   Duration,
   Effect,
   Exit,
@@ -210,7 +211,10 @@ it.live(EffectsTestLive, Math.max(60_000, propertyTimeout(400, BUDGET_RUNS)))(
         Effect.gen(function* () {
           const { send } = yield* needsYou("nt-crash-enqueue");
           queue.crashNext = true;
-          expect(Exit.isFailure(yield* Effect.exit(send))).toBe(true);
+          const crashed = yield* Effect.exit(send);
+          expect(Exit.isFailure(crashed) && Cause.isDie(crashed.cause)).toBe(
+            true
+          );
           expect(queue.enqueued).toEqual([]);
           const healed = yield* send;
           expect(queue.enqueued.map(({ id }) => id)).toEqual([healed.id]);

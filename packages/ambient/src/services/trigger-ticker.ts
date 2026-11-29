@@ -1,5 +1,4 @@
 import { Billing } from "@avazal/billing/ports/billing";
-import { type Envelope, JobQueue } from "@avazal/jobs";
 import { nextSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
 import {
   Array as Arr,
@@ -13,16 +12,16 @@ import {
   Metric,
   Option,
   Order,
-  Schema,
   Stream,
 } from "effect";
-import { AmbientJob, ambientGroupOf, type FireTrigger } from "../domain/jobs";
+import type { FireTrigger } from "../domain/jobs";
 import {
   CATCH_UP_WINDOW,
   scheduleZone,
   sendAt,
   slotDecision,
 } from "../domain/triggers/schedule";
+import { AmbientQueue } from "../ports/ambient-queue";
 import {
   type DueSlot,
   type SlotAdvance,
@@ -36,8 +35,6 @@ const TriggerTickBudget = Config.duration("TRIGGER_TICK_BUDGET").pipe(
 );
 
 export const skippedSlots = Metric.counter("schedule_slot_skipped");
-
-const encodeBody = Schema.encodeSync(Schema.parseJson(AmbientJob));
 
 export interface TriggerTickerShape {
   readonly tick: Effect.Effect<number>;
@@ -61,20 +58,11 @@ interface Planned {
   readonly fire: boolean;
 }
 
-const slotDeduplicationId = (due: DueSlot) => `${due.id}:${due.slot.getTime()}`;
-
-const envelopeOf = (due: DueSlot): Envelope => {
-  const job: FireTrigger = {
-    _tag: "FireTrigger",
-    triggerId: due.id,
-    fired: { _tag: "Due", slot: due.slot },
-  };
-  return {
-    body: encodeBody(job),
-    groupId: ambientGroupOf(job),
-    deduplicationId: slotDeduplicationId(due),
-  };
-};
+const fireOf = (due: DueSlot): FireTrigger => ({
+  _tag: "FireTrigger",
+  triggerId: due.id,
+  fired: { _tag: "Due", slot: due.slot },
+});
 
 interface Batch {
   readonly at: number;
@@ -130,7 +118,7 @@ export const TriggerTickerLive = Layer.effect(
   TriggerTicker,
   Effect.gen(function* () {
     const store = yield* TriggerStore;
-    const queue = yield* JobQueue;
+    const queue = yield* AmbientQueue;
     const billing = yield* Billing;
     const budget = yield* TriggerTickBudget;
 
@@ -161,9 +149,7 @@ export const TriggerTickerLive = Layer.effect(
 
     const send = ({ at, fires }: Batch) =>
       waitUntil(at).pipe(
-        Effect.zipRight(
-          queue.sendBatch(fires.map(({ due }) => envelopeOf(due)))
-        ),
+        Effect.zipRight(queue.enqueue(fires.map(({ due }) => fireOf(due)))),
         Effect.zipRight(store.advance(fires.map(({ advance }) => advance))),
         Effect.as(fires.length)
       );
