@@ -77,12 +77,19 @@ test("a signal switch and a verb emoji save and survive a reload", async ({
   ).toBeChecked();
 });
 
-test("a signal can't take an emoji a verb already uses", async ({ page }) => {
+test("a signal can't take an emoji a verb or another signal already uses", async ({
+  page,
+}) => {
   await page.goto("/settings/slack");
   const before = await saved(page);
   await pickEmoji(page, "Claimed emoji", "eyes");
   await expect(
     page.getByText(":eyes: is already Claim. Pick another.")
+  ).toBeVisible();
+  await page.getByRole("textbox", { name: "Search emoji" }).fill("rocket");
+  await page.getByRole("button", { name: ":rocket:" }).first().click();
+  await expect(
+    page.getByText(":rocket: is already Shipped. Pick another.")
   ).toBeVisible();
   await page.keyboard.press("Escape");
   expect((await saved(page)).reactionSignals.claimed.emoji).toBe(
