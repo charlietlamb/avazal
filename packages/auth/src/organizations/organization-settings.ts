@@ -1,6 +1,7 @@
 import { Database } from "@avazal/db/client";
 import { member, organization, user } from "@avazal/db/schema";
 import { isUniqueViolation } from "@avazal/db/unique-violation";
+import { NotPermitted } from "@avazal/schema/access/errors";
 import {
   parseOrganizationRole,
   permits,
@@ -14,15 +15,10 @@ import {
 } from "@avazal/schema/organization";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, ne } from "drizzle-orm";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import { brandColumns } from "./brand-profile";
 import { joinableDomain } from "./email-domain";
 import { OrganizationBrand } from "./organization-brand";
-
-export class NotPermitted extends Schema.TaggedError<NotPermitted>()(
-  "NotPermitted",
-  {}
-) {}
 
 export interface OrganizationSettingsShape {
   readonly get: (session: Session) => Effect.Effect<Settings>;
