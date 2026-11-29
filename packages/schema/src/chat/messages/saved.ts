@@ -6,6 +6,7 @@ import {
   DEFAULT_REACTION_TRIGGERS,
   ReactionTriggers,
   reactionsDisjoint,
+  verbsDistinct,
 } from "../../assistant/reactions";
 import { Member } from "../chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
@@ -198,11 +199,18 @@ const fields = {
 const reactionsApart = (prefs: {
   readonly reactionSignals?: ReactionSignals;
   readonly reactionTriggers?: ReactionTriggers;
-}) =>
-  prefs.reactionSignals === undefined ||
-  prefs.reactionTriggers === undefined ||
-  reactionsDisjoint(prefs.reactionSignals, prefs.reactionTriggers) ||
-  "A signal emoji can't also be a reaction trigger.";
+}) => {
+  const { reactionSignals: signals, reactionTriggers: triggers } = prefs;
+  if (triggers !== undefined && !verbsDistinct(triggers)) {
+    return "Each reaction trigger needs its own emoji.";
+  }
+  return (
+    signals === undefined ||
+    triggers === undefined ||
+    reactionsDisjoint(signals, triggers) ||
+    "A signal emoji can't also be a reaction trigger."
+  );
+};
 
 export const ChatPreferences = Schema.Struct({
   desktopNotifications: Schema.optionalWith(fields.desktopNotifications, {

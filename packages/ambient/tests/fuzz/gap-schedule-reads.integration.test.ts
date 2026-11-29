@@ -152,27 +152,30 @@ liveScope(ScheduleReadsLive, 90_000)(
         })
     );
 
-    it.failing("RD-10 a schedule whose reads names a private channel its owner isn't in is refused on create and on update, and nothing is stored", () =>
-      Effect.gen(function* () {
-        const { conversationNamed, owner, readingOn } =
-          yield* world("gap-rd10-hidden");
-        const triggers = yield* Triggers;
-        const hidden = readingOn(conversationNamed("triage"));
-        const created = yield* Effect.either(triggers.create(owner, hidden));
-        expect(created._tag).toBe("Left");
-        expect(yield* triggers.list(owner)).toEqual([]);
+    it.effect(
+      "RD-10 a schedule whose reads names a private channel its owner isn't in is refused on create and on update, and nothing is stored",
+      () =>
+        Effect.gen(function* () {
+          const { conversationNamed, owner, readingOn } =
+            yield* world("gap-rd10-hidden");
+          const triggers = yield* Triggers;
+          const hidden = readingOn(conversationNamed("triage"));
+          const created = yield* Effect.either(triggers.create(owner, hidden));
+          expect(created._tag).toBe("Left");
+          expect(yield* triggers.list(owner)).toEqual([]);
 
-        const saved = yield* triggers.create(
-          owner,
-          readingOn(conversationNamed("tasks"))
-        );
-        const updated = yield* Effect.either(
-          triggers.update(owner, saved.id, hidden)
-        );
-        expect(updated._tag).toBe("Left");
-        expect((yield* triggers.get(owner, saved.id)).when).toMatchObject({
-          reads: [conversationNamed("tasks")],
-        });
-      }));
+          const saved = yield* triggers.create(
+            owner,
+            readingOn(conversationNamed("tasks"))
+          );
+          const updated = yield* Effect.either(
+            triggers.update(owner, saved.id, hidden)
+          );
+          expect(updated._tag).toBe("Left");
+          expect((yield* triggers.get(owner, saved.id)).when).toMatchObject({
+            reads: [conversationNamed("tasks")],
+          });
+        })
+    );
   }
 );

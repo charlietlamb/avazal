@@ -827,6 +827,13 @@
       "when": 1795982985137,
       "tag": "0117_access_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1795983082664,
+      "tag": "0118_link_chat_grants",
+      "breakpoints": true
     }
   ]
 }
