@@ -213,6 +213,7 @@
       "name": "@avazal/ai",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/agents": "workspace:*",
         "@avazal/ambient": "workspace:*",
         "@avazal/auth": "workspace:*",
         "@avazal/billing": "workspace:*",
@@ -233,7 +234,6 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@avazal/agents": "workspace:*",
         "@avazal/calendar": "workspace:*",
         "@avazal/fakes": "workspace:*",
         "@avazal/gmail": "workspace:*",

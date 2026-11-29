@@ -44,7 +44,7 @@ const call: SessionCall<ChatWriteError> = (method, params) =>
   });
 
 describe("red team BD-014: a large Slack list loads every item", () => {
-  test.failing("a list with 1,100 open items returns all 1,100", async () => {
+  test("a list with 1,100 open items returns all 1,100", async () => {
     const { items } = await Effect.runPromise(
       makeListReads(call, newListSchemas()).listContent(list)
     );

@@ -87,15 +87,11 @@ const encodeJob = Schema.encodeSync(Schema.parseJson(AmbientJob));
 
 const envelopeOf =
   (at: number) =>
-  (job: AmbientJob): Envelope => {
-    const { id, delaySeconds } = ambientDedupOf(job, at, dedupHash);
-    return {
-      body: encodeJob(job),
-      groupId: ambientGroupOf(job),
-      deduplicationId: id,
-      ...(delaySeconds === undefined ? {} : { delaySeconds }),
-    };
-  };
+  (job: AmbientJob): Envelope => ({
+    body: encodeJob(job),
+    groupId: ambientGroupOf(job),
+    deduplicationId: ambientDedupOf(job, at, dedupHash).id,
+  });
 
 const FakeQueue = Layer.succeed(
   AmbientQueue,

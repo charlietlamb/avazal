@@ -6,13 +6,26 @@ import { RequestAccessForm } from "@/components/auth/request-access/request-acce
 import { RequestAccessStatus } from "@/components/auth/request-access/request-access-status";
 import { requestStage } from "@/components/auth/request-access/request-stage";
 
-export function RequestAccessPanel({ email }: { readonly email: string }) {
+export function RequestAccessPanel({
+  description,
+  email,
+  source,
+}: {
+  readonly description?: string;
+  readonly email: string;
+  readonly source?: string;
+}) {
   const query = useQuery(myAccessRequestQuery());
   const [editing, setEditing] = useState(false);
   if (query.isPending) {
     return (
       <div aria-hidden className="invisible flex w-full justify-center" inert>
-        <RequestAccessForm email={email} onSent={() => undefined} />
+        <RequestAccessForm
+          description={description}
+          email={email}
+          onSent={() => undefined}
+          source={source}
+        />
       </div>
     );
   }
@@ -21,8 +34,10 @@ export function RequestAccessPanel({ email }: { readonly email: string }) {
   if (stage === "form") {
     return (
       <RequestAccessForm
+        description={description}
         email={editing ? "" : email}
         onSent={() => setEditing(false)}
+        source={source}
       />
     );
   }

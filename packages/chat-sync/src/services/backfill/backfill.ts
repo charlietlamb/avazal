@@ -11,6 +11,7 @@ import { ChatJobs } from "../chat-jobs";
 import { ProviderAccess, type SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
 import { SyncStore } from "../sync-store";
+import { taskSnapshots } from "../tasks/task-snapshots";
 import { BackfillStore } from "./backfill-store";
 
 export const NEWEST_PAGE = 100;
@@ -72,6 +73,7 @@ export const BackfillLive = Layer.effect(
     const chatStore = yield* ChatStore;
     const jobs = yield* ChatJobs;
     const members = yield* MemberResolve;
+    const tasks = yield* taskSnapshots;
 
     const step = (
       workspaceId: ChatWorkspaceId,
@@ -115,6 +117,7 @@ export const BackfillLive = Layer.effect(
           const fetched = page.value;
           yield* chatStore.apply(workspaceId, fetched.changes);
           yield* members.afterApply(workspaceId, fetched.changes);
+          yield* tasks.seen(workspaceId, fetched.changes);
           yield* backfills.record({
             conversation,
             next: fetched.next,

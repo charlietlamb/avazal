@@ -78,6 +78,7 @@ export const ingestFollowUps = Effect.gen(function* () {
         if (Option.isSome(page)) {
           yield* chatStore.apply(workspace.id, page.value.changes);
           yield* members.afterApply(workspace.id, page.value.changes);
+          yield* tasks.seen(workspace.id, page.value.changes);
           return true;
         }
       }

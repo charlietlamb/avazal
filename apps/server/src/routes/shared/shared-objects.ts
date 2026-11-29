@@ -2,6 +2,7 @@ import {
   makeSharedPlaces,
   type SharedPlace,
 } from "@avazal/access/repositories/shared-places";
+import { ChatJobs } from "@avazal/chat-sync/services/chat-jobs";
 import { type ExternalId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
 import {
@@ -32,7 +33,13 @@ export interface SharedObjectsShape {
     visitor: SharedVisitor,
     id: string
   ) => Effect.Effect<SharedObject | SharedCard>;
-  readonly syncedTasks: (reach: SharedReach) => Effect.Effect<TaskSource>;
+  readonly snapshot: (reach: SharedReach) => Effect.Effect<void>;
+  readonly syncedTasks: (reach: SharedReach) => Effect.Effect<SyncedTasks>;
+}
+
+interface SyncedTasks {
+  readonly source: TaskSource;
+  readonly syncedAt: Option.Option<Date>;
 }
 
 export class SharedObjects extends Context.Tag("@avazal/server/SharedObjects")<
@@ -77,6 +84,7 @@ export const SharedObjectsLive = Layer.effect(
   SharedObjects,
   Effect.gen(function* () {
     const places = yield* makeSharedPlaces;
+    const jobs = yield* ChatJobs;
 
     const titleOf = (target: SharedTarget, place: SharedPlace) =>
       target._tag === "List"
@@ -153,10 +161,29 @@ export const SharedObjectsLive = Layer.effect(
 
     const syncedTasks: SharedObjectsShape["syncedTasks"] = (found) =>
       places.syncedRows(found.place).pipe(
-        Effect.map(({ rows, members }) => syncedList(found, rows, members)),
+        Effect.map(({ rows, members, syncedAt }) => ({
+          source: syncedList(found, rows, members),
+          syncedAt,
+        })),
         Effect.withSpan("SharedObjects.syncedTasks")
       );
 
-    return SharedObjects.of({ resolve, reach, syncedTasks });
+    const snapshot: SharedObjectsShape["snapshot"] = (found) =>
+      jobs
+        .enqueue({
+          _tag: "ChatSnapshotList",
+          workspaceId: found.place.workspaceId,
+          fileId: found.place.fileId,
+        })
+        .pipe(
+          Effect.catchTag("Transient", (error) =>
+            Effect.logWarning("list snapshot not enqueued").pipe(
+              Effect.annotateLogs({ reason: error.reason })
+            )
+          ),
+          Effect.withSpan("SharedObjects.snapshot")
+        );
+
+    return SharedObjects.of({ resolve, reach, snapshot, syncedTasks });
   })
 );
