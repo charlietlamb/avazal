@@ -71,7 +71,8 @@ const contentOf = (
 export function useTasksTab(
   conversation: Conversation,
   fileId: ExternalId,
-  width: number
+  width: number,
+  pinned: ExternalId | null = null
 ) {
   const backend = useSurfacesBackend();
   const { capabilities, me, members, now, workspaceId } = useChatDirectory();
@@ -83,7 +84,7 @@ export function useTasksTab(
   const [ui, setUi] = useState(INITIAL_UI);
   const patchUi = (patch: Partial<TabUi>) =>
     setUi((current) => ({ ...current, ...patch }));
-  const { follow, paneOf, select, selected } = useTaskSelection(fileId);
+  const { follow, paneOf, select, selected } = useTaskSelection(fileId, pinned);
 
   const source = tasks.data ?? placeholderSource(conversation, fileId);
   const viewTab = useViewTab({
