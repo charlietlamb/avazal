@@ -9,6 +9,7 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Context, Effect, Either, Layer, Option } from "effect";
 import type { Admitted } from "../../domain/triggers/admit";
 import { scheduleZone } from "../../domain/triggers/schedule";
+import { AmbientQueue } from "../../ports/ambient-queue";
 import {
   type StoredTrigger,
   TriggerStore,
@@ -125,7 +126,7 @@ export const TriggerDispatchLive = Layer.effect(
           Effect.asVoid,
           Effect.catchTags({
             DailyRunLimit: () => Effect.void,
-            CredentialNotFound: () => Effect.void,
+            ConnectionNotFound: () => Effect.void,
             RunOverlap: () =>
               Effect.logInfo("trigger run overlaps a run in progress"),
             AgentRejected: (error) =>
@@ -155,22 +156,32 @@ export const TriggerDispatchLive = Layer.effect(
   })
 );
 
-export const TriggerMatchesDispatch = Layer.effect(
+export const TriggerMatchesQueued = Layer.effect(
   TriggerMatches,
-  Effect.map(TriggerDispatch, (dispatch) =>
+  Effect.map(AmbientQueue, (queue) =>
     TriggerMatches.of({
       onMatch: ({ trigger, ...matched }) =>
-        dispatch.fire(trigger.id, { _tag: "Matched", ...matched }),
+        Effect.orDie(
+          queue.enqueue([
+            {
+              _tag: "FireTrigger",
+              triggerId: trigger.id,
+              fired: { _tag: "Matched", ...matched },
+            },
+          ])
+        ),
     })
   )
-).pipe(
-  Layer.provideMerge(TriggerDispatchLive),
+);
+
+export const TriggerDispatchRuns = TriggerDispatchLive.pipe(
   Layer.provide(TriggerRunsLive),
   Layer.provide(TriggerPausesLive)
 );
 
-export const TriggerMatchesLive = TriggerMatchesDispatch.pipe(
-  Layer.provide(TriggerNoticesLive)
+export const TriggerMatchesLive = Layer.merge(
+  TriggerMatchesQueued,
+  TriggerDispatchRuns.pipe(Layer.provide(TriggerNoticesLive))
 );
 
 export const TriggerTryStored = TriggerTryLive.pipe(

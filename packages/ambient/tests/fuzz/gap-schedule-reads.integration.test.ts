@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { Connections } from "@avazal/agents/repositories/connections";
 import type { ChatChange } from "@avazal/chat/domain/changes";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { Database } from "@avazal/db/client";
@@ -115,15 +115,19 @@ const world = (slug: string) =>
       ...privateRoom("tasks", [OWNER, MAYA]),
       ...privateRoom("triage", [MAYA]),
     ]);
-    const key = yield* Effect.flatMap(HarnessKeys, (keys) =>
-      keys.connect(owner, { key: "fake_secret_value_123", shared: true })
+    const key = yield* Effect.flatMap(Connections, (keys) =>
+      keys.connect(owner, {
+        _tag: "PasteKey",
+        key: "fake_secret_value_123",
+        shared: true,
+      })
     );
     const conversationNamed = yield* conversationIds(workspaceId);
     const readingOn = (...reads: ConversationId[]): TriggerDraft => ({
       name: "Morning digest",
       scope: "team",
       when: { _tag: "Schedule", days: ["monday"], at: "09:00", reads },
-      agent: { _tag: "Connected", credentialId: key.id, targetId: "demo" },
+      agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
       prompt: "Summarise the day.",
     });
     return { conversationNamed, owner, readingOn };
@@ -148,27 +152,30 @@ liveScope(ScheduleReadsLive, 90_000)(
         })
     );
 
-    it.failing("RD-10 a schedule whose reads names a private channel its owner isn't in is refused on create and on update, and nothing is stored", () =>
-      Effect.gen(function* () {
-        const { conversationNamed, owner, readingOn } =
-          yield* world("gap-rd10-hidden");
-        const triggers = yield* Triggers;
-        const hidden = readingOn(conversationNamed("triage"));
-        const created = yield* Effect.either(triggers.create(owner, hidden));
-        expect(created._tag).toBe("Left");
-        expect(yield* triggers.list(owner)).toEqual([]);
+    it.effect(
+      "RD-10 a schedule whose reads names a private channel its owner isn't in is refused on create and on update, and nothing is stored",
+      () =>
+        Effect.gen(function* () {
+          const { conversationNamed, owner, readingOn } =
+            yield* world("gap-rd10-hidden");
+          const triggers = yield* Triggers;
+          const hidden = readingOn(conversationNamed("triage"));
+          const created = yield* Effect.either(triggers.create(owner, hidden));
+          expect(created._tag).toBe("Left");
+          expect(yield* triggers.list(owner)).toEqual([]);
 
-        const saved = yield* triggers.create(
-          owner,
-          readingOn(conversationNamed("tasks"))
-        );
-        const updated = yield* Effect.either(
-          triggers.update(owner, saved.id, hidden)
-        );
-        expect(updated._tag).toBe("Left");
-        expect((yield* triggers.get(owner, saved.id)).when).toMatchObject({
-          reads: [conversationNamed("tasks")],
-        });
-      }));
+          const saved = yield* triggers.create(
+            owner,
+            readingOn(conversationNamed("tasks"))
+          );
+          const updated = yield* Effect.either(
+            triggers.update(owner, saved.id, hidden)
+          );
+          expect(updated._tag).toBe("Left");
+          expect((yield* triggers.get(owner, saved.id)).when).toMatchObject({
+            reads: [conversationNamed("tasks")],
+          });
+        })
+    );
   }
 );

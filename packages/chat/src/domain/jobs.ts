@@ -71,6 +71,7 @@ export const ChatJob = Schema.Union(
       Schema.TaggedStruct("Account", { accountId: ChatAccountId })
     ),
   }),
+  Schema.TaggedStruct("ChatBotInspect", { authAccountId: Schema.String }),
   Schema.TaggedStruct("ChatSweep", {})
 );
 export type ChatJob = typeof ChatJob.Type;
@@ -87,6 +88,8 @@ export const chatGroupOf = (job: ChatJob) => {
         : `chat:${job.target.accountId}`;
     case "ChatSweep":
       return CHAT_SCHEDULE_GROUP;
+    case "ChatBotInspect":
+      return `chat:bot:${job.authAccountId}`;
     case "ChatBackfill":
       return `chat:${job.workspaceId}:search`;
     case "ChatFetchReplies":

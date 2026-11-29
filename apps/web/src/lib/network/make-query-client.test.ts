@@ -46,6 +46,31 @@ const failMutation = (
     .catch(() => undefined);
 
 describe("makeQueryClient", () => {
+  test("a refetch keeps unchanged objects with Dates, and replaces changed ones", async () => {
+    const { client } = clientWith([]);
+    const page = (edited: string | null) => [
+      { id: "1", sentAt: new Date("2026-11-29T12:00:00Z"), editedAt: null },
+      {
+        id: "2",
+        sentAt: new Date("2026-11-29T12:01:00Z"),
+        editedAt: edited === null ? null : new Date(edited),
+      },
+    ];
+    const fetchPage = async (edited: string | null) => {
+      await client.fetchQuery({
+        queryKey: ["messages"],
+        queryFn: () => Promise.resolve(page(edited)),
+        staleTime: 0,
+      });
+      return client.getQueryData<ReturnType<typeof page>>(["messages"]) ?? [];
+    };
+    const [first, second] = await fetchPage(null);
+    const [kept, changed] = await fetchPage("2026-11-29T12:05:00Z");
+    expect(kept).toBe(first);
+    expect(changed).not.toBe(second);
+    expect(changed?.sentAt).toBe(second?.sentAt);
+  });
+
   test("a NotFound a rule claims shows no toast", async () => {
     const claimed: QueryKey[] = [];
     const { client, toasts } = clientWith([

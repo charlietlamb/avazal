@@ -13,7 +13,7 @@
     "./transport/wire": "./src/transport/wire.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "perf": "bun scripts/perf/quota.ts",
     "probe": "bun --env-file=../../.env --env-file=../../.env.local run scripts/probe.ts"

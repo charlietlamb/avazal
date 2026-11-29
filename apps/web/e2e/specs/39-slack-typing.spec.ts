@@ -10,8 +10,8 @@ import {
 } from "../slack";
 
 const CHANNEL_NOT_JOINED = "C0NOTJOINED";
-const BOB_TYPING = /^Bob.* is typing…$/;
-const ANYONE_TYPING = /is typing…$/;
+const BOB_TYPING = /^Bob is typing$/;
+const ANYONE_TYPING = /is typing$/;
 const SHOWS_WITHIN_MS = 5000;
 const OPEN_ATTEMPT_MS = 10_000;
 const QUIET_MS = 1500;
@@ -84,7 +84,7 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
-test("someone typing in Slack shows under the composer without moving it, then fades out", async ({
+test("someone typing in Slack shows above the composer without moving it, then fades out", async ({
   page,
 }) => {
   await openGeneral(page);

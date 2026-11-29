@@ -64,7 +64,7 @@ describe("resolveAgent", () => {
   const credential = (word: string | undefined) =>
     Either.getOrUndefined(
       Either.map(resolveAgent(word, keys), (agent) =>
-        agent._tag === "Avazal" ? "Avazal" : agent.credentialId
+        agent._tag === "Avazal" ? "Avazal" : agent.connectionId
       )
     );
 

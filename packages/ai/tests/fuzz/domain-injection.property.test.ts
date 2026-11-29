@@ -103,7 +103,7 @@ describe("fuzz: tracking reply check in a shared channel", () => {
     );
   });
 
-  test.failing("LK-09: an upper-case scheme or host is still an internal link", () => {
+  test("LK-09: an upper-case scheme or host is still an internal link", () => {
     assertProperty(
       FastCheck.property(internalUrl, (url) => {
         const loud = url.startsWith("http") ? url.toUpperCase() : url;
@@ -114,7 +114,7 @@ describe("fuzz: tracking reply check in a shared channel", () => {
     );
   });
 
-  test.failing("LK-09: a fully-qualified host with a trailing dot is still an internal link", () => {
+  test("LK-09: a fully-qualified host with a trailing dot is still an internal link", () => {
     assertProperty(
       FastCheck.property(
         FastCheck.constantFrom(
@@ -366,7 +366,7 @@ describe("fuzz: a forged post route never survives words that did not ask for on
     );
   });
 
-  test.failing("LK-11: a request that only mentions a blog post or a post-mortem does not ask to post", () => {
+  test("LK-11: a request that only mentions a blog post or a post-mortem does not ask to post", () => {
     for (const text of [
       "summarise each blog post for me",
       "when a post-mortem lands, summarise it",
@@ -431,7 +431,7 @@ describe("fuzz: describer input size", () => {
     expect(Either.isLeft(decode({ text: "a".repeat(1001) }))).toBe(true);
   });
 
-  test.failing("UX-05: the describer itself refuses a 10,000-character request without calling the model", async () => {
+  test("UX-05: the describer itself refuses a 10,000-character request without calling the model", async () => {
     const harness = makeHarness();
     await harness.describe("x".repeat(10_000));
     expect(harness.scripted.objectRequests()).toHaveLength(0);

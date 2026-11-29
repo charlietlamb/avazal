@@ -1,4 +1,4 @@
-import { KEY_HARNESS_NAMES } from "@avazal/schema/agents/runs/catalog";
+import { KEY_AGENT_NAMES } from "@avazal/schema/agents/runs/routes";
 import type { FeatureSwitches } from "@/workspace-features/use-workspace-features";
 
 const SETTINGS_GROUPS = [
@@ -97,7 +97,7 @@ const SETTINGS_GROUPS = [
       {
         id: "coding-agents",
         label: "Coding agents",
-        command: `Connect ${KEY_HARNESS_NAMES}`,
+        command: `Connect ${KEY_AGENT_NAMES}`,
         to: "/settings/coding-agents",
       },
       {

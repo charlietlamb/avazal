@@ -2,9 +2,13 @@ import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { chatFile, chatTaskRow } from "@avazal/db/schema";
 import type { ChatFeedEvent } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import { and, eq, notInArray } from "drizzle-orm";
-import { Effect } from "effect";
-import type { TaskRow } from "../../domain/tasks/task-changes";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { Array as Arr, Effect } from "effect";
+import {
+  type TaskRow,
+  type TaskRowsChange,
+  taskRowsDiff,
+} from "../../domain/tasks/task-changes";
 import { appendChatEvents, type WorkspaceScope } from "../chat-events";
 import { keyed } from "../db/keyed";
 import type { Db } from "../db/tx";
@@ -23,6 +27,7 @@ export interface TaskTitle {
 }
 
 const FALLBACK_LIST_TITLE = "a list";
+const CHUNK = 1000;
 
 const inFile = (scope: WorkspaceScope, fileId: string) =>
   and(
@@ -60,14 +65,15 @@ export const replaceTaskRows = (
   sealed: typeof SealedTables.Service,
   scope: WorkspaceScope,
   fileId: string,
-  rows: readonly TaskRow[],
+  change: TaskRowsChange,
   events: readonly ChatFeedEvent[],
   now: Date
 ): Effect.Effect<void> =>
   Effect.gen(function* () {
+    const { removed, written } = taskRowsDiff(change);
     const sealedRows = yield* sealed.seal(
       TaskRows,
-      rows.map((row) => ({
+      written.map((row) => ({
         workspaceId: scope.workspaceId,
         fileId,
         itemId: row.itemId,
@@ -83,28 +89,32 @@ export const replaceTaskRows = (
     );
     yield* Effect.promise(() =>
       db.transaction(async (tx) => {
-        await tx
-          .delete(chatTaskRow)
-          .where(
-            and(
-              inFile(scope, fileId),
-              notInArray(
-                chatTaskRow.itemId,
-                rows.length === 0 ? [""] : rows.map((row) => row.itemId)
-              )
-            )
-          );
-        for (const row of sealedRows) {
+        for (const chunk of Arr.chunksOf(removed, CHUNK)) {
+          await tx
+            .delete(chatTaskRow)
+            .where(
+              and(inFile(scope, fileId), inArray(chatTaskRow.itemId, chunk))
+            );
+        }
+        for (const chunk of Arr.chunksOf(sealedRows, CHUNK)) {
           await tx
             .insert(chatTaskRow)
-            .values(row)
+            .values(chunk)
             .onConflictDoUpdate({
               target: [
                 chatTaskRow.workspaceId,
                 chatTaskRow.fileId,
                 chatTaskRow.itemId,
               ],
-              set: row,
+              set: {
+                title: sql`excluded.title`,
+                assigneeIds: sql`excluded.assignee_ids`,
+                creatorId: sql`excluded.creator_id`,
+                status: sql`excluded.status`,
+                done: sql`excluded.done`,
+                commentCount: sql`excluded.comment_count`,
+                updatedAt: sql`excluded.updated_at`,
+              },
             });
         }
         await tx

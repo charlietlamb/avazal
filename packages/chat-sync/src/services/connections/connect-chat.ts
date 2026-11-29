@@ -87,6 +87,9 @@ export const ConnectChatLive = Layer.effect(
         if (!linked) {
           return yield* new ChatConnectAccountMismatch();
         }
+        yield* jobs
+          .enqueue({ _tag: "ChatBotInspect", authAccountId: account.id })
+          .pipe(Effect.ignoreLogged);
       });
 
     const onLinked = (

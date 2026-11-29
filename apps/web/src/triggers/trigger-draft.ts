@@ -64,22 +64,22 @@ const withoutPrivatePlaces = (condition: Filter): readonly Filter[] => {
 
 const sharedPick = (
   agent: AgentPick | null,
-  sharedCredentialIds: readonly string[]
+  sharedConnectionIds: readonly string[]
 ) =>
-  agent !== null && sharedCredentialIds.includes(agent.credentialId)
+  agent !== null && sharedConnectionIds.includes(agent.connectionId)
     ? agent
     : null;
 
 export const withScope = (
   values: TriggerValues,
   scope: TriggerScope,
-  sharedCredentialIds: readonly string[]
+  sharedConnectionIds: readonly string[]
 ): TriggerValues =>
   scope === "personal"
     ? { ...values, scope }
     : {
         ...values,
-        agent: sharedPick(values.agent, sharedCredentialIds),
+        agent: sharedPick(values.agent, sharedConnectionIds),
         conditions: values.conditions.flatMap(withoutPrivatePlaces),
         scope,
       };

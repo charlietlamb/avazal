@@ -1,19 +1,20 @@
 import type {
   AgentRejected,
-  CredentialNotFound,
+  ConnectionNotFound,
 } from "@avazal/schema/agents/runs/errors";
 import type { Captain } from "@avazal/schema/agents/runs/harness";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Member } from "@avazal/schema/principal";
 import { Context, Effect, Layer } from "effect";
-import { HarnessKeys, rejected } from "../repositories/harness-keys";
+import { rejected } from "../harness/harness-error";
+import { Connections } from "../repositories/connections";
 
 export interface RunCaptainsShape {
   readonly list: (
     member: Member,
-    credentialId: AgentCredentialId,
+    connectionId: AgentConnectionId,
     targetId: string
-  ) => Effect.Effect<readonly Captain[], CredentialNotFound | AgentRejected>;
+  ) => Effect.Effect<readonly Captain[], ConnectionNotFound | AgentRejected>;
 }
 
 export class RunCaptains extends Context.Tag("@avazal/agents/RunCaptains")<
@@ -23,14 +24,14 @@ export class RunCaptains extends Context.Tag("@avazal/agents/RunCaptains")<
 
 export const RunCaptainsLive = Layer.effect(
   RunCaptains,
-  Effect.map(HarnessKeys, (keys) =>
+  Effect.map(Connections, (connections) =>
     RunCaptains.of({
       list: Effect.fn("RunCaptains.list")(function* (
         member: Member,
-        credentialId: AgentCredentialId,
+        connectionId: AgentConnectionId,
         targetId: string
       ) {
-        const { client } = yield* keys.usable(member, credentialId);
+        const { client } = yield* connections.resolve(member, connectionId);
         if (client.captains === undefined) {
           return [];
         }

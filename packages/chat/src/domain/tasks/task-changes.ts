@@ -50,6 +50,33 @@ export const taskRowOf = (
 const sameList = (left: readonly string[], right: readonly string[]) =>
   left.length === right.length && left.every((id, i) => id === right[i]);
 
+const sameTaskRow = (left: TaskRow, right: TaskRow) =>
+  left.itemId === right.itemId &&
+  left.title === right.title &&
+  left.creatorId === right.creatorId &&
+  left.status === right.status &&
+  left.done === right.done &&
+  left.commentCount === right.commentCount &&
+  left.updatedAt.getTime() === right.updatedAt.getTime() &&
+  sameList(left.assigneeIds, right.assigneeIds);
+
+export interface TaskRowsChange {
+  readonly after: readonly TaskRow[];
+  readonly before: readonly TaskRow[];
+}
+
+export const taskRowsDiff = ({ before, after }: TaskRowsChange) => {
+  const known = new Map(before.map((row) => [row.itemId, row]));
+  const kept = new Set(after.map((row) => row.itemId));
+  return {
+    removed: before.map((row) => row.itemId).filter((id) => !kept.has(id)),
+    written: after.filter((row) => {
+      const previous = known.get(row.itemId);
+      return previous === undefined || !sameTaskRow(previous, row);
+    }),
+  };
+};
+
 const changesOf = (
   before: TaskRow | undefined,
   after: TaskRow

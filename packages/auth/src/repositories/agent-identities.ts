@@ -1,34 +1,45 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { agentIdentity } from "@avazal/db/schema";
+import { agentIdentity, member as memberTable, user } from "@avazal/db/schema";
 import { isUniqueViolation } from "@avazal/db/unique-violation";
+import { permits } from "@avazal/schema/access/org-permissions";
 import {
   type AgentIdentity,
   AgentIdentityId,
+  DEFAULT_MODEL,
   type IdentityDraft,
   type IdentityPatch,
   type IdentityPicture,
   makePicture,
+  modelProblem,
+  nameLooksTaken,
 } from "@avazal/schema/agents/identity";
 import {
   HandleTaken,
+  IdentityInvalid,
   IdentityNotFound,
 } from "@avazal/schema/agents/identity-api";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { and, asc, eq, getTableColumns, type SQL } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, or, type SQL, sql } from "drizzle-orm";
 import { Array as Arr, Clock, Context, Effect, Layer, Option } from "effect";
 import {
+  frontsTaken,
   SealedIdentities,
   takenField,
   toIdentity,
 } from "./agent-identity-rows";
 
+export interface IdentityOwner {
+  readonly organizationId: string;
+  readonly userId: string;
+}
+
 export interface AgentIdentitiesShape {
   readonly create: (
     member: Member,
     draft: IdentityDraft
-  ) => Effect.Effect<AgentIdentity, HandleTaken>;
+  ) => Effect.Effect<AgentIdentity, HandleTaken | IdentityInvalid>;
   readonly find: (
     organizationId: string,
     identityId: AgentIdentityId
@@ -38,6 +49,9 @@ export interface AgentIdentitiesShape {
     identityId: AgentIdentityId
   ) => Effect.Effect<AgentIdentity, IdentityNotFound>;
   readonly list: (member: Member) => Effect.Effect<readonly AgentIdentity[]>;
+  readonly ownedBy: (
+    owner: IdentityOwner
+  ) => Effect.Effect<readonly AgentIdentity[]>;
   readonly photo: (
     picture: IdentityPicture
   ) => Effect.Effect<Option.Option<Uint8Array>>;
@@ -49,7 +63,10 @@ export interface AgentIdentitiesShape {
     member: Member,
     identityId: AgentIdentityId,
     patch: IdentityPatch
-  ) => Effect.Effect<AgentIdentity, IdentityNotFound | HandleTaken>;
+  ) => Effect.Effect<
+    AgentIdentity,
+    IdentityNotFound | HandleTaken | IdentityInvalid
+  >;
 }
 
 export class AgentIdentities extends Context.Tag(
@@ -67,12 +84,34 @@ const taken = (error: unknown) => {
   });
 };
 
-const owned = (member: Member, identityId: AgentIdentityId) =>
+const looksLikePerson = () =>
+  new HandleTaken({
+    field: "name",
+    message: "That name belongs to a person or app here. Pick another.",
+  });
+
+const managesAgents = (member: Member) =>
+  permits(member.role, { agent: ["manage"] });
+
+const ownedBy = (owner: IdentityOwner) =>
   and(
-    eq(agentIdentity.organizationId, member.organizationId),
-    eq(agentIdentity.ownerUserId, member.userId),
-    eq(agentIdentity.id, identityId)
+    eq(agentIdentity.organizationId, owner.organizationId),
+    eq(agentIdentity.ownerUserId, owner.userId)
   );
+
+const editable = (member: Member) =>
+  managesAgents(member)
+    ? and(
+        eq(agentIdentity.organizationId, member.organizationId),
+        or(
+          eq(agentIdentity.ownerUserId, member.userId),
+          eq(agentIdentity.scope, "org")
+        )
+      )
+    : ownedBy(member);
+
+const editableOne = (member: Member, identityId: AgentIdentityId) =>
+  and(editable(member), eq(agentIdentity.id, identityId));
 
 const { photo: _photo, ...listed } = getTableColumns(agentIdentity);
 
@@ -90,6 +129,13 @@ const pictureOf = (
       : { picture, photo: null };
   });
 
+const checkModel = (identity: Parameters<typeof modelProblem>[0]) => {
+  const problem = modelProblem(identity);
+  return problem === null
+    ? Effect.void
+    : Effect.fail(new IdentityInvalid({ message: problem }));
+};
+
 export const AgentIdentitiesLive = Layer.effect(
   AgentIdentities,
   Effect.gen(function* () {
@@ -100,8 +146,12 @@ export const AgentIdentitiesLive = Layer.effect(
     const select = (where: SQL | undefined) =>
       Effect.promise(() =>
         db
-          .select(listed)
+          .select({ ...listed, transferredFromName: user.name })
           .from(agentIdentity)
+          .leftJoin(
+            user,
+            eq(user.id, sql`${agentIdentity.transfer}->>'fromUserId'`)
+          )
           .where(where)
           .orderBy(asc(agentIdentity.createdAt))
       ).pipe(
@@ -125,27 +175,58 @@ export const AgentIdentitiesLive = Layer.effect(
 
     const write = <A>(run: () => Promise<A>) =>
       Effect.tryPromise({ try: run, catch: (error) => error }).pipe(
-        Effect.catchAll((error) =>
-          isUniqueViolation(error)
-            ? Effect.fail(taken(error))
-            : Effect.die(error)
+        Effect.catchAll(
+          (error): Effect.Effect<never, IdentityInvalid | HandleTaken> => {
+            if (!isUniqueViolation(error)) {
+              return Effect.die(error);
+            }
+            return Effect.fail(
+              frontsTaken(error)
+                ? new IdentityInvalid({
+                    message:
+                      "Another identity already speaks for that connection.",
+                  })
+                : taken(error)
+            );
+          }
         )
       );
 
+    const checkName = (organizationId: string, name: string | undefined) =>
+      name === undefined
+        ? Effect.void
+        : Effect.promise(() =>
+            db
+              .select({ name: user.name })
+              .from(memberTable)
+              .innerJoin(user, eq(user.id, memberTable.userId))
+              .where(eq(memberTable.organizationId, organizationId))
+          ).pipe(
+            Effect.flatMap((people) =>
+              nameLooksTaken(
+                name,
+                people.map((person) => person.name)
+              )
+                ? Effect.fail(looksLikePerson())
+                : Effect.void
+            )
+          );
+
     const list = Effect.fn("AgentIdentities.list")(function* (member: Member) {
-      return yield* select(
-        and(
-          eq(agentIdentity.organizationId, member.organizationId),
-          eq(agentIdentity.ownerUserId, member.userId)
-        )
-      );
+      return yield* select(editable(member));
+    });
+
+    const owned = Effect.fn("AgentIdentities.ownedBy")(function* (
+      owner: IdentityOwner
+    ) {
+      return yield* select(ownedBy(owner));
     });
 
     const get = Effect.fn("AgentIdentities.get")(function* (
       member: Member,
       identityId: AgentIdentityId
     ) {
-      const [found] = yield* select(owned(member, identityId));
+      const [found] = yield* select(editableOne(member, identityId));
       return found ?? (yield* notFound());
     });
 
@@ -169,6 +250,9 @@ export const AgentIdentitiesLive = Layer.effect(
       const id = yield* makeBrandedId(AgentIdentityId, "agid");
       const at = yield* now;
       const { picture, photo, ...fields } = draft;
+      const values = { ...DEFAULT_MODEL, ...fields };
+      yield* checkModel(values);
+      yield* checkName(member.organizationId, values.name);
       const art = {
         picture: yield* makePicture,
         ...(yield* pictureOf(picture, photo)),
@@ -180,7 +264,7 @@ export const AgentIdentitiesLive = Layer.effect(
       );
       yield* write(() =>
         db.insert(agentIdentity).values({
-          ...fields,
+          ...values,
           id,
           ...art,
           instructions,
@@ -200,6 +284,11 @@ export const AgentIdentitiesLive = Layer.effect(
     ) {
       const current = yield* get(member, identityId);
       const { instructions, picture, photo, ...rest } = patch;
+      yield* checkModel({ ...current, ...rest });
+      yield* checkName(
+        member.organizationId,
+        rest.name === current.name ? undefined : rest.name
+      );
       const art = yield* pictureOf(picture, photo, current.picture);
       const sealedInstructions =
         instructions === undefined
@@ -216,7 +305,7 @@ export const AgentIdentitiesLive = Layer.effect(
         db
           .update(agentIdentity)
           .set({ ...rest, ...art, ...sealedInstructions, updatedAt })
-          .where(owned(member, identityId))
+          .where(editableOne(member, identityId))
       );
       return yield* get(member, identityId);
     });
@@ -228,7 +317,7 @@ export const AgentIdentitiesLive = Layer.effect(
       const deleted = yield* Effect.promise(() =>
         db
           .delete(agentIdentity)
-          .where(owned(member, identityId))
+          .where(editableOne(member, identityId))
           .returning({ id: agentIdentity.id })
       );
       if (deleted.length === 0) {
@@ -250,6 +339,7 @@ export const AgentIdentitiesLive = Layer.effect(
 
     return AgentIdentities.of({
       list,
+      ownedBy: owned,
       get,
       find,
       create,

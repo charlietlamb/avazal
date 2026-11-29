@@ -64,8 +64,8 @@ const isCreate = (response: Response) =>
   TRIGGERS_PATH.test(new URL(response.url()).pathname) &&
   response.request().method() === "POST";
 
-const fakeCredentialId = async (page: Page) => {
-  const response = await page.request.get("/v1/agents/credentials");
+const fakeConnectionId = async (page: Page) => {
+  const response = await page.request.get("/v1/agents/connections");
   const keys: { id: string; harness: string; mine: boolean }[] =
     await response.json();
   const fake = keys.find(({ harness, mine }) => harness === "fake" && mine);
@@ -233,7 +233,7 @@ test("Save creates the rule as described and clears the box", async ({
   await ensureFakeKey(page);
   const agent = {
     _tag: "Connected",
-    credentialId: await fakeCredentialId(page),
+    connectionId: await fakeConnectionId(page),
     targetId: null,
   };
   const name = `Described ${Date.now()}`;

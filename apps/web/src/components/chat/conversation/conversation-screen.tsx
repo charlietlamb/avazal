@@ -16,15 +16,19 @@ import { ConversationBarTabs } from "@/components/chat/conversation-bar/conversa
 import { useChatKeymap } from "@/components/chat/shell/use-chat-keymap";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { ConversationBookmarksStrip } from "@/components/chat/tabs/conversation/conversation-bookmarks-strip";
-import { ConversationPanelView } from "@/components/chat/tabs/conversation/conversation-panel-view";
 import { ConversationTabSwitcher } from "@/components/chat/tabs/conversation/conversation-tab-switcher";
 import { ConversationTabsBar } from "@/components/chat/tabs/conversation/conversation-tabs-bar";
+import {
+  CanvasCommentsSplit,
+  ConversationPanelView,
+  TaskItemPane,
+} from "@/components/chat/tabs/conversation/lazy-conversation-panels";
 import {
   TabActionsSlot,
   useTabActionsStore,
 } from "@/components/chat/tabs/tab-actions-slot";
 import { ThreadPane } from "@/components/chat/threads/thread-pane";
-import { TaskItemPane } from "@/components/tasks/pane/task-item-pane";
+import { commentsPaneOf } from "@/documents/canvas/comments/comments-pane-search";
 import {
   PaneBarPartContext,
   useInPaneCard,
@@ -93,6 +97,11 @@ export function ConversationScreen({
   /* Paper MP8: a split pane opened on a thread shows the thread alone. */
   if (inPane && threadPane !== null) {
     return threadPane;
+  }
+  if (inPane && panel.kind === "canvas" && commentsPaneOf(search) !== null) {
+    return (
+      <CanvasCommentsSplit conversation={conversation} fileId={panel.fileId} />
+    );
   }
   /* Paper 05: likewise a split pane opened on a list item. */
   if (inPane && itemPane !== null) {
