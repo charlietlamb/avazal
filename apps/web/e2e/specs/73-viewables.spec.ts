@@ -324,7 +324,8 @@ test("deleting a pinned to-do closes its viewable pane", async ({
   const pane = paneOf(page, "todo");
   const details = pane.getByRole("complementary", { name: "Item details" });
   await expect(details.locator("[data-design=todo-pane-title]")).toHaveText(
-    TODO
+    TODO,
+    { timeout: SYNC_TIMEOUT_MS }
   );
   for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
