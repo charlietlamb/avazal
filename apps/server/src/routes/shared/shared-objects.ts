@@ -1,7 +1,3 @@
-import {
-  makeSharedPlaces,
-  type SharedPlace,
-} from "@avazal/access/repositories/shared-places";
 import { ChatJobs } from "@avazal/chat-sync/services/chat-jobs";
 import { type ExternalId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
@@ -15,6 +11,10 @@ import {
 import type { TaskSource } from "@avazal/schema/tasks/tasks";
 import { HttpApiError } from "@effect/platform";
 import { Context, Effect, Layer, Option } from "effect";
+import {
+  makeSharedPlaces,
+  type SharedPlace,
+} from "../../repositories/shared-places";
 import {
   cardOf,
   placeIn,

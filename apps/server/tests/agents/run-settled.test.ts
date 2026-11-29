@@ -4,7 +4,7 @@ import type { RunRow } from "@avazal/agents/repositories/run-rows";
 import { type AmbientJob, RouteRun } from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { JobQueueError } from "@avazal/jobs";
-import { Effect, Exit, Layer, Schema } from "effect";
+import { Effect, Exit, Layer, Logger, Schema } from "effect";
 import {
   RequesterNoticeOnSettled,
   RoutesOnSettled,
@@ -65,11 +65,23 @@ const settleWith = (
     )
   );
 
+const loggedBy = async (effect: Effect.Effect<void>) => {
+  const lines: string[] = [];
+  const capture = Logger.replace(
+    Logger.defaultLogger,
+    Logger.map(Logger.logfmtLogger, (line) => {
+      lines.push(line);
+    })
+  );
+  await Effect.runPromise(effect.pipe(Effect.provide(capture)));
+  return lines.filter((line) => line.includes("run settled observer failed"));
+};
+
 describe("RunSettledLive", () => {
-  test("RS-06: a dying observer is contained and later observers still run", async () => {
+  test("RS-06: a dying observer is contained, logged once at ERROR, and later observers still run", async () => {
     const calls: string[] = [];
     const record = (name: string) => Effect.sync(() => calls.push(name));
-    await Effect.runPromise(
+    const failures = await loggedBy(
       settleWith(
         Effect.zipRight(record("tracking"), Effect.die(new Error("boom"))),
         record("requester-notice"),
@@ -77,6 +89,10 @@ describe("RunSettledLive", () => {
       )
     );
     expect(calls).toEqual(["tracking", "requester-notice", "routes"]);
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toContain("level=ERROR");
+    expect(failures[0]).toContain("observer=tracking");
+    expect(failures[0]).toContain("boom");
   });
 
   test("RS-06: every observer runs in order when none fail", async () => {
@@ -92,7 +108,7 @@ describe("RunSettledLive", () => {
     expect(calls).toEqual(["tracking", "requester-notice", "routes"]);
   });
 
-  test("RS-06: a refused route enqueue dies inside routes and tracking and the notice still ran", async () => {
+  test("RS-06: a refused route enqueue dies inside routes, is logged once at ERROR, and tracking and the notice still ran", async () => {
     const calls: string[] = [];
     const record = (name: string) => Effect.sync(() => calls.push(name));
     const refusing = Layer.succeed(AmbientQueue, {
@@ -102,10 +118,14 @@ describe("RunSettledLive", () => {
     const routes = Effect.flatMap(RoutesOnSettled, (observer) =>
       observer.settled({ ...settled, run: { ...run, triggerId: "trg_a" } })
     ).pipe(Effect.provide(RoutesOnSettledLive.pipe(Layer.provide(refusing))));
-    await Effect.runPromise(
+    const failures = await loggedBy(
       settleWith(record("tracking"), record("requester-notice"), routes)
     );
     expect(calls).toEqual(["tracking", "requester-notice"]);
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toContain("level=ERROR");
+    expect(failures[0]).toContain("observer=routes");
+    expect(failures[0]).toContain("queue down");
     expect(Exit.isFailure(await Effect.runPromiseExit(routes))).toBe(true);
   });
 

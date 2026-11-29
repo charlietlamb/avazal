@@ -93,7 +93,7 @@ export const RunSettledLive = Layer.effect(
           ({ name, observer }) =>
             observer.settled(settled).pipe(
               Effect.catchAllCause((cause) =>
-                Effect.logWarning("run settled observer failed", cause)
+                Effect.logError("run settled observer failed", cause)
               ),
               Effect.annotateLogs({ observer: name })
             ),

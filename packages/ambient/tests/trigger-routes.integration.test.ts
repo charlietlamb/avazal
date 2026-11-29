@@ -14,7 +14,7 @@ import {
   trigger as triggerTable,
 } from "@avazal/db/schema";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import { AmbientEffect } from "@avazal/schema/ambient/effects";
+import { AmbientEffect, ReceiptId } from "@avazal/schema/ambient/effects";
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
 import type {
   ReportRoute,
@@ -41,11 +41,18 @@ import {
   TriggerRostersLive,
 } from "../src/repositories/trigger-rosters";
 import { TriggerStore } from "../src/repositories/trigger-store";
+import { AmbientEffects } from "../src/services/ambient-effects";
 import {
   TriggerRoutes,
   TriggerRoutesLive,
 } from "../src/services/dispatch/trigger-routes";
-import { EffectsTestLive, LIST, team, x } from "./support/effects-harness";
+import {
+  deleted,
+  EffectsTestLive,
+  LIST,
+  team,
+  x,
+} from "./support/effects-harness";
 
 const OWNER = x("U0OWNER");
 const MAYA = x("U0MAYA");
@@ -326,6 +333,7 @@ const receiptsOf = (runId: string) =>
     exec((db) =>
       db
         .select({
+          id: ambientReceipt.id,
           stepKey: ambientReceipt.stepKey,
           effect: ambientReceipt.effect,
         })
@@ -333,7 +341,8 @@ const receiptsOf = (runId: string) =>
         .where(like(ambientReceipt.stepKey, `run:${runId}:%`))
     ),
     (rows) =>
-      rows.map(({ stepKey, effect }) => ({
+      rows.map(({ id, stepKey, effect }) => ({
+        id,
         stepKey,
         effect: decodeEffect(effect),
       }))
@@ -414,7 +423,7 @@ it.live(RoutesTestLive, 60_000)("trigger routes on settle", (it) => {
   );
 
   it.effect(
-    "a List route adds one row, titled from the report's first line and linked to the run's source message",
+    "LR-02 LR-07 a List route adds one row however often it settles, titled from the report's first line and linked to the run's source message",
     () =>
       Effect.gen(function* () {
         const target = yield* world("rt-list");
@@ -441,6 +450,41 @@ it.live(RoutesTestLive, 60_000)("trigger routes on settle", (it) => {
         expect(links[0]?.from).toContain(target.source);
         expect(links[0]?.from).toContain(ROOT);
         expect(links[0]?.from).not.toContain(target.rooms.tasks);
+      })
+  );
+
+  it.effect(
+    "LR-08 Undo on the List row deletes the row and its source link",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-undo");
+        const { run } = yield* start(
+          target,
+          onMessage(listIn(target.rooms.tasks))
+        );
+        yield* report(run, "Checkout fails on retry");
+        yield* settle(run);
+
+        const [row] = yield* receiptsOf(run.id);
+        const itemId =
+          row?.effect._tag === "CreateTask" ? row.effect.itemId : "";
+        expect(itemId).not.toBe("");
+        yield* Effect.flatMap(AmbientEffects, (effects) =>
+          effects.undo(
+            target.owner,
+            Schema.decodeUnknownSync(ReceiptId)(row?.id)
+          )
+        );
+
+        expect(deleted).toContain(itemId);
+        const links = yield* exec((db) =>
+          db
+            .select({ undoneAt: brainLink.undoneAt })
+            .from(brainLink)
+            .where(eq(brainLink.organizationId, target.owner.organizationId))
+        );
+        expect(links).toHaveLength(1);
+        expect(links[0]?.undoneAt).not.toBeNull();
       })
   );
 

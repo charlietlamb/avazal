@@ -2,6 +2,10 @@ import { Connections } from "@avazal/agents/repositories/connections";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { permits } from "@avazal/schema/access/org-permissions";
 import type { AgentPick, RunView } from "@avazal/schema/agents/runs/run";
+import type {
+  DescribeInput,
+  DescribeReply,
+} from "@avazal/schema/ambient/triggers/describe";
 import {
   AgentUnavailable,
   SharedKeyRequired,
@@ -15,11 +19,14 @@ import {
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import type { RateLimited } from "@avazal/schema/errors";
 import type { Member } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Clock, Config, Context, Effect, Layer, Option } from "effect";
 import { keyProblem } from "../domain/triggers/key-problem";
+import { TriggerDescriber } from "../ports/trigger-describer";
 import { TriggerStore } from "../repositories/trigger-store";
+import { DescribeRateLimit } from "./describe-rate-limit";
 import { TriggerNotices, TriggerNoticesLive } from "./trigger-notices";
 
 type Forbidden = HttpApiError.Forbidden;
@@ -32,6 +39,10 @@ export interface TriggersShape {
     Trigger,
     TriggerLimit | SharedKeyRequired | AgentUnavailable | Forbidden
   >;
+  readonly describe: (
+    member: Member,
+    input: DescribeInput
+  ) => Effect.Effect<DescribeReply, RateLimited>;
   readonly get: (
     member: Member,
     id: TriggerId
@@ -115,6 +126,8 @@ export const TriggersLive = Layer.effect(
     const runStore = yield* RunStore;
     const limit = yield* TriggersPerOrg;
     const notices = yield* TriggerNotices;
+    const describer = yield* TriggerDescriber;
+    const describeLimit = yield* DescribeRateLimit;
 
     const askToTurnOn = (member: Member, saved: Trigger) =>
       member.agent === undefined
@@ -239,7 +252,20 @@ export const TriggersLive = Layer.effect(
       yield* store.remove(member.organizationId, id);
     });
 
+    const describe = Effect.fn("Triggers.describe")(function* (
+      member: Member,
+      { text, current }: DescribeInput
+    ) {
+      yield* describeLimit.check(member);
+      return yield* describer.describe(
+        member,
+        text,
+        Option.fromNullable(current)
+      );
+    });
+
     return Triggers.of({
+      describe,
       list: (member) =>
         store.list(member).pipe(Effect.withSpan("Triggers.list")),
       get: (member, id) =>

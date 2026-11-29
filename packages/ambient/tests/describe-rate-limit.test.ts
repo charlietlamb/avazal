@@ -11,7 +11,7 @@ import {
 import {
   DescribeRateLimit,
   DescribeRateLimitLive,
-} from "../../src/services/triggers/describe-rate-limit";
+} from "../src/services/describe-rate-limit";
 
 const memberNamed = (userId: string) =>
   Schema.decodeUnknownSync(Member)({
