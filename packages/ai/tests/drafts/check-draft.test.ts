@@ -467,6 +467,28 @@ describe("checkDraft promised timing", () => {
   });
 });
 
+describe("checkDraft claimed attachments", () => {
+  test.each([
+    "The deck is attached.",
+    "Le logo haute résolution est joint à cet email : {{gap:1}}",
+    "Te envío el contrato adjunto.",
+  ])("rejects %p", (body) => {
+    const gaps = body.includes("{{gap:1}}")
+      ? [{ id: 1, label: "Logo", question: "Where is the logo?" }]
+      : [];
+    expect(ruleOf(body, gaps)).toBe("claimed_attachment");
+  });
+
+  test("keeps a joint account and a file given through a gap", () => {
+    expect(ruleOf("We can open a joint account.\n\nOlive")).toBe("ok");
+    expect(
+      ruleOf("Here is the logo: {{gap:1}}\n\nOlive", [
+        { id: 1, label: "Logo", question: "Where is the logo?" },
+      ])
+    ).toBe("ok");
+  });
+});
+
 describe("withSignOffLine", () => {
   const body = (text: string) =>
     withSignOffLine(Draft.make({ body: text, gaps: [] }), "s").body;
