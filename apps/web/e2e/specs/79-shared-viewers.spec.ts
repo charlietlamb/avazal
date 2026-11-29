@@ -59,7 +59,7 @@ const open = async (page: Page) => {
 
 const GUEST: Viewer = { _tag: "Guest", teamName: "Mintlify" };
 const LINK: Viewer = { _tag: "Link" };
-const LINK_EXTRA = { linkSharedBy: "Charlie Lamb" };
+const LINK_EXTRA = { sharerName: "Charlie Lamb" };
 
 test.use({ storageState: CHAT_STATE, viewport: { width: 1440, height: 900 } });
 test.describe.configure({ mode: "serial" });

@@ -95,7 +95,7 @@ export function SharedFrame({
       {viewer._tag === "Link" ? (
         <SharedLinkBar
           action={linkAction(object)}
-          sharedBy={object.linkSharedBy}
+          sharedBy={object._tag === "Run" ? undefined : object.sharerName}
         />
       ) : null}
       <div className="flex min-h-0 min-w-0 flex-1">{children}</div>

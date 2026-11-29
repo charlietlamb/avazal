@@ -2,8 +2,9 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import { ResolvedRefs } from "@avazal/schema/refs/refs-api";
 import {
   SharedCard,
+  SharedDoc,
   SharedObject,
-  SharedRole,
+  type SharedRole,
   SharedRun,
 } from "@avazal/schema/shared/api";
 import {
@@ -15,41 +16,13 @@ import {
 import { Schema } from "effect";
 import { jsonBody, requestJson } from "@/lib/network/api";
 
-export const SharedViewer = Schema.Union(
-  ...SharedRole.members,
-  Schema.TaggedStruct("Link", {})
-);
-export type SharedViewer = typeof SharedViewer.Type;
-
-const SharedAccess = Schema.Struct({
-  viewer: SharedViewer,
-  linkSharedBy: Schema.optional(Schema.String),
-});
-
-const [SharedList, SharedItem] = SharedObject.members;
-
-const SharedPlace = SharedList.omit("_tag", "fileId", "title", "viewer");
-
-const DocBlock = Schema.Union(
-  Schema.TaggedStruct("Paragraph", { text: Schema.String }),
-  Schema.TaggedStruct("Heading", { text: Schema.String }),
-  Schema.TaggedStruct("Check", { text: Schema.String, checked: Schema.Boolean })
-);
-export type DocBlock = typeof DocBlock.Type;
-
-const SharedDoc = Schema.TaggedStruct("Doc", {
-  ...SharedPlace.fields,
-  title: Schema.String,
-  authorName: Schema.String,
-  editedAt: Schema.DateFromString,
-  blocks: Schema.Array(DocBlock),
-});
+export type { DocBlock } from "@avazal/schema/shared/api";
+export type SharedViewer = SharedRole;
 
 const AccessibleObject = Schema.Union(
-  Schema.extend(SharedList.omit("viewer"), SharedAccess),
-  Schema.extend(SharedItem.omit("viewer"), SharedAccess),
-  Schema.extend(SharedDoc, SharedAccess),
-  Schema.extend(SharedRun.omit("viewer"), SharedAccess)
+  ...SharedObject.members,
+  SharedDoc,
+  SharedRun
 );
 export type AccessibleObject = typeof AccessibleObject.Type;
 export type PlacedObject = Exclude<AccessibleObject, { _tag: "Run" }>;

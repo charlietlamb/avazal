@@ -10,6 +10,9 @@ const FILES_URL = /\/files\?.*document=doc_F0CANVAS/;
 const AGENTS_URL = /\/agents\?.*run=arun_R0EXPORT/;
 const FROM_DOC = /from=doc_F0CANVAS/;
 const RUN_META = /^Run by Priya Raman · .+ · 2m$/;
+const DOC_META =
+  /^Charlie Lamb · Edited 2 hours ago · Snapshot from \d{1,2}:\d{2} [AP]M$/;
+const UNEDITED_META = /^Charlie Lamb · Snapshot from \d{1,2}:\d{2} [AP]M$/;
 
 const place = {
   conversationId: "chcv_support",
@@ -17,7 +20,7 @@ const place = {
   conversationKind: "channel",
   workspaceId: "chws_autumn",
   workspaceName: "Autumn",
-  linkSharedBy: "Charlie Lamb",
+  sharerName: "Charlie Lamb",
 };
 
 const minutesAgo = (minutes: number) =>
@@ -26,9 +29,11 @@ const minutesAgo = (minutes: number) =>
 const DOC = {
   ...place,
   _tag: "Doc",
+  fileId: "F0CANVAS",
   title: "Mintlify rollout plan",
   authorName: "Charlie Lamb",
   editedAt: minutesAgo(120),
+  snapshotAt: minutesAgo(5),
   blocks: [
     {
       _tag: "Paragraph",
@@ -51,6 +56,14 @@ const DOC = {
       checked: false,
     },
   ],
+};
+
+const PENDING_DOC = {
+  state: "pending",
+  kind: "doc",
+  workspaceName: "Autumn",
+  sharerName: "Charlie Lamb",
+  source: { _tag: "Channel", name: "mintlify-billing" },
 };
 
 const RUN = {
@@ -114,9 +127,7 @@ test.describe("signed out, anyone with the link", () => {
     await expect(
       doc.getByRole("heading", { name: "Mintlify rollout plan" })
     ).toBeVisible();
-    await expect(
-      doc.getByText("Charlie Lamb · Edited 2 hours ago")
-    ).toBeVisible();
+    await expect(doc.getByText(DOC_META)).toBeVisible();
     await expect(
       doc.getByRole("heading", { name: "Before cutover" })
     ).toBeVisible();
@@ -138,6 +149,44 @@ test.describe("signed out, anyone with the link", () => {
         .locator('[data-design="shared-pull-line"]')
         .getByRole("link", { name: "Request access" })
     ).toHaveAttribute("href", FROM_DOC);
+    await expect(page).toHaveURL(`/o/${DOC_ID}`);
+  });
+
+  test("a canvas Slack never stamped as edited shows only its author and snapshot", async ({
+    page,
+  }) => {
+    await serve(page, DOC_ID, { ...DOC, editedAt: null });
+    await open(page, DOC_ID, "shared-doc");
+    await expect(
+      page.locator('[data-design="shared-doc"]').getByText(UNEDITED_META)
+    ).toBeVisible();
+  });
+
+  test("a canvas without a snapshot says it is being prepared, then opens when it lands", async ({
+    page,
+  }) => {
+    let ready = false;
+    await page.route(`**/v1/shared/${DOC_ID}`, (route) =>
+      route.fulfill({
+        json: ready ? { ...DOC, viewer: LINK } : PENDING_DOC,
+      })
+    );
+    await page.route(`**/v1/shared/${DOC_ID}/events`, (route) =>
+      route.fulfill({ contentType: "text/event-stream", body: "" })
+    );
+    await page.goto(`/o/${DOC_ID}`);
+    await expect(
+      page.getByRole("heading", { name: "This doc is being prepared" })
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Charlie Lamb shared a doc from #mintlify-billing at Autumn."
+      )
+    ).toBeVisible();
+    ready = true;
+    await expect(page.locator('[data-design="shared-doc"]')).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(page).toHaveURL(`/o/${DOC_ID}`);
   });
 
@@ -180,6 +229,20 @@ test.describe("signed out, anyone with the link", () => {
       await serve(page, DOC_ID, DOC);
       await open(page, DOC_ID, "shared-doc");
       await shot(page, `shared-canvas-${theme}`);
+    });
+
+    test(`screenshot: canvas being prepared, ${theme}`, async ({ page }) => {
+      test.skip(SHOTS === undefined, "set SHARED_PAGES_SHOTS=<dir> to capture");
+      await themed(page, theme);
+      await page.route(`**/v1/shared/${DOC_ID}`, (route) =>
+        route.fulfill({ json: PENDING_DOC })
+      );
+      await page.goto(`/o/${DOC_ID}`);
+      await expect(
+        page.getByRole("heading", { name: "This doc is being prepared" })
+      ).toBeVisible();
+      await settle(page);
+      await shot(page, `shared-canvas-pending-${theme}`);
     });
 
     test(`screenshot: shared run, ${theme}`, async ({ page }) => {
