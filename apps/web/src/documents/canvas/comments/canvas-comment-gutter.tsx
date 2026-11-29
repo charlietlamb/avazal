@@ -5,6 +5,7 @@ import type {
   GutterMarker,
   GutterRow,
 } from "@/documents/canvas/comments/use-comment-gutter";
+import { preloadPanes } from "@/panes/lazy-panes";
 
 const GAP = 16;
 const SLOT = 44;
@@ -38,6 +39,8 @@ function ThreadMarker({
       )}
       data-canvas-comment-marker={thread.id}
       onClick={onOpen}
+      onFocus={preloadPanes}
+      onPointerEnter={preloadPanes}
       style={{ top: row.top, left: slotLeft(row) }}
       type="button"
     >

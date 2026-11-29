@@ -7,18 +7,14 @@ import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { NewTabPage } from "@/components/new-tab/new-tab-page";
 import { PANEL_SURFACE } from "@/components/shell/app-sidebar-style";
-import { lazyComponent } from "@/lib/lazy-component";
 import { UnclaimedPaneHeader } from "@/panes/frame/pane-header";
 import { PaneGrid } from "@/panes/grid/pane-grid";
+import { ObjectPane } from "@/panes/lazy-panes";
 import { PaneHeaderContext, usePaneHeaderSlot } from "@/panes/pane-context";
 import { MAIN_PANE } from "@/panes/pane-layout";
 import { usePaneSplit } from "@/panes/pane-store";
 import { useTabBarHidden } from "@/tabs/bar/use-tab-bar-hidden";
 import { useShownBlankTab } from "@/tabs/store/tab-store";
-
-const ObjectPane = lazyComponent(() =>
-  import("@/objects/object-pane").then((module) => module.ObjectPane)
-);
 
 const MAIN_PANEL = "main";
 const MAIN_MIN_WIDTH = 360;
