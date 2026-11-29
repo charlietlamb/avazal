@@ -3,7 +3,8 @@ import {
   HttpClientRequest,
   type HttpClientResponse,
 } from "@effect/platform";
-import { Clock, Duration, Effect, flow, Schema, type Scope } from "effect";
+import { Clock, Duration, Effect, Redacted, Schema, type Scope } from "effect";
+import type { TokenSource } from "./harness";
 import { type HarnessError, harnessError, statusError } from "./harness-error";
 
 const CALL_TIMEOUT = Duration.seconds(30);
@@ -17,11 +18,19 @@ const messageOf = (response: HttpClientResponse.HttpClientResponse) =>
     Effect.option
   );
 
+type Headers = Readonly<Record<string, string>>;
+
 export interface VendorOptions {
+  readonly authorize: (token: string) => Headers;
   readonly baseUrl: string;
-  readonly headers: Readonly<Record<string, string>>;
+  readonly headers?: Headers;
+  readonly token: TokenSource;
   readonly vendor: string;
 }
+
+export const bearer = (token: string): Headers => ({
+  authorization: `Bearer ${token}`,
+});
 
 export interface VendorHttp {
   readonly json: <A, I>(
@@ -43,13 +52,18 @@ export interface VendorHttp {
 
 export const vendorHttp = (
   http: HttpClient.HttpClient,
-  { vendor, baseUrl, headers }: VendorOptions
+  { vendor, baseUrl, headers = {}, token, authorize }: VendorOptions
 ): VendorHttp => {
   const client = http.pipe(
-    HttpClient.mapRequest(
-      flow(
-        HttpClientRequest.prependUrl(baseUrl),
-        HttpClientRequest.setHeaders(headers)
+    HttpClient.mapRequestEffect((request) =>
+      Effect.map(token, (secret) =>
+        request.pipe(
+          HttpClientRequest.prependUrl(baseUrl),
+          HttpClientRequest.setHeaders({
+            ...headers,
+            ...authorize(Redacted.value(secret)),
+          })
+        )
       )
     )
   );
@@ -58,7 +72,10 @@ export const vendorHttp = (
 
   const open = (request: HttpClientRequest.HttpClientRequest) =>
     client.execute(request).pipe(
-      Effect.mapError(unreachable),
+      Effect.catchTags({
+        RequestError: () => Effect.fail(unreachable()),
+        ResponseError: () => Effect.fail(unreachable()),
+      }),
       Effect.filterOrElse(
         (response) => response.status < 300,
         (response) =>

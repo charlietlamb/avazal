@@ -22,7 +22,7 @@ import {
   Stream,
 } from "effect";
 import { isActive } from "../../domain/account";
-import type { SyncCursor } from "../../domain/cursor";
+import { cursorAfter, type SyncCursor } from "../../domain/cursor";
 import type { CursorExpired, ProviderUnavailable } from "../../domain/errors";
 import {
   type LabelSnapshot,
@@ -144,6 +144,9 @@ export const enqueuePendingBodies = (accountId: MailAccountId) =>
     }
   });
 
+const changeCount = (changes: GmailChanges) =>
+  changes.upserted.length + changes.deleted.length + changes.relabeled.length;
+
 const syncPage = (
   changes: GmailChanges,
   cursor: SyncCursor,
@@ -152,8 +155,7 @@ const syncPage = (
   changes,
   cursor: Option.some(cursor),
   next: Option.fromNullable(next),
-  size:
-    changes.upserted.length + changes.deleted.length + changes.relabeled.length,
+  size: changeCount(changes),
 });
 
 /* Gmail's first sync is the backfill job, so no cursor means still backfilling. */
@@ -241,30 +243,35 @@ export const makeGmailResource = Effect.gen(function* () {
         }).pipe(Effect.provide(context)),
       apply: ({ changes, cursor }) =>
         Effect.gen(function* () {
-          const stored = yield* store.storedProviderIds(
-            account.accountId,
-            changes.relabeled.map((change) => change.providerMessageId)
-          );
-          const [unknown, relabeled] = Arr.partition(
-            changes.relabeled,
-            (change) => stored.has(change.providerMessageId)
-          );
-          const headers = yield* mailbox.fetchMessages([
-            ...changes.upserted,
-            ...unknown.map((change) => change.providerMessageId),
-          ]);
-          yield* store.applyChanges(
-            account,
-            {
-              headers,
-              relabeled,
-              deleted: changes.deleted,
-              cursor: Option.getOrUndefined(cursor),
-              synced: "all",
-            },
-            yield* newIdsFor(headers),
-            yield* DateTime.nowAsDate
-          );
+          if (
+            changeCount(changes) > 0 ||
+            Option.exists(cursor, (next) => cursorAfter(next, account.cursor))
+          ) {
+            const stored = yield* store.storedProviderIds(
+              account.accountId,
+              changes.relabeled.map((change) => change.providerMessageId)
+            );
+            const [unknown, relabeled] = Arr.partition(
+              changes.relabeled,
+              (change) => stored.has(change.providerMessageId)
+            );
+            const headers = yield* mailbox.fetchMessages([
+              ...changes.upserted,
+              ...unknown.map((change) => change.providerMessageId),
+            ]);
+            yield* store.applyChanges(
+              account,
+              {
+                headers,
+                relabeled,
+                deleted: changes.deleted,
+                cursor: Option.getOrUndefined(cursor),
+                synced: "all",
+              },
+              yield* newIdsFor(headers),
+              yield* DateTime.nowAsDate
+            );
+          }
           yield* enqueuePendingBodies(account.accountId);
         }).pipe(Effect.provide(context)),
       isCursorExpired: (error): error is CursorExpired =>

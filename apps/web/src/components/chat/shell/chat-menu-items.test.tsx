@@ -13,6 +13,7 @@ import {
   chatMenuGroups,
   conversationGroup,
 } from "@/components/chat/shell/chat-menu-items";
+import { ConversationMark } from "@/components/chat/shell/conversation-mark";
 import { OrgIcon } from "@/components/chat/workspace/org-badge";
 
 const row = (
@@ -136,7 +137,12 @@ describe("chatMenuGroups", () => {
         },
         row("general"),
       ],
-    }).items.map((item) => (item.icon as ReactElement).type);
+    }).items.map((item) => {
+      const mark = item.icon as ReactElement<
+        Parameters<typeof ConversationMark>[0]
+      >;
+      return ConversationMark(mark.props).type;
+    });
     expect(icons).toEqual([ConversationIcon, OrgIcon]);
   });
 

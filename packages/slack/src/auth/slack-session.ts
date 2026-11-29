@@ -2,7 +2,7 @@ import type { ChatChange } from "@avazal/chat/domain/changes";
 import { Rejected } from "@avazal/chat/domain/errors";
 import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
-import type { Persona } from "@avazal/schema/agents/identity";
+import type { PostingPlan } from "@avazal/schema/agents/identity-posting";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { HttpClient } from "@effect/platform";
 import { Clock, Effect, Option, Redacted, type Ref, type Schema } from "effect";
@@ -104,7 +104,7 @@ export interface SessionDeps {
 export const makeSession = (
   deps: SessionDeps,
   token: Redacted.Redacted,
-  persona?: Persona
+  plan?: PostingPlan
 ): ChatSession => {
   const continuations =
     deps.commentContinuations ?? Effect.runSync(makeTaskCommentContinuations);
@@ -165,7 +165,7 @@ export const makeSession = (
     http: deps.http,
     titles: deps.titles,
     call: writeCall,
-    persona,
+    plan,
   });
   const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
@@ -216,6 +216,7 @@ export const makeSession = (
             ),
             latest: request.before,
             inclusive: false,
+            include_all_metadata: true,
           },
           MessagePage
         ),
@@ -231,7 +232,11 @@ export const makeSession = (
       threadReplies(
         (params) =>
           Effect.map(
-            lookup("conversations.replies", params, MessagePage),
+            lookup(
+              "conversations.replies",
+              { ...params, include_all_metadata: true },
+              MessagePage
+            ),
             ({ result }) => result
           ),
         {

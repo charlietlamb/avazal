@@ -1,6 +1,7 @@
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import {
+  chatAccount,
   chatConversation,
   chatMembership,
   chatMessage,
@@ -9,11 +10,11 @@ import {
 import { THREADS_PAGE, type ThreadsPage } from "@avazal/schema/chat/api/read";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
-import { and, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { messageKey } from "../../domain/messages/message-key";
 import { forViewer, openConversations } from "../db/read-viewer";
-import type { MessageRow } from "../db/rows";
+import { type MessageRow, messageColumns } from "../db/rows";
 import { viewerIn } from "../db/viewer";
 import {
   hydrateMessages,
@@ -22,8 +23,13 @@ import {
 } from "../hydrate/hydrate";
 import { titleGroups } from "../members/group-titles";
 import { heldBy, joinedMembership } from "../members/membership";
-import { unreadReplies } from "../sidebar/sidebar-threads";
-import { threadRepliesOf } from "./message-stream";
+import {
+  repliedSinceRead,
+  threadAccount,
+  unreadCount,
+  unreadReplies,
+} from "../sidebar/sidebar-threads";
+import { latestRepliesOf } from "./message-stream";
 
 const THREAD_PREVIEW = 3;
 
@@ -42,14 +48,30 @@ export const threadsRead = (
       () => viewerIn(db, session, workspaceId),
       (viewer) =>
         Effect.gen(function* () {
+          const unread = unreadReplies(db, viewer, {
+            count: unreadCount.as("count"),
+          });
           const candidates = yield* Effect.promise(() =>
             db
               .select({
-                message: chatMessage,
+                message: messageColumns,
                 conversation: chatConversation,
-                newReplies: unreadReplies(viewer),
+                newReplies: unread.count,
               })
               .from(chatThreadState)
+              .innerJoin(chatAccount, threadAccount)
+              .innerJoin(
+                chatMembership,
+                and(
+                  eq(
+                    chatMembership.conversationId,
+                    chatThreadState.conversationId
+                  ),
+                  heldBy(chatThreadState.accountId),
+                  joinedMembership
+                )
+              )
+              .crossJoinLateral(unread)
               .innerJoin(
                 chatMessage,
                 and(
@@ -64,24 +86,14 @@ export const threadsRead = (
                 chatConversation,
                 eq(chatConversation.id, chatThreadState.conversationId)
               )
-              .innerJoin(
-                chatMembership,
-                and(
-                  eq(
-                    chatMembership.conversationId,
-                    chatThreadState.conversationId
-                  ),
-                  heldBy(chatThreadState.accountId),
-                  joinedMembership
-                )
-              )
               .where(
                 and(
                   eq(chatThreadState.accountId, viewer.accountId),
                   eq(chatThreadState.following, true),
+                  repliedSinceRead,
+                  gt(unread.count, 0),
                   gt(chatMessage.replyCount, 0),
-                  isNotNull(chatMessage.latestReplyAt),
-                  sql`${unreadReplies(viewer)} > 0`
+                  isNotNull(chatMessage.latestReplyAt)
                 )
               )
               .orderBy(desc(chatMessage.latestReplyAt))
@@ -89,19 +101,19 @@ export const threadsRead = (
           );
           const roots = candidates.slice(0, limit);
           const replies = yield* Effect.promise(() =>
-            threadRepliesOf(
+            latestRepliesOf(
               db,
-              roots.map((root) => root.message)
+              roots.map((root) => root.message),
+              THREAD_PREVIEW
             )
           );
-          const previews = roots.map((root) => {
-            const shown = (
+          const previews = roots.map((root) => ({
+            root,
+            shown:
               replies.get(
                 messageKey(root.message.conversationId, root.message.externalId)
-              ) ?? []
-            ).slice(-THREAD_PREVIEW);
-            return { root, shown };
-          });
+              ) ?? [],
+          }));
           const hydrated = new Map(
             (yield* hydrateMessages(
               db,

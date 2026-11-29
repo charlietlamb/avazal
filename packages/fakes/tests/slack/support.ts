@@ -25,9 +25,11 @@ export const call = (
           token === undefined ? {} : { authorization: `Bearer ${token}` },
         body: new URLSearchParams(params),
       });
+      const scopes = response.headers.get("x-oauth-scopes");
       return {
         status: response.status,
         retryAfter: response.headers.get("retry-after"),
+        ...(scopes === null ? {} : { scopes }),
         body: await response.json(),
       };
     });

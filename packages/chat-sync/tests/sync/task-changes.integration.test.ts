@@ -5,7 +5,7 @@ import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
 import { ExternalId, toWorkspaceId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { ChatIngest } from "../../src/services/ingest/ingest";
 import { connect, drainJobs, harness } from "../harness";
@@ -33,24 +33,27 @@ const taskEvents = (workspaceId: string) =>
       .filter((payload) => payload._tag === "task.changed");
   });
 
+const callLists = (method: string, params: Record<string, string>) =>
+  Effect.gen(function* () {
+    const fake = yield* SlackFake;
+    const token = yield* fake.grantToken(alice, ["lists:write"]);
+    yield* Effect.promise(() =>
+      fetch(`${fake.apiUrl}/${method}`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}` },
+        body: new URLSearchParams(params),
+      })
+    );
+  });
+
 const updateCell = (
   listId: string,
   rowId: string,
   cell: Record<string, unknown>
 ) =>
-  Effect.gen(function* () {
-    const fake = yield* SlackFake;
-    const token = yield* fake.grantToken(alice, ["lists:write"]);
-    yield* Effect.promise(() =>
-      fetch(`${fake.apiUrl}/slackLists.items.update`, {
-        method: "POST",
-        headers: { authorization: `Bearer ${token}` },
-        body: new URLSearchParams({
-          list_id: listId,
-          cells: JSON.stringify([{ row_id: rowId, ...cell }]),
-        }),
-      })
-    );
+  callLists("slackLists.items.update", {
+    list_id: listId,
+    cells: JSON.stringify([{ row_id: rowId, ...cell }]),
   });
 
 it.live(harness(true), 60_000)("todo change detection", (it) => {
@@ -120,6 +123,74 @@ it.live(harness(true), 60_000)("todo change detection", (it) => {
           assigned,
           { ...assigned, change: "completed" },
         ]);
+      })
+  );
+
+  it.effect(
+    "a change to one item of a large list rewrites only that row, and removed items go",
+    () =>
+      Effect.gen(function* () {
+        const { organizationId } = yield* connect("task_rows_diff", alice);
+        yield* drainJobs();
+        const db = yield* Database;
+        const [workspace] = yield* Effect.promise(() =>
+          db
+            .select({ id: chatWorkspace.id })
+            .from(chatWorkspace)
+            .where(eq(chatWorkspace.organizationId, organizationId))
+        );
+        const workspaceId = toWorkspaceId(workspace?.id);
+        const fake = yield* SlackFake;
+        const list = yield* fake.surfaces.addList({
+          title: "Backlog",
+          user: alice,
+          schema: SCHEMA,
+          items: Array.from({ length: 1500 }, (_, index) => ({
+            fields: { Col0: { text: `Item ${index}` } },
+          })),
+        });
+        const [changed = "", removed = ""] = list.itemIds;
+        const fetchFile = (yield* ChatIngest).followUps(workspaceId, [
+          { _tag: "FetchFile", fileId: ExternalId.make(list.id) },
+        ]);
+        const versions = Effect.promise(() =>
+          db.execute<{ item_id: string; version: string }>(
+            sql`select item_id, xmin::text as version from chat_task_rows where workspace_id = ${workspaceId}`
+          )
+        ).pipe(
+          Effect.map(
+            (result) =>
+              new Map(result.rows.map((row) => [row.item_id, row.version]))
+          )
+        );
+
+        yield* fetchFile;
+        const seeded = yield* versions;
+        expect(seeded.size).toBe(1500);
+
+        yield* updateCell(list.id, changed, {
+          column_id: "Col1",
+          checkbox: true,
+        });
+        yield* callLists("slackLists.items.delete", {
+          list_id: list.id,
+          id: removed,
+        });
+        yield* fetchFile;
+        const after = yield* versions;
+        expect(after.size).toBe(1499);
+        expect(after.has(removed)).toBe(false);
+        const rewritten = [...after].filter(
+          ([itemId, version]) => seeded.get(itemId) !== version
+        );
+        expect(rewritten.map(([itemId]) => itemId)).toEqual([changed]);
+        const [done] = yield* Effect.promise(() =>
+          db
+            .select({ done: chatTaskRow.done })
+            .from(chatTaskRow)
+            .where(eq(chatTaskRow.itemId, changed))
+        );
+        expect(done?.done).toBe(true);
       })
   );
 });

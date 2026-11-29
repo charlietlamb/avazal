@@ -10,6 +10,7 @@ import {
   IdentityPicture,
   PICTURES_PATH,
 } from "./identity";
+import { BotStatus } from "./identity-posting";
 
 export class IdentityNotFound extends Schema.TaggedError<IdentityNotFound>()(
   "IdentityNotFound",
@@ -21,6 +22,12 @@ export class HandleTaken extends Schema.TaggedError<HandleTaken>()(
   "HandleTaken",
   { field: Schema.Literal("name", "handle"), message: Schema.String },
   HttpApiSchema.annotations({ status: 409 })
+) {}
+
+export class IdentityInvalid extends Schema.TaggedError<IdentityInvalid>()(
+  "IdentityInvalid",
+  { message: Schema.String },
+  HttpApiSchema.annotations({ status: 422 })
 ) {}
 
 const IdentityPath = Schema.Struct({ identityId: AgentIdentityId });
@@ -37,6 +44,7 @@ export class AgentIdentitiesApi extends HttpApiGroup.make("agentIdentities")
       .setPayload(IdentityDraft)
       .addSuccess(AgentIdentity, { status: 201 })
       .addError(HandleTaken)
+      .addError(IdentityInvalid)
   )
   .add(
     HttpApiEndpoint.patch("update", `${IDENTITIES_PATH}/:identityId`)
@@ -45,12 +53,18 @@ export class AgentIdentitiesApi extends HttpApiGroup.make("agentIdentities")
       .addSuccess(AgentIdentity)
       .addError(IdentityNotFound)
       .addError(HandleTaken)
+      .addError(IdentityInvalid)
   )
   .add(
     HttpApiEndpoint.del("remove", `${IDENTITIES_PATH}/:identityId`)
       .setPath(IdentityPath)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(IdentityNotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("bot", "/v1/agents/bot").addSuccess(
+      Schema.Array(BotStatus)
+    )
   )
   .add(
     HttpApiEndpoint.post("createKey", `${IDENTITIES_PATH}/:identityId/keys`)

@@ -1,8 +1,11 @@
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import {
   DESKTOP_SCHEME,
   DEV_DESKTOP_SCHEME,
 } from "@avazal/schema/desktop/bridge";
+import { Duration } from "effect";
+
+const DEVICE_STATUS_MS = 30_000;
 
 const env = (name: string) => process.env[name] || undefined;
 
@@ -61,6 +64,10 @@ export const config = {
             env("AVAZAL_DEMO_SCRIPT") ?? join(demoRoot, "scripts/demo/demo.sh"),
           stateDir: env("DEMO_STATE_DIR") ?? join(demoRoot, ".e2e/demo"),
         },
+  checkoutRoots: env("AVAZAL_CHECKOUT_ROOTS")?.split(delimiter),
+  deviceStatusEvery: Duration.millis(
+    Number(env("AVAZAL_DEVICE_STATUS_MS") ?? DEVICE_STATUS_MS)
+  ),
   background: env("AVAZAL_BACKGROUND") === "1",
   hidden: env("AVAZAL_HIDDEN") === "1",
   mockKeychain: import.meta.env.MAIN_VITE_AVAZAL_MOCK_KEYCHAIN === "1",

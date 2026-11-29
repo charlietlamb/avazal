@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { Schema } from "effect";
 import {
   BOT_EVENTS,
-  CONNECT_BOT_SCOPES,
+  BOT_SCOPES,
   MESSAGE_SHORTCUT,
   OPTIONAL_USER_SCOPES,
   SLACK_CONNECT_PROVIDER_ID,
@@ -42,7 +42,7 @@ const Manifest = Schema.Struct({
 
 const UNUSED_SCOPES = ["team.billing:read", "team.preferences:read"] as const;
 
-const UNUSED_BOT_SCOPES = ["app_mentions:read", "emoji:read"] as const;
+const UNUSED_BOT_SCOPES = ["emoji:read"] as const;
 
 const manifestOf = async (name: string) =>
   Schema.decodeUnknownSync(Manifest)(
@@ -86,7 +86,7 @@ test("each manifest lists every OAuth callback, including Slack sign-in", () => 
 test("each manifest grants exactly the bot scopes and events the code uses", () => {
   for (const manifest of manifests) {
     expect(manifest.oauth_config.scopes.bot.toSorted()).toEqual(
-      [...CONNECT_BOT_SCOPES].toSorted()
+      [...BOT_SCOPES].toSorted()
     );
     expect(manifest.settings.event_subscriptions.bot_events.toSorted()).toEqual(
       [...BOT_EVENTS].toSorted()
@@ -113,6 +113,6 @@ test("scopes no method needs are never requested", () => {
     expect(USER_SCOPES).not.toContain(scope);
   }
   for (const scope of UNUSED_BOT_SCOPES) {
-    expect(CONNECT_BOT_SCOPES).not.toContain(scope);
+    expect(BOT_SCOPES).not.toContain(scope);
   }
 });
