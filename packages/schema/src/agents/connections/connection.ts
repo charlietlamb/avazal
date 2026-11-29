@@ -31,6 +31,12 @@ export const ConnectInput = Schema.Union(
     ),
     shared: Schema.Boolean,
   }),
+  Schema.TaggedStruct("PasteRoutine", {
+    fireUrl: Schema.Trim.pipe(Schema.maxLength(512)),
+    token: Schema.Redacted(
+      Schema.Trim.pipe(Schema.minLength(KEY_MIN_LENGTH), Schema.maxLength(512))
+    ),
+  }),
   Schema.TaggedStruct("OAuthCallback", {
     state: Schema.String,
     code: Schema.Redacted(Schema.String),

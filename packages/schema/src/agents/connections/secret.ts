@@ -12,7 +12,13 @@ export const OAuthSecret = Schema.TaggedStruct("OAuth", {
 });
 export type OAuthSecret = typeof OAuthSecret.Type;
 
-export const Secret = Schema.Union(KeySecret, OAuthSecret);
+export const RoutineSecret = Schema.TaggedStruct("Routine", {
+  fireUrl: Schema.String,
+  token: Schema.Redacted(Schema.String),
+});
+export type RoutineSecret = typeof RoutineSecret.Type;
+
+export const Secret = Schema.Union(KeySecret, OAuthSecret, RoutineSecret);
 export type Secret = typeof Secret.Type;
 
 const LegacyKey = Schema.transform(Schema.String, KeySecret, {

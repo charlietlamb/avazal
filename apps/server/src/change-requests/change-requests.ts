@@ -1,3 +1,8 @@
+import { routineRoute } from "@avazal/agents/harness/claude/routine-route";
+import {
+  type HarnessError,
+  harnessError,
+} from "@avazal/agents/harness/harness-error";
 import { findUser } from "@avazal/auth/membership/member-queries";
 import { Billing } from "@avazal/billing/ports/billing";
 import { Database } from "@avazal/db/client";
@@ -7,12 +12,8 @@ import {
 } from "@avazal/schema/change-requests";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { Context, Data, Effect, Layer } from "effect";
-import {
-  type RoutineBusy,
-  RoutineClient,
-  type RoutineUnavailable,
-} from "./routine-client";
+import { Context, Data, Effect, Layer, Option } from "effect";
+import { ChangeRequestsConfig } from "./change-requests-config";
 import { routinePayload } from "./routine-payload";
 
 class ChangeRequestsNotAllowed extends Data.TaggedError(
@@ -26,7 +27,7 @@ export interface ChangeRequestsShape {
     prompt: string
   ) => Effect.Effect<
     ChangeRequestStarted,
-    ChangeRequestsNotAllowed | RoutineBusy | RoutineUnavailable
+    ChangeRequestsNotAllowed | HarnessError
   >;
 }
 
@@ -37,12 +38,16 @@ export class ChangeRequests extends Context.Tag(
 export const ChangeRequestsLive = Layer.effect(
   ChangeRequests,
   Effect.gen(function* () {
-    const routine = yield* RoutineClient;
+    const config = yield* ChangeRequestsConfig;
     const billing = yield* Billing;
     const db = yield* Database;
+    const routine = yield* Effect.transposeMapOption(
+      config.routine,
+      routineRoute
+    );
 
     const allows = (member: Member) =>
-      routine.configured
+      Option.isSome(routine)
         ? billing.entitled({ id: member.organizationId }, "change_requests")
         : Effect.succeed(false);
 
@@ -63,15 +68,25 @@ export const ChangeRequestsLive = Layer.effect(
         if (!(yield* allows(member))) {
           return yield* new ChangeRequestsNotAllowed();
         }
+        const client = yield* Effect.orElseFail(routine, () =>
+          harnessError("unavailable", "change request routine not configured")
+        );
         const id = yield* makeBrandedId(ChangeRequestId, "creq");
         const requester = yield* requesterOf(member);
-        const session = yield* routine.fire(
-          routinePayload({ id, requester, prompt })
-        );
+        const session = yield* client.start({
+          requestId: id,
+          prompt: routinePayload({ id, requester, prompt }),
+          title: prompt,
+          images: [],
+          targetId: null,
+          captainId: null,
+          requester,
+          secrets: {},
+        });
         yield* Effect.logInfo("change request started").pipe(
           Effect.annotateLogs({ changeRequestId: id })
         );
-        return { id, sessionUrl: session.sessionUrl };
+        return { id, sessionUrl: session.url ?? "" };
       }).pipe(
         Effect.annotateLogs({
           organizationId: member.organizationId,

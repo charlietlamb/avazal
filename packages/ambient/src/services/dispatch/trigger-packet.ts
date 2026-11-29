@@ -1,4 +1,4 @@
-import { titleFrom } from "@avazal/agents/services/run-control";
+import { titleFrom } from "@avazal/agents/services/run-title";
 import {
   messageQuote,
   threadQuote,

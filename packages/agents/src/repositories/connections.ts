@@ -1,6 +1,7 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { agentConnection } from "@avazal/db/schema";
+import type { ConnectionAccessKind } from "@avazal/schema/agents/connections/access";
 import type {
   AuthorizeInput,
   ConnectInput,
@@ -43,7 +44,11 @@ import { RepoAccess, usesRepos } from "../ports/repo-access";
 import { Harnesses } from "../services/harnesses";
 import { keyHint, viewOf } from "./connection-rows";
 import { makeConnectionTokens } from "./connection-tokens";
-import { OAuthFlows, OAuthFlowsLive } from "./oauth-flows";
+import {
+  OAuthFlows,
+  OAuthFlowsLive,
+  type OAuthFlowsShape,
+} from "./oauth-flows";
 import { SealedConnections } from "./sealed-rows";
 
 export interface Resolved {
@@ -94,14 +99,6 @@ export class Connections extends Context.Tag("@avazal/agents/Connections")<
   ConnectionsShape
 >() {}
 
-interface Stored {
-  readonly harness: HarnessId;
-  readonly hint: string;
-  readonly scopes: readonly string[] | null;
-  readonly secret: Secret;
-  readonly shared: boolean;
-}
-
 const notFound = () =>
   new ConnectionNotFound({
     message: "No agent connection with that id is yours.",
@@ -110,6 +107,64 @@ const notFound = () =>
 const { secret: _secret, ...listed } = getTableColumns(agentConnection);
 
 const MAX_OPEN = 20;
+
+interface Routed {
+  readonly harness: HarnessId;
+  readonly hint: string;
+  readonly scopes: readonly string[] | null;
+  readonly secret: Secret;
+  readonly shared: boolean;
+}
+
+const ACCESS_OF_SECRET = {
+  Key: "key",
+  OAuth: "oauth",
+  Routine: "routine",
+} as const satisfies Record<Secret["_tag"], ConnectionAccessKind>;
+
+const inputRoute = (
+  flows: OAuthFlowsShape,
+  member: Member,
+  input: ConnectInput
+) =>
+  Match.valueTags(input, {
+    PasteKey: ({ key, shared }) =>
+      Effect.map(
+        Effect.orElseFail(
+          harnessOfKey(key),
+          () =>
+            new KeyNotRecognised({
+              message: `That key is not a ${KEY_AGENT_NAMES} key. Check you copied the whole key.`,
+            })
+        ),
+        (harness): Routed => ({
+          harness,
+          hint: keyHint(key),
+          scopes: null,
+          secret: { _tag: "Key", key: Redacted.make(key) },
+          shared,
+        })
+      ),
+    PasteRoutine: ({ fireUrl, token }) =>
+      Effect.succeed<Routed>({
+        harness: "claude",
+        hint: "",
+        scopes: null,
+        secret: { _tag: "Routine", fireUrl, token },
+        shared: false,
+      }),
+    OAuthCallback: ({ state, code }) =>
+      Effect.map(
+        flows.exchange(member, state, code),
+        ({ provider, secret, scopes, shared }): Routed => ({
+          harness: harnessOfProvider(provider),
+          hint: "",
+          scopes,
+          secret,
+          shared,
+        })
+      ),
+  });
 
 const visibleTo = (holder: Holder) =>
   and(
@@ -181,9 +236,9 @@ export const ConnectionsLive = Layer.effect(
     const openRow = (organizationId: string, where: SQL | undefined) =>
       Effect.map(openRows(organizationId, where, 1), Arr.head);
 
-    const store = Effect.fn("Connections.store")(function* (
+    const insert = Effect.fn("Connections.insert")(function* (
       member: Member,
-      { harness, secret, hint, scopes, shared }: Stored
+      { harness, secret, hint, scopes, shared }: Routed
     ) {
       const client = yield* clientFor(harness, secret, issuedToken);
       const probe = yield* Effect.mapError(client.probe, rejected);
@@ -197,7 +252,7 @@ export const ConnectionsLive = Layer.effect(
         organizationId: member.organizationId,
         ownerUserId: member.userId,
         provider: HARNESS_INFO[harness].provider,
-        accessKind: secret._tag === "OAuth" ? "oauth" : "key",
+        accessKind: ACCESS_OF_SECRET[secret._tag],
         label: HARNESS_INFO[harness].name,
         principal: probe.principal,
         hint,
@@ -219,42 +274,6 @@ export const ConnectionsLive = Layer.effect(
       return viewOf(row, member.userId);
     });
 
-    const pasteKey = (member: Member, key: string, shared: boolean) =>
-      harnessOfKey(key).pipe(
-        Effect.orElseFail(
-          () =>
-            new KeyNotRecognised({
-              message: `That key is not a ${KEY_AGENT_NAMES} key. Check you copied the whole key.`,
-            })
-        ),
-        Effect.flatMap((harness) =>
-          store(member, {
-            harness,
-            secret: { _tag: "Key", key: Redacted.make(key) },
-            hint: keyHint(key),
-            scopes: null,
-            shared,
-          })
-        )
-      );
-
-    const oauthCallback = (
-      member: Member,
-      state: string,
-      code: Redacted.Redacted<string>
-    ) =>
-      Effect.flatMap(
-        flows.exchange(member, state, code),
-        ({ provider, secret, scopes, shared }) =>
-          store(member, {
-            harness: harnessOfProvider(provider),
-            secret,
-            hint: "",
-            scopes,
-            shared,
-          })
-      );
-
     return Connections.of({
       list: (member) =>
         select(visibleTo(member)).pipe(
@@ -268,11 +287,9 @@ export const ConnectionsLive = Layer.effect(
           })
         ),
       connect: (member, input) =>
-        Match.valueTags(input, {
-          PasteKey: ({ key, shared }) => pasteKey(member, key, shared),
-          OAuthCallback: ({ state, code }) =>
-            oauthCallback(member, state, code),
-        }),
+        Effect.flatMap(inputRoute(flows, member, input), (routed) =>
+          insert(member, routed)
+        ),
       remove: (member, id) =>
         Effect.promise(() =>
           db

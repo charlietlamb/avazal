@@ -1,6 +1,6 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Array as Arr, Effect, Option, Redacted, Schema, Stream } from "effect";
-import type { Harness, HarnessClient, TokenSource } from "../harness";
+import type { Harness, SessionHarnessClient, TokenSource } from "../harness";
 import { vendorSetting } from "../harness-config";
 import {
   type HarnessError,
@@ -52,7 +52,7 @@ const threadUrl = (threadId: string) =>
 const hopliteClient = (
   vendor: VendorHttp,
   routed: Effect.Effect<Route, HarnessError>
-): HarnessClient => {
+): SessionHarnessClient => {
   const api: HopliteApi = {
     json: (call, schema) =>
       Effect.flatMap(routed, (picked) => picked.api.json(call, schema)),

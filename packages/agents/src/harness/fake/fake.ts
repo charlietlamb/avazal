@@ -5,7 +5,7 @@ import type {
   ExternalSession,
   Framed,
   Harness,
-  HarnessClient,
+  SessionHarnessClient,
 } from "../harness";
 import { harnessError } from "../harness-error";
 
@@ -126,7 +126,7 @@ const turnOf = (cursor: Option.Option<string>) =>
 export const fakeHarness = (): Harness => {
   const turns = new Map<string, string[]>();
 
-  const client: HarnessClient = {
+  const client: SessionHarnessClient = {
     probe: Effect.succeed({
       principal: "Scripted agent",
       targets: FAKE_TARGETS,
