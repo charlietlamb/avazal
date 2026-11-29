@@ -34,6 +34,7 @@ import {
 import { clientOf } from "../harness/client-of";
 import type { HarnessClient } from "../harness/harness";
 import { rejected } from "../harness/harness-error";
+import { RepoAccess, usesRepos } from "../ports/repo-access";
 import { Harnesses } from "../services/harnesses";
 import { keyHint, viewOf } from "./connection-rows";
 import { SealedConnections } from "./sealed-rows";
@@ -102,6 +103,7 @@ export const ConnectionsLive = Layer.effect(
     const db = yield* Database;
     const sealed = yield* SealedTables;
     const harnesses = yield* Harnesses;
+    const repos = yield* RepoAccess;
     const http = yield* HttpClient.HttpClient;
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
 
@@ -165,6 +167,9 @@ export const ConnectionsLive = Layer.effect(
       const secret: Secret = { _tag: "Key", key: Redacted.make(key) };
       const client = yield* clientFor(harness, secret);
       const probe = yield* Effect.mapError(client.probe, rejected);
+      const targets = usesRepos(harnesses.get(harness))
+        ? yield* repos.targets(member.organizationId)
+        : probe.targets;
       const id = yield* makeBrandedId(AgentConnectionId, "acred");
       const at = yield* now;
       const row = {
@@ -178,7 +183,7 @@ export const ConnectionsLive = Layer.effect(
         hint: keyHint(key),
         shared,
         status: "ok",
-        targets: probe.targets,
+        targets,
         createdAt: at,
         updatedAt: at,
       };
