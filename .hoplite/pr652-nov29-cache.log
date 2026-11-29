@@ -1,0 +1,22 @@
+bun test v1.3.14 (0d9b296a)
+
+apps/web/src/lib/network/api.test.ts:
+(pass) a shed request waits for Retry-After and tries again [1003.22ms]
+(pass) permission-sensitive reads retain no-store when retried [1005.05ms]
+(pass) writes are retried with the same body [1001.44ms]
+(pass) a 503 without Retry-After fails at once [0.45ms]
+(pass) gives up after two retries [2001.91ms]
+
+apps/web/src/components/tasks/messages/message-search-query.test.ts:
+(pass) Todo message search query > isolates picker queries and does not reuse previous results [0.13ms]
+(pass) Todo message search query > stops pagination when results end or five pages have loaded [0.06ms]
+(pass) saved remote references revalidate rather than retaining permission-sensitive previews [0.07ms]
+(pass) saved remote reference endpoint > parses the external target and only treats searched null as unavailable [3.22ms]
+(pass) saved remote reference endpoint > provider failures reject and a subsequent retry makes a fresh request [1.28ms]
+(pass) saved remote reference endpoint > rejects invalid links before contacting the server [0.24ms]
+(pass) search and saved-reference caches isolate Slack identities within a workspace [0.06ms]
+
+ 12 pass
+ 0 fail
+ 37 expect() calls
+Ran 12 tests across 2 files. [5.40s]

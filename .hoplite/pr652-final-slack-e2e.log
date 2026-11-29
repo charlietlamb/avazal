@@ -1,0 +1,98 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker.spec.ts" --grep "keeps a new-item draft|authorized app references" --output "/tmp/hoplite/workspace/.hoplite/pr652-final-slack-results"
+NOTICE:  database "pr652_final_slack" does not exist, skipping
+stack ready web=http://127.0.0.1:34253 server=http://127.0.0.1:43979 db=pr652_final_slack
+
+Running 2 tests using 1 worker
+
+  ✓  1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:775:1 › keeps a new-item draft mounted when delayed list members arrive (8.7s)
+  ✘  2 apps/web/e2e/specs/45-todo-message-picker.spec.ts:863:1 › authorized app references retain persona and rich formatting in detail and hover (15.2s)
+
+
+  1) apps/web/e2e/specs/45-todo-message-picker.spec.ts:863:1 › authorized app references retain persona and rich formatting in detail and hover 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('option').filter({ hasText: 'Picker app persona structured approval' })
+    Expected substring: "Picker Helper"
+    Received string:    "Bob BakerrandomSun 9:14 PMPicker app persona structured approval"
+    Timeout: 10000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('option').filter({ hasText: 'Picker app persona structured approval' }) with timeout 10000ms
+      - waiting for getByRole('option').filter({ hasText: 'Picker app persona structured approval' })
+        20 × locator resolved to <div role="option" id="base-ui-_r_2h_-0" aria-selected="false" class="flex h-16 cursor-default flex-col justify-center gap-0.5 rounded-control px-2 text-label outline-none data-highlighted:bg-menu-selected data-disabled:opacity-50">…</div>
+           - unexpected value "Bob BakerrandomSun 9:14 PMPicker app persona structured approval"
+
+
+      907 |   await page.getByRole("combobox", { name: LABEL }).fill("Picker app persona");
+      908 |   const option = page.getByRole("option").filter({ hasText: text });
+    > 909 |   await expect(option).toContainText("Picker Helper");
+          |                        ^
+      910 |   await option.click();
+      911 |   await page.getByRole("button", { name: "Create item", exact: true }).click();
+      912 |   const row = page
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/45-todo-message-picker.spec.ts:909:24
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    .hoplite/pr652-final-slack-results/45-todo-message-picker-aut-9dbd1-matting-in-detail-and-hover/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: .hoplite/pr652-final-slack-results/45-todo-message-picker-aut-9dbd1-matting-in-detail-and-hover/error-context.md
+
+    Error Context: .hoplite/pr652-final-slack-results/45-todo-message-picker-aut-9dbd1-matting-in-detail-and-hover/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    .hoplite/pr652-final-slack-results/45-todo-message-picker-aut-9dbd1-matting-in-detail-and-hover/trace.zip
+    Usage:
+
+        npx playwright show-trace .hoplite/pr652-final-slack-results/45-todo-message-picker-aut-9dbd1-matting-in-detail-and-hover/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    apps/web/e2e/specs/45-todo-message-picker.spec.ts:863:1 › authorized app references retain persona and rich formatting in detail and hover 
+  1 passed (41.1s)
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[21:14:13.294] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_1wn5g01c651t8tv6xjg1
+  organizationId: org_y4sjrwch10xghejj9vya
+seeded chat canonical for charlie@avazal.test: workspace chws_1wn5g01c651t8tv6xjg1, 149 board changes in 421ms
+--- gmail.log
+fake gmail http://127.0.0.1:38307 control=46011
+--- slack.log
+fake slack http://127.0.0.1:3091 control=3092
+--- github.log
+--- server.log
+timestamp=2026-11-29T21:14:16.197Z level=WARN fiber=#31 message="dev sandbox enabled"
+timestamp=2026-11-29T21:14:16.204Z level=WARN fiber=#18 message="Context.dev is not configured, workspaces are not branded"
+timestamp=2026-11-29T21:14:16.207Z level=WARN fiber=#47 message="Autumn is not configured, usage is not tracked"
+2026-11-29T21:14:16.244Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+timestamp=2026-11-29T21:14:16.510Z level=INFO fiber=#270 message="ai worker polling"
+timestamp=2026-11-29T21:14:16.511Z level=INFO fiber=#271 message="outbox worker polling"
+timestamp=2026-11-29T21:14:16.512Z level=INFO fiber=#273 message="gmail pull subscriber disabled"
+timestamp=2026-11-29T21:14:16.523Z level=INFO fiber=#269 message="worker polling"
+timestamp=2026-11-29T21:14:16.705Z level=INFO fiber=#249 message="server listening on http://127.0.0.1:43979"
+timestamp=2026-11-29T21:14:29.152Z level=INFO fiber=#407 message="test org seeded" accountId=macc_yxeebp02q8fy4ehh5swq organizationId=org_y4sjrwch10xghejj9vya threads=50
+timestamp=2026-11-29T21:14:43.076Z level=INFO fiber=#3345 message="chat import mode set" mode=all traceId=7a2c3cc8f542f0e76169e4c709595e8a workspaceId=chws_fj4zm9b3ya72m9njy82v
+timestamp=2026-11-29T21:14:43.296Z level=INFO fiber=#3375 message="chat search seed finished" job=ChatBackfill accountId=chac_67914gpb6qdaqbt41y37 workspaceId=chws_fj4zm9b3ya72m9njy82v calls=1 groupId=chat:chws_fj4zm9b3ya72m9njy82v:search group=chat:chws_fj4zm9b3ya72m9njy82v:search conversations=4
+timestamp=2026-11-29T21:14:43.443Z level=INFO fiber=#3573 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_fj4zm9b3ya72m9njy82v groupId=chat:chws_fj4zm9b3ya72m9njy82v:history group=chat:chws_fj4zm9b3ya72m9njy82v:history
+timestamp=2026-11-29T21:14:43.473Z level=INFO fiber=#3583 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_fj4zm9b3ya72m9njy82v groupId=chat:chws_fj4zm9b3ya72m9njy82v:history group=chat:chws_fj4zm9b3ya72m9njy82v:history
+timestamp=2026-11-29T21:14:52.147Z level=WARN fiber=#4365 message="job failed" job=ClassifyChat failure=JevError groupId=c5d960ec-6069-46db-8451-5c9b59afa0bd
+timestamp=2026-11-29T21:15:07.476Z level=INFO fiber=#4940 message="scope keys destroyed" keys=1 accountId=chac_67914gpb6qdaqbt41y37 traceId=904fc57acbfaf9e78836392b883c3218 scope=chat:chws_fj4zm9b3ya72m9njy82v
+timestamp=2026-11-29T21:15:07.477Z level=INFO fiber=#4940 message="chat data deleted" memberships=3 activityDone=0 accountId=chac_67914gpb6qdaqbt41y37 traceId=904fc57acbfaf9e78836392b883c3218 later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=4
+timestamp=2026-11-29T21:15:07.487Z level=ERROR fiber=#4940 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_67914gpb6qdaqbt41y37 traceId=904fc57acbfaf9e78836392b883c3218
+--- web.log
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+  VITE v8.3.8  ready in 1038 ms
+
+  ➜  Local:   http://127.0.0.1:34253/
+error: script "test:e2e" exited with code 1
