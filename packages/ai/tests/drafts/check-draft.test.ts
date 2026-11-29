@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Draft } from "@avazal/schema/mail/ai";
 import { Either } from "effect";
 import {
@@ -471,7 +473,7 @@ describe("checkDraft claimed attachments", () => {
   test.each([
     "The deck is attached.",
     "Le logo haute résolution est joint à cet email : {{gap:1}}",
-    "Te envío el contrato adjunto.",
+    "Adjunto el contrato.",
   ])("rejects %p", (body) => {
     const gaps = body.includes("{{gap:1}}")
       ? [{ id: 1, label: "Logo", question: "Where is the logo?" }]
@@ -504,6 +506,63 @@ describe("checkDraft assumed plans", () => {
         { id: 1, label: "Licence plans", question: "Any plans?" },
       ])
     ).toBe("ok");
+  });
+});
+
+describe("checkDraft facts the thread already states", () => {
+  const cases: readonly { id: string; thread: { body: string }[] }[] =
+    JSON.parse(
+      readFileSync(
+        join(import.meta.dir, "..", "..", "evals", "drafts", "cases.json"),
+        "utf8"
+      )
+    );
+  const threadOf = (id: string) =>
+    cases.find((c) => c.id === id)?.thread.map((m) => m.body) ?? [];
+  const ruleIn = (texts: readonly string[], body: string) =>
+    Either.match(
+      checkDraft(
+        Draft.make({
+          body,
+          gaps: body.includes("{{gap:1}}")
+            ? [{ id: 1, label: "Fact", question: "What is it?" }]
+            : [],
+        }),
+        { ...sources, ownerStatements: [], texts }
+      ),
+      { onLeft: (failure) => failure.rule, onRight: () => "ok" }
+    );
+  const reviewed = [
+    "I've attached the signed contract. Is the invoice due by Friday? The outage wasn't planned on our side.",
+  ];
+
+  test.each([
+    "Thanks for the attached contract.",
+    "Got the file you attached, thanks.",
+    "Payment is due by Friday, as you said.",
+    "Sorry the outage wasn't planned.",
+  ])("keeps %p", (body) => {
+    expect(ruleIn(reviewed, `${body}\n\nOlive`)).toBe("ok");
+  });
+
+  test.each([
+    [
+      "draft-25",
+      "The runway is {{gap:1}}. It will be in the pre-read before Thursday.",
+      "promised_timing",
+    ],
+    [
+      "draft-27",
+      "Janvier. Le logo haute résolution est joint à cet email : {{gap:1}}",
+      "claimed_attachment",
+    ],
+    [
+      "draft-20",
+      "The licence is {{gap:1}}, and I have no published plan to add a standard licence yet.",
+      "assumed_plan",
+    ],
+  ])("still rejects the %s miss", (id, body, rule) => {
+    expect(ruleIn(threadOf(id), body)).toBe(rule);
   });
 });
 

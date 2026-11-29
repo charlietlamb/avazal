@@ -122,13 +122,13 @@ const COMMITMENT = new RegExp(
 const PROMISE =
   /\b(?:i['’]ll|i will|we['’]ll|we will) (?:make sure|ensure|guarantee)\b/i;
 const TIMING = new RegExp(
-  `(?:\\b(?:it|this|that|these|they|you|the\\s+[\\w-]+)|(?:^|[.!?:]\\s+|\\n\\s*)(?!(?:i|we)\\b)[\\w-]+)(?:\\s+(?:will|is|are)|['’](?:ll|s))\\b[^.\\n]{0,60}?\\b(?:before|by|ahead of)\\s+(?:the\\s+)?(?:${DAY}|tonight|end of (?:the )?(?:day|week|month)|the (?:call|meeting))\\b`,
-  "i"
+  `(?:\\b(?:it|this|that|these|they|you|the\\s+[\\w-]+)|(?:^|[.!?:]\\s+|\\n\\s*)(?!(?:i|we)\\b)[\\w-]+)(?:\\s+(?:will|is|are)|['’](?:ll|s))\\b([^.\\n]{0,60}?\\b(?:before|by|ahead of)\\s+(?:the\\s+)?(?:${DAY}|tonight|end of (?:the )?(?:day|week|month)|the (?:call|meeting)))\\b`,
+  "gi"
 );
 const ATTACHED =
-  /\b(?:attached|i['’]ve attached|attaching|ci-joint|(?:est|sont) joint(?:e|es|s)?|pi[eè]ce jointe|adjunto|adjunta|adjuntos|anbei|in allegato)\b/iu;
+  /\b(?:i['’]ve attached|i have attached|attached (?:is|are)|(?:please )?(?:find|see) attached|(?:is|are) attached|attaching|ci-joint|(?:est|sont) joint(?:e|es|s)?|je joins|adjunto (?:el|la|los|las)|(?:está|están|va|van) adjunt[oa]s?|anbei|in allegato)\b/iu;
 const NO_PLAN =
-  /(?:\b(?:have|has|there(?:['’]s| is| are)) no (?:\w+ )?plans?|\bno plans? to|(?:\bnot|n['’]t) (?:planning|planned|on (?:the|our) roadmap))\b/i;
+  /(?:\b(?:have|has|there(?:['’]s| is| are)) no (?:\w+ )?plans?|\bno plans? to|(?:\bnot|n['’]t) (?:planning|planned|on (?:the|our) roadmap))\b/gi;
 const AFFIRMED_GAP =
   /(?:^|[\s¡¿"(])(?:yes|yeah|sí|oui|ja|sim)(?!\p{L})[^.?!\n]*[:\u2013\u2014-]\s*\{\{gap:\d+\}\}/iu;
 const SPACES = /\s+/g;
@@ -263,6 +263,15 @@ const commitsToDate = (body: string, sources: CheckSources) => {
   );
 };
 
+const plain = (text: string) => spaced(text).replaceAll("’", "'").trim();
+
+const unstated = (pattern: RegExp, body: string, corpus: string) => {
+  const stated = plain(corpus);
+  return [...body.matchAll(pattern)].some(
+    ([phrase, claim]) => !stated.includes(plain(claim ?? phrase))
+  );
+};
+
 const promisesUnasked = (body: string, sources: CheckSources) =>
   PROMISE.test(body) &&
   !sources.ownerStatements.some((text) => PROMISE.test(text));
@@ -315,16 +324,12 @@ const RULES: readonly {
   { rule: "unasked_promise", breaks: promisesUnasked },
   {
     rule: "promised_timing",
-    breaks: (body, sources) =>
-      TIMING.test(body) &&
-      !sources.ownerStatements.some((text) => TIMING.test(text)),
+    breaks: (body, _, corpus) => unstated(TIMING, body, corpus),
   },
   { rule: "claimed_attachment", breaks: (body) => ATTACHED.test(body) },
   {
     rule: "assumed_plan",
-    breaks: (body, sources) =>
-      NO_PLAN.test(body) &&
-      !sources.ownerStatements.some((text) => NO_PLAN.test(text)),
+    breaks: (body, _, corpus) => unstated(NO_PLAN, body, corpus),
   },
   { rule: "inexact_times", breaks: inexactTimes },
   {
