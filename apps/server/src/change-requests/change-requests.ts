@@ -77,7 +77,6 @@ export const ChangeRequestsLive = Layer.effect(
           requestId: id,
           prompt: changeRequestPrompt({ id, requester, prompt }),
           title: prompt,
-          metadata: { changeRequestId: id },
         });
         yield* Effect.logInfo("change request started").pipe(
           Effect.annotateLogs({ changeRequestId: id })

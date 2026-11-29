@@ -14,7 +14,7 @@ Out: database table, PR status in the app, GitHub webhook, polling, our own rate
 
 - `GET /v1/change-requests/access` → `{ available }`: Hoplite is configured and the workspace has the `change_requests` boolean feature in Autumn (`/v1/check`, cached for a minute, fails closed).
 - `POST /v1/change-requests { prompt }` (10–4,000 chars) → 201 `{ id, sessionUrl }`; 404 without the entitlement; 429 `RateLimited` with `retryAfterSeconds` when Hoplite rate-limits; 503 when Hoplite fails or isn't configured.
-- `packages/agents/src/harness/hoplite/hoplite-thread-route.ts` creates the thread with `autoMerge: false`, the change request id as `Idempotency-Key`, and `metadata.changeRequestId`.
+- `packages/agents/src/harness/hoplite/hoplite-thread-route.ts` creates the thread with `autoMerge: false` and the change request id as `Idempotency-Key`.
 - `apps/server/src/change-requests/`: `change-requests-config.ts` (Config), `change-request-prompt.ts` (rules plus the fenced request), `change-requests.ts` (gate, id, requester, start, ids-only logs).
 - The service is provided to its handler group in `routes/api.ts`, so tests set config per test with a `ConfigProvider` and a `Bun.serve` Hoplite fake.
 

@@ -15,7 +15,6 @@ interface CreatedThread {
   readonly authorization: string | null;
   readonly body: {
     readonly autoMerge: boolean;
-    readonly metadata: Readonly<Record<string, string>>;
     readonly projectId: string;
     readonly prompt: string;
     readonly title: string;
@@ -108,7 +107,6 @@ it.live(apiWithoutWorker(), 60_000)("change requests api", (it) => {
           projectId: PROJECT_ID,
           title: PROMPT,
           autoMerge: false,
-          metadata: { changeRequestId: response.body.id },
         },
       });
       expect(thread?.body.prompt).toEndWith(

@@ -40,7 +40,6 @@ Turning it off for everyone: rotate or revoke the service-account key, or unset 
   "projectId": "proj_…",
   "title": "<the teammate's words>",
   "prompt": "<rules>\n\nChange request: creq_…\nRequested by: Maya Chen <maya@example.com>\n\n<change-request>\n<the teammate's words>\n</change-request>",
-  "metadata": { "changeRequestId": "creq_…" },
   "autoMerge": false
 }
 ```

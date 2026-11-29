@@ -14,7 +14,6 @@ export interface HopliteThreadTarget {
 }
 
 export interface HopliteThreadInput {
-  readonly metadata: Readonly<Record<string, string>>;
   readonly prompt: string;
   readonly requestId: string;
   readonly title: string;
@@ -38,14 +37,14 @@ export const hopliteThreadRoute = ({
       })
     );
     return {
-      start: ({ requestId, prompt, title, metadata }: HopliteThreadInput) =>
+      start: ({ requestId, prompt, title }: HopliteThreadInput) =>
         api
           .json(
             {
               method: "POST",
               path: "/api/threads",
               idempotencyKey: requestId,
-              body: { projectId, prompt, title, metadata, autoMerge: false },
+              body: { projectId, prompt, title, autoMerge: false },
             },
             ThreadReply
           )
