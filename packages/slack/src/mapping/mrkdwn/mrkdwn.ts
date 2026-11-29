@@ -2,7 +2,11 @@ import type {
   RichText,
   RichTextBlock,
 } from "@avazal/schema/chat/messages/rich-text";
-import { type CodeInline, text } from "../rich-text/rich-text-inline";
+import {
+  type CodeInline,
+  listIndent,
+  text,
+} from "../rich-text/rich-text-inline";
 import { decodeEntities } from "./mrkdwn-angle";
 import { mrkdwnInlines } from "./mrkdwn-inline";
 
@@ -25,7 +29,7 @@ const indentOf = (lead: string, bullet: string | undefined) => {
   const tabs = lead.split("\t").length - 1;
   const spaces = lead.replaceAll("\t", "").length;
   const level = tabs + Math.floor(spaces / INDENT_SPACES);
-  return Math.max(level, NESTED_BULLETS[bullet ?? ""] ?? 0);
+  return listIndent(Math.max(level, NESTED_BULLETS[bullet ?? ""] ?? 0));
 };
 
 const listLine = (line: string): ListLine | null => {
@@ -41,84 +45,81 @@ const listLine = (line: string): ListLine | null => {
   };
 };
 
-const sameList = (block: RichTextBlock | undefined, item: ListLine) =>
-  block?._tag === "List" &&
-  block.indent === item.indent &&
-  (block.style === "ordered") === (item.number !== null);
-
-const listBlocks = (items: readonly ListLine[]): readonly RichTextBlock[] =>
-  items.reduce<RichTextBlock[]>((blocks, item) => {
-    const last = blocks.at(-1);
-    const inlines = mrkdwnInlines(item.text);
-    if (last?._tag === "List" && sameList(last, item)) {
-      blocks[blocks.length - 1] = { ...last, items: [...last.items, inlines] };
-      return blocks;
+const runsBy = <T, K>(
+  items: readonly T[],
+  keyOf: (item: T) => K
+): readonly (readonly T[])[] => {
+  const runs: T[][] = [];
+  let lastKey: K | undefined;
+  for (const item of items) {
+    const key = keyOf(item);
+    const last = runs.at(-1);
+    if (last !== undefined && key === lastKey) {
+      last.push(item);
+    } else {
+      runs.push([item]);
     }
-    const offset = item.number === null ? 0 : Math.max(0, item.number - 1);
-    blocks.push({
+    lastKey = key;
+  }
+  return runs;
+};
+
+const listKey = (item: ListLine) =>
+  `${item.indent}:${item.number === null ? "bullet" : "ordered"}`;
+
+const listBlock = (run: readonly ListLine[]): readonly RichTextBlock[] => {
+  const [head] = run;
+  if (head === undefined) {
+    return [];
+  }
+  const offset = head.number === null ? 0 : Math.max(0, head.number - 1);
+  return [
+    {
       _tag: "List",
-      style: item.number === null ? "bullet" : "ordered",
-      indent: item.indent,
-      items: [inlines],
+      style: head.number === null ? "bullet" : "ordered",
+      indent: head.indent,
+      items: run.map((item) => mrkdwnInlines(item.text)),
       ...(offset === 0 ? {} : { offset }),
-    });
-    return blocks;
-  }, []);
+    },
+  ];
+};
+
+const joinedLines = (lines: readonly string[]) =>
+  lines.join("\n").replace(EDGE_NEWLINES, "");
 
 const textBlocks = (lines: readonly string[]): readonly RichTextBlock[] => {
-  const joined = lines.join("\n").replace(EDGE_NEWLINES, "");
+  const joined = joinedLines(lines);
   return joined === ""
     ? []
     : [{ _tag: "Section", inlines: mrkdwnInlines(joined) }];
 };
 
-const plainBlocks = (lines: readonly string[]): readonly RichTextBlock[] => {
-  const blocks: RichTextBlock[] = [];
-  let text: string[] = [];
-  let list: ListLine[] = [];
-  for (const line of lines) {
-    const item = listLine(line);
-    if (item === null) {
-      blocks.push(...listBlocks(list));
-      list = [];
-      text.push(line);
-    } else {
-      blocks.push(...textBlocks(text));
-      text = [];
-      list.push(item);
-    }
-  }
-  return [...blocks, ...listBlocks(list), ...textBlocks(text)];
+const isListLine = (line: string | ListLine): line is ListLine =>
+  typeof line !== "string";
+
+const plainBlocks = (lines: readonly string[]): readonly RichTextBlock[] =>
+  runsBy(
+    lines.map((line) => listLine(line) ?? line),
+    isListLine
+  ).flatMap((run) =>
+    run.every(isListLine)
+      ? runsBy(run, listKey).flatMap(listBlock)
+      : textBlocks(run.filter((line) => typeof line === "string"))
+  );
+
+const quoteBlocks = (lines: readonly string[]): readonly RichTextBlock[] => {
+  const joined = joinedLines(lines);
+  return joined === ""
+    ? []
+    : [{ _tag: "Quote", inlines: mrkdwnInlines(joined) }];
 };
 
-interface LineGroup {
-  readonly lines: readonly string[];
-  readonly quote: boolean;
-}
-
-const groupLines = (source: string): readonly LineGroup[] =>
-  source.split("\n").reduce<LineGroup[]>((groups, line) => {
-    const quote = QUOTE.test(line);
-    const content = line.replace(QUOTE, "");
-    const last = groups.at(-1);
-    if (last?.quote === quote) {
-      groups[groups.length - 1] = { quote, lines: [...last.lines, content] };
-    } else {
-      groups.push({ quote, lines: [content] });
-    }
-    return groups;
-  }, []);
-
 const lineBlocks = (source: string): readonly RichTextBlock[] =>
-  groupLines(source).flatMap((group): readonly RichTextBlock[] => {
-    if (!group.quote) {
-      return plainBlocks(group.lines);
-    }
-    const joined = group.lines.join("\n").replace(EDGE_NEWLINES, "");
-    return joined === ""
-      ? []
-      : [{ _tag: "Quote", inlines: mrkdwnInlines(joined) }];
-  });
+  runsBy(source.split("\n"), (line) => QUOTE.test(line)).flatMap((run) =>
+    QUOTE.test(run[0] ?? "")
+      ? quoteBlocks(run.map((line) => line.replace(QUOTE, "")))
+      : plainBlocks(run)
+  );
 
 const fencePart = (part: string): CodeInline | null => {
   if (!ANGLE.test(part)) {
@@ -137,15 +138,15 @@ const codeBlock = (body: string): readonly RichTextBlock[] => {
 };
 
 export const mrkdwnToRichText = (source: string): RichText => {
-  const blocks: RichTextBlock[] = [];
+  const parts: (readonly RichTextBlock[])[] = [];
   let at = 0;
   for (const match of source.matchAll(FENCE)) {
-    blocks.push(...lineBlocks(source.slice(at, match.index)));
-    blocks.push(...codeBlock(match[1] ?? ""));
+    parts.push(lineBlocks(source.slice(at, match.index)));
+    parts.push(codeBlock(match[1] ?? ""));
     at = match.index + match[0].length;
   }
-  blocks.push(...lineBlocks(source.slice(at)));
-  return { blocks };
+  parts.push(lineBlocks(source.slice(at)));
+  return { blocks: parts.flat() };
 };
 
 export const plainToRichText = (source: string): RichText => {

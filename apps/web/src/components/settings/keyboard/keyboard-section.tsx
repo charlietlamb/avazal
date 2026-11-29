@@ -3,7 +3,6 @@ import { useState } from "react";
 import { KeyboardEditorContext } from "@/components/settings/keyboard/keyboard-editor-context";
 import { KeyboardToolbar } from "@/components/settings/keyboard/keyboard-toolbar";
 import { ShortcutCard } from "@/components/settings/keyboard/shortcut-card";
-import { SingleKeysCard } from "@/components/settings/keyboard/single-keys-card";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
 import {
   filteredSections,
@@ -26,7 +25,7 @@ export function KeyboardSection() {
             disabled={edited === 0}
             onClick={editor.actions.resetAll}
             size="mail"
-            variant="quiet"
+            variant="line"
           >
             Reset all
           </Button>
@@ -35,7 +34,6 @@ export function KeyboardSection() {
         section="keyboard"
       >
         <KeyboardToolbar edited={edited} filter={filter} onFilter={setFilter} />
-        <SingleKeysCard />
         {sections.map(({ ids, section }) => (
           <ShortcutCard ids={ids} key={section} section={section} />
         ))}

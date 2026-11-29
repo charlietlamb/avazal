@@ -13,6 +13,7 @@ export const chatBotGrant = pgTable(
     authAccountId: text("auth_account_id")
       .notNull()
       .references(() => account.id, { onDelete: "cascade" }),
+    botUserId: text("bot_user_id"),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [

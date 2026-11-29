@@ -8,6 +8,7 @@ import { useNewRun } from "@/agents/use-new-run";
 import type { RunContext } from "@/agents/use-run-context";
 import { useComposerDropzone } from "@/chat/composer/attachments/use-composer-dropzone";
 import { PROMPT_INPUT } from "@/components/agents/composer/prompt-card";
+import { RouteNoticeBar } from "@/components/agents/composer/route-notice-bar";
 import { NewRunCaptain } from "@/components/agents/new-run/new-run-captain";
 import { NewRunImages } from "@/components/agents/new-run/new-run-images";
 import { NewRunMessage } from "@/components/agents/new-run/new-run-message";
@@ -131,9 +132,12 @@ export function NewRunPrompt({
           keys="enter"
           label="Start"
           onSubmit={submit}
-          ready={filled && !submitting}
+          ready={
+            filled && !submitting && agent.state.notice?._tag !== "Browser"
+          }
         />
       </div>
+      <RouteNoticeBar agent={agent} />
       {drop.dragging ? (
         <ComposerDropOverlay label="Images go to the agent with your prompt" />
       ) : null}

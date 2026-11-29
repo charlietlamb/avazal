@@ -3,7 +3,6 @@ import {
   type ChatEventPage,
 } from "@avazal/schema/chat/api/events";
 import type { MemberProfile, MessagePage } from "@avazal/schema/chat/api/read";
-import type { StoredChatEvent } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatChangedFrame } from "@avazal/schema/chat/live-events";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
@@ -26,12 +25,13 @@ import {
 import {
   chatKeys,
   isFileTasksKey,
+  isOlderPageKey,
   isResumableKey,
 } from "@/chat/data/chat-keys";
 import { refreshWorkspace } from "@/chat/data/chat-queries";
 import { invalidateChat } from "@/chat/data/invalidate-chat";
 import { patchCachedMessage, tombstoned } from "@/chat/messages/message-cache";
-import { withArrived } from "@/chat/messages/message-window";
+import { trimmedIdle, withArrived } from "@/chat/messages/message-window";
 import { realtimeStore } from "@/chat/realtime/realtime-store";
 import { takeResume, trackResume } from "@/data/device-cache/resume-points";
 import { documentKeys } from "@/documents/api/documents-queries";
@@ -62,8 +62,11 @@ export const connectChatEvents = ({
   workspaceId,
 }: ChatEventsOptions) => {
   let connected = false;
+  let fresh = false;
   let cursor: number | null = null;
   let since = 0;
+  let catching: Promise<void> | undefined;
+  let queued: number | null | undefined;
   const scope = `chat:${workspaceId}`;
   const covers = (queryKey: QueryKey) => isResumableKey(workspaceId, queryKey);
   const track = () =>
@@ -78,8 +81,6 @@ export const connectChatEvents = ({
     cursor = Math.max(cursor ?? 0, through);
     track();
   };
-  const unseen = (events: readonly StoredChatEvent[]) =>
-    events.filter(({ seq }) => seq > (cursor ?? -1));
 
   const baseline = () =>
     listEvents(HEAD_ONLY).then((page) => {
@@ -94,27 +95,51 @@ export const connectChatEvents = ({
     await refreshWorkspace(queryClient, workspaceId);
   };
 
-  const catchUp = async () => {
-    if (cursor !== null) {
-      const page = await listEvents(cursor);
+  const catchUpFrom = async (after: number | null) => {
+    if (after !== null) {
+      const page = await listEvents(after);
       if (page.events.length < CHAT_EVENT_PAGE) {
-        apply({
-          workspaceId,
-          seq: page.through,
-          events: page.events,
-          arrived: [],
-        });
+        apply(
+          { workspaceId, seq: page.through, events: page.events, arrived: [] },
+          after
+        );
         return;
       }
     }
     await refetchAll();
   };
 
-  const recover = () => {
-    realtimeStore.agentsLost();
-    catchUp().catch(() =>
+  const catchUp = (after = cursor): Promise<void> => {
+    queued =
+      queued === undefined || queued === null || after === null
+        ? after
+        : Math.min(queued, after);
+    if (catching !== undefined) {
+      return catching;
+    }
+    const run = async () => {
+      while (queued !== undefined) {
+        const next = queued;
+        queued = undefined;
+        await catchUpFrom(next);
+      }
+    };
+    catching = run().finally(() => {
+      queued = undefined;
+      catching = undefined;
+    });
+    return catching;
+  };
+
+  const resync = (after = cursor) => {
+    catchUp(after).catch(() =>
       refreshWorkspace(queryClient, workspaceId).catch(() => undefined)
     );
+  };
+
+  const recover = () => {
+    realtimeStore.agentsLost();
+    resync();
   };
 
   const start = () => {
@@ -139,16 +164,30 @@ export const connectChatEvents = ({
     }
   };
 
-  const apply = (frame: ChatChangedFrame) => {
-    const events = unseen(frame.events);
+  const paint = (arrived: ChatChangedFrame["arrived"]) => {
+    for (const delivered of arrived) {
+      const windows = queryClient.getQueryCache().findAll({
+        queryKey: chatKeys.messages(workspaceId, delivered.conversationId),
+        predicate: ({ queryKey }) => !isOlderPageKey(queryKey),
+      });
+      for (const query of windows) {
+        const page = query.state.data as MessagePage | undefined;
+        if (page !== undefined) {
+          const next = withArrived(page, delivered);
+          queryClient.setQueryData(
+            query.queryKey,
+            query.getObserversCount() === 0 ? trimmedIdle(next) : next
+          );
+        }
+      }
+    }
+  };
+
+  const apply = (frame: ChatChangedFrame, after = cursor) => {
+    const events = frame.events.filter(({ seq }) => seq > (after ?? -1));
     const { arrived } = frame;
     advance(frame.seq);
-    for (const delivered of arrived) {
-      queryClient.setQueriesData<MessagePage>(
-        { queryKey: chatKeys.messages(workspaceId, delivered.conversationId) },
-        (page) => page && withArrived(page, delivered)
-      );
-    }
+    paint(arrived);
     for (const { event, createdAt } of events) {
       if (event._tag === "message.deleted") {
         patchCachedMessage(
@@ -181,6 +220,27 @@ export const connectChatEvents = ({
     );
   };
 
+  const receive = (frame: ChatChangedFrame) => {
+    if (cursor !== null && frame.seq <= cursor) {
+      return;
+    }
+    const first = frame.events[0]?.seq ?? frame.seq;
+    const gap = fresh && cursor !== null && first > cursor + 1;
+    fresh = false;
+    if (gap) {
+      paint(frame.arrived);
+      resync();
+      return;
+    }
+    if (frame.events.length < CHAT_EVENT_PAGE) {
+      apply(frame);
+      return;
+    }
+    const last = frame.events.at(-1)?.seq ?? frame.seq;
+    apply({ ...frame, seq: last });
+    resync(last);
+  };
+
   return connectEventStream({
     create,
     listeners: {
@@ -211,9 +271,10 @@ export const connectChatEvents = ({
     },
     onMessage: (data) =>
       Option.map(parseHint(data), (hint) =>
-        hint.workspaceId === workspaceId ? apply(hint) : undefined
+        hint.workspaceId === workspaceId ? receive(hint) : undefined
       ),
     onOpen: () => {
+      fresh = true;
       if (connected) {
         recover();
       } else {

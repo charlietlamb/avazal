@@ -1,12 +1,11 @@
 import { exchangeCode } from "../consent";
 import { bearerOf, flagParam, SlackError } from "../http/params";
 import { teamJson } from "../messages/render";
+import { FAKE_BOT_USER } from "../workspace/bot-events";
 import { tokensRevoked } from "../workspace/lifecycle";
 import { addUser } from "../workspace/setup";
 import { issueToken, nextSequence } from "../workspace/workspace-state";
 import { type MethodFamily, userMethod } from "./method";
-
-const FAKE_BOT_USER = "U0AVAZALBOT";
 
 export const authMethods: MethodFamily = {
   "auth.test": userMethod(({ state }, caller) => {

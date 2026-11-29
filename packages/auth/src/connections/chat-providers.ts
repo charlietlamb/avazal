@@ -8,7 +8,7 @@ import {
 } from "@avazal/slack/auth/oauth-bot";
 import {
   authorizationParams,
-  CONNECT_BOT_SCOPES,
+  BOT_SCOPES,
   SLACK_CONNECT_PROVIDER_ID,
   SLACK_SIGNIN_PROVIDER_ID,
   SLACK_SIGNIN_SCOPES,
@@ -142,7 +142,7 @@ const slackConnectProvider = (
   clientSecret: Redacted.value(slack.clientSecret),
   authorizationUrl: slack.authorizationUrl,
   tokenUrl: slack.tokenUrl,
-  scopes: [...CONNECT_BOT_SCOPES],
+  scopes: [...BOT_SCOPES],
   pkce: true,
   disableSignUp: true,
   ...(connectRedirectUrl(slack)

@@ -117,7 +117,10 @@ Before and after those changes, HTTP/2, p95 in ms (unavailable cards at the end)
 
 1. `cd apps/web && bun x vite build --sourcemap` (or temporarily set `build.sourcemap`), then sum `sourcesContent` lengths per package from the client `.map` files to see what each chunk carries.
 2. Look for: fixtures or test data, a whole library pulled in for one helper, server-only code (Effect services, schema runtimes) reaching the client, icons imported from a barrel.
-3. Fix with route-level splitting or by moving the import behind a lazy component, then re-run the build and compare chunk sizes. Revert any change that doesn't move a number.
+3. Fix with route-level splitting or by moving the import behind a lazy component (`lazyComponent` in `src/lib/lazy-component.tsx`), then re-run the build and compare chunk sizes. Revert any change that doesn't move a number.
+4. `bun run perf:bundle` (after `vite build`; `PERF_BUILD=.output-desktop` for the desktop build) prints the static-import closure of the entry chunk and of the chat screen, minified and gzipped. `bun run perf:cold-start` (`PERF_TRANSPORT=h2` for the production protocol) seeds 150 channels and 300 `#general` messages and reports cold and warm time to first message, FCP, TBT and JS fetched before it.
+5. Route files keep `validateSearch` light: TanStack splits the component but not the search validator, so guards that import scene or fixture modules run inside the component (see `routes/dev/chat.tsx`).
+6. Merging small chunks in the Rolldown output cut requests but made HTTP/2 cold load slower (936 → 1055 ms) and grew decoded JS; leave chunking to the default.
 
 ## Hunting layout shifts
 

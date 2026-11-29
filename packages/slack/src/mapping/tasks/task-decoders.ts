@@ -7,7 +7,13 @@ import {
 import { Option } from "effect";
 import type { SlackListField } from "../../schemas/surfaces";
 import { toIds } from "../ids";
-import { numbers, orEmpty, record, strings } from "../lists/list-values";
+import {
+  numbers,
+  orEmpty,
+  record,
+  secondsDate,
+  strings,
+} from "../lists/list-values";
 import { fromRichTextBlocks } from "../rich-text/rich-text";
 
 const DAY = /^\d{4}-\d{2}-\d{2}/;
@@ -49,10 +55,11 @@ const dayOf = (field: SlackListField): string | null => {
   if (raw !== undefined) {
     return DAY.exec(raw)?.[0] ?? null;
   }
-  const seconds = numbers(field.timestamp ?? field.value)[0];
-  return seconds === undefined
-    ? null
-    : new Date(seconds * 1000).toISOString().slice(0, 10);
+  return (
+    secondsDate(field.timestamp ?? field.value)
+      ?.toISOString()
+      .slice(0, 10) ?? null
+  );
 };
 
 export const decodeDate = (field: SlackListField): FieldValue => {

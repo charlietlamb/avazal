@@ -1,6 +1,9 @@
+import { AgentIdentityId } from "@avazal/schema/agents/identity";
 import type { MessageAuthor } from "@avazal/schema/chat/messages/message";
+import { Option, Schema } from "effect";
 import type { SlackMessage } from "../../schemas/messages/message";
 import { nonEmpty, toId } from "../ids";
+import { IDENTITY_EVENT } from "./post-params";
 
 const APP_NAME = "App";
 const SLACKBOT_ID = "USLACKBOT";
@@ -29,6 +32,15 @@ const rootProfile = (message: SlackMessage) => {
   return profile?.id === message.bot_id ? profile : undefined;
 };
 
+const decodeIdentityId = Schema.decodeUnknownOption(AgentIdentityId);
+
+const identityOf = (message: SlackMessage) =>
+  message.metadata?.event_type === IDENTITY_EVENT
+    ? Option.getOrUndefined(
+        decodeIdentityId(message.metadata.event_payload?.identity_id)
+      )
+    : undefined;
+
 const appAuthor = (message: SlackMessage): MessageAuthor | null => {
   const slackbot = message.user === SLACKBOT_ID;
   const profile = message.bot_profile ?? rootProfile(message);
@@ -43,7 +55,9 @@ const appAuthor = (message: SlackMessage): MessageAuthor | null => {
   }
   const icons = message.icons ?? {};
   const profileIcons = profile?.icons ?? {};
+  const identityId = identityOf(message);
   return {
+    ...(identityId === undefined ? {} : { identityId }),
     _tag: "App",
     appId,
     name: slackbot
@@ -72,5 +86,11 @@ export const messageAuthor = (message: SlackMessage): MessageAuthor => {
     return app;
   }
   const memberId = toId(message.user);
-  return memberId === null ? { _tag: "Unknown" } : { _tag: "Member", memberId };
+  const identityId = identityOf(message);
+  if (memberId === null) {
+    return { _tag: "Unknown" };
+  }
+  return identityId === undefined
+    ? { _tag: "Member", memberId }
+    : { _tag: "Member", memberId, identityId };
 };
