@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { trigger, user } from "@avazal/db/schema";
@@ -61,6 +62,16 @@ const seconds = (count: number) => Duration.toMillis(Duration.seconds(count));
 
 const batches: { at: number; envelopes: Envelope[] }[] = [];
 const queue = { failing: false };
+const unentitled = new Set<string>();
+
+const FakeBilling = Layer.succeed(
+  Billing,
+  Billing.of({
+    ...billingOff("tests"),
+    entitled: ({ id }, entitlement) =>
+      Effect.succeed(!(entitlement === "triggers" && unentitled.has(id))),
+  })
+);
 
 const FakeQueue = Layer.succeed(
   JobQueue,
@@ -81,6 +92,7 @@ const FakeQueue = Layer.succeed(
 const TickerTestLive = TriggerTickerLive.pipe(
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(FakeQueue),
+  Layer.provideMerge(FakeBilling),
   Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(
@@ -101,6 +113,7 @@ const exec = <A>(run: (db: typeof Database.Service) => Promise<A>) =>
 const reset = Effect.sync(() => {
   batches.length = 0;
   queue.failing = false;
+  unentitled.clear();
 }).pipe(
   Effect.zipRight(
     exec((db) => db.delete(trigger).where(eq(trigger.kind, "schedule")))
@@ -204,7 +217,8 @@ const tickWith = (store: typeof TriggerStore.Service) =>
       Effect.provide(
         TriggerTickerLive.pipe(
           Layer.provide(Layer.succeed(TriggerStore, store)),
-          Layer.provide(FakeQueue)
+          Layer.provide(FakeQueue),
+          Layer.provide(FakeBilling)
         )
       )
     )
@@ -490,6 +504,56 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
           );
           yield* clockAt(MONDAY_NINE);
           expect(idsOf(yield* claim())).toEqual([untilMidnight.id]);
+        })
+      )
+  );
+
+  it.effect(
+    "an unentitled org's slot advances without a FireTrigger; an entitled one fires",
+    () =>
+      withClock(
+        Effect.gen(function* () {
+          yield* clockAt(EIGHT_AM);
+          const lapsed = yield* owner("tick-unentitled");
+          const paying = yield* owner("tick-entitled");
+          const withheld = yield* create(lapsed, "Digest");
+          const fired = yield* create(paying, "Digest");
+          unentitled.add(lapsed.organizationId);
+          yield* clockAt(MONDAY_NINE);
+          expect(yield* tick).toBe(1);
+          expect(sentFires().map(({ job }) => job.triggerId)).toEqual([
+            fired.id,
+          ]);
+          expect((yield* slotOf(withheld)).next?.toISOString()).toBe(
+            "2026-12-01T09:00:00.000Z"
+          );
+          yield* clockAt(MONDAY_NINE + minutes(3));
+          expect(yield* tick).toBe(0);
+          expect(sentFires().length).toBe(1);
+        })
+      )
+  );
+
+  it.effect(
+    "an unreadable schedule is unscheduled once, not leased forever",
+    () =>
+      withClock(
+        Effect.gen(function* () {
+          yield* clockAt(EIGHT_AM);
+          const member = yield* owner("tick-unreadable");
+          const target = yield* create(member, "Digest");
+          yield* exec((db) =>
+            db
+              .update(trigger)
+              .set({ schedule: { _tag: "Schedule", days: "never" } })
+              .where(eq(trigger.id, target.id))
+          );
+          yield* clockAt(MONDAY_NINE);
+          expect(yield* tick).toBe(0);
+          expect(yield* slotOf(target)).toEqual({ next: null, lease: null });
+          yield* clockAt(MONDAY_NINE + minutes(3));
+          expect(yield* claim()).toEqual([]);
+          expect(sentFires()).toEqual([]);
         })
       )
   );

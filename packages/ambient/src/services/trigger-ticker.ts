@@ -1,3 +1,4 @@
+import { Billing } from "@avazal/billing/ports/billing";
 import { type Envelope, JobQueue } from "@avazal/jobs";
 import { nextSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
 import {
@@ -104,28 +105,47 @@ const plan = (now: Date) => (due: DueSlot) =>
     })
   );
 
-const skipped = ({ due }: Planned) =>
-  Effect.logInfo("schedule_slot_skipped").pipe(
-    Effect.annotateLogs({
-      triggerId: due.id,
-      slot: due.slot.toISOString(),
-    })
-  );
+const logSlot =
+  (message: string) =>
+  ({ due }: Planned) =>
+    Effect.logInfo(message).pipe(
+      Effect.annotateLogs({
+        triggerId: due.id,
+        organizationId: due.organizationId,
+        slot: due.slot.toISOString(),
+      })
+    );
+
+const skipped = logSlot("schedule_slot_skipped");
+const unentitled = logSlot("schedule_slot_unentitled");
 
 export const TriggerTickerLive = Layer.effect(
   TriggerTicker,
   Effect.gen(function* () {
     const store = yield* TriggerStore;
     const queue = yield* JobQueue;
+    const billing = yield* Billing;
     const budget = yield* TriggerTickBudget;
 
-    const skip = (late: readonly Planned[]) =>
-      Arr.isNonEmptyReadonlyArray(late)
-        ? Effect.forEach(late, skipped, { discard: true }).pipe(
-            Effect.zipRight(Metric.incrementBy(skippedSlots, late.length)),
-            Effect.zipRight(store.advance(late.map(({ advance }) => advance)))
+    const passOver = (slots: readonly Planned[], log: typeof skipped) =>
+      Arr.isNonEmptyReadonlyArray(slots)
+        ? Effect.forEach(slots, log, { discard: true }).pipe(
+            Effect.zipRight(store.advance(slots.map(({ advance }) => advance)))
           )
         : Effect.void;
+
+    const skip = (late: readonly Planned[]) =>
+      passOver(late, skipped).pipe(
+        Effect.zipRight(Metric.incrementBy(skippedSlots, late.length))
+      );
+
+    const entitledOrgs = (claimed: Iterable<DueSlot>) =>
+      Effect.filter(
+        Arr.dedupe(
+          Arr.map(Arr.fromIterable(claimed), (due) => due.organizationId)
+        ),
+        (id) => billing.entitled({ id }, "triggers")
+      ).pipe(Effect.map((ids) => new Set(ids)));
 
     const waitUntil = (at: number) =>
       Effect.flatMap(Clock.currentTimeMillis, (now) =>
@@ -158,8 +178,13 @@ export const TriggerTickerLive = Layer.effect(
         Stream.runCollect
       );
       const now = new Date(yield* Clock.currentTimeMillis);
+      const entitled = yield* entitledOrgs(claimed);
       const planned = yield* Effect.forEach(claimed, plan(now));
-      const [late, fires] = Arr.partition(planned, ({ fire }) => fire);
+      const [withheld, allowed] = Arr.partition(planned, ({ due }) =>
+        entitled.has(due.organizationId)
+      );
+      const [late, fires] = Arr.partition(allowed, ({ fire }) => fire);
+      yield* passOver(withheld, unentitled);
       yield* skip(late);
       return yield* Stream.fromIterable(batchesOf(fires)).pipe(
         Stream.mapEffect(send),

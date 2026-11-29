@@ -408,6 +408,36 @@ export const TriggerStoreLive = Layer.effect(
           ).pipe(Effect.map((result) => result.rowCount ?? 0))
         : Effect.succeed(0);
 
+    const unschedule = (
+      rows: readonly { readonly id: string; readonly organizationId: string }[]
+    ) =>
+      Arr.isNonEmptyReadonlyArray(rows)
+        ? Effect.promise(() =>
+            db
+              .update(trigger)
+              .set({ nextRunAt: null, leaseUntil: null })
+              .where(
+                inArray(
+                  trigger.id,
+                  rows.map(({ id }) => id)
+                )
+              )
+          ).pipe(
+            Effect.zipRight(
+              Effect.forEach(
+                rows,
+                ({ id, organizationId }) =>
+                  Effect.logWarning(
+                    "schedule unreadable, no further slots"
+                  ).pipe(
+                    Effect.annotateLogs({ triggerId: id, organizationId })
+                  ),
+                { discard: true }
+              )
+            )
+          )
+        : Effect.void;
+
     const claimDue = Effect.fn("TriggerStore.claimDue")(function* (
       limit: number
     ) {
@@ -444,7 +474,7 @@ export const TriggerStoreLive = Layer.effect(
             >`(select ${user.timeZone} from ${user} where ${user.id} = ${trigger.ownerUserId})`,
           })
       );
-      return Arr.filterMap(rows, (row) =>
+      const [broken, claimed] = Arr.partitionMap(rows, (row) =>
         Option.all({
           schedule: scheduleOf(row.schedule),
           slot: Option.fromNullable(row.slot),
@@ -457,9 +487,12 @@ export const TriggerStoreLive = Layer.effect(
               slot,
               timeZone: row.timeZone,
             })
-          )
+          ),
+          Either.fromOption(() => row)
         )
       );
+      yield* unschedule(broken);
+      return claimed;
     });
 
     const planReschedule = Effect.fn("TriggerStore.planReschedule")(function* (
