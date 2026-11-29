@@ -40,12 +40,7 @@ import { ChatSurfacesApiLive } from "./chat/surfaces";
 import { ChatWorkspacesApiLive } from "./chat/workspaces";
 import { ContactsApiLive } from "./contacts";
 import { DocumentsApiLive } from "./documents";
-import {
-  AssistantAccessLive,
-  CalendarAccessLive,
-  GmailAccessLive,
-  TriggersAccessLive,
-} from "./feature-access";
+import { FeatureAccessLive } from "./feature-access";
 import { GithubWorkApiLive } from "./github-work";
 import { LinearApiLive } from "./linear";
 import { LinearConnectionApiLive } from "./linear-connection";
@@ -141,10 +136,7 @@ const ApiLive = Layer.mergeAll(
     Layer.provide(
       Layer.mergeAll(
         AuthenticationLive,
-        GmailAccessLive,
-        CalendarAccessLive,
-        AssistantAccessLive,
-        TriggersAccessLive,
+        FeatureAccessLive,
         PendingAuthenticationLive,
         SharedViewerLive
       )

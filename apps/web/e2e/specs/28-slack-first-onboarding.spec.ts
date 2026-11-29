@@ -69,8 +69,9 @@ test("a fresh account opens on Connect your Slack, wherever it lands", async () 
   await expect(
     page.getByText("Encrypted at rest. Only your team can see your messages.")
   ).toBeVisible();
+  await expect(page.getByText("No Slack? Start with Gmail.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect Gmail" })).toHaveCount(
-    0
+    1
   );
   await expect(page.locator("[data-design=sidebar]")).toHaveCount(0);
   await shot("1-connect-slack");
