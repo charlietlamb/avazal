@@ -26,6 +26,7 @@ const SEEDED_WITHOUT_SLACK =
   /\/files\/F0[A-Z]+$|^\/v1\/links\/icon$|^\/v1\/documents\/slack\/connect$/;
 const RESOURCE_FAILURE = /^Failed to load resource/;
 const COMPOSER_WAIT_MS = 5000;
+const MESSAGE_PAGE_MAX = 200;
 const MAIN_COMPOSER = /^(Message |Jot something down)/;
 const OFFLINE_NOISE =
   /ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkError|ERR_NETWORK_CHANGED|WebSocket/;
@@ -34,6 +35,38 @@ export const tokenFor = (fuzz: Fuzz) => {
   fuzz.serial += 1;
   return `fz${fuzz.seed}x${fuzz.serial}q`;
 };
+
+interface StoredPage {
+  readonly hasOlder: boolean;
+  readonly messages: readonly {
+    readonly content: unknown;
+    readonly deletedAt: string | null;
+  }[];
+}
+
+export const storedMessages = async (page: Page, conversation: string) => {
+  const response = await page.request.get(
+    new URL(
+      `/v1/chat/conversations/${conversation}/messages?limit=${MESSAGE_PAGE_MAX}`,
+      page.url()
+    ).toString()
+  );
+  expect(response.status(), `messages of ${conversation}`).toBe(200);
+  const body = (await response.json()) as StoredPage;
+  expect(body.hasOlder, `${conversation} fits one page`).toBe(false);
+  return body.messages
+    .filter((stored) => stored.deletedAt === null)
+    .map((stored) => JSON.stringify(stored.content));
+};
+
+export const storedCount = async (
+  page: Page,
+  conversation: string,
+  token: string
+) =>
+  (await storedMessages(page, conversation)).filter((content) =>
+    content.includes(token)
+  ).length;
 
 export const currentConversation = (page: Page) =>
   new URL(page.url()).searchParams.get("conversation");

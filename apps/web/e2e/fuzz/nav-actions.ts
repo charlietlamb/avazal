@@ -6,6 +6,7 @@ import {
   currentConversation,
   type Fuzz,
   mainComposer,
+  storedCount,
   stream,
   tokenFor,
 } from "./model";
@@ -75,8 +76,14 @@ export const commandMenu = async (fuzz: Fuzz) => {
   if (!matched) {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
+    return `${query} (no match)`;
   }
-  return matched ? query : `${query} (no match)`;
+  if (!CHAT_PATH.test(new URL(page.url()).pathname)) {
+    const left = new URL(page.url()).pathname;
+    await backToChat(page);
+    return `${query} (left chat for ${left})`;
+  }
+  return query;
 };
 
 export const stepTabs = async (fuzz: Fuzz) => {
@@ -138,14 +145,20 @@ export const scrollDuringIncoming = async (fuzz: Fuzz) => {
     await expect(message(peer, token)).toBeVisible({ timeout: ARRIVAL_MS });
   }
   const last = tokens.at(-1) ?? "";
-  await expect(
-    stream(page).getByRole("article").filter({ hasText: last })
-  ).toHaveCount(1, {
-    timeout: ARRIVAL_MS,
-  });
   if (before.atBottom) {
+    await expect(
+      stream(page).getByRole("article").filter({ hasText: last })
+    ).toHaveCount(1, {
+      timeout: ARRIVAL_MS,
+    });
     await expect(message(stream(page), last)).toBeInViewport();
   } else {
+    await expect
+      .poll(() => storedCount(page, conversation, last), {
+        timeout: ARRIVAL_MS,
+      })
+      .toBe(1);
+    await page.waitForTimeout(500);
     const firstTop = await scroller.evaluate(
       (element) =>
         [...element.querySelectorAll("article")]

@@ -17,7 +17,7 @@ const listed = (file: string | undefined) =>
         .filter((line) => line !== "" && !line.startsWith("#"))
         .map((line) => {
           const [spec = "", title = ""] = line.split(ENTRY);
-          return `${escapeRegex(spec)}.* ${escapeRegex(title.replace(SEPARATOR, " "))}`;
+          return `${escapeRegex(spec)}.* ${escapeRegex(title.replace(SEPARATOR, " "))}(?!\\S)`;
         });
 
 export const tagFilter = (

@@ -10,7 +10,12 @@ import {
   send,
   threadReply,
 } from "./message-actions";
-import { checkInvariants, type Fuzz, stream, watchErrors } from "./model";
+import {
+  checkInvariants,
+  type Fuzz,
+  storedMessages,
+  watchErrors,
+} from "./model";
 import {
   commandMenu,
   offlineSend,
@@ -69,17 +74,18 @@ const verifyDelivered = async (fuzz: Fuzz) => {
   );
   const conversations = new Set(live.map((sent) => sent.conversation));
   for (const conversation of conversations) {
-    await fuzz.page.goto(
-      appUrl(fuzz.page, `/chat?conversation=${conversation}`)
-    );
+    const stored = await storedMessages(fuzz.page, conversation);
     for (const sent of live.filter(
       (item) => item.conversation === conversation
     )) {
-      await expect(
-        stream(fuzz.page).getByRole("article").filter({ hasText: sent.token }),
-        `${sent.token} delivered exactly once`
-      ).toHaveCount(1);
+      expect(
+        stored.filter((content) => content.includes(sent.token)),
+        `${sent.token} stored exactly once`
+      ).toHaveLength(1);
     }
+    await fuzz.page.goto(
+      appUrl(fuzz.page, `/chat?conversation=${conversation}`)
+    );
     await checkInvariants(fuzz);
   }
 };
