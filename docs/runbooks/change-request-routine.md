@@ -6,7 +6,7 @@ The pull-request icon in the tab bar sends a teammate's request to `POST /v1/cha
 
 1. The routine "Avazal change requests" exists at claude.ai/code/routines: repository `charlietlamb/avazal`, Opus 5.5, default environment, the saved prompt below. It was created with a one-time run far in the future because the API requires a schedule; remove that schedule in the routine's triggers.
 2. In the routine, **Add another trigger → API → Generate token**. The token is shown once.
-3. Store the values in Infisical `prod` under `/change-requests`, and in AWS Secrets Manager as `avazal/server/core/<NAME>` attached to the App Runner service:
+3. Store the values in Infisical `prod` under `/change-requests`, and in SSM Parameter Store as the `SecureString` `/avazal/server/core/<NAME>` (the next deploy attaches it to the App Runner service):
    - `CLAUDE_ROUTINE_TOKEN`: the token.
    - `CLAUDE_ROUTINE_ID`: the `trig_…` id from the trigger URL.
 4. Branch protection on `main`: one required review. Claude never merges.

@@ -21,7 +21,7 @@ export const defaultAgentView = (
   if (value === "avazal") {
     return { _tag: "Avazal", label: "Avazal" };
   }
-  const option = options.find(({ id }) => id === value.credentialId);
+  const option = options.find(({ id }) => id === value.connectionId);
   return option === undefined
     ? { _tag: "Missing", label: "Agent unavailable" }
     : { _tag: "Agent", label: option.name, option };

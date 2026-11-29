@@ -84,7 +84,13 @@ export const taskSnapshots = Effect.gen(function* () {
           ? []
           : taskChanges(fileId, before, rows.value, editorId ?? null);
       const now = new Date(yield* Clock.currentTimeMillis);
-      yield* store.replace(scope, fileId, rows.value, events, now);
+      yield* store.replace(
+        scope,
+        fileId,
+        { before, after: rows.value },
+        events,
+        now
+      );
     }).pipe(Effect.annotateLogs({ fileId }));
 
   const refresh = (

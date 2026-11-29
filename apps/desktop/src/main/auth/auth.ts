@@ -15,6 +15,7 @@ import type { CookieJar } from "./cookie-jar";
 
 const PENDING_MS = 10 * 60 * 1000;
 const TRAILING_SLASH = /\/$/;
+const APP_PATH = /^\/(?![/\\])/;
 const TOKEN_PATH = "/api/auth/electron/token";
 
 const base64Url = (bytes: Buffer) => bytes.toString("base64url");
@@ -61,7 +62,7 @@ export const parseDeepLink = (
     return { kind: "callback", token: url.hash.slice("#token=".length) };
   }
   const path = url.searchParams.get("path");
-  if (route === DESKTOP_OPEN_PATH && path?.startsWith("/")) {
+  if (route === DESKTOP_OPEN_PATH && path !== null && APP_PATH.test(path)) {
     return { kind: "open", path };
   }
   return UNKNOWN;

@@ -51,9 +51,10 @@ export const chatMessage = pgTable(
       [table.conversationId, table.organizationId],
       [chatConversation.id, chatConversation.organizationId]
     ),
-    index("chat_messages_conversation_sent_idx").on(
+    index("chat_messages_conversation_sent_external_idx").on(
       table.conversationId,
-      table.sentAt.desc()
+      table.sentAt.desc().nullsFirst(),
+      table.externalId.desc().nullsFirst()
     ),
     index("chat_messages_thread_idx")
       .on(table.conversationId, table.threadRootId, table.sentAt)

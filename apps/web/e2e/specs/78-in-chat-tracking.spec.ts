@@ -127,20 +127,20 @@ const shoot = async (target: Page | Locator, name: string) => {
 
 const startRun = async (page: Page, ask: Ask) => {
   const keys: { id: string; mine: boolean }[] = await (
-    await page.request.get("/v1/agents/credentials")
+    await page.request.get("/v1/agents/connections")
   ).json();
   for (const key of keys.filter(({ mine }) => mine)) {
-    await page.request.delete(`/v1/agents/credentials/${key.id}`);
+    await page.request.delete(`/v1/agents/connections/${key.id}`);
   }
   const key: { id: string } = await (
-    await page.request.post("/v1/agents/credentials", {
-      data: { key: "fake_e2e_key_1234", shared: false },
+    await page.request.post("/v1/agents/connections", {
+      data: { _tag: "PasteKey", key: "fake_e2e_key_1234", shared: false },
     })
   ).json();
   const run: { id: string } = await (
     await page.request.post("/v1/agents/runs", {
       data: {
-        credentialId: key.id,
+        connectionId: key.id,
         targetId: "demo",
         prompt: "Can you find why CSV exports hang?",
         source: {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type {
   Trigger,
   TriggerCondition,
@@ -22,11 +22,11 @@ const BUG: TriggerCondition = {
 };
 
 const PICK = {
-  credentialId: Schema.decodeSync(AgentCredentialId)("acred_test"),
+  connectionId: Schema.decodeSync(AgentConnectionId)("acred_test"),
   targetId: null,
 };
 
-const SHARED = Schema.decodeSync(AgentCredentialId)("acred_team");
+const SHARED = Schema.decodeSync(AgentConnectionId)("acred_team");
 
 const IN_DMS_OR_SUPPORT: TriggerCondition = {
   fieldId: "where",
@@ -140,7 +140,7 @@ describe("withScope", () => {
   });
 
   test("switching to Team keeps a team key", () => {
-    const pick = { credentialId: SHARED, targetId: null };
+    const pick = { connectionId: SHARED, targetId: null };
     const team = withScope(filled({ agent: pick, conditions: [BUG] }), "team", [
       SHARED,
     ]);
@@ -152,7 +152,7 @@ describe("withScope", () => {
     const team = withScope(
       filled({ conditions: [BUG, IN_DMS_OR_SUPPORT, IN_DMS] }),
       "team",
-      [PICK.credentialId]
+      [PICK.connectionId]
     );
     expect(team.conditions).toEqual([
       BUG,

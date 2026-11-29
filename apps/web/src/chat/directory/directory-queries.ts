@@ -33,18 +33,21 @@ export const channelDirectoryQuery = (
     ...STREAMED,
   });
 
-export const channelsMatching =
-  (query: string) =>
-  (directory: ChannelDirectory): ChannelDirectory => ({
-    channels: directory.channels.filter(({ conversation }) =>
-      matchesWords(
-        query,
-        conversation.name,
-        conversation.topic,
-        conversation.purpose
-      )
-    ),
-  });
+const unfiltered = <Data>(data: Data) => data;
+
+export const channelsMatching = (query: string) =>
+  query.trim() === ""
+    ? unfiltered<ChannelDirectory>
+    : (directory: ChannelDirectory): ChannelDirectory => ({
+        channels: directory.channels.filter(({ conversation }) =>
+          matchesWords(
+            query,
+            conversation.name,
+            conversation.topic,
+            conversation.purpose
+          )
+        ),
+      });
 
 export const peopleDirectoryQuery = (
   backend: DirectoryBackend,
@@ -58,10 +61,11 @@ export const peopleDirectoryQuery = (
     ...STREAMED,
   });
 
-export const peopleMatching =
-  (query: string) =>
-  (people: readonly Member[]): readonly Member[] =>
-    people.filter((member) => matchesMember(member, query));
+export const peopleMatching = (query: string) =>
+  query.trim() === ""
+    ? unfiltered<readonly Member[]>
+    : (people: readonly Member[]): readonly Member[] =>
+        people.filter((member) => matchesMember(member, query));
 
 export const usergroupsQuery = (
   backend: DirectoryBackend,

@@ -6,12 +6,12 @@ export const is = (fieldId: string, ...values: string[]) => ({
 const AVAZAL = { _tag: "Avazal" };
 const CAPY = {
   _tag: "Connected",
-  credentialId: "acred_capy",
+  connectionId: "acred_capy",
   targetId: null,
 };
 const CLAUDE = {
   _tag: "Connected",
-  credentialId: "acred_claude",
+  connectionId: "acred_claude",
   targetId: null,
 };
 const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"];

@@ -6,7 +6,7 @@ import { ChatReadsLive } from "@avazal/chat/repositories/chat-reads";
 import { MemberNamesLive } from "@avazal/chat/repositories/members/member-names";
 import { ChatTrackingLive } from "@avazal/chat/repositories/messages/chat-tracking";
 import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
-import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { RunDraft } from "@avazal/schema/agents/runs/run";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { DEFAULT_REACTION_SIGNALS } from "@avazal/schema/assistant/reactions";
@@ -54,7 +54,7 @@ const recordingRuns = Layer.mock(RunControl, {
               member.organizationId,
               source.conversationId,
               source.messageId,
-              draft.credentialId
+              draft.connectionId
             )
           : messageRunId(member.organizationId, "none", "none", "none");
       runIds.push(id);
@@ -62,7 +62,8 @@ const recordingRuns = Layer.mock(RunControl, {
       return {
         id,
         harness: "devin" as const,
-        credentialId: draft.credentialId,
+        connectionId: draft.connectionId,
+        access: "key" as const,
         title: draft.title ?? "",
         target: null,
         state: "working" as const,
@@ -91,7 +92,7 @@ const TrackingTestLive = TrackingLive.pipe(
 );
 
 const AGENT = {
-  credentialId: Schema.decodeSync(AgentCredentialId)("acred_tracking"),
+  connectionId: Schema.decodeSync(AgentConnectionId)("acred_tracking"),
   targetId: null,
 };
 

@@ -1,4 +1,6 @@
-import { Either, Schema } from "effect";
+import type { LinkedPullRequest } from "@avazal/agents/services/session-links";
+import { linkedSessionsIn } from "@avazal/schema/agents/runs/session-links";
+import { Either, Option, Schema } from "effect";
 import { hmacSha256Matches } from "./signed-body";
 
 const Event = /^[a-z][a-z_]{0,63}$/;
@@ -25,12 +27,44 @@ const PullRequest = Schema.Struct({
   }),
   base: Schema.Struct({ ref: Schema.String, repo: GithubId }),
 });
+const LinkedPull = Schema.Struct({
+  html_url: Schema.String,
+  title: Schema.String,
+  body: Schema.NullOr(Schema.String),
+});
 
 const parseEnvelope = Schema.decodeUnknownEither(Schema.parseJson(Envelope));
 const parsePullRequest = Schema.decodeUnknownEither(
   Schema.parseJson(Schema.Struct({ pull_request: PullRequest }))
 );
+const parseLinkedPull = Schema.decodeUnknownOption(
+  Schema.parseJson(Schema.Struct({ pull_request: LinkedPull }))
+);
 const parseDeliveryId = Schema.decodeUnknownEither(Schema.UUID);
+
+const pullState = (pull: typeof PullRequest.Type) => {
+  if (pull.merged_at !== null) {
+    return "merged" as const;
+  }
+  return pull.state;
+};
+
+const linkedPullRequest = (
+  json: string,
+  pull: typeof PullRequest.Type
+): Option.Option<LinkedPullRequest> =>
+  Option.flatMap(parseLinkedPull(json), ({ pull_request }) => {
+    const sessions = linkedSessionsIn(pull_request.body ?? "");
+    return sessions.length === 0
+      ? Option.none()
+      : Option.some({
+          number: pull.number,
+          state: pullState(pull),
+          title: pull_request.title,
+          url: pull_request.html_url,
+          sessions,
+        });
+  });
 
 export const githubSignatureMatches = (
   secret: string,
@@ -70,5 +104,8 @@ export const githubDeliveryFacts = (
       deletedBranch:
         event === "delete" && ref_type === "branch" ? ref : undefined,
     },
+    linked: pr
+      ? linkedPullRequest(json, pr.right.pull_request)
+      : Option.none<LinkedPullRequest>(),
   };
 };

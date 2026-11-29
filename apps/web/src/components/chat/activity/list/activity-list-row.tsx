@@ -7,7 +7,6 @@ import {
   orgsById,
   rowExternalOrgs,
 } from "@/chat/channels/channel-admin";
-import { activityTime } from "@/chat/chat-time";
 import {
   conversationSpeaker,
   conversationTitle,
@@ -24,16 +23,14 @@ import { usePaneId } from "@/panes/pane-context";
 
 export const ActivityListRow = memo(function ActivityListRow({
   active,
-  recent,
   row,
   tab,
 }: {
   readonly active: boolean;
-  readonly recent: boolean;
   readonly row: SidebarRow;
   readonly tab: ShownActivityTab;
 }) {
-  const { me, members, now, orgs } = useChatDirectory();
+  const { me, members, orgs } = useChatDirectory();
   const { dmAvatars } = useChatDisplay();
   const { conversation } = row;
   const inPane = usePaneId() !== null;
@@ -42,7 +39,6 @@ export const ActivityListRow = memo(function ActivityListRow({
   const companies = direct
     ? rowExternalOrgs(row, members, orgsById(orgs))
     : channelExternalOrgs(row, orgsById(orgs));
-  const at = conversation.latestMessageAt;
   return (
     <SidebarRowCompany orgs={companies}>
       <SidebarItem.Button
@@ -76,18 +72,12 @@ export const ActivityListRow = memo(function ActivityListRow({
         <SidebarItem.Label>
           {conversationTitle(conversation, members)}
         </SidebarItem.Label>
-        {recent && at !== null ? (
-          <SidebarItem.Slot variant="time">
-            {activityTime(at, now)}
-          </SidebarItem.Slot>
-        ) : (
-          <ChannelRowCount
-            attention={row.mentions || (direct ? row.unread : 0)}
-            idle={row.unread > 0 ? row.unread : null}
-            row={row}
-            syncing={false}
-          />
-        )}
+        <ChannelRowCount
+          attention={row.mentions || (direct ? row.unread : 0)}
+          idle={row.unread > 0 ? row.unread : null}
+          row={row}
+          syncing={false}
+        />
       </SidebarItem.Button>
     </SidebarRowCompany>
   );
