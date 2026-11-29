@@ -1,12 +1,15 @@
-import { type RunRow, stateOf } from "@avazal/agents/repositories/run-rows";
+import { stateOf } from "@avazal/agents/repositories/run-rows";
 import { RunStore } from "@avazal/agents/repositories/run-store";
-import { AgentCredentials } from "@avazal/auth/agents/agent-credentials";
+import {
+  AgentCredentials,
+  type VerifiedKey,
+} from "@avazal/auth/agents/agent-credentials";
 import { AgentRefinement } from "@avazal/auth/agents/agent-refinement";
 import { Membership } from "@avazal/auth/membership/membership";
 import { Billing } from "@avazal/billing/ports/billing";
 import { grants } from "@avazal/schema/agents/agent-scopes";
 import { isFinal, ToolInput } from "@avazal/schema/agents/runs/events";
-import { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { AccessPending } from "@avazal/schema/errors";
 import type { Agent, Member } from "@avazal/schema/principal";
 import {
@@ -40,12 +43,22 @@ const unauthorized = () =>
 
 const outsideRun = () =>
   new OutsideRun({
-    message: `The run in ${RUN_HEADER} isn't an active run of this key's member, so nothing can be done for it.`,
+    message: `Only the key minted for a run can act for it, so the run in ${RUN_HEADER} can't be used with this key.`,
   });
 
-const decodeRunId = Schema.decodeUnknownOption(AgentRunId);
-
 const decodeInput = Schema.decodeUnknown(Schema.parseJson(ToolInput));
+
+const boundRun = (verified: VerifiedKey, header: Option.Option<string>) =>
+  Option.match(verified.runId, {
+    onNone: () =>
+      Option.isSome(header)
+        ? Effect.fail(outsideRun())
+        : Effect.succeed(Option.none<AgentRunId>()),
+    onSome: (runId) =>
+      Option.exists(header, (named) => named !== runId)
+        ? Effect.fail(outsideRun())
+        : Effect.succeed(Option.some(runId)),
+  });
 
 export const AgentAuthenticationLive = Layer.effect(
   AgentAuthentication,
@@ -57,15 +70,14 @@ export const AgentAuthenticationLive = Layer.effect(
     const runs = yield* RunStore;
     const gate = yield* RunGate;
 
-    const grantOf = (member: Member, header: string) =>
-      Option.match(decodeRunId(header), {
-        onNone: () => Effect.succeed(Option.none<RunRow>()),
-        onSome: (runId) => runs.find(member, runId),
-      }).pipe(
-        Effect.map(Option.filter((row) => !isFinal(stateOf(row)))),
-        Effect.flatten,
-        Effect.mapBoth({ onFailure: outsideRun, onSuccess: grantFor })
-      );
+    const grantOf = (member: Member, runId: AgentRunId) =>
+      runs
+        .find(member, runId)
+        .pipe(
+          Effect.map(Option.filter((row) => !isFinal(stateOf(row)))),
+          Effect.flatten,
+          Effect.mapBoth({ onFailure: unauthorized, onSuccess: grantFor })
+        );
 
     const refine = (member: Member, agent: Agent) =>
       Option.match(refinement, {
@@ -84,6 +96,13 @@ export const AgentAuthenticationLive = Layer.effect(
       const member = yield* membership
         .lookup(verified.userId, verified.organizationId)
         .pipe(Effect.flatten, Effect.mapError(unauthorized));
+      const runId = yield* boundRun(
+        verified,
+        Option.fromNullable(request.headers[RUN_HEADER]?.trim() || undefined)
+      );
+      const run = yield* Effect.transposeMapOption(runId, (id) =>
+        grantOf(member, id)
+      );
       const agent = yield* refine(member, verified.agent).pipe(
         Effect.flatten,
         Effect.mapError(unauthorized)
@@ -99,19 +118,18 @@ export const AgentAuthenticationLive = Layer.effect(
           message: `This key is missing the ${scope} scope. Create a key with it in Settings → API keys.`,
         });
       }
-      const runId = Option.fromNullable(
-        request.headers[RUN_HEADER]?.trim() || undefined
-      );
-      if (Option.isNone(runId)) {
+      if (Option.isNone(run)) {
         return { ...member, agent };
       }
-      const run = yield* grantOf(member, runId.value);
       const input = yield* request.text.pipe(
         Effect.flatMap(decodeInput),
         Effect.orElseSucceed(() => ({}))
       );
-      yield* gate.authorize(run, { tool: operationName(pathname), input });
-      return { ...member, agent: { ...agent, run } };
+      yield* gate.authorize(run.value, {
+        tool: operationName(pathname),
+        input,
+      });
+      return { ...member, agent: { ...agent, run: run.value } };
     }).pipe(
       Effect.tapError((error) =>
         Effect.logInfo("agent request rejected").pipe(

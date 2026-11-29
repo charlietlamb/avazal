@@ -165,6 +165,8 @@ const slackConnectProvider = (
   mapProfileToUser: () => ({}),
 });
 
+export const SLACK_SIGNIN_PROVIDER_ID = "slack-signin";
+
 export const CHAT_PROVIDER_IDS: ReadonlySet<string> = new Set([
   SLACK_PROVIDER_ID,
   SLACK_CONNECT_PROVIDER_ID,

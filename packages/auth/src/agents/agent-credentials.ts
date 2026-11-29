@@ -9,6 +9,7 @@ import {
   scopesFromPermissions,
   scopesToPermissions,
 } from "@avazal/schema/agents/agent-scopes";
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import {
   type Agent,
   AgentId,
@@ -36,14 +37,20 @@ const decodeAgentId = Schema.decodeUnknownOption(AgentId);
 export interface VerifiedKey {
   readonly agent: Agent;
   readonly organizationId: OrganizationId;
+  readonly runId: Option.Option<AgentRunId>;
   readonly userId: UserId;
+}
+
+interface KeyBinding {
+  readonly identityId?: string;
+  readonly runId?: AgentRunId;
 }
 
 export interface AgentCredentialsShape {
   readonly create: (
     member: Member,
     request: CreateAgentKey,
-    options?: { readonly identityId?: string }
+    binding?: KeyBinding
   ) => Effect.Effect<CreatedAgentKey>;
   readonly list: (member: Member) => Effect.Effect<readonly AgentKey[]>;
   readonly revoke: (
@@ -64,6 +71,9 @@ const belongsTo = (organizationId: OrganizationId, metadata: unknown) =>
     decodeMetadata(metadata),
     (found) => found.organizationId === organizationId
   );
+
+const isRunKey = (metadata: unknown) =>
+  Option.exists(decodeMetadata(metadata), (found) => found.runId !== undefined);
 
 const toAgentKey = (row: AgentKeyRow): AgentKey => ({
   id: row.id as AgentKeyId,
@@ -100,7 +110,7 @@ export const AgentCredentialsLive = Layer.effect(
       function* (
         member: Member,
         request: CreateAgentKey,
-        options?: { readonly identityId?: string }
+        binding?: KeyBinding
       ) {
         const created = yield* Effect.promise(() =>
           auth.api.createApiKey({
@@ -110,9 +120,12 @@ export const AgentCredentialsLive = Layer.effect(
               permissions: scopesToPermissions(request.scopes),
               metadata: {
                 organizationId: member.organizationId,
-                ...(options?.identityId === undefined
+                ...(binding?.identityId === undefined
                   ? {}
-                  : { identityId: options.identityId }),
+                  : { identityId: binding.identityId }),
+                ...(binding?.runId === undefined
+                  ? {}
+                  : { runId: binding.runId }),
                 ...(request.endsWithSession === true &&
                 member.sessionId !== undefined
                   ? { sessionId: member.sessionId }
@@ -140,7 +153,7 @@ export const AgentCredentialsLive = Layer.effect(
 
     const list = Effect.fn("AgentCredentials.list")(function* (member: Member) {
       const rows = yield* ownedKeys(member);
-      return rows.map(toAgentKey);
+      return rows.filter((row) => !isRunKey(row.metadata)).map(toAgentKey);
     });
 
     const revoke = Effect.fn("AgentCredentials.revoke")(
@@ -182,6 +195,7 @@ export const AgentCredentialsLive = Layer.effect(
       return Option.some<VerifiedKey>({
         userId: userId.value,
         organizationId: metadata.value.organizationId,
+        runId: Option.fromNullable(metadata.value.runId),
         agent: {
           agentId: agentId.value,
           credential: "api_key",

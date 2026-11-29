@@ -1,5 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import {
+  account,
   member,
   memberDeparture,
   organization,
@@ -93,6 +94,18 @@ export const findUser = async (db: Reader, userId: string) => {
     .from(user)
     .where(eq(user.id, userId));
   return row;
+};
+
+export const signsInOnlyWith = async (
+  db: Reader,
+  userId: string,
+  providerId: string
+) => {
+  const rows = await db
+    .select({ providerId: account.providerId })
+    .from(account)
+    .where(eq(account.userId, userId));
+  return rows.length > 0 && rows.every((row) => row.providerId === providerId);
 };
 
 export const findMember = async (

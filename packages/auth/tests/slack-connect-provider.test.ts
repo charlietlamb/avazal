@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { CONNECT_BOT_SCOPES } from "@avazal/slack/auth/scopes";
 import { Effect, Redacted } from "effect";
 import { chatProviders } from "../src/connections/chat-providers";
 
@@ -66,15 +67,7 @@ const fixture = async (wrongTeam = false) => {
     if (!(provider?.getToken && provider.getUserInfo)) {
       throw new Error("Missing fixture provider");
     }
-    expect(provider.scopes).toEqual([
-      "chat:write",
-      "chat:write.customize",
-      "chat:write.public",
-      "users:read",
-      "users:read.email",
-      "conversations.connect:write",
-      "conversations.connect:manage",
-    ]);
+    expect(provider.scopes).toEqual([...CONNECT_BOT_SCOPES]);
     expect(provider.redirectURI).toBe(
       `${origin}/api/auth/oauth2/callback/slack-connect`
     );
