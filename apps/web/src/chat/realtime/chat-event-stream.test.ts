@@ -224,7 +224,7 @@ test("a pushed message paints into the open conversation without a refetch", () 
   expect(invalidated).toEqual([
     chatKeys.sidebar(workspaceId),
     chatKeys.activity(workspaceId),
-    chatKeys.owed,
+    chatKeys.assistant,
   ]);
   close();
 });
