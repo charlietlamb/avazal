@@ -41,7 +41,6 @@
     "./services/thread-view": "./src/services/thread-view.ts",
     "./services/tracking/reply-facts": "./src/services/tracking/reply-facts.ts",
     "./services/tracking/tracking-reply": "./src/services/tracking/tracking-reply.ts",
-    "./services/triggers/describe-rate-limit": "./src/services/triggers/describe-rate-limit.ts",
     "./services/triggers/trigger-describer-live": "./src/services/triggers/trigger-describer-live.ts",
     "./services/triggers/trigger-lookups-live": "./src/services/triggers/trigger-lookups-live.ts"
   },

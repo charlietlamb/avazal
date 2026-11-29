@@ -16,7 +16,7 @@ import {
 const WINDOW = Duration.minutes(1);
 
 export class DescribeRateLimit extends Context.Tag(
-  "@avazal/ai/DescribeRateLimit"
+  "@avazal/ambient/DescribeRateLimit"
 )<
   DescribeRateLimit,
   {

@@ -23,6 +23,7 @@
     "./services/ambient-state": "./src/services/ambient-state.ts",
     "./services/brain-links": "./src/services/brain-links.ts",
     "./repositories/trigger-rosters": "./src/repositories/trigger-rosters.ts",
+    "./services/describe-rate-limit": "./src/services/describe-rate-limit.ts",
     "./services/dispatch/trigger-dispatch": "./src/services/dispatch/trigger-dispatch.ts",
     "./services/dispatch/trigger-routes": "./src/services/dispatch/trigger-routes.ts",
     "./services/dispatch/trigger-try": "./src/services/dispatch/trigger-try.ts",

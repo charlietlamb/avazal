@@ -6,7 +6,9 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import { AgentPick, RunView } from "../../agents/runs/run";
+import { RateLimited } from "../../errors";
 import { FeatureAccess } from "../../workspace-features";
+import { DescribeInput, DescribeReply } from "./describe";
 import {
   AgentUnavailable,
   SharedKeyRequired,
@@ -20,6 +22,7 @@ import { TriggerId } from "./trigger-id";
 export const TRIGGERS_PATH = "/v1/triggers";
 export const PAST_MATCHES_PATH = `${TRIGGERS_PATH}/matches`;
 export const TRIGGER_RUNS_PATH = `${TRIGGERS_PATH}/runs`;
+export const TRIGGER_DESCRIBE_PATH = `${TRIGGERS_PATH}/describe`;
 
 const TriggerPath = Schema.Struct({ triggerId: TriggerId });
 
@@ -35,6 +38,12 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       .addError(SharedKeyRequired)
       .addError(AgentUnavailable)
       .addError(HttpApiError.Forbidden)
+  )
+  .add(
+    HttpApiEndpoint.post("describe", TRIGGER_DESCRIBE_PATH)
+      .setPayload(DescribeInput)
+      .addSuccess(DescribeReply)
+      .addError(RateLimited)
   )
   .add(
     HttpApiEndpoint.put("update", `${TRIGGERS_PATH}/:triggerId`)
