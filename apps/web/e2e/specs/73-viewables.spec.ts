@@ -326,6 +326,12 @@ test("deleting a pinned to-do closes its viewable pane", async ({
   await expect(details.locator("[data-design=todo-pane-title]")).toHaveText(
     TODO
   );
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.screenshot({
+      path: info.outputPath(`pinned-todo-${theme}.png`),
+    });
+  }
   await details.getByRole("button", { name: "Item actions" }).click();
   await page.getByRole("menuitem", { name: "Delete issue…" }).click();
   const dialog = page.getByRole("dialog", {
@@ -351,4 +357,5 @@ test("deleting a pinned to-do closes its viewable pane", async ({
     page.getByText("You don’t have access to this todo")
   ).toHaveCount(0);
   await expect(posted(page)).toBeVisible();
+  await page.screenshot({ path: info.outputPath("deleted-pinned-todo.png") });
 });
