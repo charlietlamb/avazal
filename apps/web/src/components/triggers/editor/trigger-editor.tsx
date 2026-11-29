@@ -15,6 +15,7 @@ import {
 import { CARD } from "@/components/mail/drafts/draft-card";
 import { LeaveGuard } from "@/components/settings/forms/leave-guard";
 import { AgentPicker } from "@/components/triggers/editor/agent-picker";
+import { NextSlots } from "@/components/triggers/editor/next-slots";
 import { PastMatches } from "@/components/triggers/editor/past-matches";
 import { ReadsField } from "@/components/triggers/editor/reads-field";
 import { RoutesField } from "@/components/triggers/editor/routes-field";
@@ -37,12 +38,15 @@ const PERSONAL_ONLY: readonly TriggerScope[] = ["personal"];
 
 export function TriggerEditor({
   id,
+  ownerId,
   values,
 }: {
   readonly id: TriggerId | null;
+  readonly ownerId: string | null;
   readonly values: TriggerValues;
 }) {
-  const { admin, credentials } = useTriggerMeta();
+  const { admin, credentials, zoneOf } = useTriggerMeta();
+  const zone = zoneOf(ownerId);
   const { failure, form } = useTriggerForm({ id, values });
   const scope = useStore(form.store, (state) => state.values.scope);
   const kind = useStore(form.store, (state) => state.values.kind);
@@ -52,6 +56,7 @@ export function TriggerEditor({
   const saving = useStore(form.store, (state) => state.isSubmitting);
   const ready = useStore(form.store, (state) => draftOf(state.values) !== null);
   const conditions = useStore(form.store, (state) => state.values.conditions);
+  const schedule = useStore(form.store, (state) => state.values.schedule);
   const matches = kind === "message" ? matchesQueryOf(id, conditions) : null;
   const shared = credentials.filter((credential) => credential.shared);
   const options = agentOptions(scope === "personal" ? credentials : shared);
@@ -134,6 +139,7 @@ export function TriggerEditor({
                   <ScheduleWhen
                     onChange={field.handleChange}
                     schedule={field.state.value}
+                    zone={zone}
                   />
                 )}
               </form.Field>
@@ -225,6 +231,9 @@ export function TriggerEditor({
       {matches === null ? null : (
         <PastMatches channels={channels} people={people} query={matches} />
       )}
+      {kind === "schedule" && zone !== null ? (
+        <NextSlots schedule={schedule} zone={zone} />
+      ) : null}
     </>
   );
 }
