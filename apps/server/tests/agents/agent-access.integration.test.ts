@@ -133,6 +133,30 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
     }).pipe(Effect.scoped)
   );
 
+  it.effect(
+    "AK-02 a key outside a run can't call an ask-first operation, but still reads",
+    () =>
+      Effect.gen(function* () {
+        const call = yield* owner("agent-askfirst@agents.test");
+        const key = yield* createKey(call, [...READ, "chat:write"]);
+        const rpc = yield* machine;
+
+        const refused = yield* rpc(
+          "/v1/settings.update",
+          { "x-api-key": key.secret },
+          {}
+        );
+        const read = yield* rpc("/v1/me.get", { "x-api-key": key.secret });
+
+        expect(refused.status).toBe(403);
+        expect(refused.body).toMatchObject({
+          _tag: "ToolNotGranted",
+          tool: "settings_update",
+        });
+        expect(read.status).toBe(200);
+      }).pipe(Effect.scoped)
+  );
+
   it.effect("the key list never returns secrets", () =>
     Effect.gen(function* () {
       const call = yield* owner("agent-list@agents.test");

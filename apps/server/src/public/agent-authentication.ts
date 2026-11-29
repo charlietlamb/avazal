@@ -19,8 +19,13 @@ import {
   OutsideRun,
   RUN_HEADER,
   ScopeRequired,
+  ToolNotGranted,
 } from "@avazal/schema/public/agent-authentication";
-import { operationName, REQUIRED_SCOPES } from "@avazal/schema/public/catalog";
+import {
+  operationName,
+  operationNamed,
+  REQUIRED_SCOPES,
+} from "@avazal/schema/public/catalog";
 import { HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Schema } from "effect";
 import { INTERNAL_ORIGIN } from "./internal-api";
@@ -119,6 +124,13 @@ export const AgentAuthenticationLive = Layer.effect(
         });
       }
       if (Option.isNone(run)) {
+        const tool = operationName(pathname);
+        if (Option.exists(operationNamed(tool), (found) => found.askFirst)) {
+          return yield* new ToolNotGranted({
+            tool,
+            message: `${tool} needs a person's approval, so it only runs inside an agent run that asked first.`,
+          });
+        }
         return { ...member, agent };
       }
       const input = yield* request.text.pipe(
