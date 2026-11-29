@@ -36,6 +36,7 @@ const TICK_MS = 10_000;
 const CONSENT = "Let Avazal edit Slack lists as you.";
 const LIST_LINK = /conversation=.*panel=list/;
 const COMPLETED_TAB = /^Completed/;
+const ALL_TAB = /^All items/;
 const LIST_UPDATE = "slackLists.items.update";
 const SNAPSHOT_MS = 150_000;
 
@@ -196,6 +197,7 @@ for (const theme of THEMES) {
     test.skip(SHOTS === undefined, "set SHARED_PAGES_SHOTS=<dir> to capture");
     await themed(page, theme);
     await page.goto(`/o/lst_${seed.list.id}`);
+    await page.getByRole("tab", { name: ALL_TAB }).click();
     await expect(rowOf(page, ITEMS[1])).toBeVisible({
       timeout: SYNC_TIMEOUT_MS,
     });
