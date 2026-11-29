@@ -1,7 +1,7 @@
 import type { Classification } from "@avazal/schema/ambient/classification";
 import {
   conditionsOf,
-  PRIVATE_PLACES,
+  isPrivatePlace,
   type Trigger,
   type TriggerCondition,
   type TriggerField,
@@ -32,7 +32,7 @@ const isLive = (trigger: Trigger) =>
   trigger.agent !== null;
 
 const isPrivate = ({ where }: Pick<TriggerFacts, "where">) =>
-  where.some(({ id }) => PRIVATE_PLACES.includes(id));
+  where.some(({ id }) => isPrivatePlace(id));
 
 const reaches = (trigger: Trigger, facts: Pick<TriggerFacts, "where">) =>
   isLive(trigger) && (trigger.scope === "personal" || !isPrivate(facts));
