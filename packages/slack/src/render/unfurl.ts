@@ -1,3 +1,10 @@
+import {
+  canSee,
+  isOpenInternal,
+  isShared,
+  type Place,
+  type Rosters,
+} from "@avazal/chat/domain/rosters";
 import type { Block } from "@avazal/schema/slack/blocks";
 import type {
   UnfurlContent,
@@ -122,3 +129,35 @@ export const unfurlBlocks = (
       return view satisfies never;
   }
 };
+
+export interface UnfurlAudience {
+  readonly posterId: string;
+  readonly posting: string;
+  readonly rosters: Rosters;
+  readonly source: string;
+}
+
+const seenBy = (place: Place, memberId: string, homeOrg: string) =>
+  isOpenInternal(place, homeOrg) ||
+  place.members.some(({ id }) => id === memberId);
+
+export const unfurlView = (audience: UnfurlAudience): UnfurlView => {
+  const { homeOrg, places } = audience.rosters;
+  const source = places.get(audience.source);
+  const posting = places.get(audience.posting);
+  if (
+    source === undefined ||
+    posting === undefined ||
+    isShared(posting, homeOrg) ||
+    !seenBy(source, audience.posterId, homeOrg)
+  ) {
+    return "generic";
+  }
+  if (canSee(source, posting, audience.rosters)) {
+    return "full";
+  }
+  return source.kind === "channel" ? "generic" : "private_source";
+};
+
+export const unfurlCard = (subject: UnfurlSubject, audience: UnfurlAudience) =>
+  unfurlBlocks(subject, unfurlView(audience));
