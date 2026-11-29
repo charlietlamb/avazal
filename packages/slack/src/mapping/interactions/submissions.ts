@@ -26,7 +26,17 @@ const ChatRef = Schema.Struct({
 const decodeRef = Schema.decodeUnknownOption(ChatRef);
 const decodeAgent = Schema.decodeUnknownOption(Schema.parseJson(DefaultAgent));
 const decodeChoice = Schema.decodeUnknownOption(ShortcutChoice);
-const decodeObject = Schema.decodeUnknownOption(Schema.parseJson(ObjectRef));
+const LinearRef = ObjectRef.pipe(
+  Schema.filter((ref) => ref._tag === "LinearIssue")
+);
+
+const TrackingLink = Schema.Union(
+  Schema.TaggedStruct("PullRequest", { url: Schema.String }),
+  Schema.TaggedStruct("Issue", { objectRef: LinearRef })
+);
+type TrackingLink = typeof TrackingLink.Type;
+
+const decodeLink = Schema.decodeUnknownOption(Schema.parseJson(TrackingLink));
 
 interface Ask {
   readonly conversationId: string;
@@ -62,26 +72,28 @@ const action = (tool: string, input: Input): AskAction => ({ tool, input });
 const call = (tool: string, input: Input) =>
   Call({ actions: [action(tool, input)] });
 
-const objectOf = (state: State, blockId: string) =>
-  Option.flatMap(pickOf(state, blockId), decodeObject);
+const linkOf = (state: State, blockId: string) =>
+  Option.flatMap(pickOf(state, blockId), decodeLink);
+
+const isIssue = (link: TrackingLink) => link._tag === "Issue";
 
 const watch = (ask: Ask, state: State) => {
   const claim = action("tracking_claim", { ...ask, signal: false });
   return Call({
-    actions: Option.match(objectOf(state, "ship"), {
+    actions: Option.match(linkOf(state, "ship"), {
       onNone: () => [claim],
-      onSome: (objectRef) => [
+      onSome: (picked) => [
         claim,
-        action("tracking_link", { ...ask, objectRef }),
+        action("tracking_link", { ...ask, link: picked }),
       ],
     }),
   });
 };
 
 const link = (ask: Ask, state: State) =>
-  Option.match(objectOf(state, "issue"), {
+  Option.match(Option.filter(linkOf(state, "issue"), isIssue), {
     onNone: () => Invalid({ errors: { action: "Pick an issue to link." } }),
-    onSome: (objectRef) => call("tracking_link", { ...ask, objectRef }),
+    onSome: (picked) => call("tracking_link", { ...ask, link: picked }),
   });
 
 const startAgent = (ask: Ask, state: State) =>

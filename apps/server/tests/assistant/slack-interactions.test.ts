@@ -289,10 +289,13 @@ describe("AssistantIntents", () => {
           conversationId: "chcv_dm_alice",
           messageId: "1764339360.000900",
         };
-        const objectRef = {
-          _tag: "LinearIssue",
-          workspace: "acme",
-          identifier: "ENG-412",
+        const link = {
+          _tag: "Issue",
+          objectRef: {
+            _tag: "LinearIssue",
+            workspace: "acme",
+            identifier: "ENG-412",
+          },
         };
         const pick = (value: string) => ({
           type: "static_select",
@@ -318,7 +321,7 @@ describe("AssistantIntents", () => {
             state: {
               values: {
                 action: { "OpenModal:action": pick("watch") },
-                ship: { ship: pick(JSON.stringify(objectRef)) },
+                ship: { ship: pick(JSON.stringify(link)) },
               },
             },
           },
@@ -336,7 +339,7 @@ describe("AssistantIntents", () => {
           },
           {
             actor: BOB_MEMBER,
-            action: { tool: "tracking_link", input: { ...ask, objectRef } },
+            action: { tool: "tracking_link", input: { ...ask, link } },
             clickId: "V0MODAL:1764339400.Ab12Cd34",
           },
         ]);

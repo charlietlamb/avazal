@@ -12,10 +12,15 @@ const ref = {
   id: "1764325140.001100",
 };
 const ask = { conversationId: "chcv_support", messageId: "1764325140.001100" };
-const ISSUE = {
+const LINEAR = {
   _tag: "LinearIssue",
   workspace: "autumn",
   identifier: "ENG-412",
+};
+const ISSUE = { _tag: "Issue", objectRef: LINEAR };
+const PULL = {
+  _tag: "PullRequest",
+  url: "https://github.com/acme/api/pull/412",
 };
 
 type OpenModal = Extract<AssistantIntent, { readonly _tag: "OpenModal" }>;
@@ -78,7 +83,19 @@ describe("submissionOf", () => {
       _tag: "Call",
       actions: [
         claim,
-        { tool: "tracking_link", input: { ...ask, objectRef: ISSUE } },
+        { tool: "tracking_link", input: { ...ask, link: ISSUE } },
+      ],
+    });
+    expect(
+      submissionOf(
+        modal("shortcut"),
+        state(choose("watch"), picked("ship", "ship", JSON.stringify(PULL)))
+      )
+    ).toEqual({
+      _tag: "Call",
+      actions: [
+        claim,
+        { tool: "tracking_link", input: { ...ask, link: PULL } },
       ],
     });
   });
@@ -91,7 +108,7 @@ describe("submissionOf", () => {
       )
     ).toEqual({
       _tag: "Call",
-      actions: [{ tool: "tracking_link", input: { ...ask, objectRef: ISSUE } }],
+      actions: [{ tool: "tracking_link", input: { ...ask, link: ISSUE } }],
     });
     const invalid: Submission = {
       _tag: "Invalid",
@@ -104,6 +121,28 @@ describe("submissionOf", () => {
       submissionOf(
         modal("shortcut"),
         state(choose("link"), picked("issue", "issue", '{"_tag":"Nope"}'))
+      )
+    ).toEqual(invalid);
+    expect(
+      submissionOf(
+        modal("shortcut"),
+        state(choose("link"), picked("issue", "issue", JSON.stringify(PULL)))
+      )
+    ).toEqual(invalid);
+    expect(
+      submissionOf(
+        modal("shortcut"),
+        state(
+          choose("link"),
+          picked(
+            "issue",
+            "issue",
+            JSON.stringify({
+              _tag: "Issue",
+              objectRef: { _tag: "ChatMember", member: "U0EVE" },
+            })
+          )
+        )
       )
     ).toEqual(invalid);
   });
