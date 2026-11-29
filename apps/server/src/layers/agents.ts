@@ -10,6 +10,7 @@ import { RunLinksLive } from "@avazal/agents/services/run-links";
 import { RunUndoLive } from "@avazal/agents/services/run-undo";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Layer } from "effect";
+import { GithubRepoAccessLive } from "@/agents/github-repo-access";
 import { RunSlackLive } from "@/agents/run-slack";
 
 export const AgentsLive = Layer.mergeAll(
@@ -26,7 +27,8 @@ export const AgentsLive = Layer.mergeAll(
       RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))
     )
   ),
-  Layer.provideMerge(HarnessesLive)
+  Layer.provideMerge(HarnessesLive),
+  Layer.provideMerge(GithubRepoAccessLive)
 );
 
 export const withRunControl = <A, E, R>(features: Layer.Layer<A, E, R>) =>
