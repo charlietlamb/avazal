@@ -7,18 +7,20 @@ import {
   user,
 } from "@avazal/db/schema";
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import { StoredRule } from "@avazal/schema/ambient/triggers/sources";
 import {
-  type MessageWhen,
+  kindOf,
   PauseReason,
+  pickOf,
   type Trigger,
   type TriggerAgent,
   type TriggerConditions,
   type TriggerDraft,
   TriggerScope,
   WHEN_ROUTES,
+  type WhenKind,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
@@ -46,18 +48,11 @@ import {
 } from "effect";
 import { SealedTriggers } from "./sealed-rows";
 
-export type StorableDraft = TriggerDraft & {
-  readonly when: MessageWhen;
-  readonly agent: Extract<TriggerAgent, { readonly _tag: "Connected" }>;
-};
-
-export const isStorable = (draft: TriggerDraft): draft is StorableDraft =>
-  draft.when._tag === "Message" && draft.agent._tag === "Connected";
-
 export interface TriggerStoreShape {
   readonly count: (organizationId: string) => Effect.Effect<number>;
   readonly enabledFor: (
-    organizationId: string
+    organizationId: string,
+    kind: WhenKind
   ) => Effect.Effect<readonly Trigger[]>;
   readonly get: (
     organizationId: string,
@@ -65,7 +60,7 @@ export interface TriggerStoreShape {
   ) => Effect.Effect<Option.Option<Trigger>>;
   readonly insert: (
     member: Member,
-    draft: StorableDraft
+    draft: TriggerDraft
   ) => Effect.Effect<Trigger>;
   readonly list: (member: Member) => Effect.Effect<readonly Trigger[]>;
   readonly load: (id: TriggerId) => Effect.Effect<Option.Option<StoredTrigger>>;
@@ -92,7 +87,7 @@ export interface TriggerStoreShape {
   readonly update: (
     organizationId: string,
     id: TriggerId,
-    draft: StorableDraft
+    draft: TriggerDraft
   ) => Effect.Effect<Option.Option<Trigger>>;
   readonly visible: (
     member: Member,
@@ -140,6 +135,27 @@ const decodeId = Schema.decodeUnknownSync(TriggerId);
 const decodeScope = Schema.decodeUnknownSync(TriggerScope);
 const decodeReason = Schema.decodeUnknownSync(PauseReason);
 const decodeRule = Schema.decodeUnknownSync(StoredRule);
+const encodeRule = Schema.encodeSync(StoredRule);
+const decodeCredentialId = Schema.decodeUnknownSync(AgentCredentialId);
+
+const agentOf = (row: TriggerRow): TriggerAgent | null => {
+  if (row.agentKind === "avazal") {
+    return { _tag: "Avazal" };
+  }
+  return row.credentialId === null
+    ? null
+    : {
+        _tag: "Connected",
+        credentialId: decodeCredentialId(row.credentialId),
+        targetId: row.targetId,
+      };
+};
+
+const ruleOf = ({ when, routes }: TriggerDraft) =>
+  encodeRule({
+    when,
+    routes: routes ?? WHEN_ROUTES[kindOf(when)].defaultRoutes,
+  });
 
 const pauseOf = (row: TriggerRow, now: Date): Trigger["paused"] =>
   row.pausedReason === null ||
@@ -162,14 +178,7 @@ const viewOf = (row: TriggerRow, now: Date): Trigger => ({
     schedule: row.schedule,
     routes: row.routes,
   }),
-  agent:
-    row.credentialId === null
-      ? null
-      : {
-          _tag: "Connected",
-          credentialId: row.credentialId as AgentCredentialId,
-          targetId: row.targetId,
-        },
+  agent: agentOf(row),
   prompt: row.prompt,
   enabled: row.enabled,
   paused: pauseOf(row, now),
@@ -237,15 +246,17 @@ export const TriggerStoreLive = Layer.effect(
     const cells = (
       organizationId: string,
       id: TriggerId,
-      draft: StorableDraft
-    ) =>
-      sealed
+      draft: TriggerDraft
+    ) => {
+      const rule = ruleOf(draft);
+      const pick = pickOf(draft.agent);
+      return sealed
         .seal(SealedTriggers, [
           {
             id,
             organizationId,
             name: draft.name,
-            when: draft.when.conditions,
+            when: rule.kind === "schedule" ? null : rule.when,
             prompt: draft.prompt,
           },
         ])
@@ -255,11 +266,15 @@ export const TriggerStoreLive = Layer.effect(
           Effect.map((row) => ({
             ...row,
             scope: draft.scope,
-            routes: draft.routes ?? WHEN_ROUTES.message.defaultRoutes,
-            credentialId: draft.agent.credentialId,
-            targetId: draft.agent.targetId,
+            kind: kindOf(draft.when),
+            schedule: rule.kind === "schedule" ? rule.schedule : null,
+            routes: rule.routes,
+            agentKind: draft.agent._tag === "Avazal" ? "avazal" : "connected",
+            credentialId: pick?.credentialId ?? null,
+            targetId: pick?.targetId ?? null,
           }))
         );
+    };
 
     const change = (
       organizationId: string,
@@ -282,7 +297,7 @@ export const TriggerStoreLive = Layer.effect(
 
     const insert = Effect.fn("TriggerStore.insert")(function* (
       member: Member,
-      draft: StorableDraft
+      draft: TriggerDraft
     ) {
       const id = yield* makeBrandedId(TriggerId, "trg");
       const at = yield* now;
@@ -315,10 +330,11 @@ export const TriggerStoreLive = Layer.effect(
           member.organizationId,
           and(eq(trigger.id, id), visibleTo(member))
         ).pipe(Effect.map(Arr.head), Effect.withSpan("TriggerStore.visible")),
-      enabledFor: (organizationId) =>
-        select(organizationId, eq(trigger.enabled, true)).pipe(
-          Effect.withSpan("TriggerStore.enabledFor")
-        ),
+      enabledFor: (organizationId, kind) =>
+        select(
+          organizationId,
+          and(eq(trigger.enabled, true), eq(trigger.kind, kind))
+        ).pipe(Effect.withSpan("TriggerStore.enabledFor")),
       get: (organizationId, id) =>
         one(organizationId, id).pipe(Effect.withSpan("TriggerStore.get")),
       count: (organizationId) =>

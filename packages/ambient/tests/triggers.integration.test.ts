@@ -20,8 +20,12 @@ import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
+import { eq, sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";
-import { TriggerStoreLive } from "../src/repositories/trigger-store";
+import {
+  TriggerStore,
+  TriggerStoreLive,
+} from "../src/repositories/trigger-store";
 import { Triggers, TriggersLive } from "../src/services/triggers";
 
 const TriggersTestLive = TriggersLive.pipe(
@@ -188,6 +192,75 @@ it.live(TriggersTestLive)("triggers", (it) => {
         yield* tagOf(triggers.update(admin, mine.id, draftFor(key.id, "team")))
       ).toBe("TriggerNotFound");
     })
+  );
+
+  it.effect("reads a row written before 0107 as a message trigger", () =>
+    Effect.gen(function* () {
+      const { admin } = yield* tenancy("trg-legacy");
+      const triggers = yield* Triggers;
+      const key = yield* connect(admin, true);
+      const created = yield* triggers.create(admin, draftFor(key.id, "team"));
+      yield* Effect.flatMap(Database, (db) =>
+        Effect.promise(() =>
+          db
+            .update(trigger)
+            .set({
+              kind: sql`default`,
+              routes: sql`default`,
+              agentKind: null,
+              schedule: null,
+            })
+            .where(eq(trigger.id, created.id))
+        )
+      );
+      expect(yield* triggers.list(admin)).toEqual([
+        { ...created, routes: [{ _tag: "Thread", mode: "draft" }] },
+      ]);
+    })
+  );
+
+  it.effect(
+    "SC-26: stores a schedule with no routes as [] and an Avazal agent by kind",
+    () =>
+      Effect.gen(function* () {
+        const { admin } = yield* tenancy("trg-union");
+        const store = yield* TriggerStore;
+        const saved = yield* store.insert(admin, {
+          name: "Monday digest",
+          scope: "team",
+          when: {
+            _tag: "Schedule",
+            days: ["monday"],
+            at: "08:00",
+            reads: [],
+          },
+          agent: { _tag: "Avazal" },
+          prompt: "Summarise last week.",
+        });
+        expect(saved).toMatchObject({
+          when: { _tag: "Schedule", days: ["monday"], at: "08:00", reads: [] },
+          routes: [],
+          agent: { _tag: "Avazal" },
+        });
+        const [raw] = yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db.select().from(trigger).where(eq(trigger.id, saved.id))
+          )
+        );
+        expect(raw).toMatchObject({
+          kind: "schedule",
+          when: null,
+          routes: [],
+          agentKind: "avazal",
+          credentialId: null,
+        });
+        const ids = (kind: "message" | "schedule") =>
+          Effect.map(store.enabledFor(admin.organizationId, kind), (found) =>
+            found.map(({ id }) => id)
+          );
+        expect(yield* ids("schedule")).toEqual([saved.id]);
+        expect(yield* ids("message")).toEqual([]);
+      })
   );
 
   it.effect("refuses an agent that isn't connected or is broken", () =>
