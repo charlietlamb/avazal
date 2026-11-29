@@ -1,7 +1,11 @@
 import { expect, test } from "bun:test";
 import { OutcomeUnknown, Rejected } from "@avazal/chat/domain/errors";
-import { AuthRevoked, Transient } from "@avazal/schema/providers/errors";
-import { Effect, Exit } from "effect";
+import {
+  AuthRevoked,
+  RateLimited,
+  Transient,
+} from "@avazal/schema/providers/errors";
+import { Duration, Effect, Exit } from "effect";
 import {
   deliveredButStale,
   writeRejection,
@@ -37,6 +41,17 @@ test("a transient failure and provider rejections stay plain", () => {
   expect([transient.reason, transient.outcome]).toEqual([
     "Slack did not respond",
     undefined,
+  ]);
+});
+
+test("a rate limit says when to try again, in words and in seconds", () => {
+  const rejection = writeRejection(
+    "Slack",
+    new RateLimited({ retryAfter: Duration.millis(2500) })
+  );
+  expect([rejection.reason, rejection.retryAfterSeconds]).toEqual([
+    "Slack is busy. Try again in 3s",
+    3,
   ]);
 });
 
