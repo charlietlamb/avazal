@@ -2,13 +2,11 @@ import { ChatActivityDone } from "@avazal/chat/repositories/activity/chat-activi
 import { notifyRealtime } from "@avazal/chat/repositories/members/presence";
 import { Database } from "@avazal/db/client";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
-import type { Verdict } from "@avazal/schema/ambient/verdict";
 import type { OwedQuery } from "@avazal/schema/assistant/api";
 import { OwedNotFound } from "@avazal/schema/assistant/errors";
 import type {
   OwedCounts,
   OwedCursor,
-  OwedGroup,
   OwedItem,
   OwedMark,
   OwedPage,
@@ -18,7 +16,7 @@ import {
   toExternalId,
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
-import { type Member, MemberId } from "@avazal/schema/principal";
+import type { Member } from "@avazal/schema/principal";
 import { refKey } from "@avazal/schema/refs/object-ref";
 import { ObjectRefs } from "@avazal/schema/refs/object-refs";
 import {
@@ -33,7 +31,7 @@ import {
   Option,
   Stream,
 } from "effect";
-import { type Claim, owedGroup } from "../../domain/assistant/owed";
+import { owedGroup } from "../../domain/assistant/owed";
 import { messageObject } from "../../domain/links/message-object";
 import {
   type OwedCandidate,
@@ -43,6 +41,14 @@ import {
 import { LinkStore } from "../../repositories/link-store";
 import { AmbientEffects } from "../ambient-effects";
 import { AmbientState } from "../ambient-state";
+import {
+  addCounts,
+  claimOf,
+  cursorOf,
+  type Judged,
+  NO_COUNTS,
+  owedItem,
+} from "./owed-items";
 
 export interface OwedShape {
   readonly counts: (viewer: Member) => Effect.Effect<OwedCounts>;
@@ -64,29 +70,11 @@ const COUNTED_PAGES = 10;
 
 const Paging = Config.integer("OWED_PAGE_SIZE").pipe(Config.withDefault(50));
 
-interface Judged {
-  readonly candidate: OwedCandidate;
-  readonly group: OwedGroup;
-  readonly verdict: Verdict;
-}
-
 const keyOf = (ref: MessageRef) => refKey(messageObject(ref));
 
 const chatKey = (ref: MessageRef) => ({
   conversationId: toConversationId(ref.conversationId),
   messageId: toExternalId(ref.id),
-});
-
-const claimOf = (viewer: Member, claimedBy: string | null): Claim => {
-  if (claimedBy === null) {
-    return "nobody";
-  }
-  return claimedBy === viewer.memberId ? "viewer" : "someone_else";
-};
-
-const cursorOf = (candidate: OwedCandidate): OwedCursor => ({
-  askedAt: DateTime.unsafeFromDate(candidate.askedAt),
-  messageId: candidate.ref.id,
 });
 
 const notFound = () =>
@@ -185,46 +173,20 @@ export const OwedLive = Layer.effect(
           ],
           { concurrency: "unbounded" }
         );
-        return judged.flatMap(({ candidate, group, verdict }): OwedItem[] => {
-          const { ref } = candidate;
+        return judged.flatMap((one): OwedItem[] => {
+          const { ref, claimedBy } = one.candidate;
           const detail = details.get(`${ref.conversationId}:${ref.id}`);
           const title = titles.get(keyOf(ref));
-          if (
-            detail === undefined ||
-            title === undefined ||
-            verdict.owed === null
-          ) {
+          if (detail === undefined || title === undefined) {
             return [];
           }
-          const claimer =
-            candidate.claimedBy === null
-              ? undefined
-              : {
-                  memberId: MemberId.make(candidate.claimedBy),
-                  name: names.get(candidate.claimedBy) ?? "A teammate",
-                };
-          return [
-            {
-              ref,
-              conversationName: title.title,
-              ...(candidate.threadRootId === null
-                ? {}
-                : { threadId: candidate.threadRootId }),
-              author: {
-                name: detail.author.name,
-                external:
-                  detail.author.kind === "external" ||
-                  detail.author.kind === "guest",
-              },
-              preview: detail.preview,
-              askedAt: DateTime.unsafeFromDate(candidate.askedAt),
-              group,
-              reason: verdict.owed,
-              urgent: verdict.priority === "urgent",
-              ...(claimer === undefined ? {} : { claimedBy: claimer }),
-              stage: candidate.stage,
-            },
-          ];
+          const item = owedItem({
+            claimerName: claimedBy === null ? undefined : names.get(claimedBy),
+            detail,
+            judged: one,
+            title: title.title,
+          });
+          return item === null ? [] : [item];
         });
       });
 
@@ -254,27 +216,7 @@ export const OwedLive = Layer.effect(
         ])
       ).pipe(
         Stream.take(COUNTED_PAGES),
-        Stream.runFold(
-          { yours: 0, customers: 0, urgent: 0 },
-          (total, judged): OwedCounts => {
-            const counted = judged.filter(
-              ({ candidate, group }) =>
-                group === "yours" || candidate.claimedBy === null
-            );
-            return {
-              yours:
-                total.yours +
-                counted.filter(({ group }) => group === "yours").length,
-              customers:
-                total.customers +
-                counted.filter(({ group }) => group === "customers").length,
-              urgent:
-                total.urgent +
-                counted.filter(({ verdict }) => verdict.priority === "urgent")
-                  .length,
-            };
-          }
-        ),
+        Stream.runFold(NO_COUNTS, addCounts),
         Effect.withSpan("Owed.counts")
       );
 

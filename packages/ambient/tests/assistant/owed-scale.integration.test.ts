@@ -4,7 +4,7 @@ import { chatAccount } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, sql } from "drizzle-orm";
 import { Clock, Duration, Effect, Option } from "effect";
-import { candidateQuery } from "../../src/repositories/assistant/owed-store";
+import { candidateQuery } from "../../src/repositories/assistant/owed-query";
 import { OWED_WINDOW } from "../../src/services/assistant/owed";
 import { owedTestLayer } from "./owed-test-layer";
 import { B, bulk, DM_B, ENG, world } from "./owed-world";
