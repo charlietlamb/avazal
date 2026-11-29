@@ -1,0 +1,57 @@
+$ ultracite fix
+Checked 6208 files in 6s. No fixes applied.
+$ ultracite check
+Checked 6208 files in 3s. No fixes applied.
+$ turbo run typecheck typecheck:scripts --concurrency=4
+• turbo 2.9.16
+
+   • Packages in scope: //, @avazal/agents, @avazal/ai, @avazal/ambient, @avazal/auth, @avazal/billing, @avazal/calendar, @avazal/chat, @avazal/chat-sync, @avazal/cli, @avazal/config, @avazal/contacts, @avazal/contract, @avazal/crypto, @avazal/db, @avazal/desktop, @avazal/docs, @avazal/documents, @avazal/email, @avazal/fakes, @avazal/fixtures, @avazal/gmail, @avazal/google-sync, @avazal/jobs, @avazal/linear, @avazal/mail, @avazal/scheduling, @avazal/schema, @avazal/server, @avazal/slack, @avazal/testing, @avazal/ui, @avazal/web
+   • Running typecheck, typecheck:scripts in 33 packages
+   • Remote caching disabled
+
+//:typecheck:scripts: cache hit, replaying logs 89726ee806257b1d
+//:typecheck:scripts: $ tsc -p tsconfig.scripts.json
+@avazal/schema:typecheck: cache hit, replaying logs 1f9a5fb807331782
+@avazal/schema:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/config:typecheck: cache hit, replaying logs 706b2991b7e90b1c
+@avazal/config:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/db:typecheck: cache hit, replaying logs b448aa56e49ca567
+@avazal/db:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/ui:typecheck: cache hit, replaying logs 55ccc63e1aebf9b0
+@avazal/ui:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/cli:typecheck: cache hit, replaying logs 0f5fe4b80feb7951
+@avazal/cli:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/fixtures:typecheck: cache hit, replaying logs 54eab1fa65f7573e
+@avazal/fixtures:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/billing:typecheck: cache hit, replaying logs a397150496da3340
+@avazal/billing:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/email:typecheck: cache hit, replaying logs 4b3f3c64cadb046f
+@avazal/email:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/testing:typecheck: cache hit, replaying logs 7814889470db5ef8
+@avazal/testing:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/google-sync:typecheck: cache hit, replaying logs ca36cd4ffd94bc7b
+@avazal/google-sync:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/crypto:typecheck: cache hit, replaying logs 83474d9548e77e6e
+@avazal/crypto:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/agents:typecheck: cache hit, replaying logs 38324976903fa4cf
+@avazal/agents:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/jobs:typecheck: cache hit, replaying logs 6300729383d213a4
+@avazal/jobs:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/chat:typecheck: cache miss, executing 7c01b16e839d5fc6
+@avazal/slack:typecheck: cache miss, executing 628f2eb030b1951b
+@avazal/desktop:typecheck: cache miss, executing 4b816a9ae5768b56
+@avazal/auth:typecheck: cache miss, executing 5b6e4824f09b3dae
+@avazal/chat:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/auth:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/desktop:typecheck: $ tsc --noEmit --checkers 1
+@avazal/slack:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/fakes:typecheck: cache miss, executing c32e02224e56ecdf
+@avazal/fakes:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/documents:typecheck: cache miss, executing dd59a8307f26e3a8
+@avazal/documents:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/chat-sync:typecheck: cache miss, executing ee99fadf937524d9
+@avazal/chat-sync:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/mail:typecheck: cache miss, executing c2c9b1ec45d4ec41
+@avazal/mail:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/linear:typecheck: cache miss, executing a95ab0b00b69ada6
+@avazal/linear:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
