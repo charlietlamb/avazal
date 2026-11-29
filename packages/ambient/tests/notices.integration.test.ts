@@ -599,6 +599,24 @@ it.live(EffectsTestLive, Math.max(60_000, propertyTimeout(400, BUDGET_RUNS)))(
         })
     );
 
+    it.effect(
+      "NT-22: a turn-on ask with the queue down still succeeds and keeps its receipt",
+      () =>
+        Effect.gen(function* () {
+          const { owner } = yield* slackTeam("nt-turn-on-queue-down");
+          const trigger = yield* triggerOf(owner);
+          const notices = yield* TriggerNotices;
+          const savedAt = new Date();
+          queue.crashNext = true;
+          yield* notices.turnOn(owner, trigger, savedAt);
+          expect(queue.enqueued).toEqual([]);
+          yield* notices.turnOn(owner, trigger, savedAt);
+          expect(queue.enqueued.map(({ job }) => job._tag)).toEqual([
+            "DeliverNotice",
+          ]);
+        })
+    );
+
     it.effect("RS-03: a run that asks twice sends two asks", () =>
       Effect.gen(function* () {
         const { maya } = yield* slackTeam("rs-asks");
