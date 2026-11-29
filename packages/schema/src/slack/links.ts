@@ -10,6 +10,7 @@ export type SharedLink = typeof SharedLink.Type;
 
 export const LinksShared = Schema.Struct({
   channel: Schema.String,
+  user: Schema.optional(Schema.String),
   messageTs: Schema.propertySignature(Schema.String).pipe(
     Schema.fromKey("message_ts")
   ),
