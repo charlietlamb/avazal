@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { BOT_SCOPES } from "@avazal/slack/auth/scopes";
 import { Effect, Redacted } from "effect";
 import { chatProviders } from "../src/connections/chat-providers";
 
@@ -33,7 +34,7 @@ const fixture = async (wrongTeam = false) => {
         user: {
           id: "U1",
           team_id: "T1",
-          is_admin: true,
+          is_admin: false,
           profile: { email: "fixture@example.test" },
         },
       });
@@ -66,15 +67,7 @@ const fixture = async (wrongTeam = false) => {
     if (!(provider?.getToken && provider.getUserInfo)) {
       throw new Error("Missing fixture provider");
     }
-    expect(provider.scopes).toEqual([
-      "chat:write",
-      "chat:write.customize",
-      "chat:write.public",
-      "users:read",
-      "users:read.email",
-      "conversations.connect:write",
-      "conversations.connect:manage",
-    ]);
+    expect(provider.scopes).toEqual([...BOT_SCOPES]);
     expect(provider.redirectURI).toBe(
       `${origin}/api/auth/oauth2/callback/slack-connect`
     );
@@ -94,7 +87,7 @@ const fixture = async (wrongTeam = false) => {
   }
 };
 
-test("separate Connect OAuth keeps bot grant and validates real installer identity", async () => {
+test("separate Connect OAuth keeps bot grant and validates a non-admin installer", async () => {
   const { identity, calls } = await fixture();
   expect(identity).toMatchObject({
     id: "T1:U1",

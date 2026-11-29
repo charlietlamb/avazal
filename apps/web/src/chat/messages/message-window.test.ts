@@ -7,7 +7,10 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import fc from "fast-check";
 import {
+  IDLE_WINDOW,
+  trimmedIdle,
   withArrived,
   withLatest,
   withOlder,
@@ -239,5 +242,67 @@ describe("withArrived", () => {
     expect(withArrived(behind, arrived([message(10)]))).toBe(behind);
     const later = page(range(20, 29), true);
     expect(withArrived(later, arrived([message(5)]))).toBe(later);
+  });
+
+  test("keeps one sorted, latest copy of each message however deliveries repeat or reorder", () => {
+    const deliveries = fc.array(
+      fc.array(fc.integer({ min: 0, max: 60 }), { minLength: 1, maxLength: 4 }),
+      { maxLength: 12 }
+    );
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 30 }),
+        fc.integer({ min: 1, max: 20 }),
+        deliveries,
+        (from, size, batches) => {
+          const start = page(range(from, from + size - 1), true);
+          const merged = batches.reduce(
+            (window, indexes) =>
+              withArrived(
+                window,
+                arrived(
+                  indexes.map((index) => ({ ...message(index), pinned: true }))
+                )
+              ),
+            start
+          );
+          const delivered = new Set(batches.flat());
+          const expected = [
+            ...new Set([
+              ...range(from, from + size - 1).map((_, offset) => from + offset),
+              ...[...delivered].filter((index) => index >= from),
+            ]),
+          ]
+            .toSorted((left, right) => left - right)
+            .map((index) => [message(index).id, delivered.has(index)]);
+          expect(
+            merged.messages.map((entry) => [entry.id, entry.pinned])
+          ).toEqual(expected);
+        }
+      ),
+      { seed: 20_261_129, numRuns: 300 }
+    );
+  });
+});
+
+describe("trimmedIdle", () => {
+  test("cuts a long window nobody is reading back to its newest messages", () => {
+    const grown = page(range(0, IDLE_WINDOW * 2), false);
+    expect(span(trimmedIdle(grown))).toEqual([
+      IDLE_WINDOW,
+      `m${IDLE_WINDOW + 1}`,
+      `m${IDLE_WINDOW * 2}`,
+      true,
+    ]);
+  });
+
+  test("leaves short windows and windows behind the latest alone", () => {
+    const short = page(range(0, IDLE_WINDOW + 50), false);
+    expect(trimmedIdle(short)).toBe(short);
+    const behind = {
+      ...page(range(0, IDLE_WINDOW * 2), false),
+      hasNewer: true,
+    };
+    expect(trimmedIdle(behind)).toBe(behind);
   });
 });

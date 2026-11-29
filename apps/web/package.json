@@ -9,9 +9,10 @@
     "build": "vite build",
     "start": "node .output/server/index.mjs",
     "routes:generate": "bun scripts/generate-routes.ts",
-    "typecheck": "bun scripts/generate-routes.ts && tsc --noEmit",
-    "test": "bun test ./src ./tests --pass-with-no-tests",
+    "typecheck": "bun scripts/generate-routes.ts && tsc --noEmit --checkers 1",
+    "test": "bun test --parallel=4 ./src ./tests --pass-with-no-tests",
     "perf:inbox": "bash scripts/perf/inbox-lane.sh",
+    "perf:message-parsing": "bun scripts/perf/message-parsing.ts",
     "perf:media": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/media.ts",
     "perf:media-load": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/media-load.ts",
     "perf:threads": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/threads.ts",
@@ -66,9 +67,9 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@avazal/fixtures": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/fixtures": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@babel/core": "catalog:",
@@ -86,6 +87,7 @@
     "babel-plugin-react-compiler": "catalog:",
     "drizzle-orm": "catalog:",
     "emoji-datasource": "16.0.0",
+    "fast-check": "4.5.3",
     "happy-dom": "catalog:",
     "jsdom": "catalog:",
     "pg": "catalog:",
@@ -93,6 +95,7 @@
     "playwright-core": "catalog:",
     "pngjs": "7.0.0",
     "tailwindcss": "catalog:",
+    "typescript": "catalog:",
     "vite": "catalog:"
   }
 }

@@ -3,6 +3,7 @@ import { invitation, member, memberDeparture } from "@avazal/db/schema";
 import { APIError } from "better-auth/api";
 import { and, eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Runtime } from "effect";
+import { transferOrgIdentities } from "../repositories/identity-transfer";
 
 export interface MemberRef {
   readonly organizationId: string;
@@ -26,6 +27,10 @@ export class MemberAccounts extends Context.Tag("@avazal/auth/MemberAccounts")<
 export interface MemberLifecycleShape {
   readonly gone: (member: MemberRef) => Promise<void>;
   readonly joined: (member: MemberRef) => Promise<void>;
+  readonly leaving: (
+    member: MemberRef,
+    actorUserId: string | null
+  ) => Promise<void>;
   readonly refuseExisting: (
     pending: PendingInvitation,
     user: { readonly id: string }
@@ -126,6 +131,13 @@ export const MemberLifecycleLive = Layer.effect(
 
     return MemberLifecycle.of({
       joined: (joining) => run(joined(joining)),
+      leaving: (leaving, actorUserId) =>
+        run(
+          transferOrgIdentities(leaving, actorUserId).pipe(
+            Effect.provideService(Database, db),
+            Effect.asVoid
+          )
+        ),
       gone: (leaving) => run(gone(leaving)),
       refuseExisting: async (pending, user) => {
         if (await run(refuseExisting(pending, user))) {

@@ -5,9 +5,17 @@ import {
   chatBotGrant,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { and, eq, ne, notExists, sql } from "drizzle-orm";
+import {
+  type ChatWorkspaceId,
+  type ExternalId,
+  toExternalId,
+  toWorkspaceId,
+} from "@avazal/schema/chat/ids";
+import { scopeList } from "@avazal/schema/providers/oauth-scope";
+import { and, eq, isNull, ne, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Clock, Context, Effect, Layer, Option } from "effect";
+import type { BotInspection } from "../../ports/chat-provider";
 import type { ConnectionIdentity } from "../../ports/chat-provider-types";
 import type { Viewer } from "../db/viewer";
 
@@ -18,11 +26,20 @@ interface LinkedBot {
 }
 interface BotGrant {
   readonly authAccountId: string;
+  readonly botUserId: string | null;
   readonly installerMemberId: string;
   readonly providerAccountId: string;
   readonly providerId: string;
-  readonly scope: string | null;
+  readonly scopes: readonly string[];
   readonly userId: string;
+}
+export interface WorkspaceBot {
+  readonly authAccountId: string;
+  readonly botUserId: ExternalId | null;
+}
+export interface WorkspaceScopes {
+  readonly scopes: readonly string[] | null;
+  readonly workspaceId: ChatWorkspaceId;
 }
 export interface BotCredential {
   readonly providerAccountId: string;
@@ -39,11 +56,25 @@ export class ChatBotGrants extends Context.Tag("@avazal/chat/ChatBotGrants")<
       linked: LinkedBot,
       organizationId: string
     ) => Effect.Effect<boolean>;
+    readonly botOf: (
+      workspaceId: string
+    ) => Effect.Effect<Option.Option<WorkspaceBot>>;
+    readonly credentialOf: (
+      authAccountId: string
+    ) => Effect.Effect<Option.Option<BotCredential>>;
     readonly find: (viewer: Viewer) => Effect.Effect<Option.Option<BotGrant>>;
     readonly orphanedBy: (
       installerAccountId: string
     ) => Effect.Effect<readonly BotCredential[]>;
+    readonly refresh: (
+      authAccountId: string,
+      inspection: BotInspection
+    ) => Effect.Effect<void>;
     readonly remove: (authAccountId: string) => Effect.Effect<void>;
+    readonly uninspected: () => Effect.Effect<readonly string[]>;
+    readonly scopesIn: (
+      organizationId: string
+    ) => Effect.Effect<readonly WorkspaceScopes[]>;
   }
 >() {}
 
@@ -119,6 +150,7 @@ export const ChatBotGrantsLive = Layer.effect(
               providerId: account.providerId,
               providerAccountId: account.accountId,
               scope: account.scope,
+              botUserId: chatBotGrant.botUserId,
               installerMemberId: chatAccount.memberExternalId,
             })
             .from(chatBotGrant)
@@ -142,7 +174,13 @@ export const ChatBotGrantsLive = Layer.effect(
                 eq(account.providerId, "slack-connect")
               )
             );
-          return Option.fromNullable(grant);
+          return Option.map(
+            Option.fromNullable(grant),
+            ({ scope, ...found }) => ({
+              ...found,
+              scopes: scopeList(scope),
+            })
+          );
         }).pipe(Effect.withSpan("ChatBotGrants.find")),
       orphanedBy: (installerAccountId) =>
         Effect.promise(() =>
@@ -180,6 +218,97 @@ export const ChatBotGrantsLive = Layer.effect(
         ).pipe(
           Effect.withSpan("ChatBotGrants.orphanedBy"),
           Effect.annotateLogs({ installerAccountId })
+        ),
+      refresh: (authAccountId, inspection) =>
+        Effect.gen(function* () {
+          const updatedAt = new Date(yield* Clock.currentTimeMillis);
+          yield* Effect.promise(() =>
+            db.transaction(async (tx) => {
+              await tx
+                .update(account)
+                .set({ scope: inspection.scopes.join(","), updatedAt })
+                .where(eq(account.id, authAccountId));
+              await tx
+                .update(chatBotGrant)
+                .set({ botUserId: inspection.botUserId, updatedAt })
+                .where(eq(chatBotGrant.authAccountId, authAccountId));
+            })
+          );
+        }).pipe(
+          Effect.withSpan("ChatBotGrants.refresh"),
+          Effect.annotateLogs({ authAccountId })
+        ),
+      credentialOf: (authAccountId) =>
+        Effect.promise(() =>
+          db
+            .select({
+              userId: account.userId,
+              providerId: account.providerId,
+              providerAccountId: account.accountId,
+            })
+            .from(account)
+            .where(eq(account.id, authAccountId))
+        ).pipe(
+          Effect.map(([row]) => Option.fromNullable(row)),
+          Effect.withSpan("ChatBotGrants.credentialOf")
+        ),
+      scopesIn: (organizationId) =>
+        Effect.promise(() =>
+          db
+            .select({
+              workspaceId: chatWorkspace.id,
+              grant: chatBotGrant.authAccountId,
+              scope: account.scope,
+            })
+            .from(chatWorkspace)
+            .leftJoin(
+              chatBotGrant,
+              eq(chatBotGrant.workspaceId, chatWorkspace.id)
+            )
+            .leftJoin(account, eq(account.id, chatBotGrant.authAccountId))
+            .where(
+              and(
+                eq(chatWorkspace.organizationId, organizationId),
+                eq(chatWorkspace.provider, "slack")
+              )
+            )
+        ).pipe(
+          Effect.map((rows) =>
+            rows.map((row) => ({
+              workspaceId: toWorkspaceId(row.workspaceId),
+              scopes: row.grant === null ? null : scopeList(row.scope),
+            }))
+          ),
+          Effect.withSpan("ChatBotGrants.scopesIn")
+        ),
+      uninspected: () =>
+        Effect.promise(() =>
+          db
+            .select({ authAccountId: chatBotGrant.authAccountId })
+            .from(chatBotGrant)
+            .where(isNull(chatBotGrant.botUserId))
+        ).pipe(
+          Effect.map((rows) => rows.map((row) => row.authAccountId)),
+          Effect.withSpan("ChatBotGrants.uninspected")
+        ),
+      botOf: (workspaceId) =>
+        Effect.promise(() =>
+          db
+            .select({
+              authAccountId: chatBotGrant.authAccountId,
+              botUserId: chatBotGrant.botUserId,
+            })
+            .from(chatBotGrant)
+            .where(eq(chatBotGrant.workspaceId, workspaceId))
+        ).pipe(
+          Effect.map(([row]) =>
+            Option.map(Option.fromNullable(row), (found) => ({
+              authAccountId: found.authAccountId,
+              botUserId:
+                found.botUserId === null ? null : toExternalId(found.botUserId),
+            }))
+          ),
+          Effect.withSpan("ChatBotGrants.botOf")
         ),
       remove: (authAccountId) =>
         Effect.promise(() =>

@@ -12,6 +12,7 @@ import { RunUndoLive } from "@avazal/agents/services/run-undo";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Layer } from "effect";
 import { GithubRepoAccessLive } from "@/agents/github-repo-access";
+import { IdentityRouterLive } from "@/agents/identity-router";
 import { RunSlackLive } from "@/agents/run-slack";
 
 export const AgentsLive = Layer.mergeAll(
@@ -33,7 +34,8 @@ export const AgentsLive = Layer.mergeAll(
 );
 
 export const withRunControl = <A, E, R>(features: Layer.Layer<A, E, R>) =>
-  Layer.mergeAll(RunControlLive, DeviceRunsLive).pipe(
+  IdentityRouterLive.pipe(
+    Layer.provideMerge(Layer.mergeAll(RunControlLive, DeviceRunsLive)),
     Layer.provideMerge(RunSlackLive),
     Layer.provideMerge(features)
   );

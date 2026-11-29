@@ -2,7 +2,7 @@ import type { IncomingMessage } from "@avazal/chat/domain/changes";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import { Context, type Effect } from "effect";
 
-export interface AppReply {
+export interface HeardMessage {
   readonly conversationId: ConversationId;
   readonly message: IncomingMessage;
   readonly organizationId: string;
@@ -11,5 +11,5 @@ export interface AppReply {
 
 export class AppReplies extends Context.Tag("@avazal/chat-sync/AppReplies")<
   AppReplies,
-  { readonly seen: (reply: AppReply) => Effect.Effect<void> }
+  { readonly seen: (reply: HeardMessage) => Effect.Effect<void> }
 >() {}

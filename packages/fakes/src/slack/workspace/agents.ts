@@ -39,7 +39,7 @@ const userElements = (node: unknown): readonly string[] => {
     : userElements(element.elements);
 };
 
-const mentioned = (input: FakePostInput, message: SlackMessageJson) =>
+export const mentioned = (input: FakePostInput, message: SlackMessageJson) =>
   new Set(
     input.blocks === undefined
       ? [...input.text.matchAll(MARKUP_MENTION)].flatMap((match) =>
