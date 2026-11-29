@@ -1788,6 +1788,10 @@ test("message emoji survive Todo creation, title editing and reload", async ({
       title
     );
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await openList(page, launch.id);
+  await row(page, title)
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
   const pane = page.getByRole("complementary", { name: "Item details" });
   const heading = pane.locator('[data-design="todo-pane-title"] button').last();
   await expect(heading).toHaveText(title);
