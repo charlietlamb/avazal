@@ -1,9 +1,9 @@
 import type { ConversationId } from "@avazal/schema/chat/ids";
+import { displayText } from "@avazal/schema/chat/messages/emoji-text";
 import type {
   Attachment,
   TaskPreview,
 } from "@avazal/schema/chat/messages/message";
-import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { fieldWithRole } from "@avazal/schema/tasks/tasks";
 import { validateChatSearch } from "@/chat/search/chat-search";
 import { type TaskItem, taskItemParam } from "@/chat/surfaces/task-item";
@@ -14,7 +14,7 @@ const UNTITLED = "Untitled";
 export const taskPreviewTitle = (preview: TaskPreview) => {
   const field = fieldWithRole(preview.fields, "title");
   const value = field === undefined ? undefined : preview.task.values[field.id];
-  const title = value?._tag === "Text" ? plainText(value.rich).trim() : "";
+  const title = value?._tag === "Text" ? displayText(value.rich).trim() : "";
   return title === "" ? UNTITLED : title;
 };
 
