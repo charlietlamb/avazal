@@ -90,7 +90,8 @@ export const sessionCheck = (member: Member) =>
       Effect.map(
         (current) =>
           current?.user.id === member.userId &&
-          current.session.activeOrganizationId === member.organizationId
+          (current.session.activeOrganizationId ?? member.organizationId) ===
+            member.organizationId
       ),
       Effect.tapErrorCause((cause) =>
         Effect.logWarning("sse session check failed", cause)
