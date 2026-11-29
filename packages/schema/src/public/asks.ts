@@ -20,6 +20,7 @@ export class PublicAsksApi extends HttpApiGroup.make("asks")
   .add(
     rpc("asks", "decide", {
       scope: null,
+      personOnly: true,
       risk: "inApp",
       summary: "Answer an agent's ask",
       description:
