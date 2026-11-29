@@ -1,4 +1,5 @@
 import { ExternalId } from "@avazal/schema/chat/ids";
+import { VIEWABLE_PATH, viewableRef } from "@avazal/schema/refs/viewable";
 import { Option, Schema } from "effect";
 import type { ConversationPanel } from "@/chat/view/chat-view";
 
@@ -24,6 +25,17 @@ export const taskItemOf = (search: {
 
 export const taskItemParam = (item: TaskItem) =>
   `${item.fileId}${SEPARATOR}${item.itemId}`;
+
+export const taskItemAt = (url: URL): TaskItem | null => {
+  const path = VIEWABLE_PATH.exec(url.pathname);
+  if (path !== null) {
+    const ref = viewableRef(path[2] ?? "");
+    return ref?._tag === "ChatList" && ref.item !== null
+      ? { fileId: ref.fileId, itemId: ExternalId.make(ref.item) }
+      : null;
+  }
+  return taskItemOf({ item: url.searchParams.get("item") });
+};
 
 export const taskItemSearch =
   (item: TaskItem | null) =>

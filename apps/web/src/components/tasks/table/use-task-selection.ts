@@ -2,9 +2,9 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { Task, TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
 import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { conversationPanel } from "@/chat/search/chat-search-patches";
-import { parseChatSearch } from "@/chat/search/parse-chat-search";
 import {
   type TaskItem,
+  taskItemAt,
   taskItemOf,
   taskItemSearch,
 } from "@/chat/surfaces/task-item";
@@ -109,9 +109,7 @@ export function useTaskSelection(
   };
   const deleted = (itemId: ExternalId) => {
     const matching = panesOf(paneLayout()).filter((pane) => {
-      const item = taskItemOf(
-        parseChatSearch(new URL(pane.href, window.location.origin).search)
-      );
+      const item = taskItemAt(new URL(pane.href, window.location.origin));
       return item?.fileId === fileId && item.itemId === itemId;
     });
     if (matching.length > 0) {
@@ -121,7 +119,7 @@ export function useTaskSelection(
         }
       });
     }
-    if (opened === itemId) {
+    if (opened === itemId && !matching.some((pane) => pane.id === paneId)) {
       show(null, true);
     }
   };
