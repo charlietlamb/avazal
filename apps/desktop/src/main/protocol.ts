@@ -74,9 +74,17 @@ export const apiCacheControl = (pathname: string, upstream: string | null) =>
 export const isBundleAsset = (pathname: string) =>
   pathname.startsWith("/assets/");
 
+const decodePath = (pathname: string) => {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+};
+
 export const resolveAsset = (root: string, pathname: string) => {
-  const decoded = decodeURIComponent(pathname);
-  if (decoded.includes("\0")) {
+  const decoded = decodePath(pathname);
+  if (decoded === null || decoded.includes("\0")) {
     return null;
   }
   const file = resolve(root, `.${decoded}`);

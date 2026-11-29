@@ -1,8 +1,8 @@
-import { readdir } from "node:fs/promises";
+import { access, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { DeviceCli } from "@avazal/schema/agents/connections/access";
 import type { CliStatus } from "@avazal/schema/agents/devices/device";
-import { Array as Arr, Option, Schema } from "effect";
+import { Array as Arr, Effect, Option, Schema } from "effect";
 import type { CliResult, RunCli } from "./run-cli";
 
 export interface Checkout {
@@ -20,6 +20,7 @@ type SignIn = Pick<CliStatus, "account" | "plan" | "signedIn">;
 
 const CHECKOUT_DIRS = ["code", "Developer", "dev", "src", "projects", "GitHub"];
 const MAX_CHECKOUTS = 200;
+const GIT_CONCURRENCY = 8;
 const DEFAULT_BASE = "origin/main";
 const GITHUB_REMOTE = /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/;
 const VERSION = /\d+\.\d+\.\d+/;
@@ -88,21 +89,34 @@ const checkoutAt = async (run: RunCli, path: string) => {
   return { path, repo, base };
 };
 
-const childDirs = (root: string) =>
-  readdir(root, { withFileTypes: true }).then(
+const isRepo = (dir: string) =>
+  access(join(dir, ".git")).then(
+    () => true,
+    () => false
+  );
+
+const childRepos = async (root: string) => {
+  const dirs = await readdir(root, { withFileTypes: true }).then(
     (entries) =>
       entries
         .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
         .map((entry) => join(root, entry.name)),
     () => []
   );
+  const repos = await Promise.all(dirs.map(isRepo));
+  return dirs.filter((_, index) => repos[index]);
+};
 
 export const findCheckouts = async (
   run: RunCli,
   roots: readonly string[]
 ): Promise<readonly Checkout[]> => {
-  const dirs = (await Promise.all(roots.map(childDirs))).flat();
-  const found = await Promise.all(dirs.map((dir) => checkoutAt(run, dir)));
+  const dirs = (await Promise.all(roots.map(childRepos))).flat();
+  const found = await Effect.runPromise(
+    Effect.forEach(dirs, (dir) => Effect.promise(() => checkoutAt(run, dir)), {
+      concurrency: GIT_CONCURRENCY,
+    })
+  );
   return Arr.dedupeWith(
     found.filter((checkout) => checkout !== null),
     (a, b) => a.repo === b.repo
