@@ -109,6 +109,7 @@ Not compared yet: `261-2` (Describe a rule, waits on W4 A5b). L7 captures each o
 - #777: set `AVAZAL_APP_ORIGIN` for staging and preview. `deliver-notice.ts` defaults it to `https://www.avazal.com`, so outside production every notice link points at production.
 - #821: from the first trigger tick after the deploy, the sweep re-queues every Notify receipt from the past 24 hours that has no `dmTs` and isn't undone, because rows stored before #821 have no `queuedAt`. The sweep takes at most 100 receipts a tick (`RESEND_CHUNK`), so a large backlog drains over several minutes, and delivery re-checks each recipient's DM setting, so people with DMs off get nothing. Count those rows first so a burst of up to a day of old notices isn't a surprise.
 - #804: the next deploy creates the `${APP}-trigger-tick` EventBridge schedule in `infra/server.sh`. It runs `rate(1 minute)`, sends `TriggerTick` to the jobs queue on message group `trigger-tick`, and doesn't exist until that deploy runs.
+- A4 `AccessLog` (`brain-l0/a4-access-log`): the next deploy creates the `${APP}-prune-access-events` EventBridge schedule in `infra/server.sh`, an approved out-of-set edit. It runs `rate(1 day)`, sends `PruneAccessEvents` on message group `access:schedules`, and deletes `access_events` rows older than a year in batches of 1000. If it fires before the new worker is running, the old worker logs the job as undecodable and drops it, which is harmless.
 
 ## Local follow-ups for the owner
 

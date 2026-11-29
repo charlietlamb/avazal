@@ -2,9 +2,14 @@ import { type AgentPick, RunView } from "@avazal/schema/agents/runs/run";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import {
   PAST_MATCHES_PATH,
+  TRIGGER_DESCRIBE_PATH,
   TRIGGER_RUNS_PATH,
   TRIGGERS_PATH,
 } from "@avazal/schema/ambient/triggers/api";
+import {
+  type DescribeInput,
+  DescribeReply,
+} from "@avazal/schema/ambient/triggers/describe";
 import {
   PastMatch,
   type PastMatchesQuery,
@@ -58,3 +63,6 @@ export const markNotAMatch = async (id: TriggerId, message: MessageRef) => {
 
 export const fetchTriggerRuns = (signal?: AbortSignal) =>
   requestJson(Schema.Array(RunView), TRIGGER_RUNS_PATH, { signal });
+
+export const describeTrigger = (input: DescribeInput) =>
+  requestJson(DescribeReply, TRIGGER_DESCRIBE_PATH, jsonBody("POST", input));

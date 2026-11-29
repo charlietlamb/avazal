@@ -1,5 +1,5 @@
 {
-  "id": "a42f3e6f-f1be-4aee-abe8-5d0cb6cf4458",
+  "id": "512bd432-dd88-450e-9be7-229ab37eb95b",
   "prevId": "a2504a3c-3f38-4f34-b46e-f385e9a6506f",
   "version": "7",
   "dialect": "postgresql",
@@ -421,12 +421,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "routes_queued_at": {
-          "name": "routes_queued_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "lease_owner": {
           "name": "lease_owner",
           "type": "text",
@@ -519,22 +513,6 @@
           ],
           "isUnique": false,
           "where": "\"agent_runs\".\"watch\"",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "agent_runs_unrouted_idx": {
-          "name": "agent_runs_unrouted_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"agent_runs\".\"routes_queued_at\" is null and \"agent_runs\".\"routes\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1609,31 +1587,9 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
-        },
-        "queued_at": {
-          "name": "queued_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
-        "trigger_matches_unqueued_idx": {
-          "name": "trigger_matches_unqueued_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"trigger_matches\".\"queued_at\" is null and \"trigger_matches\".\"message_source\" = 'chat'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "trigger_matches_created_idx": {
           "name": "trigger_matches_created_idx",
           "columns": [
@@ -3455,7 +3411,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "calendar_events_id_org_key": {
+          "name": "calendar_events_id_org_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "calendar_events_time_check": {
@@ -7899,7 +7864,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "contacts_id_org_key": {
+          "name": "contacts_id_org_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "contacts_strength_check": {
@@ -11519,6 +11493,14 @@
           "columns": [
             "id",
             "account_id"
+          ]
+        },
+        "mail_threads_id_org_key": {
+          "name": "mail_threads_id_org_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
           ]
         }
       },
