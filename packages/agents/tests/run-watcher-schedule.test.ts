@@ -10,7 +10,7 @@ import {
   TestContext,
 } from "effect";
 import { RunReplies } from "../src/ports/run-replies";
-import { HarnessKeys } from "../src/repositories/harness-keys";
+import { Connections } from "../src/repositories/connections";
 import { RunStore } from "../src/repositories/run-store";
 import { RunWakeLive } from "../src/services/run-wake";
 import { makeRunWatcher } from "../src/services/run-watcher";
@@ -29,7 +29,7 @@ const watcherWith = (
             nextClaimable: () => nextClaimable,
           } as never)
         ),
-        Layer.succeed(HarnessKeys, {} as never),
+        Layer.succeed(Connections, {} as never),
         Layer.succeed(RunReplies, {} as never),
         RunWakeLive
       )

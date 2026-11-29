@@ -35,15 +35,24 @@ interface Scan {
   readonly token: Token;
 }
 
-type Scanner = (source: string, at: number) => Scan | null;
+type Scanner = (
+  source: string,
+  at: number,
+  closes: Record<string, number>
+) => Scan | null;
 
 const charBefore = (source: string, at: number) =>
   at === 0 ? undefined : source.charAt(at - 1);
 
 const enclosed =
   (close: string, make: (body: string) => Token): Scanner =>
-  (source, at) => {
-    const end = source.indexOf(close, at + 1);
+  (source, at, closes) => {
+    const known = closes[close];
+    const end =
+      known !== undefined && (known === -1 || known > at)
+        ? known
+        : source.indexOf(close, at + 1);
+    closes[close] = end;
     return end > at + 1
       ? { token: make(source.slice(at + 1, end)), next: end + 1 }
       : null;
@@ -92,28 +101,33 @@ const SCANNERS: Readonly<Record<string, Scanner>> = {
   ":": emojiCode,
 };
 
-const scanAt = (source: string, at: number): Scan | null =>
-  SCANNERS[source.charAt(at)]?.(source, at) ?? null;
+const pushText = (
+  tokens: Token[],
+  source: string,
+  from: number,
+  to: number
+) => {
+  if (to > from) {
+    tokens.push({ kind: "text", text: source.slice(from, to) });
+  }
+};
 
 export const tokenize = (source: string): readonly Token[] => {
   const tokens: Token[] = [];
+  const closes: Record<string, number> = {};
+  let textStart = 0;
   let at = 0;
   while (at < source.length) {
-    const scan = scanAt(source, at);
-    const last = tokens.at(-1);
-    if (scan !== null) {
-      tokens.push(scan.token);
-      at = scan.next;
-    } else if (last?.kind === "text") {
-      tokens[tokens.length - 1] = {
-        kind: "text",
-        text: last.text + source.charAt(at),
-      };
+    const scan = SCANNERS[source.charAt(at)]?.(source, at, closes) ?? null;
+    if (scan === null) {
       at += 1;
     } else {
-      tokens.push({ kind: "text", text: source.charAt(at) });
-      at += 1;
+      pushText(tokens, source, textStart, at);
+      tokens.push(scan.token);
+      at = scan.next;
+      textStart = at;
     }
   }
+  pushText(tokens, source, textStart, at);
   return tokens;
 };

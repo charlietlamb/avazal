@@ -11,8 +11,10 @@ import { type OutboxEntry, pendingId } from "@/chat/composer/outbox/outbox";
 import {
   withLandedReply,
   withPendingReplies,
+  withPendingThreads,
 } from "@/chat/composer/sending/thread-summary";
 import { blankMessage } from "@/chat/messages/blank-message";
+import { streamItems } from "@/chat/messages/stream-items";
 
 const conversationId = ConversationId.make("chcv_summary");
 const rootId = ExternalId.make("1762336800.000100");
@@ -140,5 +142,34 @@ describe("withLandedReply", () => {
   test("a root missing from the page leaves the page alone", () => {
     const page = { messages: [] } as unknown as MessagePage;
     expect(withLandedReply(page, rootId, landed)).toBe(page);
+  });
+});
+
+describe("withPendingThreads", () => {
+  const next: ChatMessage = {
+    ...root(),
+    id: ExternalId.make("1762336800.000200"),
+    sentAt: later,
+    content: textSection("next"),
+  };
+  const grouping = (entries: readonly OutboxEntry[]) =>
+    streamItems(
+      withPendingThreads([root(), next], entries, me),
+      null,
+      me,
+      later
+    )
+      .filter((item) => item.kind === "message")
+      .map((item) => item.grouped);
+
+  test("a reply in flight splits the next message from its root at once", () => {
+    expect(grouping([])).toEqual([false, true]);
+    expect(grouping([reply("first")])).toEqual([false, false]);
+  });
+
+  test("messages without pending replies keep their identity", () => {
+    const messages = [root(), next];
+    expect(withPendingThreads(messages, [], me)).toBe(messages);
+    expect(withPendingThreads(messages, [reply("first")], me)[1]).toBe(next);
   });
 });

@@ -1,4 +1,7 @@
-import type { AgentFailure } from "@avazal/schema/agents/runs/errors";
+import {
+  type AgentFailure,
+  AgentRejected,
+} from "@avazal/schema/agents/runs/errors";
 import { Data, Duration, Effect, Option, Schedule } from "effect";
 
 export class HarnessError extends Data.TaggedError("HarnessError")<{
@@ -51,6 +54,9 @@ export const statusError = (
       : `${vendor} answered ${status}`,
     status === 429 ? retryAfterOf(headers["retry-after"], now) : Option.none()
   );
+
+export const rejected = (error: HarnessError) =>
+  new AgentRejected({ reason: error.reason, message: error.message });
 
 export const isRetryable = (error: HarnessError) =>
   error.reason === "unavailable" || error.reason === "rate_limited";

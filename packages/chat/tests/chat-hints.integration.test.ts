@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { DatabaseActivityLive } from "@avazal/db/activity";
 import { Database } from "@avazal/db/client";
 import { DatabaseConfig } from "@avazal/db/config";
+import { ListenerLive } from "@avazal/db/listen";
 import {
   ChatWorkspaceId,
   ConversationId,
@@ -61,7 +62,7 @@ const typing = (organizationId: string) =>
 const dropListener = Effect.flatMap(Database, (db) =>
   Effect.promise(() =>
     db.execute(
-      sql`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND query LIKE ${`LISTEN ${CHAT_REALTIME_CHANNEL}`}`
+      sql`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND query LIKE 'LISTEN %'`
     )
   ).pipe(
     Effect.zipRight(Effect.sleep("500 millis")),
@@ -73,9 +74,13 @@ const hintsThrough = (url: string) =>
   Layer.build(
     ChatHintsLive.pipe(
       Layer.provide(
-        Layer.merge(
-          Layer.succeed(DatabaseConfig, { url: Redacted.make(url) }),
-          DatabaseActivityLive
+        ListenerLive.pipe(
+          Layer.provide(
+            Layer.merge(
+              Layer.succeed(DatabaseConfig, { url: Redacted.make(url) }),
+              DatabaseActivityLive
+            )
+          )
         )
       )
     )

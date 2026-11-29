@@ -37,7 +37,8 @@ const packagedExecutable = (bundle: string) =>
 export const launchDesktop = async (
   userData: string | null = mkdtempSync(join(tmpdir(), "avazal-desktop-")),
   packagedApp?: string,
-  env: Record<string, string> = {}
+  env: Record<string, string> = {},
+  args: readonly string[] = []
 ): Promise<Desktop> => {
   const isolatedDisplay =
     Boolean(process.env.NSC_INSTANCE_ID) ||
@@ -80,6 +81,7 @@ export const launchDesktop = async (
       ...(process.env.E2E_GPU_MEMORY_MB
         ? [`--force-gpu-mem-available-mb=${process.env.E2E_GPU_MEMORY_MB}`]
         : []),
+      ...args,
       ...(packagedApp ? [] : [APP_DIR]),
     ],
     env: {

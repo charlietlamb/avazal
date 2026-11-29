@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type {
   ScheduleWhen,
   Trigger,
@@ -14,7 +14,7 @@ import {
 } from "../src/services/dispatch/trigger-packet";
 
 const agent = {
-  credentialId: "acred_a" as AgentCredentialId,
+  connectionId: "acred_a" as AgentConnectionId,
   targetId: "demo",
 };
 

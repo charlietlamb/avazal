@@ -7,6 +7,7 @@ import type {
 } from "@avazal/chat/ports/chat-provider-types";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { slackLinkOut } from "@avazal/schema/chat/slack/deep-link";
+import { Transient } from "@avazal/schema/providers/errors";
 import { HttpClient } from "@effect/platform";
 import {
   Cache,
@@ -20,6 +21,7 @@ import {
   Ref,
   Schema,
 } from "effect";
+import { inspectBot } from "../auth/oauth-bot";
 import { isValidSignature } from "../auth/signature";
 import { makeSession } from "../auth/slack-session";
 import { SlackConfig } from "../config";
@@ -202,6 +204,15 @@ export const makeSlackProvider = Effect.gen(function* () {
         Effect.mapError(readError),
         Effect.withSpan("SlackProvider.describeWorkspace")
       ),
+    inspectBot: (token) =>
+      inspectBot(config.apiUrl, Redacted.value(token)).pipe(
+        Effect.map(({ botUserId, scopes }) => ({
+          botUserId: ExternalId.make(botUserId),
+          scopes,
+        })),
+        Effect.provideService(HttpClient.HttpClient, http),
+        Effect.mapError((error) => new Transient({ reason: error.reason }))
+      ),
     revoke: (token) =>
       wire.call("auth.revoke", {}, Empty, { token, teamId: null }).pipe(
         Effect.asVoid,
@@ -210,7 +221,7 @@ export const makeSlackProvider = Effect.gen(function* () {
         Effect.mapError(readError),
         Effect.withSpan("SlackProvider.revoke")
       ),
-    session: (token, _self, persona) =>
+    session: (token, _self, plan) =>
       makeSession(
         {
           wire,
@@ -223,7 +234,7 @@ export const makeSlackProvider = Effect.gen(function* () {
           appListed: config.appListed,
         },
         token,
-        persona
+        plan
       ),
     historyThrottled: !config.appListed,
     importedHistory,

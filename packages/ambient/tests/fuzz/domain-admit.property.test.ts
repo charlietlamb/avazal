@@ -4,8 +4,8 @@ import {
   parseOrganizationRole,
   permits,
 } from "@avazal/schema/access/org-permissions";
-import { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
-import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import { Connection } from "@avazal/schema/agents/connections/connection";
+import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Fired } from "@avazal/schema/ambient/triggers/fired";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
@@ -24,8 +24,8 @@ import {
 } from "../../src/domain/triggers/admit";
 import { keyProblem } from "../../src/domain/triggers/key-problem";
 
-const KEY = AgentCredentialId.make("acred_fuzz");
-const OTHER_KEY = AgentCredentialId.make("acred_other");
+const KEY = AgentConnectionId.make("acred_fuzz");
+const OTHER_KEY = AgentConnectionId.make("acred_other");
 const ENABLED_AT = new Date("2026-11-20T00:00:00Z");
 const DAY = 86_400_000;
 
@@ -40,13 +40,14 @@ const memberAs = (role: OrganizationRole) =>
 
 type KeyStatus = "ok" | "broken";
 
-const keyWith = (id: AgentCredentialId, status: KeyStatus, shared: boolean) =>
-  Schema.decodeSync(CredentialView)({
+const keyWith = (id: AgentConnectionId, status: KeyStatus, shared: boolean) =>
+  Schema.decodeSync(Connection)({
     id,
     harness: "capy",
     label: "Capy",
     principal: "capy",
-    hint: "…123",
+    provider: "capy",
+    access: { _tag: "Key", hint: "…123" },
     shared,
     mine: true,
     status,
@@ -88,7 +89,7 @@ const triggerOf = (
     _tag: "Message",
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
   },
-  agent: { _tag: "Connected", credentialId: KEY, targetId: "demo" },
+  agent: { _tag: "Connected", connectionId: KEY, targetId: "demo" },
   routes: [{ _tag: "Thread", mode: "draft" }],
   prompt: "Find the cause.",
   ownerId: "u_owner",
@@ -146,7 +147,7 @@ const triggerFor = (input: World) =>
       ? { reason: "daily_limit", until: null, since: new Date(0) }
       : null,
     agent: input.hasAgent
-      ? { _tag: "Connected", credentialId: KEY, targetId: "demo" }
+      ? { _tag: "Connected", connectionId: KEY, targetId: "demo" }
       : null,
   });
 
@@ -310,14 +311,14 @@ describe("fuzz: admit refuses in a fixed order and never admits by accident", ()
       expect(
         Option.isNone(
           keyProblem([keyWith(KEY, "ok", false)], "personal", {
-            credentialId: KEY,
+            connectionId: KEY,
             targetId: null,
           })
         )
       ).toBe(true);
       expect(
         keyProblem([keyWith(KEY, "ok", false)], "team", {
-          credentialId: KEY,
+          connectionId: KEY,
           targetId: null,
         })
       ).toEqual(Option.some("unshared"));

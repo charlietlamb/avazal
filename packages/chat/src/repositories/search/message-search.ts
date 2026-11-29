@@ -24,7 +24,6 @@ import {
   desc,
   eq,
   exists,
-  getTableColumns,
   gte,
   inArray,
   isNotNull,
@@ -37,7 +36,7 @@ import { Effect, Schema } from "effect";
 import { LINK_TAG } from "../../domain/messages/link-tags";
 import type { SearchPlan } from "../../domain/search/search-plan";
 import { rankByRelevance } from "../../domain/search/search-rank";
-import type { MessageRow } from "../db/rows";
+import { type MessageRow, messageColumns } from "../db/rows";
 import type { Db } from "../db/tx";
 import type { Viewer } from "../db/viewer";
 import { heldBy } from "../members/membership";
@@ -50,8 +49,6 @@ const MAX_CANDIDATES = 1000;
 const RELEVANT_POOL = 100;
 const DIRECT_KINDS = ["dm", "group", "self"];
 const isSearchHas = Schema.is(SearchHas);
-const { searchTerms: _searchTerms, ...messageColumns } =
-  getTableColumns(chatMessage);
 
 interface Candidate {
   readonly kind: string;

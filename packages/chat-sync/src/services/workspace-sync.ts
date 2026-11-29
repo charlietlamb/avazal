@@ -193,7 +193,7 @@ export const WorkspaceSyncLive = Layer.effect(
 
     const refreshReads = (account: SyncAccount) =>
       Effect.gen(function* () {
-        const conversations = yield* store.accountConversations(account.id);
+        const conversations = yield* store.messagedConversations(account.id);
         yield* Effect.forEach(
           Arr.chunksOf(conversations, READ_REFRESH_CHUNK),
           (chunk) =>
