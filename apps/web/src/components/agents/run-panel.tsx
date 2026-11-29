@@ -1,9 +1,11 @@
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { isFinal } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { routeOf } from "@avazal/schema/agents/runs/routes";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
+import { Array as Arr, Option } from "effect";
 import { useState } from "react";
 import { useRunActions } from "@/agents/use-run-actions";
 import { useRunTranscript } from "@/agents/use-run-transcript";
@@ -47,6 +49,10 @@ export function RunPanel({
   }
   const { run, transcript } = query.data;
   const cancel = () => setCancelling(true);
+  const delivery = routeOf(run.harness, run.access).pipe(
+    Option.map((route) => route.delivery),
+    Option.filter(Arr.isNonEmptyReadonlyArray)
+  );
   return (
     <>
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -81,12 +87,18 @@ export function RunPanel({
                 transcript={transcript}
               />
             ) : (
-              <RunComposer
-                key={run.id}
-                onStop={cancel}
-                run={run}
-                state={transcript.state}
-              />
+              Option.match(delivery, {
+                onNone: () => null,
+                onSome: (options) => (
+                  <RunComposer
+                    key={run.id}
+                    onStop={cancel}
+                    options={options}
+                    run={run}
+                    state={transcript.state}
+                  />
+                ),
+              })
             )}
           </div>
         </SidePane.Layout>

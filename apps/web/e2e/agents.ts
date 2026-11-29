@@ -7,6 +7,12 @@ import {
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
+import { RunView } from "@avazal/schema/agents/runs/run";
+import {
+  RUNS_PATH,
+  RunSnapshot,
+  runEventsPath,
+} from "@avazal/schema/agents/runs/runs-api";
 import { expect, type Page } from "@playwright/test";
 import { Schema } from "effect";
 
@@ -76,6 +82,29 @@ export const serveConnections = (
       ? route.fulfill({ json: list().map((item) => encodeConnection(item)) })
       : route.fallback()
   );
+
+const encodeRun = Schema.encodeSync(RunView);
+const encodeSnapshot = Schema.encodeSync(RunSnapshot);
+
+export const serveRuns = (page: Page, runs: readonly RunView[]) =>
+  page.route(`**${RUNS_PATH}**`, (route) => {
+    const { pathname } = new URL(route.request().url());
+    const run = runs.find(({ id }) =>
+      pathname.startsWith(`${RUNS_PATH}/${id}`)
+    );
+    if (route.request().method() !== "GET") {
+      return route.fallback();
+    }
+    if (pathname === RUNS_PATH) {
+      return route.fulfill({ json: runs.map((item) => encodeRun(item)) });
+    }
+    if (run === undefined) {
+      return route.fallback();
+    }
+    return pathname === runEventsPath(run.id)
+      ? route.fulfill({ contentType: "text/event-stream", body: "" })
+      : route.fulfill({ json: encodeSnapshot({ run, events: [] }) });
+  });
 
 export const SIGN_IN_URL = "https://hoplite.example/oauth/authorize?state=e2e";
 
