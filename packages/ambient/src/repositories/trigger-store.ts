@@ -87,7 +87,8 @@ export interface TriggerStoreShape {
   ) => Effect.Effect<Option.Option<Trigger>>;
   readonly insert: (
     member: Member,
-    draft: TriggerDraft
+    draft: TriggerDraft,
+    enabled?: boolean
   ) => Effect.Effect<Trigger>;
   readonly list: (member: Member) => Effect.Effect<readonly Trigger[]>;
   readonly load: (id: TriggerId) => Effect.Effect<Option.Option<StoredTrigger>>;
@@ -116,7 +117,8 @@ export interface TriggerStoreShape {
   readonly update: (
     organizationId: string,
     id: TriggerId,
-    draft: TriggerDraft
+    draft: TriggerDraft,
+    enabled?: boolean
   ) => Effect.Effect<Option.Option<Trigger>>;
   readonly visible: (
     member: Member,
@@ -543,7 +545,8 @@ export const TriggerStoreLive = Layer.effect(
 
     const insert = Effect.fn("TriggerStore.insert")(function* (
       member: Member,
-      draft: TriggerDraft
+      draft: TriggerDraft,
+      enabled = true
     ) {
       const id = yield* makeBrandedId(TriggerId, "trg");
       const at = yield* now;
@@ -554,8 +557,8 @@ export const TriggerStoreLive = Layer.effect(
           ...row,
           ownerUserId: member.userId,
           nextRunAt,
-          enabled: true,
-          enabledAt: at,
+          enabled,
+          enabledAt: enabled ? at : null,
           createdAt: at,
           updatedAt: at,
         })
@@ -629,10 +632,19 @@ export const TriggerStoreLive = Layer.effect(
             )
           )
         ).pipe(Effect.withSpan("TriggerStore.pause")),
-      update: (organizationId, id, draft) =>
+      update: (organizationId, id, draft, enabled) =>
         cells(organizationId, id, draft).pipe(
           Effect.flatMap((row) =>
-            rescheduled(organizationId, id, { ...row, ...resumed }, draft.when)
+            rescheduled(
+              organizationId,
+              id,
+              {
+                ...row,
+                ...resumed,
+                ...(enabled === undefined ? {} : { enabled }),
+              },
+              draft.when
+            )
           ),
           Effect.withSpan("TriggerStore.update")
         ),

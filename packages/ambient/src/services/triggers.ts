@@ -31,7 +31,15 @@ export interface TriggersShape {
     Trigger,
     TriggerLimit | SharedKeyRequired | AgentUnavailable | Forbidden
   >;
+  readonly get: (
+    member: Member,
+    id: TriggerId
+  ) => Effect.Effect<Trigger, TriggerNotFound>;
   readonly list: (member: Member) => Effect.Effect<readonly Trigger[]>;
+  readonly pause: (
+    member: Member,
+    id: TriggerId
+  ) => Effect.Effect<Trigger, TriggerNotFound | Forbidden>;
   readonly reconnect: (
     member: Member,
     id: TriggerId,
@@ -89,7 +97,11 @@ const mayWrite = (member: Member, scope: TriggerScope, ownerId: string) =>
     ? permits(member.role, { agent: ["manage"] })
     : ownerId === member.userId;
 
-const requireWrite = (member: Member, scope: TriggerScope, ownerId: string) =>
+export const requireWrite = (
+  member: Member,
+  scope: TriggerScope,
+  ownerId: string
+) =>
   mayWrite(member, scope, ownerId)
     ? Effect.void
     : Effect.fail(new HttpApiError.Forbidden());
@@ -147,7 +159,7 @@ export const TriggersLive = Layer.effect(
           message: `A workspace can have at most ${limit} triggers.`,
         });
       }
-      return yield* store.insert(member, draft);
+      return yield* store.insert(member, draft, member.agent === undefined);
     });
 
     const update = Effect.fn("Triggers.update")(function* (
@@ -159,7 +171,22 @@ export const TriggersLive = Layer.effect(
       const existing = yield* writable(member, id);
       yield* requireWrite(member, draft.scope, existing.ownerId);
       yield* requireAgent(member, draft.scope, pickOf(draft.agent));
-      return yield* stored(store.update(member.organizationId, id, draft));
+      return yield* stored(
+        store.update(
+          member.organizationId,
+          id,
+          draft,
+          member.agent === undefined ? undefined : false
+        )
+      );
+    });
+
+    const pause = Effect.fn("Triggers.pause")(function* (
+      member: Member,
+      id: TriggerId
+    ) {
+      yield* writable(member, id);
+      return yield* stored(store.setEnabled(member.organizationId, id, false));
     });
 
     const toggle = Effect.fn("Triggers.toggle")(function* (
@@ -167,13 +194,12 @@ export const TriggersLive = Layer.effect(
       id: TriggerId,
       enabled: boolean
     ) {
-      const existing = yield* writable(member, id);
-      if (enabled) {
-        yield* requireAgent(member, existing.scope, pickOf(existing.agent));
+      if (!enabled) {
+        return yield* pause(member, id);
       }
-      return yield* stored(
-        store.setEnabled(member.organizationId, id, enabled)
-      );
+      const existing = yield* writable(member, id);
+      yield* requireAgent(member, existing.scope, pickOf(existing.agent));
+      return yield* stored(store.setEnabled(member.organizationId, id, true));
     });
 
     const reconnect = Effect.fn("Triggers.reconnect")(function* (
@@ -197,7 +223,11 @@ export const TriggersLive = Layer.effect(
     return Triggers.of({
       list: (member) =>
         store.list(member).pipe(Effect.withSpan("Triggers.list")),
+      get: (member, id) =>
+        stored(store.visible(member, id)).pipe(Effect.withSpan("Triggers.get")),
       create,
+      pause: (member, id) =>
+        pause(member, id).pipe(Effect.annotateLogs({ triggerId: id })),
       runs: (member) =>
         store.list(member).pipe(
           Effect.flatMap((visible) =>

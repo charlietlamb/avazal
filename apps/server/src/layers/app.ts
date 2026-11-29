@@ -8,7 +8,12 @@ import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { ServerConfigLive } from "../config";
 import { AgentsLive, withRunControl } from "./agents";
 import { AiLive } from "./ai";
-import { AmbientLive, withBrain, withTriggerDispatch } from "./ambient";
+import {
+  AmbientLive,
+  withBrain,
+  withTriggerDispatch,
+  withTriggerTry,
+} from "./ambient";
 import { BrainL0Live } from "./brain-l0";
 import { BrainL1Live } from "./brain-l1";
 import { BrainL2Live } from "./brain-l2";
@@ -46,6 +51,7 @@ const DomainLive = Layer.mergeAll(
     Layer.provideMerge(AutumnBillingLive.pipe(Layer.provide(AutumnConfigLive))),
     withRunControl,
     withTriggerDispatch,
+    withTriggerTry,
     withBrain
   )
 ).pipe(Layer.provideMerge(InfrastructureLive));

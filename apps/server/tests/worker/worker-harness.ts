@@ -59,7 +59,11 @@ import { DemoContactProjectionLive } from "../../src/dev/demo-contacts";
 import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";
 import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
-import { AmbientLive, withBrain } from "../../src/layers/ambient";
+import {
+  AmbientLive,
+  withBrain,
+  withTriggerTry,
+} from "../../src/layers/ambient";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
@@ -253,6 +257,7 @@ export const servicesHarness = (
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
     withRunControl,
+    withTriggerTry,
     withBrain,
     Layer.provideMerge(Infrastructure),
     Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
@@ -275,6 +280,7 @@ export const classifyingWorkerHarness = (
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
     withRunControl,
+    withTriggerTry,
     withBrain,
     Layer.provideMerge(Infrastructure),
     Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))

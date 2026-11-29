@@ -22,19 +22,23 @@ import {
   member,
   trigger,
 } from "@avazal/db/schema";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type {
+  AgentCredentialId,
+  AgentRunId,
+} from "@avazal/schema/agents/runs/ids";
 import { AmbientEffect } from "@avazal/schema/ambient/effects";
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
 import {
   pickOf,
   type Trigger,
+  type TriggerDraft,
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
-import type { Member } from "@avazal/schema/principal";
+import { AgentId, type Member } from "@avazal/schema/principal";
 import { decodeSlackDelivery } from "@avazal/slack/provider/slack-provider";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
@@ -45,6 +49,7 @@ import {
   ConfigProvider,
   Duration,
   Effect,
+  Either,
   Layer,
   Option,
   Schema,
@@ -64,7 +69,15 @@ import {
   TriggerDispatch,
   TriggerMatchesDispatch,
 } from "../src/services/dispatch/trigger-dispatch";
-import { PauseNoticesLive } from "../src/services/dispatch/trigger-pauses";
+import {
+  PauseNoticesLive,
+  TriggerPausesLive,
+} from "../src/services/dispatch/trigger-pauses";
+import { TriggerRunsLive } from "../src/services/dispatch/trigger-runs";
+import {
+  TriggerTry,
+  TriggerTryLive,
+} from "../src/services/dispatch/trigger-try";
 import { AmbientLabels, AmbientLabelsLive } from "../src/services/labels";
 import { TriggerMatches } from "../src/services/trigger-matches";
 import { Triggers, TriggersLive } from "../src/services/triggers";
@@ -206,6 +219,10 @@ const seedChatAccount = (owner: Member) =>
 
 const DispatchTestLive = Layer.mergeAll(
   TriggerMatchesDispatch,
+  TriggerTryLive.pipe(
+    Layer.provide(TriggerRunsLive),
+    Layer.provide(TriggerPausesLive)
+  ),
   AmbientLabelsLive.pipe(Layer.provide(LabelStoreLive))
 ).pipe(
   Layer.provideMerge(TriggersLive),
@@ -253,21 +270,24 @@ const setup = (
       keys.connect(admin, { key: "fake_secret_value_123", shared: true })
     );
     const created = yield* Effect.flatMap(Triggers, (triggers) =>
-      triggers.create(admin, {
-        name: "Support bugs",
-        scope,
-        when: {
-          _tag: "Message",
-          conditions: [
-            { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
-          ],
-        },
-        agent: { _tag: "Connected", credentialId: key.id, targetId: "demo" },
-        prompt: "Find the cause and open a draft PR.",
-      })
+      triggers.create(admin, bugDraft(key.id, scope))
     );
     return { admin, key: key.id, trigger: created };
   });
+
+const bugDraft = (
+  key: AgentCredentialId,
+  scope: TriggerScope = "team"
+): TriggerDraft => ({
+  name: "Support bugs",
+  scope,
+  when: {
+    _tag: "Message",
+    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  },
+  agent: { _tag: "Connected", credentialId: key, targetId: "demo" },
+  prompt: "Find the cause and open a draft PR.",
+});
 
 const post = (id: string, rootId = id, sentAt?: Date) => {
   const message = messageIn(id, rootId, sentAt);
@@ -316,6 +336,19 @@ const breakKey = (id: AgentCredentialId) =>
 
 const exec = (run: (db: typeof Database.Service) => Promise<unknown>) =>
   Effect.flatMap(Database, (db) => Effect.promise(() => run(db)));
+
+const demote = (owner: Member) =>
+  exec((db) =>
+    db
+      .update(member)
+      .set({ role: "member" })
+      .where(
+        and(
+          eq(member.organizationId, owner.organizationId),
+          eq(member.userId, owner.userId)
+        )
+      )
+  );
 
 const SLOT = new Date("2026-11-30T09:00:00Z");
 
@@ -610,17 +643,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
     () =>
       Effect.gen(function* () {
         const { admin, trigger: target } = yield* setup("dsp-demoted");
-        yield* exec((db) =>
-          db
-            .update(member)
-            .set({ role: "member" })
-            .where(
-              and(
-                eq(member.organizationId, admin.organizationId),
-                eq(member.userId, admin.userId)
-              )
-            )
-        );
+        yield* demote(admin);
         yield* match(target, post("dsp-demoted-1"));
         expect(yield* runsOf(target)).toEqual([]);
       })
@@ -861,6 +884,200 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
           scheduleRunId(admin.organizationId, target.id, next),
         ]);
         expect(yield* pauseOf(target)).toBeNull();
+      })
+  );
+});
+
+const asAgent = (owner: Member, runId?: AgentRunId): Member => ({
+  ...owner,
+  agent: {
+    agentId: AgentId.make("agent_try"),
+    credential: "api_key",
+    name: "Claude",
+    scopes: ["chat:write"],
+    ...(runId === undefined
+      ? {}
+      : {
+          run: {
+            runId,
+            organizationId: owner.organizationId,
+            place: {},
+            tools: [],
+          },
+        }),
+  },
+});
+
+const tryNow = (caller: Member, target: Trigger) =>
+  Effect.either(
+    Effect.flatMap(TriggerTry, (tries) => tries.runNow(caller, target.id))
+  );
+
+const tagOf = <A>(result: Either.Either<A, { readonly _tag: string }>) =>
+  Either.match(result, { onLeft: ({ _tag }) => _tag, onRight: () => "Ran" });
+
+interface Arranged {
+  readonly admin: Member;
+  readonly key: AgentCredentialId;
+  readonly slug: string;
+  readonly trigger: Trigger;
+}
+
+type Step = (
+  setup: Arranged
+) => Effect.Effect<
+  unknown,
+  unknown,
+  Layer.Layer.Success<typeof DispatchTestLive>
+>;
+
+const GUARDRAILS: readonly {
+  readonly name: string;
+  readonly arrange: Step;
+  readonly runs: number;
+  readonly paused: NonNullable<Trigger["paused"]>["reason"] | null;
+}[] = [
+  { name: "an on trigger", arrange: () => Effect.void, runs: 1, paused: null },
+  {
+    name: "a disabled trigger",
+    arrange: ({ admin, trigger: target }) =>
+      Effect.flatMap(Triggers, (triggers) =>
+        triggers.toggle(admin, target.id, false)
+      ),
+    runs: 0,
+    paused: null,
+  },
+  {
+    name: "an unentitled org",
+    arrange: ({ admin }) =>
+      Effect.sync(() => unentitled.add(admin.organizationId)),
+    runs: 0,
+    paused: null,
+  },
+  {
+    name: "a team trigger whose owner is no longer an admin",
+    arrange: ({ admin }) => demote(admin),
+    runs: 0,
+    paused: null,
+  },
+  {
+    name: "a broken key",
+    arrange: ({ key }) => breakKey(key),
+    runs: 0,
+    paused: "key_broken",
+  },
+  {
+    name: "the daily cap",
+    arrange: ({ slug, trigger: target }) =>
+      Effect.forEach([1, 2, 3], (index) =>
+        match(target, post(`${slug}-cap-${index}`))
+      ),
+    runs: 3,
+    paused: "daily_limit",
+  },
+];
+
+const ENTRIES: readonly { readonly name: string; readonly attempt: Step }[] = [
+  {
+    name: "fire",
+    attempt: ({ slug, trigger: target }) =>
+      match(target, post(`${slug}-attempt`)),
+  },
+  {
+    name: "run now",
+    attempt: ({ admin, trigger: target }) => tryNow(admin, target),
+  },
+];
+
+it.live(DispatchTestLive)("trigger run now", (it) => {
+  for (const [entryIndex, entry] of ENTRIES.entries()) {
+    for (const [caseIndex, guardrail] of GUARDRAILS.entries()) {
+      it.effect(`${entry.name} obeys ${guardrail.name}`, () =>
+        Effect.gen(function* () {
+          const slug = `try-${entryIndex}-${caseIndex}`;
+          const { admin, key, trigger: target } = yield* setup(slug);
+          const arranged = { admin, key, slug, trigger: target };
+          yield* guardrail.arrange(arranged);
+          yield* entry.attempt(arranged);
+          expect(yield* runsOf(target)).toHaveLength(guardrail.runs);
+          expect((yield* pauseOf(target))?.reason ?? null).toBe(
+            guardrail.paused
+          );
+        })
+      );
+    }
+  }
+
+  it.effect(
+    "a run now is never deduplicated and shows in the trigger's history",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("try-history");
+        const ids = [
+          yield* tryNow(admin, target),
+          yield* tryNow(admin, target),
+        ].map((result) => Either.getOrThrow(result).runId);
+        expect(new Set(ids).size).toBe(2);
+        const history = yield* Effect.flatMap(Triggers, (triggers) =>
+          triggers.runs(admin)
+        );
+        expect(history.map(({ id }) => id)).toEqual(
+          expect.arrayContaining(ids)
+        );
+        expect(yield* runsOf(target)).toHaveLength(2);
+      })
+  );
+
+  it.effect("AK-08: run now is refused inside a trigger's run", () =>
+    Effect.gen(function* () {
+      const { admin, trigger: target } = yield* setup("try-inside");
+      yield* match(target, post("try-inside-1"));
+      const [own] = yield* runsOf(target);
+      expect(
+        tagOf(yield* tryNow(asAgent(admin, own?.id as AgentRunId), target))
+      ).toBe("Forbidden");
+      expect(yield* runsOf(target)).toHaveLength(1);
+      expect(tagOf(yield* tryNow(asAgent(admin), target))).toBe("Ran");
+    })
+  );
+
+  it.effect("run now on someone else's personal trigger is not found", () =>
+    Effect.gen(function* () {
+      const { admin, trigger: target } = yield* setup("try-other", "personal");
+      const other = yield* seedMember(admin.organizationId, "try-other-b");
+      expect(tagOf(yield* tryNow(other, target))).toBe("TriggerNotFound");
+      expect(yield* runsOf(target)).toEqual([]);
+    })
+  );
+
+  it.effect("AK-06: a trigger an agent creates is saved off", () =>
+    Effect.gen(function* () {
+      const { admin, key } = yield* setup("try-agent-create");
+      for (const caller of [
+        asAgent(admin),
+        asAgent(admin, "arun_try" as AgentRunId),
+      ]) {
+        const saved = yield* Effect.flatMap(Triggers, (triggers) =>
+          triggers.create(caller, bugDraft(key))
+        );
+        expect(saved.enabled).toBe(false);
+        expect((yield* stored(saved)).enabledAt).toBeNull();
+      }
+    })
+  );
+
+  it.effect(
+    "AK-07: an agent's update turns the rule off; a person's keeps its state",
+    () =>
+      Effect.gen(function* () {
+        const { admin, key, trigger: target } = yield* setup("try-update");
+        const update = (caller: Member) =>
+          Effect.flatMap(Triggers, (triggers) =>
+            triggers.update(caller, target.id, bugDraft(key))
+          );
+        expect((yield* update(admin)).enabled).toBe(true);
+        expect((yield* update(asAgent(admin))).enabled).toBe(false);
+        expect((yield* update(admin)).enabled).toBe(false);
       })
   );
 });
