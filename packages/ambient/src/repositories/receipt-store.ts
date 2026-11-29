@@ -67,6 +67,10 @@ export interface ReceiptStoreShape {
     receipt: NewReceipt,
     at: Date
   ) => Effect.Effect<StoredReceipt>;
+  readonly markQueued: (
+    ids: readonly ReceiptId[],
+    at: Date
+  ) => Effect.Effect<void>;
   readonly noticesFor: (
     session: Session,
     from: Date,
@@ -82,6 +86,10 @@ export interface ReceiptStoreShape {
     by: string,
     at: Date
   ) => Effect.Effect<boolean>;
+  readonly unqueued: (
+    window: { readonly from: Date; readonly to: Date },
+    limit: number
+  ) => Effect.Effect<readonly StoredReceipt[]>;
 }
 
 export class ReceiptStore extends Context.Tag("@avazal/ambient/ReceiptStore")<
@@ -96,6 +104,16 @@ const isBudgetedNotice = and(
   isNotice,
   inArray(sql`${ambientReceipt.effect}->>'template'`, [...BUDGETED_TEMPLATES])
 );
+
+const unsent = and(
+  isNotice,
+  isNull(ambientReceipt.undoneAt),
+  sql`${ambientReceipt.effect}->>'dmTs' is null`,
+  sql`${ambientReceipt.effect}->>'queuedAt' is null`
+);
+
+const withEffect = (fields: Record<string, string>) =>
+  sql`${ambientReceipt.effect} || ${JSON.stringify(fields)}::jsonb`;
 
 const decodeReceipt = Schema.decodeUnknownSync(EffectReceipt);
 const encodeEffect = Schema.encodeSync(AmbientEffect);
@@ -151,12 +169,7 @@ export const ReceiptStoreLive = Layer.effect(
       Effect.promise(() =>
         db
           .update(ambientReceipt)
-          .set({
-            effect: sql`${ambientReceipt.effect} || ${JSON.stringify({
-              dmChannel: dm.channel,
-              dmTs: dm.ts,
-            })}::jsonb`,
-          })
+          .set({ effect: withEffect({ dmChannel: dm.channel, dmTs: dm.ts }) })
           .where(
             and(
               eq(ambientReceipt.organizationId, receipt.organizationId),
@@ -198,6 +211,36 @@ export const ReceiptStoreLive = Layer.effect(
             )
           : storedOf(row);
       }).pipe(Effect.orDie, Effect.withSpan("ReceiptStore.insert"));
+
+    const markQueued = (ids: readonly ReceiptId[], at: Date) =>
+      Effect.promise(() =>
+        db
+          .update(ambientReceipt)
+          .set({ effect: withEffect({ queuedAt: at.toISOString() }) })
+          .where(and(inArray(ambientReceipt.id, [...ids]), isNotice))
+      ).pipe(Effect.asVoid, Effect.withSpan("ReceiptStore.markQueued"));
+
+    const unqueued = (
+      window: { readonly from: Date; readonly to: Date },
+      limit: number
+    ) =>
+      Effect.promise(() =>
+        db
+          .select()
+          .from(ambientReceipt)
+          .where(
+            and(
+              unsent,
+              gt(ambientReceipt.createdAt, window.from),
+              lte(ambientReceipt.createdAt, window.to)
+            )
+          )
+          .orderBy(ambientReceipt.createdAt)
+          .limit(limit)
+      ).pipe(
+        Effect.map(Arr.map(storedOf)),
+        Effect.withSpan("ReceiptStore.unqueued")
+      );
 
     const forSubjects = (organizationId: string, subjects: readonly RefKey[]) =>
       (subjects.length === 0
@@ -294,9 +337,11 @@ export const ReceiptStoreLive = Layer.effect(
       find,
       forSubjects,
       insert,
+      markQueued,
       noticesFor,
       noticesSince,
       undo,
+      unqueued,
     });
   })
 );
