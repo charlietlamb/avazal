@@ -53,7 +53,7 @@ export function ComposerSlot({
       {BlockedNotice === null ? (
         children
       ) : (
-        <div className="pt-3.5" data-composer-notice={blocked}>
+        <div data-composer-notice={blocked}>
           <BlockedNotice conversation={conversation} />
         </div>
       )}
