@@ -11,7 +11,7 @@ import type { DefaultAgent } from "@avazal/schema/chat/messages/saved";
 import type { Member } from "@avazal/schema/principal";
 import { Effect, type Option } from "effect";
 
-export const notTracked = () =>
+const notTracked = () =>
   new TrackingNotFound({ message: "Nothing is tracked on that message yet." });
 
 export const asViewer = <A, E, R>(
