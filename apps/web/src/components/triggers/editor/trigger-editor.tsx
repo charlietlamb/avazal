@@ -17,6 +17,7 @@ import { LeaveGuard } from "@/components/settings/forms/leave-guard";
 import { AgentPicker } from "@/components/triggers/editor/agent-picker";
 import { PastMatches } from "@/components/triggers/editor/past-matches";
 import { ReadsField } from "@/components/triggers/editor/reads-field";
+import { RoutesField } from "@/components/triggers/editor/routes-field";
 import { ScheduleWhen } from "@/components/triggers/editor/schedule-when";
 import { ScopeField } from "@/components/triggers/editor/scope-field";
 import { TriggerWhen } from "@/components/triggers/editor/trigger-when";
@@ -45,7 +46,8 @@ export function TriggerEditor({
   const { failure, form } = useTriggerForm({ id, values });
   const scope = useStore(form.store, (state) => state.values.scope);
   const kind = useStore(form.store, (state) => state.values.kind);
-  const { byId, channels, fields, people } = useTriggerFields(scope);
+  const { byId, channels, fields, lists, names, people } =
+    useTriggerFields(scope);
   const dirty = useStore(form.store, (state) => state.isDirty);
   const saving = useStore(form.store, (state) => state.isSubmitting);
   const ready = useStore(form.store, (state) => draftOf(state.values) !== null);
@@ -162,6 +164,21 @@ export function TriggerEditor({
                 onChange={field.handleChange}
                 options={options}
                 value={field.state.value}
+              />
+            )}
+          </form.Field>
+        </ComposeField>
+        <ComposeField className="items-start pt-2.5 pb-3">
+          <span className={cn(FIELD_LABEL, "pt-0.5")}>Reports</span>
+          <form.Field name="routes">
+            {(field) => (
+              <RoutesField
+                channels={channels}
+                kind={kind}
+                lists={lists}
+                names={names}
+                onChange={field.handleChange}
+                routes={field.state.value}
               />
             )}
           </form.Field>

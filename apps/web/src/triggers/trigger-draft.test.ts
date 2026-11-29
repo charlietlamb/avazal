@@ -52,6 +52,8 @@ const stored = (when: TriggerWhen): Trigger => ({
   when,
 });
 
+const ENG = toConversationId("chcv_eng");
+
 const filled = (values: Partial<TriggerValues>): TriggerValues => ({
   ...newValues("personal"),
   agent: PICK,
@@ -97,6 +99,27 @@ describe("draftOf", () => {
     expect(
       draftOf(filled({ conditions: [IN_DMS_OR_SUPPORT], scope: "team" }))
     ).toBeNull();
+  });
+
+  test("a new message trigger reports as a draft in the thread", () => {
+    expect(draftOf(filled({ conditions: [BUG] }))?.routes).toEqual([
+      { _tag: "Thread", mode: "draft" },
+    ]);
+  });
+
+  test("SC-27 switching a message rule with Drafts in the thread to a schedule saves no Thread route", () => {
+    const draft = draftOf(
+      filled({
+        kind: "schedule",
+        routes: [
+          { _tag: "Thread", mode: "draft" },
+          { _tag: "Channel", conversationId: ENG, mode: "post" },
+        ],
+      })
+    );
+    expect(draft?.routes).toEqual([
+      { _tag: "Channel", conversationId: ENG, mode: "post" },
+    ]);
   });
 
   test("a new trigger starts on weekdays at 9:00", () => {
