@@ -18,7 +18,7 @@ import { artifactMeta } from "@/viewables/artifacts/artifact-meta";
 import { VIEWABLE_KINDS } from "@/viewables/viewable-kinds";
 
 /* Chat kinds render inside their conversation's chat scope; artifacts stand alone. */
-export type ViewableBody =
+type ViewableBody =
   | {
       readonly conversationId: ConversationId;
       readonly render: (conversation: Conversation) => ReactNode;

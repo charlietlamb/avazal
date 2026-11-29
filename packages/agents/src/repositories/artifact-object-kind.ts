@@ -8,7 +8,8 @@ import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { viewableUrl } from "@avazal/schema/refs/parsers/avazal";
 import { eq } from "drizzle-orm";
 import { Array as Arr, Effect, Option, Schema } from "effect";
-import { type ArtifactRow, Artifacts } from "../services/artifacts";
+import { Artifacts } from "../services/artifacts";
+import type { ArtifactRow } from "./artifact-rows";
 import type { RunRow } from "./run-rows";
 import { RunStore } from "./run-store";
 
