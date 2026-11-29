@@ -31,7 +31,10 @@ export function ValueItems({
       closeOnClick={false}
       key={option.id}
       onCheckedChange={() =>
-        onPick({ fieldId: field.id, op: toggleValue(op, option.id) })
+        onPick({
+          fieldId: field.id,
+          op: toggleValue(op, option.id, option.aliases),
+        })
       }
     >
       {lead}
