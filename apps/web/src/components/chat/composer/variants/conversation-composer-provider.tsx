@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import type { ReactNode } from "react";
 import { ComposerAgentContext } from "@/components/chat/composer/agent/composer-agent-context";
 import { BroadcastConfirmDialog } from "@/components/chat/composer/broadcast-confirm-dialog";
@@ -29,14 +30,16 @@ export function ConversationComposerProvider({
       <ConversationComposerContext value={value}>
         <ComposerAgentContext value={agent}>
           {children}
-          {held === null ? null : (
-            <BroadcastConfirmDialog
-              conversation={options.conversation}
-              onCancel={release}
-              onConfirm={() => sendHeld(held)}
-              submission={held}
-            />
-          )}
+          <DialogPresence value={held}>
+            {(submission) => (
+              <BroadcastConfirmDialog
+                conversation={options.conversation}
+                onCancel={release}
+                onConfirm={() => sendHeld(submission)}
+                submission={submission}
+              />
+            )}
+          </DialogPresence>
         </ComposerAgentContext>
       </ConversationComposerContext>
     </ComposerProvider>

@@ -5,6 +5,7 @@ import {
 } from "@avazal/schema/chat/ids";
 import { DocumentId } from "@avazal/schema/documents/documents";
 import { Button } from "@avazal/ui/components/buttons/button";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -90,22 +91,28 @@ function DocumentSyncFixture() {
         {dialog === "history" ? (
           <DocumentHistory id={id} onClose={() => setDialog(null)} />
         ) : null}
-        {dialog === "create" ? (
-          <FilePropertiesDialog
-            dialog={{ kind: "create", type: "file", parentId: null }}
-            nodes={[]}
-            onClose={() => setDialog(null)}
-            onSaved={() => undefined}
-          />
-        ) : null}
-        {dialog === "properties" && document.data !== undefined ? (
-          <FilePropertiesDialog
-            dialog={{ kind: "properties", node: document.data.node }}
-            nodes={[]}
-            onClose={() => setDialog(null)}
-            onSaved={() => undefined}
-          />
-        ) : null}
+        <DialogPresence value={dialog === "create"}>
+          {() => (
+            <FilePropertiesDialog
+              dialog={{ kind: "create", type: "file", parentId: null }}
+              nodes={[]}
+              onClose={() => setDialog(null)}
+              onSaved={() => undefined}
+            />
+          )}
+        </DialogPresence>
+        <DialogPresence
+          value={dialog === "properties" ? document.data?.node : null}
+        >
+          {(node) => (
+            <FilePropertiesDialog
+              dialog={{ kind: "properties", node }}
+              nodes={[]}
+              onClose={() => setDialog(null)}
+              onSaved={() => undefined}
+            />
+          )}
+        </DialogPresence>
       </div>
     </FilesScreen>
   );
