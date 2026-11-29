@@ -271,7 +271,7 @@ export const openRoom = async (page: Page, room: ChaosRoom) => {
   await expectSettled(page);
 };
 
-export const roomComposer = (page: Page, room: ChaosRoom) =>
+const roomComposer = (page: Page, room: ChaosRoom) =>
   composer(page, `Message #${room.name}`);
 
 const hoverAction = async (page: Page, target: Locator, action: string) => {
