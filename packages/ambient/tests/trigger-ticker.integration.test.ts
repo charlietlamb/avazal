@@ -3,7 +3,8 @@ import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { trigger, user } from "@avazal/db/schema";
-import { type Envelope, JobQueue, JobQueueError } from "@avazal/jobs";
+import { type Envelope, JobQueueError } from "@avazal/jobs";
+import { dedupHash } from "@avazal/jobs/dedup-hash";
 import type {
   ScheduleWhen,
   Trigger,
@@ -31,8 +32,14 @@ import {
   TestClock,
   TestContext,
 } from "effect";
-import { AmbientJob, FireTrigger } from "../src/domain/jobs";
+import {
+  AmbientJob,
+  ambientDedupOf,
+  ambientGroupOf,
+  FireTrigger,
+} from "../src/domain/jobs";
 import { sendAt, spreadSeconds } from "../src/domain/triggers/schedule";
+import { AmbientQueue } from "../src/ports/ambient-queue";
 import {
   type DueSlot,
   TriggerStore,
@@ -73,17 +80,29 @@ const FakeBilling = Layer.succeed(
   })
 );
 
+const encodeJob = Schema.encodeSync(Schema.parseJson(AmbientJob));
+
+const envelopeOf =
+  (at: number) =>
+  (job: AmbientJob): Envelope => {
+    const { id, delaySeconds } = ambientDedupOf(job, at, dedupHash);
+    return {
+      body: encodeJob(job),
+      groupId: ambientGroupOf(job),
+      deduplicationId: id,
+      ...(delaySeconds === undefined ? {} : { delaySeconds }),
+    };
+  };
+
 const FakeQueue = Layer.succeed(
-  JobQueue,
-  JobQueue.of({
-    consume: () => Effect.void,
-    send: () => Effect.void,
-    sendBatch: (envelopes) =>
+  AmbientQueue,
+  AmbientQueue.of({
+    enqueue: (jobs) =>
       queue.failing
         ? Effect.fail(new JobQueueError({ reason: "queue down", cause: null }))
         : Effect.flatMap(Clock.currentTimeMillis, (at) =>
             Effect.sync(() => {
-              batches.push({ at, envelopes: [...envelopes] });
+              batches.push({ at, envelopes: jobs.map(envelopeOf(at)) });
             })
           ),
   })
