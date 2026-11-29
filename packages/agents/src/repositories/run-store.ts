@@ -11,7 +11,7 @@ import type { RunView } from "@avazal/schema/agents/runs/run";
 import { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeId } from "@avazal/schema/ids/make-id";
-import type { Member } from "@avazal/schema/principal";
+import type { Member, RunApprovals } from "@avazal/schema/principal";
 import {
   and,
   asc,
@@ -97,7 +97,8 @@ export interface RunStoreShape {
   readonly create: (run: NewRun) => Effect.Effect<Option.Option<RunRow>>;
   readonly createWithin: (
     run: NewRun,
-    quota: RunQuota
+    quota: RunQuota,
+    approvals?: RunApprovals
   ) => Effect.Effect<Option.Option<RunRow>, DailyRunLimit | RunOverlap>;
   readonly events: (
     organizationId: string,
@@ -196,7 +197,8 @@ export const RunStoreLive = Layer.effect(
 
     const prepare = Effect.fn("RunStore.prepare")(function* (
       run: NewRun,
-      triggerId: TriggerId | null
+      triggerId: TriggerId | null,
+      approvals: RunApprovals | null
     ) {
       const at = yield* now;
       const full = {
@@ -207,9 +209,9 @@ export const RunStoreLive = Layer.effect(
         leaseUntil: yield* later(START_GRACE),
         reply: null,
         triggerId,
-        preapproved: null,
-        places: null,
-        reads: null,
+        preapproved: approvals?.preapproved ?? null,
+        places: approvals?.places ?? null,
+        reads: approvals?.reads ?? null,
         createdAt: at,
         updatedAt: at,
       };
@@ -226,7 +228,7 @@ export const RunStoreLive = Layer.effect(
         : Option.none();
 
     const create = Effect.fn("RunStore.create")(function* (run: NewRun) {
-      const { full, sealedRow } = yield* prepare(run, null);
+      const { full, sealedRow } = yield* prepare(run, null, null);
       const ids = yield* Effect.promise(() =>
         db
           .insert(agentRun)
@@ -263,9 +265,14 @@ export const RunStoreLive = Layer.effect(
 
     const createWithin = Effect.fn("RunStore.createWithin")(function* (
       run: NewRun,
-      quota: RunQuota
+      quota: RunQuota,
+      approvals?: RunApprovals
     ) {
-      const { full, sealedRow } = yield* prepare(run, quota.triggerId);
+      const { full, sealedRow } = yield* prepare(
+        run,
+        quota.triggerId,
+        approvals ?? null
+      );
       const overlapSince = new Date(
         full.createdAt.getTime() - Duration.toMillis(overlapMax)
       );

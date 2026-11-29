@@ -12,6 +12,9 @@ export const chatRejected = (error: Rejected) =>
       : { reconciliationId: error.reconciliationId }),
     ...(error.outcome === undefined ? {} : { outcome: error.outcome }),
     ...(error.reconnect === undefined ? {} : { reconnect: error.reconnect }),
+    ...(error.retryAfterSeconds === undefined
+      ? {}
+      : { retryAfterSeconds: error.retryAfterSeconds }),
   });
 
 export const answered =

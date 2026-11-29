@@ -4,7 +4,10 @@ import {
   AgentAuthentication,
   KeyRequired,
 } from "@avazal/schema/public/agent-authentication";
-import { operationNamed } from "@avazal/schema/public/catalog";
+import {
+  operationNamed,
+  type PublicOperation,
+} from "@avazal/schema/public/catalog";
 import { HttpServerRequest } from "@effect/platform";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { INTERNAL_ORIGIN } from "./internal-api";
@@ -43,19 +46,32 @@ export const PersonAuthenticationLive = Layer.succeed(
 
 const decodeBody = Schema.decodeUnknownOption(Schema.parseJson());
 
+const personOperation = (
+  member: Member,
+  tool: string
+): Effect.Effect<PublicOperation, PersonCallFailed> =>
+  Option.match(operationNamed(tool), {
+    onNone: () =>
+      Effect.fail(
+        new PersonCallFailed({ tool, status: 404, body: "unknown operation" })
+      ),
+    onSome: (operation) =>
+      member.agent === undefined
+        ? Effect.succeed(operation)
+        : Effect.fail(
+            new PersonCallFailed({
+              tool,
+              status: 403,
+              body: "only a person's click is a person call",
+            })
+          ),
+  });
+
 export const personCalls = (handler: (request: Request) => Promise<Response>) =>
   PersonCalls.of({
     call: (member, action) =>
-      Option.match(operationNamed(action.tool), {
-        onNone: () =>
-          Effect.fail(
-            new PersonCallFailed({
-              tool: action.tool,
-              status: 404,
-              body: "unknown operation",
-            })
-          ),
-        onSome: (operation) =>
+      personOperation(member, action.tool).pipe(
+        Effect.flatMap((operation) =>
           Effect.gen(function* () {
             const request = new Request(`${INTERNAL_ORIGIN}${operation.path}`, {
               method: "POST",
@@ -73,8 +89,8 @@ export const personCalls = (handler: (request: Request) => Promise<Response>) =>
               });
             }
             return Option.getOrElse(decodeBody(body), () => body);
-          }),
-      }).pipe(
+          })
+        ),
         Effect.withSpan("PersonCalls.call"),
         Effect.annotateLogs({ tool: action.tool })
       ),
