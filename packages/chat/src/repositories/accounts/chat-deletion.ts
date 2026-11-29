@@ -15,7 +15,15 @@ import {
   chatThreadState,
   chatWorkspace,
 } from "@avazal/db/schema";
-import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { ChatFeedEvent } from "@avazal/schema/chat/chat";
+import {
+  type ChatAccountId,
+  type ChatWorkspaceId,
+  type ExternalId,
+  toConversationId,
+  toExternalId,
+  toWorkspaceId,
+} from "@avazal/schema/chat/ids";
 import {
   and,
   eq,
@@ -29,7 +37,29 @@ import {
 import { Clock, Context, Effect, Layer } from "effect";
 
 import { accountSourcesOf } from "../../domain/status-moves";
+import { appendChatEvents } from "../chat-events";
 import type { Tx } from "../db/tx";
+
+const departureEvents = (
+  accountId: ChatAccountId,
+  memberId: ExternalId,
+  memberships: readonly { readonly conversationId: string }[],
+  deleted: readonly { readonly id: string }[]
+): ChatFeedEvent[] => {
+  const gone = new Set(deleted.map((conversation) => conversation.id));
+  return [
+    { _tag: "member.changed", memberId },
+    ...memberships
+      .filter(({ conversationId }) => !gone.has(conversationId))
+      .map(
+        ({ conversationId }): ChatFeedEvent => ({
+          _tag: "membership.changed",
+          conversationId: toConversationId(conversationId),
+          accountId,
+        })
+      ),
+  ];
+};
 
 export interface DeletionReport {
   readonly accounts: number;
@@ -164,7 +194,11 @@ export const ChatDeletionLive = Layer.effect(
                   inArray(chatAccount.status, accountSourcesOf("revoked"))
                 )
               )
-              .returning({ workspaceId: chatAccount.workspaceId });
+              .returning({
+                memberId: chatAccount.memberExternalId,
+                organizationId: chatAccount.organizationId,
+                workspaceId: chatAccount.workspaceId,
+              });
             if (account === undefined) {
               return { report: EMPTY, deletedWorkspace: undefined };
             }
@@ -197,7 +231,7 @@ export const ChatDeletionLive = Layer.effect(
             const memberships = await tx
               .delete(chatMembership)
               .where(eq(chatMembership.accountId, accountId))
-              .returning({ accountId: chatMembership.accountId });
+              .returning({ conversationId: chatMembership.conversationId });
             const conversations = await tx
               .delete(chatConversation)
               .where(
@@ -242,6 +276,22 @@ export const ChatDeletionLive = Layer.effect(
                     .where(eq(chatWorkspace.id, account.workspaceId))
                     .returning({ id: chatWorkspace.id })
                 : [];
+            if (remaining !== undefined) {
+              await appendChatEvents(
+                tx,
+                {
+                  organizationId: account.organizationId,
+                  workspaceId: toWorkspaceId(account.workspaceId),
+                },
+                departureEvents(
+                  accountId,
+                  toExternalId(account.memberId),
+                  memberships,
+                  conversations
+                ),
+                now
+              );
+            }
             const report: DeletionReport = {
               accounts: 1,
               conversations: conversations.length,
