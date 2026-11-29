@@ -13,7 +13,7 @@ const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 const DESCRIBE_URL = "**/v1/triggers/describe";
 const TRIGGERS_URL = "**/v1/triggers";
 const TRIGGERS_PATH = /\/v1\/triggers$/;
-const NEW_URL = /\/settings\/triggers\/new$/;
+const NEW_URL = /\/settings\/triggers\/new\?draft=/;
 const LIST_URL = /\/settings\/triggers$/;
 
 const AVAZAL = { _tag: "Avazal" } as const;
@@ -199,6 +199,33 @@ test("describing again edits the drafted rule by sending it as current", async (
   });
 });
 
+test("a Clarify after a draft keeps the draft for the choice", async ({
+  page,
+}) => {
+  const sent = await describeWith(page, [
+    { json: drafted("Morning catch-up") },
+    { json: CLARIFY },
+    { json: drafted("Morning catch-up on weekdays") },
+  ]);
+  await page.goto("/settings/triggers");
+  await describeText(page, "every weekday at 9, tell me what I missed");
+  await expect(box(page).getByText("Morning catch-up")).toBeVisible();
+
+  await describeText(page, "change the days");
+  await box(page)
+    .getByRole("group", { name: CLARIFY.question })
+    .getByRole("button", { name: "Weekdays" })
+    .click();
+
+  await expect(
+    box(page).getByText("Morning catch-up on weekdays")
+  ).toBeVisible();
+  expect(sent.map((request) => request.postDataJSON()).slice(1)).toEqual([
+    { text: "change the days", current: draft("Morning catch-up") },
+    { text: "change the days, Weekdays", current: draft("Morning catch-up") },
+  ]);
+});
+
 test("Save creates the rule as described and clears the box", async ({
   page,
 }) => {
@@ -264,6 +291,9 @@ test("Edit opens the described rule in the editor without saving", async ({
 
   await expect(page).toHaveURL(NEW_URL);
   const editor = page.locator('[data-design="trigger-editor"]');
+  await expect(editor.getByLabel("Name")).toHaveValue("Morning catch-up");
+
+  await page.reload();
   await expect(editor.getByLabel("Name")).toHaveValue("Morning catch-up");
   expect(posts).toEqual([]);
 });

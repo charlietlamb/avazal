@@ -28,7 +28,8 @@ export function useDescribeBox(linked: string | undefined) {
   const describe = useDescribeTrigger();
   const save = useSaveTrigger(null);
   const reply = describe.data;
-  const current = reply?._tag === "Drafted" ? reply.draft : undefined;
+  const current =
+    reply?._tag === "Drafted" ? reply.draft : describe.variables?.current;
   const form = useAppForm({
     defaultValues: { text: linked ?? "" },
     onSubmit: ({ value }) => {
@@ -69,7 +70,7 @@ export function useDescribeBox(linked: string | undefined) {
         form.handleSubmit();
       },
       edit: (draft: TriggerDraft) =>
-        navigate({ state: { described: draft }, to: "/settings/triggers/new" }),
+        navigate({ search: { draft }, to: "/settings/triggers/new" }),
       save: (draft: TriggerDraft) => save.mutate(draft, { onSuccess: clear }),
     },
     form,
