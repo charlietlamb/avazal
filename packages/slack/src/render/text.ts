@@ -30,6 +30,14 @@ export const clip = (value: string, max: number) =>
 export const escapedClip = (value: string, max: number) =>
   clipPieces(segmentsOf(value).map(escapeGrapheme), max);
 
+export const escaped = (value: string) =>
+  segmentsOf(value).map(escapeGrapheme).join("");
+
+export const markup = (value: string, max: number) => ({
+  type: "mrkdwn" as const,
+  text: clip(value, max),
+});
+
 export const plain = (value: string, max: number) => ({
   type: "plain_text" as const,
   text: clip(value.trim() === "" ? " " : value, max),

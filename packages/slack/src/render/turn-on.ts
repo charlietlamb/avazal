@@ -1,7 +1,6 @@
 import type { Block } from "@avazal/schema/slack/blocks";
 import type { BotMessage, TurnOnCard } from "@avazal/schema/slack/messages";
-import { callValue } from "./home-owed";
-import type { HomeLinks } from "./home-settings";
+import { callValue } from "./intents";
 import { clip, escaped, escapedClip, markup, plain } from "./text";
 
 const NAME_MAX = 80;
@@ -19,7 +18,7 @@ const summaryOf = ({ agentName, issue }: TurnOnCard) =>
 
 export const renderTurnOn = (
   card: TurnOnCard,
-  links: HomeLinks
+  links: { readonly web: string }
 ): BotMessage => {
   const agent = escapedClip(card.agentName, NAME_MAX);
   const { id } = card.trigger;
