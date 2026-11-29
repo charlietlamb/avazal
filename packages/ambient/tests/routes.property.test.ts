@@ -1,4 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import {
+  canSee,
+  type Place,
+  type RosterMember,
+  type Rosters,
+} from "@avazal/chat/domain/rosters";
 import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import type {
   ReportRoute,
@@ -25,14 +31,7 @@ import {
   oversizedText,
 } from "@avazal/testing/property/strings";
 import { FastCheck, Schema } from "effect";
-import {
-  approvalsFor,
-  canSee,
-  listRowTitle,
-  type Place,
-  type RosterMember,
-  type Rosters,
-} from "../src/domain/triggers/routes";
+import { approvalsFor, listRowTitle } from "../src/domain/triggers/routes";
 
 const NAMES = ["c1", "c2", "c3", "c4"];
 const MISSING = "c9";

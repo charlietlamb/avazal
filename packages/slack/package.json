@@ -6,6 +6,7 @@
   "exports": {
     "./auth/oauth": "./src/auth/oauth.ts",
     "./provider/writes/slack-surfaces": "./src/provider/writes/slack-surfaces.ts",
+    "./render/*": "./src/render/*.ts",
     "./auth/oauth-bot": "./src/auth/oauth-bot.ts",
     "./auth/scopes": "./src/auth/scopes.ts",
     "./auth/session-identity": "./src/auth/session-identity.ts",
@@ -24,6 +25,7 @@
     "./mapping/history/followed-threads": "./src/mapping/history/followed-threads.ts",
     "./mapping/history/from-history": "./src/mapping/history/from-history.ts",
     "./mapping/history/imported-history": "./src/mapping/history/imported-history.ts",
+    "./mapping/interactions/*": "./src/mapping/interactions/*.ts",
     "./mapping/lists/list-view-writes": "./src/mapping/lists/list-view-writes.ts",
     "./provider/reads/task-comment-page": "./src/provider/reads/task-comment-page.ts",
     "./mapping/messages/app-actions": "./src/mapping/messages/app-actions.ts",

@@ -1,4 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import {
+  canSee,
+  type Place,
+  type PlaceKind,
+  type RosterMember,
+  type Rosters,
+  type SharedState,
+} from "@avazal/chat/domain/rosters";
 import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import type {
   ReportRoute,
@@ -6,19 +14,14 @@ import type {
   TriggerAgent,
   TriggerWhen,
 } from "@avazal/schema/ambient/triggers/trigger";
-import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { Schema } from "effect";
 import {
   approvalsFor,
-  canSee,
   type Downgrade,
   type EffectiveRoute,
   listRowTitle,
-  type Place,
   placesNamed,
-  type RosterMember,
-  type Rosters,
   routesFor,
   runApprovalsOf,
 } from "../src/domain/triggers/routes";
@@ -39,7 +42,7 @@ const people = (...ids: string[]) => ids.map((id) => member(id));
 
 const place = (
   name: string,
-  kind: ConversationKind,
+  kind: PlaceKind,
   members: readonly RosterMember[],
   shared: SharedState = "none"
 ): Place => ({ conversationId: cid(name), kind, members, shared });

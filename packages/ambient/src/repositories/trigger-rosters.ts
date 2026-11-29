@@ -1,3 +1,4 @@
+import type { Place, RosterMember, Rosters } from "@avazal/chat/domain/rosters";
 import { Database } from "@avazal/db/client";
 import {
   chatConversation,
@@ -8,7 +9,6 @@ import {
 import { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import { and, eq, inArray } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option, Schema } from "effect";
-import type { Place, RosterMember, Rosters } from "../domain/triggers/routes";
 
 export interface TriggerRostersShape {
   readonly load: (

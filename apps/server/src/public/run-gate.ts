@@ -197,8 +197,9 @@ export const RunGateLive = Layer.effect(
       }
       const action = { tool, input };
       if (
-        granted.value.risk === "outward" &&
-        !preapproved(grant, granted.value, input) &&
+        (granted.value.askFirst ||
+          (granted.value.risk === "outward" &&
+            !preapproved(grant, granted.value, input))) &&
         !(yield* asks.unlocks(grant.runId, action))
       ) {
         return yield* new AskFirst({
