@@ -7,8 +7,10 @@ import {
   absentNotice,
 } from "@/chat/composer/mentions/absent-mentions";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
-import { conversationMembersQuery } from "@/chat/directory/directory-queries";
-import { usePeople } from "@/chat/directory/use-directory-data";
+import {
+  conversationMembersQuery,
+  peopleDirectoryQuery,
+} from "@/chat/directory/directory-queries";
 import {
   showChatFailure,
   showChatNotice,
@@ -21,8 +23,7 @@ const IGNORE = () => undefined;
 export function useAbsentAgents(conversation: Conversation) {
   const queryClient = useQueryClient();
   const backend = useDirectoryBackend();
-  const { members } = useChatDirectory();
-  const people = usePeople("").data;
+  const { members, workspaceId } = useChatDirectory();
   const { invite } = useChannelActions(conversation.workspaceId);
   const id = `absent-agents-${conversation.id}`;
 
@@ -30,6 +31,9 @@ export function useAbsentAgents(conversation: Conversation) {
     content: RichText,
     listed: Parameters<typeof absentAgents>[2]
   ) => {
+    const people = queryClient.getQueryData(
+      peopleDirectoryQuery(backend, workspaceId).queryKey
+    );
     const directory = new Map([
       ...members,
       ...(people ?? []).map((member) => [member.externalId, member] as const),

@@ -83,7 +83,7 @@ Source: Paper "Avazal 2", page "Connect an agent · redesign", Identities · A b
 
 ## Gaps
 
-Identities: the org-identity transfer notice is parked; the API does not mark a transfer. A Slack app per identity (I4) was dropped by owner decision, so there is no own-app option.
+Identities: A Slack app per identity (I4) was dropped by owner decision, so there is no own-app option.
 
 Parked on the boards and not built (no run data): child runs (A5, 15Q4-4), plan checklist, PR checks status, PR numbers on list rows, archive, unread state.
 

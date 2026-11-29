@@ -8,6 +8,7 @@ import type { AgentIdentityId } from "@avazal/schema/agents/identity";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { Clock, Effect, Option } from "effect";
 import type { IdentityOwner } from "./agent-identities";
+import { encodeTransfer } from "./agent-identity-rows";
 
 const heirOf = (leaving: IdentityOwner, actorUserId: string | null) =>
   Effect.flatMap(Database, (db) =>
@@ -42,10 +43,15 @@ export const transferOrgIdentities = Effect.fn("IdentityTransfer.transfer")(
       return [];
     }
     const updatedAt = new Date(yield* Clock.currentTimeMillis);
+    const transfer = encodeTransfer({
+      fromUserId: leaving.userId,
+      byNewOwner: heir.value === actorUserId,
+      at: updatedAt,
+    });
     const moved = yield* Effect.promise(() =>
       db
         .update(agentIdentity)
-        .set({ ownerUserId: heir.value, updatedAt })
+        .set({ ownerUserId: heir.value, transfer, updatedAt })
         .where(
           and(
             eq(agentIdentity.organizationId, leaving.organizationId),

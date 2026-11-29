@@ -425,7 +425,10 @@ test("canvas mentions in a message open the canvas, and ones the viewer can't ac
   });
   await page.goto(channelUrl(randomId));
   const posted = page.locator("[data-message]", { hasText: text });
-  const shared = posted.getByRole("link", { name: "Pricing memo" });
+  const shared = posted.getByRole("link", {
+    name: "Pricing memo",
+    exact: true,
+  });
   const hidden = posted.locator('[data-object="unavailable"]');
   await expect(shared).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   await expect(hidden).toHaveText("Private canvas");
@@ -483,7 +486,10 @@ test("pasted canvas and list urls open in Avazal, and private canvases show as p
   });
   await page.goto(channelUrl(randomId));
   const posted = page.locator("[data-message]", { hasText: text });
-  const shared = posted.getByRole("link", { name: "Pricing memo" });
+  const shared = posted.getByRole("link", {
+    name: "Pricing memo",
+    exact: true,
+  });
   const hidden = posted.locator('[data-object="unavailable"]');
   await expect(shared).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   await expect(hidden).toHaveText(["Private canvas", "Private canvas"]);

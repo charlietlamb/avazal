@@ -37,8 +37,9 @@ import {
   type Suggestion,
 } from "@/chat/composer/mentions/autocomplete";
 import {
+  pasteMentionsFor,
   useComposerSuggestions,
-  usePasteMentions,
+  useMentionDirectory,
   useTokenLabels,
 } from "@/chat/composer/mentions/use-composer-suggestions";
 import { useRecordMention } from "@/chat/composer/mentions/use-mention-signals";
@@ -121,16 +122,17 @@ export function useComposerEngine({
     store.get
   );
   const mac = useMetaKeyLabel() === "⌘";
-  const { labels, version } = useTokenLabels();
+  const directory = useMentionDirectory(conversation);
+  const { labels, version } = useTokenLabels(directory.people);
   const fileInput = useRef<HTMLInputElement>(null);
   const uploads = useComposerUploads(conversation.workspaceId, store);
   const suggestions = useComposerSuggestions(
     state.autocomplete,
     conversation,
-    mode.kind === "thread" ? mode.rootId : null
+    mode.kind === "thread" ? mode.rootId : null,
+    directory
   );
   const recordMention = useRecordMention(conversation);
-  const pasteMentions = usePasteMentions(conversation);
   const autocomplete = lapsedMention(state.autocomplete, suggestions.length)
     ? null
     : state.autocomplete;
@@ -151,7 +153,7 @@ export function useComposerEngine({
     onBlur,
     onChange,
     onFiles: attachFiles,
-    pasteMentions,
+    pasteMentions: pasteMentionsFor(conversation, directory),
   });
   const ready = canSend(state, attachments);
 
