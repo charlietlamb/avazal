@@ -89,6 +89,28 @@ export const conversation = (
   },
 });
 
+export const person = (id: string, displayName: string): ChatChange => ({
+  _tag: "MemberUpserted",
+  member: {
+    externalId: x(id),
+    orgExternalId: null,
+    kind: "person",
+    name: id.toLowerCase(),
+    displayName,
+    title: null,
+    email: null,
+    avatarUrl: null,
+    avatarImages: [],
+    timeZone: null,
+    pronouns: null,
+    fields: [],
+    status: null,
+    deleted: false,
+    guest: false,
+    admin: false,
+  },
+});
+
 export const joined = (conversationId: ExternalId): ChatChange => ({
   _tag: "MembershipSet",
   conversationId,

@@ -33,6 +33,7 @@ import {
 } from "@/components/chat/rich/links/link-titles";
 import { RichTextView } from "@/components/chat/rich-text";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { ViewableCards } from "@/viewables/viewable-card";
 
 const RESTRICTED: Record<"plan" | "ekm", string> = {
   plan: "Hidden by the workspace's plan.",
@@ -127,7 +128,10 @@ export function MessagePayload({
         </div>
       ) : null}
       {showContent ? (
-        <LinkScreenshots attachments={attachments} content={content} />
+        <>
+          <LinkScreenshots attachments={attachments} content={content} />
+          <ViewableCards content={content} />
+        </>
       ) : null}
       <MessageMedia message={own} />
       <AudioFiles files={own.files.filter(isAudioFile)} />

@@ -31,10 +31,10 @@ function FileMeta({
   const upload = attachment.state;
   if (upload._tag === "Failed") {
     return (
-      <span className="truncate text-ink-muted text-xs">
-        {upload.reason} ·{" "}
+      <span className="flex min-w-0 gap-1 text-ink-muted text-xs">
+        <span className="truncate">{upload.reason} ·</span>
         <button
-          className={cn(TILE_TEXT_BUTTON, "text-ink underline")}
+          className={cn(TILE_TEXT_BUTTON, "shrink-0 text-ink underline")}
           onClick={onRetry}
           onMouseDown={(event) => event.preventDefault()}
           type="button"

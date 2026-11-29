@@ -13,6 +13,7 @@ import {
   makeQueryToastLedger,
   shouldRetryQuery,
 } from "@/errors/error-policy";
+import { shareDeep } from "@/lib/equal-deep";
 import { isOffline, makeReconnectWatch } from "@/lib/network/reconnect-watch";
 
 const HEALTH_PATH = "/v1/health";
@@ -70,6 +71,7 @@ export const makeQueryClient = ({
       queries: {
         retry: (failures, error) =>
           !isTimedOut(error) && shouldRetryQuery(failures, toAppError(error)),
+        structuralSharing: shareDeep,
       },
     },
     queryCache: new QueryCache({

@@ -24,7 +24,10 @@ import { isTaskDone } from "@/tasks/task-done";
 /* Paper 05: from the table an item opens in its own split pane, beside the
    card; inside that pane, stepping navigates it and closing closes it. Without
    a pane grid the item opens in the card's side pane as before. */
-export function useTaskSelection(fileId: ExternalId) {
+export function useTaskSelection(
+  fileId: ExternalId,
+  pinned: ExternalId | null = null
+) {
   const navigate = useNavigate();
   const router = useRouter();
   const paneId = usePaneId();
@@ -33,7 +36,7 @@ export function useTaskSelection(fileId: ExternalId) {
   const paned = taskItemOf({ item: itemPane });
   const idIn = (item: TaskItem | null) =>
     item?.fileId === fileId ? item.itemId : null;
-  const opened = idIn(taskItemOf(search));
+  const opened = pinned ?? idIn(taskItemOf(search));
   const panel = conversationPanel(search);
   const docked =
     paneId !== null && !(panel.kind === "list" && panel.fileId === fileId);

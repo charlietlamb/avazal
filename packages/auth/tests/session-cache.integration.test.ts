@@ -157,6 +157,45 @@ it.live(Harness, 60_000)("session cookie cache", (it) => {
     })
   );
 
+  it.effect(
+    "a session healed to an organization is seen at once by a client still caching it without one",
+    () =>
+      Effect.gen(function* () {
+        const { auth, browser, headers } = yield* signedIn;
+        const db = yield* Database;
+        const [row] = yield* Effect.promise(() =>
+          db
+            .update(sessionTable)
+            .set({ activeOrganizationId: null })
+            .returning({ organizationId: sessionTable.activeOrganizationId })
+        );
+        const organizationId = (yield* Effect.promise(() =>
+          auth.api.getSession({
+            headers: headers(),
+            query: { disableCookieCache: true },
+          })
+        ))?.session.activeOrganizationId;
+        expect(row?.organizationId).toBeNull();
+        expect(organizationId).toBeNull();
+        yield* Effect.promise(() =>
+          browser.get("/api/auth/get-session?disableCookieCache=true")
+        );
+        const owner = yield* Effect.promise(() =>
+          db.query.member.findFirst({ columns: { organizationId: true } })
+        );
+        yield* Effect.promise(() =>
+          auth.api.setActiveOrganization({
+            headers: headers(),
+            body: { organizationId: owner?.organizationId },
+          })
+        );
+        const next = yield* Effect.promise(() =>
+          auth.api.getSession({ headers: headers() })
+        );
+        expect(next?.session.activeOrganizationId).toBe(owner?.organizationId);
+      })
+  );
+
   it.effect("signing out clears the cached session on that client", () =>
     Effect.gen(function* () {
       const { auth, browser, headers } = yield* signedIn;

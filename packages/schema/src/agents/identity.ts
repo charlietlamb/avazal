@@ -147,10 +147,20 @@ export const IdentityPatch = Schema.Struct({
 });
 export type IdentityPatch = typeof IdentityPatch.Type;
 
+export const IdentityTransfer = Schema.Struct({
+  fromName: Schema.String,
+  byNewOwner: Schema.Boolean,
+  at: Schema.Date,
+});
+export type IdentityTransfer = typeof IdentityTransfer.Type;
+
 export const AgentIdentity = Schema.Struct({
   ...IdentityFields,
   ...IdentityModel,
   picture: IdentityPicture,
+  transfer: Schema.optionalWith(Schema.NullOr(IdentityTransfer), {
+    default: () => null,
+  }),
   id: AgentIdentityId,
   ownerUserId: Schema.String,
   enabled: Schema.Boolean,

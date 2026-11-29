@@ -1,4 +1,4 @@
-import { makePicture, picturePath } from "@avazal/schema/agents/identity";
+import { makePicture } from "@avazal/schema/agents/identity";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
@@ -52,17 +52,17 @@ export function IdentityPictureField({
               aria-pressed={
                 values.photo === undefined && values.picture === preset
               }
-              className={cn(
-                "size-3.5 overflow-hidden rounded-tile bg-chip",
-                values.photo === undefined &&
-                  values.picture === preset &&
-                  "ring-2 ring-ink"
-              )}
+              className="rounded-tile ring-1 ring-border aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-1 aria-pressed:ring-offset-menu"
               key={preset}
               onClick={() => choose(preset)}
               type="button"
             >
-              <img alt="" height={14} src={picturePath(preset)} width={14} />
+              <IdentityAvatar
+                handle={values.handle}
+                name={values.name}
+                picture={preset}
+                size={16}
+              />
             </button>
           ))}
         </div>

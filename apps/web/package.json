@@ -32,7 +32,8 @@
     "design:tag": "bun e2e/design/tag-layers.ts",
     "design:styles": "bun e2e/design/compare-styles.ts",
     "emoji:generate": "bun scripts/generate-emoji-catalog.ts",
-    "perf:surfaces": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/surfaces-scale.ts"
+    "perf:surfaces": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/surfaces-scale.ts",
+    "perf:composer": "bun scripts/perf/composer.ts"
   },
   "dependencies": {
     "@avazal/scheduling": "workspace:*",
