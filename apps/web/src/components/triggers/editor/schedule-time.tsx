@@ -1,5 +1,5 @@
 import { OptionSelect } from "@/components/settings/forms/option-select";
-import { timeZoneLabel } from "@/settings/scheduling/scheduling-form";
+import { timeZoneLabel } from "@/lib/time-zone-label";
 import { clockLabel, clockTimes } from "@/triggers/schedule-days";
 
 export function ScheduleTime({
