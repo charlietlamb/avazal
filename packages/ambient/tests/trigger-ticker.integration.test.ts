@@ -1,7 +1,8 @@
 import { expect } from "bun:test";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { Database } from "@avazal/db/client";
+import { Database, DatabaseLive } from "@avazal/db/client";
+import { DatabaseConfig } from "@avazal/db/config";
 import { trigger, user } from "@avazal/db/schema";
 import { type Envelope, JobQueueError } from "@avazal/jobs";
 import { dedupHash } from "@avazal/jobs/dedup-hash";
@@ -28,6 +29,7 @@ import {
   Layer,
   Metric,
   Option,
+  Redacted,
   Schema,
   TestClock,
   TestContext,
@@ -119,6 +121,30 @@ const TickerTestLive = TriggerTickerLive.pipe(
   Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(Layer.setConfigProvider(BUDGET))
+);
+
+const RESCAN_PLAN = [
+  "enable_hashjoin",
+  "enable_mergejoin",
+  "enable_material",
+  "enable_hashagg",
+  "enable_sort",
+]
+  .map((setting) => `-c ${setting}=off`)
+  .join(" ");
+
+const RescanningStore = TriggerStoreLive.pipe(
+  Layer.provide(DatabaseLive),
+  Layer.provide(
+    Layer.effect(
+      DatabaseConfig,
+      Effect.map(DatabaseConfig, (config) => {
+        const url = new URL(Redacted.value(config.url));
+        url.searchParams.set("options", RESCAN_PLAN);
+        return { ...config, url: Redacted.make(url.toString()) };
+      })
+    )
+  )
 );
 
 const decodeJob = Schema.decodeUnknownSync(Schema.parseJson(AmbientJob));
@@ -639,6 +665,31 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
           const times = fires.map(({ at }) => at);
           expect(times).toEqual(times.toSorted((left, right) => left - right));
           expect(new Set(times).size).toBeGreaterThan(1);
+        })
+      )
+  );
+
+  it.effect(
+    "a claim leases at most its limit even when Postgres re-runs the due query per row",
+    () =>
+      withClock(
+        Effect.gen(function* () {
+          yield* clockAt(EIGHT_AM);
+          const member = yield* owner("tick-rescan");
+          yield* seedCopies(yield* create(member, "Digest 0"), 4999);
+          yield* exec((db) => db.execute(sql`analyze ${trigger}`));
+          yield* clockAt(MONDAY_NINE);
+          const sizes = yield* Effect.forEach(Arr.range(1, 5), () =>
+            Effect.map(claim(), (claimed) => claimed.length)
+          ).pipe(Effect.provide(RescanningStore));
+          const [leased] = yield* exec((db) =>
+            db
+              .select({ count: sql<number>`count(*)::int` })
+              .from(trigger)
+              .where(sql`${trigger.leaseUntil} is not null`)
+          );
+          expect(sizes).toEqual([100, 100, 100, 100, 100]);
+          expect(leased?.count).toBe(500);
         })
       )
   );
