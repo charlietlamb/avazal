@@ -51,6 +51,8 @@ export const authorizationParams = (): Record<string, string> => ({
 });
 
 export const SLACK_CONNECT_PROVIDER_ID = "slack-connect";
+export const SLACK_SIGNIN_PROVIDER_ID = "slack-signin";
+export const SLACK_SIGNIN_SCOPES = ["openid", "email", "profile"] as const;
 export const CONNECT_BOT_SCOPES = [
   "chat:write",
   "chat:write.customize",
