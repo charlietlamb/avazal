@@ -141,11 +141,21 @@ describe("RunSettledLive", () => {
   });
 });
 
-const routedBy = (input: Settled) =>
+const routedBy = (input: Settled, failures = 0) =>
   Effect.gen(function* () {
     const jobs: AmbientJob[] = [];
+    let refusals = failures;
     const recording = Layer.succeed(AmbientQueue, {
-      enqueue: (batch) => Effect.sync(() => jobs.push(...batch)),
+      enqueue: (batch) =>
+        Effect.suspend(() => {
+          if (refusals > 0) {
+            refusals -= 1;
+            return Effect.fail(
+              new JobQueueError({ reason: "queue unavailable", cause: null })
+            );
+          }
+          return Effect.sync(() => jobs.push(...batch));
+        }),
     });
     yield* Effect.flatMap(RoutesOnSettled, (observer) =>
       observer.settled(input)
@@ -167,6 +177,13 @@ describe("RoutesOnSettledLive", () => {
         seq: 3,
       }),
     ]);
+  });
+
+  test("BD-064: a RouteRun whose enqueue fails once is still queued, not dropped at ERROR", async () => {
+    const jobs = await Effect.runPromise(
+      routedBy({ ...settled, run: triggered }, 1)
+    );
+    expect(jobs.map((job) => job._tag)).toEqual(["RouteRun"]);
   });
 
   test("a person's run queues nothing", async () => {
