@@ -5,9 +5,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@avazal/ui/components/overlays/tooltip";
+import { BESIDE_MENU_OFFSET } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-
-const CARD_GAP_PAST_MENU = 16;
 
 export function ActiveRow({
   away,
@@ -54,7 +53,7 @@ export function ActiveRow({
         align="start"
         className="w-59 max-w-none flex-col items-start gap-0.5 py-2"
         side="right"
-        sideOffset={CARD_GAP_PAST_MENU}
+        sideOffset={BESIDE_MENU_OFFSET}
       >
         {provider === null ? "Away" : `Away in ${provider}`}
         <span className="font-normal text-ink-muted">
