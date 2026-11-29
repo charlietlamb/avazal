@@ -14,7 +14,7 @@ export interface ChatAuthor {
   readonly orgId: string | null;
 }
 
-const DIRECT_KINDS: readonly string[] = ["dm", "group", "self"];
+export const DIRECT_KINDS: readonly string[] = ["dm", "group", "self"];
 
 export const isDirectKind = (kind: string) => DIRECT_KINDS.includes(kind);
 
