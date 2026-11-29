@@ -9,8 +9,8 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { MessagePreviewBody } from "@/components/tasks/messages/message-preview-body";
 import { messageSearchRefQuery } from "@/components/tasks/messages/message-search-ref-query";
+import { RemoteMessagePreviewBody } from "@/components/tasks/messages/remote-message-preview-body";
 
 const HOVER_MS = 400;
 
@@ -45,7 +45,7 @@ export function MessagePreview({
           side="bottom"
           sideOffset={4}
         >
-          <MessagePreviewBody
+          <RemoteMessagePreviewBody
             authors={query.data?.members ?? []}
             message={message}
           />
