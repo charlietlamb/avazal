@@ -205,14 +205,10 @@ export const ChatEventsApiLive = HttpApiBuilder.group(
             const member = yield* CurrentMember;
             const sessionValid = yield* sessionCheck(member);
             const changed = yield* changedFrames(member, events, reads);
+            const visible = yield* realtime.audience(member);
             const body = Stream.unwrapScoped(
               Effect.map(hints.subscribe(member.organizationId), (signals) =>
-                chatEventStream(
-                  signals,
-                  realtime.audience(member),
-                  sessionValid,
-                  changed
-                )
+                chatEventStream(signals, visible, sessionValid, changed)
               )
             );
             return sseResponse(body);

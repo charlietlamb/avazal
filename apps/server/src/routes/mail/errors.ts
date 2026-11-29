@@ -7,9 +7,9 @@ import { NoMailbox } from "@avazal/schema/mail/api/compose";
 import { InvalidRecipients } from "@avazal/schema/mail/api/drafts";
 import { AlreadySent } from "@avazal/schema/mail/api/outbox";
 import { InvalidSender } from "@avazal/schema/mail/sending/send-as";
-import { HttpApiError } from "@effect/platform";
 import { Effect, Match } from "effect";
-import { notFound } from "../../http/api-errors";
+import { type AccessDenied, accessCases } from "../../http/access-cases";
+import { badRequest, conflict, notFound } from "../../http/api-errors";
 import {
   gmailFailures,
   invalidSendTime,
@@ -37,8 +37,8 @@ const replyDraftFailures = {
   }: {
     readonly invalid: InvalidRecipients["invalid"];
   }) => Effect.fail(new InvalidRecipients({ invalid })),
-  GapsUnfilled: () => Effect.fail(new HttpApiError.BadRequest()),
-  DraftConflict: () => Effect.fail(new HttpApiError.Conflict()),
+  GapsUnfilled: badRequest,
+  DraftConflict: conflict,
 };
 
 export const composeSendFailure = Match.type<
@@ -48,7 +48,7 @@ export const composeSendFailure = Match.type<
     ...composeDraftFailures,
     ...sendFailures,
     ...gmailFailures,
-    ComposeSending: () => Effect.fail(new HttpApiError.Conflict()),
+    ComposeSending: conflict,
   })
 );
 
@@ -62,15 +62,20 @@ export const composeSendersFailure = Match.type<
 );
 
 export const forwardFailure = Match.type<
-  ErrorOf<(typeof ForwardCompose.Service)["forward"]>
+  ErrorOf<(typeof ForwardCompose.Service)["forward"]> | AccessDenied
 >().pipe(
-  Match.tagsExhaustive({ ForwardSourceMissing: notFound, ...gmailFailures })
+  Match.tagsExhaustive({
+    ...accessCases,
+    ForwardSourceMissing: notFound,
+    ...gmailFailures,
+  })
 );
 
 export const replyFailure = Match.type<
-  ErrorOf<(typeof ReplySender.Service)["reply"]>
+  ErrorOf<(typeof ReplySender.Service)["reply"]> | AccessDenied
 >().pipe(
   Match.tagsExhaustive({
+    ...accessCases,
     ...replyDraftFailures,
     ...sendFailures,
     ...gmailFailures,

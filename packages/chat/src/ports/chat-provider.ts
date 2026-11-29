@@ -22,7 +22,7 @@ import type {
   UsergroupWriteResult,
 } from "@avazal/schema/chat/usergroups";
 import type { CanvasComments } from "@avazal/schema/documents/canvas-comments";
-import type { NotVisible } from "@avazal/schema/providers/errors";
+import type { ProviderNotVisible } from "@avazal/schema/providers/errors";
 import type {
   ProviderLink,
   ProviderTarget,
@@ -79,7 +79,7 @@ import type {
 
 type Read<A> = Effect.Effect<A, ChatProviderError>;
 
-type Lookup<A> = Effect.Effect<A, ChatProviderError | NotVisible>;
+type Lookup<A> = Effect.Effect<A, ChatProviderError | ProviderNotVisible>;
 
 type Write<A> = Effect.Effect<A, ChatWriteError>;
 

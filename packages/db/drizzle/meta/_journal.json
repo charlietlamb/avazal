@@ -775,8 +775,22 @@
     {
       "idx": 110,
       "version": "7",
-      "when": 1795978170696,
-      "tag": "0110_reaction_removals",
+      "when": 1795971868061,
+      "tag": "0110_tenant_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1795971870020,
+      "tag": "0111_access_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1795980394849,
+      "tag": "0112_reaction_removals",
       "breakpoints": true
     }
   ]

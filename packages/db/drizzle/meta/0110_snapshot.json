@@ -1,5 +1,5 @@
 {
-  "id": "1289f9b0-ab5c-44dd-8fb6-2bced87f278e",
+  "id": "512bd432-dd88-450e-9be7-229ab37eb95b",
   "prevId": "a2504a3c-3f38-4f34-b46e-f385e9a6506f",
   "version": "7",
   "dialect": "postgresql",
@@ -3411,7 +3411,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "calendar_events_id_org_key": {
+          "name": "calendar_events_id_org_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "calendar_events_time_check": {
@@ -6039,96 +6048,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.chat_reaction_removals": {
-      "name": "chat_reaction_removals",
-      "schema": "",
-      "columns": {
-        "conversation_id": {
-          "name": "conversation_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "message_id": {
-          "name": "message_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "emoji": {
-          "name": "emoji",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "member_external_id": {
-          "name": "member_external_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "chat_reaction_removals_message_fk": {
-          "name": "chat_reaction_removals_message_fk",
-          "tableFrom": "chat_reaction_removals",
-          "tableTo": "chat_messages",
-          "columnsFrom": [
-            "conversation_id",
-            "message_id"
-          ],
-          "columnsTo": [
-            "conversation_id",
-            "external_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "chat_reaction_removals_conversation_fk": {
-          "name": "chat_reaction_removals_conversation_fk",
-          "tableFrom": "chat_reaction_removals",
-          "tableTo": "chat_conversations",
-          "columnsFrom": [
-            "conversation_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "chat_reaction_removals_conversation_id_message_id_emoji_member_external_id_pk": {
-          "name": "chat_reaction_removals_conversation_id_message_id_emoji_member_external_id_pk",
-          "columns": [
-            "conversation_id",
-            "message_id",
-            "emoji",
-            "member_external_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.chat_reactions": {
       "name": "chat_reactions",
       "schema": "",
@@ -7945,7 +7864,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "contacts_id_org_key": {
+          "name": "contacts_id_org_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "contacts_strength_check": {
@@ -11565,6 +11493,14 @@
           "columns": [
             "id",
             "account_id"
+          ]
+        },
+        "mail_threads_id_org_key": {
+          "name": "mail_threads_id_org_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
           ]
         }
       },

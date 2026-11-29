@@ -50,7 +50,7 @@ export function OwedRow({
           {item.author.name}
         </span>
         <span className="flex w-44 shrink-0">
-          <span className="inset-ring inset-ring-hairline flex h-4.5 min-w-0 items-center gap-1 rounded-pill bg-chip pr-1.5 pl-1.25 text-ink-muted text-micro">
+          <span className="inset-ring inset-ring-hairline flex h-4.5 min-w-0 items-center gap-1 rounded-item bg-chip pr-1.5 pl-1.25 text-ink-muted text-micro">
             {conversation === undefined ? (
               <HashIcon className="size-2.5 shrink-0 text-icon" />
             ) : (
