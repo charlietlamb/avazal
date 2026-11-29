@@ -1,4 +1,4 @@
-import { PanelToaster } from "@avazal/ui/components/toast/sonner";
+import { toastHostRef } from "@avazal/ui/lib/notifications/toast-host";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { membersById } from "@/chat/directory/chat-directory";
@@ -80,6 +80,7 @@ export function TodoSheetPreview({
 }) {
   const scene = todoSheetScene(board);
   const queryClient = useQueryClient();
+  const [claimToasts] = useState(toastHostRef);
   const [backend] = useState(() => {
     primeMessagePreview(queryClient);
     rememberTodoPlace(TODO_SHEET_FILE, {
@@ -100,10 +101,10 @@ export function TodoSheetPreview({
           <main
             className="relative flex overflow-clip bg-panel"
             data-todo-sheet-frame=""
+            ref={claimToasts}
             style={{ width: scene.width, height: SHEET_HEIGHT }}
           >
             <TasksTab conversation={TEAM} fileId={TODO_SHEET_FILE} />
-            <PanelToaster />
           </main>
         </SurfacesBackendContext>
       </DirectoryBackendContext>

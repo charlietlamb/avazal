@@ -146,7 +146,11 @@ export const AgentIdentitiesLive = Layer.effect(
     const select = (where: SQL | undefined) =>
       Effect.promise(() =>
         db
-          .select({ ...listed, transferredFromName: user.name })
+          .select({
+            ...listed,
+            uploaded: sql<boolean>`${agentIdentity.photo} is not null`,
+            transferredFromName: user.name,
+          })
           .from(agentIdentity)
           .leftJoin(
             user,

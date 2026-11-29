@@ -17,7 +17,7 @@ import type { Page, TestInfo } from "@playwright/test";
 import { Schema } from "effect";
 import { encodeConnection } from "./agents";
 
-const encodeIdentity = Schema.encodeSync(AgentIdentity);
+export const encodeIdentity = Schema.encodeSync(AgentIdentity);
 
 const WORKSPACE = ChatWorkspaceId.make("chws_e2e");
 

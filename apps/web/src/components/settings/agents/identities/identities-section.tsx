@@ -1,6 +1,7 @@
 import type { AgentIdentity } from "@avazal/schema/agents/identity";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -33,7 +34,6 @@ export function IdentitiesSection() {
   const workspaces = useWorkspaces();
   const [open, setOpen] = useState<Open>(NONE);
   const close = () => setOpen(NONE);
-  const current = open._tag === "None" ? undefined : open.identity;
   return (
     <SettingsSection
       actions={
@@ -86,32 +86,40 @@ export function IdentitiesSection() {
           </>
         )}
       </SettingsQueryState>
-      <IdentityDialog
-        identity={open._tag === "Edit" ? open.identity : undefined}
-        key={open._tag === "Edit" ? (open.identity?.id ?? "new") : "closed"}
-        onClose={close}
-        onDelete={(identity) => setOpen({ _tag: "Delete", identity })}
-        open={open._tag === "Edit"}
-      />
-      <CreateKeyDialog
-        identity={open._tag === "Key" ? open.identity : undefined}
-        key={open._tag === "Key" ? open.identity.id : "closed"}
-        onClose={close}
-        open={open._tag === "Key"}
-      />
-      <ConfirmDialog
-        confirmLabel="Delete"
-        description={`Keys for ${current?.name ?? "this identity"} stop working immediately. Messages it already posted stay.`}
-        onClose={close}
-        onConfirm={async () => {
-          if (open._tag === "Delete") {
-            await remove(open.identity.id);
-          }
-        }}
-        open={open._tag === "Delete"}
-        title={`Delete ${current?.name ?? "identity"}?`}
-        tone="destructive"
-      />
+      <DialogPresence value={open._tag === "Edit" ? open : null}>
+        {({ identity }) => (
+          <IdentityDialog
+            identity={identity}
+            key={identity?.id ?? "new"}
+            onClose={close}
+            onDelete={(next) => setOpen({ _tag: "Delete", identity: next })}
+            open={open._tag === "Edit"}
+          />
+        )}
+      </DialogPresence>
+      <DialogPresence value={open._tag === "Key" ? open : null}>
+        {({ identity }) => (
+          <CreateKeyDialog
+            identity={identity}
+            key={identity.id}
+            onClose={close}
+            open={open._tag === "Key"}
+          />
+        )}
+      </DialogPresence>
+      <DialogPresence value={open._tag === "Delete" ? open : null}>
+        {({ identity }) => (
+          <ConfirmDialog
+            confirmLabel="Delete"
+            description={`Keys for ${identity.name} stop working immediately. Messages it already posted stay.`}
+            onClose={close}
+            onConfirm={() => remove(identity.id)}
+            open={open._tag === "Delete"}
+            title={`Delete ${identity.name}?`}
+            tone="destructive"
+          />
+        )}
+      </DialogPresence>
     </SettingsSection>
   );
 }

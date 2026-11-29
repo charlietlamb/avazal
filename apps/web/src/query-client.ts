@@ -6,6 +6,7 @@ import {
   userPresent,
 } from "@/lib/desktop/user-presence";
 import { makeQueryClient } from "@/lib/network/make-query-client";
+import { featureErrorRule } from "@/workspace-features/feature-error-rule";
 
 focusManager.setEventListener((setFocused) =>
   typeof window === "undefined"
@@ -14,6 +15,6 @@ focusManager.setEventListener((setFocused) =>
 );
 
 export const queryClient = makeQueryClient({
-  rules: [chatErrorRule],
+  rules: [chatErrorRule, featureErrorRule],
   toasts: { appError: toastAppError, present: presentToast },
 });
