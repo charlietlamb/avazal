@@ -15,8 +15,12 @@ import {
 } from "@avazal/schema/chat/messages/rich-text";
 import type { Member } from "@avazal/schema/principal";
 import type { BotMessage } from "@avazal/schema/slack/messages";
-import { Context, Effect, Layer, Option } from "effect";
-import { failedDm, sentDm } from "../../domain/assistant/draft-dm";
+import { Clock, Context, Effect, Layer, Option } from "effect";
+import {
+  type DraftDmText,
+  draftFailedDm,
+  draftSentDm,
+} from "../../domain/assistant/draft-dm";
 import { draftRefOf, trackingKey } from "../../domain/assistant/draft-id";
 import {
   type DraftPlace,
@@ -70,7 +74,8 @@ export const DraftSendLive = Layer.effect(
     const updateDm = (
       receipt: StoredReceipt,
       place: DraftPlace,
-      message: BotMessage
+      draft: Omit<DraftDmText, "facts">,
+      render: (draft: DraftDmText) => BotMessage
     ) => {
       const { effect } = receipt;
       if (
@@ -81,20 +86,25 @@ export const DraftSendLive = Layer.effect(
       ) {
         return Effect.void;
       }
-      return surfaces.value
-        .updateBlocks(
-          {
-            workspaceId: place.workspaceId,
-            channel: effect.dmChannel,
-            ts: effect.dmTs,
-          },
-          message
-        )
-        .pipe(
-          Effect.catchAll((error) =>
-            Effect.logWarning("draft DM not updated", error)
-          )
-        );
+      const ref = {
+        workspaceId: place.workspaceId,
+        channel: effect.dmChannel,
+        ts: effect.dmTs,
+      };
+      return Effect.flatMap(
+        store.dmFacts(receipt.organizationId, draft.ask),
+        Option.match({
+          onNone: () => Effect.logInfo("draft DM facts missing"),
+          onSome: (facts) =>
+            surfaces.value
+              .updateBlocks(ref, render({ ...draft, facts }))
+              .pipe(
+                Effect.catchAll((error) =>
+                  Effect.logWarning("draft DM not updated", error)
+                )
+              ),
+        })
+      );
     };
 
     const notice = (member: Member, ask: MessageRef, draftId: string) =>
@@ -160,6 +170,7 @@ export const DraftSendLive = Layer.effect(
         }
         const content =
           input.body === undefined ? taken.value : plainRichText(input.body);
+        const shown = { ask, draftId: input.draftId, text: plainText(content) };
         yield* writes
           .send(
             { organizationId: member.organizationId, userId: member.userId },
@@ -175,10 +186,9 @@ export const DraftSendLive = Layer.effect(
             Effect.tapError((error) =>
               Effect.zipRight(
                 drafts.offer(owner, { ...key, content }),
-                updateDm(
-                  receipt,
-                  place,
-                  failedDm(
+                updateDm(receipt, place, shown, (draft) =>
+                  draftFailedDm(
+                    draft,
                     error._tag === "Rejected"
                       ? error.reason
                       : "That conversation is gone."
@@ -188,7 +198,10 @@ export const DraftSendLive = Layer.effect(
             )
           );
         const view = yield* tracking.told(ask, input.draftId);
-        yield* updateDm(receipt, place, sentDm(plainText(content)));
+        const sentAt = new Date(yield* Clock.currentTimeMillis);
+        yield* updateDm(receipt, place, shown, (draft) =>
+          draftSentDm(draft, sentAt)
+        );
         return view;
       }).pipe(Effect.withSpan("DraftSend.send"));
 
