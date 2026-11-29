@@ -925,11 +925,11 @@ test("authorized app references retain persona and rich formatting in detail and
     .getByRole("complementary", { name: "Item details" })
     .locator('[data-design="todo-message-card"]');
   await expect(card).toContainText("Picker Helper");
-  await expect(card.locator("ol li strong")).toHaveText(text);
+  await expect(card.locator("ol li .font-bold")).toHaveText(text);
   await row.locator('button[data-cell$=":Col4"]').hover();
   const hover = page.locator('[data-design="todo-message-preview"]');
   await expect(hover).toContainText("Picker Helper");
-  await expect(hover.locator("ol li strong")).toHaveText(text);
+  await expect(hover.locator("ol li .font-bold")).toHaveText(text);
   for (const theme of ["light", "dark"]) {
     await page.evaluate((value) => {
       document.documentElement.classList.toggle("dark", value === "dark");
