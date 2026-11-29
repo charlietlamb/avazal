@@ -1,0 +1,2 @@
+$ bash apps/web/e2e/run.sh "44-todo-document-picker.spec.ts" "45-todo-message-picker.spec.ts" --output "/tmp/hoplite/workspace/.hoplite/pr652-current-results"
+NOTICE:  database "pr652_current" does not exist, skipping
