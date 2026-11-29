@@ -18,6 +18,7 @@ import { messageKey } from "../../domain/messages/message-key";
 import { keyed } from "../db/keyed";
 import {
   type MessageRow,
+  memberColumns,
   memberFromRow,
   messageFieldsFromRow,
   type OpenedMessage,
@@ -214,7 +215,7 @@ export const loadMembers = (
     }
     const rows = yield* Effect.promise(() =>
       db
-        .select()
+        .select(memberColumns)
         .from(chatMember)
         .where(
           and(

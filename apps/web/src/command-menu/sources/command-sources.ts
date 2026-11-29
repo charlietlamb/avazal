@@ -1,5 +1,5 @@
 import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
-import { useId, useLayoutEffect } from "react";
+import { useId, useLayoutEffect, useMemo } from "react";
 import { useCommandMenuWanted } from "@/command-menu/command-menu-state";
 import type {
   CommandMenuContents,
@@ -71,7 +71,8 @@ export function useCommandSource({
   /* ⌘K acts on the main surface; a split pane's surface adds no commands. */
   const { inPane } = usePaneScope();
   const open = useCommandMenuWanted() && !inPane;
-  const groups = open ? tagWithApp(build(), app) : NO_GROUPS;
+  const built = open ? build() : NO_GROUPS;
+  const groups = useMemo(() => tagWithApp(built, app), [app, built]);
   const shownSearch = open ? search : undefined;
   useLayoutEffect(() => {
     if (inPane) {
