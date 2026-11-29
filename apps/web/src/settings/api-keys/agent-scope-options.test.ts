@@ -14,14 +14,18 @@ describe("scopeSummary", () => {
 
   test("read scopes name the areas they cover", () => {
     expect(scopeSummary(["mail:read", "search:read"])).toBe(
-      "Read only: mail, search"
+      "Read only: Mail, Search"
     );
   });
 
-  test("mixed scopes group levels by area", () => {
-    expect(scopeSummary(["mail:read", "mail:send", "chat:read"])).toBe(
-      "mail read/send, chat read"
+  test("mixed scopes name each area's level in words", () => {
+    expect(scopeSummary(["chat:read", "chat:write", "search:read"])).toBe(
+      "Chat write · Search read"
     );
+  });
+
+  test("no scopes reads as no access", () => {
+    expect(scopeSummary([])).toBe("No access");
   });
 });
 

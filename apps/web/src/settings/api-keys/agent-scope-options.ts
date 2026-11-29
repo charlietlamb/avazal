@@ -11,18 +11,25 @@ interface ScopeLevel {
 
 interface ScopeArea {
   readonly area: string;
-  readonly description: string;
   readonly label: string;
   readonly levels: readonly ScopeLevel[];
 }
 
 const NONE: ScopeLevel = { label: "None", scopes: [] };
 
+const readWrite = (
+  read: AgentScope,
+  write: AgentScope
+): readonly ScopeLevel[] => [
+  NONE,
+  { label: "Read", scopes: [read] },
+  { label: "Write", scopes: [read, write] },
+];
+
 export const SCOPE_AREAS: readonly ScopeArea[] = [
   {
     area: "mail",
     label: "Mail",
-    description: "Threads, drafts and labels",
     levels: [
       NONE,
       { label: "Read", scopes: ["mail:read"] },
@@ -33,47 +40,26 @@ export const SCOPE_AREAS: readonly ScopeArea[] = [
   {
     area: "chat",
     label: "Chat",
-    description: "Conversations and messages",
-    levels: [
-      NONE,
-      { label: "Read", scopes: ["chat:read"] },
-      { label: "Post", scopes: ["chat:read", "chat:write"] },
-    ],
+    levels: readWrite("chat:read", "chat:write"),
   },
   {
     area: "calendar",
     label: "Calendar",
-    description: "Calendars and events",
-    levels: [
-      NONE,
-      { label: "Read", scopes: ["calendar:read"] },
-      { label: "Respond", scopes: ["calendar:read", "calendar:write"] },
-    ],
+    levels: readWrite("calendar:read", "calendar:write"),
   },
   {
     area: "documents",
     label: "Documents",
-    description: "Docs and canvases",
-    levels: [
-      NONE,
-      { label: "Read", scopes: ["documents:read"] },
-      { label: "Edit", scopes: ["documents:read", "documents:write"] },
-    ],
+    levels: readWrite("documents:read", "documents:write"),
   },
   {
     area: "contacts",
     label: "Contacts",
-    description: "People and companies",
-    levels: [
-      NONE,
-      { label: "Read", scopes: ["contacts:read"] },
-      { label: "Edit", scopes: ["contacts:read", "contacts:write"] },
-    ],
+    levels: readWrite("contacts:read", "contacts:write"),
   },
   {
     area: "search",
     label: "Search",
-    description: "Search across everything",
     levels: [NONE, { label: "Read", scopes: ["search:read"] }],
   },
 ];
@@ -97,26 +83,22 @@ export const withLevel = (
 
 export const DEFAULT_SCOPES: readonly AgentScope[] = READ_SCOPES;
 
-const scopesByArea = (scopes: readonly AgentScope[]) => {
-  const areas = new Map<string, string[]>();
-  for (const scope of scopes) {
-    const [area = scope, level = ""] = scope.split(":");
-    areas.set(area, [...(areas.get(area) ?? []), level]);
-  }
-  return areas;
-};
-
 export const scopeSummary = (scopes: readonly AgentScope[]) => {
   if (scopes.length === AGENT_SCOPES.length) {
     return "Full access";
   }
-  const areas = scopesByArea(scopes);
-  if (scopes.every((scope) => scope.endsWith(":read"))) {
-    return `Read only: ${[...areas.keys()].join(", ")}`;
+  const granted = SCOPE_AREAS.map(
+    (area) => [area.label, levelOf(area, scopes).label] as const
+  ).filter(([, level]) => level !== NONE.label);
+  if (granted.length === 0) {
+    return "No access";
   }
-  return [...areas]
-    .map(([area, levels]) => `${area} ${levels.join("/")}`)
-    .join(", ");
+  if (granted.every(([, level]) => level === "Read")) {
+    return `Read only: ${granted.map(([area]) => area).join(", ")}`;
+  }
+  return granted
+    .map(([area, level]) => `${area} ${level.toLowerCase()}`)
+    .join(" · ");
 };
 
 export const mcpConfig = (origin: string, secret: string) =>
