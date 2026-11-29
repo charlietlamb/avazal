@@ -1,0 +1,79 @@
+import type { TaskRow } from "@avazal/chat/domain/tasks/task-changes";
+import type { Member } from "@avazal/schema/chat/chat";
+import { toExternalId } from "@avazal/schema/chat/ids";
+import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
+import { slackListUrl } from "@avazal/schema/refs/parsers/slack";
+import type { Task, TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
+import type { SharedReach } from "./shared-access";
+
+const FIELDS: readonly TaskField[] = [
+  {
+    id: "title",
+    name: "Item",
+    type: { _tag: "Text" },
+    role: "title",
+    editable: true,
+    system: false,
+  },
+  {
+    id: "done",
+    name: "Done",
+    type: { _tag: "Checkbox" },
+    role: "done",
+    editable: true,
+    system: false,
+  },
+  {
+    id: "assignee",
+    name: "Assignee",
+    type: { _tag: "Person", multi: true },
+    role: "assignee",
+    editable: true,
+    system: false,
+  },
+];
+
+const taskOf = (row: TaskRow): Task => ({
+  id: toExternalId(row.itemId),
+  values: {
+    title: { _tag: "Text", rich: plainRichText(row.title) },
+    done: { _tag: "Checkbox", checked: row.done },
+    assignee: {
+      _tag: "People",
+      ids: row.assigneeIds.map((id) => toExternalId(id)),
+    },
+  },
+  createdAt: null,
+  createdBy: row.creatorId === null ? null : toExternalId(row.creatorId),
+  updatedAt: row.updatedAt,
+  comments: row.commentCount,
+  position: null,
+  viewPositions: {},
+});
+
+export const syncedList = (
+  reach: SharedReach,
+  rows: readonly TaskRow[],
+  members: readonly Member[]
+): TaskSource => {
+  const url = slackListUrl(
+    reach.place.workspaceExternalId,
+    reach.place.fileId,
+    null
+  );
+  return {
+    ref: {
+      _tag: "SlackList",
+      conversationId: reach.host.id,
+      fileId: reach.place.fileId,
+    },
+    title: reach.place.title,
+    fields: FIELDS,
+    tasks: rows.map(taskOf),
+    members,
+    link: { appUrl: url, webUrl: url },
+    capabilities: { create: true, comments: "link" },
+    views: [],
+    defaultView: null,
+  };
+};

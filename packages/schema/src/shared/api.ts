@@ -46,6 +46,25 @@ export const SharedObject = Schema.Union(
 );
 export type SharedObject = typeof SharedObject.Type;
 
+export const SharedTarget = Schema.Union(
+  Schema.TaggedStruct("List", { fileId: ExternalId }),
+  Schema.TaggedStruct("Item", { fileId: ExternalId, itemId: ExternalId })
+);
+export type SharedTarget = typeof SharedTarget.Type;
+
+const SLACK_ID = "[A-Za-z0-9]+";
+const LIST_ID = new RegExp(`^lst_(${SLACK_ID})$`);
+const ITEM_ID = new RegExp(`^tsk_(${SLACK_ID})\\.(${SLACK_ID})$`);
+const decodeTarget = Schema.decodeUnknownOption(SharedTarget);
+
+export const sharedTarget = (id: string): Option.Option<SharedTarget> => {
+  const item = ITEM_ID.exec(id);
+  if (item !== null) {
+    return decodeTarget({ _tag: "Item", fileId: item[1], itemId: item[2] });
+  }
+  return decodeTarget({ _tag: "List", fileId: LIST_ID.exec(id)?.[1] });
+};
+
 export class SharedViewerMember extends Context.Tag(
   "@avazal/schema/SharedViewerMember"
 )<SharedViewerMember, Option.Option<Member>>() {}

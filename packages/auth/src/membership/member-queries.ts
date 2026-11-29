@@ -117,7 +117,7 @@ export const accessApproved = async (db: Reader, userId: string) => {
   return row !== undefined;
 };
 
-export const teamOrganizationId = async (db: Reader, userId: string) => {
+export const slackSignins = async (db: Reader, userId: string) => {
   const signins = await db
     .select({ idToken: account.idToken })
     .from(account)
@@ -127,9 +127,13 @@ export const teamOrganizationId = async (db: Reader, userId: string) => {
         eq(account.providerId, SLACK_SIGNIN_PROVIDER_ID)
       )
     );
-  const people = signins.flatMap(({ idToken }) =>
+  return signins.flatMap(({ idToken }) =>
     Option.toArray(slackSigninOf(idToken))
   );
+};
+
+export const teamOrganizationId = async (db: Reader, userId: string) => {
+  const people = await slackSignins(db, userId);
   if (people.length === 0) {
     return;
   }
