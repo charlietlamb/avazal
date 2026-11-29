@@ -16,5 +16,5 @@ export const PublicAssistantLive = HttpApiBuilder.group(
       .handle("start", ({ payload }) => trackingStart(payload))
       .handle("link", ({ payload }) => trackingLink(payload))
       .handle("send", ({ payload }) => trackingSend(payload))
-      .handle("update", () => settingsUpdate)
+      .handle("update", ({ payload }) => settingsUpdate(payload))
 );

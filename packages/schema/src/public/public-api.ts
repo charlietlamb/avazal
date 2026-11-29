@@ -1,6 +1,7 @@
 import { HttpApi, OpenApi } from "@effect/platform";
 import { withAgentSecurity } from "./agent-authentication";
 import { PublicAmbientApi } from "./ambient";
+import { PublicAsksApi } from "./asks";
 import { PublicAssistantApi } from "./assistant";
 import { PublicCalendarsApi, PublicEventsApi } from "./calendar";
 import {
@@ -37,6 +38,7 @@ export class PublicApi extends HttpApi.make("avazal")
   .add(PublicContactsApi)
   .add(PublicDocumentsApi)
   .add(PublicRunsApi)
+  .add(PublicAsksApi)
   .add(PublicAmbientApi)
   .add(PublicAssistantApi)
   .add(PublicTriggersApi)

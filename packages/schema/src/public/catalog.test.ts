@@ -28,6 +28,12 @@ describe("public catalog", () => {
     );
   });
 
+  test("BD-013 asks_decide answers a run's ask in the app", () => {
+    expect(
+      PUBLIC_OPERATIONS.find(({ name }) => name === "asks_decide")
+    ).toMatchObject({ path: "/v1/asks.decide", risk: "inApp" });
+  });
+
   test("the assistant reply send is tracking_send, apart from mail's drafts_send", () => {
     const names = PUBLIC_OPERATIONS.map(({ name }) => name);
     expect(names).toContain("tracking_send");
