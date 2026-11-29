@@ -37,6 +37,9 @@ export const DEFAULT_REACTION_SIGNALS: ReactionSignals = Schema.decodeSync(
   watching: signal("mag", "user"),
 });
 
+export const verbsDistinct = (triggers: ReactionTriggers) =>
+  new Set(Object.values(triggers)).size === Object.keys(triggers).length;
+
 export const reactionsDisjoint = (
   signals: ReactionSignals,
   triggers: ReactionTriggers

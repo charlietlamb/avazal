@@ -170,7 +170,7 @@ describe("fuzz: draft DM blocks", () => {
     }
   );
 
-  test.failing("UX-02: clipping the quoted draft never leaves half a surrogate pair", () => {
+  test("UX-02: clipping the quoted draft never leaves half a surrogate pair", () => {
     assertProperty(
       FastCheck.property(
         FastCheck.integer({ min: 2990, max: 3000 }),
@@ -193,7 +193,7 @@ describe("fuzz: draft DM blocks", () => {
     );
   });
 
-  test.failing("LK-18: draft text with <!channel> or a forged <https://evil|Approve> link reaches the DM as plain text", () => {
+  test("LK-18: draft text with <!channel> or a forged <https://evil|Approve> link reaches the DM as plain text", () => {
     assertProperty(
       FastCheck.property(
         draft,
@@ -219,7 +219,7 @@ describe("fuzz: draft DM blocks", () => {
     );
   });
 
-  test.failing("LK-18: a failure reason with <!channel> reaches the DM as plain text", () => {
+  test("LK-18: a failure reason with <!channel> reaches the DM as plain text", () => {
     assertProperty(
       FastCheck.property(draft, (input) => {
         const message = draftFailedDm(
@@ -233,7 +233,7 @@ describe("fuzz: draft DM blocks", () => {
     );
   });
 
-  test.failing("UX-01: a failure reason of any length still gives a schema-valid DM", () => {
+  test("UX-01: a failure reason of any length still gives a schema-valid DM", () => {
     assertProperty(
       FastCheck.property(draft, reason, (input, why) => {
         expect(Either.isRight(decodeMessage(draftFailedDm(input, why)))).toBe(
