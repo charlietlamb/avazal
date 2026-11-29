@@ -1,0 +1,70 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1795986718425,"monotonicTime":92283.218,"sdkLanguage":"javascript","title":"45-todo-message-picker.spec.ts:475 › revoked private access rejects cached selection and hides a warmed imported reference"}
+{"type":"before","callId":"gqmt@1035","startTime":92474.215,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces/chws_gtm96jxwr1270ya2yyy8/import","method":"PUT","jsonData":"{\"mode\":\"all\"}"}}
+{"type":"log","callId":"gqmt@1035","time":92477.873,"message":"→ PUT http://127.0.0.1:37569/v1/chat/workspaces/chws_gtm96jxwr1270ya2yyy8/import"}
+{"type":"log","callId":"gqmt@1035","time":92477.881,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"gqmt@1035","time":92477.883,"message":"  accept: */*"}
+{"type":"log","callId":"gqmt@1035","time":92477.885,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"gqmt@1035","time":92477.887,"message":"  content-type: application/json"}
+{"type":"log","callId":"gqmt@1035","time":92477.888,"message":"  content-length: 14"}
+{"type":"log","callId":"gqmt@1035","time":92477.889,"message":"  cookie: avazal.session_token=hlUH11UnbMAapiUsDE9qCtJxxnf02755.EI2HT8%2FRV%2BjsOf0tqDQ%2F9ANODTFwkJBU3S3cwfxjMh0%3D; avazal.session_token_multi-hluh11unbmaapiusde9qctjxxnf02755=hlUH11UnbMAapiUsDE9qCtJxxnf02755.EI2HT8%2FRV%2BjsOf0tqDQ%2F9ANODTFwkJBU3S3cwfxjMh0%3D"}
+{"type":"log","callId":"gqmt@1035","time":92550.16,"message":"← 204 No Content"}
+{"type":"log","callId":"gqmt@1035","time":92550.169,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"gqmt@1035","time":92550.171,"message":"  content-length: 0"}
+{"type":"log","callId":"gqmt@1035","time":92550.173,"message":"  date: Sun, 29 Nov 2026 21:11:57 GMT"}
+{"type":"log","callId":"gqmt@1035","time":92550.174,"message":"  server-timing: app;dur=52.5, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"gqmt@1035","time":92550.176,"message":"  x-trace-id: 9cacc0e8192e336240c671b36e377d55"}
+{"type":"log","callId":"gqmt@1035","time":92550.177,"message":"  connection: keep-alive"}
+{"type":"log","callId":"gqmt@1035","time":92550.179,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"gqmt@1035","endTime":92550.292,"result":{"response":{"url":"http://127.0.0.1:37569/v1/chat/workspaces/chws_gtm96jxwr1270ya2yyy8/import","status":204,"statusText":"No Content","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"0"},{"name":"date","value":"Sun, 29 Nov 2026 21:11:57 GMT"},{"name":"server-timing","value":"app;dur=52.5, slack;dur=0;desc=\"0 calls\""},{"name":"x-trace-id","value":"9cacc0e8192e336240c671b36e377d55"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":37569},"timing":{"startTime":1795986718618,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":0,"secureConnectionStart":-1,"connectEnd":1.978000000002794,"requestStart":1.978000000002794,"responseStart":72.52700000000186},"responseEndTiming":72.99499999999534,"fetchUid":"376a9b237b540a0f147af8118ae4bcb7"}}}
+{"type":"before","callId":"gqmt@1039","startTime":92551.669,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/sidebar?workspaceId=chws_gtm96jxwr1270ya2yyy8&scope=imported","method":"GET"}}
+{"type":"log","callId":"gqmt@1039","time":92552.366,"message":"→ GET http://127.0.0.1:37569/v1/chat/sidebar?workspaceId=chws_gtm96jxwr1270ya2yyy8&scope=imported"}
+{"type":"log","callId":"gqmt@1039","time":92552.373,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"gqmt@1039","time":92552.375,"message":"  accept: */*"}
+{"type":"log","callId":"gqmt@1039","time":92552.377,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"gqmt@1039","time":92552.378,"message":"  cookie: avazal.session_token=hlUH11UnbMAapiUsDE9qCtJxxnf02755.EI2HT8%2FRV%2BjsOf0tqDQ%2F9ANODTFwkJBU3S3cwfxjMh0%3D; avazal.session_token_multi-hluh11unbmaapiusde9qctjxxnf02755=hlUH11UnbMAapiUsDE9qCtJxxnf02755.EI2HT8%2FRV%2BjsOf0tqDQ%2F9ANODTFwkJBU3S3cwfxjMh0%3D"}
+{"type":"log","callId":"gqmt@1039","time":92594.577,"message":"← 200 OK"}
+{"type":"log","callId":"gqmt@1039","time":92594.585,"message":"  cache-control: private, no-cache"}
+{"type":"log","callId":"gqmt@1039","time":92594.587,"message":"  content-length: 3672"}
+{"type":"log","callId":"gqmt@1039","time":92594.588,"message":"  content-type: application/json"}
+{"type":"log","callId":"gqmt@1039","time":92594.589,"message":"  date: Sun, 29 Nov 2026 21:11:57 GMT"}
+{"type":"log","callId":"gqmt@1039","time":92594.591,"message":"  etag: W/\"2u0-1dgwnhnweaxi3\""}
+{"type":"log","callId":"gqmt@1039","time":92594.592,"message":"  server-timing: app;dur=36.2, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"gqmt@1039","time":92594.594,"message":"  vary: accept-encoding"}
+{"type":"log","callId":"gqmt@1039","time":92594.595,"message":"  x-trace-id: 1775c31e0a8eb1f97168c796c6c32e65"}
+{"type":"log","callId":"gqmt@1039","time":92594.597,"message":"  connection: keep-alive"}
+{"type":"log","callId":"gqmt@1039","time":92594.598,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"gqmt@1039","endTime":92594.702,"result":{"response":{"url":"http://127.0.0.1:37569/v1/chat/sidebar?workspaceId=chws_gtm96jxwr1270ya2yyy8&scope=imported","status":200,"statusText":"OK","headers":[{"name":"cache-control","value":"private, no-cache"},{"name":"content-length","value":"3672"},{"name":"content-type","value":"application/json"},{"name":"date","value":"Sun, 29 Nov 2026 21:11:57 GMT"},{"name":"etag","value":"W/\"2u0-1dgwnhnweaxi3\""},{"name":"server-timing","value":"app;dur=36.2, slack;dur=0;desc=\"0 calls\""},{"name":"vary","value":"accept-encoding"},{"name":"x-trace-id","value":"1775c31e0a8eb1f97168c796c6c32e65"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":37569},"timing":{"startTime":1795986718694,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":-1,"secureConnectionStart":-1,"connectEnd":-1,"requestStart":0.2699999999895226,"responseStart":41.828999999997905},"responseEndTiming":42.13999999999942,"fetchUid":"d04aa67d25ede24ef75c2573d4634611"}}}
+{"type":"before","callId":"gqmt@1044","startTime":92596.401,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/conversations/chcv_7g2psgj225a7p40q7687/messages","method":"GET"}}
+{"type":"log","callId":"gqmt@1044","time":92670.341,"message":"→ GET http://127.0.0.1:37569/v1/chat/conversations/chcv_7g2psgj225a7p40q7687/messages"}
+{"type":"log","callId":"gqmt@1044","time":92670.351,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"gqmt@1044","time":92670.353,"message":"  accept: */*"}
+{"type":"log","callId":"gqmt@1044","time":92670.354,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"gqmt@1044","time":92670.356,"message":"  cookie: avazal.session_token=hlUH11UnbMAapiUsDE9qCtJxxnf02755.EI2HT8%2FRV%2BjsOf0tqDQ%2F9ANODTFwkJBU3S3cwfxjMh0%3D; avazal.session_token_multi-hluh11unbmaapiusde9qctjxxnf02755=hlUH11UnbMAapiUsDE9qCtJxxnf02755.EI2HT8%2FRV%2BjsOf0tqDQ%2F9ANODTFwkJBU3S3cwfxjMh0%3D"}
+{"type":"log","callId":"gqmt@1044","time":92729.314,"message":"← 200 OK"}
+{"type":"log","callId":"gqmt@1044","time":92729.321,"message":"  cache-control: private, no-cache"}
+{"type":"log","callId":"gqmt@1044","time":92729.323,"message":"  content-length: 3140"}
+{"type":"log","callId":"gqmt@1044","time":92729.324,"message":"  content-type: application/json"}
+{"type":"log","callId":"gqmt@1044","time":92729.326,"message":"  date: Sun, 29 Nov 2026 21:11:58 GMT"}
+{"type":"log","callId":"gqmt@1044","time":92729.327,"message":"  etag: W/\"2f8-34ftvncij6typ\""}
+{"type":"log","callId":"gqmt@1044","time":92729.328,"message":"  server-timing: app;dur=35.5, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"gqmt@1044","time":92729.33,"message":"  vary: accept-encoding"}
+{"type":"log","callId":"gqmt@1044","time":92729.331,"message":"  x-trace-id: 59cb3df2ab6921954e14ac4a3a1ff9be"}
+{"type":"log","callId":"gqmt@1044","time":92729.333,"message":"  connection: keep-alive"}
+{"type":"log","callId":"gqmt@1044","time":92729.334,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"gqmt@1044","endTime":92730.045,"result":{"response":{"url":"http://127.0.0.1:37569/v1/chat/conversations/chcv_7g2psgj225a7p40q7687/messages","status":200,"statusText":"OK","headers":[{"name":"cache-control","value":"private, no-cache"},{"name":"content-length","value":"3140"},{"name":"content-type","value":"application/json"},{"name":"date","value":"Sun, 29 Nov 2026 21:11:58 GMT"},{"name":"etag","value":"W/\"2f8-34ftvncij6typ\""},{"name":"server-timing","value":"app;dur=35.5, slack;dur=0;desc=\"0 calls\""},{"name":"vary","value":"accept-encoding"},{"name":"x-trace-id","value":"59cb3df2ab6921954e14ac4a3a1ff9be"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":37569},"timing":{"startTime":1795986718812,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":-1,"secureConnectionStart":-1,"connectEnd":-1,"requestStart":0.2459999999991851,"responseStart":58.63999999999942},"responseEndTiming":58.786000000007334,"fetchUid":"1a19205b2ad28b8242155515a8891890"}}}
+{"type":"before","callId":"gqmt@1114","startTime":100514.579,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/conversations/chcv_4v9ncf3ftejxz4w82txv/lists/F0LIST000015","method":"GET"}}
+{"type":"log","callId":"gqmt@1114","time":100516.681,"message":"→ GET http://127.0.0.1:37569/v1/chat/conversations/chcv_4v9ncf3ftejxz4w82txv/lists/F0LIST000015"}
+{"type":"log","callId":"gqmt@1114","time":100516.689,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"gqmt@1114","time":100516.692,"message":"  accept: */*"}
+{"type":"log","callId":"gqmt@1114","time":100516.694,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"gqmt@1114","time":100516.696,"message":"  cookie: avazal.session_token=hlUH11UnbMAapiUsDE9qCtJxxnf02755.EI2HT8%2FRV%2BjsOf0tqDQ%2F9ANODTFwkJBU3S3cwfxjMh0%3D; avazal.session_token_multi-hluh11unbmaapiusde9qctjxxnf02755=hlUH11UnbMAapiUsDE9qCtJxxnf02755.EI2HT8%2FRV%2BjsOf0tqDQ%2F9ANODTFwkJBU3S3cwfxjMh0%3D; avazal.session_data=eyJzZXNzaW9uIjp7InNlc3Npb24iOnsiZXhwaXJlc0F0IjoiMjAyNi0xMi0wNlQyMToxMDozOC4wOTFaIiwidG9rZW4iOiJobFVIMTFVbmJNQWFwaVVzREU5cUN0Snh4bmYwMjc1NSIsImNyZWF0ZWRBdCI6IjIwMjYtMTEtMjlUMjE6MTA6MzguMDkxWiIsInVwZGF0ZWRBdCI6IjIwMjYtMTEtMjlUMjE6MTA6MzguMDkxWiIsImlwQWRkcmVzcyI6IiIsInVzZXJBZ2VudCI6Ik1vemlsbGEvNS4wIChXaW5kb3dzIE5UIDEwLjA7IFdpbjY0OyB4NjQpIEFwcGxlV2ViS2l0LzUzNy4zNiAoS0hUTUwsIGxpa2UgR2Vja28pIENocm9tZS8xNTYuMC44MDc4LjQgU2FmYXJpLzUzNy4zNiIsInVzZXJJZCI6InVzcl9manR3dHN5enBxNTYwYXZtN2Q4cCIsImFjdGl2ZU9yZ2FuaXphdGlvbklkIjoib3JnX3dnN3l3eTE0N215dDUzOHg2OGpuIiwiaWQiOiJaNm1EalBJb1puNWQ0ZFhGZkc2YmQ4WDNDUGZuUzFZNCJ9LCJ1c2VyIjp7Im5hbWUiOiJBbGljZSBBcmNoZXIiLCJlbWFpbCI6ImNoYXJsaWVAYXZhemFsLnRlc3QiLCJlbWFpbFZlcmlmaWVkIjp0cnVlLCJpbWFnZSI6Imh0dHBzOi8vYXZhdGFycy5zbGFjay1lZGdlLmNvbS9mYWtlL1UwQUxJQ0VfMTkyLnBuZyIsImNyZWF0ZWRBdCI6IjIwMjYtMTEtMjlUMjE6MTA6MTYuNzc2WiIsInVwZGF0ZWRBdCI6IjIwMjYtMTEtMjlUMjE6MTA6NDQuNTEwWiIsImlkIjoidXNyX2ZqdHd0c3l6cHE1NjBhdm03ZDhwIn0sInVwZGF0ZWRBdCI6MTc5NTk4NjcyMjAzMSwidmVyc2lvbiI6IjEifSwiZXhwaXJlc0F0IjoxNzk1OTg2NzgyMDMxLCJzaWduYXR1cmUiOiJHZjJsbEVPYTlEODVMR19KWUFCVUhSOVlFMFQ1b0gxSmoyYnJfV2RiRldZIn0"}
+{"type":"log","callId":"gqmt@1114","time":100533.505,"message":"← 200 OK"}
+{"type":"log","callId":"gqmt@1114","time":100533.513,"message":"  content-length: 5115"}
+{"type":"log","callId":"gqmt@1114","time":100533.516,"message":"  content-type: application/json"}
+{"type":"log","callId":"gqmt@1114","time":100533.518,"message":"  date: Sun, 29 Nov 2026 21:12:05 GMT"}
+{"type":"log","callId":"gqmt@1114","time":100533.52,"message":"  server-timing: app;dur=12.8, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"gqmt@1114","time":100533.522,"message":"  vary: accept-encoding"}
+{"type":"log","callId":"gqmt@1114","time":100533.523,"message":"  x-trace-id: a69cfb113c01beccaaa0573ef6a41e41"}
+{"type":"log","callId":"gqmt@1114","time":100533.525,"message":"  connection: keep-alive"}
+{"type":"log","callId":"gqmt@1114","time":100533.526,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"gqmt@1114","endTime":100533.596,"result":{"response":{"url":"http://127.0.0.1:37569/v1/chat/conversations/chcv_4v9ncf3ftejxz4w82txv/lists/F0LIST000015","status":200,"statusText":"OK","headers":[{"name":"content-length","value":"5115"},{"name":"content-type","value":"application/json"},{"name":"date","value":"Sun, 29 Nov 2026 21:12:05 GMT"},{"name":"server-timing","value":"app;dur=12.8, slack;dur=0;desc=\"0 calls\""},{"name":"vary","value":"accept-encoding"},{"name":"x-trace-id","value":"a69cfb113c01beccaaa0573ef6a41e41"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":37569},"timing":{"startTime":1795986726657,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":0,"secureConnectionStart":-1,"connectEnd":1.7160000000003492,"requestStart":1.7160000000003492,"responseStart":17.51799999999639},"responseEndTiming":17.676999999996042,"fetchUid":"ed5b5a8461100352238c2e8bd1ee6732"}}}
