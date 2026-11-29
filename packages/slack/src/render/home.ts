@@ -14,7 +14,7 @@ import type { Block, SlackOption } from "@avazal/schema/slack/blocks";
 import type { HomeView } from "@avazal/schema/slack/views";
 import { Array as Arr, type DateTime, Schema } from "effect";
 import { callValue, encodeIntent } from "./intents";
-import { clip, escaped, linked, linkUrl, markup, plain } from "./text";
+import { clip, escaped, linked, linkUrl, note, plain, section } from "./text";
 import { ageOf, clockOf, shortDateOf, unixOf } from "./times";
 
 export interface HomeLinks {
@@ -39,18 +39,6 @@ const header = (blockId: string, text: string): Block => ({
   type: "header",
   block_id: blockId,
   text: plain(text, 150),
-});
-
-const note = (blockId: string, text: string): Block => ({
-  type: "context",
-  block_id: blockId,
-  elements: [markup(text, 2000)],
-});
-
-const section = (blockId: string, text: string) => ({
-  type: "section" as const,
-  block_id: blockId,
-  text: markup(text, 3000),
 });
 
 const linkButton = (suffix: string, label: string, url: string) => ({

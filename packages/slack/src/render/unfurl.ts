@@ -12,22 +12,24 @@ import type {
   UnfurlSubject,
   UnfurlView,
 } from "@avazal/schema/slack/links";
-import { clip, escaped, linked, linkUrl, markup, plain } from "./text";
+import {
+  clip,
+  escaped,
+  linked,
+  linkUrl,
+  markup,
+  name,
+  note,
+  plain,
+} from "./text";
 import { isoDayLabel } from "./times";
 
-const NAME_MAX = 80;
 const TITLE_MAX = 200;
-
-const name = (value: string) => escaped(clip(value.trim(), NAME_MAX));
 
 const title = (value: string) =>
   escaped(clip(value.trim() || "Untitled", TITLE_MAX));
 
-const meta = (text: string): Block => ({
-  type: "context",
-  block_id: "unfurl-meta",
-  elements: [markup(text, 2000)],
-});
+const meta = (text: string) => note("unfurl-meta", text);
 
 const linkedTitle = (url: string | undefined, text: string): Block => ({
   type: "section",

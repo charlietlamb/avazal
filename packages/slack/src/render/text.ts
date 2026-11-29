@@ -1,3 +1,4 @@
+import type { Block } from "@avazal/schema/slack/blocks";
 import { Array as Arr } from "effect";
 
 const ELLIPSIS = "…";
@@ -71,4 +72,20 @@ export const plain = (value: string, max: number) => ({
 export const mrkdwn = (value: string, max: number) => ({
   type: "mrkdwn" as const,
   text: escapedClip(value.trim() === "" ? " " : value, max),
+});
+
+const NAME_MAX = 80;
+
+export const name = (value: string) => escapedClip(value.trim(), NAME_MAX);
+
+export const section = (blockId: string, text: string) => ({
+  type: "section" as const,
+  block_id: blockId,
+  text: markup(text, 3000),
+});
+
+export const note = (blockId: string, ...lines: readonly string[]): Block => ({
+  type: "context",
+  block_id: blockId,
+  elements: lines.map((line) => markup(line, 2000)),
 });

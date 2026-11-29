@@ -5,7 +5,11 @@ import { replaceTaskRows } from "@avazal/chat/repositories/tasks/task-rows";
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { chatEmoji } from "@avazal/db/schema";
+import {
+  chatConversationMember,
+  chatEmoji,
+  chatMember,
+} from "@avazal/db/schema";
 import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { it } from "@avazal/testing/effect-test";
@@ -310,6 +314,41 @@ it.live(ChatApiHarness, 180_000)("link unfurls", (it) => {
           expect(generic.text).not.toContain("private channel");
           expect(generic.text).not.toContain("uf07-launch");
         }
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a linked guest still in the Slack channels but on none of Avazal's rosters gets the generic card, though the posting channel's audience could see it",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspaceWithLists("uf08");
+        yield* Effect.promise(() =>
+          setup.db
+            .update(chatMember)
+            .set({ isGuest: true })
+            .where(
+              and(
+                eq(chatMember.workspaceId, setup.workspaceId),
+                eq(chatMember.externalId, setup.poster)
+              )
+            )
+        );
+        yield* Effect.promise(() =>
+          setup.db
+            .delete(chatConversationMember)
+            .where(
+              and(
+                eq(chatConversationMember.workspaceId, setup.workspaceId),
+                eq(chatConversationMember.memberExternalId, setup.poster)
+              )
+            )
+        );
+        const cards = yield* paste(setup, "Uf0UFURLB", [setup.list]);
+
+        const generic = card(cards, setup.list);
+        expect(generic.text).toContain("Shared from Avazal");
+        expect(generic.text).not.toContain("Launch todo");
+        expect(generic.text).not.toContain("uf08-team");
       }).pipe(Effect.scoped)
   );
 

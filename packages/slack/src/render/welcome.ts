@@ -1,16 +1,12 @@
 import type { Block } from "@avazal/schema/slack/blocks";
 import type { BotMessage } from "@avazal/schema/slack/messages";
-import { clip, escaped, markup, plain } from "./text";
+import { markup, name, plain } from "./text";
 
 export interface Welcome {
   readonly firstName: string | undefined;
   readonly homeUrl: string | undefined;
   readonly workspaceName: string;
 }
-
-const NAME_MAX = 80;
-
-const name = (value: string) => escaped(clip(value.trim(), NAME_MAX));
 
 const greetingOf = (welcome: Welcome) => {
   const first = welcome.firstName?.trim();
