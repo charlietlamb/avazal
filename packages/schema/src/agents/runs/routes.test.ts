@@ -7,8 +7,14 @@ import { harnessesWith, KEY_AGENT_NAMES, routeOf } from "./routes";
 
 describe("routes", () => {
   test("lists every vendor that takes an API key, without the scripted one", () => {
-    expect(harnessesWith("key")).toEqual(["capy", "cursor", "devin", "claude"]);
-    expect(KEY_AGENT_NAMES).toBe("Capy, Cursor, Devin or Claude Code");
+    expect(harnessesWith("key")).toEqual([
+      "capy",
+      "cursor",
+      "devin",
+      "claude",
+      "hoplite",
+    ]);
+    expect(KEY_AGENT_NAMES).toBe("Capy, Cursor, Devin, Claude Code or Hoplite");
   });
 
   test("a Slack thread mirrors only Claude and Codex", () => {

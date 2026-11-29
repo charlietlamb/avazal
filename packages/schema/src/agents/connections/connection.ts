@@ -30,6 +30,22 @@ export const ConnectInput = Schema.Union(
       Schema.maxLength(512)
     ),
     shared: Schema.Boolean,
+  }),
+  Schema.TaggedStruct("OAuthCallback", {
+    state: Schema.String,
+    code: Schema.Redacted(Schema.String),
   })
 );
 export type ConnectInput = typeof ConnectInput.Type;
+
+export const AuthorizeInput = Schema.Struct({
+  provider: Provider,
+  shared: Schema.Boolean,
+});
+export type AuthorizeInput = typeof AuthorizeInput.Type;
+
+export const OAuthCallbackParams = Schema.Struct({
+  state: Schema.String,
+  code: Schema.optional(Schema.String),
+  error: Schema.optional(Schema.String),
+});

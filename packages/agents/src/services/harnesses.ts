@@ -6,6 +6,7 @@ import { cursor } from "../harness/cursor/cursor";
 import { devin } from "../harness/devin/devin";
 import { fakeHarness } from "../harness/fake/fake";
 import type { Harness } from "../harness/harness";
+import { hoplite } from "../harness/hoplite/hoplite";
 
 export interface HarnessesShape {
   readonly get: (id: HarnessId) => Option.Option<Harness>;
@@ -33,6 +34,7 @@ export const HarnessesLive = Layer.effect(
         cursor,
         devin,
         claude,
+        hoplite,
         ...(scripted ? [fakeHarness()] : []),
       ])
     );
