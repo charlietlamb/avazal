@@ -10,6 +10,7 @@ import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { ChatJobs } from "../chat-jobs";
 import { ProviderAccess, type SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
+import { ReconcileStore } from "../reconcile/reconcile-store";
 import { SyncStore } from "../sync-store";
 import { BackfillStore } from "./backfill-store";
 
@@ -72,6 +73,25 @@ export const BackfillLive = Layer.effect(
     const chatStore = yield* ChatStore;
     const jobs = yield* ChatJobs;
     const members = yield* MemberResolve;
+    const reconcileStore = yield* ReconcileStore;
+
+    const refreshCursors = (conversationId: ConversationId) =>
+      Effect.flatMap(
+        reconcileStore.unreadAccounts(conversationId),
+        (accounts) =>
+          Effect.forEach(
+            accounts,
+            (accountId) =>
+              jobs
+                .enqueue({
+                  _tag: "ChatRefreshReads",
+                  accountId,
+                  conversationIds: [conversationId],
+                })
+                .pipe(Effect.ignoreLogged),
+            { discard: true }
+          )
+      );
 
     const step = (
       workspaceId: ChatWorkspaceId,
@@ -115,6 +135,12 @@ export const BackfillLive = Layer.effect(
           const fetched = page.value;
           yield* chatStore.apply(workspaceId, fetched.changes);
           yield* members.afterApply(workspaceId, fetched.changes);
+          if (
+            Option.isNone(before) &&
+            Number.isFinite(oldestSent(fetched.changes))
+          ) {
+            yield* refreshCursors(conversation.id);
+          }
           yield* backfills.record({
             conversation,
             next: fetched.next,
