@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./access/account-policy": "./src/access/account-policy.ts",
+    "./access/mail-thread-policy": "./src/access/mail-thread-policy.ts",
     "./adapters/mail-account-hooks": "./src/adapters/mail-account-hooks.ts",
     "./domain/account": "./src/domain/account.ts",
     "./domain/attachment": "./src/domain/attachment.ts",
@@ -68,6 +70,7 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@avazal/access": "workspace:*",
     "@avazal/auth": "workspace:*",
     "@avazal/config": "workspace:*",
     "@avazal/crypto": "workspace:*",

@@ -48,6 +48,7 @@ export const mailThread = pgTable(
       table.providerThreadId
     ),
     unique("mail_threads_id_account_key").on(table.id, table.accountId),
+    unique("mail_threads_id_org_key").on(table.id, table.organizationId),
     index("mail_threads_account_last_message_idx").on(
       table.accountId,
       table.lastMessageAt.desc()
