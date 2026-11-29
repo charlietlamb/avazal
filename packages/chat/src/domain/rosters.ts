@@ -9,7 +9,7 @@ export interface AuthorRow {
   readonly orgExternalId: string | null;
 }
 
-const MACHINE_KINDS: readonly string[] = ["bot", "app", "system"];
+export const MACHINE_KINDS: readonly string[] = ["bot", "app", "system"];
 
 export const authorKindOf = (row: AuthorRow): ChatAuthorKind => {
   if (

@@ -202,9 +202,9 @@ export const VerdictFactsLive = Layer.effect(
                 sender: row.authorExternalId ?? row.appExternalId ?? NOBODY,
                 facts: {
                   author: authorKindOf(row),
-                  direct:
-                    isDirectKind(row.kind) || mentioned.has(key) || inThread,
+                  direct: isDirectKind(row.kind) || mentioned.has(key),
                   shared: row.shared !== "none",
+                  thread: inThread,
                 },
               },
             ];

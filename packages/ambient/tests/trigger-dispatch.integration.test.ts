@@ -82,6 +82,7 @@ import {
   TriggerNoticesLive,
 } from "../src/services/trigger-notices";
 import { Triggers, TriggersLive } from "../src/services/triggers";
+import { label } from "./label-fixture";
 
 const SUPPORT = ConversationId.make("chcv_support");
 const CHANNEL_FACTS: TriggerFacts = {
@@ -540,6 +541,69 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
           expect(lookups.get(admin.organizationId) ?? []).toEqual([]);
           expect(yield* runsOf(target)).toEqual([]);
         }
+      })
+  );
+
+  it.effect(
+    "LG-02: a row stored before 0107 is read back as a message trigger and runs on a match",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("dsp-legacy");
+        yield* exec((db) =>
+          db
+            .update(trigger)
+            .set({
+              kind: sql`default`,
+              routes: sql`default`,
+              schedule: null,
+              nextRunAt: null,
+              leaseUntil: null,
+              agentKind: null,
+            })
+            .where(eq(trigger.id, target.id))
+        );
+        const labels = yield* AmbientLabels;
+        const candidates = yield* labels.candidates(
+          admin.organizationId,
+          CHANNEL_FACTS
+        );
+        expect(candidates.triggers).toEqual([
+          {
+            ...target,
+            when: {
+              _tag: "Message",
+              conditions: [
+                { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+              ],
+            },
+            routes: [{ _tag: "Thread", mode: "draft" }],
+          },
+        ]);
+        const labelled = (id: string, type: "bug" | "other") =>
+          labels.record({
+            organizationId: admin.organizationId,
+            label: label({
+              message: { source: "chat", conversationId: SUPPORT, id },
+              type,
+            }),
+            threadId: null,
+            about: [],
+            candidates,
+            facts: CHANNEL_FACTS,
+          });
+        const other = post("dsp-legacy-other");
+        expect(yield* labelled(other.id, "other")).toEqual([]);
+        expect(yield* runsOf(target)).toEqual([]);
+        const bug = post("dsp-legacy-bug");
+        const matched = yield* labelled(bug.id, "bug");
+        expect(matched.map(({ id }) => id)).toEqual([target.id]);
+        const [run, ...rest] = yield* runsOf(target);
+        expect(rest).toEqual([]);
+        expect(run).toMatchObject({
+          triggerId: target.id,
+          requesterUserId: admin.userId,
+          bound: false,
+        });
       })
   );
 

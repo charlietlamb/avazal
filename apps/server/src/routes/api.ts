@@ -53,6 +53,7 @@ import { MailEventsApiLive } from "./mail/events";
 import { ImagesApiLive } from "./mail/images";
 import { InboxApiLive } from "./mail/inbox";
 import { OutboxApiLive } from "./mail/outbox";
+import { OpenGraphApiLive } from "./open-graph";
 import { RefsApiLive } from "./refs";
 import { SchedulingApiLive } from "./scheduling";
 import { BillingApiLive } from "./settings/billing";
@@ -127,7 +128,8 @@ const GroupsLive = Layer.mergeAll(
   ChatWebhooksApiLive,
   GithubWebhooksApiLive,
   LinearWebhooksApiLive,
-  WebhooksApiLive
+  WebhooksApiLive,
+  OpenGraphApiLive
 );
 
 const ApiLive = Layer.mergeAll(

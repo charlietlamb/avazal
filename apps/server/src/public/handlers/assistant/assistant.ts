@@ -10,8 +10,8 @@ export const PublicAssistantLive = HttpApiBuilder.group(
   "assistant",
   (handlers) =>
     handlers
-      .handle("list", () => owedList)
-      .handle("mark", () => owedMark)
+      .handle("list", ({ payload }) => owedList(payload))
+      .handle("mark", ({ payload }) => owedMark(payload))
       .handle("claim", ({ payload }) => trackingClaim(payload))
       .handle("start", () => trackingStart)
       .handle("send", () => trackingSend)
