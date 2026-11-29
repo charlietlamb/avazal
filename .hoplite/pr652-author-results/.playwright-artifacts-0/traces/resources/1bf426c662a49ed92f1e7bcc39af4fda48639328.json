@@ -1,0 +1,1 @@
+{"values":{"Col0":{"_tag":"Text","rich":{"blocks":[{"_tag":"Section","inlines":[{"_tag":"Text","text":"Private reference revocation"}]}]}},"Col4":{"_tag":"Refs","refs":[{"kind":"message","url":"https://fake-workspace.slack.com/archives/C0SECRET/p1795986643328000","label":null}]}}}

@@ -1,0 +1,6 @@
+$ ultracite fix
+Checked 6220 files in 8s. No fixes applied.
+$ ultracite check
+Checked 6220 files in 4s. No fixes applied.
+$ turbo run typecheck typecheck:scripts --concurrency=4
+• turbo 2.9.16
