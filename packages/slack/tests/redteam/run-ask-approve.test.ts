@@ -28,7 +28,7 @@ const buttonCall = (actionId: string) => {
 };
 
 describe("red team BD-013: Approve on a run's ask decides the ask", () => {
-  test.failing("Approve calls asks_decide with the ask id, not the stored action", () => {
+  test("Approve calls asks_decide with the ask id, not the stored action", () => {
     expect(buttonCall("Call:approve")).toEqual({
       _tag: "Call",
       action: {
@@ -38,7 +38,7 @@ describe("red team BD-013: Approve on a run's ask decides the ask", () => {
     });
   });
 
-  test.failing("asks_decide is a catalog operation", () => {
+  test("asks_decide is a catalog operation", () => {
     expect(Option.isSome(operationNamed("asks_decide"))).toBe(true);
   });
 
