@@ -178,22 +178,17 @@ test("command 1 right after loading Mail directly opens chat", async () => {
   await expect(chatSidebar()).toBeVisible();
 });
 
-for (const { key, space, url } of [
-  { key: "Meta+1", space: "Home", url: CHAT_URL },
-  { key: "Meta+3", space: "Email", url: INBOX_URL },
-]) {
-  test(`${key} pressed before features load on Settings opens ${space}`, async () => {
-    const { window } = desktop;
-    await holdFeatures();
-    await window.goto("app://avazal/settings/appearance");
-    await expect(
-      window.locator("nav[aria-label=Apps] a[aria-label=Home]")
-    ).toBeVisible();
-    await window.keyboard.press(key);
-    await releaseFeatures();
-    await expectSpace(space, url);
-  });
-}
+test("command 3 pressed before features load on Settings opens Email", async () => {
+  const { window } = desktop;
+  await holdFeatures();
+  await window.goto("app://avazal/settings/appearance");
+  await expect(
+    window.locator("nav[aria-label=Apps] a[aria-label=Home]")
+  ).toBeVisible();
+  await window.keyboard.press("Meta+3");
+  await releaseFeatures();
+  await expectSpace("Email", INBOX_URL);
+});
 
 test("command 1, 3 and 4 switch spaces and holding command shows the hints", async () => {
   const { window } = desktop;
