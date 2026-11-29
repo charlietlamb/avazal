@@ -30,7 +30,9 @@ export const DescribeRateLimitLive = Layer.effect(
       Config.withDefault(30)
     );
     const budgets = yield* RateBudgets;
-    const interval = Duration.millis(Duration.toMillis(WINDOW) / limit);
+    const interval = Duration.millis(
+      Math.ceil(Duration.toMillis(WINDOW) / limit)
+    );
 
     const check = (member: Member) =>
       budgets.reserve(keyOf(member), interval, Duration.zero, limit).pipe(

@@ -4,6 +4,7 @@ import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import {
   Array as Arr,
+  ConfigProvider,
   Effect,
   Exit,
   Schema,
@@ -70,5 +71,23 @@ it.live(TestDatabase, 30_000)("describe rate limit", (it) => {
       expect(yield* Effect.exit(limit.check(member))).toEqual(Exit.void);
       expect(yield* Effect.exit(limit.check(member))).toEqual(rateLimited(2));
     }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  it.effect(
+    "DS-07: a limit that doesn't divide a minute rounds the interval up to whole milliseconds",
+    () =>
+      Effect.gen(function* () {
+        const limit = yield* limiter.pipe(
+          Effect.withConfigProvider(
+            ConfigProvider.fromMap(new Map([["TRIGGER_DESCRIBE_LIMIT", "7"]]))
+          )
+        );
+        const member = memberNamed("o_ds07_seven", "u_1");
+        const exits = yield* Effect.forEach(Arr.range(1, 7), () =>
+          Effect.exit(limit.check(member))
+        );
+        expect(exits.every(Exit.isSuccess)).toBe(true);
+        expect(yield* Effect.exit(limit.check(member))).toEqual(rateLimited(9));
+      })
   );
 });
