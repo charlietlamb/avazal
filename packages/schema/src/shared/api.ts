@@ -5,6 +5,8 @@ import {
   HttpApiMiddleware,
 } from "@effect/platform";
 import { Context, type Option, Schema } from "effect";
+import { RunState } from "../agents/runs/events";
+import { AgentRunId } from "../agents/runs/ids";
 import { ChatRejected } from "../chat/api/chat";
 import { ConversationKind } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
@@ -14,7 +16,7 @@ import { Task, TaskCreate, TaskSource, TaskValueUpdate } from "../tasks/tasks";
 export const SharedCard = Schema.Struct({
   state: Schema.Literal("sign_in", "denied", "request", "gone", "pending"),
   workspaceName: Schema.optional(Schema.String),
-  kind: Schema.optional(Schema.Literal("list", "item", "doc")),
+  kind: Schema.optional(Schema.Literal("list", "item", "run", "doc")),
   sharerName: Schema.optional(Schema.String),
   sharerSlackUrl: Schema.optional(Schema.String),
   source: Schema.optional(
@@ -79,6 +81,27 @@ export const SharedDoc = Schema.TaggedStruct("Doc", {
 });
 export type SharedDoc = typeof SharedDoc.Type;
 
+export const SharedRun = Schema.TaggedStruct("Run", {
+  viewer: SharedRole,
+  id: AgentRunId,
+  workspaceName: Schema.String,
+  title: Schema.String,
+  agentName: Schema.String,
+  runBy: Schema.String,
+  state: RunState,
+  startedAt: Schema.Date,
+  endedAt: Schema.NullOr(Schema.Date),
+  prompt: Schema.String,
+  steps: Schema.Array(
+    Schema.Struct({
+      label: Schema.String,
+      detail: Schema.optional(Schema.String),
+    })
+  ),
+  answer: Schema.Array(Schema.String),
+});
+export type SharedRun = typeof SharedRun.Type;
+
 export const SharedTarget = Schema.Union(
   Schema.TaggedStruct("List", { fileId: ExternalId }),
   Schema.TaggedStruct("Item", { fileId: ExternalId, itemId: ExternalId }),
@@ -131,7 +154,7 @@ export class SharedApi extends HttpApiGroup.make("shared")
     HttpApiEndpoint.get("resolve", "/v1/shared/:id")
       .setPath(ObjectPath)
       .setUrlParams(Schema.Struct({ link: Schema.optional(Schema.String) }))
-      .addSuccess(Schema.Union(SharedObject, SharedDoc, SharedCard))
+      .addSuccess(Schema.Union(SharedObject, SharedRun, SharedDoc, SharedCard))
   )
   .add(
     HttpApiEndpoint.get("events", "/v1/shared/:id/events")

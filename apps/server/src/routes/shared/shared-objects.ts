@@ -1,7 +1,11 @@
 import { Membership } from "@avazal/auth/membership/membership";
 import { ChatJobs } from "@avazal/chat-sync/services/chat-jobs";
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
-import { type ExternalId, toExternalId } from "@avazal/schema/chat/ids";
+import {
+  type ConversationId,
+  type ExternalId,
+  toExternalId,
+} from "@avazal/schema/chat/ids";
 import {
   Guest,
   OrganizationId,
@@ -13,6 +17,7 @@ import {
   type SharedDoc,
   type SharedObject,
   type SharedRole,
+  type SharedRun,
   type SharedTarget,
   type SharedVisitor,
   sharedTarget,
@@ -25,6 +30,7 @@ import type { CanvasSnapshot } from "../../repositories/canvas-snapshots";
 import {
   makeSharedPlaces,
   type SharedPlace,
+  type SlackSeat,
 } from "../../repositories/shared-places";
 import { docBlocks } from "./canvas-doc";
 import { CanvasSnapshots, CanvasSnapshotsLive } from "./canvas-snapshots";
@@ -34,12 +40,18 @@ import {
   type SharedReach,
   sharerSlackUrlOf,
 } from "./shared-access";
+import { makeSharedRuns, sharedRunId } from "./shared-runs";
 import { syncedList } from "./synced-list";
+
+export interface SharedWriter {
+  readonly conversationId: ConversationId;
+  readonly session: Session;
+}
 
 export interface SharedVisit {
   readonly reach: SharedReach;
   readonly role: SharedRole;
-  readonly writer: Option.Option<Session>;
+  readonly writer: Option.Option<SharedWriter>;
 }
 
 export interface SharedObjectsShape {
@@ -62,7 +74,7 @@ export interface SharedObjectsShape {
   ) => Effect.Effect<SharedVisit, HttpApiError.NotFound>;
 }
 
-type Resolution = SharedObject | SharedDoc | SharedCard;
+type Resolution = SharedObject | SharedRun | SharedDoc | SharedCard;
 
 interface SyncedTasks {
   readonly source: TaskSource;
@@ -151,6 +163,7 @@ export const SharedObjectsLive = Layer.effect(
   SharedObjects,
   Effect.gen(function* () {
     const places = yield* makeSharedPlaces;
+    const runs = yield* makeSharedRuns;
     const jobs = yield* ChatJobs;
     const membership = yield* Membership;
     const snapshots = yield* CanvasSnapshots;
@@ -188,9 +201,35 @@ export const SharedObjectsLive = Layer.effect(
             reach,
             role: MEMBER,
             writer: Option.exists(reach.seat, (seat) => seat.connected)
-              ? Option.some({ organizationId: home.organizationId, userId })
+              ? Option.some({
+                  conversationId: reach.host.id,
+                  session: { organizationId: home.organizationId, userId },
+                })
               : Option.none(),
           })),
+        })
+      );
+
+    const partnerWriter = (
+      userId: UserId,
+      reach: SharedReach,
+      seat: SlackSeat
+    ) =>
+      Effect.flatMap(
+        places.partnerRoute(userId, reach.place, reach.host, seat),
+        Option.match({
+          onNone: () => Effect.succeedNone,
+          onSome: (route) =>
+            Effect.map(
+              membership.lookup(
+                userId,
+                OrganizationId.make(route.organizationId)
+              ),
+              Option.as<SharedWriter>({
+                conversationId: route.conversationId,
+                session: { organizationId: route.organizationId, userId },
+              })
+            ),
         })
       );
 
@@ -217,17 +256,19 @@ export const SharedObjectsLive = Layer.effect(
               visit: Option.none(),
             }),
           onSome: ({ reach, seat }) =>
-            Effect.map(
+            Effect.zipWith(
               places.teamName(reach.place, seat),
-              (teamName): Standing => ({
+              partnerWriter(guest.userId, reach, seat),
+              (teamName, writer): Standing => ({
                 closed: "request",
                 place: reach.place,
                 visit: Option.some({
                   reach,
                   role: { _tag: "Guest", teamName },
-                  writer: Option.none(),
+                  writer,
                 }),
-              })
+              }),
+              { concurrent: true }
             ),
         });
       });
@@ -244,11 +285,19 @@ export const SharedObjectsLive = Layer.effect(
         });
       }
       const { userId } = visitor.session;
+      const guest = asGuest(Guest.make({ userId }), found);
       return Effect.flatMap(
         homeOf(userId, found),
         Option.match({
-          onNone: () => asGuest(Guest.make({ userId }), found),
-          onSome: (home) => asMember(userId, home),
+          onNone: () => guest,
+          onSome: (home) =>
+            Effect.flatMap(asMember(userId, home), (member) =>
+              Option.isSome(member.visit)
+                ? Effect.succeed(member)
+                : Effect.map(guest, (seated) =>
+                    Option.isSome(seated.visit) ? seated : member
+                  )
+            ),
         })
       );
     };
@@ -297,21 +346,23 @@ export const SharedObjectsLive = Layer.effect(
             )
       );
 
-    const liveCanvas = (writer: Session, reach: SharedReach) =>
-      surfaces.canvas(writer, reach.host.id, reach.place.fileId).pipe(
-        Effect.flatMap((canvas) =>
-          Effect.map(
-            Clock.currentTimeMillis,
-            (now): CanvasSnapshot => ({
-              html: canvas.html,
-              editedAt: canvas.editedAt,
-              editedBy: canvas.editedBy,
-              snapshotAt: new Date(now),
-            })
-          )
-        ),
-        Effect.option
-      );
+    const liveCanvas = (writer: SharedWriter, reach: SharedReach) =>
+      surfaces
+        .canvas(writer.session, writer.conversationId, reach.place.fileId)
+        .pipe(
+          Effect.flatMap((canvas) =>
+            Effect.map(
+              Clock.currentTimeMillis,
+              (now): CanvasSnapshot => ({
+                html: canvas.html,
+                editedAt: canvas.editedAt,
+                editedBy: canvas.editedBy,
+                snapshotAt: new Date(now),
+              })
+            )
+          ),
+          Effect.option
+        );
 
     const canvasOf = ({ reach, role, writer }: SharedVisit) =>
       Effect.flatMap(
@@ -319,7 +370,7 @@ export const SharedObjectsLive = Layer.effect(
           Option.filter(writer, () => role._tag === "Member"),
           {
             onNone: () => Effect.succeedNone,
-            onSome: (session) => liveCanvas(session, reach),
+            onSome: (found) => liveCanvas(found, reach),
           }
         ),
         Option.match({
@@ -390,13 +441,23 @@ export const SharedObjectsLive = Layer.effect(
         return objectOf(target, frame, title.value);
       });
 
-    const resolve: SharedObjectsShape["resolve"] = (visitor, id, link) =>
+    const resolveTarget = (
+      visitor: SharedVisitor,
+      id: string,
+      link: string | undefined
+    ) =>
       Option.match(sharedTarget(id), {
         onNone: (): Effect.Effect<Resolution> => Effect.succeed(GONE),
         onSome: (target): Effect.Effect<Resolution> =>
           target._tag === "Canvas"
             ? resolveCanvas(visitor, target, link)
             : resolveList(visitor, target),
+      });
+
+    const resolve: SharedObjectsShape["resolve"] = (visitor, id, link) =>
+      Option.match(sharedRunId(id), {
+        onNone: () => resolveTarget(visitor, id, link),
+        onSome: (run): Effect.Effect<Resolution> => runs.resolve(visitor, run),
       }).pipe(Effect.withSpan("SharedObjects.resolve"));
 
     const visit: SharedObjectsShape["visit"] = (visitor, fileId) =>

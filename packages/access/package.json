@@ -11,7 +11,8 @@
     "./grant-levels": "./src/grant-levels.ts",
     "./grants": "./src/grants.ts",
     "./link-token": "./src/link-token.ts",
-    "./policy": "./src/policy.ts"
+    "./policy": "./src/policy.ts",
+    "./repositories/grant-row": "./src/repositories/grant-row.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",

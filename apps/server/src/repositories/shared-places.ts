@@ -42,10 +42,12 @@ import {
   inArray,
   isNull,
   lte,
+  ne,
   or,
   type SQL,
   sql,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Array as Arr, Effect, Option, Schema } from "effect";
 
 export interface SharedHost {
@@ -77,6 +79,14 @@ export interface SlackSeat {
 type RosterSeat = Omit<SlackSeat, "guest">;
 
 export type SharedFileMode = Extract<FileMode, "list" | "canvas">;
+
+export interface PartnerRoute {
+  readonly conversationId: ConversationId;
+  readonly organizationId: string;
+}
+
+const hostConversation = alias(chatConversation, "host_conversation");
+const seatMember = alias(chatMember, "seat_member");
 
 const toKind = Schema.decodeUnknownSync(ConversationKind);
 const traced = tracedQuery("SharedPlaces");
@@ -504,6 +514,64 @@ export const makeSharedPlaces = Effect.gen(function* () {
       eq(chatOrg.isHome, false)
     );
 
+  const partnerRoute = (
+    userId: string,
+    place: SharedPlace,
+    host: SharedHost,
+    seat: SlackSeat
+  ) =>
+    traced("partnerRoute")(() =>
+      db
+        .select({
+          organizationId: chatWorkspace.organizationId,
+          conversationId: chatConversation.id,
+        })
+        .from(chatAccount)
+        .innerJoin(chatWorkspace, eq(chatWorkspace.id, chatAccount.workspaceId))
+        .innerJoin(
+          seatMember,
+          and(
+            eq(seatMember.workspaceId, place.workspaceId),
+            eq(seatMember.externalId, chatAccount.memberExternalId),
+            eq(seatMember.orgExternalId, chatWorkspace.externalId),
+            eq(seatMember.isGuest, false),
+            eq(seatMember.isDeleted, false)
+          )
+        )
+        .innerJoin(hostConversation, eq(hostConversation.id, host.id))
+        .innerJoin(
+          chatConversation,
+          and(
+            eq(chatConversation.workspaceId, chatWorkspace.id),
+            eq(chatConversation.externalId, hostConversation.externalId),
+            eq(chatConversation.isArchived, false)
+          )
+        )
+        .where(
+          and(
+            eq(chatAccount.userId, userId),
+            eq(chatAccount.status, "active"),
+            eq(chatAccount.memberExternalId, seat.memberExternalId),
+            eq(chatWorkspace.provider, "slack"),
+            eq(chatWorkspace.status, "live"),
+            ne(chatWorkspace.id, place.workspaceId),
+            ne(chatWorkspace.externalId, place.workspaceExternalId)
+          )
+        )
+        .orderBy(chatWorkspace.id)
+        .limit(1)
+    ).pipe(
+      Effect.map(([route]) =>
+        Option.map(
+          Option.fromNullable(route),
+          (found): PartnerRoute => ({
+            organizationId: found.organizationId,
+            conversationId: toConversationId(found.conversationId),
+          })
+        )
+      )
+    );
+
   const eventHead = (place: SharedPlace) =>
     traced("eventHead")(() =>
       db
@@ -576,6 +644,7 @@ export const makeSharedPlaces = Effect.gen(function* () {
     syncedRows,
     teamName,
     partnerTeamName,
+    partnerRoute,
     eventHead,
     fileChanged,
   };
