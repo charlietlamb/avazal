@@ -62,6 +62,7 @@
       "name": "@avazal/server",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/access": "workspace:*",
         "@avazal/agents": "workspace:*",
         "@avazal/ai": "workspace:*",
         "@avazal/ambient": "workspace:*",
