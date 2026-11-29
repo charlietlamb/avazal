@@ -8,16 +8,6 @@ chaosSuite("chaos-sync", ["partial-pages", "event-chaos", "storm"], {
       report: CHAOS_BUGS.ownMessageNoActions,
     },
     {
-      profile: "event-chaos",
-      journey: "react to a message",
-      report: CHAOS_BUGS.droppedEventsLate,
-    },
-    {
-      profile: "event-chaos",
-      journey: "search",
-      report: CHAOS_BUGS.droppedEventsLate,
-    },
-    {
       profile: "storm",
       journey: "edit a message",
       report: CHAOS_BUGS.sendStuckConfirming,
