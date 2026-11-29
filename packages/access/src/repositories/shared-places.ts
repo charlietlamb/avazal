@@ -390,16 +390,35 @@ export const makeSharedPlaces = Effect.gen(function* () {
       );
     }).pipe(Effect.withSpan("SharedPlaces.seats"));
 
+  const syncedAt = (place: SharedPlace) =>
+    traced("syncedAt")(() =>
+      db
+        .select({ tasksSyncedAt: chatFile.tasksSyncedAt })
+        .from(chatFile)
+        .where(
+          and(
+            eq(chatFile.workspaceId, place.workspaceId),
+            eq(chatFile.externalId, place.fileId)
+          )
+        )
+    ).pipe(Effect.map(([file]) => Option.fromNullable(file?.tasksSyncedAt)));
+
   const syncedRows = (place: SharedPlace) =>
     Effect.gen(function* () {
-      const rows = yield* loadTaskRows(
-        db,
-        sealed,
-        {
-          organizationId: place.organizationId,
-          workspaceId: place.workspaceId,
-        },
-        place.fileId
+      const [rows, synced] = yield* Effect.all(
+        [
+          loadTaskRows(
+            db,
+            sealed,
+            {
+              organizationId: place.organizationId,
+              workspaceId: place.workspaceId,
+            },
+            place.fileId
+          ),
+          syncedAt(place),
+        ],
+        { concurrency: "unbounded" }
       );
       const members = yield* loadMembers(
         db,
@@ -411,7 +430,7 @@ export const makeSharedPlaces = Effect.gen(function* () {
             : [...row.assigneeIds, row.creatorId]
         )
       );
-      return { rows, members };
+      return { rows, members, syncedAt: synced };
     }).pipe(Effect.withSpan("SharedPlaces.syncedRows"));
 
   return { places, itemTitle, seats, syncedRows };

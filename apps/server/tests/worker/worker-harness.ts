@@ -63,6 +63,7 @@ import { AiServicesLive } from "../../src/layers/ai";
 import {
   AmbientLive,
   withBrain,
+  withTriggerDispatch,
   withTriggerTry,
 } from "../../src/layers/ambient";
 import { BrainLanesLive } from "../../src/layers/brain-lanes";
@@ -245,49 +246,48 @@ const aiHarness = (outbox: typeof OutboxConfig.Service) =>
     )
   );
 
-const TestFeaturesLive = Layer.merge(BrainLanesLive, AssistantCallsNoop).pipe(
-  Layer.provideMerge(FeaturesLive),
-  Layer.provide(TestDocumentContentStore)
-);
+const domainHarness = <A, E, R>(
+  ai: Layer.Layer<A, E, R>,
+  sandbox: DevSandboxShape
+) =>
+  Layer.merge(BrainLanesLive, AssistantCallsNoop).pipe(
+    Layer.provideMerge(
+      FeaturesLive.pipe(
+        Layer.provide(TestDocumentContentStore),
+        Layer.provideMerge(ai),
+        Layer.provideMerge(AgentAccessLive),
+        Layer.provideMerge(AmbientLive),
+        Layer.provideMerge(AgentsLive),
+        Layer.provideMerge(MailProviderLive),
+        withRunControl,
+        withTriggerDispatch,
+        withTriggerTry,
+        withBrain,
+        Layer.provideMerge(Infrastructure),
+        Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
+      )
+    )
+  );
 
 export const servicesHarness = (
   sandbox: DevSandboxShape,
   outbox: typeof OutboxConfig.Service
-) =>
-  TestFeaturesLive.pipe(
-    Layer.provideMerge(aiHarness(outbox)),
-    Layer.provideMerge(AgentAccessLive),
-    Layer.provideMerge(AmbientLive),
-    Layer.provideMerge(AgentsLive),
-    Layer.provideMerge(MailProviderLive),
-    withRunControl,
-    withTriggerTry,
-    withBrain,
-    Layer.provideMerge(Infrastructure),
-    Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
-  );
+) => domainHarness(aiHarness(outbox), sandbox);
 
 export const classifyingWorkerHarness = (
   jevLayer: Layer.Layer<Jev>,
   sandbox: DevSandboxShape = { enabled: false }
 ) =>
   Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
-    Layer.provideMerge(TestFeaturesLive),
     Layer.provideMerge(
-      ContactReadyMessages.pipe(
-        Layer.provide(ReadyMessagesLive),
-        Layer.provideMerge(aiServices(jevLayer))
+      domainHarness(
+        ContactReadyMessages.pipe(
+          Layer.provide(ReadyMessagesLive),
+          Layer.provideMerge(aiServices(jevLayer))
+        ),
+        sandbox
       )
-    ),
-    Layer.provideMerge(AgentAccessLive),
-    Layer.provideMerge(AmbientLive),
-    Layer.provideMerge(AgentsLive),
-    Layer.provideMerge(MailProviderLive),
-    withRunControl,
-    withTriggerTry,
-    withBrain,
-    Layer.provideMerge(Infrastructure),
-    Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
+    )
   );
 
 export const ServicesHarness = servicesHarness(

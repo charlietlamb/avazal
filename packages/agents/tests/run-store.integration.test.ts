@@ -1,7 +1,9 @@
 import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
 import type { RunEvent, RunState } from "@avazal/schema/agents/runs/events";
 import { it } from "@avazal/testing/effect-test";
-import { Effect, Option } from "effect";
+import { sql } from "drizzle-orm";
+import { Effect, Exit, Option } from "effect";
 import { RunStore } from "../src/repositories/run-store";
 import { RunControl } from "../src/services/run-control";
 import {
@@ -15,6 +17,8 @@ import {
 
 const state = (next: RunState) =>
   ({ _tag: "StateChanged", state: next }) as const;
+
+const ROLLBACK_KEY = "rs-05-rollback";
 
 const delta = (text: string): RunEvent => ({
   _tag: "TextDelta",
@@ -157,6 +161,52 @@ it.live(AgentsTestLive)("run store", (it) => {
         )
       ).toHaveLength(1);
     })
+  );
+
+  it.effect(
+    "settles nothing when the append transaction rolls back (RS-05)",
+    () =>
+      Effect.gen(function* () {
+        const { alice } = yield* tenancy("store-rollback");
+        const store = yield* RunStore;
+        const db = yield* Database;
+        const run = yield* startedRun(alice);
+        const row = { id: run.id, organizationId: alice.organizationId };
+        yield* Effect.promise(() =>
+          db.execute(sql`
+          create or replace function refuse_rollback_event() returns trigger as $$
+          begin
+            if new.key = ${sql.raw(`'${ROLLBACK_KEY}'`)} then
+              raise exception 'refused';
+            end if;
+            return new;
+          end $$ language plpgsql`)
+        );
+        yield* Effect.promise(() =>
+          db.execute(sql`
+          create trigger refuse_rollback_event before insert on agent_run_events
+          for each row execute function refuse_rollback_event()`)
+        );
+        const appended = yield* store
+          .append(row, [{ event: state("needs_input"), key: ROLLBACK_KEY }])
+          .pipe(
+            Effect.exit,
+            Effect.ensuring(
+              Effect.promise(() =>
+                db.execute(
+                  sql`drop trigger refuse_rollback_event on agent_run_events`
+                )
+              )
+            )
+          );
+        expect(Exit.isFailure(appended)).toBe(true);
+        expect(
+          settledRuns.filter(({ run: found }) => found.id === run.id)
+        ).toEqual([]);
+        expect(
+          yield* store.events(alice.organizationId, run.id, 0)
+        ).toHaveLength(1);
+      })
   );
 
   it.effect("hides runs from other members and other orgs", () =>

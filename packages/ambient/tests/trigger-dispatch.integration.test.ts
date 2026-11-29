@@ -18,6 +18,9 @@ import {
   agentRun,
   ambientReceipt,
   chatAccount,
+  chatConversation,
+  chatConversationMember,
+  chatMember,
   chatWorkspace,
   member,
   trigger,
@@ -35,6 +38,7 @@ import {
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
+import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
@@ -82,6 +86,8 @@ import {
   TriggerNoticesLive,
 } from "../src/services/trigger-notices";
 import { Triggers, TriggersLive } from "../src/services/triggers";
+import { label } from "./label-fixture";
+import { StoredNoticesLive } from "./support/stored-notices";
 
 const SUPPORT = ConversationId.make("chcv_support");
 const CHANNEL_FACTS: TriggerFacts = {
@@ -267,6 +273,7 @@ const DispatchTestLive = Layer.mergeAll(
   Layer.provideMerge(TriggersLive),
   Layer.provideMerge(FakeBilling),
   Layer.provideMerge(TriggerNoticesLive),
+  Layer.provideMerge(StoredNoticesLive),
   Layer.provideMerge(ReceiptStoreLive),
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(RunControlLive),
@@ -419,6 +426,102 @@ const scheduled = (slug: string) =>
     return { admin, trigger: created };
   });
 
+interface Seat {
+  readonly guest?: boolean;
+  readonly id: string;
+}
+
+const seatIn = (owner: Member, id: ConversationId, seats: readonly Seat[]) =>
+  exec(async (db) => {
+    const at = new Date();
+    const workspaceId = `cws_${owner.organizationId}`;
+    await db
+      .insert(chatMember)
+      .values(
+        seats.map((seat) => ({
+          workspaceId,
+          externalId: seat.id,
+          organizationId: owner.organizationId,
+          kind: "person",
+          name: Buffer.from(seat.id),
+          fields: Buffer.from("[]"),
+          isGuest: seat.guest ?? false,
+          syncedAt: at,
+        }))
+      )
+      .onConflictDoNothing();
+    await db.insert(chatConversationMember).values(
+      seats.map((seat) => ({
+        conversationId: id,
+        memberExternalId: seat.id,
+        organizationId: owner.organizationId,
+        workspaceId,
+      }))
+    );
+  });
+
+const seedPlace = (
+  owner: Member,
+  id: ConversationId,
+  kind: ConversationKind,
+  shared: SharedState,
+  seats: readonly Seat[]
+) =>
+  Effect.zipRight(
+    exec((db) =>
+      db.insert(chatConversation).values({
+        id,
+        organizationId: owner.organizationId,
+        workspaceId: `cws_${owner.organizationId}`,
+        externalId: id,
+        kind,
+        shared,
+        properties: Buffer.from("{}"),
+        syncedAt: new Date(),
+      })
+    ),
+    seatIn(owner, id, seats)
+  );
+
+const routed = (slug: string) =>
+  Effect.gen(function* () {
+    const admin = yield* seedOrganization(slug);
+    yield* seedChatAccount(admin);
+    const key = yield* Effect.flatMap(HarnessKeys, (keys) =>
+      keys.connect(admin, { key: "fake_secret_value_123", shared: true })
+    );
+    const places = {
+      support: ConversationId.make(`chcv_${slug}_support`),
+      eng: ConversationId.make(`chcv_${slug}_eng`),
+    };
+    const team = [{ id: `U${slug}A` }, { id: `U${slug}B` }];
+    yield* seedPlace(admin, places.support, "channel", "external", [
+      ...team,
+      { id: `U${slug}G`, guest: true },
+    ]);
+    yield* seedPlace(admin, places.eng, "private", "none", team);
+    return { admin, key: key.id, places };
+  });
+
+const routedTrigger = (
+  admin: Member,
+  key: AgentCredentialId,
+  routes: Trigger["routes"]
+) =>
+  Effect.flatMap(Triggers, (triggers) =>
+    triggers.create(admin, {
+      name: "Support bugs",
+      scope: "team",
+      when: {
+        _tag: "Message",
+        conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+      },
+      agent: { _tag: "Connected", credentialId: key, targetId: "demo" },
+      prompt: "Find the cause and open a draft PR.",
+      routes,
+    })
+  );
+
 const due = (target: Trigger, slot: Date) =>
   Effect.flatMap(TriggerDispatch, (dispatch) =>
     dispatch.fire(target.id, { _tag: "Due", slot })
@@ -540,6 +643,69 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
           expect(lookups.get(admin.organizationId) ?? []).toEqual([]);
           expect(yield* runsOf(target)).toEqual([]);
         }
+      })
+  );
+
+  it.effect(
+    "LG-02: a row stored before 0107 is read back as a message trigger and runs on a match",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("dsp-legacy");
+        yield* exec((db) =>
+          db
+            .update(trigger)
+            .set({
+              kind: sql`default`,
+              routes: sql`default`,
+              schedule: null,
+              nextRunAt: null,
+              leaseUntil: null,
+              agentKind: null,
+            })
+            .where(eq(trigger.id, target.id))
+        );
+        const labels = yield* AmbientLabels;
+        const candidates = yield* labels.candidates(
+          admin.organizationId,
+          CHANNEL_FACTS
+        );
+        expect(candidates.triggers).toEqual([
+          {
+            ...target,
+            when: {
+              _tag: "Message",
+              conditions: [
+                { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+              ],
+            },
+            routes: [{ _tag: "Thread", mode: "draft" }],
+          },
+        ]);
+        const labelled = (id: string, type: "bug" | "other") =>
+          labels.record({
+            organizationId: admin.organizationId,
+            label: label({
+              message: { source: "chat", conversationId: SUPPORT, id },
+              type,
+            }),
+            threadId: null,
+            about: [],
+            candidates,
+            facts: CHANNEL_FACTS,
+          });
+        const other = post("dsp-legacy-other");
+        expect(yield* labelled(other.id, "other")).toEqual([]);
+        expect(yield* runsOf(target)).toEqual([]);
+        const bug = post("dsp-legacy-bug");
+        const matched = yield* labelled(bug.id, "bug");
+        expect(matched.map(({ id }) => id)).toEqual([target.id]);
+        const [run, ...rest] = yield* runsOf(target);
+        expect(rest).toEqual([]);
+        expect(run).toMatchObject({
+          triggerId: target.id,
+          requesterUserId: admin.userId,
+          bound: false,
+        });
       })
   );
 
@@ -950,6 +1116,112 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
           scheduleRunId(admin.organizationId, target.id, next),
         ]);
         expect(yield* pauseOf(target)).toBeNull();
+      })
+  );
+
+  it.effect(
+    "LK-01: a connected agent's run on a shared source may post only to the internal channel; the source stays a read",
+    () =>
+      Effect.gen(function* () {
+        const { admin, key, places } = yield* routed("lk01");
+        const target = yield* routedTrigger(admin, key, [
+          { _tag: "Thread", mode: "post" },
+          { _tag: "Channel", conversationId: places.eng, mode: "post" },
+        ]);
+        yield* match(target, post("lk01-1"), places.support);
+        const [run] = yield* runsOf(target);
+        expect(run).toMatchObject({
+          preapproved: ["messages_send"],
+          places: [{ conversationId: places.eng }],
+          reads: [places.support],
+        });
+      })
+  );
+
+  it.effect(
+    "LK-04: a run whose routes are all drafts pre-approves nothing and reads anywhere",
+    () =>
+      Effect.gen(function* () {
+        const { admin, key, places } = yield* routed("lk04");
+        const target = yield* routedTrigger(admin, key, [
+          { _tag: "Thread", mode: "draft" },
+        ]);
+        yield* match(target, post("lk04-1"), places.support);
+        const [run] = yield* runsOf(target);
+        expect(run).toMatchObject({ preapproved: [], places: [], reads: null });
+      })
+  );
+
+  it.effect(
+    "Try it drops every route, so its run pre-approves nothing and reads anywhere",
+    () =>
+      Effect.gen(function* () {
+        const { admin, key, places } = yield* routed("try");
+        const target = yield* routedTrigger(admin, key, [
+          { _tag: "Thread", mode: "post" },
+          { _tag: "Channel", conversationId: places.eng, mode: "post" },
+        ]);
+        expect(tagOf(yield* tryNow(admin, target))).toBe("Ran");
+        const [run] = yield* runsOf(target);
+        expect(run).toMatchObject({ preapproved: [], places: [], reads: null });
+      })
+  );
+
+  it.effect(
+    "LK-07: editing the trigger mid-run to add a post route leaves the running run's snapshot alone",
+    () =>
+      Effect.gen(function* () {
+        const { admin, key, places } = yield* routed("lk07");
+        const target = yield* routedTrigger(admin, key, [
+          { _tag: "Thread", mode: "draft" },
+        ]);
+        yield* match(target, post("lk07-1"), places.support);
+        yield* Effect.flatMap(Triggers, (triggers) =>
+          triggers.update(admin, target.id, {
+            name: target.name,
+            scope: target.scope,
+            when: target.when,
+            agent: { _tag: "Connected", credentialId: key, targetId: "demo" },
+            prompt: target.prompt,
+            routes: [
+              { _tag: "Channel", conversationId: places.eng, mode: "post" },
+            ],
+          })
+        );
+        expect((yield* stored(target)).trigger.routes).toEqual([
+          { _tag: "Channel", conversationId: places.eng, mode: "post" },
+        ]);
+        const [run] = yield* runsOf(target);
+        expect(run).toMatchObject({ preapproved: [], places: [], reads: null });
+      })
+  );
+
+  it.effect(
+    "LK-08: a guest who joins the destination after save turns the post into a draft at run start",
+    () =>
+      Effect.gen(function* () {
+        const { admin, key, places } = yield* routed("lk08");
+        const target = yield* routedTrigger(admin, key, [
+          { _tag: "Channel", conversationId: places.eng, mode: "post" },
+        ]);
+        yield* seatIn(admin, places.eng, [{ id: "Ulk08X", guest: true }]);
+        yield* match(target, post("lk08-1"), places.support);
+        const [run] = yield* runsOf(target);
+        expect(run).toMatchObject({ preapproved: [], places: [] });
+      })
+  );
+
+  it.effect(
+    "LK-17: a connected agent's post into a Slack Connect channel is never pre-approved",
+    () =>
+      Effect.gen(function* () {
+        const { admin, key, places } = yield* routed("lk17");
+        const target = yield* routedTrigger(admin, key, [
+          { _tag: "Channel", conversationId: places.support, mode: "post" },
+        ]);
+        yield* match(target, post("lk17-1"), places.eng);
+        const [run] = yield* runsOf(target);
+        expect(run).toMatchObject({ preapproved: [], places: [] });
       })
   );
 });

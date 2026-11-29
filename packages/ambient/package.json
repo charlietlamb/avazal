@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./domain/assistant/*": "./src/domain/assistant/*.ts",
     "./domain/links/decide": "./src/domain/links/decide.ts",
     "./domain/links/explicit": "./src/domain/links/explicit.ts",
     "./domain/triggers/facts": "./src/domain/triggers/facts.ts",

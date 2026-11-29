@@ -1,9 +1,11 @@
 import { expect } from "bun:test";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { Database } from "@avazal/db/client";
+import { Database, DatabaseLive } from "@avazal/db/client";
+import { DatabaseConfig } from "@avazal/db/config";
 import { trigger, user } from "@avazal/db/schema";
-import { type Envelope, JobQueue, JobQueueError } from "@avazal/jobs";
+import { type Envelope, JobQueueError } from "@avazal/jobs";
+import { dedupHash } from "@avazal/jobs/dedup-hash";
 import type {
   ScheduleWhen,
   Trigger,
@@ -27,12 +29,19 @@ import {
   Layer,
   Metric,
   Option,
+  Redacted,
   Schema,
   TestClock,
   TestContext,
 } from "effect";
-import { AmbientJob, FireTrigger } from "../src/domain/jobs";
+import {
+  AmbientJob,
+  ambientDedupOf,
+  ambientGroupOf,
+  FireTrigger,
+} from "../src/domain/jobs";
 import { sendAt, spreadSeconds } from "../src/domain/triggers/schedule";
+import { AmbientQueue } from "../src/ports/ambient-queue";
 import {
   type DueSlot,
   TriggerStore,
@@ -73,21 +82,37 @@ const FakeBilling = Layer.succeed(
   })
 );
 
+const encodeJob = Schema.encodeSync(Schema.parseJson(AmbientJob));
+
+const envelopeOf =
+  (at: number) =>
+  (job: AmbientJob): Envelope => {
+    const { id, delaySeconds } = ambientDedupOf(job, at, dedupHash);
+    return {
+      body: encodeJob(job),
+      groupId: ambientGroupOf(job),
+      deduplicationId: id,
+      ...(delaySeconds === undefined ? {} : { delaySeconds }),
+    };
+  };
+
 const FakeQueue = Layer.succeed(
-  JobQueue,
-  JobQueue.of({
-    consume: () => Effect.void,
-    send: () => Effect.void,
-    sendBatch: (envelopes) =>
+  AmbientQueue,
+  AmbientQueue.of({
+    enqueue: (jobs) =>
       queue.failing
         ? Effect.fail(new JobQueueError({ reason: "queue down", cause: null }))
         : Effect.flatMap(Clock.currentTimeMillis, (at) =>
             Effect.sync(() => {
-              batches.push({ at, envelopes: [...envelopes] });
+              batches.push({ at, envelopes: jobs.map(envelopeOf(at)) });
             })
           ),
   })
 );
+
+const BUDGET = ConfigProvider.fromMap(
+  new Map([["TRIGGER_TICK_BUDGET", "20 seconds"]])
+).pipe(ConfigProvider.orElse(ConfigProvider.fromEnv));
 
 const TickerTestLive = TriggerTickerLive.pipe(
   Layer.provideMerge(TriggerStoreLive),
@@ -95,11 +120,29 @@ const TickerTestLive = TriggerTickerLive.pipe(
   Layer.provideMerge(FakeBilling),
   Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
+  Layer.provide(Layer.setConfigProvider(BUDGET))
+);
+
+const RESCAN_PLAN = [
+  "enable_hashjoin",
+  "enable_mergejoin",
+  "enable_material",
+  "enable_hashagg",
+  "enable_sort",
+]
+  .map((setting) => `-c ${setting}=off`)
+  .join(" ");
+
+const RescanningStore = TriggerStoreLive.pipe(
+  Layer.provide(DatabaseLive),
   Layer.provide(
-    Layer.setConfigProvider(
-      ConfigProvider.fromMap(
-        new Map([["TRIGGER_TICK_BUDGET", "20 seconds"]])
-      ).pipe(ConfigProvider.orElse(ConfigProvider.fromEnv))
+    Layer.effect(
+      DatabaseConfig,
+      Effect.map(DatabaseConfig, (config) => {
+        const url = new URL(Redacted.value(config.url));
+        url.searchParams.set("options", RESCAN_PLAN);
+        return { ...config, url: Redacted.make(url.toString()) };
+      })
     )
   )
 );
@@ -210,19 +253,38 @@ const seedCopies = (seed: Trigger, copies: number) =>
     )
   );
 
-const tickWith = (store: typeof TriggerStore.Service) =>
-  settled(
-    TriggerTicker.pipe(
-      Effect.flatMap((ticker) => ticker.tick),
-      Effect.provide(
-        TriggerTickerLive.pipe(
-          Layer.provide(Layer.succeed(TriggerStore, store)),
-          Layer.provide(FakeQueue),
-          Layer.provide(FakeBilling)
-        )
+const tickOn = (store: typeof TriggerStore.Service) =>
+  TriggerTicker.pipe(
+    Effect.flatMap((ticker) => ticker.tick),
+    Effect.provide(
+      TriggerTickerLive.pipe(
+        Layer.provide(Layer.succeed(TriggerStore, store)),
+        Layer.provide(FakeQueue),
+        Layer.provide(FakeBilling)
       )
-    )
+    ),
+    Effect.withConfigProvider(BUDGET)
   );
+
+const tickWith = (store: typeof TriggerStore.Service) => settled(tickOn(store));
+
+const claimClock = (start: number, perClaim: Duration.Duration) => {
+  let claims = 0;
+  const millis = () => start + claims * Duration.toMillis(perClaim);
+  const nanos = () => BigInt(millis()) * 1_000_000n;
+  const clock: Clock.Clock = {
+    [Clock.ClockTypeId]: Clock.ClockTypeId,
+    unsafeCurrentTimeMillis: millis,
+    currentTimeMillis: Effect.sync(millis),
+    unsafeCurrentTimeNanos: nanos,
+    currentTimeNanos: Effect.sync(nanos),
+    sleep: () => Effect.void,
+  };
+  const claimed = Effect.sync(() => {
+    claims += 1;
+  });
+  return { clock, claimed };
+};
 
 const bucketsOf = (ids: readonly string[]) =>
   Object.values(Arr.groupBy(ids, (id) => `${spreadSeconds(id)}`)).reduce(
@@ -608,6 +670,31 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
   );
 
   it.effect(
+    "a claim leases at most its limit even when Postgres re-runs the due query per row",
+    () =>
+      withClock(
+        Effect.gen(function* () {
+          yield* clockAt(EIGHT_AM);
+          const member = yield* owner("tick-rescan");
+          yield* seedCopies(yield* create(member, "Digest 0"), 4999);
+          yield* exec((db) => db.execute(sql`analyze ${trigger}`));
+          yield* clockAt(MONDAY_NINE);
+          const sizes = yield* Effect.forEach(Arr.range(1, 5), () =>
+            Effect.map(claim(), (claimed) => claimed.length)
+          ).pipe(Effect.provide(RescanningStore));
+          const [leased] = yield* exec((db) =>
+            db
+              .select({ count: sql<number>`count(*)::int` })
+              .from(trigger)
+              .where(sql`${trigger.leaseUntil} is not null`)
+          );
+          expect(sizes).toEqual([100, 100, 100, 100, 100]);
+          expect(leased?.count).toBe(500);
+        })
+      )
+  );
+
+  it.effect(
     "SC-14: 5,000 rows due at 9:00 drain in 50 chunks, each fired once",
     () =>
       withClock(
@@ -673,13 +760,15 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
           const member = yield* owner("tick-budget");
           yield* seedCopies(yield* create(member, "Digest 0"), 4999);
           const store = yield* TriggerStore;
-          const slowTick = tickWith({
+          const { clock, claimed } = claimClock(
+            MONDAY_NINE,
+            Duration.seconds(1)
+          );
+          const slowTick = tickOn({
             ...store,
             claimDue: (limit) =>
-              store
-                .claimDue(limit)
-                .pipe(Effect.tap(() => TestClock.adjust(Duration.seconds(1)))),
-          });
+              store.claimDue(limit).pipe(Effect.zipLeft(claimed)),
+          }).pipe(Effect.withClock(clock));
           yield* clockAt(MONDAY_NINE);
           expect(yield* slowTick).toBe(2000);
           const skippedBefore = (yield* Metric.value(skippedSlots)).count;

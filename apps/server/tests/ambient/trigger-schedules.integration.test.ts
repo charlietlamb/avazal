@@ -1,11 +1,12 @@
 import { expect } from "bun:test";
+import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { TriggerStore } from "@avazal/ambient/repositories/trigger-store";
 import { Database } from "@avazal/db/client";
-import { trigger } from "@avazal/db/schema";
+import { agentRun, trigger } from "@avazal/db/schema";
 import { TRIGGERS_PATH } from "@avazal/schema/ambient/triggers/api";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Effect, Option } from "effect";
+import { Duration, Effect, Option, Schedule } from "effect";
 import { ApiHarness, apiClient } from "../api-client";
 import { authSession, signUpAndOpen } from "../worker/worker-harness";
 
@@ -46,7 +47,75 @@ const nextRunOf = (id: string) =>
     )
   ).pipe(Effect.map((rows) => rows[0]?.next?.toISOString()));
 
+const runsOf = (id: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.select().from(agentRun).where(eq(agentRun.triggerId, id))
+    )
+  );
+
+const pauseOf = (id: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .select({ reason: trigger.pausedReason })
+        .from(trigger)
+        .where(eq(trigger.id, id))
+    )
+  ).pipe(Effect.map((rows) => rows[0]?.reason ?? null));
+
 it.live(ApiHarness, 60_000)("trigger schedules", (it) => {
+  it.effect(
+    "a tick through the worker hands a due slot to dispatch once and moves the slot",
+    () =>
+      Effect.gen(function* () {
+        const { member } = yield* signedUp("cy@trigger-schedules.test");
+        const saved = yield* Effect.flatMap(TriggerStore, (store) =>
+          store.insert(member, {
+            name: "Morning digest",
+            scope: "personal",
+            when: {
+              _tag: "Schedule",
+              days: ["monday"],
+              at: "09:00",
+              reads: [],
+            },
+            agent: { _tag: "Avazal" },
+            prompt: "Summarise what I missed.",
+            routes: [],
+          })
+        );
+        const slot = new Date(
+          Date.now() - Duration.toMillis(Duration.minutes(1))
+        );
+        yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db
+              .update(trigger)
+              .set({ nextRunAt: slot })
+              .where(eq(trigger.id, saved.id))
+          )
+        );
+        const tick = Effect.flatMap(AmbientQueue, (queue) =>
+          queue.enqueue([{ _tag: "TriggerTick" }])
+        );
+        yield* tick;
+        const reason = yield* pauseOf(saved.id).pipe(
+          Effect.filterOrFail((paused) => paused !== null),
+          Effect.retry(
+            Schedule.spaced(Duration.millis(250)).pipe(
+              Schedule.upTo(Duration.seconds(20))
+            )
+          )
+        );
+        expect(reason).toBe("key_broken");
+        expect(Date.parse((yield* nextRunOf(saved.id)) ?? "")).toBeGreaterThan(
+          slot.getTime()
+        );
+        expect(yield* runsOf(saved.id)).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
   it.effect(
     "SC-25: a schedule with a Thread route is a 400 through the API and nothing is stored",
     () =>

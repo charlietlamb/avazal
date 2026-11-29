@@ -18,7 +18,9 @@ import { ChatJobs } from "../chat-jobs";
 import type { SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
 import { SyncStore, type SyncWorkspace } from "../sync-store";
+import { taskSnapshots } from "../tasks/task-snapshots";
 import { announcementsOf } from "./announcements";
+import { followUpJobs } from "./follow-up-jobs";
 import { ingestFollowUps } from "./ingest-follow-ups";
 import { ingestDecoder, ingestReceiver, type Received } from "./ingest-receive";
 
@@ -60,6 +62,7 @@ export const ChatIngestLive = Layer.effect(
     const store = yield* SyncStore;
     const chatStore = yield* ChatStore;
     const members = yield* MemberResolve;
+    const tasks = yield* taskSnapshots;
     const payloads = yield* ingestPayloads;
     const jobs = yield* ChatJobs;
     const decode = yield* ingestDecoder;
@@ -97,14 +100,13 @@ export const ChatIngestLive = Layer.effect(
         yield* fetchUnknown(workspace.value, changes, accounts);
         yield* chatStore.apply(workspaceId, changes, { live: true });
         yield* members.afterApply(workspaceId, changes);
+        yield* tasks.seen(workspaceId, changes);
         yield* announce(workspace.value, decoded.value);
-        if (followUps.length > 0) {
-          yield* jobs.enqueue({
-            _tag: "ChatFollowUps",
-            workspaceId,
-            followUps,
-          });
-        }
+        yield* Effect.forEach(
+          followUpJobs(workspaceId, followUps),
+          (job) => jobs.enqueue(job),
+          { discard: true }
+        );
       });
 
     const { receive, verify } = yield* ingestReceiver(process);

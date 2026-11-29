@@ -445,28 +445,31 @@ export const TriggerStoreLive = Layer.effect(
       limit: number
     ) {
       const at = yield* now;
-      const due = db
-        .select({ id: trigger.id })
-        .from(trigger)
-        .where(
-          and(
-            eq(trigger.kind, "schedule"),
-            eq(trigger.enabled, true),
-            lte(trigger.nextRunAt, at),
-            or(isNull(trigger.leaseUntil), lt(trigger.leaseUntil, at)),
-            or(isNull(trigger.pausedReason), lte(trigger.pausedUntil, at))
+      const due = db.$with("due").as(
+        db
+          .select({ id: trigger.id })
+          .from(trigger)
+          .where(
+            and(
+              eq(trigger.kind, "schedule"),
+              eq(trigger.enabled, true),
+              lte(trigger.nextRunAt, at),
+              or(isNull(trigger.leaseUntil), lt(trigger.leaseUntil, at)),
+              or(isNull(trigger.pausedReason), lte(trigger.pausedUntil, at))
+            )
           )
-        )
-        .orderBy(asc(trigger.nextRunAt))
-        .limit(limit)
-        .for("update", { skipLocked: true });
+          .orderBy(asc(trigger.nextRunAt))
+          .limit(limit)
+          .for("update", { skipLocked: true })
+      );
       const rows = yield* Effect.promise(() =>
         db
+          .with(due)
           .update(trigger)
           .set({
             leaseUntil: new Date(at.getTime() + Duration.toMillis(CLAIM_LEASE)),
           })
-          .where(inArray(trigger.id, due))
+          .where(inArray(trigger.id, db.select({ id: due.id }).from(due)))
           .returning({
             id: trigger.id,
             organizationId: trigger.organizationId,

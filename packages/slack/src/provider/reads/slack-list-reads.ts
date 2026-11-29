@@ -23,7 +23,6 @@ export const newListSchemas = (): ListSchemas =>
   Ref.unsafeMake<ReadonlyMap<string, readonly SlackListColumn[]>>(new Map());
 
 const ITEM_PAGE = 100;
-const ITEM_PAGES = 10;
 const SCHEMA_CAPACITY = 500;
 
 const NOT_A_LIST = new Rejected({ reason: "This file isn't a list" });
@@ -60,7 +59,6 @@ export const makeListReads = (
     archived: boolean
   ): Surface<readonly SlackListItem[]> =>
     itemPages(fileId, archived).pipe(
-      Stream.take(ITEM_PAGES),
       Stream.mapConcat((page) => page.items),
       Stream.runCollect,
       Effect.map(Chunk.toReadonlyArray)

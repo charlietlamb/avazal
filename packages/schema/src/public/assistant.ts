@@ -11,8 +11,13 @@ import {
   OwedMarkFields,
   untilIffSnoozed,
 } from "../assistant/owed";
-import { TrackingNotFound, TrackingView } from "../assistant/tracking";
+import {
+  TrackingLinkTarget,
+  TrackingNotFound,
+  TrackingView,
+} from "../assistant/tracking";
 import { DefaultAgent } from "../chat/messages/saved";
+import { FeatureOff } from "../workspace-features";
 import { AgentAuthentication } from "./agent-authentication";
 import { endpointOf, rpc, rpcList } from "./rpc";
 
@@ -33,6 +38,12 @@ export const TrackingStartInput = Schema.Struct({
   agent: DefaultAgent,
 });
 export type TrackingStartInput = typeof TrackingStartInput.Type;
+
+export const TrackingLinkInput = Schema.Struct({
+  ...ChatMessageRef.fields,
+  link: TrackingLinkTarget,
+});
+export type TrackingLinkInput = typeof TrackingLinkInput.Type;
 
 export const TrackingSendInput = Schema.Struct({
   draftId: Schema.NonEmptyTrimmedString,
@@ -113,6 +124,18 @@ export class PublicAssistantApi extends HttpApiGroup.make("assistant")
       .addError(AgentUnavailable)
   )
   .add(
+    rpc("tracking", "link", {
+      scope: "chat:write",
+      risk: "inApp",
+      summary: "Link an ask to an issue or pull request",
+      description:
+        "Attach a Linear issue or a GitHub pull request to a tracked ask, so it shows as shipped when the pull request merges or the issue closes.",
+    })
+      .setPayload(TrackingLinkInput)
+      .addSuccess(TrackingView)
+      .addError(TrackingNotFound)
+  )
+  .add(
     rpc("tracking", "send", {
       scope: "chat:write",
       risk: "outward",
@@ -137,4 +160,5 @@ export class PublicAssistantApi extends HttpApiGroup.make("assistant")
       .setPayload(SettingsUpdateInput)
       .addSuccess(Schema.Struct({}))
   )
+  .addError(FeatureOff)
   .middleware(AgentAuthentication) {}

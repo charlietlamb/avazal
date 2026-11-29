@@ -209,7 +209,7 @@ export const ChatRealtimeLive = Layer.effect(
               return viewer !== undefined && viewer.memberId !== memberId;
             })
           ),
-          Match.tag("AgentStatus", ({ conversationId }) =>
+          Match.tag("AgentStatus", "AmbientChanged", ({ conversationId }) =>
             traced("audience")(
               async () =>
                 (await viewerOf(db, session, conversationId)) !== undefined

@@ -103,6 +103,9 @@ export const NoticeSettings = Schema.transform(
 );
 export type NoticeSettings = typeof NoticeSettings.Type;
 
+export const slackDmOn = (settings: NoticeSettings, kind: NoticeKind) =>
+  hasNoticeChannel(kind, "slackDm") && settings[kind].slackDm;
+
 export const noticeSettingsWith = (
   settings: NoticeSettings,
   kind: NoticeKind,

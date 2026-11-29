@@ -9,7 +9,7 @@ export const AssistantApiLive = HttpApiBuilder.group(
   (handlers) =>
     handlers
       .handle("owed", ({ urlParams }) => listOwed(urlParams))
-      .handle("markOwed", ({ payload }) => markOwed(payload))
+      .handle("markOwed", ({ path, payload }) => markOwed(path, payload))
       .handle("claimOwed", ({ path }) => claimOwed(path))
-      .handle("tracking", () => listTracking)
+      .handle("tracking", ({ urlParams }) => listTracking(urlParams))
 );

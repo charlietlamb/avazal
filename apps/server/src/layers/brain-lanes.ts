@@ -9,12 +9,10 @@ import { BrainL6Live } from "./brain-l6";
 import { BrainL7Live } from "./brain-l7";
 
 export const BrainLanesLive = Layer.mergeAll(
-  BrainL0Live,
   BrainL1Live,
-  BrainL2Live,
   BrainL3Live,
   BrainL4Live,
   BrainL5Live,
   BrainL6Live,
   BrainL7Live
-);
+).pipe(Layer.provideMerge(BrainL0Live), Layer.provideMerge(BrainL2Live));

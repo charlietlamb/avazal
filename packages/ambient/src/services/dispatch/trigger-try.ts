@@ -108,6 +108,7 @@ export const TriggerTryLive = Layer.effect(
       const run = yield* runs
         .launch(trigger, owner, stored.ownerTimeZone, {
           draft: tryDraft(trigger, agent, { since, until: now }),
+          fire: { source: null },
           runId: yield* makeBrandedId(AgentRunId, "arun"),
           overlap: false,
         })

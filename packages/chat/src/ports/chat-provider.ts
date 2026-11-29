@@ -31,6 +31,7 @@ import type { TaskCommentThread } from "@avazal/schema/tasks/comments";
 import type {
   Task,
   TaskCreate,
+  TaskField,
   TaskFilesAttach,
   TaskValueUpdate,
 } from "@avazal/schema/tasks/tasks";
@@ -253,6 +254,7 @@ export interface ChatSession {
     fileId: ExternalId,
     itemId: ExternalId
   ) => Write<Pick<TaskThread, "conversationId" | "rootId">>;
+  readonly taskFields?: (fileId: ExternalId) => Write<readonly TaskField[]>;
   readonly tasks: (fileId: ExternalId) => Write<TaskContent>;
   readonly teamInfo: (teamId: ExternalId) => Read<ChangePage>;
   readonly unpin: (
