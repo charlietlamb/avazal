@@ -1,3 +1,11 @@
+import {
+  COMBINING_TEXT,
+  EMOJI_TEXT,
+  ESCAPE_TEXT,
+  MRKDWN_TEXT,
+  RTL_TEXT,
+  SLACK_CONTROL_TEXT,
+} from "@avazal/testing/property/strings";
 import type { Rng } from "./rng";
 
 const WORDS = [
@@ -15,28 +23,12 @@ const WORDS = [
   "tomorrow",
 ] as const;
 
-const UNICODE = [
-  "مرحبا بالعالم، هذا اختبار",
-  "שלום עולם זה מבחן",
-  "👨‍👩‍👧‍👦 👩🏽‍💻 🏳️‍🌈 🧑🏿‍🚀",
-  "Z̷̢̛̤a̸͓͝l̵̰̈́g̶̱͒o̴̺͝",
-  "日本語のテキストと中文字符",
-  "é ä ​‍⁠ zero widths",
-  "‮RTL override‬ back",
-  "🇬🇧🇺🇸🇯🇵 flags ✅❌",
-] as const;
+const UNICODE = [...RTL_TEXT, ...EMOJI_TEXT, ...COMBINING_TEXT] as const;
 
 const MALFORMED = [
-  "*bold _ital ~strike `code",
-  "```unclosed fence",
-  "<http://example.com|",
-  ">>> quote with *mixed _marks",
-  "<!here> <!channel> <#C0NOPE|>",
-  "&lt;tag&gt; &amp;amp; <b>html</b>",
-  "~~double~~ __under__ **star**",
-  "`a` ``b`` ```c```",
-  "* list\n- dash\n1. one\n\n> quote",
-  ":not_an_emoji: :+1::skin-tone-9:",
+  ...MRKDWN_TEXT,
+  ...SLACK_CONTROL_TEXT,
+  ...ESCAPE_TEXT,
 ] as const;
 
 const MENTIONS = [
