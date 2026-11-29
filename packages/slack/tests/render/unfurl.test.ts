@@ -5,7 +5,7 @@ import {
   Unfurls,
   UnfurlView,
 } from "@avazal/schema/slack/links";
-import { linkUrl } from "@avazal/slack/render/text";
+import { escaped, linkUrl } from "@avazal/slack/render/text";
 import { unfurlBlocks } from "@avazal/slack/render/unfurl";
 import { assertProperty } from "@avazal/testing/property/runs";
 import {
@@ -129,7 +129,7 @@ const COLOURED = /"(color|attachments)"/;
 
 const withoutOwnLink = (text: string, url: string) => {
   const href = linkUrl(url);
-  return href === undefined ? text : text.replace(`<${href}|`, "");
+  return href === undefined ? text : text.replace(`<${escaped(href)}|`, "");
 };
 
 describe("unfurlBlocks", () => {
@@ -174,6 +174,25 @@ describe("unfurlBlocks", () => {
     expect(
       textsOf(unfurlBlocks({ ...LIST, url: "javascript:alert(1)" }, "generic"))
     ).toEqual(["Avazal", "*Shared from Avazal*"]);
+  });
+
+  test("an ampersand in the url is escaped in the title link and kept raw on the button", () => {
+    const url = "https://avazal.com/o/lst_F07QK2M9X1?view=open&sort=due";
+    const blocks = unfurlBlocks({ ...LIST, url }, "full");
+    expect(textsOf(blocks)[1]).toBe(
+      "*<https://avazal.com/o/lst_F07QK2M9X1?view=open&amp;sort=due|Mintlify onboarding>*"
+    );
+    expect(
+      blocks.flatMap((block) =>
+        block.type === "actions"
+          ? block.elements.flatMap((element) =>
+              element.type === "button" && element.url !== undefined
+                ? [element.url]
+                : []
+            )
+          : []
+      )
+    ).toEqual([url]);
   });
 
   test("the private-source card names the sharer and workspace only", () => {

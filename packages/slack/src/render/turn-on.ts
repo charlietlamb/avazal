@@ -1,7 +1,15 @@
 import type { Block } from "@avazal/schema/slack/blocks";
 import type { BotMessage, TurnOnCard } from "@avazal/schema/slack/messages";
 import { callValue } from "./intents";
-import { clip, escaped, escapedClip, linkUrl, markup, plain } from "./text";
+import {
+  clip,
+  escaped,
+  escapedClip,
+  linked,
+  linkUrl,
+  markup,
+  plain,
+} from "./text";
 
 const NAME_MAX = 80;
 const SENTENCE_MAX = 2000;
@@ -9,7 +17,7 @@ const SENTENCE_MAX = 2000;
 const issueLink = ({ key, url }: NonNullable<TurnOnCard["issue"]>) => {
   const label = escaped(clip(key, NAME_MAX));
   const href = linkUrl(url);
-  return href === undefined ? label : `<${href}|${label}>`;
+  return href === undefined ? label : linked(href, label);
 };
 
 const issueOf = ({ issue }: TurnOnCard) =>

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { BotMessage, type TurnOnCard } from "@avazal/schema/slack/messages";
-import { linkUrl } from "@avazal/slack/render/text";
+import { escaped, linkUrl } from "@avazal/slack/render/text";
 import { renderTurnOn } from "@avazal/slack/render/turn-on";
 import { assertProperty } from "@avazal/testing/property/runs";
 import {
@@ -73,6 +73,19 @@ describe("renderTurnOn", () => {
     );
   });
 
+  test("an ampersand in the issue url is escaped inside its link", () => {
+    const [first] = renderTurnOn(
+      {
+        ...CARD,
+        issue: { key: "LIN-1", url: "https://linear.app/a/issue?x=1&y=2" },
+      },
+      LINKS
+    ).blocks;
+    expect(first?.type === "section" && first.text?.text).toBe(
+      "Avazal added a rule while working on <https://linear.app/a/issue?x=1&amp;y=2|LIN-1>. It stays off until you turn it on."
+    );
+  });
+
   test("agent, rule name, sentence, issue key and url never fire a mention or link", () =>
     assertProperty(
       FastCheck.property(
@@ -91,7 +104,7 @@ describe("renderTurnOn", () => {
             LINKS
           );
           const href = linkUrl(url);
-          const ownLink = href === undefined ? undefined : `<${href}|`;
+          const ownLink = href === undefined ? undefined : `<${escaped(href)}|`;
           return (
             isStrictMessage(message) &&
             [message.text, ...mrkdwnTexts(message)].every(

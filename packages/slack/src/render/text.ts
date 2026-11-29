@@ -43,6 +43,9 @@ export const linkUrl = (value: string) => {
   return protocol === "https:" && !LINK_BREAKERS.test(href) ? href : undefined;
 };
 
+export const linked = (href: string, label: string) =>
+  `<${escaped(href)}|${label}>`;
+
 export const markup = (value: string, max: number) => ({
   type: "mrkdwn" as const,
   text: clip(value, max),
