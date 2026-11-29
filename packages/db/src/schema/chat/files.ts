@@ -23,6 +23,7 @@ export const chatFile = pgTable(
     height: integer("height"),
     durationMs: integer("duration_ms"),
     access: text("access").notNull().default("ok"),
+    editedAt: instant("edited_at"),
     deletedAt: instant("deleted_at"),
     searchTerms: searchTerms(),
   },

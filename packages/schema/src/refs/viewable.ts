@@ -1,25 +1,31 @@
-import { Schema } from "effect";
+import { isObjectId } from "./object-id";
 import type { ObjectRef } from "./object-ref";
 import type { ObjectSummary, SummaryOf } from "./object-summary";
 
-export const ViewableKind = Schema.Literal("canvas", "todo");
-export type ViewableKind = typeof ViewableKind.Type;
+export type ViewableKind = "canvas" | "todo" | SummaryOf<"Artifact">["kind"];
 
-export const ViewableId = Schema.TemplateLiteral(
-  ViewableKind,
-  "_",
-  Schema.String
-);
-export type ViewableId = typeof ViewableId.Type;
+export type ViewableId = `${"canvas" | "todo" | "aart"}_${string}`;
 
-export type ViewableSummary = SummaryOf<"File"> | SummaryOf<"List">;
+export type ViewableSummary =
+  | SummaryOf<"File">
+  | SummaryOf<"List">
+  | SummaryOf<"Artifact">;
 
 const SEPARATOR = "_";
 const FILE = /^F[A-Z0-9]+$/;
 const RECORD = /^Rec[A-Z0-9]+$/;
+const ARTIFACT = /^aart_[a-z0-9]+$/;
+
+const artifactRef = (id: string): ObjectRef | null =>
+  ARTIFACT.test(id) && isObjectId(id)
+    ? { _tag: "Avazal", id, message: null, thread: null }
+    : null;
 
 export const viewableRef = (id: string): ObjectRef | null => {
   const [kind, fileId = "", item, ...rest] = id.split(SEPARATOR);
+  if (kind === "aart") {
+    return artifactRef(id);
+  }
   if (!FILE.test(fileId) || rest.length > 0) {
     return null;
   }
@@ -32,6 +38,9 @@ export const viewableRef = (id: string): ObjectRef | null => {
 };
 
 export const viewableIdOf = (summary: ObjectSummary): ViewableId | null => {
+  if (summary._tag === "Artifact") {
+    return summary.id;
+  }
   if (summary._tag === "File" && summary.kind === "canvas") {
     return `canvas${SEPARATOR}${summary.fileId}`;
   }
@@ -39,9 +48,6 @@ export const viewableIdOf = (summary: ObjectSummary): ViewableId | null => {
     ? `todo${SEPARATOR}${summary.fileId}${SEPARATOR}${summary.item}`
     : null;
 };
-
-export const viewableKindOf = (id: ViewableId): ViewableKind =>
-  id.slice(0, id.indexOf(SEPARATOR)) as ViewableKind;
 
 export const viewablePath = (workspace: string, id: string) =>
   `/${encodeURIComponent(workspace)}/v/${id}`;

@@ -1,4 +1,5 @@
 export * from "../agents/agent-threads";
+export * from "../agents/artifacts";
 export * from "../agents/asks";
 export * from "../agents/coding-agents";
 export * from "../agents/device-commands";

@@ -1,4 +1,5 @@
 import { RunStore } from "@avazal/agents/repositories/run-store";
+import { Artifacts } from "@avazal/agents/services/artifacts";
 import { Asks } from "@avazal/agents/services/asks";
 import { CurrentMember, type RunGrant } from "@avazal/schema/principal";
 import { OutsideRun } from "@avazal/schema/public/agent-authentication";
@@ -29,6 +30,7 @@ export const PublicRunsLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const store = yield* RunStore;
       const asks = yield* Asks;
+      const artifacts = yield* Artifacts;
       return handlers
         .handle("report", ({ payload }) =>
           currentRun.pipe(
@@ -42,6 +44,14 @@ export const PublicRunsLive = HttpApiBuilder.group(
             ),
             Effect.as({}),
             Effect.withSpan("PublicRuns.report")
+          )
+        )
+        .handle("artifact", ({ payload }) =>
+          currentRun.pipe(
+            Effect.flatMap((grant) => store.row(grant.runId)),
+            Effect.flatMap(Effect.orDie),
+            Effect.flatMap((run) => artifacts.save(run, payload)),
+            Effect.withSpan("PublicRuns.artifact")
           )
         )
         .handle("ask", ({ payload }) =>

@@ -3,12 +3,7 @@ import { ChatWorkspaceId, ExternalId } from "../chat/ids";
 import { refKey } from "./object-ref";
 import { parseRef } from "./parse-ref";
 import { slackFileUrl, slackListUrl } from "./parsers/slack";
-import {
-  viewableIdOf,
-  viewableKindOf,
-  viewablePath,
-  viewableRef,
-} from "./viewable";
+import { viewableIdOf, viewablePath, viewableRef } from "./viewable";
 
 const keyOf = (url: string) => {
   const ref = parseRef(url);
@@ -39,7 +34,12 @@ describe("viewable ids", () => {
     });
     expect(canvas).toBe("canvas_F0SPEC");
     expect(todo).toBe("todo_F0LIST_Rec0ONE");
-    expect(viewableKindOf("todo_F0LIST_Rec0ONE")).toBe("todo");
+    expect(viewableRef("aart_abc")).toEqual({
+      _tag: "Avazal",
+      id: "aart_abc",
+      message: null,
+      thread: null,
+    });
     expect(viewableRef("canvas_F0SPEC")).toEqual({
       _tag: "RemoteFile",
       provider: "slack",
@@ -77,6 +77,8 @@ describe("viewable ids", () => {
       "todo_F0LIST",
       "todo_F0LIST_Rec0ONE_x",
       "page_F0SPEC",
+      "aart_",
+      "aart",
     ]) {
       expect(viewableRef(id)).toBeNull();
     }

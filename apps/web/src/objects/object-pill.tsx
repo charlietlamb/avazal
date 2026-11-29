@@ -24,6 +24,7 @@ import { refQuery } from "@/objects/ref-queries";
 import { RunChip } from "@/objects/runs/run-chip";
 import { chatSearchOf } from "@/objects/use-open-object-link";
 import { useOpenObjectPane } from "@/objects/use-open-object-pane";
+import { useCardedLinks } from "@/viewables/viewable-card";
 import { ViewableLink } from "@/viewables/viewable-link";
 import { viewableOf } from "@/viewables/viewables";
 
@@ -73,8 +74,8 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
       <ViewableLink
         className={inlineRefClass()}
         data-object={summary._tag}
+        href={viewable.href}
         title={kind.label(summary)}
-        viewable={viewable}
       >
         {body}
       </ViewableLink>
@@ -167,6 +168,10 @@ export function ObjectPill({
   readonly url: string;
 }) {
   const query = useQuery(refQuery(url, objectRef));
+  const carded = useCardedLinks();
+  if (query.data && carded && viewableOf(query.data) !== null) {
+    return text && text !== url ? text : null;
+  }
   if (query.data) {
     return <ResolvedPill summary={query.data} />;
   }

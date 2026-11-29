@@ -1,4 +1,5 @@
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
+import { AppReplies } from "@avazal/chat-sync/services/surfaces/app-replies";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import {
@@ -34,6 +35,7 @@ export const ChatWebhooksApiLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const ingest = yield* ChatIngest;
+      const appReplies = yield* AppReplies;
 
       return handlers
         .handle("slackEvents", () =>
@@ -42,7 +44,10 @@ export const ChatWebhooksApiLive = HttpApiBuilder.group(
               .receive(SLACK_PROVIDER_ID, yield* ingestRequest, {
                 trusted: false,
               })
-              .pipe(Effect.catchTags(ingestFailures));
+              .pipe(
+                Effect.provideService(AppReplies, appReplies),
+                Effect.catchTags(ingestFailures)
+              );
             return Option.match(received.challenge, {
               onNone: () => ({}),
               onSome: (challenge) => ({ challenge }),
