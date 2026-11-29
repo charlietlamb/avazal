@@ -585,7 +585,9 @@ const pipelined = (
     let received = "";
     const socket = connect(Number(port), hostname, () => {
       socket.write(
-        `${head(first.path)}Content-Type: application/json\r\nContent-Length: ${Buffer.byteLength(first.body)}\r\n\r\n${first.body}`
+        first.body === ""
+          ? `${head(first.path)}\r\n`
+          : `${head(first.path)}Content-Type: application/json\r\nContent-Length: ${Buffer.byteLength(first.body)}\r\n\r\n${first.body}`
       );
       setTimeout(() => socket.write(`${head("/v1/triggers")}\r\n`), 300);
     });
@@ -608,13 +610,14 @@ test("proxy: a GET carrying a body never breaks the next request on its connecti
 }) => {
   test.fail(
     process.env.E2E_WEB_MODE !== "production",
-    "vite dev only: nitro's dev bridge (httpxy to the dev worker) desyncs after a GET body; the production build and proxy.ts keep the connection"
+    "vite dev only: nitro's dev bridge loses the next pipelined request after a GET body (400 or hang); the API answers both directly and the production build passes"
   );
   await page.goto("/");
   const cookie = (await page.context().cookies())
     .map(({ name, value }) => `${name}=${value}`)
     .join("; ");
   for (const body of [
+    "",
     JSON.stringify({ title: "x" }),
     JSON.stringify({ title: "y".repeat(2001) }),
   ]) {
