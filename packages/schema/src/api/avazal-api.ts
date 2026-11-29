@@ -1,4 +1,5 @@
 import { HttpApi } from "@effect/platform";
+import { AccessApi } from "../access/api";
 import { AccessRequestsApi } from "../access/requests";
 import { AgentKeysApi } from "../agents/agent-keys";
 import { AgentConnectionsApi } from "../agents/connections/connections-api";
@@ -74,6 +75,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AmbientApi)
   .add(AssistantApi)
   .add(AccessRequestsApi)
+  .add(AccessApi)
   .add(SharedApi)
   .add(SharedListsApi)
   .add(BillingApi)

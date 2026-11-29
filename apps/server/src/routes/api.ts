@@ -12,6 +12,7 @@ import { serverTiming } from "../http/server-timing";
 import { makeMcpHandler } from "../public/mcp/mcp-handler";
 import { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
+import { AccessApiLive } from "./access/access";
 import {
   AccessRequestsApiLive,
   PendingAuthenticationLive,
@@ -100,6 +101,7 @@ const GroupsLive = Layer.mergeAll(
   AmbientApiLive,
   AssistantApiLive,
   AccessRequestsApiLive,
+  AccessApiLive,
   SharedApiLive,
   SharedListsApiLive,
   BillingApiLive,
