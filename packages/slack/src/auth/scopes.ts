@@ -72,6 +72,7 @@ export const BOT_EVENTS = [
   "app_home_opened",
   "app_uninstalled",
   "link_shared",
+  "shared_channel_invite_accepted",
   "tokens_revoked",
 ] as const;
 
