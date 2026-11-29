@@ -77,11 +77,20 @@ Web chat fuzz (`22-chat-fuzz`, 40 steps per seed, bdda083 with #801): seeds 4–
 
 ## Defects
 
-Open P0 0 · P1 1 (BD-014, L1 + L2: a large Slack list never loads, and lists over 1,000 items are cut; #800 removes the cap and runs the red-team case as `test`) · P2 9 (BD-003, owner. BD-015 and BD-016, coordinator to assign: two mail e2e specs that also fail on `main`. BD-017, L2: `40-slack-agent-runs` expects the pre-#637 "Claude" name. BD-019, L2: the quarantined chat-surfaces integration file fails 5 cases on stale link and list shapes. BD-023, L6: ⌘1 or the Home tile before the chat sidebar loads goes to a bare `/chat`. BD-024, L6 to confirm: five desktop `06-chat` tests fail or flake on plain brain on Linux. BD-025, coordinator to assign: inbox thread warmup makes the image proxy fetch a hostile mail's stripped iframe URL, also on `main`. BD-026, L5: a todo created below the fold never paints, since #656 on `main`, fix in #814) · P3 3 (BD-022, L3: the drafts `claim_beside_gap` check misses colon, other-phrasing and non-English inclusion claims; non-blocking, from R2 on #798. BD-027, L3: the drafts two-clean-runs eval streak is still owed after #798. BD-028, L7: `54-hidden-app-tabs` stubs a two-key `/v1/features`, fixed in the follow-up) · fixed overnight 13 (BD-018 in #799, BD-020 in #801, BD-021 in #807, BD-013 in #794. BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-011, BD-012; BD-011 is still on `main`, which is left untouched); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
+Open P0 0 · P1 1 (BD-014, L1 + L2: a large Slack list never loads, and lists over 1,000 items are cut; #800 removes the cap and runs the red-team case as `test`) · P2 9 (BD-003, owner. BD-015 and BD-016, coordinator to assign: two mail e2e specs that also fail on `main`. BD-017, L2: `40-slack-agent-runs` expects the pre-#637 "Claude" name. BD-019, L2: the quarantined chat-surfaces integration file fails 5 cases on stale link and list shapes. BD-023, L6: ⌘1 or the Home tile before the chat sidebar loads goes to a bare `/chat`. BD-024, L6 to confirm: five desktop `06-chat` tests fail or flake on plain brain on Linux. BD-025, coordinator to assign: inbox thread warmup makes the image proxy fetch a hostile mail's stripped iframe URL, also on `main`. BD-026, L5: a todo created below the fold never paints, since #656 on `main`, fix in #814) · P3 4 (BD-022, L3: the drafts `claim_beside_gap` check misses colon, other-phrasing and non-English inclusion claims; non-blocking, from R2 on #798. BD-027, L3: the drafts two-clean-runs eval streak is still owed after #798. BD-028, L7: `54-hidden-app-tabs` stubs a two-key `/v1/features`, fixed in the follow-up. BD-029, L6: Triggers editor chips are smaller and lighter than board `2MR-2`) · fixed overnight 13 (BD-018 in #799, BD-020 in #801, BD-021 in #807, BD-013 in #794. BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-011, BD-012; BD-011 is still on `main`, which is left untouched); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
 
 ## Screenshots
 
-Not taken yet (§7, E3). Unverified surfaces: —
+The E3 full run on `brain` d8610335 captured 16 board shots (light and dark), compared with Paper file `01M8J2HGVJV68BAQQCHM2VS245` through `get_screenshot` and `get_jsx`. The Paper boards are light only, so the dark shots were checked against the file's `--color-dark-*` tokens.
+
+| Board | State | Result |
+|---|---|---|
+| `6HR-0` Triggers off | `triggers` switched off | Matches in light and dark. The org name is the test org's |
+| `6TK-0` Triggers empty | no rules | Table, tabs and empty copy match. The board's "Describe a rule" bar is W4 (`261-2`, `80-trigger-describe`, L6) and isn't built yet. The board's three starter rules contradict plan D2 ("no templates", TV A5), so the board is stale there, not the code |
+| `2MR-2` Trigger editor | name, scope, when, routes, route menu, schedule | Layout, copy and rows match. The chips are smaller and lighter (BD-029) |
+| gate | loading, error | No board to compare against; checked for token colours only |
+
+Not compared yet, because these runs didn't capture them: `146-2`/`3JW-2` (list and history with rows), `261-2` (Describe a rule, W4), `9Y-2`, `PW-2` and `8A8-0` (Slack and sharing surfaces, owned by the lanes running their specs).
 
 ## Incidents
 
