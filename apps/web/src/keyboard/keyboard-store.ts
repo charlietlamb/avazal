@@ -40,13 +40,12 @@ export const setRecordingKeys = (active: boolean) => recording.set(active);
 export const recordingKeys = () => recording.get();
 
 export function useSyncKeyboard() {
-  const { keybindings, singleKeyShortcuts } = useChatPreferences().preferences;
+  const { keybindings } = useChatPreferences().preferences;
   const { calendar, gmail, google } = useWorkspaceFeatures();
   useEffect(() => {
     keyboard.set({
       overrides: keybindings,
-      singleKeys: singleKeyShortcuts,
       spaces: spaceOrderOf({ calendar, gmail, google }),
     });
-  }, [keybindings, singleKeyShortcuts, calendar, gmail, google]);
+  }, [keybindings, calendar, gmail, google]);
 }
