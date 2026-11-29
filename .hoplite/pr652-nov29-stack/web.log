@@ -1,0 +1,30 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+8:48:35 PM [vite] (client) Re-optimizing dependencies because lockfile has changed
+
+  VITE v8.3.8  ready in 959 ms
+
+  ➜  Local:   http://127.0.0.1:35805/
+8:48:36 PM [vite] (client) [optimizer] scanning dependencies...
+8:49:31 PM [vite] (client) page reload src/lib/network/api.ts
+8:49:31 PM [vite] (ssr) page reload src/lib/network/api.ts
+8:49:31 PM [vite] (client) hmr update /src/styles/globals.css
+8:49:31 PM [vite] (ssr) hmr update /src/styles/globals.css
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }

@@ -1,0 +1,28 @@
+dev/e2e: 16 secrets
+
+Failed: it seems that's not allowed. We got: access denied (rid=sb9dv6lapuvghs6v4cd3sopqpk)
+
+
+See https://namespace.so/docs for more help.
+Agents: fetch https://namespace.so/docs/llms.txt. Look up the failing command under the CLI section.
+46 | if (!response.ok) {
+47 |   throw new Error(`Google ID token request failed with ${response.status}`);
+48 | }
+49 | const { id_token: idToken } = (await response.json()) as { id_token: string };
+50 | 
+51 | execFileSync(
+     ^
+error: Command failed: nsc auth exchange-oidc-token --token eyJhbGciOiJSUzI1NiIsImtpZCI6Ijk0M2EzYTVkN2Q5MTk2MjVhNDU0ZTQ4OWI3NWMyOWFkYWI1N2FjYmEiLCJ0eXAiOiJKV1QifQ.eyJhdWQiOiJmZWRlcmF0aW9uLm5hbWVzcGFjZWFwaXMuY29tIiwiYXpwIjoibmFtZXNwYWNlLWUyZUBhdmF6YWwtZTJlLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiZW1haWwiOiJuYW1lc3BhY2UtZTJlQGF2YXphbC1lMmUuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwiZXhwIjoxNzk1OTg4ODY5LCJpYXQiOjE3OTU5ODUyNjksImlzcyI6Imh0dHBzOi8vYWNjb3VudHMuZ29vZ2xlLmNvbSIsInN1YiI6IjExNTI4NzIzMTgwNzQ1Mjg3MTMxMCJ9.PWcaredEKcoGg35XoWs6vvcR6ttbL_DMeRctO5G3lRmq5klPYs_fCVHcWRae6pvotRlp3522KWqrh4m0PxDOlv6koh40I_u7gG4OnycZhVBhjfSLPfhg09xwDKpQUe3ZDxaEn4ba1d1E_alH59ZpveXxWNzF1soTJe59MkuUa0LuveyFG6C7W1K4-GVT6FrmWARwMcpBVNir3YnfJBcFiDl51fYjmgKqPb2dUq-uIM403LQWT1WXK46LTyr7SPFWb4N_k1z0mEfK5gq_3EYnzevBUAvmwF5Hnl2bxfdN0M9FIefe531rQQILGqslB8gT52aGqXmS80SQBZ3EcvbPxg --tenant_id tenant_g2908893sk1oe --duration 6h
+ signal: null,
+ status: 1,
+ output: [ null, null, null ],
+    pid: 1201,
+ stdout: null,
+ stderr: null,
+
+      at genericNodeError (node:child_process:998:13)
+      at checkExecSyncError (node:child_process:458:27)
+      at execFileSync (node:child_process:269:31)
+      at /tmp/hoplite/workspace/scripts/e2e/namespace-login.ts:51:1
+
+Bun v1.3.14 (Linux x64)
