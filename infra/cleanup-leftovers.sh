@@ -6,6 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/server.sh"
 
 ITEMS=(anpord ecs-log-group ecs-roles kms botcoin henry avazal-ci-key)
 IDLE_DAYS="${IDLE_DAYS:-90}"
+EXPIRE_BUCKETS="${EXPIRE_BUCKETS:-0}"
 BOTCOIN_USERS=(botcoin-backtest botcoin-backtester-ro botcoin-hisco-s3-writer botcoin-server-config)
 BOTCOIN_ROLE=botcoin-hisco-ec2-role
 BOTCOIN_BUCKETS=(botcoin-hisco-history botcoin-config)
@@ -19,19 +20,30 @@ lines() {
   tr '\t' '\n' | grep -v '^None$' | grep -v '^$' || true
 }
 
-cloudtrail_events() {
-  aws_ cloudtrail lookup-events --start-time "$(date -u -d "-${IDLE_DAYS} days" +%FT%TZ 2>/dev/null || date -u -v-"${IDLE_DAYS}"d +%FT%TZ)" \
-    --lookup-attributes "AttributeKey=$1,AttributeValue=$2" --max-items 200 --output json \
-    | jq -r '.Events[]? | [.EventTime, .EventName] | @tsv'
+since() {
+  date -u -d "-${IDLE_DAYS} days" "+$1" 2>/dev/null || date -u -v-"${IDLE_DAYS}"d "+$1"
 }
 
-activity() {
-  local events
-  events="$(cloudtrail_events "$1" "$2")"
+cloudtrail_events() {
+  local region
+  for region in "$REGION" us-east-1; do
+    aws --region "$region" cloudtrail lookup-events --start-time "$(since %FT%TZ)" \
+      --lookup-attributes "AttributeKey=$1,AttributeValue=$2" --max-items 200 --output json \
+      | jq -r '.Events[]? | [.EventTime, .EventName] | @tsv' || printf 'unreadable\t%s\n' "$region"
+  done | sort -r
+}
+
+idle() {
+  local label="$1" events
+  events="$(cloudtrail_events "$2" "$3")"
   if [ -z "$events" ]; then
-    echo "no CloudTrail events in ${IDLE_DAYS} days"
+    say "$label: no CloudTrail events in ${IDLE_DAYS} days ($REGION, us-east-1)"
+  elif grep -q '^unreadable' <<<"$events"; then
+    say "$label: cannot read CloudTrail; keeping it"
+    return 1
   else
-    echo "$(wc -l <<<"$events" | tr -d ' ') recent CloudTrail events, newest $(sort -r <<<"$events" | head -1 | tr '\t' ' ')"
+    say "$label: $(wc -l <<<"$events" | tr -d ' ') CloudTrail events in ${IDLE_DAYS} days, newest $(head -1 <<<"$events" | tr '\t' ' '); keeping it"
+    return 1
   fi
 }
 
@@ -50,11 +62,18 @@ retire_role() {
   change iam delete-role --role-name "$role" >/dev/null
 }
 
-retire_user() {
+disable_user() {
   local user="$1" item
+  for item in $(aws_ iam list-access-keys --user-name "$user" --query "AccessKeyMetadata[?Status=='Active'].AccessKeyId" --output text | lines); do
+    change iam update-access-key --user-name "$user" --access-key-id "$item" --status Inactive >/dev/null
+  done
   if aws_ iam get-login-profile --user-name "$user" >/dev/null 2>&1; then
     change iam delete-login-profile --user-name "$user" >/dev/null
   fi
+}
+
+delete_user() {
+  local user="$1" item
   for item in $(aws_ iam list-access-keys --user-name "$user" --query 'AccessKeyMetadata[].AccessKeyId' --output text | lines); do
     change iam delete-access-key --user-name "$user" --access-key-id "$item" >/dev/null
   done
@@ -83,12 +102,30 @@ retire_user() {
   change iam delete-user --user-name "$user" >/dev/null
 }
 
+retire_user() {
+  local user="$1" active login
+  active="$(aws_ iam list-access-keys --user-name "$user" --query "length(AccessKeyMetadata[?Status=='Active'])" --output text)"
+  login="$(aws_ iam get-login-profile --user-name "$user" >/dev/null 2>&1 && echo yes || echo no)"
+  if [ "$active" != 0 ] || [ "$login" = yes ]; then
+    say "user $user: $active active keys, console login $login; deactivating keys and removing the login, rerun in a week to delete the user"
+    disable_user "$user"
+  else
+    say "user $user: no active key or console login; deleting it"
+    delete_user "$user"
+  fi
+}
+
 user_exists() {
   aws_ iam get-user --user-name "$1" >/dev/null 2>&1 || aws_ iam list-access-keys --user-name "$1" >/dev/null 2>&1
 }
 
 clean_anpord() {
-  local group config
+  local group config services
+  services="$(aws_ apprunner list-services --query "length(ServiceSummaryList[?ServiceName=='anpord-server'])" --output text)"
+  if [ "$services" != 0 ]; then
+    say "App Runner service anpord-server still exists; keeping its logs and scaling configuration"
+    return
+  fi
   for group in $(aws_ logs describe-log-groups --log-group-name-prefix /aws/apprunner/anpord-server/ \
     --query 'logGroups[].logGroupName' --output text | lines); do
     say "log group $group: $(aws_ logs describe-log-groups --log-group-name-prefix "$group" \
@@ -119,35 +156,37 @@ clean_ecs_log_group() {
 }
 
 clean_ecs_roles() {
-  local role arn key_policy instance_role
-  instance_role="$(aws_ apprunner describe-service --service-arn "$(aws_ apprunner list-services \
+  local role arn key_policy service_roles
+  service_roles="$(aws_ apprunner describe-service --service-arn "$(aws_ apprunner list-services \
     --query "ServiceSummaryList[?ServiceName=='$APP'].ServiceArn | [0]" --output text)" \
-    --query Service.InstanceConfiguration.InstanceRoleArn --output text)"
-  key_policy="$(aws_ kms get-key-policy --key-id "$DATA_KEY_ALIAS" --policy-name default --query Policy --output text 2>/dev/null || echo unreadable)"
+    --query 'Service.[InstanceConfiguration.InstanceRoleArn, SourceConfiguration.AuthenticationConfiguration.AccessRoleArn]' \
+    --output text 2>/dev/null || echo unreadable)"
+  key_policy="$(aws_ kms get-key-policy --key-id "$(aws_ kms describe-key --key-id "$DATA_KEY_ALIAS" --query KeyMetadata.KeyId \
+    --output text 2>/dev/null || echo missing)" --policy-name default --query Policy --output text 2>/dev/null || echo unreadable)"
   for role in "${APP}-execution" "${APP}-task"; do
     arn="$(aws_ iam list-roles --query "Roles[?RoleName=='$role'].Arn | [0]" --output text)"
     if [ "$arn" = None ]; then
       note "role $role already gone"
-    elif [ "$arn" = "$instance_role" ]; then
-      say "role $role is the App Runner instance role; keeping it"
-    elif [ "$key_policy" = unreadable ] && [ "$DRY_RUN" != 1 ]; then
+    elif [ "$service_roles" = unreadable ] || [[ "$service_roles" == *"$arn"* ]]; then
+      say "role $role is (or may be) a role of the $APP App Runner service; keeping it"
+    elif [ "$key_policy" = unreadable ]; then
       say "cannot read the $DATA_KEY_ALIAS key policy; keeping $role"
     elif [[ "$key_policy" == *"$arn"* ]]; then
-      say "role $role is named in the $DATA_KEY_ALIAS key policy; rerun infra/server.sh first, then this"
-    else
-      say "role $role: last used $(aws_ iam get-role --role-name "$role" --query 'Role.RoleLastUsed.LastUsedDate' \
-        --output text 2>/dev/null || echo unknown), $(activity ResourceName "$arn")"
+      say "role $role is named in the $DATA_KEY_ALIAS key policy; run infra/server.sh first, then this"
+    elif idle "role $role" ResourceName "$arn"; then
       retire_role "$role"
     fi
   done
 }
 
-key_referenced() {
-  local arn="$1" bucket
+key_references() {
+  local arn="$1" bucket encryption
   aws_ secretsmanager list-secrets --query "SecretList[?KmsKeyId=='$arn' || KmsKeyId=='${arn##*/}'].Name" \
-    --output text 2>/dev/null | lines
+    --output text 2>/dev/null | lines || echo "unreadable: secrets"
   for bucket in $(aws_ s3api list-buckets --query 'Buckets[].Name' --output text | lines); do
-    if aws_ s3api get-bucket-encryption --bucket "$bucket" --output text 2>/dev/null | grep -q "${arn##*/}"; then
+    if ! encryption="$(aws_ s3api get-bucket-encryption --bucket "$bucket" --output json 2>&1)"; then
+      [[ "$encryption" == *ServerSideEncryptionConfigurationNotFoundError* ]] || echo "unreadable: s3://$bucket"
+    elif [[ "$encryption" == *"${arn##*/}"* ]]; then
       echo "s3://$bucket"
     fi
   done
@@ -156,27 +195,26 @@ key_referenced() {
 clean_kms() {
   local data_key key arn meta grants used references
   data_key="$(aws_ kms describe-key --key-id "$DATA_KEY_ALIAS" --query KeyMetadata.KeyId --output text 2>/dev/null || echo unknown)"
+  if [ "$data_key" = unknown ]; then
+    say "cannot resolve $DATA_KEY_ALIAS; keeping every key"
+    return
+  fi
   for key in $(aws_ kms list-keys --query 'Keys[].KeyId' --output text | lines); do
+    [ "$key" != "$data_key" ] || { note "key $key is $DATA_KEY_ALIAS"; continue; }
     arn="arn:aws:kms:${REGION}:$(account_id):key/$key"
-    meta="$(aws_ kms describe-key --key-id "$key" --query 'KeyMetadata.[KeyManager, KeyState, CreationDate, Description]' \
-      --output text 2>/dev/null || echo unreadable)"
-    if [ "$key" = "$data_key" ]; then
-      note "key $key is $DATA_KEY_ALIAS"
+    if ! meta="$(aws_ kms describe-key --key-id "$key" --query 'KeyMetadata.[KeyManager, KeyState, CreationDate, Description]' \
+      --output text 2>/dev/null)"; then
+      say "key $key: cannot describe it; keeping it"
       continue
     fi
-    if [ "$meta" = unreadable ] || [ "$data_key" = unknown ]; then
-      say "key $key: cannot describe it; $(activity ResourceName "$arn")"
-      [ "$DRY_RUN" = 1 ] || continue
-    elif [[ "$meta" != CUSTOMER* ]] || [[ "$meta" == *PendingDeletion* ]]; then
-      continue
-    fi
+    [[ "$meta" == CUSTOMER* ]] && [[ "$meta" != *PendingDeletion* ]] || continue
     used="$(cloudtrail_events ResourceName "$arn" | jq -R --argjson names "$CRYPTO_EVENTS" \
-      'split("\t")[1] as $name | select($names | index($name))' | wc -l | tr -d ' ')"
+      'split("\t") | select(.[0] == "unreadable" or (.[1] as $name | $names | index($name)))' | wc -l | tr -d ' ')"
     grants="$(aws_ kms list-grants --key-id "$key" --query 'length(Grants)' --output text 2>/dev/null || echo unknown)"
-    references="$(key_referenced "$arn" | tr '\n' ' ')"
+    references="$(key_references "$arn" | tr '\n' ' ')"
     say "key $key: ${meta//$'\t'/ }; aliases $(aws_ kms list-aliases --key-id "$key" --query 'Aliases[].AliasName' \
-      --output text 2>/dev/null || echo unknown); grants $grants; crypto calls in ${IDLE_DAYS} days $used; used by ${references:-nothing found}"
-    if [ "$used" != 0 ] || [ -n "$references" ] || { [ "$grants" != 0 ] && [ "$grants" != unknown ]; }; then
+      --output text 2>/dev/null || echo unknown); grants $grants; crypto calls (or unreadable CloudTrail) in ${IDLE_DAYS} days $used; used by ${references:-nothing found}"
+    if [ "$used" != 0 ] || [ -n "$references" ] || [ "$grants" != 0 ]; then
       say "keeping key $key"
       continue
     fi
@@ -184,19 +222,42 @@ clean_kms() {
   done
 }
 
+empty_bucket() {
+  local bucket="$1" listing rules
+  listing="$(aws_ s3api list-objects-v2 --bucket "$bucket" --max-items 1000 --output json \
+    | jq -r '[.Contents // [] | length, (map(.Size) | add // 0)] | @tsv')"
+  say "bucket $bucket: ${listing%%$'\t'*} objects, ${listing##*$'\t'} bytes (first 1000 listed)"
+  rules="$(aws_ s3api get-bucket-lifecycle-configuration --bucket "$bucket" --query 'Rules[].ID' --output text 2>/dev/null || true)"
+  if [ "$EXPIRE_BUCKETS" != 1 ]; then
+    say "bucket $bucket is not empty; rerun with EXPIRE_BUCKETS=1 to expire every object and version with a lifecycle rule, then again after a day or two to delete it"
+  elif [ -n "$rules" ] && [ "$rules" != empty-bucket ]; then
+    say "bucket $bucket already has lifecycle rules ($rules); keeping it"
+  else
+    change s3api put-bucket-lifecycle-configuration --bucket "$bucket" --lifecycle-configuration '{"Rules": [{
+      "ID": "empty-bucket", "Status": "Enabled", "Filter": {},
+      "Expiration": {"Days": 1}, "NoncurrentVersionExpiration": {"NoncurrentDays": 1},
+      "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 1}}]}' >/dev/null
+  fi
+}
+
 clean_botcoin() {
-  local user bucket name objects
+  local user bucket name objects instances
   for user in "${BOTCOIN_USERS[@]}"; do
-    if user_exists "$user"; then
-      say "user $user: $(activity Username "$user")"
-      retire_user "$user"
-    else
+    if ! user_exists "$user"; then
       note "user $user already gone"
+    elif idle "user $user" Username "$user"; then
+      retire_user "$user"
     fi
   done
   if aws_ iam list-role-policies --role-name "$BOTCOIN_ROLE" >/dev/null 2>&1; then
-    say "role $BOTCOIN_ROLE: $(activity ResourceName "arn:aws:iam::$(account_id):role/$BOTCOIN_ROLE")"
-    retire_role "$BOTCOIN_ROLE"
+    instances="$(aws_ ec2 describe-instances --filters "Name=instance-state-name,Values=pending,running,stopping,stopped" \
+      --query "length(Reservations[].Instances[?IamInstanceProfile.Arn && contains(IamInstanceProfile.Arn, 'botcoin')][])" \
+      --output text 2>/dev/null || echo unknown)"
+    if [ "$instances" != 0 ]; then
+      say "role $BOTCOIN_ROLE: $instances EC2 instances may use its profile; keeping it"
+    elif idle "role $BOTCOIN_ROLE" ResourceName "arn:aws:iam::$(account_id):role/$BOTCOIN_ROLE"; then
+      retire_role "$BOTCOIN_ROLE"
+    fi
   fi
   for name in "${BOTCOIN_BUCKETS[@]}"; do
     bucket="${name}-$(account_id)-${REGION}"
@@ -207,11 +268,7 @@ clean_botcoin() {
     if [ "$objects" = 0 ]; then
       change s3api delete-bucket --bucket "$bucket" >/dev/null
     else
-      say "bucket $bucket is not empty; expiring every object and version with a lifecycle rule, rerun after a day or two to delete it"
-      change s3api put-bucket-lifecycle-configuration --bucket "$bucket" --lifecycle-configuration '{"Rules": [{
-        "ID": "empty-bucket", "Status": "Enabled", "Filter": {},
-        "Expiration": {"Days": 1}, "NoncurrentVersionExpiration": {"NoncurrentDays": 1},
-        "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 1}}]}' >/dev/null
+      empty_bucket "$bucket"
     fi
   done
 }
@@ -223,8 +280,10 @@ clean_henry() {
   fi
   say "user henry: console password last used $(aws_ iam list-users --query "Users[?UserName=='henry'].PasswordLastUsed | [0]" \
     --output text), groups $(aws_ iam list-groups-for-user --user-name henry --query 'Groups[].GroupName' --output text), \
-MFA devices $(aws_ iam list-mfa-devices --user-name henry --query 'length(MFADevices)' --output text), $(activity Username henry)"
-  retire_user henry
+MFA devices $(aws_ iam list-mfa-devices --user-name henry --query 'length(MFADevices)' --output text)"
+  if idle "user henry" Username henry; then
+    retire_user henry
+  fi
 }
 
 clean_avazal_ci_key() {
@@ -237,12 +296,16 @@ clean_avazal_ci_key() {
   fi
   used="$(for key in $keys; do
     printf '%s %s\n' "$(aws_ iam get-access-key-last-used --access-key-id "$key" --query 'AccessKeyLastUsed.LastUsedDate' \
-      --output text 2>/dev/null || cloudtrail_events AccessKeyId "$key" | sort -r | head -1 | cut -f1)" "$key"
+      --output text 2>/dev/null || cloudtrail_events AccessKeyId "$key" | head -1 | cut -f1)" "$key"
   done | sed -e 's/^None /0000-never /' -e 's/^ /0000-never /' | sort)"
   while read -r line; do say "avazal-ci key last used $line"; done <<<"$used"
-  stale="$(head -1 <<<"$used" | cut -d' ' -f2)"
+  stale="$(head -1 <<<"$used")"
+  if grep -q '^unreadable' <<<"$used" || [[ "${stale%% *}" > "$(since %F)" ]]; then
+    say "both avazal-ci keys were used in the last ${IDLE_DAYS} days (or their use is unreadable); keeping both"
+    return
+  fi
   say "deactivating the avazal-ci key used least recently (reactivate with update-access-key --status Active)"
-  change iam update-access-key --user-name avazal-ci --access-key-id "$stale" --status Inactive >/dev/null
+  change iam update-access-key --user-name avazal-ci --access-key-id "${stale##* }" --status Inactive >/dev/null
 }
 
 cleanup_main() {

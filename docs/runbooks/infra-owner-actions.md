@@ -2,14 +2,14 @@
 
 One-time AWS changes that agents prepare but do not apply. Run them from the repository root on `main` with the admin AWS profile (`us-east-2`). Every script previews with `DRY_RUN=1` and is safe to re-run.
 
-## 1. Alarms (+$2 a month)
+## 1. Alarms (+$2 to $4 a month)
 
 ```sh
 DRY_RUN=1 bash infra/alarms.sh   # preview
 bash infra/alarms.sh
 ```
 
-Creates the `avazal-server-alarms` topic in `us-east-2` and `us-east-1`, the Route 53 uptime check on `https://api.avazal.com/healthz/deep`, and the five alarms in [Alarms](deploy-server.md#alarms). Confirm the two subscription emails AWS sends to `charlie@avazal.com`; until then nothing is delivered. Check it with `aws --region us-east-1 cloudwatch describe-alarms --alarm-names avazal-server-uptime --query 'MetricAlarms[0].StateValue'`, which should read `OK` within five minutes.
+Creates the `avazal-server-alarms` topic in `us-east-2` and `us-east-1`, the Route 53 uptime check on `https://api.avazal.com/healthz/deep`, and the five alarms in [Alarms](deploy-server.md#alarms). Confirm the two subscription emails AWS sends to `charlie@avazal.com`; until then nothing is delivered. Check it with `aws --region us-east-1 cloudwatch describe-alarms --alarm-names avazal-server-uptime --query 'MetricAlarms[0].StateValue'`, which should read `OK` within five minutes. The $2 is the health check and alarms; the checkers also keep App Runner's vCPU billed through the few idle gaps it had, up to about $2 more (see [Alarms](deploy-server.md#alarms)).
 
 ## 2. Secrets Manager to SSM Parameter Store (−$6 a month)
 
@@ -26,7 +26,7 @@ Rollback, at any point until step 3 has been past its 30 day window:
 bash infra/secrets-to-ssm.sh rollback
 ```
 
-It points every reference back at its Secrets Manager secret (restoring any scheduled for deletion) and redeploys the configuration.
+It points every reference back at its Secrets Manager secret (restoring any scheduled for deletion) and redeploys the configuration. A value changed in SSM after the migration is not copied back; set it in Secrets Manager too before rolling back. Deploys keep reading `DATABASE_URL` from SSM while the parameter exists.
 
 ## 3. Retire the secrets (a week after step 2)
 
@@ -55,16 +55,16 @@ bash infra/cleanup-leftovers.sh                          # dry run of everything
 DRY_RUN=0 bash infra/cleanup-leftovers.sh <item> ...    # applies only the items named
 ```
 
-It never applies without `DRY_RUN=0` and at least one item name. Each item checks its own preconditions and keeps the resource when one fails.
+It never applies without `DRY_RUN=0` and at least one item name. Each item checks its own preconditions and keeps the resource when a check fails or cannot be read. "Recent activity" means any CloudTrail event naming it in the last `IDLE_DAYS` (default 90) days, looked up in `us-east-2` and `us-east-1`, where IAM and sign-in events land.
 
 | Item | What it does | Kept when | Undo | Saves |
 | --- | --- | --- | --- | --- |
-| `anpord` | deletes the two `/aws/apprunner/anpord-server/…` log groups (about 11 MB, no retention) and the unused `anpord-server` auto scaling configuration | the configuration is attached to a service | none; the logs are gone | ~$0 |
+| `anpord` | deletes the two `/aws/apprunner/anpord-server/…` log groups (about 11 MB, no retention) and the unused `anpord-server` auto scaling configuration | an `anpord-server` service still exists, or the configuration is attached to one | none; the logs are gone | ~$0 |
 | `ecs-log-group` | deletes `/ecs/avazal-server` | it holds any bytes | recreate | $0 |
-| `ecs-roles` | deletes `avazal-server-execution` and `avazal-server-task` with their policies | a role is the App Runner instance role or is named in the `alias/avazal-data` key policy (run step 4 first) | recreate with `SKIP_COMPUTE=0` | $0, smaller attack surface |
-| `kms` | schedules deletion (30 days) of customer managed keys other than `alias/avazal-data` | the key has grants, CloudTrail shows a cryptographic call in the last 90 days, a secret or bucket uses it, or the key cannot be described | `aws kms cancel-key-deletion` within 30 days | $1 a month per key |
-| `botcoin` | deletes the four `botcoin-*` IAM users (keys, policies, MFA), the `botcoin-hisco-ec2-role`, and the two `botcoin-*` buckets; a non-empty bucket gets a one-day expiry rule instead, so run the item again a day or two later to delete it | none | none for deleted users; the objects are gone once expired | S3 storage, removes four active access keys |
-| `henry` | deletes the IAM user `henry` (console password last used Jun 21, one active key) | none | recreate | removes an unused console login |
-| `avazal-ci-key` | deactivates the `avazal-ci` access key used least recently, leaving one active | only one key is active | `aws iam update-access-key --user-name avazal-ci --access-key-id <id> --status Active` | removes an unused active key |
+| `ecs-roles` | deletes `avazal-server-execution` and `avazal-server-task` with their policies | a role is the App Runner instance or ECR access role, is named in the `alias/avazal-data` key policy (run step 4 first), or has recent activity | recreate with `SKIP_COMPUTE=0` | $0, smaller attack surface |
+| `kms` | schedules deletion (30 days) of customer managed keys other than `alias/avazal-data` | the key has grants, a cryptographic call in the last 90 days, a secret or bucket default encryption uses it, or any of those checks cannot be read | `aws kms cancel-key-deletion` within 30 days | $1 a month per key |
+| `botcoin` | first run: deactivates the four `botcoin-*` users' access keys and removes console logins; a run a week later deletes the users. Deletes `botcoin-hisco-ec2-role` and empty `botcoin-*` buckets. Prints a non-empty bucket's size; `EXPIRE_BUCKETS=1` adds a one-day expiry rule so a later run can delete it | a user or the role has recent activity, an EC2 instance may use the role, or a bucket already has other lifecycle rules | reactivate keys until the second run; objects are gone once expired | S3 storage, four active access keys |
+| `henry` | same two steps for the IAM user `henry` (console password last used Jun 21, one active key) | recent activity | reactivate the key or set a new password until the second run | an unused console login |
+| `avazal-ci-key` | deactivates the `avazal-ci` access key used least recently, leaving one active | only one key is active, the least recently used one was used in the last 90 days, or its use cannot be read | `aws iam update-access-key --user-name avazal-ci --access-key-id <id> --status Active` | an unused active key |
 
-`avazal-ci-key` only deactivates. Delete the key with `aws iam delete-access-key` after a week without breakage.
+`avazal-ci-key` only deactivates. Delete the key with `aws iam delete-access-key` after a week without breakage. A KMS key pending deletion that something still uses fails those calls with `KMSInvalidStateException`; cancel the deletion if one shows up in the logs.

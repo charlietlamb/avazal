@@ -80,30 +80,38 @@ secret_value() {
 }
 
 direct_database_url() {
-  secret_value DATABASE_URL | sed 's/-pooler\././'
+  local url
+  url="$(secret_value DATABASE_URL)" || return 1
+  [ -n "$url" ] || { log "DATABASE_URL is empty"; return 1; }
+  echo "${url/-pooler./.}"
 }
 
 applied_migrations() {
-  local url
-  url="$(direct_database_url)"
-  if [ "$(psql "$url" -XAtc "select to_regclass('drizzle.__drizzle_migrations') is null")" = t ]; then
+  local url missing count
+  url="$(direct_database_url)" || return 1
+  missing="$(psql "$url" -XAtc "select to_regclass('drizzle.__drizzle_migrations') is null")" || return 1
+  if [ "$missing" = t ]; then
     echo 0
     return
   fi
-  psql "$url" -XAtc 'select count(*) from drizzle.__drizzle_migrations'
+  count="$(psql "$url" -XAtc 'select count(*) from drizzle.__drizzle_migrations')" || return 1
+  [[ "$count" =~ ^[0-9]+$ ]] || { log "unexpected migration count: $count"; return 1; }
+  echo "$count"
 }
 
 migrate_to() {
-  local count="$1" folder applied
-  [ "$(applied_migrations)" -lt "$count" ] || return 0
+  local count="$1" folder applied url
+  applied="$(applied_migrations)" || return 1
+  [ "$applied" -lt "$count" ] || return 0
+  url="$(direct_database_url)" || return 1
   log "applying migrations through $(jq -r --argjson count "$count" '.entries[$count - 1].tag' "$JOURNAL")"
   folder="$(mktemp -d)"
   cp -R "$MIGRATIONS_DIR/." "$folder"
   jq --argjson count "$count" '.entries |= .[:$count]' "$JOURNAL" >"$folder/meta/_journal.json"
-  (cd "$ROOT/packages/db" && DATABASE_URL="$(direct_database_url)" MIGRATIONS_FOLDER="$folder" bun -e "$MIGRATOR") \
+  (cd "$ROOT/packages/db" && DATABASE_URL="$url" MIGRATIONS_FOLDER="$folder" bun -e "$MIGRATOR") \
     || { rm -rf "$folder"; return 1; }
   rm -rf "$folder"
-  applied="$(applied_migrations)"
+  applied="$(applied_migrations)" || return 1
   if [ "$applied" != "$count" ]; then
     log "migrations incomplete: $applied of $count applied"
     return 1

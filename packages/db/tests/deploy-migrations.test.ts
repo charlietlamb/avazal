@@ -31,10 +31,10 @@ describe("deploy migration order", () => {
   });
 
   test("drops wait for the new revision unless a later migration adds schema", () => {
-    expect(run("before_update_count 108").stdout).toBe(
-      run("migration_count").stdout
-    );
-    const blocked = run("before_update_count 82");
+    const through110 = `journal=$(mktemp) && jq '.entries |= .[:110]' "$JOURNAL" > "$journal" && JOURNAL="$journal"`;
+    expect(run(`${through110} && before_update_count 108`).stdout).toBe("110");
+    expect(run(`${through110} && before_update_count 110`).stdout).toBe("110");
+    const blocked = run(`${through110} && before_update_count 82`);
     expect(blocked.code).toBe(1);
     expect(blocked.stderr).toContain(
       "blocked: 0083_drop_deliverability is contract"

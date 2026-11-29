@@ -74,15 +74,19 @@ point_service() {
 }
 
 migrate() {
-  local arn="$1" account="$2" secrets name secret
-  ensure_inline_policy "$TASK_ROLE" read-parameters "$(parameters_policy "$account")"
+  local arn="$1" account="$2" secrets name secret role
+  role="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.InstanceConfiguration.InstanceRoleArn --output text)"
+  [ -n "$role" ] && [ "$role" != None ] || fail "$APP has no instance role"
+  ensure_inline_policy "${role##*/}" read-parameters "$(parameters_policy "$account")"
   secrets="$(service_secrets "$arn")"
   for name in $(jq -r 'to_entries[] | select(.value | startswith("arn:aws:secretsmanager:")) | .key' <<<"$secrets"); do
     secret="$(jq -r --arg name "$name" '.[$name]' <<<"$secrets")"
+    [[ "$secret" =~ ^arn:aws:secretsmanager:[^:]+:[0-9]+:secret:[^:]+$ ]] \
+      || fail "$name references a JSON key or version ($secret); move it by hand"
     copy_secret "$name" "$secret"
   done
   point_service "$arn" "$(jq -cS --arg prefix "arn:aws:ssm:${REGION}:${account}:parameter/${SECRETS_PREFIX}/" \
-    'with_entries(.value = $prefix + .key)' <<<"$secrets")"
+    'with_entries(if .value | startswith("arn:aws:secretsmanager:") then .value = $prefix + .key else . end)' <<<"$secrets")"
 }
 
 deleted_on() {

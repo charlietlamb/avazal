@@ -50,7 +50,7 @@ classify_migration() {
 plan_migrations() {
   local applied="$1"
   jq -r '.entries[].tag' "$JOURNAL" | tail -n +"$((applied + 1))" | while read -r tag; do
-    classify_migration "$tag"
+    classify_migration "$tag" || exit 1
   done | jq -Rrs --argjson applied "$applied" --slurpfile accepted "$BREAKING_ACCEPTED" '
     [split("\n")[] | select(length > 0) | split("\t") | {tag: .[0], class: .[1], reason: .[2]}] as $pending
     | ([$pending | to_entries[] | select(.value.class == "expand") | .key] | max // -1) as $last_expand
@@ -74,19 +74,21 @@ plan_migrations() {
 }
 
 before_update_count() {
-  local plan
-  plan="$(plan_migrations "$1")"
+  local plan before
+  plan="$(plan_migrations "$1")" || return 1
   grep -v '^before=\|^blocked=' <<<"$plan" | sed 's/^/migrations: /' >&2
   if grep -q '^blocked=' <<<"$plan"; then
     echo "migrations: the running revision cannot serve the schema these produce. Split them expand/contract (docs/runbooks/deploy-server.md), or list each tag in packages/db/drizzle/breaking.json with the reason a short error window is acceptable." >&2
     return 1
   fi
-  sed -n 's/^before=//p' <<<"$plan"
+  before="$(sed -n 's/^before=//p' <<<"$plan")"
+  [[ "$before" =~ ^[0-9]+$ ]] || { echo "migrations: could not plan from $1 applied" >&2; return 1; }
+  echo "$before"
 }
 
 check_migrations() {
   local unaccepted
-  unaccepted="$(jq -r '.entries[].tag' "$JOURNAL" | while read -r tag; do classify_migration "$tag"; done \
+  unaccepted="$(jq -r '.entries[].tag' "$JOURNAL" | while read -r tag; do classify_migration "$tag" || exit 1; done \
     | jq -Rr --slurpfile accepted "$BREAKING_ACCEPTED" 'split("\t") | select(.[1] | IN("breaking", "mixed"))
       | select($accepted[0][.[0]] == null) | "\(.[0]) is \(.[1]): \(.[2])"')"
   if [ -n "$unaccepted" ]; then
