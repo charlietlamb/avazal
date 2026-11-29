@@ -89,6 +89,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "agent_identities.scope": ENUM,
   "agent_identities.fronts": "connection id or harness name",
   "agent_identities.posting": "posting strategy and Slack app id",
+  "agent_identities.transfer": "previous owner id, flag and time",
   "agent_threads.identity_id": ID,
   "agent_threads.organization_id": ID,
   "agent_threads.conversation_id": ID,
