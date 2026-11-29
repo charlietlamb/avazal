@@ -1,7 +1,11 @@
 import { RunState } from "@avazal/schema/agents/runs/events";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { ResolvedRefs } from "@avazal/schema/refs/refs-api";
-import { SharedCard, SharedObject } from "@avazal/schema/shared/api";
+import {
+  SharedCard,
+  SharedObject,
+  SharedRole,
+} from "@avazal/schema/shared/api";
 import {
   Task,
   TaskCreate,
@@ -12,23 +16,19 @@ import { Schema } from "effect";
 import { jsonBody, requestJson } from "@/lib/network/api";
 
 export const SharedViewer = Schema.Union(
-  Schema.TaggedStruct("Member", {}),
-  Schema.TaggedStruct("Guest", { teamName: Schema.String }),
+  ...SharedRole.members,
   Schema.TaggedStruct("Link", {})
 );
 export type SharedViewer = typeof SharedViewer.Type;
 
-const MEMBER = { _tag: "Member" } as const;
-
 const SharedAccess = Schema.Struct({
-  viewer: Schema.optionalWith(SharedViewer, { default: () => MEMBER }),
-  partnerTeamName: Schema.optional(Schema.String),
+  viewer: SharedViewer,
   linkSharedBy: Schema.optional(Schema.String),
 });
 
 const [SharedList, SharedItem] = SharedObject.members;
 
-const SharedPlace = SharedList.omit("_tag", "fileId", "title");
+const SharedPlace = SharedList.omit("_tag", "fileId", "title", "viewer");
 
 const DocBlock = Schema.Union(
   Schema.TaggedStruct("Paragraph", { text: Schema.String }),
@@ -64,8 +64,8 @@ const SharedRun = Schema.TaggedStruct("Run", {
 });
 
 const AccessibleObject = Schema.Union(
-  Schema.extend(SharedList, SharedAccess),
-  Schema.extend(SharedItem, SharedAccess),
+  Schema.extend(SharedList.omit("viewer"), SharedAccess),
+  Schema.extend(SharedItem.omit("viewer"), SharedAccess),
   Schema.extend(SharedDoc, SharedAccess),
   Schema.extend(SharedRun, SharedAccess)
 );
