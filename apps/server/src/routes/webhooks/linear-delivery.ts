@@ -12,6 +12,10 @@ const Envelope = Schema.parseJson(
       Schema.Struct({
         id: Schema.optional(Schema.String),
         issueId: Schema.optional(Schema.String),
+        title: Schema.optional(Schema.String),
+        state: Schema.optional(
+          Schema.Struct({ type: Schema.optional(Schema.String) })
+        ),
       })
     ),
   })
@@ -24,6 +28,22 @@ export const isLinearRevocation = (delivery: {
   readonly type: string;
   readonly action: string;
 }) => delivery.type === "OAuthApp" && delivery.action === "revoked";
+
+export const completedIssue = (body: Uint8Array) =>
+  Either.match(parseEnvelope(new TextDecoder().decode(body)), {
+    onLeft: () => null,
+    onRight: ({ type, action, organizationId, data }) =>
+      type === "Issue" &&
+      action === "update" &&
+      data?.id !== undefined &&
+      data.state?.type === "completed"
+        ? {
+            linearOrganizationId: organizationId,
+            issueId: data.id,
+            title: data.title ?? "",
+          }
+        : null,
+  });
 
 export const linearDeliveryFacts = (
   headers: Readonly<Record<string, string>>,
