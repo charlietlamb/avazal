@@ -61,7 +61,7 @@ export const accessDetail = (connection: Connection) => {
 export const deviceOf = (access: Access) =>
   access._tag === "Device" ? access : null;
 
-const onlineTone = (online: boolean) => (online ? "ok" : "neutral");
+export const onlineTone = (online: boolean) => (online ? "ok" : "neutral");
 
 export const accessTone = (access: Access) => {
   const device = deviceOf(access);

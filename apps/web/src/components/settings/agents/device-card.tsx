@@ -2,7 +2,7 @@ import type { Device } from "@avazal/schema/agents/devices/device";
 import { List } from "@avazal/ui/components/list/list";
 import { plural } from "@avazal/ui/lib/text/plural";
 import { ago } from "@avazal/ui/lib/time/time-label";
-import { cliLine } from "@/agents/agent-labels";
+import { cliLine, onlineTone } from "@/agents/agent-labels";
 import { useNow } from "@/agents/use-now";
 import { StatusLabel } from "@/components/agents/status-label";
 import { SettingsCard } from "@/components/settings/layout/settings-card";
@@ -14,7 +14,7 @@ export function DeviceCard({ device }: { readonly device: Device }) {
     <SettingsCard
       title={device.name}
       trailing={
-        <StatusLabel tone={device.online ? "ok" : "neutral"}>
+        <StatusLabel tone={onlineTone(device.online)}>
           Seen {ago(device.lastSeenAt, now)}
         </StatusLabel>
       }

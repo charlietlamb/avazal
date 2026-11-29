@@ -1,4 +1,14 @@
+import type { Access } from "@avazal/schema/agents/connections/access";
+import { Connection } from "@avazal/schema/agents/connections/connection";
+import {
+  CONNECTIONS_PATH,
+  OAUTH_PATH,
+} from "@avazal/schema/agents/connections/connections-api";
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
+import type { HarnessId } from "@avazal/schema/agents/runs/harness";
+import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { expect, type Page } from "@playwright/test";
+import { Schema } from "effect";
 
 export const removeAllKeys = (page: Page) =>
   page.evaluate(async () => {
@@ -14,14 +24,68 @@ export const removeAllKeys = (page: Page) =>
     }
   });
 
+export const openConnect = async (page: Page) => {
+  await page.goto("/settings/coding-agents");
+  await page.getByRole("button", { name: "Connect an agent" }).click();
+  return page.getByRole("dialog");
+};
+
+export const routeRow = (page: Page, route: string) =>
+  page.getByRole("dialog").locator(`[data-route="${route}"]`);
+
 export const connectFakeAgent = async (page: Page) => {
   await page.goto("/agents");
   await removeAllKeys(page);
-  await page.goto("/settings/coding-agents");
-  await page.getByRole("button", { name: "Connect agent" }).click();
-  const connect = page.getByRole("dialog");
+  const connect = await openConnect(page);
+  await routeRow(page, "capy.key")
+    .getByRole("button", { name: "Add key" })
+    .click();
   await connect.getByLabel("API key").fill("fake_e2e_key_1234");
-  await connect.getByRole("button", { name: "Connect" }).click();
+  await connect.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(connect).toHaveCount(0);
   await page.goto("/agents");
+};
+
+export const encodeConnection = Schema.encodeSync(Connection);
+
+export const connection = (
+  harness: HarnessId,
+  access: Access,
+  fields: Partial<Connection> = {}
+): Connection => ({
+  id: AgentConnectionId.make(`acred_e2e_${harness}_${access._tag}`),
+  provider: HARNESS_INFO[harness].provider,
+  harness,
+  access,
+  label: "E2E",
+  principal: "e2e@avazal.com",
+  shared: false,
+  mine: true,
+  status: "ok",
+  targets: [{ id: "acme/demo", label: "acme/demo" }],
+  createdAt: new Date(),
+  ...fields,
+});
+
+export const serveConnections = (
+  page: Page,
+  list: () => readonly Connection[]
+) =>
+  page.route(`**${CONNECTIONS_PATH}`, (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({ json: list().map((item) => encodeConnection(item)) })
+      : route.fallback()
+  );
+
+export const SIGN_IN_URL = "https://hoplite.example/oauth/authorize?state=e2e";
+
+export const serveSignIn = async (page: Page) => {
+  await page.route(`**${OAUTH_PATH}`, (route) =>
+    route.fulfill({ json: { url: SIGN_IN_URL } })
+  );
+  await page
+    .context()
+    .route("https://hoplite.example/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<p>Hoplite</p>" })
+    );
 };

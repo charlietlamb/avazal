@@ -1,6 +1,6 @@
 import {
   type AuthorizeInput,
-  type ConnectInput,
+  ConnectInput,
   Connection,
 } from "@avazal/schema/agents/connections/connection";
 import {
@@ -62,8 +62,14 @@ export const fetchCaptains = (
     { signal }
   );
 
+const encodeConnectInput = Schema.encodeSync(ConnectInput);
+
 export const connectCredential = (input: ConnectInput) =>
-  requestJson(Connection, CONNECTIONS_PATH, jsonBody("POST", input));
+  requestJson(
+    Connection,
+    CONNECTIONS_PATH,
+    jsonBody("POST", encodeConnectInput(input))
+  );
 
 export const authorizeConnection = (input: AuthorizeInput) =>
   requestJson(

@@ -6,7 +6,7 @@ import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useQuery } from "@tanstack/react-query";
-import { cliLine } from "@/agents/agent-labels";
+import { cliLine, onlineTone } from "@/agents/agent-labels";
 import { devicesQuery } from "@/agents/agents-queries";
 import { useConnect } from "@/agents/use-credential-actions";
 import { StatusLabel } from "@/components/agents/status-label";
@@ -65,7 +65,7 @@ export function ConnectDeviceStep({
           >
             <StatusLabel
               className="flex-1 text-ink text-label"
-              tone={device.online ? "ok" : "neutral"}
+              tone={onlineTone(device.online)}
             >
               {device.name}
             </StatusLabel>

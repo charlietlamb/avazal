@@ -4,7 +4,12 @@ import { routeCopy } from "@avazal/schema/agents/connections/route-copy";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
-import { accessDetail, credentialLabel, deviceOf } from "@/agents/agent-labels";
+import {
+  accessDetail,
+  credentialLabel,
+  deviceOf,
+  onlineTone,
+} from "@/agents/agent-labels";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { StatusLabel } from "@/components/agents/status-label";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
@@ -37,7 +42,7 @@ function ConnectionState({
     return null;
   }
   return (
-    <StatusLabel tone={device.online ? "ok" : "neutral"}>
+    <StatusLabel tone={onlineTone(device.online)}>
       {device.online ? "Online" : "Offline"}
     </StatusLabel>
   );
