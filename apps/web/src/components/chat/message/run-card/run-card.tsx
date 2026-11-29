@@ -12,6 +12,7 @@ import { RunCardFrame } from "@/components/chat/message/run-card/run-card-frame"
 import { RunCardLink } from "@/components/chat/message/run-card/run-card-link";
 import { RunCardSettled } from "@/components/chat/message/run-card/run-card-settled";
 import { useReportSight } from "@/components/chat/message/run-card/run-sight";
+import { RunArtifacts } from "@/viewables/artifacts/run-artifacts";
 
 const linkBadge = (run: RunView) =>
   isConnectionAccess(run.access) &&
@@ -27,6 +28,10 @@ export function RunCard({ run }: { readonly run: RunView }) {
   const state = transcript?.state ?? run.state;
   const sight = useReportSight(run.id);
   const badge = linkBadge(run);
+  const outputs =
+    transcript === undefined ? null : (
+      <RunArtifacts artifacts={transcript.artifacts} className="mx-3 mb-2.5" />
+    );
   if (!isLive(state)) {
     return (
       <RunCardSettled
@@ -38,7 +43,11 @@ export function RunCard({ run }: { readonly run: RunView }) {
     );
   }
   if (badge !== null) {
-    return <RunCardLink badge={badge} ref={sight} run={run} />;
+    return (
+      <RunCardLink badge={badge} ref={sight} run={run}>
+        {outputs}
+      </RunCardLink>
+    );
   }
   return (
     <RunCardFrame
@@ -59,6 +68,7 @@ export function RunCard({ run }: { readonly run: RunView }) {
       target={run.target}
     >
       <RunCardBody transcript={transcript} />
+      {outputs}
     </RunCardFrame>
   );
 }

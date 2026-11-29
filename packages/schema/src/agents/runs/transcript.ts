@@ -1,4 +1,5 @@
 import type { Risk } from "../../public/risk";
+import type { ArtifactId, ArtifactItem, ArtifactKind } from "./artifacts";
 import type {
   AskAction,
   AskDecision,
@@ -97,12 +98,20 @@ export type TranscriptPart =
   | PullRequestPart
   | ReportPart;
 
+export interface RunArtifact {
+  readonly id: ArtifactId;
+  readonly items: readonly ArtifactItem[];
+  readonly kind: ArtifactKind;
+  readonly title: string;
+}
+
 export interface RunUsage {
   readonly costUsd: number | null;
   readonly model: string | null;
 }
 
 export interface Transcript {
+  readonly artifacts: readonly RunArtifact[];
   readonly lastSeq: number;
   readonly parts: readonly TranscriptPart[];
   readonly reason: string | null;
@@ -113,6 +122,7 @@ export interface Transcript {
 }
 
 export const emptyTranscript: Transcript = {
+  artifacts: [],
   parts: [],
   reason: null,
   state: "queued",

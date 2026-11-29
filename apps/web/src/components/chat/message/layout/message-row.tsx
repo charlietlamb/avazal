@@ -37,6 +37,7 @@ export function MessageRow({
   return (
     <MessageContextMenu>
       <ContextMenuTrigger
+        data-highlighted={highlighted || undefined}
         data-message={state.message.id}
         data-thread-fading={state.thread === "fading" || undefined}
         data-thread-open={open || undefined}

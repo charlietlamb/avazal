@@ -1,4 +1,5 @@
 import { HttpApi } from "@effect/platform";
+import { AgentArtifactsApi } from "./agents/artifacts";
 import { AgentConnectionsApi } from "./agents/connections";
 import { AgentDecisionsApi } from "./agents/decisions";
 import { AgentDevicesApi } from "./agents/devices";
@@ -45,6 +46,7 @@ import { RefsApi } from "./refs";
 import { WorkDevelopmentApi } from "./tasks/development";
 import { WorkDocumentsApi } from "./tasks/documents";
 import { GithubWorkApi, WorkApi } from "./tasks/work";
+import { SharedViewablesApi, ViewableSharesApi } from "./viewables";
 import { WorkspaceFeaturesApi } from "./workspace-features";
 
 export class AvazalApi extends HttpApi.make("avazal")
@@ -65,6 +67,9 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AgentConnectionsApi)
   .add(AgentDevicesApi)
   .add(AgentRunsApi)
+  .add(AgentArtifactsApi)
+  .add(ViewableSharesApi)
+  .add(SharedViewablesApi)
   .add(AgentDecisionsApi)
   .add(TriggersApi)
   .add(AmbientApi)

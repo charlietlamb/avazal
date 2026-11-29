@@ -143,5 +143,6 @@ export const TRIGGER_TOOLS: readonly string[] = [
   "messages_draft",
   "threads_draft_reply",
   "runs_report",
+  "runs_artifact",
   "runs_ask",
 ];

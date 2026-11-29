@@ -1,6 +1,6 @@
 import type { ViewableKind } from "@avazal/schema/refs/viewable";
 import { cn } from "@avazal/ui/lib/utils";
-import { VIEWABLE_KINDS } from "@/viewables/viewables";
+import { VIEWABLE_KINDS } from "@/viewables/viewable-kinds";
 
 const SIZES = {
   sm: "size-6 [&_svg]:size-3.5",
