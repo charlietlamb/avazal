@@ -1,0 +1,42 @@
+import { Array as Arr } from "effect";
+
+const ELLIPSIS = "…";
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+const ESCAPES: Readonly<Record<string, string>> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+};
+
+const escapeGrapheme = (segment: string) => ESCAPES[segment] ?? segment;
+
+const clipPieces = (pieces: readonly string[], max: number) => {
+  const totals = Arr.scan(pieces, 0, (total, piece) => total + piece.length);
+  if ((totals.at(-1) ?? 0) <= max) {
+    return pieces.join("");
+  }
+  const budget = max - ELLIPSIS.length;
+  const kept = totals.findLastIndex((total) => total <= budget);
+  return `${pieces.slice(0, kept).join("").trimEnd()}${ELLIPSIS}`;
+};
+
+const segmentsOf = (value: string) =>
+  Array.from(graphemes.segment(value), ({ segment }) => segment);
+
+export const clip = (value: string, max: number) =>
+  clipPieces(segmentsOf(value), max);
+
+export const escapedClip = (value: string, max: number) =>
+  clipPieces(segmentsOf(value).map(escapeGrapheme), max);
+
+export const plain = (value: string, max: number) => ({
+  type: "plain_text" as const,
+  text: clip(value.trim() === "" ? " " : value, max),
+  emoji: true,
+});
+
+export const mrkdwn = (value: string, max: number) => ({
+  type: "mrkdwn" as const,
+  text: escapedClip(value.trim() === "" ? " " : value, max),
+});
