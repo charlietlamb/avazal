@@ -45,14 +45,6 @@ export const rosterPair = ({
     )
   );
 
-export const ChannelKinds = ["public", "private"] as const;
-export const ChannelSharing = ["internal", "shared", "pending"] as const;
-
-export const channelShape = FastCheck.record({
-  kind: FastCheck.constantFrom(...ChannelKinds),
-  sharing: FastCheck.constantFrom(...ChannelSharing),
-});
-
 export const isInternal = (members: readonly RosterMember[]) =>
   members.every((member) => member.teamId === HOME_TEAM && !member.isGuest);
 

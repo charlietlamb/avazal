@@ -26,6 +26,31 @@ describe("log leak scan (LK-14)", () => {
     }
   });
 
+  test("covers current key shapes", () => {
+    const body = "Ab_9-".repeat(8);
+    const kinds = (text: string) =>
+      findLeaks("model.log", text).map((leak) => leak.kind);
+    expect(kinds(`key sk-proj-${body} end`)).toEqual(["openai key"]);
+    expect(kinds(`key sk-svcacct-${body} end`)).toEqual(["openai key"]);
+    expect(kinds(`key sk-admin-${body} end`)).toEqual(["openai key"]);
+    expect(kinds(`key sk-ant-api03-${body} end`)).toEqual(["anthropic key"]);
+    expect(
+      kinds(`refresh ${["xoxe", "1", "AbCdEfGhIjKlMnOp"].join("-")} end`)
+    ).toEqual(["slack token"]);
+    expect(kinds(`authorization: bearer ${"t".repeat(32)}`)).toEqual([
+      "bearer header",
+    ]);
+  });
+
+  test("ignores Avazal's own MIME boundaries and upload ids", () => {
+    const mail = [
+      'Content-Type: multipart/mixed; boundary="=_avz_mixed_mmid_abc_acme_test"',
+      "--=_avz_mixed_mmid_abc_acme_test",
+      "X-Upload: avz_upload_mmid_abc_acme_test_long_enough",
+    ].join("\n");
+    expect(findLeaks("mail.log", mail)).toEqual([]);
+  });
+
   test("finds planted message text", () => {
     const leaks = findLeaks("web.log", "rendered rt-env [rt-env] body", [
       "[rt-env]",
