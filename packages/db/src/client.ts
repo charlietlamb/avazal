@@ -10,6 +10,7 @@ import {
 import { Pool } from "pg";
 import { DatabaseActivity, DatabaseActivityLive } from "./activity";
 import { DatabaseConfig } from "./config";
+import { ListenerLive } from "./listen";
 import { schema } from "./schema";
 
 export class Database extends Context.Tag("@avazal/db/Database")<
@@ -48,4 +49,7 @@ export const DatabaseLive = Layer.scoped(
 
     return drizzle(pool, { schema });
   })
-).pipe(Layer.provideMerge(DatabaseActivityLive));
+).pipe(
+  Layer.provideMerge(ListenerLive),
+  Layer.provideMerge(DatabaseActivityLive)
+);
