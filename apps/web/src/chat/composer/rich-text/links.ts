@@ -13,7 +13,7 @@ export type LinkPart =
   | { readonly _tag: "Link"; readonly text: string; readonly url: string };
 
 const SCHEME = /^https?:\/\//i;
-const TRAILING_PUNCTUATION = /[.,;:!?'")\]]+$/;
+const TRAILING_PUNCTUATION = new Set([...".,;:!?'\")]"]);
 const TYPED_TOKEN = /(?:^|[\s​])([^\s​]+) $/;
 const MARKDOWN_LINK = /\[([^\]\n]+)\]\(([^\s()]+)\)$/;
 const MARKDOWN_LINKS = /\[([^\]\n]+)\]\(([^\s()]+)\)/g;
@@ -29,8 +29,13 @@ export const linkTarget = (text: string): string | null => {
     : null;
 };
 
-const withoutPunctuation = (token: string) =>
-  token.replace(TRAILING_PUNCTUATION, "");
+const withoutPunctuation = (token: string) => {
+  let end = token.length;
+  while (end > 0 && TRAILING_PUNCTUATION.has(token.charAt(end - 1))) {
+    end -= 1;
+  }
+  return token.slice(0, end);
+};
 
 const spaced = (text: string) => text.replaceAll(NBSP, " ");
 
