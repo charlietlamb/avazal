@@ -101,6 +101,18 @@ const matchOrder = (item: CommandMenuItem, query: string) => {
     : rank + MatchTier.exact;
 };
 
+const haystacks = new WeakMap<CommandMenuItem, string>();
+
+const haystackOf = (item: CommandMenuItem) => {
+  const known = haystacks.get(item);
+  if (known !== undefined) {
+    return known;
+  }
+  const haystack = item.keywords.join(" ").toLowerCase();
+  haystacks.set(item, haystack);
+  return haystack;
+};
+
 const rankedMatches = (
   groups: readonly CommandMenuGroup[],
   query: string
@@ -109,7 +121,7 @@ const rankedMatches = (
   return groups
     .filter((group) => (group.shown ?? "always") !== "browsing")
     .flatMap((group) => group.items.map((item) => ({ group, item })))
-    .filter(({ item }) => matchesWords(query, ...item.keywords))
+    .filter(({ item }) => matchesWords(query, haystackOf(item)))
     .filter(({ item }) => first(item))
     .map((match) => ({ ...match, rank: matchOrder(match.item, query) }))
     .toSorted((a, b) => b.rank - a.rank)

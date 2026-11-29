@@ -95,4 +95,12 @@ describe("rankBy", () => {
   test("keeps every item in order for an empty search", () => {
     expect(rankBy(["b", "a"], (label) => label, " ")).toEqual(["b", "a"]);
   });
+
+  test("ranks a long query against many repeated words without backtracking blowup", () => {
+    const label = Array.from({ length: 60 }, () => "aaa").join(" ");
+    const started = performance.now();
+    expect(labelRank(label, `${"a".repeat(120)}b`)).toBe(MatchTier.none);
+    expect(labelRank(label, "a".repeat(120))).toBe(MatchTier.initials);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
 });
