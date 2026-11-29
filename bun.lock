@@ -258,12 +258,12 @@
         "@avazal/db": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/slack": "workspace:*",
         "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@avazal/slack": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",

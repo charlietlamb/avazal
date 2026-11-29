@@ -120,6 +120,11 @@ const KIND_NOUN: Readonly<Record<UnfurlContent["_tag"], string>> = {
   Item: "a todo item",
 };
 
+export const genericUnfurl = (url: string): readonly Block[] => [
+  meta("Avazal"),
+  linkedTitle(linkUrl(url), "Shared from Avazal"),
+];
+
 export const unfurlBlocks = (
   subject: UnfurlSubject,
   view: UnfurlView
@@ -140,10 +145,7 @@ export const unfurlBlocks = (
         },
       ];
     case "generic":
-      return [
-        meta("Avazal"),
-        linkedTitle(linkUrl(subject.url), "Shared from Avazal"),
-      ];
+      return genericUnfurl(subject.url);
     default:
       return view satisfies never;
   }
