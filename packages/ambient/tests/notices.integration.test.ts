@@ -3,16 +3,20 @@ import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Rejected } from "@avazal/chat/domain/errors";
 import { SentNotices } from "@avazal/chat/ports/sent-notices";
+import { ChatPreferencesStore } from "@avazal/chat/repositories/chat-preferences";
 import { Database } from "@avazal/db/client";
 import { agentRunEvent, ambientReceipt } from "@avazal/db/schema";
 import type { RunEvent, RunState } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type { MessageRef } from "@avazal/schema/ambient/classification";
 import {
   isBudgeted,
   NoticeTemplate,
   type ReceiptId,
 } from "@avazal/schema/ambient/effects";
+import { stepKeys } from "@avazal/schema/ambient/step-keys";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { DEFAULT_NOTICE_SETTINGS } from "@avazal/schema/chat/notices/notice-settings";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member, MemberId } from "@avazal/schema/principal";
 import { RateLimited } from "@avazal/schema/providers/errors";
@@ -31,6 +35,7 @@ import {
   Option,
   Runtime,
 } from "effect";
+import { messageObject } from "../src/domain/links/message-object";
 import {
   ReceiptStore,
   type StoredReceipt,
@@ -102,18 +107,52 @@ const pausedNotice = (owner: Member, triggerId: TriggerId, n: number) =>
     )
   );
 
-const stuckNotice = (owner: Member, triggerId: TriggerId, n: number) =>
+const stuckUrgent = (member: Member, message: MessageRef) => {
+  const subject = messageObject(message);
+  const stepKey = stepKeys.urgent(
+    message.conversationId,
+    message.id,
+    member.userId
+  );
+  const send = Effect.flatMap(AmbientNotices, (notices) =>
+    notices.send(
+      member,
+      step(stepKey),
+      Effect.succeed({
+        effect: {
+          _tag: "Notify" as const,
+          subject,
+          who: member.memberId,
+          template: "urgent" as const,
+        },
+        recipientId: member.userId,
+        target: subject,
+      })
+    )
+  );
+  return stuck(member, stepKey, send);
+};
+
+const stuck = <E, R>(
+  owner: Member,
+  stepKey: string,
+  send: Effect.Effect<unknown, E, R>
+) =>
   Effect.gen(function* () {
     queue.crashNext = true;
-    yield* Effect.flip(pausedNotice(owner, triggerId, n));
+    yield* Effect.flip(send);
     const receipts = yield* ReceiptStore;
     return Option.getOrThrow(
-      yield* receipts.atStep(
-        owner.organizationId,
-        `trigger:${triggerId}:paused:${n}`
-      )
+      yield* receipts.atStep(owner.organizationId, stepKey)
     );
   });
+
+const stuckNotice = (owner: Member, triggerId: TriggerId, n: number) =>
+  stuck(
+    owner,
+    `trigger:${triggerId}:paused:${n}`,
+    pausedNotice(owner, triggerId, n)
+  );
 
 const aged = (id: ReceiptId, minutes: number) =>
   Effect.flatMap(Database, (db) =>
@@ -705,6 +744,35 @@ it.live(EffectsTestLive, Math.max(60_000, propertyTimeout(400, BUDGET_RUNS)))(
           expect(yield* sweep(stuck.id)).toEqual([]);
           expect(slack.posted).toHaveLength(1);
           expect(dmTsOf(yield* receiptOf(stuck.id))).toBeDefined();
+        })
+    );
+
+    it.effect(
+      "NT-27: an urgent notice whose enqueue failed is resent by the same sweep and DMs once",
+      () =>
+        Effect.gen(function* () {
+          const { maya, message } = yield* slackTeam("nt-resend-urgent");
+          yield* Effect.flatMap(ChatPreferencesStore, (preferences) =>
+            preferences.set(maya, {
+              notices: {
+                ...DEFAULT_NOTICE_SETTINGS,
+                urgent: { ...DEFAULT_NOTICE_SETTINGS.urgent, slackDm: true },
+              },
+            })
+          );
+          const urgent = yield* stuckUrgent(maya, {
+            source: "chat",
+            conversationId: message.conversationId,
+            id: message.messageId,
+          });
+          yield* aged(urgent.id, 5);
+          const resent = yield* sweep(urgent.id);
+          expect(resent.map(({ id }) => id)).toEqual([urgent.id]);
+          yield* deliverAll(resent);
+          expect(yield* sweep(urgent.id)).toEqual([]);
+          expect(slack.posted.map(({ to }) => to.userExternalId)).toEqual([
+            x("U0MAYA"),
+          ]);
         })
     );
 
