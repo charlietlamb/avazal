@@ -20,6 +20,7 @@ import type {
   RunSource,
   RunView,
 } from "@avazal/schema/agents/runs/run";
+import type { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
@@ -78,7 +79,7 @@ export interface RunControlShape {
     origin: RunOrigin
   ) => Effect.Effect<
     RunView,
-    CredentialNotFound | AgentRejected | DailyRunLimit
+    CredentialNotFound | AgentRejected | DailyRunLimit | RunOverlap
   >;
 }
 
