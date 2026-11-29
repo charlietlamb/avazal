@@ -12,6 +12,7 @@ import {
   type MemberRow,
   type Reader,
   signsInOnlyWith,
+  teamOrganizationId,
 } from "./member-queries";
 import {
   autoJoinLookupDomain,
@@ -76,6 +77,7 @@ const settleMembership = async (
     guest:
       (await signsInOnlyWith(tx, userId, SLACK_SIGNIN_PROVIDER_ID)) &&
       !(await accessApproved(tx, userId)),
+    teamOrganizationId: await teamOrganizationId(tx, userId),
   });
   switch (plan._tag) {
     case "Join":
