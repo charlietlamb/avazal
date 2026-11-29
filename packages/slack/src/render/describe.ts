@@ -116,6 +116,7 @@ export const renderDescribed = (
           ? "Too long to save from Slack · Edit opens it in Triggers to save"
           : "Nothing runs until you save · Edit opens it in Triggers",
         ...described.notes
+          .filter((line) => line.trim() !== "")
           .slice(0, NOTES_MAX)
           .map((line) => escapedClip(line, NOTE_MAX)),
       ]),

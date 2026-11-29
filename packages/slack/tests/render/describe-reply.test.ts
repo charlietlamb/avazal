@@ -140,6 +140,30 @@ describe("renderDescribed", () => {
     expect(isStrictMessage(message)).toBe(true);
   });
 
+  test("blank notes from the describer are left out", () => {
+    const message = renderDescribed(
+      {
+        draft: DRAFT,
+        notes: ["", "  ", "Watches #support only"],
+        words: WORDS,
+      },
+      NAMES,
+      LINKS
+    );
+    expect(isStrictMessage(message)).toBe(true);
+    expect(message.blocks.at(-1)).toEqual({
+      type: "context",
+      block_id: "describe-note",
+      elements: [
+        {
+          type: "mrkdwn",
+          text: "Nothing runs until you save · Edit opens it in Triggers",
+        },
+        { type: "mrkdwn", text: "Watches #support only" },
+      ],
+    });
+  });
+
   test("hostile words, notes and prompt never fire a mention or link", () =>
     assertProperty(
       FastCheck.property(
