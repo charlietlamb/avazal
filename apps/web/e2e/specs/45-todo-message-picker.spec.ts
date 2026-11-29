@@ -367,6 +367,7 @@ test("rapid typing waits 180ms and a distinguishable late response cannot replac
   });
   await page.getByRole("button", { name: "New item" }).first().click();
   const input = page.getByRole("combobox", { name: LABEL });
+  await expect(input).toBeEditable();
   await input.focus();
   await page.clock.install();
   await page.clock.pauseAt(
