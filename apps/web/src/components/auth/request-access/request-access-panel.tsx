@@ -1,0 +1,36 @@
+import { useQuery } from "@tanstack/react-query";
+import { DateTime } from "effect";
+import { useState } from "react";
+import { myAccessRequestQuery } from "@/components/auth/request-access/access-request-queries";
+import { RequestAccessForm } from "@/components/auth/request-access/request-access-form";
+import { RequestAccessStatus } from "@/components/auth/request-access/request-access-status";
+import { requestStage } from "@/components/auth/request-access/request-stage";
+
+export function RequestAccessPanel({ email }: { readonly email: string }) {
+  const query = useQuery(myAccessRequestQuery());
+  const [editing, setEditing] = useState(false);
+  if (query.isPending) {
+    return (
+      <div aria-hidden className="invisible flex w-full justify-center" inert>
+        <RequestAccessForm email={email} onSent={() => undefined} />
+      </div>
+    );
+  }
+  const request = query.data ?? null;
+  const stage = editing ? "form" : requestStage(request, DateTime.unsafeNow());
+  if (stage === "form") {
+    return (
+      <RequestAccessForm
+        email={editing ? "" : email}
+        onSent={() => setEditing(false)}
+      />
+    );
+  }
+  return (
+    <RequestAccessStatus
+      email={request?.email ?? email}
+      onEdit={() => setEditing(true)}
+      stage={stage}
+    />
+  );
+}

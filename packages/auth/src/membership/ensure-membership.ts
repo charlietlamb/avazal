@@ -3,6 +3,7 @@ import { Effect, Runtime } from "effect";
 import { SLACK_SIGNIN_PROVIDER_ID } from "../connections/chat-providers";
 import { runUnwrapped } from "../run-unwrapped";
 import {
+  accessApproved,
   autoJoinOrganizationId,
   type Db,
   existingMember,
@@ -72,7 +73,9 @@ const settleMembership = async (
       userId,
       autoJoinLookupDomain(found)
     ),
-    guest: await signsInOnlyWith(tx, userId, SLACK_SIGNIN_PROVIDER_ID),
+    guest:
+      (await signsInOnlyWith(tx, userId, SLACK_SIGNIN_PROVIDER_ID)) &&
+      !(await accessApproved(tx, userId)),
   });
   switch (plan._tag) {
     case "Join":
