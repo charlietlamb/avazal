@@ -1,5 +1,6 @@
 import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
 import { RunStore } from "@avazal/agents/repositories/run-store";
+import { isOpenInternal } from "@avazal/chat/domain/rosters";
 import { permits } from "@avazal/schema/access/org-permissions";
 import type { AgentPick, RunView } from "@avazal/schema/agents/runs/run";
 import type {
@@ -173,13 +174,15 @@ export const TriggersLive = Layer.effect(
         },
         { concurrency: "unbounded" }
       );
-      const isPublic = (id: string) =>
-        loaded.places.get(id)?.kind === "channel";
+      const isOpen = (id: string) => {
+        const place = loaded.places.get(id);
+        return place !== undefined && isOpenInternal(place, loaded.homeOrg);
+      };
       if (
         !all.every((id) => loaded.places.has(id)) ||
         lists.some((id) => isSharedId(loaded, id)) ||
         !owned.every((id) => joined.has(id)) ||
-        !reads.every((id) => isPublic(id) || joined.has(id))
+        !reads.every((id) => isOpen(id) || joined.has(id))
       ) {
         return yield* new HttpApiError.Forbidden();
       }

@@ -521,7 +521,7 @@ it.live(TriggersTestLive)("triggers", (it) => {
   );
 
   it.effect(
-    "BD-060: a schedule reading a private conversation its owner isn't in is Forbidden on create and update",
+    "BD-060: a schedule reading a private or shared conversation its owner isn't in is Forbidden on create and update",
     () =>
       Effect.gen(function* () {
         const { admin, outsider } = yield* tenancy("trg-bd060");
@@ -542,6 +542,12 @@ it.live(TriggersTestLive)("triggers", (it) => {
           "private"
         );
         const open = yield* seedConversation(admin, "general", "none", false);
+        const external = yield* seedConversation(
+          admin,
+          "partners",
+          "external",
+          false
+        );
         const foreign = yield* seedConversation(outsider, "foreign", "none");
         const reading = (...reads: ConversationId[]): TriggerDraft => ({
           name: "Morning digest",
@@ -556,6 +562,9 @@ it.live(TriggersTestLive)("triggers", (it) => {
           "Forbidden"
         );
         expect(yield* tagOf(triggers.create(admin, reading(foreign)))).toBe(
+          "Forbidden"
+        );
+        expect(yield* tagOf(triggers.create(admin, reading(external)))).toBe(
           "Forbidden"
         );
         expect(
