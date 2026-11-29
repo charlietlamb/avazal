@@ -9,6 +9,7 @@
     "./domain/errors": "./src/domain/errors.ts",
     "./domain/jobs": "./src/domain/jobs.ts",
     "./grant-levels": "./src/grant-levels.ts",
+    "./grants": "./src/grants.ts",
     "./policy": "./src/policy.ts"
   },
   "scripts": {
