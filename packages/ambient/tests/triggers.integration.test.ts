@@ -28,8 +28,10 @@ import {
   TriggerStoreLive,
 } from "../src/repositories/trigger-store";
 import { Triggers, TriggersLive } from "../src/services/triggers";
+import { StoredNoticesLive } from "./support/stored-notices";
 
 const TriggersTestLive = TriggersLive.pipe(
+  Layer.provide(StoredNoticesLive),
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))),
   Layer.provideMerge(HarnessKeysLive),

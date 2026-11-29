@@ -4,7 +4,6 @@ import {
 } from "@avazal/ui/lib/state/pane-scope";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
-import { useRunNotices } from "@/agents/use-run-notices";
 import { useSlackLinks } from "@/chat/connect/use-slack-links";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
 import { Waitlist } from "@/components/auth/waitlist";
@@ -31,7 +30,6 @@ import { useRememberTimeZone } from "@/settings/scheduling/use-remember-time-zon
 import { useForgetHiddenAppTabs } from "@/tabs/navigation/use-forget-hidden-app-tabs";
 import { useLaunchNewTab } from "@/tabs/navigation/use-launch-new-tab";
 import { useTabNavigation } from "@/tabs/navigation/use-tab-navigation";
-import { usePauseNotices } from "@/triggers/use-pause-notices";
 
 const DemoOverlay = import.meta.env.DEV
   ? lazy(() => import("@/components/dev/demo/demo-overlay"))
@@ -56,8 +54,6 @@ function WindowLayout() {
   useDesktopBadge();
   useDownloadToasts();
   useNotices(live.data?.user.id ?? null);
-  useRunNotices(live.data?.user.id ?? null);
-  usePauseNotices(live.data?.user.id ?? null);
   useDesktopTabKeys();
   usePressNavigation();
   useTabNavigation();

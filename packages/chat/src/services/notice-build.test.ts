@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { messagePreview } from "./notice-build";
+import { DEFAULT_CHAT_PREFERENCES } from "@avazal/schema/chat/messages/saved";
+import { noticeSettingsWith } from "@avazal/schema/chat/notices/notice-settings";
+import type { SentNotice } from "../ports/sent-notices";
+import { messagePreview, sentNotice } from "./notice-build";
 
 const message = (fields: Partial<ChatMessage>) =>
   ({ attachments: [], files: [], ...fields }) as ChatMessage;
@@ -59,5 +62,55 @@ describe("messagePreview", () => {
       messagePreview(message({ files: [file("a.png"), file("b.png")] }), "")
     ).toBe("2 files");
     expect(messagePreview(message({}), "")).toBe("");
+  });
+});
+
+describe("sentNotice", () => {
+  const sent = (reason: SentNotice["reason"]): SentNotice => ({
+    id: `arcp_${reason}`,
+    reason,
+    title: "Needs you",
+    body: "From Avazal",
+    place: null,
+    path: "/",
+    at: new Date(0),
+  });
+
+  test("NT-17: each notice follows its own kind's row, so urgent ignores the agent row", () => {
+    const agentOff = {
+      ...DEFAULT_CHAT_PREFERENCES,
+      notices: noticeSettingsWith(
+        noticeSettingsWith(
+          DEFAULT_CHAT_PREFERENCES.notices,
+          "agent",
+          "desktop",
+          false
+        ),
+        "agent",
+        "inApp",
+        false
+      ),
+    };
+    expect(sentNotice(sent("agent"), agentOff)).toEqual([]);
+    expect(sentNotice(sent("urgent"), agentOff)).toEqual([
+      { ...sent("urgent"), delivery: "native", inApp: true },
+    ]);
+
+    const urgentOff = {
+      ...DEFAULT_CHAT_PREFERENCES,
+      notices: noticeSettingsWith(
+        noticeSettingsWith(
+          DEFAULT_CHAT_PREFERENCES.notices,
+          "urgent",
+          "desktop",
+          false
+        ),
+        "urgent",
+        "inApp",
+        false
+      ),
+    };
+    expect(sentNotice(sent("urgent"), urgentOff)).toEqual([]);
+    expect(sentNotice(sent("agent"), urgentOff)).toHaveLength(1);
   });
 });

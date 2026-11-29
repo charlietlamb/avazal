@@ -60,6 +60,8 @@ export const isBudgeted = (template: NoticeTemplate) =>
 export const RunNoticeOutcome = Schema.Literal("asks", "finished", "failed");
 export type RunNoticeOutcome = typeof RunNoticeOutcome.Type;
 
+const DraftState = Schema.Literal("placed", "exists");
+
 export const ChatMessageRef = Schema.Struct({
   conversationId: ConversationId,
   messageId: ExternalId,
@@ -74,6 +76,8 @@ const NotifyFields = {
   pauseReason: Schema.optional(PauseReason),
   dmChannel: Schema.optional(Schema.String),
   dmTs: Schema.optional(Schema.String),
+  draftId: Schema.optional(Schema.String),
+  draftState: Schema.optional(DraftState),
 };
 
 const CurrentNotify = Schema.TaggedStruct("Notify", {

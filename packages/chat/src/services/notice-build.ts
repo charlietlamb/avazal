@@ -7,6 +7,7 @@ import {
   EMPTY_RICH_TEXT,
   plainText,
 } from "@avazal/schema/chat/messages/rich-text";
+import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 import {
   type Notice,
   type NoticePlace,
@@ -26,6 +27,7 @@ import {
   routeFor,
 } from "../domain/notices/notice-rules";
 import { todoNoticeText } from "../domain/notices/todo-rules";
+import type { SentNotice } from "../ports/sent-notices";
 import type { NoticeMessage } from "../repositories/notices/notice-messages";
 import type { DueReminder } from "../repositories/notices/notice-reminders";
 import type { NoticeTodo } from "../repositories/notices/notice-todos";
@@ -160,3 +162,11 @@ export const reminderNotice = (
     threadRootId: null,
   }),
 });
+
+export const sentNotice = (
+  notice: SentNotice,
+  prefs: Pick<ChatPreferences, "desktopNotifications" | "notices">
+): Notice[] => {
+  const route = routeFor(notice.reason, prefs, false);
+  return route === null ? [] : [{ ...notice, ...route }];
+};
