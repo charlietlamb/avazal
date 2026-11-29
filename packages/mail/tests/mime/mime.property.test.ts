@@ -5,6 +5,7 @@ import {
   EmailAddress,
   type Recipient,
 } from "@avazal/schema/mail/sending/recipient";
+import { assertProperty } from "@avazal/testing/property/runs";
 import { FastCheck } from "effect";
 import { encodeMime } from "../../src/domain/mime/mime";
 import { MessageId, type ResolvedEmail } from "../../src/domain/mime/outgoing";
@@ -118,7 +119,7 @@ const asEmail = (input: Generated): ResolvedEmail => {
 
 describe("encodeMime properties", () => {
   test("headers decode back to the input names, addresses, and subject", () => {
-    FastCheck.assert(
+    assertProperty(
       FastCheck.property(outgoing, (input) => {
         const email = asEmail(input);
         const raw = encodeMime(email, new Date(0));
@@ -139,7 +140,7 @@ describe("encodeMime properties", () => {
           [...raw.matchAll(ENCODED_WORD)].every(([word]) => word.length <= 75)
         ).toBe(true);
       }),
-      { numRuns: 300 }
+      { runs: 300 }
     );
   });
 
@@ -154,7 +155,7 @@ describe("encodeMime properties", () => {
       ),
       bytes: FastCheck.uint8Array({ maxLength: 3000 }),
     });
-    FastCheck.assert(
+    assertProperty(
       FastCheck.property(
         outgoing,
         FastCheck.array(file, { minLength: 1, maxLength: 4 }),
@@ -194,7 +195,7 @@ describe("encodeMime properties", () => {
           );
         }
       ),
-      { numRuns: 200 }
+      { runs: 200 }
     );
   });
 });

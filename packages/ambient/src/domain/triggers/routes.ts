@@ -1,34 +1,18 @@
+import { canSee, isShared, type Rosters } from "@avazal/chat/domain/rosters";
 import type {
   ReportRoute,
   Trigger,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { Array as Arr } from "effect";
-import { authorKindOf } from "./facts";
-
-export type PlaceKind = "channel" | "private" | "group" | "dm" | "self";
-
-export type SharedState = "none" | "external" | "pending";
-
-export interface RosterMember {
-  readonly id: string;
-  readonly isGuest: boolean;
-  readonly orgExternalId: string | null;
-}
-
-export interface Place {
-  readonly conversationId: string;
-  readonly kind: PlaceKind;
-  readonly members: readonly RosterMember[];
-  readonly shared: SharedState;
-}
-
-export interface Rosters {
-  readonly homeOrg: string;
-  readonly places: ReadonlyMap<string, Place>;
-}
+import { ConversationId } from "@avazal/schema/chat/ids";
+import type { RunApprovals, RunPlace } from "@avazal/schema/principal";
+import { Array as Arr, Option, Schema } from "effect";
 
 export interface Fire {
   readonly source: string | null;
+}
+
+export interface ThreadFire extends Fire {
+  readonly threadRootId?: string;
 }
 
 export type Downgrade =
@@ -66,44 +50,6 @@ const TITLE_CODE_POINTS = 200;
 const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 const unique = <T>(items: readonly T[]) => [...new Set(items)];
-
-const OUTSIDERS: readonly string[] = ["guest", "external"];
-
-const isForeign = (member: RosterMember, homeOrg: string) =>
-  OUTSIDERS.includes(
-    authorKindOf({
-      appExternalId: null,
-      authorExternalId: member.id,
-      homeOrg,
-      isGuest: member.isGuest,
-      memberKind: null,
-      orgExternalId: member.orgExternalId,
-    })
-  );
-
-const isShared = (place: Place, homeOrg: string) =>
-  place.shared !== "none" ||
-  place.members.some((member) => isForeign(member, homeOrg));
-
-const isOpenInternal = (place: Place, homeOrg: string) =>
-  place.kind === "channel" && !isShared(place, homeOrg);
-
-const holdsEveryMember = (read: Place, destination: Place) => {
-  const readers = new Set(read.members.map(({ id }) => id));
-  return (
-    destination.members.length > 0 &&
-    destination.members.every(({ id }) => readers.has(id))
-  );
-};
-
-export const canSee = (read: Place, destination: Place, rosters: Rosters) => {
-  const openToAll =
-    isOpenInternal(read, rosters.homeOrg) &&
-    !isShared(destination, rosters.homeOrg);
-  return destination.kind === "channel"
-    ? openToAll
-    : openToAll || holdsEveryMember(read, destination);
-};
 
 const isSharedId = (rosters: Rosters, id: string) => {
   const place = rosters.places.get(id);
@@ -268,6 +214,55 @@ export const approvalsFor = (
       ),
     ]),
     routes,
+  };
+};
+
+export const placesNamed = (trigger: RoutedTrigger, fire: Fire) =>
+  unique([
+    ...(fire.source === null ? [] : [fire.source]),
+    ...declaredReads(trigger.when),
+    ...trigger.routes.flatMap((route) =>
+      route._tag === "Thread" ? [] : [route.conversationId]
+    ),
+  ]);
+
+const conversationIdOf = Schema.decodeUnknownOption(ConversationId);
+
+const placeOf =
+  (fire: ThreadFire) =>
+  ({ route }: EffectiveRoute): readonly RunPlace[] => {
+    if (route._tag === "Channel") {
+      return [{ conversationId: route.conversationId }];
+    }
+    if (route._tag !== "Thread" || fire.threadRootId === undefined) {
+      return [];
+    }
+    const { threadRootId } = fire;
+    return Option.toArray(
+      Option.map(conversationIdOf(fire.source), (conversationId) => ({
+        conversationId,
+        threadRootId,
+      }))
+    );
+  };
+
+export const runApprovalsOf = (
+  trigger: RoutedTrigger,
+  fire: ThreadFire,
+  rosters: Rosters
+): RunApprovals => {
+  const approvals = approvalsFor(trigger, fire, rosters);
+  const confined =
+    approvals.preapproved.length > 0 ||
+    approvals.routes.some(({ effect }) => effect === "list");
+  return {
+    preapproved: approvals.preapproved,
+    places: approvals.routes
+      .filter(({ effect }) => effect === "post")
+      .flatMap(placeOf(fire)),
+    reads: confined
+      ? Arr.getSomes(approvals.reads.map((read) => conversationIdOf(read)))
+      : null,
   };
 };
 

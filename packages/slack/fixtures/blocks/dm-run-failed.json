@@ -22,16 +22,6 @@
             "emoji": true
           },
           "url": "https://avazal.com/agents?run=arun_proration"
-        },
-        {
-          "type": "button",
-          "action_id": "Call:try-again",
-          "text": {
-            "type": "plain_text",
-            "text": "Try again",
-            "emoji": true
-          },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"runs_retry\",\"input\":{\"runId\":\"arun_proration\"}}}"
         }
       ]
     },

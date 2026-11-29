@@ -6,6 +6,7 @@ import {
   currentConversation,
   type Fuzz,
   mainComposer,
+  storedCount,
   stream,
   tokenFor,
 } from "./model";
@@ -20,7 +21,10 @@ const conversationLinks = (page: Page) =>
 
 const backToChat = async (page: Page) => {
   if (!CHAT_PATH.test(new URL(page.url()).pathname)) {
-    await page.keyboard.press("Meta+1");
+    await page
+      .getByRole("navigation", { name: "Apps" })
+      .getByRole("link", { name: "Home" })
+      .click();
   }
   await expect(chatSidebar(page)).toBeVisible();
 };
@@ -45,12 +49,14 @@ export const openConversation = async (fuzz: Fuzz) => {
 
 export const switchSpace = async (fuzz: Fuzz) => {
   const { page, rng } = fuzz;
-  const key = rng.pick(["Meta+2", "Meta+3"] as const);
-  await page.keyboard.press(key);
+  const space = rng.pick(["Email", "Calendar"] as const);
+  await page
+    .getByRole("navigation", { name: "Apps" })
+    .getByRole("link", { name: space })
+    .click();
   await page.waitForTimeout(rng.int(0, 400));
-  await page.keyboard.press("Meta+1");
-  await expect(chatSidebar(page)).toBeVisible();
-  return key;
+  await backToChat(page);
+  return space;
 };
 
 export const commandMenu = async (fuzz: Fuzz) => {
@@ -75,8 +81,14 @@ export const commandMenu = async (fuzz: Fuzz) => {
   if (!matched) {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
+    return `${query} (no match)`;
   }
-  return matched ? query : `${query} (no match)`;
+  if (!CHAT_PATH.test(new URL(page.url()).pathname)) {
+    const left = new URL(page.url()).pathname;
+    await backToChat(page);
+    return `${query} (left chat for ${left})`;
+  }
+  return query;
 };
 
 export const stepTabs = async (fuzz: Fuzz) => {
@@ -98,6 +110,27 @@ export const stepTabs = async (fuzz: Fuzz) => {
   return `${key} x${presses}`;
 };
 
+const readingAnchor = (element: Element, id: string | null) => {
+  const top = element.getBoundingClientRect().top;
+  const rows = [...element.querySelectorAll<HTMLElement>("[data-message]")];
+  const row =
+    id === null
+      ? (rows.find((item) => item.getBoundingClientRect().top >= top) ??
+        rows.find((item) => item.getBoundingClientRect().bottom > top))
+      : rows.find((item) => item.dataset.message === id);
+  if (row === undefined) {
+    return null;
+  }
+  const box = row.getBoundingClientRect();
+  return {
+    height: box.height,
+    id: row.dataset.message ?? "",
+    scrollTop: element.scrollTop,
+    scrollerTop: top,
+    top: box.top,
+  };
+};
+
 export const scrollDuringIncoming = async (fuzz: Fuzz) => {
   const { page, peer, rng } = fuzz;
   const conversation = currentConversation(page);
@@ -109,14 +142,11 @@ export const scrollDuringIncoming = async (fuzz: Fuzz) => {
   await scroller.hover();
   await page.mouse.wheel(0, -up);
   await page.waitForTimeout(200);
-  const before = await scroller.evaluate((element) => ({
-    atBottom:
-      element.scrollHeight - element.scrollTop - element.clientHeight <= 48,
-    firstTop:
-      [...element.querySelectorAll("article")]
-        .map((row) => row.getBoundingClientRect().top)
-        .find((top) => top >= element.getBoundingClientRect().top) ?? 0,
-  }));
+  const atBottom = await scroller.evaluate(
+    (element) =>
+      element.scrollHeight - element.scrollTop - element.clientHeight <= 48
+  );
+  const anchor = await scroller.evaluate(readingAnchor, null);
   await peer.goto(
     new URL(`/chat?conversation=${conversation}`, peer.url()).toString()
   );
@@ -138,26 +168,29 @@ export const scrollDuringIncoming = async (fuzz: Fuzz) => {
     await expect(message(peer, token)).toBeVisible({ timeout: ARRIVAL_MS });
   }
   const last = tokens.at(-1) ?? "";
-  await expect(
-    stream(page).getByRole("article").filter({ hasText: last })
-  ).toHaveCount(1, {
-    timeout: ARRIVAL_MS,
-  });
-  if (before.atBottom) {
+  if (atBottom) {
+    await expect(
+      stream(page).getByRole("article").filter({ hasText: last })
+    ).toHaveCount(1, {
+      timeout: ARRIVAL_MS,
+    });
     await expect(message(stream(page), last)).toBeInViewport();
   } else {
-    const firstTop = await scroller.evaluate(
-      (element) =>
-        [...element.querySelectorAll("article")]
-          .map((row) => row.getBoundingClientRect().top)
-          .find((top) => top >= element.getBoundingClientRect().top) ?? 0
-    );
-    expect(
-      Math.abs(firstTop - before.firstTop),
-      "reading position held while messages arrived"
-    ).toBeLessThanOrEqual(2);
+    await expect
+      .poll(() => storedCount(page, conversation, last), {
+        timeout: ARRIVAL_MS,
+      })
+      .toBe(1);
+    await page.waitForTimeout(500);
+    if (anchor !== null) {
+      const after = await scroller.evaluate(readingAnchor, anchor.id);
+      expect(
+        after === null ? null : Math.abs(after.top - anchor.top),
+        `reading position held on ${anchor.id} while messages arrived: ${JSON.stringify({ after, before: anchor })}`
+      ).toBeLessThanOrEqual(2);
+    }
   }
-  return `${before.atBottom ? "bottom" : `up ${up}`} +${tokens.length}`;
+  return `${atBottom ? "bottom" : `up ${up}`} +${tokens.length}`;
 };
 
 export const offlineSend = async (fuzz: Fuzz) => {

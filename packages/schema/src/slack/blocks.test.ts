@@ -89,3 +89,72 @@ describe("Block", () => {
     ).toBe(true);
   });
 });
+
+const raw = (text: string) => ({ type: "raw_text", text });
+const richCell = (text: string) => ({
+  type: "rich_text",
+  elements: [{ type: "rich_text_section", elements: [{ type: "text", text }] }],
+});
+const table = (rows: readonly (readonly object[])[], block_id?: string) => ({
+  type: "data_table",
+  caption: "Owed",
+  rows,
+  block_id,
+});
+
+describe("DataTableBlock", () => {
+  test("every row has the same number of cells", () => {
+    expect(
+      Either.isRight(
+        decodeBlock(
+          table([
+            [raw("a"), raw("b")],
+            [raw("c"), raw("d")],
+          ])
+        )
+      )
+    ).toBe(true);
+    expect(
+      Either.isLeft(decodeBlock(table([[raw("a"), raw("b")], [raw("c")]])))
+    ).toBe(true);
+  });
+
+  test("caps raw, number, rich text and action cell text at 20,000 per table", () => {
+    const rows = (body: number) => [
+      [raw("h"), raw("h"), raw("h"), raw("h")],
+      [
+        raw("a".repeat(body)),
+        { type: "raw_number", value: 1, text: "1" },
+        richCell("r"),
+        { type: "action_cell", element: button() },
+      ],
+    ];
+    const counted = 4 + 1 + 1 + "Claim".length;
+    expect(Either.isRight(decodeBlock(table(rows(20_000 - counted))))).toBe(
+      true
+    );
+    expect(Either.isLeft(decodeBlock(table(rows(20_001 - counted))))).toBe(
+      true
+    );
+  });
+
+  test("caps table cell text at 20,000 per message, summed across tables", () => {
+    const sized = (body: number, id: string) =>
+      table([[raw("h")], [raw("a".repeat(body))]], id);
+    expect(
+      Either.isRight(decodeMessage([sized(9999, "x"), sized(9999, "y")]))
+    ).toBe(true);
+    expect(
+      Either.isLeft(decodeMessage([sized(9999, "x"), sized(10_000, "y")]))
+    ).toBe(true);
+  });
+
+  test("the header row has no rich_text cells", () => {
+    expect(
+      Either.isRight(decodeBlock(table([[raw("h")], [richCell("b")]])))
+    ).toBe(true);
+    expect(
+      Either.isLeft(decodeBlock(table([[richCell("h")], [raw("b")]])))
+    ).toBe(true);
+  });
+});

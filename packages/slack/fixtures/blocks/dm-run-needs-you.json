@@ -39,7 +39,7 @@
             "text": "Approve",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"messages_send\",\"input\":{\"conversationId\":\"chcv_support\",\"threadRootId\":\"1764339360.000900\",\"content\":\"Hi Lena, the CSV export fix is merged and rolling out today. Exports over 10k rows will come through in full.\"}}}",
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_decide\",\"input\":{\"askId\":\"aask_csv_export\",\"decision\":\"approved\"}}}",
           "style": "primary"
         },
         {

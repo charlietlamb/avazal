@@ -20,8 +20,9 @@ import type {
   RunSource,
   RunView,
 } from "@avazal/schema/agents/runs/run";
+import type { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
-import type { Member } from "@avazal/schema/principal";
+import type { Member, RunApprovals } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
 import { isRetryable } from "../harness/harness-error";
 import { RunReplies } from "../ports/run-replies";
@@ -78,11 +79,12 @@ export interface RunControlShape {
     origin: RunOrigin
   ) => Effect.Effect<
     RunView,
-    CredentialNotFound | AgentRejected | DailyRunLimit
+    CredentialNotFound | AgentRejected | DailyRunLimit | RunOverlap
   >;
 }
 
 export interface RunOrigin {
+  readonly approvals: RunApprovals;
   readonly quota: RunQuota;
   readonly runId: AgentRunId;
 }
@@ -298,7 +300,7 @@ export const RunControlLive = Layer.effect(
     const startForTrigger = Effect.fn("RunControl.startForTrigger")(
       (member: Member, draft: RunDraft, origin: RunOrigin) =>
         launch(member, draft, origin.runId, (run) =>
-          store.createWithin(run, origin.quota)
+          store.createWithin(run, origin.quota, origin.approvals)
         )
     );
 

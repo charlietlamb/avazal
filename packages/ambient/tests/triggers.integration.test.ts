@@ -15,6 +15,7 @@ import {
   type TriggerDraft,
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
+import { ConversationId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
@@ -27,8 +28,10 @@ import {
   TriggerStoreLive,
 } from "../src/repositories/trigger-store";
 import { Triggers, TriggersLive } from "../src/services/triggers";
+import { StoredNoticesLive } from "./support/stored-notices";
 
 const TriggersTestLive = TriggersLive.pipe(
+  Layer.provide(StoredNoticesLive),
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))),
   Layer.provideMerge(HarnessKeysLive),
@@ -93,6 +96,7 @@ it.live(TriggersTestLive)("triggers", (it) => {
         enabled: true,
         paused: null,
         lastRunAt: null,
+        suggested: false,
       });
       expect(yield* triggers.list(admin)).toEqual([created]);
 
@@ -127,6 +131,39 @@ it.live(TriggersTestLive)("triggers", (it) => {
       );
       yield* triggers.remove(admin, created.id);
       expect(yield* triggers.list(admin)).toEqual([]);
+    })
+  );
+
+  it.effect("reads suggested only for a rule that was never turned on", () =>
+    Effect.gen(function* () {
+      const { admin } = yield* tenancy("trg-suggested");
+      const triggers = yield* Triggers;
+      const key = yield* connect(admin, true);
+      const draft = draftFor(key.id, "personal");
+      const suggestedOf = (id: string) =>
+        Effect.map(
+          triggers.list(admin),
+          (rows) => rows.find((row) => row.id === id)?.suggested
+        );
+
+      const own = yield* triggers.create(admin, draft);
+      expect(own.suggested).toBe(false);
+      yield* triggers.toggle(admin, own.id, false);
+      expect(yield* suggestedOf(own.id)).toBe(false);
+
+      const agent = yield* triggers.create(admin, draft);
+      yield* Effect.flatMap(Database, (db) =>
+        Effect.promise(() =>
+          db
+            .update(trigger)
+            .set({ enabled: false, enabledAt: null })
+            .where(eq(trigger.id, agent.id))
+        )
+      );
+      expect(yield* suggestedOf(agent.id)).toBe(true);
+      yield* triggers.toggle(admin, agent.id, true);
+      yield* triggers.toggle(admin, agent.id, false);
+      expect(yield* suggestedOf(agent.id)).toBe(false);
     })
   );
 
@@ -260,6 +297,43 @@ it.live(TriggersTestLive)("triggers", (it) => {
           );
         expect(yield* ids("schedule")).toEqual([saved.id]);
         expect(yield* ids("message")).toEqual([]);
+      })
+  );
+
+  it.effect(
+    "saves a schedule on a connected key with its next slot; the Avazal agent stays refused",
+    () =>
+      Effect.gen(function* () {
+        const { admin } = yield* tenancy("trg-schedule");
+        const triggers = yield* Triggers;
+        const key = yield* connect(admin, true);
+        const schedule: TriggerDraft = {
+          ...draftFor(key.id, "team"),
+          when: {
+            _tag: "Schedule",
+            days: ["monday"],
+            at: "08:00",
+            reads: Array.from({ length: 50 }, (_, index) =>
+              ConversationId.make(`chcv_read_${index}`)
+            ),
+          },
+          routes: [],
+        };
+        const saved = yield* triggers.create(admin, schedule);
+        const [raw] = yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db.select().from(trigger).where(eq(trigger.id, saved.id))
+          )
+        );
+        expect(saved.when).toEqual(schedule.when);
+        expect(raw?.kind).toBe("schedule");
+        expect(raw?.nextRunAt?.getUTCDay()).toBe(1);
+        expect(raw?.nextRunAt?.getTime()).toBeGreaterThan(Date.now());
+        expect(
+          yield* tagOf(
+            triggers.create(admin, { ...schedule, agent: { _tag: "Avazal" } })
+          )
+        ).toBe("AgentUnavailable");
       })
   );
 

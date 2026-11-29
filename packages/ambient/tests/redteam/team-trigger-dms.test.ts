@@ -46,6 +46,7 @@ const trigger = (
   enabled: true,
   paused: null,
   lastRunAt: null,
+  suggested: false,
 });
 
 const dmLabel: Classification = {

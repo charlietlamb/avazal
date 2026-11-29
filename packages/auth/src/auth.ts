@@ -31,7 +31,11 @@ import {
   Schema,
 } from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
-import { AGENT_KEY_PATHS, agentKeyOptions } from "./agents/agent-key-options";
+import {
+  AGENT_KEY_PATHS,
+  agentKeyOptions,
+  DAY_SECONDS,
+} from "./agents/agent-key-options";
 import { deleteSessionKeys } from "./agents/agent-key-rows";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
 import {
@@ -63,6 +67,7 @@ export const GMAIL_PROVIDER_ID = "gmail";
 const GMAIL_SCOPES = [...scopesFor(["mail"])];
 const MEMBERSHIP_LIMIT = 1000;
 const HANDOFF_SECONDS = 600;
+const SESSION_DAYS = 30;
 
 const gmailProvider = (gmail: GmailOAuthConfig) => ({
   providerId: GMAIL_PROVIDER_ID,
@@ -180,6 +185,10 @@ const makeAuth = Effect.gen(function* () {
     onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
     advanced: {
       cookiePrefix: "avazal",
+    },
+    session: {
+      expiresIn: SESSION_DAYS * DAY_SECONDS,
+      updateAge: DAY_SECONDS,
     },
     account: {
       encryptOAuthTokens: true,
