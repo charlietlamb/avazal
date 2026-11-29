@@ -119,7 +119,7 @@ export function ThreadPane({
   });
   useTypingClearsOnMessage(conversation.id, thread.root.id, thread.replies);
   const composer = (
-    <ComposerSlot className="px-4 pt-2" conversation={conversation}>
+    <ComposerSlot className="px-4" conversation={conversation}>
       <ThreadComposer
         conversation={conversation}
         key={`${conversation.id}:${thread.root.id}`}

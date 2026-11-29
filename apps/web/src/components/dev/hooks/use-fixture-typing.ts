@@ -10,9 +10,21 @@ import {
 import type { ChatMessageScene } from "@/components/dev/chat/scenes/chat-message-scenes";
 
 const WORKSPACE = ChatWorkspaceId.make("chws_preview");
-const memberId = FIXTURE_MEMBERS.find(
+const TYPERS = FIXTURE_MEMBERS.filter(
   (member) => member.externalId !== FIXTURE_BOARD.me
-)?.externalId;
+)
+  .slice(0, 4)
+  .map((member) => member.externalId);
+
+const CYCLE = [1, 2, 4, 0] as const;
+
+const TYPERS_BY_SCENE: Partial<
+  Record<ChatMessageScene, (tick: number) => number>
+> = {
+  typing: () => 1,
+  "typing-many": () => 4,
+  "typing-cycle": (tick) => CYCLE[tick % CYCLE.length] ?? 0,
+};
 
 export function useFixtureTyping(
   scene: ChatMessageScene | null,
@@ -20,25 +32,34 @@ export function useFixtureTyping(
 ) {
   const conversationId = data.messages.data?.conversation.id;
   useEffect(() => {
-    if (
-      scene !== "typing" ||
-      conversationId === undefined ||
-      memberId === undefined
-    ) {
+    const typersAt = scene === null ? undefined : TYPERS_BY_SCENE[scene];
+    if (typersAt === undefined || conversationId === undefined) {
       return;
     }
-    const signal = () =>
-      realtimeStore.typing({
-        workspaceId: WORKSPACE,
-        conversationId,
-        threadRootId: null,
-        memberId,
-      });
+    let tick = 0;
+    const place = (memberId: (typeof TYPERS)[number]) => ({
+      conversationId,
+      threadRootId: null,
+      memberId,
+    });
+    const signal = () => {
+      const count = typersAt(tick);
+      tick += 1;
+      for (const [index, memberId] of TYPERS.entries()) {
+        if (index < count) {
+          realtimeStore.typing({ workspaceId: WORKSPACE, ...place(memberId) });
+        } else {
+          realtimeStore.spoke(place(memberId));
+        }
+      }
+    };
     signal();
     const timer = setInterval(signal, TYPING_SEND_EVERY_MS);
     return () => {
       clearInterval(timer);
-      realtimeStore.spoke({ conversationId, threadRootId: null, memberId });
+      for (const memberId of TYPERS) {
+        realtimeStore.spoke(place(memberId));
+      }
     };
   }, [conversationId, scene]);
 }
