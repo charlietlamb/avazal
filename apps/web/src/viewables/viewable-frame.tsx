@@ -1,4 +1,3 @@
-import type { Conversation } from "@avazal/schema/chat/chat";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import {
   Tooltip,
@@ -18,11 +17,11 @@ import {
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { InConversation } from "@/components/chat/conversation/in-conversation";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { chatSearchOf } from "@/objects/use-open-object-link";
 import { usePaneBar } from "@/panes/frame/pane-header";
 import { ViewableFramedContext } from "@/viewables/viewable-framed";
+import { ViewableMenu } from "@/viewables/viewable-menu";
 import { ViewableTile } from "@/viewables/viewable-tile";
 import type { Viewable } from "@/viewables/viewables";
 
@@ -30,8 +29,11 @@ const linkOf = (viewable: Viewable) =>
   new URL(viewable.href, window.location.origin).href;
 
 /* Stage 1 shares with the workspace only; Public arrives with public links. */
-function ViewableAccess() {
-  const { workspaceName } = useChatDirectory();
+function ViewableAccess({
+  workspaceName,
+}: {
+  readonly workspaceName: string | null;
+}) {
   return (
     <Tooltip>
       <TooltipTrigger
@@ -85,7 +87,19 @@ function OpenInNewTab({ viewable }: { readonly viewable: Viewable }) {
 }
 
 function OpenInAvazal({ viewable }: { readonly viewable: Viewable }) {
-  const search = chatSearchOf(viewable.summary);
+  const { summary } = viewable;
+  if (summary._tag === "Artifact") {
+    return (
+      <Link
+        className={buttonVariants({ variant: "hairline", size: "compact-md" })}
+        search={{ run: summary.runId }}
+        to="/agents"
+      >
+        <span className="px-2.5">Open run</span>
+      </Link>
+    );
+  }
+  const search = chatSearchOf(summary);
   return search === null ? null : (
     <Link
       className={buttonVariants({ variant: "hairline", size: "compact-md" })}
@@ -97,8 +111,11 @@ function OpenInAvazal({ viewable }: { readonly viewable: Viewable }) {
   );
 }
 
-function Breadcrumb() {
-  const { workspaceName } = useChatDirectory();
+function Breadcrumb({
+  workspaceName,
+}: {
+  readonly workspaceName: string | null;
+}) {
   return workspaceName === null ? null : (
     <span className="flex shrink-0 items-center gap-1.5 text-ink-muted text-label">
       {workspaceName}
@@ -111,14 +128,18 @@ function Breadcrumb() {
    as a split pane's bar or full width on the object's own page. */
 export function ViewableFrame({
   children,
-  conversation,
+  source,
   viewable,
+  workspaceName,
 }: {
   readonly children: ReactNode;
-  readonly conversation: Conversation;
+  readonly source: ReactNode;
   readonly viewable: Viewable;
+  readonly workspaceName?: string;
 }) {
   const bar = usePaneBar();
+  const directory = useChatDirectory();
+  const workspace = workspaceName ?? directory.workspaceName;
   const inPane = bar.id !== null;
   return (
     <section
@@ -134,7 +155,7 @@ export function ViewableFrame({
         data-pane-drag={bar.id ?? undefined}
       >
         {bar.lead}
-        {inPane ? null : <Breadcrumb />}
+        {inPane ? null : <Breadcrumb workspaceName={workspace} />}
         <ViewableTile kind={viewable.kind} />
         <h1
           className="min-w-0 shrink truncate font-medium text-ink text-label"
@@ -144,16 +165,17 @@ export function ViewableFrame({
           {viewable.title}
         </h1>
         <span className="@2xl/viewable:flex hidden min-w-0 shrink-[3] text-label">
-          <InConversation conversation={conversation} />
+          {source}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-0.5">
-          <ViewableAccess />
+          <ViewableAccess workspaceName={workspace} />
           <CopyLink viewable={viewable} />
           {inPane ? (
             <OpenInNewTab viewable={viewable} />
           ) : (
             <OpenInAvazal viewable={viewable} />
           )}
+          <ViewableMenu viewable={viewable} />
         </span>
         {bar.trail}
       </header>

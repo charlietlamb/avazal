@@ -153,6 +153,7 @@ export const upsertFile = async (
         width: file.imageSize?.width ?? null,
         height: file.imageSize?.height ?? null,
         durationMs: file.durationMs ?? null,
+        editedAt: file.editedAt ?? null,
         access: file.access,
       },
     ])

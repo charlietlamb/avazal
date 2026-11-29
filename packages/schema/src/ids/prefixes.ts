@@ -31,6 +31,7 @@ const ID_PREFIXES = [
   "adcmd",
   "arev",
   "aask",
+  "aart",
   "awfl",
   "trg",
   "blnk",

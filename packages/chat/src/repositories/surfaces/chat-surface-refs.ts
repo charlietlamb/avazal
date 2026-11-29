@@ -31,6 +31,7 @@ export interface SurfaceHost {
 
 interface FileRow {
   readonly canvas: boolean;
+  readonly editedAt: Date | null;
   readonly title: string;
   readonly workspaceId: string;
 }
@@ -47,6 +48,7 @@ interface ShareRow {
 
 interface Place {
   readonly canvas: boolean;
+  readonly editedAt: Date | null;
   readonly host: SurfaceHost | undefined;
   readonly label: string | null;
   readonly share: ShareRow | undefined;
@@ -80,6 +82,7 @@ const placeOf = (
   }
   return {
     canvas: tabbed?.tab.kind === "canvas" || file?.canvas === true,
+    editedAt: file?.editedAt ?? null,
     host,
     label: tabbed?.tab.label.trim() || file?.title || null,
     share,
@@ -87,35 +90,47 @@ const placeOf = (
   };
 };
 
+interface ItemRow {
+  readonly done: boolean;
+  readonly title: string;
+  readonly updatedAt: Date;
+}
+
 const itemKey = (workspaceId: string, fileId: string, itemId: string) =>
   `${workspaceId}:${fileId}:${itemId}`;
 
 const summarize = (
   ref: SurfaceRef,
   place: Place | undefined,
-  itemTitles: ReadonlyMap<string, string>
+  items: ReadonlyMap<string, ItemRow>
 ): ObjectSummary | undefined => {
   if (place === undefined) {
     return;
   }
-  const { canvas, host, label, share, workspace } = place;
+  const { canvas, editedAt, host, label, share, workspace } = place;
   const base = {
     workspaceId: toWorkspaceId(workspace.workspaceId),
     conversationId: host ? toConversationId(host.id) : null,
     fileId: toExternalId(ref.fileId),
   };
   if (ref._tag === "ChatList") {
-    const itemTitle =
+    const item =
       ref.item === null
         ? undefined
-        : itemTitles.get(itemKey(workspace.workspaceId, ref.fileId, ref.item));
+        : items.get(itemKey(workspace.workspaceId, ref.fileId, ref.item));
     return {
       _tag: "List",
       ...base,
       url: slackListUrl(workspace.workspaceExternalId, ref.fileId, ref.item),
       title: label ?? "List",
       item: ref.item === null ? null : toExternalId(ref.item),
-      ...(itemTitle === undefined ? {} : { itemTitle }),
+      ...(item === undefined
+        ? {}
+        : {
+            itemTitle: item.title,
+            itemDone: item.done,
+            editedAt: item.updatedAt,
+          }),
     };
   }
   return {
@@ -125,6 +140,7 @@ const summarize = (
     title: label ?? (canvas ? "Canvas" : "File"),
     kind: canvas ? "canvas" : "file",
     messageId: share === undefined ? null : toExternalId(share.messageId),
+    ...(editedAt === null ? {} : { editedAt }),
   };
 };
 
@@ -155,6 +171,7 @@ export const resolveSurfaceRefs = (
               name: chatFile.name,
               title: chatFile.title,
               mode: chatFile.mode,
+              editedAt: chatFile.editedAt,
             })
             .from(chatFile)
             .where(
@@ -193,6 +210,8 @@ export const resolveSurfaceRefs = (
                   fileId: chatTaskRow.fileId,
                   itemId: chatTaskRow.itemId,
                   title: chatTaskRow.title,
+                  done: chatTaskRow.done,
+                  updatedAt: chatTaskRow.updatedAt,
                 })
                 .from(chatTaskRow)
                 .where(
@@ -205,10 +224,10 @@ export const resolveSurfaceRefs = (
       ],
       { concurrency: "unbounded" }
     );
-    const itemTitles = new Map(
+    const itemsByKey = new Map(
       itemRows.map((row) => [
         itemKey(row.workspaceId, row.fileId, row.itemId),
-        row.title,
+        row,
       ])
     );
     const files = new Map<string, FileRow>(
@@ -216,6 +235,7 @@ export const resolveSurfaceRefs = (
         row.externalId,
         {
           canvas: row.mode === "canvas",
+          editedAt: row.editedAt,
           title: row.title?.trim() || row.name.trim(),
           workspaceId: row.workspaceId,
         },
@@ -227,7 +247,7 @@ export const resolveSurfaceRefs = (
         const summary = summarize(
           ref,
           placeOf(ref, hosts, shares, files),
-          itemTitles
+          itemsByKey
         );
         return summary === undefined ? [] : [[refKey(ref), summary] as const];
       })

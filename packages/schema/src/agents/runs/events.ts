@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Risk } from "../../public/rpc";
+import { ArtifactId, ArtifactItem, ArtifactKind } from "./artifacts";
 import { Delivery } from "./harness";
 import { AgentRunId } from "./ids";
 import { RunImage } from "./image";
@@ -189,6 +190,13 @@ export const PullRequestOpened = Schema.TaggedStruct("PullRequest", {
   state: Schema.optional(PullRequestState),
 });
 
+export const ArtifactAdded = Schema.TaggedStruct("Artifact", {
+  artifactId: ArtifactId,
+  kind: ArtifactKind,
+  title: Schema.String,
+  items: Schema.Array(ArtifactItem),
+});
+
 export const Usage = Schema.TaggedStruct("Usage", {
   model: Schema.NullOr(Schema.String),
   costUsd: Schema.NullOr(Schema.Number),
@@ -205,6 +213,7 @@ export const RunEvent = Schema.Union(
   UserMessage,
   StateChanged,
   PullRequestOpened,
+  ArtifactAdded,
   Usage,
   Reported,
   Undone

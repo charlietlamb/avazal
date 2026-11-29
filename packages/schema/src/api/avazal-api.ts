@@ -3,6 +3,7 @@ import { AgentKeysApi } from "../agents/agent-keys";
 import { AgentConnectionsApi } from "../agents/connections/connections-api";
 import { AgentDevicesApi } from "../agents/devices/devices-api";
 import { AgentIdentitiesApi, AgentPicturesApi } from "../agents/identity-api";
+import { AgentArtifactsApi } from "../agents/runs/artifacts-api";
 import { AgentDecisionsApi } from "../agents/runs/decisions-api";
 import { AgentRunsApi } from "../agents/runs/runs-api";
 import { AmbientApi } from "../ambient/api";
@@ -65,6 +66,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AgentConnectionsApi)
   .add(AgentDevicesApi)
   .add(AgentRunsApi)
+  .add(AgentArtifactsApi)
   .add(AgentDecisionsApi)
   .add(TriggersApi)
   .add(AmbientApi)

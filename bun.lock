@@ -180,12 +180,14 @@
       "name": "@avazal/agents",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/config": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
+        "files-sdk": "3.1.2",
       },
       "devDependencies": {
         "@avazal/testing": "workspace:*",

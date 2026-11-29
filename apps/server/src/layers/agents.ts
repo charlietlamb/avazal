@@ -1,5 +1,7 @@
+import { ArtifactContentLive } from "@avazal/agents/repositories/artifact-content";
 import { ConnectionsLive } from "@avazal/agents/repositories/connections";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
+import { ArtifactsLive } from "@avazal/agents/services/artifacts";
 import { AsksLive } from "@avazal/agents/services/asks";
 import { DeviceRunsLive } from "@avazal/agents/services/device-runs";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
@@ -21,7 +23,8 @@ export const AgentsLive = Layer.mergeAll(
   RunImportsLive,
   RunLinksLive,
   AsksLive,
-  RunUndoLive
+  RunUndoLive,
+  ArtifactsLive.pipe(Layer.provide(ArtifactContentLive))
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(

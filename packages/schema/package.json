@@ -33,6 +33,8 @@
     "./agents/runs/run": "./src/agents/runs/run.ts",
     "./agents/runs/message-quote": "./src/agents/runs/message-quote.ts",
     "./agents/runs/image": "./src/agents/runs/image.ts",
+    "./agents/runs/artifacts": "./src/agents/runs/artifacts.ts",
+    "./agents/runs/artifacts-api": "./src/agents/runs/artifacts-api.ts",
     "./agents/runs/ids": "./src/agents/runs/ids.ts",
     "./agents/runs/harness": "./src/agents/runs/harness.ts",
     "./agents/runs/fold": "./src/agents/runs/fold.ts",

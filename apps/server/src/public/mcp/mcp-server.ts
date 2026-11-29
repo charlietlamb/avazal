@@ -40,7 +40,7 @@ const INSTRUCTIONS = [
   "List tools return items and nextCursor. Pass nextCursor back as cursor for the next page; null means the last page.",
   "Records are also readable as resources, for example avazal://threads/{threadId} or avazal://documents/{id}.",
   "Tools marked destructive reach people or systems outside Avazal (threads_reply, drafts_send, messages_send) and act immediately; confirm with the user first.",
-  "In a run Avazal handed to you, finish with runs_report, and call runs_ask with an action before any destructive tool.",
+  "In a run Avazal handed to you, save pages, screenshots, reports and files you make with runs_artifact, finish with runs_report, and call runs_ask with an action before any destructive tool.",
 ].join("\n");
 
 const instructionsFor = (identity: McpIdentity) =>
