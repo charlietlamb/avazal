@@ -4,6 +4,7 @@ import {
   ambientDedupOf,
   ambientGroupOf,
   DeliverNotice,
+  DescribeInDm,
   FireTrigger,
   RefreshHome,
   RunAssistantCall,
@@ -37,6 +38,7 @@ import {
   AmbientJobsLive,
   AmbientQueueLive,
 } from "../../src/assistant/ambient-jobs";
+import { DmDescribe } from "../../src/assistant/dm-describe";
 import { AssistantCalls } from "../../src/assistant/run-assistant-call";
 import { ReactionRuns } from "../../src/assistant/run-reaction";
 
@@ -51,6 +53,7 @@ const JOBS: readonly AmbientJob[] = [
   ...sampleOf(FireTrigger),
   ...sampleOf(TriggerTick),
   ...sampleOf(TrackRun),
+  ...sampleOf(DescribeInDm),
 ];
 
 const decodeBody = Schema.decodeUnknownSync(Schema.parseJson(AmbientJob));
@@ -84,7 +87,8 @@ const recordingHandlers = (handled: string[]) => {
       done: () => Effect.void,
       settled: record("TrackRun"),
       refused: () => Effect.void,
-    })
+    }),
+    Layer.succeed(DmDescribe, { run: record("DescribeInDm") })
   );
 };
 
@@ -142,6 +146,7 @@ describe("AmbientQueue", () => {
       ["FireTrigger", expect.stringMatching(TRIGGER_GROUP)],
       ["TriggerTick", "trigger-tick"],
       ["TrackRun", "run"],
+      ["DescribeInDm", "assistant"],
     ]);
   });
 });
@@ -157,6 +162,28 @@ const SLOT = new Date(1_764_000_000_000);
 const keyOf = (key: string) => key;
 
 describe("ambientDedupOf", () => {
+  test("a DM describe is keyed by its message and click, so a Slack retry runs once", () => {
+    const [describe] = sampleOf(DescribeInDm);
+    const message = {
+      ...describe,
+      step: { _tag: "Describe", text: "x" },
+    } as const;
+    const { clickId: _clickId, ...typed } = message;
+    expect(ambientDedupOf(typed, 0, keyOf)).toEqual(
+      ambientDedupOf(
+        { ...typed, step: { _tag: "Describe", text: "y" } },
+        9,
+        keyOf
+      )
+    );
+    expect(ambientDedupOf({ ...message, clickId: "1" }, 0, keyOf)).not.toEqual(
+      ambientDedupOf({ ...message, clickId: "2" }, 0, keyOf)
+    );
+    expect(ambientDedupOf({ ...message, clickId: "1" }, 0, keyOf)).not.toEqual(
+      ambientDedupOf(typed, 0, keyOf)
+    );
+  });
+
   test("a notice is keyed by its receipt, the same on either side of a minute", () => {
     expect(ambientDedupOf(notice, 59_999, dedupHash)).toEqual({
       id: notice.receiptId,
@@ -311,6 +338,7 @@ describe("AmbientJobs", () => {
       "FireTrigger",
       "TriggerTick",
       "TrackRun",
+      "DescribeInDm",
     ]);
   });
 });

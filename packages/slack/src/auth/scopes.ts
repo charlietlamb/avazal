@@ -62,6 +62,7 @@ export const CONNECT_BOT_SCOPES = [
   "conversations.connect:write",
   "conversations.connect:manage",
   "im:write",
+  "im:history",
   "reactions:write",
   "links:read",
   "links:write",
@@ -72,6 +73,7 @@ export const BOT_EVENTS = [
   "app_home_opened",
   "app_uninstalled",
   "link_shared",
+  "message.im",
   "shared_channel_invite_accepted",
   "tokens_revoked",
 ] as const;

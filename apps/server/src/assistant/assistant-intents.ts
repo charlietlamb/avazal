@@ -1,10 +1,12 @@
+import type { DescribeStep } from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { SlackSurfaces } from "@avazal/chat/ports/slack-surfaces";
 import { SlackActors } from "@avazal/chat/repositories/accounts/slack-actors";
 import type { AskAction } from "@avazal/schema/agents/runs/events";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
+import { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
 import { AssistantIntent, withAskRef } from "@avazal/schema/assistant/intent";
-import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { ModalBlock } from "@avazal/schema/slack/blocks";
 import type {
@@ -18,6 +20,11 @@ import type {
 } from "@avazal/schema/slack/interactions";
 import type { ModalView } from "@avazal/schema/slack/views";
 import { submissionOf } from "@avazal/slack/mapping/interactions/submissions";
+import {
+  DESCRIBE_BLOCK,
+  DESCRIBE_CANCEL,
+  renderDescribeCancelled,
+} from "@avazal/slack/render/describe";
 import {
   askHeaderBlocks,
   pickAgentModal,
@@ -92,6 +99,7 @@ const decodeIntent = Schema.decodeUnknownOption(
 );
 const decodeChoice = Schema.decodeUnknownOption(ShortcutChoice);
 const decodeBlock = Schema.decodeUnknownOption(ModalBlock);
+const decodeDraft = Schema.decodeUnknownOption(TriggerDraft);
 
 const none = Option.none<InteractionReply>();
 
@@ -203,6 +211,78 @@ export const AssistantIntentsLive = Layer.effect(
         )
       );
 
+    const inDm = (payload: BlockActions, action: InteractionAction) =>
+      action.block_id === DESCRIBE_BLOCK &&
+      payload.channel !== undefined &&
+      payload.message !== undefined
+        ? Option.some({
+            channel: ExternalId.make(payload.channel.id),
+            ts: ExternalId.make(payload.message.ts),
+          })
+        : Option.none();
+
+    const describeStep = (call: AskAction): Option.Option<DescribeStep> => {
+      switch (call.tool) {
+        case "triggers_create":
+          return Option.map(decodeDraft(call.input), (draft) => ({
+            _tag: "Save" as const,
+            draft,
+          }));
+        case "triggers_describe":
+          return typeof call.input.text === "string"
+            ? Option.some({ _tag: "Describe" as const, text: call.input.text })
+            : Option.none();
+        default:
+          return Option.none();
+      }
+    };
+
+    const describeClick = (
+      payload: BlockActions,
+      action: InteractionAction,
+      call: AskAction,
+      context: IntentContext
+    ) =>
+      Option.map(inDm(payload, action), (dm) =>
+        Option.match(describeStep(call), {
+          onNone: () => skipped("undecodable describe step"),
+          onSome: (step) =>
+            Effect.as(
+              queue
+                .enqueue([
+                  {
+                    _tag: "DescribeInDm",
+                    actor: context.member,
+                    workspaceId: context.workspaceId,
+                    userExternalId: payload.user.id,
+                    ...dm,
+                    step,
+                    clickId: action.action_ts ?? action.action_id,
+                  },
+                ])
+                .pipe(Effect.orDie),
+              none
+            ),
+        })
+      );
+
+    const cancelDescribe = (
+      payload: BlockActions,
+      action: InteractionAction,
+      context: IntentContext
+    ) =>
+      Option.match(inDm(payload, action), {
+        onNone: () => skipped("cancel outside a DM"),
+        onSome: (dm) =>
+          inline(
+            "chat.update",
+            surfaces.updateBlocks(
+              { workspaceId: context.workspaceId, ...dm },
+              renderDescribeCancelled()
+            )
+          ),
+      });
+
     const fromAction = (
       payload: BlockActions,
       action: InteractionAction,
@@ -212,11 +292,15 @@ export const AssistantIntentsLive = Layer.effect(
         onNone: () => skipped("unknown action"),
         onSome: Match.valueTags({
           Call: ({ action: call }) =>
-            Either.match(withBlockRef(call, action.block_id), {
-              onLeft: ({ reason }) => skipped(reason),
-              onRight: (merged) =>
-                enqueue(context.member, [merged], action.action_ts),
-            }),
+            Option.getOrElse(
+              describeClick(payload, action, call, context),
+              () =>
+                Either.match(withBlockRef(call, action.block_id), {
+                  onLeft: ({ reason }) => skipped(reason),
+                  onRight: (merged) =>
+                    enqueue(context.member, [merged], action.action_ts),
+                })
+            ),
           OpenModal: (intent) =>
             Option.match(modalFor(context.member, intent), {
               onNone: () => skipped(`no ${intent.kind} modal for this action`),
@@ -257,11 +341,15 @@ export const AssistantIntentsLive = Layer.effect(
     const blockActions = (payload: BlockActions, context: IntentContext) =>
       Option.match(Arr.head(payload.actions), {
         onNone: () => skipped("no action"),
-        onSome: (action) =>
-          payload.view?.callback_id === "shortcut" &&
-          action.block_id === "action"
+        onSome: (action) => {
+          if (action.action_id === DESCRIBE_CANCEL) {
+            return cancelDescribe(payload, action, context);
+          }
+          return payload.view?.callback_id === "shortcut" &&
+            action.block_id === "action"
             ? switchShortcut(payload.view, action, context)
-            : fromAction(payload, action, context),
+            : fromAction(payload, action, context);
+        },
       });
 
     const submission = (payload: ViewSubmission, context: IntentContext) =>

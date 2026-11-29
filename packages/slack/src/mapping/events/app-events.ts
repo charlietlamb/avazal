@@ -1,13 +1,31 @@
 import type { AppEvent } from "@avazal/chat/ports/ingest-announcements";
-import type { ExternalId } from "@avazal/schema/chat/ids";
+import { ExternalId } from "@avazal/schema/chat/ids";
 import { LinksShared } from "@avazal/schema/slack/links";
 import { Option, Schema } from "effect";
 import { UNFURL_DOMAIN } from "../../auth/scopes";
 import type { EventCallback } from "../../schemas/events/events";
 import { AppHomeOpenedEvent } from "../../schemas/events/inner-events";
 
+const DirectMessageEvent = Schema.Struct({
+  channel: ExternalId,
+  channel_type: Schema.Literal("im"),
+  user: ExternalId,
+  ts: ExternalId,
+  text: Schema.String,
+  subtype: Schema.optional(Schema.Unknown),
+  bot_id: Schema.optional(Schema.Unknown),
+  thread_ts: Schema.optional(Schema.Unknown),
+});
+
 const decodeHomeOpened = Schema.decodeUnknownOption(AppHomeOpenedEvent);
 const decodeLinksShared = Schema.decodeUnknownOption(LinksShared);
+const decodeDirectMessage = Schema.decodeUnknownOption(DirectMessageEvent);
+
+const isMemberWords = (event: typeof DirectMessageEvent.Type) =>
+  event.subtype === undefined &&
+  event.bot_id === undefined &&
+  event.thread_ts === undefined &&
+  event.text.trim() !== "";
 
 const isAvazalDomain = (domain: string) =>
   domain === UNFURL_DOMAIN || domain.endsWith(`.${UNFURL_DOMAIN}`);
@@ -49,6 +67,24 @@ const linksShared = (
     },
   });
 
+const directMessaged = (
+  event: EventCallback["event"],
+  teamId: ExternalId
+): readonly AppEvent[] =>
+  Option.match(Option.filter(decodeDirectMessage(event), isMemberWords), {
+    onNone: () => [],
+    onSome: ({ channel, user, ts, text }) => [
+      {
+        _tag: "DirectMessaged",
+        workspaceExternalId: teamId,
+        userExternalId: user,
+        channel,
+        ts,
+        text,
+      },
+    ],
+  });
+
 const APP_EVENTS: Readonly<
   Record<
     string,
@@ -57,6 +93,7 @@ const APP_EVENTS: Readonly<
 > = {
   app_home_opened: homeOpened,
   link_shared: linksShared,
+  message: directMessaged,
 };
 
 export const appEventsOf = (
