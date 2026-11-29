@@ -38,27 +38,42 @@ export interface SlotWindow {
   readonly until: Date;
 }
 
+const directDraft = (
+  trigger: Trigger,
+  agent: AgentPick,
+  notes: readonly string[]
+): RunDraft => ({
+  ...agent,
+  title: trigger.name,
+  prompt: [trigger.prompt, READ_ONLY_NOTE, ...notes]
+    .filter((part) => part !== "")
+    .join("\n\n")
+    .slice(0, MAX_PROMPT),
+  source: { _tag: "Direct" },
+  bound: false,
+});
+
 export const scheduleDraft = (
   trigger: Trigger,
   when: ScheduleWhen,
   agent: AgentPick,
   { since, until }: SlotWindow
-): RunDraft => {
-  const window = `This run covers ${since.toISOString()} to ${until.toISOString()}.`;
-  const reads = Arr.isNonEmptyReadonlyArray(when.reads)
-    ? `Read only these channels: ${when.reads.join(", ")}.`
-    : "";
-  const prompt = [trigger.prompt, READ_ONLY_NOTE, window, reads]
-    .filter((part) => part !== "")
-    .join("\n\n");
-  return {
-    ...agent,
-    title: trigger.name,
-    prompt: prompt.slice(0, MAX_PROMPT),
-    source: { _tag: "Direct" },
-    bound: false,
-  };
-};
+): RunDraft =>
+  directDraft(trigger, agent, [
+    `This run covers ${since.toISOString()} to ${until.toISOString()}.`,
+    Arr.isNonEmptyReadonlyArray(when.reads)
+      ? `Read only these channels: ${when.reads.join(", ")}.`
+      : "",
+  ]);
+
+export const tryDraft = (
+  trigger: Trigger,
+  agent: AgentPick,
+  window: SlotWindow
+): RunDraft =>
+  trigger.when._tag === "Schedule"
+    ? scheduleDraft(trigger, trigger.when, agent, window)
+    : directDraft(trigger, agent, []);
 
 export const triggerDraft = (
   trigger: Trigger,
