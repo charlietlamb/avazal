@@ -108,7 +108,7 @@ L7d rebuilt the unit tables on 71f856114 from `git log origin/brain` and `gh pr 
 | S9b and S9d | W4 | pages #842 (L5), draft; backend L1c | A3.2 |
 | S9c `viewed` | W4 | queued | A4 |
 | Owed chip radius (part of BD-031) | W4 | #856 (L5), in review | — |
-| Draft Edit modal, live agent picker | W2 | not started (L2b) | BD-035, BD-036 |
+| Draft Edit modal, live agent picker | W2 | assigned to L2b, starts after #854 | BD-035, BD-036 |
 | Per-viewer priority, enqueue-only `TriggerMatches` | W1 (A1) | #868 (L4), stacked on #851, in review | fixes BD-037, BD-038 |
 
 ## Open
@@ -118,8 +118,8 @@ Findings from the evaluator (E, `thr_2770efa313c04a69a1d142e35142e8ec`) on `brai
 | Id | Sev | Owner | Finding | State |
 |---|---|---|---|---|
 | BD-032 (E B1) | P2 | L2c | S4b: App Home, the welcome DM and link unfurls do nothing end to end (`AssistantHomeNoop`, `apps/server/src/layers/brain-l2.ts:30`) | building |
-| BD-035 (E B2) | P2 | L2b | The Edit button on a draft DM opens nothing: `modalFor` returns `Option.none()` for `edit_draft` (`apps/server/src/assistant/assistant-intents.ts:186-188`) | open |
-| BD-036 (E B3) | P2 | L2b | The live agent picker is the `AssistantPicksNone` stub, so Pick agent lists no agents (`brain-l2.ts:23`) | open |
+| BD-035 (E B2) | P2 | L2b, after #854 | The Edit button on a draft DM opens nothing: `modalFor` returns `Option.none()` for `edit_draft` (`apps/server/src/assistant/assistant-intents.ts:186-188`) | open |
+| BD-036 (E B3) | P2 | L2b, after #854 | The live agent picker is the `AssistantPicksNone` stub, so Pick agent lists no agents (`brain-l2.ts:23`) | open |
 | BD-037 (E B4) | P2 | L4 | Trigger priority conditions never match: `subjectOf` passes `priority: []` (`packages/ambient/src/domain/triggers/match.ts:73-74`), with no per-viewer `priorityOf` | fixed by #868, in review |
 | BD-038 (E B5) | P2 | L4 | `TriggerMatches` fires inline instead of enqueueing `FireTrigger`, so a fire that fails is lost | fixed by #868, in review |
 | BD-039 (E B6) | P1 | L4 | `Triggers.create/update` skip the route-membership check (triggers-v2.md:81) | fixed by #846 + #851, approved and queued |
