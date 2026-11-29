@@ -1,5 +1,6 @@
 import { optionalRedacted } from "@avazal/config";
-import { Config, Context, Layer, type Option, type Redacted } from "effect";
+import { HttpClient, HttpClientRequest } from "@effect/platform";
+import { Config, Context, Layer, type Option, Redacted } from "effect";
 
 export interface AutumnConfigShape {
   readonly apiUrl: string;
@@ -20,3 +21,18 @@ export const AutumnConfigLive = Layer.effect(
     secretKey: optionalRedacted("AUTUMN_SECRET_KEY"),
   })
 );
+
+export const autumnClient = (
+  http: HttpClient.HttpClient,
+  apiUrl: string,
+  secretKey: Redacted.Redacted
+) =>
+  http.pipe(
+    HttpClient.mapRequest((request) =>
+      request.pipe(
+        HttpClientRequest.prependUrl(apiUrl),
+        HttpClientRequest.bearerToken(Redacted.value(secretKey))
+      )
+    ),
+    HttpClient.filterStatusOk
+  );

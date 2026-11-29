@@ -1,6 +1,6 @@
 import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
 import { RunControl } from "@avazal/agents/services/run-control";
-import { triggerRunId } from "@avazal/agents/services/run-ids";
+import { scheduleRunId, triggerRunId } from "@avazal/agents/services/run-ids";
 import { Billing } from "@avazal/billing/ports/billing";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
@@ -9,6 +9,7 @@ import type {
   AdmitRefusal,
   Fired,
 } from "@avazal/schema/ambient/triggers/fired";
+import { previousSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
@@ -19,12 +20,13 @@ import {
   admit,
 } from "../../domain/triggers/admit";
 import { dayWindow } from "../../domain/triggers/day-window";
+import { scheduleZone } from "../../domain/triggers/schedule";
 import {
   type StoredTrigger,
   TriggerStore,
 } from "../../repositories/trigger-store";
 import { type Matched, TriggerMatches } from "../trigger-matches";
-import { triggerDraft } from "./trigger-packet";
+import { scheduleDraft, triggerDraft } from "./trigger-packet";
 import {
   PauseNoticesLive,
   TriggerPauses,
@@ -45,6 +47,7 @@ export class TriggerDispatch extends Context.Tag(
 
 interface Start {
   readonly draft: RunDraft;
+  readonly overlap: boolean;
   readonly runId: AgentRunId;
 }
 
@@ -117,7 +120,7 @@ export const TriggerDispatchLive = Layer.effect(
       trigger: Trigger,
       member: Member,
       timeZone: string | null,
-      { draft, runId }: Start
+      { draft, runId, overlap }: Start
     ) =>
       Effect.gen(function* () {
         const day = dayWindow(
@@ -130,6 +133,7 @@ export const TriggerDispatchLive = Layer.effect(
             runId,
             quota: {
               limit: dailyRuns,
+              overlap,
               since: day.since,
               triggerId: trigger.id,
             },
@@ -145,6 +149,8 @@ export const TriggerDispatchLive = Layer.effect(
               DailyRunLimit: () =>
                 pauses.pause(member, trigger, "daily_limit", day.until),
               CredentialNotFound: () => pause,
+              RunOverlap: () =>
+                Effect.logInfo("trigger run overlaps a run in progress"),
               AgentRejected: (error) =>
                 error.reason === "unauthorized"
                   ? pause
@@ -155,22 +161,53 @@ export const TriggerDispatchLive = Layer.effect(
           );
       });
 
-    const startOf = (
+    const matchedStart = (
       trigger: Trigger,
-      fired: Fired,
+      fired: Matched,
       { agent, member, thread }: Admitted
     ): Option.Option<Start> =>
+      Option.map(thread, ({ page, message }) => ({
+        draft: triggerDraft(trigger, agent, page, message),
+        runId: triggerRunId(
+          member.organizationId,
+          trigger.id,
+          fired.conversationId,
+          message.thread?.rootId ?? message.id
+        ),
+        overlap: false,
+      }));
+
+    const dueStart = (
+      { trigger, ownerTimeZone }: StoredTrigger,
+      slot: Date,
+      { agent, member }: Admitted
+    ): Effect.Effect<Option.Option<Start>> => {
+      const { when } = trigger;
+      return when._tag === "Message"
+        ? Effect.succeedNone
+        : Effect.map(scheduleZone(ownerTimeZone), (zone) =>
+            Option.some({
+              draft: scheduleDraft(trigger, when, agent, {
+                since: Either.getOrElse(
+                  previousSlot(when, zone, slot),
+                  () => slot
+                ),
+                until: slot,
+              }),
+              runId: scheduleRunId(member.organizationId, trigger.id, slot),
+              overlap: true,
+            })
+          );
+    };
+
+    const startOf = (
+      stored: StoredTrigger,
+      fired: Fired,
+      admitted: Admitted
+    ): Effect.Effect<Option.Option<Start>> =>
       fired._tag === "Due"
-        ? Option.none()
-        : Option.map(thread, ({ page, message }) => ({
-            draft: triggerDraft(trigger, agent, page, message),
-            runId: triggerRunId(
-              member.organizationId,
-              trigger.id,
-              fired.conversationId,
-              message.thread?.rootId ?? message.id
-            ),
-          }));
+        ? dueStart(stored, fired.slot, admitted)
+        : Effect.succeed(matchedStart(stored.trigger, fired, admitted));
 
     const fire = Effect.fn("TriggerDispatch.fire")(function* (
       triggerId: TriggerId,
@@ -190,7 +227,7 @@ export const TriggerDispatchLive = Layer.effect(
           : yield* refused(refusal);
       }
       const admitted = decision.right;
-      const run = startOf(trigger, fired, admitted);
+      const run = yield* startOf(stored, fired, admitted);
       if (Option.isNone(run)) {
         return yield* Effect.logWarning("trigger slot has no run yet");
       }
@@ -222,7 +259,7 @@ export const TriggerMatchesDispatch = Layer.effect(
         dispatch.fire(trigger.id, { _tag: "Matched", ...matched }),
     })
   )
-).pipe(Layer.provide(TriggerDispatchLive));
+).pipe(Layer.provideMerge(TriggerDispatchLive));
 
 export const TriggerMatchesLive = TriggerMatchesDispatch.pipe(
   Layer.provide(PauseNoticesLive)
