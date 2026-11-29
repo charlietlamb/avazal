@@ -1,6 +1,5 @@
 import { expect } from "bun:test";
 import { linkTokenHash } from "@avazal/access/link-token";
-import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { accessGrant, chatAccount, chatFile } from "@avazal/db/schema";
 import { JobQueue, JobQueueError, type JobQueueShape } from "@avazal/jobs";
 import type { GrantId } from "@avazal/schema/access/ids";
@@ -18,11 +17,11 @@ import { ChatApiHarness } from "../chat/chat-read-harness";
 import {
   joinedLaunch,
   leaks,
+  partnerInstall,
+  partnerOf,
   resolve,
-  type Setup,
   sharedWorkspace,
 } from "./shared-pages-harness";
-import { signedInWithSlack } from "./slack-signin-harness";
 
 const BOARD_HTML =
   "<h1>Board pack</h1><h2>Plan</h2><p>Cut 10% &amp; hold</p><div data-section-style='7'><ul><li class='checked'><span>Tell board</span></li><li><span>Tell team</span></li></ul></div>";
@@ -78,24 +77,6 @@ const canvasWorkspace = (
   });
 
 type CanvasSetup = Effect.Effect.Success<ReturnType<typeof canvasWorkspace>>;
-
-const partnerOf = (setup: Setup, slug: string) =>
-  Effect.gen(function* () {
-    yield* (yield* ChatStore).apply(setup.workspaceId, [
-      {
-        _tag: "OrgUpserted",
-        org: {
-          externalId: toExternalId(setup.partnerTeam),
-          name: "Mintlify",
-          domain: null,
-          iconUrl: null,
-          isHome: false,
-        },
-      },
-    ]);
-    yield* joinedLaunch(setup, setup.partner);
-    return yield* signedInWithSlack(slug, setup.partner, setup.partnerTeam);
-  });
 
 const ownerUserId = (setup: CanvasSetup) =>
   Effect.promise(() =>
@@ -232,6 +213,30 @@ it.live(ChatApiHarness, 240_000)("shared canvas snapshots", (it) => {
         expect(Buffer.from(stored?.html ?? []).includes("Tell board")).toBe(
           false
         );
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a Slack Connect guest with their own install and writer still reads only the snapshot, with zero Slack calls",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* canvasWorkspace("sc11");
+        const partner = yield* partnerInstall(setup, "sc11connect");
+        yield* linkGrant(setup, "sc11link");
+        const { service } = yield* snapshots;
+        yield* service.refresh(setup.workspaceId, setup.canvas);
+
+        const { result, calls } = yield* slackCallsDuring(
+          setup,
+          resolve(partner.call, docId(setup.canvas))
+        );
+
+        expect(calls).toEqual([]);
+        expect(result.body).toMatchObject({
+          _tag: "Doc",
+          viewer: { _tag: "Guest" },
+        });
+        expect(typeof result.body.snapshotAt).toBe("string");
       }).pipe(Effect.scoped)
   );
 
