@@ -167,7 +167,7 @@ const decodeScope = Schema.decodeUnknownSync(TriggerScope);
 const decodeReason = Schema.decodeUnknownSync(PauseReason);
 const decodeRule = Schema.decodeUnknownSync(StoredRule);
 const encodeRule = Schema.encodeSync(StoredRule);
-const decodeCredentialId = Schema.decodeUnknownSync(AgentConnectionId);
+const decodeConnectionId = Schema.decodeUnknownSync(AgentConnectionId);
 const decodeStoredRule = Schema.decodeUnknownOption(StoredRule);
 
 const scheduleOf = (schedule: unknown) =>
@@ -210,7 +210,7 @@ const agentOf = (row: TriggerRow): TriggerAgent | null => {
     ? null
     : {
         _tag: "Connected",
-        connectionId: decodeCredentialId(row.connectionId),
+        connectionId: decodeConnectionId(row.connectionId),
         targetId: row.targetId,
       };
 };

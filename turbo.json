@@ -44,9 +44,6 @@
       "dependsOn": ["transit"],
       "cache": false
     },
-    "transit": {
-      "dependsOn": ["^transit"]
-    },
     "typecheck": {
       "dependsOn": ["transit"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json"],
