@@ -24,6 +24,7 @@ export const InteractionView = Schema.Struct({
   id: ViewId,
   callback_id: Schema.String,
   private_metadata: Schema.String,
+  hash: Schema.optional(Schema.String),
   state: Schema.optional(ViewState),
   blocks: Schema.optional(Schema.Array(Schema.Unknown)),
 });
@@ -36,6 +37,7 @@ export const InteractionAction = Schema.Struct({
   value: Schema.optional(Schema.String),
   selected_option: Schema.optional(SelectedOption),
   selected_options: Schema.optional(Schema.Array(SelectedOption)),
+  action_ts: Schema.optional(Schema.String),
 });
 export type InteractionAction = typeof InteractionAction.Type;
 

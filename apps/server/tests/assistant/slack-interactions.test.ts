@@ -21,6 +21,7 @@ import {
   BOB,
   BOB_MEMBER,
   blockAction,
+  CLICK_TS,
   callValue,
   interactionsWith,
   signed,
@@ -157,6 +158,7 @@ describe("AssistantIntents", () => {
             _tag: "RunAssistantCall",
             actor: ALICE_MEMBER,
             action: { tool: "owed_mark", input },
+            clickId: CLICK_TS,
           },
         ]);
         expect(jobs[0]?.actor).not.toHaveProperty("agent");
@@ -240,6 +242,7 @@ describe("AssistantIntents", () => {
           view: {
             id: "V0MODAL",
             callback_id: "shortcut",
+            hash: "1764339400.Ab12Cd34",
             private_metadata: JSON.stringify({
               _tag: "OpenModal",
               kind: "shortcut",
@@ -272,6 +275,7 @@ describe("AssistantIntents", () => {
                 messageId: "1764339360.000900",
               },
             },
+            clickId: "V0MODAL:1764339400.Ab12Cd34",
           },
         ]);
       })

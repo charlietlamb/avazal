@@ -84,6 +84,9 @@ const withBlockRef = (action: AskAction, blockId: string) =>
     ? withAskRef(action, blockId)
     : Either.right(action);
 
+const submissionClick = ({ id, hash }: InteractionView) =>
+  hash === undefined ? undefined : `${id}:${hash}`;
+
 const decodeIntent = Schema.decodeUnknownOption(
   Schema.parseJson(AssistantIntent)
 );
@@ -134,9 +137,16 @@ export const AssistantIntentsLive = Layer.effect(
         Effect.as(none)
       );
 
-    const enqueue = (member: Member, action: AskAction) =>
+    const enqueue = (member: Member, action: AskAction, clickId?: string) =>
       Effect.as(
-        queue.enqueue([{ _tag: "RunAssistantCall", actor: member, action }]),
+        queue.enqueue([
+          {
+            _tag: "RunAssistantCall",
+            actor: member,
+            action,
+            ...(clickId === undefined ? {} : { clickId }),
+          },
+        ]),
         none
       );
 
@@ -198,7 +208,8 @@ export const AssistantIntentsLive = Layer.effect(
           Call: ({ action: call }) =>
             Either.match(withBlockRef(call, action.block_id), {
               onLeft: ({ reason }) => skipped(reason),
-              onRight: (merged) => enqueue(context.member, merged),
+              onRight: (merged) =>
+                enqueue(context.member, merged, action.action_ts),
             }),
           OpenModal: (intent) =>
             Option.match(modalFor(context.member, intent), {
@@ -256,7 +267,11 @@ export const AssistantIntentsLive = Layer.effect(
             const submitted = submissionOf(intent, payload.view.state);
             switch (submitted._tag) {
               case "Call":
-                return enqueue(context.member, submitted.action);
+                return enqueue(
+                  context.member,
+                  submitted.action,
+                  submissionClick(payload.view)
+                );
               case "Invalid":
                 return Effect.succeed(
                   Option.some<InteractionReply>({

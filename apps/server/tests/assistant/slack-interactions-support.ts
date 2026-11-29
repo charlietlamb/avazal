@@ -217,6 +217,8 @@ export const signed = (payload: unknown, secret = SECRET) =>
 export const callValue = (tool: string, input: Record<string, unknown>) =>
   JSON.stringify({ _tag: "Call", action: { tool, input } });
 
+export const CLICK_TS = "1764319300.000200";
+
 export const blockAction = (
   action: {
     readonly blockId: string;
@@ -234,6 +236,7 @@ export const blockAction = (
     {
       type: action.type ?? "button",
       action_id: "Call.1",
+      action_ts: CLICK_TS,
       block_id: action.blockId,
       ...(action.type === "overflow"
         ? { selected_option: { value: action.value } }
