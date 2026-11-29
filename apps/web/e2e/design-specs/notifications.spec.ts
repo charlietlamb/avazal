@@ -116,15 +116,15 @@ for (const theme of ["light", "dark"] as const) {
     await expect(sidebar.getByRole("list", { name: "Muted" })).toHaveCount(0);
   });
 
-  test(`caught up: recently read above muted, pane empty centred · ${theme}`, async ({
+  test(`caught up: nothing unread above muted, pane empty centred · ${theme}`, async ({
     page,
   }, info) => {
     await open(page, "state=muted", theme);
     const sidebar = page.locator(SIDEBAR);
-    await expect(sidebar.locator("[data-activity-empty]")).toHaveCount(0);
-    const recent = sidebar.getByRole("list", { name: "Recently read" });
-    await expect(recent.getByRole("link").first()).toBeVisible();
-    await expect(recent.locator("a[data-active]")).toHaveCount(0);
+    await expect(sidebar.locator("[data-activity-empty]")).toHaveText(
+      "Nothing unread"
+    );
+    await expect(sidebar.locator("a[data-active]")).toHaveCount(0);
     const muted = sidebar.getByRole("button", { name: MUTED });
     await expect(muted).toHaveAttribute("aria-expanded", "false");
     const pane = page.locator(PANE_EMPTY);
