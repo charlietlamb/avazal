@@ -1,6 +1,6 @@
-import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/auth/connections/chat-providers";
 import { Database } from "@avazal/db/client";
 import { account, user } from "@avazal/db/schema";
+import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { type Session, signUp } from "@avazal/testing/auth-session";
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";

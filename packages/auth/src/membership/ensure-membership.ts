@@ -1,6 +1,6 @@
 import { advisoryXactLock } from "@avazal/db/advisory-lock";
+import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { Effect, Runtime } from "effect";
-import { SLACK_SIGNIN_PROVIDER_ID } from "../connections/chat-providers";
 import { runUnwrapped } from "../run-unwrapped";
 import {
   accessApproved,

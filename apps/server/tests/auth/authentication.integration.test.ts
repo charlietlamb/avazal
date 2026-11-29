@@ -1,5 +1,4 @@
 import { expect } from "bun:test";
-import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/auth/connections/chat-providers";
 import { Database } from "@avazal/db/client";
 import {
   account,
@@ -8,6 +7,7 @@ import {
   session as sessionTable,
   user,
 } from "@avazal/db/schema";
+import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";

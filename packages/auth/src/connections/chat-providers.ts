@@ -10,6 +10,7 @@ import {
   authorizationParams,
   CONNECT_BOT_SCOPES,
   SLACK_CONNECT_PROVIDER_ID,
+  SLACK_SIGNIN_PROVIDER_ID,
 } from "@avazal/slack/auth/scopes";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { FetchHttpClient, type HttpClient } from "@effect/platform";
@@ -105,8 +106,6 @@ const callbackUrl = (slack: SlackOAuthConfig, providerId: string) =>
 
 const connectRedirectUrl = (slack: SlackOAuthConfig) =>
   callbackUrl(slack, SLACK_CONNECT_PROVIDER_ID);
-
-export const SLACK_SIGNIN_PROVIDER_ID = "slack-signin";
 
 const slackSigninProvider = (slack: SlackOAuthConfig): GenericOAuthConfig => {
   const redirectURI = callbackUrl(slack, SLACK_SIGNIN_PROVIDER_ID);

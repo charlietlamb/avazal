@@ -10,10 +10,10 @@ import {
   session,
   user,
 } from "@avazal/db/schema";
+import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
 import { Option } from "effect";
-import { SLACK_SIGNIN_PROVIDER_ID } from "../connections/chat-providers";
 import { slackSigninOf } from "../connections/slack-signin-claims";
 
 export type Db = typeof Database.Service;
