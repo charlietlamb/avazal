@@ -25,6 +25,7 @@ import { PresencePoll, PresencePollLive } from "./directory/poll-presence";
 import { ChatImportSettingsLive } from "./imports/import-settings";
 import { ChatImportSettingsStoreLive } from "./imports/import-settings-store";
 import { ChatIngest, ChatIngestLive } from "./ingest/ingest";
+import { GapCheckLive } from "./reconcile/gap-check";
 import { Reconcile, ReconcileLive } from "./reconcile/reconcile";
 import { ReconcileStoreLive } from "./reconcile/reconcile-store";
 import { Sweep, SweepLive } from "./reconcile/sweep";
@@ -156,6 +157,7 @@ const ServicesLive = Layer.mergeAll(
   ChatImportSettingsLive,
   PresencePollLive
 ).pipe(
+  Layer.provideMerge(GapCheckLive),
   Layer.provideMerge(WorkspaceSyncLive.pipe(Layer.provide(DirectorySyncLive))),
   Layer.provideMerge(MemberResolveLive),
   Layer.provideMerge(ProviderAccessLive),
