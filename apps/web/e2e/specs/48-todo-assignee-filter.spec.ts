@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { expectHydrated } from "../hydration";
-import { signInWithTestOrg } from "../support";
 
 for (const theme of ["light", "dark"]) {
   test(`assignee offers one self choice with count and toggles it in ${theme}`, async ({
@@ -10,10 +9,12 @@ for (const theme of ["light", "dark"]) {
       (value) => localStorage.setItem("theme", value),
       theme
     );
-    await signInWithTestOrg(page);
     await page.goto("/dev/todo-sheet");
     await expect(
-      page.locator('[data-design="todo-row"]').first()
+      page.getByRole("button", {
+        name: "UI: Volume tiers for usage-based pricing",
+        exact: true,
+      })
     ).toBeVisible();
     const filter = page.getByRole("button", { name: "Filter", exact: true });
     await expectHydrated(filter);
