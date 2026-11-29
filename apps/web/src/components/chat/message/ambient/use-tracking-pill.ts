@@ -23,19 +23,25 @@ const ownDraftIn = (page: DraftsPage, ask: Ask) => {
   return draft !== undefined && draft.source !== "assistant";
 };
 
+export const useTrackingRow = (ask: Pick<Ask, "conversationId" | "id">) => {
+  const assistant =
+    useQuery({ ...workspaceFeaturesQuery, select: (on) => on.assistant })
+      .data === true;
+  return (
+    useQuery({
+      ...trackingQuery(ask.conversationId, assistant),
+      select: (rows): TrackingView | null =>
+        rows.find(({ ref }) => ref.id === ask.id) ?? null,
+    }).data ?? null
+  );
+};
+
 export const useTrackingPill = (
   ask: Ask,
   workspaceId: ChatWorkspaceId | null
 ) => {
   const backend = useSavedBackend();
-  const assistant =
-    useQuery({ ...workspaceFeaturesQuery, select: (on) => on.assistant })
-      .data === true;
-  const row: TrackingView | null =
-    useQuery({
-      ...trackingQuery(ask.conversationId, assistant),
-      select: (rows) => rows.find(({ ref }) => ref.id === ask.id) ?? null,
-    }).data ?? null;
+  const row = useTrackingRow(ask);
   const ownDraft =
     useQuery({
       ...draftsQuery(workspaceId, backend),

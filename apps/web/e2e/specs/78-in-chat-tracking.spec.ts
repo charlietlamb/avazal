@@ -14,6 +14,7 @@ const CONVERSATION = /conversation=([^&]+)/;
 const TRACKING = /\/v1\/assistant\/tracking(\?.*)?$/;
 const FEATURES = /\/v1\/features$/;
 const GENERAL = "Message #general";
+const AGENT = "Scripted";
 const PULL = {
   url: "https://github.com/acme/app/pull/1284",
   number: 1284,
@@ -97,6 +98,7 @@ const expectPill = async (
   const pills = pillOf(copies);
   await expect(copies.first()).toBeVisible();
   await expect(pills).toHaveCount(await copies.count());
+  await expect(copies.locator("[data-run-card]")).toHaveCount(0);
   for (const pill of await pills.all()) {
     await expect(pill).toHaveAttribute("data-ambient-pill", kind);
     await expect(pill).toHaveText(label);
@@ -109,31 +111,61 @@ const shoot = async (target: Page | Locator, name: string) => {
   }
 };
 
-const STEPS = [
-  { kind: "claimed", label: "Claimed · Priya", row: {} },
-  {
-    kind: "working",
-    label: "Working",
-    row: { working: true, runId: "arun_e2e_missing" },
-  },
-  { kind: "claimed", label: "PR #1284", row: { pullRequest: PULL } },
-  {
-    kind: "shipped",
-    label: "PR #1284 · merged",
-    row: { stage: "shipped", pullRequest: { ...PULL, merged: true } },
-  },
-  {
-    kind: "told",
-    label: "PR #1284 · told",
-    row: { stage: "told", pullRequest: { ...PULL, merged: true } },
-  },
-] as const;
+const startRun = async (page: Page, ask: Ask) => {
+  const keys: { id: string; mine: boolean }[] = await (
+    await page.request.get("/v1/agents/credentials")
+  ).json();
+  for (const key of keys.filter(({ mine }) => mine)) {
+    await page.request.delete(`/v1/agents/credentials/${key.id}`);
+  }
+  const key: { id: string } = await (
+    await page.request.post("/v1/agents/credentials", {
+      data: { key: "fake_e2e_key_1234", shared: false },
+    })
+  ).json();
+  const run: { id: string } = await (
+    await page.request.post("/v1/agents/runs", {
+      data: {
+        credentialId: key.id,
+        targetId: "demo",
+        prompt: "Can you find why CSV exports hang?",
+        source: {
+          _tag: "ChatThread",
+          conversationId: ask.conversationId,
+          threadRootId: ask.id,
+          messageId: ask.id,
+          label: "Priya's ask",
+        },
+        bound: false,
+      },
+    })
+  ).json();
+  return run.id;
+};
+
+const stepsFor = (runId: string) =>
+  [
+    { kind: "claimed", label: "Claimed · Priya", row: {} },
+    { kind: "running", label: AGENT, row: { working: true } },
+    { kind: "claimed", label: "PR #1284", row: { pullRequest: PULL } },
+    {
+      kind: "shipped",
+      label: "PR #1284 · merged",
+      row: { stage: "shipped", pullRequest: { ...PULL, merged: true } },
+    },
+    {
+      kind: "told",
+      label: "PR #1284 · told",
+      row: { stage: "told", pullRequest: { ...PULL, merged: true } },
+    },
+  ].map((step) => ({ ...step, row: { ...step.row, runId } }));
 
 test("E-21: one grey pill on the ask follows claim → run → PR → merged → told, live", async ({
   page,
 }) => {
   const tracking = await fakeTracking(page);
   const ask = await openAsk(page);
+  const steps = stepsFor(await startRun(page, ask));
   tracking.rows = [rowOf(ask, { stage: "open" })];
   await page.reload();
   await expect(article(page, ask)).toBeVisible();
@@ -142,7 +174,7 @@ test("E-21: one grey pill on the ask follows claim → run → PR → merged →
     `conversationId=${encodeURIComponent(ask.conversationId)}`
   );
 
-  for (const [index, step] of STEPS.entries()) {
+  for (const [index, step] of steps.entries()) {
     tracking.rows = [rowOf(ask, step.row)];
     await nudge(page, `tracking step ${index} ${Date.now()}`);
     await expectPill(page, ask, step.kind, step.label);
@@ -216,9 +248,10 @@ for (const theme of THEMES) {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracking = await fakeTracking(page);
     const ask = await openAsk(page);
-    for (const [index, step] of STEPS.entries()) {
+    const steps = stepsFor(await startRun(page, ask));
+    for (const [index, step] of steps.entries()) {
       tracking.rows = [rowOf(ask, step.row)];
-      await page.reload();
+      await nudge(page, `tracking shot ${index} ${Date.now()}`);
       await expectPill(page, ask, step.kind, step.label);
       await page.mouse.move(0, 0);
       await shoot(article(page, ask), `in-chat-${index}-${step.kind}-${theme}`);
