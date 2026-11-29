@@ -32,7 +32,7 @@
             "text": "Claude",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_start\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764339360.000900\",\"agent\":{\"credentialId\":\"acred_claude\",\"targetId\":null}}}}"
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_start\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764339360.000900\",\"agent\":{\"connectionId\":\"acred_claude\",\"targetId\":null}}}}"
         },
         {
           "type": "button",
@@ -42,7 +42,7 @@
             "text": "Codex",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_start\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764339360.000900\",\"agent\":{\"credentialId\":\"acred_codex\",\"targetId\":null}}}}"
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_start\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764339360.000900\",\"agent\":{\"connectionId\":\"acred_codex\",\"targetId\":null}}}}"
         },
         {
           "type": "button",
@@ -52,7 +52,7 @@
             "text": "Capy",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_start\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764339360.000900\",\"agent\":{\"credentialId\":\"acred_capy\",\"targetId\":null}}}}"
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_start\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764339360.000900\",\"agent\":{\"connectionId\":\"acred_capy\",\"targetId\":null}}}}"
         }
       ]
     },

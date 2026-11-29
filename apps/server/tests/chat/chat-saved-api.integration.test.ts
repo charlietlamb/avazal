@@ -414,7 +414,6 @@ it.live(ChatApiHarness, 90_000)("chat saved api", (it) => {
           sidebarSort: "slack",
           showTabs: true,
           keybindings: {},
-          singleKeyShortcuts: true,
           notices: DEFAULT_NOTICE_SETTINGS,
           reactionSignals: DEFAULT_REACTION_SIGNALS,
           reactionTriggers: DEFAULT_REACTION_TRIGGERS,

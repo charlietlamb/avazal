@@ -5,6 +5,7 @@ export const DIALOG_FRAME_WIDTH = {
   confirm: "sm:max-w-100",
   form: "sm:max-w-120",
   picker: "sm:max-w-130",
+  wide: "sm:max-w-140",
   details: "sm:max-w-150",
 } as const;
 

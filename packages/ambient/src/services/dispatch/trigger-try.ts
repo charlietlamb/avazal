@@ -51,7 +51,7 @@ const refusedAs = (refusal: AdmitRefusal): TryError => {
 };
 
 const launchFailedAs = (error: LaunchError): TryError =>
-  error._tag === "CredentialNotFound" || error._tag === "AgentRejected"
+  error._tag === "ConnectionNotFound" || error._tag === "AgentRejected"
     ? unavailable()
     : new HttpApiError.Forbidden();
 

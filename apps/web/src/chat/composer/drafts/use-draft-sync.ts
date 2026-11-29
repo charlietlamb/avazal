@@ -19,6 +19,7 @@ import {
   decideDraft,
   draftFor,
   isBlankDraft,
+  reconcileRemote,
   withDraft,
   withoutDraft,
 } from "@/chat/composer/drafts/draft-sync";
@@ -47,7 +48,7 @@ const bodyOf = (draft: ChatDraft): DraftBody => ({
   files: draft.files,
 });
 
-const restoreFiles = (store: AttachmentStore, draft: ChatDraft) =>
+const restoreFiles = (store: AttachmentStore, draft: DraftBody) =>
   store.set((current) =>
     current.length === 0 && draft.files.length > 0
       ? draft.files.map(uploadedAttachment)
@@ -90,7 +91,6 @@ export function useDraftSync(
   );
   const latest = useRef<RichText | null>(null);
   const edited = useRef(false);
-  const touched = useRef(initial !== undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flushRef = useRef<(keepalive: boolean) => void>(IGNORE);
 
@@ -101,7 +101,6 @@ export function useDraftSync(
 
   const later = () => {
     edited.current = true;
-    touched.current = true;
     if (timer.current !== null) {
       clearTimeout(timer.current);
     }
@@ -156,15 +155,27 @@ export function useDraftSync(
   laterRef.current = later;
 
   const remote = draftFor(drafts.data, key);
+  const fetched = drafts.isFetchedAfterMount;
   useEffect(() => {
-    if (remote === undefined || touched.current) {
+    if (edited.current) {
       return;
     }
-    touched.current = true;
-    saved.current = bodyOf(remote);
-    restore.current(remote.content);
-    restoreFiles(attachments, remote);
-  }, [attachments, remote, restore]);
+    const change = reconcileRemote(
+      saved.current,
+      remote && bodyOf(remote),
+      fetched
+    );
+    if (change.kind === "keep") {
+      return;
+    }
+    saved.current = change.body;
+    restore.current(change.body?.content ?? BLANK);
+    if (change.body === null) {
+      attachments.set(() => []);
+    } else {
+      restoreFiles(attachments, change.body);
+    }
+  }, [attachments, fetched, remote, restore]);
 
   useEffect(() => {
     held(attachments, 1);

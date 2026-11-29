@@ -53,6 +53,7 @@ import { FIXTURE_NOW } from "@/components/dev/mail/fixtures/mail-fixture-builder
 export const CHAT_FIXTURE_STATES = [
   "design",
   "busy",
+  "large",
   "sections",
   "paper",
   "channel-empty",
@@ -217,6 +218,7 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
   {
     design: "live",
     busy: "live",
+    large: "live",
     sections: "live",
     paper: "live",
     "channel-empty": "live",

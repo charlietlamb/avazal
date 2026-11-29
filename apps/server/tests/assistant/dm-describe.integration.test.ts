@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import {
-  HarnessKeys,
-  HarnessKeysLive,
-} from "@avazal/agents/repositories/harness-keys";
+  Connections,
+  ConnectionsLive,
+} from "@avazal/agents/repositories/connections";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { AmbientJob, type DescribeInDm } from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
@@ -62,7 +62,7 @@ const RULE = {
 const drafted = (rule: object = RULE) =>
   draftModel.scriptObject({ _tag: "Object", value: { answer: rule } });
 
-const ScriptedKeysLive = HarnessKeysLive.pipe(
+const ScriptedKeysLive = ConnectionsLive.pipe(
   Layer.provide(
     HarnessesLive.pipe(
       Layer.provide(
@@ -76,8 +76,12 @@ const ScriptedKeysLive = HarnessKeysLive.pipe(
 );
 
 const sharedKey = (owner: Member) =>
-  Effect.flatMap(HarnessKeys, (keys) =>
-    keys.connect(owner, { key: "fake_e2e_key_1234", shared: true })
+  Effect.flatMap(Connections, (keys) =>
+    keys.connect(owner, {
+      _tag: "PasteKey",
+      key: "fake_e2e_key_1234",
+      shared: true,
+    })
   ).pipe(Effect.orDie, Effect.provide(ScriptedKeysLive));
 
 interface Block {

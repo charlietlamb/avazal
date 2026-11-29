@@ -9,16 +9,21 @@
     "build": "vite build",
     "start": "node .output/server/index.mjs",
     "routes:generate": "bun scripts/generate-routes.ts",
-    "typecheck": "bun scripts/generate-routes.ts && tsc --noEmit",
-    "test": "bun test ./src ./tests --pass-with-no-tests",
+    "typecheck": "bun scripts/generate-routes.ts && tsc --noEmit --checkers 1",
+    "test": "bun test --parallel=4 ./src ./tests --pass-with-no-tests",
     "perf:inbox": "bash scripts/perf/inbox-lane.sh",
+    "perf:message-parsing": "bun scripts/perf/message-parsing.ts",
+    "perf:sync": "bun scripts/perf/sync.ts",
     "perf:media": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/media.ts",
     "perf:media-load": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/media-load.ts",
     "perf:threads": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/threads.ts",
+    "perf:bundle": "bun scripts/perf/bundle.ts",
+    "perf:cold-start": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/cold-start.ts",
     "perf:pages": "cd ../.. && E2E_WEB_MODE=production bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/pages.ts",
     "perf:actions": "cd ../.. && E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/actions.ts",
     "perf:incoming": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/incoming.ts",
     "perf:outgoing": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/outgoing.ts",
+    "perf:timeline": "cd ../.. && E2E_WEB_MODE=${E2E_WEB_MODE:-production} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/timeline.ts",
     "perf:inbox-probe": "bun scripts/perf/inbox-lane.ts",
     "design:parity": "bun e2e/design/run.ts",
     "todo-sheet:parity": "bash e2e/todo-sheet/run.sh",
@@ -26,7 +31,9 @@
     "design:export": "bun e2e/design/export-specs.ts",
     "design:tag": "bun e2e/design/tag-layers.ts",
     "design:styles": "bun e2e/design/compare-styles.ts",
-    "emoji:generate": "bun scripts/generate-emoji-catalog.ts"
+    "emoji:generate": "bun scripts/generate-emoji-catalog.ts",
+    "perf:surfaces": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/surfaces-scale.ts",
+    "perf:composer": "bun scripts/perf/composer.ts"
   },
   "dependencies": {
     "@avazal/scheduling": "workspace:*",
@@ -66,9 +73,9 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@avazal/fixtures": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/fixtures": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@babel/core": "catalog:",
@@ -86,6 +93,7 @@
     "babel-plugin-react-compiler": "catalog:",
     "drizzle-orm": "catalog:",
     "emoji-datasource": "16.0.0",
+    "fast-check": "4.5.3",
     "happy-dom": "catalog:",
     "jsdom": "catalog:",
     "pg": "catalog:",
@@ -93,6 +101,7 @@
     "playwright-core": "catalog:",
     "pngjs": "7.0.0",
     "tailwindcss": "catalog:",
+    "typescript": "catalog:",
     "vite": "catalog:"
   }
 }

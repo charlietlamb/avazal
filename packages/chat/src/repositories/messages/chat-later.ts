@@ -348,6 +348,7 @@ export const ChatLaterLive = Layer.effect(
                     savedAt: sql`excluded.saved_at`,
                     updatedAt: now,
                   },
+                  setWhere: sql`(${chatLater.state}, ${chatLater.source}, ${chatLater.remindAt}, ${chatLater.savedAt}) is distinct from (excluded.state, excluded.source, excluded.remind_at, excluded.saved_at)`,
                 });
             }
             const kept = items.map((item) => [

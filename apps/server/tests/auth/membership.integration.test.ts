@@ -107,11 +107,15 @@ const membershipsOf = (userId: string) =>
     )
   );
 
-const verifyEmail = (email: string) =>
+const verifyEmail = (session: Session, email: string) =>
   Effect.flatMap(Database, (db) =>
-    Effect.promise(() =>
-      db.update(user).set({ emailVerified: true }).where(eq(user.email, email))
-    )
+    Effect.promise(async () => {
+      await db
+        .update(user)
+        .set({ emailVerified: true })
+        .where(eq(user.email, email));
+      await session.get("/api/auth/get-session?disableCookieCache=true");
+    })
   );
 
 it.live(ApiHarness, 60_000)("membership", (it) => {
@@ -246,7 +250,7 @@ it.live(ApiHarness, 60_000)("membership", (it) => {
         "gone@rejoin.test",
         "member"
       );
-      yield* verifyEmail("gone@rejoin.test");
+      yield* verifyEmail(removed.session, "gone@rejoin.test");
 
       const removal = yield* post(
         boss.session,
@@ -281,7 +285,7 @@ it.live(ApiHarness, 60_000)("membership", (it) => {
           "ret@back.test",
           "member"
         );
-        yield* verifyEmail("ret@back.test");
+        yield* verifyEmail(returning.session, "ret@back.test");
         yield* post(boss.session, "/api/auth/organization/remove-member", {
           memberIdOrEmail: returning.memberId,
           organizationId: boss.organizationId,
@@ -316,7 +320,7 @@ it.live(ApiHarness, 60_000)("membership", (it) => {
       const boss = yield* owned("boss@twice.test");
       const guest = yield* authSession;
       yield* signUp(guest, "twice@twice.test");
-      yield* verifyEmail("twice@twice.test");
+      yield* verifyEmail(guest, "twice@twice.test");
       const invited = yield* post(
         boss.session,
         "/api/auth/organization/invite-member",

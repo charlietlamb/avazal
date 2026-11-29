@@ -126,7 +126,7 @@ export const TriggerDispatchLive = Layer.effect(
           Effect.asVoid,
           Effect.catchTags({
             DailyRunLimit: () => Effect.void,
-            CredentialNotFound: () => Effect.void,
+            ConnectionNotFound: () => Effect.void,
             RunOverlap: () =>
               Effect.logInfo("trigger run overlaps a run in progress"),
             AgentRejected: (error) =>

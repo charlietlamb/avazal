@@ -25,7 +25,15 @@ import {
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { it } from "@avazal/testing/effect-test";
 import { and, asc, eq, isNotNull, ne } from "drizzle-orm";
-import { Clock, Duration, Effect, Exit, Option } from "effect";
+import {
+  Clock,
+  Duration,
+  Effect,
+  Exit,
+  Option,
+  TestClock,
+  TestContext,
+} from "effect";
 import {
   ingestPayloads,
   MAX_SEALED_PAYLOAD_BYTES,
@@ -523,40 +531,74 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
             },
           ])
         );
-        const sweptFor = (id: string) =>
+        const nextHour =
+          now -
+          (now % Duration.toMillis("1 hour")) +
+          Duration.toMillis("1 hour");
+        const sweptFor = (id: string, minute = 30) =>
           Effect.gen(function* () {
-            yield* sweep.sweep();
+            yield* TestClock.setTime(
+              nextHour + Duration.toMillis(Duration.minutes(minute))
+            ).pipe(
+              Effect.zipRight(sweep.sweep()),
+              Effect.provide(TestContext.TestContext)
+            );
             return (yield* takeJobs)
               .filter((job) => "workspaceId" in job && job.workspaceId === id)
               .map((job) => job._tag);
           });
 
-        expect(yield* sweptFor(stuckId)).toEqual(["ChatWorkspaceSync"]);
-        const receipts = yield* Effect.promise(() =>
+        const reconciles = Array.from(
+          { length: 3 },
+          () => "ChatReconcile" as const
+        );
+        const reopened = (
+          set: Partial<typeof chatConversation.$inferInsert>,
+          importMode: "all" | "selected" = "all"
+        ) =>
+          Effect.promise(async () => {
+            await db
+              .update(chatConversation)
+              .set({ backfillCompletedAt: null, ...set })
+              .where(eq(chatConversation.workspaceId, workspaceId));
+            await db
+              .update(chatWorkspace)
+              .set({ importMode })
+              .where(eq(chatWorkspace.id, workspaceId));
+          });
+        const idleSince = new Date(now - Duration.toMillis("10 minutes"));
+
+        const receipts = Effect.promise(() =>
           db.select({ id: chatOperation.operationId }).from(chatOperation)
-        );
-        expect(receipts.map((row) => row.id)).toEqual(["current-receipt"]);
-        expect(yield* sweptFor(workspaceId)).toEqual([
-          "ChatReconcile",
-          "ChatReconcile",
-          "ChatReconcile",
-        ]);
-        yield* Effect.promise(() =>
-          db
-            .update(chatConversation)
-            .set({
-              backfillCompletedAt: null,
-              backfillProgressAt: new Date(
-                now - Duration.toMillis("10 minutes")
-              ),
-            })
-            .where(eq(chatConversation.workspaceId, workspaceId))
-        );
+        ).pipe(Effect.map((rows) => rows.map((row) => row.id).toSorted()));
+
+        expect(yield* sweptFor(stuckId)).toEqual(["ChatWorkspaceSync"]);
+        expect(yield* receipts).toEqual(["current-receipt", "expired-receipt"]);
+        expect(yield* sweptFor(stuckId, 0)).toEqual(["ChatWorkspaceSync"]);
+        expect(yield* receipts).toEqual(["current-receipt"]);
+        expect(yield* sweptFor(workspaceId)).toEqual(reconciles);
+        yield* reopened({
+          backfillProgressAt: idleSince,
+          backfillPageToken: null,
+        });
+        expect(yield* sweptFor(workspaceId)).toEqual(reconciles);
+        yield* reopened({
+          backfillProgressAt: idleSince,
+          backfillPageToken: "1.000000",
+        });
         expect(yield* sweptFor(workspaceId)).toEqual([
           "ChatBackfill",
-          "ChatReconcile",
-          "ChatReconcile",
-          "ChatReconcile",
+          ...reconciles,
+        ]);
+        yield* reopened(
+          { backfillProgressAt: null, importEnabled: false },
+          "selected"
+        );
+        expect(yield* sweptFor(workspaceId)).toEqual([]);
+        yield* reopened({ importEnabled: true });
+        expect(yield* sweptFor(workspaceId)).toEqual([
+          "ChatBackfill",
+          ...reconciles,
         ]);
         yield* Effect.promise(() =>
           db

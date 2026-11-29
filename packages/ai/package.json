@@ -45,7 +45,7 @@
     "./services/triggers/trigger-lookups-live": "./src/services/triggers/trigger-lookups-live.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "eval": "bun evals/run.ts",
     "eval:classify": "bun evals/run.ts --suite classify",
     "eval:backtest": "bun evals/backtest.ts",

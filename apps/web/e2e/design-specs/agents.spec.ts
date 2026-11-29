@@ -66,6 +66,57 @@ for (const theme of ["light", "dark"] as const) {
     ).toBeVisible();
     await prompt.fill("Bump effect and fix types");
     await page.screenshot({ path: info.outputPath(`new-run-${theme}.png`) });
+    await page.getByRole("button", { name: AGENT_PICKER }).click();
+    await expect(
+      page.getByRole("listbox", { name: "Agents" }).getByRole("option")
+    ).not.toHaveCount(0);
+    await page.screenshot({ path: info.outputPath(`picker-${theme}.png`) });
+  });
+
+  test(`new run: an offline Mac queues in the app · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "mac-offline", theme);
+    const notice = page.locator("[data-route-notice=Offline]");
+    await expect(notice).toContainText(
+      "Charlie's MacBook is offline. The run starts when it's back."
+    );
+    await expect(
+      notice.getByRole("button", { name: "Use routine" })
+    ).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath(`mac-offline-${theme}.png`),
+    });
+    await notice.getByRole("button", { name: "Use routine" }).click();
+    await expect(notice).toHaveCount(0);
+  });
+
+  test(`new run: the browser hands an offline plan to the vendor · ${theme}`, async ({
+    page,
+  }, info) => {
+    await open(page, "browser-fallback", theme);
+    const notice = page.locator("[data-route-notice=Browser]");
+    await expect(
+      notice.getByRole("link", { name: "Open in Claude Code ↗" })
+    ).toHaveAttribute("href", "https://claude.ai/code");
+    await page.screenshot({
+      path: info.outputPath(`browser-fallback-${theme}.png`),
+    });
+  });
+
+  test(`run card: a link-only run waits for its pull request · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/dev/chat?run=link");
+    const card = page.locator("[data-run-link]");
+    await expect(card).toContainText("Working in Claude Code");
+    await expect(card).toContainText("Waiting for its pull request");
+    await expect(
+      card.getByRole("link", { name: "Open in Claude Code ↗" })
+    ).toBeVisible();
+    await card.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath(`run-link-${theme}.png`) });
   });
 
   test(`open run: details panel shows API facts and toggles · ${theme}`, async ({

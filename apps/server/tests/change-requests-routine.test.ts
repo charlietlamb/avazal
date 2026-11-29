@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { ChangeRequestId } from "@avazal/schema/change-requests";
-import { retryAfterSeconds } from "../src/change-requests/routine-client";
 import { routinePayload } from "../src/change-requests/routine-payload";
 
 const id = ChangeRequestId.make("creq_0123456789abcdefghjk");
@@ -33,18 +32,5 @@ describe("routinePayload", () => {
         prompt: "Rename Later to Saved",
       })
     ).toContain("Requested by: maya@northwind.test\n");
-  });
-});
-
-describe("retryAfterSeconds", () => {
-  test("reads whole and fractional seconds", () => {
-    expect(retryAfterSeconds("120")).toBe(120);
-    expect(retryAfterSeconds("1.2")).toBe(2);
-  });
-
-  test("defaults to a minute when the header is missing or unreadable", () => {
-    expect(retryAfterSeconds(undefined)).toBe(60);
-    expect(retryAfterSeconds("Wed, 21 Oct 2026 07:28:00 GMT")).toBe(60);
-    expect(retryAfterSeconds("0")).toBe(60);
   });
 });

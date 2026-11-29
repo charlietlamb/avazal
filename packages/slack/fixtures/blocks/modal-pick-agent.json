@@ -80,7 +80,7 @@
               "text": "Claude",
               "emoji": true
             },
-            "value": "{\"credentialId\":\"acred_claude\",\"targetId\":null}"
+            "value": "{\"connectionId\":\"acred_claude\",\"targetId\":null}"
           },
           {
             "text": {
@@ -88,7 +88,7 @@
               "text": "Codex",
               "emoji": true
             },
-            "value": "{\"credentialId\":\"acred_codex\",\"targetId\":null}"
+            "value": "{\"connectionId\":\"acred_codex\",\"targetId\":null}"
           },
           {
             "text": {
@@ -96,7 +96,7 @@
               "text": "Capy",
               "emoji": true
             },
-            "value": "{\"credentialId\":\"acred_capy\",\"targetId\":null}"
+            "value": "{\"connectionId\":\"acred_capy\",\"targetId\":null}"
           }
         ]
       }
