@@ -1,4 +1,5 @@
 import { HttpApi } from "@effect/platform";
+import { AgentArtifactsApi } from "./agents/artifacts";
 import { AgentConnectionsApi } from "./agents/connections";
 import { AgentDecisionsApi } from "./agents/decisions";
 import { AgentDevicesApi } from "./agents/devices";
@@ -65,6 +66,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AgentConnectionsApi)
   .add(AgentDevicesApi)
   .add(AgentRunsApi)
+  .add(AgentArtifactsApi)
   .add(AgentDecisionsApi)
   .add(TriggersApi)
   .add(AmbientApi)

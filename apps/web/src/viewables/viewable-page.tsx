@@ -1,3 +1,4 @@
+import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ObjectRef } from "@avazal/schema/refs/object-ref";
 import { viewablePath, viewableRef } from "@avazal/schema/refs/viewable";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
@@ -5,10 +6,14 @@ import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import { LockSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { InConversation } from "@/components/chat/conversation/in-conversation";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { refQuery } from "@/objects/ref-queries";
+import { AgentSource } from "@/viewables/artifacts/agent-source";
 import { ViewableFrame } from "@/viewables/viewable-frame";
 import { ViewableScope } from "@/viewables/viewable-scope";
-import { viewableOf } from "@/viewables/viewables";
+import { type Viewable, viewableOf } from "@/viewables/viewables";
 
 function ViewableUnavailable() {
   return (
@@ -30,6 +35,57 @@ function ViewableUnavailable() {
   );
 }
 
+function ChatViewable({
+  conversation,
+  render,
+  viewable,
+}: {
+  readonly conversation: Conversation;
+  readonly render: (conversation: Conversation) => ReactNode;
+  readonly viewable: Viewable;
+}) {
+  const { workspaceName } = useChatDirectory();
+  return (
+    <ViewableFrame
+      source={<InConversation conversation={conversation} />}
+      viewable={viewable}
+      workspaceName={workspaceName}
+    >
+      {render(conversation)}
+    </ViewableFrame>
+  );
+}
+
+function ViewableContent({ viewable }: { readonly viewable: Viewable }) {
+  const { body, summary } = viewable;
+  if (body.conversationId !== null) {
+    return (
+      <ViewableScope
+        conversationId={body.conversationId}
+        workspaceId={body.workspaceId}
+      >
+        {(conversation) => (
+          <ChatViewable
+            conversation={conversation}
+            render={body.render}
+            viewable={viewable}
+          />
+        )}
+      </ViewableScope>
+    );
+  }
+  const artifact = summary._tag === "Artifact" ? summary : null;
+  return (
+    <ViewableFrame
+      source={artifact === null ? null : <AgentSource summary={artifact} />}
+      viewable={viewable}
+      workspaceName={artifact?.workspaceName ?? null}
+    >
+      {body.render()}
+    </ViewableFrame>
+  );
+}
+
 function ResolvedViewable({
   objectRef,
   path,
@@ -47,15 +103,7 @@ function ResolvedViewable({
   if (viewable === null || viewable.workspaceId !== workspace) {
     return <ViewableUnavailable />;
   }
-  return (
-    <ViewableScope viewable={viewable}>
-      {(conversation) => (
-        <ViewableFrame conversation={conversation} viewable={viewable}>
-          {viewable.body(conversation)}
-        </ViewableFrame>
-      )}
-    </ViewableScope>
-  );
+  return <ViewableContent viewable={viewable} />;
 }
 
 /* One object's own page: the split pane shows it beside the chat, a new tab full width. */
