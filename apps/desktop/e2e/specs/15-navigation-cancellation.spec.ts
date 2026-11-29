@@ -97,7 +97,7 @@ test("leaving a stalled conversation cancels the native API request", async ({
       )
       .toBe(true);
     await expect(
-      window.locator('[data-sonner-toast][data-type="error"]')
+      window.locator('[data-sonner-toast]:has([role="alert"])')
     ).toHaveCount(0);
     await window.screenshot({
       path: test.info().outputPath("navigation-cancelled.png"),
