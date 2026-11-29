@@ -12,21 +12,20 @@ export const artifactItemPath = (
 ) =>
   `${ARTIFACTS_PATH}/${encodeURIComponent(id)}/items/${index}${download ? "?download=1" : ""}`;
 
+export const ItemIndex = Schema.NumberFromString.pipe(
+  Schema.int(),
+  Schema.nonNegative()
+);
+
+export const ItemDownload = Schema.Struct({
+  download: Schema.optional(Schema.Literal("1")),
+});
+
 export class AgentArtifactsApi extends HttpApiGroup.make("agentArtifacts")
   .add(
     HttpApiEndpoint.get("item", `${ARTIFACTS_PATH}/:artifactId/items/:index`)
-      .setPath(
-        Schema.Struct({
-          artifactId: ArtifactId,
-          index: Schema.NumberFromString.pipe(
-            Schema.int(),
-            Schema.nonNegative()
-          ),
-        })
-      )
-      .setUrlParams(
-        Schema.Struct({ download: Schema.optional(Schema.Literal("1")) })
-      )
+      .setPath(Schema.Struct({ artifactId: ArtifactId, index: ItemIndex }))
+      .setUrlParams(ItemDownload)
       .addError(HttpApiError.NotFound)
   )
   .middleware(Authentication) {}

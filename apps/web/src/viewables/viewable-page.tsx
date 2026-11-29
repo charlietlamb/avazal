@@ -1,10 +1,8 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ObjectRef } from "@avazal/schema/refs/object-ref";
 import { viewablePath, viewableRef } from "@avazal/schema/refs/viewable";
-import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { cn } from "@avazal/ui/lib/utils";
-import { LockSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { InConversation } from "@/components/chat/conversation/in-conversation";
@@ -13,25 +11,14 @@ import { refQuery } from "@/objects/ref-queries";
 import { AgentSource } from "@/viewables/artifacts/agent-source";
 import { ViewableFrame } from "@/viewables/viewable-frame";
 import { ViewableScope } from "@/viewables/viewable-scope";
+import { ViewableUnavailable } from "@/viewables/viewable-unavailable";
 import { type Viewable, viewableOf } from "@/viewables/viewables";
 
-function ViewableUnavailable() {
+function MemberUnavailable() {
   return (
-    <div
-      className="flex min-h-0 flex-1 items-center justify-center bg-panel px-10 pb-11"
-      data-viewable="unavailable"
-    >
-      <EmptyState variant="pane">
-        <EmptyState.Icon>
-          <LockSimpleIcon />
-        </EmptyState.Icon>
-        <EmptyState.Title>You don’t have access to this</EmptyState.Title>
-        <EmptyState.Description>
-          Only members of its workspace can open this link, or it no longer
-          exists.
-        </EmptyState.Description>
-      </EmptyState>
-    </div>
+    <ViewableUnavailable title="You don’t have access to this">
+      Only members of its workspace can open this link, or it no longer exists.
+    </ViewableUnavailable>
   );
 }
 
@@ -101,7 +88,7 @@ function ResolvedViewable({
   }
   const viewable = query.data ? viewableOf(query.data) : null;
   if (viewable === null || viewable.workspaceId !== workspace) {
-    return <ViewableUnavailable />;
+    return <MemberUnavailable />;
   }
   return <ViewableContent viewable={viewable} />;
 }
@@ -124,7 +111,7 @@ export function ViewablePage({
       )}
     >
       {objectRef === null ? (
-        <ViewableUnavailable />
+        <MemberUnavailable />
       ) : (
         <ResolvedViewable
           key={id}

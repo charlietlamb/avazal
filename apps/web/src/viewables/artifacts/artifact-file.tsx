@@ -1,18 +1,17 @@
-import { artifactItemPath } from "@avazal/schema/api/agents/artifacts";
 import { formatSize } from "@avazal/schema/mail/content/attachment";
-import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { FileIcon, FilePdfIcon } from "@phosphor-icons/react";
 import { DownloadIcon } from "@/components/chat/chat-icons";
+import type { ArtifactContent } from "@/viewables/artifacts/artifact-content";
 
 const PDF = "application/pdf";
 
 export function ArtifactFile({
-  summary,
+  artifact,
 }: {
-  readonly summary: SummaryOf<"Artifact">;
+  readonly artifact: ArtifactContent;
 }) {
-  const item = summary.items[0];
+  const item = artifact.items[0];
   if (item === undefined) {
     return null;
   }
@@ -36,7 +35,7 @@ export function ArtifactFile({
         <a
           className={buttonVariants({ variant: "line", size: "mail" })}
           download={item.name}
-          href={artifactItemPath(summary.id, 0, true)}
+          href={artifact.itemPath(0, true)}
         >
           <DownloadIcon />
           Download
@@ -46,7 +45,7 @@ export function ArtifactFile({
         <object
           aria-label={item.name}
           className="flex min-h-0 w-full flex-1 flex-col rounded-sm"
-          data={`${artifactItemPath(summary.id, 0)}#view=FitH`}
+          data={`${artifact.itemPath(0)}#view=FitH`}
           type={PDF}
         >
           <p className="p-6 text-ink-faint text-xs">

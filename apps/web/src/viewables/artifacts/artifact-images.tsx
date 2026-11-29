@@ -1,11 +1,10 @@
 import type { ArtifactItem } from "@avazal/schema/agents/runs/artifacts";
-import { artifactItemPath } from "@avazal/schema/api/agents/artifacts";
-import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { DownloadIcon } from "@/components/chat/chat-icons";
 import { ImageUnavailable } from "@/components/chat/media/image-unavailable";
 import { useImageLoad } from "@/components/chat/media/use-image-load";
+import type { ArtifactContent } from "@/viewables/artifacts/artifact-content";
 import { ArtifactToolbar } from "@/viewables/artifacts/artifact-toolbar";
 import { DownloadLink } from "@/viewables/artifacts/download-link";
 
@@ -34,22 +33,22 @@ function StageImage({
 }
 
 export function ArtifactImages({
-  summary,
+  artifact,
 }: {
-  readonly summary: SummaryOf<"Artifact">;
+  readonly artifact: ArtifactContent;
 }) {
   const [index, setIndex] = useState(0);
-  const item = summary.items[index];
+  const item = artifact.items[index];
   if (item === undefined) {
     return null;
   }
-  const many = summary.items.length > 1;
+  const many = artifact.items.length > 1;
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-artifact-images="">
       <ArtifactToolbar className="pl-3.5">
         {many ? (
           <span className="shrink-0 text-ink-muted text-xs tabular-nums">
-            {index + 1} of {summary.items.length}
+            {index + 1} of {artifact.items.length}
           </span>
         ) : null}
         <span
@@ -58,23 +57,16 @@ export function ArtifactImages({
           {item.name}
         </span>
         <span className="flex-1" />
-        <DownloadLink
-          href={artifactItemPath(summary.id, index, true)}
-          name={item.name}
-        >
+        <DownloadLink href={artifact.itemPath(index, true)} name={item.name}>
           <DownloadIcon />
         </DownloadLink>
       </ArtifactToolbar>
       <div className="mx-2 flex min-h-0 flex-1 items-center justify-center rounded-md bg-alpha-4 p-6">
-        <StageImage
-          item={item}
-          key={index}
-          src={artifactItemPath(summary.id, index)}
-        />
+        <StageImage item={item} key={index} src={artifact.itemPath(index)} />
       </div>
       {many ? (
         <div className="flex shrink-0 gap-1.5 overflow-x-auto p-2">
-          {summary.items.map((thumb, at) => (
+          {artifact.items.map((thumb, at) => (
             <button
               aria-label={thumb.name}
               aria-pressed={at === index}
@@ -93,7 +85,7 @@ export function ArtifactImages({
                 className="size-full object-cover"
                 height={40}
                 loading="lazy"
-                src={artifactItemPath(summary.id, at)}
+                src={artifact.itemPath(at)}
                 width={64}
               />
             </button>

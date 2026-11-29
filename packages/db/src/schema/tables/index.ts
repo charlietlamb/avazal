@@ -38,6 +38,7 @@ export * from "../mail/pending-changes";
 export * from "../mail/sync-states";
 export * from "../mail/threads";
 export * from "../scheduling/preferences";
+export * from "../viewable-shares";
 export * from "../work-completion";
 export * from "../work-development";
 export * from "../work-development-suggestions";

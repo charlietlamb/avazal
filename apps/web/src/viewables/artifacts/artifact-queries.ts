@@ -1,13 +1,11 @@
-import type { ArtifactId } from "@avazal/schema/agents/runs/artifacts";
-import { artifactItemPath } from "@avazal/schema/api/agents/artifacts";
 import { queryOptions } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { request } from "@/lib/network/api";
 
-export const artifactTextQuery = (id: ArtifactId) =>
+export const artifactTextQuery = (path: string) =>
   queryOptions({
-    queryKey: ["artifact-text", id] as const,
-    queryFn: async () => (await request(artifactItemPath(id, 0))).text(),
+    queryKey: ["artifact-text", path] as const,
+    queryFn: async () => (await request(path)).text(),
     staleTime: Number.POSITIVE_INFINITY,
     meta: INLINE_ERRORS,
   });
