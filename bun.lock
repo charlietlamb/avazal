@@ -62,6 +62,7 @@
       "name": "@avazal/server",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/access": "workspace:*",
         "@avazal/agents": "workspace:*",
         "@avazal/ai": "workspace:*",
         "@avazal/ambient": "workspace:*",
@@ -173,6 +174,23 @@
         "vite": "catalog:",
       },
     },
+    "packages/access": {
+      "name": "@avazal/access",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/auth": "workspace:*",
+        "@avazal/chat": "workspace:*",
+        "@avazal/crypto": "workspace:*",
+        "@avazal/db": "workspace:*",
+        "@avazal/schema": "workspace:*",
+        "drizzle-orm": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/agents": {
       "name": "@avazal/agents",
       "version": "0.0.0",
@@ -236,6 +254,7 @@
         "@avazal/chat-sync": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
+        "@avazal/jobs": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",
@@ -849,6 +868,8 @@
     "@asyncapi/parser": ["@asyncapi/parser@3.4.0", "", { "dependencies": { "@asyncapi/specs": "^6.8.0", "@openapi-contrib/openapi-schema-to-json-schema": "~3.2.0", "@stoplight/json": "3.21.0", "@stoplight/json-ref-readers": "^1.2.2", "@stoplight/json-ref-resolver": "^3.1.5", "@stoplight/spectral-core": "^1.18.3", "@stoplight/spectral-functions": "^1.7.2", "@stoplight/spectral-parsers": "^1.0.2", "@stoplight/spectral-ref-resolver": "^1.0.3", "@stoplight/types": "^13.12.0", "@types/json-schema": "^7.0.11", "@types/urijs": "^1.19.19", "ajv": "^8.17.1", "ajv-errors": "^3.0.0", "ajv-formats": "^2.1.1", "avsc": "^5.7.5", "js-yaml": "^4.1.0", "jsonpath-plus": "^10.0.0", "node-fetch": "2.6.7" } }, "sha512-Sxn74oHiZSU6+cVeZy62iPZMFMvKp4jupMFHelSICCMw1qELmUHPvuZSr+ZHDmNGgHcEpzJM5HN02kR7T4g+PQ=="],
 
     "@asyncapi/specs": ["@asyncapi/specs@6.11.1", "", { "dependencies": { "@types/json-schema": "^7.0.11" } }, "sha512-A3WBLqAKGoJ2+6FWFtpjBlCQ1oFCcs4GxF7zsIGvNqp/klGUHjlA3aAcZ9XMMpLGE8zPeYDz2x9FmO6DSuKraQ=="],
+
+    "@avazal/access": ["@avazal/access@workspace:packages/access"],
 
     "@avazal/agents": ["@avazal/agents@workspace:packages/agents"],
 

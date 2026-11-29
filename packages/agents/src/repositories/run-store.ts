@@ -8,6 +8,7 @@ import {
 } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { RunView } from "@avazal/schema/agents/runs/run";
+import { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
@@ -30,7 +31,9 @@ import {
 } from "drizzle-orm";
 import {
   Array as Arr,
+  type Cause,
   Clock,
+  Config,
   Context,
   Data,
   Duration,
@@ -39,7 +42,9 @@ import {
   Option,
 } from "effect";
 import type { ThreadReply } from "../ports/run-replies";
+import { RunSettled } from "../ports/run-settled";
 import { RunWake } from "../services/run-wake";
+import { type SettledOutcome, settledOutcomes } from "./run-outcomes";
 import { nextState, type RunRow, stateOf, viewOf } from "./run-rows";
 import { SealedRunEvents, SealedRuns } from "./sealed-rows";
 
@@ -93,7 +98,7 @@ export interface RunStoreShape {
   readonly createWithin: (
     run: NewRun,
     quota: RunQuota
-  ) => Effect.Effect<Option.Option<RunRow>, DailyRunLimit>;
+  ) => Effect.Effect<Option.Option<RunRow>, DailyRunLimit | RunOverlap>;
   readonly events: (
     organizationId: string,
     runId: string,
@@ -149,6 +154,9 @@ export class RunStore extends Context.Tag("@avazal/agents/RunStore")<
 
 const MAX_LIST = 200;
 const START_GRACE = Duration.minutes(2);
+const TriggerOverlapMax = Config.duration("TRIGGER_OVERLAP_MAX").pipe(
+  Config.withDefault(Duration.hours(6))
+);
 
 export const RunStoreLive = Layer.effect(
   RunStore,
@@ -156,6 +164,8 @@ export const RunStoreLive = Layer.effect(
     const db = yield* Database;
     const sealed = yield* SealedTables;
     const runWake = yield* RunWake;
+    const overlapMax = yield* TriggerOverlapMax;
+    const runSettled = yield* Effect.serviceOption(RunSettled);
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
     const later = (lease: Duration.Duration) =>
       Effect.map(
@@ -219,22 +229,55 @@ export const RunStoreLive = Layer.effect(
       return inserted(full, Arr.isNonEmptyReadonlyArray(ids));
     });
 
+    const isFinal = (state: string) =>
+      FINAL_STATES.some((final) => final === state);
+
+    const hasActiveRun = async (
+      tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+      run: NewRun,
+      quota: RunQuota,
+      since: Date
+    ) => {
+      const [active] = await tx
+        .select({ id: agentRun.id })
+        .from(agentRun)
+        .where(
+          and(
+            eq(agentRun.organizationId, run.organizationId),
+            eq(agentRun.triggerId, quota.triggerId),
+            notInArray(agentRun.state, [...FINAL_STATES]),
+            gt(agentRun.createdAt, since)
+          )
+        )
+        .limit(1);
+      return active !== undefined;
+    };
+
     const createWithin = Effect.fn("RunStore.createWithin")(function* (
       run: NewRun,
       quota: RunQuota
     ) {
       const { full, sealedRow } = yield* prepare(run, quota.triggerId);
+      const overlapSince = new Date(
+        full.createdAt.getTime() - Duration.toMillis(overlapMax)
+      );
       const outcome = yield* Effect.promise(() =>
         db.transaction(async (tx) => {
           await tx.execute(
             sql`select pg_advisory_xact_lock(hashtext(${quota.triggerId}))`
           );
           const [existing] = await tx
-            .select({ id: agentRun.id })
+            .select({ state: agentRun.state })
             .from(agentRun)
             .where(eq(agentRun.id, run.id));
           if (existing !== undefined) {
-            return "existing" as const;
+            return isFinal(existing.state) ? "existing" : "overlap";
+          }
+          if (
+            quota.overlap &&
+            (await hasActiveRun(tx, run, quota, overlapSince))
+          ) {
+            return "overlap" as const;
           }
           const [today] = await tx
             .select({ total: count() })
@@ -256,7 +299,37 @@ export const RunStoreLive = Layer.effect(
       if (outcome === "full") {
         return yield* new DailyRunLimit();
       }
+      if (outcome === "overlap") {
+        return yield* new RunOverlap({
+          message: "This trigger already has a run in progress.",
+        });
+      }
       return inserted(full, outcome === "created");
+    });
+
+    const contained = Effect.catchAllCause((cause: Cause.Cause<unknown>) =>
+      Effect.logWarning("run settled failed", cause)
+    );
+
+    const settle = Effect.fn("RunStore.settle")(function* (
+      runId: string,
+      settled: readonly SettledOutcome[]
+    ) {
+      if (Option.isNone(runSettled) || Arr.isEmptyReadonlyArray(settled)) {
+        return;
+      }
+      const run = yield* one(eq(agentRun.id, runId));
+      if (Option.isNone(run)) {
+        return;
+      }
+      yield* Effect.forEach(
+        settled,
+        ({ outcome, seq }) =>
+          runSettled.value
+            .settled({ run: run.value, outcome, seq })
+            .pipe(contained, Effect.annotateLogs({ runId, seq, outcome })),
+        { discard: true }
+      );
     });
 
     const append = Effect.fn("RunStore.append")(function* (
@@ -276,7 +349,7 @@ export const RunStoreLive = Layer.effect(
           event,
         }))
       );
-      return yield* Effect.promise(() =>
+      const committed = yield* Effect.promise(() =>
         db.transaction(async (tx) => {
           const [locked] = await tx
             .select({ lastSeq: agentRun.lastSeq, state: agentRun.state })
@@ -284,7 +357,7 @@ export const RunStoreLive = Layer.effect(
             .where(eq(agentRun.id, row.id))
             .for("update");
           if (locked === undefined) {
-            return [];
+            return { envelopes: [], settled: [] };
           }
           let state = stateOf(locked);
           const keys = candidates.flatMap(({ key }) =>
@@ -371,9 +444,14 @@ export const RunStoreLive = Layer.effect(
               })})`
             );
           }
-          return envelopes;
+          return {
+            envelopes,
+            settled: settledOutcomes(stateOf(locked), envelopes),
+          };
         })
       );
+      yield* settle(row.id, committed.settled).pipe(contained);
+      return committed.envelopes;
     });
 
     const events = (organizationId: string, runId: string, after: number) =>

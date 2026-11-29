@@ -6,8 +6,9 @@ import {
 } from "@effect/platform";
 import { Context, type Option, Schema } from "effect";
 import { ChatRejected } from "../chat/api/chat";
-import { ConversationId, ExternalId } from "../chat/ids";
-import { Authentication, type Member } from "../principal";
+import { ConversationKind } from "../chat/chat";
+import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
+import { Authentication, Member, UserId } from "../principal";
 import { Task, TaskCreate, TaskSource, TaskValueUpdate } from "../tasks/tasks";
 
 export const SharedCard = Schema.Struct({
@@ -15,6 +16,7 @@ export const SharedCard = Schema.Struct({
   workspaceName: Schema.optional(Schema.String),
   kind: Schema.optional(Schema.Literal("list", "item")),
   sharerName: Schema.optional(Schema.String),
+  sharerSlackUrl: Schema.optional(Schema.String),
   source: Schema.optional(
     Schema.Union(
       Schema.TaggedStruct("Channel", { name: Schema.String }),
@@ -27,8 +29,12 @@ export type SharedCard = typeof SharedCard.Type;
 const SharedFrame = {
   conversationId: ConversationId,
   conversationName: Schema.String,
+  conversationKind: ConversationKind,
+  workspaceId: ChatWorkspaceId,
   workspaceName: Schema.String,
+  viewerId: Schema.optional(ExternalId),
   sharerName: Schema.optional(Schema.String),
+  sharerSlackUrl: Schema.optional(Schema.String),
 };
 
 export const SharedObject = Schema.Union(
@@ -46,13 +52,41 @@ export const SharedObject = Schema.Union(
 );
 export type SharedObject = typeof SharedObject.Type;
 
-export class SharedViewerMember extends Context.Tag(
-  "@avazal/schema/SharedViewerMember"
-)<SharedViewerMember, Option.Option<Member>>() {}
+export const SharedTarget = Schema.Union(
+  Schema.TaggedStruct("List", { fileId: ExternalId }),
+  Schema.TaggedStruct("Item", { fileId: ExternalId, itemId: ExternalId })
+);
+export type SharedTarget = typeof SharedTarget.Type;
+
+const SLACK_ID = "[A-Za-z0-9]+";
+const LIST_ID = new RegExp(`^lst_(${SLACK_ID})$`);
+const ITEM_ID = new RegExp(`^tsk_(${SLACK_ID})\\.(${SLACK_ID})$`);
+const decodeTarget = Schema.decodeUnknownOption(SharedTarget);
+
+export const sharedTarget = (id: string): Option.Option<SharedTarget> => {
+  const item = ITEM_ID.exec(id);
+  if (item !== null) {
+    return decodeTarget({ _tag: "Item", fileId: item[1], itemId: item[2] });
+  }
+  return decodeTarget({ _tag: "List", fileId: LIST_ID.exec(id)?.[1] });
+};
+
+export const SharedVisitor = Schema.Union(
+  Schema.TaggedStruct("SignedOut", {}),
+  Schema.TaggedStruct("SignedIn", {
+    session: Schema.Struct({ userId: UserId }),
+    member: Schema.OptionFromSelf(Member),
+  })
+);
+export type SharedVisitor = typeof SharedVisitor.Type;
+
+export class CurrentVisitor extends Context.Tag(
+  "@avazal/schema/CurrentVisitor"
+)<CurrentVisitor, SharedVisitor>() {}
 
 export class SharedViewer extends HttpApiMiddleware.Tag<SharedViewer>()(
   "SharedViewer",
-  { provides: SharedViewerMember }
+  { provides: CurrentVisitor }
 ) {}
 
 const ObjectPath = Schema.Struct({ id: Schema.String });
