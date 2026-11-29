@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
+import { QueryClient } from "@tanstack/react-query";
 import { DateTime, Schema } from "effect";
 import {
   type Grant,
   GrantList,
+  type ShareBackend,
   type ShareCandidates,
 } from "@/access/share-api";
 import { levelCopy, levelsOf } from "@/access/share-levels";
+import { grantsQuery, refreshSharedGrants } from "@/access/share-queries";
 import {
   audienceDetail,
   granteeKey,
@@ -254,5 +257,38 @@ describe("grant rows", () => {
     expect(decoded.grants[0]?.card?.url).toBe(
       "https://slack.com/archives/C1/p1"
     );
+  });
+});
+
+describe("shared.changed", () => {
+  const cached = (client: QueryClient, id: string) => {
+    const { queryKey } = grantsQuery({} as ShareBackend, {
+      _tag: "Contact",
+      id,
+    });
+    client.setQueryData(queryKey, {
+      access: { level: "view", canShare: false },
+      grants: [],
+    });
+    return () => client.getQueryState(queryKey)?.isInvalidated;
+  };
+
+  test("refreshes only the grants of the object that changed", () => {
+    const client = new QueryClient();
+    const changed = cached(client, "cnt_1");
+    const other = cached(client, "cnt_2");
+    refreshSharedGrants(
+      client,
+      JSON.stringify({ kind: "Contact", id: "cnt_1" })
+    );
+    expect(changed()).toBe(true);
+    expect(other()).toBe(false);
+  });
+
+  test("ignores an event it can't read", () => {
+    const client = new QueryClient();
+    const changed = cached(client, "cnt_1");
+    refreshSharedGrants(client, "not json");
+    expect(changed()).toBe(false);
   });
 });
