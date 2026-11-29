@@ -1,5 +1,7 @@
 import { AgentCredentials } from "@avazal/auth/agents/agent-credentials";
 import { AgentIdentities } from "@avazal/auth/repositories/agent-identities";
+import { ChatBotGrants } from "@avazal/chat/repositories/accounts/chat-bot-grants";
+import { botStatus } from "@avazal/schema/agents/identity-posting";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
@@ -12,6 +14,7 @@ export const AgentIdentitiesApiLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const identities = yield* AgentIdentities;
       const credentials = yield* AgentCredentials;
+      const grants = yield* ChatBotGrants;
 
       return handlers
         .handle("list", () =>
@@ -38,6 +41,18 @@ export const AgentIdentitiesApiLive = HttpApiBuilder.group(
           ).pipe(
             Effect.withSpan("AgentIdentitiesApi.remove"),
             Effect.annotateLogs(path)
+          )
+        )
+        .handle("bot", () =>
+          Effect.flatMap(CurrentMember, (member) =>
+            grants.scopesIn(member.organizationId)
+          ).pipe(
+            Effect.map((found) =>
+              found.map(({ workspaceId, scopes }) =>
+                botStatus(workspaceId, scopes)
+              )
+            ),
+            Effect.withSpan("AgentIdentitiesApi.bot")
           )
         )
         .handle("createKey", ({ path, payload }) =>

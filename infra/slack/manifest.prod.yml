@@ -6,6 +6,10 @@ features:
   bot_user:
     display_name: Avazal
     always_online: false
+  app_home:
+    home_tab_enabled: false
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
 oauth_config:
   redirect_urls:
     - https://www.avazal.com/api/auth/oauth2/callback/slack
@@ -65,9 +69,14 @@ oauth_config:
       - users:read.email
       - chat:write
       - chat:write.customize
+      - chat:write.public
       - channels:join
       - channels:read
       - channels:history
+      - app_mentions:read
+      - im:history
+      - im:read
+      - im:write
 settings:
   event_subscriptions:
     request_url: https://api.avazal.com/webhooks/slack/events
@@ -128,6 +137,8 @@ settings:
     bot_events:
       - app_uninstalled
       - tokens_revoked
+      - app_mention
+      - message.im
   interactivity:
     is_enabled: true
     request_url: https://api.avazal.com/webhooks/slack/interactivity

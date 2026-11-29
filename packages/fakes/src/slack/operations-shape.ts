@@ -67,7 +67,8 @@ export interface SlackFakeOperations {
   readonly file: (id: string) => Effect.Effect<FakeFile | undefined>;
   readonly grantBotToken: (
     appId: string,
-    botUserId: string
+    botUserId: string,
+    scopes?: readonly string[]
   ) => Effect.Effect<string>;
   readonly grantToken: (
     userId: string,

@@ -1,5 +1,6 @@
 import type { ChatJob } from "@avazal/chat/domain/jobs";
 import { ChatAccountsLive } from "@avazal/chat/repositories/accounts/chat-accounts";
+import { ChatBotGrantsLive } from "@avazal/chat/repositories/accounts/chat-bot-grants";
 import {
   ChatDeletion,
   ChatDeletionLive,
@@ -16,6 +17,7 @@ import {
   ProviderAccessLive,
   type SyncError,
 } from "./connections/provider-access";
+import { makeWorkspaceBot } from "./connections/workspace-bot";
 import { DirectoryStoreLive } from "./directory/directory-store";
 import { DirectorySyncLive } from "./directory/directory-sync";
 import { MemberResolve, MemberResolveLive } from "./directory/member-resolve";
@@ -72,6 +74,7 @@ const ChatSyncHandlerLive = Layer.effect(
     const sweep = yield* Sweep;
     const presence = yield* PresencePoll;
     const members = yield* MemberResolve;
+    const { inspect: inspectBot } = yield* makeWorkspaceBot;
 
     const handle = (job: ChatJob): Effect.Effect<void, SyncError> =>
       Match.valueTags(job, {
@@ -119,6 +122,7 @@ const ChatSyncHandlerLive = Layer.effect(
               ? deletion.deleteWorkspace(target.workspaceId)
               : deletion.revokeAccount(target.accountId)
           ),
+        ChatBotInspect: ({ authAccountId }) => inspectBot(authAccountId),
         ChatSweep: () => sweep.sweep(),
       }).pipe(
         Effect.withSpan("ChatSync.handle", { attributes: { job: job._tag } })
@@ -130,6 +134,7 @@ const ChatSyncHandlerLive = Layer.effect(
 
 const RepositoriesLive = Layer.mergeAll(
   ChatStoreLive,
+  ChatBotGrantsLive,
   ChatAccountsLive,
   ChatDeletionLive,
   SyncStoreLive,
