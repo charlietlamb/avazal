@@ -2,14 +2,13 @@ import { LockSimpleIcon, UsersIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { type ShareRef, useShareBackend } from "@/access/share-api";
 import { levelCopy } from "@/access/share-levels";
-import { grantsQuery } from "@/access/share-queries";
+import { candidatesQuery, grantsQuery } from "@/access/share-queries";
 import {
   accessSummary,
   receivedText,
   sharedText,
 } from "@/access/share-summary";
 import { ShareRecipientTile } from "@/components/access/share/share-recipient-tile";
-import { useSessionUser } from "@/lib/auth/auth-session-actions";
 
 const ROW = "flex h-10 shrink-0 items-center gap-2.5";
 const TEXT = "min-w-0 flex-1 truncate text-ink-body text-label leading-4.5";
@@ -23,7 +22,11 @@ export function ShareAccessLine({
   readonly shareRef: ShareRef;
 }) {
   const backend = useShareBackend();
-  const me = useSessionUser()?.id ?? null;
+  const me =
+    useQuery({
+      ...candidatesQuery(backend),
+      select: (candidates) => candidates.me,
+    }).data ?? null;
   const grants = useQuery(grantsQuery(backend, shareRef));
   if (grants.data === undefined) {
     return <div aria-hidden className={ROW} />;
