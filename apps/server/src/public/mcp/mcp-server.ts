@@ -103,6 +103,12 @@ const rpcFailure = async (response: Response) =>
 
 const decodeDocumentPage = Schema.decodeUnknownPromise(Page(FileNode));
 
+export const agentTools = (scopes: readonly AgentScope[]) =>
+  PUBLIC_OPERATIONS.filter(
+    ({ personOnly, scope }) =>
+      !personOnly && (scope === null || grants(scopes, scope))
+  );
+
 /* One server per request: the key's scopes decide which tools, resources and prompts exist, and nothing outlives the call. */
 export const makeMcpServer = (
   rpc: Rpc,
@@ -115,7 +121,7 @@ export const makeMcpServer = (
     entries.filter(
       (entry) => entry.scope === null || grants(scopes, entry.scope)
     );
-  const tools = allowed(PUBLIC_OPERATIONS);
+  const tools = agentTools(scopes);
   const templates = allowed(MCP_RESOURCE_TEMPLATES);
   const prompts = allowed(MCP_PROMPTS);
   const toolsByName = new Map(tools.map((tool) => [tool.name, tool]));
