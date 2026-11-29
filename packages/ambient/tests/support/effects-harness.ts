@@ -20,6 +20,7 @@ import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTablesLive } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
+import { JobQueueError } from "@avazal/jobs";
 import {
   type ChatProviderId,
   type ConversationId,
@@ -143,12 +144,14 @@ export const queue = {
 };
 
 const recordedQueue = Layer.succeed(AmbientQueue, {
-  enqueue: (jobs) =>
-    Effect.sync(() => {
-      if (queue.crashNext) {
-        queue.crashNext = false;
-        throw new Error("queue unavailable");
-      }
+  enqueue: (jobs) => {
+    if (queue.crashNext) {
+      queue.crashNext = false;
+      return Effect.fail(
+        new JobQueueError({ reason: "queue unavailable", cause: null })
+      );
+    }
+    return Effect.sync(() => {
       for (const job of jobs) {
         queue.enqueued.push({
           job,
@@ -156,7 +159,8 @@ const recordedQueue = Layer.succeed(AmbientQueue, {
           id: ambientDedupOf(job, Date.now(), (key) => key).id,
         });
       }
-    }),
+    });
+  },
 });
 
 export const resetFakes = Effect.sync(() => {

@@ -1,4 +1,5 @@
 import { ReminderChanges } from "@avazal/chat/services/reminder-changes";
+import type { JobQueueError } from "@avazal/jobs";
 import {
   BudgetExceeded,
   isBudgeted,
@@ -39,7 +40,7 @@ export interface AmbientNoticesShape {
     sender: NoticeSender,
     origin: Origin,
     draft: Effect.Effect<NoticeDraft, E>
-  ) => Effect.Effect<StoredReceipt, E | BudgetExceeded>;
+  ) => Effect.Effect<StoredReceipt, E | BudgetExceeded | JobQueueError>;
 }
 
 export class AmbientNotices extends Context.Tag(

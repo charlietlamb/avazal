@@ -63,6 +63,7 @@ import { AiServicesLive } from "../../src/layers/ai";
 import {
   AmbientLive,
   withBrain,
+  withTriggerDispatch,
   withTriggerTry,
 } from "../../src/layers/ambient";
 import { BrainLanesLive } from "../../src/layers/brain-lanes";
@@ -259,6 +260,7 @@ const domainHarness = <A, E, R>(
         Layer.provideMerge(AgentsLive),
         Layer.provideMerge(MailProviderLive),
         withRunControl,
+        withTriggerDispatch,
         withTriggerTry,
         withBrain,
         Layer.provideMerge(Infrastructure),

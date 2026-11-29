@@ -45,7 +45,7 @@ const TrackingOnSettledLive = Layer.effect(
         }),
         {
           onNone: () => Effect.logWarning("run not trackable"),
-          onSome: (job) => queue.enqueue([job]),
+          onSome: (job) => Effect.orDie(queue.enqueue([job])),
         }
       ),
   }))

@@ -301,7 +301,10 @@ export const AmbientEffectsLive = Layer.effect(
             };
           })
         )
-        .pipe(Effect.withSpan("AmbientEffects.notify"));
+        .pipe(
+          Effect.catchTag("JobQueueError", Effect.die),
+          Effect.withSpan("AmbientEffects.notify")
+        );
 
     const link = (member: Member, input: LinkAddInput, origin: Origin) =>
       once(
