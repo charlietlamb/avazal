@@ -8,7 +8,15 @@ import {
   NoteIcon,
   PaperclipIcon,
 } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  conversationTitle,
+  isChannel,
+  speakerOf,
+} from "@/chat/directory/chat-directory";
 import { ChannelGlyph } from "@/components/chat/rich/inline/channel-glyph";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { linkedMessageQuery } from "@/components/tasks/messages/linked-message-query";
 import { useLinkedMessage } from "@/components/tasks/messages/use-linked-message";
 
 type Glyph = "hash" | "lock" | "none";
@@ -31,33 +39,57 @@ const IN_CONVERSATION: ReadonlySet<TaskRefKind> = new Set([
 ]);
 
 export function useRefName(ref: TaskRef) {
-  const { conversation } = useLinkedMessage(ref);
-  const name = conversation?.name ?? ref.label;
+  const { conversation, messageId } = useLinkedMessage(ref);
+  const { workspaceId, members } = useChatDirectory();
+  const message = useQuery({
+    ...linkedMessageQuery(workspaceId, conversation?.id ?? null, messageId),
+    enabled: false,
+  }).data;
+  const author =
+    ref.kind === "message" && message !== undefined
+      ? speakerOf(message.author, members).name
+      : null;
+  const name =
+    conversation === undefined
+      ? ref.label
+      : conversationTitle(conversation, members);
   if (name === null || !IN_CONVERSATION.has(ref.kind)) {
     return {
       conversation,
+      author,
       glyph: "none" as Glyph,
       name: name ?? REF_LOOKS[ref.kind].name,
     };
   }
-  const glyph: Glyph = conversation?.kind === "private" ? "lock" : "hash";
-  return { conversation, glyph, name };
+  let glyph: Glyph = "none";
+  if (isChannel(conversation)) {
+    glyph = conversation?.kind === "private" ? "lock" : "hash";
+  }
+  return { conversation, author, glyph, name };
 }
 
 export function MessagePill({
+  className,
   done,
   refValue,
 }: {
+  readonly className?: string;
   readonly done: boolean;
   readonly refValue: TaskRef;
 }) {
-  const { conversation, glyph, name } = useRefName(refValue);
+  const { conversation, author, glyph, name } = useRefName(refValue);
   const RefIcon = REF_LOOKS[refValue.kind].icon;
   return (
     <InlineRef
-      className={cn("text-label", done && "text-ink-faint")}
+      aria-label={`${author === null ? "" : `${author} in `}${glyph === "hash" ? "#" : ""}${name}`}
+      className={cn("text-label", done && "text-ink-faint", className)}
       data-design="todo-ref"
     >
+      {author === null ? null : (
+        <InlineRef.Label>
+          {author} <span className="text-ink-faint">in</span>
+        </InlineRef.Label>
+      )}
       <InlineRef.Icon>
         {glyph === "none" ? (
           <RefIcon />
