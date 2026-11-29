@@ -1,0 +1,26 @@
+$ bash apps/web/e2e/run.sh "44-todo-document-picker.spec.ts" "45-todo-message-picker.spec.ts"
+NOTICE:  database "e2e_27601" does not exist, skipping
+stack ready web=http://127.0.0.1:37281 server=http://127.0.0.1:46497 db=e2e_27601
+
+Running 15 tests using 1 worker
+
+DOCUMENT PICKER files=250ms list=175ms cold=41ms warm=35ms requests=1
+  ✓   1 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 250ms files (6.8s)
+DOCUMENT PICKER files=1500ms list=174ms cold=38ms warm=9ms requests=1
+  ✓   2 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 1500ms files (6.5s)
+  ✓   3 apps/web/e2e/specs/44-todo-document-picker.spec.ts:101:1 › empty item prefetches the library before opening its picker (5.2s)
+  ✓   4 apps/web/e2e/specs/44-todo-document-picker.spec.ts:118:3 › attached document app tabs › create draft and pane links keep the Todo tab and draft (8.7s)
+  ✓   5 apps/web/e2e/specs/45-todo-message-picker.spec.ts:42:1 › searches across channels and persists an unimported message reference (16.6s)
+MESSAGE PICKER slack=250ms cold=904ms warm=203ms coldRequests=1
+  ✓   6 apps/web/e2e/specs/45-todo-message-picker.spec.ts:112:1 › debounces, reuses cached results and supports keyboard selection and paste (12.9s)
+  ✓   7 apps/web/e2e/specs/45-todo-message-picker.spec.ts:181:1 › ignores stale results and allows genuine retry after a search failure (9.8s)
+  ✓   8 apps/web/e2e/specs/45-todo-message-picker.spec.ts:219:1 › resolves an unimported message in a known channel and exits an untouched editor (14.4s)
+  ✓   9 apps/web/e2e/specs/45-todo-message-picker.spec.ts:271:1 › persists a pasted bare reply permalink and resolves the reply after reload (17.4s)
+  ✓  10 apps/web/e2e/specs/45-todo-message-picker.spec.ts:327:1 › rapid typing waits 180ms and a distinguishable late response cannot replace current options (14.0s)
+  ✓  11 apps/web/e2e/specs/45-todo-message-picker.spec.ts:428:1 › offline authorization hides warmed detail and hover previews until revalidated (15.8s)
+  ✓  12 apps/web/e2e/specs/45-todo-message-picker.spec.ts:475:1 › revoked private access rejects cached selection and hides a warmed imported reference (8.6s)
+  ✓  13 apps/web/e2e/specs/45-todo-message-picker.spec.ts:653:1 › search and saved preview show an author absent from the loaded directory (16.2s)
+  ✓  14 apps/web/e2e/specs/45-todo-message-picker.spec.ts:703:1 › keeps focus during validation and lets an inline rejection retry (23.8s)
+  ✓  15 apps/web/e2e/specs/45-todo-message-picker.spec.ts:775:1 › keeps a new-item draft mounted when delayed list members arrive (19.1s)
+
+  15 passed (4.5m)
