@@ -196,10 +196,10 @@ export const ingestFollowUps = Effect.gen(function* () {
         return firstSeeing(workspace, accounts, (session) =>
           session.fileInfo(next.fileId)
         ).pipe(
-          Effect.zipRight(canvasChanged(workspace, next.fileId, next.editorId)),
           Effect.zipRight(
             tasks.refresh(workspace, accounts, next.fileId, next.editorId)
           ),
+          Effect.zipRight(canvasChanged(workspace, next.fileId, next.editorId)),
           Effect.asVoid
         );
       case "FetchUsergroups":

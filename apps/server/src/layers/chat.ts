@@ -49,6 +49,8 @@ import { WriteContextLive } from "@avazal/chat-sync/services/writes/write-contex
 import { Layer } from "effect";
 import { ChatEngineLive } from "./chat-engine";
 
+const ListReadsWithHintsLive = ListReadsLive.pipe(Layer.provide(ChatHintsLive));
+
 const ChatWritesWithContextLive = Layer.mergeAll(
   ChatWritesLive,
   ChatChannelsLive,
@@ -68,7 +70,7 @@ const ChatWritesWithContextLive = Layer.mergeAll(
   ChatTabTitlesLive,
   TaskCommentsLive
 ).pipe(
-  Layer.provideMerge(ListReadsLive.pipe(Layer.provide(ChatHintsLive))),
+  Layer.provideMerge(ListReadsWithHintsLive),
   Layer.provideMerge(ChatScheduledMetadataLive),
   Layer.provideMerge(ChatSidebarStoreLive),
   Layer.provideMerge(ChatLaterLive),
@@ -121,6 +123,8 @@ export const ChatLive = Layer.mergeAll(
   ChatWritesWithContextLive
 ).pipe(
   Layer.provideMerge(Layer.mergeAll(AgentThreadsLive, IdentityDirectoryLive)),
-  Layer.provideMerge(ChatEngineLive),
+  Layer.provideMerge(
+    ChatEngineLive.pipe(Layer.provide(ListReadsWithHintsLive))
+  ),
   Layer.provideMerge(ReminderChangesLive)
 );
