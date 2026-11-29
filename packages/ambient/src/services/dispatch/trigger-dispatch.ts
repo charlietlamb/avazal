@@ -14,7 +14,7 @@ import {
   TriggerStore,
 } from "../../repositories/trigger-store";
 import { type Matched, TriggerMatches } from "../trigger-matches";
-import { TriggerNoticesStored } from "../trigger-notices";
+import { TriggerNoticesLive } from "../trigger-notices";
 import { scheduleDraft, triggerDraft } from "./trigger-packet";
 import { TriggerPausesLive } from "./trigger-pauses";
 import {
@@ -170,11 +170,11 @@ export const TriggerMatchesDispatch = Layer.effect(
 );
 
 export const TriggerMatchesLive = TriggerMatchesDispatch.pipe(
-  Layer.provide(TriggerNoticesStored)
+  Layer.provide(TriggerNoticesLive)
 );
 
 export const TriggerTryStored = TriggerTryLive.pipe(
   Layer.provide(TriggerRunsLive),
   Layer.provide(TriggerPausesLive),
-  Layer.provide(TriggerNoticesStored)
+  Layer.provide(TriggerNoticesLive)
 );
