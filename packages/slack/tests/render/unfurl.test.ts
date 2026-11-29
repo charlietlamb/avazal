@@ -5,9 +5,15 @@ import {
   Unfurls,
   UnfurlView,
 } from "@avazal/schema/slack/links";
+import { linkUrl } from "@avazal/slack/render/text";
 import { unfurlBlocks } from "@avazal/slack/render/unfurl";
 import { assertProperty } from "@avazal/testing/property/runs";
-import { hasSlackControl, hostileText } from "@avazal/testing/property/strings";
+import {
+  FORGED_LINK_URL,
+  hasSlackControl,
+  hostileText,
+  hostileUrl,
+} from "@avazal/testing/property/strings";
 import { FastCheck, Schema } from "effect";
 
 const URL = "https://avazal.com/o/lst_F07QK2M9X1";
@@ -88,9 +94,11 @@ const hostileSubject = FastCheck.record({
   conversation: hostileText(),
   owner: hostileText(),
   list: hostileText(),
+  url: hostileUrl(),
 }).map((words): readonly UnfurlSubject[] => [
   {
     ...LIST,
+    url: words.url,
     sharerName: words.sharer,
     workspaceName: words.workspace,
     content: {
@@ -104,6 +112,7 @@ const hostileSubject = FastCheck.record({
   },
   {
     ...ITEM,
+    url: words.url,
     sharerName: words.sharer,
     workspaceName: words.workspace,
     content: {
@@ -118,7 +127,10 @@ const hostileSubject = FastCheck.record({
 
 const COLOURED = /"(color|attachments)"/;
 
-const OWN_LINKS = /<https:\/\/avazal\.com\/o\/[a-z]+_[A-Z0-9]+\|/g;
+const withoutOwnLink = (text: string, url: string) => {
+  const href = linkUrl(url);
+  return href === undefined ? text : text.replace(`<${href}|`, "");
+};
 
 describe("unfurlBlocks", () => {
   test("a list card follows the 1TC-1 board", () => {
@@ -147,6 +159,21 @@ describe("unfurlBlocks", () => {
       "Avazal",
       `*<${URL}|Shared from Avazal>*`,
     ]);
+  });
+
+  test("a url that would break out of its link leaves the title and button unlinked", () => {
+    expect(
+      textsOf(unfurlBlocks({ ...ITEM, url: FORGED_LINK_URL }, "full"))
+    ).toEqual([
+      "Avazal · Mintlify onboarding",
+      "*CSV export drops rows over 10k*",
+      "*Owner*\nPriya Raman",
+      "*Status*\nOpen",
+      "*Due*\nDec 2",
+    ]);
+    expect(
+      textsOf(unfurlBlocks({ ...LIST, url: "javascript:alert(1)" }, "generic"))
+    ).toEqual(["Avazal", "*Shared from Avazal*"]);
   });
 
   test("the private-source card names the sharer and workspace only", () => {
@@ -200,7 +227,7 @@ describe("unfurlBlocks", () => {
             return (
               isMessageBlocks({ blocks }) &&
               textsOf(blocks).every(
-                (text) => !hasSlackControl(text.replace(OWN_LINKS, ""))
+                (text) => !hasSlackControl(withoutOwnLink(text, subject.url))
               )
             );
           })

@@ -12,7 +12,7 @@ import type {
   UnfurlSubject,
   UnfurlView,
 } from "@avazal/schema/slack/links";
-import { clip, escaped, markup, plain } from "./text";
+import { clip, escaped, linkUrl, markup, plain } from "./text";
 import { isoDayLabel } from "./times";
 
 const NAME_MAX = 80;
@@ -29,19 +29,29 @@ const meta = (text: string): Block => ({
   elements: [markup(text, 2000)],
 });
 
-const linkedTitle = (url: string, text: string): Block => ({
+const linkedTitle = (url: string | undefined, text: string): Block => ({
   type: "section",
   block_id: "unfurl-title",
-  text: markup(`*<${url}|${text}>*`, 3000),
+  text: markup(url === undefined ? `*${text}*` : `*<${url}|${text}>*`, 3000),
 });
 
-const openButton = (url: string, label: string): Block => ({
-  type: "actions",
-  block_id: "unfurl-open",
-  elements: [
-    { type: "button", action_id: "link:open", text: plain(label, 75), url },
-  ],
-});
+const openButton = (url: string | undefined, label: string): Block[] =>
+  url === undefined
+    ? []
+    : [
+        {
+          type: "actions",
+          block_id: "unfurl-open",
+          elements: [
+            {
+              type: "button",
+              action_id: "link:open",
+              text: plain(label, 75),
+              url,
+            },
+          ],
+        },
+      ];
 
 const lineOf = (line: UnfurlLine) =>
   [
@@ -50,7 +60,10 @@ const lineOf = (line: UnfurlLine) =>
     ...(line.due === undefined ? [] : [isoDayLabel(line.due)]),
   ].join(" · ");
 
-const contentBlocks = (url: string, content: UnfurlContent): Block[] => {
+const contentBlocks = (
+  url: string | undefined,
+  content: UnfurlContent
+): Block[] => {
   switch (content._tag) {
     case "List":
       return [
@@ -75,7 +88,7 @@ const contentBlocks = (url: string, content: UnfurlContent): Block[] => {
                 ),
               },
             ]),
-        openButton(url, "Open list"),
+        ...openButton(url, "Open list"),
       ];
     case "Item":
       return [
@@ -92,7 +105,7 @@ const contentBlocks = (url: string, content: UnfurlContent): Block[] => {
               : [markup(`*Due*\n${isoDayLabel(content.due)}`, 2000)]),
           ],
         },
-        openButton(url, "Open item"),
+        ...openButton(url, "Open item"),
       ];
     default:
       return content satisfies never;
@@ -110,7 +123,7 @@ export const unfurlBlocks = (
 ): readonly Block[] => {
   switch (view) {
     case "full":
-      return contentBlocks(subject.url, subject.content);
+      return contentBlocks(linkUrl(subject.url), subject.content);
     case "private_source":
       return [
         meta("Avazal"),
@@ -124,7 +137,10 @@ export const unfurlBlocks = (
         },
       ];
     case "generic":
-      return [meta("Avazal"), linkedTitle(subject.url, "Shared from Avazal")];
+      return [
+        meta("Avazal"),
+        linkedTitle(linkUrl(subject.url), "Shared from Avazal"),
+      ];
     default:
       return view satisfies never;
   }

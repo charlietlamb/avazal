@@ -1,9 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { BotMessage, type TurnOnCard } from "@avazal/schema/slack/messages";
+import { linkUrl } from "@avazal/slack/render/text";
 import { renderTurnOn } from "@avazal/slack/render/turn-on";
 import { assertProperty } from "@avazal/testing/property/runs";
-import { hasSlackControl, hostileText } from "@avazal/testing/property/strings";
+import {
+  FORGED_LINK_URL,
+  hasSlackControl,
+  hostileText,
+  hostileUrl,
+} from "@avazal/testing/property/strings";
 import { FastCheck, Schema } from "effect";
 
 const LINKS = { web: "https://avazal.com" };
@@ -26,8 +32,6 @@ const decodeMessage = Schema.decodeUnknownSync(Schema.parseJson(BotMessage), {
   onExcessProperty: "error",
 });
 const isStrictMessage = Schema.is(BotMessage, { onExcessProperty: "error" });
-
-const OWN_LINK = /<https:\/\/linear\.app\/autumn\/issue\/DATA-412\|/g;
 
 const mrkdwnTexts = ({ blocks }: BotMessage) =>
   blocks.flatMap((block) => {
@@ -59,25 +63,42 @@ describe("renderTurnOn", () => {
     );
   });
 
-  test("agent, rule name and sentence never fire a mention or link", () =>
+  test("an issue url that would break out of its link renders the key alone", () => {
+    const [first] = renderTurnOn(
+      { ...CARD, issue: { key: "LIN-1", url: FORGED_LINK_URL } },
+      LINKS
+    ).blocks;
+    expect(first?.type === "section" && first.text?.text).toBe(
+      "Avazal added a rule while working on LIN-1. It stays off until you turn it on."
+    );
+  });
+
+  test("agent, rule name, sentence, issue key and url never fire a mention or link", () =>
     assertProperty(
       FastCheck.property(
         hostileText(),
         hostileText(),
         hostileText(),
-        (agentName, name, sentence) => {
+        hostileText(),
+        hostileUrl(),
+        (agentName, name, sentence, key, url) => {
           const message = renderTurnOn(
             {
-              ...CARD,
               agentName,
+              issue: { key, url },
               trigger: { ...CARD.trigger, name, sentence },
             },
             LINKS
           );
+          const href = linkUrl(url);
+          const ownLink = href === undefined ? undefined : `<${href}|`;
           return (
             isStrictMessage(message) &&
             [message.text, ...mrkdwnTexts(message)].every(
-              (text) => !hasSlackControl(text.replace(OWN_LINK, ""))
+              (text) =>
+                !hasSlackControl(
+                  ownLink === undefined ? text : text.replace(ownLink, "")
+                )
             )
           );
         }

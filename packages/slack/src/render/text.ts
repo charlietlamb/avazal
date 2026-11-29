@@ -33,6 +33,16 @@ export const escapedClip = (value: string, max: number) =>
 export const escaped = (value: string) =>
   segmentsOf(value).map(escapeGrapheme).join("");
 
+const LINK_BREAKERS = /[\s|<>]/;
+
+export const linkUrl = (value: string) => {
+  if (!URL.canParse(value)) {
+    return;
+  }
+  const { href, protocol } = new URL(value);
+  return protocol === "https:" && !LINK_BREAKERS.test(href) ? href : undefined;
+};
+
 export const markup = (value: string, max: number) => ({
   type: "mrkdwn" as const,
   text: clip(value, max),
