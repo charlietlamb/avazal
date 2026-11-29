@@ -1,3 +1,4 @@
+import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { CalendarJobs } from "@avazal/calendar/services/calendar-jobs";
 import { ChatJobs } from "@avazal/chat-sync/services/chat-jobs";
 import type { JobQueueError } from "@avazal/jobs";
@@ -22,6 +23,7 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
     const calendar = yield* CalendarJobs;
     const chat = yield* ChatJobs;
     const keys = yield* KeyLifecycle;
+    const ambient = yield* AmbientQueue;
     const every = (
       interval: Schedule.Schedule<unknown>,
       enqueue: Effect.Effect<void, Transient | JobQueueError>
@@ -44,6 +46,10 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
     yield* every(
       Schedule.spaced(INTERVALS.chatSweep),
       chat.enqueue({ _tag: "ChatSweep" })
+    );
+    yield* every(
+      Schedule.spaced(INTERVALS.triggerTick),
+      ambient.enqueue([{ _tag: "TriggerTick" }])
     );
     yield* every(
       Schedule.spaced(INTERVALS.keySweep),

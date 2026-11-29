@@ -63,6 +63,7 @@ import { AiServicesLive } from "../../src/layers/ai";
 import {
   AmbientLive,
   withBrain,
+  withTriggerDispatch,
   withTriggerTry,
 } from "../../src/layers/ambient";
 import { BrainLanesLive } from "../../src/layers/brain-lanes";
@@ -261,6 +262,7 @@ export const servicesHarness = (
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
     withRunControl,
+    withTriggerDispatch,
     withTriggerTry,
     withBrain,
     Layer.provideMerge(Infrastructure),
@@ -272,22 +274,26 @@ export const classifyingWorkerHarness = (
   sandbox: DevSandboxShape = { enabled: false }
 ) =>
   Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
-    Layer.provideMerge(TestFeaturesLive),
     Layer.provideMerge(
-      ContactReadyMessages.pipe(
-        Layer.provide(ReadyMessagesLive),
-        Layer.provideMerge(aiServices(jevLayer))
+      TestFeaturesLive.pipe(
+        Layer.provideMerge(
+          ContactReadyMessages.pipe(
+            Layer.provide(ReadyMessagesLive),
+            Layer.provideMerge(aiServices(jevLayer))
+          )
+        ),
+        Layer.provideMerge(AgentAccessLive),
+        Layer.provideMerge(AmbientLive),
+        Layer.provideMerge(AgentsLive),
+        Layer.provideMerge(MailProviderLive),
+        withRunControl,
+        withTriggerDispatch,
+        withTriggerTry,
+        withBrain,
+        Layer.provideMerge(Infrastructure),
+        Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
       )
-    ),
-    Layer.provideMerge(AgentAccessLive),
-    Layer.provideMerge(AmbientLive),
-    Layer.provideMerge(AgentsLive),
-    Layer.provideMerge(MailProviderLive),
-    withRunControl,
-    withTriggerTry,
-    withBrain,
-    Layer.provideMerge(Infrastructure),
-    Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
+    )
   );
 
 export const ServicesHarness = servicesHarness(
