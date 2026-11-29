@@ -1,0 +1,73 @@
+# Brain overnight report
+
+Kept current by L7 on every merge into `brain` (plan §8). The coordinator turns it into the owner's morning report. H0 = 2026-11-28T23:45Z.
+
+brain @ e5f85ef5d · final PR — (not opened yet)
+
+## Landed
+
+| Unit | Wave | PR | Lane | Merged at (H) | Checks | Notes |
+|---|---|---|---|---|---|---|
+
+## Not landed yet
+
+| Unit | Wave | State | Blocker |
+|---|---|---|---|
+| W0a | W0 | building | — |
+| W0b | W0 | queued | W0a |
+| A0.2 + run-key | W0 | building | C0 |
+| S1 | W0 | building | — |
+| J1 | W0 | building | — |
+| D0 docs | W0 | building | — |
+| Property harness (L7) | W0 | building | — |
+| A2 pure, When pill UI | W0 | queued | C1 |
+| S8, S2, S3, S4a, S4 web, A1 | W1 | queued | W0 |
+| S5, S4b, A2, Owed web, S9a backend, S6 (built) | W2 | queued | W1 |
+| A3 wiring, A4, A5a, S9a pages, S9c, A1.1a, A1.2 | W3 | queued | W2 |
+| A5b, In chat, A1.1b–A4, S9b, S9d, S9c `viewed` | W4 | queued | E3 |
+
+## Out by design
+
+A6: `ambient-backend.md` PR 4's `AgentLoop` doesn't exist (`packages/agents/src/loop`).
+
+## Not dark
+
+A0.2, S8 and S9a change sign-in and sign-up for every org, not only `assistant`/`triggers` orgs. Sign-in specs (`01-sign-in`, `15-settings-auth`, `28-onboarding`, `28-slack-first-onboarding`): not run yet.
+
+## Tests
+
+| Tier | Result |
+|---|---|
+| Unit | — |
+| Property | — (runs: 100 per PR, 10,000 at break-it) |
+| Integration | — |
+| E2e | — |
+| Contract | — |
+| Real Slack | — |
+| Evals | — |
+| Owed precision (200 messages, model-judged, for the owner) | — |
+
+## E2 checkpoints
+
+| Checkpoint | brain @ | T0 | Integration | E2e subset (62, 63, 64, 67, 40-slack-agent-runs) | Throughput vs plan |
+|---|---|---|---|---|---|
+| E2a (H6.5) | — | — | — | — | — |
+| E2b (H9.5) | — | — | — | — | — |
+
+## Fuzz cases
+
+Implemented —/297 · failing-marked —
+
+## Defects
+
+Open P0 0 · P1 0 · P2 0 · P3 0 · fixed overnight 0 ([brain-defects.md](brain-defects.md))
+
+## Screenshots
+
+Not taken yet (§7, E3). Unverified surfaces: —
+
+## Local follow-ups for the owner
+
+- Create the Autumn features `assistant` and `triggers` (§9 Q7).
+- Apply the new Slack manifest to the dev app (§9 Q10).
+- Deploy the API before merging `brain` → `main` (§9 Q9).
