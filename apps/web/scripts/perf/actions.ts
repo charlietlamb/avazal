@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import { chromium, type Page, type Request } from "@playwright/test";
-import { median, signInSlack } from "./chat-bench";
+import { median, percentile, signInSlack } from "./chat-bench";
 import { BASE, control, requireControl, STEP_MS } from "./media-session";
 
 const RUNS = Number(process.env.PERF_RUNS ?? 3);
@@ -10,6 +10,7 @@ const SLACK_MS = Number(process.env.PERF_SLACK_API_MS ?? 250);
 const CHANNELS = Number(process.env.PERF_CHANNELS ?? 32);
 const HISTORY = Number(process.env.PERF_HISTORY ?? 150);
 const ITEMS = Number(process.env.PERF_ITEMS ?? 60);
+const HISTORY_CHANNELS = Math.max(RUNS, 3);
 const QUIET_MS = 1500;
 const CONNECT_QUIET_MS = 20_000;
 const CONNECT_LIMIT_MS = 20 * 60_000;
@@ -115,7 +116,11 @@ const slackQuiet = async () => {
 
 const seed = async () => {
   await control("/channels", { count: CHANNELS });
-  for (const channel of [GENERAL, "C0BULK1", "C0BULK2", "C0BULK3"]) {
+  const bulk = Array.from(
+    { length: HISTORY_CHANNELS },
+    (_, index) => `C0BULK${index + 1}`
+  );
+  for (const channel of [GENERAL, ...bulk]) {
     for (let index = 0; index < HISTORY; index += 1) {
       await control("/post", {
         channel,
@@ -191,16 +196,38 @@ const api = (page: Page, method: string, path: string, body?: unknown) =>
     { method, path, body }
   );
 
+const catchUp = async (page: Page, conversationIds: readonly string[]) => {
+  for (const conversationId of conversationIds) {
+    const { messages } = (await (
+      await page.request.get(
+        `/v1/chat/conversations/${conversationId}/messages`
+      )
+    ).json()) as { messages: { id: string; sentAt: string }[] };
+    const newest = messages.toSorted((a, b) =>
+      b.sentAt.localeCompare(a.sentAt)
+    )[0];
+    if (newest !== undefined) {
+      await api(page, "POST", "/v1/realtime/read", {
+        conversationId,
+        messageId: newest.id,
+      });
+    }
+  }
+};
+
 const conversationOf = (page: Page) =>
   new URL(page.url()).searchParams.get("conversation") ?? "";
 
 const itemPane = (page: Page) =>
   page.getByRole("complementary", { name: "Item details" });
 
+const todoRow = (page: Page, index: number) =>
+  page.locator('[data-design="todo-row"]').filter({
+    has: page.getByText(`Bench item ${index + 10}`, { exact: true }),
+  });
+
 const openItem = async (page: Page, index: number) => {
-  await page
-    .locator('[data-design="todo-row"]')
-    .filter({ hasText: `Bench item ${index + 10}` })
+  await todoRow(page, index)
     .locator('[data-design="todo-title"] button[data-cell]')
     .first()
     .click();
@@ -213,9 +240,10 @@ const actions: readonly Action[] = [
   {
     name: "switch channel (first visit)",
     run: async (page, index) => {
-      await sidebar(page, `team-${index + 10}`).click();
+      const channel = `team-${index + HISTORY_CHANNELS + 1}`;
+      await sidebar(page, channel).click();
       await page
-        .getByRole("textbox", { name: `Message #team-${index + 10}` })
+        .getByRole("textbox", { name: `Message #${channel}` })
         .waitFor();
     },
   },
@@ -309,7 +337,7 @@ const actions: readonly Action[] = [
   },
   {
     name: "update todo item",
-    run: async (page) => {
+    run: async (page, index) => {
       const pane = itemPane(page);
       const done = pane
         .locator('[data-design="todo-pane-title"]')
@@ -318,6 +346,10 @@ const actions: readonly Action[] = [
       await pane
         .getByText("Completed", { exact: true })
         .waitFor({ timeout: STEP_MS });
+      await todoRow(page, index).waitFor({
+        state: "detached",
+        timeout: STEP_MS,
+      });
     },
   },
   {
@@ -368,14 +400,43 @@ const count = (keys: readonly string[]) =>
     .map(([key, n]) => `${key}×${n}`)
     .join(", ");
 
+const ROUTE_ROWS = 20;
+
+const routeRows = (samples: readonly Sample[]) =>
+  [
+    ...Map.groupBy(
+      samples.flatMap((sample) => sample.hits),
+      (hit) => hit.key
+    ),
+  ]
+    .map(([key, hits]) => {
+      const server = hits.map((hit) => hit.app);
+      const client = hits.map((hit) => hit.ms);
+      return {
+        key,
+        n: hits.length,
+        server: [percentile(server, 50), percentile(server, 95)],
+        client: [percentile(client, 50), percentile(client, 95)],
+        slack: Math.max(...hits.map((hit) => hit.slackCalls)),
+      };
+    })
+    .sort((a, b) => (b.server[1] ?? 0) - (a.server[1] ?? 0))
+    .slice(0, ROUTE_ROWS);
+
+const pair = (values: readonly (number | undefined)[]) =>
+  values.map((value) => (value ?? Number.NaN).toFixed(0)).join(" / ");
+
 const report = (name: string, samples: readonly Sample[]) => {
   const requests = median(samples.map((sample) => sample.hits.length));
   const slack = median(samples.map((sample) => sample.slack.length));
   const serverMs = median(
     samples.map((sample) => sample.hits.reduce((sum, hit) => sum + hit.app, 0))
   );
-  const slowest = median(
-    samples.map((sample) => Math.max(0, ...sample.hits.map((hit) => hit.app)))
+  const slowestHits = samples.flatMap((sample) =>
+    sample.hits.toSorted((a, b) => b.app - a.app).slice(0, 1)
+  );
+  const slowests = samples.map((sample) =>
+    Math.max(0, ...sample.hits.map((hit) => hit.app))
   );
   const last = samples.at(-1);
   return {
@@ -383,7 +444,10 @@ const report = (name: string, samples: readonly Sample[]) => {
     requests,
     slack,
     serverMs,
-    slowest,
+    slowest: median(slowests),
+    slowestP95: percentile(slowests, 95),
+    slowestRoutes: count(slowestHits.map((hit) => hit.key)),
+    runs: samples.length,
     detail:
       last === undefined
         ? ""
@@ -431,8 +495,17 @@ const main = async () => {
       `/v1/chat/sidebar?workspaceId=${workspaceId}&scope=imported`
     )
   ).json()) as {
-    rows: { conversation: { externalId: string; id: string } }[];
+    rows: {
+      conversation: { externalId: string; id: string };
+      unread: number;
+    }[];
   };
+  await catchUp(
+    page,
+    sidebarRows.rows
+      .filter((row) => row.unread > 0)
+      .map((row) => row.conversation.id)
+  );
   const general = sidebarRows.rows.find(
     (row) => row.conversation.externalId === GENERAL
   )?.conversation.id;
@@ -469,12 +542,21 @@ const main = async () => {
   }
   console.log(`\nSlack latency ${SLACK_MS} ms, ${RUNS} runs, medians\n`);
   console.log(
-    "| action | API requests | Slack calls | server ms (sum) | slowest request ms |"
+    "| action | runs | API requests | Slack calls | server ms (sum) | slowest request ms | slowest p95 ms | slowest route |"
   );
-  console.log("|---|---|---|---|---|");
+  console.log("|---|---|---|---|---|---|---|---|");
   for (const row of rows) {
     console.log(
-      `| ${row.name} | ${row.requests} | ${row.slack} | ${row.serverMs.toFixed(0)} | ${row.slowest.toFixed(0)} |`
+      `| ${row.name} | ${row.runs} | ${row.requests} | ${row.slack} | ${row.serverMs.toFixed(0)} | ${row.slowest.toFixed(0)} | ${row.slowestP95.toFixed(0)} | ${row.slowestRoutes} |`
+    );
+  }
+  console.log(
+    "\n| route | n | server p50 / p95 ms | client p50 / p95 ms | Slack calls (max) |"
+  );
+  console.log("|---|---|---|---|---|");
+  for (const route of routeRows([...samples.values()].flat())) {
+    console.log(
+      `| ${route.key} | ${route.n} | ${pair(route.server)} | ${pair(route.client)} | ${route.slack} |`
     );
   }
   for (const row of rows) {
