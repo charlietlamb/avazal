@@ -1736,6 +1736,82 @@ test("Create item on a message prefills its text and link", async ({
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
 });
 
+test("message emoji survive Todo creation, title editing and reload", async ({
+  page,
+}) => {
+  const title = "any new avazal features ppl want 🤓 👋🏽";
+  const posted = await slackControl<Posted>("/post", {
+    channel: SLACK.general,
+    text: "any new avazal features ppl want :nerd_face: :wave::skin-tone-4:",
+    user: SLACK.alice,
+  });
+  await page.goto(
+    `/chat?workspace=${workspaceId}&conversation=${generalId}&message=${posted.ts}`
+  );
+  const card = page
+    .locator("article")
+    .filter({ hasText: "any new avazal features ppl want" })
+    .last();
+  await expect(card).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await card.hover();
+  await card.getByRole("button", { name: "More actions" }).first().click();
+  await page.getByRole("menuitem", { name: "Create item" }).click();
+  const dialog = page.getByRole("dialog", { name: "New item" });
+  await expect(dialog.getByRole("textbox", { name: "Item title" })).toHaveValue(
+    title
+  );
+  const capture = async (state: string) => {
+    for (const theme of ["light", "dark"] as const) {
+      await page.evaluate((value) => {
+        document.documentElement.classList.toggle("dark", value === "dark");
+        document.documentElement.style.colorScheme = value;
+      }, theme);
+      await page.screenshot({
+        animations: "disabled",
+        path: test.info().outputPath(`emoji-${state}-${theme}.png`),
+      });
+    }
+  };
+  await capture("create");
+  const created = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().endsWith(`/lists/${launch.id}/items`)
+  );
+  await dialog.getByRole("button", { name: "Create item" }).click();
+  const response = await created;
+  expect(response.ok()).toBe(true);
+  const { id } = await response.json();
+  await expect(dialog).toHaveCount(0);
+  await expect(async () => {
+    expect(JSON.stringify((await cellsOf(id, launch.id))?.Col0)).toContain(
+      title
+    );
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const heading = pane.locator('[data-design="todo-pane-title"] button').last();
+  await expect(heading).toHaveText(title);
+  await heading.click();
+  const editor = pane.getByRole("textbox", { name: "Rename item" });
+  await expect(editor).toHaveValue(title);
+  await capture("edit");
+  const edited = `${title} edited 👍`;
+  await editor.fill(edited);
+  await editor.press("Enter");
+  await expect(heading).toHaveText(edited);
+  await expect(async () => {
+    expect(JSON.stringify((await cellsOf(id, launch.id))?.Col0)).toContain(
+      edited
+    );
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await page.reload();
+  await expect(heading).toHaveText(edited, { timeout: SYNC_TIMEOUT_MS });
+  await heading.click();
+  await expect(editor).toHaveValue(edited);
+  await editor.press("Escape");
+  await capture("saved");
+});
+
 test("an item whose document link fails still saves and opens to fix the link", async ({
   page,
 }) => {
