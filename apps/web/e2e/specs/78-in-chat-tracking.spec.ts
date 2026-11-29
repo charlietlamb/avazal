@@ -32,21 +32,35 @@ interface Ask {
 test.use({ storageState: CHAT_STATE });
 test.describe.configure({ mode: "serial" });
 
+const started: string[] = [];
+
 test.beforeAll(async ({ browser }) => {
   await prepareChat(browser);
+});
+
+test.afterEach(async ({ request }) => {
+  for (const runId of started.splice(0)) {
+    expect((await request.post(`/v1/agents/runs/${runId}/cancel`)).ok()).toBe(
+      true
+    );
+  }
 });
 
 const openAsk = async (page: Page): Promise<Ask> => {
   await openChat(page);
   await sidebarLink(page, "general").click();
   await expect(page).toHaveURL(CONVERSATION);
-  const real = page.locator("article[data-message]:not([data-message=''])");
-  await expect(real.last()).toBeVisible();
+  const text = `Can someone fix the CSV export? ${crypto.randomUUID()}`;
+  await nudge(page, text);
+  const posted = page
+    .locator("article[data-message]:not([data-message=''])")
+    .filter({ hasText: text });
+  await expect(posted).toHaveCount(1);
   return {
     conversationId: decodeURIComponent(
       CONVERSATION.exec(page.url())?.[1] ?? ""
     ),
-    id: (await real.last().getAttribute("data-message")) ?? "",
+    id: (await posted.getAttribute("data-message")) ?? "",
   };
 };
 
@@ -140,6 +154,7 @@ const startRun = async (page: Page, ask: Ask) => {
       },
     })
   ).json();
+  started.push(run.id);
   return run.id;
 };
 
