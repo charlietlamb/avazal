@@ -33,7 +33,8 @@
         "bench/*.bench.ts",
         "scripts/*.mjs",
         "e2e/real-slack/capture.ts",
-        "e2e/real-slack/check.ts"
+        "e2e/real-slack/check.ts",
+        "e2e/update/feed.ts"
       ],
       "project": ["src/**", "e2e/**", "bench/**", "test/**"],
       "ignoreDependencies": ["electron-builder"]
