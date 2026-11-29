@@ -104,7 +104,7 @@ describe("tracking row invariants", () => {
     propertyTimeout(5, RUNS)
   );
 
-  test.failing(
+  test(
     "CC-02: a done ask has a close time and no other ask has one",
     () => {
       assertProperty(
@@ -123,7 +123,7 @@ describe("tracking row invariants", () => {
     propertyTimeout(5, RUNS)
   );
 
-  test.failing(
+  test(
     "CC-03: an ask is never told before it shipped, and told is never earlier than shipped",
     () => {
       assertProperty(

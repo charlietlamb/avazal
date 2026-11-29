@@ -85,7 +85,7 @@ const opened = (key: TrackingKey, now: Date): TrackingRow => ({
 
 const claimedBy = (row: TrackingRow, by: MemberId): TrackingRow =>
   row.ownerMemberId === null || row.state === "open"
-    ? { ...row, state: "claimed", ownerMemberId: by }
+    ? { ...row, state: "claimed", ownerMemberId: by, closedAt: null }
     : row;
 
 const comparable = (row: TrackingRow) =>
@@ -114,7 +114,9 @@ const step = (row: TrackingRow, event: TrackEvent, now: Date): TrackingRow =>
       Shipped: ({ at }) =>
         row.shippedAt === null ? { ...row, shippedAt: at } : row,
       Told: ({ at, draftId }) =>
-        row.toldAt === null ? { ...row, toldAt: at, draftId } : row,
+        row.toldAt === null && row.shippedAt !== null && at >= row.shippedAt
+          ? { ...row, toldAt: at, draftId }
+          : row,
     })
   );
 

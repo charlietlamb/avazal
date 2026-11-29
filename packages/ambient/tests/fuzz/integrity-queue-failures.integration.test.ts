@@ -181,25 +181,28 @@ liveScope(
   LabelArrivalsLive.pipe(Layer.provideMerge(owedTestLayer(50))),
   120_000
 )("queue failures in label arrivals", (it) => {
-  it.failing("QF-03: a Home refresh whose enqueue fails is not silently lost for that member or for the members after them", () =>
-    Effect.gen(function* () {
-      yield* resetFakes;
-      const w = yield* arrivalWorld("qf-home", 121);
-      const everyone = Arr.range(0, 120).map(w.external);
-      yield* w.open("C0QFHOME", "channel", everyone);
-      yield* w.group("G0QFHOME", everyone.slice(1));
-      yield* w.openHomeForEveryone;
-      const said = yield* w.ask(
-        "C0QFHOME",
-        w.external(0),
-        "can you all look?",
-        {
-          mentions: [groupOf("G0QFHOME")],
-        }
-      );
-      queue.crashNext = true;
-      const exit = yield* Effect.exit(w.arrive(said));
-      const refreshed = new Set(w.refreshed());
-      expect(Exit.isFailure(exit) || refreshed.size === 120).toBe(true);
-    }));
+  it.effect(
+    "QF-03: a Home refresh whose enqueue fails is not silently lost for that member or for the members after them",
+    () =>
+      Effect.gen(function* () {
+        yield* resetFakes;
+        const w = yield* arrivalWorld("qf-home", 121);
+        const everyone = Arr.range(0, 120).map(w.external);
+        yield* w.open("C0QFHOME", "channel", everyone);
+        yield* w.group("G0QFHOME", everyone.slice(1));
+        yield* w.openHomeForEveryone;
+        const said = yield* w.ask(
+          "C0QFHOME",
+          w.external(0),
+          "can you all look?",
+          {
+            mentions: [groupOf("G0QFHOME")],
+          }
+        );
+        queue.crashNext = true;
+        const exit = yield* Effect.exit(w.arrive(said));
+        const refreshed = new Set(w.refreshed());
+        expect(Exit.isFailure(exit) || refreshed.size === 120).toBe(true);
+      })
+  );
 });
