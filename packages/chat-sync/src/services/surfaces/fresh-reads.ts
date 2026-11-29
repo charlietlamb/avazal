@@ -26,7 +26,23 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
     const entries = yield* Ref.make(new Map<string, Entry<A>>());
     const versions = yield* Ref.make(new Map<ExternalId, number>());
     const epoch = yield* Ref.make(0);
-    const serialize = (yield* Effect.makeSemaphore(1)).withPermits(1);
+    const coordinate = (yield* Effect.makeSemaphore(1)).withPermits(1);
+    const locks = new Map<ExternalId, Effect.Semaphore>();
+    const serialize =
+      (fileId: ExternalId) =>
+      <B, F, R>(effect: Effect.Effect<B, F, R>) =>
+        Effect.gen(function* () {
+          const lock = yield* Effect.gen(function* () {
+            const existing = locks.get(fileId);
+            if (existing !== undefined) {
+              return existing;
+            }
+            const created = yield* Effect.makeSemaphore(1);
+            locks.set(fileId, created);
+            return created;
+          }).pipe(coordinate);
+          return yield* lock.withPermits(1)(effect);
+        });
     const echoes = yield* Ref.make(
       new Map<
         ExternalId,
@@ -79,7 +95,7 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
               live(all, now).set(id, { at: now, fileId: key.fileId, value })
             );
           }
-        }).pipe(serialize);
+        }).pipe(serialize(key.fileId));
         return value;
       });
 
@@ -111,7 +127,7 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
               ])
             )
         )
-      ).pipe(serialize);
+      ).pipe(serialize(fileId));
 
     const invalidate = (fileId: ExternalId) =>
       Effect.all([
@@ -128,7 +144,8 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
         }),
       ]);
 
-    const forget = (fileId: ExternalId) => invalidate(fileId).pipe(serialize);
+    const forget = (fileId: ExternalId) =>
+      invalidate(fileId).pipe(serialize(fileId));
 
     const changed = (fileId: ExternalId, editor: ExternalId | undefined) =>
       Effect.gen(function* () {
@@ -143,16 +160,21 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
         }
       });
 
-    const forgetAll = Effect.all([
-      Ref.update(epoch, (era) => era + 1),
-      inflight.invalidateAll,
-      Ref.set(entries, new Map()),
-      Ref.set(echoes, new Map()),
-    ]).pipe(serialize);
+    const forgetAll = Effect.suspend(() =>
+      [...locks.values()].reduce(
+        (clear, lock) => lock.withPermits(1)(clear),
+        Effect.all([
+          Ref.update(epoch, (era) => era + 1),
+          inflight.invalidateAll,
+          Ref.set(entries, new Map()),
+          Ref.set(echoes, new Map()),
+        ]).pipe(Effect.uninterruptible)
+      )
+    ).pipe(coordinate);
 
     const prepareSeed = (fileId: ExternalId) =>
       Effect.gen(function* () {
-        const version = yield* versionOf(fileId).pipe(serialize);
+        const version = yield* versionOf(fileId).pipe(serialize(fileId));
         return <R = never>(
           accountId: ChatAccountId,
           value: A,
@@ -176,7 +198,7 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
           }).pipe(
             Effect.onError(() => invalidate(fileId)),
             Effect.uninterruptible,
-            serialize
+            serialize(fileId)
           );
       });
 
