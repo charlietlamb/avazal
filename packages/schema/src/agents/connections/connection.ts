@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { HarnessId, Target } from "../runs/harness";
-import { AgentConnectionId } from "../runs/ids";
-import { Access, Provider } from "./access";
+import { AgentConnectionId, AgentDeviceId } from "../runs/ids";
+import { Access, DeviceCli, Provider } from "./access";
 
 export const ConnectionStatus = Schema.Literal("ok", "broken");
 export type ConnectionStatus = typeof ConnectionStatus.Type;
@@ -40,7 +40,8 @@ export const ConnectInput = Schema.Union(
   Schema.TaggedStruct("OAuthCallback", {
     state: Schema.String,
     code: Schema.Redacted(Schema.String),
-  })
+  }),
+  Schema.TaggedStruct("LinkDevice", { deviceId: AgentDeviceId, cli: DeviceCli })
 );
 export type ConnectInput = typeof ConnectInput.Type;
 

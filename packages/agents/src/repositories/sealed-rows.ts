@@ -6,11 +6,13 @@ import {
 import {
   agentAsk,
   agentConnection,
+  agentDeviceCommand,
   agentOAuthState,
   agentRun,
   agentRunEvent,
 } from "@avazal/db/schema";
 import { SealedSecret } from "@avazal/schema/agents/connections/secret";
+import { DeviceCommandPayload } from "@avazal/schema/agents/devices/device-command";
 import { AskAnswer } from "@avazal/schema/agents/runs/decisions-api";
 import { AskAction, RunEvent } from "@avazal/schema/agents/runs/events";
 import { RunSource } from "@avazal/schema/agents/runs/run";
@@ -22,6 +24,12 @@ export const SealedConnections = sealedTable(agentConnection, {
   rowId: ["id"],
   sealedAs: "agent_credentials",
   cells: { secret: SealedSecret },
+});
+
+export const SealedDeviceCommands = sealedTable(agentDeviceCommand, {
+  scope: ["organizationId", orgScope],
+  rowId: ["id"],
+  cells: { payload: DeviceCommandPayload },
 });
 
 export const SealedOAuthStates = sealedTable(agentOAuthState, {
@@ -54,6 +62,7 @@ export const SealedAsks = sealedTable(agentAsk, {
 
 export const AgentsSealedTables: readonly AnySealedTable[] = [
   SealedConnections,
+  SealedDeviceCommands,
   SealedOAuthStates,
   SealedRuns,
   SealedRunEvents,
