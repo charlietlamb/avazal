@@ -2,12 +2,15 @@
 
 Kept current by L7 on every merge into `brain` (plan §8). The coordinator turns it into the owner's morning report. H0 = 2026-11-28T23:45Z.
 
-brain @ e5f85ef5d · final PR — (not opened yet)
+brain @ fcbe0cc · final PR — (not opened yet)
 
 ## Landed
 
 | Unit | Wave | PR | Lane | Merged at (H) | Checks | Notes |
 |---|---|---|---|---|---|---|
+| Format fix (BD-002) | W0 | #744 | L7 | H0.5 | check, typecheck, knip, test | unblocks every lane's `bun run check` |
+| D0 docs | W0 | #745 | L5 | H0.5 | check, typecheck, knip, test | 23 Block Kit fixtures; red-teamed against Slack's limits, 0 breaches |
+| Property harness (L7) | W0 | #746 | L7 | H0.6 | check, typecheck 32/32, knip, test 31/31, `FC_RUNS=10000` 24 pass | `assertProperty`, rosters, leak scanner, fuzz session engine, defect log |
 
 ## Not landed yet
 
@@ -15,11 +18,9 @@ brain @ e5f85ef5d · final PR — (not opened yet)
 |---|---|---|---|
 | W0a | W0 | building | — |
 | W0b | W0 | queued | W0a |
-| A0.2 + run-key | W0 | building | C0 |
+| A0.2 + run-key | W0 | in review (#747) | C0 |
 | S1 | W0 | building | — |
 | J1 | W0 | building | — |
-| D0 docs | W0 | building | — |
-| Property harness (L7) | W0 | building | — |
 | A2 pure, When pill UI | W0 | queued | C1 |
 | S8, S2, S3, S4a, S4 web, A1 | W1 | queued | W0 |
 | S5, S4b, A2, Owed web, S9a backend, S6 (built) | W2 | queued | W1 |
@@ -60,7 +61,7 @@ Implemented —/297 · failing-marked —
 
 ## Defects
 
-Open P0 0 · P1 0 · P2 0 · P3 0 · fixed overnight 0 ([brain-defects.md](brain-defects.md))
+Open P0 0 · P1 1 · P2 1 · P3 0 · fixed overnight 1 (BD-002); BD-004 closed by workaround ([brain-defects.md](brain-defects.md))
 
 ## Screenshots
 
