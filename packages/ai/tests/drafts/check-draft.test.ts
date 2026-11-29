@@ -440,12 +440,22 @@ describe("checkDraft promised timing", () => {
     expect(ruleOf("The report will be ready by March.\n\nOlive")).toBe(
       "promised_timing"
     );
+    expect(
+      ruleOf(
+        "Hi Priya,\n\nThe runway is {{gap:1}}. Pre-read is ready before Thursday: {{gap:2}}.\n\nBest,\nSam",
+        [
+          { id: 1, label: "Runway", question: "What is the runway?" },
+          { id: 2, label: "File", question: "Where is the file?" },
+        ]
+      )
+    ).toBe("promised_timing");
   });
 
   test.each([
     "The invoice will be approved by Mark.",
     "The draft will be reviewed by Janet.",
     "The date will be decided by marketing.",
+    "The invoice is approved by Mark.",
   ])("keeps %p, where a name only starts like a month", (sentence) => {
     expect(ruleOf(`${sentence}\n\nOlive`)).toBe("ok");
   });

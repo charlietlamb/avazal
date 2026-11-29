@@ -116,7 +116,7 @@ const COMMITMENT = new RegExp(
 const PROMISE =
   /\b(?:i['’]ll|i will|we['’]ll|we will) (?:make sure|ensure|guarantee)\b/i;
 const TIMING = new RegExp(
-  `\\b(?:it|this|that|these|they|you|the\\s+\\w+)(?:\\s+will|['’]ll)\\b[^.\\n]{0,60}?\\b(?:before|by|ahead of)\\s+(?:the\\s+)?(?:${DAY}|tonight|end of (?:the )?(?:day|week|month)|the (?:call|meeting))\\b`,
+  `(?:\\b(?:it|this|that|these|they|you|the\\s+[\\w-]+)|(?:^|[.!?:]\\s+|\\n\\s*)(?!(?:i|we)\\b)[\\w-]+)(?:\\s+(?:will|is|are)|['’](?:ll|s))\\b[^.\\n]{0,60}?\\b(?:before|by|ahead of)\\s+(?:the\\s+)?(?:${DAY}|tonight|end of (?:the )?(?:day|week|month)|the (?:call|meeting))\\b`,
   "i"
 );
 const AFFIRMED_GAP =
