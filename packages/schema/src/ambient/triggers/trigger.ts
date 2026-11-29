@@ -156,6 +156,7 @@ export const Trigger = Schema.Struct({
   enabled: Schema.Boolean,
   paused: Schema.NullOr(TriggerPause),
   lastRunAt: Schema.NullOr(Schema.Date),
+  suggested: Schema.Boolean,
 });
 export type Trigger = typeof Trigger.Type;
 

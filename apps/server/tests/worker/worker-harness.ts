@@ -60,7 +60,11 @@ import { DemoContactProjectionLive } from "../../src/dev/demo-contacts";
 import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";
 import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
-import { AmbientLive, withBrain } from "../../src/layers/ambient";
+import {
+  AmbientLive,
+  withBrain,
+  withTriggerTry,
+} from "../../src/layers/ambient";
 import { BrainLanesLive } from "../../src/layers/brain-lanes";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
@@ -148,6 +152,7 @@ const FakeConfigs = Layer.effectContext(
           authorizationUrl: slack.authorizeUrl,
           tokenUrl: slack.tokenUrl,
           apiUrl: slack.apiUrl,
+          openIdDiscoveryUrl: slack.openIdDiscoveryUrl,
         },
         secret: Redacted.make("test-secret-at-least-32-characters-long"),
         trustedOrigins: [WEB_URL],
@@ -256,6 +261,7 @@ export const servicesHarness = (
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
     withRunControl,
+    withTriggerTry,
     withBrain,
     Layer.provideMerge(Infrastructure),
     Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
@@ -278,6 +284,7 @@ export const classifyingWorkerHarness = (
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
     withRunControl,
+    withTriggerTry,
     withBrain,
     Layer.provideMerge(Infrastructure),
     Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
