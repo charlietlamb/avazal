@@ -16,8 +16,8 @@ OUTBOX_DLQ="${OUTBOX_DLQ:-mail-outbox-dlq}"
 ATTACHMENTS_BUCKET="${ATTACHMENTS_BUCKET:-avazal-attachments}"
 DATA_KEY_ALIAS="${DATA_KEY_ALIAS:-alias/avazal-data}"
 KEY_ADMIN_ROLE="${KEY_ADMIN_ROLE:-avazal-key-admin}"
-TASK_ROLE="${TASK_ROLE:-${APP}-task}"
-TASK_ROLE_SERVICE="${TASK_ROLE_SERVICE:-ecs-tasks.amazonaws.com}"
+TASK_ROLE="${TASK_ROLE:-AppRunnerAvazalInstanceRole}"
+TASK_ROLE_SERVICE="${TASK_ROLE_SERVICE:-tasks.apprunner.amazonaws.com}"
 ROTATE_KMS="${ROTATE_KMS:-0}"
 ATTACHMENT_DAYS=30
 SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
@@ -26,10 +26,9 @@ CONTAINER_PORT=3003
 TASK_CPU=512
 TASK_MEMORY=1024
 LOG_GROUP="/ecs/${APP}"
-SKIP_COMPUTE="${SKIP_COMPUTE:-0}"
+SKIP_COMPUTE="${SKIP_COMPUTE:-1}"
 DRY_RUN="${DRY_RUN:-0}"
-CHANGE_LOG="$(mktemp)"
-trap 'rm -f "$CHANGE_LOG"' EXIT
+CHANGE_LOG="${CHANGE_LOG:-/dev/null}"
 
 aws_() {
   aws --region "$REGION" ${AWS_ENDPOINT_URL:+--endpoint-url "$AWS_ENDPOINT_URL"} "$@"
@@ -257,6 +256,16 @@ ensure_inline_policy() {
   change iam put-role-policy --role-name "$role" --policy-name "$name" --policy-document "$document"
 }
 
+parameters_policy() {
+  jq -cn --arg parameters "arn:aws:ssm:${REGION}:$1:parameter/${SECRETS_PREFIX}/*" --arg ssm "ssm.${REGION}.amazonaws.com" '{
+    Version: "2012-10-17",
+    Statement: [
+      {Effect: "Allow", Action: "ssm:GetParameters", Resource: $parameters},
+      {Effect: "Allow", Action: "kms:Decrypt", Resource: "*", Condition: {StringEquals: {"kms:ViaService": $ssm}}}
+    ]
+  }'
+}
+
 ensure_managed_policy() {
   local role="$1" arn="$2"
   if aws_ iam list-attached-role-policies --role-name "$role" --query "AttachedPolicies[?PolicyArn=='$arn'] | length(@)" --output text 2>/dev/null | grep -qx 1; then
@@ -348,6 +357,9 @@ ensure_certificate() {
 ensure_compute() {
   local account="$1" queue_url="$2" ai_queue_url="$3" outbox_queue_url="$4" execution_role="$5" task_role="$6" bucket="$7" data_key="$8"
   local vpc subnets alb_sg task_sg cert_arn alb_arn tg_arn
+  ensure_role "${APP}-execution" ecs-tasks.amazonaws.com
+  ensure_managed_policy "${APP}-execution" arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+  ensure_inline_policy "${APP}-execution" read-parameters "$(parameters_policy "$account")"
   ensure_log_group
   vpc="$(aws_ ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text)"
   subnets="$(aws_ ec2 describe-subnets --filters "Name=vpc-id,Values=$vpc" Name=default-for-az,Values=true --query 'Subnets[].SubnetId' --output text | tr '\t' ',')"
@@ -403,9 +415,9 @@ ensure_compute() {
   fi
 
   local secrets image task_definition
-  secrets="$(aws_ secretsmanager list-secrets --filters "Key=name,Values=${SECRETS_PREFIX}/" \
-    --query 'SecretList[].{name: Name, arn: ARN}' --output json \
-    | jq -c --arg prefix "${SECRETS_PREFIX}/" '[.[] | {name: (.name | ltrimstr($prefix)), valueFrom: .arn}]')"
+  secrets="$(aws_ ssm get-parameters-by-path --path "/${SECRETS_PREFIX}/" \
+    --query 'Parameters[].{name: Name, arn: ARN}' --output json \
+    | jq -c --arg prefix "/${SECRETS_PREFIX}/" '[.[] | {name: (.name | ltrimstr($prefix)), valueFrom: .arn}]')"
   image="${account}.dkr.ecr.${REGION}.amazonaws.com/${APP}:${IMAGE_TAG}"
   task_definition="$(jq -n \
     --arg family "$APP" --arg image "$image" --arg queue "$queue_url" --arg ai_queue "$ai_queue_url" \
@@ -460,6 +472,12 @@ main() {
   local ai_backfill_dlq_url ai_backfill_queue_url ai_backfill_queue_arn
   local outbox_dlq_url outbox_queue_url outbox_queue_arn
   local task_role_arn data_key_arn queue
+  if [ "$SKIP_COMPUTE" != 1 ] && [ "$TASK_ROLE_SERVICE" != ecs-tasks.amazonaws.com ]; then
+    echo "SKIP_COMPUTE=0 builds the Fargate stack; set TASK_ROLE=${APP}-task TASK_ROLE_SERVICE=ecs-tasks.amazonaws.com too" >&2
+    exit 1
+  fi
+  CHANGE_LOG="$(mktemp)"
+  trap 'rm -f "$CHANGE_LOG"' EXIT
   account="$(account_id)"
   task_role_arn="arn:aws:iam::${account}:role/${TASK_ROLE}"
 
@@ -499,10 +517,7 @@ main() {
   }')"
 
   if [ "$TASK_ROLE_SERVICE" = tasks.apprunner.amazonaws.com ]; then
-    ensure_inline_policy "$TASK_ROLE" read-secrets "$(jq -cn --arg arn "arn:aws:secretsmanager:${REGION}:${account}:secret:${SECRETS_PREFIX}/*" '{
-      Version: "2012-10-17",
-      Statement: [{Effect: "Allow", Action: "secretsmanager:GetSecretValue", Resource: $arn}]
-    }')"
+    ensure_inline_policy "$TASK_ROLE" read-parameters "$(parameters_policy "$account")"
   fi
 
   ensure_bucket "$ATTACHMENTS_BUCKET"
@@ -516,13 +531,6 @@ main() {
       {Effect: "Allow", Resource: $bucket, Action: ["s3:ListBucket"],
         Condition: {StringLike: {"s3:prefix": ["org/*"]}}}
     ]
-  }')"
-
-  ensure_role "${APP}-execution" ecs-tasks.amazonaws.com
-  ensure_managed_policy "${APP}-execution" arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
-  ensure_inline_policy "${APP}-execution" read-secrets "$(jq -cn --arg arn "arn:aws:secretsmanager:${REGION}:${account}:secret:${SECRETS_PREFIX}/*" '{
-    Version: "2012-10-17",
-    Statement: [{Effect: "Allow", Action: "secretsmanager:GetSecretValue", Resource: $arn}]
   }')"
 
   ensure_role "${APP}-scheduler" scheduler.amazonaws.com
