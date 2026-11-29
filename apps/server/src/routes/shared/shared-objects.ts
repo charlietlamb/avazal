@@ -15,7 +15,7 @@ import {
   sharedTarget,
 } from "@avazal/schema/shared/api";
 import type { TaskSource } from "@avazal/schema/tasks/tasks";
-import { HttpApiError } from "@effect/platform";
+import type { HttpApiError } from "@effect/platform";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import { notFound } from "../../http/api-errors";
 import {
@@ -149,20 +149,19 @@ export const SharedObjectsLive = Layer.effect(
       guest: Guest,
       found: Arr.NonEmptyReadonlyArray<SharedPlace>
     ) =>
-      Effect.flatMap(
-        places.guestSeats(
-          guest.userId,
-          found.map((place) => place.workspaceId)
-        ),
-        (seats) => {
-          const reach = Arr.findFirst(found, (place) => reachOf(place, seats));
-          const place = Option.match(reach, {
-            onNone: () => found[0],
-            onSome: (reached) => reached.place,
-          });
-          return answer(target, place, reach, "request");
-        }
-      );
+      Effect.flatMap(places.seats(guest.userId), (seats) => {
+        const asGuests = seats.map((seat) => ({ ...seat, guest: true }));
+        const reach = Arr.findFirst(found, (place) =>
+          Option.filter(reachOf(place, asGuests), ({ seat }) =>
+            Option.isSome(seat)
+          )
+        );
+        const place = Option.match(reach, {
+          onNone: () => found[0],
+          onSome: (reached) => reached.place,
+        });
+        return answer(target, place, reach, "request");
+      });
 
     const resolve: SharedObjectsShape["resolve"] = (visitor, id) =>
       Effect.gen(function* () {

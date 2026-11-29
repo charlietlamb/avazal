@@ -341,19 +341,26 @@ export const makeSharedPlaces = Effect.gen(function* () {
         ],
         { concurrency: "unbounded" }
       );
-      const teams = Arr.isEmptyReadonlyArray(signins)
+      const signedIn = Arr.isEmptyReadonlyArray(signins)
         ? []
-        : yield* traced("teams")(() =>
+        : yield* traced("signins")(() =>
             db
               .select({
-                id: chatWorkspace.id,
-                externalId: chatWorkspace.externalId,
+                workspaceId: chatMember.workspaceId,
+                externalId: chatMember.externalId,
               })
-              .from(chatWorkspace)
+              .from(chatMember)
               .where(
-                inArray(
-                  chatWorkspace.externalId,
-                  signins.map((signin) => signin.teamId)
+                and(
+                  eq(chatMember.isDeleted, false),
+                  or(
+                    ...signins.map((signin) =>
+                      and(
+                        eq(chatMember.externalId, signin.userId),
+                        eq(chatMember.orgExternalId, signin.teamId)
+                      )
+                    )
+                  )
                 )
               )
           );
@@ -365,16 +372,12 @@ export const makeSharedPlaces = Effect.gen(function* () {
             workspaceId: toWorkspaceId(row.workspaceId),
           })
         ),
-        ...signins.flatMap((signin) =>
-          teams
-            .filter((team) => team.externalId === signin.teamId)
-            .map(
-              (team): RosterSeat => ({
-                connected: false,
-                memberExternalId: signin.userId,
-                workspaceId: toWorkspaceId(team.id),
-              })
-            )
+        ...signedIn.map(
+          (row): RosterSeat => ({
+            connected: false,
+            memberExternalId: row.externalId,
+            workspaceId: toWorkspaceId(row.workspaceId),
+          })
         ),
       ];
       const full = yield* fullMembersOf(found);
@@ -433,46 +436,5 @@ export const makeSharedPlaces = Effect.gen(function* () {
       return { rows, members, syncedAt: synced };
     }).pipe(Effect.withSpan("SharedPlaces.syncedRows"));
 
-  const guestSeats = (userId: string, workspaceIds: readonly string[]) =>
-    Effect.gen(function* () {
-      const signins = yield* Effect.promise(() => slackSignins(db, userId));
-      if (
-        Arr.isEmptyReadonlyArray(signins) ||
-        Arr.isEmptyReadonlyArray(workspaceIds)
-      ) {
-        return [];
-      }
-      const rows = yield* traced("guestSeats")(() =>
-        db
-          .select({
-            workspaceId: chatMember.workspaceId,
-            externalId: chatMember.externalId,
-          })
-          .from(chatMember)
-          .where(
-            and(
-              inArray(chatMember.workspaceId, [...workspaceIds]),
-              eq(chatMember.isDeleted, false),
-              or(
-                ...signins.map((signin) =>
-                  and(
-                    eq(chatMember.externalId, signin.userId),
-                    eq(chatMember.orgExternalId, signin.teamId)
-                  )
-                )
-              )
-            )
-          )
-      );
-      return rows.map(
-        (row): SlackSeat => ({
-          connected: false,
-          guest: true,
-          memberExternalId: row.externalId,
-          workspaceId: toWorkspaceId(row.workspaceId),
-        })
-      );
-    }).pipe(Effect.withSpan("SharedPlaces.guestSeats"));
-
-  return { places, itemTitle, seats, guestSeats, syncedRows };
+  return { places, itemTitle, seats, syncedRows };
 });
