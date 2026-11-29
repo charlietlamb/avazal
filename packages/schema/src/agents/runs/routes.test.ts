@@ -13,8 +13,11 @@ describe("routes", () => {
       "devin",
       "claude",
       "codex",
+      "hoplite",
     ]);
-    expect(KEY_AGENT_NAMES).toBe("Capy, Cursor, Devin, Claude Code or Codex");
+    expect(KEY_AGENT_NAMES).toBe(
+      "Capy, Cursor, Devin, Claude Code, Codex or Hoplite"
+    );
   });
 
   test("a Slack thread mirrors only Claude and Codex", () => {

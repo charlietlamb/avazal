@@ -9,9 +9,15 @@ export interface ApiKey {
   readonly prefixes: readonly [string, ...string[]];
 }
 
+export interface OAuthInfo {
+  readonly resource: string;
+  readonly scopes: readonly string[];
+}
+
 export interface ProviderInfo {
   readonly key: ApiKey | null;
   readonly name: string;
+  readonly oauth?: OAuthInfo;
 }
 
 export const PROVIDERS: Readonly<Record<Provider, ProviderInfo>> = {
@@ -48,6 +54,25 @@ export const PROVIDERS: Readonly<Record<Provider, ProviderInfo>> = {
     key: {
       prefixes: ["capy_"],
       help: "https://docs.capy.ai/api-reference/authentication",
+    },
+  },
+  hoplite: {
+    name: "Hoplite",
+    key: {
+      prefixes: ["hop_"],
+      help: "https://hoplite.sh/docs/api/authentication",
+    },
+    oauth: {
+      resource: "https://api.hoplite.sh/mcp",
+      scopes: [
+        "offline_access",
+        "api:read",
+        "api:write",
+        "project:read",
+        "thread:create",
+        "thread:read",
+        "thread:update",
+      ],
     },
   },
   fake: {

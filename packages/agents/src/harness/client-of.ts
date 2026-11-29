@@ -1,11 +1,23 @@
-import type { Secret } from "@avazal/schema/agents/connections/secret";
+import type {
+  OAuthSecret,
+  Secret,
+} from "@avazal/schema/agents/connections/secret";
 import { Effect, Match } from "effect";
 import { routineRoute } from "./claude/routine-route";
-import type { Harness } from "./harness";
+import type { Harness, TokenSource } from "./harness";
 
-export const clientOf = (harness: Harness, secret: Secret) =>
+export type OAuthTokens = (secret: OAuthSecret) => Effect.Effect<TokenSource>;
+
+export const issuedToken: OAuthTokens = (secret) =>
+  Effect.succeed(Effect.succeed(secret.accessToken));
+
+export const clientOf = (
+  harness: Harness,
+  secret: Secret,
+  oauth: OAuthTokens
+) =>
   Match.valueTags(secret, {
     Key: ({ key }) => harness.http(Effect.succeed(key)),
-    OAuth: ({ accessToken }) => harness.http(Effect.succeed(accessToken)),
+    OAuth: (granted) => Effect.flatMap(oauth(granted), harness.http),
     Routine: routineRoute,
   });

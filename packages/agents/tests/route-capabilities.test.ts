@@ -9,6 +9,7 @@ import { cursor } from "../src/harness/cursor/cursor";
 import { devin } from "../src/harness/devin/devin";
 import { fakeHarness } from "../src/harness/fake/fake";
 import type { Harness } from "../src/harness/harness";
+import { hoplite } from "../src/harness/hoplite/hoplite";
 
 const HTTP_HARNESSES: readonly Harness[] = [
   capy,
@@ -16,6 +17,7 @@ const HTTP_HARNESSES: readonly Harness[] = [
   codex,
   cursor,
   devin,
+  hoplite,
   fakeHarness(),
 ];
 

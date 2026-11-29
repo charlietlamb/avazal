@@ -6,6 +6,7 @@ export const HarnessId = Schema.Literal(
   "devin",
   "claude",
   "codex",
+  "hoplite",
   "fake"
 );
 export type HarnessId = typeof HarnessId.Type;
