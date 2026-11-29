@@ -1,0 +1,57 @@
+bun test v1.3.14 (0d9b296a)
+
+apps/web/src/components/chat/surfaces/with-members.test.tsx:
+ 96 |         dialogId: host.querySelector("dialog")?.id,
+ 97 |       });
+ 98 |       expect(current()).toEqual(expected);
+ 99 |       for (const members of populated ? [[], supplied] : [supplied, []]) {
+100 |         await render(members);
+101 |         expect(current()).toEqual(expected);
+                                ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "dialogId": "_r_0_",
+-   "message": "Private message",
+-   "title": "Private reference revocation",
++   "dialogId": "_r_1_",
++   "message": "",
++   "title": "",
+  }
+
+- Expected  - 3
++ Received  + 3
+
+      at <anonymous> (/tmp/hoplite/workspace/apps/web/src/components/chat/surfaces/with-members.test.tsx:101:27)
+      at async <anonymous> (/tmp/hoplite/workspace/apps/web/src/testing/render-hook.tsx:41:18)
+(fail) preserves the draft across member transitions (initially populated: %s) [26.97ms]
+ 96 |         dialogId: host.querySelector("dialog")?.id,
+ 97 |       });
+ 98 |       expect(current()).toEqual(expected);
+ 99 |       for (const members of populated ? [[], supplied] : [supplied, []]) {
+100 |         await render(members);
+101 |         expect(current()).toEqual(expected);
+                                ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "dialogId": "_r_2_",
+-   "message": "Private message",
+-   "title": "Private reference revocation",
++   "dialogId": "_r_3_",
++   "message": "",
++   "title": "",
+  }
+
+- Expected  - 3
++ Received  + 3
+
+      at <anonymous> (/tmp/hoplite/workspace/apps/web/src/components/chat/surfaces/with-members.test.tsx:101:27)
+      at async <anonymous> (/tmp/hoplite/workspace/apps/web/src/testing/render-hook.tsx:41:18)
+(fail) preserves the draft across member transitions (initially populated: %s) [8.89ms]
+(pass) merges supplied members without replacing parent directory members [5.43ms]
+
+ 1 pass
+ 2 fail
+ 14 expect() calls
+Ran 3 tests across 1 file. [339.00ms]

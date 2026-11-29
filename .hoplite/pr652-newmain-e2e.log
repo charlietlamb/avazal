@@ -1,0 +1,12 @@
+$ bash apps/web/e2e/run.sh "44-todo-document-picker.spec.ts" "45-todo-message-picker.spec.ts" --output "/tmp/hoplite/workspace/.hoplite/pr652-newmain-results"
+NOTICE:  database "pr652_newmain" does not exist, skipping
+stack ready web=http://127.0.0.1:42557 server=http://127.0.0.1:46533 db=pr652_newmain
+
+Running 16 tests using 1 worker
+
+DOCUMENT PICKER files=250ms list=151ms cold=42ms warm=33ms requests=1
+  ✓   1 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 250ms files (7.1s)
+DOCUMENT PICKER files=1500ms list=156ms cold=44ms warm=33ms requests=1
+  ✓   2 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 1500ms files (7.0s)
+  ✓   3 apps/web/e2e/specs/44-todo-document-picker.spec.ts:101:1 › empty item prefetches the library before opening its picker (5.9s)
+  ✓   4 apps/web/e2e/specs/44-todo-document-picker.spec.ts:118:3 › attached document app tabs › create draft and pane links keep the Todo tab and draft (9.3s)
