@@ -25,6 +25,8 @@ import {
 } from "@/components/chat/tabs/tab-actions-slot";
 import { ThreadPane } from "@/components/chat/threads/thread-pane";
 import { TaskItemPane } from "@/components/tasks/pane/task-item-pane";
+import { CanvasCommentsSplit } from "@/documents/canvas/comments/canvas-comments-split";
+import { commentsPaneOf } from "@/documents/canvas/comments/comments-pane-search";
 import {
   PaneBarPartContext,
   useInPaneCard,
@@ -93,6 +95,11 @@ export function ConversationScreen({
   /* Paper MP8: a split pane opened on a thread shows the thread alone. */
   if (inPane && threadPane !== null) {
     return threadPane;
+  }
+  if (inPane && panel.kind === "canvas" && commentsPaneOf(search) !== null) {
+    return (
+      <CanvasCommentsSplit conversation={conversation} fileId={panel.fileId} />
+    );
   }
   /* Paper 05: likewise a split pane opened on a list item. */
   if (inPane && itemPane !== null) {
