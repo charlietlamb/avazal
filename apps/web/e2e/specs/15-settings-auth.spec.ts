@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { stackQuery, toasts } from "../support";
+import { SLACK_CONTROL } from "../slack";
+import { gmailControl, stackQuery, toasts } from "../support";
 
 const MAILBOXES_URL = /\/settings\/mailboxes$/;
 const DRAFTS_URL = /\/settings\/drafts$/;
@@ -90,6 +91,16 @@ test("A session that lost its workspace still lists the member on Members", asyn
   );
 
   await page.goto("/settings/members");
+  if (SLACK_CONTROL) {
+    await expect(
+      page.getByRole("heading", { name: "Connect your Slack" })
+    ).toBeVisible();
+    await gmailControl("/sign-in-as", { email: `gmail.${email}` });
+    await page.getByRole("button", { name: "Connect Gmail" }).click();
+    await page.waitForURL(atMailHome);
+    await gmailControl("/sign-in-as", { email: null });
+    await page.goto("/settings/members");
+  }
   await expect(page.getByRole("main").getByText(email)).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Role" })).toContainText(
     "Owner"

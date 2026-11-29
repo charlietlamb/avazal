@@ -11,10 +11,19 @@ const GMAIL = `ona.${STAMP}@northwind.example`;
 const FIRST_THREAD = `Welcome aboard ${STAMP}`;
 const CARD_CONNECT = /^Connect Slack .+↵$/;
 const CONNECT_SLACK = /Connect Slack/;
+const PROVIDERS = "**/v1/chat/providers";
 
 test.describe.configure({ mode: "serial" });
 
 let page: Page;
+
+/* Routing turns off the browser cache, so the dev server serves every module again on each load. */
+const routeProviders = async (connectable: readonly string[]) => {
+  await page.unroute(PROVIDERS);
+  await page.route(PROVIDERS, (route) =>
+    route.fulfill({ json: { connectable } })
+  );
+};
 
 test.beforeAll(async ({ browser }) => {
   await gmailControl("/deliver", {
@@ -32,6 +41,7 @@ test.beforeAll(async ({ browser }) => {
     reducedMotion: "reduce",
   });
   page = await context.newPage();
+  await routeProviders([]);
   const signedUp = await page.request.post("/api/auth/sign-up/email", {
     headers: { origin: new URL(baseURL ?? "").origin },
     data: {
@@ -102,14 +112,11 @@ test("without Slack configured, chat says Slack isn't available and offers no co
 
 test.describe("with Slack configured", () => {
   test.beforeEach(async () => {
-    /* Routing turns off the browser cache, so the dev server serves every module again on each load. */
-    await page.route("**/v1/chat/providers", (route) =>
-      route.fulfill({ json: { connectable: ["slack"] } })
-    );
+    await routeProviders(["slack"]);
   });
 
   test.afterEach(async () => {
-    await page.unroute("**/v1/chat/providers");
+    await routeProviders([]);
   });
 
   test("chat asks to connect Slack, lists what it can do and has no dead switches", async () => {

@@ -24,7 +24,6 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 |---|---|---|---|---|---|---|---|---|
 | BD-010 | LK-01 | P0 (leak class; never on `brain`) | trigger routes (A3 pure) | L6 | `approvalsFor` always puts the source thread in `places`, so whenever any route is an effective post, `messages_send` is pre-approved into the source: a connected agent can post into a shared customer thread without asking, and a `Thread{draft}` run can send to the source | `packages/ambient/tests/routes.property.test.ts` invariant on `places` (to add in #764); L7 LK-01 break-it probe on `brain` after #764 merges | H2.2 (R2 E1 on #764, filed by L7) | #764 (pending) |
 | BD-011 | — (TV schema filter; baseline) | P1 | trigger matching | L4 | A team trigger matches DMs: chat classification asks for candidates without an owner, and `prefilter`/`matchLabel` never check scope against `@dms`. The only guard is `TriggerDraft`'s `where Is @dms`, so a team rule with no `where` (e.g. `type Is bug`) or with `where IsNot #x` fires on the owner's DMs, and the run is listed to every member through `Triggers.runs` | `packages/ambient/tests/redteam/team-trigger-dms.test.ts` (`test.failing` ×4) | H2.3 (L7 red team r1) | |
-| BD-012 | — (gate spec matrix; baseline) | P1 | onboarding e2e | L1 (coordinator to confirm) | With the Slack fake on, a fresh account always lands on "Connect your Slack", which also offers "No Slack? Start with Gmail." and a Connect Gmail button. `15-settings-auth:66` and `28-onboarding:51` expect mail home and fail; `28-slack-first-onboarding:62` expects no Connect Gmail button and fails. With the fake off, the first two pass and the third is skipped, so the §0 "not dark" gate (all four specs) can't pass in either mode | `apps/web/e2e/specs/15-settings-auth.spec.ts:66`, `28-onboarding.spec.ts:51`, `28-slack-first-onboarding.spec.ts:62` | H2.5 (reported by L5, reproduced by L7) | |
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
 
 ## Closed
@@ -39,6 +38,7 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | BD-007 | — (C1, withdrawn) | — | L5 | Not a product defect. On `brain-c1`, e2e `65-ambient-pill` found no pill because the spec still POSTs the old trigger body shape, which C1 rejects | stale spec, updated in L5's #755 |
 | BD-008 | — (C1 regression) | P1 | L0 | On `brain-c1`, the `agent_runs` billing feature added a usage row that `autumn-billing.test.ts` didn't expect, so `bun run test` and every pre-commit hook stacked on C1 failed | #753 |
 | BD-009 | — (gate integrity) | P1 | L7 | turbo's `test` task had no upstream dependency, so `bun run test` and every pre-commit hook replayed cached passes for packages whose imported packages had changed | #758 |
+| BD-012 | — (gate spec matrix; baseline) | P1 | L7 | With the Slack fake on, `15-settings-auth:66` and `28-onboarding:51` assumed no Slack gate, and `28-slack-first-onboarding:62` asserted no Gmail fallback on "Connect your Slack", so the §0 "not dark" gate couldn't pass in either Slack mode | #772 |
 
 ### BD-001 · baseline · P1 · coordinator
 
@@ -193,7 +193,7 @@ Why P1, not P0: only DMs the trigger's owner (an admin) can read fire it, and wh
 
 Fix (L4): in `prefilter` and `matchLabel` (`packages/ambient/src/domain/triggers/match.ts`), drop a `team` trigger whenever `facts.where` holds a `PRIVATE_PLACES` key. Reuse `PRIVATE_PLACES` rather than adding a second list. Then flip the four `test.failing` to `test`.
 
-### BD-012 · gate spec matrix (baseline) · P1 · L1 (coordinator to confirm)
+### BD-012 · gate spec matrix (baseline) · P1 · L7 · fixed in #772
 
 Found: H2.5, reported by L5 on #757 @ a823753 and #762. L7 reproduced it on brain @ 4bb3740, so neither PR causes it. `slack-step.tsx` has rendered the Gmail fallback since at least #550, the oldest commit in this checkout.
 Repro: `E2E_SLACK_PORT=47311 bun run test:e2e 01-sign-in 15-settings-auth 28-onboarding 28-slack-first-onboarding` gives 9 pass and 3 fail. `env -u E2E_SLACK_PORT bun run test:e2e 15-settings-auth 28-onboarding 28-slack-first-onboarding` gives 14 pass, with `28-slack-first-onboarding` skipped (`needs the Slack fake`).
@@ -211,7 +211,8 @@ Test: the three gate specs below, which fail as committed (no `test.failing`; th
 Expected (plan §0): the final gate runs `01-sign-in`, `15-settings-auth`, `28-onboarding` and `28-slack-first-onboarding` together and all of them pass.
 Actual: the specs disagree about the same screen. With Slack configured, `apps/web/src/components/onboarding/slack-step.tsx` gates every fresh account and offers the Gmail fallback (lines 52–59). `28-slack-first` says that screen has no Gmail button. `15:66` and `28-onboarding:51` don't skip under the fake, yet they assume no Slack gate. `28-slack-first` only runs under the fake.
 
-Fix (owner): decide whether the Slack-first screen offers "Start with Gmail". If it does, change the `28-slack-first-onboarding:72` assertion. If it doesn't, remove the fallback from `slack-step.tsx`. Then make `15:66` and `28-onboarding:51` independent of Slack mode: skip them under the fake, or have them choose the Gmail path. Don't weaken the Members role assertion in `15:66`.
+Fix (#772, L7; the coordinator ruled the Gmail fallback is shipped behaviour, added in #361): `28-slack-first-onboarding:62` now expects "No Slack? Start with Gmail." and one Connect Gmail button. Under the fake, `15:66` passes the Slack step the way a user does: it asserts "Connect your Slack", runs Connect Gmail through the Google fake, waits for mail home, then checks Members with the same Owner role assertion. `28-onboarding` pins `/v1/chat/providers` to `connectable: []` for the whole spec, the same route its "with Slack configured" block already used for `["slack"]`, so its no-Slack scenario is independent of the stack. No `test.skip` was added.
+After: with `E2E_SLACK_PORT=47311` the four specs give 21 passed; without it they give 16 passed and 5 skipped (`28-slack-first-onboarding`, which needs the fake).
 
 ## Template
 
