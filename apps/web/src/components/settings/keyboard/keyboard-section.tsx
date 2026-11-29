@@ -26,7 +26,7 @@ export function KeyboardSection() {
             disabled={edited === 0}
             onClick={editor.actions.resetAll}
             size="mail"
-            variant="quiet"
+            variant="line"
           >
             Reset all
           </Button>
