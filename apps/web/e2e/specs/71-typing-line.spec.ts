@@ -50,11 +50,11 @@ for (const width of [1280, 360]) {
       }
 
       await expect(typingLine(page)).toHaveText(ONE, { timeout: STEP_MS * 2 });
-      await expect(typingLine(page).locator(":scope > div")).toHaveCSS(
-        "opacity",
-        "1"
-      );
-      await expect(typingLine(page)).not.toHaveCSS(
+      const label = typingLine(page).locator(":scope > div");
+      await expect(label).toHaveCSS("opacity", "1");
+      await expect(label).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(typingLine(page)).toHaveCSS("position", "absolute");
+      await expect(typingLine(page)).toHaveCSS(
         "background-color",
         "rgba(0, 0, 0, 0)"
       );
