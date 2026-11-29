@@ -82,6 +82,7 @@ const RATE_LIMIT_FALLBACK = Duration.seconds(30);
 const RATE_LIMIT_RETRIES = 2;
 const TRANSIENT_RETRIES = 3;
 const BACKGROUND_RETRIES = 20;
+const BACKGROUND_PATIENCE = Duration.minutes(1);
 
 const decodeEnvelope = Schema.decodeUnknownOption(Schema.parseJson(Envelope));
 
@@ -148,7 +149,8 @@ const BACKGROUND_RETRY = Schedule.identity<WireError>().pipe(
   Schedule.addDelay((error) =>
     error._tag === "RateLimited" ? error.retryAfter : Duration.zero
   ),
-  Schedule.intersect(Schedule.recurs(BACKGROUND_RETRIES))
+  Schedule.intersect(Schedule.recurs(BACKGROUND_RETRIES)),
+  Schedule.upTo(BACKGROUND_PATIENCE)
 );
 
 export interface SlackWireShape {
@@ -192,7 +194,7 @@ export const SlackWireLive = Layer.effect(
           },
           budget.interval,
           background ? Duration.zero : maxWait,
-          background ? Math.max(1, budget.burst - 1) : budget.burst
+          background ? 1 : budget.burst
         )
         .pipe(Effect.flatMap((wait) => Effect.sleep(wait)));
     };
