@@ -3,21 +3,39 @@ import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { ChatRejected } from "@avazal/schema/chat/api/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { CurrentMember, type Session } from "@avazal/schema/principal";
-import { SharedViewer, SharedViewerMember } from "@avazal/schema/shared/api";
+import {
+  CurrentVisitor,
+  SharedViewer,
+  type SharedVisitor,
+} from "@avazal/schema/shared/api";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Layer, Option } from "effect";
-import { makeAuthenticate, makeSignedIn } from "../authentication";
+import { makeMemberOf, makeSignedIn } from "../authentication";
 import { answered } from "../chat/chat-errors";
 import type { SharedReach } from "./shared-access";
-import {
-  SharedObjects,
-  SharedObjectsLive,
-  type SharedVisitor,
-} from "./shared-objects";
+import { SharedObjects, SharedObjectsLive } from "./shared-objects";
+
+const SIGNED_OUT: SharedVisitor = { _tag: "SignedOut" };
 
 export const SharedViewerLive = Layer.effect(
   SharedViewer,
-  Effect.map(makeAuthenticate, Effect.option)
+  Effect.gen(function* () {
+    const signedIn = yield* makeSignedIn;
+    const memberOf = yield* makeMemberOf;
+    return signedIn.pipe(
+      Effect.flatMap((signed) =>
+        Effect.map(
+          Effect.option(memberOf(signed)),
+          (member): SharedVisitor => ({
+            _tag: "SignedIn",
+            session: { userId: signed.userId },
+            member,
+          })
+        )
+      ),
+      Effect.catchTag("Unauthorized", () => Effect.succeed(SIGNED_OUT))
+    );
+  })
 );
 
 const LISTS_CONSENT = new ChatRejected({
@@ -35,18 +53,8 @@ export const SharedApiLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const objects = yield* SharedObjects;
-      const signedIn = yield* makeSignedIn;
-      const visitor = Effect.gen(function* () {
-        const viewer = yield* SharedViewerMember;
-        if (Option.isSome(viewer)) {
-          return { _tag: "Member", member: viewer.value } as const;
-        }
-        return (yield* Effect.isSuccess(signedIn))
-          ? ({ _tag: "SignedIn" } as const)
-          : ({ _tag: "Anonymous" } as const);
-      });
       return handlers.handle("resolve", ({ path }) =>
-        Effect.flatMap(visitor, (found: SharedVisitor) =>
+        Effect.flatMap(CurrentVisitor, (found) =>
           objects.resolve(found, path.id)
         ).pipe(Effect.withSpan("SharedApi.resolve"))
       );

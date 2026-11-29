@@ -4,7 +4,12 @@ import { ingestPayloads } from "@avazal/chat-sync/repositories/ingest-payload";
 import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { chatFile } from "@avazal/db/schema";
+import {
+  chatFile,
+  chatMember,
+  member,
+  memberDeparture,
+} from "@avazal/db/schema";
 import { type Envelope, SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
@@ -112,7 +117,44 @@ const sharedWorkspace = (slug: string) =>
       launch,
       teammate,
       mate: mate.call,
+      mateId: mate.id,
     };
+  });
+
+type Setup = Effect.Effect.Success<ReturnType<typeof sharedWorkspace>>;
+
+const asSlackGuest = (setup: Setup) =>
+  Effect.promise(() =>
+    setup.db
+      .update(chatMember)
+      .set({ isGuest: true })
+      .where(
+        and(
+          eq(chatMember.workspaceId, setup.workspaceId),
+          eq(chatMember.externalId, setup.teammate)
+        )
+      )
+  );
+
+const departed = (setup: Setup) =>
+  Effect.gen(function* () {
+    yield* Effect.promise(() =>
+      setup.db
+        .delete(member)
+        .where(
+          and(
+            eq(member.userId, setup.mateId),
+            eq(member.organizationId, setup.organizationId)
+          )
+        )
+    );
+    yield* Effect.promise(() =>
+      setup.db.insert(memberDeparture).values({
+        organizationId: setup.organizationId,
+        userId: setup.mateId,
+        departedAt: new Date(),
+      })
+    );
   });
 
 const anonymous = Effect.flatMap(authSession, apiClient);
@@ -195,7 +237,13 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
           conversationName: "sp03-team",
           conversationId: setup.conversationOf(setup.team),
         });
-        expect(mate.body).toMatchObject({ _tag: "List", title: "Launch todo" });
+        expect(mate.body).toMatchObject({
+          _tag: "List",
+          title: "Launch todo",
+          conversationKind: "channel",
+          workspaceId: setup.workspaceId,
+          viewerId: setup.teammate,
+        });
         expect(item.body).toMatchObject({
           _tag: "Item",
           itemId: ITEM,
@@ -232,6 +280,9 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
           source: { _tag: "Private" },
         });
         expect(typeof outside.body.sharerName).toBe("string");
+        expect(outside.body.sharerSlackUrl).toBe(
+          `https://slack.com/app_redirect?team=${DEFAULT_WORKSPACE.team}&channel=${SLACK.bob}`
+        );
         expect(inside.body).toMatchObject({
           _tag: "List",
           title: "Layoff plan",
@@ -375,6 +426,53 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
         ).toBe(true);
         expect(denied.status).toBe(404);
         expect(leaks([denied.body], "Layoff plan")).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SP-07 a Slack guest of the team, signed in but with no org, gets request access",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("spguest");
+        yield* asSlackGuest(setup);
+
+        const guest = yield* resolve(setup.mate, `lst_${setup.list}`);
+
+        expect(guest.body).toMatchObject({ state: "request", kind: "list" });
+        expect(leaks([guest.body], "Launch todo")).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a member whose Slack seat turns guest sees only the conversations they're in, not every public channel",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("spseat");
+        expect((yield* setup.mate("/v1/org/settings")).status).toBe(200);
+        yield* asSlackGuest(setup);
+
+        const page = yield* resolve(setup.mate, `lst_${setup.list}`);
+        const tasks = yield* setup.mate(`/v1/shared/lists/${setup.list}/tasks`);
+
+        expect(page.body).toMatchObject({ state: "denied" });
+        expect(tasks.status).toBe(404);
+        expect(leaks([page.body, tasks.body], "Launch todo")).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a member who left the org gets request access, not the list they could see before",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("spgone");
+        const before = yield* resolve(setup.mate, `lst_${setup.list}`);
+        yield* departed(setup);
+
+        const after = yield* resolve(setup.mate, `lst_${setup.list}`);
+
+        expect(before.body).toMatchObject({ _tag: "List" });
+        expect(after.body).toMatchObject({ state: "request" });
+        expect(leaks([after.body], "Launch todo")).toEqual([]);
       }).pipe(Effect.scoped)
   );
 });

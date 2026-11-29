@@ -2,24 +2,26 @@ import {
   makeSharedPlaces,
   type SharedPlace,
 } from "@avazal/access/repositories/shared-places";
-import type { ExternalId } from "@avazal/schema/chat/ids";
-import type { Member, Session } from "@avazal/schema/principal";
+import { type ExternalId, toExternalId } from "@avazal/schema/chat/ids";
+import type { Session } from "@avazal/schema/principal";
 import {
   type SharedCard,
   type SharedObject,
   type SharedTarget,
+  type SharedVisitor,
   sharedTarget,
 } from "@avazal/schema/shared/api";
 import type { TaskSource } from "@avazal/schema/tasks/tasks";
 import { HttpApiError } from "@effect/platform";
 import { Context, Effect, Layer, Option } from "effect";
-import { cardOf, placeIn, reachOf, type SharedReach } from "./shared-access";
+import {
+  cardOf,
+  placeIn,
+  reachOf,
+  type SharedReach,
+  sharerSlackUrlOf,
+} from "./shared-access";
 import { syncedList } from "./synced-list";
-
-export type SharedVisitor =
-  | { readonly _tag: "Anonymous" }
-  | { readonly _tag: "SignedIn" }
-  | { readonly _tag: "Member"; readonly member: Member };
 
 export interface SharedObjectsShape {
   readonly reach: (
@@ -48,7 +50,17 @@ const objectOf = (
   const frame = {
     conversationId: reach.host.id,
     conversationName: reach.host.name ?? reach.place.workspaceName,
+    conversationKind: reach.host.kind,
+    workspaceId: reach.place.workspaceId,
     workspaceName: reach.place.workspaceName,
+    ...Option.match(reach.seat, {
+      onNone: () => ({}),
+      onSome: (seat) => ({ viewerId: toExternalId(seat.memberExternalId) }),
+    }),
+    ...Option.match(sharerSlackUrlOf(reach.place), {
+      onNone: () => ({}),
+      onSome: (sharerSlackUrl) => ({ sharerSlackUrl }),
+    }),
     fileId: target.fileId,
     title,
     ...Option.match(reach.place.sharerName, {
@@ -79,13 +91,13 @@ export const SharedObjectsLive = Layer.effect(
       title: string
     ) =>
       Effect.gen(function* () {
-        if (visitor._tag === "Anonymous") {
+        if (visitor._tag === "SignedOut") {
           return cardOf("sign_in", target, place);
         }
-        if (visitor._tag === "SignedIn" || Option.isNone(home)) {
+        if (Option.isNone(visitor.member) || Option.isNone(home)) {
           return cardOf("request", target, place);
         }
-        const seats = yield* places.seats(visitor.member.userId);
+        const seats = yield* places.seats(visitor.member.value.userId);
         return Option.match(reachOf(place, seats), {
           onNone: (): SharedObject | SharedCard =>
             cardOf("denied", target, place),
@@ -101,8 +113,10 @@ export const SharedObjectsLive = Layer.effect(
         }
         const found = yield* places.places(target.value.fileId);
         const home =
-          visitor._tag === "Member"
-            ? placeIn(found, visitor.member.organizationId)
+          visitor._tag === "SignedIn"
+            ? Option.flatMap(visitor.member, (member) =>
+                placeIn(found, member.organizationId)
+              )
             : Option.none<SharedPlace>();
         const place = Option.orElse(home, () => Option.fromNullable(found[0]));
         if (Option.isNone(place)) {

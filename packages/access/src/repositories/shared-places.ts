@@ -44,6 +44,7 @@ export interface SharedPlace {
   readonly fileId: ExternalId;
   readonly hosts: readonly SharedHost[];
   readonly organizationId: string;
+  readonly sharerId: Option.Option<string>;
   readonly sharerName: Option.Option<string>;
   readonly title: string;
   readonly workspaceExternalId: string;
@@ -53,9 +54,12 @@ export interface SharedPlace {
 
 export interface SlackSeat {
   readonly connected: boolean;
+  readonly guest: boolean;
   readonly memberExternalId: string;
   readonly workspaceId: ChatWorkspaceId;
 }
+
+type RosterSeat = Omit<SlackSeat, "guest">;
 
 const toKind = Schema.decodeUnknownSync(ConversationKind);
 const traced = tracedQuery("SharedPlaces");
@@ -239,6 +243,10 @@ export const makeSharedPlaces = Effect.gen(function* () {
             workspaceExternalId: workspace.externalId,
             workspaceName: workspace.name,
             title: file.title?.trim() || file.name,
+            sharerId: Option.flatMap(Option.fromNullable(sharer), (found) =>
+              Option.fromNullable(found.authorExternalId)
+            ),
+
             sharerName: Option.flatMap(Option.fromNullable(sharer), (found) =>
               Option.fromNullable(
                 names.find(
@@ -287,6 +295,30 @@ export const makeSharedPlaces = Effect.gen(function* () {
       Effect.map((rows) => Option.fromNullable(rows[0]?.title))
     );
 
+  const fullMembersOf = (seats: readonly RosterSeat[]) =>
+    Arr.isEmptyReadonlyArray(seats)
+      ? Effect.succeed([])
+      : traced("fullMembers")(() =>
+          db
+            .select({
+              workspaceId: chatMember.workspaceId,
+              externalId: chatMember.externalId,
+            })
+            .from(chatMember)
+            .where(
+              and(
+                inArray(chatMember.workspaceId, [
+                  ...new Set(seats.map((seat) => seat.workspaceId)),
+                ]),
+                inArray(chatMember.externalId, [
+                  ...new Set(seats.map((seat) => seat.memberExternalId)),
+                ]),
+                eq(chatMember.isGuest, false),
+                eq(chatMember.isDeleted, false)
+              )
+            )
+        );
+
   const seats = (userId: string) =>
     Effect.gen(function* () {
       const [accounts, signins] = yield* Effect.all(
@@ -325,9 +357,9 @@ export const makeSharedPlaces = Effect.gen(function* () {
                 )
               )
           );
-      return [
+      const found = [
         ...accounts.map(
-          (row): SlackSeat => ({
+          (row): RosterSeat => ({
             connected: true,
             memberExternalId: row.memberExternalId,
             workspaceId: toWorkspaceId(row.workspaceId),
@@ -337,7 +369,7 @@ export const makeSharedPlaces = Effect.gen(function* () {
           teams
             .filter((team) => team.externalId === signin.teamId)
             .map(
-              (team): SlackSeat => ({
+              (team): RosterSeat => ({
                 connected: false,
                 memberExternalId: signin.userId,
                 workspaceId: toWorkspaceId(team.id),
@@ -345,6 +377,17 @@ export const makeSharedPlaces = Effect.gen(function* () {
             )
         ),
       ];
+      const full = yield* fullMembersOf(found);
+      return found.map(
+        (seat): SlackSeat => ({
+          ...seat,
+          guest: !full.some(
+            (row) =>
+              row.workspaceId === seat.workspaceId &&
+              row.externalId === seat.memberExternalId
+          ),
+        })
+      );
     }).pipe(Effect.withSpan("SharedPlaces.seats"));
 
   const syncedRows = (place: SharedPlace) =>

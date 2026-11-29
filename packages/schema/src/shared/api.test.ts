@@ -21,13 +21,21 @@ const MALFORMED = [
   "lst_F0LIST%2F",
 ];
 
-const KEYS = ["kind", "sharerName", "source", "state", "workspaceName"];
+const KEYS = [
+  "kind",
+  "sharerName",
+  "sharerSlackUrl",
+  "source",
+  "state",
+  "workspaceName",
+];
 
 const leaky = {
   state: "sign_in",
   workspaceName: "Autumn",
   kind: "list",
   sharerName: "Sam",
+  sharerSlackUrl: "https://slack.com/app_redirect?team=T0ACME&channel=U0SAM",
   source: { _tag: "Private" },
   title: "Q4 launch",
   items: ["secret"],

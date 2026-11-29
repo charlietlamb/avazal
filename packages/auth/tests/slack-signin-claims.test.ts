@@ -23,20 +23,12 @@ describe("slackSigninOf", () => {
     expect(slackSigninOf(idToken(claims))).toEqual(
       Option.some({
         email: "ana@acme.test",
-        emailVerified: true,
         image: "https://avatars.test/ana.png",
         name: "Ana",
         teamId: "T0ACME",
         userId: "U0ANA",
       })
     );
-  });
-
-  test("an email Slack didn't verify stays unverified", () => {
-    const { email_verified: _, ...unverified } = claims;
-    expect(
-      Option.map(slackSigninOf(idToken(unverified)), (s) => s.emailVerified)
-    ).toEqual(Option.some(false));
   });
 
   test("a token without a team, or not a token at all, reads as nothing", () => {

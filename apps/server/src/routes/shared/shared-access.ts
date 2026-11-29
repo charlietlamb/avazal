@@ -32,10 +32,20 @@ export const reachOf = (
       place.hosts.find((host) => host.roster.has(memberExternalId))
     )
   );
-  return Option.orElse(inRoster, () =>
-    Option.fromNullable(place.hosts.find((host) => host.kind === "channel"))
-  ).pipe(Option.map((host) => ({ host, place, seat })));
+  const publicHost = Option.exists(seat, ({ guest }) => guest)
+    ? Option.none<SharedHost>()
+    : Option.fromNullable(place.hosts.find((host) => host.kind === "channel"));
+  return Option.orElse(inRoster, () => publicHost).pipe(
+    Option.map((host) => ({ host, place, seat }))
+  );
 };
+
+export const sharerSlackUrlOf = (place: SharedPlace) =>
+  Option.map(
+    place.sharerId,
+    (sharer) =>
+      `https://slack.com/app_redirect?${new URLSearchParams({ team: place.workspaceExternalId, channel: sharer })}`
+  );
 
 const sourceOf = (place: SharedPlace): SharedCard["source"] => {
   const open = place.hosts.find((host) => host.kind === "channel");
@@ -60,5 +70,11 @@ export const cardOf = (
       onSome: (sharerName) => ({ sharerName }),
     }),
     ...(source === undefined ? {} : { source }),
+    ...(state === "denied"
+      ? Option.match(sharerSlackUrlOf(place), {
+          onNone: () => ({}),
+          onSome: (sharerSlackUrl) => ({ sharerSlackUrl }),
+        })
+      : {}),
   };
 };

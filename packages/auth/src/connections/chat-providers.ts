@@ -124,7 +124,7 @@ const slackSigninProvider = (slack: SlackOAuthConfig): GenericOAuthConfig => {
           onSome: (signin) => ({
             id: signin.userId,
             email: signin.email,
-            emailVerified: signin.emailVerified,
+            emailVerified: false,
             name: signin.name,
             image: signin.image,
           }),

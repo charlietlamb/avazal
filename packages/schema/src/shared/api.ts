@@ -6,8 +6,9 @@ import {
 } from "@effect/platform";
 import { Context, type Option, Schema } from "effect";
 import { ChatRejected } from "../chat/api/chat";
-import { ConversationId, ExternalId } from "../chat/ids";
-import { Authentication, type Member } from "../principal";
+import { ConversationKind } from "../chat/chat";
+import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
+import { Authentication, Member, UserId } from "../principal";
 import { Task, TaskCreate, TaskSource, TaskValueUpdate } from "../tasks/tasks";
 
 export const SharedCard = Schema.Struct({
@@ -15,6 +16,7 @@ export const SharedCard = Schema.Struct({
   workspaceName: Schema.optional(Schema.String),
   kind: Schema.optional(Schema.Literal("list", "item")),
   sharerName: Schema.optional(Schema.String),
+  sharerSlackUrl: Schema.optional(Schema.String),
   source: Schema.optional(
     Schema.Union(
       Schema.TaggedStruct("Channel", { name: Schema.String }),
@@ -27,8 +29,12 @@ export type SharedCard = typeof SharedCard.Type;
 const SharedFrame = {
   conversationId: ConversationId,
   conversationName: Schema.String,
+  conversationKind: ConversationKind,
+  workspaceId: ChatWorkspaceId,
   workspaceName: Schema.String,
+  viewerId: Schema.optional(ExternalId),
   sharerName: Schema.optional(Schema.String),
+  sharerSlackUrl: Schema.optional(Schema.String),
 };
 
 export const SharedObject = Schema.Union(
@@ -65,13 +71,22 @@ export const sharedTarget = (id: string): Option.Option<SharedTarget> => {
   return decodeTarget({ _tag: "List", fileId: LIST_ID.exec(id)?.[1] });
 };
 
-export class SharedViewerMember extends Context.Tag(
-  "@avazal/schema/SharedViewerMember"
-)<SharedViewerMember, Option.Option<Member>>() {}
+export const SharedVisitor = Schema.Union(
+  Schema.TaggedStruct("SignedOut", {}),
+  Schema.TaggedStruct("SignedIn", {
+    session: Schema.Struct({ userId: UserId }),
+    member: Schema.OptionFromSelf(Member),
+  })
+);
+export type SharedVisitor = typeof SharedVisitor.Type;
+
+export class CurrentVisitor extends Context.Tag(
+  "@avazal/schema/CurrentVisitor"
+)<CurrentVisitor, SharedVisitor>() {}
 
 export class SharedViewer extends HttpApiMiddleware.Tag<SharedViewer>()(
   "SharedViewer",
-  { provides: SharedViewerMember }
+  { provides: CurrentVisitor }
 ) {}
 
 const ObjectPath = Schema.Struct({ id: Schema.String });
