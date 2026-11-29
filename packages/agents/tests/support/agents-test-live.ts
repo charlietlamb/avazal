@@ -10,6 +10,7 @@ import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { fakeHarness } from "../../src/harness/fake/fake";
 import { RunReplies } from "../../src/ports/run-replies";
+import { RunSettled, type Settled } from "../../src/ports/run-settled";
 import {
   HarnessKeys,
   HarnessKeysLive,
@@ -37,13 +38,34 @@ const RecordedReplies = Layer.succeed(
   })
 );
 
+export const settledRuns: Settled[] = [];
+
+const RecordedSettles = Layer.succeed(
+  RunSettled,
+  RunSettled.of({
+    settled: (settled) =>
+      Effect.sync(() => {
+        settledRuns.push(settled);
+      }).pipe(
+        Effect.zipRight(
+          settled.outcome === "failed"
+            ? Effect.die(new Error("observer crashed"))
+            : Effect.void
+        )
+      ),
+  })
+);
+
 const Support = Layer.mergeAll(
   Layer.succeed(Harnesses, harnessesOf([fakeHarness()])),
   FetchHttpClient.layer
 );
 
 const Repositories = Layer.mergeAll(
-  RunStoreLive.pipe(Layer.provideMerge(RunWakeLive)),
+  RunStoreLive.pipe(
+    Layer.provideMerge(RunWakeLive),
+    Layer.provide(RecordedSettles)
+  ),
   HarnessKeysLive
 ).pipe(Layer.provide(Support));
 

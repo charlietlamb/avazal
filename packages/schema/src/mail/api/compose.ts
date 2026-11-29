@@ -11,7 +11,7 @@ import {
   ServerUnreachable,
 } from "../../errors";
 import { OptionalViewerTimeZone } from "../../time/time-zone";
-import { GmailAccess } from "../../workspace-features";
+import { FeatureAccess } from "../../workspace-features";
 import {
   ComposeCreate,
   ComposeDraft,
@@ -106,4 +106,4 @@ export class ComposeApi extends HttpApiGroup.make("compose")
       .addError(RateLimited)
       .addError(ServerUnreachable)
   )
-  .middleware(GmailAccess) {}
+  .middleware(FeatureAccess("gmail")) {}

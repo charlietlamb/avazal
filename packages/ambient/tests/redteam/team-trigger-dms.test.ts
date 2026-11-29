@@ -11,7 +11,11 @@ import type {
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { chatFacts } from "../../src/domain/triggers/facts";
-import { matchLabel, prefilter } from "../../src/domain/triggers/match";
+import {
+  aboutTopics,
+  matchLabel,
+  prefilter,
+} from "../../src/domain/triggers/match";
 
 const bug: TriggerCondition = {
   fieldId: "type",
@@ -42,6 +46,7 @@ const trigger = (
   enabled: true,
   paused: null,
   lastRunAt: null,
+  suggested: false,
 });
 
 const dmLabel: Classification = {
@@ -63,18 +68,34 @@ const teamCases = [
 ] as const;
 
 describe("red team BD-011: a team trigger never watches DMs", () => {
-  test.failing.each(
+  test.each(
     teamCases
   )("prefilter drops a team trigger %s for a DM", (_name, conditions) => {
     expect(prefilter([trigger("team", conditions)], dmFacts)).toEqual([]);
   });
 
-  test.failing.each(
+  test.each(
     teamCases
   )("matchLabel drops a team trigger %s for a DM", (_name, conditions) => {
     expect(
       matchLabel([trigger("team", conditions)], dmLabel, [], dmFacts)
     ).toEqual([]);
+  });
+
+  test("Jev is never asked a team trigger's about topics for a DM", () => {
+    const billing: TriggerCondition = {
+      fieldId: "about",
+      op: { _tag: "Contains", text: "billing" },
+    };
+    const team = trigger("team", [billing]);
+    const personal = {
+      ...trigger("personal", [billing]),
+      id: "trg_mine" as TriggerId,
+    };
+    expect(aboutTopics(prefilter([team], dmFacts), 5)).toEqual([]);
+    expect(aboutTopics(prefilter([team, personal], dmFacts), 5)).toEqual([
+      "billing",
+    ]);
   });
 
   test("a personal trigger still matches its owner's DM", () => {

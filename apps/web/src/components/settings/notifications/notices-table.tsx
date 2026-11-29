@@ -35,6 +35,7 @@ const CHANNEL_COLUMNS: readonly {
   { channel: "desktop", header: "Desktop", width: 88 },
   { channel: "inApp", header: "In app", width: 88 },
   { channel: "slackOpen", header: "With Slack open", width: 128 },
+  { channel: "slackDm", header: "Slack DM", width: 96 },
 ];
 
 export function NoticesTable() {

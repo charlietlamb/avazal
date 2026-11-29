@@ -1,0 +1,205 @@
+import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import type { DailyRunLimit } from "@avazal/agents/repositories/run-store";
+import { RunControl } from "@avazal/agents/services/run-control";
+import { Billing } from "@avazal/billing/ports/billing";
+import { ChatReads } from "@avazal/chat/repositories/chat-reads";
+import type {
+  AgentRejected,
+  CredentialNotFound,
+} from "@avazal/schema/agents/runs/errors";
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type { RunDraft, RunView } from "@avazal/schema/agents/runs/run";
+import type { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
+import type {
+  AdmitRefusal,
+  Fired,
+} from "@avazal/schema/ambient/triggers/fired";
+import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import type { Member } from "@avazal/schema/principal";
+import { Clock, Config, Context, Effect, Either, Layer, Option } from "effect";
+import {
+  type AdmitContext,
+  type Admitted,
+  admit,
+  offRefusal,
+} from "../../domain/triggers/admit";
+import { dayWindow } from "../../domain/triggers/day-window";
+import {
+  placesNamed,
+  runApprovalsOf,
+  type ThreadFire,
+} from "../../domain/triggers/routes";
+import {
+  TriggerRosters,
+  TriggerRostersLive,
+} from "../../repositories/trigger-rosters";
+import type { StoredTrigger } from "../../repositories/trigger-store";
+import type { Matched } from "../trigger-matches";
+import { TriggerPauses } from "./trigger-pauses";
+
+const TriggerDailyRuns = Config.integer("TRIGGER_DAILY_RUNS").pipe(
+  Config.withDefault(20)
+);
+
+export interface TriggerStart {
+  readonly draft: RunDraft;
+  readonly fire: ThreadFire;
+  readonly overlap: boolean;
+  readonly runId: AgentRunId;
+}
+
+export type LaunchError =
+  | AgentRejected
+  | CredentialNotFound
+  | DailyRunLimit
+  | RunOverlap;
+
+export interface TriggerRunsShape {
+  readonly admit: (
+    stored: StoredTrigger,
+    fired: Fired
+  ) => Effect.Effect<Either.Either<Admitted, AdmitRefusal>>;
+  readonly launch: (
+    trigger: Trigger,
+    member: Member,
+    timeZone: string | null,
+    start: TriggerStart
+  ) => Effect.Effect<RunView, LaunchError>;
+}
+
+export class TriggerRuns extends Context.Tag("@avazal/ambient/TriggerRuns")<
+  TriggerRuns,
+  TriggerRunsShape
+>() {}
+
+export const TriggerRunsLive = Layer.effect(
+  TriggerRuns,
+  Effect.gen(function* () {
+    const keys = yield* HarnessKeys;
+    const reads = yield* ChatReads;
+    const control = yield* RunControl;
+    const billing = yield* Billing;
+    const pauses = yield* TriggerPauses;
+    const rosters = yield* TriggerRosters;
+    const dailyRuns = yield* TriggerDailyRuns;
+
+    const threadOf = (member: Member, fired: Matched) =>
+      reads
+        .replies(
+          member,
+          fired.conversationId,
+          fired.threadId ?? fired.messageId
+        )
+        .pipe(
+          Effect.map(
+            Option.flatMap((page) =>
+              Option.fromNullable(
+                [page.root, ...page.replies].find(
+                  ({ id }) => id === fired.messageId
+                )
+              ).pipe(Option.map((message) => ({ message, page })))
+            )
+          )
+        );
+
+    const contextOf = (
+      { owner, enabledAt }: StoredTrigger,
+      fired: Fired
+    ): Effect.Effect<AdmitContext> =>
+      Option.match(owner, {
+        onNone: () =>
+          Effect.succeed({
+            owner,
+            enabledAt,
+            entitled: false,
+            keys: [],
+            thread: Option.none(),
+          }),
+        onSome: (member) =>
+          Effect.all(
+            {
+              entitled: billing.entitled(
+                { id: member.organizationId },
+                "triggers"
+              ),
+              keys: keys.list(member),
+              thread:
+                fired._tag === "Matched"
+                  ? threadOf(member, fired)
+                  : Effect.succeedNone,
+            },
+            { concurrency: "unbounded" }
+          ).pipe(Effect.map((parts) => ({ ...parts, owner, enabledAt }))),
+      });
+
+    const admitted = (
+      stored: StoredTrigger,
+      fired: Fired
+    ): Effect.Effect<Either.Either<Admitted, AdmitRefusal>> =>
+      Option.match(offRefusal(stored.trigger), {
+        onSome: (off) => Effect.succeed(Either.left(off)),
+        onNone: () =>
+          Effect.map(contextOf(stored, fired), (context) =>
+            admit(stored.trigger, fired, context)
+          ).pipe(
+            Effect.tap((decision) =>
+              Either.isLeft(decision) &&
+              decision.left._tag === "KeyBroken" &&
+              Option.isSome(stored.owner)
+                ? pauses.pause(
+                    stored.owner.value,
+                    stored.trigger,
+                    "key_broken",
+                    null
+                  )
+                : Effect.void
+            )
+          ),
+      });
+
+    const launch = (
+      trigger: Trigger,
+      member: Member,
+      timeZone: string | null,
+      { draft, fire, runId, overlap }: TriggerStart
+    ) =>
+      Effect.gen(function* () {
+        const day = dayWindow(
+          new Date(yield* Clock.currentTimeMillis),
+          timeZone
+        );
+        const known = yield* rosters.load(
+          member.organizationId,
+          placesNamed(trigger, fire)
+        );
+        const keyBroken = pauses.pause(member, trigger, "key_broken", null);
+        return yield* control
+          .startForTrigger(member, draft, {
+            approvals: runApprovalsOf(trigger, fire, known),
+            runId,
+            quota: {
+              limit: dailyRuns,
+              overlap,
+              since: day.since,
+              triggerId: trigger.id,
+            },
+          })
+          .pipe(
+            Effect.tap((run) =>
+              Effect.logInfo("trigger run started").pipe(
+                Effect.annotateLogs({ runId: run.id })
+              )
+            ),
+            Effect.tapErrorTag("DailyRunLimit", () =>
+              pauses.pause(member, trigger, "daily_limit", day.until)
+            ),
+            Effect.tapErrorTag("CredentialNotFound", () => keyBroken),
+            Effect.tapErrorTag("AgentRejected", (error) =>
+              error.reason === "unauthorized" ? keyBroken : Effect.void
+            )
+          );
+      });
+
+    return TriggerRuns.of({ admit: admitted, launch });
+  })
+).pipe(Layer.provide(TriggerRostersLive));

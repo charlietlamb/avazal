@@ -85,7 +85,8 @@ const SETTINGS_GROUPS = [
       {
         id: "slack",
         label: "Slack",
-        command: "Choose where Slack opens and turn Full sync on or off",
+        command:
+          "Choose where Slack opens, what your reactions do and turn Full sync on or off",
         to: "/settings/slack",
       },
     ],

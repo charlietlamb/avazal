@@ -7,6 +7,7 @@ import { RunControl } from "../src/services/run-control";
 import {
   AgentsTestLive,
   connectFake,
+  settledRuns,
   startedRun,
   startRun,
   tenancy,
@@ -79,6 +80,82 @@ it.live(AgentsTestLive)("run store", (it) => {
       expect(yield* store.append(row, poll)).toEqual([]);
       yield* store.append(row, [{ event: state("needs_input"), key: null }]);
       expect(yield* store.append(row, poll)).toHaveLength(1);
+    })
+  );
+
+  it.effect("settles into asks, finished and failed once each", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("store-settle");
+      const store = yield* RunStore;
+      const settledBy = (...states: readonly RunState[]) =>
+        Effect.gen(function* () {
+          const run = yield* startedRun(alice);
+          const row = { id: run.id, organizationId: alice.organizationId };
+          const appended = yield* store.append(
+            row,
+            states.map((next, index) => ({
+              event: state(next),
+              key: `settle-${index}`,
+            }))
+          );
+          return {
+            appended,
+            settled: settledRuns.filter(
+              ({ run: found }) => found.id === run.id
+            ),
+          };
+        });
+      const asks = yield* settledBy("needs_input");
+      expect(asks.settled.map(({ outcome }) => outcome)).toEqual(["asks"]);
+      expect(asks.settled[0]?.seq).toBe(asks.appended[0]?.seq);
+      expect(asks.settled[0]?.run.state).toBe("needs_input");
+      const finished = yield* settledBy("working", "review", "done");
+      expect(finished.settled.map(({ outcome }) => outcome)).toEqual([
+        "finished",
+      ]);
+      expect(finished.settled[0]?.seq).toBe(finished.appended[1]?.seq);
+      const failed = yield* settledBy("working", "failed");
+      expect(failed.settled.map(({ outcome }) => outcome)).toEqual(["failed"]);
+      expect(failed.appended).toHaveLength(2);
+    })
+  );
+
+  it.effect("settles every time a run asks again", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("store-ask-twice");
+      const store = yield* RunStore;
+      const run = yield* startedRun(alice);
+      const row = { id: run.id, organizationId: alice.organizationId };
+      yield* store.append(row, [{ event: state("needs_input"), key: null }]);
+      yield* store.append(row, [{ event: state("working"), key: null }]);
+      yield* store.append(row, [{ event: state("needs_input"), key: null }]);
+      expect(
+        settledRuns
+          .filter(({ run: found }) => found.id === run.id)
+          .map(({ outcome }) => outcome)
+      ).toEqual(["asks", "asks"]);
+    })
+  );
+
+  it.effect("settles nothing for a replayed batch or a missing run", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("store-no-settle");
+      const store = yield* RunStore;
+      const run = yield* startedRun(alice);
+      const row = { id: run.id, organizationId: alice.organizationId };
+      const batch = [{ event: state("needs_input"), key: "ask-1" }];
+      yield* store.append(row, batch);
+      yield* store.append(row, batch);
+      const missing = {
+        id: "arun_missing",
+        organizationId: alice.organizationId,
+      };
+      expect(yield* store.append(missing, batch)).toEqual([]);
+      expect(
+        settledRuns.filter(
+          ({ run: found }) => found.id === run.id || found.id === missing.id
+        )
+      ).toHaveLength(1);
     })
   );
 

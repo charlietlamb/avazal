@@ -34,10 +34,10 @@ export type TriggerConditions = typeof TriggerConditions.Type;
 
 export const PRIVATE_PLACES: readonly string[] = ["@dms", "@email"];
 
+export const isPrivatePlace = (id: string) => PRIVATE_PLACES.includes(id);
+
 const readsPrivatePlace = ({ fieldId, op }: TriggerCondition) =>
-  fieldId === "where" &&
-  op._tag === "Is" &&
-  op.values.some((value) => PRIVATE_PLACES.includes(value));
+  fieldId === "where" && op._tag === "Is" && op.values.some(isPrivatePlace);
 
 export const WhenKind = Schema.Literal("message", "schedule");
 export type WhenKind = typeof WhenKind.Type;
@@ -156,6 +156,7 @@ export const Trigger = Schema.Struct({
   enabled: Schema.Boolean,
   paused: Schema.NullOr(TriggerPause),
   lastRunAt: Schema.NullOr(Schema.Date),
+  suggested: Schema.Boolean,
 });
 export type Trigger = typeof Trigger.Type;
 

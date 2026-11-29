@@ -1,6 +1,7 @@
 import { optionalRedacted, optionalString } from "@avazal/config";
 import { slackApiUrl } from "@avazal/slack/config";
 import { Config, Context, Layer, Option, type Redacted } from "effect";
+import { SLACK_OPENID_DISCOVERY_URL } from "./connections/slack-signin-claims";
 
 const DEV_ORIGINS: readonly string[] = [
   "http://localhost:3005",
@@ -31,6 +32,7 @@ export interface GmailOAuthConfig extends OAuthProviderCredentials {
 export interface SlackOAuthConfig extends OAuthProviderCredentials {
   readonly apiUrl: string;
   readonly authorizationUrl: string;
+  readonly openIdDiscoveryUrl?: string | undefined;
   readonly redirectUrl?: string | undefined;
   readonly tokenUrl: string;
 }
@@ -70,6 +72,9 @@ const slackEndpoints = Config.all({
   ),
   tokenUrl: Config.string("SLACK_TOKEN_URL").pipe(
     Config.withDefault("https://slack.com/api/oauth.v2.access")
+  ),
+  openIdDiscoveryUrl: Config.string("SLACK_OPENID_DISCOVERY_URL").pipe(
+    Config.withDefault(SLACK_OPENID_DISCOVERY_URL)
   ),
   redirectUrl: optionalString("SLACK_REDIRECT_URL").pipe(
     Config.map(Option.getOrUndefined)

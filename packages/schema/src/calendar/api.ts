@@ -2,7 +2,7 @@ import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { ServerUnreachable } from "../errors";
 import { ViewerTimeZone } from "../time/time-zone";
-import { CalendarAccess } from "../workspace-features";
+import { FeatureAccess } from "../workspace-features";
 import {
   Attendee,
   Availability,
@@ -123,4 +123,4 @@ export class CalendarApi extends HttpApiGroup.make("calendar")
       .addSuccess(Schema.Array(CalendarView))
       .addError(ServerUnreachable)
   )
-  .middleware(CalendarAccess) {}
+  .middleware(FeatureAccess("calendar")) {}

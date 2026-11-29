@@ -5,7 +5,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
-import { GmailAccess } from "../../workspace-features";
+import { FeatureAccess } from "../../workspace-features";
 import {
   Folder,
   InboxTab,
@@ -97,4 +97,4 @@ export class InboxApi extends HttpApiGroup.make("inbox")
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
   )
-  .middleware(GmailAccess) {}
+  .middleware(FeatureAccess("gmail")) {}

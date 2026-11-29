@@ -1,12 +1,12 @@
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import type { AgentUnavailable } from "@avazal/schema/ambient/triggers/errors";
-import type {
+import {
   TrackingNotFound,
-  TrackingView,
+  type TrackingView,
 } from "@avazal/schema/assistant/tracking";
 import type { Member } from "@avazal/schema/principal";
-import { Context, type DateTime, type Effect, type Option } from "effect";
+import { Context, type DateTime, Effect, Layer, type Option } from "effect";
 
 export type TrackingLink =
   | { readonly runId: AgentRunId }
@@ -42,3 +42,19 @@ export class Tracking extends Context.Tag("@avazal/ambient/Tracking")<
   Tracking,
   TrackingShape
 >() {}
+
+const untracked = Effect.fail(
+  new TrackingNotFound({ message: "Nothing is tracked on that message yet." })
+);
+
+export const TrackingNoop = Layer.succeed(
+  Tracking,
+  Tracking.of({
+    claim: () => untracked,
+    link: () => untracked,
+    list: () => Effect.succeed([]),
+    shipped: () => untracked,
+    startRun: () => untracked,
+    told: () => untracked,
+  })
+);

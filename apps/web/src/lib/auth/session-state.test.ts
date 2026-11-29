@@ -35,18 +35,20 @@ describe("sessionOf", () => {
     });
   });
 
-  test("is waitlisted when access answers 403 AccessPending", async () => {
-    const pending = Response.json({ _tag: "AccessPending" }, { status: 403 });
-    expect(
-      await sessionOf(Response.json(SIGNED_IN_BODY), answer(pending))
-    ).toEqual({ session: "waitlisted" });
+  test("is waitlisted when access answers 403 AccessPending or NoOrganization", async () => {
+    for (const tag of ["AccessPending", "NoOrganization"]) {
+      const refused = Response.json({ _tag: tag }, { status: 403 });
+      expect(
+        await sessionOf(Response.json(SIGNED_IN_BODY), answer(refused))
+      ).toEqual({ session: "waitlisted" });
+    }
   });
 
   test("is signed in when access allows it or fails another way", async () => {
     const signedIn = { session: "signedIn" as const, userId: "u1" };
     for (const access of [
       Response.json({ ok: true }),
-      Response.json({ _tag: "NoOrganization" }, { status: 403 }),
+      Response.json({ _tag: "FeatureOff" }, { status: 403 }),
       new Response("nope", { status: 403 }),
       null,
     ]) {

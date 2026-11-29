@@ -55,6 +55,7 @@ stack_slack_env() {
   export SLACK_CLIENT_ID=fake-client-id SLACK_CLIENT_SECRET=fake-client-secret
   export SLACK_API_URL="$slack/api" SLACK_TOKEN_URL="$slack/api/oauth.v2.access"
   export SLACK_AUTHORIZATION_URL="$slack/oauth/v2/authorize"
+  export SLACK_OPENID_DISCOVERY_URL="$slack/.well-known/openid-configuration"
   export E2E_SLACK_CONTROL_URL="http://127.0.0.1:$SLACK_CONTROL_PORT"
 }
 
@@ -104,6 +105,20 @@ start_web() {
 
 wait_gmail_fake() {
   wait_for "gmail fake" "curl -sf -m 10 $E2E_GMAIL_CONTROL_URL/healthz >/dev/null" 30
+}
+
+stack_autumn_env() {
+  export AUTUMN_API_URL="http://127.0.0.1:$AUTUMN_PORT"
+  export AUTUMN_SECRET_KEY=am_sk_e2e
+  export E2E_AUTUMN_URL="$AUTUMN_API_URL"
+}
+
+start_autumn_fake() {
+  offline bun run "$STACK_ROOT/apps/server/scripts/e2e/stack-autumn-fake.ts" "$AUTUMN_PORT" </dev/null >"$1/autumn.log" 2>&1 &
+}
+
+wait_autumn_fake() {
+  wait_for "autumn fake" "curl -sf -m 10 $E2E_AUTUMN_URL/healthz >/dev/null" 30
 }
 
 wait_slack_fake() {

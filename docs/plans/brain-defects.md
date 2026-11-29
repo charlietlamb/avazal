@@ -22,14 +22,25 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 
 | Id | Case | Sev | Area | Owner | Summary | Test | Found (H) | Fixed in |
 |---|---|---|---|---|---|---|---|---|
-| BD-010 | LK-01 | P0 (leak class; never on `brain`) | trigger routes (A3 pure) | L6 | `approvalsFor` always puts the source thread in `places`, so whenever any route is an effective post, `messages_send` is pre-approved into the source: a connected agent can post into a shared customer thread without asking, and a `Thread{draft}` run can send to the source | `packages/ambient/tests/routes.property.test.ts` invariant on `places` (to add in #764); L7 LK-01 break-it probe on `brain` after #764 merges | H2.2 (R2 E1 on #764, filed by L7) | #764 (pending) |
-| BD-011 | — (TV schema filter; baseline) | P1 | trigger matching | L4 | A team trigger matches DMs: chat classification asks for candidates without an owner, and `prefilter`/`matchLabel` never check scope against `@dms`. The only guard is `TriggerDraft`'s `where Is @dms`, so a team rule with no `where` (e.g. `type Is bug`) or with `where IsNot #x` fires on the owner's DMs, and the run is listed to every member through `Triggers.runs` | `packages/ambient/tests/redteam/team-trigger-dms.test.ts` (`test.failing` ×4) | H2.3 (L7 red team r1) | |
+| BD-014 | SP-20 | P1 | Slack list reads | L1 (shared route) + L2 (`packages/slack` reads), coordinator to confirm | A large Slack list (about 500 items or more) never loads for a connected member: "Couldn't load <list> · Slack is busy". `listPages` pages `slackLists.items.list` one page at a time on the shared tier-2 bucket (burst 3, one call per 3 s), so other tier-2 traffic or a 429 penalty pushes a later page past `MAX_BUDGET_WAIT` (10 s) and the whole read fails `RateLimited`. Separately, `ITEM_PAGES = 10` silently cuts every list at 1,000 open items | `packages/slack/tests/redteam/large-list-items.test.ts` (`test.failing` ×1, the 1,000 cap); the rate-limit half reproduces only in L5's `75-shared-list` SP-20 on `brain-l5/s9a-pages` | H3.3 (reported by L5, test by L7) | |
+| BD-015 | — (baseline e2e) | P2 | Mail inbox | coordinator to assign | `15-gmail-inbox:96`: after the first Gmail import no thread is sorted, so "Needs reply" stays at 0 with "This tab fills in as each thread is sorted" and `ul[data-view="tab:needs_reply"]` never renders within `SYNC_TIMEOUT_MS` (30 s). Also fails on `main` 3f72696 | `bun run test:e2e 15-gmail-inbox` | H3.3 (reported by steward, checked on `main` by L7) | |
+| BD-016 | — (baseline e2e) | P2 | Mail composer | coordinator to assign | `15-thread-attachments:20` clicks Send on a reply with an attachment, then waits for a "Send anyway" dialog button that never appears, so it hits the 60 s test timeout. No mail-send confirm with that label exists in `apps/web/src` on `brain` or `main` (only the invite card says "Send anyway"), so either the spec is stale or the confirm was removed. Also fails on `main` 3f72696 | `bun run test:e2e 15-thread-attachments` | H3.3 (reported by steward, checked on `main` by L7) | |
+| BD-017 | — (baseline e2e, stale spec) | P2 | Agents run pane | L2 (spec), coordinator to confirm | `40-slack-agent-runs:210` (Slack fake on) expects "…mentioning Claude." on a keyless mirrored run, but #637 renamed the harness to "Claude Code", so the pane says "…mentioning Claude Code." and the assertion never matches. The product copy is right; the spec is stale. Also stale on `main` 3f72696 | `E2E_SLACK_PORT=47311 bun run test:e2e 40-slack-agent-runs` | E2a (L7) | |
+| BD-018 | — (gate integrity) | P2 | Property tests | L7 | `drafts.property` and `mime.property` called `FastCheck.assert` directly, so `FC_RUNS` and `FC_SEED` never reached them (always 100, 300 or 200 runs): break-it's 10,000-run pass skipped them and a failing seed couldn't be replayed | `FC_RUNS=10000 bun test` on both suites (MIME 120 ms → 2.5 s with the fix) | break-it (L7) | #799 (open) |
+| BD-019 | — (baseline integration, quarantined) | P2 | Chat surfaces API | L2 (coordinator, 11:16Z) | `apps/server/tests/chat/chat-surfaces-api.integration.test.ts` fails 5 of its cases on `brain` bdda083. It has been in `scripts/e2e/quarantine.txt` since #327 (2026-11-16), so `test:integration` never runs it. The canvas and huddle routes now return other open-in-Slack links (a canvas is `slack://file?…id=F0CANVAS…` / `app.slack.com/docs/…`, not the channel; a huddle is `slack://channel` / `app_redirect`, not `slack://huddle`), the list read has no `columns` or `items` (`read.body.columns.map` and `list.body.items.length` throw), and the canvases index misses an expected entry. Either the routes regressed or the expectations went stale when the link and list shapes changed; the owner decides which, then fixes it and un-quarantines the file. The calendar API and Gmail push files are also quarantined and fail too, but they're out of brain's scope and recorded as pre-existing in the report | `E2E_QUARANTINE=only bun run test:integration apps/server` (chat surfaces: 5 fail) | break-it (reported by L4, confirmed by L7) | |
+| BD-020 | — (gate integrity) | P2 | Chat fuzz engine | L7 | `22-chat-fuzz` reported false failures on seeds 1, 4, 6, 7 and 8. The delivery checks read the virtualized message stream, so a stored message outside the viewport counted as lost (the traces show 201 POSTs and the message in every later `GET /messages`). Command-K "ran" left the engine on Settings. Quarantine entries prefix-matched, so `seed 1` and `seed 2` also hid seeds 10–29 | `FUZZ_SEEDS=4..9 bun run test:e2e 22-chat-fuzz` (6/6 with the fix; without it, 4 of the 5 seeds that ran failed) | break-it (L7) | #801 (open, approved by R1) |
+| BD-021 | — (break-it fuzz, rescoped by L6) | P2 | Desktop shell keyboard | L6 (coordinator, 11:16Z) | Desktop ⌘N resolved against partial space list while features load; fixed in #807. Before `/v1/features` resolves, ⌘N numbers spaces from `FEATURES_OFF`, so ⌘3 opens Files. As first filed, this said web ⌘1 does nothing on a directly loaded Settings or Mail page. That was wrong: on web, ⌘1–9 are deliberately left to the browser (`isBrowserKey` in `apps/web/src/keyboard/keybindings.ts`), and the fuzz's ⌘N step was vacuous | Desktop: `apps/desktop/e2e/specs/06-chat.spec.ts` (#807). Web: `27-rail-spaces` › "⌘1 and ⌘2 are left to the browser on web" asserts they're inert (#801) | break-it fuzz (L7), rescoped by L6 | #807 (open) |
+| BD-022 | — (review, non-blocking) | P3 | Drafts check | L3 | `claim_beside_gap` (`claimsBesideGap` in `packages/ai/src/domain/drafts/check-draft.ts`) only catches English inclusion phrasings in a sentence without a colon. Three forms get through: a colon before the gap, which the label exemption allows ("It would be included in your current plan: {{gap:2}}"); other inclusion phrasing ("part of your current plan {{gap:2}}"); and non-English forms ("incluido en tu plan {{gap:2}}"). No eval run has hit it yet (draft-02 was clean in final-freeze runs 1–4). Suggested fix: compare the sentence's text outside the gap with the question the gap answers, instead of matching phrases | unit case per form in the check-draft tests | R2 review of #798 (reported by L3) | |
+| BD-023 | — (found by L6 on BD-021) | P2 | Shell navigation | L6 | ⌘1, or a click on the Home tile, before the chat sidebar query loads goes to a bare `/chat`, and Home isn't marked current (`useSpaceSearch`) | desktop `06-chat` (L6) | BD-021 work (reported by L6) | |
+| BD-024 | — (baseline desktop e2e) | P2 | Desktop chat shell | L6 (reported), coordinator to confirm | Three `apps/desktop/e2e/specs/06-chat.spec.ts` tests fail on plain `brain` on Linux: "native menu carries chat's commands", "tab shortcuts reopen, pick and step back", and "inactive chat tab clickable through its close slot". Not caused by #807 | `bun run test:e2e:desktop 06-chat` | BD-021 work (reported by L6) | |
+| BD-025 | — (break-it fuzz, pre-existing) | P2 | Mail privacy | coordinator to assign (mail; also on `main`) | Opening the inbox makes the server fetch URLs that the email renderer strips and never loads. `ImageLinks` (`packages/mail/src/services/media/image-links.ts`) signs a proxy link for every `src` attribute whatever the element, so the seeded hostile mail's `<iframe src="https://evil.avazal.test/frame">` becomes `/v1/mail/image/…`. Thread warmup (`apps/web/src/mail/threads/thread-warmup.ts`, `SAME_ORIGIN_IMAGE`) then preloads every ` src="/v1/mail/…"` in a read thread as an image from the inbox page, so the proxy requests the frame URL: a sender can tell the thread was warmed even though the frame is removed. In the offline stack the fetch returns 404 (`Sec-Fetch-Dest: image`, referer `/?tab=all`). Fix: sign only `<img>`/`<source>`/`<image>` URLs, and have warmup read image URLs from those elements only | `FUZZ_SEEDS=3 E2E_QUARANTINE=only bun run test:e2e 22-chat-fuzz` (fails 3/3 on `http 404 GET /v1/mail/image/vyiEDrrM8J1jm7_997A3-T`) | break-it fuzz (L7) | |
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
 
 ## Closed
 
 | Id | Case | Sev | Owner | Summary | Fixed in |
 |---|---|---|---|---|---|
+| BD-013 | RX-11 (D0 contract) | P1 | L5 + L0, fixed by L2 | Approve on the "Agent run needs you" DM was a person-run `Call` of the ask's stored `messages_send`, so it skipped `Asks.decide` (no expiry check, no `Answered` event, the run stayed `needs_input`) and a later web approval sent the message twice. It now calls `asks_decide {askId, decision:"approved"}`; the red-team probes in `run-ask-approve.test.ts` run as `test` (3/0) | #794 |
 | BD-001 | — (baseline) | P1 | coordinator | The chat operation-journal integration test timed out at 30 s (pre-existing at `e5f85ef`): its 30-day `TestClock.adjust` replayed ~43,200 of the Keyring's one-minute sweeps | #750 |
 | BD-002 | — (baseline) | P2 | L7 | `bun run check` failed on the `brain` tip (`docs/strategy/avazal-plan.html` unformatted), and `bun run fix` in every pre-commit hook dirtied it | #744 |
 | BD-004 | — (baseline) | P3 | all lanes | Full `bun run typecheck` OOMs in `@avazal/server` at Node's default 2 GB heap (exit 137); use `NODE_OPTIONS=--max-old-space-size=6144 bun run typecheck --concurrency=2` | workaround (coordinator broadcast) |
@@ -38,6 +49,9 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | BD-007 | — (C1, withdrawn) | — | L5 | Not a product defect. On `brain-c1`, e2e `65-ambient-pill` found no pill because the spec still POSTs the old trigger body shape, which C1 rejects | stale spec, updated in L5's #755 |
 | BD-008 | — (C1 regression) | P1 | L0 | On `brain-c1`, the `agent_runs` billing feature added a usage row that `autumn-billing.test.ts` didn't expect, so `bun run test` and every pre-commit hook stacked on C1 failed | #753 |
 | BD-009 | — (gate integrity) | P1 | L7 | turbo's `test` task had no upstream dependency, so `bun run test` and every pre-commit hook replayed cached passes for packages whose imported packages had changed | #758 |
+| BD-010 | LK-01 | P0 (leak class; never on `brain`) | L6 | `approvalsFor` always put the source thread in `places`, so whenever any route was an effective post, `messages_send` was pre-approved into the source, including a shared customer thread for a connected agent | #764 (62e263b); LK-01 probe #773 |
+| BD-012 | — (gate spec matrix; baseline) | P1 | L7 | With the Slack fake on, `15-settings-auth:66` and `28-onboarding:51` assumed no Slack gate, and `28-slack-first-onboarding:62` asserted no Gmail fallback on "Connect your Slack", so the §0 "not dark" gate couldn't pass in either Slack mode | #772 |
+| BD-011 | — (TV schema filter; baseline) | P1 | L4 | A team trigger matched DMs: `prefilter` and `matchLabel` never checked scope against private places, so a team rule with no `where`, or with `where IsNot #x`, fired on the owner's DMs. Still on `main`, which is left untouched | #770 (8797591) |
 
 ### BD-001 · baseline · P1 · coordinator
 
@@ -148,7 +162,7 @@ Actual: only `@avazal/billing#test` re-ran; 29 of 31 tasks replayed cached passe
 
 Fix: turbo's transit-node pattern. `transit` has `dependsOn: ["^transit"]` and no script, so it runs nothing but carries every upstream package's hash. `test` (and `@avazal/crypto#test`) depend on `transit`, not on `^test`, so tests still run in parallel. After the fix the same probe gives 14 cache misses (billing plus the 13 packages that import it directly or transitively), 16 hits for unrelated packages, and the `crypto` bypass. The merge steward can drop `--force` once this merges.
 
-### BD-010 · LK-01 · P0 (leak class) · L6
+### BD-010 · LK-01 · P0 (leak class) · L6 · fixed in #764
 
 Found: H2.2 by R2's E1 review of #764 (A3 pure, head 30d4ba4), filed by L7 at the coordinator's request. The code isn't on `brain`: `packages/ambient/src/domain/triggers/routes.ts` arrives with #764. So this triggers no §8 freeze, but #764 can't merge until it's fixed.
 Repro (R2's probes on 30d4ba4, not committed): call `approvalsFor(trigger, fire, rosters)` with
@@ -166,9 +180,9 @@ Fix (L6, in #764): add the source to `places` only when the Thread route's effec
 
 Follow-up: once #764 merges, L7 runs an LK-01 break-it probe against `brain`: a shared #support source with a connected agent and an internal `Channel{post}`, asserting `messages_send` into the source is `AskFirst`.
 
-Fixed in: #764 (pending)
+Fixed in: #764, merged to `brain` as 62e263b. The source is in `places` only when the Thread route posts. L7's LK-01 probe (#773, `packages/ambient/tests/redteam/lk-01-shared-source.test.ts`) runs A, B and C on 62e263b: 3 pass, and all 3 fail when the pre-fix `places` is restored.
 
-### BD-011 · TV schema filter (baseline) · P1 · L4
+### BD-011 · TV schema filter (baseline) · P1 · L4 · fixed in #770
 
 Found: H2.3 on brain @ 4bb3740 by L7's rolling red team (round 1, against #753's trigger contracts). It's pre-existing: `main` @ 3f72696 has the same `readsPrivatePlace` guard and the same owner-less `labels.candidates` call in `ambient-classifier.ts:135`.
 Repro: `cd packages/ambient && bun test tests/redteam/team-trigger-dms.test.ts` (flip `test.failing` to `test` to see the failures)
@@ -191,6 +205,137 @@ Cause: the guard exists only at save time, and only for `where Is [@dms|@email]`
 Why P1, not P0: only DMs the trigger's owner (an admin) can read fire it, and what other members see is the run view, not the DM text. It's still wrong behaviour on a main flow, and it breaks the guarantee in the trigger's own error message.
 
 Fix (L4): in `prefilter` and `matchLabel` (`packages/ambient/src/domain/triggers/match.ts`), drop a `team` trigger whenever `facts.where` holds a `PRIVATE_PLACES` key. Reuse `PRIVATE_PLACES` rather than adding a second list. Then flip the four `test.failing` to `test`.
+
+Fixed in: #770, merged to `brain` as 8797591. `match.ts` drops a team trigger in any private place through one `isPrivatePlace` predicate shared with the save-time guard, and the four probes in `team-trigger-dms.test.ts` are now plain `test`. `main` still has the defect and is left untouched.
+
+### BD-012 · gate spec matrix (baseline) · P1 · L7 · fixed in #772
+
+Found: H2.5, reported by L5 on #757 @ a823753 and #762. L7 reproduced it on brain @ 4bb3740, so neither PR causes it. `slack-step.tsx` has rendered the Gmail fallback since at least #550, the oldest commit in this checkout.
+Repro: `E2E_SLACK_PORT=47311 bun run test:e2e 01-sign-in 15-settings-auth 28-onboarding 28-slack-first-onboarding` gives 9 pass and 3 fail. `env -u E2E_SLACK_PORT bun run test:e2e 15-settings-auth 28-onboarding 28-slack-first-onboarding` gives 14 pass, with `28-slack-first-onboarding` skipped (`needs the Slack fake`).
+Test: the three gate specs below, which fail as committed (no `test.failing`; they're existing specs)
+
+```
+✘ 15-settings-auth.spec.ts:66 › A session that lost its workspace still lists the member on Members
+    getByRole('combobox', { name: 'Role' }) not found (page is "Connect your Slack")
+✘ 28-onboarding.spec.ts:51 › a fresh account opens on mail home with one way forward: Connect Gmail
+    locator('[data-design=sidebar]') not found
+✘ 28-slack-first-onboarding.spec.ts:62 › a fresh account opens on Connect your Slack, wherever it lands
+    getByRole('button', { name: 'Connect Gmail' }) expected 0, received 1
+```
+
+Expected (plan §0): the final gate runs `01-sign-in`, `15-settings-auth`, `28-onboarding` and `28-slack-first-onboarding` together and all of them pass.
+Actual: the specs disagree about the same screen. With Slack configured, `apps/web/src/components/onboarding/slack-step.tsx` gates every fresh account and offers the Gmail fallback (lines 52–59). `28-slack-first` says that screen has no Gmail button. `15:66` and `28-onboarding:51` don't skip under the fake, yet they assume no Slack gate. `28-slack-first` only runs under the fake.
+
+Fix (#772, L7; the coordinator ruled the Gmail fallback is shipped behaviour, added in #361): `28-slack-first-onboarding:62` now expects "No Slack? Start with Gmail." and one Connect Gmail button. Under the fake, `15:66` passes the Slack step the way a user does: it asserts "Connect your Slack", runs Connect Gmail through the Google fake, waits for mail home, then checks Members with the same Owner role assertion. `28-onboarding` pins `/v1/chat/providers` to `connectable: []` for the whole spec, the same route its "with Slack configured" block already used for `["slack"]`, so its no-Slack scenario is independent of the stack. No `test.skip` was added.
+After: with `E2E_SLACK_PORT=47311` the four specs give 21 passed; without it they give 16 passed and 5 skipped (`28-slack-first-onboarding`, which needs the fake).
+
+### BD-013 · RX-11 (D0 contract) · P1 · L5 + L0 · fixed in #794 (L2)
+
+Found: H3.0 on brain @ 3547c9e, reported by L2 from the D0 contract. It's in the spec and the fixture only; no Slack interaction handler on `brain` runs it yet.
+Repro: `cd packages/slack && bun test tests/redteam/run-ask-approve.test.ts` (flip `test.failing` to `test` to see the failures)
+Test: `packages/slack/tests/redteam/run-ask-approve.test.ts` › "Approve calls asks_decide with the ask id, not the stored action" and "asks_decide is a catalog operation" (`test.failing`); the control "Deny already decides the same ask" passes
+
+```
+(fail) red team BD-013: Approve on a run's ask decides the ask > Approve calls asks_decide with the ask id, not the stored action
+-     "tool": "asks_decide",
++     "tool": "messages_send",
+(fail) red team BD-013: Approve on a run's ask decides the ask > asks_decide is a catalog operation
+Expected: true
+Received: false
+ 1 pass
+ 2 fail
+```
+
+Expected (RX-11; `Asks.decide` in `packages/agents/src/services/asks.ts`): approving a run's ask decides that ask. An expired ask answers "That ask expired", the run gets an `Answered` event and returns to `working`, and `RunGate` lets the agent's own call through once (`Asks.unlocks`).
+Actual: `docs/design/slack-app-spec.md` ("Agent run needs you" row) and `packages/slack/fixtures/blocks/dm-run-needs-you.json` make Approve a `Call` of the stored `AskAction` (`messages_send {conversationId, threadRootId, content}`), run as the person. That bypasses every step of `Asks.decide`, so Approve works after expiry and RX-11 can't hold. The run waits on an ask that never closes. Because `AskInput.action` says "Once approved, call that tool with this input", approving the same ask later in the web app makes the agent send the message again.
+
+Why P1, not P0: nothing on `brain` runs the button yet. Once S2 wires the fixture as specified, it becomes a double post (P0).
+
+Fix (proposed by L2; the coordinator is deciding): Approve becomes `asks_decide {askId, decision: "approved"}`, the same operation Deny already uses, and `asks_decide` joins the catalog over `POST /v1/agents/asks/:askId` (the spec's Gaps already lists it for Deny). Then flip the two `test.failing` to `test`.
+
+### BD-014 · SP-20 · P1 · L1 + L2 (coordinator to confirm)
+
+Found: H3.3, reported by L5 from `75-shared-list` SP-20 on `brain-l5/s9a-pages`, which fails every run. That branch isn't pushed and `brain`'s `SharedListsApi.tasks` is still a stub, so L7 checked the list read itself on brain @ 8797591. It blocks SP-20.
+Repro: `cd packages/slack && bun test tests/redteam/large-list-items.test.ts` (flip `test.failing` to `test` to see the failure)
+Test: `packages/slack/tests/redteam/large-list-items.test.ts` › "a list with 1,100 open items returns all 1,100" (`test.failing`)
+
+```
+(fail) red team BD-014: a large Slack list loads every item > a list with 1,100 open items returns all 1,100
+Expected: 1100
+Received: 1000
+ 0 pass
+ 1 fail
+```
+
+Expected: a member who can see a Slack list sees all of its items, on the shared page and wherever `ChatSurfaces.tasks` reads it.
+Actual, two causes in `packages/slack/src/provider/reads/slack-list-reads.ts`:
+- **Rate limit (L5's repro).** `listItems` pages open and archived items through `cursorPages`, one 100-item page per `slackLists.items.list` call, on the tier-2 bucket (`tiers.ts`: burst 3, interval 3 s). Each call reserves the next slot in the workspace's shared `chat_rate_budget` row, and `wire.ts` lets a call wait at most `MAX_BUDGET_WAIT` (10 s). A lone list reading alone waits about 3 s a page and never fails, so the failure needs other tier-2 calls on the same workspace bucket, or a 429 penalty, during the read. With about 500 items there are 6 or more sequential pages, so one late reservation fails the whole read as `RateLimited`, which the web shows as "Slack is busy". L7 couldn't confirm which competing traffic L5's run had.
+- **Silent cap (proven above).** `Stream.take(ITEM_PAGES)` with `ITEM_PAGES = 10` returns the first 1,000 open items and drops the rest, with nothing telling the reader the list is cut.
+
+Why P1: a main flow (SP-20 shared list) fails for any large list, and lists over 1,000 items read short everywhere.
+
+False-empty case (reported by L1, fixed): at `3b8728e5c..b2d307a3b`, `GET /v1/shared/lists/:fileId/tasks` for a connected member fell back to synced rows after 500 ms even when the list had never been snapshotted, so a 2,000-item list answered 200 with an empty list ("No items yet"). Fixed in #766 at 66417f409: the fallback is used only when synced rows exist, otherwise the route waits for the live read. The integration test "SP-20 a connected member waits for Slack rather than seeing an empty list that was never synced" goes red on revert. Still open here: the 1 s first-row target for a never-synced 2,000-row list, since the live read still hits the tier-2 budget (about 7 sequential pages) and the 1,000 cap. That needs a background full list snapshot in chat-sync or a paged `TaskSource`, which is L0 contract work. L5 keeps SP-20 as `test.fail`.
+
+**Decision (coordinator, 09:32Z):** SP-20 stays a documented expected failure (`test.fail` in `75-shared-list`, owner L1) on brain tonight. No contract work now.
+
+**Done in #766 (L1):** a connected member's slow live read (over 500 ms) falls back to synced rows when there are some, so SP-20's API part is met for snapshotted lists. Edits keyed by synced field ids map by role to the list's Slack columns and answer with the same keys (SP-02). A list that was never synced waits for Slack instead of showing as empty.
+
+**Follow-up (owners L0 contract, L1 route, L2 reads), pick one:**
+1. *Background full snapshot.* chat-sync (`TaskSnapshots.refresh`) snapshots every list a connected conversation hosts when it's first seen, not only after an edit, and records a per-list `snapshotted_at` (migration). The shared route then serves synced rows first for members, shows freshness, and refreshes live in the background. No API shape change; the first row comes from Postgres within 1 s.
+2. *Paged `TaskSource`.* Add `nextCursor` to `TaskSource` (packages/schema/src/tasks, L0) and a `cursor` query on `GET /v1/shared/lists/:fileId/tasks` and the chat list route. The server returns the first 100-item page live, and the web appends pages through the windowed table. This also removes the silent 1,000 cap.
+
+Either way, L2 replaces `Stream.take(ITEM_PAGES)` with a read that finishes or reports it was cut. The recommended default is (1), because it keeps the contract and also serves OpenID-only members.
+
+**Done when:** `75-shared-list` SP-20 runs as `test`, and `packages/slack/tests/redteam/large-list-items.test.ts` runs as `test`.
+
+Related note from L5 (not a defect): `TaskTable` skeleton rows carry `data-design="todo-row"` with ids `placeholder-N`, so an e2e that times "first row" with that selector measures skeletons. Use `:not([data-row^="placeholder-"])`.
+
+### BD-015 · baseline e2e · P2 · coordinator to assign
+
+Found: H3.3. The merge steward reported it on brain @ 8797591 without #772, and L7 reproduced it on `main` @ 3f72696, so it predates tonight's work.
+Repro: `bun run test:e2e 15-gmail-inbox`
+Test: `apps/web/e2e/specs/15-gmail-inbox.spec.ts:96` › "the first import sorts a question into Needs reply, a note into Other and a newsletter into Updates"
+
+```
+Error: expect(locator).toBeVisible() failed
+Locator: locator('ul[data-view="tab:needs_reply"]')
+Error: element(s) not found
+Timeout 30000ms exceeded while waiting on the predicate
+```
+
+Expected: after the first import, the question lands in Needs reply, the note in Other and the newsletter in Updates.
+Actual: the page snapshot shows "Needs reply 0" and the empty state "This tab fills in as each thread is sorted". The list never renders, so the imported threads aren't sorted within 30 s. The cause isn't established yet: sorting may not run in the hermetic stack, or it may run too slowly.
+
+### BD-016 · baseline e2e · P2 · coordinator to assign
+
+Found: H3.3. The merge steward reported it on brain @ 8797591 without #772, and L7 reproduced it on `main` @ 3f72696, so it predates tonight's work.
+Repro: `bun run test:e2e 15-thread-attachments`
+Test: `apps/web/e2e/specs/15-thread-attachments.spec.ts:20` › "a reply keeps its attachment across reload, sends it, and the sent copy downloads"
+
+```
+Error: locator.click: Test timeout of 60000ms exceeded.
+  - waiting for getByRole('dialog').getByRole('button', { name: 'Send anyway' })
+> 64 |     .click();
+```
+
+Expected: the reply with `agenda.txt` sends, and the sent copy downloads.
+Actual: the attachment survives the reload. After Send, the spec waits for a "Send anyway" dialog button that never appears. No mail-send confirm with that label exists in `apps/web/src` on `brain` or `main`; the only "Send anyway" is the invite card's conflict button. Either the spec is stale, in which case the dialog step should go, or a send confirm was removed. The mail composer owner should say which.
+
+### BD-017 · baseline e2e (stale spec) · P2 · L2 (coordinator to confirm)
+
+Found: E2a on brain @ bdda083, failing twice in a row with the Slack fake on. Without `E2E_SLACK_PORT` the whole spec skips, which is why earlier subset runs never caught it.
+Repro: `E2E_SLACK_PORT=47311 bun run test:e2e 40-slack-agent-runs`
+Test: `apps/web/e2e/specs/40-slack-agent-runs.spec.ts:210` › "a keyless agent's Slack thread is mirrored and follow-ups go back to Slack"
+
+```
+Error: expect(locator).toBeVisible() failed
+Locator: getByText('Mirrored from this thread. Messages you send here are posted there as you, mentioning Claude.')
+Error: element(s) not found
+> 231 |   ).toBeVisible();
+```
+
+Expected: the run pane shows the mirrored-thread note.
+Actual: it does. The trace's DOM snapshot has "…posted there as you, mentioning Claude Code." from `slack-binding.tsx`, which takes the name from `HARNESS_INFO.claude.name`, renamed to "Claude Code" in #637. Exact `getByText` doesn't match the shorter string. Fix: change line 229 of the spec to "mentioning Claude Code." The other four tests in the spec pass on brain. On `main` 3f72696 the spec fails earlier, at `:98`, where the run card never links, which brain has since fixed.
 
 ## Template
 

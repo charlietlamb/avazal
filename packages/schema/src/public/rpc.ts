@@ -30,6 +30,11 @@ export class AskFirst extends Context.Tag("@avazal/schema/AskFirst")<
   boolean
 >() {}
 
+export class PersonOnly extends Context.Tag("@avazal/schema/PersonOnly")<
+  PersonOnly,
+  boolean
+>() {}
+
 export class Paginated extends Context.Tag("@avazal/schema/Paginated")<
   Paginated,
   boolean
@@ -59,6 +64,7 @@ export const endpointOf = <
 interface Docs {
   readonly askFirst?: boolean;
   readonly description?: string;
+  readonly personOnly?: boolean;
   readonly risk: Risk;
   readonly scope: AgentScope | null;
   readonly summary: string;
@@ -87,6 +93,7 @@ export const rpc = <const R extends string, const A extends string>(
     .annotate(RequiredScope, docs.scope)
     .annotate(RequiredRisk, docs.risk)
     .annotate(AskFirst, docs.askFirst ?? false)
+    .annotate(PersonOnly, docs.personOnly ?? false)
     .annotate(OpenApi.Summary, docs.summary)
     .annotate(OpenApi.Description, describe(docs));
 

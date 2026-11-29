@@ -5,6 +5,7 @@ import { PublicApi } from "./public-api";
 import {
   AskFirst,
   Paginated,
+  PersonOnly,
   RequiredRisk,
   RequiredScope,
   type Risk,
@@ -25,6 +26,7 @@ export interface PublicOperation {
   readonly outputSchema: ObjectSchema | undefined;
   readonly paginated: boolean;
   readonly path: string;
+  readonly personOnly: boolean;
   readonly risk: Risk;
   readonly scope: AgentScope | null;
   readonly title: string;
@@ -46,6 +48,7 @@ interface Operation {
 interface Annotations {
   readonly askFirst: boolean;
   readonly paginated: boolean;
+  readonly personOnly: boolean;
   readonly risk: Risk;
   readonly scope: AgentScope | null;
 }
@@ -66,6 +69,11 @@ const annotationsOf = () => {
         askFirst: Context.getOrElse(
           endpoint.annotations,
           AskFirst,
+          () => false
+        ),
+        personOnly: Context.getOrElse(
+          endpoint.annotations,
+          PersonOnly,
           () => false
         ),
         paginated: Option.isSome(
@@ -140,8 +148,12 @@ const BY_NAME: ReadonlyMap<string, PublicOperation> = new Map(
 export const operationNamed = (name: string) =>
   Option.fromNullable(BY_NAME.get(name));
 
+export const AGENT_OPERATIONS = PUBLIC_OPERATIONS.filter(
+  ({ personOnly }) => !personOnly
+);
+
 export const operationsAt = (risk: Risk): readonly string[] =>
-  PUBLIC_OPERATIONS.filter((operation) => operation.risk === risk).map(
+  AGENT_OPERATIONS.filter((operation) => operation.risk === risk).map(
     (operation) => operation.name
   );
 

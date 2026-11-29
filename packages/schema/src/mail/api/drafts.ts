@@ -10,7 +10,7 @@ import {
   ReconnectRequired,
   ServerUnreachable,
 } from "../../errors";
-import { GmailAccess } from "../../workspace-features";
+import { FeatureAccess } from "../../workspace-features";
 import { AiSettings, DraftEditRequest, DraftId, ReplyRequest } from "../ai";
 import { AttachmentsTooLarge, InvalidAttachment } from "../content/attachment";
 import { InvalidSendTime, SendAccepted } from "../sending/outbox";
@@ -78,4 +78,4 @@ export class DraftsApi extends HttpApiGroup.make("drafts")
       .setPayload(AiSettings)
       .addSuccess(AiSettings)
   )
-  .middleware(GmailAccess) {}
+  .middleware(FeatureAccess("gmail")) {}

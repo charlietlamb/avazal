@@ -1,0 +1,202 @@
+import { Billing } from "@avazal/billing/ports/billing";
+import { nextSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
+import {
+  Array as Arr,
+  Clock,
+  Config,
+  Context,
+  Duration,
+  Effect,
+  Either,
+  Layer,
+  Metric,
+  Option,
+  Order,
+  Stream,
+} from "effect";
+import type { FireTrigger } from "../domain/jobs";
+import {
+  CATCH_UP_WINDOW,
+  scheduleZone,
+  sendAt,
+  slotDecision,
+} from "../domain/triggers/schedule";
+import { AmbientQueue } from "../ports/ambient-queue";
+import {
+  type DueSlot,
+  type SlotAdvance,
+  TriggerStore,
+} from "../repositories/trigger-store";
+
+export const CLAIM_CHUNK = 100;
+
+const TriggerTickBudget = Config.duration("TRIGGER_TICK_BUDGET").pipe(
+  Config.withDefault(Duration.seconds(20))
+);
+
+export const skippedSlots = Metric.counter("schedule_slot_skipped");
+
+export interface TriggerTickerShape {
+  readonly tick: Effect.Effect<number>;
+}
+
+export class TriggerTicker extends Context.Tag("@avazal/ambient/TriggerTicker")<
+  TriggerTicker,
+  TriggerTickerShape
+>() {}
+
+export const TriggerTickerNoop = Layer.succeed(
+  TriggerTicker,
+  TriggerTicker.of({
+    tick: Effect.succeed(0).pipe(Effect.withSpan("TriggerTicker.tick")),
+  })
+);
+
+interface Planned {
+  readonly advance: SlotAdvance;
+  readonly due: DueSlot;
+  readonly fire: boolean;
+}
+
+const fireOf = (due: DueSlot): FireTrigger => ({
+  _tag: "FireTrigger",
+  triggerId: due.id,
+  fired: { _tag: "Due", slot: due.slot },
+});
+
+interface Batch {
+  readonly at: number;
+  readonly fires: readonly Planned[];
+}
+
+const sendAtOf = ({ due }: Planned) => sendAt(due.id, due.slot);
+
+const batchesOf = (fires: readonly Planned[]): readonly Batch[] => {
+  const sorted = Arr.sortWith(fires, sendAtOf, Order.number);
+  return Arr.isNonEmptyReadonlyArray(sorted)
+    ? Arr.groupWith(
+        sorted,
+        (left, right) => sendAtOf(left) === sendAtOf(right)
+      ).flatMap((group) =>
+        Arr.chunksOf(group, CLAIM_CHUNK).map((chunk) => ({
+          at: sendAtOf(Arr.headNonEmpty(chunk)),
+          fires: chunk,
+        }))
+      )
+    : [];
+};
+
+const plan = (now: Date) => (due: DueSlot) =>
+  Effect.map(
+    scheduleZone(due.timeZone),
+    (zone): Planned => ({
+      due,
+      fire: slotDecision(due.slot, now, CATCH_UP_WINDOW) === "fire",
+      advance: {
+        id: due.id,
+        slot: due.slot,
+        next: Either.getOrNull(nextSlot(due.schedule, zone, now)),
+      },
+    })
+  );
+
+const logSlot =
+  (message: string) =>
+  ({ due }: Planned) =>
+    Effect.logInfo(message).pipe(
+      Effect.annotateLogs({
+        triggerId: due.id,
+        organizationId: due.organizationId,
+        slot: due.slot.toISOString(),
+      })
+    );
+
+const skipped = logSlot("schedule_slot_skipped");
+const unentitled = logSlot("schedule_slot_unentitled");
+
+export const TriggerTickerLive = Layer.effect(
+  TriggerTicker,
+  Effect.gen(function* () {
+    const store = yield* TriggerStore;
+    const queue = yield* AmbientQueue;
+    const billing = yield* Billing;
+    const budget = yield* TriggerTickBudget;
+
+    const passOver = (slots: readonly Planned[], log: typeof skipped) =>
+      Arr.isNonEmptyReadonlyArray(slots)
+        ? Effect.forEach(slots, log, { discard: true }).pipe(
+            Effect.zipRight(store.advance(slots.map(({ advance }) => advance)))
+          )
+        : Effect.void;
+
+    const skip = (late: readonly Planned[]) =>
+      passOver(late, skipped).pipe(
+        Effect.zipRight(Metric.incrementBy(skippedSlots, late.length))
+      );
+
+    const entitledOrgs = (claimed: Iterable<DueSlot>) =>
+      Effect.filter(
+        Arr.dedupe(
+          Arr.map(Arr.fromIterable(claimed), (due) => due.organizationId)
+        ),
+        (id) => billing.entitled({ id }, "triggers")
+      ).pipe(Effect.map((ids) => new Set(ids)));
+
+    const waitUntil = (at: number) =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        at > now ? Effect.sleep(Duration.millis(at - now)) : Effect.void
+      );
+
+    const send = ({ at, fires }: Batch) =>
+      waitUntil(at).pipe(
+        Effect.zipRight(queue.enqueue(fires.map(({ due }) => fireOf(due)))),
+        Effect.zipRight(store.advance(fires.map(({ advance }) => advance))),
+        Effect.as(fires.length)
+      );
+
+    const tick = Effect.gen(function* () {
+      const deadline =
+        (yield* Clock.currentTimeMillis) + Duration.toMillis(budget);
+      const claim = Effect.gen(function* () {
+        if ((yield* Clock.currentTimeMillis) >= deadline) {
+          return yield* Effect.fail(Option.none());
+        }
+        const due = yield* store.claimDue(CLAIM_CHUNK);
+        return Arr.isNonEmptyReadonlyArray(due)
+          ? due
+          : yield* Effect.fail(Option.none());
+      });
+      const claimed = yield* Stream.repeatEffectOption(claim).pipe(
+        Stream.flattenIterables,
+        Stream.runCollect
+      );
+      const now = new Date(yield* Clock.currentTimeMillis);
+      const entitled = yield* entitledOrgs(claimed);
+      const planned = yield* Effect.forEach(claimed, plan(now));
+      const [withheld, allowed] = Arr.partition(planned, ({ due }) =>
+        entitled.has(due.organizationId)
+      );
+      const [late, fires] = Arr.partition(allowed, ({ fire }) => fire);
+      yield* passOver(withheld, unentitled);
+      yield* skip(late);
+      return yield* Stream.fromIterable(batchesOf(fires)).pipe(
+        Stream.mapEffect(send),
+        Stream.catchAll((error) =>
+          Stream.fromEffect(
+            Effect.logWarning("trigger tick stopped, sending failed").pipe(
+              Effect.annotateLogs({ reason: error.reason })
+            )
+          ).pipe(Stream.drain)
+        ),
+        Stream.runSum
+      );
+    }).pipe(
+      Effect.tap((sent) =>
+        Effect.logInfo("trigger tick").pipe(Effect.annotateLogs({ sent }))
+      ),
+      Effect.withSpan("TriggerTicker.tick")
+    );
+
+    return TriggerTicker.of({ tick });
+  })
+);

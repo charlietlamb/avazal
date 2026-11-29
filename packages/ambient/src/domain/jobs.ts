@@ -15,6 +15,7 @@ export type RefreshHome = typeof RefreshHome.Type;
 export const RunAssistantCall = Schema.TaggedStruct("RunAssistantCall", {
   actor: Member,
   action: AskAction,
+  clickId: Schema.optional(Schema.String),
 });
 export type RunAssistantCall = typeof RunAssistantCall.Type;
 
@@ -62,3 +63,64 @@ export const ambientGroupOf = Match.typeTags<AmbientJob>()({
   FireTrigger: ({ triggerId }) => `${triggerId}`,
   TriggerTick: () => "trigger-tick",
 });
+
+export const HOME_REFRESH_MS = 10_000;
+const TICK_MS = 60_000;
+
+const bucketOf = (nowMillis: number, size: number) =>
+  Math.floor(nowMillis / size);
+
+const encodeAction = Schema.encodeSync(Schema.parseJson(AskAction));
+const encodeRef = Schema.encodeSync(Schema.parseJson(MessageRef));
+
+export interface AmbientDedup {
+  readonly delaySeconds?: number;
+  readonly id: string;
+}
+
+export const ambientDedupOf = (
+  job: AmbientJob,
+  nowMillis: number,
+  digest: (key: string) => string
+): AmbientDedup => {
+  switch (job._tag) {
+    case "DeliverNotice":
+      return { id: job.receiptId };
+    case "RefreshHome": {
+      const bucket = bucketOf(nowMillis, HOME_REFRESH_MS);
+      return {
+        id: `${job.userId}:${bucket}`,
+        delaySeconds: Math.ceil(
+          ((bucket + 1) * HOME_REFRESH_MS - nowMillis) / 1000
+        ),
+      };
+    }
+    case "FireTrigger":
+      return {
+        id:
+          job.fired._tag === "Due"
+            ? `${job.triggerId}:${job.fired.slot.getTime()}`
+            : digest(
+                `${job.triggerId}:${job.fired.conversationId}:${job.fired.messageId}`
+              ),
+      };
+    case "TriggerTick":
+      return { id: `tick:${bucketOf(nowMillis, TICK_MS)}` };
+    case "RunAssistantCall":
+      return {
+        id: digest(
+          [job.actor.userId, encodeAction(job.action), job.clickId]
+            .filter((part) => part !== undefined)
+            .join(":")
+        ),
+      };
+    case "RunReaction":
+      return {
+        id: digest(
+          `${job.userId}:${encodeRef(job.ref)}:${job.emoji}:${job.added}:${job.at.epochMillis}`
+        ),
+      };
+    default:
+      return job satisfies never;
+  }
+};

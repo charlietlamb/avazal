@@ -6,7 +6,7 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import { AgentPick, RunView } from "../../agents/runs/run";
-import { Authentication } from "../../principal";
+import { FeatureAccess } from "../../workspace-features";
 import {
   AgentUnavailable,
   SharedKeyRequired,
@@ -91,4 +91,4 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       Schema.Array(RunView)
     )
   )
-  .middleware(Authentication) {}
+  .middleware(FeatureAccess("triggers")) {}

@@ -1,0 +1,229 @@
+import { describe, expect, test } from "bun:test";
+import {
+  AmbientJob,
+  ambientDedupOf,
+  ambientGroupOf,
+  DeliverNotice,
+  FireTrigger,
+  RefreshHome,
+  RunAssistantCall,
+  RunReaction,
+  TriggerTick,
+} from "@avazal/ambient/domain/jobs";
+import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
+import { AssistantHome } from "@avazal/ambient/services/assistant/assistant-home";
+import { TriggerDispatch } from "@avazal/ambient/services/dispatch/trigger-dispatch";
+import { NoticeDelivery } from "@avazal/ambient/services/notices/deliver-notice";
+import { TriggerTicker } from "@avazal/ambient/services/trigger-ticker";
+import { type Envelope, JobQueue, JobQueueError } from "@avazal/jobs";
+import { dedupHash } from "@avazal/jobs/dedup-hash";
+import { AskAction } from "@avazal/schema/agents/runs/events";
+import { Fired } from "@avazal/schema/ambient/triggers/fired";
+import {
+  Arbitrary,
+  Array as Arr,
+  Effect,
+  Exit,
+  FastCheck,
+  Layer,
+  Schema,
+} from "effect";
+import {
+  AmbientJobs,
+  AmbientJobsLive,
+  AmbientQueueLive,
+} from "../../src/assistant/ambient-jobs";
+import { AssistantCalls } from "../../src/assistant/run-assistant-call";
+import { ReactionRuns } from "../../src/assistant/run-reaction";
+
+const sampleOf = <A, I>(schema: Schema.Schema<A, I>) =>
+  FastCheck.sample(Arbitrary.make(schema), 1);
+
+const JOBS: readonly AmbientJob[] = [
+  ...sampleOf(RefreshHome),
+  ...sampleOf(RunAssistantCall),
+  ...sampleOf(RunReaction),
+  ...sampleOf(DeliverNotice),
+  ...sampleOf(FireTrigger),
+  ...sampleOf(TriggerTick),
+];
+
+const decodeBody = Schema.decodeUnknownSync(Schema.parseJson(AmbientJob));
+const encodeBody = Schema.encodeSync(Schema.parseJson(AmbientJob));
+
+const recordingQueue = (sent: Envelope[]) =>
+  Layer.succeed(JobQueue, {
+    consume: () => Effect.void,
+    send: (envelope) => Effect.asVoid(Effect.sync(() => sent.push(envelope))),
+    sendBatch: (envelopes) =>
+      Effect.asVoid(Effect.sync(() => sent.push(...envelopes))),
+  });
+
+const TRIGGER_GROUP = /^trg_/;
+
+const recordingHandlers = (handled: string[]) => {
+  const record = (name: string) => () =>
+    Effect.asVoid(Effect.sync(() => handled.push(name)));
+  return Layer.mergeAll(
+    Layer.succeed(AssistantHome, { refresh: record("RefreshHome") }),
+    Layer.succeed(AssistantCalls, { run: record("RunAssistantCall") }),
+    Layer.succeed(ReactionRuns, { run: record("RunReaction") }),
+    Layer.succeed(NoticeDelivery, { deliver: record("DeliverNotice") }),
+    Layer.succeed(TriggerDispatch, { fire: record("FireTrigger") }),
+    Layer.succeed(TriggerTicker, {
+      tick: Effect.as(record("TriggerTick")(), 0),
+    })
+  );
+};
+
+describe("AmbientQueue", () => {
+  test("sends every job tag in its own group with a body that decodes back", async () => {
+    const sent: Envelope[] = [];
+    await Effect.runPromise(
+      Effect.flatMap(AmbientQueue, (queue) => queue.enqueue(JOBS)).pipe(
+        Effect.provide(
+          AmbientQueueLive.pipe(Layer.provide(recordingQueue(sent)))
+        )
+      )
+    );
+
+    expect(Arr.map(sent, ({ groupId }) => groupId)).toEqual(
+      Arr.map(JOBS, ambientGroupOf)
+    );
+    expect(Arr.map(sent, ({ body }) => encodeBody(decodeBody(body)))).toEqual(
+      Arr.map(JOBS, (job) => encodeBody(job))
+    );
+  });
+
+  test("sends the jobs in one batch and fails when the queue refuses them", async () => {
+    const batches: (readonly Envelope[])[] = [];
+    const refusing = Layer.succeed(JobQueue, {
+      consume: () => Effect.void,
+      send: () => Effect.void,
+      sendBatch: (envelopes) =>
+        Effect.sync(() => batches.push(envelopes)).pipe(
+          Effect.zipRight(
+            Effect.fail(
+              new JobQueueError({ reason: "queue down", cause: null })
+            )
+          )
+        ),
+    });
+    const exit = await Effect.runPromiseExit(
+      Effect.flatMap(AmbientQueue, (queue) => queue.enqueue(JOBS)).pipe(
+        Effect.provide(AmbientQueueLive.pipe(Layer.provide(refusing)))
+      )
+    );
+
+    expect(batches.map((envelopes) => envelopes.length)).toEqual([JOBS.length]);
+    expect(Exit.isFailure(exit)).toBe(true);
+  });
+
+  test("groups by member, receipt, trigger and tick", () => {
+    expect(
+      Arr.map(JOBS, (job) => [job._tag, ambientGroupOf(job).split(":")[0]])
+    ).toEqual([
+      ["RefreshHome", "home"],
+      ["RunAssistantCall", "assistant"],
+      ["RunReaction", "assistant"],
+      ["DeliverNotice", "notice"],
+      ["FireTrigger", expect.stringMatching(TRIGGER_GROUP)],
+      ["TriggerTick", "trigger-tick"],
+    ]);
+  });
+});
+
+const [refresh] = sampleOf(RefreshHome);
+const [call] = sampleOf(RunAssistantCall);
+const [reaction] = sampleOf(RunReaction);
+const [notice] = sampleOf(DeliverNotice);
+const [fire] = sampleOf(FireTrigger);
+const [tick] = sampleOf(TriggerTick);
+const SLOT = new Date(1_764_000_000_000);
+const keyOf = (key: string) => key;
+
+describe("ambientDedupOf", () => {
+  test("a notice is keyed by its receipt, the same on either side of a minute", () => {
+    expect(ambientDedupOf(notice, 59_999, dedupHash)).toEqual({
+      id: notice.receiptId,
+    });
+    expect(ambientDedupOf(notice, 60_001, dedupHash)).toEqual({
+      id: notice.receiptId,
+    });
+  });
+
+  test("a home refresh is keyed by member and 10 second bucket, delayed to its end", () => {
+    expect(ambientDedupOf(refresh, 12_345, dedupHash)).toEqual({
+      id: `${refresh.userId}:1`,
+      delaySeconds: 8,
+    });
+    expect(ambientDedupOf(refresh, 19_999, dedupHash).id).toBe(
+      `${refresh.userId}:1`
+    );
+    expect(ambientDedupOf(refresh, 20_000, dedupHash).id).toBe(
+      `${refresh.userId}:2`
+    );
+  });
+
+  test("a scheduled fire is keyed by trigger and slot, a match by its message", () => {
+    const due = { ...fire, fired: { _tag: "Due" as const, slot: SLOT } };
+    expect(ambientDedupOf(due, 0, dedupHash)).toEqual({
+      id: `${fire.triggerId}:${SLOT.getTime()}`,
+    });
+    expect(ambientDedupOf(due, 600_000, dedupHash)).toEqual(
+      ambientDedupOf(due, 0, dedupHash)
+    );
+    const [match] = sampleOf(Fired.members[0]);
+    expect(ambientDedupOf({ ...fire, fired: match }, 0, keyOf)).toEqual({
+      id: `${fire.triggerId}:${match.conversationId}:${match.messageId}`,
+    });
+  });
+
+  test("a tick is keyed by its minute", () => {
+    expect(ambientDedupOf(tick, 61_000, dedupHash)).toEqual({ id: "tick:1" });
+    expect(ambientDedupOf(tick, 119_999, dedupHash)).toEqual({ id: "tick:1" });
+  });
+
+  test("a call is keyed by actor, action and click, a reaction by its event", () => {
+    const actorAction = `${call.actor.userId}:${JSON.stringify(Schema.encodeSync(AskAction)(call.action))}`;
+    expect(ambientDedupOf({ ...call, clickId: undefined }, 0, keyOf)).toEqual({
+      id: actorAction,
+    });
+    expect(ambientDedupOf({ ...call, clickId: "1.2" }, 0, keyOf)).toEqual({
+      id: `${actorAction}:1.2`,
+    });
+    expect(ambientDedupOf(call, 600_000, dedupHash)).toEqual(
+      ambientDedupOf(call, 0, dedupHash)
+    );
+    expect(ambientDedupOf(reaction, 0, dedupHash)).toEqual(
+      ambientDedupOf(reaction, 600_000, dedupHash)
+    );
+    expect(ambientDedupOf(reaction, 0, keyOf).id).toContain(
+      `${reaction.userId}:`
+    );
+  });
+});
+
+describe("AmbientJobs", () => {
+  test("routes each job tag to its one handler", async () => {
+    const handled: string[] = [];
+    await Effect.runPromise(
+      Effect.flatMap(AmbientJobs, (jobs) =>
+        Effect.forEach(JOBS, jobs.handle, { discard: true })
+      ).pipe(
+        Effect.provide(
+          AmbientJobsLive.pipe(Layer.provide(recordingHandlers(handled)))
+        )
+      )
+    );
+
+    expect(handled).toEqual([
+      "RefreshHome",
+      "RunAssistantCall",
+      "RunReaction",
+      "DeliverNotice",
+      "FireTrigger",
+      "TriggerTick",
+    ]);
+  });
+});
