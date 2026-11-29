@@ -1,6 +1,5 @@
 import type { ChatCapabilities, Conversation } from "@avazal/schema/chat/chat";
 import { ExternalId } from "@avazal/schema/chat/ids";
-import type { SharedObject } from "@avazal/schema/shared/api";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   API_DIRECTORY_BACKEND,
@@ -8,6 +7,10 @@ import {
 } from "@/chat/directory/directory-backend";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import type { ChatDirectory } from "@/components/chat/shell/chat-context";
+import type {
+  AccessibleObject,
+  ListObject,
+} from "@/components/shared/shared-api";
 import { tasksQuery } from "@/tasks/api/tasks-queries";
 
 const SHARED_CAPABILITIES: ChatCapabilities = {
@@ -26,7 +29,12 @@ const SHARED_CAPABILITIES: ChatCapabilities = {
   linkOut: { label: "Slack" },
 };
 
-export const sharedConversation = (object: SharedObject): Conversation => ({
+const tabsOf = (object: AccessibleObject): Conversation["tabs"] =>
+  object._tag === "List" || object._tag === "Item"
+    ? [{ kind: "list", label: object.title, fileId: object.fileId }]
+    : [];
+
+export const sharedConversation = (object: AccessibleObject): Conversation => ({
   id: object.conversationId,
   workspaceId: object.workspaceId,
   externalId: ExternalId.make(object.conversationId),
@@ -40,13 +48,13 @@ export const sharedConversation = (object: SharedObject): Conversation => ({
   readOnly: false,
   postingRestricted: false,
   threadsRestricted: false,
-  tabs: [{ kind: "list", label: object.title, fileId: object.fileId }],
+  tabs: tabsOf(object),
   huddle: null,
   latestMessageAt: null,
 });
 
 export const sharedDirectory = (
-  object: SharedObject,
+  object: AccessibleObject,
   now: Date
 ): ChatDirectory => ({
   capabilities: SHARED_CAPABILITIES,
@@ -70,7 +78,7 @@ export const sharedDirectory = (
 export const sharedDirectoryBackend = (
   queryClient: QueryClient,
   surfaces: SurfacesBackend,
-  object: SharedObject
+  object: ListObject
 ): DirectoryBackend => ({
   ...API_DIRECTORY_BACKEND,
   fetchConversationMembers: (conversationId) =>

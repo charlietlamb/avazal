@@ -4,13 +4,17 @@ import { ArrowUpRightIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ConversationIcon } from "@/components/chat/conversation/conversation-icon";
-import { isMember, partnerOf } from "@/components/shared/shared-access";
+import {
+  isMember,
+  linkAction,
+  partnerOf,
+} from "@/components/shared/shared-access";
 import type {
   AccessibleObject,
   PresenceViewer,
 } from "@/components/shared/shared-api";
 import { SharedLinkBar } from "@/components/shared/shared-link-bar";
-import { appSearchOf } from "@/components/shared/shared-links";
+import { appLinkOf } from "@/components/shared/shared-links";
 import { SharedPresence } from "@/components/shared/shared-presence";
 import { SharedPullLine } from "@/components/shared/shared-pull-line";
 
@@ -73,9 +77,8 @@ export function SharedFrame({
         <SharedPresence viewers={viewers} />
         {viewer._tag === "Link" ? null : (
           <Link
+            {...appLinkOf(id, object)}
             className={buttonVariants({ variant: "line", size: "mail" })}
-            search={appSearchOf(object)}
-            to="/chat"
           >
             Open in Avazal
             <ArrowUpRightIcon
@@ -86,7 +89,10 @@ export function SharedFrame({
         )}
       </header>
       {viewer._tag === "Link" ? (
-        <SharedLinkBar sharedBy={object.linkSharedBy} />
+        <SharedLinkBar
+          action={linkAction(object)}
+          sharedBy={object.linkSharedBy}
+        />
       ) : null}
       <div className="flex min-h-0 min-w-0 flex-1">{children}</div>
       {isMember(viewer) ? null : <SharedPullLine id={id} />}

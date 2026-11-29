@@ -4,7 +4,7 @@ import { useState } from "react";
 import { DirectoryBackendContext } from "@/chat/directory/directory-backend";
 import { SurfacesBackendContext } from "@/chat/surfaces/surfaces-backend";
 import { ChatDirectoryContext } from "@/components/chat/shell/chat-context";
-import type { AccessibleObject } from "@/components/shared/shared-api";
+import type { ListObject } from "@/components/shared/shared-api";
 import { SharedConsentDialog } from "@/components/shared/shared-consent-dialog";
 import {
   sharedConversation,
@@ -20,22 +20,24 @@ import {
 import { useHeldEdit } from "@/components/shared/use-held-edit";
 import { useSharedStream } from "@/components/shared/use-shared-stream";
 import { TasksTab } from "@/components/tasks/tasks-tab";
+import { tasksKey } from "@/tasks/api/tasks-queries";
 
 export function SharedObjectPage({
   id,
   object,
 }: {
   readonly id: string;
-  readonly object: AccessibleObject;
+  readonly object: ListObject;
 }) {
   const queryClient = useQueryClient();
   const [ask, setAsk] = useState<ConsentAsk | null>(null);
-  const viewers = useSharedStream(id, object);
-  useHeldEdit({
+  const source = {
     conversationId: object.conversationId,
     fileId: object.fileId,
     workspaceId: object.workspaceId,
-  });
+  };
+  const viewers = useSharedStream(id, tasksKey(source));
+  useHeldEdit(source);
   const [shared] = useState(() => {
     const surfaces = sharedSurfaces(setAsk, object.viewer);
     return {

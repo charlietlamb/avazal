@@ -1,16 +1,14 @@
-import type { SharedObject } from "@avazal/schema/shared/api";
-import { useQueryClient } from "@tanstack/react-query";
+import { hashKey, type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
   openSharedStream,
   type PresenceViewer,
 } from "@/components/shared/shared-api";
-import { tasksKey } from "@/tasks/api/tasks-queries";
 
-export function useSharedStream(id: string, object: SharedObject) {
+export function useSharedStream(id: string, changed: QueryKey) {
   const queryClient = useQueryClient();
   const [viewers, setViewers] = useState<readonly PresenceViewer[]>([]);
-  const { conversationId, fileId, workspaceId } = object;
+  const changedHash = hashKey(changed);
   useEffect(
     () =>
       openSharedStream(id, {
@@ -20,14 +18,14 @@ export function useSharedStream(id: string, object: SharedObject) {
             return;
           }
           queryClient.invalidateQueries({
-            queryKey: tasksKey({ conversationId, fileId, workspaceId }),
+            predicate: (query) => query.queryHash === changedHash,
           });
         },
         onClosed: () => {
           queryClient.invalidateQueries({ queryKey: ["shared", id] });
         },
       }),
-    [id, conversationId, fileId, workspaceId, queryClient]
+    [id, changedHash, queryClient]
   );
   return viewers;
 }

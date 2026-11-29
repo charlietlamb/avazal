@@ -1,3 +1,4 @@
+import { RunState } from "@avazal/schema/agents/runs/events";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { ResolvedRefs } from "@avazal/schema/refs/refs-api";
 import { SharedCard, SharedObject } from "@avazal/schema/shared/api";
@@ -27,13 +28,58 @@ const SharedAccess = Schema.Struct({
 
 const [SharedList, SharedItem] = SharedObject.members;
 
+const SharedPlace = SharedList.omit("_tag", "fileId", "title");
+
+const DocBlock = Schema.Union(
+  Schema.TaggedStruct("Paragraph", { text: Schema.String }),
+  Schema.TaggedStruct("Heading", { text: Schema.String }),
+  Schema.TaggedStruct("Check", { text: Schema.String, checked: Schema.Boolean })
+);
+export type DocBlock = typeof DocBlock.Type;
+
+const SharedDoc = Schema.TaggedStruct("Doc", {
+  ...SharedPlace.fields,
+  title: Schema.String,
+  authorName: Schema.String,
+  editedAt: Schema.DateFromString,
+  blocks: Schema.Array(DocBlock),
+});
+
+const RunStep = Schema.Struct({
+  label: Schema.String,
+  detail: Schema.optional(Schema.String),
+});
+
+const SharedRun = Schema.TaggedStruct("Run", {
+  ...SharedPlace.fields,
+  title: Schema.String,
+  agentName: Schema.String,
+  runBy: Schema.String,
+  state: RunState,
+  startedAt: Schema.DateFromString,
+  endedAt: Schema.NullOr(Schema.DateFromString),
+  prompt: Schema.String,
+  steps: Schema.Array(RunStep),
+  answer: Schema.Array(Schema.String),
+});
+
 const AccessibleObject = Schema.Union(
   Schema.extend(SharedList, SharedAccess),
-  Schema.extend(SharedItem, SharedAccess)
+  Schema.extend(SharedItem, SharedAccess),
+  Schema.extend(SharedDoc, SharedAccess),
+  Schema.extend(SharedRun, SharedAccess)
 );
 export type AccessibleObject = typeof AccessibleObject.Type;
+export type ListObject = Extract<AccessibleObject, { _tag: "List" | "Item" }>;
+export type ReadObject = Extract<AccessibleObject, { _tag: "Doc" | "Run" }>;
+export type SharedDocObject = Extract<ReadObject, { _tag: "Doc" }>;
+export type SharedRunObject = Extract<ReadObject, { _tag: "Run" }>;
+
+export const isReadObject = (object: AccessibleObject): object is ReadObject =>
+  object._tag === "Doc" || object._tag === "Run";
 
 const SharedResolution = Schema.Union(AccessibleObject, SharedCard);
+export type SharedResolution = typeof SharedResolution.Type;
 
 export const isSharedCard = Schema.is(SharedCard);
 

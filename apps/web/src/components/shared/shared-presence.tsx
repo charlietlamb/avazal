@@ -1,6 +1,7 @@
 import { AvatarStack } from "@avazal/ui/components/avatar/avatar-stack";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 import type { PresenceViewer } from "@/components/shared/shared-api";
+import { speakerOf } from "@/components/shared/shared-speaker";
 
 const SHOWN = 4;
 
@@ -24,13 +25,7 @@ export function SharedPresence({
           <ChatAvatar
             key={`${name}:${image ?? ""}`}
             size="sm"
-            speaker={{
-              emoji: null,
-              id: name,
-              imageUrl: image,
-              isApp: false,
-              name,
-            }}
+            speaker={speakerOf(name, image)}
           />
         ))}
       </AvatarStack>
