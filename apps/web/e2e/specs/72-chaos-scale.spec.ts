@@ -8,6 +8,11 @@ chaosSuite("chaos-scale", ["calm", "storm"], {
       journey: "edit a message",
       report: CHAOS_BUGS.ownMessageNoActions,
     },
+    {
+      profile: "storm",
+      journey: "edit a message",
+      report: CHAOS_BUGS.sendStuckConfirming,
+    },
   ],
   before: () =>
     slackControl("/generate", {

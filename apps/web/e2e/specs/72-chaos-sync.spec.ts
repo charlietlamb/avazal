@@ -19,6 +19,11 @@ chaosSuite("chaos-sync", ["partial-pages", "event-chaos", "storm"], {
     },
     {
       profile: "storm",
+      journey: "edit a message",
+      report: CHAOS_BUGS.sendStuckConfirming,
+    },
+    {
+      profile: "storm",
       journey: "react to a message",
       report: CHAOS_BUGS.writesNotRetried,
     },
