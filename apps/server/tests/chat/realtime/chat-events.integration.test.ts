@@ -200,6 +200,35 @@ it.live(ChatApiHarness, 60_000)("chat events", (it) => {
   );
 
   it.effect(
+    "an account revoked mid-stream gets no frame for the next change",
+    () =>
+      Effect.gen(function* () {
+        const { session, workspaceId } =
+          yield* signedInWithBoard("chat-sse-revoked");
+        const stream = yield* openStream(
+          "/v1/chat/events",
+          session.jar.header()
+        );
+        expect(yield* stream.next).toBe(": connected\nretry: 3000");
+        yield* react(workspaceId, "eyes");
+        expect(yield* stream.next).toContain("reactions.changed");
+        const db = yield* Database;
+        yield* Effect.promise(() =>
+          db
+            .update(chatAccount)
+            .set({ status: "revoked" })
+            .where(eq(chatAccount.workspaceId, workspaceId))
+        );
+        yield* react(workspaceId, "wave");
+        const silent = yield* stream.next.pipe(
+          Effect.timeout("1 second"),
+          Effect.option
+        );
+        expect(silent._tag).toBe("None");
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
     "a member removed from a private channel stops seeing its threads and events",
     () =>
       Effect.gen(function* () {

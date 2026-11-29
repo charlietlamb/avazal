@@ -338,6 +338,7 @@
       "name": "@avazal/chat",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/access": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/schema": "workspace:*",

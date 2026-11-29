@@ -1,3 +1,4 @@
+import type { ObjectPolicy } from "@avazal/access/policy";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -34,7 +35,11 @@ const policyAccount = alias(chatAccount, "policy_account");
 const policyMembership = alias(chatMembership, "policy_membership");
 const policyConversation = alias(chatConversation, "policy_conversation");
 
-export const chatConversationPolicy = Effect.gen(function* () {
+export const chatConversationPolicy: Effect.Effect<
+  ObjectPolicy<"ChatConversation">,
+  never,
+  Database
+> = Effect.gen(function* () {
   const db = yield* Database;
 
   const joinedBy = (id: SQLWrapper, who: SQL) =>
