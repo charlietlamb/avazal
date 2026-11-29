@@ -5,6 +5,7 @@ import {
   PaperPlaneIcon,
   SearchIcon,
 } from "@/components/chat/chat-icons";
+import { OwedIcon } from "@/components/chat/owed/owed-icon";
 import { HuddleIcon } from "@/components/chat/surfaces/surface-icons";
 import { BellMark } from "@/components/tabs/tab-icons";
 
@@ -30,6 +31,7 @@ const HOME_TABS: Readonly<Record<HomeKind, HomeTab>> = {
     label: "Drafts & sent",
     to: { kind: "drafts", tab: "drafts" },
   },
+  owed: { icon: <OwedIcon />, label: "Owed", to: { kind: "owed" } },
   later: {
     icon: <BookmarkIcon />,
     label: "Later",

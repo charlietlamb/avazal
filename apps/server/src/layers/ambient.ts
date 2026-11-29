@@ -16,10 +16,12 @@ import { TriggersLive } from "@avazal/ambient/services/triggers";
 import { Layer } from "effect";
 import { IssueTeamsLive } from "../ambient/issue-teams";
 import { RunEffectsLive } from "../ambient/run-effects";
+import { AmbientQueueLive } from "../assistant/ambient-jobs";
 import { RunGateLive } from "../public/run-gate";
 import { RunToolsLive } from "../public/run-tools";
 
 export const AmbientLive = Layer.mergeAll(
+  AmbientQueueLive,
   TriggersLive,
   PastMatchesLive.pipe(Layer.provide(PastMatchStoreLive))
 ).pipe(Layer.provideMerge(TriggerStoreLive));

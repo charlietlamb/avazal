@@ -4,7 +4,7 @@ import { apikey, member } from "@avazal/db/schema";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { makeFetch } from "../../src/app";
 import { ApiHarness, apiClient } from "../api-client";
 import { API_ORIGIN, authSession } from "../worker/worker-harness";
@@ -59,6 +59,15 @@ const createKey = (
       return { id: body.key.id, secret: body.secret };
     }
   );
+
+const decodeListedTools = Schema.decodeUnknownSync(
+  Schema.Array(
+    Schema.Struct({
+      name: Schema.String,
+      annotations: Schema.Struct({ destructiveHint: Schema.Boolean }),
+    })
+  )
+);
 
 const withDb = <A>(run: (db: Database["Type"]) => Promise<A>) =>
   Effect.flatMap(Database, (db) => Effect.promise(() => run(db)));
@@ -266,6 +275,34 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       expect(names).not.toContain("messages_send");
       expect(search.body.result.isError).toBeFalsy();
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "mcp lists the assistant and trigger tools, askFirst ones destructive",
+    () =>
+      Effect.gen(function* () {
+        const call = yield* owner("agent-mcp-assistant@agents.test");
+        const key = yield* createKey(call, ["chat:read", "chat:write"]);
+        const rpc = yield* machine;
+        const listed = yield* rpc(
+          "/mcp",
+          { authorization: `Bearer ${key.secret}` },
+          { jsonrpc: "2.0", id: 1, method: "tools/list" }
+        );
+        const hints = new Map(
+          decodeListedTools(listed.body.result.tools).map((tool) => [
+            tool.name,
+            tool.annotations.destructiveHint,
+          ])
+        );
+
+        expect(hints.get("owed_list")).toBe(false);
+        expect(hints.get("tracking_claim")).toBe(false);
+        expect(hints.get("tracking_send")).toBe(true);
+        expect(hints.get("settings_update")).toBe(true);
+        expect(hints.get("triggers_list")).toBe(false);
+        expect(hints.get("triggers_update")).toBe(true);
+      }).pipe(Effect.scoped)
   );
 
   it.effect("mcp speaks the protocol: initialize, resources, prompts", () =>

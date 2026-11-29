@@ -64,6 +64,7 @@ import {
   withBrain,
   withTriggerTry,
 } from "../../src/layers/ambient";
+import { BrainLanesLive } from "../../src/layers/brain-lanes";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
@@ -242,7 +243,8 @@ const aiHarness = (outbox: typeof OutboxConfig.Service) =>
     )
   );
 
-const TestFeaturesLive = FeaturesLive.pipe(
+const TestFeaturesLive = BrainLanesLive.pipe(
+  Layer.provideMerge(FeaturesLive),
   Layer.provide(TestDocumentContentStore)
 );
 

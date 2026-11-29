@@ -31,6 +31,7 @@ import {
 } from "drizzle-orm";
 import {
   Array as Arr,
+  type Cause,
   Clock,
   Config,
   Context,
@@ -41,7 +42,9 @@ import {
   Option,
 } from "effect";
 import type { ThreadReply } from "../ports/run-replies";
+import { RunSettled } from "../ports/run-settled";
 import { RunWake } from "../services/run-wake";
+import { type SettledOutcome, settledOutcomes } from "./run-outcomes";
 import { nextState, type RunRow, stateOf, viewOf } from "./run-rows";
 import { SealedRunEvents, SealedRuns } from "./sealed-rows";
 
@@ -162,6 +165,7 @@ export const RunStoreLive = Layer.effect(
     const sealed = yield* SealedTables;
     const runWake = yield* RunWake;
     const overlapMax = yield* TriggerOverlapMax;
+    const runSettled = yield* Effect.serviceOption(RunSettled);
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
     const later = (lease: Duration.Duration) =>
       Effect.map(
@@ -303,6 +307,31 @@ export const RunStoreLive = Layer.effect(
       return inserted(full, outcome === "created");
     });
 
+    const contained = Effect.catchAllCause((cause: Cause.Cause<unknown>) =>
+      Effect.logWarning("run settled failed", cause)
+    );
+
+    const settle = Effect.fn("RunStore.settle")(function* (
+      runId: string,
+      settled: readonly SettledOutcome[]
+    ) {
+      if (Option.isNone(runSettled) || Arr.isEmptyReadonlyArray(settled)) {
+        return;
+      }
+      const run = yield* one(eq(agentRun.id, runId));
+      if (Option.isNone(run)) {
+        return;
+      }
+      yield* Effect.forEach(
+        settled,
+        ({ outcome, seq }) =>
+          runSettled.value
+            .settled({ run: run.value, outcome, seq })
+            .pipe(contained, Effect.annotateLogs({ runId, seq, outcome })),
+        { discard: true }
+      );
+    });
+
     const append = Effect.fn("RunStore.append")(function* (
       row: Pick<RunRow, "id" | "organizationId">,
       events: readonly Appended[],
@@ -320,7 +349,7 @@ export const RunStoreLive = Layer.effect(
           event,
         }))
       );
-      return yield* Effect.promise(() =>
+      const committed = yield* Effect.promise(() =>
         db.transaction(async (tx) => {
           const [locked] = await tx
             .select({ lastSeq: agentRun.lastSeq, state: agentRun.state })
@@ -328,7 +357,7 @@ export const RunStoreLive = Layer.effect(
             .where(eq(agentRun.id, row.id))
             .for("update");
           if (locked === undefined) {
-            return [];
+            return { envelopes: [], settled: [] };
           }
           let state = stateOf(locked);
           const keys = candidates.flatMap(({ key }) =>
@@ -415,9 +444,14 @@ export const RunStoreLive = Layer.effect(
               })})`
             );
           }
-          return envelopes;
+          return {
+            envelopes,
+            settled: settledOutcomes(stateOf(locked), envelopes),
+          };
         })
       );
+      yield* settle(row.id, committed.settled).pipe(contained);
+      return committed.envelopes;
     });
 
     const events = (organizationId: string, runId: string, after: number) =>
