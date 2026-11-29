@@ -128,11 +128,7 @@ export function ThreadPane({
     </ComposerSlot>
   );
   return (
-    <SidePane
-      aria-label="Thread"
-      className="relative pb-3"
-      data-chat-dropzone=""
-    >
+    <SidePane aria-label="Thread" className="relative" data-chat-dropzone="">
       <ThreadPaneHeader
         conversation={conversation}
         loading={loading}
@@ -147,7 +143,7 @@ export function ThreadPane({
               subject="this thread"
             />
           </SidePane.Body>
-          {composer}
+          <div className="pb-3">{composer}</div>
         </>
       ) : (
         <RunSightContext value={sight}>
