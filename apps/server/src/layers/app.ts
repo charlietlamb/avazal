@@ -18,6 +18,7 @@ import { BrainLanesLive } from "./brain-lanes";
 import { FeaturesLive } from "./features";
 import { InfrastructureLive } from "./infrastructure";
 import { MailProviderLive } from "./mail";
+import { TriggerDescribeLive } from "./trigger-describe";
 
 const DomainLive = Layer.mergeAll(
   ServerConfigLive,
@@ -28,6 +29,7 @@ const DomainLive = Layer.mergeAll(
     Layer.provideMerge(AiLive),
     Layer.provideMerge(AgentAccessLive),
     Layer.provideMerge(AmbientLive),
+    Layer.provideMerge(TriggerDescribeLive),
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
     Layer.provideMerge(AutumnBillingLive.pipe(Layer.provide(AutumnConfigLive))),
