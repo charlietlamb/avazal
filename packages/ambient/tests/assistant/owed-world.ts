@@ -16,7 +16,7 @@ import { LabelStore } from "../../src/repositories/label-store";
 import { Owed } from "../../src/services/assistant/owed";
 import { label } from "../label-fixture";
 
-export const NOW = Date.UTC(2026, 10, 28, 12);
+export const NOW = Math.floor(Date.now() / 1000) * 1000;
 const DAY = 86_400_000;
 
 const x = (value: string) => ExternalId.make(value);
