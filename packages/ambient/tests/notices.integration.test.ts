@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { Connections } from "@avazal/agents/repositories/connections";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Rejected } from "@avazal/chat/domain/errors";
 import { SentNotices } from "@avazal/chat/ports/sent-notices";
@@ -225,8 +225,12 @@ const reported = (summary: string): RunEvent => ({
 
 const triggerOf = (owner: Member) =>
   Effect.gen(function* () {
-    const key = yield* Effect.flatMap(HarnessKeys, (keys) =>
-      keys.connect(owner, { key: "fake_secret_value_123", shared: true })
+    const key = yield* Effect.flatMap(Connections, (keys) =>
+      keys.connect(owner, {
+        _tag: "PasteKey",
+        key: "fake_secret_value_123",
+        shared: true,
+      })
     );
     return yield* Effect.flatMap(TriggerStore, (triggers) =>
       triggers.insert(owner, {
@@ -238,7 +242,7 @@ const triggerOf = (owner: Member) =>
             { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
           ],
         },
-        agent: { _tag: "Connected", credentialId: key.id, targetId: "demo" },
+        agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
         prompt: "Find the cause",
         routes: [],
       })
@@ -252,7 +256,8 @@ const runFor = (member: Member, triggerId?: TriggerId) =>
       id: yield* makeBrandedId(AgentRunId, "arun"),
       organizationId: member.organizationId,
       requesterUserId: member.userId,
-      credentialId: null,
+      connectionId: null,
+      access: "key" as const,
       harness: "fake" as const,
       title: "Fix invite links",
       target: null,

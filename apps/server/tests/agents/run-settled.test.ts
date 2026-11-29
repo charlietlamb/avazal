@@ -30,7 +30,8 @@ const run: RunRow = {
   id: "arun_settled",
   organizationId: "org_settled",
   requesterUserId: "user_settled",
-  credentialId: null,
+  connectionId: null,
+  access: "key",
   triggerId: null,
   harness: "fake",
   title: "Check the readme",
@@ -107,7 +108,7 @@ describe("RunSettledLive", () => {
     expect(failures[0]).toContain("boom");
   });
 
-  test("RS-06: every observer runs in order when none fail", async () => {
+  test("every observer runs in order when none fail", async () => {
     const calls: string[] = [];
     const record = (name: string) => Effect.sync(() => calls.push(name));
     await Effect.runPromise(
@@ -141,7 +142,7 @@ describe("RunSettledLive", () => {
     expect(Exit.isFailure(await Effect.runPromiseExit(routes))).toBe(true);
   });
 
-  test("RS-06: a middle observer that dies does not stop the last", async () => {
+  test("a middle observer that dies does not stop the last", async () => {
     const calls: string[] = [];
     await Effect.runPromise(
       settleWith(
@@ -154,11 +155,21 @@ describe("RunSettledLive", () => {
   });
 });
 
-const routedBy = (input: Settled) =>
+const routedBy = (input: Settled, failures = 0) =>
   Effect.gen(function* () {
     const jobs: AmbientJob[] = [];
+    let refusals = failures;
     const recording = Layer.succeed(AmbientQueue, {
-      enqueue: (batch) => Effect.sync(() => jobs.push(...batch)),
+      enqueue: (batch) =>
+        Effect.suspend(() => {
+          if (refusals > 0) {
+            refusals -= 1;
+            return Effect.fail(
+              new JobQueueError({ reason: "queue unavailable", cause: null })
+            );
+          }
+          return Effect.sync(() => jobs.push(...batch));
+        }),
     });
     yield* Effect.flatMap(RoutesOnSettled, (observer) =>
       observer.settled(input)
@@ -180,6 +191,13 @@ describe("RoutesOnSettledLive", () => {
         seq: 3,
       }),
     ]);
+  });
+
+  test("BD-064: a RouteRun whose enqueue fails once is still queued, not dropped at ERROR", async () => {
+    const jobs = await Effect.runPromise(
+      routedBy({ ...settled, run: triggered }, 1)
+    );
+    expect(jobs.map((job) => job._tag)).toEqual(["RouteRun"]);
   });
 
   test("a person's run queues nothing", async () => {

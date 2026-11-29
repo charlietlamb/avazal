@@ -3,7 +3,9 @@ import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
+import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { plural } from "@avazal/ui/lib/text/plural";
+import { cn } from "@avazal/ui/lib/utils";
 import { CaretLeftIcon } from "@phosphor-icons/react";
 import { replyStamp } from "@/chat/chat-time";
 import { memberSpeaker } from "@/chat/directory/chat-directory";
@@ -14,7 +16,14 @@ import { PANE_NOTE, PaneAction } from "@/components/tasks/pane/pane-section";
 import { CanvasCommentQuote } from "@/documents/canvas/comments/canvas-comment-quote";
 import { CanvasCommentThread } from "@/documents/canvas/comments/canvas-comment-thread";
 import { CanvasNewComment } from "@/documents/canvas/comments/canvas-new-comment";
-import type { CanvasComments } from "@/documents/canvas/comments/use-canvas-comments";
+import {
+  type CanvasComments,
+  type CanvasCommentsTarget,
+  useCanvasComments,
+} from "@/documents/canvas/comments/use-canvas-comments";
+import { inOverlay } from "@/keyboard/use-command-keys";
+import { usePaneBar } from "@/panes/frame/pane-header";
+import { usePaneId } from "@/panes/pane-context";
 
 const MAX_FACES = 3;
 const HEADER_BUTTON = "[&_svg]:size-3.5";
@@ -90,18 +99,33 @@ function ThreadList({ comments }: { readonly comments: CanvasComments }) {
 }
 
 export function CanvasCommentsPane({
-  comments,
+  target,
 }: {
-  readonly comments: CanvasComments;
+  readonly target: CanvasCommentsTarget;
 }) {
+  const comments = useCanvasComments(target);
+  const bar = usePaneBar({ compact: true, enabled: usePaneId() !== null });
   const { pane } = comments;
+  useKeymap(
+    {
+      escape: () => {
+        comments.close();
+        return true;
+      },
+    },
+    { ignore: (event) => event.defaultPrevented || inOverlay(event) }
+  );
   return (
     <SidePane
       aria-label="Canvas comments"
       className="border-transparent border-l bg-panel"
       data-canvas-comments-pane
     >
-      <SidePane.Header className="gap-1" size="pane">
+      <SidePane.Header
+        className={cn("gap-1", bar.className)}
+        data-pane-drag={bar.id ?? undefined}
+        size="pane"
+      >
         {pane?.view === "all" ? null : (
           <IconButton
             aria-label="All comments"
@@ -113,18 +137,23 @@ export function CanvasCommentsPane({
             <CaretLeftIcon />
           </IconButton>
         )}
-        <HeaderBar.Title className="min-w-0 flex-1 truncate">
+        <HeaderBar.Title
+          className="min-w-0 flex-1 truncate"
+          data-pane-title={bar.id === null ? undefined : ""}
+        >
           {TITLES[pane?.view ?? "all"]}
         </HeaderBar.Title>
-        <IconButton
-          aria-label="Close comments"
-          className={HEADER_BUTTON}
-          onClick={comments.close}
-          size="lg"
-          variant="toolbar"
-        >
-          <CloseIcon />
-        </IconButton>
+        {bar.trail ?? (
+          <IconButton
+            aria-label="Close comments"
+            className={HEADER_BUTTON}
+            onClick={comments.close}
+            size="lg"
+            variant="toolbar"
+          >
+            <CloseIcon />
+          </IconButton>
+        )}
       </SidePane.Header>
       {pane?.view === "thread" ? (
         <CanvasCommentThread

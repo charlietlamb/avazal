@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { Probability } from "@avazal/schema/ai/probability";
 import type { Classification } from "@avazal/schema/ambient/classification";
 import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
@@ -44,7 +44,7 @@ const makeTrigger = (
   routes: [{ _tag: "Thread", mode: "draft" }],
   agent: {
     _tag: "Connected",
-    credentialId: "acred_a" as AgentCredentialId,
+    connectionId: "acred_a" as AgentConnectionId,
     targetId: null,
   },
   prompt: "Find the cause",

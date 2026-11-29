@@ -52,6 +52,7 @@ export function useNewRun({
       const pick = agent.state.selected?.pick;
       if (
         pick === undefined ||
+        agent.state.notice?._tag === "Browser" ||
         runPrompt(value.prompt, thread.quote) === "" ||
         thread.loading
       ) {

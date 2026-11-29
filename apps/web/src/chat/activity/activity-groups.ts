@@ -9,7 +9,6 @@ export type ConversationGroupKind =
   | "channels"
   | "external"
   | "apps"
-  | "recent"
   | "muted";
 
 export type ActivityGroupKind = ConversationGroupKind | "threads";
@@ -37,7 +36,6 @@ export const ACTIVITY_GROUP_LABEL: Record<ActivityGroupKind, string> = {
   channels: "Channels",
   external: "External connections",
   apps: "Apps",
-  recent: "Recently read",
   muted: "Muted",
 };
 
@@ -48,11 +46,8 @@ const ORDER: readonly ActivityGroupKind[] = [
   "channels",
   "external",
   "apps",
-  "recent",
   "muted",
 ];
-
-const RECENT_LIMIT = 5;
 
 const isApp = (row: SidebarRow, members: Members) => {
   const id = row.conversation.dmMemberId;
@@ -116,46 +111,22 @@ export const conversationGroups = (
   });
 };
 
-const isQuiet = (groups: readonly ActivityGroup[]) =>
-  groups.every((group) => group.kind === "muted");
-
-// Caught up, the list keeps the last few read conversations to jump back to.
-const recentGroup = (
-  rows: readonly SidebarRow[],
-  members: Members
-): readonly ConversationGroup[] => {
-  const recent = rows
-    .filter(
-      (row) => isListed(row) && !row.muted && kindOf(row, members) !== "apps"
-    )
-    .toSorted(newestFirst)
-    .slice(0, RECENT_LIMIT);
-  return recent.length === 0 ? [] : [{ kind: "recent", rows: recent }];
-};
-
 /* One list in priority order: mentions, DMs, followed threads with new
    replies, channels, external connections, apps, then muted. */
 export const activityGroups = ({
   conversations,
-  members,
-  rows,
   tab,
   threads,
 }: {
   readonly conversations: readonly ConversationGroup[];
-  readonly members: Members;
-  readonly rows: readonly SidebarRow[];
   readonly tab: ShownActivityTab;
   readonly threads: readonly ThreadRowModel[];
-}): readonly ActivityGroup[] => {
-  const listed: readonly ActivityGroup[] =
-    tab === "dms" || threads.length === 0
-      ? conversations
-      : [...conversations, { kind: "threads", threads }];
-  const recent =
-    tab === "unread" && isQuiet(listed) ? recentGroup(rows, members) : [];
-  return [...listed, ...recent].toSorted(byOrder);
-};
+}): readonly ActivityGroup[] =>
+  tab === "dms" || threads.length === 0
+    ? conversations
+    : [...conversations, { kind: "threads" as const, threads }].toSorted(
+        byOrder
+      );
 
 export const groupItems = (group: ActivityGroup): readonly ActivityItem[] =>
   group.kind === "threads"

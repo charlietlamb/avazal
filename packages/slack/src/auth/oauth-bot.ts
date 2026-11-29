@@ -5,6 +5,7 @@ import {
   type CodeExchange,
   exchange,
   postOAuth,
+  postOAuthResponse,
   SlackOAuthError,
 } from "./oauth";
 
@@ -22,6 +23,21 @@ export const BotIdentity = Schema.Struct({
   teamId: Schema.String,
   installerId: Schema.String,
 });
+const scopesOf = (header: string | undefined) =>
+  (header ?? "")
+    .split(",")
+    .map((scope) => scope.trim())
+    .filter((scope) => scope !== "");
+
+export const inspectBot = (apiUrl: string, token: string) =>
+  Effect.map(
+    postOAuthResponse(`${apiUrl}/auth.test`, {}, AuthTest, token),
+    ({ result, headers }) => ({
+      botUserId: result.user_id,
+      scopes: scopesOf(headers["x-oauth-scopes"]),
+    })
+  ).pipe(Effect.withSpan("SlackOAuth.inspectBot"));
+
 export const exchangeBotCode = (input: CodeExchange) =>
   exchange(input, BotAccess);
 export const identifyBot = (

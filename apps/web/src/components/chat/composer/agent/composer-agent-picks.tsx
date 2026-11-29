@@ -1,5 +1,7 @@
+import { Badge } from "@avazal/ui/components/badge/badge";
 import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
+import { accessTone } from "@/agents/agent-labels";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { AGENT_CHIP_BUTTON } from "@/components/chat/composer/agent/agent-chip";
 import type { ComposerAgentValue } from "@/components/chat/composer/agent/composer-agent-context";
@@ -19,12 +21,13 @@ export function ComposerAgentPicks({
     return null;
   }
   const picking = menu === "agents" || menu === "targets";
+  const offline = accessTone(selected.access) === "neutral";
   return (
     <span className="flex min-w-0 items-center" data-agent-picks="" ref={picks}>
       <button
         aria-expanded={picking}
         aria-haspopup="listbox"
-        aria-label={`Agent: ${selected.name}`}
+        aria-label={`Agent: ${selected.name}${offline ? ", offline" : ""}`}
         className={cn(AGENT_CHIP_BUTTON, "shrink-0 font-medium text-ink")}
         onClick={picking ? agent.actions.close : agent.actions.open}
         onMouseDown={keepFocus}
@@ -32,6 +35,7 @@ export function ComposerAgentPicks({
       >
         <AgentMark harness={selected.harness} />
         {selected.name}
+        {offline ? <Badge.Dot data-offline="" tone="neutral" /> : null}
         <CaretDownIcon className="text-icon" strokeWidth="1.6" />
       </button>
       <ComposerProjectChip agent={agent} />

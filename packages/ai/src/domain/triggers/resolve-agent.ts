@@ -1,5 +1,5 @@
+import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
 import type { Clarify } from "@avazal/schema/ambient/triggers/describe";
 import type { TriggerAgent } from "@avazal/schema/ambient/triggers/trigger";
 import { Array as Arr, Either, Option } from "effect";
@@ -7,24 +7,27 @@ import { clarify, normalise } from "./pick-named";
 
 const AVAZAL = "avazal";
 
-const harnessName = (key: CredentialView) => HARNESS_INFO[key.harness].name;
+const harnessName = (key: Connection) => HARNESS_INFO[key.harness].name;
 
-const choiceOf = (key: CredentialView) => `${harnessName(key)} ${key.hint}`;
+const hintOf = ({ access, label }: Connection) =>
+  access._tag === "Key" ? access.hint : label;
 
-const matches = (word: string) => (key: CredentialView) =>
+const choiceOf = (key: Connection) => `${harnessName(key)} ${hintOf(key)}`;
+
+const matches = (word: string) => (key: Connection) =>
   [harnessName(key), key.harness, key.label, choiceOf(key)].some((alias) =>
     normalise(alias).includes(word)
   );
 
-const connected = ({ id, targets }: CredentialView): TriggerAgent => ({
+const connected = ({ id, targets }: Connection): TriggerAgent => ({
   _tag: "Connected",
-  credentialId: id,
+  connectionId: id,
   targetId: targets.length === 1 ? (targets[0]?.id ?? null) : null,
 });
 
 export const resolveAgent = (
   word: string | undefined,
-  keys: readonly CredentialView[]
+  keys: readonly Connection[]
 ): Either.Either<TriggerAgent, Clarify> => {
   const wanted = word === undefined ? AVAZAL : normalise(word);
   if (wanted === AVAZAL) {
@@ -48,18 +51,18 @@ export const resolveAgent = (
       );
 };
 
-const wordOf = (key: CredentialView, keys: readonly CredentialView[]) =>
+const wordOf = (key: Connection, keys: readonly Connection[]) =>
   keys.filter(({ harness }) => harness === key.harness).length > 1
     ? choiceOf(key)
     : harnessName(key);
 
 export const agentWord = (
   agent: TriggerAgent,
-  keys: readonly CredentialView[]
+  keys: readonly Connection[]
 ): string | undefined =>
   agent._tag === "Avazal"
     ? undefined
     : Option.match(
-        Arr.findFirst(keys, ({ id }) => id === agent.credentialId),
+        Arr.findFirst(keys, ({ id }) => id === agent.connectionId),
         { onNone: () => "agent", onSome: (key) => wordOf(key, keys) }
       );

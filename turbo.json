@@ -44,8 +44,18 @@
       "dependsOn": ["transit"],
       "cache": false
     },
+    "//#test:scripts": {
+      "inputs": [
+        "scripts/**",
+        ".github/workflows/deploy-server.yml",
+        "apps/*/package.json",
+        "packages/*/package.json"
+      ],
+      "outputs": []
+    },
     "typecheck": {
-      "dependsOn": ["^typecheck"],
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json"],
       "outputs": []
     },
     "//#typecheck:scripts": {
@@ -53,7 +63,8 @@
       "outputs": []
     },
     "@avazal/web#typecheck": {
-      "dependsOn": ["^typecheck"],
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json"],
       "outputs": ["src/routeTree.gen.ts"]
     }
   }

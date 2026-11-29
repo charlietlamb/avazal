@@ -4,6 +4,8 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import { externalOrg, orgsById } from "@/chat/channels/channel-admin";
 import { usePendingMessages } from "@/chat/composer/outbox/use-pending-messages";
+import { useOutboxEntries } from "@/chat/composer/sending/chat-write";
+import { withPendingThreads } from "@/chat/composer/sending/thread-summary";
 import { conversationTitle } from "@/chat/directory/chat-directory";
 import { isOwnMessage } from "@/chat/messages/own-message";
 import { streamItems, withoutOpenDay } from "@/chat/messages/stream-items";
@@ -62,6 +64,7 @@ export function ConversationStream({
       : externalOrg(members.get(conversation.dmMemberId), orgsById(orgs));
   const title = conversationTitle(conversation, members);
   const pending = usePendingMessages(conversation.id, null, content.messages);
+  const outbox = useOutboxEntries();
   useTypingClearsOnMessage(conversation.id, null, content.messages);
   useLinkedMessageTarget(conversation, content);
   const messageActions = useMessageActions();
@@ -76,7 +79,7 @@ export function ConversationStream({
     }
   };
   const footer = (
-    <ComposerSlot className="px-4 pt-2" conversation={conversation}>
+    <ComposerSlot className="px-4" conversation={conversation}>
       <ChannelComposer
         autoFocus={autoFocus}
         conversation={conversation}
@@ -122,7 +125,11 @@ export function ConversationStream({
       }
       items={withoutOpenDay(
         streamItems(
-          [...content.messages, ...pending.messages],
+          withPendingThreads(
+            [...content.messages, ...pending.messages],
+            outbox,
+            me
+          ),
           content.readCursor,
           me,
           now

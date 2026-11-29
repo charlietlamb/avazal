@@ -1,5 +1,5 @@
 import { RunSettled } from "@avazal/agents/ports/run-settled";
-import { HarnessKeysLive } from "@avazal/agents/repositories/harness-keys";
+import { ConnectionsLive } from "@avazal/agents/repositories/connections";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
@@ -208,7 +208,7 @@ export const EffectsTestLive = Layer.mergeAll(
       ChatStoreLive,
       ChatAccountsLive,
       ChatPreferencesStoreLive,
-      HarnessKeysLive.pipe(
+      ConnectionsLive.pipe(
         Layer.provide(HarnessesLive),
         Layer.provide(FetchHttpClient.layer)
       ),

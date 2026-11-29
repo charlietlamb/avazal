@@ -217,6 +217,7 @@ export const teammate = async (browser: Browser, label: string) => {
   await stackQuery(`UPDATE "user" SET email_verified = true WHERE email = $1`, [
     email,
   ]);
+  await page.request.get("/api/auth/get-session?disableCookieCache=true");
   const accepted = await page.request.post(
     "/api/auth/organization/accept-invitation",
     { headers: originHeader(), data: { invitationId: id } }

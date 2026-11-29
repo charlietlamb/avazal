@@ -2,8 +2,8 @@ import type { Opened } from "@avazal/crypto/sealing/sealed-tables";
 import {
   type chatConversation,
   chatFile,
-  type chatMember,
-  type chatMessage,
+  chatMember,
+  chatMessage,
   type chatWorkspace,
 } from "@avazal/db/schema";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@avazal/schema/chat/chat";
 import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import { ChatFile, MessageFields } from "@avazal/schema/chat/messages/message";
+import { getTableColumns } from "drizzle-orm";
 import { Schema } from "effect";
 import { CAPABILITIES } from "../../domain/capabilities";
 import type {
@@ -25,7 +26,33 @@ import type {
 } from "../sealing/sealed-tables";
 
 export type ConversationRow = typeof chatConversation.$inferSelect;
-type MemberRow = typeof chatMember.$inferSelect;
+const { searchTerms: _searchTerms, ...messageColumns } =
+  getTableColumns(chatMessage);
+
+export { messageColumns };
+export const memberColumns = {
+  workspaceId: chatMember.workspaceId,
+  externalId: chatMember.externalId,
+  orgExternalId: chatMember.orgExternalId,
+  kind: chatMember.kind,
+  name: chatMember.name,
+  displayName: chatMember.displayName,
+  title: chatMember.title,
+  email: chatMember.email,
+  avatarUrl: chatMember.avatarUrl,
+  avatarImages: chatMember.avatarImages,
+  pronouns: chatMember.pronouns,
+  fields: chatMember.fields,
+  timeZone: chatMember.timeZone,
+  status: chatMember.status,
+  isDeleted: chatMember.isDeleted,
+  isGuest: chatMember.isGuest,
+  isAdmin: chatMember.isAdmin,
+};
+type MemberRow = Pick<
+  typeof chatMember.$inferSelect,
+  keyof typeof memberColumns
+>;
 export type MessageRow = Omit<typeof chatMessage.$inferSelect, "searchTerms">;
 type FileRow = typeof chatFile.$inferSelect;
 export type WorkspaceRow = typeof chatWorkspace.$inferSelect;

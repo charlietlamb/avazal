@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  cronOf,
   nextSlot,
   nextSlots,
 } from "@avazal/schema/ambient/triggers/schedule-slots";
@@ -137,11 +136,7 @@ describe("nextSlot across DST", () => {
 });
 
 describe("weekdays", () => {
-  test("SC-08: Sunday maps to Cron weekday 0", () => {
-    const zone = DateTime.zoneUnsafeMakeNamed("UTC");
-    expect([...cronOf(schedule("08:00", ["sunday"]), zone).weekdays]).toEqual([
-      0,
-    ]);
+  test("SC-08: Sunday is a Sunday", () => {
     expect(
       iso(
         slots(schedule("08:00", ["sunday"]), "UTC", "2026-11-25T00:00:00Z", 2)

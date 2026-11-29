@@ -5,7 +5,7 @@ import {
   type RosterMember,
   type Rosters,
 } from "@avazal/chat/domain/rosters";
-import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type {
   ReportRoute,
   Trigger,
@@ -163,7 +163,7 @@ describe("canSee table", () => {
 
 const CONNECTED: TriggerAgent = {
   _tag: "Connected",
-  credentialId: Schema.decodeSync(AgentCredentialId)("acred_prop"),
+  connectionId: Schema.decodeSync(AgentConnectionId)("acred_prop"),
   targetId: null,
 };
 

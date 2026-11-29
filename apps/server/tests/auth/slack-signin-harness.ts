@@ -82,5 +82,5 @@ export const signedInWithSlack = (
         })
         .where(eq(account.userId, id))
     );
-    return { id, call: yield* apiClient(browser) };
+    return { id, browser, call: yield* apiClient(browser) };
   });

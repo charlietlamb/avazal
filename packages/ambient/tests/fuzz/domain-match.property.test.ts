@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { Probability } from "@avazal/schema/ai/probability";
 import {
   AMBIENT_POLICY_VERSION,
@@ -149,7 +149,7 @@ const triggerOf = (
   routes: [{ _tag: "Thread", mode: "draft" }],
   agent: {
     _tag: "Connected",
-    credentialId: "acred_a" as AgentCredentialId,
+    connectionId: "acred_a" as AgentConnectionId,
     targetId: null,
   },
   prompt: "Look",
@@ -626,7 +626,7 @@ describe("fuzz: about topics fed to the labeller", () => {
     }
   );
 
-  test.failing("fuzz: aboutTopics never hands the labeller an empty topic", () => {
+  test("fuzz: aboutTopics never hands the labeller an empty topic", () => {
     assertProperty(
       FastCheck.property(
         FastCheck.array(
@@ -640,7 +640,7 @@ describe("fuzz: about topics fed to the labeller", () => {
     );
   });
 
-  test.failing("fuzz: a rule whose about text is blank is refused when drafted", () => {
+  test("fuzz: a rule whose about text is blank is refused when drafted", () => {
     const blank = (text: string) => ({
       name: "Blank about",
       scope: "personal",

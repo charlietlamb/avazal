@@ -27,7 +27,7 @@ const draft = (scope: string, where: string) => ({
   name: "  Bugs  ",
   scope,
   when: message(where),
-  agent: { _tag: "Connected", credentialId: "acred_a", targetId: null },
+  agent: { _tag: "Connected", connectionId: "acred_a", targetId: null },
   prompt: "Find the cause",
 });
 

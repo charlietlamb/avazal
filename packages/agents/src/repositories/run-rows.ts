@@ -1,4 +1,5 @@
-import type { agentRun } from "@avazal/db/schema";
+import { agentRun, agentRunEvent } from "@avazal/db/schema";
+import { RunAccess } from "@avazal/schema/agents/connections/access";
 import {
   nextRunState,
   type RunEvent,
@@ -6,7 +7,7 @@ import {
 } from "@avazal/schema/agents/runs/events";
 import { HarnessId, Target } from "@avazal/schema/agents/runs/harness";
 import type {
-  AgentCredentialId,
+  AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
 import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
@@ -22,19 +23,56 @@ export type RunRow = Omit<
   readonly source: RunSource;
 };
 
+export const viewColumns = {
+  id: agentRun.id,
+  organizationId: agentRun.organizationId,
+  requesterUserId: agentRun.requesterUserId,
+  connectionId: agentRun.connectionId,
+  access: agentRun.access,
+  triggerId: agentRun.triggerId,
+  harness: agentRun.harness,
+  title: agentRun.title,
+  target: agentRun.target,
+  state: agentRun.state,
+  externalUrl: agentRun.externalUrl,
+  source: agentRun.source,
+  bound: agentRun.bound,
+  reply: agentRun.reply,
+  lastSeq: agentRun.lastSeq,
+  createdAt: agentRun.createdAt,
+  updatedAt: agentRun.updatedAt,
+};
+
+export const eventColumns = {
+  id: agentRunEvent.id,
+  organizationId: agentRunEvent.organizationId,
+  runId: agentRunEvent.runId,
+  seq: agentRunEvent.seq,
+  at: agentRunEvent.at,
+  event: agentRunEvent.event,
+};
+
+export type RunViewRow = Pick<RunRow, keyof typeof viewColumns>;
+
 const decodeHarness = Schema.decodeUnknownSync(HarnessId);
+const decodeAccess = Schema.decodeUnknownSync(RunAccess);
 const decodeState = Schema.decodeUnknownSync(RunState);
 const decodeTarget = Schema.decodeUnknownOption(Target);
 const decodeReply = Schema.decodeUnknownOption(ThreadReply);
 
-export const harnessOf = (row: RunRow) => decodeHarness(row.harness);
+export const harnessOf = (row: Pick<RunRow, "harness">) =>
+  decodeHarness(row.harness);
+
+export const accessOf = (row: Pick<RunRow, "access">) =>
+  decodeAccess(row.access);
 
 export const stateOf = (row: Pick<RunRow, "state">) => decodeState(row.state);
 
-export const viewOf = (row: RunRow): RunView => ({
+export const viewOf = (row: RunViewRow): RunView => ({
   id: row.id as AgentRunId,
   harness: harnessOf(row),
-  credentialId: row.credentialId as AgentCredentialId | null,
+  connectionId: row.connectionId as AgentConnectionId | null,
+  access: accessOf(row),
   title: row.title,
   target: Option.getOrNull(decodeTarget(row.target)),
   state: stateOf(row),

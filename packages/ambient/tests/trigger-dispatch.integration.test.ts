@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 import { RunReplies } from "@avazal/agents/ports/run-replies";
 import {
-  HarnessKeys,
-  HarnessKeysLive,
-} from "@avazal/agents/repositories/harness-keys";
+  Connections,
+  ConnectionsLive,
+} from "@avazal/agents/repositories/connections";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunControlLive } from "@avazal/agents/services/run-control";
@@ -14,7 +14,7 @@ import { ChatReads } from "@avazal/chat/repositories/chat-reads";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import {
-  agentCredential,
+  agentConnection,
   agentRun,
   ambientReceipt,
   chatAccount,
@@ -27,7 +27,7 @@ import {
   trigger,
 } from "@avazal/db/schema";
 import type {
-  AgentCredentialId,
+  AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
 import { AmbientEffect } from "@avazal/schema/ambient/effects";
@@ -179,9 +179,9 @@ const FakeBilling = Layer.succeed(
 );
 
 const CountedKeys = Layer.effect(
-  HarnessKeys,
-  Effect.map(HarnessKeys, (keys) =>
-    HarnessKeys.of({
+  Connections,
+  Effect.map(Connections, (keys) =>
+    Connections.of({
       ...keys,
       list: (owner) =>
         Effect.suspend(() => {
@@ -190,7 +190,7 @@ const CountedKeys = Layer.effect(
         }),
     })
   )
-).pipe(Layer.provide(HarnessKeysLive));
+).pipe(Layer.provide(ConnectionsLive));
 
 const decodeEffect = Schema.decodeUnknownSync(AmbientEffect);
 
@@ -341,8 +341,12 @@ const setup = (
     if (chat === "chat") {
       yield* seedChatAccount(admin);
     }
-    const key = yield* Effect.flatMap(HarnessKeys, (keys) =>
-      keys.connect(admin, { key: "fake_secret_value_123", shared: true })
+    const key = yield* Effect.flatMap(Connections, (keys) =>
+      keys.connect(admin, {
+        _tag: "PasteKey",
+        key: "fake_secret_value_123",
+        shared: true,
+      })
     );
     const created = yield* Effect.flatMap(Triggers, (triggers) =>
       triggers.create(admin, bugDraft(key.id, scope))
@@ -351,7 +355,7 @@ const setup = (
   });
 
 const bugDraft = (
-  key: AgentCredentialId,
+  key: AgentConnectionId,
   scope: TriggerScope = "team"
 ): TriggerDraft => ({
   name: "Support bugs",
@@ -360,7 +364,7 @@ const bugDraft = (
     _tag: "Message",
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
   },
-  agent: { _tag: "Connected", credentialId: key, targetId: "demo" },
+  agent: { _tag: "Connected", connectionId: key, targetId: "demo" },
   prompt: "Find the cause and open a draft PR.",
 });
 
@@ -419,8 +423,8 @@ const pausedOf = (target: Trigger) =>
       : Effect.succeed(paused)
   );
 
-const breakKey = (id: AgentCredentialId) =>
-  Effect.flatMap(HarnessKeys, (keys) => keys.mark(id, "broken"));
+const breakKey = (id: AgentConnectionId) =>
+  Effect.flatMap(Connections, (keys) => keys.mark(id, "broken"));
 
 const exec = (run: (db: typeof Database.Service) => Promise<unknown>) =>
   Effect.flatMap(Database, (db) => Effect.promise(() => run(db)));
@@ -447,8 +451,12 @@ const scheduled = (slug: string) =>
   Effect.gen(function* () {
     const admin = yield* seedOrganization(slug);
     yield* seedChatAccount(admin);
-    const key = yield* Effect.flatMap(HarnessKeys, (keys) =>
-      keys.connect(admin, { key: "fake_secret_value_123", shared: true })
+    const key = yield* Effect.flatMap(Connections, (keys) =>
+      keys.connect(admin, {
+        _tag: "PasteKey",
+        key: "fake_secret_value_123",
+        shared: true,
+      })
     );
     const created = yield* Effect.flatMap(Triggers, (triggers) =>
       triggers.create(admin, {
@@ -460,7 +468,7 @@ const scheduled = (slug: string) =>
           at: "09:00",
           reads: [],
         },
-        agent: { _tag: "Connected", credentialId: key.id, targetId: "demo" },
+        agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
         prompt: "Summarise what I missed.",
         routes: [],
       })
@@ -529,8 +537,12 @@ const routed = (slug: string) =>
   Effect.gen(function* () {
     const admin = yield* seedOrganization(slug);
     yield* seedChatAccount(admin);
-    const key = yield* Effect.flatMap(HarnessKeys, (keys) =>
-      keys.connect(admin, { key: "fake_secret_value_123", shared: true })
+    const key = yield* Effect.flatMap(Connections, (keys) =>
+      keys.connect(admin, {
+        _tag: "PasteKey",
+        key: "fake_secret_value_123",
+        shared: true,
+      })
     );
     const places = {
       support: ConversationId.make(`chcv_${slug}_support`),
@@ -556,7 +568,7 @@ const routed = (slug: string) =>
 
 const routedTrigger = (
   admin: Member,
-  key: AgentCredentialId,
+  key: AgentConnectionId,
   routes: Trigger["routes"]
 ) =>
   Effect.flatMap(Triggers, (triggers) =>
@@ -567,7 +579,7 @@ const routedTrigger = (
         _tag: "Message",
         conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
       },
-      agent: { _tag: "Connected", credentialId: key, targetId: "demo" },
+      agent: { _tag: "Connected", connectionId: key, targetId: "demo" },
       prompt: "Find the cause and open a draft PR.",
       routes,
     })
@@ -810,7 +822,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         yield* match(target, post("dsp-key-2"));
         expect((yield* pauseOf(target))?.since).toEqual(first.since);
         expect(yield* runsOf(target)).toEqual([]);
-        yield* Effect.flatMap(HarnessKeys, (keys) => keys.mark(key, "ok"));
+        yield* Effect.flatMap(Connections, (keys) => keys.mark(key, "ok"));
         yield* Effect.flatMap(Triggers, (triggers) =>
           triggers.toggle(admin, target.id, true)
         );
@@ -863,7 +875,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
                 },
                 agent: {
                   _tag: "Connected",
-                  credentialId: key,
+                  connectionId: key,
                   targetId: "demo",
                 },
                 prompt: "Look into it.",
@@ -907,19 +919,23 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
     () =>
       Effect.gen(function* () {
         const { admin, trigger: queued } = yield* setup("dsp-edited");
-        const fresh = yield* Effect.flatMap(HarnessKeys, (keys) =>
-          keys.connect(admin, { key: "fake_secret_value_456", shared: true })
+        const fresh = yield* Effect.flatMap(Connections, (keys) =>
+          keys.connect(admin, {
+            _tag: "PasteKey",
+            key: "fake_secret_value_456",
+            shared: true,
+          })
         );
         yield* Effect.flatMap(Triggers, (triggers) =>
           triggers.reconnect(admin, queued.id, {
-            credentialId: fresh.id,
+            connectionId: fresh.id,
             targetId: "demo",
           })
         );
         yield* match(queued, post("dsp-edited-1"));
         const [run, ...rest] = yield* runsOf(queued);
         expect(rest).toEqual([]);
-        expect(run?.credentialId).toBe(fresh.id);
+        expect(run?.connectionId).toBe(fresh.id);
       })
   );
 
@@ -941,9 +957,9 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
       const { key, trigger: target } = yield* setup("dsp-unshared");
       yield* exec((db) =>
         db
-          .update(agentCredential)
+          .update(agentConnection)
           .set({ shared: false })
-          .where(eq(agentCredential.id, key))
+          .where(eq(agentConnection.id, key))
       );
       yield* match(target, post("dsp-unshared-1"));
       expect((yield* pauseOf(target))?.reason).toBe("key_broken");
@@ -975,25 +991,27 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
     () =>
       Effect.gen(function* () {
         const { admin, key, trigger: target } = yield* setup("dsp-reconnect");
-        const keys = yield* HarnessKeys;
+        const keys = yield* Connections;
         const triggers = yield* Triggers;
         yield* breakKey(key);
         yield* match(target, post("dsp-reconnect-1"));
         expect((yield* pauseOf(target))?.reason).toBe("key_broken");
 
         const unshared = yield* keys.connect(admin, {
+          _tag: "PasteKey",
           key: "fake_secret_value_456",
           shared: false,
         });
         const refused = yield* Effect.flip(
           triggers.reconnect(admin, target.id, {
-            credentialId: unshared.id,
+            connectionId: unshared.id,
             targetId: "demo",
           })
         );
         expect(refused._tag).toBe("SharedKeyRequired");
 
         const fresh = yield* keys.connect(admin, {
+          _tag: "PasteKey",
           key: "fake_secret_value_789",
           shared: true,
         });
@@ -1003,7 +1021,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         );
         const forbidden = yield* Effect.flip(
           triggers.reconnect(outsider, target.id, {
-            credentialId: fresh.id,
+            connectionId: fresh.id,
             targetId: "demo",
           })
         );
@@ -1011,11 +1029,11 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         expect((yield* pauseOf(target))?.reason).toBe("key_broken");
 
         const moved = yield* triggers.reconnect(admin, target.id, {
-          credentialId: fresh.id,
+          connectionId: fresh.id,
           targetId: "demo",
         });
         expect(moved.paused).toBeNull();
-        expect(pickOf(moved.agent)?.credentialId).toBe(fresh.id);
+        expect(pickOf(moved.agent)?.connectionId).toBe(fresh.id);
         yield* match(moved, post("dsp-reconnect-2"));
         expect(yield* runsOf(target)).toHaveLength(1);
       })
@@ -1089,8 +1107,12 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         admin.organizationId,
         "dsp-personal-b"
       );
-      const key = yield* Effect.flatMap(HarnessKeys, (keys) =>
-        keys.connect(person, { key: "fake_secret_value_123", shared: false })
+      const key = yield* Effect.flatMap(Connections, (keys) =>
+        keys.connect(person, {
+          _tag: "PasteKey",
+          key: "fake_secret_value_123",
+          shared: false,
+        })
       );
       const created = yield* Effect.flatMap(Triggers, (triggers) =>
         triggers.create(person, {
@@ -1104,7 +1126,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
           },
           agent: {
             _tag: "Connected",
-            credentialId: key.id,
+            connectionId: key.id,
             targetId: "demo",
           },
           prompt: "Look into it.",
@@ -1270,7 +1292,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
             name: target.name,
             scope: target.scope,
             when: target.when,
-            agent: { _tag: "Connected", credentialId: key, targetId: "demo" },
+            agent: { _tag: "Connected", connectionId: key, targetId: "demo" },
             prompt: target.prompt,
             routes: [
               { _tag: "Channel", conversationId: places.eng, mode: "post" },
@@ -1345,7 +1367,7 @@ const tagOf = <A>(result: Either.Either<A, { readonly _tag: string }>) =>
 
 interface Arranged {
   readonly admin: Member;
-  readonly key: AgentCredentialId;
+  readonly key: AgentConnectionId;
   readonly slug: string;
   readonly trigger: Trigger;
 }
@@ -1504,7 +1526,7 @@ it.live(DispatchTestLive)("trigger run now", (it) => {
     readonly call: (
       caller: Member,
       target: Trigger,
-      key: AgentCredentialId
+      key: AgentConnectionId
     ) => Effect.Effect<
       unknown,
       { readonly _tag: string },

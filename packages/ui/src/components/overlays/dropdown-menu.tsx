@@ -1,5 +1,6 @@
 import { Kbd } from "@avazal/ui/components/kbd";
 import {
+  BESIDE_MENU_OFFSET,
   MENU_CARET,
   MENU_ITEM,
   MENU_LABEL,
@@ -231,7 +232,7 @@ export function DropdownMenuSubContent({
       alignOffset={-4}
       className={cn("min-w-48", className)}
       side="right"
-      sideOffset={9}
+      sideOffset={BESIDE_MENU_OFFSET}
       {...props}
     />
   );
