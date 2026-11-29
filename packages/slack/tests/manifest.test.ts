@@ -5,9 +5,13 @@ import {
   CONNECT_BOT_SCOPES,
   MESSAGE_SHORTCUT,
   OPTIONAL_USER_SCOPES,
+  SLACK_CONNECT_PROVIDER_ID,
+  SLACK_SIGNIN_PROVIDER_ID,
+  SLACK_SIGNIN_SCOPES,
   UNFURL_DOMAIN,
   USER_SCOPES,
 } from "../src/auth/scopes";
+import { SLACK_PROVIDER_ID } from "../src/transport/wire";
 
 const Manifest = Schema.Struct({
   features: Schema.Struct({
@@ -21,6 +25,7 @@ const Manifest = Schema.Struct({
     unfurl_domains: Schema.Array(Schema.String),
   }),
   oauth_config: Schema.Struct({
+    redirect_urls: Schema.Array(Schema.String),
     scopes: Schema.Struct({
       user: Schema.Array(Schema.String),
       user_optional: Schema.Array(Schema.String),
@@ -56,10 +61,24 @@ const manifests = await Promise.all([
 test("each manifest grants exactly the scopes we request", () => {
   for (const manifest of manifests) {
     expect(manifest.oauth_config.scopes.user.toSorted()).toEqual(
-      USER_SCOPES.toSorted()
+      [...USER_SCOPES, ...SLACK_SIGNIN_SCOPES].toSorted()
     );
     expect(manifest.oauth_config.scopes.user_optional.toSorted()).toEqual(
       [...OPTIONAL_USER_SCOPES].toSorted()
+    );
+  }
+});
+
+test("each manifest lists every OAuth callback, including Slack sign-in", () => {
+  for (const manifest of manifests) {
+    expect(
+      manifest.oauth_config.redirect_urls.map((url) => new URL(url).pathname)
+    ).toEqual(
+      [
+        SLACK_PROVIDER_ID,
+        SLACK_CONNECT_PROVIDER_ID,
+        SLACK_SIGNIN_PROVIDER_ID,
+      ].map((id) => `/api/auth/oauth2/callback/${id}`)
     );
   }
 });

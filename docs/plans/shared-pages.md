@@ -44,7 +44,7 @@ A new Better Auth `genericOAuth` provider, `slack-signin`, sits next to `slackPr
 | Scopes | `openid`, `email`, `profile` |
 | Sign-up | Allowed. `slackProvider` stays a connection with `disableSignUp: true`. |
 | Claims used | `https://slack.com/team_id`, `https://slack.com/user_id`, `email`, `name`, `picture` |
-| Account linking | A verified email that matches an existing Google or GitHub user links to that account |
+| Account linking | Slack sign-in never auto-links by email; linking is explicit from a signed-in session. Slack workspace admins and SCIM set member emails, so a Slack-verified email is not proof of ownership. |
 | Return | `callbackURL` carries the `/o/...` path, so people land on the page they clicked |
 
 Session lifetime is set explicitly to 30 days, refreshed daily (`expiresIn`, `updateAge`). Better Auth's defaults are used today. Once someone has signed in, links open instantly.

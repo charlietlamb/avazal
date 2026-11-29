@@ -49,7 +49,6 @@ import { ReceiptStoreLive } from "../../src/repositories/receipt-store";
 import { TriggerStoreLive } from "../../src/repositories/trigger-store";
 import { AmbientEffectsLive } from "../../src/services/ambient-effects";
 import { BrainLinksLive } from "../../src/services/brain-links";
-import { PauseNoticesLive } from "../../src/services/dispatch/trigger-pauses";
 import { NoticeDeliveryLive } from "../../src/services/notices/deliver-notice";
 import { NoticeBlocks } from "../../src/services/notices/notice-blocks";
 import { NoticeViewsLive } from "../../src/services/notices/notice-views";
@@ -59,6 +58,7 @@ import {
   RunNoticesLive,
 } from "../../src/services/notices/run-notices";
 import { SentNoticesLive } from "../../src/services/sent-notices";
+import { TriggerNoticesLive } from "../../src/services/trigger-notices";
 
 export const x = (value: string) => ExternalId.make(value);
 const CHANNEL = x("C0EFFECTS");
@@ -177,7 +177,7 @@ export const EffectsTestLive = Layer.mergeAll(
   AmbientEffectsLive,
   SentNoticesLive,
   NoticeDeliveryLive,
-  PauseNoticesLive
+  TriggerNoticesLive
 ).pipe(
   Layer.provideMerge(NoticeViewsLive),
   Layer.provideMerge(BrainLinksLive),

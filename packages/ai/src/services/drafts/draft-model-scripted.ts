@@ -8,6 +8,7 @@ import {
   DraftModel,
   type DraftModelError,
   DraftModelFailed,
+  type ModelTask,
 } from "./draft-model";
 
 const SCRIPTED_DRAFT_MODEL = "draft-scripted";
@@ -29,6 +30,17 @@ const NO_MEETING: ScriptedOutput = {
   _tag: "Unavailable",
   reason: "no meeting scripted",
 };
+
+const NO_OBJECT: ScriptedOutput = {
+  _tag: "Unavailable",
+  reason: "no object scripted",
+};
+
+export interface ScriptedObjectRequest {
+  readonly name: string;
+  readonly prompt: DraftPrompt;
+  readonly task: ModelTask;
+}
 
 const decodeOutput = <A>(
   output: ScriptedOutput,
@@ -72,6 +84,8 @@ export const makeDraftModelScripted = (
   const meetingPrompts: DraftPrompt[] = [];
   const acceptances: ScriptedOutput[] = [];
   const acceptancePrompts: DraftPrompt[] = [];
+  const objects: ScriptedOutput[] = [];
+  const objectRequests: ScriptedObjectRequest[] = [];
 
   const layer = Layer.succeed(
     DraftModel,
@@ -94,6 +108,18 @@ export const makeDraftModelScripted = (
           prompts.push(prompt);
           return answer(queued.shift() ?? fallback(prompt), prompt);
         }).pipe(Effect.withSpan("DraftModel.generate")),
+      object: (request) =>
+        Effect.suspend(() => {
+          objectRequests.push({
+            name: request.name,
+            prompt: request.prompt,
+            task: request.task,
+          });
+          return decodeOutput(
+            objects.shift() ?? NO_OBJECT,
+            Schema.decodeUnknown(request.schema)
+          );
+        }).pipe(Effect.withSpan("DraftModel.object")),
     })
   );
 
@@ -108,7 +134,11 @@ export const makeDraftModelScripted = (
     scriptAcceptance: (...outputs: readonly ScriptedOutput[]) => {
       acceptances.push(...outputs);
     },
+    scriptObject: (...outputs: readonly ScriptedOutput[]) => {
+      objects.push(...outputs);
+    },
     acceptancePrompts: () => [...acceptancePrompts],
+    objectRequests: () => [...objectRequests],
     prompts: () => [...prompts],
     meetingPrompts: () => [...meetingPrompts],
     reset: () => {
@@ -118,6 +148,8 @@ export const makeDraftModelScripted = (
       meetingPrompts.length = 0;
       acceptances.length = 0;
       acceptancePrompts.length = 0;
+      objects.length = 0;
+      objectRequests.length = 0;
     },
   };
 };
