@@ -27,6 +27,7 @@ import {
   RunSettledLive,
   SettledObserversLive,
 } from "../../src/agents/run-settled";
+import { AppEventsGate } from "../../src/assistant/app-events";
 import { ReactionGate } from "../../src/assistant/reaction-gate";
 import { IngestAnnouncementsLive } from "../../src/chat/ingest-announcements";
 
@@ -77,7 +78,8 @@ const announcements = IngestAnnouncementsLive.pipe(
       Layer.mock(AppReplies, {}),
       Layer.succeed(ReactionGate, {
         jobsOf: () => Effect.succeed([reactionJob]),
-      })
+      }),
+      Layer.succeed(AppEventsGate, { jobsOf: () => Effect.succeed([]) })
     )
   )
 );

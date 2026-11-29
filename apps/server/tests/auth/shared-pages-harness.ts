@@ -1,4 +1,5 @@
 import type { TaskRow } from "@avazal/chat/domain/tasks/task-changes";
+import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import {
   loadTaskRows,
   replaceTaskRows,
@@ -7,12 +8,24 @@ import { ingestPayloads } from "@avazal/chat-sync/repositories/ingest-payload";
 import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
+import {
+  chatAccount,
+  chatConversation,
+  chatWorkspace,
+} from "@avazal/db/schema";
 import { type Envelope, SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
-import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
+import {
+  type ChatWorkspaceId,
+  ExternalId,
+  toConversationId,
+  toWorkspaceId,
+} from "@avazal/schema/chat/ids";
+import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import type { ApiCall } from "../api-client";
-import { connectSlack, SLACK } from "../chat/chat-write-harness";
+import { connectSlack, linkSlack, SLACK } from "../chat/chat-write-harness";
+import { openWorkspace } from "../worker/worker-harness";
 import { signedInWithSlack } from "./slack-signin-harness";
 
 export const row = (itemId: string, title: string): TaskRow => ({
@@ -167,12 +180,15 @@ export const ingested = (
     });
   });
 
-export const joinedLaunch = (setup: Setup, ...users: readonly string[]) =>
+export const joinedChannel = (
+  setup: Setup,
+  channel: string,
+  ...users: readonly string[]
+) =>
   Effect.gen(function* () {
     yield* Effect.forEach(users, (user) =>
-      Effect.flatMap(
-        setup.fake.join({ channel: setup.launch, user }),
-        (envelope) => ingested(setup.workspaceId, `Ev0JOIN${user}`, envelope)
+      Effect.flatMap(setup.fake.join({ channel, user }), (envelope) =>
+        ingested(setup.workspaceId, `Ev0JOIN${channel}${user}`, envelope)
       )
     );
     yield* (yield* ChatSync).handle({
@@ -181,6 +197,9 @@ export const joinedLaunch = (setup: Setup, ...users: readonly string[]) =>
       memberIds: users.map((user) => ExternalId.make(user)),
     });
   });
+
+export const joinedLaunch = (setup: Setup, ...users: readonly string[]) =>
+  joinedChannel(setup, setup.launch, ...users);
 
 export const leaks = (body: unknown, ...titles: readonly string[]) =>
   titles.filter((title) => JSON.stringify(body ?? null).includes(title));
@@ -206,4 +225,75 @@ export const snapshotRows = (
       [],
       new Date()
     );
+  });
+
+export const partnerOf = (setup: Setup, slug: string) =>
+  Effect.gen(function* () {
+    yield* (yield* ChatStore).apply(setup.workspaceId, [
+      {
+        _tag: "OrgUpserted",
+        org: {
+          externalId: ExternalId.make(setup.partnerTeam),
+          name: "Mintlify",
+          domain: null,
+          iconUrl: null,
+          isHome: false,
+        },
+      },
+    ]);
+    yield* joinedLaunch(setup, setup.partner);
+    return yield* signedInWithSlack(slug, setup.partner, setup.partnerTeam);
+  });
+
+export const partnerInstall = (
+  setup: Setup,
+  slug: string,
+  team: string = setup.partnerTeam
+) =>
+  Effect.gen(function* () {
+    const partner = yield* partnerOf(setup, slug);
+    yield* openWorkspace(`${slug}@personal-mail.test`);
+    yield* setup.fake.consentAs(setup.partner);
+    yield* linkSlack(partner.browser);
+    const [installed] = yield* Effect.promise(() =>
+      setup.db
+        .select({
+          workspaceId: chatAccount.workspaceId,
+          accountId: chatAccount.id,
+        })
+        .from(chatAccount)
+        .where(eq(chatAccount.userId, partner.id))
+    );
+    if (installed === undefined) {
+      return yield* Effect.dieMessage(`${slug} has no partner install`);
+    }
+    const workspaceId = toWorkspaceId(installed.workspaceId);
+    const sync = yield* ChatSync;
+    yield* Effect.promise(() =>
+      setup.db
+        .update(chatWorkspace)
+        .set({ importMode: "all" })
+        .where(eq(chatWorkspace.id, workspaceId))
+    );
+    yield* sync.handle({ _tag: "ChatWorkspaceSync", workspaceId });
+    const conversations = yield* Effect.promise(() =>
+      setup.db
+        .select({ id: chatConversation.id })
+        .from(chatConversation)
+        .where(eq(chatConversation.workspaceId, workspaceId))
+    );
+    yield* Effect.forEach(conversations, (conversation) =>
+      sync.handle({
+        _tag: "ChatReconcile",
+        workspaceId,
+        conversationId: toConversationId(conversation.id),
+      })
+    );
+    yield* Effect.promise(() =>
+      setup.db
+        .update(chatWorkspace)
+        .set({ externalId: team })
+        .where(eq(chatWorkspace.id, workspaceId))
+    );
+    return { ...partner, workspaceId, accountId: installed.accountId };
   });

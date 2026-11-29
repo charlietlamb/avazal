@@ -3,7 +3,9 @@ import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { MessageRef } from "@avazal/schema/ambient/classification";
 import { ReceiptId } from "@avazal/schema/ambient/effects";
 import { Fired } from "@avazal/schema/ambient/triggers/fired";
+import { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { Member, OrganizationId, UserId } from "@avazal/schema/principal";
 import { EmojiName } from "@avazal/schema/slack/ids";
 import { Match, Schema } from "effect";
@@ -52,6 +54,23 @@ export const TrackRun = Schema.TaggedStruct("TrackRun", {
 });
 export type TrackRun = typeof TrackRun.Type;
 
+export const DescribeStep = Schema.Union(
+  Schema.TaggedStruct("Describe", { text: Schema.String }),
+  Schema.TaggedStruct("Save", { draft: TriggerDraft })
+);
+export type DescribeStep = typeof DescribeStep.Type;
+
+export const DescribeInDm = Schema.TaggedStruct("DescribeInDm", {
+  actor: Member,
+  workspaceId: ChatWorkspaceId,
+  userExternalId: ExternalId,
+  channel: ExternalId,
+  ts: ExternalId,
+  step: DescribeStep,
+  clickId: Schema.optional(Schema.String),
+});
+export type DescribeInDm = typeof DescribeInDm.Type;
+
 export const RouteRun = Schema.TaggedStruct("RouteRun", {
   organizationId: OrganizationId,
   runId: AgentRunId,
@@ -67,6 +86,7 @@ export const AmbientJob = Schema.Union(
   FireTrigger,
   TriggerTick,
   TrackRun,
+  DescribeInDm,
   RouteRun
 );
 export type AmbientJob = typeof AmbientJob.Type;
@@ -81,6 +101,7 @@ export const ambientGroupOf = Match.typeTags<AmbientJob>()({
   FireTrigger: ({ triggerId }) => `${triggerId}`,
   TriggerTick: () => "trigger-tick",
   TrackRun: ({ runId }) => `run:${runId}`,
+  DescribeInDm: ({ actor }) => `assistant:${actor.userId}`,
   RouteRun: ({ runId }) => `run:${runId}`,
 });
 
@@ -133,6 +154,21 @@ export const ambientDedupOf = (
       };
     case "TrackRun":
       return { id: `track:${job.runId}:${job.seq}` };
+    case "DescribeInDm":
+      return {
+        id: digest(
+          [
+            "dm",
+            job.actor.userId,
+            job.channel,
+            job.ts,
+            job.step._tag,
+            job.step._tag === "Save" ? undefined : job.clickId,
+          ]
+            .filter((part) => part !== undefined)
+            .join(":")
+        ),
+      };
     case "RouteRun":
       return { id: `route:${job.runId}:${job.seq}` };
     default:
