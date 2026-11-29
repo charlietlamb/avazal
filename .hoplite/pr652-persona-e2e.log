@@ -1,0 +1,6 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker.spec.ts" --grep "authorized app references" --output "/tmp/hoplite/workspace/.hoplite/pr652-persona-results"
+NOTICE:  database "pr652_persona" does not exist, skipping
+stack ready web=http://127.0.0.1:41845 server=http://127.0.0.1:37805 db=pr652_persona
+
+Running 1 test using 1 worker
+

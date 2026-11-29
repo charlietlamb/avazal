@@ -1,0 +1,31 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1795987038573,"monotonicTime":16587.963,"sdkLanguage":"javascript","title":"45-todo-message-picker.spec.ts:863 › authorized app references retain persona and rich formatting in detail and hover"}
+{"type":"before","callId":"ovii@42","startTime":16854.867,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"ovii@42","time":16867.459,"message":"→ GET http://127.0.0.1:41845/v1/chat/workspaces"}
+{"type":"log","callId":"ovii@42","time":16867.488,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"ovii@42","time":16867.495,"message":"  accept: */*"}
+{"type":"log","callId":"ovii@42","time":16867.5,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"ovii@42","time":16867.505,"message":"  cookie: avazal.session_token=hBKoauLaFfBrQFaA4VfPXt5GDJapOXAj.RF9qL2h0OFifr95PE0dE0wIjKAxEjXNoN6qWt21wErY%3D; avazal.session_token_multi-hbkoaulaffbrqfaa4vfpxt5gdjapoxaj=hBKoauLaFfBrQFaA4VfPXt5GDJapOXAj.RF9qL2h0OFifr95PE0dE0wIjKAxEjXNoN6qWt21wErY%3D"}
+{"type":"log","callId":"ovii@42","time":16893.523,"message":"← 401 Unauthorized"}
+{"type":"log","callId":"ovii@42","time":16893.536,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"ovii@42","time":16893.554,"message":"  content-length: 0"}
+{"type":"log","callId":"ovii@42","time":16893.565,"message":"  date: Sun, 29 Nov 2026 21:17:18 GMT"}
+{"type":"log","callId":"ovii@42","time":16893.571,"message":"  server-timing: app;dur=4.8, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"ovii@42","time":16893.575,"message":"  x-trace-id: 502139c15a696e677f4881a0af73fb53"}
+{"type":"log","callId":"ovii@42","time":16893.577,"message":"  connection: keep-alive"}
+{"type":"log","callId":"ovii@42","time":16893.58,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"ovii@42","endTime":16893.682,"result":{"response":{"url":"http://127.0.0.1:41845/v1/chat/workspaces","status":401,"statusText":"Unauthorized","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"0"},{"name":"date","value":"Sun, 29 Nov 2026 21:17:18 GMT"},{"name":"server-timing","value":"app;dur=4.8, slack;dur=0;desc=\"0 calls\""},{"name":"x-trace-id","value":"502139c15a696e677f4881a0af73fb53"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":41845},"timing":{"startTime":1795987038849,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":0,"secureConnectionStart":-1,"connectEnd":5.450000000000728,"requestStart":5.450000000000728,"responseStart":28.34400000000096},"responseEndTiming":29.090000000000146,"fetchUid":"bd98f52a8aff9eb09574ab40cb08d943"}}}
+{"type":"before","callId":"ovii@45","startTime":16898.246,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"ovii@45","time":16900.653,"message":"→ GET http://127.0.0.1:41845/v1/chat/workspaces"}
+{"type":"log","callId":"ovii@45","time":16900.662,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"ovii@45","time":16900.666,"message":"  accept: */*"}
+{"type":"log","callId":"ovii@45","time":16900.668,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"ovii@45","time":16900.67,"message":"  cookie: avazal.session_token=hBKoauLaFfBrQFaA4VfPXt5GDJapOXAj.RF9qL2h0OFifr95PE0dE0wIjKAxEjXNoN6qWt21wErY%3D; avazal.session_token_multi-hbkoaulaffbrqfaa4vfpxt5gdjapoxaj=hBKoauLaFfBrQFaA4VfPXt5GDJapOXAj.RF9qL2h0OFifr95PE0dE0wIjKAxEjXNoN6qWt21wErY%3D"}
+{"type":"log","callId":"ovii@45","time":16920.611,"message":"← 401 Unauthorized"}
+{"type":"log","callId":"ovii@45","time":16920.621,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"ovii@45","time":16920.624,"message":"  content-length: 0"}
+{"type":"log","callId":"ovii@45","time":16920.627,"message":"  date: Sun, 29 Nov 2026 21:17:18 GMT"}
+{"type":"log","callId":"ovii@45","time":16920.629,"message":"  server-timing: app;dur=3.4, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"ovii@45","time":16920.632,"message":"  x-trace-id: fa5a551b32792d017206da1e7e4af8d4"}
+{"type":"log","callId":"ovii@45","time":16920.634,"message":"  connection: keep-alive"}
+{"type":"log","callId":"ovii@45","time":16920.636,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"ovii@45","endTime":16920.708,"result":{"response":{"url":"http://127.0.0.1:41845/v1/chat/workspaces","status":401,"statusText":"Unauthorized","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"0"},{"name":"date","value":"Sun, 29 Nov 2026 21:17:18 GMT"},{"name":"server-timing","value":"app;dur=3.4, slack;dur=0;desc=\"0 calls\""},{"name":"x-trace-id","value":"fa5a551b32792d017206da1e7e4af8d4"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":41845},"timing":{"startTime":1795987038885,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":-1,"secureConnectionStart":-1,"connectEnd":-1,"requestStart":0.6779999999998836,"responseStart":19.886999999998807},"responseEndTiming":20.185999999997875,"fetchUid":"941f7f4bff58c35b56646ba8033355cd"}}}
