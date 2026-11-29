@@ -1,0 +1,7 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker.spec.ts" --output "/tmp/hoplite/workspace/.hoplite/pr652-author-results"
+NOTICE:  database "e2e_24760" does not exist, skipping
+stack ready web=http://127.0.0.1:37569 server=http://127.0.0.1:42617 db=e2e_24760
+
+Running 12 tests using 1 worker
+
+  ✓   1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:42:1 › searches across channels and persists an unimported message reference (20.1s)
