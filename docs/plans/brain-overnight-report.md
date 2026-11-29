@@ -2,9 +2,9 @@
 
 Kept current by L7 on every merge into `brain` (plan §8). The coordinator turns it into the owner's morning report. H0 = 2026-11-28T23:45Z.
 
-brain @ 71f856114 (after #845) · final PR — (not opened yet)
+brain @ 5e4c23031 (after #880) · final PR — (not opened yet)
 
-L7d rebuilt the unit tables on 71f856114 from `git log origin/brain` and `gh pr list --base brain --state all`. Every PR merged through the steward's §1 gate. Where Checks says "§1 gate", the counts are in that PR's body and L7 didn't re-run them.
+L7d rebuilt the unit tables on 5e4c23031 from `git log origin/brain` and `gh pr list --base brain --state all`. Every PR merged through the steward's §1 gate. Where Checks says "§1 gate", the counts are in that PR's body and L7 didn't re-run them.
 
 ## Landed
 
@@ -85,6 +85,12 @@ L7d rebuilt the unit tables on 71f856114 from `git log origin/brain` and `gh pr 
 | A1.3 | W4 | #834 | 346296e4b | L4 | H18.2 | §1 gate | `MailThread` and `CalendarEvent` policies |
 | W3b follow-up | W3 | #844 | 530642bd2 | L6 | H18.2 | §1 gate | observer failures log at ERROR; RS-06; LR-08 Undo |
 | shared-places move | W4 | #845 | 71f856114 | L1 | H18.3 | §1 gate | `@avazal/access` depends only on schema and db |
+| A1.1b | W4 | #836 | 00b138f92 | L0b | H18.7 | §1 gate | `accessCases` in access-raising mappers, one `NotPermitted` in schema |
+| A1.5 contacts policy | W4 | #837 | b65642df1 | L1c | H18.7 | §1 gate | repositories use the contacts policy's one ownership rule |
+| `ProviderNotVisible` rename | W4 | #840 | 87a97592a | L0b | H18.7 | §1 gate | the provider tag can't collide with the access `NotVisible` |
+| BD-034 fix | W4 | #849 | 72b3a7703 | L4 | H18.7 | §1 gate; `describe-rate-limit.integration.test.ts` 4/0 | the describe limit is counted in the shared `RateBudgets` store; closes BD-034 |
+| Owed chip radius | W4 | #856 | ddca3da23 | L5 | H18.7 | §1 gate | the conversation chip uses the item radius token (part of BD-031) |
+| Server dependency hotfix (BD-061) | W4 | #880 | 5e4c23031 | steward | H19.0 | `apps/server` typecheck | re-adds `@avazal/access` to `apps/server`; closes BD-061 |
 
 ## Not landed yet
 
@@ -93,21 +99,16 @@ L7d rebuilt the unit tables on 71f856114 from `git log origin/brain` and `gh pr 
 | S4b Home, welcome DM, Home settings, unfurl service | W2 | building (L2c) | BD-032 |
 | Main sync (renumbered migrations, `connection_id`) | — | building on `brain-l0/sync-main` (L0s) | BD-041 |
 | LR-09 and LR-10 route-membership checks | W3 | #846 and #851 (stacked), approved, queued | fix BD-039 |
-| BD-034 shared describe limit | W4 | #849 (L4), in review | — |
 | A5b DM describe | W4 | #854 (L2b), in review | — |
 | A5b describe box (`261-2`) | W4 | #847 (L6), in review | — |
-| A1.1b | W4 | #836 (L0b), in review | — |
 | A1.4 chat policy | W4 | #855 (L1b), in review | closes BD-033 |
-| A1.5 contacts policy | W4 | #837 (L1c), in review | — |
 | A2.1 grants and events tables | W4 | #841 (L0b), in review | renumbered by the main sync (BD-041) |
 | A4 `AccessLog` | W4 | #853 (L0b), stacked on #841 | #841 |
-| `ProviderNotVisible` rename | W4 | #840 (L0b), in review | — |
 | A2.2 `AccessApi`, `SharedChanged` | W4 | not opened | A2.1 (plan order) |
 | A2.3 share dialog | W4 | #839 (L5), draft | A2.2 |
 | A3.2 `PrincipalAuthentication` | W4 | #857 (L1c), in review | — |
 | S9b and S9d | W4 | pages #842 (L5), draft; backend L1c | A3.2 |
 | S9c `viewed` | W4 | queued | A4 |
-| Owed chip radius (part of BD-031) | W4 | #856 (L5), in review | — |
 | Draft Edit modal, live agent picker | W2 | assigned to L2b, starts after #854 | BD-035, BD-036 |
 | Per-viewer priority, enqueue-only `TriggerMatches` | W1 (A1) | #868 (L4), stacked on #851, in review | fixes BD-037, BD-038 |
 
@@ -123,11 +124,12 @@ Findings from the evaluator (E, `thr_2770efa313c04a69a1d142e35142e8ec`) on `brai
 | BD-037 (E B4) | P2 | L4 | Trigger priority conditions never match: `subjectOf` passes `priority: []` (`packages/ambient/src/domain/triggers/match.ts:73-74`), with no per-viewer `priorityOf` | fixed by #868, in review |
 | BD-038 (E B5) | P2 | L4 | `TriggerMatches` fires inline instead of enqueueing `FireTrigger`, so a fire that fails is lost | fixed by #868, in review |
 | BD-039 (E B6) | P1 | L4 | `Triggers.create/update` skip the route-membership check (triggers-v2.md:81) | fixed by #846 + #851, approved and queued |
-| BD-040 | P3 | L6b | `62-triggers:119` Suggested case is still `test.fixme`, though #774 landed | open |
+| BD-040 | P3 | L6b | `62-triggers:119` Suggested case is still `test.fixme`, though #774 landed | fixed by #881, in review |
 | BD-041 | P1 | L0s | `brain` and `main` both number migrations 0107–0109 | building on `brain-l0/sync-main` |
+| BD-061 | P1 | steward | `brain` ddca3da23 failed the `apps/server` typecheck: #836 imports `@avazal/access`, which #845 removed from `apps/server/package.json` | fixed in #880 (5e4c23031), closed; red 18:25Z–18:42Z |
 | BD-033 | P1 | L1b | removed members and deactivated chat accounts keep receiving chat events | fix in #855 |
-| BD-034 | P3 | L4 | the DS-07 describe limit is counted per process | fix in #849, which adds the row |
-| BD-042–BD-059 | per row | L9a, L9b | L8's 18 fuzz defects (AK-17, FF-02, SR-02, QF-08, QF-03, SC-02, LK-18/UX-01/UX-02, LK-09, QF-04, CC-02, CC-03, LK-11, UX-05, RX-04, blank Contains, SC-01, GET-with-body proxy, MessageArrivals drop) | rows land with L8's PR 1 (`brain-l8/fuzz-security`); not duplicated here |
+| BD-034 | P3 | L4 | the DS-07 describe limit was counted per process | fixed in #849 (72b3a7703), closed |
+| BD-042–BD-060 | per row | L9a, L9b, L8 | L8's fuzz defects (AK-17, FF-02, SR-02, QF-08, QF-03, SC-02, LK-18/UX-01/UX-02, LK-09, QF-04, CC-02, CC-03, LK-11, UX-05, RX-04, blank Contains, SC-01, GET-with-body proxy, MessageArrivals drop; BD-060 is RD-10, the Schedule reads save gap, in #862) | rows land with L8's PRs; not duplicated here |
 
 ## Decisions
 
@@ -175,7 +177,7 @@ Web chat fuzz (`22-chat-fuzz`, 40 steps per seed, bdda083 with #801): seeds 4–
 
 ## Defects
 
-Open P0 0 · P1 3 (BD-033, L1b: removed members and deactivated chat accounts keep receiving chat events; fix in #855. BD-039, L4: `Triggers.create/update` skip the route-membership check; fixed by #846 and #851, queued. BD-041, L0s: `brain` and `main` both number migrations 0107–0109; the main sync renumbers them) · P2 13 (BD-003, owner. BD-015 and BD-016, coordinator to assign: two mail e2e specs that also fail on `main`. BD-017, L2: `40-slack-agent-runs` expects the pre-#637 "Claude" name, also on `main`. BD-019, L2: the quarantined chat-surfaces integration file fails 5 cases on stale link and list shapes. BD-023, L6: ⌘1 or the Home tile before the chat sidebar loads goes to a bare `/chat`. BD-024, L6 to confirm: five desktop `06-chat` tests fail or flake on plain brain on Linux. BD-025, coordinator to assign: inbox thread warmup makes the image proxy fetch a hostile mail's stripped iframe URL, also on `main`. BD-032, L2c: App Home, the welcome DM and link unfurls do nothing end to end. BD-035, L2b: a draft's Edit button opens nothing. BD-036, L2b: the live agent picker is a stub with no agents. BD-037, L4: trigger priority conditions never match; fix in #868. BD-038, L4: a matched fire runs inline, so a failed fire is lost; fix in #868) · P3 6 (BD-022, L3: the drafts `claim_beside_gap` check misses colon, other-phrasing and non-English inclusion claims. BD-027, L3: the drafts two-clean-runs eval streak is still owed after #798. BD-029, unassigned until the coordinator routes it: Triggers editor chips and the in-chat tracking pill are smaller than boards `2MR-2` and `PW-2`. BD-031, L5: the Owed count sits at the far right and times use the long form, against board `9Y-2`; #856 fixes the chip radius. BD-034, L4: the DS-07 describe limit is counted per process; its row and fix are in #849. BD-040, L6b: `62-triggers`' Suggested case is still `test.fixme`) · L8's fuzz defects BD-042–BD-059 (owners L9a and L9b) land with L8's PR 1 and aren't counted here · fixed overnight 17 (BD-026 in #814, BD-030 in #821, BD-028 in #819, BD-014 in #800, BD-018 in #799, BD-020 in #801, BD-021 in #807, BD-013 in #794. BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-011, BD-012; BD-011 is still on `main`, which is left untouched); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
+Open P0 0 · P1 3 (BD-033, L1b: removed members and deactivated chat accounts keep receiving chat events; fix in #855. BD-039, L4: `Triggers.create/update` skip the route-membership check; fixed by #846 and #851, queued. BD-041, L0s: `brain` and `main` both number migrations 0107–0109; the main sync renumbers them) · P2 13 (BD-003, owner. BD-015 and BD-016, coordinator to assign: two mail e2e specs that also fail on `main`. BD-017, L2: `40-slack-agent-runs` expects the pre-#637 "Claude" name, also on `main`. BD-019, L2: the quarantined chat-surfaces integration file fails 5 cases on stale link and list shapes. BD-023, L6: ⌘1 or the Home tile before the chat sidebar loads goes to a bare `/chat`. BD-024, L6 to confirm: five desktop `06-chat` tests fail or flake on plain brain on Linux. BD-025, coordinator to assign: inbox thread warmup makes the image proxy fetch a hostile mail's stripped iframe URL, also on `main`. BD-032, L2c: App Home, the welcome DM and link unfurls do nothing end to end. BD-035, L2b: a draft's Edit button opens nothing. BD-036, L2b: the live agent picker is a stub with no agents. BD-037, L4: trigger priority conditions never match; fix in #868. BD-038, L4: a matched fire runs inline, so a failed fire is lost; fix in #868) · P3 5 (BD-022, L3: the drafts `claim_beside_gap` check misses colon, other-phrasing and non-English inclusion claims. BD-027, L3: the drafts two-clean-runs eval streak is still owed after #798. BD-029, unassigned until the coordinator routes it: Triggers editor chips and the in-chat tracking pill are smaller than boards `2MR-2` and `PW-2`. BD-031, L5: the Owed count sits at the far right and times use the long form, against board `9Y-2`; #856 fixed the chip radius. BD-040, L6b: `62-triggers`' Suggested case is still `test.fixme`; fix in #881) · L8's fuzz defects BD-042–BD-060 (owners L9a, L9b and L8) land with L8's PRs and aren't counted here · fixed overnight 19 (BD-061 in #880, BD-034 in #849, BD-026 in #814, BD-030 in #821, BD-028 in #819, BD-014 in #800, BD-018 in #799, BD-020 in #801, BD-021 in #807, BD-013 in #794. BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-011, BD-012; BD-011 is still on `main`, which is left untouched); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
 
 ## Screenshots
 
