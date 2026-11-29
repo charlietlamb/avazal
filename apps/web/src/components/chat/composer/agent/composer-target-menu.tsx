@@ -36,7 +36,7 @@ export function ComposerTargetMenu({
               key={target.id}
               onChoose={() =>
                 agent.actions.choose({
-                  credentialId: selected.id,
+                  connectionId: selected.id,
                   targetId: target.id,
                 })
               }

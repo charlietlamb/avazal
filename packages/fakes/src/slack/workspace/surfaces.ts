@@ -3,6 +3,7 @@ import type { FakeCanvasBlocks } from "../canvas/canvas-blocks";
 import { SlackError } from "../http/params";
 import { seedListItems } from "../lists/list-items";
 import { createFile } from "../messages/files";
+import { commentOnCanvas } from "./file-comments";
 import {
   type FakeTab,
   type JsonObject,
@@ -20,8 +21,19 @@ export interface FakeBookmark {
   readonly type: "link" | "folder";
 }
 
-interface FakeCanvas {
+export interface FakeCommentThread {
+  readonly replies: SlackMessageJson[];
+  readonly rootTs: string;
+}
+
+interface FakeCanvasComment extends FakeCommentThread {
+  readonly sectionId?: string;
+  readonly text: string;
+}
+
+export interface FakeCanvas {
   blocks: FakeCanvasBlocks;
+  readonly comments: FakeCanvasComment[];
   exportMarkdown: string | undefined;
   readonly id: string;
   lastEditor: string;
@@ -34,9 +46,8 @@ interface FakeCanvas {
 }
 
 export interface FakeListItem {
-  readonly comments:
-    | { readonly replies: SlackMessageJson[]; readonly rootTs: string }
-    | undefined;
+  archived?: boolean;
+  readonly comments: FakeCommentThread | undefined;
   readonly fields: Map<string, JsonObject>;
   readonly id: string;
   readonly position: string;
@@ -93,7 +104,17 @@ export const bookmarkJson = (
   parent_id: bookmark.parentId ?? "",
 });
 
+export interface FakeCommentInput {
+  readonly text: string;
+  readonly user: string;
+}
+
+export interface FakeCanvasCommentInput extends FakeCommentInput {
+  readonly block: string;
+}
+
 export interface FakeCanvasInput {
+  readonly comments?: readonly FakeCanvasCommentInput[];
   readonly exportMarkdown?: string;
   readonly html: string;
   readonly loseNextResponse?: boolean;
@@ -106,10 +127,7 @@ export interface FakeCanvasInput {
 
 export interface FakeListInput {
   readonly items: readonly {
-    readonly comments?: readonly {
-      readonly text: string;
-      readonly user: string;
-    }[];
+    readonly comments?: readonly FakeCommentInput[];
     readonly fields: Readonly<Record<string, JsonObject>>;
   }[];
   readonly schema: readonly JsonObject[];
@@ -129,8 +147,9 @@ export const createCanvas = (
     mimeType: "text/html",
     bytes: new TextEncoder().encode(input.html).buffer,
   });
-  workspace.surfaces.canvases.set(id, {
+  const canvas: FakeCanvas = {
     blocks: { ids: [], next: 0 },
+    comments: [],
     markdown: input.markdown ?? "",
     exportMarkdown: input.exportMarkdown,
     loseNextResponse: input.loseNextResponse ?? false,
@@ -140,7 +159,11 @@ export const createCanvas = (
     id,
     lastEditor: input.user,
     updated: Math.floor(now / 1000),
-  });
+  };
+  workspace.surfaces.canvases.set(id, canvas);
+  for (const comment of input.comments ?? []) {
+    commentOnCanvas(workspace, now, canvas, comment);
+  }
   return id;
 };
 
@@ -172,6 +195,10 @@ export interface FakeSurfaceOperations {
     input: { readonly link: string; readonly title: string }
   ) => Effect.Effect<string>;
   readonly addCanvas: (input: FakeCanvasInput) => Effect.Effect<string>;
+  readonly addCanvasComment: (
+    canvasId: string,
+    input: FakeCanvasCommentInput
+  ) => Effect.Effect<string>;
   readonly addList: (
     input: FakeListInput
   ) => Effect.Effect<{ readonly id: string; readonly itemIds: string[] }>;
@@ -179,6 +206,9 @@ export interface FakeSurfaceOperations {
   readonly bookmarks: (
     channel: string
   ) => Effect.Effect<readonly FakeBookmark[]>;
+  readonly canvasComments: (
+    canvasId: string
+  ) => Effect.Effect<readonly FakeCanvasComment[]>;
   readonly listAccess: (
     listId: string
   ) => Effect.Effect<ReadonlyMap<string, string> | undefined>;
@@ -211,6 +241,15 @@ export const makeSurfaceOperations = (
       Effect.map(Clock.currentTimeMillis, (now) =>
         createCanvas(workspace, now, input)
       ),
+    addCanvasComment: (canvasId, input) =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) => {
+        const canvas = surfaces.canvases.get(canvasId);
+        return canvas === undefined
+          ? Effect.die(new SlackError({ code: "canvas_not_found" }))
+          : Effect.succeed(
+              commentOnCanvas(workspace, now, canvas, input).ts ?? ""
+            );
+      }),
     addList: (input) =>
       Effect.map(Clock.currentTimeMillis, (now) => {
         const list = createList(workspace, now, input);
@@ -222,6 +261,8 @@ export const makeSurfaceOperations = (
       }),
     bookmarks: (channel) =>
       Effect.sync(() => [...bookmarksIn(workspace, channel)]),
+    canvasComments: (canvasId) =>
+      Effect.sync(() => surfaces.canvases.get(canvasId)?.comments ?? []),
     listAccess: (listId) =>
       Effect.sync(() => surfaces.lists.get(listId)?.access),
     listItem: (listId, itemId) =>

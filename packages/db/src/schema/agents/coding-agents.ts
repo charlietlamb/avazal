@@ -1,3 +1,9 @@
+import {
+  ConnectionAccessKind,
+  PERSONAL_ONLY,
+  Provider,
+  RunAccess,
+} from "@avazal/schema/agents/connections/access";
 import { RunState } from "@avazal/schema/agents/runs/events";
 import { HarnessId } from "@avazal/schema/agents/runs/harness";
 import {
@@ -7,6 +13,7 @@ import {
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   foreignKey,
   index,
   integer,
@@ -18,31 +25,89 @@ import {
 import { member } from "../auth/members";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
+import { agentDevice } from "./devices";
 
-export const agentCredential = pgTable(
-  "agent_credentials",
+export const agentConnection = pgTable(
+  "agent_connections",
   {
     id: text("id").primaryKey(),
     organizationId: organizationId(),
     ownerUserId: text("owner_user_id").notNull(),
-    harness: text("harness").notNull(),
+    provider: text("provider").notNull(),
+    accessKind: text("access_kind").notNull(),
     label: text("label").notNull(),
     principal: text("principal").notNull(),
     hint: text("hint").notNull(),
     shared: boolean("shared").notNull(),
     status: text("status").notNull(),
-    secret: sealed("secret").notNull(),
+    secret: sealed("secret"),
+    deviceId: text("device_id").references(() => agentDevice.id, {
+      onDelete: "cascade",
+    }),
     targets: jsonb("targets").$type<unknown>().notNull(),
+    scopes: text("scopes").array(),
+    expiresAt: instant("expires_at"),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [
-    index("agent_credentials_org_idx").on(table.organizationId),
-    oneOf("agent_credentials_harness_check", table.harness, HarnessId.literals),
-    oneOf("agent_credentials_status_check", table.status, ["ok", "broken"]),
+    index("agent_connections_org_idx").on(table.organizationId),
+    uniqueIndex("agent_connections_device_key").on(
+      table.deviceId,
+      table.provider
+    ),
+    check(
+      "agent_connections_device_check",
+      sql`(${table.accessKind} = 'device') = (${table.secret} is null) and (${table.accessKind} = 'device') = (${table.deviceId} is not null)`
+    ),
+    check(
+      "agent_connections_personal_check",
+      sql`not (${table.accessKind} in (${sql.raw(
+        [...PERSONAL_ONLY].map((kind) => `'${kind}'`).join(", ")
+      )}) and ${table.shared})`
+    ),
+    oneOf(
+      "agent_connections_provider_check",
+      table.provider,
+      Provider.literals
+    ),
+    oneOf(
+      "agent_connections_access_kind_check",
+      table.accessKind,
+      ConnectionAccessKind.literals
+    ),
+    oneOf("agent_connections_status_check", table.status, ["ok", "broken"]),
     sameTenant(
-      "agent_credentials_member_fk",
+      "agent_connections_member_fk",
       [table.organizationId, table.ownerUserId],
+      [member.organizationId, member.userId]
+    ),
+  ]
+);
+
+export const agentOAuthState = pgTable(
+  "agent_oauth_states",
+  {
+    id: text("id").primaryKey(),
+    organizationId: organizationId(),
+    userId: text("user_id").notNull(),
+    provider: text("provider").notNull(),
+    clientId: text("client_id").notNull(),
+    redirectUri: text("redirect_uri").notNull(),
+    shared: boolean("shared").notNull(),
+    verifier: sealed("verifier").notNull(),
+    expiresAt: instant("expires_at").notNull(),
+  },
+  (table) => [
+    index("agent_oauth_states_expires_idx").on(table.expiresAt),
+    oneOf(
+      "agent_oauth_states_provider_check",
+      table.provider,
+      Provider.literals
+    ),
+    sameTenant(
+      "agent_oauth_states_member_fk",
+      [table.organizationId, table.userId],
       [member.organizationId, member.userId]
     ),
   ]
@@ -58,7 +123,7 @@ export const trigger = pgTable(
     name: sealed("name").notNull(),
     when: sealed("when").notNull(),
     prompt: sealed("prompt").notNull(),
-    credentialId: text("credential_id"),
+    connectionId: text("connection_id"),
     targetId: text("target_id"),
     enabled: boolean("enabled").notNull(),
     enabledAt: instant("enabled_at"),
@@ -82,9 +147,9 @@ export const trigger = pgTable(
       [member.organizationId, member.userId]
     ),
     foreignKey({
-      name: "triggers_credential_fk",
-      columns: [table.credentialId],
-      foreignColumns: [agentCredential.id],
+      name: "triggers_connection_fk",
+      columns: [table.connectionId],
+      foreignColumns: [agentConnection.id],
     }).onDelete("set null"),
   ]
 );
@@ -95,7 +160,8 @@ export const agentRun = pgTable(
     id: text("id").primaryKey(),
     organizationId: organizationId(),
     requesterUserId: text("requester_user_id").notNull(),
-    credentialId: text("credential_id"),
+    connectionId: text("connection_id"),
+    access: text("access").notNull(),
     triggerId: text("trigger_id"),
     harness: text("harness").notNull(),
     title: sealed("title").notNull(),
@@ -129,6 +195,7 @@ export const agentRun = pgTable(
       .on(table.leaseUntil)
       .where(sql`${table.watch}`),
     oneOf("agent_runs_harness_check", table.harness, HarnessId.literals),
+    oneOf("agent_runs_access_check", table.access, RunAccess.literals),
     oneOf("agent_runs_state_check", table.state, RunState.literals),
     sameTenant(
       "agent_runs_member_fk",
@@ -136,9 +203,9 @@ export const agentRun = pgTable(
       [member.organizationId, member.userId]
     ),
     foreignKey({
-      name: "agent_runs_credential_fk",
-      columns: [table.credentialId],
-      foreignColumns: [agentCredential.id],
+      name: "agent_runs_connection_fk",
+      columns: [table.connectionId],
+      foreignColumns: [agentConnection.id],
     }).onDelete("set null"),
     foreignKey({
       name: "agent_runs_trigger_fk",

@@ -1,7 +1,7 @@
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
-import { withTaskFiles } from "@avazal/schema/tasks/task-files";
+import { withAttachedFiles } from "@avazal/schema/tasks/task-files";
 import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks/tasks";
 import { WorkItemId } from "@avazal/schema/tasks/work";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
@@ -251,7 +251,8 @@ export const todoSheetBackend = (
           ...current,
           values: {
             ...current.values,
-            [attach.fieldId]: withTaskFiles(
+            [attach.fieldId]: withAttachedFiles(
+              source.fields.find((field) => field.id === attach.fieldId),
               current.values[attach.fieldId],
               attach.fileIds
             ),

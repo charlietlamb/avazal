@@ -1,23 +1,24 @@
+import type { Conversation } from "@avazal/schema/chat/chat";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { TaskCommentAttempt } from "@avazal/schema/tasks/comments";
 import { useRef, useState } from "react";
 import { useComposerEngine } from "@/chat/composer/editor/use-composer-engine";
 import { Composer } from "@/components/chat/composer/frame/composer";
 import { ComposerProvider } from "@/components/chat/composer/frame/composer-provider";
-import { useTasks } from "@/components/tasks/tasks-context";
 import type { TaskCommentOutcome } from "@/tasks/api/task-comment-mutations";
 
 const PLACEHOLDER = "Add a comment…";
 
 export function TaskCommentComposer({
+  conversation,
   onPost,
 }: {
+  readonly conversation: Conversation;
   readonly onPost: (
     content: RichText,
     attempt: TaskCommentAttempt
   ) => Promise<TaskCommentOutcome>;
 }) {
-  const { conversation } = useTasks("conversation");
   const revision = useRef(0);
   const attempted = useRef<{
     draft: Omit<TaskCommentAttempt, "retry">;

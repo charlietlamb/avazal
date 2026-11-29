@@ -23,7 +23,8 @@
   --color-destructive: var(--destructive);
   --color-border: var(--divider);
   --color-edge-focused: color-mix(in oklab, var(--foreground) 17%, transparent);
-  --color-pane-rest: color-mix(in oklab, var(--panel) 12%, transparent);
+  --color-pane-focused: color-mix(in oklab, var(--foreground) 28%, transparent);
+  --color-pane-rest: color-mix(in oklab, var(--background) 10%, transparent);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
@@ -297,6 +298,7 @@
   --transition-duration-typing: 1200ms;
   --transition-duration-shimmer: 2s;
   --typing-dot-stagger: 160ms;
+  --typing-delay: 300ms;
   --send-grace: 1s;
   --send-grace-files: 4s;
 }

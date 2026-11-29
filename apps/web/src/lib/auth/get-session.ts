@@ -19,6 +19,7 @@ const ACCESS_PATH = "/v1/access";
 
 const SIGNED_IN = state("signedIn");
 let signedInHere = false;
+let starting: Promise<SessionResult> | null = null;
 
 const getSession = createServerFn({ method: "GET" }).handler(() => {
   const baseUrl = serverUrl();
@@ -55,8 +56,10 @@ const confirmRemembered = (userId: string) =>
   });
 
 const resumeRemembered = async (userId: string) => {
-  signedInHere = true;
-  confirmRemembered(userId).catch(() => undefined);
+  if (!signedInHere) {
+    signedInHere = true;
+    confirmRemembered(userId).catch(() => undefined);
+  }
   await openDeviceCache(queryClient, userId);
   return SIGNED_IN;
 };
@@ -71,12 +74,19 @@ const startSession = async () => {
   return state(result.session);
 };
 
+const startOnce = () => {
+  starting ??= startSession().finally(() => {
+    starting = null;
+  });
+  return starting;
+};
+
 export const currentSession = () => {
-  if (signedInHere) {
-    return SIGNED_IN;
-  }
   const remembered = typeof window === "undefined" ? null : rememberedUser();
-  return remembered === null ? startSession() : resumeRemembered(remembered);
+  if (remembered !== null) {
+    return resumeRemembered(remembered);
+  }
+  return signedInHere ? SIGNED_IN : startOnce();
 };
 
 export const deviceCacheReady = async () => {

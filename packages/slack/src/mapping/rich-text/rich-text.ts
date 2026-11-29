@@ -8,7 +8,13 @@ import {
   SlackRichTextBlock,
   SlackRichTextElement,
 } from "../../schemas/messages/rich-text";
-import { codeInline, inlines, text } from "./rich-text-inline";
+import {
+  codeInline,
+  inlines,
+  listIndent,
+  listOffset,
+  text,
+} from "./rich-text-inline";
 
 const decodeElement = Schema.decodeUnknownOption(SlackRichTextElement);
 const decodeBlock = Schema.decodeUnknownOption(SlackRichTextBlock);
@@ -23,12 +29,12 @@ const knownElement = (
     case "rich_text_section":
       return [{ _tag: "Section", inlines: inlines(value.elements) }];
     case "rich_text_list": {
-      const offset = Math.max(0, Math.trunc(value.offset ?? 0));
+      const offset = listOffset(value.offset ?? 0);
       return [
         {
           _tag: "List",
           style: value.style,
-          indent: Math.max(0, Math.trunc(value.indent ?? 0)),
+          indent: listIndent(value.indent ?? 0),
           ...(offset === 0 ? {} : { offset }),
           items: value.elements.map((item) => inlines(item.elements)),
         },

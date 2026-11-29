@@ -3,6 +3,7 @@ FROM oven/bun:1.3.14-alpine AS manifests
 WORKDIR /app
 
 COPY package.json bun.lock ./
+COPY patches ./patches
 COPY apps ./apps
 COPY packages ./packages
 RUN find apps packages -type f ! -name package.json -delete \
@@ -14,10 +15,23 @@ WORKDIR /app
 
 COPY --from=manifests /app ./
 RUN --mount=type=cache,target=/root/.bun/install/cache \
-    bun install --frozen-lockfile --ignore-scripts --backend=copyfile \
-    || bun install --frozen-lockfile --ignore-scripts --backend=copyfile
+    bun install --frozen-lockfile --ignore-scripts --production --filter @avazal/server \
+    || bun install --frozen-lockfile --ignore-scripts --production --filter @avazal/server
+
+FROM install AS build
+
+COPY tsconfig.json ./
+COPY apps/server ./apps/server
+COPY packages ./packages
+RUN bun build apps/server/src/server.ts --target=bun --sourcemap=linked \
+      --external tiktoken --outdir dist \
+    && mkdir -p dist/node_modules \
+    && cp -RL node_modules/.bun/tiktoken@*/node_modules/tiktoken dist/node_modules/ \
+    && cp -R packages/fixtures/assets assets
 
 FROM oven/bun:1.3.14-alpine AS release
+
+RUN apk upgrade --no-cache
 
 WORKDIR /app
 
@@ -25,18 +39,8 @@ ENV NODE_ENV=production
 ARG BUILD_REVISION=development
 ENV BUILD_REVISION=$BUILD_REVISION
 
-COPY package.json bun.lock ./
-COPY apps/server ./apps/server
-COPY packages ./packages
-
-COPY --from=install /app/node_modules ./node_modules
-COPY --from=install /app/apps/server/node_modules ./apps/server/node_modules
-COPY --from=install /app/packages ./packages-modules
-RUN for dir in packages-modules/*/node_modules; do \
-      [ -d "$dir" ] || continue; \
-      name="$(basename "$(dirname "$dir")")"; \
-      cp -R "$dir" "packages/$name/node_modules"; \
-    done && rm -rf packages-modules
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/assets ./assets
 
 ENV HOST=0.0.0.0
 ENV PORT=3003
@@ -44,4 +48,4 @@ EXPOSE 3003
 
 USER bun
 
-CMD ["bun", "run", "apps/server/src/server.ts"]
+CMD ["bun", "dist/server.js"]

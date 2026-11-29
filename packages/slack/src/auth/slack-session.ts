@@ -1,10 +1,18 @@
 import type { ChatChange } from "@avazal/chat/domain/changes";
+import { Rejected } from "@avazal/chat/domain/errors";
 import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
-import type { Persona } from "@avazal/schema/agents/identity";
+import type { PostingPlan } from "@avazal/schema/agents/identity-posting";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { HttpClient } from "@effect/platform";
 import { Clock, Effect, Option, Redacted, type Ref, type Schema } from "effect";
+import {
+  CanvasCommentRoots,
+  CanvasSections,
+  canvasCommentThreads,
+  commentSnippet,
+  sectionThreadTs,
+} from "../canvas/canvas-comments";
 import { conversationChanges } from "../mapping/conversations/conversation";
 import {
   historyChanges,
@@ -17,6 +25,7 @@ import {
 } from "../mapping/member";
 import { fileUpserted } from "../mapping/messages/files";
 import { emojiChanges } from "../mapping/rich-text/emoji";
+import { commentChannel } from "../mapping/tasks/task-comments";
 import { makeFiles } from "../provider/files/slack-files";
 import type { ListSchemas } from "../provider/reads/slack-list-reads";
 import { makePresence } from "../provider/reads/slack-presence";
@@ -95,7 +104,7 @@ export interface SessionDeps {
 export const makeSession = (
   deps: SessionDeps,
   token: Redacted.Redacted,
-  persona?: Persona
+  plan?: PostingPlan
 ): ChatSession => {
   const continuations =
     deps.commentContinuations ?? Effect.runSync(makeTaskCommentContinuations);
@@ -156,7 +165,7 @@ export const makeSession = (
     http: deps.http,
     titles: deps.titles,
     call: writeCall,
-    persona,
+    plan,
   });
   const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
@@ -207,6 +216,7 @@ export const makeSession = (
             ),
             latest: request.before,
             inclusive: false,
+            include_all_metadata: true,
           },
           MessagePage
         ),
@@ -222,7 +232,11 @@ export const makeSession = (
       threadReplies(
         (params) =>
           Effect.map(
-            lookup("conversations.replies", params, MessagePage),
+            lookup(
+              "conversations.replies",
+              { ...params, include_all_metadata: true },
+              MessagePage
+            ),
             ({ result }) => result
           ),
         {
@@ -368,6 +382,60 @@ export const makeSession = (
   };
   return {
     ...session,
+    canvasComments: (fileId) =>
+      Effect.gen(function* () {
+        const channel = commentChannel(fileId);
+        if (channel === null) {
+          return { threads: [], complete: true };
+        }
+        const { result } = yield* read(
+          "conversations.history",
+          {
+            channel,
+            limit: pageLimit("conversations.history", deps.appListed, 200),
+          },
+          CanvasCommentRoots
+        );
+        return canvasCommentThreads(result);
+      }).pipe(Effect.withSpan("SlackSession.canvasComments")),
+    startCanvasComment: (fileId, block) =>
+      Effect.gen(function* () {
+        const channel = commentChannel(fileId);
+        const { result } = yield* writeCall(
+          "canvases.sections.lookup",
+          {
+            canvas_id: fileId,
+            criteria: JSON.stringify({ contains_text: block }),
+          },
+          CanvasSections
+        );
+        const section = result.sections[0];
+        if (channel === null || section === undefined) {
+          return yield* new Rejected({
+            reason: "This section isn't in the canvas any more",
+          });
+        }
+        const opened = yield* writeCall(
+          "conversations.replies",
+          {
+            channel,
+            ts: sectionThreadTs(section.id),
+            content_snippet: commentSnippet(block),
+            limit: "1",
+          },
+          CanvasCommentRoots
+        );
+        const root = opened.result.messages.find((message) => message !== null);
+        if (root === undefined || root === null) {
+          return yield* new Rejected({
+            reason: "Slack didn't start the comment thread",
+          });
+        }
+        return ExternalId.make(root.ts);
+      }).pipe(
+        Effect.withSpan("SlackSession.startCanvasComment"),
+        Effect.annotateLogs({ fileId })
+      ),
     taskCommentTarget: taskCommentTarget((channel) =>
       Effect.map(
         read(

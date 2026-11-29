@@ -23,25 +23,32 @@ export interface Pruned {
 const before = (now: number, kept: Duration.Duration) =>
   new Date(now - Duration.toMillis(kept));
 
+const counted = async (deleted: PromiseLike<{ rowCount: number | null }>) =>
+  (await deleted).rowCount ?? 0;
+
 export const pruneExpired = async (
   db: typeof Database.Service,
   now: number
-): Promise<Pruned> => {
-  const operations = await db
-    .delete(chatOperation)
-    .where(lt(chatOperation.createdAt, new Date(now - OPERATION_RETENTION_MS)))
-    .returning({ id: chatOperation.operationId });
-  const events = await db
-    .delete(chatEvent)
-    .where(lt(chatEvent.createdAt, before(now, EVENTS_KEPT)))
-    .returning({ seq: chatEvent.seq });
-  const deliveries = await db
-    .delete(chatDelivery)
-    .where(lt(chatDelivery.receivedAt, before(now, DELIVERIES_KEPT)))
-    .returning({ id: chatDelivery.deliveryId });
-  const expired = await db
-    .delete(chatMessage)
-    .where(
+): Promise<Pruned> => ({
+  operations: await counted(
+    db
+      .delete(chatOperation)
+      .where(
+        lt(chatOperation.createdAt, new Date(now - OPERATION_RETENTION_MS))
+      )
+  ),
+  events: await counted(
+    db
+      .delete(chatEvent)
+      .where(lt(chatEvent.createdAt, before(now, EVENTS_KEPT)))
+  ),
+  deliveries: await counted(
+    db
+      .delete(chatDelivery)
+      .where(lt(chatDelivery.receivedAt, before(now, DELIVERIES_KEPT)))
+  ),
+  messages: await counted(
+    db.delete(chatMessage).where(
       exists(
         db
           .select({ one: sql`1` })
@@ -55,11 +62,5 @@ export const pruneExpired = async (
           )
       )
     )
-    .returning({ id: chatMessage.externalId });
-  return {
-    operations: operations.length,
-    events: events.length,
-    deliveries: deliveries.length,
-    messages: expired.length,
-  };
-};
+  ),
+});

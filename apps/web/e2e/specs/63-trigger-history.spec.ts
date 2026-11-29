@@ -55,19 +55,23 @@ const seed = (page: Page, messages: readonly string[]) =>
         )
       );
       const keys = await json<{ id: string; harness: string; mine: boolean }[]>(
-        "/v1/agents/credentials"
+        "/v1/agents/connections"
       );
       for (const key of keys.filter(({ mine }) => mine)) {
-        await fetch(`/v1/agents/credentials/${key.id}`, {
+        await fetch(`/v1/agents/connections/${key.id}`, {
           method: "DELETE",
           credentials: "include",
         });
       }
-      const key = await json<{ id: string }>("/v1/agents/credentials", {
+      const key = await json<{ id: string }>("/v1/agents/connections", {
         method: "POST",
-        body: JSON.stringify({ key: "fake_e2e_key_1234", shared: false }),
+        body: JSON.stringify({
+          _tag: "PasteKey",
+          key: "fake_e2e_key_1234",
+          shared: false,
+        }),
       });
-      const agent = { credentialId: key.id, targetId: "demo" };
+      const agent = { connectionId: key.id, targetId: "demo" };
       const created = await json<{ id: string }>("/v1/triggers", {
         method: "POST",
         body: JSON.stringify({

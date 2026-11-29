@@ -1,15 +1,14 @@
-import type { SidebarRow, SidebarThreads } from "@avazal/schema/chat/api/read";
-import type { ConversationId } from "@avazal/schema/chat/ids";
+import type { SidebarRow, ThreadsPage } from "@avazal/schema/chat/api/read";
 import {
   type ActivityGroup,
   type ActivityGroupKind,
   activityGroups,
+  type ConversationGroup,
+  conversationGroups,
   FOLDED_BY_DEFAULT,
-  isConversationTab,
-  openConversationId,
-  shownRows,
-  tabCount,
 } from "@/chat/activity/activity-groups";
+import { type ActivityOpen, firstOpen } from "@/chat/activity/activity-open";
+import { threadRows } from "@/chat/messages/thread-rows";
 import { placeHeld } from "@/chat/sidebar/held-place";
 import { useHeldRow } from "@/chat/sidebar/use-held-row";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
@@ -17,12 +16,9 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useStoredValue } from "@/lib/storage/use-stored-value";
 
 export interface ActivityList {
-  readonly countOf: (tab: ShownActivityTab) => number | null;
   readonly folded: ReadonlySet<ActivityGroupKind>;
   readonly groups: readonly ActivityGroup[];
-  readonly openId: ConversationId | null;
-  readonly shown: readonly SidebarRow[];
-  readonly threaded: ReadonlySet<ConversationId>;
+  readonly open: ActivityOpen | null;
   readonly toggle: (kind: ActivityGroupKind) => void;
 }
 
@@ -39,23 +35,29 @@ export function useActivityList({
   tab,
   threads,
 }: {
-  readonly requested: ConversationId | undefined;
+  readonly requested: ActivityOpen | undefined;
   readonly rows: readonly SidebarRow[];
   readonly tab: ShownActivityTab;
-  readonly threads: SidebarThreads;
+  readonly threads: ThreadsPage | null;
 }): ActivityList {
   const { members } = useChatDirectory();
   const { value, store } = useStoredValue("avazal:activity-folded", null);
   const folded = parseFolded(value);
-  const scope = { members, threaded: new Set(threads.conversations) };
-  const listed = isConversationTab(tab);
-  const openId = listed
-    ? openConversationId(tab, requested, rows, scope)
-    : null;
-  const held = useHeldRow(rows, openId);
-  const groups = listed
-    ? placeHeld(rows, held, (placed) => activityGroups(tab, placed, scope))
-    : [];
+  const listed = (conversations: readonly ConversationGroup[]) =>
+    activityGroups({
+      conversations,
+      tab,
+      threads: threads === null ? [] : threadRows(threads),
+    });
+  const open =
+    requested ?? firstOpen(listed(conversationGroups(tab, rows, members)));
+  const held = useHeldRow(
+    rows,
+    open?.threadId === undefined ? (open?.conversationId ?? null) : null
+  );
+  const groups = listed(
+    placeHeld(rows, held, (placed) => conversationGroups(tab, placed, members))
+  );
   const toggle = (kind: ActivityGroupKind) => {
     const next = new Set(folded);
     if (!next.delete(kind)) {
@@ -63,16 +65,5 @@ export function useActivityList({
     }
     store(JSON.stringify([...next]));
   };
-  return {
-    countOf: (shown) =>
-      isConversationTab(shown)
-        ? tabCount(shown, rows, scope)
-        : threads.withReplies,
-    folded,
-    groups,
-    openId,
-    shown: shownRows(groups, folded),
-    threaded: scope.threaded,
-    toggle,
-  };
+  return { folded, groups, open, toggle };
 }

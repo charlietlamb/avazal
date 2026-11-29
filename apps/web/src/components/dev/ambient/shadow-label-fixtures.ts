@@ -33,7 +33,7 @@ const label = (
   ...extra,
 });
 
-export const issueLink = (identifier: string, title: string): RelatedLink => ({
+const issueLink = (identifier: string, title: string): RelatedLink => ({
   id: `blnk_${identifier}` as LinkId,
   kind: "about",
   basis: "issue_key",

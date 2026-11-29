@@ -1,99 +1,72 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { validateChatSearch } from "@/chat/search/chat-search";
 import { panesOf } from "@/chat/view/chat-panes";
-import {
-  type ChatSearch,
-  type ChatSearchInput,
-  chatView,
-} from "@/chat/view/chat-view";
+import { type ChatSearchInput, chatView } from "@/chat/view/chat-view";
 import { ChatPreview } from "@/components/dev/chat/chat-preview";
+import { CHAT_FIXTURE_STATES } from "@/components/dev/chat/fixtures/chat-fixtures";
+import { isAmbientScene } from "@/components/dev/chat/scenes/chat-ambient-scenes";
+import { isComposerScene } from "@/components/dev/chat/scenes/chat-composer-scenes";
 import {
-  CHAT_FIXTURE_STATES,
-  type ChatFixtureState,
-} from "@/components/dev/chat/fixtures/chat-fixtures";
-import {
-  type AmbientScene,
-  isAmbientScene,
-} from "@/components/dev/chat/scenes/chat-ambient-scenes";
-import {
-  type ComposerScene,
-  isComposerScene,
-} from "@/components/dev/chat/scenes/chat-composer-scenes";
-import {
-  type DialogScene,
   type DialogState,
   isDialogScene,
 } from "@/components/dev/chat/scenes/chat-dialog-scenes";
-import {
-  type ChatMessageScene,
-  isChatMessageScene,
-} from "@/components/dev/chat/scenes/chat-message-scenes";
-import {
-  isRunScene,
-  type RunScene,
-} from "@/components/dev/chat/scenes/chat-run-scenes";
-import {
-  isSurfaceScene,
-  type SurfaceScene,
-} from "@/components/dev/chat/scenes/chat-surface-scenes";
+import { isChatMessageScene } from "@/components/dev/chat/scenes/chat-message-scenes";
+import { isRunScene } from "@/components/dev/chat/scenes/chat-run-scenes";
+import { isSurfaceScene } from "@/components/dev/chat/scenes/chat-surface-scenes";
+import { searchStrings } from "@/components/dev/dev-states";
 
-interface DevChatSearch extends ChatSearch {
-  readonly ambient?: AmbientScene;
-  readonly composer?: ComposerScene;
-  readonly dialog?: DialogScene;
-  readonly dialogState?: DialogState;
-  readonly run?: RunScene;
-  readonly scene?: ChatMessageScene;
-  readonly state: ChatFixtureState;
-  readonly surface?: SurfaceScene;
-}
+const SCENE_KEYS = [
+  "ambient",
+  "composer",
+  "dialog",
+  "dialogState",
+  "run",
+  "scene",
+  "state",
+  "surface",
+] as const;
 
-const isState = (value: unknown): value is ChatFixtureState =>
-  CHAT_FIXTURE_STATES.some((state) => state === value);
+type SceneKey = (typeof SCENE_KEYS)[number];
+
+const sceneOf = <Scene extends string>(
+  value: string | undefined,
+  isScene: (value: unknown) => value is Scene
+) => (isScene(value) ? value : null);
+
+const fixtureState = (value: string | undefined) =>
+  CHAT_FIXTURE_STATES.find((state) => state === value) ?? "design";
+
+const dialogState = (value: string | undefined): DialogState =>
+  value === "pending" || value === "failed" ? value : "idle";
 
 export const Route = createFileRoute("/dev/chat")({
+  ssr: false,
   validateSearch: (
-    search: ChatSearchInput & {
-      readonly ambient?: unknown;
-      readonly composer?: unknown;
-      readonly dialog?: unknown;
-      readonly dialogState?: unknown;
-      readonly run?: unknown;
-      readonly scene?: unknown;
-      readonly state?: unknown;
-      readonly surface?: unknown;
-    }
-  ): DevChatSearch => ({
+    search: ChatSearchInput & Partial<Record<SceneKey, unknown>>
+  ) => ({
     ...validateChatSearch(search),
-    ...(isAmbientScene(search.ambient) ? { ambient: search.ambient } : {}),
-    ...(isDialogScene(search.dialog) ? { dialog: search.dialog } : {}),
-    dialogState:
-      search.dialogState === "pending" || search.dialogState === "failed"
-        ? search.dialogState
-        : "idle",
-    ...(isChatMessageScene(search.scene) ? { scene: search.scene } : {}),
-    ...(isRunScene(search.run) ? { run: search.run } : {}),
-    ...(isComposerScene(search.composer) ? { composer: search.composer } : {}),
-    state: isState(search.state) ? search.state : "design",
-    ...(isSurfaceScene(search.surface) ? { surface: search.surface } : {}),
+    ...searchStrings(search, SCENE_KEYS),
   }),
   component: DevChatRoute,
 });
 
 function DevChatRoute() {
   const search = Route.useSearch();
+  const scenes = {
+    ambient: sceneOf(search.ambient, isAmbientScene),
+    composer: sceneOf(search.composer, isComposerScene),
+    dialog: sceneOf(search.dialog, isDialogScene),
+    dialogState: dialogState(search.dialogState),
+    run: sceneOf(search.run, isRunScene),
+    scene: sceneOf(search.scene, isChatMessageScene),
+    state: fixtureState(search.state),
+    surface: sceneOf(search.surface, isSurfaceScene),
+  };
   return (
     <ChatPreview
-      ambient={search.ambient ?? null}
-      composer={search.composer ?? null}
-      dialog={search.dialog ?? null}
-      dialogState={search.dialogState ?? "idle"}
-      key={`${search.ambient ?? ""}:${search.state}:${search.run ?? ""}:${search.scene ?? ""}:${search.composer ?? ""}:${search.surface ?? ""}:${search.dialog ?? ""}:${search.dialogState ?? ""}`}
+      {...scenes}
+      key={Object.values(scenes).join(":")}
       panes={panesOf(search)}
-      run={search.run ?? null}
-      scene={search.scene ?? null}
-      state={search.state}
-      surface={search.surface ?? null}
       view={chatView(search)}
     />
   );

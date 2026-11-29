@@ -2,11 +2,12 @@ import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import type { Bookmark, BookmarkList } from "@avazal/schema/chat/surfaces";
+import type { CanvasCommentThread } from "@avazal/schema/documents/canvas-comments";
 import {
   DocumentId,
   DocumentRevisionId,
 } from "@avazal/schema/documents/documents";
-import { withTaskFiles } from "@avazal/schema/tasks/task-files";
+import { withAttachedFiles } from "@avazal/schema/tasks/task-files";
 import {
   DEFAULT_TASK_VIEW,
   type Task,
@@ -29,6 +30,7 @@ import {
   fixtureLink,
 } from "@/components/dev/chat/fixtures/chat-surfaces-fixture";
 import {
+  FIXTURE_CANVAS_COMMENTS,
   fixtureTaskComments,
   taskComment,
 } from "@/components/dev/chat/fixtures/chat-task-comments-fixture";
@@ -88,6 +90,9 @@ export const fixtureSurfacesBackend = (
   let view: TaskView = DEFAULT_TASK_VIEW;
   let created = 0;
   const canvases = new Map<string, string>();
+  const canvasThreads = new Map<string, readonly CanvasCommentThread[]>([
+    [FIXTURE_CANVAS.fileId, FIXTURE_CANVAS_COMMENTS.threads],
+  ]);
   let comments = new Map<string, readonly ChatMessage[]>();
   const commentsOn = (conversationId: ConversationId, itemId: string) =>
     comments.get(itemId) ??
@@ -130,6 +135,7 @@ export const fixtureSurfacesBackend = (
     setMergeRule: () =>
       Promise.reject(rejected("work", "Work item not found.")),
     setArchived: () => Promise.reject(rejected("work", "Work item not found.")),
+    setSlackArchived: () => Promise.resolve(),
     fetchFiles: (_workspaceId, input) =>
       reply(() => files(input.kind, input.sort)),
     fetchConversationFiles: (conversationId) =>
@@ -185,6 +191,38 @@ export const fixtureSurfacesBackend = (
         return title === undefined
           ? FIXTURE_CANVAS
           : { ...FIXTURE_CANVAS, fileId, title, html: "" };
+      }),
+    readCanvasComments: () => Promise.resolve(null),
+    fetchCanvasComments: (_conversationId, fileId) =>
+      reply(() => ({
+        threads: canvasThreads.get(fileId) ?? [],
+        complete: true,
+      })),
+    startCanvasComment: (conversationId, fileId, block, content) =>
+      reply(() => {
+        created += 1;
+        const threadId = ExternalId.make(
+          `1793900000.${String(created).padStart(6, "0")}`
+        );
+        const message = taskComment(
+          conversationId,
+          `${threadId}1`,
+          FIXTURE_ME,
+          new Date(),
+          content
+        );
+        comments = new Map(comments).set(threadId, [message]);
+        canvasThreads.set(fileId, [
+          ...(canvasThreads.get(fileId) ?? []),
+          {
+            id: threadId,
+            text: block,
+            replyCount: 1,
+            memberIds: [ExternalId.make(FIXTURE_ME)],
+            latestReplyAt: message.sentAt,
+          },
+        ]);
+        return { threadId, message };
       }),
     fetchTabTitles: (_conversationId, fileIds) =>
       reply(() =>
@@ -298,7 +336,8 @@ export const fixtureSurfacesBackend = (
           ...current,
           values: {
             ...current.values,
-            [attach.fieldId]: withTaskFiles(
+            [attach.fieldId]: withAttachedFiles(
+              tasks.fields.find((field) => field.id === attach.fieldId),
               current.values[attach.fieldId],
               attach.fileIds
             ),

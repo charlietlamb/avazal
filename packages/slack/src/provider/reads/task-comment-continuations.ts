@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { type ChatProviderError, Rejected } from "@avazal/chat/domain/errors";
+import { isCommentRootSubtype } from "@avazal/chat/domain/messages/comment-root";
 import type { TaskCommentContinuation } from "@avazal/schema/tasks/comments";
 import {
   Cache,
@@ -113,8 +114,7 @@ export const makeTaskCommentContinuations = Effect.gen(function* () {
           resume?.root ??
           result.messages.find(
             (candidate) =>
-              candidate.subtype === "list_record_comment" ||
-              candidate.ts === root
+              isCommentRootSubtype(candidate.subtype) || candidate.ts === root
           );
         const messages =
           message === undefined ||

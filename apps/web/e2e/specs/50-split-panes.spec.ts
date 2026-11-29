@@ -1134,7 +1134,8 @@ test("a thread opens beside the channel it came from and stays where it is dragg
 
 const notificationsList = (page: Page) =>
   chatSidebar(page).getByRole("navigation", {
-    name: "Notifications conversations",
+    name: "Notifications",
+    exact: true,
   });
 
 const openNotifications = async (page: Page) => {
@@ -1143,10 +1144,8 @@ const openNotifications = async (page: Page) => {
     .getByRole("navigation", { name: "Apps" })
     .getByRole("link", { name: NOTIFICATIONS_TILE })
     .click();
-  await chatSidebar(page)
-    .getByRole("navigation", { name: "Notifications", exact: true })
-    .getByRole("link", { name: "All" })
-    .click();
+  await chatSidebar(page).getByRole("button", { name: "Show unread" }).click();
+  await page.getByRole("menuitem", { name: "All conversations" }).click();
   await expect(notificationsList(page)).toBeVisible();
   await pause(page);
 };
@@ -1412,6 +1411,18 @@ test("only a split dims the whole of each card that is not focused", async ({
         style.pointerEvents === "none";
       return covers ? style.opacity : "partial";
     });
+  const outlined = (card: Locator) =>
+    card.evaluate((element) => {
+      const tone = (color: string) => {
+        const probe = document.createElement("span");
+        probe.style.color = color;
+        element.append(probe);
+        const resolved = getComputedStyle(probe).color;
+        probe.remove();
+        return resolved;
+      };
+      return tone("var(--pane-edge)") === tone("var(--color-pane-focused)");
+    });
   const engCard = page
     .locator("[data-pane-card]")
     .filter({ has: pane(page, "eng") });
@@ -1422,11 +1433,15 @@ test("only a split dims the whole of each card that is not focused", async ({
   await expect(engCard).toHaveAttribute("data-focused", "");
   await expect.poll(() => rest(mainCard(page))).toBe("1");
   expect(await rest(engCard)).toBe("0");
+  expect(await outlined(engCard)).toBe(true);
+  expect(await outlined(mainCard(page))).toBe(false);
 
   await mainCard(page).click({ position: { x: 200, y: 200 } });
   await expect(mainCard(page)).toHaveAttribute("data-focused", "");
   await expect.poll(() => rest(engCard)).toBe("1");
   expect(await rest(mainCard(page))).toBe("0");
+  expect(await outlined(mainCard(page))).toBe(true);
+  expect(await outlined(engCard)).toBe(false);
 
   await pane(page, "eng").getByRole("button", { name: "Close pane" }).click();
   await expect(panes(page)).toHaveCount(0);
@@ -1571,7 +1586,7 @@ test("⌘J pressed quickly walks forward through unreads without bouncing back",
   page,
 }) => {
   await openDesign(page);
-  for (const to of ["eng", "general"]) {
+  for (const to of ["eng", "general", "customers"]) {
     const latest = mainCard(page).getByRole("article").last();
     await latest.hover();
     await latest.getByRole("button", { name: "More actions" }).click();
@@ -1600,13 +1615,8 @@ test("⌘J from a new tab reaches the unread conversation behind it", async ({
   page,
 }) => {
   await openDesign(page);
-  const visited = new Set<string>();
-  for (;;) {
+  while ((await jumpRow(page).count()) > 0) {
     const next = (await jumpRow(page).getAttribute("href")) ?? "";
-    if (visited.has(next)) {
-      break;
-    }
-    visited.add(next);
     await page.keyboard.press("ControlOrMeta+j");
     await expect(page).toHaveURL(next);
   }

@@ -49,7 +49,14 @@ const threadTarget = (
 };
 
 export function ThreadPane({
-  content: { failure, importing = false, loading, page: thread, rootReady },
+  content: {
+    failure,
+    importing = false,
+    loading,
+    page: thread,
+    rootReady,
+    unread,
+  },
   conversation,
 }: {
   readonly content: ThreadContent;
@@ -81,6 +88,7 @@ export function ThreadPane({
   const target = threadTarget(replies, search.message);
   const stick = useStickToBottom({
     content,
+    fromTop: unread,
     loading,
     resetKey: `${conversation.id}:thread:${thread.root.id}`,
     scroller,
@@ -111,7 +119,7 @@ export function ThreadPane({
   });
   useTypingClearsOnMessage(conversation.id, thread.root.id, thread.replies);
   const composer = (
-    <ComposerSlot className="px-4 pt-2" conversation={conversation}>
+    <ComposerSlot className="px-4" conversation={conversation}>
       <ThreadComposer
         conversation={conversation}
         key={`${conversation.id}:${thread.root.id}`}

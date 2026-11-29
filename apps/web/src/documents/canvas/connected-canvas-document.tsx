@@ -1,3 +1,4 @@
+import type { CanvasCommentThread } from "@avazal/schema/documents/canvas-comments";
 import type { Document } from "@avazal/schema/documents/documents";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
@@ -7,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
+import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
@@ -21,6 +23,11 @@ import { CanvasPeople } from "@/documents/canvas/canvas-people";
 import { CanvasRemoteMarks } from "@/documents/canvas/canvas-remote-marks";
 import { CanvasSyncStatus } from "@/documents/canvas/canvas-sync-status";
 import { CanvasUnavailable } from "@/documents/canvas/canvas-unavailable";
+import { CanvasCommentGutter } from "@/documents/canvas/comments/canvas-comment-gutter";
+import { CanvasCommentsButton } from "@/documents/canvas/comments/canvas-comments-button";
+import { CanvasCommentsPane } from "@/documents/canvas/comments/canvas-comments-pane";
+import type { CanvasComments } from "@/documents/canvas/comments/use-canvas-comments";
+import { useCommentGutter } from "@/documents/canvas/comments/use-comment-gutter";
 import { useCanvasLive } from "@/documents/canvas/live/use-canvas-live";
 import { useRemoteLanding } from "@/documents/canvas/live/use-remote-landing";
 import { useReplacedToast } from "@/documents/canvas/live/use-replaced-toast";
@@ -35,11 +42,15 @@ import { useDocumentForm } from "@/documents/document/use-document-form";
 import { downloadMarkdown } from "@/documents/markdown/download-markdown";
 import { SlackDocumentDirectory } from "@/documents/slack/slack-document-directory";
 
+const NO_THREADS: readonly CanvasCommentThread[] = [];
+
 export function ConnectedCanvasDocument({
   available = true,
+  comments = null,
   initial,
 }: {
   readonly available?: boolean;
+  readonly comments?: CanvasComments | null;
   readonly initial: Document;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -55,6 +66,12 @@ export function ConnectedCanvasDocument({
   const { editing, people } = useCanvasEditors(document.source?.remoteId);
   const editor = editing[0]?.memberId;
   const landing = useRemoteLanding(document.markdown, session.markdown);
+  const gutter = useCommentGutter(
+    marksRef,
+    session.markdown,
+    comments?.threads ?? NO_THREADS
+  );
+  const commenting = comments !== null && mode !== "markdown";
   useReplacedToast({
     document,
     editor: people[0]?.memberId,
@@ -65,6 +82,7 @@ export function ConnectedCanvasDocument({
     <>
       <CanvasPeople editing={editing} people={people} />
       <CanvasSyncStatus state={live.state} />
+      {comments === null ? null : <CanvasCommentsButton comments={comments} />}
       <DocumentConflict
         document={document}
         markdown={session.markdown}
@@ -123,37 +141,57 @@ export function ConnectedCanvasDocument({
         />
       ) : null}
       <div className="contents" hidden={query.isError}>
-        <CanvasFrame
-          actions={available && !query.isError ? actions : null}
-          label={document.node.name}
-          outline={
-            <CanvasOutline
-              enabled={mode !== "markdown"}
-              scrollRef={scrollRef}
-            />
+        <SidePane.Layout
+          pane={
+            comments?.inline ? (
+              <CanvasCommentsPane target={comments.target} />
+            ) : null
           }
-          scrollRef={scrollRef}
         >
-          <SlackDocumentDirectory
-            markdown={session.markdown}
-            workspaceId={document.source?.workspaceId}
+          <CanvasFrame
+            actions={available && !query.isError ? actions : null}
+            label={document.node.name}
+            outline={
+              <CanvasOutline
+                enabled={mode !== "markdown"}
+                scrollRef={scrollRef}
+              />
+            }
+            scrollRef={scrollRef}
           >
-            <div className="relative flex flex-1 flex-col" ref={marksRef}>
-              <CanvasDocumentView
-                key={session.editorKey}
-                markdown={session.markdown}
-                mode={mode}
-                onChange={session.change}
-              />
-              <CanvasRemoteMarks
-                container={marksRef}
-                editor={editor}
-                landing={landing}
-                markdown={session.markdown}
-              />
-            </div>
-          </SlackDocumentDirectory>
-        </CanvasFrame>
+            <SlackDocumentDirectory
+              markdown={session.markdown}
+              workspaceId={document.source?.workspaceId}
+            >
+              <div
+                className="relative flex flex-1 flex-col"
+                onPointerLeave={commenting ? gutter.onPointerLeave : undefined}
+                onPointerMove={commenting ? gutter.onPointerMove : undefined}
+                ref={marksRef}
+              >
+                <CanvasDocumentView
+                  key={session.editorKey}
+                  markdown={session.markdown}
+                  mode={mode}
+                  onChange={session.change}
+                />
+                <CanvasRemoteMarks
+                  container={marksRef}
+                  editor={editor}
+                  landing={landing}
+                  markdown={session.markdown}
+                />
+                {commenting ? (
+                  <CanvasCommentGutter
+                    comments={comments}
+                    hovered={gutter.hovered}
+                    markers={gutter.markers}
+                  />
+                ) : null}
+              </div>
+            </SlackDocumentDirectory>
+          </CanvasFrame>
+        </SidePane.Layout>
       </div>
     </>
   );

@@ -8,18 +8,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { toolPill } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
 import { describeFilter } from "@avazal/ui/lib/table-toolbar/filter-labels";
 import { useTableToolbar } from "@avazal/ui/lib/table-toolbar/table-toolbar-context";
-import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { sortLabel } from "@/tasks/views/sort-label";
-
-const TRIGGER = cn(
-  buttonVariants({ variant: "ghost", size: "compact-md" }),
-  "mr-1 shrink-0 px-2.5 font-normal text-ink-muted hover:text-ink data-popup-open:bg-alpha-4 data-popup-open:text-ink"
-);
 
 const PASS_THROUGH: ReadonlySet<string> = new Set([
   "ArrowDown",
@@ -63,7 +57,7 @@ export function ViewSave() {
   return (
     <DropdownMenu modal={false} onOpenChange={() => setName("")}>
       <DropdownMenuTrigger
-        className={TRIGGER}
+        className={toolPill(false)}
         data-design="todo-view-save"
         disabled={slackView.saving}
       >

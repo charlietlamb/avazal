@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -8,7 +8,7 @@ import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { triggerDraft } from "../src/services/dispatch/trigger-packet";
 
 const agent = {
-  credentialId: "acred_a" as AgentCredentialId,
+  connectionId: "acred_a" as AgentConnectionId,
   targetId: "demo",
 };
 

@@ -98,6 +98,16 @@ Use the flat Documents list: three quiet title/location rows before Show more. S
 | Todo document links | Documents section of the work detail | `POST /v1/work/items/:id/documents`, `DELETE /v1/work/items/:id/documents/:documentId` |
 | Reader and related todos | `GET /v1/documents/:id`, `GET /v1/documents/:id/work-items` | — |
 
+### Todo pane · Properties
+
+The pane shows a list's own columns and never adds any. Fields sit in three tiers under the title. Assignee, due date, priority and status (by role) are outlined chips. Any other short column (select, person, date, number, checkbox) gets a labelled row: a 6.5rem faint label and a value tile with the pane's 8px bleed. Long text and links stay as stacked sections. A value counts as empty when it has no ids, when its choice ids aren't among the column's options, or when its kind doesn't match the column. Empty editable values show the column's hint (Add, Assign, Set date). Empty read-only values are hidden. Select values inside a chip drop their own fill so a chip never nests another. A choice menu with no options says "No options", and Clear appears only when a visible option is selected. Unknown ids are kept on save.
+
+Dev boards: `/dev/todo-sheet?board=schema-variation` (also `-narrow`, `-read-only`, `-list`). Gaps: no Paper board yet; it needs drawing in "Charlie 2".
+
+| Data | Read | Write |
+|---|---|---|
+| Columns and values | `GET /v1/work/items/:id?conversationId=…` (fields come from the Slack list schema) | Existing Slack list item writes |
+
 ## Profile pane (74)
 
 | Element | Value |

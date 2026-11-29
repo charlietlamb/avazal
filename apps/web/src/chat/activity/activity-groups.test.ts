@@ -7,12 +7,17 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import {
+  type ActivityGroup,
   activityGroups,
+  conversationGroups,
   FOLDED_BY_DEFAULT,
-  openConversationId,
-  shownRows,
-  tabCount,
+  groupItems,
+  itemKey,
+  shownItems,
 } from "@/chat/activity/activity-groups";
+import { activityOpen, firstOpen } from "@/chat/activity/activity-open";
+import type { ThreadRowModel } from "@/chat/messages/thread-rows";
+import type { ShownActivityTab } from "@/chat/view/chat-view";
 
 const row = (
   name: string,
@@ -62,87 +67,90 @@ const rows = [
   row("quiet", {}),
 ];
 
-const scope = {
-  members,
-  threaded: new Set([ConversationId.make("chcv_general")]),
-};
+const thread = (id: string, newReplies: number) =>
+  ({
+    newReplies,
+    thread: {
+      conversationId: ConversationId.make("chcv_general"),
+      threadId: ExternalId.make(id),
+    },
+  }) as ThreadRowModel;
 
-const names = (list: readonly SidebarRow[]) =>
-  list.map((entry) => entry.conversation.name);
+const groupsOf = (
+  tab: ShownActivityTab,
+  listed: readonly SidebarRow[] = rows,
+  threads: readonly ThreadRowModel[] = [thread("t1", 2)]
+) =>
+  activityGroups({
+    conversations: conversationGroups(tab, listed, members),
+    tab,
+    threads,
+  });
 
-const grouped = (tab: Parameters<typeof activityGroups>[0]) =>
-  activityGroups(tab, rows, scope).map((group) => [
-    group.kind,
-    names(group.rows),
-  ]);
+const shape = (groups: readonly ActivityGroup[]) =>
+  groups.map((group) => [group.kind, groupItems(group).map(itemKey)]);
 
 describe("activityGroups", () => {
-  test("unread splits mentions and DMs, channels, external connections, apps and muted", () => {
-    expect(grouped("unread")).toEqual([
-      ["direct", ["ext-northwind", "maya"]],
-      ["channels", ["general"]],
-      ["external", ["acme"]],
-      ["apps", ["billing-bot"]],
-      ["muted", ["random"]],
+  test("one list in priority order with threads between DMs and channels", () => {
+    expect(shape(groupsOf("unread"))).toEqual([
+      ["mentions", ["chcv_ext-northwind"]],
+      ["direct", ["chcv_maya"]],
+      ["threads", ["t1"]],
+      ["channels", ["chcv_general"]],
+      ["external", ["chcv_acme"]],
+      ["apps", ["chcv_billing-bot"]],
+      ["muted", ["chcv_random"]],
     ]);
   });
 
-  test("the other tabs filter the same list", () => {
-    expect(grouped("mentions")).toEqual([["direct", ["ext-northwind"]]]);
-    expect(grouped("dms")).toEqual([["direct", ["maya"]]]);
-    expect(grouped("all")).toContainEqual(["channels", ["general", "quiet"]]);
+  test("the DMs filter drops threads, All keeps read conversations", () => {
+    expect(shape(groupsOf("dms"))).toEqual([["direct", ["chcv_maya"]]]);
+    expect(shape(groupsOf("all"))).toContainEqual([
+      "channels",
+      ["chcv_general", "chcv_quiet"],
+    ]);
   });
 
-  test("drops a conversation once it is read, except on All", () => {
+  test("caught up, only muted is left and nothing opens", () => {
     const read = rows.map((entry) =>
-      entry.conversation.name === "general" ? { ...entry, unread: 0 } : entry
+      entry.muted ? entry : { ...entry, unread: 0, mentions: 0 }
     );
-    const listed = (tab: Parameters<typeof activityGroups>[0]) =>
-      names(
-        shownRows(
-          activityGroups(tab, read, { members, threaded: new Set() }),
-          FOLDED_BY_DEFAULT
-        )
-      );
-    expect(listed("unread")).not.toContain("general");
-    expect(listed("all")).toContain("general");
+    const groups = groupsOf("unread", read, []);
+    expect(groups.map((group) => group.kind)).toEqual(["muted"]);
+    expect(firstOpen(groups)).toBeNull();
   });
 
-  test("unread lists new thread replies even in read or muted channels", () => {
-    const quiet = [
-      row("alerts", {}, { muted: true }),
-      row("team", {}),
-      row("ops", {}),
-    ];
-    const replied = {
-      members,
-      threaded: new Set(
-        ["alerts", "team"].map((name) => ConversationId.make(`chcv_${name}`))
-      ),
-    };
-    expect(
-      activityGroups("unread", quiet, replied).map((group) => [
-        group.kind,
-        names(group.rows),
-      ])
-    ).toEqual([["channels", ["alerts", "team"]]]);
-    expect(tabCount("unread", quiet, replied)).toBe(2);
-  });
-
-  test("counts conversations per tab, leaving muted out of unread", () => {
-    expect(tabCount("unread", rows, scope)).toBe(5);
-    expect(tabCount("mentions", rows, scope)).toBe(1);
-    expect(tabCount("all", rows, scope)).toBeNull();
-  });
-
-  test("opens the first shown row", () => {
-    const open = openConversationId("unread", undefined, rows, scope);
-    expect(open).toBe(ConversationId.make("chcv_ext-northwind"));
-    const shown = shownRows(
-      activityGroups("unread", rows, scope),
-      FOLDED_BY_DEFAULT
+  test("muted stays folded and out of J / K until opened", () => {
+    const shown = shownItems(groupsOf("unread"), FOLDED_BY_DEFAULT).map(
+      itemKey
     );
-    expect(shown[1]?.conversation.id).toBe(ConversationId.make("chcv_maya"));
-    expect(names(shown)).not.toContain("random");
+    expect(shown).not.toContain("chcv_random");
+    expect(shown[0]).toBe("chcv_ext-northwind");
+  });
+
+  test("opens the first item, or a thread when it leads the list", () => {
+    expect(firstOpen(groupsOf("unread"))).toEqual({
+      conversationId: ConversationId.make("chcv_ext-northwind"),
+    });
+    const onlyChannels = rows.filter((entry) => !entry.mentions);
+    const quietDms = onlyChannels.filter(
+      (entry) => entry.conversation.kind !== "dm"
+    );
+    expect(firstOpen(groupsOf("unread", quietDms))).toEqual(
+      thread("t1", 2).thread
+    );
+  });
+
+  test("a requested conversation or thread wins over the first item", () => {
+    const requested = {
+      kind: "activity",
+      tab: "unread",
+      conversationId: ConversationId.make("chcv_general"),
+      threadId: ExternalId.make("t9"),
+    } as const;
+    expect(activityOpen(requested, { rows, members: [] }, null)).toEqual({
+      conversationId: requested.conversationId,
+      threadId: requested.threadId,
+    });
   });
 });

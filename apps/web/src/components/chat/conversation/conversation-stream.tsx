@@ -76,7 +76,7 @@ export function ConversationStream({
     }
   };
   const footer = (
-    <ComposerSlot className="px-4 pt-2" conversation={conversation}>
+    <ComposerSlot className="px-4" conversation={conversation}>
       <ChannelComposer
         autoFocus={autoFocus}
         conversation={conversation}

@@ -11,14 +11,19 @@ const item = ExternalId.make("Rec12");
 const schema = [
   { id: "Col1", key: "notes", type: "rich_text" },
   { id: "Col2", key: "files", type: "attachment" },
+  { id: "Col3", key: "estimate", type: "number" },
 ];
 const record = {
   id: item,
   fields: [{ column_id: "Col2", key: "files", attachment: ["F0OLD"] }],
 };
+const PERMALINK = "https://acme.slack.com/files/U1/F0NEW/shot.png";
 
 const RESPONSES: Record<string, unknown> = {
   "files.completeUploadExternal": { files: [{ id: "F0NEW" }] },
+  "files.info": {
+    file: { id: "F0NEW", title: "shot.png", permalink: PERMALINK },
+  },
   "slackLists.items.info": { list: { list_metadata: { schema } }, record },
 };
 
@@ -66,12 +71,32 @@ test("attaching finishes the upload privately and keeps the item's existing file
   ]);
 });
 
-test("a field that isn't a Files field is refused before anything is uploaded", async () => {
+test("a list without a Files field links the file at the end of the item's Context", async () => {
+  const { surfaces, calls } = setup();
+  await Effect.runPromise(
+    surfaces.attachTaskFiles(list, item, {
+      fieldId: "Col1",
+      fileIds: [ExternalId.make("F0NEW")],
+    })
+  );
+  expect(calls.map((entry) => entry.method)).toEqual([
+    "slackLists.items.info",
+    "files.completeUploadExternal",
+    "files.info",
+    "slackLists.items.update",
+    "slackLists.items.info",
+  ]);
+  const cells = String(calls[3]?.params.cells);
+  expect(cells).toContain(PERMALINK);
+  expect(cells).toContain("shot.png");
+});
+
+test("a field that can't hold files is refused before anything is uploaded", async () => {
   const { surfaces, calls } = setup();
   const result = await Effect.runPromise(
     Effect.either(
       surfaces.attachTaskFiles(list, item, {
-        fieldId: "Col1",
+        fieldId: "Col3",
         fileIds: [ExternalId.make("F0NEW")],
       })
     )

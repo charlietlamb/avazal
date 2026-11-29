@@ -1,34 +1,76 @@
-import type { SidebarRow } from "@avazal/schema/chat/api/read";
-import type { ConversationId } from "@avazal/schema/chat/ids";
 import { Leaving } from "@avazal/ui/components/leaving";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { SidebarSection } from "@avazal/ui/components/sidebar-section/sidebar-section";
 import { useLeaving } from "@avazal/ui/hooks/use-leaving";
+import { memo } from "react";
 import {
   ACTIVITY_GROUP_LABEL,
+  type ActivityItem,
   type ActivityGroup as Group,
+  groupItems,
+  itemKey,
 } from "@/chat/activity/activity-groups";
+import type { ActivityOpen } from "@/chat/activity/activity-open";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityListRow } from "@/components/chat/activity/list/activity-list-row";
+import { ActivityThreadRow } from "@/components/chat/activity/list/activity-thread-row";
 
-const rowKey = (row: SidebarRow) => row.conversation.id;
+interface ItemProps {
+  readonly active: boolean;
+  readonly item: ActivityItem;
+  readonly leaving: boolean;
+  readonly onLeft: (key: string) => void;
+  readonly tab: ShownActivityTab;
+}
+
+const isActive = (item: ActivityItem, open: ActivityOpen | null) =>
+  item.kind === "thread"
+    ? open?.threadId === itemKey(item)
+    : open?.threadId === undefined && open?.conversationId === itemKey(item);
+
+const ActivityGroupItem = memo(
+  function ActivityGroupItem({
+    active,
+    item,
+    leaving,
+    onLeft,
+    tab,
+  }: ItemProps) {
+    return (
+      <SidebarItem>
+        <Leaving leaving={leaving} onLeft={() => onLeft(itemKey(item))}>
+          {item.kind === "thread" ? (
+            <ActivityThreadRow active={active} row={item.row} tab={tab} />
+          ) : (
+            <ActivityListRow active={active} row={item.row} tab={tab} />
+          )}
+        </Leaving>
+      </SidebarItem>
+    );
+  },
+  (before, after) =>
+    before.item.row === after.item.row &&
+    before.active === after.active &&
+    before.leaving === after.leaving &&
+    before.onLeft === after.onLeft &&
+    before.tab === after.tab
+);
 
 export function ActivityGroup({
   folded,
   group,
   onToggle,
-  openId,
+  open,
   tab,
-  threaded,
 }: {
   readonly folded: boolean;
   readonly group: Group;
   readonly onToggle: () => void;
-  readonly openId: ConversationId | null;
+  readonly open: ActivityOpen | null;
   readonly tab: ShownActivityTab;
-  readonly threaded: ReadonlySet<ConversationId>;
 }) {
-  const rows = useLeaving(group.rows, rowKey);
+  const listed = groupItems(group);
+  const items = useLeaving(listed, itemKey);
   return (
     <SidebarSection
       className={
@@ -36,27 +78,25 @@ export function ActivityGroup({
           ? "mt-3 border-border-subtle border-t"
           : undefined
       }
-      count={group.rows.length}
+      count={listed.length}
       data-group={group.kind}
       folded={folded}
       label={ACTIVITY_GROUP_LABEL[group.kind]}
       onToggle={onToggle}
     >
-      {rows.items.map((row) => (
-        <SidebarItem key={row.conversation.id}>
-          <Leaving
-            leaving={rows.leaving(row.conversation.id)}
-            onLeft={() => rows.left(row.conversation.id)}
-          >
-            <ActivityListRow
-              active={row.conversation.id === openId}
-              replies={threaded.has(row.conversation.id)}
-              row={row}
-              tab={tab}
-            />
-          </Leaving>
-        </SidebarItem>
-      ))}
+      {items.items.map((item) => {
+        const key = itemKey(item);
+        return (
+          <ActivityGroupItem
+            active={isActive(item, open)}
+            item={item}
+            key={key}
+            leaving={items.leaving(key)}
+            onLeft={items.left}
+            tab={tab}
+          />
+        );
+      })}
     </SidebarSection>
   );
 }

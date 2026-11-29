@@ -12,6 +12,10 @@ import {
   tasksOf,
 } from "@/components/dev/todo-sheet/todo-sheet-fixture";
 import { MANY, ROWS } from "@/components/dev/todo-sheet/todo-sheet-items";
+import {
+  SCHEMA_FIELDS,
+  SCHEMA_TASKS,
+} from "@/components/dev/todo-sheet/todo-sheet-schemas";
 import { STATUS_PICKER_FIELD } from "@/components/dev/todo-sheet/todo-status-field";
 import { DUE_WINDOWS } from "@/tasks/views/due-windows";
 import { markEdited } from "@/tasks/views/list-views";
@@ -220,6 +224,27 @@ const SCENES = {
     tasks: tasksOf(ROWS.filter((item) => item.id === 3)),
   }),
   "board-loading": scene({ layout: "board", loading: true }),
+  "schema-variation": scene({ fields: SCHEMA_FIELDS, tasks: SCHEMA_TASKS }),
+  "schema-variation-narrow": scene({
+    fields: SCHEMA_FIELDS,
+    tasks: SCHEMA_TASKS,
+    width: NARROW,
+  }),
+  "schema-variation-read-only": scene({
+    fields: SCHEMA_FIELDS,
+    readOnly: true,
+    tasks: SCHEMA_TASKS,
+  }),
+  "schema-variation-table": scene({
+    fields: SCHEMA_FIELDS,
+    tasks: SCHEMA_TASKS,
+    view: edited({ hidden: ["Message", "Context", "Due"] }),
+  }),
+  "schema-variation-list": scene({
+    fields: SCHEMA_FIELDS,
+    layout: "list",
+    tasks: SCHEMA_TASKS,
+  }),
 } satisfies Record<string, TodoSheetScene>;
 
 export type TodoSheetBoard = keyof typeof SCENES;

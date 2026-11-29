@@ -1,4 +1,4 @@
-import type { Persona } from "@avazal/schema/agents/identity";
+import type { PostingPlan } from "@avazal/schema/agents/identity-posting";
 import type {
   ConnectCommand,
   ConnectInvites,
@@ -21,6 +21,7 @@ import type {
   UsergroupCommand,
   UsergroupWriteResult,
 } from "@avazal/schema/chat/usergroups";
+import type { CanvasComments } from "@avazal/schema/documents/canvas-comments";
 import type { NotVisible } from "@avazal/schema/providers/errors";
 import type {
   ProviderLink,
@@ -95,6 +96,7 @@ export interface ChatSession {
     conversationId: ExternalId
   ) => Write<readonly Bookmark[]>;
   readonly canvas: (fileId: ExternalId) => Write<CanvasContent>;
+  readonly canvasComments?: (fileId: ExternalId) => Write<CanvasComments>;
   readonly commentOnTask?: (
     thread: TaskThread,
     content: RichText,
@@ -123,6 +125,12 @@ export interface ChatSession {
     bookmarkId: ExternalId,
     patch: BookmarkPatch
   ) => Write<Bookmark>;
+  readonly ephemeral?: (
+    conversationId: ExternalId,
+    memberId: ExternalId,
+    content: RichText,
+    threadRootId?: ExternalId
+  ) => Write<void>;
   readonly featuredWorkflows?: (
     conversationId: ExternalId
   ) => Write<readonly FeaturedWorkflow[]>;
@@ -224,6 +232,10 @@ export interface ChatSession {
   readonly setPresence: (state: "auto" | "away") => Write<void>;
   readonly setProfile: (patch: ProfilePatch) => Write<void>;
   readonly setStatus: (status: MemberStatusRequest) => Write<void>;
+  readonly startCanvasComment?: (
+    fileId: ExternalId,
+    block: string
+  ) => Write<ExternalId>;
   readonly taskComments?: (
     fileId: ExternalId,
     itemId: ExternalId,
@@ -275,6 +287,11 @@ export interface ChatSession {
   readonly uploadTarget?: (request: UploadTargetRequest) => Write<UploadTarget>;
 }
 
+export interface BotInspection {
+  readonly botUserId: ExternalId;
+  readonly scopes: readonly string[];
+}
+
 export interface ChatProviderShape {
   readonly act: (request: AppActionRequest) => Write<readonly ChatChange[]>;
   readonly connectInvites?: (
@@ -299,6 +316,7 @@ export interface ChatProviderShape {
     conversationId: ExternalId,
     raw: readonly unknown[]
   ) => ImportedHistory;
+  readonly inspectBot?: (token: Redacted.Redacted) => Read<BotInspection>;
   readonly linkOut: (
     workspaceExternalId: ExternalId,
     target: ProviderTarget
@@ -308,7 +326,7 @@ export interface ChatProviderShape {
   readonly session: (
     token: Redacted.Redacted,
     self?: ExternalId,
-    persona?: Persona
+    plan?: PostingPlan
   ) => ChatSession;
   readonly tokenless: boolean;
   readonly verify: (

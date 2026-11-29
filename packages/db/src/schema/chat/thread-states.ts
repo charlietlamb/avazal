@@ -1,6 +1,6 @@
 import { ThreadStateSource } from "@avazal/schema/chat/chat";
 import { boolean, index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { oneOf, organizationId, sameTenant } from "../columns";
+import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { chatAccount } from "./accounts";
 import { chatConversation } from "./conversations";
 
@@ -13,6 +13,7 @@ export const chatThreadState = pgTable(
     organizationId: organizationId(),
     following: boolean("following").notNull().default(false),
     lastReadMessageId: text("last_read_message_id"),
+    lastReadAt: instant("last_read_at"),
     source: text("source").notNull(),
   },
   (table) => [

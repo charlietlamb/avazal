@@ -1,6 +1,7 @@
 import {
   isRecord,
   jsonParam,
+  pageOf,
   requiredParam,
   SlackError,
   textParam,
@@ -25,6 +26,7 @@ import {
 import { type MethodContext, type MethodFamily, userMethod } from "./method";
 
 const LINK = /^https?:\/\//;
+const LIST_ROW_LIMIT = 5000;
 
 const VALUE_KEYS = [
   "rich_text",
@@ -75,6 +77,19 @@ const listFor = (
     throw new SlackError({ code: "not_allowed" });
   }
   return listOf(state.workspace, requiredParam(params, "list_id"));
+};
+
+const setRecordArchived = (
+  state: MethodContext["state"],
+  params: MethodContext["params"],
+  archived: boolean
+) => {
+  const item = listFor(state, params).items.get(requiredParam(params, "id"));
+  if (item === undefined) {
+    throw new SlackError({ code: "row_not_found" });
+  }
+  item.archived = archived;
+  return {};
 };
 
 const cellsParam = (params: MethodContext["params"], name: string) => {
@@ -261,13 +276,26 @@ export const surfacesMethods: MethodFamily = {
   }),
   "slackLists.items.list": userMethod(({ state, params }) => {
     const list = listFor(state, params);
-    return {
-      items: inApiOrder([...list.items.values()]).map((item) =>
-        listItemJson(list, item)
+    const archived = String(params.archived) === "true";
+    const page = pageOf(
+      inApiOrder([...list.items.values()]).filter(
+        (item) => (item.archived === true) === archived
       ),
-      response_metadata: { next_cursor: "" },
+      (item) => item.id,
+      params,
+      LIST_ROW_LIMIT
+    );
+    return {
+      items: page.items.map((item) => listItemJson(list, item)),
+      response_metadata: page.response_metadata,
     };
   }),
+  "lists.records.archive": userMethod(({ state, params }) =>
+    setRecordArchived(state, params, true)
+  ),
+  "lists.records.restore": userMethod(({ state, params }) =>
+    setRecordArchived(state, params, false)
+  ),
   "slackLists.items.info": userMethod(({ state, params }) => {
     const list = listFor(state, params);
     const item = list.items.get(requiredParam(params, "id"));

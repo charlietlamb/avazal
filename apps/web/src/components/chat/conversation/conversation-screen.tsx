@@ -8,11 +8,7 @@ import { useConversationMembers } from "@/chat/directory/conversation-members";
 import { authorsOf } from "@/chat/messages/conversation-content";
 import type { OlderMessages } from "@/chat/messages/history/use-older-messages";
 import { conversationPanel } from "@/chat/search/chat-search-patches";
-import {
-  sidePaneItem,
-  taskItemOf,
-  taskItemParam,
-} from "@/chat/surfaces/task-item";
+import { sidePaneItem, taskItemOf } from "@/chat/surfaces/task-item";
 import { BackToTodo } from "@/components/chat/back-to-todo";
 import { CONVERSATION_HEADER } from "@/components/chat/conversation/conversation-header";
 import { ConversationStream } from "@/components/chat/conversation/conversation-stream";
@@ -20,15 +16,19 @@ import { ConversationBarTabs } from "@/components/chat/conversation-bar/conversa
 import { useChatKeymap } from "@/components/chat/shell/use-chat-keymap";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { ConversationBookmarksStrip } from "@/components/chat/tabs/conversation/conversation-bookmarks-strip";
-import { ConversationPanelView } from "@/components/chat/tabs/conversation/conversation-panel-view";
 import { ConversationTabSwitcher } from "@/components/chat/tabs/conversation/conversation-tab-switcher";
 import { ConversationTabsBar } from "@/components/chat/tabs/conversation/conversation-tabs-bar";
+import {
+  CanvasCommentsSplit,
+  ConversationPanelView,
+  TaskItemPane,
+} from "@/components/chat/tabs/conversation/lazy-conversation-panels";
 import {
   TabActionsSlot,
   useTabActionsStore,
 } from "@/components/chat/tabs/tab-actions-slot";
 import { ThreadPane } from "@/components/chat/threads/thread-pane";
-import { TaskItemPane } from "@/components/tasks/pane/task-item-pane";
+import { commentsPaneOf } from "@/documents/canvas/comments/comments-pane-search";
 import {
   PaneBarPartContext,
   useInPaneCard,
@@ -53,6 +53,7 @@ export interface ThreadContent {
   readonly loading: boolean;
   readonly page: ThreadPage;
   readonly rootReady: boolean;
+  readonly unread: boolean;
 }
 
 const canMarkRead = (
@@ -97,13 +98,18 @@ export function ConversationScreen({
   if (inPane && threadPane !== null) {
     return threadPane;
   }
+  if (inPane && panel.kind === "canvas" && commentsPaneOf(search) !== null) {
+    return (
+      <CanvasCommentsSplit conversation={conversation} fileId={panel.fileId} />
+    );
+  }
   /* Paper 05: likewise a split pane opened on a list item. */
   if (inPane && itemPane !== null) {
     return (
       <TaskItemPane
         conversation={conversation}
         item={itemPane}
-        key={taskItemParam(itemPane)}
+        key={itemPane.fileId}
       />
     );
   }
@@ -119,7 +125,7 @@ export function ConversationScreen({
           <TaskItemPane
             conversation={conversation}
             item={itemPane}
-            key={taskItemParam(itemPane)}
+            key={itemPane.fileId}
           />
         )
       }

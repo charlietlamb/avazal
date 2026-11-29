@@ -3,6 +3,7 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat/ids";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import {
   Bookmark,
   BookmarkList,
@@ -18,6 +19,13 @@ import {
   type SurfaceCreate,
   TabTitles,
 } from "@avazal/schema/chat/surfaces";
+import {
+  CanvasCommentStart,
+  CanvasCommentStarted,
+  CanvasComments,
+} from "@avazal/schema/documents/canvas-comments";
+import type { TaskCommentAttempt } from "@avazal/schema/tasks/comments";
+import { Schema } from "effect";
 import { conversationPath, workspacePath } from "@/chat/api/chat-http";
 import { fileUrl } from "@/chat/media/file-urls";
 import { jsonBody, request, requestJson } from "@/lib/network/api";
@@ -136,6 +144,32 @@ export const fetchCanvas = async (
   requestJson(CanvasDocument, filePath(conversationId, "canvases", fileId), {
     signal,
   });
+
+export const fetchCanvasComments = async (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  signal?: AbortSignal
+) =>
+  requestJson(
+    CanvasComments,
+    `${filePath(conversationId, "canvases", fileId)}/comments`,
+    { signal }
+  );
+
+const encodeCommentStart = Schema.encodeSync(CanvasCommentStart);
+
+export const startCanvasComment = (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  block: string,
+  content: RichText,
+  attempt: TaskCommentAttempt
+) =>
+  requestJson(
+    CanvasCommentStarted,
+    `${filePath(conversationId, "canvases", fileId)}/comments`,
+    jsonBody("POST", encodeCommentStart({ block, content, ...attempt }))
+  );
 
 export const fetchTabTitles = async (
   conversationId: ConversationId,

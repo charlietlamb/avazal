@@ -56,7 +56,7 @@ test.describe("with motion", () => {
       await page.emulateMedia({ colorScheme });
       await openNotifications(page);
       const unread = page
-        .getByRole("navigation", { name: "Notifications conversations" })
+        .getByRole("navigation", { name: "Notifications", exact: true })
         .getByRole("link", { name: UNREAD_COUNT })
         .first();
       await expect(unread).toBeVisible();
@@ -91,9 +91,10 @@ test.describe("with motion", () => {
   }
 
   test("a followed thread opens in the one thread pane", async ({ page }) => {
-    await openNotifications(page, "Threads");
+    await openNotifications(page);
     const threads = page
-      .getByRole("navigation", { name: "Followed threads" })
+      .getByRole("navigation", { exact: true, name: "Notifications" })
+      .getByRole("list", { name: "Threads" })
       .getByRole("link");
     await expect(threads.first()).toBeVisible();
     await threads.first().click();
@@ -108,7 +109,7 @@ test("the mark all read icon clears every unread conversation", async ({
 }) => {
   await openNotifications(page);
   const counted = page
-    .getByRole("navigation", { name: "Notifications conversations" })
+    .getByRole("navigation", { name: "Notifications", exact: true })
     .getByRole("link", { name: UNREAD_COUNT });
   await expect(counted.first()).toBeVisible();
   await markAllRead(page).click();

@@ -15,7 +15,7 @@ export function CanvasTab(props: {
   }
   return (
     <SlackCanvasDocument
-      conversationId={props.conversation.id}
+      conversation={props.conversation}
       fallback={fallback}
       fileId={props.fileId}
       workspaceId={workspaceId}

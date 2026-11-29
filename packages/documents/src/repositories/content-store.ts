@@ -2,8 +2,8 @@ import { attachmentsBucket, awsClient } from "@avazal/config";
 import { orgScope } from "@avazal/crypto/scopes/scope";
 import { Cipher } from "@avazal/crypto/sealing/cipher";
 import { DocumentStorageFailed } from "@avazal/schema/documents/documents";
-import { Config, Context, Effect, Layer } from "effect";
-import { Files } from "files-sdk";
+import { Cause, Config, Context, Effect, Layer, Option, Schema } from "effect";
+import { Files, FilesError } from "files-sdk";
 import { s3 } from "files-sdk/s3";
 
 export class DocumentContentStore extends Context.Tag(
@@ -46,6 +46,27 @@ const failed = () =>
     reason: "Document content could not be stored or read",
   });
 const aad = (key: string) => `document_content:${key}`;
+const s3Failure = Schema.decodeUnknownOption(
+  Schema.Struct({
+    name: Schema.String,
+    $metadata: Schema.Struct({ httpStatusCode: Schema.Number }),
+  })
+);
+const storageFields = (error: unknown) =>
+  error instanceof FilesError
+    ? Option.match(s3Failure(error.cause), {
+        onNone: () => ({ storageCode: error.code }),
+        onSome: (s3) => ({
+          storageCode: error.code,
+          s3Error: s3.name,
+          s3Status: s3.$metadata.httpStatusCode,
+        }),
+      })
+    : {};
+const logFailure = (message: string) => (cause: Cause.Cause<unknown>) =>
+  Effect.logWarning(message, cause).pipe(
+    Effect.annotateLogs(storageFields(Cause.squash(cause)))
+  );
 export const makeDocumentContentStore = (
   files: Pick<Files, "upload" | "download" | "delete" | "listAll">
 ) =>
@@ -69,8 +90,8 @@ export const makeDocumentContentStore = (
             catch: (cause) => cause,
           });
         }).pipe(
-          Effect.tapErrorCause((cause) =>
-            Effect.logWarning("Document content could not be stored", cause)
+          Effect.tapErrorCause(
+            logFailure("Document content could not be stored")
           ),
           Effect.mapError(failed),
           Effect.withSpan("DocumentContentStore.put")
@@ -92,8 +113,8 @@ export const makeDocumentContentStore = (
             catch: (cause) => cause,
           });
         }).pipe(
-          Effect.tapErrorCause((cause) =>
-            Effect.logWarning("Document content could not be read", cause)
+          Effect.tapErrorCause(
+            logFailure("Document content could not be read")
           ),
           Effect.mapError(failed),
           Effect.withSpan("DocumentContentStore.get")
@@ -103,8 +124,8 @@ export const makeDocumentContentStore = (
           try: (signal) => files.delete(key, { signal, retries: 0 }),
           catch: (cause) => cause,
         }).pipe(
-          Effect.catchAllCause((cause) =>
-            Effect.logWarning("Document content could not be deleted", cause)
+          Effect.catchAllCause(
+            logFailure("Document content could not be deleted")
           ),
           Effect.withSpan("DocumentContentStore.remove")
         ),
@@ -128,8 +149,8 @@ export const makeDocumentContentStore = (
           },
           catch: (cause) => cause,
         }).pipe(
-          Effect.tapErrorCause((cause) =>
-            Effect.logWarning("Document content could not be listed", cause)
+          Effect.tapErrorCause(
+            logFailure("Document content could not be listed")
           ),
           Effect.mapError(failed),
           Effect.withSpan("DocumentContentStore.revisionKeys")

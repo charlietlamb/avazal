@@ -82,14 +82,14 @@ The desktop call is `writeSlackListView` (`packages/schema/src/desktop/slack-lis
 | Element | Value |
 |---|---|
 | Page | `px-6`, 6px above the toolbar, 24px below the table |
-| Toolbar | 44px. Views left; search, filter, sort, group icon buttons right, then New item `brand` with `N` |
+| Toolbar | 44px. Views left (the active view's count in `ink-subtle`); right, one quiet family (`toolPill`: 28px, no outline, `ink-muted` medium label, `icon` glyph, `alpha-4` hover, `chip` when applied): search, Save view, Filter, Display; then a 16px `border` divider and New item `brand` with the `shadow-action` top highlight and `N` |
 | View tab | 26px, `rounded`, 9px inline padding, 6px gap, medium label, count 12 / 16 `ink-faint`. Active: `chip` fill, `ink` |
 | Filters | Chips follow the views after a 16px rule, in the same row, with Clear |
 | Table | Hairline `border` frame (`shadow-frame`), 10px corners, content clipped. On long lists it fills the page and rows scroll inside; the header stays |
-| Header | 32px, `soft` fill over `panel` (the group band's tone), hairline `border` rule below (`shadow-head-rule`). Each field: 12px field-type glyph in `icon`, 6px gap, 12 / 16 medium `ink-muted` |
+| Header | 32px, `fill-card` over `panel` (a step lighter than the group bands), hairline `border` rule below (`shadow-head-rule`). Each field: 12px field-type glyph in `ink-faint`, 6px gap, 12 / 16 medium `ink-muted` |
 | Row | 36px, hairline `border-subtle` rule below (`shadow-rule`) |
 | Grid | Every lane after the title, and the actions lane, has a hairline `border-subtle` rule on its left in the header and every row (`shadow-lane`), so columns read as a table rather than a list. All table lines follow `--line-width`: 0.5px on Retina at the raised `divider` alpha. Paper "avazal premium", page "Todo · table · for review" |
-| Group | 32px band, `soft` fill, caret, lead (priority bars), 13px medium label, count `ink-faint` |
+| Group | 32px band, `soft` fill, caret, lead (priority bars), 13px medium label, count as a 16px `alpha-8` pill in 11px medium `ink-muted` |
 | Title lane | Flexible, 14px left inset, 14px check, 10px gap. Comment count on the right. Pencil takes the same slot on hover, so text is reserved room and never overlapped |
 | Lanes | Assignee 150, Due date 104, Priority 96, Message 150, Context 172, Actions 40. Cells `px-3` |
 | New item | Last row inside the table |
@@ -150,7 +150,7 @@ Paper "avazal premium" / "Todo · item pane · edge cases", board 11. Every edit
 
 Slack keeps text and links in rich-text cells such as Context; images and other files live in a list's Files field (`attachment` column). The pane shows that field as a section of 48px tiles, the composer's `MEDIA_TILE`: image thumbnails through the chat file route (`?variant=thumb`), a paperclip when there is no thumbnail, then a `+` tile that opens the file picker. Clicking a tile opens the full file; hover shows the composer's remove button, which writes the field without that file.
 
-Files reach the Files field from the `+` tile, a drop anywhere on the pane's fields (the composer's drop overlay, "Add to Files"), or a paste into the pane, including a paste while editing Context. Uploads show the composer's progress tiles and Retry. A list with no Files field takes no files: the toast says "Add a Files field to this list in Slack to attach files".
+Files reach the Files field from the `+` tile, a drop anywhere on the pane's fields (the composer's drop overlay, "Add to Files"), or a paste into the pane, including a paste while editing Context. Uploads show the composer's progress tiles and Retry. A list with no Files field takes the same drop, pick or paste into Context instead ("Add to Context"): Slack's API can't add a column to an existing list, so each file is finished in Slack and appended to Context as its own line, a link to the file's permalink named by its title. Pasting a file while editing Context saves the draft first so the link isn't overwritten. Only a list with neither field refuses files.
 
 | Action | API |
 | - | - |
@@ -236,7 +236,7 @@ Decisions the boards settled where the spec was silent:
 - **Avazal link** is the `/chat?conversation=…&panel=list:…&item=…` form, which `validateChatSearch` round-trips; there is no short link.
 - **Back to Todo** sits in the conversation tab bar's actions slot (right of the tabs, through `TabActionsSlot`, as canvas actions do), so it takes no row above the stream: a `soft` `compact-md` button with a 14px left arrow and "Back to {tab label}", falling back to the list title. No board draws it.
 - **Files on real Slack** are unverified: Slack's docs don't give the `attachment` cell format or say whether a file finished with no channel becomes visible to everyone who can see the list. The build sends `attachment: ["F…"]`, as it already did for edits, and reads back strings or `{ file_id }`. Check it against a real list once the Parity Tester session is recaptured, which needs `files:write` and `lists:write` (the web session has both).
-- **Media inside Context** isn't possible in Slack: rich-text cells hold text, links and mentions only. Pasting a file into Context therefore adds it to the Files field rather than putting a link in the text, because a link to a file finished with no channel opens only for its uploader.
+- **Media inside Context** isn't possible in Slack: rich-text cells hold text, links and mentions only. Pasting a file into Context therefore adds it to the Files field when the list has one, and falls back to a link in Context otherwise. That link may open only for its uploader in real Slack, because the file is finished with no channel; check it with the Files check above.
 - **File names** aren't shown: Slack's item read gives file ids only, so tiles show the thumbnail and a paperclip otherwise. Names need one `files.info` per file.
 - **Files board**: no Paper board draws the Files section; it reuses the composer's tiles.
 - **Go to message** in the fake stack lands on the message's conversation with the anchor set, but the fake's anchored history doesn't render a message posted after import, so the e2e spec checks the URL and the return rather than the highlight.

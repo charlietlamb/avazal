@@ -1,7 +1,7 @@
 import {
-  HarnessKeys,
-  HarnessKeysLive,
-} from "@avazal/agents/repositories/harness-keys";
+  Connections,
+  ConnectionsLive,
+} from "@avazal/agents/repositories/connections";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { IssueTeams } from "@avazal/ambient/ports/issue-teams";
 import { LabelStoreLive } from "@avazal/ambient/repositories/label-store";
@@ -81,7 +81,7 @@ export const AmbientHarness = AmbientAiLive.pipe(
       ChatStoreLive,
       ChatAccountsLive,
       TriggerStoreLive,
-      HarnessKeysLive.pipe(
+      ConnectionsLive.pipe(
         Layer.provide(HarnessesLive),
         Layer.provide(FetchHttpClient.layer)
       ),
@@ -255,7 +255,8 @@ export const addTrigger = (
   enabled = true
 ) =>
   Effect.gen(function* () {
-    const key = yield* (yield* HarnessKeys).connect(admin, {
+    const key = yield* (yield* Connections).connect(admin, {
+      _tag: "PasteKey",
       key: "fake_secret_value_123",
       shared: true,
     });
@@ -264,7 +265,7 @@ export const addTrigger = (
       name: "Checkout bugs",
       scope: "team",
       when,
-      agent: { credentialId: key.id, targetId: "demo" },
+      agent: { connectionId: key.id, targetId: "demo" },
       prompt: "Find the cause.",
     });
     return enabled

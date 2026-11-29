@@ -8,6 +8,7 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { PLACEHOLDER_CONVERSATION } from "@/chat/view/placeholders";
 import {
   TabActionsSlot,
   useTabActionsStore,
@@ -20,6 +21,12 @@ import { OpenDocument } from "@/documents/document/open-document";
 import { FilePropertiesDialog } from "@/documents/files/file-properties-dialog";
 import { FilesScreen } from "@/documents/files/files-screen";
 import { SlackCanvasDocument } from "@/documents/slack/slack-canvas-document";
+
+const QA_CONVERSATION = {
+  ...PLACEHOLDER_CONVERSATION,
+  id: ConversationId.make("chcv_qa"),
+  workspaceId: ChatWorkspaceId.make("chws_qa"),
+};
 
 export const Route = createFileRoute("/dev/document-sync")({
   ssr: false,
@@ -66,7 +73,7 @@ function DocumentSyncFixture() {
         {source ? (
           <TabActionsSlot value={tabBar ? slot : null}>
             <SlackCanvasDocument
-              conversationId={ConversationId.make("chcv_qa")}
+              conversation={QA_CONVERSATION}
               fallback={<p>Source unavailable</p>}
               fileId={ExternalId.make("FTEST")}
               workspaceId={ChatWorkspaceId.make("chws_qa")}

@@ -49,34 +49,47 @@ export interface Framed {
   readonly key: string | null;
 }
 
-export interface HarnessClient {
-  readonly cancel: (externalId: string) => Effect.Effect<void, HarnessError>;
-  readonly captains?: (
-    targetId: string
-  ) => Effect.Effect<readonly Captain[], HarnessError>;
-  readonly events: (
+export type TokenSource = Effect.Effect<
+  Redacted.Redacted<string>,
+  HarnessError
+>;
+
+export interface SessionClient {
+  readonly cancel?: (externalId: string) => Effect.Effect<void, HarnessError>;
+  readonly events?: (
     externalId: string,
     cursor: Option.Option<string>
   ) => Stream.Stream<Framed, HarnessError>;
-  readonly find: (
+  readonly send?: (
+    externalId: string,
+    message: FollowUp
+  ) => Effect.Effect<void, HarnessError>;
+}
+
+export interface HarnessClient extends SessionClient {
+  readonly captains?: (
+    targetId: string
+  ) => Effect.Effect<readonly Captain[], HarnessError>;
+  readonly find?: (
     sessionId: string
   ) => Effect.Effect<Option.Option<ExternalRun>, HarnessError>;
   readonly probe: Effect.Effect<Probe, HarnessError>;
   readonly recent?: (
     requester: Requester
   ) => Effect.Effect<readonly ExternalSession[], HarnessError>;
-  readonly send: (
-    externalId: string,
-    message: FollowUp
-  ) => Effect.Effect<void, HarnessError>;
   readonly start: (
     input: StartInput
   ) => Effect.Effect<ExternalRun, HarnessError>;
 }
 
+export type SessionHarnessClient = HarnessClient &
+  Required<SessionClient> &
+  Required<Pick<HarnessClient, "find">>;
+
 export interface Harness {
-  readonly connect: (
-    key: Redacted.Redacted<string>
-  ) => Effect.Effect<HarnessClient, never, HttpClient.HttpClient>;
+  readonly http: (
+    token: TokenSource
+  ) => Effect.Effect<SessionHarnessClient, never, HttpClient.HttpClient>;
   readonly id: HarnessId;
+  readonly repositories?: "github";
 }

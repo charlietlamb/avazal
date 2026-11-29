@@ -11,6 +11,8 @@ const CHANNELS = Number(process.env.PERF_CHANNELS ?? 32);
 const HISTORY = Number(process.env.PERF_HISTORY ?? 150);
 const ITEMS = Number(process.env.PERF_ITEMS ?? 60);
 const QUIET_MS = 1500;
+const CONNECT_QUIET_MS = 20_000;
+const CONNECT_LIMIT_MS = 20 * 60_000;
 const ALICE = "U0ALICE";
 const BOB = "U0BOB";
 const GENERAL = "C0GENERAL";
@@ -93,6 +95,22 @@ const slackSince = async (from: number, to: number) => {
   return calls
     .filter((call) => call.at >= from && call.at <= to)
     .map((call) => call.method);
+};
+
+const slackQuiet = async () => {
+  const deadline = Date.now() + CONNECT_LIMIT_MS;
+  let seen = -1;
+  let changedAt = Date.now();
+  while (Date.now() < deadline) {
+    const calls = (await slackSince(0, Number.POSITIVE_INFINITY)).length;
+    if (calls === seen) {
+      return changedAt;
+    }
+    seen = calls;
+    changedAt = Date.now();
+    await new Promise((resolve) => setTimeout(resolve, CONNECT_QUIET_MS));
+  }
+  return Date.now();
 };
 
 const seed = async () => {
@@ -401,7 +419,13 @@ const main = async () => {
   page.on("pageerror", (error) =>
     console.log(`[actions] page error ${error.message}`)
   );
+  const connectStart = Date.now();
   const workspaceId = await signInSlack(page);
+  const connectEnd = await slackQuiet();
+  const connect = await slackSince(connectStart, connectEnd);
+  console.log(
+    `\nconnect: ${connect.length} Slack calls, settled in ${((connectEnd - connectStart) / 1000).toFixed(0)} s\n  slack: ${count(connect)}`
+  );
   const sidebarRows = (await (
     await page.request.get(
       `/v1/chat/sidebar?workspaceId=${workspaceId}&scope=imported`

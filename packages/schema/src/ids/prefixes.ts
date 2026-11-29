@@ -27,6 +27,8 @@ const ID_PREFIXES = [
   "agid",
   "arun",
   "acred",
+  "adev",
+  "adcmd",
   "arev",
   "aask",
   "awfl",

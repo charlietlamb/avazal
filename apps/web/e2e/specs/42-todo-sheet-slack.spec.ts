@@ -86,6 +86,7 @@ let generalId = "";
 let list: SeededList = { id: "", itemIds: [] };
 let launch: SeededList = { id: "", itemIds: [] };
 let assets: SeededList = { id: "", itemIds: [] };
+let notes: SeededList = { id: "", itemIds: [] };
 let message: Posted = { channel: "", ts: "" };
 
 const permalink = (posted: Posted) =>
@@ -220,6 +221,15 @@ test.beforeAll(async ({ browser }) => {
       { id: "Col2", name: "Files", type: "attachment" },
     ],
     items: [{ fields: { Col0: { text: "Brief the press" } } }],
+  });
+  notes = await slackControl<SeededList>("/list", {
+    title: "Notes",
+    user: SLACK.bob,
+    schema: [
+      { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
+      { id: "Col1", name: "Context", type: "rich_text" },
+    ],
+    items: [{ fields: { Col0: { text: "Review the mockup" } } }],
   });
   await context.close();
 });
@@ -405,6 +415,49 @@ for (const origin of ["list row", "split detail"] as const) {
     await expect(split).toHaveCount(0);
   });
 }
+
+test("scrolling rows past a resting pointer reads no comments until it settles on one", async ({
+  page,
+}) => {
+  const long = await slackControl<SeededList>("/list", {
+    title: "Long backlog",
+    user: SLACK.bob,
+    schema: TODO_SCHEMA,
+    items: Array.from({ length: 120 }, (_, index) => ({
+      fields: { Col0: { text: `Long item ${index + 1}` } },
+      ...(index % 10 === 0
+        ? { comments: [{ user: SLACK.bob, text: `Note ${index + 1}` }] }
+        : {}),
+    })),
+  });
+  await openList(page, long.id);
+  const reads: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.endsWith("/comments")) {
+      reads.push(request.url());
+    }
+  });
+  const box = await page.locator(TITLES).nth(3).boundingBox();
+  await page.mouse.move((box?.x ?? 0) + 40, (box?.y ?? 0) + 10);
+  await page.waitForTimeout(50);
+  for (let step = 0; step < 20; step += 1) {
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(30);
+  }
+  await page.waitForTimeout(600);
+  expect(reads.length, "only the row the pointer rests on").toBeLessThanOrEqual(
+    1
+  );
+  const first = long.itemIds[0] ?? "";
+  await page.mouse.wheel(0, -10_000);
+  await row(page, "Long item 1")
+    .first()
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .hover();
+  await expect
+    .poll(() => reads.filter((url) => url.includes(first)).length)
+    .toBe(1);
+});
 
 test("an item opens in its own split pane beside the table, steps and closes", async ({
   page,
@@ -1658,6 +1711,48 @@ test("the pane attaches files to the item's Files field, from the picker and a p
   await expect(tiles).toHaveCount(1, { timeout: SYNC_TIMEOUT_MS });
 });
 
+test("a list without a Files field takes a dropped file as a link in Context", async ({
+  page,
+}) => {
+  const itemId = notes.itemIds[0] ?? "";
+  await openList(page, notes.id);
+  await row(page, "Review the mockup")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const fields = pane.locator('[data-design="todo-pane-fields"]');
+  const context = pane
+    .locator('[data-design="todo-pane-field"]')
+    .filter({ hasText: "Context" });
+  const dropped = await page.evaluateHandle((encoded) => {
+    const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+    const data = new DataTransfer();
+    data.items.add(new File([bytes], "mockup.png", { type: "image/png" }));
+    return data;
+  }, PIXEL_PNG);
+  await fields.dispatchEvent("dragover", { dataTransfer: dropped });
+  await expect(pane.getByText("Add to Context")).toBeVisible();
+  await fields.dispatchEvent("drop", { dataTransfer: dropped });
+  await expect(context.getByRole("link", { name: "mockup.png" })).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await expect(async () => {
+    expect(JSON.stringify((await cellsOf(itemId, notes.id))?.Col1)).toContain(
+      "mockup.png"
+    );
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await pane.screenshot({
+      path: test.info().outputPath(`pane-context-file-${colorScheme}.png`),
+    });
+  }
+  await page.reload();
+  await expect(context.getByRole("link", { name: "mockup.png" })).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+});
+
 test("Create item on a message prefills its text and link", async ({
   page,
 }) => {
@@ -2309,6 +2404,18 @@ const desktopThroughFake = async (page: Page, asked: DesktopAsk[]) => {
           ? succeeded(viewId)
           : refused(String(saved.error));
       }
+      if (input._tag === "SetListItemArchived") {
+        const set = await slackApi(
+          token,
+          input.archived === true
+            ? "lists.records.archive"
+            : "lists.records.restore",
+          { list_id: String(input.fileId), id: String(input.itemId) }
+        );
+        return set.ok === true
+          ? succeeded(undefined)
+          : refused(String(set.error));
+      }
       if (input._tag === "ReadListComments") {
         const fileId = String(input.fileId);
         const read = await slackApi(token, "conversations.replies", {
@@ -2380,6 +2487,52 @@ test("inside the desktop app the pane reads and posts comments through its Slack
   );
   await page.reload();
   await expect(pane.getByText(REPLY)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+});
+
+const archivedInSlack = async () => {
+  const token = await slackControl<string>("/token", { user: SLACK.alice });
+  const read = await slackApi(token, "slackLists.items.list", {
+    list_id: list.id,
+    archived: "true",
+  });
+  return (read.items as readonly { readonly id: string }[]).map(
+    (item) => item.id
+  );
+};
+
+test("inside the desktop app archiving an item archives it in Slack and restoring brings it back", async ({
+  page,
+}) => {
+  const asked: DesktopAsk[] = [];
+  await desktopThroughFake(page, asked);
+  await openList(page);
+  const title = "Book the parity run";
+  const [, itemId = ""] = list.itemIds;
+  const target = row(page, title);
+  await target.hover();
+  await target.getByRole("button", { name: "Item actions" }).click();
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await expect(target).toHaveCount(0);
+  await expect(async () => {
+    expect(await archivedInSlack()).toEqual([itemId]);
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  expect(
+    asked.find((entry) => entry.channel === "SetListItemArchived")?.input
+  ).toEqual(
+    expect.objectContaining({ fileId: list.id, itemId, archived: true })
+  );
+  await page.reload();
+  await page.getByRole("tab", { name: ARCHIVED_1 }).click();
+  await expect(target).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await target.locator('[data-design="todo-title"] button[data-cell]').focus();
+  await page.keyboard.press("a");
+  await expect(page.getByText("Restored", { exact: true })).toBeVisible();
+  await expect(async () => {
+    expect(await archivedInSlack()).toEqual([]);
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await page.reload();
+  await expect(row(page, title)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await expect(page.getByRole("tab", { name: ARCHIVED })).toHaveCount(0);
 });
 
 interface FakeView {

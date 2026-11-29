@@ -1,4 +1,5 @@
 import { redirect } from "@tanstack/react-router";
+import { deviceCacheReady } from "@/lib/auth/get-session";
 import type { SessionResult } from "@/lib/auth/session-state";
 import { queryClient } from "@/query-client";
 import {
@@ -14,6 +15,7 @@ export const requireFeature = async (
   if (session !== "signedIn") {
     return;
   }
+  await deviceCacheReady();
   const features = await queryClient
     .ensureQueryData(workspaceFeaturesQuery)
     .catch(() => undefined);

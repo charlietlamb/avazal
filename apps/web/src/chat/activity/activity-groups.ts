@@ -1,31 +1,38 @@
-import type { SidebarPage, SidebarRow } from "@avazal/schema/chat/api/read";
-import type { ConversationId } from "@avazal/schema/chat/ids";
-import {
-  isDirect,
-  type Members,
-  membersById,
-} from "@/chat/directory/chat-directory";
-import type { ChatView, ShownActivityTab } from "@/chat/view/chat-view";
+import type { SidebarRow } from "@avazal/schema/chat/api/read";
+import { isDirect, type Members } from "@/chat/directory/chat-directory";
+import type { ThreadRowModel } from "@/chat/messages/thread-rows";
+import type { ShownActivityTab } from "@/chat/view/chat-view";
 
-export type ActivityGroupKind =
+export type ConversationGroupKind =
+  | "mentions"
   | "direct"
   | "channels"
   | "external"
   | "apps"
   | "muted";
 
-export interface ActivityGroup {
-  readonly kind: ActivityGroupKind;
+export type ActivityGroupKind = ConversationGroupKind | "threads";
+
+export interface ConversationGroup {
+  readonly kind: ConversationGroupKind;
   readonly rows: readonly SidebarRow[];
 }
 
-export interface ActivityScope {
-  readonly members: Members;
-  readonly threaded: ReadonlySet<ConversationId>;
+interface ThreadsGroup {
+  readonly kind: "threads";
+  readonly threads: readonly ThreadRowModel[];
 }
 
+export type ActivityGroup = ConversationGroup | ThreadsGroup;
+
+export type ActivityItem =
+  | { readonly kind: "conversation"; readonly row: SidebarRow }
+  | { readonly kind: "thread"; readonly row: ThreadRowModel };
+
 export const ACTIVITY_GROUP_LABEL: Record<ActivityGroupKind, string> = {
-  direct: "Mentions & DMs",
+  mentions: "Mentions",
+  direct: "Direct messages",
+  threads: "Threads",
   channels: "Channels",
   external: "External connections",
   apps: "Apps",
@@ -33,7 +40,9 @@ export const ACTIVITY_GROUP_LABEL: Record<ActivityGroupKind, string> = {
 };
 
 const ORDER: readonly ActivityGroupKind[] = [
+  "mentions",
   "direct",
+  "threads",
   "channels",
   "external",
   "apps",
@@ -46,17 +55,17 @@ const isApp = (row: SidebarRow, members: Members) => {
   return kind !== undefined && kind !== "person";
 };
 
-const hasNewReplies = (row: SidebarRow, { threaded }: ActivityScope) =>
-  threaded.has(row.conversation.id);
-
-const kindOf = (row: SidebarRow, scope: ActivityScope): ActivityGroupKind => {
-  if (isApp(row, scope.members)) {
+const kindOf = (row: SidebarRow, members: Members): ConversationGroupKind => {
+  if (isApp(row, members)) {
     return "apps";
   }
-  if (row.mentions > 0 || isDirect(row.conversation)) {
+  if (isDirect(row.conversation)) {
     return "direct";
   }
-  if (row.muted && !hasNewReplies(row, scope)) {
+  if (row.mentions > 0) {
+    return "mentions";
+  }
+  if (row.muted) {
     return "muted";
   }
   return row.conversation.shared === "none" ? "channels" : "external";
@@ -65,102 +74,78 @@ const kindOf = (row: SidebarRow, scope: ActivityScope): ActivityGroupKind => {
 const isUnreadRow = (row: SidebarRow) =>
   row.mentions > 0 || (row.unread > 0 && !(row.muted || row.closed));
 
-export const unreadIds = (rows: readonly SidebarRow[]) =>
-  rows.filter(isUnreadRow).map((row) => row.conversation.id);
-
-const needsAttention = (row: SidebarRow, scope: ActivityScope) =>
-  isUnreadRow(row) || hasNewReplies(row, scope);
-
 const isListed = (row: SidebarRow) =>
   !(row.conversation.archived || (isDirect(row.conversation) && row.closed));
 
-export type ConversationTab = Exclude<ShownActivityTab, "threads">;
-
-export const isConversationTab = (
-  tab: ShownActivityTab
-): tab is ConversationTab => tab !== "threads";
-
-// Each conversation tab is a filter over the same conversation list.
 const FILTERS: Record<
-  ConversationTab,
-  (row: SidebarRow, scope: ActivityScope) => boolean
+  ShownActivityTab,
+  (row: SidebarRow, members: Members) => boolean
 > = {
-  unread: (row, scope) =>
-    needsAttention(row, scope) || (row.unread > 0 && row.muted),
-  mentions: (row) => row.mentions > 0,
-  dms: (row, { members }) =>
-    isDirect(row.conversation) &&
-    !isApp(row, members) &&
-    row.unread > 0 &&
-    !row.closed,
+  unread: (row) => isUnreadRow(row) || (row.unread > 0 && row.muted),
+  dms: (row, members) =>
+    isDirect(row.conversation) && !isApp(row, members) && isListed(row),
   all: isListed,
-};
-
-export const tabCount = (
-  tab: ConversationTab,
-  rows: readonly SidebarRow[],
-  scope: ActivityScope
-): number | null => {
-  if (tab === "all") {
-    return null;
-  }
-  const counted = tab === "unread" ? needsAttention : FILTERS[tab];
-  return rows.filter((row) => counted(row, scope)).length;
 };
 
 const newestFirst = (left: SidebarRow, right: SidebarRow) =>
   (right.conversation.latestMessageAt?.getTime() ?? 0) -
   (left.conversation.latestMessageAt?.getTime() ?? 0);
 
+const byOrder = (left: ActivityGroup, right: ActivityGroup) =>
+  ORDER.indexOf(left.kind) - ORDER.indexOf(right.kind);
+
 // A conversation leaves the list as soon as it is read; the pane keeps it open.
-export const activityGroups = (
-  tab: ConversationTab,
+export const conversationGroups = (
+  tab: ShownActivityTab,
   rows: readonly SidebarRow[],
-  scope: ActivityScope
-): readonly ActivityGroup[] => {
+  members: Members
+): readonly ConversationGroup[] => {
   const listed = rows
-    .filter((row) => FILTERS[tab](row, scope))
+    .filter((row) => FILTERS[tab](row, members))
     .toSorted(newestFirst);
   return ORDER.flatMap((kind) => {
-    const grouped = listed.filter((row) => kindOf(row, scope) === kind);
-    return grouped.length === 0 ? [] : [{ kind, rows: grouped }];
+    const grouped = listed.filter((row) => kindOf(row, members) === kind);
+    return grouped.length === 0 || kind === "threads"
+      ? []
+      : [{ kind, rows: grouped }];
   });
 };
+
+/* One list in priority order: mentions, DMs, followed threads with new
+   replies, channels, external connections, apps, then muted. */
+export const activityGroups = ({
+  conversations,
+  tab,
+  threads,
+}: {
+  readonly conversations: readonly ConversationGroup[];
+  readonly tab: ShownActivityTab;
+  readonly threads: readonly ThreadRowModel[];
+}): readonly ActivityGroup[] =>
+  tab === "dms" || threads.length === 0
+    ? conversations
+    : [...conversations, { kind: "threads" as const, threads }].toSorted(
+        byOrder
+      );
+
+export const groupItems = (group: ActivityGroup): readonly ActivityItem[] =>
+  group.kind === "threads"
+    ? group.threads.map((row) => ({ kind: "thread", row }))
+    : group.rows.map((row) => ({ kind: "conversation", row }));
+
+export const itemKey = (item: ActivityItem): string =>
+  item.kind === "thread" ? item.row.thread.threadId : item.row.conversation.id;
+
+export const isUnreadItem = (item: ActivityItem) =>
+  item.kind === "thread" ? item.row.newReplies > 0 : isUnreadRow(item.row);
 
 // Muted starts folded, so it only opens when picked explicitly.
 export const FOLDED_BY_DEFAULT: ReadonlySet<ActivityGroupKind> = new Set([
   "muted",
 ]);
 
-export const shownRows = (
+export const shownItems = (
   groups: readonly ActivityGroup[],
   folded: ReadonlySet<ActivityGroupKind>
-): readonly SidebarRow[] =>
-  groups.flatMap((group) => (folded.has(group.kind) ? [] : group.rows));
-
-export const openConversationId = (
-  tab: ConversationTab,
-  requested: ConversationId | undefined,
-  rows: readonly SidebarRow[],
-  scope: ActivityScope
-): ConversationId | null =>
-  requested ??
-  shownRows(activityGroups(tab, rows, scope), FOLDED_BY_DEFAULT)[0]
-    ?.conversation.id ??
-  null;
-
-export const viewConversationId = (
-  view: ChatView,
-  page: Pick<SidebarPage, "members" | "rows" | "threads"> | null | undefined
-): ConversationId | null => {
-  if (view.kind === "conversation") {
-    return view.conversationId;
-  }
-  if (view.kind !== "activity" || !isConversationTab(view.tab)) {
-    return null;
-  }
-  return openConversationId(view.tab, view.conversationId, page?.rows ?? [], {
-    members: membersById(page?.members ?? []),
-    threaded: new Set(page?.threads.conversations),
-  });
-};
+): readonly ActivityItem[] =>
+  groups.flatMap((group) => (folded.has(group.kind) ? [] : groupItems(group)));

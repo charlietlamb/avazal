@@ -12,6 +12,7 @@ import { isArchived } from "@/tasks/views/list-views";
 interface ArchiveVars {
   readonly archived: boolean;
   readonly id: WorkItemId;
+  readonly itemId: string;
 }
 
 const toastId = (id: WorkItemId) => `tasks:archive:${id}`;
@@ -23,7 +24,7 @@ const markArchived =
       ...source,
       tasks: source.tasks.map((task) =>
         task.work?.id === id
-          ? { ...task, work: { ...task.work, archived } }
+          ? { ...task, archived, work: { ...task.work, archived } }
           : task
       ),
     };
@@ -35,11 +36,20 @@ export function useTaskArchive(key: TaskSourceKey, arm: () => void) {
   const mutation = useQuietMutation({
     meta: INLINE_ERRORS,
     ...optimisticMutation(queryClient, {
-      run: ({ archived, id }: ArchiveVars) =>
-        backend.setArchived(id, {
+      run: async ({ archived, id, itemId }: ArchiveVars) => {
+        if (key.workspaceId !== null) {
+          await backend.setSlackArchived({
+            workspaceId: key.workspaceId,
+            fileId: key.fileId,
+            itemId,
+            archived,
+          });
+        }
+        return backend.setArchived(id, {
           archived,
           conversationId: key.conversationId,
-        }),
+        });
+      },
       patch: (vars) =>
         queryClient.setQueryData<TaskSource>(queryKey, markArchived(vars)),
       scope: () => [queryKey],
@@ -60,7 +70,7 @@ export function useTaskArchive(key: TaskSourceKey, arm: () => void) {
     }
     const archived = !isArchived(task);
     const set = (value: boolean) =>
-      mutation.mutate({ archived: value, id: work.id });
+      mutation.mutate({ archived: value, id: work.id, itemId: task.id });
     set(archived);
     arm();
     showTodoToast({

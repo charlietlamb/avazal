@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import {
-  HarnessKeys,
-  HarnessKeysLive,
-} from "@avazal/agents/repositories/harness-keys";
+  Connections,
+  ConnectionsLive,
+} from "@avazal/agents/repositories/connections";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
@@ -25,7 +25,7 @@ import { Triggers, TriggersLive } from "../src/services/triggers";
 const TriggersTestLive = TriggersLive.pipe(
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))),
-  Layer.provideMerge(HarnessKeysLive),
+  Layer.provideMerge(ConnectionsLive),
   Layer.provide(HarnessesLive),
   Layer.provide(FetchHttpClient.layer),
   Layer.provideMerge(CryptoMemoryKmsLive),
@@ -48,12 +48,16 @@ const tenancy = (slug: string) =>
   });
 
 const connect = (member: Member, shared: boolean) =>
-  Effect.flatMap(HarnessKeys, (keys) =>
-    keys.connect(member, { key: "fake_secret_value_123", shared })
+  Effect.flatMap(Connections, (keys) =>
+    keys.connect(member, {
+      _tag: "PasteKey",
+      key: "fake_secret_value_123",
+      shared,
+    })
   );
 
 const draftFor = (
-  credentialId: TriggerDraft["agent"]["credentialId"],
+  connectionId: TriggerDraft["agent"]["connectionId"],
   scope: TriggerScope
 ): TriggerDraft => ({
   name: "Support bugs",
@@ -62,7 +66,7 @@ const draftFor = (
     { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
     { fieldId: "where", op: { _tag: "Is", values: ["C_support"] } },
   ],
-  agent: { credentialId, targetId: "demo" },
+  agent: { connectionId, targetId: "demo" },
   prompt: "Find the cause and open a draft PR.",
 });
 
@@ -194,7 +198,7 @@ it.live(TriggersTestLive)("triggers", (it) => {
       const key = yield* connect(admin, true);
       const team = yield* triggers.create(admin, draftFor(key.id, "team"));
       yield* triggers.toggle(admin, team.id, false);
-      yield* Effect.flatMap(HarnessKeys, (keys) => keys.mark(key.id, "broken"));
+      yield* Effect.flatMap(Connections, (keys) => keys.mark(key.id, "broken"));
       expect(yield* tagOf(triggers.toggle(admin, team.id, true))).toBe(
         "AgentUnavailable"
       );

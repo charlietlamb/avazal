@@ -29,7 +29,8 @@ export function useTaskSelection(fileId: ExternalId) {
   const router = useRouter();
   const paneId = usePaneId();
   const search = useSearch({ strict: false });
-  const paned = taskItemOf({ item: useItemPane() });
+  const itemPane = useItemPane();
+  const paned = taskItemOf({ item: itemPane });
   const idIn = (item: TaskItem | null) =>
     item?.fileId === fileId ? item.itemId : null;
   const opened = idIn(taskItemOf(search));
@@ -55,7 +56,12 @@ export function useTaskSelection(fileId: ExternalId) {
         search: (prev: object) => ({ ...patch(prev), panel: undefined }),
       } as Parameters<typeof router.buildLocation>[0]);
       const origin = document.activeElement;
-      animateLayout(() => openItemPane(href, origin));
+      const open = () => openItemPane(href, origin);
+      if (itemPane === null) {
+        animateLayout(open);
+      } else {
+        open();
+      }
       return;
     }
     show(itemId, false);

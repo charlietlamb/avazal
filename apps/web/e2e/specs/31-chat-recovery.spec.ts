@@ -3,7 +3,6 @@ import { CHAT_STATE, prepareChat } from "../chat";
 
 const RETRY = /try again|retry/i;
 const cases = [
-  { name: "Threads", path: "/chat?tab=threads", endpoint: "/threads" },
   { name: "Drafts", path: "/chat?view=drafts", endpoint: "/drafts" },
   {
     name: "Scheduled",
@@ -41,30 +40,10 @@ for (const scenario of cases) {
       timeout: 20_000,
     });
     await expect(main.locator("[aria-busy=true]")).toHaveCount(0);
-    if (scenario.name === "Threads") {
-      await expect(
-        page.getByText("Couldn't load threads", { exact: true })
-      ).toBeVisible();
-      await expect(page.locator("[data-activity-skeleton]")).toHaveCount(0);
-      await page.screenshot({
-        path: test.info().outputPath("threads-failed.png"),
-      });
-    }
     await page.unroute(matches);
     await main.getByRole("button", { name: RETRY }).click();
     await expect(main.getByText("Couldn't load this view")).toHaveCount(0);
     await expect(main.locator("[data-skeleton]")).toHaveCount(0);
-    if (scenario.name === "Threads") {
-      await expect(
-        page.getByRole("navigation", { name: "Followed threads" })
-      ).toBeVisible();
-      await expect(
-        page.getByText("Couldn't load threads", { exact: true })
-      ).toHaveCount(0);
-      await page.screenshot({
-        path: test.info().outputPath("threads-recovered.png"),
-      });
-    }
   });
 }
 
@@ -85,7 +64,7 @@ test("Notifications recovers after its sidebar request fails", async ({
   await page.unroute(matches);
   await sidebar.getByRole("button", { name: RETRY }).click();
   await expect(
-    sidebar.getByRole("navigation", { name: "Notifications conversations" })
+    sidebar.getByRole("navigation", { name: "Notifications", exact: true })
   ).toBeVisible();
   await expect(
     sidebar.getByText("Couldn't load notifications", { exact: true })

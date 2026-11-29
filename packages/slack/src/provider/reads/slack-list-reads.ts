@@ -22,8 +22,8 @@ export type ListSchemas = Ref.Ref<
 export const newListSchemas = (): ListSchemas =>
   Ref.unsafeMake<ReadonlyMap<string, readonly SlackListColumn[]>>(new Map());
 
-const ITEM_PAGE = 100;
-const ITEM_PAGES = 10;
+const LIST_ROW_LIMIT = 5000;
+const ITEM_PAGES = 50;
 const SCHEMA_CAPACITY = 500;
 
 const NOT_A_LIST = new Rejected({ reason: "This file isn't a list" });
@@ -43,24 +43,35 @@ export const makeListReads = (
       ({ result }) => result.file
     );
 
-  const itemPages = (fileId: ExternalId) =>
+  const itemPages = (fileId: ExternalId, archived: boolean) =>
     cursorPages((cursor) =>
       Effect.map(
         call(
           "slackLists.items.list",
-          { list_id: fileId, limit: ITEM_PAGE, cursor },
+          { list_id: fileId, limit: LIST_ROW_LIMIT, cursor, archived },
           ListItems
         ),
         ({ result }) => result
       )
     );
 
-  const listItems = (fileId: ExternalId): Surface<readonly SlackListItem[]> =>
-    itemPages(fileId).pipe(
+  const listPages = (
+    fileId: ExternalId,
+    archived: boolean
+  ): Surface<readonly SlackListItem[]> =>
+    itemPages(fileId, archived).pipe(
       Stream.take(ITEM_PAGES),
       Stream.mapConcat((page) => page.items),
       Stream.runCollect,
       Effect.map(Chunk.toReadonlyArray)
+    );
+
+  const listItems = (fileId: ExternalId) =>
+    Effect.map(
+      Effect.all([listPages(fileId, false), listPages(fileId, true)], {
+        concurrency: 2,
+      }),
+      ([open, archived]) => ({ open, archived })
     );
 
   const listColumns = (fileId: ExternalId) =>

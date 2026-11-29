@@ -33,6 +33,20 @@ export class WriteListView extends Schema.TaggedRequest<WriteListView>()(
   }
 ) {}
 
+export class SetListItemArchived extends Schema.TaggedRequest<SetListItemArchived>()(
+  "SetListItemArchived",
+  {
+    failure: SlackFailure,
+    success: Schema.Void,
+    payload: {
+      ...WorkspaceTarget,
+      fileId: Schema.String,
+      itemId: Schema.String,
+      archived: Schema.Boolean,
+    },
+  }
+) {}
+
 export class ReadListComments extends Schema.TaggedRequest<ReadListComments>()(
   "ReadListComments",
   {
