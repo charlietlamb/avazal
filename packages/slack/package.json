@@ -51,7 +51,7 @@
     "./transport/wire": "./src/transport/wire.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --timeout 30000 --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "slack:capture": "infisical run --env=dev --path=/slack --silent -- bun scripts/capture.ts",
     "slack:smoke": "infisical run --env=dev --path=/slack --silent -- bun scripts/smoke.ts",

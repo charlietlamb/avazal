@@ -44,7 +44,7 @@
     "./services/writes/write-context": "./src/services/writes/write-context.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "test:load": "CHAT_LOAD_BURST=500 CHAT_LOAD_BACKFILL=10000 bun test --timeout 900000 tests/chat-load.integration.test.ts"
   },
