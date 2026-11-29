@@ -1,0 +1,1621 @@
+diff --git a/apps/server/src/adapters/document-sources.ts b/apps/server/src/adapters/document-sources.ts
+index 74bdad0d0..3dd5659f8 100644
+--- a/apps/server/src/adapters/document-sources.ts
++++ b/apps/server/src/adapters/document-sources.ts
+@@ -170,14 +170,15 @@ const AccessLive = Layer.scoped(
+       Config.map(Duration.seconds),
+       Config.withDefault(Duration.minutes(5))
+     );
++    const store = yield* documentAccessStore;
+     const confirmed = accessConfirmations(
+-      yield* documentAccessStore,
++      store,
+       busy,
+       fresh,
+       yield* Effect.scope
+     );
+     return DocumentSourceAccess.of({
+-      check: (member, binding, revalidate = false) =>
++      check: (member, binding) =>
+         Effect.gen(function* () {
+           if (binding.organizationId !== member.organizationId) {
+             return yield* new DocumentNotFound();
+@@ -191,19 +192,15 @@ const AccessLive = Layer.scoped(
+             workspaceId: binding.workspaceId,
+             remoteObjectId: binding.remoteObjectId,
+           };
+-          const authenticated = revalidate
+-            ? caller
+-            : Effect.succeed(
+-                yield* caller.pipe(Effect.mapError(documentError))
+-              );
++          const authenticated = yield* caller.pipe(
++            Effect.tapError((error) =>
++              error._tag === "AuthRevoked" ? store.forget(key) : Effect.void
++            ),
++            Effect.mapError(documentError)
++          );
+           yield* confirmed(
+             key,
+-            authenticated.pipe(
+-              Effect.flatMap((resolved) =>
+-                slack.access(resolved, binding.remoteObjectId)
+-              )
+-            ),
+-            revalidate
++            slack.access(authenticated, binding.remoteObjectId)
+           ).pipe(Effect.mapError(accessError));
+           return {
+             canWrite,
+diff --git a/apps/server/src/routes/chat/messages/search.ts b/apps/server/src/routes/chat/messages/search.ts
+index a48a42ccd..a5f940a80 100644
+--- a/apps/server/src/routes/chat/messages/search.ts
++++ b/apps/server/src/routes/chat/messages/search.ts
+@@ -12,13 +12,19 @@ export const ChatSearchApiLive = HttpApiBuilder.group(
+     Effect.gen(function* () {
+       const search = yield* ChatSearch;
+ 
+-      return handlers.handle("search", ({ urlParams }) =>
+-        Effect.flatMap(CurrentMember, (member) =>
+-          search.search(member, urlParams)
+-        ).pipe(
+-          stored("ChatSearchApi.search"),
+-          Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
++      return handlers
++        .handle("remoteMessage", ({ urlParams }) =>
++          Effect.flatMap(CurrentMember, (member) =>
++            search.remoteMessage(member, urlParams)
++          ).pipe(stored("ChatSearchApi.remoteMessage"))
+         )
+-      );
++        .handle("search", ({ urlParams }) =>
++          Effect.flatMap(CurrentMember, (member) =>
++            search.search(member, urlParams)
++          ).pipe(
++            stored("ChatSearchApi.search"),
++            Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
++          )
++        );
+     })
+ );
+diff --git a/apps/web/src/chat/api/directory-api.ts b/apps/web/src/chat/api/directory-api.ts
+index 5cd738ca1..f186fb212 100644
+--- a/apps/web/src/chat/api/directory-api.ts
++++ b/apps/web/src/chat/api/directory-api.ts
+@@ -201,8 +201,8 @@ const searchParams = (input: SearchInput) => {
+   );
+ };
+ 
+-export const searchChat = async (input: SearchInput) =>
+-  requestJson(SearchPage, `/v1/chat/search?${searchParams(input)}`);
++export const searchChat = async (input: SearchInput, signal?: AbortSignal) =>
++  requestJson(SearchPage, `/v1/chat/search?${searchParams(input)}`, { signal });
+ 
+ const decodeGroupWrite = Schema.decodeUnknownSync(UsergroupWriteResult);
+ export const writeUsergroup = (
+diff --git a/apps/web/src/components/chat/surfaces/with-members.tsx b/apps/web/src/components/chat/surfaces/with-members.tsx
+index 54cd89e3c..0052915af 100644
+--- a/apps/web/src/components/chat/surfaces/with-members.tsx
++++ b/apps/web/src/components/chat/surfaces/with-members.tsx
+@@ -13,18 +13,21 @@ export function WithMembers({
+   readonly members: readonly Member[];
+ }) {
+   const directory = useChatDirectory();
+-  if (members.length === 0) {
+-    return children;
+-  }
+   return (
+     <ChatDirectoryContext
+-      value={{
+-        ...directory,
+-        members: new Map([
+-          ...members.map((member) => [member.externalId, member] as const),
+-          ...directory.members,
+-        ]),
+-      }}
++      value={
++        members.length === 0
++          ? directory
++          : {
++              ...directory,
++              members: new Map([
++                ...members.map(
++                  (member) => [member.externalId, member] as const
++                ),
++                ...directory.members,
++              ]),
++            }
++      }
+     >
+       {children}
+     </ChatDirectoryContext>
+diff --git a/apps/web/src/components/tasks/messages/message-card.tsx b/apps/web/src/components/tasks/messages/message-card.tsx
+index d3e54c8e3..07bd75673 100644
+--- a/apps/web/src/components/tasks/messages/message-card.tsx
++++ b/apps/web/src/components/tasks/messages/message-card.tsx
+@@ -1,16 +1,6 @@
+ import type { TaskRef } from "@avazal/schema/tasks/tasks";
+-import { skipToken, useQuery } from "@tanstack/react-query";
+-import { chatKeys } from "@/chat/data/chat-keys";
+-import { repliesQuery } from "@/chat/data/chat-queries";
+-import { speakerOf } from "@/chat/directory/chat-directory";
+-import { MessageRef } from "@/components/chat/message-ref/message-ref";
+-import { RichTextView } from "@/components/chat/rich-text";
+-import { useChatDirectory } from "@/components/chat/shell/chat-context";
++import { MessageSearchRefCard } from "@/components/tasks/messages/message-search-ref-card";
+ import { useLinkedMessage } from "@/components/tasks/messages/use-linked-message";
+-import { desktop } from "@/lib/desktop/desktop";
+-import { importLinkedMessage } from "@/tasks/links/linked-import";
+-
+-const DESIGN = "todo-message-card";
+ 
+ export function MessageCard({
+   onOpen,
+@@ -19,61 +9,11 @@ export function MessageCard({
+   readonly onOpen: (newTab: boolean) => void;
+   readonly refValue: TaskRef;
+ }) {
+-  const { members, workspaceId } = useChatDirectory();
+-  const { conversation, messageId } = useLinkedMessage(refValue);
+-  const thread = useQuery({
+-    ...repliesQuery(workspaceId, conversation?.id ?? null, messageId),
+-    enabled: conversation !== undefined && messageId !== null,
+-    retry: false,
+-  });
+-  const importable =
+-    thread.isError && desktop !== null && conversation !== undefined;
+-  const imported = useQuery({
+-    queryKey: chatKeys.threadImport(
+-      conversation?.externalId ?? null,
+-      messageId
+-    ),
+-    queryFn:
+-      importable && messageId !== null
+-        ? async () => {
+-            await importLinkedMessage(conversation, messageId);
+-            await thread.refetch();
+-            return true;
+-          }
+-        : skipToken,
+-    staleTime: Number.POSITIVE_INFINITY,
+-    retry: false,
+-  });
+-  if (conversation === undefined) {
+-    return <MessageRef.Notice reason="private" size="compact" />;
+-  }
+-  if (messageId === null) {
+-    return <MessageRef.Notice reason="deleted" size="compact" />;
+-  }
+-  if (thread.data === undefined) {
+-    return thread.isError && !(importable && imported.data === undefined) ? (
+-      <MessageRef.Notice reason="deleted" size="compact" />
+-    ) : (
+-      <MessageRef.Skeleton size="compact" />
+-    );
+-  }
+-  const message = thread.data.root;
++  const { conversation } = useLinkedMessage(refValue);
+   return (
+-    <MessageRef data-design={DESIGN} size="compact">
+-      <MessageRef.Open
+-        onClick={(event) => onOpen(event.metaKey || event.ctrlKey)}
+-      />
+-      <MessageRef.Content>
+-        <MessageRef.Header
+-          conversation={conversation}
+-          openable
+-          sentAt={message.sentAt}
+-          speaker={speakerOf(message.author, members)}
+-        />
+-        <MessageRef.Body>
+-          <RichTextView content={message.content} />
+-        </MessageRef.Body>
+-      </MessageRef.Content>
+-    </MessageRef>
++    <MessageSearchRefCard
++      onOpen={conversation === undefined ? undefined : onOpen}
++      refValue={refValue}
++    />
+   );
+ }
+diff --git a/apps/web/src/components/tasks/messages/message-cell.tsx b/apps/web/src/components/tasks/messages/message-cell.tsx
+index 06bc086de..f4eddd18f 100644
+--- a/apps/web/src/components/tasks/messages/message-cell.tsx
++++ b/apps/web/src/components/tasks/messages/message-cell.tsx
+@@ -14,6 +14,7 @@ import { MessagesMenu } from "@/components/tasks/menus/messages-menu";
+ import { MessageCard } from "@/components/tasks/messages/message-card";
+ import { MessagePreview } from "@/components/tasks/messages/message-preview";
+ import { MessagePill, MORE } from "@/components/tasks/messages/message-refs";
++import { MessageSearchPicker } from "@/components/tasks/messages/message-search-picker";
+ import { useOpenRef } from "@/components/tasks/messages/use-message-jump";
+ import { useTasks } from "@/components/tasks/tasks-context";
+ import { showTodoToast } from "@/components/tasks/todo-toast";
+@@ -56,6 +57,21 @@ export function MessageCell({
+   const cell = cellKey(task.id, field.id);
+   const refs = value._tag === "Refs" ? value.refs : [];
+   const [first, ...rest] = refs;
++  if (active && field.type._tag === "Ref" && field.type.accepts === "message") {
++    return (
++      <span className={cn(look.lane, EDITING)} data-design={design}>
++        <MessageSearchPicker
++          autoFocus
++          onBlur={() => setEditing(null)}
++          onCancel={() => setEditing(null)}
++          onSelect={(ref) => {
++            save(task.id, field.id, { _tag: "Refs", refs: [ref] });
++            setEditing(null);
++          }}
++        />
++      </span>
++    );
++  }
+   if (active) {
+     return (
+       <span
+diff --git a/apps/web/src/components/tasks/messages/message-preview-body.tsx b/apps/web/src/components/tasks/messages/message-preview-body.tsx
+index b0876d395..ce92587ba 100644
+--- a/apps/web/src/components/tasks/messages/message-preview-body.tsx
++++ b/apps/web/src/components/tasks/messages/message-preview-body.tsx
+@@ -1,5 +1,10 @@
+-import type { ThreadPage } from "@avazal/schema/chat/api/read";
+-import { memberName, memberSpeaker } from "@/chat/directory/chat-directory";
++import type { RemoteMessageHit } from "@avazal/schema/chat/api/search";
++import type { Member } from "@avazal/schema/chat/chat";
++import {
++  memberName,
++  memberSpeaker,
++  membersById,
++} from "@/chat/directory/chat-directory";
+ import { ChatAvatar } from "@/components/chat/members/chat-avatar";
+ import { PreviewText } from "@/components/chat/rich/inline/preview-text";
+ import { useChatDirectory } from "@/components/chat/shell/chat-context";
+@@ -7,17 +12,16 @@ import { useTasks } from "@/components/tasks/tasks-context";
+ import { formatTaskDate, isoDayOf } from "@/tasks/cells/task-date";
+ 
+ export function MessagePreviewBody({
+-  channel,
+-  thread,
++  authors,
++  message,
+ }: {
+-  readonly channel: string;
+-  readonly thread: ThreadPage;
++  readonly authors: readonly Member[];
++  readonly message: RemoteMessageHit;
+ }) {
+-  const { members } = useChatDirectory();
++  const directory = useChatDirectory();
++  const members = new Map([...directory.members, ...membersById(authors)]);
+   const { today } = useTasks("today");
+-  const message = thread.root;
+-  const author =
+-    message.author._tag === "Member" ? message.author.memberId : null;
++  const author = message.authorId;
+   return (
+     <div className="flex w-70 flex-col gap-1 px-2.75 py-2.25">
+       <div className="flex items-center gap-1.5">
+@@ -28,7 +32,7 @@ export function MessagePreviewBody({
+           {author === null ? "Slack" : memberName(members, author)}
+         </span>
+         <span className="text-ink-faint text-xs leading-4">
+-          {`${formatTaskDate(isoDayOf(message.sentAt), today)} in #${channel}`}
++          {`${formatTaskDate(isoDayOf(message.sentAt), today)} in ${message.channelName ?? "Slack"}`}
+         </span>
+       </div>
+       <p className="line-clamp-3 text-ink-body text-label leading-4.5">
+diff --git a/apps/web/src/components/tasks/messages/message-preview.tsx b/apps/web/src/components/tasks/messages/message-preview.tsx
+index 2298e7a15..adeaf7e82 100644
+--- a/apps/web/src/components/tasks/messages/message-preview.tsx
++++ b/apps/web/src/components/tasks/messages/message-preview.tsx
+@@ -8,14 +8,12 @@ import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
+ import { cn } from "@avazal/ui/lib/utils";
+ import { useQuery } from "@tanstack/react-query";
+ import { type ReactElement, useState } from "react";
+-import { repliesQuery } from "@/chat/data/chat-queries";
+ import { useChatDirectory } from "@/components/chat/shell/chat-context";
+ import { MessagePreviewBody } from "@/components/tasks/messages/message-preview-body";
+-import { useLinkedMessage } from "@/components/tasks/messages/use-linked-message";
++import { messageSearchRefQuery } from "@/components/tasks/messages/message-search-ref-query";
+ 
+ const HOVER_MS = 400;
+ 
+-/* The card opens only once the message is read, so it never grows in empty. */
+ export function MessagePreview({
+   children,
+   refValue,
+@@ -24,13 +22,18 @@ export function MessagePreview({
+   readonly refValue: TaskRef;
+ }) {
+   const [hovered, setHovered] = useState(false);
+-  const { workspaceId } = useChatDirectory();
+-  const { conversation, messageId } = useLinkedMessage(refValue);
+-  const thread = useQuery({
+-    ...repliesQuery(workspaceId, conversation?.id ?? null, messageId),
+-    enabled: hovered,
+-  }).data;
+-  const ready = hovered && thread !== undefined && conversation !== undefined;
++  const { workspaceId, me } = useChatDirectory();
++  const query = useQuery({
++    ...messageSearchRefQuery(workspaceId, refValue.url, me),
++    enabled: hovered && workspaceId !== null,
++  });
++  const message = query.data?.message;
++  const ready =
++    hovered &&
++    query.fetchStatus === "idle" &&
++    !query.isError &&
++    message !== undefined &&
++    message !== null;
+   return (
+     <PreviewCard onOpenChange={setHovered} open={ready}>
+       <PreviewCardTrigger delay={HOVER_MS} render={children} />
+@@ -43,8 +46,8 @@ export function MessagePreview({
+           sideOffset={4}
+         >
+           <MessagePreviewBody
+-            channel={conversation.name ?? ""}
+-            thread={thread}
++            authors={query.data?.members ?? []}
++            message={message}
+           />
+         </PreviewCardContent>
+       ) : null}
+diff --git a/apps/web/src/components/tasks/messages/message-search-picker.tsx b/apps/web/src/components/tasks/messages/message-search-picker.tsx
+new file mode 100644
+index 000000000..60ed12275
+--- /dev/null
++++ b/apps/web/src/components/tasks/messages/message-search-picker.tsx
+@@ -0,0 +1,169 @@
++import type { RemoteMessageHit } from "@avazal/schema/chat/api/search";
++import type { TaskRef } from "@avazal/schema/tasks/tasks";
++import { Button } from "@avazal/ui/components/buttons/button";
++import { MENU_SURFACE } from "@avazal/ui/lib/popup";
++import { cn } from "@avazal/ui/lib/utils";
++import { Combobox } from "@base-ui/react/combobox";
++import { type FocusEvent, useRef, useState } from "react";
++import { MessageSearchResult } from "@/components/tasks/messages/message-search-result";
++import { useMessageSearch } from "@/components/tasks/messages/message-search-state";
++import { MessageSearchStatus } from "@/components/tasks/messages/message-search-status";
++
++const LABEL = "Search messages or paste a Slack link";
++
++export function MessageSearchPicker({
++  autoFocus,
++  disabled = false,
++  onBlur,
++  onCancel,
++  onSelect,
++}: {
++  readonly autoFocus?: boolean;
++  readonly disabled?: boolean;
++  readonly onBlur?: () => void;
++  readonly onCancel?: () => void;
++  readonly onSelect: (ref: TaskRef) => void;
++}) {
++  const { state, actions } = useMessageSearch(onSelect, disabled);
++  const [open, setOpen] = useState(false);
++  const input = useRef<HTMLInputElement>(null);
++  const popup = useRef<HTMLDivElement>(null);
++  const leave = (event: FocusEvent<HTMLElement>) => {
++    const target = event.relatedTarget;
++    if (
++      target instanceof Node &&
++      (input.current?.contains(target) || popup.current?.contains(target))
++    ) {
++      return;
++    }
++    onBlur?.();
++  };
++  const { select, pasted } = state;
++  const locked = disabled || select.isPending;
++  const paste = () => {
++    if (pasted !== null && !locked) {
++      onSelect(pasted);
++    }
++  };
++  return (
++    <Combobox.Root<RemoteMessageHit>
++      autoHighlight
++      disabled={disabled}
++      filter={null}
++      inputValue={state.input}
++      items={state.messages}
++      onInputValueChange={(value, details) => {
++        if (
++          details.reason === "input-change" ||
++          details.reason === "input-clear"
++        ) {
++          actions.setInput(value);
++        }
++      }}
++      onOpenChange={(next, details) => {
++        if (!next && details.reason === "item-press") {
++          details.cancel();
++          return;
++        }
++        setOpen(next);
++        if (!next && details.reason === "escape-key") {
++          onCancel?.();
++        }
++        if (!next && details.reason === "outside-press") {
++          onBlur?.();
++        }
++      }}
++      onValueChange={(message) => {
++        if (message !== null && !locked) {
++          actions.pick(message);
++          setOpen(true);
++        }
++      }}
++      open={open}
++      readOnly={select.isPending}
++      value={null}
++    >
++      <Combobox.Input
++        aria-label={LABEL}
++        autoFocus={autoFocus}
++        className="h-8 w-full min-w-0 rounded-control bg-transparent px-2 text-ink text-label outline-none ring-1 ring-border ring-inset placeholder:text-ink-subtle focus:ring-ring disabled:opacity-50"
++        onBlur={leave}
++        onKeyDown={(event) => {
++          if (event.key === "Enter" && pasted !== null) {
++            event.preventDefault();
++            event.stopPropagation();
++            paste();
++          }
++          if (event.key === "Escape") {
++            event.stopPropagation();
++            if (!open || select.isPending) {
++              onCancel?.();
++            }
++          }
++        }}
++        placeholder={LABEL}
++        ref={input}
++      />
++      <Combobox.Portal>
++        <Combobox.Positioner className="z-50" sideOffset={4}>
++          <Combobox.Popup
++            className={cn(MENU_SURFACE, "w-96 max-w-[calc(100vw-2rem)]")}
++            data-design="todo-message-search"
++            onBlur={leave}
++            ref={popup}
++          >
++            <div className="h-64 overflow-y-auto overscroll-contain">
++              {pasted === null ? null : (
++                <Button
++                  className="w-full justify-start"
++                  onClick={paste}
++                  size="mail"
++                  variant="quiet"
++                >
++                  Attach Slack message
++                </Button>
++              )}
++              <Combobox.List>
++                {state.messages.map((message) => (
++                  <MessageSearchResult
++                    disabled={locked}
++                    key={`${message.conversationId}:${message.messageId}`}
++                    lookups={state.lookups}
++                    message={message}
++                  />
++                ))}
++              </Combobox.List>
++              <MessageSearchStatus state={state} />
++            </div>
++            <div
++              className="flex h-9 items-center gap-2 border-border-subtle border-t px-2 text-ink-faint text-xs"
++              role="status"
++            >
++              {select.isError ? (
++                <span role="alert">Couldn’t attach this message.</span>
++              ) : (
++                <span>
++                  {select.isPending
++                    ? "Attaching message…"
++                    : "↑ ↓ to choose · Enter to attach · Esc to close"}
++                </span>
++              )}
++              {select.isError ? (
++                <Button
++                  onClick={() =>
++                    select.variables !== undefined &&
++                    actions.pick(select.variables)
++                  }
++                  size="mail"
++                  variant="quiet"
++                >
++                  Retry attachment
++                </Button>
++              ) : null}
++            </div>
++          </Combobox.Popup>
++        </Combobox.Positioner>
++      </Combobox.Portal>
++    </Combobox.Root>
++  );
++}
+diff --git a/apps/web/src/components/tasks/messages/message-search-query.ts b/apps/web/src/components/tasks/messages/message-search-query.ts
+new file mode 100644
+index 000000000..d5b26037d
+--- /dev/null
++++ b/apps/web/src/components/tasks/messages/message-search-query.ts
+@@ -0,0 +1,37 @@
++import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
++import { infiniteQueryOptions } from "@tanstack/react-query";
++import { searchChat } from "@/chat/api/directory-api";
++import { chatKeys } from "@/chat/data/chat-keys";
++import { INLINE_ERRORS } from "@/errors/error-policy";
++
++export const messageSearchQuery = (
++  workspaceId: ChatWorkspaceId | null,
++  q: string,
++  memberId: ExternalId | null
++) =>
++  infiniteQueryOptions({
++    queryKey: [
++      ...chatKeys.search(workspaceId, "todo-message-picker", q),
++      memberId,
++    ],
++    initialPageParam: 1,
++    queryFn: ({ pageParam, signal }) => {
++      if (workspaceId === null) {
++        throw new Error("Choose a workspace to search messages");
++      }
++      const input = {
++        workspaceId,
++        q,
++        type: "messages" as const,
++        limit: 20,
++        provider: "always" as const,
++        page: pageParam,
++      };
++      return searchChat(input, signal);
++    },
++    getNextPageParam: (page, pages) =>
++      page.more && pages.length < 5 ? pages.length + 1 : undefined,
++    staleTime: 30_000,
++    retry: false,
++    meta: INLINE_ERRORS,
++  });
+diff --git a/apps/web/src/components/tasks/messages/message-search-ref-card.tsx b/apps/web/src/components/tasks/messages/message-search-ref-card.tsx
+new file mode 100644
+index 000000000..1a63c61d7
+--- /dev/null
++++ b/apps/web/src/components/tasks/messages/message-search-ref-card.tsx
+@@ -0,0 +1,78 @@
++import type { TaskRef } from "@avazal/schema/tasks/tasks";
++import { Button } from "@avazal/ui/components/buttons/button";
++import { useQuery } from "@tanstack/react-query";
++import { membersById, speakerOf } from "@/chat/directory/chat-directory";
++import { sharedMessageTime } from "@/chat/messages/shared-message-content";
++import { ChatAvatar } from "@/components/chat/members/chat-avatar";
++import { MessageRef } from "@/components/chat/message-ref/message-ref";
++import { RichTextView } from "@/components/chat/rich-text";
++import { useChatDirectory } from "@/components/chat/shell/chat-context";
++import { messageSearchRefQuery } from "@/components/tasks/messages/message-search-ref-query";
++import { openOutside } from "@/lib/links/open-outside";
++
++export function MessageSearchRefCard({
++  refValue,
++  onOpen,
++}: {
++  readonly refValue: TaskRef;
++  readonly onOpen?: (newTab: boolean) => void;
++}) {
++  const { workspaceId, me, members, now } = useChatDirectory();
++  const query = useQuery(messageSearchRefQuery(workspaceId, refValue.url, me));
++  if (query.fetchStatus !== "idle" || query.isPending) {
++    return <MessageRef.Skeleton size="compact" />;
++  }
++  if (query.isError) {
++    return (
++      <MessageRef size="compact">
++        <p className="text-ink-muted text-label" role="alert">
++          Couldn’t load this message.
++        </p>
++        <Button onClick={() => query.refetch()} size="mail" variant="quiet">
++          Retry message
++        </Button>
++      </MessageRef>
++    );
++  }
++  const { message, members: authors } = query.data;
++  if (message === null) {
++    return (
++      <MessageRef.Notice href={refValue.url} reason="deleted" size="compact" />
++    );
++  }
++  const speaker = speakerOf(
++    message.authorId === null
++      ? { _tag: "Unknown" }
++      : { _tag: "Member", memberId: message.authorId },
++    new Map([...members, ...membersById(authors ?? [])])
++  );
++  return (
++    <MessageRef data-design="todo-message-card" size="compact">
++      <MessageRef.Open
++        onClick={(event) =>
++          onOpen === undefined
++            ? openOutside(message.url)
++            : onOpen(event.metaKey || event.ctrlKey)
++        }
++      />
++      <MessageRef.Content>
++        <span className="flex h-5 min-w-0 items-center gap-1.5 text-label leading-5">
++          <ChatAvatar size="xs" speaker={speaker} />
++          <span className="truncate font-medium text-ink">{speaker.name}</span>
++          <span className="min-w-0 truncate text-ink-faint">
++            in {message.channelName ?? "Slack"}
++          </span>
++          <time
++            className="shrink-0 text-ink-faint text-xs"
++            dateTime={message.sentAt.toISOString()}
++          >
++            {sharedMessageTime(message.sentAt, now)}
++          </time>
++        </span>
++        <MessageRef.Body>
++          <RichTextView content={message.content} />
++        </MessageRef.Body>
++      </MessageRef.Content>
++    </MessageRef>
++  );
++}
+diff --git a/apps/web/src/components/tasks/messages/message-search-ref-query.ts b/apps/web/src/components/tasks/messages/message-search-ref-query.ts
+new file mode 100644
+index 000000000..08285acd8
+--- /dev/null
++++ b/apps/web/src/components/tasks/messages/message-search-ref-query.ts
+@@ -0,0 +1,52 @@
++import {
++  RemoteMessagePage,
++  RemoteMessageParams,
++} from "@avazal/schema/chat/api/search";
++import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
++import { parseSlackLink } from "@avazal/schema/chat/slack/link";
++import { queryOptions } from "@tanstack/react-query";
++import { Schema } from "effect";
++import { chatKeys } from "@/chat/data/chat-keys";
++import { INLINE_ERRORS } from "@/errors/error-policy";
++import { requestJson } from "@/lib/network/api";
++
++export const messageSearchRefQuery = (
++  workspaceId: ChatWorkspaceId | null,
++  url: string,
++  memberId: ExternalId | null
++) =>
++  queryOptions({
++    queryKey: [...chatKeys.search(workspaceId, "message-ref", url), memberId],
++    queryFn: async ({ signal }) => {
++      if (workspaceId === null) {
++        throw new Error("Choose a workspace to load this message");
++      }
++      const link = parseSlackLink(url);
++      if (link?.channel == null || link.message === null) {
++        throw new Error("Invalid Slack message link");
++      }
++      const params = Schema.decodeUnknownSync(RemoteMessageParams)({
++        workspaceId,
++        conversationId: link.channel,
++        messageId: link.message,
++        ...(link.thread === null ? {} : { threadRootId: link.thread }),
++      });
++      const page = await requestJson(
++        RemoteMessagePage,
++        `/v1/chat/search/message?${new URLSearchParams(params)}`,
++        { signal, cache: "no-store" }
++      );
++      if (page.provider !== "searched") {
++        throw new Error(
++          "Slack is busy or unavailable. Retry loading this message."
++        );
++      }
++      return page;
++    },
++    enabled: workspaceId !== null,
++    staleTime: 0,
++    gcTime: 0,
++    refetchOnMount: "always",
++    retry: false,
++    meta: INLINE_ERRORS,
++  });
+diff --git a/apps/web/src/components/tasks/messages/message-search-result.tsx b/apps/web/src/components/tasks/messages/message-search-result.tsx
+new file mode 100644
+index 000000000..80504f825
+--- /dev/null
++++ b/apps/web/src/components/tasks/messages/message-search-result.tsx
+@@ -0,0 +1,47 @@
++import type { RemoteMessageHit } from "@avazal/schema/chat/api/search";
++import { plainText } from "@avazal/schema/chat/messages/rich-text";
++import { weekdayClock } from "@avazal/ui/lib/time/time-label";
++import { Combobox } from "@base-ui/react/combobox";
++import { speakerOf } from "@/chat/directory/chat-directory";
++import type { SearchLookups } from "@/chat/search/search-lookups";
++
++export function MessageSearchResult({
++  message,
++  lookups,
++  disabled,
++}: {
++  readonly message: RemoteMessageHit;
++  readonly lookups: SearchLookups;
++  readonly disabled: boolean;
++}) {
++  const speaker = speakerOf(
++    message.authorId === null
++      ? { _tag: "Unknown" }
++      : { _tag: "Member", memberId: message.authorId },
++    lookups.members
++  );
++  const place = message.channelName ?? "Conversation";
++  return (
++    <Combobox.Item
++      className="flex h-16 cursor-default flex-col justify-center gap-0.5 rounded-control px-2 text-label outline-none data-highlighted:bg-menu-selected data-disabled:opacity-50"
++      disabled={disabled}
++      value={message}
++    >
++      <span className="flex w-full min-w-0 items-center gap-1.5 text-xs">
++        <span className="max-w-32 truncate font-medium text-ink-menu">
++          {speaker.name}
++        </span>
++        <span className="min-w-0 flex-1 truncate text-ink-faint">{place}</span>
++        <time
++          className="shrink-0 text-ink-subtle tabular-nums"
++          dateTime={message.sentAt.toISOString()}
++        >
++          {weekdayClock(message.sentAt)}
++        </time>
++      </span>
++      <span className="w-full truncate text-ink-body">
++        {plainText(message.content)}
++      </span>
++    </Combobox.Item>
++  );
++}
+diff --git a/apps/web/src/components/tasks/messages/message-search-state.ts b/apps/web/src/components/tasks/messages/message-search-state.ts
+new file mode 100644
+index 000000000..cbd646d30
+--- /dev/null
++++ b/apps/web/src/components/tasks/messages/message-search-state.ts
+@@ -0,0 +1,117 @@
++import type { RemoteMessageHit } from "@avazal/schema/chat/api/search";
++import type { TaskRef } from "@avazal/schema/tasks/tasks";
++import {
++  useInfiniteQuery,
++  useMutation,
++  useQueryClient,
++} from "@tanstack/react-query";
++import { useEffect, useState } from "react";
++import {
++  type SearchLookups,
++  searchLookups,
++} from "@/chat/search/search-lookups";
++import { useChatDirectory } from "@/components/chat/shell/chat-context";
++import { messageSearchQuery } from "@/components/tasks/messages/message-search-query";
++import { messageSearchRefQuery } from "@/components/tasks/messages/message-search-ref-query";
++import { INLINE_ERRORS } from "@/errors/error-policy";
++import { slackMessageRef } from "@/tasks/links/task-message";
++
++const URL_QUERY = /^(?:[a-z][\w+.-]*:\/\/|www\.)/iu;
++
++export const useMessageSearch = (
++  onSelect: (ref: TaskRef) => void,
++  disabled: boolean
++) => {
++  const directory = useChatDirectory();
++  const client = useQueryClient();
++  const [input, setInput] = useState("");
++  const [debounced, setDebounced] = useState("");
++  const q = input.trim();
++  const pasted = slackMessageRef(q);
++  const searchable = q.length > 1 && pasted === null && !URL_QUERY.test(q);
++  useEffect(() => {
++    const timer = setTimeout(() => setDebounced(q), 180);
++    return () => clearTimeout(timer);
++  }, [q]);
++  const enabled = searchable && q === debounced && !disabled;
++  const search = useInfiniteQuery({
++    ...messageSearchQuery(directory.workspaceId, debounced, directory.me),
++    enabled: enabled && directory.workspaceId !== null,
++  });
++  const pages = enabled ? (search.data?.pages ?? []) : [];
++  const messages = [
++    ...new Map(
++      pages.flatMap((page) =>
++        (page.remoteMessages ?? []).map(
++          (message) =>
++            [`${message.conversationId}:${message.messageId}`, message] as const
++        )
++      )
++    ).values(),
++  ];
++  const lookups = pages.reduce<SearchLookups>(
++    (known, page) => searchLookups(page, known),
++    directory
++  );
++  const select = useMutation({
++    mutationKey: [
++      "todo-message-selection",
++      directory.workspaceId,
++      directory.me,
++    ],
++    mutationFn: async (message: RemoteMessageHit) => {
++      const ref = slackMessageRef(message.url);
++      if (ref === null) {
++        throw new Error("Couldn’t get a Slack message link");
++      }
++      const current = await client.fetchQuery(
++        messageSearchRefQuery(directory.workspaceId, ref.url, directory.me)
++      );
++      if (current.message === null) {
++        throw new Error("This message is no longer available");
++      }
++      return ref;
++    },
++    meta: INLINE_ERRORS,
++  });
++  const warning = pages.some(
++    (page) =>
++      page.provider === "busy" ||
++      page.provider === "unavailable" ||
++      page.provider === "unused"
++  );
++  return {
++    state: {
++      ready: enabled && directory.workspaceId !== null,
++      workspaceAvailable: directory.workspaceId !== null,
++      input,
++      pasted,
++      messages,
++      lookups,
++      warning,
++      search,
++      select,
++      searching: searchable && (q !== debounced || search.isPending),
++      searchable,
++    },
++    actions: {
++      setInput: (value: string) => {
++        select.reset();
++        setInput(value);
++      },
++      pick: (message: RemoteMessageHit) =>
++        select.mutate(message, {
++          onSuccess: onSelect,
++          onError: () =>
++            client.resetQueries({
++              queryKey: messageSearchQuery(
++                directory.workspaceId,
++                debounced,
++                directory.me
++              ).queryKey,
++              exact: true,
++            }),
++        }),
++    },
++  };
++};
+diff --git a/apps/web/src/components/tasks/messages/message-search-status.tsx b/apps/web/src/components/tasks/messages/message-search-status.tsx
+new file mode 100644
+index 000000000..4c1dbeec9
+--- /dev/null
++++ b/apps/web/src/components/tasks/messages/message-search-status.tsx
+@@ -0,0 +1,88 @@
++import { Button } from "@avazal/ui/components/buttons/button";
++import { MENU_NOTE } from "@avazal/ui/lib/popup";
++import type { useMessageSearch } from "@/components/tasks/messages/message-search-state";
++
++export function MessageSearchStatus({
++  state,
++}: {
++  readonly state: ReturnType<typeof useMessageSearch>["state"];
++}) {
++  if (state.pasted !== null) {
++    return null;
++  }
++  if (!state.workspaceAvailable) {
++    return (
++      <p className={MENU_NOTE}>
++        Choose a workspace to search, or paste a Slack message link.
++      </p>
++    );
++  }
++  if (!state.ready) {
++    return (
++      <p className={MENU_NOTE} role="status">
++        {state.searching
++          ? "Searching messages…"
++          : "Type at least two characters or paste a Slack message link."}
++      </p>
++    );
++  }
++  return (
++    <>
++      {state.searching ? (
++        <p className={MENU_NOTE} role="status">
++          Searching messages…
++        </p>
++      ) : null}
++      {!state.searchable && state.pasted === null ? (
++        <p className={MENU_NOTE}>
++          Type at least two characters or paste a Slack message link.
++        </p>
++      ) : null}
++      {state.searchable &&
++      !state.searching &&
++      !state.search.isError &&
++      !state.warning &&
++      state.messages.length === 0 ? (
++        <p className={MENU_NOTE}>
++          No matching messages. Try different words or paste a Slack link.
++        </p>
++      ) : null}
++      {state.warning ? (
++        <p className={MENU_NOTE} role="status">
++          Slack search is busy or unavailable. These results may be incomplete;
++          retry or paste a link.
++        </p>
++      ) : null}
++      {state.search.isError || state.warning ? (
++        <Button
++          disabled={state.search.isFetching}
++          onClick={() => state.search.refetch()}
++          size="mail"
++          variant="quiet"
++        >
++          Retry search
++        </Button>
++      ) : null}
++      {state.search.isError ? (
++        <p className={MENU_NOTE} role="alert">
++          Couldn’t search messages. Retry or paste a Slack link.
++        </p>
++      ) : null}
++      {state.search.hasNextPage ? (
++        <Button
++          disabled={state.search.isFetchingNextPage}
++          onClick={() => state.search.fetchNextPage()}
++          size="mail"
++          variant="quiet"
++        >
++          {state.search.isFetchingNextPage ? "Loading more…" : "Show more"}
++        </Button>
++      ) : null}
++      {!state.search.hasNextPage &&
++      (state.search.data?.pages.at(-1)?.more ||
++        state.search.data?.pages.at(-1)?.refine) ? (
++        <p className={MENU_NOTE}>Refine your search to find more messages.</p>
++      ) : null}
++    </>
++  );
++}
+diff --git a/apps/web/src/components/tasks/new-item/new-item-dialog.tsx b/apps/web/src/components/tasks/new-item/new-item-dialog.tsx
+index afebd285c..c4c06530a 100644
+--- a/apps/web/src/components/tasks/new-item/new-item-dialog.tsx
++++ b/apps/web/src/components/tasks/new-item/new-item-dialog.tsx
+@@ -11,6 +11,7 @@ import {
+   useState,
+ } from "react";
+ import { WithMembers } from "@/components/chat/surfaces/with-members";
++import { MessageSearchPicker } from "@/components/tasks/messages/message-search-picker";
+ import { ItemAttach } from "@/components/tasks/new-item/item-attach";
+ import { ItemLinks } from "@/components/tasks/new-item/item-links";
+ import { ItemPills } from "@/components/tasks/new-item/item-pills";
+@@ -150,6 +151,12 @@ function NewItemForm({
+           />
+         )}
+       </div>
++      {fields.message !== undefined && draft.message === null ? (
++        <MessageSearchPicker
++          disabled={pending || loading}
++          onSelect={(message) => edit({ message })}
++        />
++      ) : null}
+       <ItemLinks draft={draft} onDocumentOpen={onDismiss} setDraft={setDraft} />
+       <ItemPills
+         draft={draft}
+diff --git a/docs/design/todo-sheet-v2-spec.md b/docs/design/todo-sheet-v2-spec.md
+index 7cdbab544..8467647df 100644
+--- a/docs/design/todo-sheet-v2-spec.md
++++ b/docs/design/todo-sheet-v2-spec.md
+@@ -103,7 +103,7 @@ The desktop call is `writeSlackListView` (`packages/schema/src/desktop/slack-lis
+ - Enter or blur saves. Esc cancels. Tab saves and moves on. This changes today's blur-cancels behaviour.
+ - A title cleared and saved shows "Untitled". Check what Slack accepts.
+ - Assignee, Due date and Priority keep the value in the cell with the fill and open the shared picker anchored under the cell.
+-- Message, when empty: paste a Slack link in the cell. A bad link gets a `destructive` inset ring and the toast "That isn't a Slack message link".
++- Message, when empty: search messages across accessible Slack channels or paste a Slack link. The shared combobox shows sender, channel, time and a single-line snippet; arrows choose, Enter attaches and Esc cancels. Search starts after two characters and a short debounce, with loading, empty, unavailable/retry and bounded Show more states. New item uses the same picker.
+ - Failed save: value returns, toast "Couldn't save Due date", Retry.
+ - Keyboard focus: 1px inset ring on the cell, arrows move it.
+ - Read-only list or field: no pencil, hint, chevron or New item.
+@@ -240,3 +240,7 @@ Decisions the boards settled where the spec was silent:
+ - **File names** aren't shown: Slack's item read gives file ids only, so tiles show the thumbnail and a paperclip otherwise. Names need one `files.info` per file.
+ - **Files board**: no Paper board draws the Files section; it reuses the composer's tiles.
+ - **Go to message** in the fake stack lands on the message's conversation with the anchor set, but the fake's anchored history doesn't render a message posted after import, so the e2e spec checks the URL and the return rather than the highlight.
++
++### Message search build notes
++
++Slack-indexed search uses the requesting user’s permissions and includes accessible channels Avazal has not imported, without joining or importing them. Results are cached per workspace and query for 30 seconds and capped at five 20-result pages, followed by a refine-search hint. Saved references retain the Slack permalink. The item pane revalidates unimported message previews through the provider instead of treating an unknown sidebar channel as private; failures offer Retry message and never display a cached snippet. Search, loading, empty and retry states are recorded in Paper file "Charlie 2", page "Todos · New item dialog (Linear-style)", board "00F.4 · Todo message search · states" (`B2Q0-1`).
+diff --git a/packages/chat-sync/src/services/chat-search.ts b/packages/chat-sync/src/services/chat-search.ts
+index 14c5e786b..9f1787dcc 100644
+--- a/packages/chat-sync/src/services/chat-search.ts
++++ b/packages/chat-sync/src/services/chat-search.ts
+@@ -12,6 +12,8 @@ import { ChatDirectory } from "@avazal/chat/repositories/members/chat-directory"
+ import type {
+   MessageHit,
+   ProviderSearchState,
++  RemoteMessagePage,
++  RemoteMessageParams,
+   SearchPage,
+   SearchParams,
+ } from "@avazal/schema/chat/api/search";
+@@ -23,13 +25,19 @@ import {
+ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+ import type { Session } from "@avazal/schema/principal";
+ import { Context, Effect, Either, Layer, Option } from "effect";
++import { providerMessageRead } from "./search/provider-message-read";
++import { providerMessageSearch } from "./search/provider-message-search";
+ import {
+   WriteContext,
+-  type WriteNotFound,
++  WriteNotFound,
+   type Writer,
+ } from "./writes/write-context";
+ 
+ export interface ChatSearchShape {
++  readonly remoteMessage: (
++    session: Session,
++    params: RemoteMessageParams
++  ) => Effect.Effect<RemoteMessagePage, WriteNotFound>;
+   readonly search: (
+     session: Session,
+     params: SearchParams
+@@ -199,6 +207,24 @@ export const ChatSearchLive = Layer.effect(
+     const search: ChatSearchShape["search"] = (session, params) =>
+       Effect.gen(function* () {
+         const writer = yield* context.inWorkspace(session, params.workspaceId);
++        if (params.provider === "always") {
++          const scoped =
++            params.in === undefined
++              ? null
++              : yield* lookups
++                  .conversationViewer(session, params.in)
++                  .pipe(
++                    Effect.flatMap((viewer) =>
++                      Option.isSome(viewer) &&
++                      viewer.value.workspace.id === params.workspaceId
++                        ? Effect.succeed(
++                            toExternalId(viewer.value.conversation.externalId)
++                          )
++                        : Effect.fail(new WriteNotFound())
++                    )
++                  );
++          return yield* providerMessageSearch(writer, params, scoped);
++        }
+         const plan = searchPlan(params);
+         const local = yield* directory.search(writer.viewer, plan);
+         const scoped = local.messages.map(
+@@ -271,6 +297,13 @@ export const ChatSearchLive = Layer.effect(
+         } satisfies SearchPage;
+       }).pipe(Effect.withSpan("ChatSearch.search"));
+ 
+-    return ChatSearch.of({ search });
++    return ChatSearch.of({
++      search,
++      remoteMessage: (session, params) =>
++        Effect.flatMap(
++          context.inWorkspace(session, params.workspaceId),
++          (writer) => providerMessageRead(writer, params)
++        ).pipe(Effect.withSpan("ChatSearch.remoteMessage")),
++    });
+   })
+ );
+diff --git a/packages/chat-sync/src/services/search/provider-message-members.ts b/packages/chat-sync/src/services/search/provider-message-members.ts
+new file mode 100644
+index 000000000..1e3127ae7
+--- /dev/null
++++ b/packages/chat-sync/src/services/search/provider-message-members.ts
+@@ -0,0 +1,33 @@
++import type { ChatSession } from "@avazal/chat/ports/chat-provider";
++import type { Member } from "@avazal/schema/chat/chat";
++import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
++import { Effect } from "effect";
++
++export const providerMessageMembers = (
++  chat: Pick<ChatSession, "memberInfo">,
++  workspaceId: ChatWorkspaceId,
++  authorIds: readonly (ExternalId | null)[]
++) =>
++  Effect.forEach(
++    [...new Set(authorIds.filter((id) => id !== null))],
++    (authorId) =>
++      chat.memberInfo(authorId).pipe(
++        Effect.map((page): readonly Member[] =>
++          page.changes.flatMap((change) =>
++            change._tag === "MemberUpserted" &&
++            change.member.externalId === authorId
++              ? [{ ...change.member, workspaceId }]
++              : []
++          )
++        ),
++        Effect.catchTags({
++          RateLimited: () => Effect.succeed([]),
++          Transient: () => Effect.succeed([]),
++          ProviderUnavailable: () => Effect.succeed([]),
++        })
++      ),
++    { concurrency: 8 }
++  ).pipe(
++    Effect.map((members) => members.flat()),
++    Effect.withSpan("ChatSearch.messageMembers")
++  );
+diff --git a/packages/chat-sync/src/services/search/provider-message-read.ts b/packages/chat-sync/src/services/search/provider-message-read.ts
+new file mode 100644
+index 000000000..86223385d
+--- /dev/null
++++ b/packages/chat-sync/src/services/search/provider-message-read.ts
+@@ -0,0 +1,60 @@
++import type {
++  RemoteMessagePage,
++  RemoteMessageParams,
++} from "@avazal/schema/chat/api/search";
++import { Effect } from "effect";
++import type { Writer } from "../writes/write-context";
++import { providerMessageMembers } from "./provider-message-members";
++
++export const providerMessageRead = (
++  writer: Writer,
++  params: RemoteMessageParams
++): Effect.Effect<RemoteMessagePage> =>
++  writer
++    .run((chat) => {
++      if (chat.lookupMessage === undefined) {
++        return Effect.succeed({
++          message: null,
++          provider: "unavailable",
++        } as const);
++      }
++      return chat.lookupMessage(params).pipe(
++        Effect.flatMap((message) =>
++          Effect.gen(function* () {
++            const members = yield* providerMessageMembers(
++              chat,
++              params.workspaceId,
++              [message?.authorId ?? null]
++            );
++            return {
++              message:
++                message === null
++                  ? null
++                  : {
++                      ...message,
++                      channelName: message.channelName ?? null,
++                      url:
++                        message.url ??
++                        `https://app.slack.com/archives/${params.conversationId}/p${params.messageId.replace(".", "")}`,
++                    },
++              members,
++              provider: "searched",
++            } satisfies RemoteMessagePage;
++          })
++        ),
++        Effect.catchTags({
++          RateLimited: () =>
++            Effect.succeed({ message: null, provider: "busy" } as const),
++          Transient: () =>
++            Effect.succeed({ message: null, provider: "unavailable" } as const),
++          ProviderUnavailable: () =>
++            Effect.succeed({ message: null, provider: "unavailable" } as const),
++        })
++      );
++    })
++    .pipe(
++      Effect.catchTag("Rejected", () =>
++        Effect.succeed({ message: null, provider: "unavailable" } as const)
++      ),
++      Effect.withSpan("ChatSearch.remoteMessage")
++    );
+diff --git a/packages/chat-sync/src/services/search/provider-message-search.ts b/packages/chat-sync/src/services/search/provider-message-search.ts
+new file mode 100644
+index 000000000..a6eea498d
+--- /dev/null
++++ b/packages/chat-sync/src/services/search/provider-message-search.ts
+@@ -0,0 +1,110 @@
++import type { SearchMatch } from "@avazal/chat/ports/chat-provider-types";
++import type {
++  ProviderSearchState,
++  RemoteMessageHit,
++  SearchPage,
++  SearchParams,
++} from "@avazal/schema/chat/api/search";
++import type { ExternalId } from "@avazal/schema/chat/ids";
++import { parseSlackLink } from "@avazal/schema/chat/slack/link";
++import { Effect } from "effect";
++import type { Writer } from "../writes/write-context";
++import { providerMessageMembers } from "./provider-message-members";
++
++const emptyPage = (provider: ProviderSearchState): SearchPage => ({
++  counts: {
++    messages: 0,
++    dms: 0,
++    files: 0,
++    people: 0,
++    channels: 0,
++    canvases: 0,
++  },
++  messages: [],
++  remoteMessages: [],
++  more: false,
++  refine: false,
++  files: [],
++  people: [],
++  channels: [],
++  conversations: [],
++  members: [],
++  provider,
++});
++
++const permalink = (match: SearchMatch) => {
++  const parsed = match.url === undefined ? null : parseSlackLink(match.url);
++  return parsed?.channel === match.conversationId &&
++    parsed.message === match.messageId
++    ? (match.url ?? "")
++    : `https://app.slack.com/archives/${match.conversationId}/p${match.messageId.replace(".", "")}${match.threadRootId === null ? "" : `?thread_ts=${match.threadRootId}`}`;
++};
++
++const remoteHit = (match: SearchMatch): RemoteMessageHit => ({
++  ...match,
++  channelName: match.channelName ?? null,
++  url: permalink(match),
++});
++
++export const providerMessageSearch = (
++  writer: Writer,
++  params: SearchParams,
++  conversationId: ExternalId | null
++): Effect.Effect<SearchPage> =>
++  Effect.gen(function* () {
++    const text = params.q.replace(/\s+/g, " ").trim();
++    if (text.length < 2 || params.type !== "messages" || params.threads) {
++      return emptyPage("unused");
++    }
++    const count = Math.min(params.limit, 100);
++    const page = params.page ?? 1;
++    return yield* writer
++      .run((chat) =>
++        chat
++          .searchMessages({
++            text,
++            conversationId,
++            count,
++            page,
++            sort: params.sort,
++            fromMemberId: params.from ?? null,
++            after: params.after ?? null,
++            before: params.before ?? null,
++            has: params.has ?? null,
++          })
++          .pipe(
++            Effect.flatMap((found) =>
++              Effect.gen(function* () {
++                const matches = found.matches.slice(0, count);
++                const members = yield* providerMessageMembers(
++                  chat,
++                  params.workspaceId,
++                  matches.map((match) => match.authorId)
++                );
++                return {
++                  ...emptyPage("searched"),
++                  counts: {
++                    ...emptyPage("searched").counts,
++                    messages: found.total,
++                  },
++                  remoteMessages: matches.map(remoteHit),
++                  members,
++                  more: page < 100 && page * count < found.total,
++                  refine: page >= 100 && page * count < found.total,
++                } satisfies SearchPage;
++              })
++            ),
++            Effect.catchTags({
++              RateLimited: () => Effect.succeed(emptyPage("busy")),
++              Transient: () => Effect.succeed(emptyPage("unavailable")),
++              ProviderUnavailable: () =>
++                Effect.succeed(emptyPage("unavailable")),
++            })
++          )
++      )
++      .pipe(
++        Effect.catchTag("Rejected", () =>
++          Effect.succeed(emptyPage("unavailable"))
++        )
++      );
++  }).pipe(Effect.withSpan("ChatSearch.providerMessages"));
+diff --git a/packages/chat/src/ports/chat-provider-types.ts b/packages/chat/src/ports/chat-provider-types.ts
+index 7f68dae6e..bf83edcb9 100644
+--- a/packages/chat/src/ports/chat-provider-types.ts
++++ b/packages/chat/src/ports/chat-provider-types.ts
+@@ -127,16 +127,20 @@ export interface ProviderSearchQuery {
+   readonly count: number;
+   readonly fromMemberId: ExternalId | null;
+   readonly has: SearchHas | null;
++  readonly page?: number;
++  readonly sort?: "relevant" | "newest";
+   readonly text: string;
+ }
+ 
+ export interface SearchMatch {
+   readonly authorId: ExternalId | null;
++  readonly channelName?: string | null;
+   readonly content: RichText;
+   readonly conversationId: ExternalId;
+   readonly messageId: ExternalId;
+   readonly sentAt: Date;
+   readonly threadRootId: ExternalId | null;
++  readonly url?: string;
+ }
+ 
+ export interface SearchMatches {
+diff --git a/packages/chat/src/ports/chat-provider.ts b/packages/chat/src/ports/chat-provider.ts
+index bf00029ef..7e2c9ff8a 100644
+--- a/packages/chat/src/ports/chat-provider.ts
++++ b/packages/chat/src/ports/chat-provider.ts
+@@ -1,4 +1,5 @@
+ import type { PostingPlan } from "@avazal/schema/agents/identity-posting";
++import type { RemoteMessageParams } from "@avazal/schema/chat/api/search";
+ import type {
+   ConnectCommand,
+   ConnectInvites,
+@@ -65,6 +66,7 @@ import type {
+   RecentRequest,
+   ScheduledSend,
+   ScheduleRequest,
++  SearchMatch,
+   SearchMatches,
+   SendRequest,
+   SentMessage,
+@@ -167,6 +169,9 @@ export interface ChatSession {
+   readonly listEmoji: () => Read<ChangePage>;
+   readonly listMembers: (cursor: Option.Option<string>) => Read<ChangePage>;
+   readonly listUsergroups: () => Read<ChangePage>;
++  readonly lookupMessage?: (
++    request: RemoteMessageParams
++  ) => Read<SearchMatch | null>;
+   readonly markRead: (
+     conversationId: ExternalId,
+     messageId: ExternalId
+diff --git a/packages/fakes/src/slack/messages/messages.ts b/packages/fakes/src/slack/messages/messages.ts
+index 86726582b..bea220da1 100644
+--- a/packages/fakes/src/slack/messages/messages.ts
++++ b/packages/fakes/src/slack/messages/messages.ts
+@@ -75,7 +75,11 @@ export const sentBefore = (
+     );
+ 
+ export const threadRootOf = (conversation: FakeConversation, ts: string) => {
+-  const root = conversation.messages.find((message) => message.ts === ts);
++  const reply = [...conversation.replies.values()]
++    .flat()
++    .find((message) => message.ts === ts);
++  const rootTs = reply?.thread_ts ?? ts;
++  const root = conversation.messages.find((message) => message.ts === rootTs);
+   if (root === undefined) {
+     throw new SlackError({ code: "thread_not_found" });
+   }
+diff --git a/packages/fakes/src/slack/methods/conversations.ts b/packages/fakes/src/slack/methods/conversations.ts
+index 83f389162..3fbb271b9 100644
+--- a/packages/fakes/src/slack/methods/conversations.ts
++++ b/packages/fakes/src/slack/methods/conversations.ts
+@@ -112,7 +112,7 @@ export const conversationsMethods: MethodFamily = {
+     if (roots !== undefined) {
+       return messagePage(roots, params, 100);
+     }
+-    const conversation = joinedConversation(
++    const conversation = visibleConversation(
+       state.workspace,
+       requiredParam(params, "channel"),
+       caller.userId
+@@ -130,7 +130,7 @@ export const conversationsMethods: MethodFamily = {
+     if (comments !== undefined) {
+       return messagePage(comments, params, 1000);
+     }
+-    const conversation = joinedConversation(
++    const conversation = visibleConversation(
+       state.workspace,
+       requiredParam(params, "channel"),
+       caller.userId
+diff --git a/packages/schema/src/chat/api/search.ts b/packages/schema/src/chat/api/search.ts
+index daf1e36ab..256359812 100644
+--- a/packages/schema/src/chat/api/search.ts
++++ b/packages/schema/src/chat/api/search.ts
+@@ -4,6 +4,7 @@ import { Authentication } from "../../principal";
+ import { Conversation, Member } from "../chat";
+ import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
+ import { ChatFile, ChatMessage } from "../messages/message";
++import { RichText } from "../messages/rich-text";
+ 
+ export const SearchType = Schema.Literal(
+   "all",
+@@ -33,6 +34,10 @@ const SearchLimit = Schema.NumberFromString.pipe(
+ );
+ 
+ export const SearchParams = Schema.Struct({
++  provider: Schema.optional(Schema.Literal("fallback", "always")),
++  page: Schema.optional(
++    Schema.NumberFromString.pipe(Schema.int(), Schema.between(1, 100))
++  ),
+   workspaceId: ChatWorkspaceId,
+   q: Schema.String,
+   type: Schema.optionalWith(SearchType, { default: () => "all" }),
+@@ -84,7 +89,21 @@ export const ProviderSearchState = Schema.Literal(
+ );
+ export type ProviderSearchState = typeof ProviderSearchState.Type;
+ 
++export const RemoteMessageHit = Schema.Struct({
++  conversationId: ExternalId,
++  channelName: Schema.NullOr(Schema.String),
++  messageId: ExternalId,
++  authorId: Schema.NullOr(ExternalId),
++  sentAt: Schema.Date,
++  content: RichText,
++  threadRootId: Schema.NullOr(ExternalId),
++  url: Schema.String,
++});
++export type RemoteMessageHit = typeof RemoteMessageHit.Type;
++
+ export const SearchPage = Schema.Struct({
++  remoteMessages: Schema.optional(Schema.Array(RemoteMessageHit)),
++  refine: Schema.optional(Schema.Boolean),
+   counts: SearchCounts,
+   messages: Schema.Array(MessageHit),
+   more: Schema.Boolean,
+@@ -97,6 +116,23 @@ export const SearchPage = Schema.Struct({
+ });
+ export type SearchPage = typeof SearchPage.Type;
+ 
++export const RemoteMessageParams = Schema.Struct({
++  workspaceId: ChatWorkspaceId,
++  conversationId: ExternalId.pipe(Schema.pattern(/^[CDG][A-Z0-9]+$/)),
++  messageId: ExternalId.pipe(Schema.pattern(/^\d+\.\d{6}$/)),
++  threadRootId: Schema.optional(
++    ExternalId.pipe(Schema.pattern(/^\d+\.\d{6}$/))
++  ),
++});
++export type RemoteMessageParams = typeof RemoteMessageParams.Type;
++
++export const RemoteMessagePage = Schema.Struct({
++  members: Schema.optional(Schema.Array(Member)),
++  message: Schema.NullOr(RemoteMessageHit),
++  provider: ProviderSearchState,
++});
++export type RemoteMessagePage = typeof RemoteMessagePage.Type;
++
+ export class ChatSearchApi extends HttpApiGroup.make("chatSearch")
+   .add(
+     HttpApiEndpoint.get("search", "/v1/chat/search")
+@@ -104,4 +140,10 @@ export class ChatSearchApi extends HttpApiGroup.make("chatSearch")
+       .addSuccess(SearchPage)
+       .addError(HttpApiError.NotFound)
+   )
++  .add(
++    HttpApiEndpoint.get("remoteMessage", "/v1/chat/search/message")
++      .setUrlParams(RemoteMessageParams)
++      .addSuccess(RemoteMessagePage)
++      .addError(HttpApiError.NotFound)
++  )
+   .middleware(Authentication) {}
+diff --git a/packages/slack/src/mapping/search.ts b/packages/slack/src/mapping/search.ts
+index b57b8562a..954a344b4 100644
+--- a/packages/slack/src/mapping/search.ts
++++ b/packages/slack/src/mapping/search.ts
+@@ -68,11 +68,17 @@ export const searchMatch = (raw: unknown): SearchMatch | null => {
+     return null;
+   }
+   return {
++    channelName: hit.channel.name ?? null,
++    url: hit.permalink,
+     conversationId,
+     messageId,
+     sentAt: tsToDate(messageId),
+     authorId: toId(hit.user),
+     content: mrkdwnToRichText(hit.text),
+-    threadRootId: toId(threadTsOf(hit.permalink)),
++    threadRootId: toId(
++      hit.thread_ts !== undefined && isTs(hit.thread_ts)
++        ? hit.thread_ts
++        : threadTsOf(hit.permalink)
++    ),
+   };
+ };
+diff --git a/packages/slack/src/provider/reads/slack-search.ts b/packages/slack/src/provider/reads/slack-search.ts
+index 563edfe53..0a2bb84e3 100644
+--- a/packages/slack/src/provider/reads/slack-search.ts
++++ b/packages/slack/src/provider/reads/slack-search.ts
+@@ -7,12 +7,58 @@ import {
+   slackSearchQuery,
+ } from "../../mapping/search";
+ import { olderThan, searchGlimpse } from "../../mapping/search-glimpse";
+-import { SearchMessages } from "../../schemas/responses";
++import {
++  ConversationInfo,
++  MessagePage,
++  SearchMessages,
++} from "../../schemas/responses";
+ import type { SessionCall } from "../../transport/wire";
+ 
+ export const makeSearch = (
+   read: SessionCall<ChatProviderError>
+-): Pick<ChatSession, "recentMessages" | "searchMessages"> => ({
++): Pick<
++  ChatSession,
++  "recentMessages" | "searchMessages" | "lookupMessage"
++> => ({
++  lookupMessage: (request) =>
++    Effect.gen(function* () {
++      const info = yield* read(
++        "conversations.info",
++        { channel: request.conversationId },
++        ConversationInfo
++      );
++      const result = yield* read(
++        "conversations.replies",
++        {
++          channel: request.conversationId,
++          ts: request.threadRootId ?? request.messageId,
++          oldest: request.messageId,
++          latest: request.messageId,
++          inclusive: true,
++          limit: 1,
++        },
++        MessagePage
++      ).pipe(
++        Effect.catchTag("Transient", (error) =>
++          error.reason === "slack conversations.replies thread_not_found"
++            ? Effect.succeed({ result: { messages: [] }, self: info.self })
++            : Effect.fail(error)
++        )
++      );
++      const message = result.result.messages.find(
++        (candidate) => candidate.ts === request.messageId
++      );
++      return message === undefined
++        ? null
++        : searchMatch({
++            ...message,
++            channel: {
++              id: request.conversationId,
++              name: info.result.channel.name,
++            },
++            permalink: `https://app.slack.com/archives/${request.conversationId}/p${request.messageId.replace(".", "")}${message.thread_ts === undefined ? "" : `?thread_ts=${message.thread_ts}`}`,
++          });
++    }),
+   recentMessages: (request) =>
+     Effect.map(
+       read(
+@@ -44,7 +90,8 @@ export const makeSearch = (
+         {
+           query: slackSearchQuery(query),
+           count: query.count,
+-          sort: "timestamp",
++          page: query.page ?? 1,
++          sort: query.sort === "relevant" ? "score" : "timestamp",
+           sort_dir: "desc",
+         },
+         SearchMessages
+diff --git a/packages/slack/src/schemas/responses.ts b/packages/slack/src/schemas/responses.ts
+index dc8afbac5..7604613be 100644
+--- a/packages/slack/src/schemas/responses.ts
++++ b/packages/slack/src/schemas/responses.ts
+@@ -146,8 +146,12 @@ export const Usergroups = Schema.Struct({
+ });
+ 
+ export const SearchHit = Schema.Struct({
+-  channel: Schema.Struct({ id: Schema.String }),
++  channel: Schema.Struct({
++    id: Schema.String,
++    name: Schema.optional(Schema.String),
++  }),
+   permalink: Schema.optional(Schema.String),
++  thread_ts: Schema.optional(Schema.String),
+   ts: Schema.String,
+   text: Schema.optionalWith(Schema.String, { default: () => "" }),
+   user: Schema.optional(Schema.String),
