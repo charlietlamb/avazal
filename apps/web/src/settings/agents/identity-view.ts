@@ -3,7 +3,6 @@ import type {
   AgentIdentity,
   Fronts,
   IdentityAudience,
-  IdentityReach,
   Posting,
 } from "@avazal/schema/agents/identity";
 import type { BotStatus } from "@avazal/schema/agents/identity-posting";
@@ -17,16 +16,6 @@ const LEADING_NON_LETTERS = /^[^a-z]+/;
 
 export const audienceLabel = (audience: IdentityAudience, workspace: string) =>
   audience === "owner" ? "Only you" : `Everyone in ${workspace}`;
-
-export const reachLabel = (reach: IdentityReach["_tag"], count: number) => {
-  if (reach === "Owner") {
-    return "Anywhere you can post";
-  }
-  if (count === 0) {
-    return "Chosen channels";
-  }
-  return `${count} ${count === 1 ? "channel" : "channels"}`;
-};
 
 export const sameFronts = (a: Fronts, b: Fronts) => {
   if (a._tag === "Connection") {
