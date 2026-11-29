@@ -105,7 +105,7 @@ Not compared yet: `261-2` (Describe a rule, waits on W4 A5b, no PR open yet), an
 ## Before deploy: config
 
 - #777: set `AVAZAL_APP_ORIGIN` for staging and preview. `deliver-notice.ts` defaults it to `https://www.avazal.com`, so outside production every notice link points at production.
-- #821: the first trigger tick after the deploy re-queues every Notify receipt from the past 24 hours that has no `dmTs` and isn't undone, because rows stored before #821 have no `queuedAt`. Count those rows first, or expect up to a day of undelivered notices to go out at once.
+- #821: from the first trigger tick after the deploy, the sweep re-queues every Notify receipt from the past 24 hours that has no `dmTs` and isn't undone, because rows stored before #821 have no `queuedAt`. The sweep takes at most 100 receipts a tick (`RESEND_CHUNK`), so a large backlog drains over several minutes, and delivery re-checks each recipient's DM setting, so people with DMs off get nothing. Count those rows first so a burst of up to a day of old notices isn't a surprise.
 - #804: the next deploy creates the `${APP}-trigger-tick` EventBridge schedule in `infra/server.sh`. It runs `rate(1 minute)`, sends `TriggerTick` to the jobs queue on message group `trigger-tick`, and doesn't exist until that deploy runs.
 
 ## Local follow-ups for the owner
