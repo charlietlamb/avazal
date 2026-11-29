@@ -23,7 +23,9 @@ const tabIds = (page: Page) =>
 
 const openChatWithMailTabs = async (page: Page, gmail: boolean) => {
   await page.route("**/v1/features", (route) =>
-    route.fulfill({ json: { gmail, calendar: true } })
+    route.fulfill({
+      json: { gmail, calendar: true, assistant: false, triggers: false },
+    })
   );
   await page.goto("/chat");
   await page.evaluate(
