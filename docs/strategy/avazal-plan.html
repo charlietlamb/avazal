@@ -1331,8 +1331,8 @@ footer {
             </td>
             <td>
               Owed as the verdict (new <code>thread_ask</code> and
-              <code>customer_ask</code> reasons), snooze and done reuse Later and
-              activity-done
+              <code>customer_ask</code>
+              reasons), snooze and done reuse Later and activity-done
             </td>
           </tr>
           <tr>
@@ -1368,7 +1368,8 @@ footer {
             <td>Triggers v2 (A0–A6)</td>
             <td>Triggers, <code>TriggerTick</code>, hosted loop, Notify</td>
             <td>
-              Scheduled triggers, plain-words rules, routes through the one Notify path; see
+              Scheduled triggers, plain-words rules, routes through the one
+              Notify path; see
               <code>triggers-v2.md</code>
             </td>
           </tr>
@@ -1391,8 +1392,9 @@ footer {
     <p>
       <strong>Order:</strong>
       D0 runs locally (Paper only runs on your machine) while cloud agents build
-      S1 → S2 → S3 → S4, with S8 alongside → S5 → S6 → Triggers v2 → S9. UI parts wait
-      for their board. Each step is one branch and one PR, gated by the
+      S1 → S2 → S3 → S4, with S8 alongside → S5 → S6 → Triggers v2 → S9. UI
+      parts wait for their board. Each step is one branch and one PR, gated by
+      the
       <code>assistant</code>
       workspace feature (Triggers v2 and the shipped Triggers are gated by
       <code>triggers</code>).
