@@ -37,7 +37,8 @@
     "./services/queue/ai-queue": "./src/services/queue/ai-queue.ts",
     "./services/queue/test-ai-queue": "./src/services/queue/test-ai-queue.ts",
     "./services/scheduling/proposal-checks": "./src/services/scheduling/proposal-checks.ts",
-    "./services/thread-view": "./src/services/thread-view.ts"
+    "./services/thread-view": "./src/services/thread-view.ts",
+    "./services/tracking/tracking-reply": "./src/services/tracking/tracking-reply.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",
