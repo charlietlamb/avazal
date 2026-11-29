@@ -1,6 +1,6 @@
 # Agents: start runs from Avazal, work in the harness, follow along anywhere
 
-Status: plan, 2026-11-03. Nothing built. Designs: Paper "Charlie 2", page **Agents**, boards A1–A7.
+Status: plan, 2026-11-03. Connections, routes, the device lane and Codex are superseded by [cloud-sessions.md](cloud-sessions.md) (2026-11-29). Codex runs on the OpenAI Agents API or the user's own `codex cloud exec`, so there is no Avazal Codex sandbox, and P5 and P6 became cloud-sessions C5 and C2. Designs: Paper "Charlie 2", page **Agents**, boards A1–A7.
 
 ## Goal
 
