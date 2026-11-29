@@ -1,5 +1,4 @@
 import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
-import { Logo } from "@avazal/ui/components/brand/logo";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { zoneCity } from "@/components/chat/status/status-time";
 import { ChipPill } from "@/components/pills/chip-pill";
@@ -19,7 +18,7 @@ export function DescribedRule({
   readonly box: DescribeBox;
   readonly draft: TriggerDraft;
 }) {
-  const { harnessOf, zoneOf } = useTriggerMeta();
+  const { shownOf, zoneOf } = useTriggerMeta();
   const zone = zoneOf(null);
   const { byId, names } = useTriggerFields(draft.scope);
   const { saveFailure, saving } = box.state;
@@ -36,13 +35,7 @@ export function DescribedRule({
           </span>
         ) : null}
         <span className={ARROW}>→</span>
-        {draft.agent._tag === "Avazal" ? (
-          <ChipPill lead={<Logo aria-hidden className="size-3 text-ink" />}>
-            Avazal
-          </ChipPill>
-        ) : (
-          <AgentPill harness={harnessOf(draft.agent)} />
-        )}
+        <AgentPill harness={shownOf(draft.agent)} />
         {(draft.routes ?? []).map((route) => (
           <ChipPill key={routeKey(route)}>{routeLabel(route, names)}</ChipPill>
         ))}

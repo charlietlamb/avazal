@@ -11,6 +11,7 @@ import { ensureFakeKey } from "../agents";
 const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 
 const DESCRIBE_URL = "**/v1/triggers/describe";
+const TRIGGERS_URL = "**/v1/triggers";
 const TRIGGERS_PATH = /\/v1\/triggers$/;
 const NEW_URL = /\/settings\/triggers\/new$/;
 const LIST_URL = /\/settings\/triggers$/;
@@ -114,6 +115,39 @@ for (const theme of ["light", "dark"] as const) {
     ]);
     await page.screenshot({
       path: join(BOARD_SHOTS, `261-2-result-${theme}.png`),
+    });
+  });
+
+  test(`an Avazal-agent rule shows Avazal in the Agent column · ${theme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.route(TRIGGERS_URL, (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({
+            json: [
+              {
+                ...draft("Morning catch-up"),
+                id: "trg_avazal",
+                ownerId: "u_owner",
+                enabled: true,
+                paused: null,
+                lastRunAt: null,
+                suggested: false,
+              },
+            ],
+          })
+        : route.fallback()
+    );
+    await page.goto("/settings/triggers");
+
+    const row = page.getByRole("row", { name: "Morning catch-up" });
+    await expect(
+      row.getByText("Avazal", { exact: true }).filter({ visible: true })
+    ).toBeVisible();
+    await expect(row.getByText("Pick an agent")).toHaveCount(0);
+    await page.screenshot({
+      path: join(BOARD_SHOTS, `261-2-table-avazal-${theme}.png`),
     });
   });
 
