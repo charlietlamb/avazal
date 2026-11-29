@@ -150,12 +150,12 @@ export function NewTabSearch({
           open ? <Kbd>esc</Kbd> : menuKeys && <KbdChord keys={menuKeys} />
         }
         value={query}
-        wrapperClassName="h-12 rounded-palette border-0 bg-menu/45 pr-3 pl-4 shadow-palette dark:shadow-[inset_0_1px_0_rgb(255_255_255/14%),inset_0_0_0_1px_rgb(255_255_255/10%),0_16px_48px_rgb(0_0_0/35%)] backdrop-blur-xl backdrop-saturate-160 transition-[background-color] focus-within:bg-menu/60"
+        wrapperClassName="h-12 rounded-palette border-0 bg-menu/85 pr-3 pl-4 shadow-palette dark:shadow-[inset_0_1px_0_rgb(255_255_255/14%),inset_0_0_0_1px_rgb(255_255_255/10%),0_16px_48px_rgb(0_0_0/35%)] backdrop-blur-xl backdrop-saturate-160 transition-[background-color] focus-within:bg-menu dark:bg-menu/45 dark:focus-within:bg-menu/60"
       />
       {shown ? (
         <div
           className={cn(
-            "absolute inset-x-0 top-full z-20 mt-1.5 flex origin-top starting:scale-98 flex-col overflow-clip rounded-palette bg-menu/85 shadow-palette backdrop-blur-xl backdrop-saturate-160",
+            "absolute inset-x-0 top-full z-20 mt-1.5 flex origin-top starting:scale-98 flex-col overflow-clip rounded-palette bg-menu/95 shadow-palette backdrop-blur-xl backdrop-saturate-160 dark:bg-menu/85",
             ENTER_MOTION,
             !open && "pointer-events-none scale-98 opacity-0 duration-exit"
           )}
