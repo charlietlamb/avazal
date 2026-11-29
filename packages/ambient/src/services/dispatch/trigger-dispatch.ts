@@ -48,16 +48,20 @@ export const TriggerDispatchLive = Layer.effect(
       fired: Matched,
       { agent, member, thread }: Admitted
     ): Option.Option<TriggerStart> =>
-      Option.map(thread, ({ page, message }) => ({
-        draft: triggerDraft(trigger, agent, page, message),
-        runId: triggerRunId(
-          member.organizationId,
-          trigger.id,
-          fired.conversationId,
-          message.thread?.rootId ?? message.id
-        ),
-        overlap: false,
-      }));
+      Option.map(thread, ({ page, message }) => {
+        const threadRootId = message.thread?.rootId ?? message.id;
+        return {
+          draft: triggerDraft(trigger, agent, page, message),
+          fire: { source: fired.conversationId, threadRootId },
+          runId: triggerRunId(
+            member.organizationId,
+            trigger.id,
+            fired.conversationId,
+            threadRootId
+          ),
+          overlap: false,
+        };
+      });
 
     const dueStart = (
       { trigger, ownerTimeZone }: StoredTrigger,
@@ -76,6 +80,7 @@ export const TriggerDispatchLive = Layer.effect(
                 ),
                 until: slot,
               }),
+              fire: { source: null },
               runId: scheduleRunId(member.organizationId, trigger.id, slot),
               overlap: true,
             })

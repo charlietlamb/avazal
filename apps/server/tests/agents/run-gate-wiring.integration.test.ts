@@ -10,12 +10,18 @@ import { agentRun, trigger } from "@avazal/db/schema";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
-import { OrganizationId, type Session, UserId } from "@avazal/schema/principal";
+import {
+  OrganizationId,
+  type RunApprovals,
+  type Session,
+  UserId,
+} from "@avazal/schema/principal";
 import { RUN_HEADER } from "@avazal/schema/public/agent-authentication";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { makeFetch } from "../../src/app";
+import { grantFor } from "../../src/public/run-gate";
 import {
   ChatApiHarness,
   conversationNamed,
@@ -48,11 +54,20 @@ const post = Effect.map(
 
 const seal = (text: string) => new TextEncoder().encode(text);
 
+const ROOT = ExternalId.make("1700000000.000100");
+
+const sendInThread = (design: ConversationId): RunApprovals => ({
+  preapproved: ["messages_send"],
+  places: [{ conversationId: design, threadRootId: ROOT }],
+  reads: [design],
+});
+
 const runIn = (
   owner: Session,
   conversationId: ConversationId,
   id: `arun_${string}`,
-  triggerId?: TriggerId
+  triggerId?: TriggerId,
+  approvals?: RunApprovals
 ) =>
   Effect.gen(function* () {
     const store = yield* RunStore;
@@ -70,7 +85,7 @@ const runIn = (
       source: {
         _tag: "ChatThread" as const,
         conversationId,
-        threadRootId: ExternalId.make("1700000000.000100"),
+        threadRootId: ROOT,
         label: "#design",
       },
       bound: false,
@@ -78,7 +93,11 @@ const runIn = (
     };
     yield* triggerId === undefined
       ? store.create(run)
-      : store.createWithin(run, { limit: 5, since: new Date(0), triggerId });
+      : store.createWithin(
+          run,
+          { limit: 5, since: new Date(0), triggerId },
+          approvals
+        );
     return run.id;
   });
 
@@ -118,7 +137,10 @@ const runKey = (owner: Session, runId: AgentRunId) =>
     return created.secret;
   }).pipe(Effect.provide(Layer.merge(MembershipLive, AgentCredentialsLive)));
 
-const setup = (slug: string) =>
+const setup = (
+  slug: string,
+  approvalsOf?: (design: ConversationId) => RunApprovals
+) =>
   Effect.gen(function* () {
     const board = yield* signedInWithBoard(slug);
     const design = (yield* conversationNamed(
@@ -142,7 +164,8 @@ const setup = (slug: string) =>
       owner,
       design,
       `arun_${slug}_trigger`,
-      triggerId
+      triggerId,
+      approvalsOf?.(design)
     );
     const personRun = yield* runIn(owner, design, `arun_${slug}_person`);
     const runKeys = new Map<string, string>([
@@ -161,9 +184,15 @@ const setup = (slug: string) =>
           },
           body
         );
+    const general = (yield* conversationNamed(
+      board.call,
+      board.workspaceId,
+      "general"
+    )) as ConversationId;
     return {
       call: board.call,
       design,
+      general,
       rpc,
       personal: secret,
       keyFor,
@@ -190,6 +219,7 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
 
         const send = yield* call("messages_send", {
           conversationId: design,
+          threadRootId: ROOT,
           text: "Fixed",
         });
         const tasks = yield* call("tasks_create", task(design));
@@ -302,6 +332,7 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
 
       const send = yield* tool("messages_send", {
         conversationId: design,
+        threadRootId: ROOT,
         text: "Fixed",
       });
       const draft = yield* tool("messages_draft", {
@@ -333,7 +364,7 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
       const send = yield* rpc(
         "/v1/messages.send",
         { "x-api-key": keyFor(triggerRun) },
-        { conversationId: design, text: "Fixed" }
+        { conversationId: design, threadRootId: ROOT, text: "Fixed" }
       );
       expect([send.status, send.body._tag]).toEqual([409, "AskFirst"]);
     }).pipe(Effect.scoped)
@@ -376,6 +407,87 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
       expect([named.status, named.body._tag]).toEqual([401, "KeyRequired"]);
       expect([implied.status, implied.body._tag]).toEqual([401, "KeyRequired"]);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "createWithin persists the approvals snapshot, grantFor copies it, and an old run grants nothing new",
+    () =>
+      Effect.gen(function* () {
+        const store = yield* RunStore;
+        const { design, triggerRun, personRun } = yield* setup(
+          "gate-snapshot",
+          sendInThread
+        );
+        const grantOf = (runId: AgentRunId) =>
+          Effect.map(store.row(runId), (row) =>
+            grantFor(Option.getOrThrow(row))
+          );
+        expect(yield* grantOf(triggerRun)).toMatchObject(sendInThread(design));
+        const old = yield* grantOf(personRun);
+        expect(old).not.toHaveProperty("preapproved");
+        expect(old).not.toHaveProperty("places");
+        expect(old).not.toHaveProperty("reads");
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "LK-03, LK-05, LK-06: a pre-approved send posts only into its own thread and reads stay confined",
+    () =>
+      Effect.gen(function* () {
+        const { design, general, triggerRun, as } = yield* setup(
+          "gate-confined",
+          sendInThread
+        );
+        const call = as(triggerRun);
+        const reply = { conversationId: design, text: "Fixed" };
+        const sent = yield* call("messages_send", {
+          ...reply,
+          threadRootId: ROOT,
+        });
+        const unpinned = yield* call("messages_send", reply);
+        const sibling = yield* call("messages_send", {
+          ...reply,
+          threadRootId: "1700000000.000200",
+        });
+        const elsewhere = yield* call("messages_list", {
+          conversationId: general,
+        });
+        expect(["OutsideRun", "AskFirst"]).not.toContain(sent.body?._tag);
+        expect([unpinned.status, unpinned.body._tag]).toEqual([
+          403,
+          "OutsideRun",
+        ]);
+        expect([sibling.status, sibling.body._tag]).toEqual([
+          403,
+          "OutsideRun",
+        ]);
+        expect([elsewhere.status, elsewhere.body._tag]).toEqual([
+          403,
+          "OutsideRun",
+        ]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "LK-04: a run with nothing pre-approved reads anywhere and still asks before sending",
+    () =>
+      Effect.gen(function* () {
+        const { design, general, triggerRun, as } = yield* setup(
+          "gate-unconfined",
+          () => ({ preapproved: [], places: [], reads: null })
+        );
+        const call = as(triggerRun);
+        const elsewhere = yield* call("messages_list", {
+          conversationId: general,
+        });
+        const send = yield* call("messages_send", {
+          conversationId: design,
+          threadRootId: ROOT,
+          text: "Fixed",
+        });
+        expect(elsewhere.status).toBe(200);
+        expect([send.status, send.body._tag]).toEqual([409, "AskFirst"]);
+      }).pipe(Effect.scoped)
   );
 
   it.effect("run keys stay out of Settings → API keys", () =>
