@@ -37,5 +37,5 @@ export function SharedPage({ id }: { readonly id: string }) {
   if (isSharedCard(shared.data)) {
     return <SharedCardView card={shared.data} id={id} />;
   }
-  return <SharedObjectPage object={shared.data} />;
+  return <SharedObjectPage id={id} object={shared.data} />;
 }

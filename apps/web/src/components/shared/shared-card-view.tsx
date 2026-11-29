@@ -25,7 +25,10 @@ export function SharedCardView({
 }) {
   const user = useSessionUser();
   const { body, title } = cardCopy(card);
-  const pullLine = user === null ? <SharedPullLine id={id} /> : undefined;
+  const pullLine =
+    user === null ? (
+      <SharedPullLine className="-mx-6 sm:-mx-10" id={id} />
+    ) : undefined;
   switch (card.state) {
     case "sign_in":
       return (
