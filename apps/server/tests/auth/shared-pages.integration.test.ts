@@ -15,7 +15,7 @@ import {
 import { type Envelope, SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
-import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { Authentication } from "@avazal/schema/principal";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
@@ -284,12 +284,19 @@ const joinedLaunch = (
   setup: Effect.Effect.Success<ReturnType<typeof sharedWorkspace>>,
   ...users: readonly string[]
 ) =>
-  Effect.forEach(users, (user) =>
-    Effect.flatMap(
-      setup.fake.join({ channel: setup.launch, user }),
-      (envelope) => ingested(setup.workspaceId, `Ev0JOIN${user}`, envelope)
-    )
-  );
+  Effect.gen(function* () {
+    yield* Effect.forEach(users, (user) =>
+      Effect.flatMap(
+        setup.fake.join({ channel: setup.launch, user }),
+        (envelope) => ingested(setup.workspaceId, `Ev0JOIN${user}`, envelope)
+      )
+    );
+    yield* (yield* ChatSync).handle({
+      _tag: "ChatResolveMembers",
+      workspaceId: setup.workspaceId,
+      memberIds: users.map((user) => ExternalId.make(user)),
+    });
+  });
 
 const leaks = (body: unknown, ...titles: readonly string[]) =>
   titles.filter((title) => JSON.stringify(body).includes(title));
@@ -744,7 +751,7 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
       Effect.gen(function* () {
         const setup = yield* sharedWorkspace("sp06");
         const partner = yield* signedInWithSlack(
-          "sp06partner",
+          "sp06connect",
           setup.partner,
           setup.partnerTeam
         );
@@ -765,7 +772,7 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
   );
 
   it.effect(
-    "a roster member's Slack user id signed in under another team gets request access",
+    "a roster member's Slack user id claimed under another team never takes their seat",
     () =>
       Effect.gen(function* () {
         const setup = yield* sharedWorkspace("spforge");
@@ -789,7 +796,7 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
         );
 
         expect(bodies).toMatchObject([
-          { state: "request" },
+          { state: "denied" },
           { state: "request" },
         ]);
         expect(leaks(bodies, "Layoff plan")).toEqual([]);
