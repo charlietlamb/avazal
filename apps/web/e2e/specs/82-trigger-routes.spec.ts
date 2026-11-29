@@ -6,9 +6,11 @@ const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 
 const editor = (page: Page) => page.locator('[data-design="trigger-editor"]');
 
+const OPEN_MENU = '[role="menu"]:not([data-closed])';
+
 const openRoutes = async (page: Page) => {
   await editor(page).getByText("+ route").click();
-  const menu = page.getByRole("menu");
+  const menu = page.locator(OPEN_MENU);
   await menu.evaluate((element) =>
     Promise.allSettled(element.getAnimations().map(({ finished }) => finished))
   );
