@@ -1,3 +1,3 @@
-import { Layer } from "effect";
+import { TriggerTickerNoop } from "@avazal/ambient/services/trigger-ticker";
 
-export const BrainL4Live = Layer.empty;
+export const BrainL4Live = TriggerTickerNoop;
