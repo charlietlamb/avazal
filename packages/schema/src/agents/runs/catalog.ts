@@ -82,6 +82,19 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
     targetLabel: "Environment",
     captains: false,
   },
+  hoplite: {
+    name: "Hoplite",
+    picture: "h0p7l2t5k9m3",
+    provider: "hoplite",
+    privateThreads: false,
+    slackApp: {
+      appId: null,
+      sessionLink:
+        /^https:\/\/app\.hoplite\.sh\/threads\/([0-9A-Za-z_-]+)(?:[/?#]|$)/,
+    },
+    targetLabel: "Project",
+    captains: false,
+  },
   fake: {
     name: "Scripted",
     picture: "f4k3s9r2p7q1",

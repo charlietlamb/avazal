@@ -1,5 +1,5 @@
 {
-  "id": "daf7287e-a703-43d5-b4e9-a4f8f7978904",
+  "id": "68e43151-d4c6-4990-82da-2e14cab05c19",
   "prevId": "0869fb01-7811-4b62-a35d-5467808642f2",
   "version": "7",
   "dialect": "postgresql",
@@ -225,19 +225,25 @@
           "name": "secret",
           "type": "bytea",
           "primaryKey": false,
-          "notNull": false
-        },
-        "device_id": {
-          "name": "device_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "targets": {
           "name": "targets",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "scopes": {
+          "name": "scopes",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -267,43 +273,9 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "agent_connections_device_key": {
-          "name": "agent_connections_device_key",
-          "columns": [
-            {
-              "expression": "device_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "provider",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
-        "agent_connections_device_id_agent_devices_id_fk": {
-          "name": "agent_connections_device_id_agent_devices_id_fk",
-          "tableFrom": "agent_connections",
-          "tableTo": "agent_devices",
-          "columnsFrom": [
-            "device_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "agent_connections_member_fk": {
           "name": "agent_connections_member_fk",
           "tableFrom": "agent_connections",
@@ -324,17 +296,9 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "agent_connections_device_check": {
-          "name": "agent_connections_device_check",
-          "value": "(\"agent_connections\".\"access_kind\" = 'device') = (\"agent_connections\".\"secret\" is null) and (\"agent_connections\".\"access_kind\" = 'device') = (\"agent_connections\".\"device_id\" is not null)"
-        },
-        "agent_connections_personal_check": {
-          "name": "agent_connections_personal_check",
-          "value": "not (\"agent_connections\".\"access_kind\" in ('routine', 'device') and \"agent_connections\".\"shared\")"
-        },
         "agent_connections_provider_check": {
           "name": "agent_connections_provider_check",
-          "value": "\"agent_connections\".\"provider\" in ('anthropic', 'openai', 'cursor', 'devin', 'capy', 'fake')"
+          "value": "\"agent_connections\".\"provider\" in ('anthropic', 'openai', 'cursor', 'devin', 'capy', 'hoplite', 'fake')"
         },
         "agent_connections_access_kind_check": {
           "name": "agent_connections_access_kind_check",
@@ -343,6 +307,110 @@
         "agent_connections_status_check": {
           "name": "agent_connections_status_check",
           "value": "\"agent_connections\".\"status\" in ('ok', 'broken')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.agent_oauth_states": {
+      "name": "agent_oauth_states",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "redirect_uri": {
+          "name": "redirect_uri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "shared": {
+          "name": "shared",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verifier": {
+          "name": "verifier",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "agent_oauth_states_expires_idx": {
+          "name": "agent_oauth_states_expires_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agent_oauth_states_member_fk": {
+          "name": "agent_oauth_states_member_fk",
+          "tableFrom": "agent_oauth_states",
+          "tableTo": "member",
+          "columnsFrom": [
+            "organization_id",
+            "user_id"
+          ],
+          "columnsTo": [
+            "organization_id",
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "agent_oauth_states_provider_check": {
+          "name": "agent_oauth_states_provider_check",
+          "value": "\"agent_oauth_states\".\"provider\" in ('anthropic', 'openai', 'cursor', 'devin', 'capy', 'hoplite', 'fake')"
         }
       },
       "isRLSEnabled": false
@@ -607,7 +675,7 @@
       "checkConstraints": {
         "agent_runs_harness_check": {
           "name": "agent_runs_harness_check",
-          "value": "\"agent_runs\".\"harness\" in ('capy', 'cursor', 'devin', 'claude', 'codex', 'fake')"
+          "value": "\"agent_runs\".\"harness\" in ('capy', 'cursor', 'devin', 'claude', 'codex', 'hoplite', 'fake')"
         },
         "agent_runs_access_check": {
           "name": "agent_runs_access_check",
@@ -899,221 +967,6 @@
           "value": "\"triggers\".\"paused_reason\" in ('daily_limit', 'key_broken')"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.agent_device_commands": {
-      "name": "agent_device_commands",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "device_id": {
-          "name": "device_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "run_id": {
-          "name": "run_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "payload": {
-          "name": "payload",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "claimed_at": {
-          "name": "claimed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "done_at": {
-          "name": "done_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "agent_device_commands_pending_idx": {
-          "name": "agent_device_commands_pending_idx",
-          "columns": [
-            {
-              "expression": "device_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"agent_device_commands\".\"done_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "agent_device_commands_device_id_agent_devices_id_fk": {
-          "name": "agent_device_commands_device_id_agent_devices_id_fk",
-          "tableFrom": "agent_device_commands",
-          "tableTo": "agent_devices",
-          "columnsFrom": [
-            "device_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "agent_device_commands_run_id_agent_runs_id_fk": {
-          "name": "agent_device_commands_run_id_agent_runs_id_fk",
-          "tableFrom": "agent_device_commands",
-          "tableTo": "agent_runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "agent_device_commands_kind_check": {
-          "name": "agent_device_commands_kind_check",
-          "value": "\"agent_device_commands\".\"kind\" in ('Start', 'Send')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.agent_devices": {
-      "name": "agent_devices",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "owner_user_id": {
-          "name": "owner_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "clis": {
-          "name": "clis",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_seen_at": {
-          "name": "last_seen_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "agent_devices_owner_idx": {
-          "name": "agent_devices_owner_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "owner_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "agent_devices_member_fk": {
-          "name": "agent_devices_member_fk",
-          "tableFrom": "agent_devices",
-          "tableTo": "member",
-          "columnsFrom": [
-            "organization_id",
-            "owner_user_id"
-          ],
-          "columnsTo": [
-            "organization_id",
-            "user_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.ambient_feedback": {

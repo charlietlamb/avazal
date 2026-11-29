@@ -42,6 +42,7 @@ export const ROUTES = {
   cursor: { key: stream(["queue", "steer"]) },
   devin: { key: poll(["steer"]) },
   capy: { key: stream(["steer", "queue", "interrupt"]) },
+  hoplite: { key: stream(["queue"]), oauth: poll(["queue"]) },
   fake: { key: stream(["steer", "queue"]) },
 } satisfies Record<HarnessId, Partial<Record<AccessKind, Capabilities>>>;
 

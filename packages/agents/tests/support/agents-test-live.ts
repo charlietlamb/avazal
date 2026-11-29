@@ -9,6 +9,7 @@ import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { claude } from "../../src/harness/claude/claude";
 import { fakeHarness } from "../../src/harness/fake/fake";
+import { hoplite } from "../../src/harness/hoplite/hoplite";
 import { RunReplies } from "../../src/ports/run-replies";
 import {
   Connections,
@@ -40,7 +41,7 @@ const RecordedReplies = Layer.succeed(
 );
 
 const Support = Layer.mergeAll(
-  Layer.succeed(Harnesses, harnessesOf([fakeHarness(), claude])),
+  Layer.succeed(Harnesses, harnessesOf([fakeHarness(), claude, hoplite])),
   RoutineFakeHttp
 );
 

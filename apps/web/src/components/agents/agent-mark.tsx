@@ -11,6 +11,7 @@ const MARK: Readonly<
   devin: { initial: "D", logo: "/agents/devin.png" },
   claude: { initial: "C", logo: "/agents/claude.png" },
   codex: { initial: "C", logo: "/agents/codex.png" },
+  hoplite: { initial: "H" },
   fake: { initial: "S" },
 };
 

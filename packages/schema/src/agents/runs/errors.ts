@@ -45,6 +45,12 @@ export class AgentRejected extends Schema.TaggedError<AgentRejected>()(
   HttpApiSchema.annotations({ status: 502 })
 ) {}
 
+export class OAuthUnsupported extends Schema.TaggedError<OAuthUnsupported>()(
+  "OAuthUnsupported",
+  { message: Schema.String },
+  HttpApiSchema.annotations({ status: 400 })
+) {}
+
 export class KeyNotRecognised extends Schema.TaggedError<KeyNotRecognised>()(
   "KeyNotRecognised",
   { message: Schema.String },

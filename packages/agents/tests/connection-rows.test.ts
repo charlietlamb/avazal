@@ -13,6 +13,8 @@ const row = {
   shared: false,
   status: "ok",
   targets: [],
+  scopes: null,
+  expiresAt: null,
   deviceId: null,
   createdAt: new Date(0),
   updatedAt: new Date(0),

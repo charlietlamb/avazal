@@ -45,6 +45,8 @@ export const agentConnection = pgTable(
       onDelete: "cascade",
     }),
     targets: jsonb("targets").$type<unknown>().notNull(),
+    scopes: text("scopes").array(),
+    expiresAt: instant("expires_at"),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
@@ -78,6 +80,34 @@ export const agentConnection = pgTable(
     sameTenant(
       "agent_connections_member_fk",
       [table.organizationId, table.ownerUserId],
+      [member.organizationId, member.userId]
+    ),
+  ]
+);
+
+export const agentOAuthState = pgTable(
+  "agent_oauth_states",
+  {
+    id: text("id").primaryKey(),
+    organizationId: organizationId(),
+    userId: text("user_id").notNull(),
+    provider: text("provider").notNull(),
+    clientId: text("client_id").notNull(),
+    redirectUri: text("redirect_uri").notNull(),
+    shared: boolean("shared").notNull(),
+    verifier: sealed("verifier").notNull(),
+    expiresAt: instant("expires_at").notNull(),
+  },
+  (table) => [
+    index("agent_oauth_states_expires_idx").on(table.expiresAt),
+    oneOf(
+      "agent_oauth_states_provider_check",
+      table.provider,
+      Provider.literals
+    ),
+    sameTenant(
+      "agent_oauth_states_member_fk",
+      [table.organizationId, table.userId],
       [member.organizationId, member.userId]
     ),
   ]

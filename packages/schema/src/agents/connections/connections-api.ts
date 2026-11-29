@@ -5,12 +5,20 @@ import {
   AgentRejected,
   ConnectionNotFound,
   KeyNotRecognised,
+  OAuthUnsupported,
 } from "../runs/errors";
 import { Captain } from "../runs/harness";
 import { AgentConnectionId } from "../runs/ids";
-import { ConnectInput, Connection } from "./connection";
+import {
+  AuthorizeInput,
+  ConnectInput,
+  Connection,
+  OAuthCallbackParams,
+} from "./connection";
 
 export const CONNECTIONS_PATH = "/v1/agents/connections";
+const OAUTH_PATH = `${CONNECTIONS_PATH}/oauth`;
+export const OAUTH_CALLBACK_PATH = `${OAUTH_PATH}/callback`;
 
 export const captainsPath = (connectionId: AgentConnectionId) =>
   `${CONNECTIONS_PATH}/${encodeURIComponent(connectionId)}/captains`;
@@ -29,6 +37,18 @@ export class AgentConnectionsApi extends HttpApiGroup.make("agentConnections")
       .addSuccess(Connection, { status: 201 })
       .addError(KeyNotRecognised)
       .addError(AgentRejected)
+  )
+  .add(
+    HttpApiEndpoint.post("authorize", OAUTH_PATH)
+      .setPayload(AuthorizeInput)
+      .addSuccess(Schema.Struct({ url: Schema.String }))
+      .addError(OAuthUnsupported)
+      .addError(AgentRejected)
+  )
+  .add(
+    HttpApiEndpoint.get("callback", OAUTH_CALLBACK_PATH)
+      .setUrlParams(OAuthCallbackParams)
+      .addSuccess(HttpApiSchema.Empty(302))
   )
   .add(
     HttpApiEndpoint.get(

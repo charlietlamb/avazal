@@ -7,6 +7,7 @@ import {
   agentAsk,
   agentConnection,
   agentDeviceCommand,
+  agentOAuthState,
   agentRun,
   agentRunEvent,
 } from "@avazal/db/schema";
@@ -29,6 +30,12 @@ export const SealedDeviceCommands = sealedTable(agentDeviceCommand, {
   scope: ["organizationId", orgScope],
   rowId: ["id"],
   cells: { payload: DeviceCommandPayload },
+});
+
+export const SealedOAuthStates = sealedTable(agentOAuthState, {
+  scope: ["organizationId", orgScope],
+  rowId: ["id"],
+  cells: { verifier: Schema.Redacted(Schema.String) },
 });
 
 export const SealedRuns = sealedTable(agentRun, {
@@ -56,6 +63,7 @@ export const SealedAsks = sealedTable(agentAsk, {
 export const AgentsSealedTables: readonly AnySealedTable[] = [
   SealedConnections,
   SealedDeviceCommands,
+  SealedOAuthStates,
   SealedRuns,
   SealedRunEvents,
   SealedAsks,

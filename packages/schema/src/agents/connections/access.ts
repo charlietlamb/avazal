@@ -7,6 +7,7 @@ export const Provider = Schema.Literal(
   "cursor",
   "devin",
   "capy",
+  "hoplite",
   "fake"
 );
 export type Provider = typeof Provider.Type;

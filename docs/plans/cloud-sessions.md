@@ -245,7 +245,7 @@ Each phase is one PR, merged when checks are green.
 | C0 · Prove | Throwaway: Hoplite REST with an OAuth token (fallback: MCP `hoplite_call_api`) and its event shape. An Agents API session against a GitHub repo. `claude --cloud` from a detached worktree plus a follow-up. `codex cloud exec` and `status` output. A routine fire | Each item recorded pass or fail with output, plus golden fixtures |
 | C1 · Model ✓ | `PROVIDERS`, `ROUTES`, `Access`, `Secret`, migration `0107_agent_connections`, `Connections` replacing `HarnessKeys` at every call site, `clientOf` with key and OAuth tokens, `mirrorClient`, `TokenSource` in `vendorHttp`, `RunView.access`. Deletes `isMirrored`, `deliveriesOf`, `MIRRORED`, `KEY_HARNESSES`, `recogniseKey` and `HARNESS_INFO[*].key`. Each later phase adds the columns, errors and copy it first uses: `ROUTE_COPY` and `is_default` in C6, `agent_oauth_states` and the Hoplite provider in C3, the `Routine` secret in C4, and `device_id` with the nullable secret in C5 | Existing rows read as `Key`, and every agents, ambient and web test passes unchanged |
 | C2 · Codex key | `codex.http` on the Agents API | A Codex run from the composer streams steps, takes a follow-up, cancels and opens a PR |
-| C3 · Hoplite | `hoplite` harness and provider, `OAuthFlows`, `oauth-token.ts` | Connect with OAuth, the token refreshes under `TestClock`, rotation and `invalid_grant` work against a fake server, and a run streams and takes follow-ups |
+| C3 · Hoplite ✓ | `hoplite` harness and provider, `OAuthFlows`, `oauth-token.ts` | Connect with OAuth, the token refreshes under `TestClock`, rotation and `invalid_grant` work against a fake server, and a run streams and takes follow-ups |
 | C4 · Claude routine | `routineClient`, `PasteRoutine`, `SessionLinks`. Change requests use `routineClient` | A fire returns a session URL, and the PR it opens fills the run card |
 | C5 · This Mac | Devices tables and `DevicesApi`, `deviceClient`, `LinkDevice`, desktop `detect`, `device` and `dispatch` | `claude --cloud` and `codex cloud exec` start from the composer on a linked Mac, and Codex shows status |
 | C6 · UI | A2, A3, A6 and A8 in code | `/dev/agents` screenshots in light and dark, no layout shift |
@@ -280,7 +280,7 @@ Run from a cloud session against the real vendors with the Infisical `prod` secr
 
 | Item | Default |
 | --- | --- |
-| Hoplite OAuth on REST | C0 found metadata for `/mcp` only. C3 tries a REST call with the OAuth token first. Fallback: call REST through MCP `hoplite_call_api` with the same token |
+| Hoplite OAuth on REST | Decided in C3: OAuth tokens go through MCP `hoplite_call_api`, keys through REST. Live, DCR at `/oauth2/register` returns a client and authorize redirects to `hoplite.sh/login`, so a consented token needs a person. A non-key bearer on `/api/projects` gets `401 auth_required` with no `WWW-Authenticate`, and the OpenAPI lists only `hop_` keys for REST, while `/mcp` answers `Use an OAuth access token or a Hoplite API key` with `resource_metadata`. Events poll `GET /api/events` on OAuth and stream SSE on a key |
 | Codex environment ids | No CLI lists them yet ([openai/codex#24777](https://github.com/openai/codex/issues/24777)). The user pastes the env id from chatgpt.com/codex once per target |
 | Agents API repo access | Mint a GitHub App installation token per run and clone through the hosted environment's `env`. C0 confirms |
 | Routine `/fire` is a research preview | Behind the `experimental-cc-routine-2026-04-01` header, and the key route stays |

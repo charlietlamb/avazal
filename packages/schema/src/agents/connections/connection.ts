@@ -37,6 +37,22 @@ export const ConnectInput = Schema.Union(
       Schema.Trim.pipe(Schema.minLength(KEY_MIN_LENGTH), Schema.maxLength(512))
     ),
   }),
+  Schema.TaggedStruct("OAuthCallback", {
+    state: Schema.String,
+    code: Schema.Redacted(Schema.String),
+  }),
   Schema.TaggedStruct("LinkDevice", { deviceId: AgentDeviceId, cli: DeviceCli })
 );
 export type ConnectInput = typeof ConnectInput.Type;
+
+export const AuthorizeInput = Schema.Struct({
+  provider: Provider,
+  shared: Schema.Boolean,
+});
+export type AuthorizeInput = typeof AuthorizeInput.Type;
+
+export const OAuthCallbackParams = Schema.Struct({
+  state: Schema.String,
+  code: Schema.optional(Schema.String),
+  error: Schema.optional(Schema.String),
+});

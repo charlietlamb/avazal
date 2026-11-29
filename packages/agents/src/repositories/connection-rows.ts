@@ -11,7 +11,7 @@ import type {
   AgentConnectionId,
   AgentDeviceId,
 } from "@avazal/schema/agents/runs/ids";
-import { Option, Schema } from "effect";
+import { Match, Option, Schema } from "effect";
 import { clisOf, type DeviceRow } from "./devices";
 
 export type ConnectionRow = Omit<typeof agentConnection.$inferSelect, "secret">;
@@ -29,29 +29,41 @@ const HINT_LENGTH = 4;
 
 export const keyHint = (key: string) => `••••${key.slice(-HINT_LENGTH)}`;
 
+const deviceAccess = (provider: Provider, device: DeviceSeen): Access => {
+  const cli = decodeCli(harnessOfProvider(provider));
+  const status = clisOf(device.row).find((found) => found.cli === cli);
+  return {
+    _tag: "Device",
+    deviceId: device.row.id as AgentDeviceId,
+    deviceName: device.row.name,
+    cli,
+    version: status?.version ?? null,
+    plan: status?.plan ?? null,
+    online: device.online,
+    lastSeenAt: device.row.lastSeenAt,
+  };
+};
+
 const accessOf = (
   row: ConnectionRow,
   provider: Provider,
   device: DeviceSeen | null
-): Access => {
-  if (device !== null) {
-    const cli = decodeCli(harnessOfProvider(provider));
-    const status = clisOf(device.row).find((found) => found.cli === cli);
-    return {
-      _tag: "Device",
-      deviceId: device.row.id as AgentDeviceId,
-      deviceName: device.row.name,
-      cli,
-      version: status?.version ?? null,
-      plan: status?.plan ?? null,
-      online: device.online,
-      lastSeenAt: device.row.lastSeenAt,
-    };
-  }
-  return row.accessKind === "routine"
-    ? { _tag: "Routine", routineId: row.principal }
-    : { _tag: "Key", hint: row.hint };
-};
+): Access =>
+  device === null
+    ? Match.value(row.accessKind).pipe(
+        Match.withReturnType<Access>(),
+        Match.when("oauth", () => ({
+          _tag: "OAuth",
+          scopes: row.scopes ?? [],
+          expiresAt: row.expiresAt ?? row.updatedAt,
+        })),
+        Match.when("routine", () => ({
+          _tag: "Routine",
+          routineId: row.principal,
+        })),
+        Match.orElse(() => ({ _tag: "Key", hint: row.hint }))
+      )
+    : deviceAccess(provider, device);
 
 export const viewOf = (
   row: ConnectionRow,
