@@ -8,8 +8,8 @@ import { Connections, type Resolved } from "../repositories/connections";
 import { requesterOf } from "../repositories/requesters";
 import { type RunRow, stateOf } from "../repositories/run-rows";
 import { RunStore } from "../repositories/run-store";
-import { titleFrom } from "./run-control";
 import { externalRun, linkedRunId } from "./run-links";
+import { titleFrom } from "./run-title";
 
 const CHECK_EVERY = Duration.minutes(1);
 

@@ -4,13 +4,20 @@ const KeySecret = Schema.TaggedStruct("Key", {
   key: Schema.Redacted(Schema.String),
 });
 
+export const RoutineSecret = Schema.TaggedStruct("Routine", {
+  fireUrl: Schema.String,
+  token: Schema.Redacted(Schema.String),
+});
+export type RoutineSecret = typeof RoutineSecret.Type;
+
 export const Secret = Schema.Union(
   KeySecret,
   Schema.TaggedStruct("OAuth", {
     accessToken: Schema.Redacted(Schema.String),
     refreshToken: Schema.Redacted(Schema.String),
     expiresAt: Schema.Date,
-  })
+  }),
+  RoutineSecret
 );
 export type Secret = typeof Secret.Type;
 

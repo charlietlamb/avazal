@@ -21,7 +21,10 @@ export const viewOf = (row: ConnectionRow, userId: string): Connection => {
     id: row.id as AgentConnectionId,
     provider,
     harness: harnessOfProvider(provider),
-    access: { _tag: "Key", hint: row.hint },
+    access:
+      row.accessKind === "routine"
+        ? { _tag: "Routine", routineId: row.principal }
+        : { _tag: "Key", hint: row.hint },
     label: row.label,
     principal: row.principal,
     shared: row.shared,

@@ -1,6 +1,7 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { agentConnection } from "@avazal/db/schema";
+import type { ConnectionAccessKind } from "@avazal/schema/agents/connections/access";
 import type {
   ConnectInput,
   Connection,
@@ -88,6 +89,46 @@ const { secret: _secret, ...listed } = getTableColumns(agentConnection);
 
 const MAX_OPEN = 20;
 
+interface Routed {
+  readonly harness: HarnessId;
+  readonly hint: string;
+  readonly secret: Secret;
+  readonly shared: boolean;
+}
+
+const ACCESS_OF_SECRET = {
+  Key: "key",
+  OAuth: "oauth",
+  Routine: "routine",
+} as const satisfies Record<Secret["_tag"], ConnectionAccessKind>;
+
+const inputRoute = (input: ConnectInput) =>
+  Match.valueTags(input, {
+    PasteKey: ({ key, shared }) =>
+      Effect.map(
+        Effect.orElseFail(
+          harnessOfKey(key),
+          () =>
+            new KeyNotRecognised({
+              message: `That key is not a ${KEY_AGENT_NAMES} key. Check you copied the whole key.`,
+            })
+        ),
+        (harness): Routed => ({
+          harness,
+          hint: keyHint(key),
+          secret: { _tag: "Key", key: Redacted.make(key) },
+          shared,
+        })
+      ),
+    PasteRoutine: ({ fireUrl, token }) =>
+      Effect.succeed<Routed>({
+        harness: "claude",
+        hint: "",
+        secret: { _tag: "Routine", fireUrl, token },
+        shared: false,
+      }),
+  });
+
 const visibleTo = (holder: Holder) =>
   and(
     eq(agentConnection.organizationId, holder.organizationId),
@@ -152,19 +193,10 @@ export const ConnectionsLive = Layer.effect(
     const openRow = (organizationId: string, where: SQL | undefined) =>
       Effect.map(openRows(organizationId, where, 1), Arr.head);
 
-    const pasteKey = Effect.fn("Connections.pasteKey")(function* (
+    const insert = Effect.fn("Connections.insert")(function* (
       member: Member,
-      key: string,
-      shared: boolean
+      { harness, secret, hint, shared }: Routed
     ) {
-      const harness = yield* Effect.orElseFail(
-        harnessOfKey(key),
-        () =>
-          new KeyNotRecognised({
-            message: `That key is not a ${KEY_AGENT_NAMES} key. Check you copied the whole key.`,
-          })
-      );
-      const secret: Secret = { _tag: "Key", key: Redacted.make(key) };
       const client = yield* clientFor(harness, secret);
       const probe = yield* Effect.mapError(client.probe, rejected);
       const targets = usesRepos(harnesses.get(harness))
@@ -177,10 +209,10 @@ export const ConnectionsLive = Layer.effect(
         organizationId: member.organizationId,
         ownerUserId: member.userId,
         provider: HARNESS_INFO[harness].provider,
-        accessKind: "key",
+        accessKind: ACCESS_OF_SECRET[secret._tag],
         label: HARNESS_INFO[harness].name,
         principal: probe.principal,
-        hint: keyHint(key),
+        hint,
         shared,
         status: "ok",
         targets,
@@ -204,9 +236,7 @@ export const ConnectionsLive = Layer.effect(
           Effect.withSpan("Connections.list")
         ),
       connect: (member, input) =>
-        Match.valueTags(input, {
-          PasteKey: ({ key, shared }) => pasteKey(member, key, shared),
-        }),
+        Effect.flatMap(inputRoute(input), (routed) => insert(member, routed)),
       remove: (member, id) =>
         Effect.promise(() =>
           db

@@ -30,6 +30,12 @@ export const ConnectInput = Schema.Union(
       Schema.maxLength(512)
     ),
     shared: Schema.Boolean,
+  }),
+  Schema.TaggedStruct("PasteRoutine", {
+    fireUrl: Schema.Trim.pipe(Schema.maxLength(512)),
+    token: Schema.Redacted(
+      Schema.Trim.pipe(Schema.minLength(KEY_MIN_LENGTH), Schema.maxLength(512))
+    ),
   })
 );
 export type ConnectInput = typeof ConnectInput.Type;
