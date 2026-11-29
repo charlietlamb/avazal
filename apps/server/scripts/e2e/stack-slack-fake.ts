@@ -154,6 +154,15 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
     await run(fake.refuseNext("slackLists.items.update", "missing_scope"));
     return "ok";
   },
+  "POST /rate-limit": async ({ fake, request, run }) => {
+    const { method, seconds, calls } = (await request.json()) as {
+      readonly calls: number;
+      readonly method: string;
+      readonly seconds: number;
+    };
+    await run(fake.rateLimit(method, Duration.seconds(seconds), { calls }));
+    return "ok";
+  },
   "POST /cdn-faults": async ({ fake, request, run }) => {
     const faults = (await request.json()) as FakeCdnFaults;
     await run(fake.setCdnFaults(faults));

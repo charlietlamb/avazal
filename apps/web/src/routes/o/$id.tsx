@@ -6,7 +6,6 @@ import {
   destinationOf,
   type ObjectDestination,
 } from "@/components/shared/object-destination";
-import { retryHeldEdit } from "@/components/shared/pending-edit";
 import { issueUrl } from "@/components/shared/shared-api";
 import { SharedPage } from "@/components/shared/shared-page";
 import { validateFilesSearch } from "@/documents/files/files-search";
@@ -82,7 +81,6 @@ export const Route = createFileRoute("/o/$id")({
       throw await fullView(destination, search.message);
     }
   },
-  loader: ({ params }) => retryHeldEdit(sessionStorage, params.id),
   head: () => ({ meta: [{ name: "robots", content: NOINDEX }] }),
   headers: () => ({ "X-Robots-Tag": NOINDEX }),
   component: SharedRoute,

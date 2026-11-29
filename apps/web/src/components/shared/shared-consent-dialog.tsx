@@ -1,7 +1,7 @@
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { connectChat } from "@/chat/connect/connect-chat";
-import { holdEdit, takeEdit } from "@/components/shared/pending-edit";
+import { dropEdit, holdEdit } from "@/components/shared/pending-edit";
 import { consentLine } from "@/components/shared/shared-copy";
 import type { ConsentAsk } from "@/components/shared/shared-surfaces";
 import { currentPath } from "@/lib/auth/auth-client";
@@ -13,7 +13,7 @@ const consent = ({ edit }: ConsentAsk) => {
   return connectChat("slack", currentPath()).then(
     () => LEAVING,
     (error: unknown) => {
-      takeEdit(sessionStorage, edit.fileId);
+      dropEdit(sessionStorage);
       throw error;
     }
   );

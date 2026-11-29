@@ -35,6 +35,15 @@ const TICK_MS = 10_000;
 const CONSENT = "Let Avazal edit Slack lists as you.";
 const LIST_LINK = /conversation=.*panel=list/;
 const COMPLETED_TAB = /^Completed/;
+const LIST_UPDATE = "slackLists.items.update";
+
+const updatesBy = async (userId: string) =>
+  (
+    await slackControl<
+      readonly { readonly method: string; readonly tokenUserId?: string }[]
+    >("/requests")
+  ).filter((call) => call.method === LIST_UPDATE && call.tokenUserId === userId)
+    .length;
 const WEB_MODE = process.env.E2E_WEB_MODE ?? "dev";
 
 let seed: SharedSeed;
@@ -140,6 +149,11 @@ test("SP-16: a teammate without a Slack token is asked once, then the held edit 
 
   await row.getByRole("button", { name: "Mark done" }).click();
   await slackControl("/consent-as", { user: SLACK.bob });
+  await slackControl("/rate-limit", {
+    method: LIST_UPDATE,
+    seconds: 11,
+    calls: 1,
+  });
   await dialog.getByRole("button", { name: "Continue with Slack" }).click();
   await page.waitForURL(`**/o/lst_${seed.list.id}`, {
     timeout: SYNC_TIMEOUT_MS,
@@ -154,6 +168,7 @@ test("SP-16: a teammate without a Slack token is asked once, then the held edit 
   });
   await page.getByRole("tab", { name: COMPLETED_TAB }).click();
   await expect(rowOf(page, ITEMS[1])).toHaveAttribute("data-done", "");
+  expect(await updatesBy(SLACK.bob)).toBe(2);
   await disconnectSlackOf(page);
   await page.context().close();
 });

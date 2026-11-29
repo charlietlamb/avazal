@@ -17,6 +17,7 @@ import {
   type ConsentAsk,
   sharedSurfaces,
 } from "@/components/shared/shared-surfaces";
+import { useHeldEdit } from "@/components/shared/use-held-edit";
 import { TasksTab } from "@/components/tasks/tasks-tab";
 
 export function SharedObjectPage({
@@ -26,6 +27,11 @@ export function SharedObjectPage({
 }) {
   const queryClient = useQueryClient();
   const [ask, setAsk] = useState<ConsentAsk | null>(null);
+  useHeldEdit({
+    conversationId: object.conversationId,
+    fileId: object.fileId,
+    workspaceId: object.workspaceId,
+  });
   const [shared] = useState(() => {
     const surfaces = sharedSurfaces(setAsk);
     return {
