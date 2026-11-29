@@ -6,7 +6,7 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import { OrganizationRole } from "./access/org-permissions";
-import { Authentication } from "./principal";
+import { Authentication } from "./authentication";
 
 export const OrganizationSettings = Schema.Struct({
   role: OrganizationRole,

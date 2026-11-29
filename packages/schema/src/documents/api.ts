@@ -1,7 +1,7 @@
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
+import { Authentication } from "../authentication";
 import { ConversationId, ExternalId } from "../chat/ids";
-import { Authentication } from "../principal";
 import {
   ArchiveDocument,
   CreateDocument,

@@ -1,6 +1,6 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../../principal";
+import { Authentication } from "../../authentication";
 
 export const MAX_TITLE_URLS = 50;
 const MAX_URL_LENGTH = 2048;

@@ -1,6 +1,6 @@
 import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
 import { Option, Schema } from "effect";
-import { Authentication } from "../../principal";
+import { Authentication } from "../../authentication";
 import { ConversationId, ExternalId } from "../ids";
 
 export const NoticeReason = Schema.Literal(

@@ -1,9 +1,9 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
+import { Authentication } from "../authentication";
 import { ChatRejected } from "../chat/api/chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
 import { DocumentId, DocumentNotFound, FileNode } from "../documents/documents";
-import { Authentication } from "../principal";
 import { WorkItemId } from "./work";
 
 const workPath = Schema.Struct({ id: WorkItemId });

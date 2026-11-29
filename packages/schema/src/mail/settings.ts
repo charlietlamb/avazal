@@ -5,7 +5,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../principal";
+import { Authentication } from "../authentication";
 import { Capability, GrantState } from "../providers/capability";
 
 export const MailboxConnection = Schema.Struct({

@@ -6,8 +6,9 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
+import { Authentication } from "./authentication";
 import { AccessPending, NoOrganization } from "./errors";
-import { Authentication, CurrentMember } from "./principal";
+import { CurrentMember } from "./principal";
 
 export const WorkspaceFeature = Schema.Literal("gmail", "calendar");
 export type WorkspaceFeature = typeof WorkspaceFeature.Type;

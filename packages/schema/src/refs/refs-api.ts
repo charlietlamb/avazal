@@ -1,6 +1,6 @@
 import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../principal";
+import { Authentication } from "../authentication";
 import { ObjectSummary } from "./object-summary";
 
 export const MAX_RESOLVE_URLS = 100;

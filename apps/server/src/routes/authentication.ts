@@ -1,12 +1,9 @@
 import { Auth } from "@avazal/auth";
 import { Membership } from "@avazal/auth/membership/membership";
 import { Billing } from "@avazal/billing/ports/billing";
+import { Authentication } from "@avazal/schema/authentication";
 import { AccessPending, NoOrganization } from "@avazal/schema/errors";
-import {
-  Authentication,
-  OrganizationId,
-  UserId,
-} from "@avazal/schema/principal";
+import { OrganizationId, UserId } from "@avazal/schema/principal";
 import {
   CalendarAccess,
   GmailAccess,

@@ -5,8 +5,8 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
+import { Authentication } from "../authentication";
 import { ChatMessage } from "../chat/messages/message";
-import { Authentication } from "../principal";
 import {
   TaskCommentCreate,
   TaskComments,

@@ -5,8 +5,8 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
+import { Authentication } from "../authentication";
 import { ChatRejected } from "../chat/api/chat";
-import { Authentication } from "../principal";
 import {
   GithubCandidate,
   GithubConnectStart,

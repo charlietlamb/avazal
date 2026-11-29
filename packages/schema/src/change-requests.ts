@@ -1,7 +1,7 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
+import { Authentication } from "./authentication";
 import { RateLimited } from "./errors";
-import { Authentication } from "./principal";
 
 export const CHANGE_REQUEST_MIN_LENGTH = 10;
 export const CHANGE_REQUEST_MAX_LENGTH = 4000;

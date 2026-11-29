@@ -5,7 +5,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../../principal";
+import { Authentication } from "../../authentication";
 import { Presence } from "../chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
 

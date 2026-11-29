@@ -6,7 +6,7 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import { AgentPick, RunView } from "../../agents/runs/run";
-import { Authentication } from "../../principal";
+import { Authentication } from "../../authentication";
 import {
   AgentUnavailable,
   SharedKeyRequired,

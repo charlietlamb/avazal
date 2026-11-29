@@ -1,6 +1,6 @@
 import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../principal";
+import { Authentication } from "../authentication";
 import { isIanaTimeZone } from "../time/time-zone";
 import { ConfirmRequest, Meeting, MeetingUnavailable } from "./invites";
 

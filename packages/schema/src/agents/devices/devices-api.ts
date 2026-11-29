@@ -1,6 +1,6 @@
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../../principal";
+import { Authentication } from "../../authentication";
 import { DeviceNotFound, RunNotFound } from "../runs/errors";
 import { AgentDeviceId, AgentRunId, DeviceCommandId } from "../runs/ids";
 import { Device, DeviceRegistration } from "./device";

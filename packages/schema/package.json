@@ -147,6 +147,7 @@
     "./mail/settings": "./src/mail/settings.ts",
     "./match": "./src/match.ts",
     "./organization": "./src/organization.ts",
+    "./authentication": "./src/authentication.ts",
     "./principal": "./src/principal.ts",
     "./providers/capability": "./src/providers/capability.ts",
     "./providers/errors": "./src/providers/errors.ts",

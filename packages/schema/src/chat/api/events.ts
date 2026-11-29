@@ -1,6 +1,6 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../../principal";
+import { Authentication } from "../../authentication";
 import { StoredChatEvent } from "../chat";
 import { Seq, WorkspaceQuery } from "./chat";
 

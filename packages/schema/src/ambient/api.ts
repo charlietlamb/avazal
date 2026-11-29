@@ -6,7 +6,7 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import { Probability } from "../ai/probability";
-import { Authentication } from "../principal";
+import { Authentication } from "../authentication";
 import { ObjectSummary } from "../refs/object-summary";
 import { Classification, MessageRef } from "./classification";
 import { EffectNotUndoable, EffectReceipt, ReceiptId } from "./effects";

@@ -5,12 +5,12 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
+import { Authentication } from "../../authentication";
 import {
   CanvasCommentStart,
   CanvasCommentStarted,
   CanvasComments,
 } from "../../documents/canvas-comments";
-import { Authentication } from "../../principal";
 import {
   TaskCommentCreate,
   TaskComments,

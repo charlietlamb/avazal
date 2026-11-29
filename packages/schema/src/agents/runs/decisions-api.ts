@@ -1,6 +1,6 @@
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../../principal";
+import { Authentication } from "../../authentication";
 import { AskInput } from "../../public/runs";
 import { QuestionClosed, RunNotFound } from "./errors";
 import { ToolInput } from "./events";

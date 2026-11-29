@@ -1,8 +1,8 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
+import { Authentication } from "../authentication";
 import { ChatRejected } from "../chat/api/chat";
 import { ConversationId } from "../chat/ids";
-import { Authentication } from "../principal";
 import { WorkItemId } from "./work";
 
 export const WorkPull = Schema.Struct({
