@@ -83,6 +83,7 @@ const recordingHandlers = (handled: string[]) => {
       watch: () => Effect.void,
       done: () => Effect.void,
       settled: record("TrackRun"),
+      refused: () => Effect.void,
     })
   );
 };
