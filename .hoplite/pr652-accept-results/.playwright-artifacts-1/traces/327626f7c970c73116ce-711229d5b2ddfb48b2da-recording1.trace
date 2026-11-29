@@ -1,0 +1,33 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1795985933986,"monotonicTime":91217.126,"sdkLanguage":"javascript","title":"45-todo-message-picker.spec.ts:42 › searches across channels and persists an unimported message reference"}
+{"type":"before","callId":"xihe@42","startTime":91313.013,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"xihe@42","time":91317.285,"message":"→ GET http://127.0.0.1:39885/v1/chat/workspaces"}
+{"type":"log","callId":"xihe@42","time":91317.3,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"xihe@42","time":91317.305,"message":"  accept: */*"}
+{"type":"log","callId":"xihe@42","time":91317.31,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"xihe@42","time":91317.314,"message":"  cookie: avazal.session_token=DMAuMd99Ya7lCMfco9haqOfsKktCkSDJ.bOpJpZ2ht0MsEUbMO974HMEsrq8LnafB0uLp%2By2eSSo%3D; avazal.session_token_multi-dmaumd99ya7lcmfco9haqofskktcksdj=DMAuMd99Ya7lCMfco9haqOfsKktCkSDJ.bOpJpZ2ht0MsEUbMO974HMEsrq8LnafB0uLp%2By2eSSo%3D"}
+{"type":"log","callId":"xihe@42","time":91342.042,"message":"← 200 OK"}
+{"type":"log","callId":"xihe@42","time":91342.053,"message":"  content-length: 1327"}
+{"type":"log","callId":"xihe@42","time":91342.059,"message":"  content-type: application/json"}
+{"type":"log","callId":"xihe@42","time":91342.068,"message":"  date: Sun, 29 Nov 2026 20:58:53 GMT"}
+{"type":"log","callId":"xihe@42","time":91342.075,"message":"  server-timing: app;dur=12.6, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"xihe@42","time":91342.078,"message":"  vary: accept-encoding"}
+{"type":"log","callId":"xihe@42","time":91342.08,"message":"  x-trace-id: b0a5ae2b4b5992d580390ea2c7509ddc"}
+{"type":"log","callId":"xihe@42","time":91342.083,"message":"  connection: keep-alive"}
+{"type":"log","callId":"xihe@42","time":91342.085,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"xihe@42","endTime":91342.185,"result":{"response":{"url":"http://127.0.0.1:39885/v1/chat/workspaces","status":200,"statusText":"OK","headers":[{"name":"content-length","value":"1327"},{"name":"content-type","value":"application/json"},{"name":"date","value":"Sun, 29 Nov 2026 20:58:53 GMT"},{"name":"server-timing","value":"app;dur=12.6, slack;dur=0;desc=\"0 calls\""},{"name":"vary","value":"accept-encoding"},{"name":"x-trace-id","value":"b0a5ae2b4b5992d580390ea2c7509ddc"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":39885},"timing":{"startTime":1795985934084,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":0,"secureConnectionStart":-1,"connectEnd":3.1229999999923166,"requestStart":3.1229999999923166,"responseStart":25.246999999988475},"responseEndTiming":26.0570000000007,"fetchUid":"c5ffd58f6800d45fa7ad75439239cca1"}}}
+{"type":"before","callId":"xihe@46","startTime":91349.229,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"xihe@46","time":91354.386,"message":"→ GET http://127.0.0.1:39885/v1/chat/workspaces"}
+{"type":"log","callId":"xihe@46","time":91354.395,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"xihe@46","time":91354.399,"message":"  accept: */*"}
+{"type":"log","callId":"xihe@46","time":91354.401,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"xihe@46","time":91354.403,"message":"  cookie: avazal.session_token=DMAuMd99Ya7lCMfco9haqOfsKktCkSDJ.bOpJpZ2ht0MsEUbMO974HMEsrq8LnafB0uLp%2By2eSSo%3D; avazal.session_token_multi-dmaumd99ya7lcmfco9haqofskktcksdj=DMAuMd99Ya7lCMfco9haqOfsKktCkSDJ.bOpJpZ2ht0MsEUbMO974HMEsrq8LnafB0uLp%2By2eSSo%3D"}
+{"type":"log","callId":"xihe@46","time":91370.065,"message":"← 200 OK"}
+{"type":"log","callId":"xihe@46","time":91370.075,"message":"  content-length: 1327"}
+{"type":"log","callId":"xihe@46","time":91370.078,"message":"  content-type: application/json"}
+{"type":"log","callId":"xihe@46","time":91370.08,"message":"  date: Sun, 29 Nov 2026 20:58:53 GMT"}
+{"type":"log","callId":"xihe@46","time":91370.083,"message":"  server-timing: app;dur=11.7, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"xihe@46","time":91370.085,"message":"  vary: accept-encoding"}
+{"type":"log","callId":"xihe@46","time":91370.087,"message":"  x-trace-id: ad9a2dee94b1b6a6de871bfdc222f14b"}
+{"type":"log","callId":"xihe@46","time":91370.09,"message":"  connection: keep-alive"}
+{"type":"log","callId":"xihe@46","time":91370.092,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"xihe@46","endTime":91370.156,"result":{"response":{"url":"http://127.0.0.1:39885/v1/chat/workspaces","status":200,"statusText":"OK","headers":[{"name":"content-length","value":"1327"},{"name":"content-type","value":"application/json"},{"name":"date","value":"Sun, 29 Nov 2026 20:58:53 GMT"},{"name":"server-timing","value":"app;dur=11.7, slack;dur=0;desc=\"0 calls\""},{"name":"vary","value":"accept-encoding"},{"name":"x-trace-id","value":"ad9a2dee94b1b6a6de871bfdc222f14b"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":39885},"timing":{"startTime":1795985934123,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":-1,"secureConnectionStart":-1,"connectEnd":-1,"requestStart":0.4850000000005821,"responseStart":15.62400000001071},"responseEndTiming":15.797000000005937,"fetchUid":"304372f91d2738c01d04002bf89b6096"}}}
