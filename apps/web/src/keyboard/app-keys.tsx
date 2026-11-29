@@ -1,12 +1,13 @@
 import { keyToken } from "@avazal/ui/lib/keyboard/key-chord";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useSpaceSearch } from "@/chat/view/use-chat-home";
 import { toggleCommandMenu } from "@/command-menu/command-menu-state";
 import { shownTiles } from "@/components/shell/rail/rail-spaces";
 import { stepFocusArea } from "@/keyboard/focus-areas";
-import { isSingleKey } from "@/keyboard/keybindings";
-import { useSyncKeyboard } from "@/keyboard/keyboard-store";
+import { isSingleKey, isSpaceKey, matchKeys } from "@/keyboard/keybindings";
+import { keysOf, useSyncKeyboard } from "@/keyboard/keyboard-store";
 import {
   type CommandHandlers,
   useCommandKeys,
@@ -17,6 +18,7 @@ import { togglePrimaryInput } from "@/lib/input/primary-input";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import { focusedPaneCard } from "@/panes/pane-store";
 import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
+import { workspaceFeaturesQuery } from "@/workspace-features/workspace-features-queries";
 
 const SPACE_COMMANDS = {
   "go.chat": "chat",
@@ -64,6 +66,8 @@ export function AppKeys(): null {
   const { toggle: toggleTheme } = useToggleTheme();
   const spaceSearch = useSpaceSearch();
   const features = useWorkspaceFeatures();
+  const spacesKnown = useQuery(workspaceFeaturesQuery).isFetched;
+  const earlySpaceKey = useRef<string | null>(null);
   useSyncKeyboard();
 
   const go = (to: string, search?: object) => {
@@ -99,11 +103,40 @@ export function AppKeys(): null {
     }
   };
 
+  const deferred = (event: KeyboardEvent) => {
+    const token = keyToken(event);
+    if (spacesKnown || !isSpaceKey(token)) {
+      return false;
+    }
+    earlySpaceKey.current = token;
+    return true;
+  };
+
+  const runEarlySpaceKey = useEffectEvent(() => {
+    const token = earlySpaceKey.current;
+    earlySpaceKey.current = null;
+    const match =
+      token === null ? null : matchKeys(token, APP_COMMANDS, keysOf);
+    if (match?.kind === "command") {
+      run(match.id);
+    }
+  });
+  useEffect(() => {
+    if (spacesKnown) {
+      runEarlySpaceKey();
+    }
+  }, [spacesKnown]);
+
   useCommandKeys(
     Object.fromEntries(
       APP_COMMANDS.map((id) => [id, () => run(id)])
     ) as CommandHandlers,
-    { anyPane: true, capture: true, ignore: blocked, stop: true }
+    {
+      anyPane: true,
+      capture: true,
+      ignore: (event) => blocked(event) || deferred(event),
+      stop: true,
+    }
   );
 
   const onMenuCommand = useEffectEvent((id: string) => {

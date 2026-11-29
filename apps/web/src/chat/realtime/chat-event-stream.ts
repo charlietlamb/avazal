@@ -16,6 +16,7 @@ import {
 import {
   deliveredKey,
   parseAgentStatusEvent,
+  parseAmbientEvent,
   parseCanvasEvent,
   parseHint,
   parsePresenceEvent,
@@ -201,6 +202,10 @@ export const connectChatEvents = ({
                 isFileTasksKey(event.workspaceId, event.fileId)(queryKey),
             })
             .catch(() => undefined);
+        }),
+      ambient: (data) =>
+        Option.map(parseAmbientEvent(data), () => {
+          invalidate(chatKeys.owed);
         }),
       resync: recover,
     },

@@ -49,20 +49,26 @@ export const isSingleKey = (keys: string) =>
 export const reachesWhileTyping = (token: string) =>
   isChord(token) || token === "escape" || token === "tab";
 
+const SPACE_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(
+  (n) => `mod+${n}`
+);
+
+export const isSpaceKey = (keys: string) => SPACE_KEYS.includes(keys);
+
 const BROWSER_KEYS = new Set([
   "mod+t",
   "mod+w",
   "mod+n",
   "mod+shift+t",
   "mod+shift+n",
-  ...["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((n) => `mod+${n}`),
+  ...SPACE_KEYS,
 ]);
 
 export const isBrowserKey = (keys: string) => BROWSER_KEYS.has(keys);
 
 const spaceKeysOf = (id: ShortcutId, spaces: SpaceOrder) => {
-  const slot = spaces.indexOf(id);
-  return slot === -1 || slot > 8 ? [] : [`mod+${slot + 1}`];
+  const keys = SPACE_KEYS[spaces.indexOf(id)];
+  return keys === undefined ? [] : [keys];
 };
 
 export const defaultKeysOf = (

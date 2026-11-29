@@ -51,6 +51,7 @@ const makeTrigger = (
   enabled: true,
   paused: null,
   lastRunAt: null,
+  suggested: false,
   ...overrides,
 });
 

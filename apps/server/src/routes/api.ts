@@ -53,6 +53,7 @@ import { MailEventsApiLive } from "./mail/events";
 import { ImagesApiLive } from "./mail/images";
 import { InboxApiLive } from "./mail/inbox";
 import { OutboxApiLive } from "./mail/outbox";
+import { OpenGraphApiLive } from "./open-graph";
 import { RefsApiLive } from "./refs";
 import { SchedulingApiLive } from "./scheduling";
 import { BillingApiLive } from "./settings/billing";
@@ -127,7 +128,8 @@ const GroupsLive = Layer.mergeAll(
   ChatWebhooksApiLive,
   GithubWebhooksApiLive,
   LinearWebhooksApiLive,
-  WebhooksApiLive
+  WebhooksApiLive,
+  OpenGraphApiLive
 );
 
 const ApiLive = Layer.mergeAll(
@@ -150,9 +152,9 @@ const ApiLive = Layer.mergeAll(
 
 const isPublicPath = (pathname: string) => PUBLIC_PATH.test(pathname);
 
-export const makeApiHandler = Effect.gen(function* () {
+export const makeDashboardApp = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
-  const dashboard = yield* Effect.gen(function* () {
+  return yield* Effect.gen(function* () {
     const app = errorEnvelope(serverTiming(yield* HttpApiBuilder.httpApp));
     const runtime =
       yield* Effect.runtime<HttpRouter.HttpRouter.DefaultServices>();
@@ -161,6 +163,10 @@ export const makeApiHandler = Effect.gen(function* () {
       handler: HttpApp.toWebHandlerRuntime(runtime)(app),
     };
   }).pipe(Effect.provide(context));
+});
+
+export const makeApiHandler = Effect.gen(function* () {
+  const dashboard = yield* makeDashboardApp;
   const publicApi = yield* makePublicApp(dashboard.app);
   const mcp = makeMcpHandler(publicApi);
   return (request: Request) => {

@@ -21,6 +21,7 @@ oauth_config:
   redirect_urls:
     - https://REPLACE-WITH-TUNNEL-HOST/api/auth/oauth2/callback/slack
     - https://REPLACE-WITH-TUNNEL-HOST/api/auth/oauth2/callback/slack-connect
+    - https://REPLACE-WITH-TUNNEL-HOST/api/auth/oauth2/callback/slack-signin
   scopes:
     user:
       - channels:history
@@ -60,6 +61,9 @@ oauth_config:
       - lists:read
       - lists:write
       - usergroups:write
+      - openid
+      - email
+      - profile
     user_optional:
       - files:read
       - files:write

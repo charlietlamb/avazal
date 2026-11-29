@@ -1,4 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import {
+  canSee,
+  type Place,
+  type PlaceKind,
+  type RosterMember,
+  type Rosters,
+  type SharedState,
+} from "@avazal/chat/domain/rosters";
 import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
 import type {
   ReportRoute,
@@ -10,16 +18,10 @@ import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { Schema } from "effect";
 import {
   approvalsFor,
-  canSee,
   type Downgrade,
   type EffectiveRoute,
   listRowTitle,
-  type Place,
-  type PlaceKind,
-  type RosterMember,
-  type Rosters,
   routesFor,
-  type SharedState,
 } from "../src/domain/triggers/routes";
 
 const HOME = "T_home";

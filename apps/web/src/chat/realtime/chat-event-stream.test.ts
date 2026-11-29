@@ -372,6 +372,7 @@ test("the stream listens for every live frame and closes cleanly", () => {
   first.readyState = OPEN;
   expect([...first.listeners.keys()].sort()).toEqual([
     "agent-status",
+    "ambient",
     "canvas",
     "presence",
     "resync",
@@ -379,4 +380,26 @@ test("the stream listens for every live frame and closes cleanly", () => {
   ]);
   close();
   expect(first.readyState).toBe(CLOSED);
+});
+
+test("an ambient change refreshes Owed and nothing else in chat", () => {
+  const { close, source } = connect();
+  source().listeners.get("ambient")?.(
+    message(
+      JSON.stringify({
+        workspaceId,
+        conversationId,
+        messageId: "1700000000.000100",
+      })
+    )
+  );
+  expect(invalidated).toEqual([["chat", "owed"]]);
+  close();
+});
+
+test("a malformed ambient frame is ignored", () => {
+  const { close, source } = connect();
+  source().listeners.get("ambient")?.(message('{"workspaceId":1}'));
+  expect(invalidated).toEqual([]);
+  close();
 });
