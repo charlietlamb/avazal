@@ -1,4 +1,5 @@
 import { Listener } from "@avazal/db/listen";
+import type { ShareableRef } from "@avazal/schema/access/object-ref";
 import type { Session } from "@avazal/schema/principal";
 import {
   Context,
@@ -21,6 +22,7 @@ export type MailHintSignal =
     }
   | { readonly _tag: "CalendarChanged"; readonly accountId: string }
   | { readonly _tag: "ContactsChanged" }
+  | { readonly _tag: "SharedChanged"; readonly ref: ShareableRef }
   | { readonly _tag: "Resync" };
 
 type Published = HintPayload | { readonly _tag: "Resync" };
@@ -28,6 +30,24 @@ type Published = HintPayload | { readonly _tag: "Resync" };
 const RESYNC: Published = { _tag: "Resync" };
 
 const HINT_BUFFER = 1024;
+
+const covers = (viewer: Session, hint: HintPayload) =>
+  hint.organizationId === viewer.organizationId &&
+  ("userIds" in hint
+    ? hint.userIds === null || hint.userIds.includes(viewer.userId)
+    : hint.userId === viewer.userId);
+
+const toSignal = (hint: HintPayload): MailHintSignal => {
+  if ("userIds" in hint) {
+    return { _tag: "SharedChanged", ref: hint.ref };
+  }
+  if ("seq" in hint) {
+    return { _tag: "Changed", accountId: hint.accountId, seq: hint.seq };
+  }
+  return hint.kind === "contacts"
+    ? { _tag: "ContactsChanged" }
+    : { _tag: "CalendarChanged", accountId: hint.accountId };
+};
 
 export interface MailHintsShape {
   readonly subscribe: (
@@ -71,24 +91,9 @@ export const MailHintsLive = Layer.scoped(
               if (!("organizationId" in hint)) {
                 return Option.some(hint);
               }
-              if (
-                hint.organizationId !== viewer.organizationId ||
-                hint.userId !== viewer.userId
-              ) {
-                return Option.none();
-              }
-              if ("seq" in hint) {
-                return Option.some({
-                  _tag: "Changed",
-                  accountId: hint.accountId,
-                  seq: hint.seq,
-                });
-              }
-              return Option.some(
-                hint.kind === "contacts"
-                  ? { _tag: "ContactsChanged" }
-                  : { _tag: "CalendarChanged", accountId: hint.accountId }
-              );
+              return covers(viewer, hint)
+                ? Option.some(toSignal(hint))
+                : Option.none();
             })
           )
         ).pipe(Effect.withSpan("MailHints.subscribe")),

@@ -1,0 +1,58 @@
+{
+  "text": "Which channel should it watch?",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "describe",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Which channel should it watch?*"
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "describe-actions",
+      "elements": [
+        {
+          "type": "button",
+          "action_id": "Call:choice-0",
+          "text": {
+            "type": "plain_text",
+            "text": "#support",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"triggers_describe\",\"input\":{\"text\":\"watch for bugs\\n#support\"}}}"
+        },
+        {
+          "type": "button",
+          "action_id": "Call:choice-1",
+          "text": {
+            "type": "plain_text",
+            "text": "#bugs",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"triggers_describe\",\"input\":{\"text\":\"watch for bugs\\n#bugs\"}}}"
+        },
+        {
+          "type": "button",
+          "action_id": "describe:cancel",
+          "text": {
+            "type": "plain_text",
+            "text": "Cancel",
+            "emoji": true
+          }
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "block_id": "describe-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Pick one, or describe it again with more detail · nothing was saved"
+        }
+      ]
+    }
+  ]
+}

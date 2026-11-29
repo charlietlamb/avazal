@@ -5,6 +5,8 @@ import {
   HttpApiMiddleware,
 } from "@effect/platform";
 import { Context, type Option, Schema } from "effect";
+import { RunState } from "../agents/runs/events";
+import { AgentRunId } from "../agents/runs/ids";
 import { ChatRejected } from "../chat/api/chat";
 import { ConversationKind } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
@@ -14,7 +16,7 @@ import { Task, TaskCreate, TaskSource, TaskValueUpdate } from "../tasks/tasks";
 export const SharedCard = Schema.Struct({
   state: Schema.Literal("sign_in", "denied", "request", "gone"),
   workspaceName: Schema.optional(Schema.String),
-  kind: Schema.optional(Schema.Literal("list", "item")),
+  kind: Schema.optional(Schema.Literal("list", "item", "run")),
   sharerName: Schema.optional(Schema.String),
   sharerSlackUrl: Schema.optional(Schema.String),
   source: Schema.optional(
@@ -59,6 +61,27 @@ export const SharedObject = Schema.Union(
   })
 );
 export type SharedObject = typeof SharedObject.Type;
+
+export const SharedRun = Schema.TaggedStruct("Run", {
+  viewer: SharedRole,
+  id: AgentRunId,
+  workspaceName: Schema.String,
+  title: Schema.String,
+  agentName: Schema.String,
+  runBy: Schema.String,
+  state: RunState,
+  startedAt: Schema.Date,
+  endedAt: Schema.NullOr(Schema.Date),
+  prompt: Schema.String,
+  steps: Schema.Array(
+    Schema.Struct({
+      label: Schema.String,
+      detail: Schema.optional(Schema.String),
+    })
+  ),
+  answer: Schema.Array(Schema.String),
+});
+export type SharedRun = typeof SharedRun.Type;
 
 export const SharedTarget = Schema.Union(
   Schema.TaggedStruct("List", { fileId: ExternalId }),
@@ -105,7 +128,7 @@ export class SharedApi extends HttpApiGroup.make("shared")
   .add(
     HttpApiEndpoint.get("resolve", "/v1/shared/objects/:id")
       .setPath(ObjectPath)
-      .addSuccess(Schema.Union(SharedObject, SharedCard))
+      .addSuccess(Schema.Union(SharedObject, SharedRun, SharedCard))
   )
   .add(
     HttpApiEndpoint.get("events", "/v1/shared/objects/:id/events")

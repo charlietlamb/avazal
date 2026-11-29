@@ -13,7 +13,7 @@ import {
   SlackInteractions,
   socketRequest,
 } from "../assistant/slack-interactions";
-import { SlackInteractionsRouteLive } from "./brain-l2";
+import { AppEventsRouteLive, SlackInteractionsRouteLive } from "./brain-l2";
 
 const SocketModeLive = Layer.scopedDiscard(
   Effect.gen(function* () {
@@ -66,7 +66,8 @@ export const ChatEngineLive = SocketModeLive.pipe(
         Layer.mergeAll(
           MessageArrivalsLive,
           SlackLinksLive,
-          ReactionGateLive.pipe(Layer.provide(ChatPreferencesStoreLive))
+          ReactionGateLive.pipe(Layer.provide(ChatPreferencesStoreLive)),
+          AppEventsRouteLive
         )
       )
     )

@@ -1,0 +1,23 @@
+{
+  "text": "You've described a lot of rules in the last minute. Try again in 42 seconds.",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "describe",
+      "text": {
+        "type": "mrkdwn",
+        "text": "You've described a lot of rules in the last minute. Try again in 42 seconds."
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "describe-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Nothing was saved"
+        }
+      ]
+    }
+  ]
+}

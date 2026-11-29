@@ -3,7 +3,7 @@ import { SlackSurfaces } from "@avazal/chat/ports/slack-surfaces";
 import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { ViewId } from "@avazal/schema/slack/ids";
 import { type LinksShared, Unfurls } from "@avazal/schema/slack/links";
-import { BotMessage } from "@avazal/schema/slack/messages";
+import { BotMessage, type BotTarget } from "@avazal/schema/slack/messages";
 import { HomeView, ModalView } from "@avazal/schema/slack/views";
 import { Effect, Option, type Redacted, Schema } from "effect";
 import { connectionOf } from "../../mapping/team";
@@ -51,21 +51,43 @@ const unfurlTarget = (shared: LinksShared): Params =>
     ? { unfurl_id: shared.unfurlId, source: shared.source }
     : { channel: shared.channel, ts: shared.messageTs };
 
+type BotCall = <A, I>(
+  workspaceId: ChatWorkspaceId,
+  method: SlackMethod,
+  params: Params,
+  schema: Schema.Schema<A, I>
+) => Effect.Effect<A, ChatWriteError>;
+
+const makeBotCall = (workspaceBot: WorkspaceBot) =>
+  Effect.map(
+    SlackWire,
+    (wire): BotCall =>
+      (workspaceId, method, params, schema) =>
+        Effect.flatMap(
+          Effect.map(workspaceBot(workspaceId), callerOf),
+          (caller) =>
+            wire
+              .call(method, params, schema, caller)
+              .pipe(Effect.mapError(mapWriteError))
+        )
+  );
+
+const openDm = (call: BotCall) => (to: BotTarget) =>
+  Effect.map(
+    call(
+      to.workspaceId,
+      "conversations.open",
+      { users: to.userExternalId, return_im: true },
+      ConversationOpen
+    ),
+    (dm) => ExternalId.make(dm.channel.id)
+  );
+
+export const makeBotDms = (workspaceBot: WorkspaceBot) =>
+  Effect.map(makeBotCall(workspaceBot), openDm);
+
 export const makeSlackSurfaces = (workspaceBot: WorkspaceBot) =>
-  Effect.map(SlackWire, (wire) => {
-    const call = <A, I>(
-      workspaceId: ChatWorkspaceId,
-      method: SlackMethod,
-      params: Params,
-      schema: Schema.Schema<A, I>
-    ) =>
-      Effect.flatMap(
-        Effect.map(workspaceBot(workspaceId), callerOf),
-        (caller) =>
-          wire
-            .call(method, params, schema, caller)
-            .pipe(Effect.mapError(mapWriteError))
-      );
+  Effect.map(makeBotCall(workspaceBot), (call) => {
     const messageParams = (message: BotMessage) =>
       Effect.map(blocksJson(message.blocks), (blocks) => ({
         text: message.text,
@@ -104,16 +126,11 @@ export const makeSlackSurfaces = (workspaceBot: WorkspaceBot) =>
       ),
       postBlocks: Effect.fn("SlackSurfaces.postBlocks")(
         function* (to, message) {
-          const dm = yield* call(
-            to.workspaceId,
-            "conversations.open",
-            { users: to.userExternalId, return_im: true },
-            ConversationOpen
-          );
+          const channel = yield* openDm(call)(to);
           const posted = yield* call(
             to.workspaceId,
             "chat.postMessage",
-            { channel: dm.channel.id, ...(yield* messageParams(message)) },
+            { channel, ...(yield* messageParams(message)) },
             PostedRef
           );
           return {
