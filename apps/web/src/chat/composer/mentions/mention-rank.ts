@@ -1,4 +1,9 @@
-import { bestRank, MatchTier, withoutInfix } from "@avazal/schema/match";
+import {
+  bestRank,
+  labelRanker,
+  MatchTier,
+  withoutInfix,
+} from "@avazal/schema/match";
 import type {
   Suggestion,
   TokenSuggestion,
@@ -82,16 +87,18 @@ const scored = (candidate: Candidate, rank: MatchTier): Ranked => ({
   score: rank + candidate.boost,
 });
 
-const searched = (candidates: readonly Candidate[], query: string) =>
-  withoutInfix(
+const searched = (candidates: readonly Candidate[], query: string) => {
+  const rank = labelRanker(query);
+  return withoutInfix(
     candidates
-      .map((candidate) => scored(candidate, bestRank(candidate.labels, query)))
+      .map((candidate) => scored(candidate, bestRank(candidate.labels, rank)))
       .filter((ranked) =>
         ranked.suggestion.kind === "broadcast"
           ? exact(ranked)
           : ranked.rank > MatchTier.none
       )
   );
+};
 
 const sections = (
   ranked: readonly Ranked[],

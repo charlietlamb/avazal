@@ -36,18 +36,20 @@ const memoized = <T>(compute: (text: string) => T) => {
   };
 };
 
-const fold = memoized((text) =>
-  text.normalize("NFKD").replace(MARKS, "").toLowerCase()
-);
+interface LabelShape {
+  readonly folded: string;
+  readonly parts: readonly string[];
+  readonly whole: string;
+}
+
+const shapeOf = memoized((text): LabelShape => {
+  const unmarked = text.normalize("NFKD").replace(MARKS, "");
+  const parts = (unmarked.match(WORD) ?? []).map((word) => word.toLowerCase());
+  return { folded: unmarked.toLowerCase(), parts, whole: parts.join(" ") };
+});
 
 const words = (search: string) =>
   search.toLowerCase().trim().split(WHITESPACE).filter(Boolean);
-
-const labelWords = memoized((text): readonly string[] =>
-  (text.normalize("NFKD").replace(MARKS, "").match(WORD) ?? []).map((word) =>
-    word.toLowerCase()
-  )
-);
 
 export const matchesWords = (
   search: string,
@@ -82,6 +84,9 @@ const everyTermStartsAWord = (
   terms: readonly string[],
   parts: readonly string[]
 ) => {
+  if (terms.length === 1) {
+    return parts.some((part) => part.startsWith(terms[0] ?? ""));
+  }
   const free = [...parts];
   return terms.every((term) => {
     const at = free.findIndex((part) => part.startsWith(term));
@@ -90,17 +95,21 @@ const everyTermStartsAWord = (
 };
 
 const spansWordStarts = (needle: string, parts: readonly string[]) => {
-  const failed = new Set<string>();
+  let failed: Set<number> | undefined;
   const walk = (offset: number, at: number, used: number): boolean => {
     if (offset === needle.length) {
       return used > 1;
     }
-    const state = `${offset}:${at}:${Math.min(used, 2)}`;
+    const part = parts[at] ?? "";
+    if (part.charAt(0) !== needle.charAt(offset)) {
+      return false;
+    }
+    const state = (offset * (parts.length + 1) + at) * 3 + Math.min(used, 2);
+    failed ??= new Set();
     if (failed.has(state)) {
       return false;
     }
     failed.add(state);
-    const part = parts[at] ?? "";
     for (
       let length = 1;
       length <= part.length &&
@@ -117,38 +126,43 @@ const spansWordStarts = (needle: string, parts: readonly string[]) => {
   return parts.some((_, start) => walk(0, start, 0));
 };
 
-export const labelRank = (label: string, search: string): MatchTier => {
-  const terms = labelWords(search);
+export type LabelRanker = (label: string) => MatchTier;
+
+export const labelRanker = (search: string): LabelRanker => {
+  const query = shapeOf(search.trim());
+  const terms = query.parts;
   if (terms.length === 0) {
-    return MatchTier.none;
+    return () => MatchTier.none;
   }
-  const parts = labelWords(label);
-  const needle = terms.join(" ");
-  const whole = parts.join(" ");
-  if (whole === needle) {
-    return MatchTier.exact;
-  }
-  if (whole.startsWith(needle)) {
-    return MatchTier.prefix;
-  }
-  if (everyTermStartsAWord(terms, parts)) {
-    return MatchTier.word;
-  }
-  if (spansWordStarts(terms.join(""), parts)) {
-    return MatchTier.initials;
-  }
-  return fold(label).includes(fold(search.trim()))
-    ? MatchTier.infix
-    : MatchTier.none;
+  const initials = terms.join("");
+  return (label) => {
+    const { folded, parts, whole } = shapeOf(label);
+    if (whole === query.whole) {
+      return MatchTier.exact;
+    }
+    if (whole.startsWith(query.whole)) {
+      return MatchTier.prefix;
+    }
+    if (everyTermStartsAWord(terms, parts)) {
+      return MatchTier.word;
+    }
+    if (spansWordStarts(initials, parts)) {
+      return MatchTier.initials;
+    }
+    return folded.includes(query.folded) ? MatchTier.infix : MatchTier.none;
+  };
 };
+
+export const labelRank = (label: string, search: string): MatchTier =>
+  labelRanker(search)(label);
 
 export const bestRank = (
   labels: readonly (string | null | undefined)[],
-  search: string
+  rank: LabelRanker
 ): MatchTier =>
   labels.reduce<MatchTier>(
     (best, label) =>
-      label ? (Math.max(best, labelRank(label, search)) as MatchTier) : best,
+      label ? (Math.max(best, rank(label)) as MatchTier) : best,
     MatchTier.none
   );
 
@@ -165,17 +179,20 @@ export const rankBy = <T>(
   items: Iterable<T>,
   labelOf: (item: T) => string,
   search: string
-): readonly T[] =>
-  search.trim() === ""
-    ? [...items]
-    : withoutInfix(
-        [...items].map((item) => {
-          const label = labelOf(item);
-          return { item, label, rank: labelRank(label, search) };
-        })
-      )
-        .toSorted(
-          (left, right) =>
-            right.rank - left.rank || left.label.length - right.label.length
-        )
-        .map(({ item }) => item);
+): readonly T[] => {
+  if (search.trim() === "") {
+    return [...items];
+  }
+  const rank = labelRanker(search);
+  return withoutInfix(
+    [...items].map((item) => {
+      const label = labelOf(item);
+      return { item, label, rank: rank(label) };
+    })
+  )
+    .toSorted(
+      (left, right) =>
+        right.rank - left.rank || left.label.length - right.label.length
+    )
+    .map(({ item }) => item);
+};
