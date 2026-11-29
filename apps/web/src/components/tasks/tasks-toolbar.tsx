@@ -13,7 +13,7 @@ export function TasksToolbar({
   properties,
   tabs,
 }: {
-  readonly counts: ReadonlyMap<string, number>;
+  readonly counts: ReadonlyMap<string, number> | null;
   readonly dropped: readonly TaskField[];
   readonly loading: boolean;
   readonly onTab: (tabId: string) => void;
@@ -26,7 +26,7 @@ export function TasksToolbar({
       <TableToolbar.Bar>
         <TableToolbar.Tabs
           active={tab.id}
-          counts={loading ? null : counts}
+          counts={counts}
           onChange={onTab}
           tabs={tabs}
         />
