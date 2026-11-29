@@ -1,7 +1,7 @@
 import type { ChatProviderError } from "@avazal/chat/domain/errors";
 import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import type { NotVisible } from "@avazal/schema/providers/errors";
+import type { ProviderNotVisible } from "@avazal/schema/providers/errors";
 import { Effect, Option, Ref, Stream } from "effect";
 import { historyChanges } from "../../mapping/history/from-history";
 import type { MessagePage } from "../../schemas/responses";
@@ -15,7 +15,7 @@ export interface RepliesRequest {
   readonly rootId: ExternalId;
 }
 
-type ReadError = ChatProviderError | NotVisible;
+type ReadError = ChatProviderError | ProviderNotVisible;
 
 export const threadReplies = (
   readPage: (params: Params) => Effect.Effect<MessagePage, ReadError>,

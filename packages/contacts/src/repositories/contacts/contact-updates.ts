@@ -7,9 +7,9 @@ import type { ContactPatch } from "@avazal/schema/contacts/contacts";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
+import { ownsContact } from "../../access/contact-policy";
 import { Contacts } from "../sealing/sealed-tables";
 import type { Db, Sealed } from "../types";
-import { ownedBy } from "./contact-summaries";
 
 export interface ContactProfile {
   readonly company: string;
@@ -36,7 +36,7 @@ const updateContact = (
       db
         .update(contact)
         .set({ ...values, updatedAt: now })
-        .where(and(ownedBy(owner), eq(contact.id, contactId)))
+        .where(and(ownsContact(owner), eq(contact.id, contactId)))
         .returning({ id: contact.id })
     );
     return rows.length > 0;

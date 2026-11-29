@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./access/contact-policy": "./src/access/contact-policy.ts",
     "./bench/contacts-list": "./bench/contacts-list.ts",
     "./bench/contacts-search": "./bench/contacts-search.ts",
     "./domain/eligibility": "./src/domain/eligibility.ts",

@@ -21,6 +21,7 @@ import {
   chatConversation,
   chatConversationMember,
   chatMember,
+  chatMembership,
   chatWorkspace,
   member,
   trigger,
@@ -501,6 +502,15 @@ const routed = (slug: string) =>
       { id: `U${slug}G`, guest: true },
     ]);
     yield* seedPlace(admin, places.eng, "private", "none", team);
+    yield* exec((db) =>
+      db.insert(chatMembership).values(
+        Object.values(places).map((conversationId) => ({
+          accountId: `cacc_${admin.organizationId}`,
+          conversationId,
+          organizationId: admin.organizationId,
+        }))
+      )
+    );
     return { admin, key: key.id, places };
   });
 

@@ -7,7 +7,7 @@ import { RateBudgets } from "@avazal/chat/repositories/rate-budgets";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import {
   AuthRevoked,
-  NotVisible,
+  ProviderNotVisible,
   RateLimited,
   Transient,
 } from "@avazal/schema/providers/errors";
@@ -116,9 +116,9 @@ export const readError = (error: WireError): ChatProviderError => {
 
 export const lookupError = (
   error: WireError
-): ChatProviderError | NotVisible =>
+): ChatProviderError | ProviderNotVisible =>
   error._tag === "SlackApiError" && SLACK_NOT_VISIBLE_ERRORS.has(error.error)
-    ? new NotVisible({ reason: `slack ${error.method} ${error.error}` })
+    ? new ProviderNotVisible({ reason: `slack ${error.method} ${error.error}` })
     : readError(error);
 
 const isAmbiguous = (error: WireError) =>
