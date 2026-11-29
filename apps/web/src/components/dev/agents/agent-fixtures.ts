@@ -1,8 +1,18 @@
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
+import type {
+  DeviceCli,
+  RunAccess,
+} from "@avazal/schema/agents/connections/access";
+import type { Connection } from "@avazal/schema/agents/connections/connection";
+import type { Device } from "@avazal/schema/agents/devices/device";
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { Envelope } from "@avazal/schema/agents/runs/events";
 import { foldAll } from "@avazal/schema/agents/runs/fold";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
-import { AgentCredentialId, AgentRunId } from "@avazal/schema/agents/runs/ids";
+import {
+  AgentConnectionId,
+  AgentDeviceId,
+  AgentRunId,
+} from "@avazal/schema/agents/runs/ids";
 import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
 import { emptyTranscript } from "@avazal/schema/agents/runs/transcript";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -22,13 +32,14 @@ const NOW = Date.now();
 
 const credential = (
   harness: HarnessId,
-  fields: Partial<CredentialView>
-): CredentialView => ({
-  id: AgentCredentialId.make(`acred_${harness}`),
+  fields: Partial<Connection>
+): Connection => ({
+  id: AgentConnectionId.make(`acred_${harness}`),
   harness,
+  provider: HARNESS_INFO[harness].provider,
   label: "Charlie",
   principal: "charlie@avazal.com",
-  hint: "••••4f2a",
+  access: { _tag: "Key", hint: "••••4f2a" },
   shared: false,
   mine: true,
   status: "ok",
@@ -37,7 +48,46 @@ const credential = (
   ...fields,
 });
 
-export const FIXTURE_CREDENTIALS: readonly CredentialView[] = [
+const MAC = AgentDeviceId.make("adev_macbook");
+
+const plan = (
+  harness: DeviceCli,
+  online: boolean,
+  version: string,
+  planName: string
+): Connection =>
+  credential(harness, {
+    id: AgentConnectionId.make(`acred_${harness}_plan`),
+    access: {
+      _tag: "Device",
+      deviceId: MAC,
+      deviceName: "Charlie's MacBook",
+      cli: harness,
+      version,
+      plan: planName,
+      online,
+      lastSeenAt: new Date(NOW),
+    },
+    targets: [{ id: "avazal/app", label: "avazal/app" }],
+  });
+
+const CLOUD_ROUTES: readonly Connection[] = [
+  credential("claude", {
+    id: AgentConnectionId.make("acred_claude_routine"),
+    access: { _tag: "Routine", routineId: "trig_triage" },
+    label: "Triage bugs",
+  }),
+  plan("codex", true, "0.64.0", "Plus"),
+  credential("hoplite", {
+    access: {
+      _tag: "OAuth",
+      scopes: ["runs"],
+      expiresAt: new Date(NOW + 60 * MINUTE),
+    },
+  }),
+];
+
+export const FIXTURE_CREDENTIALS: readonly Connection[] = [
   credential("devin", {
     targets: [
       { id: "acme/web", label: "acme/web" },
@@ -45,14 +95,48 @@ export const FIXTURE_CREDENTIALS: readonly CredentialView[] = [
     ],
   }),
   credential("capy", {
-    hint: "••••b7e1",
+    access: { _tag: "Key", hint: "••••b7e1" },
     targets: [{ id: "avazal", label: "Avazal" }],
   }),
   credential("claude", {
-    hint: "••••9d1c",
+    access: { _tag: "Key", hint: "••••9d1c" },
     status: "broken",
     targets: [{ id: "default", label: "Default" }],
   }),
+  plan("claude", true, "2.1.4", "Max"),
+  ...CLOUD_ROUTES,
+];
+
+export const OFFLINE_CREDENTIALS: readonly Connection[] = [
+  plan("claude", false, "2.1.4", "Max"),
+  ...CLOUD_ROUTES,
+];
+
+export const FIXTURE_DEVICES: readonly Device[] = [
+  {
+    id: MAC,
+    name: "Charlie's MacBook",
+    online: true,
+    lastSeenAt: new Date(NOW),
+    clis: [
+      {
+        cli: "claude",
+        version: "2.1.4",
+        signedIn: true,
+        account: "charlie@avazal.com",
+        plan: "Max",
+        targets: [],
+      },
+      {
+        cli: "codex",
+        version: "0.64.0",
+        signedIn: true,
+        account: "charlie@avazal.com",
+        plan: "Plus",
+        targets: [],
+      },
+    ],
+  },
 ];
 
 const ENGINEERING: RunSource = {
@@ -74,7 +158,8 @@ export const fixtureRun = (
   target: string | null,
   startedMinutesAgo: number,
   beats: readonly Beat[],
-  source: RunSource = { _tag: "Direct" }
+  source: RunSource = { _tag: "Direct" },
+  access: RunAccess = "key"
 ): FixtureRun => {
   const id = AgentRunId.make(`arun_${slug}`);
   const events = envelopes(
@@ -88,7 +173,8 @@ export const fixtureRun = (
     view: {
       id,
       harness,
-      credentialId: AgentCredentialId.make(`acred_${harness}`),
+      connectionId: AgentConnectionId.make(`acred_${harness}`),
+      access,
       title,
       target: target === null ? null : { id: target, label: target },
       state: foldAll(emptyTranscript, events).state,

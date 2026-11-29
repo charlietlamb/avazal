@@ -6,6 +6,7 @@ import {
   pgTable,
   real,
   text,
+  unique,
 } from "drizzle-orm/pg-core";
 import { organization } from "../auth/organizations";
 import { user } from "../auth/users";
@@ -41,6 +42,7 @@ export const contact = pgTable(
   },
   (table) => [
     index("contacts_owner_idx").on(table.organizationId, table.userId),
+    unique("contacts_id_org_key").on(table.id, table.organizationId),
     oneOf("contacts_strength_check", table.strength, Strength.literals),
   ]
 );

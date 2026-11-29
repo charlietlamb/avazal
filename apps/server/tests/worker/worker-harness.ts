@@ -92,7 +92,7 @@ export const CALENDAR_WEBHOOK = "http://127.0.0.1:3013/webhooks/calendar";
 
 export const TEST_APP_ID = "A0FAKEAPP";
 export const TEST_BOT_USER = "U0FAKEBOT";
-const TEST_SLACK_SIGNING_SECRET = "test-slack-signing-secret";
+export const TEST_SLACK_SIGNING_SECRET = "test-slack-signing-secret";
 
 const SlackConfigs = Layer.effect(
   SlackConfig,
@@ -247,8 +247,8 @@ const aiHarness = (outbox: typeof OutboxConfig.Service) =>
     )
   );
 
-const domainHarness = <A, E, R>(
-  ai: Layer.Layer<A, E, R>,
+const domainHarness = (
+  ai: ReturnType<typeof aiHarness>,
   sandbox: DevSandboxShape
 ) =>
   Layer.merge(BrainLanesLive, AssistantCallsNoop).pipe(

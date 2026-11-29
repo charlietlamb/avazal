@@ -41,7 +41,8 @@ export const prepareAgentChat = async (browser: Browser) => {
     })
   ).toBe(204);
   expect(
-    await postJson(page, "/v1/agents/credentials", "POST", {
+    await postJson(page, "/v1/agents/connections", "POST", {
+      _tag: "PasteKey",
       key: FAKE_AGENT_KEY,
       shared: false,
     })

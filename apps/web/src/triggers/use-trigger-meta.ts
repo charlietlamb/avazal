@@ -27,6 +27,7 @@ import {
   organizationSettingsQuery,
 } from "@/settings/api/settings-queries";
 import { scheduleZone } from "@/triggers/schedule-zone";
+import { shownAgent } from "@/triggers/shown-agent";
 import { triggerFields } from "@/triggers/trigger-fields";
 import { routeNames } from "@/triggers/trigger-routes";
 
@@ -46,14 +47,16 @@ export function useTriggerMeta() {
   const userId = useSessionUser()?.id ?? null;
   const admin =
     settings !== undefined && permits(settings.role, { agent: ["manage"] });
+  const harnessOf = (agent: TriggerAgent | null) =>
+    credentials.find(({ id }) => id === pickOf(agent)?.connectionId)?.harness ??
+    null;
   return {
     admin,
     canEdit: ({ ownerId, scope }: Pick<Trigger, "ownerId" | "scope">) =>
       scope === "team" ? admin : ownerId === userId,
     credentials,
-    harnessOf: (agent: TriggerAgent | null) =>
-      credentials.find(({ id }) => id === pickOf(agent)?.credentialId)
-        ?.harness ?? null,
+    harnessOf,
+    shownOf: (agent: TriggerAgent | null) => shownAgent(agent, harnessOf),
     ownerOf: (ownerId: string) =>
       organization?.members.find((member) => member.userId === ownerId)?.user ??
       null,

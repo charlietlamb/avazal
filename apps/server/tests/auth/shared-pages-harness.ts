@@ -1,5 +1,8 @@
 import type { TaskRow } from "@avazal/chat/domain/tasks/task-changes";
-import { replaceTaskRows } from "@avazal/chat/repositories/tasks/task-rows";
+import {
+  loadTaskRows,
+  replaceTaskRows,
+} from "@avazal/chat/repositories/tasks/task-rows";
 import { ingestPayloads } from "@avazal/chat-sync/repositories/ingest-payload";
 import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
@@ -114,7 +117,7 @@ export const sharedWorkspace = (slug: string) =>
         workspaceId: connected.workspaceId,
       },
       list.id,
-      [row(item, "Fix sync retry")],
+      { before: [], after: [row(item, "Fix sync retry")] },
       [],
       new Date()
     );
@@ -187,17 +190,20 @@ export const snapshotRows = (
   fileId: string,
   rows: readonly TaskRow[]
 ) =>
-  Effect.flatMap(SealedTables, (sealed) =>
-    replaceTaskRows(
+  Effect.gen(function* () {
+    const sealed = yield* SealedTables;
+    const scope = {
+      organizationId: setup.organizationId,
+      workspaceId: setup.workspaceId,
+    };
+    const before = yield* loadTaskRows(setup.db, sealed, scope, fileId);
+    yield* replaceTaskRows(
       setup.db,
       sealed,
-      {
-        organizationId: setup.organizationId,
-        workspaceId: setup.workspaceId,
-      },
+      scope,
       fileId,
-      rows,
+      { before, after: rows },
       [],
       new Date()
-    )
-  );
+    );
+  });

@@ -1,3 +1,4 @@
+import { escapeHtml } from "@avazal/schema/mail/content/html-escape";
 import { ZERO_WIDTH_SPACE } from "@/chat/composer/editor/chars";
 import { TOKEN_ATTRIBUTE } from "@/chat/composer/editor/composer-tokens";
 import { enclosing, type Formats } from "@/chat/composer/editor/editor-dom";
@@ -219,6 +220,9 @@ export const insertNewline = (root: Element) => {
 
 export const insertPlainText = (doc: Document, text: string) =>
   exec(doc, "insertText", text);
+
+export const insertCodeText = (doc: Document, text: string) =>
+  insertHtml(doc, escapeHtml(text));
 
 export const insertElement = (doc: Document, element: Element) =>
   insertHtml(doc, `${element.outerHTML}${ZERO_WIDTH_SPACE}`);

@@ -1,16 +1,24 @@
 import type { Place, RosterMember, Rosters } from "@avazal/chat/domain/rosters";
+import { ownedBy } from "@avazal/chat/repositories/db/viewer";
 import { Database } from "@avazal/db/client";
 import {
+  chatAccount,
   chatConversation,
   chatConversationMember,
   chatMember,
+  chatMembership,
   chatWorkspace,
 } from "@avazal/db/schema";
 import { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
-import { and, eq, inArray } from "drizzle-orm";
+import type { Session } from "@avazal/schema/principal";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option, Schema } from "effect";
 
 export interface TriggerRostersShape {
+  readonly joined: (
+    owner: Session,
+    conversationIds: readonly string[]
+  ) => Effect.Effect<ReadonlySet<string>>;
   readonly load: (
     organizationId: string,
     conversationIds: readonly string[]
@@ -137,6 +145,31 @@ export const TriggerRostersLive = Layer.effect(
       };
     });
 
-    return TriggerRosters.of({ load });
+    const joined = (owner: Session, conversationIds: readonly string[]) =>
+      conversationIds.length === 0
+        ? Effect.succeed<ReadonlySet<string>>(new Set())
+        : Effect.promise(() =>
+            db
+              .select({ id: chatMembership.conversationId })
+              .from(chatMembership)
+              .innerJoin(
+                chatAccount,
+                eq(chatAccount.id, chatMembership.accountId)
+              )
+              .where(
+                and(
+                  inArray(chatMembership.conversationId, [...conversationIds]),
+                  isNull(chatMembership.leftAt),
+                  ownedBy(owner)
+                )
+              )
+          ).pipe(
+            Effect.map(
+              (rows): ReadonlySet<string> => new Set(rows.map(({ id }) => id))
+            ),
+            Effect.withSpan("TriggerRosters.joined")
+          );
+
+    return TriggerRosters.of({ load, joined });
   })
 );

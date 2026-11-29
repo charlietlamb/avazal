@@ -9,12 +9,25 @@ import {
   SlackUnknownInline,
 } from "@avazal/schema/slack/rich-text";
 import { Option, Schema } from "effect";
-import { epochSecondsToDate } from "../ts";
+import { epochSecondsToDate, isValidDate } from "../ts";
 
 export type CodeInline = Extract<Inline, { readonly _tag: "Text" | "Link" }>;
 
 const decodeInline = Schema.decodeUnknownOption(SlackRichTextInline);
 const decodeUnknownInline = Schema.decodeUnknownOption(SlackUnknownInline);
+
+const MAX_LIST_INDENT = 8;
+
+const wholeNumber = (value: number, max: number) => {
+  const whole = Math.trunc(value);
+  return Number.isFinite(whole) ? Math.min(max, Math.max(0, whole)) : 0;
+};
+
+export const listIndent = (value: number) =>
+  wholeNumber(value, MAX_LIST_INDENT);
+
+export const listOffset = (value: number) =>
+  wholeNumber(value, Number.MAX_SAFE_INTEGER);
 
 const STYLE_KEYS = ["bold", "italic", "strike", "underline", "code"] as const;
 const SKIN_TONE = /^(.+)::skin-tone-([2-6])$/;
@@ -77,6 +90,9 @@ const knownInline = (inline: SlackRichTextInline): Inline => {
       return emoji(inline.name, inline.skin_tone, inline.display_url);
     case "date": {
       const at = epochSecondsToDate(inline.timestamp);
+      if (!isValidDate(at)) {
+        return text(inline.fallback ?? "");
+      }
       return {
         _tag: "Date",
         at,

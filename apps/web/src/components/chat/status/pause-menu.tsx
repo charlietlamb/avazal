@@ -20,7 +20,6 @@ import { PausedTrigger } from "@/components/chat/status/paused-trigger";
 import { AccountBellIcon } from "@/components/shell/account/account-menu-icons";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
-const GAP_PAST_MENU = 10;
 const ROWS_ABOVE_TRIGGER = -29;
 
 export function PauseMenu({
@@ -45,11 +44,7 @@ export function PauseMenu({
       ) : (
         <PausedTrigger until={dndEndLabel(paused, now, zone)} />
       )}
-      <DropdownMenuSubContent
-        alignOffset={ROWS_ABOVE_TRIGGER}
-        className="w-60"
-        sideOffset={GAP_PAST_MENU}
-      >
+      <DropdownMenuSubContent alignOffset={ROWS_ABOVE_TRIGGER} className="w-60">
         <p className={MENU_NOTE}>Pause notifications</p>
         {DND_DURATIONS.map((duration) => {
           const until = dndUntil(duration, now, zone);

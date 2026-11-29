@@ -81,6 +81,11 @@ oauth_config:
       - users:read.email
       - conversations.connect:write
       - conversations.connect:manage
+      - app_mentions:read
+      - channels:history
+      - channels:read
+      - im:history
+      - im:read
       - im:write
       - reactions:write
       - links:read
@@ -149,6 +154,8 @@ settings:
       - link_shared
       - shared_channel_invite_accepted
       - tokens_revoked
+      - app_mention
+      - message.im
   interactivity:
     is_enabled: true
     request_url: https://api.avazal.com/webhooks/slack/interactivity

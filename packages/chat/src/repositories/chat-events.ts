@@ -9,7 +9,7 @@ import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import { ChatFeedEvent, type StoredChatEvent } from "@avazal/schema/chat/chat";
 import {
   type ChatAccountId,
-  type ChatWorkspaceId,
+  ChatWorkspaceId,
   ConversationId,
 } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
@@ -17,6 +17,7 @@ import { and, asc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { ChatEventsNotice } from "../domain/realtime";
 import type { Tx } from "./db/tx";
+import { ownedBy } from "./db/viewer";
 
 export const CHAT_EVENTS_CHANNEL = "chat_events";
 
@@ -33,6 +34,8 @@ export interface WorkspaceScope {
 export interface AccountScope extends WorkspaceScope {
   readonly accountId: ChatAccountId;
 }
+
+const decodeWorkspace = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 const decodeConversation = Schema.decodeUnknownSync(
   Schema.NullOr(ConversationId)
@@ -109,6 +112,9 @@ export interface ChatEventBatch {
 }
 
 export interface ChatEventsShape {
+  readonly heads: (
+    session: Session
+  ) => Effect.Effect<ReadonlyMap<ChatWorkspaceId, number>>;
   readonly list: (
     session: Session,
     workspaceId: ChatWorkspaceId,
@@ -141,11 +147,7 @@ export const ChatEventsLive = Layer.effect(
               eq(chatWorkspace.id, chatAccount.workspaceId)
             )
             .where(
-              and(
-                eq(chatAccount.workspaceId, workspaceId),
-                eq(chatAccount.userId, session.userId),
-                eq(chatAccount.organizationId, session.organizationId)
-              )
+              and(eq(chatAccount.workspaceId, workspaceId), ownedBy(session))
             )
             .limit(1)
         );
@@ -208,6 +210,37 @@ export const ChatEventsLive = Layer.effect(
         Effect.annotateLogs({ workspaceId })
       );
 
-    return ChatEvents.of({ list });
+    const heads = (session: Session) =>
+      Effect.promise(() =>
+        db
+          .select({
+            workspaceId: chatWorkspace.id,
+            head: chatWorkspace.eventSeq,
+          })
+          .from(chatAccount)
+          .innerJoin(
+            chatWorkspace,
+            eq(chatWorkspace.id, chatAccount.workspaceId)
+          )
+          .where(
+            and(
+              eq(chatAccount.userId, session.userId),
+              eq(chatAccount.organizationId, session.organizationId)
+            )
+          )
+      ).pipe(
+        Effect.map(
+          (rows) =>
+            new Map(
+              rows.map(({ workspaceId, head }) => [
+                decodeWorkspace(workspaceId),
+                head,
+              ])
+            )
+        ),
+        Effect.withSpan("ChatEvents.heads")
+      );
+
+    return ChatEvents.of({ heads, list });
   })
 );

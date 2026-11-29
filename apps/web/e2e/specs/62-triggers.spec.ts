@@ -75,7 +75,7 @@ const seedOffRule = (page: Page, name: string) =>
         ...init,
       }).then((response) => response.json());
     const keys: { id: string; harness: string }[] = await json(
-      "/v1/agents/credentials"
+      "/v1/agents/connections"
     );
     const key = keys.find(({ harness }) => harness === "fake");
     const created: { id: string } = await json("/v1/triggers", {
@@ -89,7 +89,7 @@ const seedOffRule = (page: Page, name: string) =>
             { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
           ],
         },
-        agent: { _tag: "Connected", credentialId: key?.id, targetId: "demo" },
+        agent: { _tag: "Connected", connectionId: key?.id, targetId: "demo" },
         prompt: "Tell me when it's urgent.",
       }),
     });
@@ -98,6 +98,54 @@ const seedOffRule = (page: Page, name: string) =>
       body: JSON.stringify({ enabled: false }),
     });
   }, name);
+
+const seedAgentRule = async (page: Page, name: string) => {
+  const keys = await page.request.get("/v1/agents/connections");
+  const fake = ((await keys.json()) as { id: string; harness: string }[]).find(
+    ({ harness }) => harness === "fake"
+  );
+  const created = await page.request.post("/v1/agents/keys", {
+    data: {
+      name: `Suggests ${Date.now()}`,
+      scopes: ["chat:read", "chat:write"],
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { secret } = (await created.json()) as { secret: string };
+  const response = await page.request.post("/mcp", {
+    headers: {
+      accept: "application/json, text/event-stream",
+      authorization: `Bearer ${secret}`,
+    },
+    data: {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: {
+        name: "triggers_create",
+        arguments: {
+          name,
+          scope: "personal",
+          when: {
+            _tag: "Message",
+            conditions: [
+              { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+            ],
+          },
+          agent: {
+            _tag: "Connected",
+            connectionId: fake?.id,
+            targetId: "demo",
+          },
+          prompt: "Tell me when it's urgent.",
+        },
+      },
+    },
+  });
+  expect(response.status()).toBe(200);
+  const body = (await response.json()) as { result: { isError?: boolean } };
+  expect(body.result.isError ?? false).toBe(false);
+};
 
 test("your own rule switched off before it ran is not a suggestion", async ({
   page,
@@ -116,12 +164,12 @@ test("your own rule switched off before it ran is not a suggestion", async ({
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test.fixme(`a suggested rule reads Suggested and turns on from its row (agent create lands in #774) · ${theme}`, async ({
+  test(`a rule an agent creates reads Suggested and turns on from its row · ${theme}`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: theme });
     await openTriggers(page);
-    await seedOffRule(page, "Mintlify urgent");
+    await seedAgentRule(page, "Mintlify urgent");
     await page.reload();
 
     const row = table(page).getByRole("row", { name: MINTLIFY });

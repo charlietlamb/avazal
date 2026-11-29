@@ -1,3 +1,5 @@
+import { AccessLog } from "@avazal/access/access-log";
+import { AccessJob } from "@avazal/access/domain/jobs";
 import { ProposalChecks } from "@avazal/ai/services/scheduling/proposal-checks";
 import { AmbientJob, isAmbientJob } from "@avazal/ambient/domain/jobs";
 import {
@@ -8,6 +10,7 @@ import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
 import { ChatJob, chatGroupOf } from "@avazal/chat/domain/jobs";
 import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
 import { CanvasChanges } from "@avazal/chat-sync/services/surfaces/canvas-changes";
+import { IdentityWakes } from "@avazal/chat-sync/services/surfaces/identity-wakes";
 import { ContactJob, contactGroupOf } from "@avazal/contacts/domain/jobs";
 import { ContactJobHandler } from "@avazal/contacts/services/contact-ready-messages";
 import { PeopleCleanup } from "@avazal/contacts/services/people-cleanup";
@@ -42,28 +45,19 @@ const WorkerJob = Schema.Union(
   GithubDeliveryJob,
   RefreshWorkMergeJob,
   WorkCompletionJob,
-  AmbientJob
+  AmbientJob,
+  AccessJob
 );
 const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
-const tagOfBody = Schema.decodeUnknownOption(
-  Schema.parseJson(Schema.Struct({ _tag: Schema.String }))
+const undecodable = Effect.logError("job dropped, body does not decode").pipe(
+  Effect.as(Outcome.Done())
 );
-
-const undecodable = (body: string) =>
-  Effect.logError("job dropped, body does not decode").pipe(
-    Effect.annotateLogs({
-      job: Option.match(tagOfBody(body), {
-        onNone: () => "unreadable",
-        onSome: ({ _tag }) => _tag,
-      }),
-    }),
-    Effect.as(Outcome.Done())
-  );
 
 const isContactJob = Schema.is(ContactJob);
 const isCalendarJob = Schema.is(CalendarJob);
 const isChatJob = Schema.is(ChatJob);
 const isKeyJob = Schema.is(KeyJob);
+const isAccessJob = Schema.is(AccessJob);
 
 const groupOfJob = (
   job: Exclude<
@@ -73,6 +67,7 @@ const groupOfJob = (
     | typeof WorkCompletionJob.Type
     | typeof RefreshWorkMergeJob.Type
     | AmbientJob
+    | AccessJob
   >
 ) => {
   if (isChatJob(job)) {
@@ -88,6 +83,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
   Effect.gen(function* () {
     const queue = yield* JobQueue;
     const canvasChanges = yield* CanvasChanges;
+    const identityWakes = yield* Effect.serviceOption(IdentityWakes);
     const mailSync = yield* MailSync;
     const outbox = yield* Outbox;
     const contacts = yield* ContactJobHandler;
@@ -103,6 +99,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const githubWake = yield* GithubWake;
     const completionWake = yield* CompletionWake;
     const ambient = yield* AmbientJobs;
+    const accessLog = yield* AccessLog;
 
     const handle = (job: typeof WorkerJob.Type) =>
       Effect.gen(function* () {
@@ -124,6 +121,10 @@ export const MailWorkerLive = Layer.scopedDiscard(
         }
         if (isAmbientJob(job)) {
           yield* ambient.handle(job);
+          return Outcome.Done();
+        }
+        if (isAccessJob(job)) {
+          yield* accessLog.prune;
           return Outcome.Done();
         }
         if (isKeyJob(job)) {
@@ -176,7 +177,17 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ChatIngest: (ingest) =>
             chatSync
               .handle(ingest)
-              .pipe(Effect.provideService(CanvasChanges, canvasChanges)),
+              .pipe(
+                Effect.provideService(CanvasChanges, canvasChanges),
+                (effect) =>
+                  Option.isSome(identityWakes)
+                    ? Effect.provideService(
+                        effect,
+                        IdentityWakes,
+                        identityWakes.value
+                      )
+                    : effect
+              ),
           ChatWorkspaceSync: chatSync.handle,
           ChatBackfill: chatSync.handle,
           ChatHistoryStep: chatSync.handle,
@@ -191,6 +202,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ChatDelete: chatSync.handle,
           ChatSweep: (sweep) => chatGate.run(chatSync.handle(sweep)),
           ChatFollowUps: chatSync.handle,
+          ChatBotInspect: chatSync.handle,
         }).pipe(
           Effect.annotateLogs({
             group: groupOfJob(job),
@@ -230,7 +242,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
       queue.consume(({ body }) =>
         decodeWorkerJob(body).pipe(
           Effect.matchEffect({
-            onFailure: () => undecodable(body),
+            onFailure: () => undecodable,
             onSuccess: handle,
           })
         )

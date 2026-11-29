@@ -58,6 +58,14 @@ export const SlackMessage = Schema.Struct({
   reply_users: Schema.optional(Schema.Array(Schema.String)),
   reply_users_count: Schema.optional(Schema.Number),
   latest_reply: Schema.optional(Schema.String),
+  metadata: Schema.optional(
+    Schema.Struct({
+      event_type: Schema.String,
+      event_payload: Schema.optional(
+        Schema.Record({ key: Schema.String, value: Schema.Unknown })
+      ),
+    })
+  ),
   subscribed: Schema.optional(Schema.Boolean),
   last_read: Schema.optional(Schema.String),
   is_locked: Schema.optional(Schema.Boolean),

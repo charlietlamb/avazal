@@ -4,6 +4,11 @@ import { showNewTab } from "@/tabs/store/tab-store";
 
 const LAUNCHED = "avazal:launched";
 
+export const launchesNewTab = (url: string) => new URL(url).pathname === "/";
+
+const loadedUrl = () =>
+  performance.getEntriesByType("navigation")[0]?.name ?? location.href;
+
 const firstOpen = () => {
   try {
     if (sessionStorage.getItem(LAUNCHED) !== null) {
@@ -18,7 +23,12 @@ const firstOpen = () => {
 
 export function useLaunchNewTab(signedIn: boolean) {
   useEffect(() => {
-    if (signedIn && desktop !== null && firstOpen()) {
+    if (
+      signedIn &&
+      desktop !== null &&
+      firstOpen() &&
+      launchesNewTab(loadedUrl())
+    ) {
       showNewTab();
     }
   }, [signedIn]);

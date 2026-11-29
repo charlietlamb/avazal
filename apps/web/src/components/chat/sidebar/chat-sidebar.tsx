@@ -4,7 +4,7 @@ import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { requestedOpen } from "@/chat/activity/activity-open";
 import { useMarkConversationRead } from "@/chat/messages/use-mark-conversation-read";
 import type { ChatView } from "@/chat/view/chat-view";
@@ -60,6 +60,7 @@ export function ChatSidebar({
   const navigate = useChatNavigate();
   const inPane = usePaneId() !== null;
   const markRead = useMarkConversationRead();
+  const scroller = useRef<HTMLDivElement>(null);
   useShortcutCommand(
     "chat.jumpNewest",
     () => {
@@ -97,7 +98,10 @@ export function ChatSidebar({
               />
               {connection === null ? <SidebarPlaceholder /> : null}
               {connection === null ? null : (
-                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                <div
+                  className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
+                  ref={scroller}
+                >
                   <ChatSidebarNav
                     view={view}
                     workspaceId={connection.workspace.id}
@@ -107,6 +111,7 @@ export function ChatSidebar({
                       activeId={activeId}
                       groups={groups}
                       newestId={newestId}
+                      scroller={scroller}
                       syncOf={syncOf}
                     />
                   )}

@@ -7,10 +7,13 @@ import {
   XCircleIcon,
 } from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
-import { memo, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "@avazal/ui/lib/theme/css-variables";
-import { PANEL_TOASTER } from "@avazal/ui/lib/notifications/notify";
+import {
+  PANEL_TOASTER,
+  panelToasterMounted,
+} from "@avazal/ui/lib/notifications/notify";
 import { useToastHost } from "@avazal/ui/lib/notifications/toast-host";
 import { themeMode } from "@avazal/ui/lib/theme/themes";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
@@ -102,6 +105,7 @@ export const PanelToaster = memo(function PanelToaster() {
 });
 
 function PanelSonner({ theme }: { readonly theme: string | undefined }) {
+  useEffect(panelToasterMounted, []);
   return (
     <Sonner
       className="toaster group"

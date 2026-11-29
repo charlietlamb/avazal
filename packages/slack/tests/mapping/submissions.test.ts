@@ -151,7 +151,7 @@ describe("submissionOf", () => {
     const agent = picked(
       "agent",
       "agent",
-      '{"credentialId":"acred_claude","targetId":null}'
+      '{"connectionId":"acred_claude","targetId":null}'
     );
     const expected: Submission = {
       _tag: "Call",
@@ -160,7 +160,7 @@ describe("submissionOf", () => {
           tool: "tracking_start",
           input: {
             ...ask,
-            agent: { credentialId: "acred_claude", targetId: null },
+            agent: { connectionId: "acred_claude", targetId: null },
           },
         },
       ],
@@ -187,7 +187,7 @@ describe("submissionOf", () => {
     expect(
       submissionOf(
         modal("pick_agent"),
-        state(picked("agent", "agent", '{"credentialId":1}'))
+        state(picked("agent", "agent", '{"connectionId":1}'))
       )
     ).toMatchObject({ _tag: "Invalid" });
     expect(

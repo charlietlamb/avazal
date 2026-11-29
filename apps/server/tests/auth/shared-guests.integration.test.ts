@@ -176,12 +176,12 @@ it.live(ChatApiHarness, 180_000)("shared pages for guests", (it) => {
         expect(stream.contentType).toBe("text/event-stream");
         expect(yield* stream.next).toBe(CONNECTED);
 
-        yield* fileChanged(setup, setup.list);
-        yield* Effect.sleep("1 second");
         yield* fileChanged(setup, setup.secret);
         expect(yield* stream.next).toBe(
           `event: file.changed\ndata: ${JSON.stringify({ fileId: setup.secret })}`
         );
+        yield* fileChanged(setup, setup.list);
+        yield* Effect.sleep("2 seconds");
 
         yield* ingested(
           setup.workspaceId,

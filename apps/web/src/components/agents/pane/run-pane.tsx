@@ -1,5 +1,5 @@
+import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
 import {
   describeSteps,
   latestPart,
@@ -27,7 +27,7 @@ export function RunPane({
   run,
   transcript,
 }: {
-  readonly credential: CredentialView | undefined;
+  readonly credential: Connection | undefined;
   readonly onCancel: () => void;
   readonly run: RunView;
   readonly transcript: Transcript;

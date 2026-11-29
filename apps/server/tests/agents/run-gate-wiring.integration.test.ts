@@ -6,7 +6,7 @@ import {
 } from "@avazal/auth/agents/agent-credentials";
 import { Membership, MembershipLive } from "@avazal/auth/membership/membership";
 import { Database } from "@avazal/db/client";
-import { agentRun, trigger } from "@avazal/db/schema";
+import { agentConnection, agentRun, trigger } from "@avazal/db/schema";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -75,7 +75,8 @@ const runIn = (
       id: AgentRunId.make(id),
       organizationId: owner.organizationId,
       requesterUserId: owner.userId,
-      credentialId: null,
+      connectionId: null,
+      access: "mirror" as const,
       harness: "claude",
       title: "Checkout fails",
       target: null,
@@ -118,6 +119,28 @@ const triggerOf = (owner: Session, id: TriggerId) =>
       })
     )
   );
+
+const connectionOf = (owner: Session, id: `acred_${string}`) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.insert(agentConnection).values({
+        id,
+        organizationId: owner.organizationId,
+        ownerUserId: owner.userId,
+        provider: "anthropic",
+        accessKind: "key",
+        label: "Claude Code",
+        principal: "owner",
+        hint: "1234",
+        shared: false,
+        status: "ok",
+        secret: seal("sk-ant-test"),
+        targets: [],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+    )
+  ).pipe(Effect.as(id));
 
 const runKey = (owner: Session, runId: AgentRunId) =>
   Effect.gen(function* () {
@@ -191,6 +214,7 @@ const setup = (
     )) as ConversationId;
     return {
       call: board.call,
+      owner,
       design,
       general,
       rpc,
@@ -343,6 +367,47 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
       expect(send.body.result.isError).toBe(true);
       expect(send.body.result.content[0].text).toContain("AskFirst");
       expect(draft.body.result.isError).toBe(false);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("a rule a run creates over mcp is saved off as Suggested", () =>
+    Effect.gen(function* () {
+      const { owner, rpc, keyFor, personRun } = yield* setup("gate-suggest");
+      const connectionId = yield* connectionOf(owner, "acred_gate_suggest");
+      const created = yield* rpc(
+        "/mcp",
+        { "x-api-key": keyFor(personRun), [RUN_HEADER]: personRun },
+        {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: {
+            name: "triggers_create",
+            arguments: {
+              name: "Checkout bugs",
+              scope: "personal",
+              when: {
+                _tag: "Message",
+                conditions: [
+                  { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+                ],
+              },
+              agent: {
+                _tag: "Connected",
+                connectionId,
+                targetId: "demo",
+              },
+              prompt: "Find the cause.",
+            },
+          },
+        }
+      );
+      expect(created.body.result).toMatchObject({ isError: false });
+      expect(JSON.parse(created.body.result.content[0].text)).toMatchObject({
+        name: "Checkout bugs",
+        enabled: false,
+        suggested: true,
+      });
     }).pipe(Effect.scoped)
   );
 

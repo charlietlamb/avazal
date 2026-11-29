@@ -1,4 +1,4 @@
-import { deliveriesOf, HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { RunState } from "@avazal/schema/agents/runs/events";
 import type { Delivery } from "@avazal/schema/agents/runs/harness";
 import type { RunView } from "@avazal/schema/agents/runs/run";
@@ -8,6 +8,7 @@ import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { StopIcon } from "@phosphor-icons/react";
 import { useForm } from "@tanstack/react-form";
+import type { Array as Arr } from "effect";
 import { composerPlaceholder, DELIVERY_LABEL } from "@/agents/run-format";
 import { useRunActions } from "@/agents/use-run-actions";
 import { DeliveryMenu } from "@/components/agents/composer/delivery-menu";
@@ -16,18 +17,19 @@ import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-cl
 
 export function RunComposer({
   onStop,
+  options,
   run,
   state,
 }: {
   readonly onStop: () => void;
+  readonly options: Arr.NonEmptyReadonlyArray<Delivery>;
   readonly run: RunView;
   readonly state: RunState;
 }) {
   const { name } = HARNESS_INFO[run.harness];
-  const options = deliveriesOf(run.harness, run.credentialId);
   const actions = useRunActions(run.id);
   const form = useForm({
-    defaultValues: { delivery: options[0] as Delivery, text: "" },
+    defaultValues: { delivery: options[0], text: "" },
     onSubmit: ({ value }) =>
       value.text.trim() === ""
         ? undefined
