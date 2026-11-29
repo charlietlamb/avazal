@@ -39,6 +39,7 @@ import {
 import { clientOf, issuedToken, type OAuthTokens } from "../harness/client-of";
 import type { HarnessClient } from "../harness/harness";
 import { rejected } from "../harness/harness-error";
+import { RepoAccess, usesRepos } from "../ports/repo-access";
 import { Harnesses } from "../services/harnesses";
 import { keyHint, viewOf } from "./connection-rows";
 import { makeConnectionTokens } from "./connection-tokens";
@@ -126,6 +127,7 @@ export const ConnectionsLive = Layer.effect(
     const sealed = yield* SealedTables;
     const harnesses = yield* Harnesses;
     const flows = yield* OAuthFlows;
+    const repos = yield* RepoAccess;
     const http = yield* HttpClient.HttpClient;
     const tokens = yield* makeConnectionTokens;
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
@@ -185,6 +187,9 @@ export const ConnectionsLive = Layer.effect(
     ) {
       const client = yield* clientFor(harness, secret, issuedToken);
       const probe = yield* Effect.mapError(client.probe, rejected);
+      const targets = usesRepos(harnesses.get(harness))
+        ? yield* repos.targets(member.organizationId)
+        : probe.targets;
       const id = yield* makeBrandedId(AgentConnectionId, "acred");
       const at = yield* now;
       const row = {
@@ -198,7 +203,7 @@ export const ConnectionsLive = Layer.effect(
         hint,
         shared,
         status: "ok",
-        targets: probe.targets,
+        targets,
         scopes: scopes === null ? null : [...scopes],
         expiresAt: secret._tag === "OAuth" ? secret.expiresAt : null,
         createdAt: at,

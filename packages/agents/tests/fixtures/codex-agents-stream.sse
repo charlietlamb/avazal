@@ -1,0 +1,35 @@
+data: {"type":"agent.session.created","event_id":"evt_01","session_id":"sess_123","session":{"id":"sess_123","status":"idle","error":null}}
+
+data: {"type":"agent.session.environment.ready","event_id":"evt_02","session_id":"sess_123","turn_id":null,"environment":{"id":"env_1","type":"openai_hosted","status":"ready","error":null}}
+
+data: {"type":"agent.session.turn.created","event_id":"evt_03","session_id":"sess_123","turn":{"id":"turn_1","object":"agent.session.turn","status":"queued","subagent_id":null,"error":null}}
+
+data: {"type":"agent.session.turn.in_progress","event_id":"evt_04","session_id":"sess_123","turn":{"id":"turn_1","object":"agent.session.turn","status":"in_progress","subagent_id":null,"error":null}}
+
+data: {"type":"agent.session.turn.item.added","event_id":"evt_05","session_id":"sess_123","turn_id":"turn_1","item":{"id":"rs_1","type":"reasoning","status":"in_progress","summary":[],"turn_id":"turn_1"}}
+
+data: {"type":"agent.session.turn.item.added","event_id":"evt_06","session_id":"sess_123","turn_id":"turn_1","item":{"id":"cmd_1","type":"command_execution","command":"ls -la","cwd":"/workspace/avazal","duration_ms":null,"exit_code":null,"output":null,"status":"in_progress","turn_id":"turn_1"}}
+
+data: {"type":"agent.output.command_execution_output.delta","event_id":"evt_07","session_id":"sess_123","turn_id":"turn_1","item_id":"cmd_1","output_index":1,"delta":"README.md\n"}
+
+data: {"type":"agent.session.turn.item.done","event_id":"evt_08","session_id":"sess_123","turn_id":"turn_1","item":{"id":"cmd_1","type":"command_execution","command":"ls -la","cwd":"/workspace/avazal","duration_ms":41,"exit_code":0,"output":"README.md\n","status":"completed","turn_id":"turn_1"}}
+
+data: {"type":"agent.session.turn.item.done","event_id":"evt_09","session_id":"sess_123","turn_id":"turn_1","item":{"id":"cmd_2","type":"command_execution","command":"gh pr create --fill","cwd":"/workspace/avazal","duration_ms":900,"exit_code":0,"output":"https://github.com/acme/avazal/pull/42\n","status":"completed","turn_id":"turn_1"}}
+
+data: {"type":"agent.session.turn.item.done","event_id":"evt_10","session_id":"sess_123","turn_id":"turn_1","item":{"id":"cmd_3","type":"command_execution","command":"bun test","cwd":"/workspace/avazal","duration_ms":12,"exit_code":1,"output":"1 fail","status":"completed","turn_id":"turn_1"}}
+
+data: {"type":"agent.session.turn.item.added","event_id":"evt_11","session_id":"sess_123","turn_id":"turn_1","item":{"id":"msg_789","type":"message","role":"assistant","phase":"final_answer","status":"in_progress","content":[],"turn_id":"turn_1"}}
+
+data: {"type":"agent.session.turn.output_text.delta","event_id":"evt_12","session_id":"sess_123","turn_id":"turn_1","item_id":"msg_789","output_index":2,"content_index":0,"delta":"Opened "}
+
+data: {"type":"agent.session.turn.output_text.delta","event_id":"evt_13","session_id":"sess_123","turn_id":"turn_1","item_id":"msg_789","output_index":2,"content_index":0,"delta":"the PR."}
+
+data: {"type":"agent.session.turn.output_text.done","event_id":"evt_14","session_id":"sess_123","turn_id":"turn_1","item_id":"msg_789","output_index":2,"content_index":0,"text":"Opened the PR."}
+
+data: {"type":"agent.session.turn.item.done","event_id":"evt_15","session_id":"sess_123","turn_id":"turn_1","item":{"id":"msg_789","type":"message","role":"assistant","phase":"final_answer","status":"completed","content":[{"type":"output_text","text":"Opened the PR: https://github.com/acme/avazal/pull/42"}],"turn_id":"turn_1"}}
+
+data: {"type":"agent.session.turn.completed","event_id":"evt_16","session_id":"sess_123","turn":{"id":"turn_sub","object":"agent.session.turn","status":"completed","subagent_id":"agent_sub","error":null}}
+
+data: {"type":"agent.session.turn.completed","event_id":"evt_17","session_id":"sess_123","turn":{"id":"turn_1","object":"agent.session.turn","status":"completed","subagent_id":null,"error":null}}
+
+data: {"type":"agent.session.idle","event_id":"evt_18","session_id":"sess_123","session":{"id":"sess_123","status":"idle","error":null}}
