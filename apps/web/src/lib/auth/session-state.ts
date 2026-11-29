@@ -1,4 +1,4 @@
-import { AccessPending } from "@avazal/schema/errors";
+import { AccessPending, NoOrganization } from "@avazal/schema/errors";
 import { Option, Schema } from "effect";
 
 type SessionState = "signedIn" | "signedOut" | "unreachable" | "waitlisted";
@@ -12,7 +12,9 @@ const SessionBody = Schema.Struct({
   user: Schema.Struct({ id: Schema.String }),
 });
 const decodeSessionBody = Schema.decodeUnknownOption(SessionBody);
-const decodeAccessPending = Schema.decodeUnknownOption(AccessPending);
+const decodeAwaitingAccess = Schema.decodeUnknownOption(
+  Schema.Union(AccessPending, NoOrganization)
+);
 
 const NOT_JSON = Symbol("not json");
 
@@ -23,7 +25,7 @@ export const state = (session: SessionState): SessionResult => ({ session });
 
 const accessOf = async (response: Response | null, userId: string) =>
   response?.status === 403 &&
-  Option.isSome(decodeAccessPending(await bodyOf(response)))
+  Option.isSome(decodeAwaitingAccess(await bodyOf(response)))
     ? state("waitlisted")
     : { session: "signedIn" as const, userId };
 
