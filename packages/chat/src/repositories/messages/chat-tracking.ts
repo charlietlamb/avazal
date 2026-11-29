@@ -1,9 +1,14 @@
 import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import { Database } from "@avazal/db/client";
-import { chatConversation, chatTracking, member } from "@avazal/db/schema";
+import {
+  chatConversation,
+  chatTracking,
+  member,
+  user,
+} from "@avazal/db/schema";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import type { Session } from "@avazal/schema/principal";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne, type SQL } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import type { Tx } from "../db/tx";
 
@@ -54,9 +59,17 @@ export class ChatTracking extends Context.Tag("@avazal/chat/ChatTracking")<
       organizationId: string,
       ownerMemberId: string
     ) => Effect.Effect<readonly TrackingRow[]>;
+    readonly inConversation: (
+      organizationId: string,
+      conversationId: string
+    ) => Effect.Effect<readonly TrackingRow[]>;
     readonly ownerOf: (
       row: TrackingRow
     ) => Effect.Effect<Option.Option<Session>>;
+    readonly ownerNames: (
+      organizationId: string,
+      memberIds: readonly string[]
+    ) => Effect.Effect<ReadonlyMap<string, string>>;
     readonly placeOf: (
       organizationId: string,
       conversationId: string
@@ -124,7 +137,7 @@ export const ChatTrackingLive = Layer.effect(
         db.select().from(chatTracking).where(eq(chatTracking.runId, runId))
       ).pipe(Effect.withSpan("ChatTracking.byRun"));
 
-    const owned = (organizationId: string, ownerMemberId: string) =>
+    const live = (organizationId: string, scope: SQL) =>
       Effect.promise(() =>
         db
           .select()
@@ -132,12 +145,48 @@ export const ChatTrackingLive = Layer.effect(
           .where(
             and(
               eq(chatTracking.organizationId, organizationId),
-              eq(chatTracking.ownerMemberId, ownerMemberId),
+              scope,
               ne(chatTracking.state, "done")
             )
           )
           .orderBy(chatTracking.openedAt)
-      ).pipe(Effect.withSpan("ChatTracking.owned"));
+      );
+
+    const owned = (organizationId: string, ownerMemberId: string) =>
+      live(organizationId, eq(chatTracking.ownerMemberId, ownerMemberId)).pipe(
+        Effect.withSpan("ChatTracking.owned")
+      );
+
+    const inConversation = (organizationId: string, conversationId: string) =>
+      live(
+        organizationId,
+        eq(chatTracking.conversationId, conversationId)
+      ).pipe(Effect.withSpan("ChatTracking.inConversation"));
+
+    const ownerNames = (
+      organizationId: string,
+      memberIds: readonly string[]
+    ) =>
+      memberIds.length === 0
+        ? Effect.succeed(new Map<string, string>())
+        : Effect.promise(() =>
+            db
+              .select({ memberId: member.id, name: user.name })
+              .from(member)
+              .innerJoin(user, eq(user.id, member.userId))
+              .where(
+                and(
+                  eq(member.organizationId, organizationId),
+                  inArray(member.id, [...memberIds])
+                )
+              )
+          ).pipe(
+            Effect.map(
+              (rows) =>
+                new Map(rows.map(({ memberId, name }) => [memberId, name]))
+            ),
+            Effect.withSpan("ChatTracking.ownerNames")
+          );
 
     const ownerOf = ({ ownerMemberId, organizationId }: TrackingRow) =>
       ownerMemberId === null
@@ -193,7 +242,9 @@ export const ChatTrackingLive = Layer.effect(
       findByRef,
       byRun,
       owned,
+      inConversation,
       ownerOf,
+      ownerNames,
       placeOf,
     });
   })

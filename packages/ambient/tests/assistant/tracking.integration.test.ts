@@ -134,7 +134,9 @@ it.live(TrackingTestLive, 90_000)("Tracking", (it) => {
           owner: owner.memberId,
           working: false,
         });
-        expect(yield* tracking.list(owner)).toEqual([view]);
+        expect(yield* tracking.list(owner, Option.none())).toEqual([
+          { ...view, mine: true, ownerName: "track-claim" },
+        ]);
         expect(reacted).toEqual([]);
         expect(refreshed()).toBe(1);
       })
@@ -177,10 +179,37 @@ it.live(TrackingTestLive, 90_000)("Tracking", (it) => {
         });
 
         expect(view.owner).toBe(owner.memberId);
-        expect(yield* tracking.list(maya)).toEqual([]);
+        expect(yield* tracking.list(maya, Option.none())).toEqual([]);
         expect(
-          (yield* tracking.list(owner)).map(({ owner: by }) => by)
+          (yield* tracking.list(owner, Option.none())).map(
+            ({ owner: by }) => by
+          )
         ).toEqual([owner.memberId]);
+      })
+  );
+
+  it.effect(
+    "a conversation lists every tracked ask to its members, named, and nothing to an outsider",
+    () =>
+      Effect.gen(function* () {
+        const { owner, maya, outsider, message } = yield* team("track-chat");
+        yield* reset;
+        const tracking = yield* Tracking;
+        const conversation = Option.some(message.conversationId);
+
+        yield* tracking.claim(owner, askOf(message), { signal: true });
+        yield* tracking.link(askOf(message), { linearIssueId: "ENG-7" });
+
+        expect(yield* tracking.list(maya, conversation)).toEqual([
+          expect.objectContaining({
+            owner: owner.memberId,
+            ownerName: "track-chat",
+            mine: false,
+            issue: { identifier: "ENG-7" },
+          }),
+        ]);
+        expect(yield* tracking.list(maya, Option.none())).toEqual([]);
+        expect(yield* tracking.list(outsider, conversation)).toEqual([]);
       })
   );
 
@@ -193,7 +222,7 @@ it.live(TrackingTestLive, 90_000)("Tracking", (it) => {
       yield* tracking.claim(owner, askOf(message), { signal: true });
       yield* (yield* TrackingVerbs).release(owner, askOf(message));
 
-      expect(yield* tracking.list(owner)).toEqual([]);
+      expect(yield* tracking.list(owner, Option.none())).toEqual([]);
     })
   );
 

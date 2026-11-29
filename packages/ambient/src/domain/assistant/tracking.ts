@@ -241,6 +241,9 @@ export const viewOf = (row: TrackingRow, working: boolean): TrackingView => {
           },
         }
       : {}),
+    ...(row.linearIssueId === null
+      ? {}
+      : { issue: { identifier: row.linearIssueId } }),
     ...(row.draftId === null
       ? {}
       : {
@@ -251,5 +254,19 @@ export const viewOf = (row: TrackingRow, working: boolean): TrackingView => {
               : { sentAt: DateTime.unsafeFromDate(row.toldAt) }),
           },
         }),
+  };
+};
+
+export const listedView = (
+  view: TrackingView,
+  viewer: { readonly memberId: string },
+  names: ReadonlyMap<string, string>
+): TrackingView => {
+  const ownerName =
+    view.owner === undefined ? undefined : names.get(view.owner);
+  return {
+    ...view,
+    mine: view.owner === viewer.memberId,
+    ...(ownerName === undefined ? {} : { ownerName }),
   };
 };
