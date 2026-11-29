@@ -48,3 +48,17 @@ export type AgentsState = (typeof AGENTS_STATES)[number];
 
 export const AMBIENT_STATES = ["live", "sample", "empty"] as const;
 export type AmbientState = (typeof AMBIENT_STATES)[number];
+
+export const searchStrings = <const Key extends string>(
+  search: Readonly<Partial<Record<Key, unknown>>>,
+  keys: readonly Key[]
+): Partial<Record<Key, string>> => {
+  const strings: Partial<Record<Key, string>> = {};
+  for (const key of keys) {
+    const value = search[key];
+    if (typeof value === "string") {
+      strings[key] = value;
+    }
+  }
+  return strings;
+};
