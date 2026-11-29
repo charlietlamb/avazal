@@ -52,7 +52,7 @@ A0.2, S8 and S9a change sign-in and sign-up for every org, not only `assistant`/
 | Tier | Result |
 |---|---|
 | Unit | `bun run test` 31/31 tasks on b17712c (= brain @ 1614b54), dependency-aware since #758 |
-| Property | — (runs: 100 per PR, 10,000 at break-it) |
+| Property | Break-it at `FC_RUNS=10000` on bdda083: all 6 `*.property.test.ts` files pass (ai 4, ambient 17, mail 2, scheduling 6). `drafts` and `mime` honour `FC_RUNS` only with #799 (BD-018), where they pass 4/4 and 2/2 at 10,000 runs |
 | Integration | b17712c: packages/ambient 26/26, packages/chat 80/80, apps/server 281/281; 0 leaked resources |
 | E2e | E2 subset only (see E2 checkpoints): all pass on bdda083 except `40-slack-agent-runs:210` (BD-017, stale spec). The full suite runs at E3 |
 | Contract | — |
@@ -72,7 +72,7 @@ Implemented —/297 · failing-marked —
 
 ## Defects
 
-Open P0 0 · P1 2 (BD-013, L5 + L0: Slack Approve on a run's ask skips `Asks.decide`. BD-014, L1 + L2: a large Slack list never loads, and lists over 1,000 items are cut) · P2 4 (BD-003, owner. BD-015 and BD-016, coordinator to assign: two mail e2e specs that also fail on `main`. BD-017, L2: `40-slack-agent-runs` expects the pre-#637 "Claude" name) · P3 0 · fixed overnight 9 (BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-011, BD-012; BD-011 is still on `main`, which is left untouched); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
+Open P0 0 · P1 2 (BD-013, L5 + L0: Slack Approve on a run's ask skips `Asks.decide`. BD-014, L1 + L2: a large Slack list never loads, and lists over 1,000 items are cut) · P2 5 (BD-003, owner. BD-015 and BD-016, coordinator to assign: two mail e2e specs that also fail on `main`. BD-017, L2: `40-slack-agent-runs` expects the pre-#637 "Claude" name. BD-018, L7: two property suites ignored `FC_RUNS`, fix in #799) · P3 0 · fixed overnight 9 (BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-011, BD-012; BD-011 is still on `main`, which is left untouched); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
 
 ## Screenshots
 
