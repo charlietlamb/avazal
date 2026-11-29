@@ -134,7 +134,7 @@ const startRun = async (page: Page, ask: Ask) => {
   }
   const key: { id: string } = await (
     await page.request.post("/v1/agents/connections", {
-      data: { key: "fake_e2e_key_1234", shared: false },
+      data: { _tag: "PasteKey", key: "fake_e2e_key_1234", shared: false },
     })
   ).json();
   const run: { id: string } = await (
