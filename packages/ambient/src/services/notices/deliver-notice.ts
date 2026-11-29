@@ -39,7 +39,7 @@ export class NoticeDelivery extends Context.Tag(
   { readonly deliver: (job: DeliverNotice) => Effect.Effect<void> }
 >() {}
 
-const AppOrigin = Config.string("AVAZAL_APP_ORIGIN").pipe(
+export const AppOrigin = Config.string("AVAZAL_APP_ORIGIN").pipe(
   Config.withDefault("https://www.avazal.com")
 );
 

@@ -6,12 +6,12 @@ import {
   type Trigger,
   TriggerDraft,
 } from "@avazal/schema/ambient/triggers/trigger";
-import type { Block, Button } from "@avazal/schema/slack/blocks";
+import type { Button } from "@avazal/schema/slack/blocks";
 import type { BotMessage } from "@avazal/schema/slack/messages";
 import { Schema } from "effect";
 import { callValue } from "./intents";
 import { type RuleNames, type RuleShape, ruleSentence } from "./rule-sentence";
-import { clip, encodedClip, escapedClip, markup, plain } from "./text";
+import { clip, encodedClip, escapedClip, note, plain, section } from "./text";
 
 export interface DescribeLinks {
   readonly web: string;
@@ -28,18 +28,6 @@ const URL_MAX = 3000;
 const NOTES_MAX = 8;
 
 const encodeDraft = Schema.encodeSync(TriggerDraft);
-
-const section = (blockId: string, text: string): Block => ({
-  type: "section",
-  block_id: blockId,
-  text: markup(text, 3000),
-});
-
-const note = (blockId: string, lines: readonly string[]): Block => ({
-  type: "context",
-  block_id: blockId,
-  elements: lines.map((line) => markup(line, 2000)),
-});
 
 const fitting = (value: string) =>
   value.length <= VALUE_MAX ? value : undefined;
@@ -113,15 +101,16 @@ export const renderDescribed = (
           cancelButton,
         ],
       },
-      note("describe-note", [
+      note(
+        "describe-note",
         value === undefined
           ? "Too long to save from Slack · Edit opens it in Triggers to save"
           : "Nothing runs until you save · Edit opens it in Triggers",
         ...described.notes
           .filter((line) => line.trim() !== "")
           .slice(0, NOTES_MAX)
-          .map((line) => escapedClip(line, NOTE_MAX)),
-      ]),
+          .map((line) => escapedClip(line, NOTE_MAX))
+      ),
     ],
   };
 };
@@ -162,11 +151,12 @@ export const renderClarify = (clarify: Clarify, words: string): BotMessage => ({
       block_id: DESCRIBE_BLOCK,
       elements: [...choiceButtons(clarify, words), cancelButton],
     },
-    note("describe-note", [
+    note(
+      "describe-note",
       clarify.choices.length === 0
         ? "Describe it again with more detail · nothing was saved"
-        : "Pick one, or describe it again with more detail · nothing was saved",
-    ]),
+        : "Pick one, or describe it again with more detail · nothing was saved"
+    ),
   ],
 });
 
@@ -190,11 +180,12 @@ export const renderDescribeSaved = (
         },
       ],
     },
-    note("describe-note", [
+    note(
+      "describe-note",
       trigger.enabled
         ? "Saved · it's on"
-        : "Saved · it stays off until you turn it on in Triggers",
-    ]),
+        : "Saved · it stays off until you turn it on in Triggers"
+    ),
   ],
 });
 
@@ -218,9 +209,10 @@ export const renderDescribeRefused = (
         cancelButton,
       ],
     },
-    note("describe-note", [
-      `Not saved · ${escapedClip(refused.reason, NOTE_MAX)}`,
-    ]),
+    note(
+      "describe-note",
+      `Not saved · ${escapedClip(refused.reason, NOTE_MAX)}`
+    ),
   ],
 });
 
@@ -237,7 +229,7 @@ export const renderDescribeLimited = (
     text: line,
     blocks: [
       section("describe", line),
-      note("describe-note", ["Nothing was saved"]),
+      note("describe-note", "Nothing was saved"),
     ],
   };
 };
@@ -248,7 +240,7 @@ export const renderDescribeOff = (workspaceName: string): BotMessage => {
     text: line,
     blocks: [
       section("describe-off", line),
-      note("describe-off-note", ["Nothing was saved"]),
+      note("describe-off-note", "Nothing was saved"),
     ],
   };
 };

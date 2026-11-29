@@ -1,4 +1,6 @@
+import type { MessageRef } from "@avazal/schema/ambient/classification";
 import type { Verdict } from "@avazal/schema/ambient/verdict";
+import type { HomeAsk } from "@avazal/schema/assistant/home-model";
 import type {
   OwedCounts,
   OwedCursor,
@@ -57,6 +59,28 @@ export interface ItemParts {
   readonly title: string;
 }
 
+export const askOf = (
+  ref: MessageRef,
+  detail: OwedDetail,
+  title: string
+): HomeAsk => ({
+  ref,
+  conversationName: title,
+  ...(detail.conversationKind === undefined
+    ? {}
+    : { conversationKind: detail.conversationKind }),
+  ...(detail.permalink === undefined ? {} : { permalink: detail.permalink }),
+  author: {
+    name: detail.author.name,
+    external:
+      detail.author.kind === "external" || detail.author.kind === "guest",
+    ...(detail.author.workspace === undefined
+      ? {}
+      : { workspace: detail.author.workspace }),
+  },
+  preview: detail.preview,
+});
+
 export const owedItem = ({
   claimerName,
   detail,
@@ -67,24 +91,10 @@ export const owedItem = ({
     return null;
   }
   return {
-    ref: candidate.ref,
-    conversationName: title,
-    ...(detail.conversationKind === undefined
-      ? {}
-      : { conversationKind: detail.conversationKind }),
-    ...(detail.permalink === undefined ? {} : { permalink: detail.permalink }),
+    ...askOf(candidate.ref, detail, title),
     ...(candidate.threadRootId === null
       ? {}
       : { threadId: candidate.threadRootId }),
-    author: {
-      name: detail.author.name,
-      external:
-        detail.author.kind === "external" || detail.author.kind === "guest",
-      ...(detail.author.workspace === undefined
-        ? {}
-        : { workspace: detail.author.workspace }),
-    },
-    preview: detail.preview,
     askedAt: DateTime.unsafeFromDate(candidate.askedAt),
     group,
     reason: verdict.owed,
