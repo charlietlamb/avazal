@@ -16,6 +16,7 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 const ALL = ["agent-runs"] as const;
 const RUNS_REFRESH = 15_000;
 const CAPTAINS_FRESH = 30_000;
+const CREDENTIALS_FRESH = 60_000;
 const DEVICES_REFRESH = 30_000;
 
 export const runKeys = {
@@ -38,6 +39,7 @@ export const runsQuery = () =>
     queryKey: runKeys.list(),
     queryFn: ({ signal }) => fetchRuns(signal),
     refetchInterval: RUNS_REFRESH,
+    staleTime: RUNS_REFRESH,
     meta: INLINE_ERRORS,
   });
 
@@ -52,6 +54,7 @@ export const credentialsQuery = () =>
   queryOptions({
     queryKey: runKeys.credentials(),
     queryFn: ({ signal }) => fetchCredentials(signal),
+    staleTime: CREDENTIALS_FRESH,
     meta: INLINE_ERRORS,
   });
 
