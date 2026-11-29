@@ -26,6 +26,7 @@
     "./repositories/accounts/chat-bot-grants": "./src/repositories/accounts/chat-bot-grants.ts",
     "./repositories/accounts/chat-deletion": "./src/repositories/accounts/chat-deletion.ts",
     "./repositories/activity/chat-activity-done": "./src/repositories/activity/chat-activity-done.ts",
+    "./repositories/chat-deliveries": "./src/repositories/chat-deliveries.ts",
     "./repositories/chat-events": "./src/repositories/chat-events.ts",
     "./repositories/tasks/task-rows": "./src/repositories/tasks/task-rows.ts",
     "./repositories/chat-lookups": "./src/repositories/chat-lookups.ts",

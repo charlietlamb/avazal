@@ -20,7 +20,8 @@ export interface FeedFormat<A> {
 
 type FeedItem<A> =
   | { readonly _tag: "Beat" }
-  | { readonly _tag: "Item"; readonly id: string | null; readonly item: A };
+  | { readonly _tag: "Cursor"; readonly id: string }
+  | { readonly _tag: "Item"; readonly item: A };
 
 const SILENCE = Duration.seconds(15);
 const BEAT = { _tag: "Beat" } as const;
@@ -34,13 +35,19 @@ const itemsOf =
   <A>(format: FeedFormat<A>) =>
   (block: string): readonly FeedItem<A>[] => {
     const frame = parseSse(block);
-    if (frame === null || frame.event !== format.event) {
+    if (frame === null) {
       return [BEAT];
     }
-    return Option.match(format.decode(frame.data), {
-      onNone: () => [BEAT],
-      onSome: (item) => [BEAT, { _tag: "Item", id: frame.id, item }],
-    });
+    const decoded =
+      frame.event === format.event ? format.decode(frame.data) : Option.none();
+    return [
+      BEAT,
+      ...(frame.id === null ? [] : [{ _tag: "Cursor", id: frame.id } as const]),
+      ...Option.match(decoded, {
+        onNone: () => [],
+        onSome: (item) => [{ _tag: "Item", item } as const],
+      }),
+    ];
   };
 
 const connection = <A>(
@@ -91,9 +98,7 @@ export const sseFeed = <A>(
         Stream.concat(Stream.fail(new FeedLost({ reason: "closed" }))),
         Stream.retry(RECONNECT),
         Stream.tap((item) =>
-          item._tag === "Item" && item.id !== null
-            ? Ref.set(lastId, item.id)
-            : Effect.void
+          item._tag === "Cursor" ? Ref.set(lastId, item.id) : Effect.void
         ),
         Stream.filterMap((item) =>
           item._tag === "Item" ? Option.some(item.item) : Option.none()

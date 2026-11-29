@@ -12,10 +12,11 @@ import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import type {
   ChatProviderId,
   ChatWorkspaceId,
+  ConversationId,
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { Transient } from "@avazal/schema/providers/errors";
-import { Array as Arr, Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import { ingestPayloads } from "../../repositories/ingest-payload";
 import { ChatJobs } from "../chat-jobs";
 import type { SyncError } from "../connections/provider-access";
@@ -23,7 +24,12 @@ import { MemberResolve } from "../directory/member-resolve";
 import { AppReplies } from "../surfaces/app-replies";
 import { SyncStore, type SyncWorkspace } from "../sync-store";
 import { ingestFollowUps } from "./ingest-follow-ups";
-import { ingestDecoder, ingestReceiver, type Received } from "./ingest-receive";
+import {
+  ingestDecoder,
+  ingestReceiver,
+  type ProcessDelivery,
+  type Received,
+} from "./ingest-receive";
 
 export interface ChatIngestShape {
   readonly fetchReplies: (
@@ -71,7 +77,8 @@ export const ChatIngestLive = Layer.effect(
 
     const announceAppReplies = (
       workspace: SyncWorkspace,
-      changes: readonly ChatChange[]
+      changes: readonly ChatChange[],
+      conversations: ReadonlyMap<string, ConversationId>
     ) =>
       Effect.flatMap(Effect.serviceOption(AppReplies), (replies) =>
         Option.match(replies, {
@@ -85,9 +92,9 @@ export const ChatIngestLive = Layer.effect(
                   change.message.thread !== null
               ),
               (change) =>
-                Effect.flatMap(
-                  store.conversationIdOf(workspace.id, change.conversationId),
-                  Option.match({
+                Option.match(
+                  Option.fromNullable(conversations.get(change.conversationId)),
+                  {
                     onNone: () => Effect.void,
                     onSome: (conversationId) =>
                       seen({
@@ -96,7 +103,7 @@ export const ChatIngestLive = Layer.effect(
                         organizationId: workspace.organizationId,
                         workspaceId: workspace.id,
                       }),
-                  })
+                  }
                 ),
               { discard: true }
             ),
@@ -105,68 +112,77 @@ export const ChatIngestLive = Layer.effect(
 
     const announceArrivals = (
       workspace: SyncWorkspace,
-      changes: readonly ChatChange[]
+      changes: readonly ChatChange[],
+      conversations: ReadonlyMap<string, ConversationId>
     ) =>
       Option.match(arrivals, {
         onNone: () => Effect.void,
-        onSome: ({ arrived }) =>
-          Effect.forEach(
-            changes.filter(
-              (change): change is ChatChangeOf<"MessageUpserted"> =>
-                change._tag === "MessageUpserted" &&
-                change.message.editedAt === null &&
-                change.message.system === null
-            ),
-            (change) =>
-              Effect.map(
-                store.conversationIdOf(workspace.id, change.conversationId),
-                Option.map(
-                  (conversationId): MessageArrival => ({
+        onSome: ({ arrived }) => {
+          const found = changes.flatMap((change): MessageArrival[] => {
+            if (
+              change._tag !== "MessageUpserted" ||
+              change.message.editedAt !== null ||
+              change.message.system !== null
+            ) {
+              return [];
+            }
+            const conversationId = conversations.get(change.conversationId);
+            return conversationId === undefined
+              ? []
+              : [
+                  {
                     conversationId,
                     messageId: change.message.id,
                     organizationId: workspace.organizationId,
-                  })
-                )
-              )
-          ).pipe(
-            Effect.map(Arr.getSomes),
-            Effect.flatMap((found) =>
-              found.length === 0 ? Effect.void : arrived(found)
-            )
-          ),
+                  },
+                ];
+          });
+          return found.length === 0 ? Effect.void : arrived(found);
+        },
       });
 
-    const process = (
-      workspaceId: ChatWorkspaceId,
-      provider: ChatProviderId,
-      payload: string
+    const process: ProcessDelivery = (
+      workspace,
+      provider,
+      payload,
+      deliveryId
     ) =>
       Effect.gen(function* () {
-        const workspace = yield* store.workspace(workspaceId);
-        if (Option.isNone(workspace)) {
-          return;
-        }
         const decoded = yield* decode(provider, {
           headers: {},
           rawBody: payload,
         });
         if (Option.isNone(decoded)) {
-          return;
+          return true;
         }
         const { changes, followUps } = decoded.value;
-        const accounts = yield* store.activeAccounts(workspaceId);
-        yield* fetchUnknown(workspace.value, changes, accounts);
-        yield* chatStore.apply(workspaceId, changes, { live: true });
-        yield* members.afterApply(workspaceId, changes);
-        yield* announceAppReplies(workspace.value, changes);
-        yield* announceArrivals(workspace.value, changes);
+        const accounts = yield* store.activeAccounts(workspace.id);
+        const known = yield* fetchUnknown(workspace, changes, accounts);
+        const applied = yield* chatStore.apply(workspace.id, changes, {
+          accounts,
+          conversations: known,
+          ...(deliveryId === undefined
+            ? {}
+            : { delivery: { provider, deliveryId } }),
+          live: true,
+          organizationId: workspace.organizationId,
+        });
+        if (Option.isNone(applied)) {
+          yield* Effect.logInfo("chat delivery duplicate dropped");
+          return false;
+        }
+        const { conversations } = applied.value;
+        yield* members.afterApply(workspace.id, changes);
+        yield* announceAppReplies(workspace, changes, conversations);
+        yield* announceArrivals(workspace, changes, conversations);
         if (followUps.length > 0) {
           yield* jobs.enqueue({
             _tag: "ChatFollowUps",
-            workspaceId,
+            workspaceId: workspace.id,
             followUps,
           });
         }
+        return true;
       });
 
     const { receive, verify } = yield* ingestReceiver(process);
@@ -197,13 +213,14 @@ export const ChatIngestLive = Layer.effect(
       deliveryId: string,
       sealedPayload: string
     ) =>
-      payloads.open({ workspaceId, deliveryId }, sealedPayload).pipe(
-        Effect.flatMap(
-          Option.match({
-            onNone: () =>
-              Effect.logInfo("chat delivery for a destroyed scope dropped"),
-            onSome: (payload) => process(workspaceId, provider, payload),
-          })
+      Effect.all([
+        store.workspace(workspaceId),
+        payloads.open({ workspaceId, deliveryId }, sealedPayload),
+      ]).pipe(
+        Effect.flatMap(([workspace, payload]) =>
+          Option.isSome(workspace) && Option.isSome(payload)
+            ? Effect.asVoid(process(workspace.value, provider, payload.value))
+            : Effect.logInfo("chat delivery for a destroyed scope dropped")
         ),
         Effect.withSpan("ChatIngest.process"),
         Effect.annotateLogs({ workspaceId, deliveryId })

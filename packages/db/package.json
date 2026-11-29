@@ -10,6 +10,7 @@
     "./config": "./src/config.ts",
     "./listen": "./src/listen.ts",
     "./migrations": "./src/migrations.ts",
+    "./pg-error": "./src/pg-error.ts",
     "./schema": "./src/schema.ts",
     "./schema/crypto/columns": "./src/schema/crypto/columns.ts",
     "./traced-query": "./src/traced-query.ts",

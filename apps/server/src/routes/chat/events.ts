@@ -1,5 +1,11 @@
-import { ChatEvents } from "@avazal/chat/repositories/chat-events";
-import { ChatReads } from "@avazal/chat/repositories/chat-reads";
+import {
+  ChatEvents,
+  type ChatEventsShape,
+} from "@avazal/chat/repositories/chat-events";
+import {
+  ChatReads,
+  type ChatReadsShape,
+} from "@avazal/chat/repositories/chat-reads";
 import {
   type ChatHintSignal,
   ChatHints,
@@ -15,10 +21,13 @@ import {
   ChatPresenceFrame,
   ChatTypingFrame,
 } from "@avazal/schema/chat/live-events";
-import { CurrentMember, type Member } from "@avazal/schema/principal";
+import { CurrentMember, type Session } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import {
+  Cache,
   Chunk,
+  Data,
+  Duration,
   Effect,
   identity,
   Match,
@@ -37,6 +46,8 @@ import {
 
 const LOOKBACK = 100;
 const ARRIVED_LIMIT = 20;
+const SHARED_READS = 64;
+const SHARED_READ_TTL = Duration.seconds(5);
 
 type ChangedSignal = Extract<ChatHintSignal, { _tag: "Changed" }>;
 type LiveSignal = Exclude<ChatHintSignal, ChangedSignal>;
@@ -140,47 +151,88 @@ const arrivedIds = (events: ChatChangedFrame["events"]) => {
   );
 };
 
-const changedFrames = (
-  member: Member,
-  events: typeof ChatEvents.Service,
-  reads: typeof ChatReads.Service
+interface ChangedKey extends Session {
+  readonly after: number;
+  readonly seq: number;
+  readonly workspaceId: ChatWorkspaceId;
+}
+
+interface ChangedRead {
+  readonly frame: Option.Option<ChatChangedFrame>;
+  readonly latest: number;
+}
+
+const readChanged =
+  (events: ChatEventsShape, reads: ChatReadsShape) =>
+  ({ organizationId, userId, workspaceId, after, seq }: ChangedKey) =>
+    Effect.gen(function* () {
+      const session = { organizationId, userId };
+      const listed = yield* events.list(session, workspaceId, after);
+      if (Option.isNone(listed)) {
+        return Option.none<ChangedRead>();
+      }
+      const { events: found, through } = listed.value;
+      const latest = Math.max(seq, through);
+      if (found.length === 0) {
+        return Option.some<ChangedRead>({ frame: Option.none(), latest });
+      }
+      const arrived = yield* Effect.forEach(
+        arrivedIds(found),
+        ({ conversationId, messageIds }) =>
+          reads.arrived(session, conversationId, messageIds),
+        { concurrency: "unbounded" }
+      );
+      return Option.some<ChangedRead>({
+        latest,
+        frame: Option.some({
+          workspaceId,
+          seq: latest,
+          events: found,
+          arrived: arrived.flatMap(Option.toArray),
+        }),
+      });
+    }).pipe(Effect.withSpan("ChatEventsApi.changed"));
+
+export const sharedChangedFrames = (
+  events: ChatEventsShape,
+  reads: ChatReadsShape
 ) =>
   Effect.map(
-    Ref.make(new Map<ChatWorkspaceId, number>()),
-    (cursors): ChangedFrames =>
-      ({ workspaceId, seq }) =>
-        Effect.gen(function* () {
-          const after =
-            (yield* Ref.get(cursors)).get(workspaceId) ??
-            Math.max(0, seq - LOOKBACK);
-          if (seq <= after) {
-            return Option.none();
-          }
-          const listed = yield* events.list(member, workspaceId, after);
-          if (Option.isNone(listed)) {
-            return Option.none();
-          }
-          const { events: found, through } = listed.value;
-          const latest = Math.max(seq, through);
-          yield* Ref.update(cursors, (current) =>
-            new Map(current).set(workspaceId, latest)
-          );
-          if (found.length === 0) {
-            return Option.none();
-          }
-          const arrived = yield* Effect.forEach(
-            arrivedIds(found),
-            ({ conversationId, messageIds }) =>
-              reads.arrived(member, conversationId, messageIds),
-            { concurrency: "unbounded" }
-          );
-          return Option.some({
-            workspaceId,
-            seq: latest,
-            events: found,
-            arrived: arrived.flatMap(Option.toArray),
-          });
-        }).pipe(Effect.withSpan("ChatEventsApi.changed"))
+    Cache.make({
+      capacity: SHARED_READS,
+      timeToLive: SHARED_READ_TTL,
+      lookup: readChanged(events, reads),
+    }),
+    (shared) => (session: Session) =>
+      Effect.map(
+        Ref.make(new Map<ChatWorkspaceId, number>()),
+        (cursors): ChangedFrames =>
+          ({ workspaceId, seq }) =>
+            Effect.gen(function* () {
+              const after =
+                (yield* Ref.get(cursors)).get(workspaceId) ??
+                Math.max(0, seq - LOOKBACK);
+              if (seq <= after) {
+                return Option.none();
+              }
+              const read = yield* shared.get(
+                Data.struct({
+                  organizationId: session.organizationId,
+                  userId: session.userId,
+                  workspaceId,
+                  after,
+                  seq,
+                })
+              );
+              if (Option.isNone(read)) {
+                return Option.none();
+              }
+              yield* Ref.update(cursors, (current) =>
+                new Map(current).set(workspaceId, read.value.latest)
+              );
+              return read.value.frame;
+            })
+      )
   );
 
 export const ChatEventsApiLive = HttpApiBuilder.group(
@@ -191,14 +243,14 @@ export const ChatEventsApiLive = HttpApiBuilder.group(
       const hints = yield* ChatHints;
       const realtime = yield* ChatRealtime;
       const events = yield* ChatEvents;
-      const reads = yield* ChatReads;
+      const changedFor = yield* sharedChangedFrames(events, yield* ChatReads);
 
       return handlers
         .handle("stream", () =>
           Effect.gen(function* () {
             const member = yield* CurrentMember;
             const sessionValid = yield* sessionCheck(member);
-            const changed = yield* changedFrames(member, events, reads);
+            const changed = yield* changedFor(member);
             const body = Stream.unwrapScoped(
               Effect.map(hints.subscribe(member.organizationId), (signals) =>
                 chatEventStream(
