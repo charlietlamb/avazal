@@ -21,7 +21,7 @@ import {
   type TriggerDraft,
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
-import type { SharedState } from "@avazal/schema/chat/chat";
+import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import { ConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
@@ -97,7 +97,8 @@ const seedConversation = (
   owner: Member,
   name: string,
   shared: SharedState,
-  seated = true
+  seated = true,
+  kind: ConversationKind = "channel"
 ) =>
   Effect.flatMap(Database, (db) =>
     Effect.promise(async () => {
@@ -137,7 +138,7 @@ const seedConversation = (
         organizationId,
         workspaceId,
         externalId: `C_${name}`,
-        kind: "channel",
+        kind,
         shared,
         properties: Buffer.from("{}"),
         syncedAt: at,
@@ -382,16 +383,12 @@ it.live(TriggersTestLive)("triggers", (it) => {
         const { admin } = yield* tenancy("trg-schedule");
         const triggers = yield* Triggers;
         const key = yield* connect(admin, true);
+        const reads = yield* Effect.forEach(Arr.range(1, 50), (index) =>
+          seedConversation(admin, `read_${index}`, "none", false)
+        );
         const schedule: TriggerDraft = {
           ...draftFor(key.id, "team"),
-          when: {
-            _tag: "Schedule",
-            days: ["monday"],
-            at: "08:00",
-            reads: Array.from({ length: 50 }, (_, index) =>
-              ConversationId.make(`chcv_read_${index}`)
-            ),
-          },
+          when: { _tag: "Schedule", days: ["monday"], at: "08:00", reads },
           routes: [],
         };
         const saved = yield* triggers.create(admin, schedule);
@@ -520,6 +517,63 @@ it.live(TriggersTestLive)("triggers", (it) => {
         expect(yield* tagOf(triggers.create(admin, routed(post(joined))))).toBe(
           "Forbidden"
         );
+      })
+  );
+
+  it.effect(
+    "BD-060: a schedule reading a private or shared conversation its owner isn't in is Forbidden on create and update",
+    () =>
+      Effect.gen(function* () {
+        const { admin, outsider } = yield* tenancy("trg-bd060");
+        const triggers = yield* Triggers;
+        const key = yield* connect(admin, true);
+        const seated = yield* seedConversation(
+          admin,
+          "tasks",
+          "none",
+          true,
+          "private"
+        );
+        const hidden = yield* seedConversation(
+          admin,
+          "triage",
+          "none",
+          false,
+          "private"
+        );
+        const open = yield* seedConversation(admin, "general", "none", false);
+        const external = yield* seedConversation(
+          admin,
+          "partners",
+          "external",
+          false
+        );
+        const foreign = yield* seedConversation(outsider, "foreign", "none");
+        const reading = (...reads: ConversationId[]): TriggerDraft => ({
+          name: "Morning digest",
+          scope: "team",
+          when: { _tag: "Schedule", days: ["monday"], at: "09:00", reads },
+          agent: { _tag: "Connected", credentialId: key.id, targetId: "demo" },
+          prompt: "Summarise the day.",
+        });
+
+        const saved = yield* triggers.create(admin, reading(seated, open));
+        expect(yield* tagOf(triggers.create(admin, reading(hidden)))).toBe(
+          "Forbidden"
+        );
+        expect(yield* tagOf(triggers.create(admin, reading(foreign)))).toBe(
+          "Forbidden"
+        );
+        expect(yield* tagOf(triggers.create(admin, reading(external)))).toBe(
+          "Forbidden"
+        );
+        expect(
+          yield* tagOf(triggers.update(admin, saved.id, reading(hidden)))
+        ).toBe("Forbidden");
+        expect((yield* triggers.get(admin, saved.id)).when).toMatchObject({
+          reads: [seated, open],
+        });
+        expect(yield* triggers.list(admin)).toHaveLength(1);
       })
   );
 
