@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { createHmac, generateKeyPairSync } from "node:crypto";
+import { Shipments } from "@avazal/ambient/ports/shipments";
 import { Rejected } from "@avazal/chat/domain/errors";
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { Database } from "@avazal/db/client";
@@ -38,6 +39,7 @@ import { workCompletionLease } from "../src/worker/work-completion-lease";
 import { makeWorkCompletionWorker } from "../src/worker/work-completion-worker";
 import { makeWorkMergeObserver } from "../src/worker/work-merge-observer";
 import { apiClient, apiWithoutWorker } from "./api-client";
+import { recordingShipments } from "./recording-shipments";
 import { signUpAsOwner } from "./worker/worker-harness";
 
 const row: Task = {
@@ -325,12 +327,15 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           if (!(link && linked)) {
             return yield* Effect.dieMessage("Missing merge target");
           }
+          const { shipments, recorded } = yield* recordingShipments;
           const publish = yield* makeWorkMergeObserver.pipe(
-            Effect.provideService(ChatSurfaces, fake)
+            Effect.provideService(ChatSurfaces, fake),
+            Effect.provideService(Shipments, shipments)
           );
           const readingSource = yield* Deferred.make<void>();
           const readSource = yield* Deferred.make<void>();
           const publishOpen = yield* makeWorkMergeObserver.pipe(
+            Effect.provideService(Shipments, shipments),
             Effect.provideService(
               ChatSurfaces,
               ChatSurfaces.of({
@@ -380,6 +385,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           expect(yield* publish(openLink, pending, pollStartedAt)).toHaveLength(
             1
           );
+          expect(yield* recorded).toEqual([]);
           expect(
             yield* store.newest(organizationId, workItemId, reopen.version + 1)
           ).toBeUndefined();
@@ -405,6 +411,22 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           expect(yield* publish(pendingLink, absent, refreshedAt)).toHaveLength(
             1
           );
+          expect(yield* recorded).toEqual([
+            {
+              organizationId,
+              shipment: {
+                _tag: "PullMerged",
+                repo: "acme/app",
+                number: 9,
+                url: pull.url,
+                mergedAt,
+              },
+            },
+          ]);
+          expect(yield* publish(pendingLink, absent, refreshedAt)).toHaveLength(
+            0
+          );
+          expect(yield* recorded).toHaveLength(1);
           const completed = yield* store.newest(
             organizationId,
             workItemId,
@@ -946,6 +968,10 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
             modulusLength: 2048,
           });
           const worker = yield* makeGithubReconciliation.pipe(
+            Effect.provideService(
+              Shipments,
+              (yield* recordingShipments).shipments
+            ),
             Effect.withConfigProvider(
               ConfigProvider.fromMap(
                 new Map([

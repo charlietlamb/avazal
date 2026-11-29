@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import {
+  completedIssue,
   isLinearRevocation,
   linearDeliveryFacts,
 } from "../src/routes/webhooks/linear-delivery";
@@ -78,4 +79,43 @@ test("an OAuthApp revoked delivery disconnects the workspace", () => {
   );
   expect(delivery && isLinearRevocation(delivery)).toBe(true);
   expect(isLinearRevocation({ type: "Issue", action: "revoked" })).toBe(false);
+});
+
+test("a completed issue update yields its id and title, nothing else does", () => {
+  const completed = (
+    data: Record<string, unknown>,
+    action = "update",
+    updatedFrom: Record<string, unknown> = { stateId: "state-started" }
+  ) => completedIssue(bodyOf({ type: "Issue", action, data, updatedFrom }));
+  expect(
+    completed({ id: "i1", title: "Fix export", state: { type: "completed" } })
+  ).toEqual({
+    linearOrganizationId: "org-linear",
+    issueId: "i1",
+    title: "Fix export",
+  });
+  expect(completed({ id: "i1", state: { type: "started" } })).toBeNull();
+  expect(completed({ id: "i1" })).toBeNull();
+  expect(
+    completed(
+      { id: "i1", title: "Renamed", state: { type: "completed" } },
+      "update",
+      { title: "Fix export" }
+    )
+  ).toBeNull();
+  expect(
+    completed({ id: "i1", state: { type: "completed" } }, "update", {})
+  ).toBeNull();
+  expect(
+    completed({ id: "i1", state: { type: "completed" } }, "remove")
+  ).toBeNull();
+  expect(
+    completedIssue(
+      bodyOf({
+        type: "Comment",
+        action: "update",
+        data: { id: "c1", state: { type: "completed" } },
+      })
+    )
+  ).toBeNull();
 });

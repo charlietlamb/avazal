@@ -27,6 +27,7 @@ import {
   type SlotAdvance,
   TriggerStore,
 } from "../repositories/trigger-store";
+import { AmbientNotices } from "./notices/notices";
 
 export const CLAIM_CHUNK = 100;
 
@@ -121,6 +122,18 @@ export const TriggerTickerLive = Layer.effect(
     const queue = yield* AmbientQueue;
     const billing = yield* Billing;
     const budget = yield* TriggerTickBudget;
+    const notices = yield* AmbientNotices;
+
+    const resend = notices.resend.pipe(
+      Effect.catchTag("JobQueueError", (error) =>
+        Effect.as(
+          Effect.logWarning("notice resend stopped, sending failed").pipe(
+            Effect.annotateLogs({ reason: error.reason })
+          ),
+          0
+        )
+      )
+    );
 
     const passOver = (slots: readonly Planned[], log: typeof skipped) =>
       Arr.isNonEmptyReadonlyArray(slots)
@@ -154,7 +167,7 @@ export const TriggerTickerLive = Layer.effect(
         Effect.as(fires.length)
       );
 
-    const tick = Effect.gen(function* () {
+    const fireDue = Effect.gen(function* () {
       const deadline =
         (yield* Clock.currentTimeMillis) + Duration.toMillis(budget);
       const claim = Effect.gen(function* () {
@@ -190,10 +203,13 @@ export const TriggerTickerLive = Layer.effect(
         ),
         Stream.runSum
       );
-    }).pipe(
-      Effect.tap((sent) =>
-        Effect.logInfo("trigger tick").pipe(Effect.annotateLogs({ sent }))
+    });
+
+    const tick = Effect.all({ sent: fireDue, resent: resend }).pipe(
+      Effect.tap((counts) =>
+        Effect.logInfo("trigger tick").pipe(Effect.annotateLogs(counts))
       ),
+      Effect.map(({ sent }) => sent),
       Effect.withSpan("TriggerTicker.tick")
     );
 

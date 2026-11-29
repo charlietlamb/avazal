@@ -1367,6 +1367,28 @@ it.live(DispatchTestLive)("trigger run now", (it) => {
       })
   );
 
+  it.effect(
+    "a run now stores an empty routes snapshot, so its settle drafts nothing",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("try-routes");
+        yield* exec((db) =>
+          db
+            .update(trigger)
+            .set({
+              routes: [
+                { _tag: "Channel", conversationId: SUPPORT, mode: "draft" },
+              ],
+            })
+            .where(eq(trigger.id, target.id))
+        );
+        Either.getOrThrow(yield* tryNow(admin, target));
+        expect((yield* runsOf(target)).map(({ routes }) => routes)).toEqual([
+          [],
+        ]);
+      })
+  );
+
   it.effect("AK-08: run now is refused inside a trigger's run", () =>
     Effect.gen(function* () {
       const { admin, trigger: target } = yield* setup("try-inside");

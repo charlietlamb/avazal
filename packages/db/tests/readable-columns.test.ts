@@ -170,6 +170,8 @@ const READABLE: Readonly<Record<string, string>> = {
   "agent_runs.preapproved": "catalog operation names approved up front",
   "agent_runs.places": "conversation and thread ids the run reports to",
   "agent_runs.reads": "conversation ids the run may read",
+  "agent_runs.routes":
+    "route tags, modes and conversation ids the run delivers to",
   "triggers.kind": ENUM,
   "triggers.schedule": "cron fields and time zone, never message text",
   "triggers.agent_kind": ENUM,

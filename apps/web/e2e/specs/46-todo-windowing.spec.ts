@@ -449,3 +449,21 @@ test("message jump from Item details restores its table's deep scroll position",
     .poll(() => returned.evaluate((table) => table.scrollTop))
     .toBe(scrollTop);
 });
+
+test("a new item at the end of a long list scrolls into view and paints at once", async ({
+  page,
+}, info) => {
+  await openList(page);
+  await page.locator('[data-design="todo-new-item"]').click();
+  const dialog = page.getByRole("dialog", { name: "New item" });
+  await dialog
+    .getByRole("textbox", { name: "Item title" })
+    .fill("Window task created last");
+  await dialog.getByRole("button", { name: "Create item" }).click();
+  await expect(
+    tableOf(page).locator(ROW).filter({ hasText: "Window task created last" })
+  ).toBeInViewport({ timeout: 2000 });
+  await expect(dialog).toHaveCount(0);
+  await settle(page);
+  await captureThemes(page, info, "created-row");
+});
