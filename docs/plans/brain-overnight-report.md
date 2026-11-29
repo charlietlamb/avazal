@@ -73,7 +73,7 @@ Implemented —/297 · failing-marked —
 
 ## Defects
 
-Open P0 0 · P1 2 (BD-011, L4: team triggers match DMs; baseline, so it's also on `main`; fix for `brain` pending in #770. BD-013, L5 + L0: Slack Approve on a run's ask skips `Asks.decide`) · P2 1 (BD-003, owner) · P3 0 · fixed overnight 8 (BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-012); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
+Open P0 0 · P1 2 (BD-013, L5 + L0: Slack Approve on a run's ask skips `Asks.decide`. BD-014, L1 + L2: a large Slack list never loads, and lists over 1,000 items are cut) · P2 1 (BD-003, owner) · P3 0 · fixed overnight 9 (BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-011, BD-012; BD-011 is still on `main`, which is left untouched); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
 
 ## Screenshots
 

@@ -22,8 +22,8 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 
 | Id | Case | Sev | Area | Owner | Summary | Test | Found (H) | Fixed in |
 |---|---|---|---|---|---|---|---|---|
-| BD-011 | — (TV schema filter; baseline) | P1 | trigger matching | L4 | A team trigger matches DMs: chat classification asks for candidates without an owner, and `prefilter`/`matchLabel` never check scope against `@dms`. The only guard is `TriggerDraft`'s `where Is @dms`, so a team rule with no `where` (e.g. `type Is bug`) or with `where IsNot #x` fires on the owner's DMs, and the run is listed to every member through `Triggers.runs` | `packages/ambient/tests/redteam/team-trigger-dms.test.ts` (`test.failing` ×4) | H2.3 (L7 red team r1) | |
 | BD-013 | RX-11 (D0 contract) | P1 (double post once S2 wires it as specified) | Slack run-ask DM | L5 (spec, fixture) + L0 (catalog), coordinator to confirm | On the "Agent run needs you" DM, Approve is a person-run `Call` of the ask's stored `messages_send`, so it never goes through `Asks.decide`: no expiry check, no `Answered` event, the run stays `needs_input` and the ask stays `pending`. `AskInput.action` tells the agent to make the call itself once approved, so a later approval on the web sends the same message a second time. `asks_decide` isn't in the catalog | `packages/slack/tests/redteam/run-ask-approve.test.ts` (`test.failing` ×2) | H3.0 (reported by L2, test by L7) | |
+| BD-014 | SP-20 | P1 | Slack list reads | L1 (shared route) + L2 (`packages/slack` reads), coordinator to confirm | A large Slack list (about 500 items or more) never loads for a connected member: "Couldn't load <list> · Slack is busy". `listPages` pages `slackLists.items.list` one page at a time on the shared tier-2 bucket (burst 3, one call per 3 s), so other tier-2 traffic or a 429 penalty pushes a later page past `MAX_BUDGET_WAIT` (10 s) and the whole read fails `RateLimited`. Separately, `ITEM_PAGES = 10` silently cuts every list at 1,000 open items | `packages/slack/tests/redteam/large-list-items.test.ts` (`test.failing` ×1, the 1,000 cap); the rate-limit half reproduces only in L5's `75-shared-list` SP-20 on `brain-l5/s9a-pages` | H3.3 (reported by L5, test by L7) | |
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
 
 ## Closed
@@ -40,6 +40,7 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | BD-009 | — (gate integrity) | P1 | L7 | turbo's `test` task had no upstream dependency, so `bun run test` and every pre-commit hook replayed cached passes for packages whose imported packages had changed | #758 |
 | BD-010 | LK-01 | P0 (leak class; never on `brain`) | L6 | `approvalsFor` always put the source thread in `places`, so whenever any route was an effective post, `messages_send` was pre-approved into the source, including a shared customer thread for a connected agent | #764 (62e263b); LK-01 probe #773 |
 | BD-012 | — (gate spec matrix; baseline) | P1 | L7 | With the Slack fake on, `15-settings-auth:66` and `28-onboarding:51` assumed no Slack gate, and `28-slack-first-onboarding:62` asserted no Gmail fallback on "Connect your Slack", so the §0 "not dark" gate couldn't pass in either Slack mode | #772 |
+| BD-011 | — (TV schema filter; baseline) | P1 | L4 | A team trigger matched DMs: `prefilter` and `matchLabel` never checked scope against private places, so a team rule with no `where`, or with `where IsNot #x`, fired on the owner's DMs. Still on `main`, which is left untouched | #770 (8797591) |
 
 ### BD-001 · baseline · P1 · coordinator
 
@@ -170,7 +171,7 @@ Follow-up: once #764 merges, L7 runs an LK-01 break-it probe against `brain`: a 
 
 Fixed in: #764, merged to `brain` as 62e263b. The source is in `places` only when the Thread route posts. L7's LK-01 probe (#773, `packages/ambient/tests/redteam/lk-01-shared-source.test.ts`) runs A, B and C on 62e263b: 3 pass, and all 3 fail when the pre-fix `places` is restored.
 
-### BD-011 · TV schema filter (baseline) · P1 · L4
+### BD-011 · TV schema filter (baseline) · P1 · L4 · fixed in #770
 
 Found: H2.3 on brain @ 4bb3740 by L7's rolling red team (round 1, against #753's trigger contracts). It's pre-existing: `main` @ 3f72696 has the same `readsPrivatePlace` guard and the same owner-less `labels.candidates` call in `ambient-classifier.ts:135`.
 Repro: `cd packages/ambient && bun test tests/redteam/team-trigger-dms.test.ts` (flip `test.failing` to `test` to see the failures)
@@ -193,6 +194,8 @@ Cause: the guard exists only at save time, and only for `where Is [@dms|@email]`
 Why P1, not P0: only DMs the trigger's owner (an admin) can read fire it, and what other members see is the run view, not the DM text. It's still wrong behaviour on a main flow, and it breaks the guarantee in the trigger's own error message.
 
 Fix (L4): in `prefilter` and `matchLabel` (`packages/ambient/src/domain/triggers/match.ts`), drop a `team` trigger whenever `facts.where` holds a `PRIVATE_PLACES` key. Reuse `PRIVATE_PLACES` rather than adding a second list. Then flip the four `test.failing` to `test`.
+
+Fixed in: #770, merged to `brain` as 8797591. `match.ts` drops a team trigger in any private place through one `isPrivatePlace` predicate shared with the save-time guard, and the four probes in `team-trigger-dms.test.ts` are now plain `test`. `main` still has the defect and is left untouched.
 
 ### BD-012 · gate spec matrix (baseline) · P1 · L7 · fixed in #772
 
@@ -238,6 +241,31 @@ Actual: `docs/design/slack-app-spec.md` ("Agent run needs you" row) and `package
 Why P1, not P0: nothing on `brain` runs the button yet. Once S2 wires the fixture as specified, it becomes a double post (P0).
 
 Fix (proposed by L2; the coordinator is deciding): Approve becomes `asks_decide {askId, decision: "approved"}`, the same operation Deny already uses, and `asks_decide` joins the catalog over `POST /v1/agents/asks/:askId` (the spec's Gaps already lists it for Deny). Then flip the two `test.failing` to `test`.
+
+### BD-014 · SP-20 · P1 · L1 + L2 (coordinator to confirm)
+
+Found: H3.3, reported by L5 from `75-shared-list` SP-20 on `brain-l5/s9a-pages`, which fails every run. That branch isn't pushed and `brain`'s `SharedListsApi.tasks` is still a stub, so L7 checked the list read itself on brain @ 8797591. It blocks SP-20.
+Repro: `cd packages/slack && bun test tests/redteam/large-list-items.test.ts` (flip `test.failing` to `test` to see the failure)
+Test: `packages/slack/tests/redteam/large-list-items.test.ts` › "a list with 1,100 open items returns all 1,100" (`test.failing`)
+
+```
+(fail) red team BD-014: a large Slack list loads every item > a list with 1,100 open items returns all 1,100
+Expected: 1100
+Received: 1000
+ 0 pass
+ 1 fail
+```
+
+Expected: a member who can see a Slack list sees all of its items, on the shared page and wherever `ChatSurfaces.tasks` reads it.
+Actual, two causes in `packages/slack/src/provider/reads/slack-list-reads.ts`:
+- **Rate limit (L5's repro).** `listItems` pages open and archived items through `cursorPages`, one 100-item page per `slackLists.items.list` call, on the tier-2 bucket (`tiers.ts`: burst 3, interval 3 s). Each call reserves the next slot in the workspace's shared `chat_rate_budget` row, and `wire.ts` lets a call wait at most `MAX_BUDGET_WAIT` (10 s). A lone list reading alone waits about 3 s a page and never fails, so the failure needs other tier-2 calls on the same workspace bucket, or a 429 penalty, during the read. With about 500 items there are 6 or more sequential pages, so one late reservation fails the whole read as `RateLimited`, which the web shows as "Slack is busy". L7 couldn't confirm which competing traffic L5's run had.
+- **Silent cap (proven above).** `Stream.take(ITEM_PAGES)` with `ITEM_PAGES = 10` returns the first 1,000 open items and drops the rest, with nothing telling the reader the list is cut.
+
+Why P1: a main flow (SP-20 shared list) fails for any large list, and lists over 1,000 items read short everywhere.
+
+Fix (proposed by L5; owner to decide): for members, serve synced rows first (`objects.syncedTasks`), or catch `RateLimited` in the shared route (`shared.ts` on L5's branch, L1) and fall back to synced rows. Replace the silent 1,000 cap with a read that either finishes or reports it was cut (L2). Then flip the `test.failing` to `test`.
+
+Related note from L5 (not a defect): `TaskTable` skeleton rows carry `data-design="todo-row"` with ids `placeholder-N`, so an e2e that times "first row" with that selector measures skeletons. Use `:not([data-row^="placeholder-"])`.
 
 ## Template
 
