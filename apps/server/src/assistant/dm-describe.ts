@@ -71,7 +71,7 @@ export const DmDescribeLive = Layer.effect(
     const triggers = yield* Triggers;
     const surfaces = yield* SlackSurfaces;
     const features = yield* WorkspaceFeatures;
-    const keys = yield* Connections;
+    const connections = yield* Connections;
     const reads = yield* ChatReads;
     const db = yield* Database;
     const dms = yield* BotDms;
@@ -85,7 +85,7 @@ export const DmDescribeLive = Layer.effect(
       return pick === null
         ? Effect.succeed("Avazal")
         : Effect.map(
-            keys.list(member),
+            connections.list(member),
             (views) =>
               views.find((view) => view.id === pick.connectionId)?.label ??
               "Your agent"
