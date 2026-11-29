@@ -64,6 +64,8 @@ const PRIORITY_OF = {
   incident_held: "attention",
   over_budget: "attention",
   direct_ask: "attention",
+  thread_ask: "attention",
+  customer_ask: "attention",
   owner: "attention",
   customer_bug: "attention",
   automated: "quiet",
@@ -74,6 +76,7 @@ const verdictOf = (label: Classification, reason: VerdictReason): Verdict => ({
   priority: PRIORITY_OF[reason],
   type: label.type,
   reason,
+  owed: null,
 });
 
 export const resolve = (label: Classification, facts: ViewerFacts) =>

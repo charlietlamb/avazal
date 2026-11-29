@@ -313,8 +313,7 @@ export const AmbientEffectsLive = Layer.effect(
           return {
             effect: {
               _tag: "Notify" as const,
-              conversationId: input.conversationId,
-              messageId: input.messageId,
+              subject: target,
               who: input.who,
               template: input.template,
               ...(input.triggerId === undefined

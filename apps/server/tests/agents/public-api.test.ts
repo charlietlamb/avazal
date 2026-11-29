@@ -73,6 +73,7 @@ describe("risk", () => {
       "messages_send",
       "threads_reply",
       "threads_update",
+      "tracking_send",
     ]);
   });
 

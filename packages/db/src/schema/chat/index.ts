@@ -24,5 +24,6 @@ export * from "./sidebar-sections";
 export * from "./task-rows";
 export * from "./task-views";
 export * from "./thread-states";
+export * from "./tracking";
 export * from "./usergroups";
 export * from "./workspaces";

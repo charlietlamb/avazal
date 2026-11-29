@@ -2,7 +2,13 @@ import { HttpApi, OpenApi } from "@effect/platform";
 import { Context, Option } from "effect";
 import type { AgentScope } from "../agents/agent-scopes";
 import { PublicApi } from "./public-api";
-import { Paginated, RequiredRisk, RequiredScope, type Risk } from "./rpc";
+import {
+  AskFirst,
+  Paginated,
+  RequiredRisk,
+  RequiredScope,
+  type Risk,
+} from "./rpc";
 
 export interface ObjectSchema {
   readonly properties?: Readonly<Record<string, unknown>>;
@@ -12,6 +18,7 @@ export interface ObjectSchema {
 }
 
 export interface PublicOperation {
+  readonly askFirst: boolean;
   readonly description: string;
   readonly inputSchema: ObjectSchema;
   readonly name: string;
@@ -37,6 +44,7 @@ interface Operation {
 }
 
 interface Annotations {
+  readonly askFirst: boolean;
   readonly paginated: boolean;
   readonly risk: Risk;
   readonly scope: AgentScope | null;
@@ -55,6 +63,11 @@ const annotationsOf = () => {
           Context.getOption(endpoint.annotations, RequiredScope)
         ),
         risk: Context.unsafeGet(endpoint.annotations, RequiredRisk),
+        askFirst: Context.getOrElse(
+          endpoint.annotations,
+          AskFirst,
+          () => false
+        ),
         paginated: Option.isSome(
           Context.getOption(endpoint.annotations, Paginated)
         ),

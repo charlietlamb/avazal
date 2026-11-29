@@ -2,10 +2,10 @@ import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { UndoToken } from "../agents/runs/events";
 import {
+  AgentNoticeTemplate,
   BudgetExceeded,
   ChatMessageRef,
   EffectRejected,
-  NoticeTemplate,
 } from "../ambient/effects";
 import { LinkKind } from "../ambient/links";
 import { TriggerId } from "../ambient/triggers/trigger-id";
@@ -49,7 +49,7 @@ export type ReminderSetInput = typeof ReminderSetInput.Type;
 export const NoticeSendInput = Schema.Struct({
   ...ChatMessageRef.fields,
   who: MemberId,
-  template: NoticeTemplate,
+  template: AgentNoticeTemplate,
   triggerId: Schema.optional(TriggerId),
 });
 export type NoticeSendInput = typeof NoticeSendInput.Type;

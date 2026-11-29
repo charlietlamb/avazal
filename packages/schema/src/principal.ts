@@ -35,6 +35,7 @@ export type AgentCredential = typeof AgentCredential.Type;
 export const RunPlace = Schema.Struct({
   conversationId: Schema.optional(ConversationId),
   threadId: Schema.optional(Schema.String),
+  threadRootId: Schema.optional(Schema.String),
 });
 export type RunPlace = typeof RunPlace.Type;
 

@@ -50,6 +50,8 @@ export const FeedbackKind = Schema.Literal(
   "undone",
   "unlinked",
   "notified",
-  "not_a_match"
+  "not_a_match",
+  "not_mine",
+  "not_ask"
 );
 export type FeedbackKind = typeof FeedbackKind.Type;
