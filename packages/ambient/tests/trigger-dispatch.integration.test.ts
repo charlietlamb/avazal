@@ -494,7 +494,7 @@ const routed = (slug: string) =>
       support: ConversationId.make(`chcv_${slug}_support`),
       eng: ConversationId.make(`chcv_${slug}_eng`),
     };
-    const team = [{ id: `U${slug}A` }, { id: `U${slug}B` }];
+    const team = [{ id: `U${admin.organizationId}` }, { id: `U${slug}B` }];
     yield* seedPlace(admin, places.support, "channel", "external", [
       ...team,
       { id: `U${slug}G`, guest: true },

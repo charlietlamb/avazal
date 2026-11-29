@@ -578,6 +578,7 @@ Layer: P property, I integration, U unit/table, E web e2e, C contract, R real Sl
 | LR-07 | the row is linked to the source `ChatRef` | link points at the source, not the list's conversation | I | L6 |
 | LR-08 | Undo on the row | row removed in Slack (fake) | I | L6 |
 | LR-09 | a `List` save in a shared conversation | `Forbidden` | I | L4 |
+| LR-10 | a `Channel{post}` or `List` save in a conversation the owner isn't in | `Forbidden` | I | L4 |
 
 ### Schedules, cron, DST, zones, the 9:00 burst, leases (SC)
 | # | Setup | Expected | Layer | Lane |

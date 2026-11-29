@@ -1,6 +1,7 @@
 import type { Place, RosterMember, Rosters } from "@avazal/chat/domain/rosters";
 import { Database } from "@avazal/db/client";
 import {
+  chatAccount,
   chatConversation,
   chatConversationMember,
   chatMember,
@@ -15,6 +16,10 @@ export interface TriggerRostersShape {
     organizationId: string,
     conversationIds: readonly string[]
   ) => Effect.Effect<Rosters>;
+  readonly memberIds: (
+    organizationId: string,
+    userId: string
+  ) => Effect.Effect<readonly string[]>;
 }
 
 export class TriggerRosters extends Context.Tag(
@@ -137,6 +142,22 @@ export const TriggerRostersLive = Layer.effect(
       };
     });
 
-    return TriggerRosters.of({ load });
+    const memberIds = (organizationId: string, userId: string) =>
+      Effect.promise(() =>
+        db
+          .select({ id: chatAccount.memberExternalId })
+          .from(chatAccount)
+          .where(
+            and(
+              eq(chatAccount.organizationId, organizationId),
+              eq(chatAccount.userId, userId)
+            )
+          )
+      ).pipe(
+        Effect.map((rows) => rows.map(({ id }) => id)),
+        Effect.withSpan("TriggerRosters.memberIds")
+      );
+
+    return TriggerRosters.of({ load, memberIds });
   })
 );
