@@ -1,0 +1,306 @@
+import { SlackSurfaces } from "@avazal/chat/ports/slack-surfaces";
+import { SlackActors } from "@avazal/chat/repositories/accounts/slack-actors";
+import type { AskAction } from "@avazal/schema/agents/runs/events";
+import type { MessageRef } from "@avazal/schema/ambient/classification";
+import { AssistantIntent, withAskRef } from "@avazal/schema/assistant/intent";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { Member } from "@avazal/schema/principal";
+import { ModalBlock } from "@avazal/schema/slack/blocks";
+import type {
+  BlockActions,
+  Interaction,
+  InteractionAction,
+  InteractionReply,
+  InteractionView,
+  MessageAction,
+  ViewSubmission,
+} from "@avazal/schema/slack/interactions";
+import type { ModalView } from "@avazal/schema/slack/views";
+import { submissionOf } from "@avazal/slack/mapping/interactions/submissions";
+import {
+  askHeaderBlocks,
+  ShortcutChoice,
+  type ShortcutPicks,
+  shortcutModal,
+} from "@avazal/slack/render/modals";
+import {
+  Array as Arr,
+  Context,
+  Duration,
+  Effect,
+  Either,
+  Layer,
+  Match,
+  Option,
+  Schema,
+} from "effect";
+import { AssistantCallQueue } from "./assistant-call-queue";
+
+export type InteractionResult = Option.Option<InteractionReply>;
+
+export interface IntentContext {
+  readonly member: Member;
+  readonly workspaceId: ChatWorkspaceId;
+}
+
+export class AssistantPicks extends Context.Tag(
+  "@avazal/server/AssistantPicks"
+)<
+  AssistantPicks,
+  {
+    readonly forAsk: (
+      member: Member,
+      ref: MessageRef
+    ) => Effect.Effect<ShortcutPicks>;
+  }
+>() {}
+
+export const AssistantPicksNone = Layer.succeed(AssistantPicks, {
+  forAsk: () => Effect.succeed({ agents: [], issues: [], ships: [] }),
+});
+
+export class AssistantIntents extends Context.Tag(
+  "@avazal/server/AssistantIntents"
+)<
+  AssistantIntents,
+  {
+    readonly handle: (
+      interaction: Interaction,
+      context: IntentContext
+    ) => Effect.Effect<InteractionResult>;
+  }
+>() {}
+
+const INLINE_BUDGET = Duration.seconds(2);
+const SHORTCUT_CALLBACK = "avazal_actions";
+const HEADER_BLOCKS = ["ask-meta", "ask-quote"];
+const ASK_BLOCK_PREFIX = "ask:";
+
+const withBlockRef = (action: AskAction, blockId: string) =>
+  blockId.startsWith(ASK_BLOCK_PREFIX)
+    ? withAskRef(action, blockId)
+    : Either.right(action);
+
+const decodeIntent = Schema.decodeUnknownOption(
+  Schema.parseJson(AssistantIntent)
+);
+const decodeChoice = Schema.decodeUnknownOption(ShortcutChoice);
+const decodeBlock = Schema.decodeUnknownOption(ModalBlock);
+
+const none = Option.none<InteractionReply>();
+
+const skipped = (reason: string) =>
+  Effect.as(
+    Effect.logInfo("slack interaction skipped").pipe(
+      Effect.annotateLogs({ reason })
+    ),
+    none
+  );
+
+const rawValue = (action: InteractionAction) =>
+  action.value ?? action.selected_option?.value;
+
+const headerOf = (view: InteractionView) =>
+  Arr.filterMap(view.blocks ?? [], (raw) =>
+    Option.filter(decodeBlock(raw), (block) =>
+      HEADER_BLOCKS.includes(block.block_id ?? "")
+    )
+  );
+
+export const AssistantIntentsLive = Layer.effect(
+  AssistantIntents,
+  Effect.gen(function* () {
+    const calls = yield* AssistantCallQueue;
+    const surfaces = yield* SlackSurfaces;
+    const actors = yield* SlackActors;
+    const picks = yield* AssistantPicks;
+
+    const inline = <A>(name: string, effect: Effect.Effect<A, unknown>) =>
+      effect.pipe(
+        Effect.timeoutTo({
+          duration: INLINE_BUDGET,
+          onTimeout: () => Effect.logWarning(`${name} ran past Slack's window`),
+          onSuccess: () => Effect.void,
+        }),
+        Effect.flatten,
+        Effect.catchAll((error) =>
+          Effect.logWarning(`${name} failed`).pipe(
+            Effect.annotateLogs({ error: String(error) })
+          )
+        ),
+        Effect.as(none)
+      );
+
+    const enqueue = (member: Member, action: AskAction) =>
+      calls.enqueue({ _tag: "RunAssistantCall", actor: member, action }).pipe(
+        Effect.catchTag("JobQueueError", (error) =>
+          Effect.logError("assistant call not queued").pipe(
+            Effect.annotateLogs({ tool: action.tool, reason: error.reason })
+          )
+        ),
+        Effect.as(none)
+      );
+
+    const shortcutView = (
+      member: Member,
+      ref: MessageRef,
+      header: readonly ModalBlock[],
+      choice: ShortcutChoice
+    ): Effect.Effect<ModalView> =>
+      Effect.map(picks.forAsk(member, ref), (found) =>
+        shortcutModal({ choice, header, picks: found, ref })
+      );
+
+    const openFor = (
+      triggerId: BlockActions["trigger_id"],
+      { workspaceId }: IntentContext,
+      view: Effect.Effect<ModalView>
+    ) =>
+      inline(
+        "views.open",
+        Effect.flatMap(view, (modal) =>
+          surfaces.openModal(workspaceId, triggerId, modal)
+        )
+      );
+
+    const fromAction = (
+      payload: BlockActions,
+      action: InteractionAction,
+      context: IntentContext
+    ) =>
+      Option.match(decodeIntent(rawValue(action)), {
+        onNone: () => skipped("unknown action"),
+        onSome: Match.valueTags({
+          Call: ({ action: call }) =>
+            Either.match(withBlockRef(call, action.block_id), {
+              onLeft: ({ reason }) => skipped(reason),
+              onRight: (merged) => enqueue(context.member, merged),
+            }),
+          OpenModal: (intent) =>
+            intent.kind === "shortcut" && intent.ref !== undefined
+              ? openFor(
+                  payload.trigger_id,
+                  context,
+                  shortcutView(context.member, intent.ref, [], "claim")
+                )
+              : skipped(`${intent.kind} modal isn't built yet`),
+        }),
+      });
+
+    const switchShortcut = (
+      view: InteractionView,
+      action: InteractionAction,
+      context: IntentContext
+    ) => {
+      const intent = decodeIntent(view.private_metadata);
+      const choice = decodeChoice(rawValue(action));
+      if (
+        Option.isNone(intent) ||
+        intent.value._tag !== "OpenModal" ||
+        intent.value.ref === undefined ||
+        Option.isNone(choice)
+      ) {
+        return skipped("unknown shortcut choice");
+      }
+      return inline(
+        "views.update",
+        Effect.flatMap(
+          shortcutView(
+            context.member,
+            intent.value.ref,
+            headerOf(view),
+            choice.value
+          ),
+          (modal) => surfaces.updateModal(context.workspaceId, view.id, modal)
+        )
+      );
+    };
+
+    const blockActions = (payload: BlockActions, context: IntentContext) =>
+      Option.match(Arr.head(payload.actions), {
+        onNone: () => skipped("no action"),
+        onSome: (action) =>
+          payload.view?.callback_id === "shortcut" &&
+          action.block_id === "action"
+            ? switchShortcut(payload.view, action, context)
+            : fromAction(payload, action, context),
+      });
+
+    const submission = (payload: ViewSubmission, context: IntentContext) =>
+      Option.match(decodeIntent(payload.view.private_metadata), {
+        onNone: () => skipped("undecodable modal"),
+        onSome: Match.valueTags({
+          Call: () => skipped("modal carries a call"),
+          OpenModal: (intent) => {
+            const submitted = submissionOf(intent, payload.view.state);
+            switch (submitted._tag) {
+              case "Call":
+                return enqueue(context.member, submitted.action);
+              case "Invalid":
+                return Effect.succeed(
+                  Option.some<InteractionReply>({
+                    response_action: "errors",
+                    errors: submitted.errors,
+                  })
+                );
+              case "Skip":
+                return skipped(submitted.reason);
+              default:
+                return submitted satisfies never;
+            }
+          },
+        }),
+      });
+
+    const shortcut = (payload: MessageAction, context: IntentContext) =>
+      payload.callback_id === SHORTCUT_CALLBACK
+        ? Effect.flatMap(
+            actors.conversation(context.workspaceId, payload.channel.id),
+            Option.match({
+              onNone: () => skipped("conversation not synced"),
+              onSome: (conversationId) => {
+                const ref: MessageRef = {
+                  source: "chat",
+                  conversationId,
+                  id: payload.message.ts,
+                };
+                const header = askHeaderBlocks({
+                  author: payload.message.user,
+                  channel: payload.channel.id,
+                  text: payload.message.text ?? "",
+                  ts: payload.message.ts,
+                });
+                return openFor(
+                  payload.trigger_id,
+                  context,
+                  shortcutView(context.member, ref, header, "claim")
+                );
+              },
+            })
+          )
+        : skipped("unknown shortcut");
+
+    const handle = (interaction: Interaction, context: IntentContext) => {
+      switch (interaction.type) {
+        case "block_actions":
+          return blockActions(interaction, context);
+        case "view_submission":
+          return submission(interaction, context);
+        case "view_closed":
+          return Effect.succeed(none);
+        case "message_action":
+          return shortcut(interaction, context);
+        default:
+          return interaction satisfies never;
+      }
+    };
+
+    return AssistantIntents.of({
+      handle: (interaction, context) =>
+        handle(interaction, context).pipe(
+          Effect.withSpan("AssistantIntents.handle"),
+          Effect.annotateLogs({ interaction: interaction.type })
+        ),
+    });
+  })
+);

@@ -55,9 +55,14 @@ const replyTo = (
   interactive(payload).pipe(
     Effect.timeoutTo({
       duration: INTERACTIVE_REPLY_BUDGET,
-      onSuccess: (reply) => reply,
-      onTimeout: () => undefined,
+      onSuccess: Effect.succeed,
+      onTimeout: () =>
+        Effect.as(
+          Effect.logWarning("socket interaction acked empty after 2.5s"),
+          undefined
+        ),
     }),
+    Effect.flatten,
     Effect.catchAllCause((cause) =>
       Effect.as(Effect.logError("socket interaction failed", cause), undefined)
     )
