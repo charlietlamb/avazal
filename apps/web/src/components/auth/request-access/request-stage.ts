@@ -28,18 +28,13 @@ export const requestStage = (
 
 type Referral = Pick<AccessRequestInput, "referrerUserId" | "sourceObjectId">;
 
-const ReferralSearch = Schema.Struct({
-  via: Schema.optional(UserId),
-  from: Schema.optional(Schema.NonEmptyTrimmedString),
-});
+const decodeVia = Schema.decodeUnknownOption(UserId);
+const decodeFrom = Schema.decodeUnknownOption(Schema.NonEmptyTrimmedString);
 
-const decodeReferral = Schema.decodeUnknownOption(ReferralSearch);
-
-export const referralOf = (search: string): Referral =>
-  decodeReferral(Object.fromEntries(new URLSearchParams(search))).pipe(
-    Option.map(({ via, from }) => ({
-      referrerUserId: via,
-      sourceObjectId: from,
-    })),
-    Option.getOrElse(() => ({}))
-  );
+export const referralOf = (search: string): Referral => {
+  const params = new URLSearchParams(search);
+  return {
+    referrerUserId: Option.getOrUndefined(decodeVia(params.get("via"))),
+    sourceObjectId: Option.getOrUndefined(decodeFrom(params.get("from"))),
+  };
+};
