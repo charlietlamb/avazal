@@ -19,7 +19,8 @@ import { AmbientEffectsLive } from "../../src/services/ambient-effects";
 import { AmbientStateLive } from "../../src/services/ambient-state";
 import { OwedLive } from "../../src/services/assistant/owed";
 import { BrainLinksLive } from "../../src/services/brain-links";
-import { StoredNoticesLive } from "../support/stored-notices";
+import { AmbientNoticesLive } from "../../src/services/notices/notices";
+import { recordedQueue } from "../support/effects-harness";
 
 const objectRefs = Layer.mock(ObjectRefs, {
   summaries: (_viewer, refs) =>
@@ -42,9 +43,17 @@ const objectRefs = Layer.mock(ObjectRefs, {
     ),
 });
 
-export const owedTestLayer = (pageSize: number) =>
+export const owedTestLayer = (
+  pageSize: number,
+  config: ReadonlyArray<readonly [string, string]> = []
+) =>
   OwedLive.pipe(
-    Layer.provideMerge(Layer.mergeAll(AmbientStateLive, AmbientEffectsLive)),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        AmbientStateLive,
+        AmbientEffectsLive.pipe(Layer.provideMerge(AmbientNoticesLive))
+      )
+    ),
     Layer.provideMerge(BrainLinksLive),
     Layer.provideMerge(
       Layer.mergeAll(
@@ -57,7 +66,7 @@ export const owedTestLayer = (pageSize: number) =>
         ChatAccountsLive,
         ChatActivityDoneLive,
         Layer.mock(ChatSurfaces, {}),
-        StoredNoticesLive,
+        recordedQueue,
         objectRefs
       )
     ),
@@ -68,7 +77,7 @@ export const owedTestLayer = (pageSize: number) =>
     Layer.provide(
       Layer.setConfigProvider(
         ConfigProvider.fromMap(
-          new Map([["OWED_PAGE_SIZE", String(pageSize)]])
+          new Map([["OWED_PAGE_SIZE", String(pageSize)], ...config])
         ).pipe(ConfigProvider.orElse(ConfigProvider.fromEnv))
       )
     )
