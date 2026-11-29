@@ -25,7 +25,15 @@ import {
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { it } from "@avazal/testing/effect-test";
 import { and, asc, eq, isNotNull, ne } from "drizzle-orm";
-import { Clock, Duration, Effect, Exit, Option } from "effect";
+import {
+  Clock,
+  Duration,
+  Effect,
+  Exit,
+  Option,
+  TestClock,
+  TestContext,
+} from "effect";
 import {
   ingestPayloads,
   MAX_SEALED_PAYLOAD_BYTES,
@@ -35,7 +43,6 @@ import { MemberResolve } from "../../src/services/directory/member-resolve";
 import { ChatIngest } from "../../src/services/ingest/ingest";
 import { Reconcile } from "../../src/services/reconcile/reconcile";
 import { Sweep } from "../../src/services/reconcile/sweep";
-import { SweepStore } from "../../src/services/reconcile/sweep-store";
 import {
   connect,
   drainJobs,
@@ -524,9 +531,18 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
             },
           ])
         );
-        const sweptFor = (id: string) =>
+        const nextHour =
+          now -
+          (now % Duration.toMillis("1 hour")) +
+          Duration.toMillis("1 hour");
+        const sweptFor = (id: string, minute = 30) =>
           Effect.gen(function* () {
-            yield* sweep.sweep();
+            yield* TestClock.setTime(
+              nextHour + Duration.toMillis(Duration.minutes(minute))
+            ).pipe(
+              Effect.zipRight(sweep.sweep()),
+              Effect.provide(TestContext.TestContext)
+            );
             return (yield* takeJobs)
               .filter((job) => "workspaceId" in job && job.workspaceId === id)
               .map((job) => job._tag);
@@ -552,12 +568,14 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
           });
         const idleSince = new Date(now - Duration.toMillis("10 minutes"));
 
-        expect(yield* sweptFor(stuckId)).toEqual(["ChatWorkspaceSync"]);
-        expect((yield* (yield* SweepStore).prune(now)).operations).toBe(1);
-        const receipts = yield* Effect.promise(() =>
+        const receipts = Effect.promise(() =>
           db.select({ id: chatOperation.operationId }).from(chatOperation)
-        );
-        expect(receipts.map((row) => row.id)).toEqual(["current-receipt"]);
+        ).pipe(Effect.map((rows) => rows.map((row) => row.id).toSorted()));
+
+        expect(yield* sweptFor(stuckId)).toEqual(["ChatWorkspaceSync"]);
+        expect(yield* receipts).toEqual(["current-receipt", "expired-receipt"]);
+        expect(yield* sweptFor(stuckId, 0)).toEqual(["ChatWorkspaceSync"]);
+        expect(yield* receipts).toEqual(["current-receipt"]);
         expect(yield* sweptFor(workspaceId)).toEqual(reconciles);
         yield* reopened({
           backfillProgressAt: idleSince,
