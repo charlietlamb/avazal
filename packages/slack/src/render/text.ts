@@ -30,6 +30,17 @@ export const clip = (value: string, max: number) =>
 export const escapedClip = (value: string, max: number) =>
   clipPieces(segmentsOf(value).map(escapeGrapheme), max);
 
+export const encodedClip = (value: string, max: number) => {
+  const pieces = segmentsOf(value).map(encodeURIComponent);
+  const totals = Arr.scan(pieces, 0, (total, piece) => total + piece.length);
+  return pieces
+    .slice(
+      0,
+      totals.findLastIndex((total) => total <= max)
+    )
+    .join("");
+};
+
 export const escaped = (value: string) =>
   segmentsOf(value).map(escapeGrapheme).join("");
 

@@ -5,12 +5,13 @@ import { SlackActorsLive } from "@avazal/chat/repositories/accounts/slack-actors
 import { makeWorkspaceBotCredentials } from "@avazal/chat-sync/services/connections/bot-token";
 import { makeSlackSurfaces } from "@avazal/slack/provider/writes/slack-surfaces";
 import { Effect, Layer } from "effect";
-
+import { AppEventsGateLive } from "../assistant/app-events";
 import {
   AssistantIntentsLive,
   AssistantPicksNone,
 } from "../assistant/assistant-intents";
-
+import { BotDmsLive } from "../assistant/bot-dms";
+import { DmDescribeLive } from "../assistant/dm-describe";
 import { SlackInteractionsLive } from "../assistant/slack-interactions";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 
@@ -19,12 +20,28 @@ const SlackSurfacesLive = Layer.effect(
   Effect.flatMap(makeWorkspaceBotCredentials, makeSlackSurfaces)
 );
 
+const SlackMembersLive = Layer.mergeAll(
+  SlackActorsLive,
+  WorkspaceFeaturesLive,
+  MembershipLive
+);
+
 export const SlackInteractionsRouteLive = SlackInteractionsLive.pipe(
   Layer.provide(AssistantIntentsLive.pipe(Layer.provide(AssistantPicksNone))),
-  Layer.provide(
-    Layer.mergeAll(SlackActorsLive, WorkspaceFeaturesLive, MembershipLive)
-  ),
+  Layer.provide(SlackMembersLive),
   Layer.provideMerge(SlackSurfacesLive)
 );
 
-export const BrainL2Live = Layer.mergeAll(SlackSurfacesLive, AssistantHomeNoop);
+export const AppEventsRouteLive = AppEventsGateLive.pipe(
+  Layer.provide(SlackMembersLive)
+);
+
+export const BrainL2Live = Layer.mergeAll(
+  SlackSurfacesLive,
+  AssistantHomeNoop,
+  DmDescribeLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(SlackSurfacesLive, WorkspaceFeaturesLive, BotDmsLive)
+    )
+  )
+);

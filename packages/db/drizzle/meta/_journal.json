@@ -834,6 +834,13 @@
       "when": 1795983082664,
       "tag": "0118_link_chat_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1795987987335,
+      "tag": "0119_chat_file_canvas",
+      "breakpoints": true
     }
   ]
 }

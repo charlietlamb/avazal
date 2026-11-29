@@ -3,7 +3,6 @@ import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces"
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { ChatRejected } from "@avazal/schema/chat/api/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import type { Session } from "@avazal/schema/principal";
 import {
   CurrentVisitor,
   PrincipalAuthentication,
@@ -28,9 +27,12 @@ import {
 import { sseResponse } from "../../http/hint-stream";
 import { makeMemberOf, makeSignedIn } from "../authentication";
 import { answered } from "../chat/chat-errors";
-import type { SharedReach } from "./shared-access";
 import { sharedEventStream } from "./shared-events";
-import { SharedObjects, SharedObjectsLive } from "./shared-objects";
+import {
+  SharedObjects,
+  SharedObjectsLive,
+  type SharedWriter,
+} from "./shared-objects";
 import { isSyncedField, SAME_FIELDS, syncedFieldMap } from "./synced-list";
 
 const SIGNED_OUT: SharedVisitor = { _tag: "SignedOut" };
@@ -131,21 +133,20 @@ export const SharedListsApiLive = HttpApiBuilder.group(
           objects.visit(visitor, fileId)
         );
       const writing = (fileId: ExternalId) =>
-        Effect.flatMap(reached(fileId), ({ reach, writer }) =>
+        Effect.flatMap(reached(fileId), ({ writer }) =>
           Option.match(writer, {
             onNone: () => Effect.fail(LISTS_CONSENT),
-            onSome: (member) => Effect.succeed({ member, reach }),
+            onSome: Effect.succeed,
           })
         );
       const fieldMap = (
-        member: Session,
-        reach: SharedReach,
+        { session, conversationId }: SharedWriter,
         fileId: ExternalId,
         fieldIds: readonly string[]
       ) =>
         fieldIds.some(isSyncedField)
           ? Effect.map(
-              surfaces.taskFields(member, reach.host.id, fileId),
+              surfaces.taskFields(session, conversationId, fileId),
               syncedFieldMap
             )
           : Effect.succeed(SAME_FIELDS);
@@ -170,7 +171,11 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             }
             const live = Fiber.join(
               yield* Effect.forkDaemon(
-                surfaces.tasks(writer.value, reach.host.id, path.fileId)
+                surfaces.tasks(
+                  writer.value.session,
+                  writer.value.conversationId,
+                  path.fileId
+                )
               )
             );
             return yield* live.pipe(
@@ -195,18 +200,22 @@ export const SharedListsApiLive = HttpApiBuilder.group(
         )
         .handle("createTask", ({ path, payload }) =>
           Effect.gen(function* () {
-            const { member, reach } = yield* writing(path.fileId);
+            const writer = yield* writing(path.fileId);
             return yield* fieldMap(
-              member,
-              reach,
+              writer,
               path.fileId,
               Record.keys(payload.values)
             ).pipe(
               Effect.flatMap((fields) =>
                 surfaces
-                  .createTask(member, reach.host.id, path.fileId, {
-                    values: Record.mapKeys(payload.values, fields.toLive),
-                  })
+                  .createTask(
+                    writer.session,
+                    writer.conversationId,
+                    path.fileId,
+                    {
+                      values: Record.mapKeys(payload.values, fields.toLive),
+                    }
+                  )
                   .pipe(Effect.map(fields.toSynced))
               ),
               answered("SharedListsApi.slackCreateTask")
@@ -218,16 +227,17 @@ export const SharedListsApiLive = HttpApiBuilder.group(
         )
         .handle("updateTask", ({ path, payload }) =>
           Effect.gen(function* () {
-            const { member, reach } = yield* writing(path.fileId);
-            return yield* fieldMap(member, reach, path.fileId, [
-              payload.fieldId,
-            ]).pipe(
+            const writer = yield* writing(path.fileId);
+            return yield* fieldMap(writer, path.fileId, [payload.fieldId]).pipe(
               Effect.flatMap((fields) =>
                 surfaces
-                  .updateTask(member, reach.host.id, path.fileId, path.itemId, {
-                    ...payload,
-                    fieldId: fields.toLive(payload.fieldId),
-                  })
+                  .updateTask(
+                    writer.session,
+                    writer.conversationId,
+                    path.fileId,
+                    path.itemId,
+                    { ...payload, fieldId: fields.toLive(payload.fieldId) }
+                  )
                   .pipe(Effect.map(fields.toSynced))
               ),
               answered("SharedListsApi.slackUpdateTask")

@@ -1,4 +1,6 @@
 import { expect } from "bun:test";
+import type { MailHintSignal } from "@avazal/mail/services/threads/mail-hints";
+import { ContactId } from "@avazal/schema/contacts/contacts";
 import { it } from "@avazal/testing/effect-test";
 import { Chunk, Effect, Fiber, Ref, Stream, TestClock } from "effect";
 import { eventStream } from "../../src/routes/mail/events";
@@ -126,4 +128,37 @@ it.effect("a contacts change is a named event with no payload", () =>
       "event: contacts.changed\ndata: {}\n\n",
     ]);
   })
+);
+
+it.effect(
+  "a sharing change is a named event per object carrying only its kind and id",
+  () =>
+    Effect.gen(function* () {
+      const output = yield* Effect.fork(
+        Stream.runCollect(
+          eventStream(
+            Stream.make<MailHintSignal[]>(
+              {
+                _tag: "SharedChanged",
+                ref: { _tag: "Contact", id: ContactId.make("cnt_1") },
+              },
+              {
+                _tag: "SharedChanged",
+                ref: { _tag: "MailThread", id: "mthr_1" },
+              }
+            ).pipe(Stream.concat(Stream.never)),
+            Effect.succeed(true)
+          ).pipe(Stream.take(4))
+        )
+      );
+
+      yield* TestClock.adjust("1 second");
+
+      expect(Chunk.toReadonlyArray(yield* Fiber.join(output))).toEqual([
+        ": connected\nretry: 3000\n\n",
+        ": ping\n\n",
+        'event: shared.changed\ndata: {"kind":"Contact","id":"cnt_1"}\n\n',
+        'event: shared.changed\ndata: {"kind":"MailThread","id":"mthr_1"}\n\n',
+      ]);
+    })
 );
