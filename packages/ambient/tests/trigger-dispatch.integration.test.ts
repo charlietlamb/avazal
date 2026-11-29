@@ -7,6 +7,7 @@ import {
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunControlLive } from "@avazal/agents/services/run-control";
+import { scheduleRunId } from "@avazal/agents/services/run-ids";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
@@ -41,7 +42,14 @@ import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { and, asc, eq, sql } from "drizzle-orm";
-import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
+import {
+  ConfigProvider,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Schema,
+} from "effect";
 import {
   matchTrigger,
   type TriggerFacts,
@@ -54,7 +62,10 @@ import {
   TriggerStore,
   TriggerStoreLive,
 } from "../src/repositories/trigger-store";
-import { TriggerMatchesDispatch } from "../src/services/dispatch/trigger-dispatch";
+import {
+  TriggerDispatch,
+  TriggerMatchesDispatch,
+} from "../src/services/dispatch/trigger-dispatch";
 import { PauseNoticesLive } from "../src/services/dispatch/trigger-pauses";
 import { AmbientLabels, AmbientLabelsLive } from "../src/services/labels";
 import { AmbientNoticesLive } from "../src/services/notices/notices";
@@ -317,6 +328,46 @@ const breakKey = (id: AgentCredentialId) =>
 
 const exec = (run: (db: typeof Database.Service) => Promise<unknown>) =>
   Effect.flatMap(Database, (db) => Effect.promise(() => run(db)));
+
+const SLOT = new Date("2026-11-30T09:00:00Z");
+
+const nextDay = (slot: Date) =>
+  new Date(slot.getTime() + Duration.toMillis(Duration.days(1)));
+
+const scheduled = (slug: string) =>
+  Effect.gen(function* () {
+    const admin = yield* seedOrganization(slug);
+    yield* seedChatAccount(admin);
+    const key = yield* Effect.flatMap(HarnessKeys, (keys) =>
+      keys.connect(admin, { key: "fake_secret_value_123", shared: true })
+    );
+    const created = yield* Effect.flatMap(Triggers, (triggers) =>
+      triggers.create(admin, {
+        name: "Morning digest",
+        scope: "team",
+        when: {
+          _tag: "Schedule",
+          days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
+          at: "09:00",
+          reads: [],
+        },
+        agent: { _tag: "Connected", credentialId: key.id, targetId: "demo" },
+        prompt: "Summarise what I missed.",
+        routes: [],
+      })
+    );
+    return { admin, trigger: created };
+  });
+
+const due = (target: Trigger, slot: Date) =>
+  Effect.flatMap(TriggerDispatch, (dispatch) =>
+    dispatch.fire(target.id, { _tag: "Due", slot })
+  );
+
+const setRuns = (target: Trigger, set: Partial<typeof agentRun.$inferInsert>) =>
+  exec((db) =>
+    db.update(agentRun).set(set).where(eq(agentRun.triggerId, target.id))
+  );
 
 it.live(DispatchTestLive)("trigger dispatch", (it) => {
   it.effect(
@@ -734,5 +785,94 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
       ).pipe(Effect.map((rows) => rows as (typeof trigger.$inferSelect)[]));
       expect(row?.pausedReason).toBeNull();
     })
+  );
+
+  it.effect("SC-20: two matches on different threads both start", () =>
+    Effect.gen(function* () {
+      const { trigger: target } = yield* setup("dsp-two-threads");
+      yield* match(target, post("dsp-two-threads-a"));
+      yield* match(target, post("dsp-two-threads-b"));
+      expect(yield* runsOf(target)).toHaveLength(2);
+    })
+  );
+
+  it.effect("CC-09: two matches in one thread at once start one run", () =>
+    Effect.gen(function* () {
+      const { trigger: target } = yield* setup("dsp-same-thread");
+      const root = post("dsp-same-thread-root");
+      const reply = post("dsp-same-thread-reply", "dsp-same-thread-root");
+      yield* Effect.all([match(target, root), match(target, reply)], {
+        concurrency: 2,
+      });
+      expect(yield* runsOf(target)).toHaveLength(1);
+    })
+  );
+
+  it.effect("TP-06: a failed run doesn't pause the trigger", () =>
+    Effect.gen(function* () {
+      const { trigger: target } = yield* setup("dsp-failed");
+      yield* match(target, post("dsp-failed-a"));
+      yield* setRuns(target, { state: "failed" });
+      yield* match(target, post("dsp-failed-b"));
+      expect(yield* runsOf(target)).toHaveLength(2);
+      expect(yield* pauseOf(target)).toBeNull();
+      expect(yield* noticesOf(target)).toEqual([]);
+    })
+  );
+
+  it.effect("a due slot starts one run whose id is the slot", () =>
+    Effect.gen(function* () {
+      const { admin, trigger: target } = yield* scheduled("dsp-due");
+      yield* due(target, SLOT);
+      yield* due(target, SLOT);
+      const runs = yield* runsOf(target);
+      expect(runs.map(({ id }) => id)).toEqual([
+        scheduleRunId(admin.organizationId, target.id, SLOT),
+      ]);
+    })
+  );
+
+  it.effect(
+    "SC-19: a due slot is refused while a run younger than 6 hours is open",
+    () =>
+      Effect.gen(function* () {
+        const { trigger: target } = yield* scheduled("dsp-overlap");
+        yield* due(target, SLOT);
+        yield* setRuns(target, { state: "working", createdAt: new Date() });
+        yield* due(target, nextDay(SLOT));
+        expect(yield* runsOf(target)).toHaveLength(1);
+        yield* setRuns(target, {
+          createdAt: new Date(
+            Date.now() - Duration.toMillis(Duration.hours(7))
+          ),
+        });
+        yield* due(target, nextDay(nextDay(SLOT)));
+        expect(yield* runsOf(target)).toHaveLength(2);
+      })
+  );
+
+  it.effect(
+    "SC-21: an unentitled org's slots start nothing; the next one after does",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* scheduled("dsp-due-off");
+        unentitled.add(admin.organizationId);
+        const week = Array.from(
+          { length: 7 },
+          (_, day) =>
+            new Date(SLOT.getTime() + Duration.toMillis(Duration.days(day)))
+        );
+        yield* Effect.forEach(week, (slot) => due(target, slot));
+        expect(yield* runsOf(target)).toEqual([]);
+        unentitled.delete(admin.organizationId);
+        const next = new Date(
+          SLOT.getTime() + Duration.toMillis(Duration.days(7))
+        );
+        yield* due(target, next);
+        expect((yield* runsOf(target)).map(({ id }) => id)).toEqual([
+          scheduleRunId(admin.organizationId, target.id, next),
+        ]);
+        expect(yield* pauseOf(target)).toBeNull();
+      })
   );
 });

@@ -224,6 +224,7 @@ test("a pushed message paints into the open conversation without a refetch", () 
   expect(invalidated).toEqual([
     chatKeys.sidebar(workspaceId),
     chatKeys.activity(workspaceId),
+    chatKeys.owed,
   ]);
   close();
 });
@@ -332,7 +333,7 @@ test("events a reconnected stream replays are not applied twice", async () => {
       )
     )
   );
-  expect(invalidated).toHaveLength(4);
+  expect(invalidated).toHaveLength(5);
   invalidated = [];
   source().onmessage?.(
     message(

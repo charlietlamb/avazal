@@ -5,6 +5,7 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { LaterState } from "@avazal/schema/chat/messages/saved";
+import type { WorkspaceFeatures } from "@avazal/schema/workspace-features";
 import {
   type DateFilter,
   NO_FILTERS,
@@ -49,6 +50,7 @@ export type ChatView =
       readonly threadId?: ExternalId;
     }
   | { readonly kind: "drafts"; readonly tab: DraftsTab }
+  | { readonly kind: "owed" }
   | { readonly kind: "later"; readonly state: LaterState }
   | { readonly kind: "huddles" }
   | { readonly kind: "directory"; readonly tab: DirectoryTab }
@@ -69,6 +71,7 @@ export const VIEWS = [
   "directory",
   "search",
   "drafts",
+  "owed",
   "later",
   "huddles",
 ] as const;
@@ -124,6 +127,8 @@ export const chatView = (search: ChatSearch): ChatView => {
   switch (search.view) {
     case "huddles":
       return { kind: "huddles" };
+    case "owed":
+      return { kind: "owed" };
     case "drafts":
       return { kind: "drafts", tab: search.box ?? "drafts" };
     case "later":
@@ -151,6 +156,14 @@ export const chatView = (search: ChatSearch): ChatView => {
       };
   }
 };
+
+export const HOME_VIEW: ChatView = { kind: "activity", tab: "unread" };
+
+export const gatedView = (
+  view: ChatView,
+  features: Pick<WorkspaceFeatures, "assistant"> | undefined
+): ChatView =>
+  view.kind === "owed" && features?.assistant === false ? HOME_VIEW : view;
 
 export const messageAnchor = (view: ChatView) =>
   view.kind === "conversation" && view.messageId
