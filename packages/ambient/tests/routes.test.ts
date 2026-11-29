@@ -860,6 +860,21 @@ describe("runApprovalsOf", () => {
     ).toEqual([]);
   });
 
+  test("a place missing from the roster snapshot is never minted, for a Thread or a Channel post", () => {
+    expect(
+      runApprovalsOf(
+        triggerOf(
+          messageWhen(),
+          AVAZAL,
+          thread("post"),
+          channel("eng", "post")
+        ),
+        { source: cid("support"), threadRootId: ROOT },
+        rostersOf()
+      )
+    ).toEqual({ preapproved: [], places: [], reads: null });
+  });
+
   test("a List route confines reads even with nothing pre-approved", () => {
     const tasks = place("tasks", "private", people("a"));
     expect(

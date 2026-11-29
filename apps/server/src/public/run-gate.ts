@@ -109,22 +109,35 @@ const postsInto = (place: RunPlace, input: ToolInput) =>
 
 const namesPlace = (input: ToolInput) => PLACE_KEYS.some((key) => key in input);
 
-const readable = (
-  { place, places = [], reads }: RunGrant,
-  input: ToolInput
-) => {
-  if (reads === null) {
-    return true;
-  }
+type ReadScope =
+  | { readonly _tag: "Place" }
+  | { readonly _tag: "Anywhere" }
+  | { readonly _tag: "Named"; readonly reads: readonly string[] };
+
+const readScopeOf = ({ reads }: RunGrant): ReadScope => {
   if (reads === undefined) {
-    return fits(place, input);
+    return { _tag: "Place" };
   }
-  return (
-    namesPlace(input) &&
-    ([place, ...places].some((each) => fits(each, input)) ||
-      (!("threadId" in input) &&
-        reads.some((read) => read === input.conversationId)))
-  );
+  return reads === null ? { _tag: "Anywhere" } : { _tag: "Named", reads };
+};
+
+const readable = (grant: RunGrant, input: ToolInput) => {
+  const scope = readScopeOf(grant);
+  switch (scope._tag) {
+    case "Anywhere":
+      return true;
+    case "Place":
+      return fits(grant.place, input);
+    default:
+      return (
+        namesPlace(input) &&
+        ([grant.place, ...(grant.places ?? [])].some((each) =>
+          fits(each, input)
+        ) ||
+          (!("threadId" in input) &&
+            scope.reads.some((read) => read === input.conversationId)))
+      );
+  }
 };
 
 const preapproved = (
@@ -132,7 +145,7 @@ const preapproved = (
   operation: PublicOperation,
   input: ToolInput
 ) =>
-  (grant.preapproved ?? []).includes(operation.name) &&
+  (grant.preapproved ?? []).some((name) => name === operation.name) &&
   "conversationId" in input &&
   (grant.places ?? []).some((place) => postsInto(place, input));
 

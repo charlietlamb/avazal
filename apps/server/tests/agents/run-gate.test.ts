@@ -8,9 +8,9 @@ import type {
 } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
-import { OrganizationId, type RunGrant } from "@avazal/schema/principal";
+import { OrganizationId, RunGrant } from "@avazal/schema/principal";
 import { PERSON_TOOLS, TRIGGER_TOOLS } from "@avazal/schema/public/catalog";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import {
   grantFor,
   RunGate,
@@ -352,6 +352,64 @@ describe("RunGate", () => {
         reads: [CONVERSATION],
       })
     ).toMatchObject({ preapproved: ["messages_send"], reads: [CONVERSATION] });
+  });
+
+  test("an old-shape grant decodes and acts as before approvals existed, apart from LK-05", async () => {
+    const legacy = Schema.decodeUnknownSync(RunGrant)({
+      runId: "arun_old",
+      organizationId: "org_gate",
+      place: { conversationId: CONVERSATION },
+      tools: TRIGGER_TOOLS,
+    });
+    expect(legacy).not.toHaveProperty("reads");
+    const { call, invoked } = harness();
+    expect([
+      await call(legacy, "messages_list", { conversationId: CONVERSATION }),
+      await call(legacy, "messages_list", { conversationId: OTHER }),
+      await call(legacy, "messages_search", { query: "dm" }),
+      await call(legacy, "messages_draft", send),
+      await call(legacy, "messages_draft", { ...send, conversationId: OTHER }),
+      await call(legacy, "messages_send", send),
+    ]).toEqual(["ok", "OutsideRun", "ok", "ok", "OutsideRun", "AskFirst"]);
+    expect(invoked).toEqual([
+      "messages_list",
+      "messages_search",
+      "messages_draft",
+    ]);
+  });
+
+  test("a grant can only pre-approve messages_send", () => {
+    const minted = {
+      runId: "arun_new",
+      organizationId: "org_gate",
+      place: { conversationId: CONVERSATION },
+      tools: TRIGGER_TOOLS,
+      places: [{ conversationId: CONVERSATION }],
+      reads: [CONVERSATION],
+    };
+    const decode = Schema.decodeUnknownEither(RunGrant);
+    expect(decode({ ...minted, preapproved: ["messages_send"] })._tag).toBe(
+      "Right"
+    );
+    expect(decode({ ...minted, preapproved: ["files_delete"] })._tag).toBe(
+      "Left"
+    );
+    expect(
+      grantFor({
+        id: "arun_new",
+        organizationId: "org_gate",
+        triggerId: "trg_new",
+        source: {
+          _tag: "ChatThread",
+          conversationId: CONVERSATION,
+          threadRootId: ExternalId.make(ROOT),
+          label: "#run",
+        },
+        preapproved: ["drafts_send"],
+        places: [{ conversationId: CONVERSATION }],
+        reads: [CONVERSATION],
+      })
+    ).not.toHaveProperty("preapproved");
   });
 
   test("a failed call finishes its step as failed", async () => {
