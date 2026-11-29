@@ -26,6 +26,7 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
     const entries = yield* Ref.make(new Map<string, Entry<A>>());
     const versions = yield* Ref.make(new Map<ExternalId, number>());
     const epoch = yield* Ref.make(0);
+    const serialize = (yield* Effect.makeSemaphore(1)).withPermits(1);
     const echoes = yield* Ref.make(
       new Map<
         ExternalId,
@@ -71,12 +72,14 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
         const value = yield* sharedGet(inflight, key).pipe(
           Effect.tapBoth({ onFailure: () => settled, onSuccess: () => settled })
         );
-        if ((yield* versionOf(key.fileId)) === version) {
-          const now = yield* Clock.currentTimeMillis;
-          yield* Ref.update(entries, (all) =>
-            live(all, now).set(id, { at: now, fileId: key.fileId, value })
-          );
-        }
+        yield* Effect.gen(function* () {
+          if ((yield* versionOf(key.fileId)) === version) {
+            const now = yield* Clock.currentTimeMillis;
+            yield* Ref.update(entries, (all) =>
+              live(all, now).set(id, { at: now, fileId: key.fileId, value })
+            );
+          }
+        }).pipe(serialize);
         return value;
       });
 
@@ -108,9 +111,9 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
               ])
             )
         )
-      );
+      ).pipe(serialize);
 
-    const forget = (fileId: ExternalId) =>
+    const invalidate = (fileId: ExternalId) =>
       Effect.all([
         bump(fileId),
         Ref.update(
@@ -124,6 +127,8 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
           return kept;
         }),
       ]);
+
+    const forget = (fileId: ExternalId) => invalidate(fileId).pipe(serialize);
 
     const changed = (fileId: ExternalId, editor: ExternalId | undefined) =>
       Effect.gen(function* () {
@@ -143,24 +148,31 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
       inflight.invalidateAll,
       Ref.set(entries, new Map()),
       Ref.set(echoes, new Map()),
-    ]);
+    ]).pipe(serialize);
 
-    const seed = (
-      accountId: ChatAccountId,
-      fileId: ExternalId,
-      value: A,
-      editor: ExternalId | undefined
-    ) =>
+    const prepareSeed = (fileId: ExternalId) =>
       Effect.gen(function* () {
-        yield* forget(fileId);
-        const at = yield* Clock.currentTimeMillis;
-        yield* Ref.update(entries, (all) =>
-          live(all, at).set(idOf(accountId, fileId), { at, fileId, value })
-        );
-        yield* Ref.update(echoes, (all) =>
-          new Map(all).set(fileId, { at, editor })
-        );
+        const version = yield* versionOf(fileId).pipe(serialize);
+        return (
+          accountId: ChatAccountId,
+          value: A,
+          editor: ExternalId | undefined
+        ) =>
+          Effect.gen(function* () {
+            if ((yield* versionOf(fileId)) !== version) {
+              return false;
+            }
+            yield* invalidate(fileId);
+            const at = yield* Clock.currentTimeMillis;
+            yield* Ref.update(entries, (all) =>
+              live(all, at).set(idOf(accountId, fileId), { at, fileId, value })
+            );
+            yield* Ref.update(echoes, (all) =>
+              new Map(all).set(fileId, { at, editor })
+            );
+            return true;
+          }).pipe(serialize);
       });
 
-    return { changed, forget, forgetAll, patch, read, seed };
+    return { changed, forget, forgetAll, patch, prepareSeed, read };
   });

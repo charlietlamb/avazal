@@ -212,3 +212,111 @@ test("a change long after the viewer's patch refetches", async () => {
   );
   expect(value).toBe("c");
 });
+
+test("a snapshot captured before deletion cannot restore the deleted row", async () => {
+  const outcome = await run(
+    Effect.gen(function* () {
+      const cache = yield* makeFreshReads<readonly string[], never>(
+        "30 seconds"
+      );
+      yield* cache.read(
+        new FetchKey(ACCOUNT, FILE, Effect.succeed(["a", "b"]))
+      );
+      const started = yield* Deferred.make<void>();
+      const gate = yield* Deferred.make<void>();
+      const snapshot = yield* Effect.fork(
+        Effect.gen(function* () {
+          const seed = yield* cache.prepareSeed(FILE);
+          yield* Deferred.succeed(started, undefined);
+          const rows = yield* Deferred.await(gate).pipe(Effect.as(["a", "b"]));
+          return yield* seed(ACCOUNT, rows, EDITOR);
+        })
+      );
+      yield* Deferred.await(started);
+      yield* cache.patch(
+        FILE,
+        (rows) => rows.filter((id) => id !== "a"),
+        EDITOR
+      );
+      yield* Deferred.succeed(gate, undefined);
+      const accepted = yield* Fiber.join(snapshot);
+      const rows = yield* cache.read(
+        new FetchKey(ACCOUNT, FILE, Effect.dieMessage("unexpected fetch")),
+        true
+      );
+      return { accepted, rows };
+    })
+  );
+  expect(outcome).toEqual({ accepted: false, rows: ["b"] });
+});
+
+test("an accepted snapshot warms fresh reads and preserves its own change echo", async () => {
+  const source = counting();
+  const outcome = await run(
+    Effect.gen(function* () {
+      const cache = yield* makeFreshReads<string, never>("30 seconds");
+      const seed = yield* cache.prepareSeed(FILE);
+      const accepted = yield* seed(ACCOUNT, "snapshot", EDITOR);
+      yield* cache.changed(FILE, EDITOR);
+      const value = yield* cache.read(source.key("unused"), true);
+      return { accepted, value };
+    })
+  );
+  expect(outcome).toEqual({ accepted: true, value: "snapshot" });
+  expect(source.reads()).toBe(0);
+});
+
+test.each([
+  "forget",
+  "forgetAll",
+] as const)("%s rejects an older prepared snapshot", async (invalidation) => {
+  const source = counting();
+  const outcome = await run(
+    Effect.gen(function* () {
+      const cache = yield* makeFreshReads<string, never>("30 seconds");
+      yield* cache.read(source.key("old"));
+      const seed = yield* cache.prepareSeed(FILE);
+      const invalidate =
+        invalidation === "forget" ? cache.forget(FILE) : cache.forgetAll;
+      yield* invalidate;
+      const accepted = yield* seed(ACCOUNT, "stale snapshot", EDITOR);
+      const value = yield* cache.read(source.key("fresh"), true);
+      return { accepted, value };
+    })
+  );
+  expect(outcome).toEqual({ accepted: false, value: "fresh" });
+  expect(source.reads()).toBe(2);
+});
+
+test("a newer accepted snapshot prevents an older snapshot from replacing it", async () => {
+  const source = counting();
+  const outcome = await run(
+    Effect.gen(function* () {
+      const cache = yield* makeFreshReads<string, never>("30 seconds");
+      const older = yield* cache.prepareSeed(FILE);
+      const newer = yield* cache.prepareSeed(FILE);
+      const accepted = yield* newer(ACCOUNT, "newer", EDITOR);
+      const stale = yield* older(ACCOUNT, "older", EDITOR);
+      const value = yield* cache.read(source.key("unused"), true);
+      return { accepted, stale, value };
+    })
+  );
+  expect(outcome).toEqual({ accepted: true, stale: false, value: "newer" });
+  expect(source.reads()).toBe(0);
+});
+
+test("a mutation to another file does not reject a prepared snapshot", async () => {
+  const source = counting();
+  const outcome = await run(
+    Effect.gen(function* () {
+      const cache = yield* makeFreshReads<string, never>("30 seconds");
+      const seed = yield* cache.prepareSeed(FILE);
+      yield* cache.patch("F2" as ExternalId, () => "other", EDITOR);
+      const accepted = yield* seed(ACCOUNT, "snapshot", EDITOR);
+      const value = yield* cache.read(source.key("unused"), true);
+      return { accepted, value };
+    })
+  );
+  expect(outcome).toEqual({ accepted: true, value: "snapshot" });
+  expect(source.reads()).toBe(0);
+});

@@ -58,17 +58,6 @@ export const taskSnapshots = Effect.gen(function* () {
       onSome: (reads) => Effect.asVoid(reads.forget(fileId)),
     });
 
-  const seedList = (
-    fileId: ExternalId,
-    read: ReadList,
-    editorId: ExternalId | undefined
-  ) =>
-    Option.match(lists, {
-      onNone: () => Effect.void,
-      onSome: (reads) =>
-        reads.seed(read.accountId, fileId, read.content, editorId),
-    });
-
   const refresh = (
     workspace: SyncWorkspace,
     accounts: readonly SyncAccount[],
@@ -83,6 +72,9 @@ export const taskSnapshots = Effect.gen(function* () {
       if (!(yield* store.isList(scope, fileId))) {
         return yield* forgetList(fileId);
       }
+      const seed = Option.isSome(lists)
+        ? yield* lists.value.prepareSeed(fileId)
+        : undefined;
       const read = yield* readList(workspace, accounts, fileId);
       if (Option.isNone(read)) {
         return yield* forgetList(fileId);
@@ -91,7 +83,12 @@ export const taskSnapshots = Effect.gen(function* () {
       const rows = content.tasks.map(
         (task): TaskRow => taskRowOf(task, content.fields)
       );
-      yield* seedList(fileId, read.value, editorId);
+      if (
+        seed !== undefined &&
+        !(yield* seed(read.value.accountId, content, editorId))
+      ) {
+        return;
+      }
       const before = yield* store.load(scope, fileId);
       const events =
         before.length === 0
