@@ -28,6 +28,6 @@ export const PublicAssistantLive = HttpApiBuilder.group(
         .handle("start", ({ payload }) => gated(trackingStart(payload)))
         .handle("link", ({ payload }) => gated(trackingLink(payload)))
         .handle("send", () => gated(trackingSend))
-        .handle("update", () => gated(settingsUpdate));
+        .handle("update", ({ payload }) => gated(settingsUpdate(payload)));
     })
 ).pipe(Layer.provide(WorkspaceFeaturesLive));

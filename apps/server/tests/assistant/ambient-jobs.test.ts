@@ -180,9 +180,13 @@ describe("ambientDedupOf", () => {
     ).not.toEqual(ambientDedupOf(track, 0, dedupHash));
   });
 
-  test("a call is keyed by actor and action, a reaction by its event", () => {
-    expect(ambientDedupOf(call, 0, keyOf)).toEqual({
-      id: `${call.actor.userId}:${JSON.stringify(Schema.encodeSync(AskAction)(call.action))}`,
+  test("a call is keyed by actor, action and click, a reaction by its event", () => {
+    const actorAction = `${call.actor.userId}:${JSON.stringify(Schema.encodeSync(AskAction)(call.action))}`;
+    expect(ambientDedupOf({ ...call, clickId: undefined }, 0, keyOf)).toEqual({
+      id: actorAction,
+    });
+    expect(ambientDedupOf({ ...call, clickId: "1.2" }, 0, keyOf)).toEqual({
+      id: `${actorAction}:1.2`,
     });
     expect(ambientDedupOf(call, 600_000, dedupHash)).toEqual(
       ambientDedupOf(call, 0, dedupHash)

@@ -4,6 +4,7 @@ import { probeKeyProvider } from "@avazal/crypto/keys/key-probe";
 import { RedactedLoggerLive } from "@avazal/crypto/log-redaction";
 import { Context, Effect, Layer, Record, Runtime } from "effect";
 import { GrantFollowUpsLive } from "./adapters/grant-follow-ups";
+import { AssistantCallsLive } from "./assistant/run-assistant-call";
 import { ServerConfig } from "./config";
 import { DevSandbox } from "./dev/dev-sandbox";
 import { unhandledResponse } from "./http/error-envelope";
@@ -80,7 +81,7 @@ const HttpServerLive = Layer.scoped(
 export const main = Layer.launch(
   Layer.mergeAll(
     HttpServerLive,
-    WorkerLive,
+    WorkerLive.pipe(Layer.provide(AssistantCallsLive)),
     GrantFollowUpsLive,
     DocumentWorkerLive,
     RunWatcherLive,

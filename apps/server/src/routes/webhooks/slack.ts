@@ -5,8 +5,10 @@ import {
   HttpApiBuilder,
   HttpApiError,
   HttpServerRequest,
+  HttpServerResponse,
 } from "@effect/platform";
 import { Effect, Option } from "effect";
+import { SlackInteractions } from "../../assistant/slack-interactions";
 
 const ingestRequest = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
@@ -29,6 +31,7 @@ export const ChatWebhooksApiLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const ingest = yield* ChatIngest;
+      const interactions = yield* SlackInteractions;
 
       return handlers
         .handle("slackEvents", () =>
@@ -44,12 +47,19 @@ export const ChatWebhooksApiLive = HttpApiBuilder.group(
             });
           }).pipe(Effect.withSpan("Webhooks.slackEvents"))
         )
-        .handle("slackInteractivity", () =>
+        .handleRaw("slackInteractivity", () =>
           Effect.gen(function* () {
-            yield* ingest
-              .verify(SLACK_PROVIDER_ID, yield* ingestRequest)
-              .pipe(Effect.catchTags(ingestFailures));
-            yield* Effect.logInfo("slack interactivity received");
+            const reply = yield* interactions
+              .receive(yield* ingestRequest, { trusted: false })
+              .pipe(
+                Effect.catchTags({
+                  InvalidSignature: ingestFailures.InvalidSignature,
+                })
+              );
+            return Option.match(reply, {
+              onNone: () => HttpServerResponse.empty({ status: 200 }),
+              onSome: (body) => HttpServerResponse.unsafeJson(body),
+            });
           }).pipe(Effect.withSpan("Webhooks.slackInteractivity"))
         );
     })

@@ -1,5 +1,6 @@
 import { Transient } from "@avazal/schema/providers/errors";
 import {
+  Clock,
   Duration,
   Effect,
   type Fiber,
@@ -48,16 +49,54 @@ const openUrl = (appToken: Redacted.Redacted) =>
     )
   );
 
-const replyTo = (
+const InteractionKey = Schema.Struct({
+  type: Schema.optional(Schema.String),
+  callback_id: Schema.optional(Schema.String),
+  actions: Schema.optional(
+    Schema.Array(Schema.Struct({ action_id: Schema.String }))
+  ),
+  view: Schema.optional(
+    Schema.Struct({ callback_id: Schema.optional(Schema.String) })
+  ),
+});
+
+const decodeKey = Schema.decodeUnknownOption(InteractionKey);
+
+const actionIdOf = (payload: unknown) =>
+  Option.match(decodeKey(payload), {
+    onNone: () => "unknown",
+    onSome: (key) =>
+      key.actions?.[0]?.action_id ??
+      key.view?.callback_id ??
+      key.callback_id ??
+      key.type ??
+      "unknown",
+  });
+
+const lateAck = (payload: unknown, startedAt: number) =>
+  Effect.flatMap(Clock.currentTimeMillis, (now) =>
+    Effect.logWarning("socket interaction acked empty after 2.5s").pipe(
+      Effect.annotateLogs({
+        actionId: actionIdOf(payload),
+        elapsedMs: now - startedAt,
+      })
+    )
+  );
+
+export const replyTo = (
   interactive: InteractiveHandler,
   payload: unknown
 ): Effect.Effect<unknown> =>
-  interactive(payload).pipe(
-    Effect.timeoutTo({
-      duration: INTERACTIVE_REPLY_BUDGET,
-      onSuccess: (reply) => reply,
-      onTimeout: () => undefined,
-    }),
+  Effect.flatMap(Clock.currentTimeMillis, (startedAt) =>
+    interactive(payload).pipe(
+      Effect.timeoutTo({
+        duration: INTERACTIVE_REPLY_BUDGET,
+        onSuccess: Effect.succeed,
+        onTimeout: () => Effect.as(lateAck(payload, startedAt), undefined),
+      })
+    )
+  ).pipe(
+    Effect.flatten,
     Effect.catchAllCause((cause) =>
       Effect.as(Effect.logError("socket interaction failed", cause), undefined)
     )
