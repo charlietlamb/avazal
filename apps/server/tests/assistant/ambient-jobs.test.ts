@@ -6,6 +6,7 @@ import {
   DeliverNotice,
   FireTrigger,
   RefreshHome,
+  RouteRun,
   RunAssistantCall,
   RunReaction,
   TrackRun,
@@ -15,6 +16,7 @@ import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { AssistantHome } from "@avazal/ambient/services/assistant/assistant-home";
 import { TrackingVerbs } from "@avazal/ambient/services/assistant/tracking-live";
 import { TriggerDispatch } from "@avazal/ambient/services/dispatch/trigger-dispatch";
+import { TriggerRoutes } from "@avazal/ambient/services/dispatch/trigger-routes";
 import { NoticeDelivery } from "@avazal/ambient/services/notices/deliver-notice";
 import { TriggerTicker } from "@avazal/ambient/services/trigger-ticker";
 import { type Envelope, JobQueue, JobQueueError } from "@avazal/jobs";
@@ -51,6 +53,7 @@ const JOBS: readonly AmbientJob[] = [
   ...sampleOf(FireTrigger),
   ...sampleOf(TriggerTick),
   ...sampleOf(TrackRun),
+  ...sampleOf(RouteRun),
 ];
 
 const decodeBody = Schema.decodeUnknownSync(Schema.parseJson(AmbientJob));
@@ -83,7 +86,8 @@ const recordingHandlers = (handled: string[]) => {
       watch: () => Effect.void,
       done: () => Effect.void,
       settled: record("TrackRun"),
-    })
+    }),
+    Layer.succeed(TriggerRoutes, { route: record("RouteRun") })
   );
 };
 
@@ -104,6 +108,14 @@ describe("AmbientQueue", () => {
     expect(Arr.map(sent, ({ body }) => encodeBody(decodeBody(body)))).toEqual(
       Arr.map(JOBS, (job) => encodeBody(job))
     );
+  });
+
+  test("bodies queued before RouteRun existed still decode", () => {
+    const bodies = [
+      '{"_tag":"TrackRun","organizationId":"org_a","runId":"arun_a","seq":3}',
+      '{"_tag":"TriggerTick"}',
+    ];
+    expect(bodies.map((body) => encodeBody(decodeBody(body)))).toEqual(bodies);
   });
 
   test("sends the jobs in one batch and fails when the queue refuses them", async () => {
@@ -141,6 +153,7 @@ describe("AmbientQueue", () => {
       ["FireTrigger", expect.stringMatching(TRIGGER_GROUP)],
       ["TriggerTick", "trigger-tick"],
       ["TrackRun", "run"],
+      ["RouteRun", "run"],
     ]);
   });
 });
@@ -152,6 +165,7 @@ const [notice] = sampleOf(DeliverNotice);
 const [fire] = sampleOf(FireTrigger);
 const [tick] = sampleOf(TriggerTick);
 const [track] = sampleOf(TrackRun);
+const [routed] = sampleOf(RouteRun);
 const SLOT = new Date(1_764_000_000_000);
 const keyOf = (key: string) => key;
 
@@ -211,6 +225,18 @@ describe("ambientDedupOf", () => {
     expect(
       ambientDedupOf({ ...track, seq: track.seq + 1 }, 0, dedupHash)
     ).not.toEqual(ambientDedupOf(track, 0, dedupHash));
+  });
+
+  test("a run is routed once per settled sequence, apart from its tracking", () => {
+    expect(ambientDedupOf(routed, 0, dedupHash)).toEqual({
+      id: `route:${routed.runId}:${routed.seq}`,
+    });
+    expect(
+      ambientDedupOf({ ...routed, seq: routed.seq + 1 }, 0, dedupHash)
+    ).not.toEqual(ambientDedupOf(routed, 0, dedupHash));
+    expect(ambientGroupOf(routed)).toBe(
+      ambientGroupOf({ ...routed, _tag: "TrackRun" })
+    );
   });
 
   test("a call is keyed by actor, action and click, a reaction by its event", () => {
@@ -310,6 +336,7 @@ describe("AmbientJobs", () => {
       "FireTrigger",
       "TriggerTick",
       "TrackRun",
+      "RouteRun",
     ]);
   });
 });

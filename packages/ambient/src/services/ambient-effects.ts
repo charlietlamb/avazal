@@ -35,10 +35,14 @@ import { AmbientNotices } from "./notices/notices";
 
 type Applied = Effect.Effect<StoredReceipt, EffectRejected>;
 
+export interface TaskRowInput extends TaskCreateInput {
+  readonly source?: ChatMessageRef;
+}
+
 export interface AmbientEffectsShape {
   readonly createTask: (
     member: Member,
-    input: TaskCreateInput,
+    input: TaskRowInput,
     origin: Origin
   ) => Applied;
   readonly link: (
@@ -156,16 +160,33 @@ export const AmbientEffectsLive = Layer.effect(
             : Effect.void
       );
 
-    const createTask = (
+    const aboutOf = (
       member: Member,
-      input: TaskCreateInput,
-      origin: Origin
-    ) =>
+      { conversationId, messageId, source }: TaskRowInput
+    ): Effect.Effect<ChatMessageRef | undefined, EffectRejected> => {
+      if (source === undefined) {
+        return Effect.succeed(
+          messageId === undefined ? undefined : { conversationId, messageId }
+        );
+      }
+      return messageId === undefined
+        ? Effect.as(
+            inConversation(
+              sessionOf(member.organizationId, member.userId),
+              source.conversationId
+            ),
+            source
+          )
+        : Effect.fail(rejected("Link the task to a message or a source."));
+    };
+
+    const createTask = (member: Member, input: TaskRowInput, origin: Origin) =>
       once(
         member,
         origin,
         Effect.gen(function* () {
           const { conversationId, listId } = input;
+          const about = yield* aboutOf(member, input);
           const list = yield* surfaces.tasks(member, conversationId, listId);
           const title = fieldWithRole(list.fields, "title");
           if (title === undefined) {
@@ -197,11 +218,7 @@ export const AmbientEffectsLive = Layer.effect(
             item: task.id,
           };
           const message =
-            input.messageId === undefined
-              ? null
-              : messageObject(
-                  chatMessage({ conversationId, messageId: input.messageId })
-                );
+            about === undefined ? null : messageObject(chatMessage(about));
           const link =
             message === null
               ? undefined

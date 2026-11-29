@@ -22,8 +22,11 @@ import {
   type EffectiveRoute,
   listRowTitle,
   placesNamed,
+  type RouteSnapshot,
   routesFor,
   runApprovalsOf,
+  settledEffects,
+  snapshotPlaces,
 } from "../src/domain/triggers/routes";
 
 const HOME = "T_home";
@@ -761,6 +764,104 @@ describe("routesFor", () => {
   });
 });
 
+describe("settledEffects", () => {
+  const snapshot = (
+    source: string | null,
+    reads: readonly string[] | null,
+    ...routes: ReportRoute[]
+  ): RouteSnapshot => ({
+    source: source && cid(source),
+    reads: reads === null ? null : reads.map(cid),
+    routes,
+  });
+  const sharedSupport = place("support", "channel", people("a"), "external");
+  const leads = place("leads", "private", people("a", "b"));
+  const tasks = place("tasks", "private", people("a"));
+
+  test("a run that started with no routes settles none, like a Try-it run", () => {
+    expect(settledEffects(snapshot(null, null), rostersOf())).toEqual([]);
+  });
+
+  test("a snapshot Channel draft stays a draft whatever the rosters say now", () => {
+    const settled = settledEffects(
+      snapshot("support", null, channel("eng", "draft")),
+      rostersOf()
+    );
+    expect(effects(settled)).toEqual(["draft"]);
+    expect(routesFor(settled, "Found it")).toEqual([channel("eng", "draft")]);
+  });
+
+  test("LR-03 a list conversation that became shared after the run started is dropped", () => {
+    const settled = settledEffects(
+      snapshot("leads", ["leads"], list("tasks")),
+      rostersOf(leads, place("tasks", "private", people("a"), "external"))
+    );
+    expect(reasons(settled)).toEqual([{ _tag: "SharedList" }]);
+    expect(routesFor(settled, "Found it")).toEqual([]);
+  });
+
+  test("LR-04 a shared source adds its row to an internal list", () => {
+    const settled = settledEffects(
+      snapshot("support", ["support"], list("tasks")),
+      rostersOf(sharedSupport, tasks)
+    );
+    expect(routesFor(settled, "Found it")).toEqual([list("tasks")]);
+  });
+
+  test("LR-05 an internal private source drops the row in a public list", () => {
+    const settled = settledEffects(
+      snapshot("leads", ["leads"], list("general")),
+      rostersOf(leads, place("general", "channel", people("a", "b")))
+    );
+    expect(reasons(settled)).toEqual([hidden("leads")]);
+  });
+
+  test("a declared read someone at the list can't see now drops the row", () => {
+    const settled = settledEffects(
+      snapshot(null, ["triage"], list("tasks")),
+      rostersOf(
+        place("triage", "private", people("a")),
+        place("tasks", "private", people("a", "z"))
+      )
+    );
+    expect(reasons(settled)).toEqual([hidden("triage")]);
+  });
+
+  test("snapshotPlaces names the source, the reads and every routed conversation once", () => {
+    expect(
+      snapshotPlaces(
+        snapshot(
+          "support",
+          ["support", "triage"],
+          channel("eng", "draft"),
+          list("tasks")
+        )
+      )
+    ).toEqual([cid("support"), cid("triage"), cid("eng"), cid("tasks")]);
+  });
+
+  test("the start snapshot stores downgraded posts as drafts and leaves out posts and dropped rows", () => {
+    const { routes } = runApprovalsOf(
+      triggerOf(
+        messageWhen(),
+        AVAZAL,
+        thread("draft"),
+        channel("eng", "post"),
+        channel("ops", "post"),
+        list("general")
+      ),
+      { source: cid("leads"), threadRootId: "1700000000.000100" },
+      rostersOf(
+        leads,
+        place("eng", "private", people("a", "b")),
+        place("ops", "channel", people("a")),
+        place("general", "channel", people("a"))
+      )
+    );
+    expect(routes).toEqual([channel("ops", "draft")]);
+  });
+});
+
 describe("listRowTitle", () => {
   test("LR-01 takes the first non-empty line, trimmed", () => {
     expect(listRowTitle("\n  \n  Fix login  \nmore")).toBe("Fix login");
@@ -807,6 +908,7 @@ describe("runApprovalsOf", () => {
       preapproved: ["messages_send"],
       places: [{ conversationId: conv("support"), threadRootId: ROOT }],
       reads: [conv("support")],
+      routes: [],
     });
   });
 
@@ -826,6 +928,7 @@ describe("runApprovalsOf", () => {
       preapproved: ["messages_send"],
       places: [{ conversationId: conv("eng") }],
       reads: [conv("support")],
+      routes: [],
     });
   });
 
@@ -836,7 +939,7 @@ describe("runApprovalsOf", () => {
         { source: cid("support"), threadRootId: ROOT },
         rostersOf(sharedSupport)
       )
-    ).toEqual({ preapproved: [], places: [], reads: null });
+    ).toEqual({ preapproved: [], places: [], reads: null, routes: [] });
   });
 
   test("TriggerTry with no routes and no source pre-approves nothing and reads anywhere", () => {
@@ -846,7 +949,7 @@ describe("runApprovalsOf", () => {
         { source: null },
         rostersOf()
       )
-    ).toEqual({ preapproved: [], places: [], reads: null });
+    ).toEqual({ preapproved: [], places: [], reads: null, routes: [] });
   });
 
   test("a Thread post without a thread root never becomes a place", () => {
@@ -872,7 +975,12 @@ describe("runApprovalsOf", () => {
         { source: cid("support"), threadRootId: ROOT },
         rostersOf()
       )
-    ).toEqual({ preapproved: [], places: [], reads: null });
+    ).toEqual({
+      preapproved: [],
+      places: [],
+      reads: null,
+      routes: [channel("eng", "draft")],
+    });
   });
 
   test("a List route confines reads even with nothing pre-approved", () => {
@@ -883,7 +991,12 @@ describe("runApprovalsOf", () => {
         { source: cid("support"), threadRootId: ROOT },
         rostersOf(sharedSupport, tasks)
       )
-    ).toEqual({ preapproved: [], places: [], reads: [conv("support")] });
+    ).toEqual({
+      preapproved: [],
+      places: [],
+      reads: [conv("support")],
+      routes: [list("tasks")],
+    });
   });
 
   test("placesNamed lists the source, declared reads and every routed conversation once", () => {
