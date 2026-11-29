@@ -1,7 +1,12 @@
 import type { RunImage } from "@avazal/schema/agents/runs/image";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Chunk, Effect, Option, Schema, Stream } from "effect";
-import type { Framed, Harness, HarnessClient, StartInput } from "../harness";
+import type {
+  Framed,
+  Harness,
+  SessionHarnessClient,
+  StartInput,
+} from "../harness";
 import { vendorSetting } from "../harness-config";
 import {
   type HarnessError,
@@ -169,7 +174,7 @@ const postEvents = (
     )
   );
 
-const codexClient = (api: VendorHttp, model: string): HarnessClient => ({
+const codexClient = (api: VendorHttp, model: string): SessionHarnessClient => ({
   probe: api
     .json(
       HttpClientRequest.get("/agents/sessions").pipe(

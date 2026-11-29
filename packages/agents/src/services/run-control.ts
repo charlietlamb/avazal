@@ -24,7 +24,7 @@ import type {
 } from "@avazal/schema/agents/runs/run";
 import { makeBrandedId, makeId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option } from "effect";
+import { Array as Arr, Context, Effect, Layer, Match, Option } from "effect";
 import { isRetryable, rejected } from "../harness/harness-error";
 import { RepoAccess, usesRepos } from "../ports/repo-access";
 import { Connections } from "../repositories/connections";
@@ -45,6 +45,8 @@ import {
 import { Harnesses } from "./harnesses";
 import { messageRunId } from "./run-ids";
 import { makeSessionOf } from "./run-sessions";
+import { titleFrom } from "./run-title";
+import { SessionLinks, SessionLinksLive } from "./session-links";
 
 export interface RunSnapshotData {
   readonly events: readonly Envelope[];
@@ -97,16 +99,6 @@ export class RunControl extends Context.Tag("@avazal/agents/RunControl")<
   RunControlShape
 >() {}
 
-const TITLE_LENGTH = 80;
-
-export const titleFrom = (prompt: string) => {
-  const line = prompt.split("\n").find((text) => text.trim() !== "") ?? prompt;
-  const chars = Array.from(line.trim());
-  return chars.length > TITLE_LENGTH
-    ? `${chars.slice(0, TITLE_LENGTH - 1).join("")}…`
-    : chars.join("");
-};
-
 const runIdFor = (
   organizationId: string,
   connectionId: string,
@@ -138,10 +130,16 @@ const keyGone = () =>
     message: "The agent key for this run was removed.",
   });
 
-const noFollowUps = () =>
+const noMessages = () =>
   new AgentRejected({
     reason: "rejected",
-    message: "This agent doesn't take follow-ups from Avazal.",
+    message: "This agent can't take messages here. Open it to reply.",
+  });
+
+const noRoute = () =>
+  new AgentRejected({
+    reason: "rejected",
+    message: "This agent can't start runs with that connection.",
   });
 
 export const RunControlLive = Layer.effect(
@@ -153,6 +151,7 @@ export const RunControlLive = Layer.effect(
     const harnesses = yield* Harnesses;
     const repos = yield* RepoAccess;
     const sessionOf = yield* makeSessionOf;
+    const sessionLinks = yield* SessionLinks;
 
     const secretsFor = (
       member: Member,
@@ -188,14 +187,13 @@ export const RunControlLive = Layer.effect(
         if (Option.isNone(route) || Option.isNone(send)) {
           return yield* Effect.fail(keyGone());
         }
-        const [fallback] = route.value.delivery;
-        if (fallback === undefined) {
-          return yield* Effect.fail(noFollowUps());
+        const deliveries = route.value.delivery;
+        if (!Arr.isNonEmptyReadonlyArray(deliveries)) {
+          return yield* Effect.fail(noMessages());
         }
         return {
           row,
-          fallback,
-          deliveries: route.value.delivery,
+          deliveries,
           deliver: (message: FollowUp) =>
             send.value(externalId, message).pipe(Effect.mapError(rejected)),
         };
@@ -220,6 +218,10 @@ export const RunControlLive = Layer.effect(
         const { connection, client } = yield* connections.resolve(
           member,
           draft.connectionId
+        );
+        const route = yield* Effect.orElseFail(
+          routeOf(connection.harness, accessKindOf(connection.access)),
+          noRoute
         );
         const requester = yield* requesterOf(db, member);
         const title = draft.title?.trim() || titleFrom(draft.prompt);
@@ -301,15 +303,21 @@ export const RunControlLive = Layer.effect(
             Effect.mapError(rejected)
           );
         yield* store.attach(id, external);
-        yield* store.wake(id);
-        if (connection.status === "broken") {
-          yield* connections.mark(connection.id, "ok");
-        }
-        return viewOf({
+        const attached = {
           ...row,
           externalId: external.id,
           externalUrl: external.url,
-        });
+        };
+        yield* Match.value(route.transport).pipe(
+          Match.whenOr("stream", "poll", () => store.wake(id)),
+          Match.when("push", () => store.stop(id)),
+          Match.when("link", () => sessionLinks.expect(attached)),
+          Match.exhaustive
+        );
+        if (connection.status === "broken") {
+          yield* connections.mark(connection.id, "ok");
+        }
+        return viewOf(attached);
       });
 
     const start = Effect.fn("RunControl.start")(function* (
@@ -336,10 +344,10 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId,
       message: FollowUp
     ) {
-      const { row, deliver, deliveries, fallback } = yield* live(member, runId);
+      const { row, deliver, deliveries } = yield* live(member, runId);
       const delivery = deliveries.includes(message.delivery)
         ? message.delivery
-        : fallback;
+        : deliveries[0];
       yield* deliver({ ...message, delivery });
       const requester = yield* requesterOf(db, member);
       yield* record(row, {
@@ -357,7 +365,7 @@ export const RunControlLive = Layer.effect(
       runId: AgentRunId,
       reply: RunAnswer
     ) {
-      const { row, deliver, fallback } = yield* live(member, runId);
+      const { row, deliver, deliveries } = yield* live(member, runId);
       const events = yield* store.events(row.organizationId, row.id, 0);
       const has = (tag: "Asked" | "Answered") =>
         events.some(
@@ -369,7 +377,7 @@ export const RunControlLive = Layer.effect(
       }
       yield* deliver({
         text: reply.answer,
-        delivery: fallback,
+        delivery: deliveries[0],
       });
       const requester = yield* requesterOf(db, member);
       yield* record(row, {
@@ -428,4 +436,4 @@ export const RunControlLive = Layer.effect(
       cancel,
     });
   })
-);
+).pipe(Layer.provideMerge(SessionLinksLive));

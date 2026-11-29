@@ -30,6 +30,7 @@ const link = (delivery: Capabilities["delivery"]): Capabilities => ({
 export const ROUTES = {
   claude: {
     device: link(["queue"]),
+    routine: link([]),
     key: stream(["queue", "interrupt"]),
     mirror: push(["queue"]),
   },

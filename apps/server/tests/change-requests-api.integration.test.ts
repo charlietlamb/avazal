@@ -13,6 +13,7 @@ const CHANGE_REQUEST_ID = /^creq_/;
 
 interface FiredRequest {
   readonly authorization: string | null;
+  readonly beta: string | null;
   readonly path: string;
   readonly text: string;
   readonly version: string | null;
@@ -31,6 +32,7 @@ const routineFake = (reply: () => Response) =>
             path: new URL(request.url).pathname,
             authorization: request.headers.get("authorization"),
             version: request.headers.get("anthropic-version"),
+            beta: request.headers.get("anthropic-beta"),
             text: body.text,
           });
           return reply();
@@ -102,6 +104,7 @@ it.live(apiWithoutWorker(), 60_000)("change requests api", (it) => {
         path: `/v1/claude_code/routines/${ROUTINE_ID}/fire`,
         authorization: `Bearer ${ROUTINE_TOKEN}`,
         version: "2026-10-21",
+        beta: "experimental-cc-routine-2026-04-01",
         text: [
           `Change request: ${response.body.id}`,
           `Branch: claude/cr-${response.body.id}`,

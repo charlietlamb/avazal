@@ -33,16 +33,20 @@ const accessOf = (
   row: ConnectionRow,
   provider: Provider,
   device: DeviceSeen | null
-): Access =>
-  device === null
-    ? { _tag: "Key", hint: row.hint }
-    : {
-        _tag: "Device",
-        deviceId: device.row.id as AgentDeviceId,
-        deviceName: device.row.name,
-        cli: decodeCli(harnessOfProvider(provider)),
-        online: device.online,
-      };
+): Access => {
+  if (device !== null) {
+    return {
+      _tag: "Device",
+      deviceId: device.row.id as AgentDeviceId,
+      deviceName: device.row.name,
+      cli: decodeCli(harnessOfProvider(provider)),
+      online: device.online,
+    };
+  }
+  return row.accessKind === "routine"
+    ? { _tag: "Routine", routineId: row.principal }
+    : { _tag: "Key", hint: row.hint };
+};
 
 export const viewOf = (
   row: ConnectionRow,

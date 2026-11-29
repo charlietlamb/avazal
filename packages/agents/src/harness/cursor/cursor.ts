@@ -1,6 +1,6 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Option, Schema, Stream } from "effect";
-import type { Framed, Harness, HarnessClient } from "../harness";
+import type { Framed, Harness, SessionHarnessClient } from "../harness";
 import { vendorSetting } from "../harness-config";
 import { harnessError, unlessHidden } from "../harness-error";
 import { sseFrames } from "../sse-frames";
@@ -26,7 +26,7 @@ const agentPath = (agentId: string) => `/agents/${encodeURIComponent(agentId)}`;
 
 const repoLabel = (url: string) => url.replace(GITHUB_PREFIX, "");
 
-const cursorClient = (api: VendorHttp): HarnessClient => {
+const cursorClient = (api: VendorHttp): SessionHarnessClient => {
   const agent = (agentId: string) =>
     api.json(HttpClientRequest.get(agentPath(agentId)), CursorAgent);
 
