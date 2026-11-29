@@ -1,0 +1,13 @@
+bun test v1.3.14 (0d9b296a)
+
+src/mail/threads/refresh-after-actions.test.ts:
+(pass) a hint with no thread action in flight refetches mail at once [17.48ms]
+(pass) a hint during a thread action refetches once the action settles [6.38ms]
+(pass) closing drops a refresh still waiting on an action [5.63ms]
+(pass) a hint skips mail fetched after the cutoff it carries [2.32ms]
+(pass) a hint during a thread action skips mail refreshed since it landed [4.39ms]
+
+ 5 pass
+ 0 fail
+ 7 expect() calls
+Ran 5 tests across 1 file. [341.00ms]
