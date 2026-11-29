@@ -1,6 +1,10 @@
 import { Membership } from "@avazal/auth/membership/membership";
 import { ChatJobs } from "@avazal/chat-sync/services/chat-jobs";
-import { type ExternalId, toExternalId } from "@avazal/schema/chat/ids";
+import {
+  type ConversationId,
+  type ExternalId,
+  toExternalId,
+} from "@avazal/schema/chat/ids";
 import {
   Guest,
   OrganizationId,
@@ -23,6 +27,7 @@ import { notFound } from "../../http/api-errors";
 import {
   makeSharedPlaces,
   type SharedPlace,
+  type SlackSeat,
 } from "../../repositories/shared-places";
 import {
   cardOf,
@@ -33,10 +38,15 @@ import {
 import { makeSharedRuns, sharedRunId } from "./shared-runs";
 import { syncedList } from "./synced-list";
 
+export interface SharedWriter {
+  readonly conversationId: ConversationId;
+  readonly session: Session;
+}
+
 export interface SharedVisit {
   readonly reach: SharedReach;
   readonly role: SharedRole;
-  readonly writer: Option.Option<Session>;
+  readonly writer: Option.Option<SharedWriter>;
 }
 
 export interface SharedObjectsShape {
@@ -155,9 +165,35 @@ export const SharedObjectsLive = Layer.effect(
             reach,
             role: MEMBER,
             writer: Option.exists(reach.seat, (seat) => seat.connected)
-              ? Option.some({ organizationId: home.organizationId, userId })
+              ? Option.some({
+                  conversationId: reach.host.id,
+                  session: { organizationId: home.organizationId, userId },
+                })
               : Option.none(),
           })),
+        })
+      );
+
+    const partnerWriter = (
+      userId: UserId,
+      reach: SharedReach,
+      seat: SlackSeat
+    ) =>
+      Effect.flatMap(
+        places.partnerRoute(userId, reach.place, reach.host, seat),
+        Option.match({
+          onNone: () => Effect.succeedNone,
+          onSome: (route) =>
+            Effect.map(
+              membership.lookup(
+                userId,
+                OrganizationId.make(route.organizationId)
+              ),
+              Option.as<SharedWriter>({
+                conversationId: route.conversationId,
+                session: { organizationId: route.organizationId, userId },
+              })
+            ),
         })
       );
 
@@ -184,17 +220,19 @@ export const SharedObjectsLive = Layer.effect(
               visit: Option.none(),
             }),
           onSome: ({ reach, seat }) =>
-            Effect.map(
+            Effect.zipWith(
               places.teamName(reach.place, seat),
-              (teamName): Standing => ({
+              partnerWriter(guest.userId, reach, seat),
+              (teamName, writer): Standing => ({
                 closed: "request",
                 place: reach.place,
                 visit: Option.some({
                   reach,
                   role: { _tag: "Guest", teamName },
-                  writer: Option.none(),
+                  writer,
                 }),
-              })
+              }),
+              { concurrent: true }
             ),
         });
       });
@@ -211,11 +249,19 @@ export const SharedObjectsLive = Layer.effect(
         });
       }
       const { userId } = visitor.session;
+      const guest = asGuest(Guest.make({ userId }), found);
       return Effect.flatMap(
         homeOf(userId, found),
         Option.match({
-          onNone: () => asGuest(Guest.make({ userId }), found),
-          onSome: (home) => asMember(userId, home),
+          onNone: () => guest,
+          onSome: (home) =>
+            Effect.flatMap(asMember(userId, home), (member) =>
+              Option.isSome(member.visit)
+                ? Effect.succeed(member)
+                : Effect.map(guest, (seated) =>
+                    Option.isSome(seated.visit) ? seated : member
+                  )
+            ),
         })
       );
     };
