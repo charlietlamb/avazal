@@ -33,7 +33,7 @@ export const DeviceView = Schema.Struct({
 export type DeviceView = typeof DeviceView.Type;
 
 export const DeviceRunDraft = Schema.Struct({
-  ...RunDraft.omit("credentialId", "targetId").fields,
+  ...RunDraft.omit("connectionId", "targetId").fields,
   harness: DeviceHarness,
   folderId: Schema.String,
 });

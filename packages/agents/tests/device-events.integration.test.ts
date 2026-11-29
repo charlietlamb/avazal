@@ -87,7 +87,8 @@ it.live(TestLive)("device events", (it) => {
         const [row] = yield* Effect.promise(() =>
           db.select().from(agentRun).where(eq(agentRun.id, run.id))
         );
-        expect(row?.credentialId).toBeNull();
+        expect(row?.connectionId).toBeNull();
+        expect(row?.access).toBe("device");
       })
   );
 });
