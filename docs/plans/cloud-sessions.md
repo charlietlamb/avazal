@@ -250,6 +250,22 @@ Each phase is one PR, merged when checks are green.
 
 C2, C3 and C4 can run in parallel after C1. Ambient PR 1 is C1, and ambient PR 6 builds its local commands on C5.
 
+## C0 results (2026-11-29)
+
+Run from a cloud session against the real vendors with the Infisical `prod` secrets. Golden fixtures are in `packages/agents/tests/fixtures/routes/`, with user and org ids removed.
+
+| Route | Result | Evidence |
+| --- | --- | --- |
+| Claude · key | Pass | The shipped `claude` harness: `probe` listed one environment, `start` returned a `sesn_` session, `events` streamed `working → TextDone "ok" → review` and ended, a queued follow-up went back to `working`, `find` and `cancel` succeeded. `claude-key.json` |
+| Claude · routine | Pass | `POST /v1/claude_code/routines/{id}/fire` with the `experimental-cc-routine-2026-04-01` beta returned 200 with `type: "routine_fire"`, `claude_code_session_id` and `claude_code_session_url`. The URL matches `HARNESS_INFO.claude.slackApp.sessionLink`, so C4 can match PR bodies with it. `claude-routine.json` |
+| Hoplite · key | Pass | `POST /api/threads` needs `projectId` and `prompt` and returns `thread` and a `run`. `GET /api/events/stream?threadId=` is SSE with `event:` names (`run.queued`, `run.running`, `message.persisted`, `tool.updated`, `run.completed`, `thread.updated`) and `id:` cursors, and replays from the start without one. Events carry ids only, so text comes from `GET /api/threads/{id}/messages`. A follow-up is `POST …/messages` with `content`. Archiving needs `expectedArchiveVersion`. Writes take an `Idempotency-Key`. `hoplite-key.json` |
+| Hoplite · OAuth | Not tested | No stored OAuth token, and getting one needs a person's consent. Protected-resource metadata exists for `/mcp` only (`/.well-known/oauth-protected-resource/api` is 404). The authorization server `api.hoplite.sh/api/auth` offers PKCE S256, `authorization_code` and `refresh_token`, DCR at `/oauth2/register`, and scopes `api:read api:write project:read thread:create thread:read thread:update offline_access`. Whether REST accepts that token stays open for C3 |
+| Codex · Agents API key | Not tested | No `OPENAI_API_KEY` in any Infisical environment |
+| Cursor · key | Not tested | No Cursor key in Infisical |
+| Devin · key | Not tested | No Devin `cog_` token in Infisical |
+| Capy · key | Not tested | No Capy key in Infisical |
+| Claude · this Mac, Codex · this Mac | Not tested | Needs a signed-in `claude` and `codex` CLI on a Mac, run from a separate desktop session (`AGENTS.md`) |
+
 ## Verification
 
 - **Pure:** every `ROUTES` entry has a builder in `clientOf`, and every client implements the capabilities its entry claims. `inputRoute` for each `ConnectInput`. Longest-prefix recognition. Argv builders and CLI output parsers against golden fixtures.
@@ -262,7 +278,7 @@ C2, C3 and C4 can run in parallel after C1. Ambient PR 1 is C1, and ambient PR 6
 
 | Item | Default |
 | --- | --- |
-| Hoplite OAuth on REST | C0 decides. Fallback: call REST through MCP `hoplite_call_api` with the same token |
+| Hoplite OAuth on REST | C0 found metadata for `/mcp` only. C3 tries a REST call with the OAuth token first. Fallback: call REST through MCP `hoplite_call_api` with the same token |
 | Codex environment ids | No CLI lists them yet ([openai/codex#24777](https://github.com/openai/codex/issues/24777)). The user pastes the env id from chatgpt.com/codex once per target |
 | Agents API repo access | Mint a GitHub App installation token per run and clone through the hosted environment's `env`. C0 confirms |
 | Routine `/fire` is a research preview | Behind the `experimental-cc-routine-2026-04-01` header, and the key route stays |

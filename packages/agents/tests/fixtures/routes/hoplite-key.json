@@ -1,0 +1,398 @@
+{
+  "create": {
+    "status": 201,
+    "thread": {
+      "id": "thr_fac386146e674a328113ee96c1b055a1",
+      "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+      "status": "running",
+      "title": "Avazal C0 route probe"
+    },
+    "run": {
+      "id": "run_ab5dd0bc0d35400fad521ef55736485f",
+      "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+      "status": "queued",
+      "sessionSteerable": true
+    }
+  },
+  "events": [
+    {
+      "event": "thread.updated",
+      "data": {
+        "id": "f62da60d-d434-4f8a-9826-136d75e015e7",
+        "type": "thread.updated",
+        "sequence": "429453",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": null,
+        "data": {
+          "id": "thr_fac386146e674a328113ee96c1b055a1",
+          "status": "queued"
+        },
+        "occurredAt": "2026-11-29T11:47:26.711Z",
+        "publishedAt": "2026-11-29T11:47:26.866Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ1MyIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "run.queued",
+      "data": {
+        "id": "fedebd3a-8aea-4b9b-8567-6df4cef84e98",
+        "type": "run.queued",
+        "sequence": "429454",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": "run_ab5dd0bc0d35400fad521ef55736485f",
+        "data": {
+          "id": "run_ab5dd0bc0d35400fad521ef55736485f",
+          "status": "queued"
+        },
+        "occurredAt": "2026-11-29T11:47:26.750Z",
+        "publishedAt": "2026-11-29T11:47:26.867Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ1NCIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "message.persisted",
+      "data": {
+        "id": "bca05e70-c4bd-4b4a-84ac-526ccae04ff5",
+        "type": "message.persisted",
+        "sequence": "429455",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": "run_ab5dd0bc0d35400fad521ef55736485f",
+        "data": {
+          "id": "msg_f05cd800e370413ab477e104b293329a",
+          "role": "user"
+        },
+        "occurredAt": "2026-11-29T11:47:26.768Z",
+        "publishedAt": "2026-11-29T11:47:26.868Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ1NSIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "thread.updated",
+      "data": {
+        "id": "de2230f3-03ed-43a4-ba20-630cfacec754",
+        "type": "thread.updated",
+        "sequence": "429458",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": null,
+        "data": {
+          "id": "thr_fac386146e674a328113ee96c1b055a1",
+          "status": "queued"
+        },
+        "occurredAt": "2026-11-29T11:47:27.001Z",
+        "publishedAt": "2026-11-29T11:47:27.871Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ1OCIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "run.running",
+      "data": {
+        "id": "b9aef72b-603c-4012-bf2d-41b87584ee87",
+        "type": "run.running",
+        "sequence": "429459",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": "run_ab5dd0bc0d35400fad521ef55736485f",
+        "data": {
+          "id": "run_ab5dd0bc0d35400fad521ef55736485f",
+          "status": "running"
+        },
+        "occurredAt": "2026-11-29T11:47:27.391Z",
+        "publishedAt": "2026-11-29T11:47:27.871Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ1OSIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "thread.updated",
+      "data": {
+        "id": "c2d303cd-8e0c-466e-b8d9-9e47f3362319",
+        "type": "thread.updated",
+        "sequence": "429460",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": null,
+        "data": {
+          "id": "thr_fac386146e674a328113ee96c1b055a1",
+          "status": "running"
+        },
+        "occurredAt": "2026-11-29T11:47:27.391Z",
+        "publishedAt": "2026-11-29T11:47:27.871Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ2MCIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "thread.updated",
+      "data": {
+        "id": "f5d1638e-f845-43b1-a659-85c2a0601719",
+        "type": "thread.updated",
+        "sequence": "429461",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": null,
+        "data": {
+          "id": "thr_fac386146e674a328113ee96c1b055a1",
+          "status": "running"
+        },
+        "occurredAt": "2026-11-29T11:47:27.567Z",
+        "publishedAt": "2026-11-29T11:47:27.871Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ2MSIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "thread.updated",
+      "data": {
+        "id": "7b58cd48-8912-4adf-bb76-6a2614d440fe",
+        "type": "thread.updated",
+        "sequence": "429464",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": null,
+        "data": {
+          "id": "thr_fac386146e674a328113ee96c1b055a1",
+          "status": "running"
+        },
+        "occurredAt": "2026-11-29T11:47:28.452Z",
+        "publishedAt": "2026-11-29T11:47:28.869Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ2NCIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "operation.updated",
+      "data": {
+        "id": "70510571-6dee-4aa4-bd26-0b8d906a2ccb",
+        "type": "operation.updated",
+        "sequence": "429465",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": null,
+        "data": {
+          "id": "op_ab8be2d7-025e-4750-ba7b-a09c017ef1f6",
+          "status": "succeeded"
+        },
+        "occurredAt": "2026-11-29T11:47:28.473Z",
+        "publishedAt": "2026-11-29T11:47:28.869Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ2NSIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "workspace.recovery.updated",
+      "data": {
+        "id": "cc48dd55-1811-4d34-b1f0-b6747332ceff",
+        "type": "workspace.recovery.updated",
+        "sequence": "429469",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": null,
+        "data": {
+          "id": "5669ae05-d55d-4fb0-baeb-e84ae9fa90db"
+        },
+        "occurredAt": "2026-11-29T11:47:30.711Z",
+        "publishedAt": "2026-11-29T11:47:30.874Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ2OSIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "thread.updated",
+      "data": {
+        "id": "97457dcb-feb5-4cbf-9b48-a182efd7d0fa",
+        "type": "thread.updated",
+        "sequence": "429470",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": null,
+        "data": {
+          "id": "thr_fac386146e674a328113ee96c1b055a1",
+          "status": "running"
+        },
+        "occurredAt": "2026-11-29T11:47:30.726Z",
+        "publishedAt": "2026-11-29T11:47:30.875Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ3MCIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "tool.updated",
+      "data": {
+        "id": "940dbc41-bcf9-46fc-a220-ad50a3e0dc00",
+        "type": "tool.updated",
+        "sequence": "429471",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": "run_ab5dd0bc0d35400fad521ef55736485f",
+        "data": {
+          "id": "workspace-setup:thr_fac386146e674a328113ee96c1b055a1:1",
+          "status": "running"
+        },
+        "occurredAt": "2026-11-29T11:47:30.890Z",
+        "publishedAt": "2026-11-29T11:47:31.874Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ3MSIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "workspace.recovery.updated",
+      "data": {
+        "id": "df66564f-a99c-4979-b308-498ddbbf379e",
+        "type": "workspace.recovery.updated",
+        "sequence": "429472",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": null,
+        "data": {
+          "id": "789da607-5cd1-4922-8a7a-b3b15ce37e0e"
+        },
+        "occurredAt": "2026-11-29T11:47:30.914Z",
+        "publishedAt": "2026-11-29T11:47:31.875Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ3MiIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "workspace.recovery.updated",
+      "data": {
+        "id": "7e0b4983-67d5-4108-8d3b-1c8550dfe558",
+        "type": "workspace.recovery.updated",
+        "sequence": "429473",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": null,
+        "data": {
+          "id": "585263b1-a20c-4ea7-bbc8-f91c2c4902ca"
+        },
+        "occurredAt": "2026-11-29T11:47:30.984Z",
+        "publishedAt": "2026-11-29T11:47:31.875Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ3MyIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "thread.updated",
+      "data": {
+        "id": "a6788251-3400-4639-a6d1-9b6526e9400a",
+        "type": "thread.updated",
+        "sequence": "429474",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": null,
+        "data": {
+          "id": "thr_fac386146e674a328113ee96c1b055a1",
+          "status": "running"
+        },
+        "occurredAt": "2026-11-29T11:47:31.466Z",
+        "publishedAt": "2026-11-29T11:47:31.876Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ3NCIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "tool.updated",
+      "data": {
+        "id": "05eec0f2-88b6-4196-a79d-908a10324712",
+        "type": "tool.updated",
+        "sequence": "429476",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": "run_ab5dd0bc0d35400fad521ef55736485f",
+        "data": {
+          "id": "workspace-setup:thr_fac386146e674a328113ee96c1b055a1:1",
+          "status": "completed"
+        },
+        "occurredAt": "2026-11-29T11:47:33.407Z",
+        "publishedAt": "2026-11-29T11:47:33.870Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ3NiIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "workspace.recovery.updated",
+      "data": {
+        "id": "21aa961e-1ff9-4eee-883c-61524898528e",
+        "type": "workspace.recovery.updated",
+        "sequence": "429477",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": null,
+        "data": {
+          "id": "d14bca9b-ccde-4ece-8daa-3975b215e9f6"
+        },
+        "occurredAt": "2026-11-29T11:47:33.452Z",
+        "publishedAt": "2026-11-29T11:47:33.870Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ3NyIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    },
+    {
+      "event": "run.completed",
+      "data": {
+        "id": "26215cf7-dd25-4361-bd37-f523cbb64b58",
+        "type": "run.completed",
+        "sequence": "429480",
+        "projectId": "proj_e05d6cbd2e2c4b97b3617e8abbaca2e9",
+        "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+        "runId": "run_ab5dd0bc0d35400fad521ef55736485f",
+        "data": {
+          "id": "run_ab5dd0bc0d35400fad521ef55736485f",
+          "status": "completed"
+        },
+        "occurredAt": "2026-11-29T11:47:34.969Z",
+        "publishedAt": "2026-11-29T11:47:35.870Z",
+        "cursor": "eyJ2IjoxLCJzZXF1ZW5jZSI6IjQyOTQ4MCIsImtleSI6IjA3OGNhZTRmZmIwODVmZGZkNTg1MWQ0ZGE5NmEwYmVhOGM4NzE5NzRjYzE4ZWZmODNiNGI3YzhmYjEzMWViYmIiLCJ2aWV3ZXIiOiIwNjBhZTQxMTUyMGZjMjQyY2FiOTY0MGJhN2QyY2E5YzQ5OTFhNmY2ZTBkMGI1YzI2NGZmYjRiNjRhYTJhYTU4In0"
+      }
+    }
+  ],
+  "followUp": {
+    "status": 201,
+    "message": {
+      "id": "pub_301a3c9278ccd419656d71681430c2e23e642f2073d5326d",
+      "threadId": "thr_fac386146e674a328113ee96c1b055a1",
+      "runId": "run_41ccce0cbb14428585105505100ec046",
+      "role": "user",
+      "content": "Reply with exactly the words ok again. Do nothing else."
+    }
+  },
+  "messages": [
+    {
+      "id": "msg_f05cd800e370413ab477e104b293329a",
+      "runId": "run_ab5dd0bc0d35400fad521ef55736485f",
+      "role": "user",
+      "content": "Avazal C0 route probe. Reply with exactly the word ok. Do not read, edit, commit or push anything, and do not open a pull request."
+    },
+    {
+      "id": "evt_run_ab5dd0bc0d35400fad521ef55736485f_workspace_setup_1_started",
+      "runId": "run_ab5dd0bc0d35400fad521ef55736485f",
+      "role": "tool",
+      "content": ""
+    },
+    {
+      "id": "evt_run_ab5dd0bc0d35400fad521ef55736485f_workspace_setup_1_completed",
+      "runId": "run_ab5dd0bc0d35400fad521ef55736485f",
+      "role": "tool",
+      "content": "The background workspace setup command completed."
+    },
+    {
+      "id": "msg_run_ab5dd0bc0d35400fad521ef55736485f_final_s0",
+      "runId": "run_ab5dd0bc0d35400fad521ef55736485f",
+      "role": "assistant",
+      "content": "ok"
+    },
+    {
+      "id": "pub_301a3c9278ccd419656d71681430c2e23e642f2073d5326d",
+      "runId": "run_41ccce0cbb14428585105505100ec046",
+      "role": "user",
+      "content": "Reply with exactly the words ok again. Do nothing else."
+    },
+    {
+      "id": "msg_run_41ccce0cbb14428585105505100ec046_final_s0",
+      "runId": "run_41ccce0cbb14428585105505100ec046",
+      "role": "assistant",
+      "content": "ok"
+    }
+  ],
+  "archiveWithoutVersion": {
+    "ok": false,
+    "error": "invalid_request",
+    "fields": [
+      {
+        "path": ["expectedArchiveVersion"],
+        "message": "expected archive revision required for archive update",
+        "code": "custom"
+      }
+    ]
+  }
+}
