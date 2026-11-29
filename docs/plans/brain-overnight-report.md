@@ -56,8 +56,8 @@ A0.2, S8 and S9a change sign-in and sign-up for every org, not only `assistant`/
 | Integration | b17712c: packages/ambient 26/26, packages/chat 80/80, apps/server 281/281; 0 leaked resources |
 | E2e | — |
 | Contract | — |
-| Real Slack | — (waits on BD-003, the owner applying `infra/slack/manifest.dev.yml`; fake Slack meanwhile) |
-| Evals | unscored: no model keys (`TYPESAFE_API_KEY`, `ANTHROPIC_API_KEY` missing from Infisical dev:/e2e; with the owner) |
+| Real Slack | not run: the owner skipped applying `infra/slack/manifest.dev.yml` (BD-003), so real-Slack Home, modal and unfurl checks were not run; fake Slack only |
+| Evals | brain @ 7ae67b1, keys from Infisical dev `/ai` and `/anthropic`. Classify: all 7 targets pass (tabs 82/82, needs_reply precision 32/32, injection 7/7, p95 87 ms, $0.041 per 1,000) ([report](../../packages/ai/evals/reports/2026-11-29-classify.md)). Drafts (Haiku 5.5, judged by Sonnet 5.5), run twice: required gaps 31/32 both runs (draft-10, then draft-08); length 31/32 both runs (draft-25, ratio 0.45); voice 3.97 then 4.00 (target ≥ 4); invented facts 0 then 1 (draft-08 commits to a talk date). The 2026-10-19 baseline passed all four (voice 4.13). Coordinator to assign a drafts-prompt owner ([run 2 report](../../packages/ai/evals/reports/2026-11-29-drafts.md)) |
 | Owed precision (200 messages, model-judged, for the owner) | — |
 
 ## E2 checkpoints
@@ -82,5 +82,4 @@ Not taken yet (§7, E3). Unverified surfaces: —
 ## Local follow-ups for the owner
 
 - Create the Autumn features `assistant` and `triggers` (§9 Q7).
-- Apply the new Slack manifest to the dev app (§9 Q10).
 - Deploy the API before merging `brain` → `main` (§9 Q9).
