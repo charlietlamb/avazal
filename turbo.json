@@ -45,7 +45,6 @@
       "cache": false
     },
     "typecheck": {
-      "dependsOn": ["^typecheck"],
       "outputs": []
     },
     "//#typecheck:scripts": {
@@ -53,7 +52,6 @@
       "outputs": []
     },
     "@avazal/web#typecheck": {
-      "dependsOn": ["^typecheck"],
       "outputs": ["src/routeTree.gen.ts"]
     }
   }

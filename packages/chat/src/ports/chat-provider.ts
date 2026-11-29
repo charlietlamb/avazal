@@ -1,4 +1,4 @@
-import type { Persona } from "@avazal/schema/agents/identity";
+import type { PostingPlan } from "@avazal/schema/agents/identity-posting";
 import type {
   ConnectCommand,
   ConnectInvites,
@@ -126,6 +126,12 @@ export interface ChatSession {
     bookmarkId: ExternalId,
     patch: BookmarkPatch
   ) => Write<Bookmark>;
+  readonly ephemeral?: (
+    conversationId: ExternalId,
+    memberId: ExternalId,
+    content: RichText,
+    threadRootId?: ExternalId
+  ) => Write<void>;
   readonly featuredWorkflows?: (
     conversationId: ExternalId
   ) => Write<readonly FeaturedWorkflow[]>;
@@ -283,6 +289,11 @@ export interface ChatSession {
   readonly uploadTarget?: (request: UploadTargetRequest) => Write<UploadTarget>;
 }
 
+export interface BotInspection {
+  readonly botUserId: ExternalId;
+  readonly scopes: readonly string[];
+}
+
 export interface ChatProviderShape {
   readonly act: (request: AppActionRequest) => Write<readonly ChatChange[]>;
   readonly connectInvites?: (
@@ -307,6 +318,7 @@ export interface ChatProviderShape {
     conversationId: ExternalId,
     raw: readonly unknown[]
   ) => ImportedHistory;
+  readonly inspectBot?: (token: Redacted.Redacted) => Read<BotInspection>;
   readonly linkOut: (
     workspaceExternalId: ExternalId,
     target: ProviderTarget
@@ -316,7 +328,7 @@ export interface ChatProviderShape {
   readonly session: (
     token: Redacted.Redacted,
     self?: ExternalId,
-    persona?: Persona
+    plan?: PostingPlan
   ) => ChatSession;
   readonly tokenless: boolean;
   readonly verify: (

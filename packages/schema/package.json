@@ -22,7 +22,9 @@
     "./agents/agent-scopes": "./src/agents/agent-scopes.ts",
     "./agents/identity": "./src/agents/identity.ts",
     "./agents/identity-api": "./src/agents/identity-api.ts",
+    "./agents/identity-posting": "./src/agents/identity-posting.ts",
     "./agents/inbox": "./src/agents/inbox.ts",
+    "./agents/route": "./src/agents/route.ts",
     "./agents/pick-identity": "./src/agents/pick-identity.ts",
     "./agents/runs/transcript": "./src/agents/runs/transcript.ts",
     "./agents/devices/device": "./src/agents/devices/device.ts",
@@ -205,7 +207,7 @@
     "./workspace-features": "./src/workspace-features.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {

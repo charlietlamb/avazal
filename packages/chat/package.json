@@ -20,8 +20,11 @@
     "./domain/tasks/task-changes": "./src/domain/tasks/task-changes.ts",
     "./domain/messages/message-key": "./src/domain/messages/message-key.ts",
     "./ports/*": "./src/ports/*.ts",
+    "./domain/agents/route-of": "./src/domain/agents/route-of.ts",
     "./repositories/accounts/chat-accounts": "./src/repositories/accounts/chat-accounts.ts",
     "./repositories/accounts/chat-bot-grants": "./src/repositories/accounts/chat-bot-grants.ts",
+    "./repositories/agents/agent-threads": "./src/repositories/agents/agent-threads.ts",
+    "./repositories/agents/identity-directory": "./src/repositories/agents/identity-directory.ts",
     "./repositories/accounts/chat-deletion": "./src/repositories/accounts/chat-deletion.ts",
     "./repositories/accounts/slack-actors": "./src/repositories/accounts/slack-actors.ts",
     "./repositories/activity/chat-activity-done": "./src/repositories/activity/chat-activity-done.ts",
@@ -55,6 +58,7 @@
     "./repositories/surfaces/surfaces": "./src/repositories/surfaces/surfaces.ts",
     "./repositories/surfaces/task-views": "./src/repositories/surfaces/task-views.ts",
     "./services/agent-inbox": "./src/services/agent-inbox.ts",
+    "./services/identity-routes": "./src/services/identity-routes.ts",
     "./services/chat-hints": "./src/services/chat-hints.ts",
     "./services/chat-links": "./src/services/chat-links.ts",
     "./services/notices": "./src/services/notices.ts",
@@ -62,7 +66,7 @@
     "./services/realtime": "./src/services/realtime.ts"
   },
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {

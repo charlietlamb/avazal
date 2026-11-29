@@ -23,7 +23,7 @@ const statusFailure = (url: string, status: number) => {
     : Option.none();
 };
 
-export const postOAuth = <A, I>(
+export const postOAuthResponse = <A, I>(
   url: string,
   params: Params,
   schema: Schema.Schema<A, I>,
@@ -59,13 +59,25 @@ export const postOAuth = <A, I>(
         reason: `${url}: ${envelope.value.error ?? "unknown_error"}`,
       });
     }
-    return yield* Schema.decodeUnknown(Schema.parseJson(schema))(body);
+    const result = yield* Schema.decodeUnknown(Schema.parseJson(schema))(body);
+    return { result, headers: response.headers };
   }).pipe(
     Effect.mapError((error) =>
       error._tag === "SlackOAuthError"
         ? error
         : new SlackOAuthError({ reason: `${url}: ${error._tag}` })
     )
+  );
+
+export const postOAuth = <A, I>(
+  url: string,
+  params: Params,
+  schema: Schema.Schema<A, I>,
+  token?: string
+) =>
+  Effect.map(
+    postOAuthResponse(url, params, schema, token),
+    ({ result }) => result
   );
 
 export interface CodeExchange {

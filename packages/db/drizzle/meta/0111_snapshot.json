@@ -1,9 +1,187 @@
 {
-  "id": "2e1377ad-04da-4f9b-81b4-5fbdde602859",
-  "prevId": "dd99bf56-490f-48ed-bba0-2ff3af51a514",
+  "id": "24fcf7f9-7dd7-4557-a84c-f14a45e74b60",
+  "prevId": "51042a31-cf14-4cfa-89d9-6493e819704f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.agent_threads": {
+      "name": "agent_threads",
+      "schema": "",
+      "columns": {
+        "identity_id": {
+          "name": "identity_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "root_message_id": {
+          "name": "root_message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "spoke_at": {
+          "name": "spoke_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "agent_threads_root_idx": {
+          "name": "agent_threads_root_idx",
+          "columns": [
+            {
+              "expression": "conversation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "root_message_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "spoke_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agent_threads_identity_fk": {
+          "name": "agent_threads_identity_fk",
+          "tableFrom": "agent_threads",
+          "tableTo": "agent_identities",
+          "columnsFrom": [
+            "identity_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agent_threads_conversation_fk": {
+          "name": "agent_threads_conversation_fk",
+          "tableFrom": "agent_threads",
+          "tableTo": "chat_conversations",
+          "columnsFrom": [
+            "conversation_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "agent_threads_identity_id_conversation_id_root_message_id_pk": {
+          "name": "agent_threads_identity_id_conversation_id_root_message_id_pk",
+          "columns": [
+            "identity_id",
+            "conversation_id",
+            "root_message_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agent_wakes": {
+      "name": "agent_wakes",
+      "schema": "",
+      "columns": {
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "agent_wakes_conversation_fk": {
+          "name": "agent_wakes_conversation_fk",
+          "tableFrom": "agent_wakes",
+          "tableTo": "chat_conversations",
+          "columnsFrom": [
+            "conversation_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "agent_wakes_conversation_id_message_id_pk": {
+          "name": "agent_wakes_conversation_id_message_id_pk",
+          "columns": [
+            "conversation_id",
+            "message_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.agent_asks": {
       "name": "agent_asks",
       "schema": "",
@@ -2370,6 +2548,34 @@
           "primaryKey": false,
           "notNull": true
         },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'personal'"
+        },
+        "fronts": {
+          "name": "fronts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"_tag\":\"Keys\"}'::jsonb"
+        },
+        "posting": {
+          "name": "posting",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"_tag\":\"SharedBot\"}'::jsonb"
+        },
+        "post_as_owner_fallback": {
+          "name": "post_as_owner_fallback",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "enabled": {
           "name": "enabled",
           "type": "boolean",
@@ -2468,6 +2674,28 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "agent_identities_connection_key": {
+          "name": "agent_identities_connection_key",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "(\"fronts\" ->> 'connectionId')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"agent_identities\".\"fronts\" ->> '_tag' = 'Connection'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -2488,12 +2716,25 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "agent_identities_id_org_key": {
+          "name": "agent_identities_id_org_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "agent_identities_audience_check": {
           "name": "agent_identities_audience_check",
           "value": "\"agent_identities\".\"audience\" in ('owner', 'org')"
+        },
+        "agent_identities_scope_check": {
+          "name": "agent_identities_scope_check",
+          "value": "\"agent_identities\".\"scope\" in ('personal', 'org')"
         }
       },
       "isRLSEnabled": false
@@ -4185,6 +4426,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "bot_user_id": {
+          "name": "bot_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -5030,12 +5277,6 @@
         },
         "deleted_at": {
           "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tasks_synced_at": {
-          "name": "tasks_synced_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

@@ -90,6 +90,11 @@ const Grants = Layer.succeed(
     find: () => unused,
     forWorkspace: () => unused,
     remove: () => unused,
+    botOf: () => unused,
+    credentialOf: () => unused,
+    refresh: () => unused,
+    uninspected: () => unused,
+    scopesIn: () => unused,
     orphanedBy: () =>
       Effect.map(Ref.get(botInstalled), (installed) =>
         installed

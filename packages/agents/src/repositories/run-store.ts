@@ -11,6 +11,7 @@ import type { RunView } from "@avazal/schema/agents/runs/run";
 import { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import type { ConversationId } from "@avazal/schema/chat/ids";
 import { makeId } from "@avazal/schema/ids/make-id";
 import type { Member, RunApprovals } from "@avazal/schema/principal";
 import {
@@ -76,6 +77,14 @@ export interface StartSnapshot extends RunApprovals {
   readonly routes?: readonly ReportRoute[];
 }
 
+export interface RunThread {
+  readonly connectionId: string;
+  readonly conversationId: ConversationId;
+  readonly organizationId: string;
+  readonly threadRootId: string;
+  readonly userId: string;
+}
+
 export interface RunQuota {
   readonly limit: number;
   readonly overlap?: boolean;
@@ -118,6 +127,9 @@ export interface RunStoreShape {
   readonly find: (
     member: Member,
     runId: AgentRunId
+  ) => Effect.Effect<Option.Option<RunRow>>;
+  readonly inThread: (
+    thread: RunThread
   ) => Effect.Effect<Option.Option<RunRow>>;
   readonly linked: (
     organizationId: string,
@@ -659,6 +671,26 @@ export const RunStoreLive = Layer.effect(
               ),
               runIds.length
             ).pipe(Effect.withSpan("RunStore.rowsOf")),
+      inThread: (thread) =>
+        rows(
+          and(
+            eq(agentRun.organizationId, thread.organizationId),
+            eq(agentRun.requesterUserId, thread.userId),
+            eq(agentRun.connectionId, thread.connectionId)
+          )
+        ).pipe(
+          Effect.map((found) =>
+            Arr.findFirst(found, (row) => {
+              const { source } = viewOf(row);
+              return (
+                source._tag === "ChatThread" &&
+                source.conversationId === thread.conversationId &&
+                source.threadRootId === thread.threadRootId
+              );
+            })
+          ),
+          Effect.withSpan("RunStore.inThread")
+        ),
       linked: (organizationId, harness, externalId) =>
         rows(
           and(
