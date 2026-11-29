@@ -382,7 +382,7 @@ test("the stream listens for every live frame and closes cleanly", () => {
   expect(first.readyState).toBe(CLOSED);
 });
 
-test("an ambient change refreshes the assistant queries and nothing in chat", () => {
+test("an ambient change refreshes Owed and nothing else in chat", () => {
   const { close, source } = connect();
   source().listeners.get("ambient")?.(
     message(
@@ -393,7 +393,7 @@ test("an ambient change refreshes the assistant queries and nothing in chat", ()
       })
     )
   );
-  expect(invalidated).toEqual([["assistant"]]);
+  expect(invalidated).toEqual([["chat", "owed"]]);
   close();
 });
 

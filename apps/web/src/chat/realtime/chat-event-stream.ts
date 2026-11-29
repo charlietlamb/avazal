@@ -14,7 +14,6 @@ import {
   patchCachedMember,
 } from "@/chat/data/cached-chat";
 import {
-  ASSISTANT_KEY,
   deliveredKey,
   parseAgentStatusEvent,
   parseAmbientEvent,
@@ -206,7 +205,7 @@ export const connectChatEvents = ({
         }),
       ambient: (data) =>
         Option.map(parseAmbientEvent(data), () => {
-          invalidate(ASSISTANT_KEY);
+          invalidate(chatKeys.owed);
         }),
       resync: recover,
     },

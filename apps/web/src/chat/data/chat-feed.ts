@@ -29,8 +29,6 @@ export const parseAgentStatusEvent = parseEvent(ChatAgentStatusFrame);
 export const parseCanvasEvent = parseEvent(ChatCanvasFrame);
 export const parseAmbientEvent = parseEvent(ChatAmbientFrame);
 
-export const ASSISTANT_KEY = ["assistant"] as const;
-
 export const deliveredKey = (
   conversationId: ConversationId,
   messageId: ExternalId
