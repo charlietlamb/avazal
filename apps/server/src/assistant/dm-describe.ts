@@ -14,7 +14,6 @@ import {
 import type { Member } from "@avazal/schema/principal";
 import type { BotMessage } from "@avazal/schema/slack/messages";
 import {
-  DESCRIBE_TEXT_MAX,
   renderClarify,
   renderDescribed,
   renderDescribeLimited,
@@ -31,12 +30,6 @@ import { BotDms } from "./bot-dms";
 const AppOrigin = Config.string("AVAZAL_APP_ORIGIN").pipe(
   Config.withDefault("https://www.avazal.com")
 );
-
-const TOO_LONG = {
-  _tag: "Clarify",
-  question: `That's more than I can read at once. Describe the rule in under ${DESCRIBE_TEXT_MAX.toLocaleString("en")} characters.`,
-  choices: [],
-} as const;
 
 const isPlace = (id: string) => !id.startsWith("@");
 
@@ -158,9 +151,6 @@ export const DmDescribeLive = Layer.effect(
 
     const describe = (job: DescribeInDm, text: string) =>
       Effect.gen(function* () {
-        if (text.trim().length > DESCRIBE_TEXT_MAX) {
-          return renderClarify(TOO_LONG, "");
-        }
         const reply = yield* triggers.describe(job.actor, {
           text: text.trim(),
         });

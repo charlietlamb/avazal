@@ -370,11 +370,11 @@ it.live(ChatApiHarness, 180_000)("DM describe", (it) => {
         draftModel.reset();
         const cy = yield* connected("dm-cy");
         const job = yield* describedJob(cy, "a rule");
+        const triggers = yield* Triggers;
         yield* Effect.forEach(
           Arr.range(1, 30),
-          (index) =>
-            run({ ...job, ts: ExternalId.make(`1700000000.${index}`) }),
-          { discard: true }
+          () => triggers.describe(job.actor, { text: "a rule" }),
+          { concurrency: "unbounded", discard: true }
         );
         const asked = draftModel.objectRequests().length;
         yield* run(job);
