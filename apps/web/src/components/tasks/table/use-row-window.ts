@@ -41,13 +41,14 @@ const rowIdOf = (target: EventTarget | null) =>
 export function useRowWindow(
   body: readonly DataBlock<Task>[],
   selected: string | null,
+  created: string | null,
   onTable: RefCallback<HTMLTableElement>
 ) {
   const slots = slotsOf(body);
   const indexes = new Map(slots.map((slot, index) => [slot.key, index]));
   const table = useRef<HTMLTableElement | null>(null);
   const [held, setHeld] = useState<string | undefined>(undefined);
-  const pinned = [selected, held].flatMap((id) => {
+  const pinned = [selected, held, created].flatMap((id) => {
     const index = id == null ? undefined : indexes.get(id);
     return index === undefined ? [] : [index];
   });
@@ -97,6 +98,14 @@ export function useRowWindow(
       node.removeEventListener("todo-reveal-row", reveal);
     };
   }, [node, onTable]);
+  const createdShown = created !== null && mounted.has(created);
+  useLayoutEffect(() => {
+    if (created !== null && createdShown) {
+      node
+        ?.querySelector(`tr[data-row="${CSS.escape(created)}"]`)
+        ?.scrollIntoView({ block: "nearest" });
+    }
+  }, [created, createdShown, node]);
   return {
     indexOf: (id: string) => String(indexes.get(id)),
     ref,

@@ -13,6 +13,7 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
 import { useQuietMutation } from "@/tasks/api/use-quiet-mutation";
 import { sameValue } from "@/tasks/cells/value-input";
+import { createdTodo } from "@/tasks/todo-places";
 
 interface ValueVars {
   readonly fieldId: string;
@@ -204,10 +205,10 @@ export function useTaskMutations(key: TaskSourceKey) {
   return {
     attachFiles: (vars: AttachVars) => attach.mutateAsync(vars),
     setValue: (vars: ValueVars) => setValue.mutate(vars),
-    create: (values: Values) =>
-      create.mutateAsync({
-        draftId: ExternalId.make(`draft-${crypto.randomUUID()}`),
-        values,
-      }),
+    create: (values: Values) => {
+      const draftId = ExternalId.make(`draft-${crypto.randomUUID()}`);
+      createdTodo.set({ fileId: key.fileId, itemId: draftId });
+      return create.mutateAsync({ draftId, values });
+    },
   };
 }

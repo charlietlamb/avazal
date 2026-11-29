@@ -30,3 +30,8 @@ export const chooseTodoTab = (fileId: ExternalId, tabId: string) =>
   });
 
 export const todoReturn = createStore<TodoReturn | null>(null);
+
+export const createdTodo = createStore<{
+  readonly fileId: ExternalId;
+  readonly itemId: ExternalId;
+} | null>(null);

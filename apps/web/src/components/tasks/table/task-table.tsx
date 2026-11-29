@@ -21,8 +21,10 @@ import { useTaskColumns } from "@/components/tasks/table/use-task-columns";
 import { useTasks } from "@/components/tasks/tasks-context";
 import type { TasksContent } from "@/components/tasks/use-tasks-tab";
 import { useTodoRestore } from "@/components/tasks/use-todo-restore";
+import { useStore } from "@/lib/storage/external-store";
 import { TableScopeContext } from "@/tasks/cells/table-scope";
 import { isTaskDone } from "@/tasks/task-done";
+import { createdTodo } from "@/tasks/todo-places";
 import type { AppliedView } from "@/tasks/views/apply-view";
 import { groupValues } from "@/tasks/views/group-value";
 import type { ListLanes } from "@/tasks/views/list-lanes";
@@ -149,7 +151,10 @@ export function TaskTable({
   const body = loading
     ? [{ _tag: "Rows" as const, key: "loading", rows: source.tasks }]
     : bodies[content];
-  const rowWindow = useRowWindow(body, selected, restore);
+  const created = useStore(createdTodo, (entry) =>
+    entry?.fileId === source.ref.fileId ? entry.itemId : null
+  );
+  const rowWindow = useRowWindow(body, selected, created, restore);
   return (
     <TableScopeContext value={rowWindow.table}>
       <DataTable
