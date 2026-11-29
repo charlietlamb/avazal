@@ -88,6 +88,7 @@ const Grants = Layer.succeed(
   ChatBotGrants.of({
     link: () => unused,
     find: () => unused,
+    forWorkspace: () => unused,
     remove: () => unused,
     orphanedBy: () =>
       Effect.map(Ref.get(botInstalled), (installed) =>
