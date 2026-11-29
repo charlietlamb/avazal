@@ -89,6 +89,7 @@ export const ShipmentsLive = Layer.effect(
             Effect.logWarning("no reply drafted for a shipped ask", error),
           BudgetExceeded: (error) =>
             Effect.logWarning("draft notice over budget", error),
+          JobQueueError: Effect.die,
         })
       );
 
