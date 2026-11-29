@@ -5,6 +5,7 @@ import {
 } from "@avazal/agents/repositories/harness-keys";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { AmbientJob, type DescribeInDm } from "@avazal/ambient/domain/jobs";
+import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { Triggers } from "@avazal/ambient/services/triggers";
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { Database } from "@avazal/db/client";
@@ -18,7 +19,10 @@ import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import type { Session } from "@avazal/testing/auth-session";
 import { TestQueue } from "@avazal/testing/aws/test-queue";
 import { it } from "@avazal/testing/effect-test";
-import { ReceiveMessageCommand } from "@aws-sdk/client-sqs";
+import {
+  DeleteMessageCommand,
+  ReceiveMessageCommand,
+} from "@aws-sdk/client-sqs";
 import { FetchHttpClient } from "@effect/platform";
 import { and, eq } from "drizzle-orm";
 import {
@@ -90,16 +94,27 @@ interface Block {
 }
 
 const receiveBatch = Effect.flatMap(TestQueue, (queue) =>
-  Effect.promise(() =>
-    queue.client.send(
+  Effect.promise(async () => {
+    const { Messages = [] } = await queue.client.send(
       new ReceiveMessageCommand({
         QueueUrl: queue.queueUrl,
         MaxNumberOfMessages: 10,
         WaitTimeSeconds: 0,
       })
-    )
-  )
-).pipe(Effect.map(({ Messages }) => Messages ?? []));
+    );
+    await Promise.all(
+      Messages.map(({ ReceiptHandle }) =>
+        queue.client.send(
+          new DeleteMessageCommand({
+            QueueUrl: queue.queueUrl,
+            ReceiptHandle,
+          })
+        )
+      )
+    );
+    return Messages;
+  })
+);
 
 const queuedJobs = Effect.map(
   Effect.iterate(
@@ -276,6 +291,36 @@ it.live(ChatApiHarness, 180_000)("DM describe", (it) => {
         const saved = yield* lastReply(ada);
         expect(saved.ts).toBe(proposed.ts);
         expect(saved.text).toBe("Saved Customer bug acks");
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a double-clicked Save, queued twice with different clicks, creates one rule",
+    () =>
+      Effect.gen(function* () {
+        draftModel.reset();
+        const queue = yield* AmbientQueue;
+        const ivy = yield* connected("dm-ivy");
+        const job = yield* describedJob(
+          ivy,
+          "When a bug comes in, draft a reply"
+        );
+        const key = yield* sharedKey(job.actor);
+        drafted({ ...RULE, agent: key.label });
+        yield* run(job);
+        const save = saveJob(job, yield* lastReply(ivy));
+        yield* queue.enqueue([
+          { ...save, clickId: "1700000000.000401" },
+          { ...save, clickId: "1700000000.000402" },
+        ]);
+        const saves = (yield* describeJobs(ivy.memberId)).filter(
+          ({ step }) => step._tag === "Save"
+        );
+        expect(saves).toHaveLength(1);
+        yield* Effect.forEach(saves, run, { discard: true });
+        expect(
+          yield* Effect.flatMap(Triggers, (all) => all.list(job.actor))
+        ).toHaveLength(1);
       }).pipe(Effect.scoped)
   );
 
