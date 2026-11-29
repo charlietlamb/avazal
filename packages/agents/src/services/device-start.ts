@@ -13,7 +13,7 @@ import { requesterOf } from "../repositories/requesters";
 import { viewOf } from "../repositories/run-rows";
 import { RunStore } from "../repositories/run-store";
 import { makeDeviceAccess } from "./device-access";
-import { titleFrom } from "./run-control";
+import { titleFrom } from "./run-title";
 
 export const makeDeviceStart = Effect.gen(function* () {
   const db = yield* Database;

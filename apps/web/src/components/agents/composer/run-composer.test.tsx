@@ -49,7 +49,7 @@ test("a missing route retains Stop without rendering an empty delivery", () => {
     ...run,
     deviceId: null,
     harness: "codex",
-    access: "key",
+    access: "oauth",
   });
   expect(html).toContain("Stop");
   expect(html).not.toContain("textarea");
@@ -60,4 +60,10 @@ test("supported cloud routes keep the follow-up composer", () => {
   expect(html).toContain("textarea");
   expect(html).toContain('type="submit"');
   expect(html).toContain("Stop");
+});
+
+test("a route without deliveries retains Stop without a follow-up input", () => {
+  const html = render({ ...run, deviceId: null, access: "routine" });
+  expect(html).toContain("Stop");
+  expect(html).not.toContain("textarea");
 });
