@@ -24,6 +24,15 @@ import {
   offRefusal,
 } from "../../domain/triggers/admit";
 import { dayWindow } from "../../domain/triggers/day-window";
+import {
+  placesNamed,
+  runApprovalsOf,
+  type ThreadFire,
+} from "../../domain/triggers/routes";
+import {
+  TriggerRosters,
+  TriggerRostersLive,
+} from "../../repositories/trigger-rosters";
 import type { StoredTrigger } from "../../repositories/trigger-store";
 import type { Matched } from "../trigger-matches";
 import { TriggerPauses } from "./trigger-pauses";
@@ -34,6 +43,7 @@ const TriggerDailyRuns = Config.integer("TRIGGER_DAILY_RUNS").pipe(
 
 export interface TriggerStart {
   readonly draft: RunDraft;
+  readonly fire: ThreadFire;
   readonly overlap: boolean;
   readonly runId: AgentRunId;
 }
@@ -70,6 +80,7 @@ export const TriggerRunsLive = Layer.effect(
     const control = yield* RunControl;
     const billing = yield* Billing;
     const pauses = yield* TriggerPauses;
+    const rosters = yield* TriggerRosters;
     const dailyRuns = yield* TriggerDailyRuns;
 
     const threadOf = (member: Member, fired: Matched) =>
@@ -150,16 +161,21 @@ export const TriggerRunsLive = Layer.effect(
       trigger: Trigger,
       member: Member,
       timeZone: string | null,
-      { draft, runId, overlap }: TriggerStart
+      { draft, fire, runId, overlap }: TriggerStart
     ) =>
       Effect.gen(function* () {
         const day = dayWindow(
           new Date(yield* Clock.currentTimeMillis),
           timeZone
         );
+        const known = yield* rosters.load(
+          member.organizationId,
+          placesNamed(trigger, fire)
+        );
         const keyBroken = pauses.pause(member, trigger, "key_broken", null);
         return yield* control
           .startForTrigger(member, draft, {
+            approvals: runApprovalsOf(trigger, fire, known),
             runId,
             quota: {
               limit: dailyRuns,
@@ -186,4 +202,4 @@ export const TriggerRunsLive = Layer.effect(
 
     return TriggerRuns.of({ admit: admitted, launch });
   })
-);
+).pipe(Layer.provide(TriggerRostersLive));

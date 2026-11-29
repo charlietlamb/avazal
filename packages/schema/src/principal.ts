@@ -39,11 +39,21 @@ export const RunPlace = Schema.Struct({
 });
 export type RunPlace = typeof RunPlace.Type;
 
+export const RunApprovals = Schema.Struct({
+  preapproved: Schema.Array(Schema.Literal("messages_send")),
+  places: Schema.Array(RunPlace),
+  reads: Schema.NullOr(Schema.Array(ConversationId)),
+});
+export type RunApprovals = typeof RunApprovals.Type;
+
 export const RunGrant = Schema.Struct({
   runId: AgentRunId,
   organizationId: OrganizationId,
   place: RunPlace,
   tools: Schema.Array(OperationName),
+  preapproved: Schema.optional(RunApprovals.fields.preapproved),
+  places: Schema.optional(RunApprovals.fields.places),
+  reads: Schema.optional(RunApprovals.fields.reads),
 });
 export type RunGrant = typeof RunGrant.Type;
 
