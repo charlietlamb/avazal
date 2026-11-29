@@ -12,11 +12,7 @@ import {
   Transient,
 } from "@avazal/schema/providers/errors";
 import { retryAfter, transientBackoff } from "@avazal/schema/providers/retry";
-import {
-  HttpClient,
-  HttpClientRequest,
-  type HttpClientResponse,
-} from "@effect/platform";
+import { HttpClient, HttpClientRequest } from "@effect/platform";
 import {
   Clock,
   Context,
@@ -240,9 +236,29 @@ export const SlackWireLive = Layer.effect(
       );
     };
 
-    const readBody = (response: HttpClientResponse.HttpClientResponse) =>
-      response.text.pipe(
-        Effect.mapError(() => new Transient({ reason: "slack body unread" }))
+    const exchange = (
+      method: SlackMethod,
+      request: HttpClientRequest.HttpClientRequest
+    ) =>
+      http.execute(request).pipe(
+        Effect.mapError(
+          () => new Transient({ reason: `slack ${method} unreachable` })
+        ),
+        Effect.flatMap((response) =>
+          response.status === 429
+            ? Effect.succeed({ response, body: "" })
+            : response.text.pipe(
+                Effect.mapError(
+                  () => new Transient({ reason: "slack body unread" })
+                ),
+                Effect.map((body) => ({ response, body }))
+              )
+        ),
+        Effect.timeoutFail({
+          duration: REQUEST_TIMEOUT,
+          onTimeout: () =>
+            new Transient({ reason: `slack ${method} timed out` }),
+        })
       );
 
     const once = <A, I>(
@@ -259,16 +275,7 @@ export const SlackWireLive = Layer.effect(
         const request = requestOf(method, params, multipart).pipe(
           HttpClientRequest.bearerToken(Redacted.value(caller.token))
         );
-        const response = yield* http.execute(request).pipe(
-          Effect.mapError(
-            () => new Transient({ reason: `slack ${method} unreachable` })
-          ),
-          Effect.timeoutFail({
-            duration: REQUEST_TIMEOUT,
-            onTimeout: () =>
-              new Transient({ reason: `slack ${method} timed out` }),
-          })
-        );
+        const { response, body } = yield* exchange(method, request);
         const rateLimited = Effect.gen(function* () {
           const wait = yield* retryAfter(
             response.headers["retry-after"],
@@ -280,7 +287,6 @@ export const SlackWireLive = Layer.effect(
         if (response.status === 429) {
           return yield* rateLimited;
         }
-        const body = yield* readBody(response);
         if (response.status >= 500) {
           return yield* new Transient({
             reason: `slack ${method} ${response.status}`,

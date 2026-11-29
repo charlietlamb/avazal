@@ -1,17 +1,17 @@
 {
-  "id": "263a6699-d5cb-401c-acf7-616688277c6d",
-  "prevId": "074484cf-ff7d-4dfc-8acd-88e562fa6d18",
+  "id": "1d5c5ec2-1228-4051-98f4-201d0dae3c8e",
+  "prevId": "e7a5d4b6-6178-4570-9d6a-14206badd0aa",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.access_events": {
-      "name": "access_events",
+    "public.agent_threads": {
+      "name": "agent_threads",
       "schema": "",
       "columns": {
-        "id": {
-          "name": "id",
+        "identity_id": {
+          "name": "identity_id",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
         "organization_id": {
@@ -20,67 +20,49 @@
           "primaryKey": false,
           "notNull": true
         },
-        "actor_user_id": {
-          "name": "actor_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "actor_agent_id": {
-          "name": "actor_agent_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "action": {
-          "name": "action",
+        "conversation_id": {
+          "name": "conversation_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "object_id": {
-          "name": "object_id",
+        "root_message_id": {
+          "name": "root_message_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "grant_id": {
-          "name": "grant_id",
-          "type": "text",
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "metadata": {
-          "name": "metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "at": {
-          "name": "at",
+        "spoke_at": {
+          "name": "spoke_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
         }
       },
       "indexes": {
-        "access_events_object_idx": {
-          "name": "access_events_object_idx",
+        "agent_threads_root_idx": {
+          "name": "agent_threads_root_idx",
           "columns": [
             {
-              "expression": "organization_id",
+              "expression": "conversation_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             },
             {
-              "expression": "object_id",
+              "expression": "root_message_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             },
             {
-              "expression": "at",
+              "expression": "spoke_at",
               "isExpression": false,
               "asc": false,
               "nulls": "last"
@@ -90,70 +72,69 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "access_events_at_idx": {
-          "name": "access_events_at_idx",
-          "columns": [
-            {
-              "expression": "at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
-        "access_events_organization_id_organization_id_fk": {
-          "name": "access_events_organization_id_organization_id_fk",
-          "tableFrom": "access_events",
-          "tableTo": "organization",
+        "agent_threads_identity_fk": {
+          "name": "agent_threads_identity_fk",
+          "tableFrom": "agent_threads",
+          "tableTo": "agent_identities",
           "columnsFrom": [
+            "identity_id",
             "organization_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "organization_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "access_events_actor_user_id_user_id_fk": {
-          "name": "access_events_actor_user_id_user_id_fk",
-          "tableFrom": "access_events",
-          "tableTo": "user",
+        "agent_threads_conversation_fk": {
+          "name": "agent_threads_conversation_fk",
+          "tableFrom": "agent_threads",
+          "tableTo": "chat_conversations",
           "columnsFrom": [
-            "actor_user_id"
+            "conversation_id",
+            "organization_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "organization_id"
           ],
-          "onDelete": "set null",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "access_events_action_check": {
-          "name": "access_events_action_check",
-          "value": "\"access_events\".\"action\" in ('granted', 'revoked', 'viewed')"
+      "compositePrimaryKeys": {
+        "agent_threads_identity_id_conversation_id_root_message_id_pk": {
+          "name": "agent_threads_identity_id_conversation_id_root_message_id_pk",
+          "columns": [
+            "identity_id",
+            "conversation_id",
+            "root_message_id"
+          ]
         }
       },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.access_grants": {
-      "name": "access_grants",
+    "public.agent_wakes": {
+      "name": "agent_wakes",
       "schema": "",
       "columns": {
-        "id": {
-          "name": "id",
+        "conversation_id": {
+          "name": "conversation_id",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "text",
+          "primaryKey": false,
           "notNull": true
         },
         "organization_id": {
@@ -162,330 +143,21 @@
           "primaryKey": false,
           "notNull": true
         },
-        "mail_thread_id": {
-          "name": "mail_thread_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "contact_id": {
-          "name": "contact_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "calendar_event_id": {
-          "name": "calendar_event_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "document_id": {
-          "name": "document_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "chat_workspace_id": {
-          "name": "chat_workspace_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "chat_file_id": {
-          "name": "chat_file_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "chat_item_id": {
-          "name": "chat_item_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "grantee_user_id": {
-          "name": "grantee_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "grantee_conversation_id": {
-          "name": "grantee_conversation_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "link_token_hash": {
-          "name": "link_token_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "object_id": {
-          "name": "object_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "generated": {
-            "as": "coalesce(mail_thread_id, contact_id, calendar_event_id, document_id, chat_workspace_id || ':' || chat_file_id || coalesce('.' || chat_item_id, ''))",
-            "type": "stored"
-          }
-        },
-        "grantee_key": {
-          "name": "grantee_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "generated": {
-            "as": "coalesce(grantee_user_id, grantee_conversation_id, link_token_hash, '')",
-            "type": "stored"
-          }
-        },
-        "level": {
-          "name": "level",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "granted_by": {
-          "name": "granted_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "card_workspace_id": {
-          "name": "card_workspace_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "card_channel_id": {
-          "name": "card_channel_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "card_ts": {
-          "name": "card_ts",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
-        },
-        "revoked_at": {
-          "name": "revoked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
-      "indexes": {
-        "access_grants_link_idx": {
-          "name": "access_grants_link_idx",
-          "columns": [
-            {
-              "expression": "link_token_hash",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"access_grants\".\"revoked_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "access_grants_live_idx": {
-          "name": "access_grants_live_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "object_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "grantee_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"access_grants\".\"revoked_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "access_grants_user_idx": {
-          "name": "access_grants_user_idx",
-          "columns": [
-            {
-              "expression": "grantee_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"access_grants\".\"revoked_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "access_grants_conversation_idx": {
-          "name": "access_grants_conversation_idx",
-          "columns": [
-            {
-              "expression": "grantee_conversation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"access_grants\".\"revoked_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
-        "access_grants_organization_id_organization_id_fk": {
-          "name": "access_grants_organization_id_organization_id_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_grants_grantee_user_id_user_id_fk": {
-          "name": "access_grants_grantee_user_id_user_id_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "user",
-          "columnsFrom": [
-            "grantee_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_grants_granted_by_user_id_fk": {
-          "name": "access_grants_granted_by_user_id_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "user",
-          "columnsFrom": [
-            "granted_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "access_grants_thread_fk": {
-          "name": "access_grants_thread_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "mail_threads",
-          "columnsFrom": [
-            "mail_thread_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_grants_contact_fk": {
-          "name": "access_grants_contact_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "contacts",
-          "columnsFrom": [
-            "contact_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_grants_event_fk": {
-          "name": "access_grants_event_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "calendar_events",
-          "columnsFrom": [
-            "calendar_event_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_grants_document_fk": {
-          "name": "access_grants_document_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "file_nodes",
-          "columnsFrom": [
-            "document_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_grants_chat_file_fk": {
-          "name": "access_grants_chat_file_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "chat_files",
-          "columnsFrom": [
-            "chat_workspace_id",
-            "chat_file_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "workspace_id",
-            "external_id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_grants_conversation_fk": {
-          "name": "access_grants_conversation_fk",
-          "tableFrom": "access_grants",
+        "agent_wakes_conversation_fk": {
+          "name": "agent_wakes_conversation_fk",
+          "tableFrom": "agent_wakes",
           "tableTo": "chat_conversations",
           "columnsFrom": [
-            "grantee_conversation_id",
+            "conversation_id",
             "organization_id"
           ],
           "columnsTo": [
@@ -496,31 +168,18 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "access_grants_one_object": {
-          "name": "access_grants_one_object",
-          "value": "num_nonnulls(\"access_grants\".\"mail_thread_id\", \"access_grants\".\"contact_id\", \"access_grants\".\"calendar_event_id\", \"access_grants\".\"document_id\", \"access_grants\".\"chat_file_id\") = 1"
-        },
-        "access_grants_chat_file": {
-          "name": "access_grants_chat_file",
-          "value": "(\"access_grants\".\"chat_file_id\" is null) = (\"access_grants\".\"chat_workspace_id\" is null) and (\"access_grants\".\"chat_item_id\" is null or \"access_grants\".\"chat_file_id\" is not null)"
-        },
-        "access_grants_one_grantee": {
-          "name": "access_grants_one_grantee",
-          "value": "num_nonnulls(\"access_grants\".\"grantee_user_id\", \"access_grants\".\"grantee_conversation_id\", \"access_grants\".\"link_token_hash\") <= 1"
-        },
-        "access_grants_link_view": {
-          "name": "access_grants_link_view",
-          "value": "\"access_grants\".\"link_token_hash\" is null or \"access_grants\".\"level\" = 'view'"
-        },
-        "access_grants_level_check": {
-          "name": "access_grants_level_check",
-          "value": "\"access_grants\".\"level\" in ('view', 'reply', 'manage')"
+      "compositePrimaryKeys": {
+        "agent_wakes_conversation_id_message_id_pk": {
+          "name": "agent_wakes_conversation_id_message_id_pk",
+          "columns": [
+            "conversation_id",
+            "message_id"
+          ]
         }
       },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.agent_asks": {
@@ -676,8 +335,8 @@
       },
       "isRLSEnabled": false
     },
-    "public.agent_credentials": {
-      "name": "agent_credentials",
+    "public.agent_connections": {
+      "name": "agent_connections",
       "schema": "",
       "columns": {
         "id": {
@@ -698,8 +357,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "harness": {
-          "name": "harness",
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "access_kind": {
+          "name": "access_kind",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -738,13 +403,31 @@
           "name": "secret",
           "type": "bytea",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "device_id": {
+          "name": "device_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "targets": {
           "name": "targets",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "scopes": {
+          "name": "scopes",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -760,8 +443,8 @@
         }
       },
       "indexes": {
-        "agent_credentials_org_idx": {
-          "name": "agent_credentials_org_idx",
+        "agent_connections_org_idx": {
+          "name": "agent_connections_org_idx",
           "columns": [
             {
               "expression": "organization_id",
@@ -774,12 +457,46 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "agent_connections_device_key": {
+          "name": "agent_connections_device_key",
+          "columns": [
+            {
+              "expression": "device_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "provider",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
-        "agent_credentials_member_fk": {
-          "name": "agent_credentials_member_fk",
-          "tableFrom": "agent_credentials",
+        "agent_connections_device_id_agent_devices_id_fk": {
+          "name": "agent_connections_device_id_agent_devices_id_fk",
+          "tableFrom": "agent_connections",
+          "tableTo": "agent_devices",
+          "columnsFrom": [
+            "device_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agent_connections_member_fk": {
+          "name": "agent_connections_member_fk",
+          "tableFrom": "agent_connections",
           "tableTo": "member",
           "columnsFrom": [
             "organization_id",
@@ -797,13 +514,129 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "agent_credentials_harness_check": {
-          "name": "agent_credentials_harness_check",
-          "value": "\"agent_credentials\".\"harness\" in ('capy', 'cursor', 'devin', 'claude', 'codex', 'fake')"
+        "agent_connections_device_check": {
+          "name": "agent_connections_device_check",
+          "value": "(\"agent_connections\".\"access_kind\" = 'device') = (\"agent_connections\".\"secret\" is null) and (\"agent_connections\".\"access_kind\" = 'device') = (\"agent_connections\".\"device_id\" is not null)"
         },
-        "agent_credentials_status_check": {
-          "name": "agent_credentials_status_check",
-          "value": "\"agent_credentials\".\"status\" in ('ok', 'broken')"
+        "agent_connections_personal_check": {
+          "name": "agent_connections_personal_check",
+          "value": "not (\"agent_connections\".\"access_kind\" in ('routine', 'device') and \"agent_connections\".\"shared\")"
+        },
+        "agent_connections_provider_check": {
+          "name": "agent_connections_provider_check",
+          "value": "\"agent_connections\".\"provider\" in ('anthropic', 'openai', 'cursor', 'devin', 'capy', 'hoplite', 'fake')"
+        },
+        "agent_connections_access_kind_check": {
+          "name": "agent_connections_access_kind_check",
+          "value": "\"agent_connections\".\"access_kind\" in ('key', 'oauth', 'routine', 'device')"
+        },
+        "agent_connections_status_check": {
+          "name": "agent_connections_status_check",
+          "value": "\"agent_connections\".\"status\" in ('ok', 'broken')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.agent_oauth_states": {
+      "name": "agent_oauth_states",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "redirect_uri": {
+          "name": "redirect_uri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "shared": {
+          "name": "shared",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verifier": {
+          "name": "verifier",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "agent_oauth_states_expires_idx": {
+          "name": "agent_oauth_states_expires_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agent_oauth_states_member_fk": {
+          "name": "agent_oauth_states_member_fk",
+          "tableFrom": "agent_oauth_states",
+          "tableTo": "member",
+          "columnsFrom": [
+            "organization_id",
+            "user_id"
+          ],
+          "columnsTo": [
+            "organization_id",
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "agent_oauth_states_provider_check": {
+          "name": "agent_oauth_states_provider_check",
+          "value": "\"agent_oauth_states\".\"provider\" in ('anthropic', 'openai', 'cursor', 'devin', 'capy', 'hoplite', 'fake')"
         }
       },
       "isRLSEnabled": false
@@ -830,11 +663,17 @@
           "primaryKey": false,
           "notNull": true
         },
-        "credential_id": {
-          "name": "credential_id",
+        "connection_id": {
+          "name": "connection_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "access": {
+          "name": "access",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
         },
         "trigger_id": {
           "name": "trigger_id",
@@ -930,12 +769,6 @@
         },
         "reads": {
           "name": "reads",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "routes": {
-          "name": "routes",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
@@ -1053,12 +886,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "agent_runs_credential_fk": {
-          "name": "agent_runs_credential_fk",
+        "agent_runs_connection_fk": {
+          "name": "agent_runs_connection_fk",
           "tableFrom": "agent_runs",
-          "tableTo": "agent_credentials",
+          "tableTo": "agent_connections",
           "columnsFrom": [
-            "credential_id"
+            "connection_id"
           ],
           "columnsTo": [
             "id"
@@ -1086,7 +919,11 @@
       "checkConstraints": {
         "agent_runs_harness_check": {
           "name": "agent_runs_harness_check",
-          "value": "\"agent_runs\".\"harness\" in ('capy', 'cursor', 'devin', 'claude', 'codex', 'fake')"
+          "value": "\"agent_runs\".\"harness\" in ('capy', 'cursor', 'devin', 'claude', 'codex', 'hoplite', 'fake')"
+        },
+        "agent_runs_access_check": {
+          "name": "agent_runs_access_check",
+          "value": "\"agent_runs\".\"access\" in ('credits', 'key', 'oauth', 'routine', 'device', 'mirror')"
         },
         "agent_runs_state_check": {
           "name": "agent_runs_state_check",
@@ -1291,8 +1128,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "credential_id": {
-          "name": "credential_id",
+        "connection_id": {
+          "name": "connection_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -1401,12 +1238,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "triggers_credential_fk": {
-          "name": "triggers_credential_fk",
+        "triggers_connection_fk": {
+          "name": "triggers_connection_fk",
           "tableFrom": "triggers",
-          "tableTo": "agent_credentials",
+          "tableTo": "agent_connections",
           "columnsFrom": [
-            "credential_id"
+            "connection_id"
           ],
           "columnsTo": [
             "id"
@@ -1436,6 +1273,221 @@
           "value": "\"triggers\".\"paused_reason\" in ('daily_limit', 'key_broken', 'no_credits')"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.agent_device_commands": {
+      "name": "agent_device_commands",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "device_id": {
+          "name": "device_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "claimed_at": {
+          "name": "claimed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "done_at": {
+          "name": "done_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "agent_device_commands_pending_idx": {
+          "name": "agent_device_commands_pending_idx",
+          "columns": [
+            {
+              "expression": "device_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"agent_device_commands\".\"done_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agent_device_commands_device_id_agent_devices_id_fk": {
+          "name": "agent_device_commands_device_id_agent_devices_id_fk",
+          "tableFrom": "agent_device_commands",
+          "tableTo": "agent_devices",
+          "columnsFrom": [
+            "device_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agent_device_commands_run_id_agent_runs_id_fk": {
+          "name": "agent_device_commands_run_id_agent_runs_id_fk",
+          "tableFrom": "agent_device_commands",
+          "tableTo": "agent_runs",
+          "columnsFrom": [
+            "run_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "agent_device_commands_kind_check": {
+          "name": "agent_device_commands_kind_check",
+          "value": "\"agent_device_commands\".\"kind\" in ('Start', 'Send')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.agent_devices": {
+      "name": "agent_devices",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clis": {
+          "name": "clis",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "agent_devices_owner_idx": {
+          "name": "agent_devices_owner_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "owner_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agent_devices_member_fk": {
+          "name": "agent_devices_member_fk",
+          "tableFrom": "agent_devices",
+          "tableTo": "member",
+          "columnsFrom": [
+            "organization_id",
+            "owner_user_id"
+          ],
+          "columnsTo": [
+            "organization_id",
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.ambient_feedback": {
@@ -2496,6 +2548,40 @@
           "primaryKey": false,
           "notNull": true
         },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'personal'"
+        },
+        "fronts": {
+          "name": "fronts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"_tag\":\"Keys\"}'::jsonb"
+        },
+        "posting": {
+          "name": "posting",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"_tag\":\"SharedBot\"}'::jsonb"
+        },
+        "post_as_owner_fallback": {
+          "name": "post_as_owner_fallback",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "transfer": {
+          "name": "transfer",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "enabled": {
           "name": "enabled",
           "type": "boolean",
@@ -2594,6 +2680,28 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "agent_identities_connection_key": {
+          "name": "agent_identities_connection_key",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "(\"fronts\" ->> 'connectionId')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"agent_identities\".\"fronts\" ->> '_tag' = 'Connection'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -2614,12 +2722,25 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "agent_identities_id_org_key": {
+          "name": "agent_identities_id_org_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "agent_identities_audience_check": {
           "name": "agent_identities_audience_check",
           "value": "\"agent_identities\".\"audience\" in ('owner', 'org')"
+        },
+        "agent_identities_scope_check": {
+          "name": "agent_identities_scope_check",
+          "value": "\"agent_identities\".\"scope\" in ('personal', 'org')"
         }
       },
       "isRLSEnabled": false
@@ -3930,16 +4051,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "calendar_events_id_org_key": {
-          "name": "calendar_events_id_org_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "organization_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "calendar_events_time_check": {
@@ -4320,6 +4432,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "bot_user_id": {
+          "name": "bot_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -4646,22 +4764,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "chat_conversations_backfill_claimed_by_idx": {
-          "name": "chat_conversations_backfill_claimed_by_idx",
-          "columns": [
-            {
-              "expression": "backfill_claimed_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"chat_conversations\".\"backfill_claimed_by\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -5169,12 +5271,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "tasks_synced_at": {
-          "name": "tasks_synced_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "search_terms": {
           "name": "search_terms",
           "type": "int4[]",
@@ -5226,17 +5322,7 @@
           ]
         }
       },
-      "uniqueConstraints": {
-        "chat_files_tenant_key": {
-          "name": "chat_files_tenant_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "workspace_id",
-            "external_id",
-            "organization_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "chat_files_mode_check": {
@@ -6068,8 +6154,8 @@
         }
       },
       "indexes": {
-        "chat_messages_conversation_sent_idx": {
-          "name": "chat_messages_conversation_sent_idx",
+        "chat_messages_conversation_sent_external_idx": {
+          "name": "chat_messages_conversation_sent_external_idx",
           "columns": [
             {
               "expression": "conversation_id",
@@ -6081,7 +6167,13 @@
               "expression": "sent_at",
               "isExpression": false,
               "asc": false,
-              "nulls": "last"
+              "nulls": "first"
+            },
+            {
+              "expression": "external_id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
             }
           ],
           "isUnique": false,
@@ -6577,96 +6669,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.chat_reaction_removals": {
-      "name": "chat_reaction_removals",
-      "schema": "",
-      "columns": {
-        "conversation_id": {
-          "name": "conversation_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "message_id": {
-          "name": "message_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "emoji": {
-          "name": "emoji",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "member_external_id": {
-          "name": "member_external_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "chat_reaction_removals_message_fk": {
-          "name": "chat_reaction_removals_message_fk",
-          "tableFrom": "chat_reaction_removals",
-          "tableTo": "chat_messages",
-          "columnsFrom": [
-            "conversation_id",
-            "message_id"
-          ],
-          "columnsTo": [
-            "conversation_id",
-            "external_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "chat_reaction_removals_conversation_fk": {
-          "name": "chat_reaction_removals_conversation_fk",
-          "tableFrom": "chat_reaction_removals",
-          "tableTo": "chat_conversations",
-          "columnsFrom": [
-            "conversation_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "chat_reaction_removals_conversation_id_message_id_emoji_member_external_id_pk": {
-          "name": "chat_reaction_removals_conversation_id_message_id_emoji_member_external_id_pk",
-          "columns": [
-            "conversation_id",
-            "message_id",
-            "emoji",
-            "member_external_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.chat_reactions": {
       "name": "chat_reactions",
       "schema": "",
@@ -6727,8 +6729,8 @@
         }
       },
       "indexes": {
-        "chat_reactions_author_idx": {
-          "name": "chat_reactions_author_idx",
+        "chat_reactions_author_created_idx": {
+          "name": "chat_reactions_author_created_idx",
           "columns": [
             {
               "expression": "workspace_id",
@@ -6741,6 +6743,12 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
             }
           ],
           "isUnique": false,
@@ -8483,16 +8491,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "contacts_id_org_key": {
-          "name": "contacts_id_org_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "organization_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "contacts_strength_check": {
@@ -12112,14 +12111,6 @@
           "columns": [
             "id",
             "account_id"
-          ]
-        },
-        "mail_threads_id_org_key": {
-          "name": "mail_threads_id_org_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "organization_id"
           ]
         }
       },

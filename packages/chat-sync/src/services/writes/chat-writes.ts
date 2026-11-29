@@ -4,6 +4,10 @@ import type {
   SentMessage,
   UploadTarget,
 } from "@avazal/chat/ports/chat-provider-types";
+import {
+  AgentThreads,
+  WHOLE_CONVERSATION,
+} from "@avazal/chat/repositories/agents/agent-threads";
 import { ChatLookups } from "@avazal/chat/repositories/chat-lookups";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import type { ReadRequest } from "@avazal/schema/chat/api/realtime";
@@ -130,12 +134,20 @@ export class ChatWrites extends Context.Tag("@avazal/chat-sync/ChatWrites")<
   ChatWritesShape
 >() {}
 
-const ownedBy = (message: ChatMessage, writer: ConversationWriter) =>
-  writer.persona === undefined
-    ? message.author._tag === "Member" &&
-      message.author.memberId === writer.viewer.memberId
-    : message.author._tag === "App" &&
-      message.author.name === writer.persona.name;
+const ownedBy = (message: ChatMessage, writer: ConversationWriter) => {
+  const { author } = message;
+  if (writer.identity === undefined) {
+    return (
+      author._tag === "Member" &&
+      author.memberId === writer.viewer.memberId &&
+      author.identityId === undefined
+    );
+  }
+  return (
+    author._tag !== "Unknown" &&
+    author.identityId === writer.identity.persona.identityId
+  );
+};
 
 const forwardContent = (note: RichText | null, url: string): RichText => ({
   blocks: [
@@ -157,12 +169,40 @@ export const ChatWritesLive = Layer.effect(
     const context = yield* WriteContext;
     const lookups = yield* ChatLookups;
     const store = yield* ChatStore;
+    const threads = yield* AgentThreads;
     const now = Effect.map(
       Clock.currentTimeMillis,
       (millis) => new Date(millis)
     );
 
     const stored = storedMessage(lookups);
+
+    const claimThread = (
+      writer: ConversationWriter,
+      request: SendInput,
+      message: ChatMessage
+    ) => {
+      const identity = writer.identity;
+      if (identity === undefined) {
+        return Effect.void;
+      }
+      const thread = {
+        organizationId: writer.viewer.workspace.organizationId,
+        conversationId: writer.conversationId,
+      };
+      const roots = [
+        request.threadRootId ?? message.id,
+        ...(writer.viewer.conversation.kind === "dm"
+          ? [WHOLE_CONVERSATION]
+          : []),
+      ];
+      return Effect.forEach(
+        roots,
+        (rootId) =>
+          threads.claim(identity.persona.identityId, { ...thread, rootId }),
+        { discard: true }
+      );
+    };
 
     const live = (writer: ConversationWriter, messageId: ExternalId) =>
       Effect.flatMap(stored(writer, messageId), (message) =>
@@ -212,7 +252,7 @@ export const ChatWritesLive = Layer.effect(
           })
         ),
         (sent) => landed(writer, sent)
-      );
+      ).pipe(Effect.tap((message) => claimThread(writer, request, message)));
 
     const sentBy = (writer: ConversationWriter, sent: SentMessage) =>
       Effect.gen(function* () {

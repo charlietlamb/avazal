@@ -26,8 +26,8 @@ import { ComposerSave } from "@/components/chat/composer/toolbar/composer-save";
 import { ComposerSnippet } from "@/components/chat/composer/toolbar/composer-snippet";
 import { ComposerSubmit } from "@/components/chat/composer/toolbar/composer-submit";
 import { ComposerToolbar } from "@/components/chat/composer/toolbar/composer-toolbar";
-import { ComposerTyping } from "@/components/chat/composer/toolbar/composer-typing";
 import { ComposerEditCard } from "@/components/chat/composer/variants/composer-edit-card";
+import { TypingIndicator } from "@/components/chat/stream/typing-indicator";
 
 export const Composer = {
   Agent: ComposerAgent,
@@ -58,6 +58,6 @@ export const Composer = {
   Submit: ComposerSubmit,
   Suggestions: ComposerSuggestions,
   Toolbar: ComposerToolbar,
-  Typing: ComposerTyping,
+  Typing: TypingIndicator,
   Waiting: ComposerWaiting,
 };

@@ -37,7 +37,6 @@ The same key in two spaces is not a conflict (`E` in Mail and Chat, `T` in Chat 
 |---|---|
 | Page | `/settings/keyboard`, Account group, between Appearance and Scheduling; shared settings column, `SettingsCard` rows 40px. "Reset all" in the section actions. |
 | Toolbar | Search by name; "Record keys" filters by what you press; All / Edited segmented tabs with the edited count. |
-| Single-key shortcuts | First card. Off (WCAG 2.1.4) stops letters, digits and symbols without ⌘, ⌥ or ⌃ everywhere, including G sequences. |
 | Sections | General, Navigation, Tabs and panes, Mail, Chat, Agents, Calendar. A section with no matches hides. |
 | Row | Label, "Desktop app" tag, edited dot; keys in one right lane (sequences read "G then M", alternatives are separate keycaps, + on hover or focus); fixed 24px reset lane with ↺ on edited rows. |
 | Recording | Keycap Enter or click records a replacement, Backspace removes it; removing the last key shows "Off". A chord saves at once; a plain key waits one second for a second key or saves on Enter; Esc cancels. |
@@ -65,7 +64,7 @@ There is no separate sheet: `?`, "Keyboard shortcuts" in `⌘K` and the account 
 
 | Reads | Writes |
 |---|---|
-| `GET /v1/chat/preferences` → `keybindings` (command id → key list; absent means defaults, `[]` means off), `singleKeyShortcuts` (default `true`) | `PUT /v1/chat/preferences` with `keybindings` or `singleKeyShortcuts`, optimistic, same on web and desktop |
+| `GET /v1/chat/preferences` → `keybindings` (command id → key list; absent means defaults, `[]` means off) | `PUT /v1/chat/preferences` with `keybindings`, optimistic, same on web and desktop |
 
 ## Gaps
 

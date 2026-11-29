@@ -10,3 +10,8 @@ const SandboxCursor = Schema.TaggedStruct("Sandbox", {
 
 export const SyncCursor = Schema.Union(GmailCursor, SandboxCursor);
 export type SyncCursor = typeof SyncCursor.Type;
+
+export const cursorAfter = (
+  next: SyncCursor,
+  current: SyncCursor | undefined
+) => current === undefined || next.historyId > current.historyId;

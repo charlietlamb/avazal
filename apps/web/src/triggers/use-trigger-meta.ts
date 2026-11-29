@@ -48,7 +48,7 @@ export function useTriggerMeta() {
   const admin =
     settings !== undefined && permits(settings.role, { agent: ["manage"] });
   const harnessOf = (agent: TriggerAgent | null) =>
-    credentials.find(({ id }) => id === pickOf(agent)?.credentialId)?.harness ??
+    credentials.find(({ id }) => id === pickOf(agent)?.connectionId)?.harness ??
     null;
   return {
     admin,

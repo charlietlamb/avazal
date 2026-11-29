@@ -1,5 +1,5 @@
 import { permits } from "@avazal/schema/access/org-permissions";
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
+import type { Connection } from "@avazal/schema/agents/connections/connection";
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import type {
   AdmitRefusal,
@@ -20,7 +20,7 @@ export interface MatchedThread {
 export interface AdmitContext {
   readonly enabledAt: Date | null;
   readonly entitled: boolean;
-  readonly keys: readonly CredentialView[];
+  readonly keys: readonly Connection[];
   readonly owner: Option.Option<Member>;
   readonly thread: Option.Option<MatchedThread>;
 }

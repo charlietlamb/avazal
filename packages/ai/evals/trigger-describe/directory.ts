@@ -1,7 +1,8 @@
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
+import { Connections } from "@avazal/agents/repositories/connections";
+import type { Connection } from "@avazal/schema/agents/connections/connection";
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
-import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { Member } from "@avazal/schema/principal";
 import { Effect, Layer, Schema } from "effect";
@@ -33,12 +34,13 @@ const list = (slug: string, name: string, home: string): NamedList => ({
   conversationId: toConversationId(`chcv_${home}`),
 });
 
-const key = (harness: HarnessId, slug: string): CredentialView => ({
-  id: Schema.decodeUnknownSync(AgentCredentialId)(`acred_${slug}`),
+const key = (harness: HarnessId, slug: string): Connection => ({
+  id: Schema.decodeUnknownSync(AgentConnectionId)(`acred_${slug}`),
   harness,
   label: harness,
   principal: "eval",
-  hint: `••••${slug.slice(-4)}`,
+  provider: HARNESS_INFO[harness].provider,
+  access: { _tag: "Key", hint: `••••${slug.slice(-4)}` },
   shared: false,
   mine: true,
   status: "ok",
@@ -89,14 +91,15 @@ export const EvalLookupsLive = Layer.succeed(
 );
 
 export const EvalKeysLive = Layer.succeed(
-  HarnessKeys,
-  HarnessKeys.of({
+  Connections,
+  Connections.of({
     list: () => Effect.succeed(EVAL_DIRECTORY.keys),
     connect: () => Effect.die("eval keys are read only"),
     mark: () => Effect.die("eval keys are read only"),
     open: () => Effect.die("eval keys are read only"),
     openAll: () => Effect.die("eval keys are read only"),
     remove: () => Effect.die("eval keys are read only"),
-    usable: () => Effect.die("eval keys are read only"),
+    resolve: () => Effect.die("eval keys are read only"),
+    authorize: () => Effect.die("eval keys are read only"),
   })
 );

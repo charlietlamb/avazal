@@ -10,9 +10,13 @@ const TOP_GAP_PX = 22;
 const BOTTOM_GAP_PX = 8;
 
 const visibleBottom = (scroller: HTMLElement) =>
-  scroller.getBoundingClientRect().bottom -
-  (scroller.querySelector("[data-stream-footer]")?.getBoundingClientRect()
-    .height ?? 0);
+  Math.min(
+    scroller.getBoundingClientRect().bottom,
+    (
+      scroller.querySelector("[data-typing-line]") ??
+      scroller.querySelector("[data-stream-footer]")
+    )?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY
+  );
 
 const lastRowInView = (scroller: HTMLElement) => {
   const bottom = visibleBottom(scroller);

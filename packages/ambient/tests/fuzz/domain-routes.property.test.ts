@@ -6,7 +6,7 @@ import type {
   Rosters,
   SharedState,
 } from "@avazal/chat/domain/rosters";
-import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type {
   ReportRoute,
   TriggerAgent,
@@ -92,7 +92,7 @@ const worldPlaces = (entries: readonly Spec[]) =>
 
 const CONNECTED: TriggerAgent = {
   _tag: "Connected",
-  credentialId: Schema.decodeSync(AgentCredentialId)("acred_fuzz"),
+  connectionId: Schema.decodeSync(AgentConnectionId)("acred_fuzz"),
   targetId: null,
 };
 
