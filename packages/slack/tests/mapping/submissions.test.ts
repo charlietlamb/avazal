@@ -12,6 +12,11 @@ const ref = {
   id: "1764325140.001100",
 };
 const ask = { conversationId: "chcv_support", messageId: "1764325140.001100" };
+const ISSUE = {
+  _tag: "LinearIssue",
+  workspace: "autumn",
+  identifier: "ENG-412",
+};
 
 type OpenModal = Extract<AssistantIntent, { readonly _tag: "OpenModal" }>;
 
@@ -54,15 +59,53 @@ describe("submissionOf", () => {
   test("shortcut Claim calls tracking_claim on the message", () => {
     expect(submissionOf(modal("shortcut"), state(choose("claim")))).toEqual({
       _tag: "Call",
-      action: { tool: "tracking_claim", input: ask },
+      actions: [{ tool: "tracking_claim", input: ask }],
     });
   });
 
-  test("shortcut Watch claims without the claimed reaction", () => {
+  test("shortcut Watch claims without the claimed reaction, then links the pick", () => {
+    const claim = { tool: "tracking_claim", input: { ...ask, signal: false } };
     expect(submissionOf(modal("shortcut"), state(choose("watch")))).toEqual({
       _tag: "Call",
-      action: { tool: "tracking_claim", input: { ...ask, signal: false } },
+      actions: [claim],
     });
+    expect(
+      submissionOf(
+        modal("shortcut"),
+        state(choose("watch"), picked("ship", "ship", JSON.stringify(ISSUE)))
+      )
+    ).toEqual({
+      _tag: "Call",
+      actions: [
+        claim,
+        { tool: "tracking_link", input: { ...ask, objectRef: ISSUE } },
+      ],
+    });
+  });
+
+  test("shortcut Link calls tracking_link with the picked issue, and a missing or forged pick is a field error", () => {
+    expect(
+      submissionOf(
+        modal("shortcut"),
+        state(choose("link"), picked("issue", "issue", JSON.stringify(ISSUE)))
+      )
+    ).toEqual({
+      _tag: "Call",
+      actions: [{ tool: "tracking_link", input: { ...ask, objectRef: ISSUE } }],
+    });
+    const invalid: Submission = {
+      _tag: "Invalid",
+      errors: { action: "Pick an issue to link." },
+    };
+    expect(submissionOf(modal("shortcut"), state(choose("link")))).toEqual(
+      invalid
+    );
+    expect(
+      submissionOf(
+        modal("shortcut"),
+        state(choose("link"), picked("issue", "issue", '{"_tag":"Nope"}'))
+      )
+    ).toEqual(invalid);
   });
 
   test("shortcut Start an agent and the picker both call tracking_start with the pick", () => {
@@ -73,13 +116,15 @@ describe("submissionOf", () => {
     );
     const expected: Submission = {
       _tag: "Call",
-      action: {
-        tool: "tracking_start",
-        input: {
-          ...ask,
-          agent: { credentialId: "acred_claude", targetId: null },
+      actions: [
+        {
+          tool: "tracking_start",
+          input: {
+            ...ask,
+            agent: { credentialId: "acred_claude", targetId: null },
+          },
         },
-      },
+      ],
     };
     expect(
       submissionOf(modal("shortcut"), state(choose("start_agent"), agent))
@@ -90,7 +135,7 @@ describe("submissionOf", () => {
         modal("pick_agent"),
         state(picked("agent", "agent", '"avazal"'))
       )
-    ).toMatchObject({ action: { input: { agent: "avazal" } } });
+    ).toMatchObject({ actions: [{ input: { agent: "avazal" } }] });
   });
 
   test("RX-13: a missing or forged agent pick returns field errors", () => {
@@ -119,10 +164,12 @@ describe("submissionOf", () => {
     expect(submissionOf(draft, state(typed("reply", "  Fixed now  ")))).toEqual(
       {
         _tag: "Call",
-        action: {
-          tool: "tracking_send",
-          input: { ...ask, draftId: "chdr_csv_export", body: "Fixed now" },
-        },
+        actions: [
+          {
+            tool: "tracking_send",
+            input: { ...ask, draftId: "chdr_csv_export", body: "Fixed now" },
+          },
+        ],
       }
     );
     expect(submissionOf(draft, state(typed("reply", "   ")))).toEqual({
@@ -131,10 +178,7 @@ describe("submissionOf", () => {
     });
   });
 
-  test("Link, a modal without a chat message and a draft without an id are skipped", () => {
-    expect(submissionOf(modal("shortcut"), state(choose("link")))._tag).toBe(
-      "Skip"
-    );
+  test("a modal without a chat message and a draft without an id are skipped", () => {
     expect(
       submissionOf(
         modal("shortcut", { ref: undefined }),

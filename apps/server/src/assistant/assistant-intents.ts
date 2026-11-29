@@ -137,16 +137,20 @@ export const AssistantIntentsLive = Layer.effect(
         Effect.as(none)
       );
 
-    const enqueue = (member: Member, action: AskAction, clickId?: string) =>
+    const enqueue = (
+      member: Member,
+      actions: readonly AskAction[],
+      clickId?: string
+    ) =>
       Effect.as(
-        queue.enqueue([
-          {
-            _tag: "RunAssistantCall",
+        queue.enqueue(
+          actions.map((action) => ({
+            _tag: "RunAssistantCall" as const,
             actor: member,
             action,
             ...(clickId === undefined ? {} : { clickId }),
-          },
-        ]),
+          }))
+        ),
         none
       );
 
@@ -209,7 +213,7 @@ export const AssistantIntentsLive = Layer.effect(
             Either.match(withBlockRef(call, action.block_id), {
               onLeft: ({ reason }) => skipped(reason),
               onRight: (merged) =>
-                enqueue(context.member, merged, action.action_ts),
+                enqueue(context.member, [merged], action.action_ts),
             }),
           OpenModal: (intent) =>
             Option.match(modalFor(context.member, intent), {
@@ -269,7 +273,7 @@ export const AssistantIntentsLive = Layer.effect(
               case "Call":
                 return enqueue(
                   context.member,
-                  submitted.action,
+                  submitted.actions,
                   submissionClick(payload.view)
                 );
               case "Invalid":

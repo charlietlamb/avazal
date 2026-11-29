@@ -281,6 +281,68 @@ describe("AssistantIntents", () => {
       })
   );
 
+  it.effect(
+    "Watch with a pick queues the claim then tracking_link, as the payload user, under one click",
+    () =>
+      Effect.gen(function* () {
+        const ask = {
+          conversationId: "chcv_dm_alice",
+          messageId: "1764339360.000900",
+        };
+        const objectRef = {
+          _tag: "LinearIssue",
+          workspace: "acme",
+          identifier: "ENG-412",
+        };
+        const pick = (value: string) => ({
+          type: "static_select",
+          selected_option: { value },
+        });
+        const jobs = yield* jobsOf({
+          type: "view_submission",
+          user: { id: BOB },
+          team: { id: TEAM },
+          view: {
+            id: "V0MODAL",
+            callback_id: "shortcut",
+            hash: "1764339400.Ab12Cd34",
+            private_metadata: JSON.stringify({
+              _tag: "OpenModal",
+              kind: "shortcut",
+              ref: {
+                source: "chat",
+                conversationId: ask.conversationId,
+                id: ask.messageId,
+              },
+            }),
+            state: {
+              values: {
+                action: { "OpenModal:action": pick("watch") },
+                ship: { ship: pick(JSON.stringify(objectRef)) },
+              },
+            },
+          },
+        });
+        expect(
+          jobs.map(({ actor, action, clickId }) => ({ actor, action, clickId }))
+        ).toEqual([
+          {
+            actor: BOB_MEMBER,
+            action: {
+              tool: "tracking_claim",
+              input: { ...ask, signal: false },
+            },
+            clickId: "V0MODAL:1764339400.Ab12Cd34",
+          },
+          {
+            actor: BOB_MEMBER,
+            action: { tool: "tracking_link", input: { ...ask, objectRef } },
+            clickId: "V0MODAL:1764339400.Ab12Cd34",
+          },
+        ]);
+      })
+  );
+
   it.effect("LK-12 a modal whose metadata carries a Call runs nothing", () =>
     Effect.gen(function* () {
       const jobs = yield* jobsOf({
