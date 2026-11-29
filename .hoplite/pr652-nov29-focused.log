@@ -1,0 +1,80 @@
+bun test v1.3.14 (0d9b296a)
+
+packages/slack/tests/search.test.ts:
+(pass) slackSearchQuery > plain terms pass through trimmed [0.14ms]
+(pass) slackSearchQuery > filters become Slack modifiers [0.46ms]
+(pass) slackSearchQuery > a filter alone is still a query [0.02ms]
+(pass) searchMatch > maps a match and reads the thread root from the permalink [6.36ms]
+(pass) searchMatch > keeps channel names and permalinks for unimported result references [0.19ms]
+(pass) searchMatch > reads the actual thread root from a reply response without a permalink hint [0.17ms]
+(pass) searchMatch > drops matches without a usable ts [0.08ms]
+
+packages/chat-sync/tests/search/chat-search-mode.test.ts:
+(pass) authoritative mode bypasses even a full cached page [31.52ms]
+(pass) unauthorized workspace fails before provider or local search [3.88ms]
+(pass) an inaccessible conversation filter fails closed instead of broadening search [2.88ms]
+(pass) a conversation from another workspace fails closed [2.92ms]
+(pass) remote reference read validates workspace ownership before provider access [2.70ms]
+
+packages/chat-sync/tests/search/provider-message-members.test.ts:
+(pass) hydrates a previously unseen author in search and saved-reference reads [5.22ms]
+(pass) deduplicates authors, ignores anonymous matches and hydrates only the bounded page with eight concurrent lookups [5.12ms]
+(pass) author lookup failure keeps authorized messages and omits unavailable profiles: %s [1.45ms]
+(pass) author lookup failure keeps authorized messages and omits unavailable profiles: %s [0.97ms]
+(pass) author lookup failure keeps authorized messages and omits unavailable profiles: %s [0.89ms]
+(pass) revoked credentials during author hydration fail closed for search and saved-reference reads [1.84ms]
+(pass) empty search and missing-message responses never request author profiles [0.44ms]
+(pass) remote message schema accepts older responses without author hydration [0.05ms]
+
+packages/chat-sync/tests/search/provider-message-search.test.ts:
+(pass) returns accessible unimported references without local membership or local search [1.32ms]
+(pass) empty and single-character input never calls Slack [0.59ms]
+(pass) passes bounded pagination and never claims another page beyond the bound [0.34ms]
+(pass) provider errors never disguise a cached subset as all-channel results [0.89ms]
+
+packages/chat-sync/tests/search/provider-message-search-fake.test.ts:
+(pass) Slack-authoritative results include unjoined public channels but isolate private messages by current user [47.56ms]
+
+apps/web/src/components/tasks/messages/message-search-query.test.ts:
+(pass) Todo message search query > isolates picker queries and does not reuse previous results [0.13ms]
+(pass) Todo message search query > stops pagination when results end or five pages have loaded [0.05ms]
+(pass) saved remote references revalidate rather than retaining permission-sensitive previews [0.06ms]
+76 |         workspaceId,
+77 |         conversationId: "C123",
+78 |         messageId: "1234567890.123456",
+79 |         threadRootId: "1234567890.111111",
+80 |       });
+81 |       expect(init?.cache).toBe("no-store");
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: "no-store"
+Received: "no-cache"
+
+      at <anonymous> (/tmp/hoplite/workspace/apps/web/src/components/tasks/messages/message-search-query.test.ts:81:27)
+(fail) saved remote reference endpoint > parses the external target and only treats searched null as unavailable [2.86ms]
+(pass) saved remote reference endpoint > provider failures reject and a subsequent retry makes a fresh request [0.98ms]
+(pass) saved remote reference endpoint > rejects invalid links before contacting the server [0.22ms]
+(pass) search and saved-reference caches isolate Slack identities within a workspace [0.06ms]
+
+apps/web/src/components/tasks/messages/message-search-state.test.tsx:
+(pass) ignores delayed selection after input changes [28.52ms]
+(pass) ignores delayed selection after workspace changes [9.97ms]
+(pass) ignores delayed selection after identity changes [6.24ms]
+(pass) ignores delayed selection after unmount changes [9.09ms]
+(pass) revalidates the same reference independently after identity changes when the new identity is authorized [9.82ms]
+(pass) revalidates the same reference independently after identity changes when the new identity is rejected [13.33ms]
+(pass) authorized selection succeeds and rejected selection retains errors and resets search [10.79ms]
+
+apps/web/src/components/chat/surfaces/with-members.test.tsx:
+(pass) preserves the draft across member transitions (initially populated: %s) [18.97ms]
+(pass) preserves the draft across member transitions (initially populated: %s) [5.80ms]
+(pass) merges supplied members without replacing parent directory members [3.00ms]
+
+1 tests failed:
+(fail) saved remote reference endpoint > parses the external target and only treats searched null as unavailable [2.86ms]
+
+ 41 pass
+ 1 fail
+ 193 expect() calls
+Ran 42 tests across 8 files. [1025.00ms]

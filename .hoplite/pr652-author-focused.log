@@ -1,0 +1,16 @@
+bun test v1.3.14 (0d9b296a)
+
+packages/slack/tests/search.test.ts:
+(pass) slackSearchQuery > plain terms pass through trimmed [0.13ms]
+(pass) slackSearchQuery > filters become Slack modifiers [0.40ms]
+(pass) slackSearchQuery > a filter alone is still a query [0.02ms]
+(pass) searchMatch > maps a match and reads the thread root from the permalink [6.43ms]
+(pass) searchMatch > keeps channel names and permalinks for unimported result references [0.30ms]
+(pass) searchMatch > reads the actual thread root from a reply response without a permalink hint [0.27ms]
+(pass) searchMatch > preserves app profile author metadata [0.46ms]
+(pass) searchMatch > preserves persona overrides author metadata [0.28ms]
+(pass) searchMatch > preserves structured rich blocks when fallback text is empty [0.70ms]
+(pass) searchMatch > retains mrkdwn fallback when unrelated message fields are malformed [0.31ms]
+(pass) searchMatch > drops matches without a usable ts [0.09ms]
+
+packages/chat-sync/tests/search/chat-search-mode.test.ts:

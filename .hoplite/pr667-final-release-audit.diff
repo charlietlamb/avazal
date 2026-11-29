@@ -1,0 +1,1363 @@
+diff --git a/apps/server/src/routes/chat/surfaces.ts b/apps/server/src/routes/chat/surfaces.ts
+index 9f2cbf4c7..b47e26220 100644
+--- a/apps/server/src/routes/chat/surfaces.ts
++++ b/apps/server/src/routes/chat/surfaces.ts
+@@ -283,6 +283,19 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
+             Effect.annotateLogs(path)
+           )
+         )
++        .handle("deleteTask", ({ path }) =>
++          Effect.flatMap(CurrentMember, (member) =>
++            surfaces.deleteTask(
++              member,
++              path.conversationId,
++              path.fileId,
++              path.itemId
++            )
++          ).pipe(
++            answered("ChatSurfacesApi.deleteTask"),
++            Effect.annotateLogs(path)
++          )
++        )
+         .handle("attachTaskFiles", ({ path, payload }) =>
+           Effect.flatMap(CurrentMember, (member) =>
+             surfaces
+diff --git a/apps/server/tests/chat/chat-surface-delete.integration.test.ts b/apps/server/tests/chat/chat-surface-delete.integration.test.ts
+new file mode 100644
+index 000000000..8e497cb2f
+--- /dev/null
++++ b/apps/server/tests/chat/chat-surface-delete.integration.test.ts
+@@ -0,0 +1,126 @@
++import { expect } from "bun:test";
++import { SlackFake } from "@avazal/fakes/slack/slack-fake";
++import { it } from "@avazal/testing/effect-test";
++import { Effect } from "effect";
++import { apiClient } from "../api-client";
++import { ChatApiHarness } from "./chat-read-harness";
++import {
++  connectWithChannel,
++  json,
++  SLACK,
++  teammate,
++} from "./chat-write-harness";
++
++const fixture = (slug: string) =>
++  Effect.gen(function* () {
++    const fake = yield* SlackFake;
++    const connected = yield* connectWithChannel(slug, "private_channel");
++    const list = yield* fake.surfaces.addList({
++      title: "Delete regression",
++      user: connected.memberId,
++      schema: [
++        { id: "Title", name: "Title", type: "text", is_primary_column: true },
++      ],
++      items: [
++        { fields: { Title: { text: "Delete me" } } },
++        { fields: { Title: { text: "Keep me" } } },
++      ],
++    });
++    const [itemId, keptId] = list.itemIds;
++    if (itemId === undefined || keptId === undefined) {
++      return yield* Effect.dieMessage("Delete fixture needs two items");
++    }
++    const path = `/v1/chat/conversations/${connected.conversationId}/lists/${list.id}`;
++    return {
++      ...connected,
++      fake,
++      list,
++      itemId,
++      keptId,
++      path,
++      itemPath: `${path}/items/${itemId}`,
++    };
++  });
++
++it.live(ChatApiHarness, 180_000)("chat surface delete api", (it) => {
++  it.effect("requires authentication without deleting the provider item", () =>
++    Effect.gen(function* () {
++      const { fake, list, itemId, itemPath } = yield* fixture("delete-anon");
++      const anonymous = yield* apiClient({ jar: { header: () => "" } });
++      const response = yield* anonymous(itemPath, json("DELETE"));
++      expect(response.status).toBe(401);
++      expect(yield* fake.surfaces.listItem(list.id, itemId)).toBeDefined();
++    }).pipe(Effect.scoped)
++  );
++
++  it.effect("deletes the provider item and patches a warmed list cache", () =>
++    Effect.gen(function* () {
++      const { call, fake, list, itemId, keptId, path, itemPath } =
++        yield* fixture("delete-success");
++      const before = yield* call(path);
++      expect(before.status).toBe(200);
++      expect(
++        before.body.tasks.map((task: { id: string }) => task.id).sort()
++      ).toEqual([itemId, keptId].sort());
++      const removed = yield* call(itemPath, json("DELETE"));
++      expect(removed).toEqual({ status: 204, body: undefined });
++      expect(yield* fake.surfaces.listItem(list.id, itemId)).toBeUndefined();
++      expect(yield* fake.surfaces.listItem(list.id, keptId)).toBeDefined();
++      const reads = (yield* fake.requests()).filter(
++        (request) => request.method === "slackLists.items.list"
++      ).length;
++      const after = yield* call(path);
++      expect(after.status).toBe(200);
++      expect(after.body.tasks.map((task: { id: string }) => task.id)).toEqual([
++        keptId,
++      ]);
++      expect(
++        (yield* fake.requests()).filter(
++          (request) => request.method === "slackLists.items.list"
++        ).length
++      ).toBe(reads);
++    }).pipe(Effect.scoped)
++  );
++
++  it.effect(
++    "hides a private conversation from another organization member",
++    () =>
++      Effect.gen(function* () {
++        const owner = yield* fixture("delete-private");
++        const other = yield* teammate(
++          "delete-other",
++          owner,
++          owner.workspaceId,
++          SLACK.alice,
++          []
++        );
++        const response = yield* other.call(owner.itemPath, json("DELETE"));
++        expect(response.status).toBe(404);
++        expect(
++          yield* owner.fake.surfaces.listItem(owner.list.id, owner.itemId)
++        ).toBeDefined();
++      }).pipe(Effect.scoped)
++  );
++
++  it.effect("preserves the provider item and cached list on rejection", () =>
++    Effect.gen(function* () {
++      const { call, fake, list, itemId, path, itemPath } =
++        yield* fixture("delete-refused");
++      const before = yield* call(path);
++      expect(before.status).toBe(200);
++      yield* fake.refuseNext("slackLists.items.delete", "restricted_action");
++      const response = yield* call(itemPath, json("DELETE"));
++      expect(response).toEqual({
++        status: 422,
++        body: {
++          _tag: "ChatRejected",
++          reason: "Your Slack workspace doesn't allow this",
++        },
++      });
++      expect(yield* fake.surfaces.listItem(list.id, itemId)).toBeDefined();
++      const after = yield* call(path);
++      expect(after.status).toBe(200);
++      expect(after.body.tasks).toEqual(before.body.tasks);
++    }).pipe(Effect.scoped)
++  );
++});
+diff --git a/apps/web/e2e/specs/42-todo-sheet-slack.spec.ts b/apps/web/e2e/specs/42-todo-sheet-slack.spec.ts
+index 37c5a2a63..0affc2eef 100644
+--- a/apps/web/e2e/specs/42-todo-sheet-slack.spec.ts
++++ b/apps/web/e2e/specs/42-todo-sheet-slack.spec.ts
+@@ -325,6 +325,97 @@ test("an item's title and chips paint from the list without waiting on the netwo
+   await page.unrouteAll({ behavior: "ignoreErrors" });
+ });
+ 
++for (const origin of ["list row", "split detail"] as const) {
++  test(`Delete issue from the ${origin} persists and closes the matching split pane`, async ({
++    page,
++  }, info) => {
++    const seeded = await seedList(message);
++    const [itemId = "", survivorId = ""] = seeded.itemIds;
++    const path = `/v1/chat/conversations/${generalId}/lists/${seeded.id}/items/${itemId}`;
++    const main = page.locator('[data-pane-card="main"]');
++    const target = main.locator(`${ROW}[data-row="${itemId}"]`);
++    const survivor = main.locator(
++      `[data-design="todo-title"] button[data-cell="${survivorId}:Col0"]`
++    );
++    const split = page.locator('[data-pane-card]:not([data-pane-card="main"])');
++    const pane = split.getByRole("complementary", { name: "Item details" });
++    const dialog = page.getByRole("dialog", {
++      name: "Delete issue?",
++      exact: true,
++    });
++    let deletes = 0;
++    page.on("request", (request) => {
++      if (
++        request.method() === "DELETE" &&
++        new URL(request.url()).pathname === path
++      ) {
++        deletes += 1;
++      }
++    });
++    await openList(page, seeded.id);
++    await target
++      .locator('[data-design="todo-title"] button[data-cell]')
++      .click();
++    await expect(pane).toBeVisible();
++    await expect(pane.locator('[data-design="todo-pane-title"]')).toContainText(
++      "Ship the sheet"
++    );
++    const trigger = (origin === "list row" ? target : pane).getByRole(
++      "button",
++      {
++        name: "Item actions",
++      }
++    );
++    await target.hover();
++    await trigger.click();
++    await page.getByRole("menuitem", { name: "Delete issue…" }).click();
++    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
++    for (const theme of ["light", "dark"]) {
++      await page.evaluate((value) => {
++        localStorage.setItem("theme", value);
++        document.documentElement.classList.toggle("dark", value === "dark");
++        document.documentElement.style.colorScheme = value;
++      }, theme);
++      const screenshot = info.outputPath(
++        `delete-${origin.replace(" ", "-")}-${theme}.png`
++      );
++      await page.screenshot({ animations: "disabled", path: screenshot });
++      await info.attach(`delete-${theme}`, {
++        path: screenshot,
++        contentType: "image/png",
++      });
++    }
++    await dialog.getByRole("button", { name: "Cancel" }).click();
++    await expect(dialog).toHaveCount(0);
++    await expect(trigger).toBeFocused();
++    await expect(pane).toBeVisible();
++    expect(deletes).toBe(0);
++    expect(await cellsOf(itemId, seeded.id)).not.toBeNull();
++    await target.hover();
++    await trigger.click();
++    await page.getByRole("menuitem", { name: "Delete issue…" }).click();
++    const deleted = page.waitForResponse(
++      (response) =>
++        response.request().method() === "DELETE" &&
++        new URL(response.url()).pathname === path
++    );
++    await dialog
++      .getByRole("button", { name: "Delete issue", exact: true })
++      .click();
++    expect((await deleted).ok()).toBe(true);
++    await expect(dialog).toHaveCount(0);
++    await expect(target).toHaveCount(0);
++    await expect(split).toHaveCount(0);
++    await expect(survivor).toBeFocused();
++    expect(deletes).toBe(1);
++    await expect.poll(() => cellsOf(itemId, seeded.id)).toBeNull();
++    await page.reload();
++    await expect(survivor).toBeVisible();
++    await expect(target).toHaveCount(0);
++    await expect(split).toHaveCount(0);
++  });
++}
++
+ test("scrolling rows past a resting pointer reads no comments until it settles on one", async ({
+   page,
+ }) => {
+@@ -1274,6 +1365,7 @@ test("F filters through three-part chips and ⇧D shows or hides properties", as
+   page,
+ }) => {
+   await openList(page);
++  await page.locator(TITLES).first().focus();
+   await page.keyboard.press("f");
+   const search = page.getByRole("textbox", { name: "Filter…" });
+   await expect(search).toBeFocused();
+diff --git a/apps/web/e2e/specs/48-todo-delete.spec.ts b/apps/web/e2e/specs/48-todo-delete.spec.ts
+new file mode 100644
+index 000000000..06b0e72e9
+--- /dev/null
++++ b/apps/web/e2e/specs/48-todo-delete.spec.ts
+@@ -0,0 +1,169 @@
++import { expect, type Page, test } from "@playwright/test";
++
++const ROW = '[data-design="todo-row"][data-row="Rec003"]';
++const NEXT_TITLE =
++  '[data-design="todo-title"] button[data-cell="Rec005:Title"]';
++const TITLE = "Quantity add ons in stripe checkout?";
++
++const open = async (page: Page, board = "01-views-open") => {
++  await page.goto(`/dev/todo-sheet?board=${board}&item=F0TODOSHEET:Rec003`);
++  await expect(page.locator(ROW)).toBeVisible();
++  await expect(
++    page.getByRole("complementary", { name: "Item details" })
++  ).toBeVisible();
++};
++
++const pane = (page: Page) =>
++  page.getByRole("complementary", {
++    name: "Item details",
++    includeHidden: true,
++  });
++const dialog = (page: Page) =>
++  page.getByRole("dialog", { name: "Delete issue?", exact: true });
++const confirm = (page: Page) =>
++  dialog(page).getByRole("button", { name: "Delete issue", exact: true });
++const requestDelete = async (page: Page) => {
++  await pane(page).getByRole("button", { name: "Item actions" }).click();
++  await page.getByRole("menuitem", { name: "Delete issue…" }).click();
++  await expect(dialog(page)).toBeVisible();
++  await expect(
++    dialog(page).getByRole("button", { name: "Cancel" })
++  ).toBeFocused();
++};
++
++test.use({ viewport: { width: 1440, height: 1000 } });
++
++for (const theme of ["light", "dark"]) {
++  test.describe(`delete issue in ${theme}`, () => {
++    test.beforeEach(async ({ page }) => {
++      await page.addInitScript((value) => {
++        localStorage.setItem("theme", value);
++      }, theme);
++    });
++
++    test("confirmation cancels with Cancel and Escape, then deletes and focuses the next row", async ({
++      page,
++    }, info) => {
++      await open(page);
++      const row = page.locator(ROW);
++      await row.hover();
++      await row.getByRole("button", { name: "Item actions" }).click();
++      await page.getByRole("menuitem", { name: "Delete issue…" }).click();
++      await expect(dialog(page)).toBeVisible();
++      await expect(
++        dialog(page).getByRole("button", { name: "Cancel" })
++      ).toBeFocused();
++      await expect(row).toContainText(TITLE);
++      const path = info.outputPath(`delete-confirmation-${theme}.png`);
++      await page.screenshot({ animations: "disabled", path });
++      await info.attach(`delete-confirmation-${theme}`, {
++        path,
++        contentType: "image/png",
++      });
++      await dialog(page).getByRole("button", { name: "Cancel" }).click();
++      await expect(dialog(page)).toHaveCount(0);
++      await expect(
++        row.getByRole("button", { name: "Item actions" })
++      ).toBeFocused();
++      await expect(row).toContainText(TITLE);
++      await expect(pane(page)).toBeVisible();
++      await requestDelete(page);
++      await page.keyboard.press("Escape");
++      await expect(dialog(page)).toHaveCount(0);
++      await expect(
++        pane(page).getByRole("button", { name: "Item actions" })
++      ).toBeFocused();
++      await expect(row).toContainText(TITLE);
++      await expect(pane(page)).toBeVisible();
++      await requestDelete(page);
++      await confirm(page).click();
++      await expect(dialog(page)).toHaveCount(0);
++      await expect(row).toHaveCount(0);
++      await expect(pane(page)).toHaveCount(0);
++      await expect(page.locator(NEXT_TITLE)).toBeFocused();
++      await expect(page.locator('[data-design="todo-row"]')).toHaveCount(7);
++    });
++
++    test("a rejected delete keeps the issue and dialog available", async ({
++      page,
++    }, info) => {
++      await open(page, "32-editing-save-failed");
++      await requestDelete(page);
++      await confirm(page).click();
++      await expect(dialog(page).getByRole("alert")).toContainText(
++        "Slack didn't accept deleting this issue"
++      );
++      await expect(confirm(page)).toBeEnabled();
++      await expect(page.locator(ROW)).toContainText(TITLE);
++      await expect(pane(page)).toBeVisible();
++      await page.screenshot({
++        animations: "disabled",
++        path: info.outputPath(`delete-failure-${theme}.png`),
++      });
++      await dialog(page).getByRole("button", { name: "Cancel" }).click();
++      await expect(dialog(page)).toHaveCount(0);
++      await expect(page.locator(ROW)).toContainText(TITLE);
++    });
++
++    test("deleting the last issue focuses New item", async ({ page }) => {
++      await open(page, "delete-single");
++      await requestDelete(page);
++      await confirm(page).click();
++      await expect(dialog(page)).toHaveCount(0);
++      await expect(page.locator('[data-design="todo-row"]')).toHaveCount(0);
++      await expect(pane(page)).toHaveCount(0);
++      await expect(page.locator('[data-design="todo-new-item"]')).toBeFocused();
++    });
++
++    test("the separate chat detail pane hosts confirmation and closes after deletion", async ({
++      page,
++    }, info) => {
++      await page.goto(
++        "/dev/chat?state=design&conversation=chcv_c0design&item=F0LAUNCHLIST:Rec0CREDIT"
++      );
++      await expect(pane(page)).toBeVisible();
++      await expect(
++        pane(page).locator('[data-design="todo-pane-title"]')
++      ).toContainText("Credit balance on pilot dashboard");
++      await requestDelete(page);
++      await page.screenshot({
++        animations: "disabled",
++        path: info.outputPath(`delete-chat-pane-${theme}.png`),
++      });
++      await dialog(page).getByRole("button", { name: "Cancel" }).click();
++      await expect(dialog(page)).toHaveCount(0);
++      await expect(pane(page)).toBeVisible();
++      await expect(
++        pane(page).getByRole("button", { name: "Item actions" })
++      ).toBeFocused();
++      await requestDelete(page);
++      await confirm(page).click();
++      await expect(dialog(page)).toHaveCount(0);
++      await expect(pane(page)).toHaveCount(0);
++      await expect(
++        page.getByText("You don’t have access to this todo", { exact: true })
++      ).toHaveCount(0);
++    });
++
++    test("read-only issues have no delete action in the row or detail menu", async ({
++      page,
++    }) => {
++      await open(page, "33-editing-read-only-list");
++      await pane(page).getByRole("button", { name: "Item actions" }).click();
++      await expect(page.getByRole("menu")).toBeVisible();
++      await expect(
++        page.getByRole("menuitem", { name: "Delete issue…" })
++      ).toHaveCount(0);
++      await page.keyboard.press("Escape");
++      await page.locator(ROW).hover();
++      await page
++        .locator(ROW)
++        .getByRole("button", { name: "Item actions" })
++        .click();
++      await expect(page.getByRole("menu")).toBeVisible();
++      await expect(
++        page.getByRole("menuitem", { name: "Delete issue…" })
++      ).toHaveCount(0);
++    });
++  });
++}
+diff --git a/apps/web/e2e/specs/73-viewables.spec.ts b/apps/web/e2e/specs/73-viewables.spec.ts
+index ac60eb072..4d8c8937f 100644
+--- a/apps/web/e2e/specs/73-viewables.spec.ts
++++ b/apps/web/e2e/specs/73-viewables.spec.ts
+@@ -315,3 +315,48 @@ test("the web link is denied to someone outside the workspace", async ({
+   await expect(frame(page, "canvas")).toHaveCount(0);
+   await context.close();
+ });
++
++test("deleting a pinned to-do closes its viewable pane", async ({
++  page,
++}, info) => {
++  await openChannel(page);
++  await card(page, "todo").click();
++  const pane = paneOf(page, "todo");
++  const details = pane.getByRole("complementary", { name: "Item details" });
++  await expect(details.locator("[data-design=todo-pane-title]")).toHaveText(
++    TODO,
++    { timeout: SYNC_TIMEOUT_MS }
++  );
++  for (const theme of ["light", "dark"] as const) {
++    await page.emulateMedia({ colorScheme: theme });
++    await page.screenshot({
++      path: info.outputPath(`pinned-todo-${theme}.png`),
++    });
++  }
++  await details.getByRole("button", { name: "Item actions" }).click();
++  await page.getByRole("menuitem", { name: "Delete issue…" }).click();
++  const dialog = page.getByRole("dialog", {
++    name: "Delete issue?",
++    exact: true,
++  });
++  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
++  await page.screenshot({ path: info.outputPath("delete-pinned-todo.png") });
++  const deleted = page.waitForResponse(
++    (response) =>
++      response.request().method() === "DELETE" &&
++      new URL(response.url()).pathname ===
++        `/v1/chat/conversations/${channelId}/lists/${listId}/items/${itemId}`
++  );
++  await dialog
++    .getByRole("button", { name: "Delete issue", exact: true })
++    .click();
++  expect((await deleted).ok()).toBe(true);
++  await expect(dialog).toHaveCount(0);
++  await expect(pane).toHaveCount(0);
++  await expect(page.locator("[data-pane-card]")).toHaveCount(1);
++  await expect(
++    page.getByText("You don’t have access to this todo")
++  ).toHaveCount(0);
++  await expect(posted(page)).toBeVisible();
++  await page.screenshot({ path: info.outputPath("deleted-pinned-todo.png") });
++});
+diff --git a/apps/web/src/chat/surfaces/surfaces-backend.ts b/apps/web/src/chat/surfaces/surfaces-backend.ts
+index 62eedd58b..5bbd3265d 100644
+--- a/apps/web/src/chat/surfaces/surfaces-backend.ts
++++ b/apps/web/src/chat/surfaces/surfaces-backend.ts
+@@ -21,6 +21,7 @@ import {
+   attachTaskFiles,
+   commentOnTask,
+   createTask,
++  deleteTask,
+   fetchTaskComments,
+   fetchTasks,
+   fetchTaskView,
+@@ -48,6 +49,7 @@ export const API_SURFACES_BACKEND = {
+   connectCanvas: connectSlackCanvas,
+   createSurface,
+   createTask,
++  deleteTask,
+   editBookmark,
+   fetchBookmarks,
+   fetchCanvas,
+diff --git a/apps/web/src/chat/surfaces/task-item.test.ts b/apps/web/src/chat/surfaces/task-item.test.ts
+new file mode 100644
+index 000000000..1abc4952d
+--- /dev/null
++++ b/apps/web/src/chat/surfaces/task-item.test.ts
+@@ -0,0 +1,38 @@
++import { describe, expect, test } from "bun:test";
++import { ExternalId } from "@avazal/schema/chat/ids";
++import { taskItemAt } from "./task-item";
++
++describe("taskItemAt", () => {
++  const item = {
++    fileId: ExternalId.make("F0LAUNCHLIST"),
++    itemId: ExternalId.make("Rec0CREDIT"),
++  };
++  const parse = (href: string) =>
++    taskItemAt(new URL(href, "https://avazal.test"));
++
++  test("reads legacy item panes", () => {
++    expect(parse("/chat?item=F0LAUNCHLIST%3ARec0CREDIT")).toEqual(item);
++  });
++
++  test("reads pinned Todo viewables without a search parameter", () => {
++    expect(parse("/workspace/v/todo_F0LAUNCHLIST_Rec0CREDIT")).toEqual(item);
++  });
++
++  test("uses the pinned item instead of an unrelated search parameter", () => {
++    expect(
++      parse("/workspace/v/todo_F0LAUNCHLIST_Rec0CREDIT?item=F0OTHER:Rec0OTHER")
++    ).toEqual(item);
++  });
++
++  test("does not identify other viewables or malformed references as Todo panes", () => {
++    for (const href of [
++      "/workspace/v/canvas_F0LAUNCHLIST?item=F0LAUNCHLIST:Rec0CREDIT",
++      "/workspace/v/todo_F0LAUNCHLIST_Rec0CREDIT_extra",
++      "/workspace/v/todo_F0LAUNCHLIST_invalid",
++      "/chat?item=F0LAUNCHLIST:Rec0CREDIT:extra",
++      "/chat",
++    ]) {
++      expect(parse(href)).toBeNull();
++    }
++  });
++});
+diff --git a/apps/web/src/chat/surfaces/task-item.ts b/apps/web/src/chat/surfaces/task-item.ts
+index 45a15bab7..7de7977e1 100644
+--- a/apps/web/src/chat/surfaces/task-item.ts
++++ b/apps/web/src/chat/surfaces/task-item.ts
+@@ -1,4 +1,5 @@
+ import { ExternalId } from "@avazal/schema/chat/ids";
++import { VIEWABLE_PATH, viewableRef } from "@avazal/schema/refs/viewable";
+ import { Option, Schema } from "effect";
+ import type { ConversationPanel } from "@/chat/view/chat-view";
+ 
+@@ -25,6 +26,17 @@ export const taskItemOf = (search: {
+ export const taskItemParam = (item: TaskItem) =>
+   `${item.fileId}${SEPARATOR}${item.itemId}`;
+ 
++export const taskItemAt = (url: URL): TaskItem | null => {
++  const path = VIEWABLE_PATH.exec(url.pathname);
++  if (path !== null) {
++    const ref = viewableRef(path[2] ?? "");
++    return ref?._tag === "ChatList" && ref.item !== null
++      ? taskItemOf({ item: `${ref.fileId}${SEPARATOR}${ref.item}` })
++      : null;
++  }
++  return taskItemOf({ item: url.searchParams.get("item") });
++};
++
+ export const taskItemSearch =
+   (item: TaskItem | null) =>
+   <Search extends object>(prev: Search) => ({
+diff --git a/apps/web/src/components/dev/chat/backends/chat-surfaces-backend.ts b/apps/web/src/components/dev/chat/backends/chat-surfaces-backend.ts
+index 628399d76..e246471bd 100644
+--- a/apps/web/src/components/dev/chat/backends/chat-surfaces-backend.ts
++++ b/apps/web/src/components/dev/chat/backends/chat-surfaces-backend.ts
+@@ -319,6 +319,13 @@ export const fixtureSurfacesBackend = (
+         tasks = { ...tasks, tasks: [...tasks.tasks, task] };
+         return task;
+       }),
++    deleteTask: (_conversationId, _fileId, itemId) =>
++      reply(() => {
++        tasks = {
++          ...tasks,
++          tasks: tasks.tasks.filter((entry) => entry.id !== itemId),
++        };
++      }),
+     attachTaskFiles: (_conversationId, _fileId, itemId, attach) =>
+       reply(() => {
+         const current = tasks.tasks.find((entry) => entry.id === itemId);
+diff --git a/apps/web/src/components/dev/todo-sheet/todo-sheet-backend.ts b/apps/web/src/components/dev/todo-sheet/todo-sheet-backend.ts
+index e5a31f3a8..256ae2ea2 100644
+--- a/apps/web/src/components/dev/todo-sheet/todo-sheet-backend.ts
++++ b/apps/web/src/components/dev/todo-sheet/todo-sheet-backend.ts
+@@ -231,6 +231,16 @@ export const todoSheetBackend = (
+         source = { ...source, tasks: [...source.tasks, task] };
+         return task;
+       }),
++    deleteTask: (_conversationId, _fileId, itemId) =>
++      reply(() => {
++        if (scene.failure === "save") {
++          throw rejected("Slack didn't accept deleting this issue.");
++        }
++        source = {
++          ...source,
++          tasks: source.tasks.filter((entry) => entry.id !== itemId),
++        };
++      }),
+     attachTaskFiles: (_conversationId, _fileId, itemId, attach) =>
+       reply(() => {
+         const current = source.tasks.find((entry) => entry.id === itemId);
+diff --git a/apps/web/src/components/dev/todo-sheet/todo-sheet-scenes.ts b/apps/web/src/components/dev/todo-sheet/todo-sheet-scenes.ts
+index 2caca2668..ce9c02890 100644
+--- a/apps/web/src/components/dev/todo-sheet/todo-sheet-scenes.ts
++++ b/apps/web/src/components/dev/todo-sheet/todo-sheet-scenes.ts
+@@ -220,6 +220,9 @@ const SCENES = {
+     view: edited({ groupBy: "Priority" }),
+   }),
+   "status-picker": scene({ fields: [STATUS_PICKER_FIELD] }),
++  "delete-single": scene({
++    tasks: tasksOf(ROWS.filter((item) => item.id === 3)),
++  }),
+   "board-loading": scene({ layout: "board", loading: true }),
+   "schema-variation": scene({ fields: SCHEMA_FIELDS, tasks: SCHEMA_TASKS }),
+   "schema-variation-narrow": scene({
+diff --git a/apps/web/src/components/tasks/delete-task-dialog.tsx b/apps/web/src/components/tasks/delete-task-dialog.tsx
+new file mode 100644
+index 000000000..64a7ced4d
+--- /dev/null
++++ b/apps/web/src/components/tasks/delete-task-dialog.tsx
+@@ -0,0 +1,86 @@
++import type { ExternalId } from "@avazal/schema/chat/ids";
++import { fieldWithRole } from "@avazal/schema/tasks/tasks";
++import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
++import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
++import { useMutation } from "@tanstack/react-query";
++import { useRef } from "react";
++import { failureReason } from "@/chat/composer/sending/send-failure";
++import { ChatDialog } from "@/components/chat/chat-dialog";
++import { useTasks } from "@/components/tasks/tasks-context";
++import {
++  deletedTaskFocus,
++  type TaskDeleteTarget,
++} from "@/components/tasks/use-task-delete";
++import { INLINE_ERRORS } from "@/errors/error-policy";
++import { keysOf } from "@/tasks/filters/field-keys";
++
++export function DeleteTaskDialog({
++  onClose,
++  onDelete,
++  onDeleted,
++  target,
++}: {
++  readonly onClose: () => void;
++  readonly onDeleted: (itemId: ExternalId) => void;
++  readonly onDelete: (itemId: ExternalId) => Promise<void>;
++  readonly target: TaskDeleteTarget;
++}) {
++  const { nameOf, source } = useTasks("nameOf", "source");
++  const removed = useRef(false);
++  const cancel = useRef<HTMLButtonElement | null>(null);
++  const titleField = fieldWithRole(source.fields, "title");
++  const title =
++    titleField === undefined
++      ? "Untitled"
++      : (keysOf(target.task.values[titleField.id], titleField, nameOf)[0]
++          ?.label ?? "Untitled");
++  const remove = useMutation({
++    meta: INLINE_ERRORS,
++    mutationFn: () => onDelete(target.task.id),
++    onSuccess: () => {
++      removed.current = true;
++      onClose();
++    },
++  });
++  return (
++    <ChatDialog
++      description="This issue will be deleted for everyone in Slack. This can't be undone."
++      finalFocus={() => {
++        if (removed.current) {
++          onDeleted(target.task.id);
++          return deletedTaskFocus(target);
++        }
++        return target.origin;
++      }}
++      initialFocus={() => cancel.current}
++      onClose={onClose}
++      pending={remove.isPending}
++      title="Delete issue?"
++      width="confirm"
++    >
++      <div className="rounded-md bg-alpha-4 px-3 py-2 text-ink text-label leading-4.5">
++        {title}
++      </div>
++      {remove.isError ? (
++        <DialogFrame.Failure
++          reason={failureReason(remove.error, "Slack")}
++          title="Couldn't delete the issue"
++        />
++      ) : null}
++      <div
++        ref={(node) => {
++          cancel.current = node?.querySelector("button") ?? null;
++        }}
++      >
++        <DialogFooter
++          label="Delete issue"
++          onCancel={onClose}
++          onConfirm={() => remove.mutate()}
++          pending={remove.isPending}
++          pendingLabel="Deleting…"
++          tone="destructive"
++        />
++      </div>
++    </ChatDialog>
++  );
++}
+diff --git a/apps/web/src/components/tasks/menus/task-menu.tsx b/apps/web/src/components/tasks/menus/task-menu.tsx
+index 82f293117..2bdb61dcc 100644
+--- a/apps/web/src/components/tasks/menus/task-menu.tsx
++++ b/apps/web/src/components/tasks/menus/task-menu.tsx
+@@ -2,6 +2,7 @@ import { fieldWithRole, type Task } from "@avazal/schema/tasks/tasks";
+ import {
+   DropdownMenu,
+   DropdownMenuContent,
++  DropdownMenuItem,
+   DropdownMenuSeparator,
+   DropdownMenuTrigger,
+ } from "@avazal/ui/components/overlays/dropdown-menu";
+@@ -13,7 +14,8 @@ import {
+   MoreGlyph,
+ } from "@avazal/ui/components/table-toolbar/sheet-icons";
+ import { cn } from "@avazal/ui/lib/utils";
+-import type { ReactNode } from "react";
++import { TrashIcon } from "@phosphor-icons/react";
++import { type ReactNode, useRef } from "react";
+ import { TaskCheckbox } from "@/components/tasks/cells/task-checkbox";
+ import { TaskMenuItem } from "@/components/tasks/menus/task-menu-item";
+ import { useMessageJump } from "@/components/tasks/messages/use-message-jump";
+@@ -36,11 +38,13 @@ export function TaskMenu({
+   readonly onRename: () => void;
+   readonly task: Task;
+ }) {
+-  const { archive, doneField, toggleDone } = useTasks(
++  const { archive, doneField, toggleDone, requestDelete } = useTasks(
+     "archive",
+     "doneField",
+-    "toggleDone"
++    "toggleDone",
++    "requestDelete"
+   );
++  const trigger = useRef<HTMLButtonElement | null>(null);
+   const fields = useTasksSelect(({ source }) => source.fields);
+   const links = useItemLinks();
+   const jump = useMessageJump(allowSlackFallback);
+@@ -56,6 +60,7 @@ export function TaskMenu({
+           className
+         )}
+         data-design="todo-actions"
++        ref={trigger}
+       >
+         <MoreGlyph />
+       </DropdownMenuTrigger>
+@@ -116,6 +121,18 @@ export function TaskMenu({
+             </TaskMenuItem>
+           </>
+         )}
++        {title?.editable === true ? (
++          <>
++            <DropdownMenuSeparator />
++            <DropdownMenuItem
++              className="text-destructive"
++              onClick={() => requestDelete(task, trigger.current)}
++            >
++              <TrashIcon aria-hidden className="size-3.5" />
++              Delete issue…
++            </DropdownMenuItem>
++          </>
++        ) : null}
+       </DropdownMenuContent>
+     </DropdownMenu>
+   );
+diff --git a/apps/web/src/components/tasks/pane/task-item-pane.tsx b/apps/web/src/components/tasks/pane/task-item-pane.tsx
+index bdaff5d5d..721e5c265 100644
+--- a/apps/web/src/components/tasks/pane/task-item-pane.tsx
++++ b/apps/web/src/components/tasks/pane/task-item-pane.tsx
+@@ -13,6 +13,7 @@ import {
+   TaskPane,
+   type TaskPanePosition,
+ } from "@/components/tasks/pane/task-pane";
++import { TaskDeleteConfirmation } from "@/components/tasks/task-delete-confirmation";
+ import { TasksContext } from "@/components/tasks/tasks-context";
+ import { useTasksTab } from "@/components/tasks/use-tasks-tab";
+ import { usePaneId } from "@/panes/pane-context";
+@@ -117,13 +118,15 @@ export function TaskItemPane({
+       </TasksContext>
+     );
+   }
+-  if (tab.pane === null) {
+-    return <UnavailableItem onClose={tab.close} />;
+-  }
+   return (
+     <TasksContext value={tab.context}>
+       <WithMembers members={tab.context.source.members}>
+-        <TaskPane {...tab.pane} />
++        {tab.pane === null ? (
++          <UnavailableItem onClose={tab.close} />
++        ) : (
++          <TaskPane {...tab.pane} />
++        )}
++        <TaskDeleteConfirmation deletion={tab.deletion} />
+       </WithMembers>
+     </TasksContext>
+   );
+diff --git a/apps/web/src/components/tasks/pane/task-pane-title.tsx b/apps/web/src/components/tasks/pane/task-pane-title.tsx
+index e761c6dcd..7b9a16be7 100644
+--- a/apps/web/src/components/tasks/pane/task-pane-title.tsx
++++ b/apps/web/src/components/tasks/pane/task-pane-title.tsx
+@@ -8,10 +8,12 @@ import { EDITING, PANE_TILE } from "@/components/tasks/cells/cell-look";
+ import { CellInput } from "@/components/tasks/cells/editors/cell-input";
+ import { RichLine } from "@/components/tasks/cells/rich-line";
+ import { TaskCheck } from "@/components/tasks/cells/task-check";
++import { TaskMenu } from "@/components/tasks/menus/task-menu";
+ import { useTasks } from "@/components/tasks/tasks-context";
+ import { editableText, isEdited } from "@/tasks/cells/editable-text";
+ import { parseValueInput } from "@/tasks/cells/value-input";
+ import { isTaskDone } from "@/tasks/task-done";
++import { useViewableFramed } from "@/viewables/viewable-framed";
+ 
+ export const PANE_TITLE = "pane-title";
+ 
+@@ -38,6 +40,7 @@ export function TaskPaneTitle({
+     "setEditing"
+   );
+   const done = isTaskDone(task, doneField);
++  const framed = useViewableFramed();
+   const check = (
+     <TaskCheck
+       done={completion?.completed ?? done}
+@@ -96,6 +99,14 @@ export function TaskPaneTitle({
+           )}
+         </button>
+       )}
++      {framed && (
++        <TaskMenu
++          allowSlackFallback={false}
++          className="size-7 shrink-0 rounded-sm hover:bg-alpha-4"
++          onRename={() => setEditing({ itemId: task.id, fieldId: PANE_TITLE })}
++          task={task}
++        />
++      )}
+     </div>
+   );
+ }
+diff --git a/apps/web/src/components/tasks/table/use-task-selection.ts b/apps/web/src/components/tasks/table/use-task-selection.ts
+index dfbbe5caf..d45fa6e85 100644
+--- a/apps/web/src/components/tasks/table/use-task-selection.ts
++++ b/apps/web/src/components/tasks/table/use-task-selection.ts
+@@ -4,16 +4,19 @@ import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
+ import { conversationPanel } from "@/chat/search/chat-search-patches";
+ import {
+   type TaskItem,
++  taskItemAt,
+   taskItemOf,
+   taskItemSearch,
+ } from "@/chat/surfaces/task-item";
+ import type { TaskPanePosition } from "@/components/tasks/pane/task-pane";
+ import { usePaneId } from "@/panes/pane-context";
++import { panesOf } from "@/panes/pane-layout";
+ import { animateLayout } from "@/panes/pane-motion";
+ import {
+   closePane,
+   hasPaneGrid,
+   openItemPane,
++  paneLayout,
+   useItemPane,
+ } from "@/panes/pane-store";
+ import { isTaskDone } from "@/tasks/task-done";
+@@ -104,5 +107,21 @@ export function useTaskSelection(
+       },
+     };
+   };
+-  return { follow, paneOf, select, selected };
++  const deleted = (itemId: ExternalId) => {
++    const matching = panesOf(paneLayout()).filter((pane) => {
++      const item = taskItemAt(new URL(pane.href, window.location.origin));
++      return item?.fileId === fileId && item.itemId === itemId;
++    });
++    if (matching.length > 0) {
++      animateLayout(() => {
++        for (const pane of matching) {
++          closePane(pane.id);
++        }
++      });
++    }
++    if (opened === itemId && !matching.some((pane) => pane.id === paneId)) {
++      show(null, true);
++    }
++  };
++  return { deleted, follow, paneOf, select, selected };
+ }
+diff --git a/apps/web/src/components/tasks/task-delete-confirmation.tsx b/apps/web/src/components/tasks/task-delete-confirmation.tsx
+new file mode 100644
+index 000000000..04040d304
+--- /dev/null
++++ b/apps/web/src/components/tasks/task-delete-confirmation.tsx
+@@ -0,0 +1,22 @@
++import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
++import { DeleteTaskDialog } from "@/components/tasks/delete-task-dialog";
++import type { useTaskDelete } from "@/components/tasks/use-task-delete";
++
++export function TaskDeleteConfirmation({
++  deletion,
++}: {
++  readonly deletion: ReturnType<typeof useTaskDelete>;
++}) {
++  return (
++    <DialogPresence value={deletion.target}>
++      {(target) => (
++        <DeleteTaskDialog
++          onClose={deletion.close}
++          onDelete={deletion.confirm}
++          onDeleted={deletion.finish}
++          target={target}
++        />
++      )}
++    </DialogPresence>
++  );
++}
+diff --git a/apps/web/src/components/tasks/tasks-context.tsx b/apps/web/src/components/tasks/tasks-context.tsx
+index 1d6d0fc3b..1dc807f40 100644
+--- a/apps/web/src/components/tasks/tasks-context.tsx
++++ b/apps/web/src/components/tasks/tasks-context.tsx
+@@ -50,6 +50,7 @@ export interface TasksContextValue {
+   readonly nameOf: NameOf;
+   readonly open: (itemId: ExternalId) => void;
+   readonly people: readonly Member[];
++  readonly requestDelete: (task: Task, origin: HTMLElement | null) => void;
+   readonly rows: readonly Task[];
+   readonly save: (
+     itemId: ExternalId,
+@@ -75,6 +76,7 @@ const ACTIONS: ReadonlySet<Key> = new Set<Key>([
+   "archive",
+   "attachFiles",
+   "create",
++  "requestDelete",
+   "edit",
+   "follow",
+   "open",
+diff --git a/apps/web/src/components/tasks/tasks-tab.tsx b/apps/web/src/components/tasks/tasks-tab.tsx
+index 1eb613b51..13570e803 100644
+--- a/apps/web/src/components/tasks/tasks-tab.tsx
++++ b/apps/web/src/components/tasks/tasks-tab.tsx
+@@ -10,6 +10,7 @@ import { NewItemDialog } from "@/components/tasks/new-item/new-item-dialog";
+ import { TaskPane } from "@/components/tasks/pane/task-pane";
+ import { TaskTable } from "@/components/tasks/table/task-table";
+ import { useMeasuredWidth } from "@/components/tasks/table/use-measured-width";
++import { TaskDeleteConfirmation } from "@/components/tasks/task-delete-confirmation";
+ import { TasksContext } from "@/components/tasks/tasks-context";
+ import { TasksFailed } from "@/components/tasks/tasks-failed";
+ import { TasksToolbar } from "@/components/tasks/tasks-toolbar";
+@@ -101,6 +102,7 @@ export function TasksTab({
+             </TableToolbar>
+           </SidePane.Layout>
+         </div>
++        <TaskDeleteConfirmation deletion={tab.deletion} />
+         <DialogPresence value={context.adding}>
+           {(values) => (
+             <NewItemDialog
+diff --git a/apps/web/src/components/tasks/use-task-delete.ts b/apps/web/src/components/tasks/use-task-delete.ts
+new file mode 100644
+index 000000000..c14ad3f3f
+--- /dev/null
++++ b/apps/web/src/components/tasks/use-task-delete.ts
+@@ -0,0 +1,53 @@
++import type { ExternalId } from "@avazal/schema/chat/ids";
++import type { Task } from "@avazal/schema/tasks/tasks";
++import { useState } from "react";
++
++export interface TaskDeleteTarget {
++  readonly nextId: ExternalId | undefined;
++  readonly origin: HTMLElement | null;
++  readonly scope: HTMLElement | null;
++  readonly task: Task;
++}
++
++export function useTaskDelete({
++  onDeleted,
++  remove,
++  rows,
++}: {
++  readonly onDeleted: (itemId: ExternalId) => void;
++  readonly remove: (itemId: ExternalId) => Promise<void>;
++  readonly rows: readonly Task[];
++}) {
++  const [target, setTarget] = useState<TaskDeleteTarget | null>(null);
++  return {
++    target,
++    close: () => setTarget(null),
++    confirm: remove,
++    finish: onDeleted,
++    request: (task: Task, origin: HTMLElement | null) => {
++      const index = rows.findIndex((row) => row.id === task.id);
++      setTarget({
++        task,
++        origin,
++        scope:
++          origin?.closest<HTMLElement>('[data-design="todo-sheet"]') ?? null,
++        nextId: (rows[index + 1] ?? rows[index - 1])?.id,
++      });
++    },
++  };
++}
++
++export const deletedTaskFocus = (target: TaskDeleteTarget) => {
++  const scope = target.scope?.isConnected ? target.scope : document;
++  const next = target.nextId;
++  const row =
++    next === undefined
++      ? null
++      : scope.querySelector<HTMLElement>(`[data-row="${CSS.escape(next)}"]`);
++  return (
++    row?.querySelector<HTMLElement>('[data-design="todo-title"] [data-cell]') ??
++    (row?.matches("button") ? row : null) ??
++    scope.querySelector<HTMLElement>('[data-design="todo-new-item"]') ??
++    scope.querySelector<HTMLElement>('[data-design="todo-new-row"]')
++  );
++};
+diff --git a/apps/web/src/components/tasks/use-tasks-tab.ts b/apps/web/src/components/tasks/use-tasks-tab.ts
+index 83e22add6..363310002 100644
+--- a/apps/web/src/components/tasks/use-tasks-tab.ts
++++ b/apps/web/src/components/tasks/use-tasks-tab.ts
+@@ -20,6 +20,7 @@ import type {
+   TasksContextValue,
+ } from "@/components/tasks/tasks-context";
+ import { useDoneToggle } from "@/components/tasks/use-done-toggle";
++import { useTaskDelete } from "@/components/tasks/use-task-delete";
+ import { useTodoUndo } from "@/components/tasks/use-todo-undo";
+ import { useViewTab } from "@/components/tasks/views/use-view-tab";
+ import { browserTimeZone } from "@/lib/browser-time-zone";
+@@ -84,7 +85,10 @@ export function useTasksTab(
+   const [ui, setUi] = useState(INITIAL_UI);
+   const patchUi = (patch: Partial<TabUi>) =>
+     setUi((current) => ({ ...current, ...patch }));
+-  const { follow, paneOf, select, selected } = useTaskSelection(fileId, pinned);
++  const { deleted, follow, paneOf, select, selected } = useTaskSelection(
++    fileId,
++    pinned
++  );
+ 
+   const source = tasks.data ?? placeholderSource(conversation, fileId);
+   const viewTab = useViewTab({
+@@ -125,6 +129,17 @@ export function useTasksTab(
+   const title = titleField === undefined ? [] : [titleField];
+   const lanes = listLanes(applied.fields);
+ 
++  const deletion = useTaskDelete({
++    rows: ordered,
++    remove: mutations.remove,
++    onDeleted: (itemId) => {
++      deleted(itemId);
++      if (ui.editing?.itemId === itemId) {
++        patchUi({ editing: null });
++      }
++    },
++  });
++
+   const context: TasksContextValue = {
+     adding: ui.adding,
+     archive,
+@@ -139,6 +154,7 @@ export function useTasksTab(
+         : [...title, ...fit.lanes.map((lane) => lane.field)],
+     conversation,
+     create: mutations.create,
++    requestDelete: deletion.request,
+     doneField,
+     edit: viewTab.edit,
+     editing: ui.editing,
+@@ -173,6 +189,7 @@ export function useTasksTab(
+     close: () => select(null),
+     content: contentOf(applied, loading, source.tasks.length),
+     context,
++    deletion,
+     enabled,
+     fit,
+     error: tasks.isError && loading ? tasks.error : null,
+diff --git a/apps/web/src/tasks/api/task-delete-mutation.test.ts b/apps/web/src/tasks/api/task-delete-mutation.test.ts
+new file mode 100644
+index 000000000..ed3b96269
+--- /dev/null
++++ b/apps/web/src/tasks/api/task-delete-mutation.test.ts
+@@ -0,0 +1,114 @@
++import { describe, expect, test } from "bun:test";
++import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
++import type { Task, TaskSource } from "@avazal/schema/tasks/tasks";
++import { MutationObserver, QueryClient } from "@tanstack/react-query";
++import { taskDeleteMutation } from "@/tasks/api/task-delete-mutation";
++import {
++  type TaskSourceKey,
++  taskCommentsKey,
++  tasksKey,
++} from "@/tasks/api/tasks-queries";
++
++const KEY: TaskSourceKey = {
++  conversationId: ConversationId.make("chcv_delete"),
++  fileId: ExternalId.make("file"),
++  workspaceId: null,
++};
++const A = ExternalId.make("a");
++const B = ExternalId.make("b");
++const task = (id: ExternalId): Task => ({
++  id,
++  values: {},
++  createdAt: null,
++  createdBy: null,
++  updatedAt: null,
++  comments: null,
++  position: null,
++  viewPositions: {},
++});
++const SOURCE: TaskSource = {
++  ref: {
++    _tag: "SlackList",
++    conversationId: KEY.conversationId,
++    fileId: KEY.fileId,
++  },
++  title: "Issues",
++  fields: [],
++  tasks: [task(A), task(B)],
++  members: [],
++  link: null,
++  capabilities: { create: true, comments: "none" },
++  views: [],
++  defaultView: null,
++};
++const setup = () => {
++  const client = new QueryClient();
++  client.setQueryData(tasksKey(KEY), SOURCE);
++  client.setQueryData(taskCommentsKey(KEY, A), { pages: ["a"] });
++  client.setQueryData(taskCommentsKey(KEY, B), { pages: ["b"] });
++  return client;
++};
++const ids = (client: QueryClient) =>
++  client.getQueryData<TaskSource>(tasksKey(KEY))?.tasks.map((row) => row.id);
++
++describe("task deletion", () => {
++  test("keeps issue and comments while pending, removes only confirmed issue and its comments", async () => {
++    const client = setup();
++    let complete: () => void = () => undefined;
++    const pending = new Promise<void>((resolve) => {
++      complete = resolve;
++    });
++    const observer = new MutationObserver(
++      client,
++      taskDeleteMutation(client, KEY, () => pending)
++    );
++    const result = observer.mutate(A);
++    expect(ids(client)).toEqual([A, B]);
++    expect(client.getQueryData(taskCommentsKey(KEY, A))).toBeDefined();
++    complete();
++    await result;
++    expect(ids(client)).toEqual([B]);
++    expect(client.getQueryData(taskCommentsKey(KEY, A))).toBeUndefined();
++    expect(client.getQueryData(taskCommentsKey(KEY, B))).toEqual({
++      pages: ["b"],
++    });
++    client.clear();
++  });
++
++  test("failure preserves issue, comments, and unrelated list state", async () => {
++    const client = setup();
++    const failure = new Error("Not authorized");
++    const observer = new MutationObserver(
++      client,
++      taskDeleteMutation(client, KEY, () => Promise.reject(failure))
++    );
++    await expect(observer.mutate(A)).rejects.toBe(failure);
++    expect(client.getQueryData(tasksKey(KEY))).toEqual(SOURCE);
++    expect(client.getQueryData(taskCommentsKey(KEY, A))).toEqual({
++      pages: ["a"],
++    });
++    client.clear();
++  });
++
++  test("cancels stale list reads before removing a confirmed issue", async () => {
++    const client = setup();
++    let finish: (value: TaskSource) => void = () => undefined;
++    const stale = new Promise<TaskSource>((resolve) => {
++      finish = resolve;
++    });
++    const read = client.fetchQuery({
++      queryKey: tasksKey(KEY),
++      queryFn: () => stale,
++    });
++    const observer = new MutationObserver(
++      client,
++      taskDeleteMutation(client, KEY, () => Promise.resolve())
++    );
++    const readResult = read.catch(() => undefined);
++    await observer.mutate(A);
++    finish(SOURCE);
++    await readResult;
++    expect(ids(client)).toEqual([B]);
++    client.clear();
++  });
++});
+diff --git a/apps/web/src/tasks/api/task-delete-mutation.ts b/apps/web/src/tasks/api/task-delete-mutation.ts
+new file mode 100644
+index 000000000..030ce20b6
+--- /dev/null
++++ b/apps/web/src/tasks/api/task-delete-mutation.ts
+@@ -0,0 +1,35 @@
++import type { ExternalId } from "@avazal/schema/chat/ids";
++import type { TaskSource } from "@avazal/schema/tasks/tasks";
++import type { QueryClient } from "@tanstack/react-query";
++import { INLINE_ERRORS } from "@/errors/error-policy";
++import {
++  type TaskSourceKey,
++  taskCommentsKey,
++  tasksKey,
++} from "@/tasks/api/tasks-queries";
++
++export const taskDeleteMutation = (
++  queryClient: QueryClient,
++  key: TaskSourceKey,
++  run: (itemId: ExternalId) => Promise<void>
++) => ({
++  meta: INLINE_ERRORS,
++  mutationFn: run,
++  onSuccess: async (_saved: unknown, itemId: ExternalId) => {
++    const queryKey = tasksKey(key);
++    const commentsKey = taskCommentsKey(key, itemId);
++    await Promise.all([
++      queryClient.cancelQueries({ queryKey, exact: true }),
++      queryClient.cancelQueries({ queryKey: commentsKey }),
++    ]);
++    queryClient.setQueryData<TaskSource>(queryKey, (source) =>
++      source
++        ? {
++            ...source,
++            tasks: source.tasks.filter((task) => task.id !== itemId),
++          }
++        : source
++    );
++    queryClient.removeQueries({ queryKey: commentsKey });
++  },
++});
+diff --git a/apps/web/src/tasks/api/tasks-api.ts b/apps/web/src/tasks/api/tasks-api.ts
+index 7c31b1ffd..bf3374f5b 100644
+--- a/apps/web/src/tasks/api/tasks-api.ts
++++ b/apps/web/src/tasks/api/tasks-api.ts
+@@ -23,7 +23,7 @@ import {
+   type WorkItemId,
+ } from "@avazal/schema/tasks/work";
+ import { Schema } from "effect";
+-import { jsonBody, requestJson } from "@/lib/network/api";
++import { jsonBody, request, requestJson } from "@/lib/network/api";
+ 
+ const encodeCreate = Schema.encodeSync(TaskCreate);
+ const encodeUpdate = Schema.encodeSync(TaskValueUpdate);
+@@ -72,6 +72,14 @@ export const createTask = (
+     jsonBody("POST", encodeCreate(create))
+   );
+ 
++export const deleteTask = async (
++  conversationId: ConversationId,
++  fileId: ExternalId,
++  itemId: ExternalId
++): Promise<void> => {
++  await request(itemPath(conversationId, fileId, itemId), { method: "DELETE" });
++};
++
+ export const updateTask = (
+   conversationId: ConversationId,
+   fileId: ExternalId,
+diff --git a/apps/web/src/tasks/api/tasks-mutations.ts b/apps/web/src/tasks/api/tasks-mutations.ts
+index 15a500b65..365ecffdd 100644
+--- a/apps/web/src/tasks/api/tasks-mutations.ts
++++ b/apps/web/src/tasks/api/tasks-mutations.ts
+@@ -10,6 +10,7 @@ import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
+ import { showTodoToast } from "@/components/tasks/todo-toast";
+ import { snapshotOf } from "@/data/mutate";
+ import { INLINE_ERRORS } from "@/errors/error-policy";
++import { taskDeleteMutation } from "@/tasks/api/task-delete-mutation";
+ import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
+ import { useQuietMutation } from "@/tasks/api/use-quiet-mutation";
+ import { sameValue } from "@/tasks/cells/value-input";
+@@ -194,6 +195,11 @@ export function useTaskMutations(key: TaskSourceKey) {
+       })
+     )
+   );
++  const remove = useQuietMutation(
++    taskDeleteMutation(queryClient, key, (itemId) =>
++      backend.deleteTask(key.conversationId, key.fileId, itemId)
++    )
++  );
+   const attach = useQuietMutation({
+     meta: INLINE_ERRORS,
+     mutationFn: ({ itemId, ...files }: AttachVars) =>
+@@ -202,6 +208,7 @@ export function useTaskMutations(key: TaskSourceKey) {
+       taskSourceCache(queryClient, key).patch(replaceTask(saved.id, saved)),
+   });
+   return {
++    remove: remove.mutateAsync,
+     attachFiles: (vars: AttachVars) => attach.mutateAsync(vars),
+     setValue: (vars: ValueVars) => setValue.mutate(vars),
+     create: (values: Values) =>
+diff --git a/docs/design/todo-linear-plan.md b/docs/design/todo-linear-plan.md
+index ae156a6f2..5816e093c 100644
+--- a/docs/design/todo-linear-plan.md
++++ b/docs/design/todo-linear-plan.md
+@@ -32,6 +32,7 @@ Ship L1 as the default layout and L2 as the alternative, switched in Display. Li
+ - **Overdue** dates use `attention`; urgent priority uses the existing priority glyph. No other colour on rows.
+ - **Keyboard**: `J`/`K` and arrows move the focus row; `X` selects; `F` opens Filter; `⇧D` opens Display; everything in v2's Keyboard section still applies. Check `X` against "selecting several rows", which v2 parked.
+ - **Status picker**: compact flat rows share the menu surface and focus treatment; dashed, empty, half-filled, checked and crossed circles distinguish Backlog, Todo, In progress, Done and Canceled. Labels stay neutral, a trailing check marks selection, and Clear is muted and only appears when a value is set. Enter selects, arrows navigate, Escape leaves the value unchanged, and closing returns focus to the field. `/dev/todo-sheet?board=status-picker` previews the shared editor.
++- **Delete issue**: the row and pane action menus offer a separated destructive action for editable lists. Confirmation names the issue, explains deletion for everyone in Slack and that it cannot be undone, and initially focuses Cancel. Cancel or Escape preserves the issue and restores the menu trigger; pending deletion prevents dismissal and duplicate confirmation. Rejection retains the issue and comments with the service error inline. Confirmed deletion removes only that issue and its cached comments, closes its detail, and focuses the next surviving row or New item. The separate API-backed change stays unmerged until its API revision is deployed and healthy.
+ - **Pane**: property chips open the same pickers as the cells. Comments render through the existing comment bridge; there is no activity log.
+ - **Dialog**: the date pill accepts typed dates ("fri", "next fri", "dec 3", "tomorrow"), parsed on the client. Create more keeps the dialog open with list and pills kept and the title cleared.
+ 
+@@ -61,6 +62,8 @@ Board layout, sub-items, bulk edits beyond selection, notifications on field cha
+ 
+ ## Gaps
+ 
++- **Delete-confirmation board.** Built from the existing shared destructive confirmation dialog; fresh light/dark dev fixtures cover confirmation and failure. Paper update remains pending because the local design connection is unavailable.
++
+ - **Status-picker board.** The implemented light/dark states are available in the dev preview; the Paper board still needs the flat-row update.
+ 
+ - **Due-date grouping in Slack.** Not expressible as a Slack view; stays in Avazal.
+diff --git a/packages/schema/src/chat/api/surfaces.ts b/packages/schema/src/chat/api/surfaces.ts
+index a57c50e43..01d250961 100644
+--- a/packages/schema/src/chat/api/surfaces.ts
++++ b/packages/schema/src/chat/api/surfaces.ts
+@@ -316,6 +316,16 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
+       .addError(HttpApiError.NotFound)
+       .addError(ChatRejected)
+   )
++  .add(
++    HttpApiEndpoint.del(
++      "deleteTask",
++      "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId"
++    )
++      .setPath(ListItemPath)
++      .addSuccess(HttpApiSchema.NoContent)
++      .addError(HttpApiError.NotFound)
++      .addError(ChatRejected)
++  )
+   .add(
+     HttpApiEndpoint.post(
+       "attachTaskFiles",
