@@ -4,6 +4,7 @@ import {
   OwedMarkInput,
   SettingsUpdateInput,
   TrackingClaimInput,
+  TrackingLinkInput,
   TrackingSendInput,
   TrackingStartInput,
 } from "./assistant";
@@ -77,6 +78,48 @@ describe("tracking.claim and tracking.send payloads", () => {
     expect(Either.isLeft(start({ conversationId, messageId: "1.2" }))).toBe(
       true
     );
+  });
+
+  test("link takes a Linear issue or a GitHub pull request and nothing else", () => {
+    const link = (target: unknown) =>
+      Schema.decodeUnknownEither(TrackingLinkInput)({
+        conversationId,
+        messageId: "1.2",
+        link: target,
+      });
+    expect(
+      Either.isRight(
+        link({
+          _tag: "Issue",
+          objectRef: {
+            _tag: "LinearIssue",
+            workspace: "acme",
+            identifier: "ENG-123",
+          },
+        })
+      )
+    ).toBe(true);
+    expect(
+      Either.isRight(
+        link({
+          _tag: "PullRequest",
+          url: "https://github.com/acme/api/pull/1284",
+        })
+      )
+    ).toBe(true);
+    expect(
+      Either.isLeft(
+        link({
+          _tag: "Issue",
+          objectRef: { _tag: "ChatMember", member: "U0ADA" },
+        })
+      )
+    ).toBe(true);
+    expect(
+      Either.isLeft(
+        link({ _tag: "PullRequest", url: "https://evil.test/acme/pull/1" })
+      )
+    ).toBe(true);
   });
 
   test("send needs a draft id", () => {

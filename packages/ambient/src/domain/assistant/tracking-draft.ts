@@ -10,18 +10,19 @@ import {
   type RunDraft,
 } from "@avazal/schema/agents/runs/run";
 import { AskBlockRef, AssistantIntent } from "@avazal/schema/assistant/intent";
+import { PULL_REQUEST_URL } from "@avazal/schema/assistant/tracking";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { BotMessage } from "@avazal/schema/slack/messages";
 import { Option, Schema } from "effect";
 
-const PULL_URL = /^https:\/\/github\.com\/([^/\s]+\/[^/\s]+)\/pull\/(\d+)/;
-
 export const pullRequestOf = (url: string) =>
-  Option.flatMap(Option.fromNullable(PULL_URL.exec(url)), ([, repo, number]) =>
-    repo === undefined || number === undefined
-      ? Option.none()
-      : Option.some({ url, repo, number: Number(number) })
+  Option.flatMap(
+    Option.fromNullable(PULL_REQUEST_URL.exec(url)),
+    ([, repo, number]) =>
+      repo === undefined || number === undefined
+        ? Option.none()
+        : Option.some({ url, repo, number: Number(number) })
   );
 
 const authorName = (page: ThreadPage, message: ChatMessage) => {
