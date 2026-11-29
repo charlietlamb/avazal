@@ -9,7 +9,7 @@ export function DescribeBox({ linked }: { readonly linked?: string }) {
   const box = useDescribeBox(linked);
   return (
     <section
-      className="mb-3 flex shrink-0 flex-col rounded-panel bg-panel shadow-card"
+      className="mt-1 mb-3 flex shrink-0 flex-col rounded-panel bg-panel shadow-card"
       data-design="describe-box"
     >
       <form

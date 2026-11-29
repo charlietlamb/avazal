@@ -81,6 +81,8 @@ const describeText = async (page: Page, text: string) => {
   await input(page).press("Enter");
 };
 
+test.use({ timezoneId: "Europe/London" });
+
 for (const theme of ["light", "dark"] as const) {
   test(`plain words become one sentence to save or edit · ${theme}`, async ({
     page,

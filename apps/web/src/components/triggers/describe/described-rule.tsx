@@ -4,7 +4,6 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { zoneCity } from "@/components/chat/status/status-time";
 import { ChipPill } from "@/components/pills/chip-pill";
 import { AgentPill } from "@/components/triggers/pills/agent-pill";
-import { ClauseWord } from "@/components/triggers/pills/clause-word";
 import { TriggerSentence } from "@/components/triggers/pills/trigger-sentence";
 import { SCOPE_LABEL } from "@/triggers/trigger-list";
 import { routeKey, routeLabel } from "@/triggers/trigger-routes";
@@ -32,7 +31,9 @@ export function DescribedRule({
         </span>
         <TriggerSentence fields={byId} when={draft.when} />
         {draft.when._tag === "Schedule" && zone !== null ? (
-          <ClauseWord>{zoneCity(zone)}</ClauseWord>
+          <span className="shrink-0 text-ink-faint text-xs leading-4">
+            {zoneCity(zone)}
+          </span>
         ) : null}
         <span className={ARROW}>→</span>
         {draft.agent._tag === "Avazal" ? (
