@@ -1,6 +1,4 @@
-import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../../authentication";
 
 export const MAX_TITLE_URLS = 50;
 const MAX_URL_LENGTH = 2048;
@@ -34,21 +32,3 @@ export const LinkIconParams = Schema.Struct({
 });
 
 export const LinkImageParams = Schema.Struct({ url: LinkUrl });
-
-export class LinkTitlesApi extends HttpApiGroup.make("links")
-  .add(
-    HttpApiEndpoint.post("titles", "/v1/links/titles")
-      .setPayload(LinkTitlesRequest)
-      .addSuccess(LinkTitles)
-  )
-  .add(
-    HttpApiEndpoint.get("icon", LINK_ICON_PATH)
-      .setUrlParams(LinkIconParams)
-      .addError(HttpApiError.NotFound)
-  )
-  .add(
-    HttpApiEndpoint.get("image", LINK_IMAGE_PATH)
-      .setUrlParams(LinkImageParams)
-      .addError(HttpApiError.NotFound)
-  )
-  .middleware(Authentication) {}

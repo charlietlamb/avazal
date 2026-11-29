@@ -5,8 +5,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../authentication";
-import { ChatRejected } from "../chat/api/chat";
+import { ChatRejected } from "../../chat/api/chat";
 import {
   GithubCandidate,
   GithubConnectStart,
@@ -18,15 +17,16 @@ import {
   WorkArchive,
   WorkArchiveUpdate,
   WorkItemId,
-} from "./work";
+} from "../../tasks/work";
 import {
   AutomaticWorkCompletion,
   WorkCompletion,
   WorkCompletionRequest,
   WorkCompletionScope,
   WorkCompletionStatus,
-} from "./work-completion";
-import { WorkItemDetail } from "./work-detail";
+} from "../../tasks/work-completion";
+import { WorkItemDetail } from "../../tasks/work-detail";
+import { Authentication } from "../authentication";
 
 export class GithubWorkApi extends HttpApiGroup.make("githubWork")
   .add(

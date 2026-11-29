@@ -5,7 +5,41 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../../authentication";
+import { ChatRejected } from "../../chat/api/chat";
+import { ChatWorkspaceId, ConversationId, ExternalId } from "../../chat/ids";
+import { ChatMessage } from "../../chat/messages/message";
+import {
+  ActivityDone,
+  ActivityDoneKey,
+  ActivityDonePage,
+  ChatDraft,
+  ChatPreferences,
+  ChatPreferencesPatch,
+  DraftKey,
+  DraftsPage,
+  LaterItem,
+  LaterKey,
+  LaterPage,
+  LaterQuery,
+  SaveDraftRequest,
+  SaveLaterRequest,
+} from "../../chat/messages/saved";
+import {
+  Bookmark,
+  BookmarkList,
+  BookmarkPatch,
+  BookmarkRequest,
+  CanvasDirectory,
+  CanvasDocument,
+  CreatedSurface,
+  FilesPage,
+  FilesQuery,
+  HuddlesPage,
+  MessageList,
+  SurfaceCreate,
+  TabTitles,
+  TabTitlesQuery,
+} from "../../chat/surfaces";
 import {
   CanvasCommentStart,
   CanvasCommentStarted,
@@ -25,41 +59,7 @@ import {
   TaskValueUpdate,
   TaskView,
 } from "../../tasks/tasks";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
-import { ChatMessage } from "../messages/message";
-import {
-  ActivityDone,
-  ActivityDoneKey,
-  ActivityDonePage,
-  ChatDraft,
-  ChatPreferences,
-  ChatPreferencesPatch,
-  DraftKey,
-  DraftsPage,
-  LaterItem,
-  LaterKey,
-  LaterPage,
-  LaterQuery,
-  SaveDraftRequest,
-  SaveLaterRequest,
-} from "../messages/saved";
-import {
-  Bookmark,
-  BookmarkList,
-  BookmarkPatch,
-  BookmarkRequest,
-  CanvasDirectory,
-  CanvasDocument,
-  CreatedSurface,
-  FilesPage,
-  FilesQuery,
-  HuddlesPage,
-  MessageList,
-  SurfaceCreate,
-  TabTitles,
-  TabTitlesQuery,
-} from "../surfaces";
-import { ChatRejected } from "./chat";
+import { Authentication } from "../authentication";
 
 const WorkspaceQuery = Schema.Struct({ workspaceId: ChatWorkspaceId });
 const WorkspacePath = Schema.Struct({ workspaceId: ChatWorkspaceId });

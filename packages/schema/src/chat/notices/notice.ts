@@ -1,6 +1,4 @@
-import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
 import { Option, Schema } from "effect";
-import { Authentication } from "../../authentication";
 import { ConversationId, ExternalId } from "../ids";
 
 export const NoticeReason = Schema.Literal(
@@ -80,10 +78,6 @@ export const noticePath = (
   }
   return `/chat?${search}`;
 };
-
-export class NoticesApi extends HttpApiGroup.make("notices")
-  .add(HttpApiEndpoint.get("stream", "/v1/notices/events"))
-  .middleware(Authentication) {}
 
 export type NoticeAction = "skip" | "native" | "inApp";
 

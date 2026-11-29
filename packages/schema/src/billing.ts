@@ -1,6 +1,4 @@
-import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "./authentication";
 import { WorkspaceFeature } from "./workspace-features";
 
 export const UsageFeature = Schema.Literal(
@@ -36,13 +34,3 @@ export const BillingAccount = Schema.Struct({
   usage: Schema.Array(FeatureUsage),
 });
 export type BillingAccount = typeof BillingAccount.Type;
-
-export class BillingApi extends HttpApiGroup.make("billing")
-  .add(
-    HttpApiEndpoint.get("account", "/v1/billing")
-      .addSuccess(BillingAccount)
-      .addError(HttpApiError.ServiceUnavailable)
-      .addError(HttpApiError.Forbidden)
-  )
-  .add(HttpApiEndpoint.get("access", "/v1/access"))
-  .middleware(Authentication) {}

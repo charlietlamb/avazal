@@ -1,12 +1,6 @@
-import {
-  HttpApiEndpoint,
-  HttpApiError,
-  HttpApiGroup,
-  HttpApiSchema,
-} from "@effect/platform";
+import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { OrganizationRole } from "./access/org-permissions";
-import { Authentication } from "./authentication";
 
 export const OrganizationSettings = Schema.Struct({
   role: OrganizationRole,
@@ -38,26 +32,3 @@ export class BrandNotFound extends Schema.TaggedError<BrandNotFound>()(
 
 export const RefreshedBrand = Schema.Struct({ logo: Schema.String });
 export type RefreshedBrand = typeof RefreshedBrand.Type;
-
-export class OrganizationApi extends HttpApiGroup.make("organization")
-  .add(
-    HttpApiEndpoint.get("settings", "/v1/org/settings").addSuccess(
-      OrganizationSettings
-    )
-  )
-  .add(
-    HttpApiEndpoint.put("autoJoin", "/v1/org/settings/auto-join")
-      .setPayload(AutoJoinRequest)
-      .addSuccess(OrganizationSettings)
-      .addError(HttpApiError.Forbidden)
-      .addError(DomainIneligible)
-      .addError(DomainTaken)
-  )
-  .add(
-    HttpApiEndpoint.post("refreshBrand", "/v1/org/brand/refresh")
-      .addSuccess(RefreshedBrand)
-      .addError(HttpApiError.Forbidden)
-      .addError(DomainIneligible)
-      .addError(BrandNotFound)
-  )
-  .middleware(Authentication) {}
