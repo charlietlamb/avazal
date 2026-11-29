@@ -72,8 +72,11 @@ export const ReactionRunsLive = Layer.effect(
         }
         yield* perform(actor.value, verb.value, job).pipe(
           Effect.catchAll((error) =>
-            Effect.logInfo("reaction verb refused").pipe(
-              Effect.annotateLogs({ error: error._tag })
+            Effect.zipRight(
+              Effect.logInfo("reaction verb refused").pipe(
+                Effect.annotateLogs({ error: error._tag })
+              ),
+              verbs.refused(actor.value, job.ref, error.message)
             )
           ),
           Effect.annotateLogs({ verb: verb.value })

@@ -1,5 +1,4 @@
 import { ChatActivityDone } from "@avazal/chat/repositories/activity/chat-activity-done";
-import { notifyRealtime } from "@avazal/chat/repositories/members/presence";
 import { Database } from "@avazal/db/client";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import type { OwedQuery } from "@avazal/schema/assistant/api";
@@ -11,11 +10,6 @@ import type {
   OwedMark,
   OwedPage,
 } from "@avazal/schema/assistant/owed";
-import {
-  toConversationId,
-  toExternalId,
-  toWorkspaceId,
-} from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { refKey } from "@avazal/schema/refs/object-ref";
 import { ObjectRefs } from "@avazal/schema/refs/object-refs";
@@ -33,6 +27,10 @@ import {
 } from "effect";
 import { owedGroup } from "../../domain/assistant/owed";
 import { messageObject } from "../../domain/links/message-object";
+import {
+  ambientChanged,
+  chatKey,
+} from "../../repositories/assistant/ambient-changed";
 import {
   type OwedCandidate,
   OwedStore,
@@ -71,11 +69,6 @@ const COUNTED_PAGES = 10;
 const Paging = Config.integer("OWED_PAGE_SIZE").pipe(Config.withDefault(50));
 
 const keyOf = (ref: MessageRef) => refKey(messageObject(ref));
-
-const chatKey = (ref: MessageRef) => ({
-  conversationId: toConversationId(ref.conversationId),
-  messageId: toExternalId(ref.id),
-});
 
 const notFound = () =>
   new OwedNotFound({ message: "That ask isn't there any more." });
@@ -269,12 +262,11 @@ export const OwedLive = Layer.effect(
           return yield* Effect.fail(notFound());
         }
         yield* apply(viewer, ref, owedMark);
-        yield* Effect.promise(() =>
-          notifyRealtime(db, viewer.organizationId, {
-            _tag: "AmbientChanged",
-            workspaceId: toWorkspaceId(place.value.workspaceId),
-            ...chatKey(ref),
-          })
+        yield* ambientChanged(
+          db,
+          viewer.organizationId,
+          place.value.workspaceId,
+          ref
         );
       }).pipe(
         Effect.withSpan("Owed.mark", {

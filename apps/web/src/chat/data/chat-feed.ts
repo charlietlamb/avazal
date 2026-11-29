@@ -42,7 +42,7 @@ const keysFor = (
   const activity = chatKeys.activity(workspaceId);
   const workspace = chatKeys.workspace(workspaceId);
   const canvases = chatKeys.canvases(workspaceId);
-  const { owed } = chatKeys;
+  const { assistant } = chatKeys;
   const messages = (conversationId: ConversationId) => [
     chatKeys.messages(workspaceId, conversationId),
   ];
@@ -50,7 +50,7 @@ const keysFor = (
     conversationId,
   }: {
     readonly conversationId: ConversationId;
-  }) => [...messages(conversationId), sidebar, activity, owed];
+  }) => [...messages(conversationId), sidebar, activity, assistant];
   const fileChanged = () => [
     chatKeys.conversationFiles(workspaceId),
     canvases,
@@ -61,20 +61,20 @@ const keysFor = (
   return Match.typeTags<ChatFeedEvent, readonly QueryKey[]>()({
     "message.upserted": (event) =>
       delivered.has(deliveredKey(event.conversationId, event.messageId))
-        ? [sidebar, activity, owed]
+        ? [sidebar, activity, assistant]
         : messageChanged(event),
     "message.deleted": messageChanged,
     "reactions.changed": ({ conversationId }) => [
       ...messages(conversationId),
       activity,
-      owed,
+      assistant,
     ],
     "thread.changed": ({ conversationId, rootId }) => [
       chatKeys.replies(workspaceId, conversationId, rootId),
       ...messages(conversationId),
       chatKeys.threads(workspaceId),
       activity,
-      owed,
+      assistant,
     ],
     "conversation.changed": ({ conversationId }) => [
       ...messages(conversationId),

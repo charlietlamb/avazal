@@ -64,6 +64,14 @@ const encodeBlockId = Schema.encodeSync(AskBlockRef);
 const PICKER_TEXT =
   "Which agent should start work when you react to a message?";
 
+export const refusalMessage = (reason: string): BotMessage => {
+  const text = `Couldn't do that: ${reason}`;
+  return {
+    text,
+    blocks: [{ type: "section", text: { type: "mrkdwn", text } }],
+  };
+};
+
 export const pickerMessage = (
   ref: AskBlockRef,
   keys: readonly CredentialView[]
