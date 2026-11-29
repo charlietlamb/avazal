@@ -69,10 +69,7 @@ import {
   TriggerDispatch,
   TriggerMatchesDispatch,
 } from "../src/services/dispatch/trigger-dispatch";
-import {
-  PauseNoticesLive,
-  TriggerPausesLive,
-} from "../src/services/dispatch/trigger-pauses";
+import { TriggerPausesLive } from "../src/services/dispatch/trigger-pauses";
 import { TriggerRunsLive } from "../src/services/dispatch/trigger-runs";
 import {
   TriggerTry,
@@ -80,6 +77,10 @@ import {
 } from "../src/services/dispatch/trigger-try";
 import { AmbientLabels, AmbientLabelsLive } from "../src/services/labels";
 import { TriggerMatches } from "../src/services/trigger-matches";
+import {
+  TriggerNotices,
+  TriggerNoticesLive,
+} from "../src/services/trigger-notices";
 import { Triggers, TriggersLive } from "../src/services/triggers";
 
 const SUPPORT = ConversationId.make("chcv_support");
@@ -219,6 +220,17 @@ const noticeOf = (
   stepKey: stepKeys.triggerPaused(target.id, paused.since),
 });
 
+const turnOnOf = (admin: Member, target: Trigger): PauseNotice => ({
+  template: "trigger_turn_on",
+  reason: undefined,
+  who: admin.memberId,
+  subject: { _tag: "ChatMember", member: `U${admin.organizationId}` },
+  recipientId: admin.userId,
+  stepKey: expect.stringMatching(
+    new RegExp(`^trigger:${target.id}:turn_on:\\d+$`)
+  ),
+});
+
 const seedChatAccount = (owner: Member) =>
   exec(async (db) => {
     const at = new Date();
@@ -254,7 +266,7 @@ const DispatchTestLive = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(TriggersLive),
   Layer.provideMerge(FakeBilling),
-  Layer.provideMerge(PauseNoticesLive),
+  Layer.provideMerge(TriggerNoticesLive),
   Layer.provideMerge(ReceiptStoreLive),
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(RunControlLive),
@@ -1180,20 +1192,35 @@ it.live(DispatchTestLive)("trigger run now", (it) => {
     );
   }
 
-  it.effect("AK-06: a trigger an agent creates is saved off", () =>
-    Effect.gen(function* () {
-      const { admin, key } = yield* setup("try-agent-create");
-      for (const caller of [
-        asAgent(admin),
-        asAgent(admin, "arun_try" as AgentRunId),
-      ]) {
-        const saved = yield* Effect.flatMap(Triggers, (triggers) =>
-          triggers.create(caller, bugDraft(key))
-        );
-        expect(saved.enabled).toBe(false);
-        expect((yield* stored(saved)).enabledAt).toBeNull();
-      }
-    })
+  it.effect(
+    "AK-06: a trigger an agent creates is saved off with one Turn on card",
+    () =>
+      Effect.gen(function* () {
+        const {
+          admin,
+          key,
+          trigger: byPerson,
+        } = yield* setup("try-agent-create");
+        expect(yield* noticesOf(byPerson)).toEqual([]);
+        for (const caller of [
+          asAgent(admin),
+          asAgent(admin, "arun_try" as AgentRunId),
+        ]) {
+          const saved = yield* Effect.flatMap(Triggers, (triggers) =>
+            triggers.create(caller, bugDraft(key))
+          );
+          expect(saved.enabled).toBe(false);
+          expect((yield* stored(saved)).enabledAt).toBeNull();
+          const [card, ...rest] = yield* noticesOf(saved);
+          expect(rest).toEqual([]);
+          expect(card).toEqual(turnOnOf(admin, saved));
+          const savedAt = new Date(Number(card?.stepKey.split(":").at(-1)));
+          yield* Effect.flatMap(TriggerNotices, (notices) =>
+            notices.turnOn(admin, saved, savedAt)
+          );
+          expect(yield* noticesOf(saved)).toEqual([card]);
+        }
+      })
   );
 
   it.effect(
@@ -1206,8 +1233,11 @@ it.live(DispatchTestLive)("trigger run now", (it) => {
             triggers.update(caller, target.id, bugDraft(key))
           );
         expect((yield* update(admin)).enabled).toBe(true);
+        expect(yield* noticesOf(target)).toEqual([]);
+        expect((yield* update(asAgent(admin))).enabled).toBe(false);
         expect((yield* update(asAgent(admin))).enabled).toBe(false);
         expect((yield* update(admin)).enabled).toBe(false);
+        expect(yield* noticesOf(target)).toEqual([turnOnOf(admin, target)]);
       })
   );
 });

@@ -17,9 +17,10 @@ import {
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
-import { Config, Context, Effect, Layer, Option } from "effect";
+import { Clock, Config, Context, Effect, Layer, Option } from "effect";
 import { keyProblem } from "../domain/triggers/key-problem";
 import { TriggerStore } from "../repositories/trigger-store";
+import { TriggerNotices, TriggerNoticesStored } from "./trigger-notices";
 
 type Forbidden = HttpApiError.Forbidden;
 
@@ -113,6 +114,14 @@ export const TriggersLive = Layer.effect(
     const keys = yield* HarnessKeys;
     const runStore = yield* RunStore;
     const limit = yield* TriggersPerOrg;
+    const notices = yield* TriggerNotices;
+
+    const askToTurnOn = (member: Member, saved: Trigger) =>
+      member.agent === undefined
+        ? Effect.void
+        : Effect.flatMap(Clock.currentTimeMillis, (millis) =>
+            notices.turnOn(member, saved, new Date(millis))
+          );
 
     const requireAgent = Effect.fn("Triggers.requireAgent")(function* (
       member: Member,
@@ -159,7 +168,13 @@ export const TriggersLive = Layer.effect(
           message: `A workspace can have at most ${limit} triggers.`,
         });
       }
-      return yield* store.insert(member, draft, member.agent === undefined);
+      const saved = yield* store.insert(
+        member,
+        draft,
+        member.agent === undefined
+      );
+      yield* askToTurnOn(member, saved);
+      return saved;
     });
 
     const update = Effect.fn("Triggers.update")(function* (
@@ -171,7 +186,7 @@ export const TriggersLive = Layer.effect(
       const existing = yield* writable(member, id);
       yield* requireWrite(member, draft.scope, existing.ownerId);
       yield* requireAgent(member, draft.scope, pickOf(draft.agent));
-      return yield* stored(
+      const saved = yield* stored(
         store.update(
           member.organizationId,
           id,
@@ -179,6 +194,10 @@ export const TriggersLive = Layer.effect(
           member.agent === undefined ? undefined : false
         )
       );
+      if (existing.enabled) {
+        yield* askToTurnOn(member, saved);
+      }
+      return saved;
     });
 
     const pause = Effect.fn("Triggers.pause")(function* (
@@ -252,4 +271,4 @@ export const TriggersLive = Layer.effect(
         remove(member, id).pipe(Effect.annotateLogs({ triggerId: id })),
     });
   })
-);
+).pipe(Layer.provide(TriggerNoticesStored));

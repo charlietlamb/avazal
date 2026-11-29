@@ -9,14 +9,14 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Context, Effect, Either, Layer, Option } from "effect";
 import type { Admitted } from "../../domain/triggers/admit";
 import { scheduleZone } from "../../domain/triggers/schedule";
-import { ReceiptStoreLive } from "../../repositories/receipt-store";
 import {
   type StoredTrigger,
   TriggerStore,
 } from "../../repositories/trigger-store";
 import { type Matched, TriggerMatches } from "../trigger-matches";
+import { TriggerNoticesStored } from "../trigger-notices";
 import { scheduleDraft, triggerDraft } from "./trigger-packet";
-import { PauseNoticesLive, TriggerPausesLive } from "./trigger-pauses";
+import { TriggerPausesLive } from "./trigger-pauses";
 import {
   TriggerRuns,
   TriggerRunsLive,
@@ -164,16 +164,12 @@ export const TriggerMatchesDispatch = Layer.effect(
   Layer.provide(TriggerPausesLive)
 );
 
-const PauseNoticesStored = PauseNoticesLive.pipe(
-  Layer.provide(ReceiptStoreLive)
-);
-
 export const TriggerMatchesLive = TriggerMatchesDispatch.pipe(
-  Layer.provide(PauseNoticesStored)
+  Layer.provide(TriggerNoticesStored)
 );
 
 export const TriggerTryStored = TriggerTryLive.pipe(
   Layer.provide(TriggerRunsLive),
   Layer.provide(TriggerPausesLive),
-  Layer.provide(PauseNoticesStored)
+  Layer.provide(TriggerNoticesStored)
 );
