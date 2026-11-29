@@ -17,6 +17,7 @@ import {
   listOf,
   NOINDEX,
   ROW,
+  resolved,
   type SeededList,
   SHOTS,
   type SharedSeed,
@@ -36,6 +37,7 @@ const CONSENT = "Let Avazal edit Slack lists as you.";
 const LIST_LINK = /conversation=.*panel=list/;
 const COMPLETED_TAB = /^Completed/;
 const LIST_UPDATE = "slackLists.items.update";
+const SNAPSHOT_MS = 150_000;
 
 const updatesBy = async (userId: string) =>
   (
@@ -74,7 +76,7 @@ test.beforeAll(async ({ browser }) => {
     SLACK_CONTROL === undefined,
     "needs the Slack fake: run with E2E_SLACK_PORT set"
   );
-  test.setTimeout(240_000);
+  test.setTimeout(420_000);
   seed = await seedShared(browser, "sp75", async () => {
     big = await listOf(
       "Backlog",
@@ -91,6 +93,21 @@ test.beforeAll(async ({ browser }) => {
       "Backlog"
     );
   });
+  const owner = await browser.newContext({ storageState: CHAT_STATE });
+  const ownerPage = await owner.newPage();
+  await expect
+    .poll(
+      async () => {
+        const { body } = await resolved(
+          ownerPage,
+          `tsk_${big.id}.${big.itemIds.at(-1)}`
+        );
+        return (JSON.parse(body) as { readonly _tag?: string })._tag;
+      },
+      { timeout: SNAPSHOT_MS, intervals: [2000] }
+    )
+    .toBe("Item");
+  await owner.close();
 });
 
 test.afterAll(async ({ browser }) => {
@@ -190,10 +207,6 @@ for (const theme of THEMES) {
 test("SP-20: a 2,000-row list paints its first row within a second, never shifts and stays windowed", async ({
   page,
 }, info) => {
-  test.fail(
-    true,
-    "BD-014, owner L1: a 2,000-row list never reads live within Slack's tier-2 budget and the synced fallback has no rows for it"
-  );
   await recordShifts(page);
   await markFirstRow(page);
   await page.goto(`/o/lst_${big.id}`);
@@ -214,7 +227,7 @@ test("SP-20: a 2,000-row list paints its first row within a second, never shifts
   await settle(page);
   const loaded = await takeShifts(page);
   expect(layoutScore(loaded)).toBe(0);
-  const scroller = page.locator('[data-design="todo-scroll"]').first();
+  const scroller = page.locator('[data-design="todo-scroll"] > table').first();
   for (const fraction of [0.25, 0.5, 0.75, 1]) {
     await scroller.evaluate((element, at) => {
       element.scrollTop = element.scrollHeight * at;
