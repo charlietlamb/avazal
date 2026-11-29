@@ -59,15 +59,11 @@ export const AmbientJobsLive = Layer.effect(
 
 const envelopeOf =
   (now: number) =>
-  (job: AmbientJob): Envelope => {
-    const { id, delaySeconds } = ambientDedupOf(job, now, dedupHash);
-    return {
-      groupId: ambientGroupOf(job),
-      deduplicationId: id,
-      body: encodeAmbientJob(job),
-      ...(delaySeconds === undefined ? {} : { delaySeconds }),
-    };
-  };
+  (job: AmbientJob): Envelope => ({
+    groupId: ambientGroupOf(job),
+    deduplicationId: ambientDedupOf(job, now, dedupHash).id,
+    body: encodeAmbientJob(job),
+  });
 
 export const AmbientQueueLive = Layer.effect(
   AmbientQueue,

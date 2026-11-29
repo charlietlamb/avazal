@@ -29,6 +29,8 @@ import {
   FastCheck,
   Layer,
   Schema,
+  TestClock,
+  TestContext,
 } from "effect";
 import {
   AmbientJobs,
@@ -163,17 +165,21 @@ describe("ambientDedupOf", () => {
     });
   });
 
-  test("a home refresh is keyed by member and 10 second bucket, delayed to its end", () => {
-    expect(ambientDedupOf(refresh, 12_345, dedupHash)).toEqual({
-      id: `${refresh.userId}:1`,
-      delaySeconds: 8,
+  test("a home refresh is keyed by member and the change that made Home stale", () => {
+    const changed = { ...refresh, change: "tracking:7" };
+    expect(ambientDedupOf(changed, 0, keyOf)).toEqual({
+      id: `${refresh.userId}:tracking:7`,
     });
-    expect(ambientDedupOf(refresh, 19_999, dedupHash).id).toBe(
-      `${refresh.userId}:1`
+    expect(ambientDedupOf(changed, 600_000, dedupHash)).toEqual(
+      ambientDedupOf(changed, 0, dedupHash)
     );
-    expect(ambientDedupOf(refresh, 20_000, dedupHash).id).toBe(
-      `${refresh.userId}:2`
-    );
+    expect(
+      ambientDedupOf(
+        { _tag: "RefreshHome", userId: refresh.userId },
+        12_345,
+        keyOf
+      )
+    ).toEqual({ id: `${refresh.userId}:12345` });
   });
 
   test("a scheduled fire is keyed by trigger and slot, a match by its message", () => {
@@ -224,6 +230,62 @@ describe("ambientDedupOf", () => {
     expect(ambientDedupOf(reaction, 0, keyOf).id).toContain(
       `${reaction.userId}:`
     );
+  });
+});
+
+const fifoHome = (state: { version: number; shown: number[] }) => {
+  const seen = new Set<string>();
+  const deliver = (envelope: Envelope) => {
+    if (!seen.has(envelope.deduplicationId)) {
+      seen.add(envelope.deduplicationId);
+      state.shown.push(state.version);
+    }
+  };
+  return Layer.succeed(JobQueue, {
+    consume: () => Effect.void,
+    send: (envelope) => Effect.sync(() => deliver(envelope)),
+    sendBatch: (envelopes) => Effect.sync(() => envelopes.forEach(deliver)),
+  });
+};
+
+const refreshes = (changes: readonly number[]) => {
+  const state = { version: 0, shown: [] as number[] };
+  return Effect.flatMap(AmbientQueue, (queue) =>
+    Effect.forEach(
+      changes,
+      (version) =>
+        Effect.sync(() => {
+          state.version = version;
+        }).pipe(
+          Effect.zipRight(
+            queue.enqueue([
+              {
+                _tag: "RefreshHome",
+                userId: refresh.userId,
+                change: `v${version}`,
+              },
+            ])
+          ),
+          Effect.zipRight(TestClock.adjust("3 seconds"))
+        ),
+      { discard: true }
+    )
+  ).pipe(
+    Effect.as(state.shown),
+    Effect.provide(AmbientQueueLive.pipe(Layer.provide(fifoHome(state)))),
+    Effect.provide(TestContext.TestContext),
+    Effect.runPromise
+  );
+};
+
+describe("AmbientQueue on a FIFO queue", () => {
+  test("three changes within 10 seconds leave Home showing the last one", async () => {
+    const shown = await refreshes([1, 2, 3]);
+    expect(shown.at(-1)).toBe(3);
+  });
+
+  test("the same change enqueued twice refreshes Home once", async () => {
+    expect(await refreshes([1, 1])).toEqual([1]);
   });
 });
 
