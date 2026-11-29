@@ -150,7 +150,7 @@ export const AssistantIntentsLive = Layer.effect(
             action,
             ...(clickId === undefined ? {} : { clickId }),
           }))
-        ),
+        ).pipe(Effect.orDie),
         none
       );
 
