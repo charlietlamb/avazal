@@ -1,0 +1,31 @@
+Merge made by the 'ort' strategy.
+ apps/server/package.json                           |   2 +
+ apps/server/scripts/perf/bench-slack-webhook.ts    |  64 +++++++++
+ apps/server/src/routes/webhooks/slack.ts           |  19 ++-
+ .../tests/chat/slack-webhook.integration.test.ts   | 160 +++++++++++++++++++++
+ .../tests/security/api-fuzz.integration.test.ts    | 151 +++++++++++++++++++
+ apps/server/tests/slack-webhook.test.ts            |  42 ++++++
+ apps/server/tests/worker/worker-harness.ts         |   2 +-
+ bun.lock                                           |  12 +-
+ package.json                                       |   1 +
+ packages/chat-sync/package.json                    |   1 +
+ .../tests/sync/event-order.integration.test.ts     | 145 +++++++++++++++++++
+ packages/schema/src/chat/api/webhooks.ts           |   4 +
+ packages/slack/package.json                        |   2 +
+ packages/slack/src/mapping/events/event-handler.ts |   2 +-
+ .../slack/src/mapping/events/message-events.ts     |  12 +-
+ packages/slack/src/mapping/events/to-changes.ts    |  30 ++--
+ packages/slack/src/mapping/messages/subtypes.ts    |  62 ++++----
+ packages/slack/src/transport/socket-mode.ts        |  13 +-
+ packages/slack/tests/fuzz/delivery-arbitraries.ts  | 106 ++++++++++++++
+ packages/slack/tests/fuzz/delivery-fuzz.test.ts    | 141 ++++++++++++++++++
+ packages/slack/tests/socket-mode.test.ts           |  95 ++++++++++++
+ 21 files changed, 1003 insertions(+), 63 deletions(-)
+ create mode 100644 apps/server/scripts/perf/bench-slack-webhook.ts
+ create mode 100644 apps/server/tests/chat/slack-webhook.integration.test.ts
+ create mode 100644 apps/server/tests/security/api-fuzz.integration.test.ts
+ create mode 100644 apps/server/tests/slack-webhook.test.ts
+ create mode 100644 packages/chat-sync/tests/sync/event-order.integration.test.ts
+ create mode 100644 packages/slack/tests/fuzz/delivery-arbitraries.ts
+ create mode 100644 packages/slack/tests/fuzz/delivery-fuzz.test.ts
+ create mode 100644 packages/slack/tests/socket-mode.test.ts
