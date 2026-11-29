@@ -1,4 +1,4 @@
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
+import type { Connection } from "@avazal/schema/agents/connections/connection";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 
 export interface NamedChannel {
@@ -20,7 +20,7 @@ export interface NamedSender {
 
 export interface Directory {
   readonly channels: readonly NamedChannel[];
-  readonly keys: readonly CredentialView[];
+  readonly keys: readonly Connection[];
   readonly lists: readonly NamedList[];
   readonly senders: readonly NamedSender[];
 }

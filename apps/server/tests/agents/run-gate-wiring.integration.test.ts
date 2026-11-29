@@ -6,7 +6,7 @@ import {
 } from "@avazal/auth/agents/agent-credentials";
 import { Membership, MembershipLive } from "@avazal/auth/membership/membership";
 import { Database } from "@avazal/db/client";
-import { agentCredential, agentRun, trigger } from "@avazal/db/schema";
+import { agentConnection, agentRun, trigger } from "@avazal/db/schema";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -75,7 +75,8 @@ const runIn = (
       id: AgentRunId.make(id),
       organizationId: owner.organizationId,
       requesterUserId: owner.userId,
-      credentialId: null,
+      connectionId: null,
+      access: "mirror" as const,
       harness: "claude",
       title: "Checkout fails",
       target: null,
@@ -119,14 +120,15 @@ const triggerOf = (owner: Session, id: TriggerId) =>
     )
   );
 
-const credentialOf = (owner: Session, id: `acred_${string}`) =>
+const connectionOf = (owner: Session, id: `acred_${string}`) =>
   Effect.flatMap(Database, (db) =>
     Effect.promise(() =>
-      db.insert(agentCredential).values({
+      db.insert(agentConnection).values({
         id,
         organizationId: owner.organizationId,
         ownerUserId: owner.userId,
-        harness: "claude",
+        provider: "anthropic",
+        accessKind: "key",
         label: "Claude Code",
         principal: "owner",
         hint: "1234",
@@ -371,7 +373,7 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
   it.effect("a rule a run creates over mcp is saved off as Suggested", () =>
     Effect.gen(function* () {
       const { owner, rpc, keyFor, personRun } = yield* setup("gate-suggest");
-      const credentialId = yield* credentialOf(owner, "acred_gate_suggest");
+      const connectionId = yield* connectionOf(owner, "acred_gate_suggest");
       const created = yield* rpc(
         "/mcp",
         { "x-api-key": keyFor(personRun), [RUN_HEADER]: personRun },
@@ -392,7 +394,7 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
               },
               agent: {
                 _tag: "Connected",
-                credentialId,
+                connectionId,
                 targetId: "demo",
               },
               prompt: "Find the cause.",

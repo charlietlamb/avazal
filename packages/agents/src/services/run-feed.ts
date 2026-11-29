@@ -1,5 +1,4 @@
-import { DatabaseConfig } from "@avazal/db/config";
-import { listenChannels } from "@avazal/db/listen";
+import { Listener } from "@avazal/db/listen";
 import type { Envelope } from "@avazal/schema/agents/runs/events";
 import {
   Context,
@@ -45,15 +44,13 @@ export class RunFeed extends Context.Tag("@avazal/agents/RunFeed")<
 export const RunFeedLive = Layer.scoped(
   RunFeed,
   Effect.gen(function* () {
-    const config = yield* DatabaseConfig;
+    const listener = yield* Listener;
     const store = yield* RunStore;
     const hub = yield* PubSub.sliding<Signal>(BUFFER);
     const runtime = yield* Effect.runtime<never>();
 
-    yield* listenChannels({
-      url: config.url,
+    yield* listener.listen({
       channels: [AGENT_RUNS_CHANNEL],
-      label: "agent runs",
       onNotification: (_channel, payload) =>
         Option.match(decodeNotice(payload), {
           onNone: () => undefined,

@@ -1586,7 +1586,7 @@ test("⌘J pressed quickly walks forward through unreads without bouncing back",
   page,
 }) => {
   await openDesign(page);
-  for (const to of ["eng", "general"]) {
+  for (const to of ["eng", "general", "customers"]) {
     const latest = mainCard(page).getByRole("article").last();
     await latest.hover();
     await latest.getByRole("button", { name: "More actions" }).click();
@@ -1615,13 +1615,8 @@ test("⌘J from a new tab reaches the unread conversation behind it", async ({
   page,
 }) => {
   await openDesign(page);
-  const visited = new Set<string>();
-  for (;;) {
+  while ((await jumpRow(page).count()) > 0) {
     const next = (await jumpRow(page).getAttribute("href")) ?? "";
-    if (visited.has(next)) {
-      break;
-    }
-    visited.add(next);
     await page.keyboard.press("ControlOrMeta+j");
     await expect(page).toHaveURL(next);
   }

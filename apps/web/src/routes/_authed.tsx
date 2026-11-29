@@ -26,6 +26,7 @@ import { PaneDrag } from "@/panes/drag/pane-drag";
 import { LinkMenu } from "@/panes/link-menu";
 import { PaneKeys } from "@/panes/pane-keys";
 import { MAIN_SCOPE } from "@/panes/pane-scopes";
+import { useTransferNotices } from "@/settings/agents/use-transfer-notices";
 import { useRememberTimeZone } from "@/settings/scheduling/use-remember-time-zone";
 import { useForgetHiddenAppTabs } from "@/tabs/navigation/use-forget-hidden-app-tabs";
 import { useLaunchNewTab } from "@/tabs/navigation/use-launch-new-tab";
@@ -54,6 +55,7 @@ function WindowLayout() {
   useDesktopBadge();
   useDownloadToasts();
   useNotices(live.data?.user.id ?? null);
+  useTransferNotices(live.data?.user.id ?? null);
   useDesktopTabKeys();
   usePressNavigation();
   useTabNavigation();

@@ -85,7 +85,7 @@ export const sessionCheck = (member: Member) =>
       (yield* HttpServerRequest.HttpServerRequest).headers
     );
     const sameSession = Effect.tryPromise(() =>
-      auth.api.getSession({ headers })
+      auth.api.getSession({ headers, query: { disableCookieCache: true } })
     ).pipe(
       Effect.map(
         (current) =>

@@ -7,7 +7,7 @@ import { MailAccounts } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailAccountId } from "@avazal/schema/mail/events";
 import { scopesFor } from "@avazal/schema/providers/capability";
 import { it } from "@avazal/testing/effect-test";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Effect, type Layer, TestClock } from "effect";
 import { Calendars } from "../src/repositories/calendars";
 import { CalendarEvents } from "../src/repositories/events";
@@ -40,6 +40,16 @@ const rows = (accountId: string) =>
       opened.toSorted((a, b) => (a.title < b.title ? -1 : 1))
     )
   );
+
+const rowVersions = (accountId: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.execute<{ version: string }>(
+        sql`select xmin::text as version from calendar_calendars where account_id = ${accountId}
+            union all select xmin::text from calendar_events where account_id = ${accountId}`
+      )
+    )
+  ).pipe(Effect.map(({ rows }) => rows.map((row) => row.version).sort()));
 
 const APRIL = {
   firstDate: "2026-03-01",
@@ -167,6 +177,43 @@ describe("CalendarSync over the Google fake", () => {
       expect((yield* rows(accountId)).map((row) => row.title)).toEqual([
         "Clocks change",
         "Holiday",
+      ]);
+    })
+  );
+
+  test(
+    "an unchanged sweep writes nothing and queues no meeting projection",
+    Effect.gen(function* () {
+      const { accountId } = yield* connectAccount("cal-unchanged");
+      const { calendarId } = yield* seed;
+      const sync = yield* CalendarSync;
+      const calendars = yield* Calendars;
+      const fake = yield* GmailFake;
+      yield* sync.backfill(accountId);
+      const versions = yield* rowVersions(accountId);
+      const [synced] = yield* calendars.list(accountId);
+      meetingProjections.length = 0;
+
+      yield* sync.sync(accountId, calendarId, "sweep");
+      expect(yield* rowVersions(accountId)).toEqual(versions);
+      expect(meetingProjections).toEqual([]);
+
+      yield* fake.calendar.addEvent(calendarId, {
+        summary: "Added later",
+        start: { dateTime: "2026-04-17T09:00:00Z" },
+        end: { dateTime: "2026-04-17T10:00:00Z" },
+      });
+      yield* sync.sync(accountId, calendarId, "sweep");
+      const [advanced] = yield* calendars.list(accountId);
+
+      expect((yield* rows(accountId)).map((row) => row.title)).toContain(
+        "Added later"
+      );
+      expect(advanced?.cursor?.syncToken).not.toEqual(
+        synced?.cursor?.syncToken
+      );
+      expect(meetingProjections.map((request) => request.accountId)).toEqual([
+        accountId,
       ]);
     })
   );

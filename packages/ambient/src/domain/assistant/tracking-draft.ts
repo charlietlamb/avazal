@@ -1,5 +1,5 @@
-import { titleFrom } from "@avazal/agents/services/run-control";
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
+import { titleFrom } from "@avazal/agents/services/run-title";
+import type { Connection } from "@avazal/schema/agents/connections/connection";
 import {
   messageQuote,
   threadQuote,
@@ -74,7 +74,7 @@ export const refusalMessage = (reason: string): BotMessage => {
 
 export const pickerMessage = (
   ref: AskBlockRef,
-  keys: readonly CredentialView[]
+  keys: readonly Connection[]
 ): BotMessage => ({
   text: PICKER_TEXT,
   blocks: [
@@ -97,7 +97,7 @@ export const pickerMessage = (
           _tag: "Call",
           action: {
             tool: "tracking_start",
-            input: { agent: { credentialId: key.id, targetId: null } },
+            input: { agent: { connectionId: key.id, targetId: null } },
           },
         }),
       })),

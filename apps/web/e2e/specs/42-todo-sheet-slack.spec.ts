@@ -325,6 +325,49 @@ test("an item's title and chips paint from the list without waiting on the netwo
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
+test("scrolling rows past a resting pointer reads no comments until it settles on one", async ({
+  page,
+}) => {
+  const long = await slackControl<SeededList>("/list", {
+    title: "Long backlog",
+    user: SLACK.bob,
+    schema: TODO_SCHEMA,
+    items: Array.from({ length: 120 }, (_, index) => ({
+      fields: { Col0: { text: `Long item ${index + 1}` } },
+      ...(index % 10 === 0
+        ? { comments: [{ user: SLACK.bob, text: `Note ${index + 1}` }] }
+        : {}),
+    })),
+  });
+  await openList(page, long.id);
+  const reads: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.endsWith("/comments")) {
+      reads.push(request.url());
+    }
+  });
+  const box = await page.locator(TITLES).nth(3).boundingBox();
+  await page.mouse.move((box?.x ?? 0) + 40, (box?.y ?? 0) + 10);
+  await page.waitForTimeout(50);
+  for (let step = 0; step < 20; step += 1) {
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(30);
+  }
+  await page.waitForTimeout(600);
+  expect(reads.length, "only the row the pointer rests on").toBeLessThanOrEqual(
+    1
+  );
+  const first = long.itemIds[0] ?? "";
+  await page.mouse.wheel(0, -10_000);
+  await row(page, "Long item 1")
+    .first()
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .hover();
+  await expect
+    .poll(() => reads.filter((url) => url.includes(first)).length)
+    .toBe(1);
+});
+
 test("an item opens in its own split pane beside the table, steps and closes", async ({
   page,
 }) => {

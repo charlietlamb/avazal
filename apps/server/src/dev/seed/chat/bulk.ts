@@ -165,7 +165,7 @@ export const loadConversation = (
 const SCROLL_LONG =
   "Rolling the Harbor export to the remaining orgs today. The replica lag alert fired twice overnight, both times during the nightly invoice batch, so I paused the backfill, raised the consumer count and reran the failed partitions. Nothing was lost, but the dashboard still shows the gap until the next compaction.";
 
-const scrollAttachments = (index: number): readonly Attachment[] => {
+export const scrollAttachments = (index: number): readonly Attachment[] => {
   if (index % 7 === 3) {
     return [
       {
@@ -197,7 +197,7 @@ const scrollAttachments = (index: number): readonly Attachment[] => {
   return [];
 };
 
-const scrollContent = (index: number) => {
+export const scrollContent = (index: number) => {
   if (index % 5 === 2) {
     return plain(SCROLL_LONG);
   }
