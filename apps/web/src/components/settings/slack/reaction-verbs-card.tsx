@@ -6,7 +6,7 @@ import { EmojiChoice } from "@/components/settings/slack/emoji-choice";
 import {
   signalEmoji,
   VERB_ROWS,
-  verbEmojiExcept,
+  verbEmoji,
 } from "@/components/settings/slack/reaction-rows";
 import { useReactionPrefs } from "@/components/settings/slack/use-reaction-prefs";
 
@@ -27,10 +27,7 @@ export function ReactionVerbsCard() {
               label={row.label}
               onChange={(emoji) => setTrigger(row.key, emoji)}
               taken={
-                new Map([
-                  ...signalOwners,
-                  ...verbEmojiExcept(triggers, row.key),
-                ])
+                new Map([...signalOwners, ...verbEmoji(triggers, row.key)])
               }
               value={triggers[row.key]}
             />

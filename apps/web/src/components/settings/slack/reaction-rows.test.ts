@@ -13,7 +13,6 @@ import {
   triggersWith,
   VERB_ROWS,
   verbEmoji,
-  verbEmojiExcept,
 } from "@/components/settings/slack/reaction-rows";
 
 describe("reaction rows", () => {
@@ -46,9 +45,15 @@ describe("reaction rows", () => {
   });
 
   test("a verb may keep its own emoji but not take another verb's", () => {
-    const others = verbEmojiExcept(DEFAULT_REACTION_TRIGGERS, "claim");
+    const others = verbEmoji(DEFAULT_REACTION_TRIGGERS, "claim");
     expect(others.has("eyes")).toBe(false);
     expect(others.get("bell")).toBe("Watch");
+  });
+
+  test("a signal may keep its own emoji but not take another signal's", () => {
+    const others = signalEmoji(DEFAULT_REACTION_SIGNALS, "claimed");
+    expect(others.has("raised_hand")).toBe(false);
+    expect(others.get("rocket")).toBe("Shipped");
   });
 
   test("signalsWith changes one field of one event", () => {

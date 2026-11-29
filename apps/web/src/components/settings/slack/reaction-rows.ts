@@ -60,22 +60,27 @@ export const VERB_ROWS: readonly ReactionRow<ReactionVerb>[] = [
 
 export type EmojiOwners = ReadonlyMap<string, string>;
 
-export const verbEmoji = (triggers: ReactionTriggers): EmojiOwners =>
-  new Map(VERB_ROWS.map(({ key, label }) => [triggers[key], label]));
-
-export const signalEmoji = (signals: ReactionSignals): EmojiOwners =>
-  new Map(SIGNAL_ROWS.map(({ key, label }) => [signals[key].emoji, label]));
-
-export const verbEmojiExcept = (
-  triggers: ReactionTriggers,
-  verb: ReactionVerb
+const ownersOf = <Key extends string>(
+  rows: readonly ReactionRow<Key>[],
+  emojiOf: (key: Key) => string,
+  except?: Key
 ): EmojiOwners =>
   new Map(
-    VERB_ROWS.filter(({ key }) => key !== verb).map(({ key, label }) => [
-      triggers[key],
-      label,
-    ])
+    rows
+      .filter(({ key }) => key !== except)
+      .map(({ key, label }) => [emojiOf(key), label])
   );
+
+export const verbEmoji = (
+  triggers: ReactionTriggers,
+  except?: ReactionVerb
+): EmojiOwners => ownersOf(VERB_ROWS, (verb) => triggers[verb], except);
+
+export const signalEmoji = (
+  signals: ReactionSignals,
+  except?: ReactionSignalEvent
+): EmojiOwners =>
+  ownersOf(SIGNAL_ROWS, (event) => signals[event].emoji, except);
 
 export const signalsWith = (
   signals: ReactionSignals,

@@ -9,6 +9,7 @@ import { type ReactNode, useId } from "react";
 import { EmojiChoice } from "@/components/settings/slack/emoji-choice";
 import {
   SIGNAL_ROWS,
+  signalEmoji,
   verbEmoji,
 } from "@/components/settings/slack/reaction-rows";
 import { ReactsAsToggle } from "@/components/settings/slack/reacts-as-toggle";
@@ -33,7 +34,7 @@ function Lane({
 export function ReactionSignalsTable() {
   const titleId = useId();
   const { setSignal, signals, triggers } = useReactionPrefs();
-  const taken = verbEmoji(triggers);
+  const verbOwners = verbEmoji(triggers);
   const off = (event: ReactionSignalEvent) => !signals[event].enabled;
   const columns: readonly DataColumn<SignalRow>[] = [
     {
@@ -59,7 +60,7 @@ export function ReactionSignalsTable() {
           <EmojiChoice
             label={row.label}
             onChange={(emoji) => setSignal(row.key, { emoji })}
-            taken={taken}
+            taken={new Map([...verbOwners, ...signalEmoji(signals, row.key)])}
             value={signals[row.key].emoji}
           />
         </Lane>
