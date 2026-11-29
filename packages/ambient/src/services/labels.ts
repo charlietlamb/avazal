@@ -27,6 +27,10 @@ import {
   type LabelStored,
   type LabelStoreShape,
 } from "../repositories/label-store";
+import {
+  TriggerBacklogStore,
+  type TriggerBacklogStoreShape,
+} from "../repositories/trigger-backlog";
 import { TriggerStore } from "../repositories/trigger-store";
 import { TriggerMatches } from "./trigger-matches";
 
@@ -70,15 +74,22 @@ const AboutPerMessage = Config.integer("TRIGGER_ABOUT_PER_MESSAGE").pipe(
 
 const SHADOW_WINDOW = Duration.days(1);
 
-const announce = (input: LabelInput, matched: readonly Trigger[]) => {
+const announce = (
+  input: LabelInput,
+  matched: readonly Trigger[],
+  queued: TriggerBacklogStoreShape["queued"]
+) => {
   const { message } = input.label;
   if (message.source !== "chat" || matched.length === 0) {
     return Effect.void;
   }
-  const conversationId = toConversationId(message.conversationId);
-  const messageId = toExternalId(message.id);
-  const thread =
-    input.threadId === null ? {} : { threadId: toExternalId(input.threadId) };
+  const fired = {
+    conversationId: toConversationId(message.conversationId),
+    messageId: toExternalId(message.id),
+    ...(input.threadId === null
+      ? {}
+      : { threadId: toExternalId(input.threadId) }),
+  };
   return Effect.flatMap(
     Effect.serviceOption(TriggerMatches),
     Option.match({
@@ -87,7 +98,17 @@ const announce = (input: LabelInput, matched: readonly Trigger[]) => {
         Effect.forEach(
           matched,
           (trigger) =>
-            onMatch({ trigger, conversationId, messageId, ...thread }),
+            onMatch({ trigger, ...fired }).pipe(
+              Effect.zipRight(
+                queued([
+                  {
+                    _tag: "FireTrigger",
+                    triggerId: trigger.id,
+                    fired: { _tag: "Matched", ...fired },
+                  },
+                ])
+              )
+            ),
           { discard: true }
         ),
     })
@@ -98,6 +119,7 @@ export const AmbientLabelsLive = Layer.effect(
   AmbientLabels,
   Effect.gen(function* () {
     const labels = yield* LabelStore;
+    const backlog = yield* TriggerBacklogStore;
     const triggers = yield* TriggerStore;
     const billing = yield* Billing;
     const aboutMax = yield* AboutPerMessage;
@@ -158,7 +180,7 @@ export const AmbientLabelsLive = Layer.effect(
         at
       );
       const matched = matching.filter(({ id }) => recorded.includes(id));
-      yield* announce(input, matched);
+      yield* announce(input, matched, backlog.queued);
       yield* Effect.logInfo("message labelled").pipe(
         Effect.annotateLogs({
           type: label.type,

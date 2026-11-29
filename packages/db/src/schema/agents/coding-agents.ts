@@ -131,6 +131,7 @@ export const agentRun = pgTable(
     places: jsonb("places").$type<unknown>(),
     reads: jsonb("reads").$type<unknown>(),
     routes: jsonb("routes").$type<unknown>(),
+    routesQueuedAt: instant("routes_queued_at"),
     leaseOwner: text("lease_owner"),
     leaseUntil: instant("lease_until"),
     createdAt: instant("created_at").notNull(),
@@ -150,6 +151,11 @@ export const agentRun = pgTable(
     index("agent_runs_watch_idx")
       .on(table.leaseUntil)
       .where(sql`${table.watch}`),
+    index("agent_runs_unrouted_idx")
+      .on(table.updatedAt)
+      .where(
+        sql`${table.routesQueuedAt} is null and ${table.routes} is not null`
+      ),
     oneOf("agent_runs_harness_check", table.harness, HarnessId.literals),
     oneOf("agent_runs_state_check", table.state, RunState.literals),
     sameTenant(

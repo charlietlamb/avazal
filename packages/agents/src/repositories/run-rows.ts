@@ -14,7 +14,10 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Option, Schema } from "effect";
 import { ThreadReply } from "../ports/run-replies";
 
-export type RunRow = Omit<typeof agentRun.$inferSelect, "title" | "source"> & {
+export type RunRow = Omit<
+  typeof agentRun.$inferSelect,
+  "title" | "source" | "routesQueuedAt"
+> & {
   readonly title: string;
   readonly source: RunSource;
 };

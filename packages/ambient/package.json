@@ -17,6 +17,7 @@
     "./repositories/past-match-store": "./src/repositories/past-match-store.ts",
     "./repositories/receipt-store": "./src/repositories/receipt-store.ts",
     "./repositories/sealed-rows": "./src/repositories/sealed-rows.ts",
+    "./repositories/trigger-backlog": "./src/repositories/trigger-backlog.ts",
     "./repositories/trigger-store": "./src/repositories/trigger-store.ts",
     "./repositories/verdict-facts": "./src/repositories/verdict-facts.ts",
     "./services/ambient-effects": "./src/services/ambient-effects.ts",
@@ -31,6 +32,7 @@
     "./services/notices/*": "./src/services/notices/*.ts",
     "./services/sent-notices": "./src/services/sent-notices.ts",
     "./services/trigger-matches": "./src/services/trigger-matches.ts",
+    "./services/trigger-backlog": "./src/services/trigger-backlog.ts",
     "./services/trigger-ticker": "./src/services/trigger-ticker.ts",
     "./services/past-matches": "./src/services/past-matches.ts",
     "./services/triggers": "./src/services/triggers.ts"
