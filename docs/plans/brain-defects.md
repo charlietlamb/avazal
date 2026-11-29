@@ -23,6 +23,7 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | Id | Case | Sev | Area | Owner | Summary | Test | Found (H) | Fixed in |
 |---|---|---|---|---|---|---|---|---|
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
+| BD-005 | — (C1 regression) | P1 | ambient notices | L0 | On `brain-c1`, `notices.send` stores its subject as an `Avazal` ref, but `SentNotices.between` keeps only `ChatRef` subjects, so no new notice reaches the recipient's inbox | `packages/ambient/tests/ambient-effects.integration.test.ts:334` › "notices.send reaches the recipient from a template, stops at the budget, and undo withdraws it" | H1.0 (L3, reproduced by L7) | |
 
 ## Closed
 
@@ -57,6 +58,19 @@ Cause: the test builds `ChatTestLive` (and so `KeyringLive`) under the TestClock
 Fix: the test sets the TestClock to 2026-01-01 before building the layer, and checks expiry with an id started `OPERATION_RETENTION_MS + 1` before now instead of advancing the clock 30 days. That hits the same `isCurrent` bound, because the journal checks the id's start time before any lookup. The file now runs in ~1.2 s. With the fix reverted it times out again. With the retention lower bound removed from `isCurrent`, the new assertion fails (`Expected: "Left"`, `Received: "Right"`).
 
 Watch for this elsewhere: any test that provides `CryptoMemoryKmsLive`/`KeyringLive` under `it.effect` and then moves the TestClock by days pays one sweep per simulated minute.
+
+### BD-005 · C1 regression · P1 · L0
+
+Found: H1.0 on `brain-c1` @ 0b67b80, W0a (reported by L3, reproduced by L7). `brain` @ 7d3f16b passes, 25 of 25, because C1 isn't merged yet.
+Repro: `git checkout brain-c1 && NODE_OPTIONS=--max-old-space-size=6144 bun run test:integration packages/ambient`
+Test: `packages/ambient/tests/ambient-effects.integration.test.ts:334` › "notices.send reaches the recipient from a template, stops at the budget, and undo withdraws it" (already failing on C1)
+
+Expected: after `effects.notify(owner, { template: "needs_you" })`, `sent.between(mayaSession, …)` returns `[["Needs you", "From Avazal", "agent"]]`.
+Actual: `[]`. 24 pass, 1 fail; `integration failures: packages/ambient`.
+
+Cause: W0a changed `Notify` to `{ subject: ObjectRef }`. `AmbientEffects.notify` (`packages/ambient/src/services/ambient-effects.ts`) builds the subject with `messageObject(chatMessage(input))`, which returns `{ _tag: "Avazal", id, message, thread }`. `SentNotices.between` (`packages/ambient/src/services/sent-notices.ts`) keeps only `effect.subject._tag === "ChatRef"`. Only legacy rows still show, because they decode to `ChatRef`. Also, `Notify`'s legacy `encode` refuses anything but a `ChatRef` with a message, so writing these rows through the union encoder fails too. Fix on one side: `notify` writes a `ChatRef { conversation, message, thread: null }`, or `between` reads both through `messageOf`.
+
+Still present on the re-tagged `brain-c1` @ 9d88e05: `SentNotices.between` keeps only `ChatRef` subjects at `packages/ambient/src/services/sent-notices.ts:48`.
 
 ## Template
 

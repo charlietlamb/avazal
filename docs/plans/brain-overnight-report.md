@@ -2,7 +2,7 @@
 
 Kept current by L7 on every merge into `brain` (plan §8). The coordinator turns it into the owner's morning report. H0 = 2026-11-28T23:45Z.
 
-brain @ fcbe0cc · final PR — (not opened yet)
+brain @ 40d07a9 · final PR — (not opened yet)
 
 ## Landed
 
@@ -11,14 +11,17 @@ brain @ fcbe0cc · final PR — (not opened yet)
 | Format fix (BD-002) | W0 | #744 | L7 | H0.5 | check, typecheck, knip, test | unblocks every lane's `bun run check` |
 | D0 docs | W0 | #745 | L5 | H0.5 | check, typecheck, knip, test | 23 Block Kit fixtures; red-teamed against Slack's limits, 0 breaches |
 | Property harness (L7) | W0 | #746 | L7 | H0.6 | check, typecheck 32/32, knip, test 31/31, `FC_RUNS=10000` 24 pass | `assertProperty`, rosters, leak scanner, fuzz session engine, defect log |
+| L7 red team D0 | W0 | #748 | L7 | H0.75 | check, typecheck, knip, test 31/31 | Block Kit limits test over every fixture |
+| A0.2 + run-key | W0 | #747 | L1 | H0.8 | check, typecheck 32/32, knip, test, `test:integration apps/server` | red-teamed (PD-07, AK-02 binding, SP-11 guest): no defect |
+| D0 fixture fixes | W0 | #749 | L5 | H0.8 | check, typecheck, knip, test | Block Kit limits test re-run on the new fixtures: 25/25 |
+| BD-001 fix | W0 | #750 | fix thread | H1.0 | check, typecheck, knip, test, `test:integration packages/chat` | operation-journal test no longer replays ~43,200 Keyring sweeps; closes BD-001 |
 
 ## Not landed yet
 
 | Unit | Wave | State | Blocker |
 |---|---|---|---|
-| W0a | W0 | building | — |
+| W0a | W0 | building (C1 = 0b67b80) | BD-005 (P1): C1 fails `test:integration packages/ambient` 24/25 |
 | W0b | W0 | queued | W0a |
-| A0.2 + run-key | W0 | in review (#747) | C0 |
 | S1 | W0 | building | — |
 | J1 | W0 | building | — |
 | A2 pure, When pill UI | W0 | queued | C1 |
@@ -61,7 +64,7 @@ Implemented —/297 · failing-marked —
 
 ## Defects
 
-Open P0 0 · P1 1 · P2 1 · P3 0 · fixed overnight 1 (BD-002); BD-004 closed by workaround ([brain-defects.md](brain-defects.md))
+Open P0 0 · P1 1 · P2 1 · P3 0 · fixed overnight 2 (BD-001, BD-002); BD-004 closed by workaround ([brain-defects.md](brain-defects.md))
 
 ## Screenshots
 
