@@ -21,6 +21,7 @@ import {
   type AdmitContext,
   type Admitted,
   admit,
+  offRefusal,
 } from "../../domain/triggers/admit";
 import { dayWindow } from "../../domain/triggers/day-window";
 import type { StoredTrigger } from "../../repositories/trigger-store";
@@ -120,23 +121,30 @@ export const TriggerRunsLive = Layer.effect(
           ).pipe(Effect.map((parts) => ({ ...parts, owner, enabledAt }))),
       });
 
-    const admitted = (stored: StoredTrigger, fired: Fired) =>
-      Effect.map(contextOf(stored, fired), (context) =>
-        admit(stored.trigger, fired, context)
-      ).pipe(
-        Effect.tap((decision) =>
-          Either.isLeft(decision) &&
-          decision.left._tag === "KeyBroken" &&
-          Option.isSome(stored.owner)
-            ? pauses.pause(
-                stored.owner.value,
-                stored.trigger,
-                "key_broken",
-                null
-              )
-            : Effect.void
-        )
-      );
+    const admitted = (
+      stored: StoredTrigger,
+      fired: Fired
+    ): Effect.Effect<Either.Either<Admitted, AdmitRefusal>> =>
+      Option.match(offRefusal(stored.trigger), {
+        onSome: (off) => Effect.succeed(Either.left(off)),
+        onNone: () =>
+          Effect.map(contextOf(stored, fired), (context) =>
+            admit(stored.trigger, fired, context)
+          ).pipe(
+            Effect.tap((decision) =>
+              Either.isLeft(decision) &&
+              decision.left._tag === "KeyBroken" &&
+              Option.isSome(stored.owner)
+                ? pauses.pause(
+                    stored.owner.value,
+                    stored.trigger,
+                    "key_broken",
+                    null
+                  )
+                : Effect.void
+            )
+          ),
+      });
 
     const launch = (
       trigger: Trigger,

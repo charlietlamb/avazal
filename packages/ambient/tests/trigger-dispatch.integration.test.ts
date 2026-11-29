@@ -122,9 +122,15 @@ const messageIn = (
 
 const messages = new Map<string, ChatMessage>();
 
+const lookups = new Map<string, string[]>();
+
+const lookedUp = (organizationId: string, what: string) =>
+  lookups.set(organizationId, [...(lookups.get(organizationId) ?? []), what]);
+
 const FakeReads = Layer.mock(ChatReads, {
-  replies: (_session, conversationId, rootId) =>
+  replies: (session, conversationId, rootId) =>
     Effect.sync(() => {
+      lookedUp(session.organizationId, "thread");
       const thread = [...messages.values()].filter(
         (message) => message.id === rootId || message.thread?.rootId === rootId
       );
@@ -142,9 +148,26 @@ const FakeBilling = Layer.succeed(
   Billing.of({
     ...billingOff("tests"),
     entitled: ({ id }, entitlement) =>
-      Effect.succeed(!(entitlement === "triggers" && unentitled.has(id))),
+      Effect.sync(() => {
+        lookedUp(id, "entitlement");
+        return !(entitlement === "triggers" && unentitled.has(id));
+      }),
   })
 );
+
+const CountedKeys = Layer.effect(
+  HarnessKeys,
+  Effect.map(HarnessKeys, (keys) =>
+    HarnessKeys.of({
+      ...keys,
+      list: (owner) =>
+        Effect.suspend(() => {
+          lookedUp(owner.organizationId, "keys");
+          return keys.list(owner);
+        }),
+    })
+  )
+).pipe(Layer.provide(HarnessKeysLive));
 
 const decodeEffect = Schema.decodeUnknownSync(AmbientEffect);
 
@@ -239,7 +262,7 @@ const DispatchTestLive = Layer.mergeAll(
     })
   ),
   Layer.provideMerge(RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))),
-  Layer.provideMerge(HarnessKeysLive),
+  Layer.provideMerge(CountedKeys),
   Layer.provide(HarnessesLive),
   Layer.provide(FetchHttpClient.layer),
   Layer.provideMerge(CryptoMemoryKmsLive),
@@ -475,6 +498,33 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
       yield* match(target, post("dsp-off-1"));
       expect(yield* runsOf(target)).toEqual([]);
     })
+  );
+
+  it.effect(
+    "an off or paused trigger is refused before any thread, key or entitlement read",
+    () =>
+      Effect.gen(function* () {
+        const off = yield* setup("dsp-off-reads");
+        const paused = yield* setup("dsp-paused-reads");
+        yield* Effect.flatMap(Triggers, (triggers) =>
+          triggers.toggle(off.admin, off.trigger.id, false)
+        );
+        yield* exec((db) =>
+          db
+            .update(trigger)
+            .set({ pausedReason: "daily_limit", pausedUntil: nextDay(SLOT) })
+            .where(eq(trigger.id, paused.trigger.id))
+        );
+        expect(yield* pauseOf(paused.trigger)).not.toBeNull();
+        const dispatch = yield* TriggerDispatch;
+        for (const { admin, trigger: target } of [off, paused]) {
+          lookups.delete(admin.organizationId);
+          yield* match(target, post(`${admin.organizationId}-reads`));
+          yield* dispatch.fire(target.id, { _tag: "Due", slot: SLOT });
+          expect(lookups.get(admin.organizationId) ?? []).toEqual([]);
+          expect(yield* runsOf(target)).toEqual([]);
+        }
+      })
   );
 
   it.effect(
