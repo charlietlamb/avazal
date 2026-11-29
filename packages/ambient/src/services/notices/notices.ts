@@ -7,6 +7,7 @@ import {
 } from "@avazal/schema/ambient/effects";
 import { type ObjectRef, refKey } from "@avazal/schema/refs/object-ref";
 import {
+  Array as Arr,
   Clock,
   Config,
   Context,
@@ -36,6 +37,7 @@ export interface NoticeSender {
 }
 
 export interface AmbientNoticesShape {
+  readonly resend: Effect.Effect<number, JobQueueError>;
   readonly send: <E>(
     sender: NoticeSender,
     origin: Origin,
@@ -51,6 +53,8 @@ const NoticesPerPerson = Config.integer("AMBIENT_NOTICES_PER_PERSON").pipe(
   Config.withDefault(10)
 );
 const NOTICE_WINDOW = Duration.hours(24);
+export const RESEND_GRACE = Duration.minutes(2);
+export const RESEND_CHUNK = 100;
 
 export const budgetExceeded = Metric.counter("notice_budget_exceeded");
 
@@ -108,20 +112,48 @@ export const AmbientNoticesLive = Layer.effect(
         })
       );
 
+    const deliver = (pending: readonly StoredReceipt[]) => {
+      const ids = pending.map(({ id }) => id);
+      return queue
+        .enqueue(
+          ids.map((receiptId) => ({
+            _tag: "DeliverNotice" as const,
+            receiptId,
+          }))
+        )
+        .pipe(
+          Effect.zipRight(Clock.currentTimeMillis),
+          Effect.flatMap((at) => receipts.markQueued(ids, new Date(at)))
+        );
+    };
+
     const send = <E>(
       sender: NoticeSender,
       origin: Origin,
       draft: Effect.Effect<NoticeDraft, E>
     ) =>
       stored(sender, origin, draft).pipe(
-        Effect.tap((receipt) =>
-          queue.enqueue([{ _tag: "DeliverNotice", receiptId: receipt.id }])
-        ),
+        Effect.tap((receipt) => deliver([receipt])),
         Effect.tap(() => PubSub.publish(changes, undefined)),
         Effect.withSpan("AmbientNotices.send"),
         Effect.annotateLogs({ stepKey: origin.stepKey })
       );
 
-    return AmbientNotices.of({ send });
+    const resend = Effect.gen(function* () {
+      const now = yield* Clock.currentTimeMillis;
+      const pending = yield* receipts.unqueued(
+        {
+          from: new Date(now - Duration.toMillis(NOTICE_WINDOW)),
+          to: new Date(now - Duration.toMillis(RESEND_GRACE)),
+        },
+        RESEND_CHUNK
+      );
+      if (Arr.isNonEmptyReadonlyArray(pending)) {
+        yield* deliver(pending);
+      }
+      return pending.length;
+    }).pipe(Effect.withSpan("AmbientNotices.resend"));
+
+    return AmbientNotices.of({ resend, send });
   })
 );
