@@ -5,6 +5,7 @@ import {
   type Fiber,
   FiberSet,
   Option,
+  Predicate,
   type Redacted,
   Schedule,
   Schema,
@@ -61,11 +62,13 @@ const session = (url: string, handle: SocketHandler, fork: Fork) =>
       }
       if (type === "events_api") {
         fork(
-          handle(payload).pipe(
-            Effect.catchAllCause((cause) =>
-              Effect.logError("socket event failed", cause)
-            )
-          )
+          Predicate.isRecord(payload)
+            ? handle(payload).pipe(
+                Effect.catchAllCause((cause) =>
+                  Effect.logError("socket event failed", cause)
+                )
+              )
+            : Effect.logWarning("socket event without payload")
         );
       }
     });
