@@ -26,6 +26,7 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | BD-014 | SP-20 | P1 | Slack list reads | L1 (shared route) + L2 (`packages/slack` reads), coordinator to confirm | A large Slack list (about 500 items or more) never loads for a connected member: "Couldn't load <list> · Slack is busy". `listPages` pages `slackLists.items.list` one page at a time on the shared tier-2 bucket (burst 3, one call per 3 s), so other tier-2 traffic or a 429 penalty pushes a later page past `MAX_BUDGET_WAIT` (10 s) and the whole read fails `RateLimited`. Separately, `ITEM_PAGES = 10` silently cuts every list at 1,000 open items | `packages/slack/tests/redteam/large-list-items.test.ts` (`test.failing` ×1, the 1,000 cap); the rate-limit half reproduces only in L5's `75-shared-list` SP-20 on `brain-l5/s9a-pages` | H3.3 (reported by L5, test by L7) | |
 | BD-015 | — (baseline e2e) | P2 | Mail inbox | coordinator to assign | `15-gmail-inbox:96`: after the first Gmail import no thread is sorted, so "Needs reply" stays at 0 with "This tab fills in as each thread is sorted" and `ul[data-view="tab:needs_reply"]` never renders within `SYNC_TIMEOUT_MS` (30 s). Also fails on `main` 3f72696 | `bun run test:e2e 15-gmail-inbox` | H3.3 (reported by steward, checked on `main` by L7) | |
 | BD-016 | — (baseline e2e) | P2 | Mail composer | coordinator to assign | `15-thread-attachments:20` clicks Send on a reply with an attachment, then waits for a "Send anyway" dialog button that never appears, so it hits the 60 s test timeout. No mail-send confirm with that label exists in `apps/web/src` on `brain` or `main` (only the invite card says "Send anyway"), so either the spec is stale or the confirm was removed. Also fails on `main` 3f72696 | `bun run test:e2e 15-thread-attachments` | H3.3 (reported by steward, checked on `main` by L7) | |
+| BD-017 | — (baseline e2e, stale spec) | P2 | Agents run pane | L2 (spec), coordinator to confirm | `40-slack-agent-runs:210` (Slack fake on) expects "…mentioning Claude." on a keyless mirrored run, but #637 renamed the harness to "Claude Code", so the pane says "…mentioning Claude Code." and the assertion never matches. The product copy is right; the spec is stale. Also stale on `main` 3f72696 | `E2E_SLACK_PORT=47311 bun run test:e2e 40-slack-agent-runs` | E2a (L7) | |
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
 
 ## Closed
@@ -311,6 +312,22 @@ Error: locator.click: Test timeout of 60000ms exceeded.
 
 Expected: the reply with `agenda.txt` sends, and the sent copy downloads.
 Actual: the attachment survives the reload. After Send, the spec waits for a "Send anyway" dialog button that never appears. No mail-send confirm with that label exists in `apps/web/src` on `brain` or `main`; the only "Send anyway" is the invite card's conflict button. Either the spec is stale, in which case the dialog step should go, or a send confirm was removed. The mail composer owner should say which.
+
+### BD-017 · baseline e2e (stale spec) · P2 · L2 (coordinator to confirm)
+
+Found: E2a on brain @ bdda083, failing twice in a row with the Slack fake on. Without `E2E_SLACK_PORT` the whole spec skips, which is why earlier subset runs never caught it.
+Repro: `E2E_SLACK_PORT=47311 bun run test:e2e 40-slack-agent-runs`
+Test: `apps/web/e2e/specs/40-slack-agent-runs.spec.ts:210` › "a keyless agent's Slack thread is mirrored and follow-ups go back to Slack"
+
+```
+Error: expect(locator).toBeVisible() failed
+Locator: getByText('Mirrored from this thread. Messages you send here are posted there as you, mentioning Claude.')
+Error: element(s) not found
+> 231 |   ).toBeVisible();
+```
+
+Expected: the run pane shows the mirrored-thread note.
+Actual: it does. The trace's DOM snapshot has "…posted there as you, mentioning Claude Code." from `slack-binding.tsx`, which takes the name from `HARNESS_INFO.claude.name`, renamed to "Claude Code" in #637. Exact `getByText` doesn't match the shorter string. Fix: change line 229 of the spec to "mentioning Claude Code." The other four tests in the spec pass on brain. On `main` 3f72696 the spec fails earlier, at `:98`, where the run card never links, which brain has since fixed.
 
 ## Template
 

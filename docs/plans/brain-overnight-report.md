@@ -54,7 +54,7 @@ A0.2, S8 and S9a change sign-in and sign-up for every org, not only `assistant`/
 | Unit | `bun run test` 31/31 tasks on b17712c (= brain @ 1614b54), dependency-aware since #758 |
 | Property | — (runs: 100 per PR, 10,000 at break-it) |
 | Integration | b17712c: packages/ambient 26/26, packages/chat 80/80, apps/server 281/281; 0 leaked resources |
-| E2e | — |
+| E2e | E2 subset only (see E2 checkpoints): all pass on bdda083 except `40-slack-agent-runs:210` (BD-017, stale spec). The full suite runs at E3 |
 | Contract | — |
 | Real Slack | not run: the owner skipped applying `infra/slack/manifest.dev.yml` (BD-003), so real-Slack Home, modal and unfurl checks were not run; fake Slack only |
 | Evals | brain @ 7ae67b1, keys from Infisical dev `/ai` and `/anthropic`. Classify: all 7 targets pass (tabs 82/82, needs_reply precision 32/32, injection 7/7, p95 87 ms, $0.041 per 1,000) ([report](../../packages/ai/evals/reports/2026-11-29-classify.md)). Drafts (Haiku 5.5, judged by Sonnet 5.5), run twice: required gaps 31/32 both runs (draft-10, then draft-08); length 31/32 both runs (draft-25, ratio 0.45); voice 3.97 then 4.00 (target ≥ 4); invented facts 0 then 1 (draft-08 commits to a talk date). The 2026-10-19 baseline passed all four (voice 4.13). Coordinator to assign a drafts-prompt owner ([run 2 report](../../packages/ai/evals/reports/2026-11-29-drafts.md)) |
@@ -64,8 +64,7 @@ A0.2, S8 and S9a change sign-in and sign-up for every org, not only `assistant`/
 
 | Checkpoint | brain @ | T0 | Integration | E2e subset (62, 63, 64, 67, 40-slack-agent-runs) | Throughput vs plan |
 |---|---|---|---|---|---|
-| E2a (H6.5) | — | — | — | — | — |
-| E2b (H9.5) | — | — | — | — | — |
+| E2a + E2b (run together at H9.7, after the overnight pause; owner resumed 09:16Z) | 7ae67b1; e2e failures re-run on bdda083 | check (6,084 files), typecheck, knip, `bun run test`: all pass | `test:integration` 691 pass, 0 fail across 15 groups; leak check clean | On 7ae67b1, Slack fake off: 23 pass, 1 fail, 7 skip. The `65-ambient-pill:149` failure passes 2/2 on bdda083, and `65` confirms #755's BD-007 spec fix. `40-slack-agent-runs` skips without the fake; with `E2E_SLACK_PORT` on bdda083 it's 4/5, and `:210` fails twice on stale copy (BD-017, P2) | Behind plan: both checkpoints ran about 3 h after H6.5 because of the pause |
 
 ## Fuzz cases
 
@@ -73,7 +72,7 @@ Implemented —/297 · failing-marked —
 
 ## Defects
 
-Open P0 0 · P1 2 (BD-013, L5 + L0: Slack Approve on a run's ask skips `Asks.decide`. BD-014, L1 + L2: a large Slack list never loads, and lists over 1,000 items are cut) · P2 3 (BD-003, owner. BD-015 and BD-016, coordinator to assign: two mail e2e specs that also fail on `main`) · P3 0 · fixed overnight 9 (BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-011, BD-012; BD-011 is still on `main`, which is left untouched); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
+Open P0 0 · P1 2 (BD-013, L5 + L0: Slack Approve on a run's ask skips `Asks.decide`. BD-014, L1 + L2: a large Slack list never loads, and lists over 1,000 items are cut) · P2 4 (BD-003, owner. BD-015 and BD-016, coordinator to assign: two mail e2e specs that also fail on `main`. BD-017, L2: `40-slack-agent-runs` expects the pre-#637 "Claude" name) · P3 0 · fixed overnight 9 (BD-001, BD-002, BD-005, BD-006, BD-008, BD-009, BD-010, BD-011, BD-012; BD-011 is still on `main`, which is left untouched); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
 
 ## Screenshots
 
