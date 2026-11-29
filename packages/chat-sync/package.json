@@ -67,6 +67,7 @@
     "@effect/platform": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "fast-check": "catalog:",
     "typescript": "catalog:"
   }
 }
