@@ -1,3 +1,4 @@
+import { AccessLogLive } from "@avazal/access/access-log";
 import { ReceiptStoreLive } from "@avazal/ambient/repositories/receipt-store";
 import { DraftNoticeBlocksLive } from "@avazal/ambient/services/assistant/draft-notice-blocks";
 import { TrackingLive } from "@avazal/ambient/services/assistant/tracking-live";
@@ -16,6 +17,7 @@ export const TrackingServicesLive = TrackingLive.pipe(
 );
 
 export const BrainL0Live = Layer.mergeAll(
+  AccessLogLive,
   NoticeDeliveryLive.pipe(
     Layer.provide(
       Layer.mergeAll(

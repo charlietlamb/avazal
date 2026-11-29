@@ -12,10 +12,11 @@ import type { ContactDetail } from "@avazal/schema/contacts/contacts";
 import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, lte } from "drizzle-orm";
 import { Effect, Option } from "effect";
+import { ownsContact } from "../../access/contact-policy";
 import { interactionIsWithOneOf } from "../addresses";
 import { meetingSourceId } from "../meetings";
 import type { Db, Sealed } from "../types";
-import { ownedBy, summaries, summaryColumns } from "./contact-summaries";
+import { summaries, summaryColumns } from "./contact-summaries";
 
 const RECENT = 5;
 
@@ -159,7 +160,7 @@ const storedContactDetail = (
           nextMeetingAt: contact.nextMeetingAt,
         })
         .from(contact)
-        .where(and(ownedBy(owner), eq(contact.id, contactId)))
+        .where(and(ownsContact(owner), eq(contact.id, contactId)))
     );
     const [opened] = yield* summaries(db, sealed, stored);
     const [row] = stored;

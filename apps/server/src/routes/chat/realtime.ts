@@ -3,9 +3,9 @@ import { PresencePoll } from "@avazal/chat-sync/services/directory/poll-presence
 import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
-import { HttpApiBuilder, HttpApiError } from "@effect/platform";
+import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
-import { found } from "../../http/api-errors";
+import { found, notFound } from "../../http/api-errors";
 
 export const RealtimeApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -59,7 +59,7 @@ export const RealtimeApiLive = HttpApiBuilder.group(
             writes.read(member, payload)
           ).pipe(
             Effect.catchTags({
-              WriteNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+              WriteNotFound: notFound,
               Rejected: (error) =>
                 Effect.logWarning("chat read not stored").pipe(
                   Effect.annotateLogs({ reason: error.reason })

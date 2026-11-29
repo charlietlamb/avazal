@@ -12,7 +12,7 @@ test("a lookup Slack refuses for good is not visible, not transient", () => {
     const mapped = lookupError(
       new SlackApiError({ method: "conversations.replies", error })
     );
-    expect(mapped._tag).toBe("NotVisible");
+    expect(mapped._tag).toBe("ProviderNotVisible");
   }
 });
 

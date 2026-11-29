@@ -102,7 +102,7 @@ export function TriggersTable({
           />
         )),
         whenColumn(fields, (trigger) => trigger.when),
-        agentColumn((trigger) => meta.harnessOf(trigger.agent)),
+        agentColumn((trigger) => meta.shownOf(trigger.agent)),
         {
           id: "owner",
           width: 120,

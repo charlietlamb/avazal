@@ -11,6 +11,7 @@ import {
 import type { TaskSource } from "@avazal/schema/tasks/tasks";
 import { HttpApiError } from "@effect/platform";
 import { Context, Effect, Layer, Option } from "effect";
+import { notFound } from "../../http/api-errors";
 import {
   makeSharedPlaces,
   type SharedPlace,
@@ -154,7 +155,7 @@ export const SharedObjectsLive = Layer.effect(
         }
         const seats = yield* places.seats(member.userId);
         return yield* Option.match(reachOf(home.value, seats), {
-          onNone: () => Effect.fail(new HttpApiError.NotFound()),
+          onNone: notFound,
           onSome: Effect.succeed,
         });
       }).pipe(Effect.withSpan("SharedObjects.reach"));
