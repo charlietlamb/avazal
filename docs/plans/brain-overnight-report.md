@@ -2,7 +2,7 @@
 
 Kept current by L7 on every merge into `brain` (plan §8). The coordinator turns it into the owner's morning report. H0 = 2026-11-28T23:45Z.
 
-brain @ 40d07a9 · final PR — (not opened yet)
+brain @ 0a45d56 · final PR — (not opened yet)
 
 ## Landed
 
@@ -20,7 +20,7 @@ brain @ 40d07a9 · final PR — (not opened yet)
 
 | Unit | Wave | State | Blocker |
 |---|---|---|---|
-| W0a | W0 | building (C1 = 0b67b80) | BD-005 (P1): C1 fails `test:integration packages/ambient` 24/25 |
+| W0a | W0 | building (C1 = 9d88e05) | BD-005 (P1): C1 fails `test:integration packages/ambient` 24/25; BD-006 (P1): C1 fails `test:integration packages/chat` 79/80; BD-007 (P1): C1 fails e2e `65-ambient-pill` |
 | W0b | W0 | queued | W0a |
 | S1 | W0 | building | — |
 | J1 | W0 | building | — |
@@ -64,7 +64,7 @@ Implemented —/297 · failing-marked —
 
 ## Defects
 
-Open P0 0 · P1 1 · P2 1 · P3 0 · fixed overnight 2 (BD-001, BD-002); BD-004 closed by workaround ([brain-defects.md](brain-defects.md))
+Open P0 0 · P1 3 · P2 1 · P3 0 · fixed overnight 2 (BD-001, BD-002); BD-004 closed by workaround ([brain-defects.md](brain-defects.md))
 
 ## Screenshots
 

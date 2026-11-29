@@ -24,6 +24,8 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 |---|---|---|---|---|---|---|---|---|
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
 | BD-005 | — (C1 regression) | P1 | ambient notices | L0 | On `brain-c1`, `notices.send` stores its subject as an `Avazal` ref, but `SentNotices.between` keeps only `ChatRef` subjects, so no new notice reaches the recipient's inbox | `packages/ambient/tests/ambient-effects.integration.test.ts:334` › "notices.send reaches the recipient from a template, stops at the budget, and undo withdraws it" | H1.0 (L3, reproduced by L7) | |
+| BD-006 | — (C1 regression) | P1 | chat migrations | L0 | On `brain-c1`, migration `0107_brain.sql` creates `chat_tracking`, but the chat-tables security test's `CHAT_TABLES` list doesn't include it, so `bun run test:integration packages/chat` is red | `packages/chat/tests/security/chat-tables.integration.test.ts:120` › "the migration creates every chat table" | H1.1 (L2, reproduced by L7) | |
+| BD-007 | — (C1 regression) | P1 | trigger run pill | L0 | On `brain-c1`, a trigger run no longer shows its live pill: the pill locator count is 0, expected 1 | `apps/web/e2e/65-ambient-pill` › "a trigger run shows a pill that moves running → done → failed live" (spec line 158) | H1.2 (L5; not yet reproduced by L7) | |
 
 ## Closed
 
@@ -71,6 +73,39 @@ Actual: `[]`. 24 pass, 1 fail; `integration failures: packages/ambient`.
 Cause: W0a changed `Notify` to `{ subject: ObjectRef }`. `AmbientEffects.notify` (`packages/ambient/src/services/ambient-effects.ts`) builds the subject with `messageObject(chatMessage(input))`, which returns `{ _tag: "Avazal", id, message, thread }`. `SentNotices.between` (`packages/ambient/src/services/sent-notices.ts`) keeps only `effect.subject._tag === "ChatRef"`. Only legacy rows still show, because they decode to `ChatRef`. Also, `Notify`'s legacy `encode` refuses anything but a `ChatRef` with a message, so writing these rows through the union encoder fails too. Fix on one side: `notify` writes a `ChatRef { conversation, message, thread: null }`, or `between` reads both through `messageOf`.
 
 Still present on the re-tagged `brain-c1` @ 9d88e05: `SentNotices.between` keeps only `ChatRef` subjects at `packages/ambient/src/services/sent-notices.ts:48`.
+
+### BD-006 · C1 regression · P1 · L0
+
+Found: H1.1 on `brain-c1` @ 0b67b80 (reported by L2), reproduced by L7 on the re-tagged `brain-c1` @ 9d88e05. `brain` @ 0a45d56 passes, because C1 isn't merged yet.
+Repro: `git checkout brain-c1 && NODE_OPTIONS=--max-old-space-size=6144 bun run test:integration packages/chat`
+Test: `packages/chat/tests/security/chat-tables.integration.test.ts:120` › "the migration creates every chat table" (already failing on C1)
+
+Expected: the table list from the migrated schema equals `CHAT_TABLES`.
+Actual: the schema also has `chat_tracking`. 79 pass, 1 fail; `integration failures: packages/chat`.
+
+```
++   "chat_tracking",
+(fail) chat tables > the migration creates every chat table [2.90ms]
+ 79 pass
+ 1 fail
+Ran 80 tests across 22 files. [38.71s]
+integration failures: packages/chat
+```
+
+Fix: add `chat_tracking` to `CHAT_TABLES`, and check that the same test's per-table organization isolation cases (line 250, which filter `CHAT_TABLES`) now cover it.
+
+On 9d88e05, the BD-001 timeout and the `leaks` step failure L2 saw on 0b67b80 don't recur. The run takes 38.7 s with only this test failing. L2 also reported that 0b67b80 conflicted with #747 in `apps/server/src/routes/api.ts` and `feature-access.ts`. `git merge-tree origin/brain brain-c1` at 9d88e05 is clean, so the re-tag resolves that.
+
+### BD-007 · C1 regression · P1 · L0
+
+Found: H1.2 on `brain-c1` @ 0b67b80, reported by L5 (reproduced twice on bare C1). The same spec passes 2/2 on `brain` @ 7d3f16b. L7 hasn't reproduced it yet, and will re-run it on 9d88e05 at E2a.
+Repro: on `brain-c1`, `bun run test:e2e 65-ambient-pill`
+Test: `65-ambient-pill` › "a trigger run shows a pill that moves running → done → failed live", line 158
+
+Expected: one pill for the trigger run, moving running → done → failed live.
+Actual: the pill locator count is 0.
+
+Suspects (from L5): C1's changes to `trigger-dispatch.ts`, `triggers.ts`, `trigger-store.ts` and `ambient-effects.ts`. One likely lead: `isLive` in `packages/ambient/src/domain/triggers/match.ts` now also requires `trigger.when._tag === "Message"`, so a trigger the spec seeds in the legacy `when` shape may no longer match or dispatch.
 
 ## Template
 
