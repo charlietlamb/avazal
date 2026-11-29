@@ -6,78 +6,39 @@ import {
   apiKeyOf,
   harnessOfKey,
 } from "@avazal/schema/agents/connections/providers";
+import { routeCopy } from "@avazal/schema/agents/connections/route-copy";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
-import { harnessesWith } from "@avazal/schema/agents/runs/routes";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
-import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useStore } from "@tanstack/react-form";
 import { Option } from "effect";
-import {
-  type ConnectDefaults,
-  useConnectForm,
-} from "@/agents/use-credential-actions";
-import { AgentLabel, AgentMark } from "@/components/agents/agent-mark";
+import { useConnectForm } from "@/agents/use-credential-actions";
+import { ConnectHeader } from "@/components/settings/agents/connect/connect-header";
+import { KeyHint } from "@/components/settings/agents/connect/key-hint";
 
-const KEY_HARNESSES = harnessesWith("key");
-
-function KeyHint({
-  harness,
-  mismatch,
+export function ConnectKeyStep({
+  backLabel = "Back",
+  harness: initial,
+  onBack,
+  onConnected,
+  shared = false,
 }: {
+  readonly backLabel?: string;
   readonly harness: HarnessId;
-  readonly mismatch: boolean;
+  readonly onBack: () => void;
+  readonly onConnected: (connection: Connection) => unknown;
+  readonly shared?: boolean;
 }) {
-  const key = apiKeyOf(harness);
-  const { name } = HARNESS_INFO[harness];
-  if (key === null) {
-    return null;
-  }
-  if (mismatch) {
-    return (
-      <span className="text-destructive">
-        {name} keys start with {key.prefixes.join(" or ")}
-      </span>
-    );
-  }
-  return (
-    <a
-      className="inline-flex items-center gap-1 hover:text-ink"
-      href={key.help}
-      rel="noopener noreferrer"
-      target="_blank"
-    >
-      Where to find a {name} key
-      <ArrowSquareOutIcon aria-hidden="true" className="size-3" />
-    </a>
-  );
-}
-
-interface ConnectProps {
-  readonly defaults?: ConnectDefaults;
-  readonly onClose: () => void;
-  readonly onConnected?: (key: Connection) => unknown;
-}
-
-function ConnectForm({
-  defaults,
-  onClose,
-  onConnected = onClose,
-}: ConnectProps) {
-  const { failure, form } = useConnectForm(onConnected, defaults);
+  const { failure, form } = useConnectForm(onConnected, {
+    harness: initial,
+    shared,
+  });
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   const key = useStore(form.store, (state) => state.values.key.trim());
   const harness = useStore(form.store, (state) => state.values.harness);
   const matches = Option.contains(harnessOfKey(key), harness);
-  const options = (
-    KEY_HARNESSES.includes(harness)
-      ? KEY_HARNESSES
-      : [...KEY_HARNESSES, harness]
-  ).map((id) => ({
-    label: <AgentLabel harness={id}>{HARNESS_INFO[id].name}</AgentLabel>,
-    value: id,
-  }));
+  const { name } = HARNESS_INFO[harness];
   const submit = () => {
     form.handleSubmit().catch(() => undefined);
   };
@@ -90,24 +51,12 @@ function ConnectForm({
         submit();
       }}
     >
-      <DialogFrame.Header>
-        <AgentMark harness={harness} size={32} />
-        <DialogFrame.Heading>
-          <DialogFrame.Title>
-            Connect {HARNESS_INFO[harness].name}
-          </DialogFrame.Title>
-          <DialogFrame.Description>
-            Avazal checks the key with {HARNESS_INFO[harness].name}, then stores
-            it encrypted.
-          </DialogFrame.Description>
-        </DialogFrame.Heading>
-        <DialogFrame.Close />
-      </DialogFrame.Header>
-      <form.AppField name="harness">
-        {(field) => (
-          <field.SelectField label="Agent" options={options} size="default" />
-        )}
-      </form.AppField>
+      <ConnectHeader
+        harness={harness}
+        title={routeCopy(harness, "key").heading}
+      >
+        Avazal checks the key with {name}, then stores it encrypted.
+      </ConnectHeader>
       <form.AppField
         listeners={{
           onChange: ({ value }) => {
@@ -148,29 +97,14 @@ function ConnectForm({
       )}
       <button className="hidden" type="submit" />
       <DialogFooter
+        cancelLabel={backLabel}
         disabled={key.length < KEY_MIN_LENGTH || !matches}
         label="Connect"
-        onCancel={onClose}
+        onCancel={onBack}
         onConfirm={submit}
         pending={submitting}
         pendingLabel="Checking…"
       />
     </form>
-  );
-}
-
-export function ConnectCredentialDialog({
-  open,
-  ...props
-}: ConnectProps & { readonly open: boolean }) {
-  return (
-    <DialogFrame
-      initialFocus={() => document.getElementById("key")}
-      onClose={props.onClose}
-      open={open}
-      width="form"
-    >
-      {open ? <ConnectForm {...props} /> : null}
-    </DialogFrame>
   );
 }

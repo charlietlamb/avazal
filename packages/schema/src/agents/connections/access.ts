@@ -32,6 +32,8 @@ export const ConnectionAccessKind = Schema.Literal(
 );
 export type ConnectionAccessKind = typeof ConnectionAccessKind.Type;
 
+export const isConnectionAccess = Schema.is(ConnectionAccessKind);
+
 export const PERSONAL_ONLY: ReadonlySet<AccessKind> = new Set([
   "routine",
   "device",
@@ -39,6 +41,8 @@ export const PERSONAL_ONLY: ReadonlySet<AccessKind> = new Set([
 
 export const DeviceCli = Schema.Literal("claude", "codex");
 export type DeviceCli = typeof DeviceCli.Type;
+
+export const isDeviceCli = Schema.is(DeviceCli);
 
 export const Access = Schema.Union(
   Schema.TaggedStruct("Key", { hint: Schema.String }),

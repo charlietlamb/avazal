@@ -1,8 +1,9 @@
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
-import { ConnectCredentialDialog } from "@/components/settings/agents/connect-credential-dialog";
+import { ConnectKeyStep } from "@/components/settings/agents/connect/connect-key-step";
 import { useReconnectTrigger } from "@/triggers/triggers-queries";
 import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 
@@ -28,18 +29,20 @@ export function TriggerReconnect({
       >
         Reconnect
       </button>
-      <ConnectCredentialDialog
-        defaults={{
-          harness: meta.harnessOf(trigger.agent) ?? "claude",
-          shared: trigger.scope === "team",
-        }}
-        onClose={close}
-        onConnected={async (key) => {
-          await reconnect.mutateAsync(key.id);
-          close();
-        }}
-        open={open}
-      />
+      <DialogFrame onClose={close} open={open} width="form">
+        {open ? (
+          <ConnectKeyStep
+            backLabel="Cancel"
+            harness={meta.harnessOf(trigger.agent) ?? "claude"}
+            onBack={close}
+            onConnected={async (key) => {
+              await reconnect.mutateAsync(key.id);
+              close();
+            }}
+            shared={trigger.scope === "team"}
+          />
+        ) : null}
+      </DialogFrame>
     </>
   );
 }

@@ -1,7 +1,6 @@
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AVATAR_TONE } from "@avazal/ui/lib/styles/avatar-styles";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ReactNode } from "react";
 
 const MARK: Readonly<
   Record<HarnessId, { readonly initial: string; readonly logo?: string }>
@@ -52,21 +51,6 @@ export function AgentMark({
           width={size}
         />
       )}
-    </span>
-  );
-}
-
-export function AgentLabel({
-  children,
-  harness,
-}: {
-  readonly children: ReactNode;
-  readonly harness: HarnessId;
-}) {
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      <AgentMark harness={harness} />
-      <span className="truncate">{children}</span>
     </span>
   );
 }

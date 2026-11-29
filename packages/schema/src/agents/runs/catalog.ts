@@ -10,10 +10,12 @@ export interface HarnessInfo {
   readonly captains: boolean;
   readonly name: string;
   readonly picture: string;
+  readonly plan?: string;
   readonly privateThreads: boolean;
   readonly provider: Provider;
   readonly slackApp: SlackApp | null;
   readonly targetLabel: string;
+  readonly web?: string;
 }
 
 export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
@@ -59,6 +61,8 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
   claude: {
     name: "Claude Code",
     picture: "c7a2d3e8k4m9",
+    plan: "Claude",
+    web: "https://claude.ai/code",
     provider: "anthropic",
     privateThreads: false,
     slackApp: {
@@ -72,6 +76,8 @@ export const HARNESS_INFO: Readonly<Record<HarnessId, HarnessInfo>> = {
   codex: {
     name: "Codex",
     picture: "cdx3w8p2k6m4",
+    plan: "ChatGPT",
+    web: "https://chatgpt.com/codex",
     provider: "openai",
     privateThreads: false,
     slackApp: {
