@@ -473,6 +473,49 @@ describe("checkDraft claims beside a gap", () => {
   });
 });
 
+describe("checkDraft commitments after the answer", () => {
+  const sources: CheckSources = {
+    offeredTimes: [],
+    ownerName: "Sam Rivera",
+    length: null,
+    ownerStatements: [],
+    signOff: null,
+    signature: null,
+    texts: [
+      "Hi all, draft agenda for Nov 4 attached. Main topics: launch results, hiring plan, 2027 budget.",
+      "Looks good. Can we add 10 minutes on pricing?",
+      "Thanks Sam, agenda looks good and +1 to Meera's pricing slot.\n\nSam, can you share the updated runway number (post-launch burn) before Thursday? I'd like to pre-read it before the call with LPs.",
+    ],
+  };
+  const gaps = [{ id: 1, label: "Runway", question: "What is the runway?" }];
+  const ruleFor = (sentence: string) =>
+    Either.match(
+      checkDraft(
+        Draft.make({
+          body: `Hi Priya,\n\nThe post-launch runway number is {{gap:1}}. ${sentence}\n\nBest,\nSam`,
+          gaps,
+        }),
+        sources
+      ),
+      {
+        onLeft: (failure) => failure.rule,
+        onRight: () => "ok",
+      }
+    );
+
+  test.each([
+    "I'll leave it with the pre-read.",
+    "I'll leave the rest of the agenda as it is.",
+  ])("rejects the draft-25 filler %p", (sentence) => {
+    expect(ruleFor(sentence)).toBe("unasked_promise");
+  });
+
+  test("keeps a thanks, and a commitment the thread asked for", () => {
+    expect(ruleFor("Thanks for the nudge.")).toBe("ok");
+    expect(ruleFor("I'll add the pricing slot.")).toBe("ok");
+  });
+});
+
 describe("checkDraft promised timing", () => {
   test("rejects a sentence saying when a fact will arrive", () => {
     expect(

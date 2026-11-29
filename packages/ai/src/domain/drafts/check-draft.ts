@@ -357,6 +357,22 @@ const claimsBesideGap = (body: string) =>
       !LABELLED_GAP.test(sentence)
   );
 
+const OWNER_WILL = /^(?:i|we)(?:['’]ll|\s+will)\s+(\p{L}[\p{L}-]*)/iu;
+
+const commitsAfterGap = (body: string, asked: string) => {
+  const sentences = (body.match(SENTENCE) ?? []).map((sentence) =>
+    sentence.trim()
+  );
+  const lastGap = sentences.findLastIndex((sentence) => HAS_GAP.test(sentence));
+  return (
+    lastGap >= 0 &&
+    sentences.slice(lastGap + 1).some((sentence) => {
+      const verb = OWNER_WILL.exec(sentence)?.[1];
+      return verb !== undefined && !new RegExp(`\\b${verb}`, "iu").test(asked);
+    })
+  );
+};
+
 const SENTENCE_END = /[.!?]$/;
 
 export const withSignOffLine = (
@@ -396,6 +412,11 @@ export const checkDraft = (
   const broken = RULES.find(({ breaks }) => breaks(body, sources, corpus));
   if (broken !== undefined) {
     return Either.left(new DraftRejected({ rule: broken.rule }));
+  }
+  if (
+    commitsAfterGap(draft.body, [corpus, ...sources.ownerStatements].join("\n"))
+  ) {
+    return Either.left(new DraftRejected({ rule: "unasked_promise" }));
   }
   const length = lengthRule(draft, sources);
   return length === null
