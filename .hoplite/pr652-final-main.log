@@ -1,0 +1,8 @@
+Merge made by the 'ort' strategy.
+ apps/web/e2e/specs/72-agent-identities.spec.ts     |  20 +++-
+ apps/web/e2e/specs/72-navigation-scale.spec.ts     |  14 ++-
+ .../dev/chat/fixtures/chat-large-fixture.ts        |   2 +-
+ .../settings/agents/identities/fronts-field.tsx    | 132 +++++++++++----------
+ apps/web/src/settings/agents/identity-view.test.ts |  24 ++++
+ apps/web/src/settings/agents/identity-view.ts      |  22 ++++
+ 6 files changed, 146 insertions(+), 68 deletions(-)
