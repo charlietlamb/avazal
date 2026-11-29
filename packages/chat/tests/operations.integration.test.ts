@@ -44,7 +44,9 @@ it.effect(
       }
       let dispatched = 0;
       const now = yield* Clock.currentTimeMillis;
-      const newId = () => `${String(now).padStart(13, "0")}_${randomUUID()}`;
+      const idAt = (at: number) =>
+        `${String(at).padStart(13, "0")}_${randomUUID()}`;
+      const newId = () => idAt(now);
       const id = newId();
       const command = { name: "private-operation-canary" };
       const expected = { id: "S1", at: new Date("2030-01-01") };
@@ -109,7 +111,7 @@ it.effect(
         { concurrency: 2 }
       );
       expect(dispatched).toBe(4);
-      const futureId = `${String(now + 300_001).padStart(13, "0")}_${randomUUID()}`;
+      const futureId = idAt(now + 300_001);
       const future = yield* journal
         .execute(viewer, futureId, "create", command, Result, write)
         .pipe(Effect.either);
@@ -130,13 +132,21 @@ it.effect(
           (row) => !Buffer.from(row.record).includes(Buffer.from(command.name))
         )
       ).toBe(true);
-      yield* TestClock.adjust(OPERATION_RETENTION_MS + 1);
       const expired = yield* journal
-        .execute(viewer, id, "create", command, Result, write)
+        .execute(
+          viewer,
+          idAt(now - OPERATION_RETENTION_MS - 1),
+          "create",
+          command,
+          Result,
+          write
+        )
         .pipe(Effect.either);
       expect(expired._tag).toBe("Left");
       expect(dispatched).toBe(5);
-    }).pipe(Effect.provide(live))
+    }).pipe(Effect.provide(live), (body) =>
+      Effect.zipRight(TestClock.setTime(OPERATION_RETENTION_MS + 1), body)
+    )
 );
 
 it.effect(
