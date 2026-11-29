@@ -26,7 +26,11 @@ import {
   LogLevel,
   Schema,
 } from "effect";
-import { scheduleZone, spreadSeconds } from "../src/domain/triggers/schedule";
+import {
+  scheduleZone,
+  sendAt,
+  spreadSeconds,
+} from "../src/domain/triggers/schedule";
 
 const LOOKBACK = Duration.toMillis(Duration.hours(3));
 
@@ -180,6 +184,28 @@ describe("spreadSeconds properties", () => {
         expect(seconds).toBeLessThan(60);
         expect(spreadSeconds(triggerId)).toBe(seconds);
       })
+    );
+  });
+
+  test("SC-15: a fire is sent 0 to 59 whole seconds after its slot, the same on every retry", () => {
+    assertProperty(
+      FastCheck.property(
+        FastCheck.string(),
+        FastCheck.date({
+          min: new Date("2000-01-01T00:00:00Z"),
+          max: new Date("2100-01-01T00:00:00Z"),
+          noInvalidDate: true,
+        }),
+        (triggerId, slot) => {
+          const offset = sendAt(triggerId, slot) - slot.getTime();
+          expect(offset % 1000).toBe(0);
+          expect(offset).toBeGreaterThanOrEqual(0);
+          expect(offset).toBeLessThanOrEqual(59_000);
+          expect(sendAt(triggerId, new Date(slot))).toBe(
+            sendAt(triggerId, slot)
+          );
+        }
+      )
     );
   });
 });

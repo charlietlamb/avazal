@@ -31,3 +31,7 @@ export const slotDecision = (
 
 export const spreadSeconds = (triggerId: string) =>
   Math.abs(Hash.string(triggerId)) % SPREAD_SECONDS;
+
+export const sendAt = (triggerId: string, slot: Date) =>
+  slot.getTime() +
+  Duration.toMillis(Duration.seconds(spreadSeconds(triggerId)));

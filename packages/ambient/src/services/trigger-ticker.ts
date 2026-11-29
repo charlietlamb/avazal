@@ -11,6 +11,7 @@ import {
   Layer,
   Metric,
   Option,
+  Order,
   Schema,
   Stream,
 } from "effect";
@@ -18,8 +19,8 @@ import { AmbientJob, ambientGroupOf, type FireTrigger } from "../domain/jobs";
 import {
   CATCH_UP_WINDOW,
   scheduleZone,
+  sendAt,
   slotDecision,
-  spreadSeconds,
 } from "../domain/triggers/schedule";
 import {
   type DueSlot,
@@ -64,8 +65,29 @@ const envelopeOf = (due: DueSlot): Envelope => {
     body: encodeBody(job),
     groupId: ambientGroupOf(job),
     deduplicationId: slotDeduplicationId(due),
-    delaySeconds: spreadSeconds(due.id),
   };
+};
+
+interface Batch {
+  readonly at: number;
+  readonly fires: readonly Planned[];
+}
+
+const sendAtOf = ({ due }: Planned) => sendAt(due.id, due.slot);
+
+const batchesOf = (fires: readonly Planned[]): readonly Batch[] => {
+  const sorted = Arr.sortWith(fires, sendAtOf, Order.number);
+  return Arr.isNonEmptyReadonlyArray(sorted)
+    ? Arr.groupWith(
+        sorted,
+        (left, right) => sendAtOf(left) === sendAtOf(right)
+      ).flatMap((group) =>
+        Arr.chunksOf(group, CLAIM_CHUNK).map((chunk) => ({
+          at: sendAtOf(Arr.headNonEmpty(chunk)),
+          fires: chunk,
+        }))
+      )
+    : [];
 };
 
 const plan = (now: Date) => (due: DueSlot) =>
@@ -97,36 +119,50 @@ export const TriggerTickerLive = Layer.effect(
     const queue = yield* JobQueue;
     const budget = yield* TriggerTickBudget;
 
-    const send = (due: readonly DueSlot[]) =>
-      Effect.gen(function* () {
-        const now = new Date(yield* Clock.currentTimeMillis);
-        const planned = yield* Effect.forEach(due, plan(now));
-        const [late, fires] = Arr.partition(planned, ({ fire }) => fire);
-        if (Arr.isNonEmptyReadonlyArray(fires)) {
-          yield* queue.sendBatch(
-            fires.map(({ due: slot }) => envelopeOf(slot))
-          );
-        }
-        yield* Effect.forEach(late, skipped, { discard: true });
-        yield* Metric.incrementBy(skippedSlots, late.length);
-        yield* store.advance(planned.map(({ advance }) => advance));
-        return fires.length;
-      });
+    const skip = (late: readonly Planned[]) =>
+      Arr.isNonEmptyReadonlyArray(late)
+        ? Effect.forEach(late, skipped, { discard: true }).pipe(
+            Effect.zipRight(Metric.incrementBy(skippedSlots, late.length)),
+            Effect.zipRight(store.advance(late.map(({ advance }) => advance)))
+          )
+        : Effect.void;
+
+    const waitUntil = (at: number) =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        at > now ? Effect.sleep(Duration.millis(at - now)) : Effect.void
+      );
+
+    const send = ({ at, fires }: Batch) =>
+      waitUntil(at).pipe(
+        Effect.zipRight(
+          queue.sendBatch(fires.map(({ due }) => envelopeOf(due)))
+        ),
+        Effect.zipRight(store.advance(fires.map(({ advance }) => advance))),
+        Effect.as(fires.length)
+      );
 
     const tick = Effect.gen(function* () {
       const deadline =
         (yield* Clock.currentTimeMillis) + Duration.toMillis(budget);
-      const chunk = Effect.gen(function* () {
+      const claim = Effect.gen(function* () {
         if ((yield* Clock.currentTimeMillis) >= deadline) {
           return yield* Effect.fail(Option.none());
         }
         const due = yield* store.claimDue(CLAIM_CHUNK);
-        if (!Arr.isNonEmptyReadonlyArray(due)) {
-          return yield* Effect.fail(Option.none());
-        }
-        return yield* send(due).pipe(Effect.mapError(Option.some));
+        return Arr.isNonEmptyReadonlyArray(due)
+          ? due
+          : yield* Effect.fail(Option.none());
       });
-      return yield* Stream.repeatEffectOption(chunk).pipe(
+      const claimed = yield* Stream.repeatEffectOption(claim).pipe(
+        Stream.flattenIterables,
+        Stream.runCollect
+      );
+      const now = new Date(yield* Clock.currentTimeMillis);
+      const planned = yield* Effect.forEach(claimed, plan(now));
+      const [late, fires] = Arr.partition(planned, ({ fire }) => fire);
+      yield* skip(late);
+      return yield* Stream.fromIterable(batchesOf(fires)).pipe(
+        Stream.mapEffect(send),
         Stream.catchAll((error) =>
           Stream.fromEffect(
             Effect.logWarning("trigger tick stopped, sending failed").pipe(

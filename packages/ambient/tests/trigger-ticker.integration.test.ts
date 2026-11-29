@@ -15,17 +15,23 @@ import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq, sql } from "drizzle-orm";
 import {
+  Array as Arr,
+  Chunk,
+  Clock,
   ConfigProvider,
   Duration,
   Effect,
   Exit,
+  Fiber,
   Layer,
   Metric,
+  Option,
   Schema,
   TestClock,
   TestContext,
 } from "effect";
 import { AmbientJob, FireTrigger } from "../src/domain/jobs";
+import { sendAt, spreadSeconds } from "../src/domain/triggers/schedule";
 import {
   type DueSlot,
   TriggerStore,
@@ -47,12 +53,13 @@ const WEEKDAYS: readonly [Weekday, ...Weekday[]] = [
 ];
 
 const MONDAY_NINE = Date.parse("2026-11-30T09:00:00Z");
-const SUNDAY_NOON = Date.parse("2026-11-29T12:00:00Z");
+const EIGHT_AM = Date.parse("2026-11-30T08:00:00Z");
+const SLOT = new Date(MONDAY_NINE);
 
 const minutes = (count: number) => Duration.toMillis(Duration.minutes(count));
 const seconds = (count: number) => Duration.toMillis(Duration.seconds(count));
 
-const batches: Envelope[][] = [];
+const batches: { at: number; envelopes: Envelope[] }[] = [];
 const queue = { failing: false };
 
 const FakeQueue = Layer.succeed(
@@ -63,9 +70,11 @@ const FakeQueue = Layer.succeed(
     sendBatch: (envelopes) =>
       queue.failing
         ? Effect.fail(new JobQueueError({ reason: "queue down", cause: null }))
-        : Effect.sync(() => {
-            batches.push([...envelopes]);
-          }),
+        : Effect.flatMap(Clock.currentTimeMillis, (at) =>
+            Effect.sync(() => {
+              batches.push({ at, envelopes: [...envelopes] });
+            })
+          ),
   })
 );
 
@@ -141,13 +150,37 @@ const slotOf = (target: Trigger) =>
 const claim = (limit = CLAIM_CHUNK) =>
   Effect.flatMap(TriggerStore, (store) => store.claimDue(limit));
 
-const tick = Effect.flatMap(TriggerTicker, (ticker) => ticker.tick);
+const pending = <A, E>(fiber: Fiber.Fiber<A, E>) =>
+  Effect.yieldNow().pipe(
+    Effect.zipRight(Effect.all([TestClock.sleeps(), Fiber.poll(fiber)])),
+    Effect.repeat({
+      until: ([sleeps, exit]) =>
+        Chunk.isNonEmpty(sleeps) || Option.isSome(exit),
+    })
+  );
+
+const settled = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.gen(function* () {
+    const fiber = yield* Effect.fork(effect);
+    yield* Effect.iterate(yield* pending(fiber), {
+      while: ([, exit]) => Option.isNone(exit),
+      body: ([sleeps]) =>
+        TestClock.setTime(Math.min(...sleeps)).pipe(
+          Effect.zipRight(pending(fiber))
+        ),
+    });
+    return yield* Fiber.join(fiber);
+  });
+
+const tick = settled(Effect.flatMap(TriggerTicker, (ticker) => ticker.tick));
 
 const sentFires = () =>
-  batches.flat().flatMap((envelope) => {
-    const job = decodeJob(envelope.body);
-    return isFire(job) ? [{ envelope, job }] : [];
-  });
+  batches.flatMap(({ at, envelopes }) =>
+    envelopes.flatMap((envelope) => {
+      const job = decodeJob(envelope.body);
+      return isFire(job) ? [{ at, envelope, job }] : [];
+    })
+  );
 
 const idsOf = (slots: readonly DueSlot[]) =>
   slots.map(({ id }) => id).toSorted();
@@ -165,21 +198,29 @@ const seedCopies = (seed: Trigger, copies: number) =>
   );
 
 const tickWith = (store: typeof TriggerStore.Service) =>
-  TriggerTicker.pipe(
-    Effect.flatMap((ticker) => ticker.tick),
-    Effect.provide(
-      TriggerTickerLive.pipe(
-        Layer.provide(Layer.succeed(TriggerStore, store)),
-        Layer.provide(FakeQueue)
+  settled(
+    TriggerTicker.pipe(
+      Effect.flatMap((ticker) => ticker.tick),
+      Effect.provide(
+        TriggerTickerLive.pipe(
+          Layer.provide(Layer.succeed(TriggerStore, store)),
+          Layer.provide(FakeQueue)
+        )
       )
     )
+  );
+
+const bucketsOf = (ids: readonly string[]) =>
+  Object.values(Arr.groupBy(ids, (id) => `${spreadSeconds(id)}`)).reduce(
+    (total, group) => total + Math.ceil(group.length / CLAIM_CHUNK),
+    0
   );
 
 it.live(TickerTestLive)("trigger ticker", (it) => {
   it.effect("SC-09: two concurrent claims return disjoint ids", () =>
     withClock(
       Effect.gen(function* () {
-        yield* clockAt(SUNDAY_NOON);
+        yield* clockAt(EIGHT_AM);
         const member = yield* owner("tick-disjoint");
         const created = yield* Effect.forEach(
           Array.from({ length: 30 }, (_, index) => `Digest ${index}`),
@@ -204,7 +245,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
     () =>
       withClock(
         Effect.gen(function* () {
-          yield* clockAt(SUNDAY_NOON);
+          yield* clockAt(EIGHT_AM);
           const member = yield* owner("tick-lease");
           const target = yield* create(member, "Digest");
           yield* clockAt(MONDAY_NINE);
@@ -224,7 +265,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
     () =>
       withClock(
         Effect.gen(function* () {
-          yield* clockAt(SUNDAY_NOON);
+          yield* clockAt(EIGHT_AM);
           const member = yield* owner("tick-resend");
           const target = yield* create(member, "Digest");
           yield* clockAt(MONDAY_NINE);
@@ -249,7 +290,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
   it.effect("a repeated tick on an advanced slot sends nothing new", () =>
     withClock(
       Effect.gen(function* () {
-        yield* clockAt(SUNDAY_NOON);
+        yield* clockAt(EIGHT_AM);
         const member = yield* owner("tick-repeat");
         const target = yield* create(member, "Digest");
         yield* clockAt(MONDAY_NINE);
@@ -263,7 +304,6 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
         ]);
         expect(fires[0]?.envelope).toMatchObject({
           groupId: target.id,
-          delaySeconds: expect.any(Number),
         });
         expect(fires[0]?.job).toEqual({
           _tag: "FireTrigger",
@@ -282,7 +322,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
     () =>
       withClock(
         Effect.gen(function* () {
-          yield* clockAt(SUNDAY_NOON);
+          yield* clockAt(EIGHT_AM);
           const member = yield* owner("tick-cas");
           const target = yield* create(member, "Digest");
           yield* clockAt(MONDAY_NINE);
@@ -312,7 +352,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
     () =>
       withClock(
         Effect.gen(function* () {
-          yield* clockAt(SUNDAY_NOON);
+          yield* clockAt(EIGHT_AM);
           const member = yield* owner("tick-late");
           const onTime = yield* create(member, "Fourteen", "09:00");
           const late = yield* create(member, "Sixteen", "08:58");
@@ -333,7 +373,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
   it.effect("SC-16/SC-18: a zone change moves a future slot once", () =>
     withClock(
       Effect.gen(function* () {
-        yield* clockAt(SUNDAY_NOON);
+        yield* clockAt(EIGHT_AM);
         const member = yield* owner("tick-zone");
         const target = yield* create(member, "Digest");
         const store = yield* TriggerStore;
@@ -358,7 +398,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
     () =>
       withClock(
         Effect.gen(function* () {
-          yield* clockAt(SUNDAY_NOON);
+          yield* clockAt(EIGHT_AM);
           const member = yield* owner("tick-leased-zone");
           const target = yield* create(member, "Digest");
           yield* clockAt(MONDAY_NINE);
@@ -394,7 +434,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
             JSON.stringify({ _tag: "TriggerTick", at: "2001-01-01T09:00:00Z" })
           );
           expect(job).toEqual({ _tag: "TriggerTick" });
-          yield* clockAt(SUNDAY_NOON);
+          yield* clockAt(EIGHT_AM);
           const member = yield* owner("tick-at");
           yield* create(member, "Digest");
           expect(yield* tick).toBe(0);
@@ -409,7 +449,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
     () =>
       withClock(
         Effect.gen(function* () {
-          yield* clockAt(SUNDAY_NOON);
+          yield* clockAt(EIGHT_AM);
           const member = yield* owner("tick-disabled");
           const target = yield* create(member, "Digest");
           const store = yield* TriggerStore;
@@ -429,7 +469,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
     () =>
       withClock(
         Effect.gen(function* () {
-          yield* clockAt(SUNDAY_NOON);
+          yield* clockAt(EIGHT_AM);
           const member = yield* owner("tick-paused");
           const untilMidnight = yield* create(member, "Until midnight");
           const revoked = yield* create(member, "Key revoked");
@@ -455,7 +495,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
   it.effect("a failed send advances nothing, so the slot stays due", () =>
     withClock(
       Effect.gen(function* () {
-        yield* clockAt(SUNDAY_NOON);
+        yield* clockAt(EIGHT_AM);
         const member = yield* owner("tick-send-fails");
         const target = yield* create(member, "Digest");
         yield* clockAt(MONDAY_NINE);
@@ -470,11 +510,43 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
   );
 
   it.effect(
+    "SC-15: each fire is sent at its slot plus its spread, keeping the slot dedup id",
+    () =>
+      withClock(
+        Effect.gen(function* () {
+          yield* clockAt(EIGHT_AM);
+          const member = yield* owner("tick-spread");
+          const created = yield* Effect.forEach(
+            Array.from({ length: 12 }, (_, index) => `Digest ${index}`),
+            (name) => create(member, name)
+          );
+          yield* clockAt(MONDAY_NINE);
+          expect(yield* tick).toBe(created.length);
+          const fires = sentFires();
+          expect(fires.length).toBe(created.length);
+          for (const { at, envelope, job } of fires) {
+            expect(at).toBe(sendAt(job.triggerId, SLOT));
+            expect(at - MONDAY_NINE).toBe(
+              seconds(spreadSeconds(job.triggerId))
+            );
+            expect(envelope.deduplicationId).toBe(
+              `${job.triggerId}:${MONDAY_NINE}`
+            );
+            expect(envelope.delaySeconds).toBeUndefined();
+          }
+          const times = fires.map(({ at }) => at);
+          expect(times).toEqual(times.toSorted((left, right) => left - right));
+          expect(new Set(times).size).toBeGreaterThan(1);
+        })
+      )
+  );
+
+  it.effect(
     "SC-14: 5,000 rows due at 9:00 drain in 50 chunks, each fired once",
     () =>
       withClock(
         Effect.gen(function* () {
-          yield* clockAt(SUNDAY_NOON);
+          yield* clockAt(EIGHT_AM);
           const member = yield* owner("tick-load");
           yield* seedCopies(yield* create(member, "Digest 0"), 4999);
           const store = yield* TriggerStore;
@@ -497,7 +569,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
           const fires = sentFires();
           const ids = new Set(fires.map(({ job }) => job.triggerId));
           const sqsCalls = batches.reduce(
-            (total, batch) => total + Math.ceil(batch.length / 10),
+            (total, { envelopes }) => total + Math.ceil(envelopes.length / 10),
             0
           );
           yield* Effect.logInfo("SC-14 drain").pipe(
@@ -513,10 +585,14 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
           expect(sent).toBe(5000);
           expect(ids.size).toBe(5000);
           expect(fires.length).toBe(5000);
+          const buckets = bucketsOf([...ids]);
           expect(counts.claims).toBe(51);
-          expect(counts.advances).toBe(50);
-          expect(batches.length).toBe(50);
-          expect(sqsCalls).toBe(500);
+          expect(counts.advances).toBe(buckets);
+          expect(batches.length).toBe(buckets);
+          expect(sqsCalls).toBeLessThanOrEqual(500 + buckets);
+          expect(
+            fires.every(({ at, job }) => at === sendAt(job.triggerId, SLOT))
+          ).toBe(true);
           expect(elapsed).toBeLessThan(Duration.toMillis(Duration.seconds(20)));
         })
       )
@@ -527,7 +603,7 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
     () =>
       withClock(
         Effect.gen(function* () {
-          yield* clockAt(SUNDAY_NOON);
+          yield* clockAt(EIGHT_AM);
           const member = yield* owner("tick-budget");
           yield* seedCopies(yield* create(member, "Digest 0"), 4999);
           const store = yield* TriggerStore;
