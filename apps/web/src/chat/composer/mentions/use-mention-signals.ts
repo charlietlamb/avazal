@@ -3,6 +3,7 @@ import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import {
   isChannel,
   mentionPriority,
@@ -60,18 +61,22 @@ export function useMentionSignals(
     ...repliesQuery(workspaceId, id, rootId),
     enabled: enabled && rootId !== null,
   }).data;
-  const inConversation = new Set(listed.map((member) => member.externalId));
   const shared = isChannel(conversation);
-  return {
-    affinity: affinityMap(affinity),
-    band: mentionPriority(inConversation, orgs),
-    now: now.getTime(),
-    outside: (member) => shared && !inConversation.has(member.externalId),
-    speakers: speakersOf(
-      channel,
-      thread ? [thread.root, ...thread.replies] : NO_MESSAGES
-    ),
-  };
+  const at = now.getTime();
+  return useMemo(() => {
+    const inConversation = new Set(listed.map((member) => member.externalId));
+    return {
+      affinity: affinityMap(affinity),
+      band: mentionPriority(inConversation, orgs),
+      now: at,
+      outside: (member: Member) =>
+        shared && !inConversation.has(member.externalId),
+      speakers: speakersOf(
+        channel,
+        thread ? [thread.root, ...thread.replies] : NO_MESSAGES
+      ),
+    };
+  }, [affinity, at, channel, listed, orgs, shared, thread]);
 }
 
 export function useRecordMention(conversation: Conversation) {

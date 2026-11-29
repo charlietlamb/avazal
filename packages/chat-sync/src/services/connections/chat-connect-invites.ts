@@ -7,7 +7,6 @@ import type {
 } from "@avazal/schema/chat/connections/connect";
 import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
-import { scopeList } from "@avazal/schema/providers/oauth-scope";
 import { Context, Effect, Layer } from "effect";
 import {
   WriteContext,
@@ -71,7 +70,7 @@ export const ChatConnectInvitesLive = Layer.effect(
           teamId: ExternalId.make(writer.viewer.workspace.externalId),
           actorId: writer.viewer.memberId,
           installerId: ExternalId.make(grant.installerMemberId),
-          scopes: scopeList(grant.scope),
+          scopes: grant.scopes,
         } satisfies ConnectCredentials;
       });
     return ChatConnectInvites.of({

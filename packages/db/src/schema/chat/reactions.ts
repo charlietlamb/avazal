@@ -41,9 +41,10 @@ export const chatReaction = pgTable(
       [table.conversationId, table.organizationId],
       [chatConversation.id, chatConversation.organizationId]
     ),
-    index("chat_reactions_author_idx").on(
+    index("chat_reactions_author_created_idx").on(
       table.workspaceId,
-      table.messageAuthorExternalId
+      table.messageAuthorExternalId,
+      table.createdAt.desc().nullsFirst()
     ),
   ]
 );

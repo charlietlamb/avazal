@@ -10,6 +10,7 @@ import { StreamMessage } from "@/components/chat/message/stream-message";
 import { FollowUpMessage } from "@/components/chat/message/threads/follow-up-message";
 import { OutboxMessage } from "@/components/chat/stream/outbox/outbox-message";
 import { SystemRow } from "@/components/chat/stream/system/system-row";
+import { equalDeep } from "@/lib/equal-deep";
 
 interface RowProps {
   readonly channel: string | null;
@@ -19,33 +20,13 @@ interface RowProps {
   readonly outgoing: OutboxEntry | undefined;
 }
 
-const sameItem = (before: StreamItem, after: StreamItem) => {
-  if (before.kind === "message" && after.kind === "message") {
-    return before.message === after.message && before.grouped === after.grouped;
-  }
-  if (before.kind === "members" && after.kind === "members") {
-    return (
-      before.messages.length === after.messages.length &&
-      before.messages.every(
-        (message, index) => message === after.messages[index]
-      )
-    );
-  }
-  if (before.kind === "new" && after.kind === "new") {
-    return before.read === after.read;
-  }
-  if (before.kind === "day" && after.kind === "day") {
-    return before.label === after.label;
-  }
-  return before.kind === after.kind;
-};
-
 const sameRow = (before: RowProps, after: RowProps) =>
   before.channel === after.channel &&
   before.continued === after.continued &&
-  before.conversation === after.conversation &&
   before.outgoing === after.outgoing &&
-  sameItem(before.item, after.item);
+  (after.outgoing === undefined ||
+    before.conversation === after.conversation) &&
+  equalDeep(before.item, after.item);
 
 export const MessageStreamRow = memo(function MessageStreamRow({
   channel,

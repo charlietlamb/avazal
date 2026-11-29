@@ -1,5 +1,4 @@
-import { DatabaseConfig } from "@avazal/db/config";
-import { listenChannels } from "@avazal/db/listen";
+import { Listener } from "@avazal/db/listen";
 import type { ShareableRef } from "@avazal/schema/access/object-ref";
 import type { Session } from "@avazal/schema/principal";
 import {
@@ -64,7 +63,7 @@ export class MailHints extends Context.Tag("@avazal/mail/MailHints")<
 export const MailHintsLive = Layer.scoped(
   MailHints,
   Effect.gen(function* () {
-    const config = yield* DatabaseConfig;
+    const listener = yield* Listener;
     const hub = yield* PubSub.sliding<Published>(HINT_BUFFER);
     const runtime = yield* Effect.runtime<never>();
     const publish = (payload: string | undefined) =>
@@ -78,10 +77,8 @@ export const MailHintsLive = Layer.scoped(
         })
       );
 
-    yield* listenChannels({
-      url: config.url,
+    yield* listener.listen({
       channels: [MAIL_EVENTS_CHANNEL],
-      label: "mail hint",
       onNotification: (_channel, payload) => publish(payload),
       onReconnect: PubSub.publish(hub, RESYNC),
     });

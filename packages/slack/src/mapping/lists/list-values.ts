@@ -1,5 +1,6 @@
 import { EMPTY_VALUE, type FieldValue } from "@avazal/schema/tasks/tasks";
 import { Option, Schema } from "effect";
+import { epochSecondsToDate, isValidDate } from "../ts";
 
 const StringOrList = Schema.Union(Schema.String, Schema.Array(Schema.Unknown));
 const NumberOrList = Schema.Union(Schema.Number, Schema.Array(Schema.Unknown));
@@ -26,8 +27,19 @@ export const numbers = (value: unknown): readonly number[] =>
   Option.match(decodeNumberOrList(value), {
     onNone: () => [],
     onSome: (decoded) =>
-      (isFiniteNumber(decoded) ? [decoded] : decoded).filter(isFiniteNumber),
+      (typeof decoded === "number" ? [decoded] : decoded).filter(
+        isFiniteNumber
+      ),
   });
+
+export const secondsDate = (value: unknown): Date | null => {
+  const seconds = numbers(typeof value === "string" ? Number(value) : value)[0];
+  if (seconds === undefined) {
+    return null;
+  }
+  const date = epochSecondsToDate(seconds);
+  return isValidDate(date) ? date : null;
+};
 
 export const record = (
   value: unknown

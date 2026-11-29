@@ -25,7 +25,17 @@ import {
   toConversationId,
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  sql,
+} from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 
 const decodeHistoryDays = Schema.decodeUnknownSync(StoredHistoryDays);
@@ -111,6 +121,9 @@ export interface SyncStoreShape {
     workspaceId: ChatWorkspaceId,
     externalIds: readonly string[]
   ) => Effect.Effect<ReadonlySet<string>>;
+  readonly messagedConversations: (
+    accountId: ChatAccountId
+  ) => Effect.Effect<readonly SyncConversation[]>;
   readonly recentConversations: (
     accountId: ChatAccountId,
     limit: number
@@ -314,6 +327,16 @@ export const SyncStoreLive = Layer.effect(
         traced("accountConversations")(() =>
           memberConversations().where(
             and(eq(chatMembership.accountId, accountId), activeMembership)
+          )
+        ).pipe(Effect.map((rows) => rows.map(toSyncConversation))),
+      messagedConversations: (accountId) =>
+        traced("messagedConversations")(() =>
+          memberConversations().where(
+            and(
+              eq(chatMembership.accountId, accountId),
+              activeMembership,
+              isNotNull(chatConversation.latestMessageAt)
+            )
           )
         ).pipe(Effect.map((rows) => rows.map(toSyncConversation))),
       joinedConversations: (accountId) =>

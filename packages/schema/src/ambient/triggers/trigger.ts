@@ -77,7 +77,7 @@ export type TriggerAgent = typeof TriggerAgent.Type;
 
 export const pickOf = (agent: TriggerAgent | null): AgentPick | null =>
   agent?._tag === "Connected"
-    ? { credentialId: agent.credentialId, targetId: agent.targetId }
+    ? { connectionId: agent.connectionId, targetId: agent.targetId }
     : null;
 
 const mode = Schema.optionalWith(Schema.Literal("draft", "post"), {

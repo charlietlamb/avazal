@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { FastCheck } from "effect";
 import {
   apiCacheControl,
   contentSecurityPolicy,
@@ -44,6 +45,30 @@ describe("app protocol", () => {
     expect(resolveAsset(ROOT, "/%2e%2e/secrets")).toBeNull();
     expect(resolveAsset(ROOT, "/a%00b")).toBeNull();
     expect(resolveAsset(ROOT, "/")).toBeNull();
+    expect(resolveAsset(ROOT, "/chat/%E0%A4%A")).toBeNull();
+  });
+
+  test("never resolves a request path outside the bundle", () => {
+    const segment = FastCheck.oneof(
+      FastCheck.constantFrom(
+        "..",
+        ".",
+        "%2e%2e",
+        "%2E.",
+        "%00",
+        "%",
+        "%E0%A4%A"
+      ),
+      FastCheck.string(),
+      FastCheck.webSegment()
+    );
+    FastCheck.assert(
+      FastCheck.property(FastCheck.array(segment), (segments) => {
+        const file = resolveAsset(ROOT, `/${segments.join("/")}`);
+        expect(file === null || file.startsWith(`${ROOT}/`)).toBe(true);
+      }),
+      { numRuns: 2000, seed: 42 }
+    );
   });
 
   test("production CSP allows only the app itself", () => {

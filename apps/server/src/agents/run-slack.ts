@@ -2,8 +2,17 @@ import { RunReplies, ThreadReply } from "@avazal/agents/ports/run-replies";
 import { type RunRow, viewOf } from "@avazal/agents/repositories/run-rows";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { AuthConfig } from "@avazal/auth/config";
+import { AgentIdentities } from "@avazal/auth/repositories/agent-identities";
 import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
-import { picturePath } from "@avazal/schema/agents/identity";
+import {
+  type ActingIdentity,
+  type AgentIdentity,
+  actingOf,
+  frontingIdentity,
+  harnessIdentityId,
+  picturePath,
+  reaches,
+} from "@avazal/schema/agents/identity";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { AgentRejected } from "@avazal/schema/agents/runs/errors";
 import type { RunView } from "@avazal/schema/agents/runs/run";
@@ -15,27 +24,43 @@ import { Effect, Layer, Option, Schema } from "effect";
 
 const decodeReply = Schema.decodeUnknownOption(ThreadReply);
 
-const agentFor = (
+const harnessIdentity = (
   run: RunView,
   conversationId: ConversationId,
   origin: string
-): Agent => {
+): ActingIdentity => {
   const info = HARNESS_INFO[run.harness];
+  return {
+    persona: {
+      identityId: harnessIdentityId(run.harness),
+      name: info.name,
+      handle: run.harness,
+      avatarUrl: new URL(picturePath(info.picture), origin).href,
+      instructions: "",
+    },
+    reach: { _tag: "Channels", conversationIds: [conversationId] },
+    audience: "owner",
+    posting: { _tag: "SharedBot" },
+    postAsOwnerFallback: false,
+  };
+};
+
+const agentFor = (
+  run: RunView,
+  conversationId: ConversationId,
+  origin: string,
+  fronted: AgentIdentity | undefined
+): Agent => {
+  const identity =
+    fronted !== undefined && reaches(fronted.reach, conversationId)
+      ? actingOf(fronted, origin)
+      : harnessIdentity(run, conversationId, origin);
   return {
     agentId: AgentId.make(run.id),
     credential: "api_key",
-    name: info.name,
+    name: identity.persona.name,
     scopes: ["chat:write"],
-    identity: {
-      persona: {
-        name: info.name,
-        handle: run.harness,
-        avatarUrl: new URL(picturePath(info.picture), origin).href,
-        instructions: "",
-      },
-      reach: { _tag: "Channels", conversationIds: [conversationId] },
-      audience: "owner",
-    },
+    identity,
   };
 };
 
@@ -44,6 +69,7 @@ export const RunSlackLive = Layer.effect(
   Effect.gen(function* () {
     const store = yield* RunStore;
     const writes = yield* ChatWrites;
+    const identities = yield* AgentIdentities;
     const { url } = yield* AuthConfig;
     const synced = new Set<string>();
     const posting = yield* Effect.makeSemaphore(1);
@@ -63,9 +89,13 @@ export const RunSlackLive = Layer.effect(
         organizationId: row.organizationId,
         userId: row.requesterUserId,
       };
+      const fronted = frontingIdentity(
+        yield* identities.ownedBy(requester),
+        run
+      );
       const asAgent = {
         ...requester,
-        agent: agentFor(run, source.conversationId, url),
+        agent: agentFor(run, source.conversationId, url, fronted),
       };
       const reply = decodeReply(row.reply);
       if (Option.isSome(reply)) {
@@ -88,18 +118,7 @@ export const RunSlackLive = Layer.effect(
         const posted = yield* writes
           .send(asAgent, source.conversationId, request)
           .pipe(
-            Effect.map((message) => ({ messageId: message.id, asAgent: true })),
-            Effect.tapError((error) =>
-              Effect.logInfo("posting the run card as the agent failed", error)
-            ),
-            Effect.orElse(() =>
-              writes.send(requester, source.conversationId, request).pipe(
-                Effect.map((message) => ({
-                  messageId: message.id,
-                  asAgent: false,
-                }))
-              )
-            )
+            Effect.map((message) => ({ messageId: message.id, asAgent: true }))
           );
         yield* store.reply(row.id, posted);
       }

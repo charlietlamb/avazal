@@ -46,6 +46,9 @@ const block = (page: Page, text: string) =>
 const pane = (page: Page) =>
   page.getByRole("complementary", { name: "Canvas comments" });
 
+const paneCard = (page: Page) =>
+  page.locator("[data-pane-card]", { has: pane(page) });
+
 const marker = (page: Page, count: number) =>
   page.getByRole("button", {
     name: `${count} ${count === 1 ? "comment" : "comments"}`,
@@ -151,7 +154,13 @@ test("Add comment on a block starts its thread inline and in Slack", async ({
   await block(page, RISK).hover();
   await page.getByRole("button", { name: "Add comment" }).click();
   await expect(pane(page)).toContainText("New comment");
-  await expect(pane(page)).toContainText(RISK);
+  await expect(paneCard(page)).toHaveCount(1);
+  await expect(
+    paneCard(page).getByRole("textbox", { name: "Document editor" })
+  ).toHaveCount(0);
+  await expect(page.locator("[data-pane-card]")).toHaveCount(2);
+  await expect(pane(page).locator("blockquote")).toHaveCount(0);
+  await expect(pane(page)).not.toContainText(RISK);
   await comment(page, "Can legal start this week?");
   await expect(pane(page)).toContainText("Thread");
   await expect(pane(page)).toContainText("Can legal start this week?");
@@ -170,6 +179,11 @@ test("Add comment on a block starts its thread inline and in Slack", async ({
   await expect(pane(page).locator("[data-canvas-comment-thread]")).toHaveCount(
     2
   );
+  await pane(page).getByRole("heading", { name: "Comments" }).click();
+  await page.keyboard.press("Escape");
+  await expect(pane(page)).toHaveCount(0);
+  await expect(page.locator("[data-pane-card]")).toHaveCount(1);
+  await expect(block(page, RISK)).toBeVisible();
 });
 
 test("comments started in Slack appear beside the block after a reload", async ({
@@ -204,6 +218,12 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Add comment" }).hover();
     await page.screenshot({
       path: info.outputPath(`canvas-add-comment-${colorScheme}.png`),
+    });
+    await page.getByRole("button", { name: "Add comment" }).click();
+    await expect(pane(page)).toContainText("New comment");
+    await page.mouse.move(0, 0);
+    await page.screenshot({
+      path: info.outputPath(`canvas-new-comment-${colorScheme}.png`),
     });
   });
 }

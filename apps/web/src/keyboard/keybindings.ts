@@ -16,13 +16,11 @@ const ALL_SPACES: SpaceOrder = RAIL_TILES.map(({ id }) => spaceShortcutOf(id));
 
 export interface KeyboardSettings {
   readonly overrides: Keybindings;
-  readonly singleKeys: boolean;
   readonly spaces: SpaceOrder;
 }
 
 export const DEFAULT_KEYBOARD: KeyboardSettings = {
   overrides: {},
-  singleKeys: true,
   spaces: ALL_SPACES,
 };
 
@@ -100,9 +98,7 @@ export const activeKeysOf = (
   onDesktop: boolean
 ) =>
   configuredKeysOf(id, settings.overrides, settings.spaces).filter(
-    (keys) =>
-      (onDesktop || !isBrowserKey(keys)) &&
-      (settings.singleKeys || !isSingleKey(keys))
+    (keys) => onDesktop || !isBrowserKey(keys)
   );
 
 const sameKeys = (a: readonly string[], b: readonly string[]) =>

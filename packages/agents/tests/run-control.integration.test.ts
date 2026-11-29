@@ -3,10 +3,11 @@ import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { Chunk, Effect, Option, Stream } from "effect";
 import { FAKE_CAPTAINS } from "../src/harness/fake/fake";
-import { HarnessKeys } from "../src/repositories/harness-keys";
+import { Connections } from "../src/repositories/connections";
 import { RunStore } from "../src/repositories/run-store";
 import { RunCaptains } from "../src/services/run-captains";
-import { RunControl, titleFrom } from "../src/services/run-control";
+import { RunControl } from "../src/services/run-control";
+import { titleFrom } from "../src/services/run-title";
 import {
   AgentsTestLive,
   connectFake,
@@ -78,9 +79,9 @@ it.live(AgentsTestLive)("run control", (it) => {
         const { alice } = yield* tenancy("control-idempotent");
         const store = yield* RunStore;
         const control = yield* RunControl;
-        const { id: credentialId } = yield* connectFake(alice);
+        const { id: connectionId } = yield* connectFake(alice);
         const draft = {
-          credentialId,
+          connectionId,
           targetId: "demo",
           prompt: "Check the readme",
           source: {
@@ -122,7 +123,7 @@ it.live(AgentsTestLive)("run control", (it) => {
       expect(yield* captains.list(alice, id, "demo")).toEqual(FAKE_CAPTAINS);
       expect(yield* captains.list(alice, id, "docs")).toEqual([]);
       const stranger = yield* Effect.flip(captains.list(carol, id, "demo"));
-      expect(stranger._tag).toBe("CredentialNotFound");
+      expect(stranger._tag).toBe("ConnectionNotFound");
     })
   );
 
@@ -130,10 +131,10 @@ it.live(AgentsTestLive)("run control", (it) => {
     Effect.gen(function* () {
       const { alice } = yield* tenancy("control-crew");
       const control = yield* RunControl;
-      const keys = yield* HarnessKeys;
-      const { id: credentialId } = yield* connectFake(alice);
+      const connections = yield* Connections;
+      const { id: connectionId } = yield* connectFake(alice);
       const run = yield* control.start(alice, {
-        credentialId,
+        connectionId,
         targetId: "demo",
         captainId: "cap_ada",
         prompt: "Fix invite links",
@@ -141,9 +142,9 @@ it.live(AgentsTestLive)("run control", (it) => {
         bound: false,
       });
       const { externalId } = yield* rowOf(run.id);
-      const { client } = yield* keys.usable(alice, credentialId);
+      const { client } = yield* connections.resolve(alice, connectionId);
       const frames = yield* Stream.runCollect(
-        client.events(externalId ?? "", Option.none())
+        client.events?.(externalId ?? "", Option.none()) ?? Stream.empty
       );
       expect(
         Chunk.toArray(frames).some(

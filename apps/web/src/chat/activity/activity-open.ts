@@ -39,14 +39,10 @@ export const requestedOpen = (view: ChatView): ActivityOpen | undefined =>
       }
     : undefined;
 
-// The recently read conversations are there to jump back to, never auto-opened.
 export const firstOpen = (
   groups: readonly ActivityGroup[]
 ): ActivityOpen | null => {
-  const item = shownItems(
-    groups.filter((group) => group.kind !== "recent"),
-    FOLDED_BY_DEFAULT
-  )[0];
+  const item = shownItems(groups, FOLDED_BY_DEFAULT)[0];
   return item === undefined ? null : itemOpen(item);
 };
 
@@ -67,8 +63,6 @@ export const activityOpen = (
   return firstOpen(
     activityGroups({
       conversations: conversationGroups(view.tab, rows, members),
-      members,
-      rows,
       tab: view.tab,
       threads: threads ? threadRows(unreadThreads(threads, null, null)) : [],
     })

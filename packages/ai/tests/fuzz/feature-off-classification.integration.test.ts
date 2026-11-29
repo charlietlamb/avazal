@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { HarnessKeysLive } from "@avazal/agents/repositories/harness-keys";
+import { ConnectionsLive } from "@avazal/agents/repositories/connections";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { TriggerStoreLive } from "@avazal/ambient/repositories/trigger-store";
 import {
@@ -73,7 +73,7 @@ const FeatureOffHarness = AmbientAiLive.pipe(
       ChatStoreLive,
       ChatAccountsLive,
       TriggerStoreLive,
-      HarnessKeysLive.pipe(
+      ConnectionsLive.pipe(
         Layer.provide(HarnessesLive),
         Layer.provide(FetchHttpClient.layer)
       ),

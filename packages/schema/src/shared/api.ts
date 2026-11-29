@@ -8,7 +8,7 @@ import { Context, type Option, Schema } from "effect";
 import { ChatRejected } from "../chat/api/chat";
 import { ConversationKind } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
-import { Authentication, Member, UserId } from "../principal";
+import { Member, UserId } from "../principal";
 import { Task, TaskCreate, TaskSource, TaskValueUpdate } from "../tasks/tasks";
 
 export const SharedCard = Schema.Struct({
@@ -26,13 +26,21 @@ export const SharedCard = Schema.Struct({
 });
 export type SharedCard = typeof SharedCard.Type;
 
+export const SharedRole = Schema.Union(
+  Schema.TaggedStruct("Member", {}),
+  Schema.TaggedStruct("Guest", { teamName: Schema.String })
+);
+export type SharedRole = typeof SharedRole.Type;
+
 const SharedFrame = {
+  viewer: SharedRole,
   conversationId: ConversationId,
   conversationName: Schema.String,
   conversationKind: ConversationKind,
   workspaceId: ChatWorkspaceId,
   workspaceName: Schema.String,
   viewerId: Schema.optional(ExternalId),
+  partnerTeamName: Schema.optional(Schema.String),
   sharerName: Schema.optional(Schema.String),
   sharerSlackUrl: Schema.optional(Schema.String),
 };
@@ -99,6 +107,11 @@ export class SharedApi extends HttpApiGroup.make("shared")
       .setPath(ObjectPath)
       .addSuccess(Schema.Union(SharedObject, SharedCard))
   )
+  .add(
+    HttpApiEndpoint.get("events", "/v1/shared/:id/events")
+      .setPath(ObjectPath)
+      .addError(HttpApiError.NotFound)
+  )
   .middleware(PrincipalAuthentication) {}
 
 export class SharedListsApi extends HttpApiGroup.make("sharedLists")
@@ -128,4 +141,4 @@ export class SharedListsApi extends HttpApiGroup.make("sharedLists")
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )
-  .middleware(Authentication) {}
+  .middleware(PrincipalAuthentication) {}

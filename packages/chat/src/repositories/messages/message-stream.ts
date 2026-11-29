@@ -8,13 +8,14 @@ import {
   gt,
   inArray,
   isNull,
+  lte,
   ne,
   or,
   sql,
 } from "drizzle-orm";
 import { messageKey } from "../../domain/messages/message-key";
 import { keyed } from "../db/keyed";
-import type { MessageRow } from "../db/rows";
+import { type MessageRow, messageColumns } from "../db/rows";
 import type { Db } from "../db/tx";
 import type { ConversationViewer } from "../db/viewer";
 import { showsInChannelSql } from "./message-visibility";
@@ -66,7 +67,7 @@ const pageFrom = async (
       ? [desc(chatMessage.sentAt), desc(chatMessage.externalId)]
       : [asc(chatMessage.sentAt), asc(chatMessage.externalId)];
   const rows = await db
-    .select()
+    .select(messageColumns)
     .from(chatMessage)
     .where(and(eq(chatMessage.conversationId, conversationId), inStream, bound))
     .orderBy(...order)
@@ -174,7 +175,7 @@ export const threadRows = async (
   rootId: string
 ) =>
   db
-    .select()
+    .select(messageColumns)
     .from(chatMessage)
     .where(
       and(
@@ -191,7 +192,7 @@ export const arrivedRows = (
   messageIds: readonly string[]
 ) =>
   db
-    .select()
+    .select(messageColumns)
     .from(chatMessage)
     .where(
       and(
@@ -208,7 +209,7 @@ export const anchorRow = async (
   messageId: string
 ) => {
   const [row] = await db
-    .select()
+    .select(messageColumns)
     .from(chatMessage)
     .where(
       and(
@@ -219,18 +220,44 @@ export const anchorRow = async (
   return row;
 };
 
-export const threadRepliesOf = async (
+export const messagesAt = async (
+  db: Db,
+  refs: readonly {
+    readonly conversationId: string;
+    readonly externalId: string;
+  }[]
+): Promise<MessageRow[]> =>
+  refs.length === 0
+    ? []
+    : await db
+        .select(messageColumns)
+        .from(chatMessage)
+        .where(
+          keyed(
+            [chatMessage.conversationId, chatMessage.externalId],
+            refs.map((ref) => [ref.conversationId, ref.externalId])
+          )
+        );
+
+export const latestRepliesOf = async (
   db: Db,
   roots: readonly {
     readonly conversationId: string;
     readonly externalId: string;
-  }[]
+  }[],
+  latest: number
 ) => {
   if (roots.length === 0) {
     return new Map<string, MessageRow[]>();
   }
-  const rows = await db
-    .select()
+  const ranked = db
+    .select({
+      ...messageColumns,
+      rank: sql<number>`row_number() over (
+        partition by ${chatMessage.conversationId}, ${chatMessage.threadRootId}
+        order by ${chatMessage.sentAt} desc, ${chatMessage.externalId} desc
+      )`.as("rank"),
+    })
     .from(chatMessage)
     .where(
       and(
@@ -241,8 +268,14 @@ export const threadRepliesOf = async (
         ne(chatMessage.externalId, chatMessage.threadRootId)
       )
     )
-    .orderBy(asc(chatMessage.sentAt), asc(chatMessage.externalId));
-  return Map.groupBy(rows, (row) =>
-    messageKey(row.conversationId, row.threadRootId ?? "")
+    .as("ranked");
+  const rows = await db
+    .select()
+    .from(ranked)
+    .where(lte(ranked.rank, latest))
+    .orderBy(asc(ranked.sentAt), asc(ranked.externalId));
+  return Map.groupBy(
+    rows.map(({ rank: _rank, ...row }): MessageRow => row),
+    (row) => messageKey(row.conversationId, row.threadRootId ?? "")
   );
 };

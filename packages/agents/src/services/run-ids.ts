@@ -37,12 +37,12 @@ export const messageRunId = (
   organizationId: string,
   conversationId: string,
   messageId: string,
-  credentialId: string
+  connectionId: string
 ) =>
   hashedRunId(
     organizationId,
     "message",
     conversationId,
     messageId,
-    credentialId
+    connectionId
   );

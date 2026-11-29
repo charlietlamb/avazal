@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import {
-  HarnessKeys,
-  HarnessKeysLive,
-} from "@avazal/agents/repositories/harness-keys";
+  Connections,
+  ConnectionsLive,
+} from "@avazal/agents/repositories/connections";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { TriggerStore } from "@avazal/ambient/repositories/trigger-store";
 import { Database } from "@avazal/db/client";
@@ -16,7 +16,7 @@ import { apiWithoutWorker } from "../api-client";
 import { openWorkspace } from "../worker/worker-harness";
 import { bearerCall, memberWithKey } from "./api-support";
 
-const ScriptedKeysLive = HarnessKeysLive.pipe(
+const ScriptedKeysLive = ConnectionsLive.pipe(
   Layer.provide(
     HarnessesLive.pipe(
       Layer.provide(
@@ -87,8 +87,12 @@ const teamTrigger = (slug: string) =>
   Effect.gen(function* () {
     const owner = yield* memberWithKey(slug);
     const admin = yield* userOf(`${slug}@fuzz.test`);
-    const connected = yield* Effect.flatMap(HarnessKeys, (keys) =>
-      keys.connect(admin, { key: "fake_secret_value_123", shared: true })
+    const connected = yield* Effect.flatMap(Connections, (keys) =>
+      keys.connect(admin, {
+        _tag: "PasteKey",
+        key: "fake_secret_value_123",
+        shared: true,
+      })
     ).pipe(Effect.orDie, Effect.provide(ScriptedKeysLive));
     const draft: TriggerDraft = {
       name: "Team bugs",
@@ -99,7 +103,7 @@ const teamTrigger = (slug: string) =>
       },
       agent: {
         _tag: "Connected",
-        credentialId: connected.id,
+        connectionId: connected.id,
         targetId: "demo",
       },
       prompt: "Find the cause.",

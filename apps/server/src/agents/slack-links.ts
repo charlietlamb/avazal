@@ -7,7 +7,7 @@ import {
 import { agentRequests } from "@avazal/chat-sync/repositories/agent-requests";
 import {
   AppReplies,
-  type AppReply,
+  type HeardMessage,
 } from "@avazal/chat-sync/services/surfaces/app-replies";
 import {
   type VendorSession,
@@ -17,7 +17,7 @@ import { ExternalId } from "@avazal/schema/chat/ids";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import { Effect, Layer, Option } from "effect";
 
-const threadAgentOf = (reply: AppReply): ThreadAgent | null => {
+const threadAgentOf = (reply: HeardMessage): ThreadAgent | null => {
   const { author, thread } = reply.message;
   return thread === null || author._tag !== "App" || author.memberId === null
     ? null
@@ -29,7 +29,7 @@ const threadAgentOf = (reply: AppReply): ThreadAgent | null => {
       };
 };
 
-const saidIn = ({ message }: AppReply): AgentSaid => ({
+const saidIn = ({ message }: HeardMessage): AgentSaid => ({
   messageId: message.id,
   text: plainText(message.content).trim(),
   at: message.editedAt ?? message.sentAt,
@@ -42,7 +42,7 @@ export const SlackLinksLive = Layer.effect(
     const links = yield* RunLinks;
 
     const linkOf = (
-      reply: AppReply,
+      reply: HeardMessage,
       agent: ThreadAgent,
       session: VendorSession
     ) =>
@@ -86,7 +86,7 @@ export const SlackLinksLive = Layer.effect(
         });
       });
 
-    const seen = (reply: AppReply) =>
+    const seen = (reply: HeardMessage) =>
       Effect.gen(function* () {
         const agent = threadAgentOf(reply);
         if (agent === null) {

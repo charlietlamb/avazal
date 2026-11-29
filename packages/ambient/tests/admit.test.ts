@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
-import { AgentCredentialId } from "@avazal/schema/agents/runs/ids";
+import { Connection } from "@avazal/schema/agents/connections/connection";
+import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { Fired } from "@avazal/schema/ambient/triggers/fired";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
@@ -16,7 +16,7 @@ import {
   type MatchedThread,
 } from "../src/domain/triggers/admit";
 
-const KEY = AgentCredentialId.make("acred_shared");
+const KEY = AgentConnectionId.make("acred_shared");
 const ENABLED_AT = new Date("2026-11-20T00:00:00Z");
 
 const memberAs = (role: "owner" | "admin" | "member") =>
@@ -29,12 +29,13 @@ const memberAs = (role: "owner" | "admin" | "member") =>
   });
 
 const keyWith = (status: "ok" | "broken", shared: boolean) =>
-  Schema.decodeSync(CredentialView)({
+  Schema.decodeSync(Connection)({
     id: KEY,
     harness: "capy",
     label: "Capy",
     principal: "capy",
-    hint: "…123",
+    provider: "capy",
+    access: { _tag: "Key", hint: "…123" },
     shared,
     mine: true,
     status,
@@ -73,7 +74,7 @@ const trigger: Trigger = {
     _tag: "Message",
     conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
   },
-  agent: { _tag: "Connected", credentialId: KEY, targetId: "demo" },
+  agent: { _tag: "Connected", connectionId: KEY, targetId: "demo" },
   routes: [{ _tag: "Thread", mode: "draft" }],
   prompt: "Find the cause.",
   ownerId: "u_owner",
@@ -214,7 +215,7 @@ describe("admit", () => {
         ...trigger,
         agent: {
           _tag: "Connected" as const,
-          credentialId: AgentCredentialId.make("acred_subscription"),
+          connectionId: AgentConnectionId.make("acred_subscription"),
           targetId: "demo",
         },
       },

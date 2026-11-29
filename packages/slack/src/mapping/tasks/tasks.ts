@@ -8,7 +8,7 @@ import {
 } from "@avazal/schema/tasks/tasks";
 import { Option, Schema } from "effect";
 import { SlackListColumn, SlackListItem } from "../../schemas/surfaces";
-import { numbers } from "../lists/list-values";
+import { secondsDate } from "../lists/list-values";
 import { codecOf, roleOf } from "./task-codecs";
 
 export const toTaskField = (column: SlackListColumn): TaskField => {
@@ -25,11 +25,6 @@ export const toTaskField = (column: SlackListColumn): TaskField => {
 
 const fieldsByColumn = (columns: readonly SlackListColumn[]) =>
   new Map(columns.map((column) => [column.id, codecOf(column)]));
-
-const dateOf = (value: unknown): Date | null => {
-  const seconds = numbers(typeof value === "string" ? Number(value) : value)[0];
-  return seconds === undefined ? null : new Date(seconds * 1000);
-};
 
 export const toTask = (
   columns: readonly SlackListColumn[],
@@ -53,10 +48,10 @@ export const toTask = (
         ];
       })
     ),
-    createdAt: dateOf(item.date_created),
+    createdAt: secondsDate(item.date_created),
     createdBy:
       item.created_by === undefined ? null : ExternalId.make(item.created_by),
-    updatedAt: dateOf(item.updated_timestamp),
+    updatedAt: secondsDate(item.updated_timestamp),
     comments: null,
     position: item.position ?? null,
     viewPositions: item.view_positions ?? {},
