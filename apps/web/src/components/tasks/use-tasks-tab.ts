@@ -203,6 +203,11 @@ export function useTasksTab(
       viewTab.setTab(tabId);
     },
     tabs,
-    toolbar: taskToolbar(context, ui.search, (search) => patchUi({ search })),
+    toolbar: taskToolbar(
+      context,
+      ui.search,
+      (search) => patchUi({ search }),
+      me
+    ),
   };
 }

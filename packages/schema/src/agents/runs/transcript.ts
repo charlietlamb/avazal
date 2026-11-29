@@ -1,4 +1,4 @@
-import type { Risk } from "../../public/rpc";
+import type { Risk } from "../../public/risk";
 import type {
   AskAction,
   AskDecision,

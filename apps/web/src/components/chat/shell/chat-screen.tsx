@@ -1,7 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat/sidebar/sections";
-import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { useSearch } from "@tanstack/react-router";
@@ -149,10 +148,7 @@ export function ChatScreen({
             view={view}
           />
         )}
-        <AppPanel
-          bar={<ChatTabBar actions={tabActions} activeId={activeId} />}
-          overlay={<PanelToaster />}
-        >
+        <AppPanel bar={<ChatTabBar actions={tabActions} activeId={activeId} />}>
           <ChatPanelBody
             conversation={conversation}
             data={data}

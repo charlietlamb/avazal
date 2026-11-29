@@ -5,28 +5,9 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
-import {
-  CanvasCommentStart,
-  CanvasCommentStarted,
-  CanvasComments,
-} from "../../documents/canvas-comments";
-import { Authentication } from "../../principal";
-import {
-  TaskCommentCreate,
-  TaskComments,
-  TaskCommentsQuery,
-  TaskCommentThread,
-} from "../../tasks/comments";
-import {
-  Task,
-  TaskCreate,
-  TaskFilesAttach,
-  TaskSource,
-  TaskValueUpdate,
-  TaskView,
-} from "../../tasks/tasks";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
-import { ChatMessage } from "../messages/message";
+import { ChatRejected } from "../../chat/api/chat";
+import { ChatWorkspaceId, ConversationId, ExternalId } from "../../chat/ids";
+import { ChatMessage } from "../../chat/messages/message";
 import {
   ActivityDone,
   ActivityDoneKey,
@@ -42,7 +23,7 @@ import {
   LaterQuery,
   SaveDraftRequest,
   SaveLaterRequest,
-} from "../messages/saved";
+} from "../../chat/messages/saved";
 import {
   Bookmark,
   BookmarkList,
@@ -58,8 +39,27 @@ import {
   SurfaceCreate,
   TabTitles,
   TabTitlesQuery,
-} from "../surfaces";
-import { ChatRejected } from "./chat";
+} from "../../chat/surfaces";
+import {
+  CanvasCommentStart,
+  CanvasCommentStarted,
+  CanvasComments,
+} from "../../documents/canvas-comments";
+import {
+  TaskCommentCreate,
+  TaskComments,
+  TaskCommentsQuery,
+  TaskCommentThread,
+} from "../../tasks/comments";
+import {
+  Task,
+  TaskCreate,
+  TaskFilesAttach,
+  TaskSource,
+  TaskValueUpdate,
+  TaskView,
+} from "../../tasks/tasks";
+import { Authentication } from "../authentication";
 
 const WorkspaceQuery = Schema.Struct({ workspaceId: ChatWorkspaceId });
 const WorkspacePath = Schema.Struct({ workspaceId: ChatWorkspaceId });

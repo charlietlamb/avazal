@@ -196,3 +196,22 @@ describe("lists", () => {
     );
   });
 });
+
+test("message titles display emoji before saving a new Todo", () => {
+  const title = messageTitle({
+    blocks: [
+      {
+        _tag: "Section",
+        inlines: [
+          { _tag: "Text", text: "any new avazal features ppl want " },
+          { _tag: "Emoji", name: "nerd_face" },
+          { _tag: "Emoji", name: "wave", skinTone: 3 },
+        ],
+      },
+    ],
+  });
+  expect(title).toBe("any new avazal features ppl want 🤓👋🏼");
+  expect(draftValues({ ...EMPTY_DRAFT, title }, FIELDS)?.title).toEqual(
+    text(title)
+  );
+});

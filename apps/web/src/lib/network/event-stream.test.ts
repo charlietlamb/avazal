@@ -20,8 +20,12 @@ const harness = (presence?: StreamPresence) => {
   const sources: FakeSource[] = [];
   const timers: { delay: number; run: () => void; cleared: boolean }[] = [];
   const log: string[] = [];
+  const lost = { count: 0 };
   const close = connectEventStream({
     presence,
+    onLost: () => {
+      lost.count += 1;
+    },
     create: () => {
       const source: FakeSource = {
         readyState: CONNECTING,
@@ -69,7 +73,7 @@ const harness = (presence?: StreamPresence) => {
   const emit = (type: string) =>
     latest().listeners.get(type)?.(new MessageEvent(type, { data: "{}" }));
   const fire = () => (timers.at(-1) as { run: () => void }).run();
-  return { close, emit, fail, fire, log, open, sources, timers, latest };
+  return { close, emit, fail, fire, log, lost, open, sources, timers, latest };
 };
 
 describe("reconnectDelay", () => {
@@ -173,6 +177,15 @@ describe("connectEventStream", () => {
     changed();
     expect(sources).toHaveLength(3);
     expect(log).toEqual(["open", "open"]);
+  });
+
+  test("reports every lost connection, whether the browser retries it or it is closed", () => {
+    const { close, fail, lost, open } = harness();
+    open();
+    fail(CONNECTING);
+    open();
+    close();
+    expect(lost.count).toBe(2);
   });
 
   test("a closed stream never reconnects, even if an error arrives late", () => {

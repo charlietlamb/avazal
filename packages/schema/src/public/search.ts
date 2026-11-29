@@ -1,7 +1,8 @@
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
+import { RefsApi } from "../api/refs";
 import { ObjectSummary } from "../refs/object-summary";
-import { MAX_SEARCH_RESULTS, RefsApi } from "../refs/refs-api";
+import { MAX_SEARCH_RESULTS } from "../refs/refs-api";
 import { AgentAuthentication } from "./agent-authentication";
 import { endpointOf, rpcList } from "./rpc";
 

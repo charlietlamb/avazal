@@ -63,6 +63,7 @@ export const devicesQuery = () =>
     queryKey: runKeys.devices(),
     queryFn: ({ signal }) => fetchDevices(signal),
     refetchInterval: DEVICES_REFRESH,
+    staleTime: DEVICES_REFRESH,
     meta: INLINE_ERRORS,
   });
 
