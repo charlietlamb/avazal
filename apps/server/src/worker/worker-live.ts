@@ -45,20 +45,9 @@ const WorkerJob = Schema.Union(
   WorkCompletionJob
 );
 const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
-const tagOfBody = Schema.decodeUnknownOption(
-  Schema.parseJson(Schema.Struct({ _tag: Schema.String }))
+const undecodable = Effect.logError("job dropped, body does not decode").pipe(
+  Effect.as(Outcome.Done())
 );
-
-const undecodable = (body: string) =>
-  Effect.logError("job dropped, body does not decode").pipe(
-    Effect.annotateLogs({
-      job: Option.match(tagOfBody(body), {
-        onNone: () => "unreadable",
-        onSome: ({ _tag }) => _tag,
-      }),
-    }),
-    Effect.as(Outcome.Done())
-  );
 
 const isContactJob = Schema.is(ContactJob);
 const isCalendarJob = Schema.is(CalendarJob);
@@ -237,7 +226,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
       queue.consume(({ body }) =>
         decodeWorkerJob(body).pipe(
           Effect.matchEffect({
-            onFailure: () => undecodable(body),
+            onFailure: () => undecodable,
             onSuccess: handle,
           })
         )

@@ -553,7 +553,7 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
         const idleSince = new Date(now - Duration.toMillis("10 minutes"));
 
         expect(yield* sweptFor(stuckId)).toEqual(["ChatWorkspaceSync"]);
-        yield* (yield* SweepStore).prune(now);
+        expect((yield* (yield* SweepStore).prune(now)).operations).toBe(1);
         const receipts = yield* Effect.promise(() =>
           db.select({ id: chatOperation.operationId }).from(chatOperation)
         );

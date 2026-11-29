@@ -95,38 +95,40 @@ const huddle = system((message) =>
   )
 );
 
-const READINGS: Readonly<Record<string, Reading>> = {
-  "": content,
-  bot_message: content,
-  thread_broadcast: content,
-  file_share: content,
-  me_message: () => ({ ...CONTENT, kind: "me" }),
-  ekm_access_denied: () => ({ ...CONTENT, restricted: "ekm" }),
-  channel_join: joined,
-  group_join: joined,
-  channel_leave: left,
-  group_leave: left,
-  channel_topic: topic,
-  group_topic: topic,
-  channel_purpose: purpose,
-  group_purpose: purpose,
-  channel_name: renamed,
-  group_name: renamed,
-  channel_archive: fixed({ _tag: "archived" }),
-  group_archive: fixed({ _tag: "archived" }),
-  channel_unarchive: fixed({ _tag: "unarchived" }),
-  group_unarchive: fixed({ _tag: "unarchived" }),
-  unpinned_item: fixed({ _tag: "unpinned" }),
-  channel_convert_to_private: fixed({ _tag: "converted", to: "private" }),
-  channel_convert_to_public: fixed({ _tag: "converted", to: "public" }),
-  channel_posting_permissions: fixed({ _tag: "posting" }),
-  tombstone: fixed({ _tag: "tombstone" }),
-  pinned_item: fixed({ _tag: "pinned", messageId: null }),
-  huddle_thread: huddle,
-};
+const READINGS: ReadonlyMap<string, Reading> = new Map(
+  Object.entries<Reading>({
+    "": content,
+    bot_message: content,
+    thread_broadcast: content,
+    file_share: content,
+    me_message: () => ({ ...CONTENT, kind: "me" }),
+    ekm_access_denied: () => ({ ...CONTENT, restricted: "ekm" }),
+    channel_join: joined,
+    group_join: joined,
+    channel_leave: left,
+    group_leave: left,
+    channel_topic: topic,
+    group_topic: topic,
+    channel_purpose: purpose,
+    group_purpose: purpose,
+    channel_name: renamed,
+    group_name: renamed,
+    channel_archive: fixed({ _tag: "archived" }),
+    group_archive: fixed({ _tag: "archived" }),
+    channel_unarchive: fixed({ _tag: "unarchived" }),
+    group_unarchive: fixed({ _tag: "unarchived" }),
+    unpinned_item: fixed({ _tag: "unpinned" }),
+    channel_convert_to_private: fixed({ _tag: "converted", to: "private" }),
+    channel_convert_to_public: fixed({ _tag: "converted", to: "public" }),
+    channel_posting_permissions: fixed({ _tag: "posting" }),
+    tombstone: fixed({ _tag: "tombstone" }),
+    pinned_item: fixed({ _tag: "pinned", messageId: null }),
+    huddle_thread: huddle,
+  })
+);
 
 export const readSubtype = (message: SlackMessage): SubtypeMeaning => {
   const subtype = message.subtype ?? "";
-  const reading = READINGS[subtype];
+  const reading = READINGS.get(subtype);
   return reading === undefined ? unknown(subtype) : reading(message);
 };
