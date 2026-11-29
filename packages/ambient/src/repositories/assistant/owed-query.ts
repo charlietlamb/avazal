@@ -1,3 +1,4 @@
+import { MACHINE_KINDS } from "@avazal/chat/domain/rosters";
 import type { Database } from "@avazal/db/client";
 import {
   ambientFeedback,
@@ -32,7 +33,7 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { type Context, DateTime, Option } from "effect";
-import { DIRECT_KINDS, MACHINE_KINDS } from "../../domain/triggers/facts";
+import { DIRECT_KINDS } from "../../domain/triggers/facts";
 
 export interface CandidateQuery {
   readonly cursor: Option.Option<OwedCursor>;

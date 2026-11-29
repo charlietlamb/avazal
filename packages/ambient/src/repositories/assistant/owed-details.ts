@@ -1,3 +1,4 @@
+import { authorKindOf, type ChatAuthorKind } from "@avazal/chat/domain/rosters";
 import {
   ChatMembers,
   ChatMessages,
@@ -17,7 +18,6 @@ import type { Member } from "@avazal/schema/principal";
 import { slackConversationUrl } from "@avazal/schema/refs/parsers/slack";
 import { and, eq, inArray } from "drizzle-orm";
 import { type Context, Effect, Option, Schema } from "effect";
-import { authorKindOf, type ChatAuthorKind } from "../../domain/triggers/facts";
 import { orgKey, owedPlaces } from "./owed-places";
 
 export interface OwedDetail {

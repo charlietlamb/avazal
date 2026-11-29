@@ -4,9 +4,14 @@ import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { SlackConfig } from "@avazal/slack/config";
 import { runSocketMode } from "@avazal/slack/transport/socket-mode";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { SlackLinksLive } from "@/agents/slack-links";
 import { IngestAnnouncementsLive } from "@/chat/ingest-announcements";
+import {
+  SlackInteractions,
+  socketRequest,
+} from "../assistant/slack-interactions";
+import { SlackInteractionsRouteLive } from "./brain-l2";
 
 const SocketModeLive = Layer.scopedDiscard(
   Effect.gen(function* () {
@@ -15,21 +20,35 @@ const SocketModeLive = Layer.scopedDiscard(
       return;
     }
     const ingest = yield* ChatIngest;
+    const interactions = yield* SlackInteractions;
     yield* Effect.forkScoped(
-      runSocketMode((payload) =>
-        ingest
-          .receive(
-            SLACK_PROVIDER_ID,
-            { headers: {}, rawBody: JSON.stringify(payload) },
-            { trusted: true }
-          )
-          .pipe(
-            Effect.catchAll((error) =>
-              Effect.logWarning("socket event not ingested").pipe(
-                Effect.annotateLogs({ reason: error._tag })
-              )
+      runSocketMode(
+        (payload) =>
+          ingest
+            .receive(
+              SLACK_PROVIDER_ID,
+              { headers: {}, rawBody: JSON.stringify(payload) },
+              { trusted: true }
+            )
+            .pipe(
+              Effect.catchAll((error) =>
+                Effect.logWarning("socket event not ingested").pipe(
+                  Effect.annotateLogs({ reason: error._tag })
+                )
+              ),
+              Effect.asVoid
             ),
-            Effect.asVoid
+        (payload) =>
+          interactions.receive(socketRequest(payload), { trusted: true }).pipe(
+            Effect.map(Option.getOrUndefined),
+            Effect.catchAll((error) =>
+              Effect.as(
+                Effect.logWarning("socket interaction refused").pipe(
+                  Effect.annotateLogs({ reason: error._tag })
+                ),
+                undefined
+              )
+            )
           )
       )
     );
@@ -37,6 +56,7 @@ const SocketModeLive = Layer.scopedDiscard(
 );
 
 export const ChatEngineLive = SocketModeLive.pipe(
+  Layer.provideMerge(SlackInteractionsRouteLive),
   Layer.provideMerge(ChatSyncLive),
   Layer.provide(
     IngestAnnouncementsLive.pipe(

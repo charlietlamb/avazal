@@ -1,3 +1,4 @@
+import type { ChatAuthorKind } from "@avazal/chat/domain/rosters";
 import type { Classification } from "@avazal/schema/ambient/classification";
 import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type {
@@ -6,7 +7,6 @@ import type {
   VerdictReason,
 } from "@avazal/schema/ambient/verdict";
 import { Duration } from "effect";
-import type { ChatAuthorKind } from "../triggers/facts";
 
 export interface ViewerFacts {
   readonly author: ChatAuthorKind;
