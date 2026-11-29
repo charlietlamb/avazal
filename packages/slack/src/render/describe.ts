@@ -1,4 +1,7 @@
-import type { Clarify } from "@avazal/schema/ambient/triggers/describe";
+import {
+  type Clarify,
+  DESCRIBE_TEXT_MAX,
+} from "@avazal/schema/ambient/triggers/describe";
 import {
   type Trigger,
   TriggerDraft,
@@ -16,7 +19,6 @@ export interface DescribeLinks {
 
 export const DESCRIBE_BLOCK = "describe-actions";
 export const DESCRIBE_CANCEL = "describe:cancel";
-export const DESCRIBE_TEXT_MAX = 1000;
 
 const WORKSPACE_MAX = 80;
 const PROMPT_MAX = 600;
