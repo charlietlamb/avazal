@@ -41,6 +41,19 @@ export function RunComposer({
             () => undefined
           ),
   });
+  if (run.deviceId !== null || options.length === 0) {
+    return (
+      <div className="mx-auto flex w-full max-w-160 shrink-0 items-center justify-end gap-3 px-6 pb-6">
+        <p className="text-muted-foreground text-xs">
+          Follow-ups aren't available for this run.
+        </p>
+        <Button onClick={onStop} size="mail-sm" type="button" variant="line">
+          <StopIcon className="size-2.5" weight="fill" />
+          Stop
+        </Button>
+      </div>
+    );
+  }
   return (
     <form
       className="mx-auto w-full max-w-160 shrink-0 px-6 pb-6"
