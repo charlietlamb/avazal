@@ -52,6 +52,18 @@ describe("chat search", () => {
     expect(chatView(search)).toEqual({ kind: "activity", tab: "unread" });
   });
 
+  test("OW-27: ?view=owed reopens Owed and Owed writes it back", () => {
+    const search = validateChatSearch({ view: "owed", tab: "all" });
+    expect(search).toEqual({ view: "owed" });
+    expect(chatView(search)).toEqual({ kind: "owed" });
+    expect(searchFor({ kind: "owed" })).toEqual({
+      conversation: undefined,
+      thread: undefined,
+      view: "owed",
+      tab: undefined,
+    });
+  });
+
   test("searchFor clears keys from the previous view", () => {
     expect(searchFor({ kind: "huddles" })).toEqual({
       conversation: undefined,

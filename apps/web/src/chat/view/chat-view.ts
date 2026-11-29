@@ -49,6 +49,7 @@ export type ChatView =
       readonly threadId?: ExternalId;
     }
   | { readonly kind: "drafts"; readonly tab: DraftsTab }
+  | { readonly kind: "owed" }
   | { readonly kind: "later"; readonly state: LaterState }
   | { readonly kind: "huddles" }
   | { readonly kind: "directory"; readonly tab: DirectoryTab }
@@ -69,6 +70,7 @@ export const VIEWS = [
   "directory",
   "search",
   "drafts",
+  "owed",
   "later",
   "huddles",
 ] as const;
@@ -124,6 +126,8 @@ export const chatView = (search: ChatSearch): ChatView => {
   switch (search.view) {
     case "huddles":
       return { kind: "huddles" };
+    case "owed":
+      return { kind: "owed" };
     case "drafts":
       return { kind: "drafts", tab: search.box ?? "drafts" };
     case "later":

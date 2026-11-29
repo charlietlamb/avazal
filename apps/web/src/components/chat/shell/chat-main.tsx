@@ -15,6 +15,7 @@ import { DirectoryScreen } from "@/components/chat/directory/directory-screen";
 import { DraftsSentScreen } from "@/components/chat/drafts/drafts-sent-screen";
 import { HuddlesScreen } from "@/components/chat/huddles/huddles-screen";
 import { LaterScreen } from "@/components/chat/later/later-screen";
+import { OwedScreen } from "@/components/chat/owed/owed-screen";
 import { SearchScreen } from "@/components/chat/search/search-screen";
 
 export function ChatMain({
@@ -60,6 +61,8 @@ export function ChatMain({
       return <SearchScreen view={view} />;
     case "drafts":
       return <DraftsSentScreen tab={view.tab} />;
+    case "owed":
+      return <OwedScreen />;
     case "later":
       return <LaterScreen state={view.state} />;
     case "huddles":
