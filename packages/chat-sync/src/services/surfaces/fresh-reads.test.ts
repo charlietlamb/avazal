@@ -320,3 +320,21 @@ test("a mutation to another file does not reject a prepared snapshot", async () 
   expect(outcome).toEqual({ accepted: true, value: "snapshot" });
   expect(source.reads()).toBe(0);
 });
+
+test("a rejected snapshot does not prevent a post-mutation snapshot from seeding", async () => {
+  const source = counting();
+  const outcome = await run(
+    Effect.gen(function* () {
+      const cache = yield* makeFreshReads<string, never>("30 seconds");
+      const stale = yield* cache.prepareSeed(FILE);
+      yield* cache.patch(FILE, () => "patched", EDITOR);
+      const fresh = yield* cache.prepareSeed(FILE);
+      const rejected = yield* stale(ACCOUNT, "stale", EDITOR);
+      const accepted = yield* fresh(ACCOUNT, "fresh", EDITOR);
+      const value = yield* cache.read(source.key("unused"), true);
+      return { rejected, accepted, value };
+    })
+  );
+  expect(outcome).toEqual({ rejected: false, accepted: true, value: "fresh" });
+  expect(source.reads()).toBe(0);
+});
