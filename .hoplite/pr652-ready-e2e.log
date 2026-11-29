@@ -1,0 +1,179 @@
+$ bash apps/web/e2e/run.sh "44-todo-document-picker.spec.ts" "45-todo-message-picker.spec.ts"
+NOTICE:  database "e2e_19381" does not exist, skipping
+stack ready web=http://127.0.0.1:46019 server=http://127.0.0.1:34439 db=e2e_19381
+
+Running 15 tests using 1 worker
+
+DOCUMENT PICKER files=250ms list=195ms cold=44ms warm=32ms requests=1
+  ✓   1 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 250ms files (6.7s)
+DOCUMENT PICKER files=1500ms list=195ms cold=44ms warm=36ms requests=1
+  ✓   2 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 1500ms files (6.5s)
+  ✓   3 apps/web/e2e/specs/44-todo-document-picker.spec.ts:101:1 › empty item prefetches the library before opening its picker (5.2s)
+  ✓   4 apps/web/e2e/specs/44-todo-document-picker.spec.ts:118:3 › attached document app tabs › create draft and pane links keep the Todo tab and draft (9.3s)
+  ✓   5 apps/web/e2e/specs/45-todo-message-picker.spec.ts:42:1 › searches across channels and persists an unimported message reference (18.1s)
+MESSAGE PICKER slack=250ms cold=1413ms warm=345ms coldRequests=1
+  ✓   6 apps/web/e2e/specs/45-todo-message-picker.spec.ts:112:1 › debounces, reuses cached results and supports keyboard selection and paste (10.6s)
+  ✓   7 apps/web/e2e/specs/45-todo-message-picker.spec.ts:181:1 › ignores stale results and allows genuine retry after a search failure (7.6s)
+  ✓   8 apps/web/e2e/specs/45-todo-message-picker.spec.ts:219:1 › resolves an unimported message in a known channel and exits an untouched editor (18.0s)
+  ✓   9 apps/web/e2e/specs/45-todo-message-picker.spec.ts:271:1 › persists a pasted bare reply permalink and resolves the reply after reload (10.9s)
+  ✘  10 apps/web/e2e/specs/45-todo-message-picker.spec.ts:327:1 › rapid typing waits 180ms and a distinguishable late response cannot replace current options (1.0m)
+  -  11 apps/web/e2e/specs/45-todo-message-picker.spec.ts:427:1 › offline authorization hides warmed detail and hover previews until revalidated
+  -  12 apps/web/e2e/specs/45-todo-message-picker.spec.ts:474:1 › revoked private access rejects cached selection and hides a warmed imported reference
+  -  13 apps/web/e2e/specs/45-todo-message-picker.spec.ts:652:1 › search and saved preview show an author absent from the loaded directory
+  -  14 apps/web/e2e/specs/45-todo-message-picker.spec.ts:702:1 › keeps focus during validation and lets an inline rejection retry
+  -  15 apps/web/e2e/specs/45-todo-message-picker.spec.ts:774:1 › keeps a new-item draft mounted when delayed list members arrive
+
+
+  1) apps/web/e2e/specs/45-todo-message-picker.spec.ts:327:1 › rapid typing waits 180ms and a distinguishable late response cannot replace current options 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.fill: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for getByRole('combobox', { name: 'Search messages or paste a Slack link' })
+        - locator resolved to <input disabled value="" type="text" role="combobox" data-disabled="" autocorrect="off" data-list-empty="" autocomplete="off" spellcheck="false" id="base-ui-_r_6e_" autocapitalize="none" aria-expanded="false" aria-haspopup="listbox" aria-autocomplete="list" aria-label="Search messages or paste a Slack link" placeholder="Search messages or paste a Slack link" class="h-8 w-full min-w-0 rounded-control bg-transparent px-2 text-ink text-label outline-none ring-1 ring-border ring-inset placeholder:text-in…/>
+        - fill("P")
+      - attempting fill action
+        2 × waiting for element to be visible, enabled and editable
+          - element is not enabled
+        - retrying fill action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and editable
+          - element is not enabled
+        - retrying fill action
+          - waiting 100ms
+        109 × waiting for element to be visible, enabled and editable
+            - element is not enabled
+          - retrying fill action
+            - waiting 500ms
+        - waiting for element to be visible, enabled and editable
+
+
+      373 |     new Date(await page.evaluate(() => Date.now() + 1000))
+      374 |   );
+    > 375 |   await input.fill("P");
+          |               ^
+      376 |   await page.clock.runFor(200);
+      377 |   expect(queries).toEqual([]);
+      378 |   await input.fill("Pi");
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/45-todo-message-picker.spec.ts:375:15
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    apps/web/test-results/45-todo-message-picker-rap-a9df5-not-replace-current-options/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: apps/web/test-results/45-todo-message-picker-rap-a9df5-not-replace-current-options/error-context.md
+
+    Error Context: apps/web/test-results/45-todo-message-picker-rap-a9df5-not-replace-current-options/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/45-todo-message-picker-rap-a9df5-not-replace-current-options/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/45-todo-message-picker-rap-a9df5-not-replace-current-options/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    apps/web/e2e/specs/45-todo-message-picker.spec.ts:327:1 › rapid typing waits 180ms and a distinguishable late response cannot replace current options 
+  5 did not run
+  9 passed (3.8m)
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[18:55:08.344] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_d0wwzd2ybzjj2qf7q83q
+  organizationId: org_tkzwv2gng5f1tgmwde3b
+seeded chat canonical for charlie@avazal.test: workspace chws_d0wwzd2ybzjj2qf7q83q, 149 board changes in 290ms
+--- gmail.log
+fake gmail http://127.0.0.1:43437 control=42565
+--- slack.log
+fake slack http://127.0.0.1:37219 control=48345
+--- github.log
+--- server.log
+  span: ChatSurfacesApi.tasks
+  traceId: fc1838f6422b141d7ad8d620104a9701
+  fileId: F0LIST000012
+timestamp=2026-11-29T18:58:21.031Z level=WARN fiber=#50316 message="chat request rejected" reason="Slack is busy. Try again in 13s" conversationId=chcv_rzbsm9f105a0kn7qnz9j span=ChatSurfacesApi.tasks traceId=fc1838f6422b141d7ad8d620104a9701 fileId=F0LIST000012
+[18:58:21.102] WARN (#50383): chat request rejected
+  reason: Slack is busy. Try again in 13s
+  conversationId: chcv_rzbsm9f105a0kn7qnz9j
+  span: ChatSurfacesApi.tasks
+  traceId: a86af3d3011be21c6779e7fb18488f96
+  fileId: F0LIST000060
+timestamp=2026-11-29T18:58:21.102Z level=WARN fiber=#50383 message="chat request rejected" reason="Slack is busy. Try again in 13s" conversationId=chcv_rzbsm9f105a0kn7qnz9j span=ChatSurfacesApi.tasks traceId=a86af3d3011be21c6779e7fb18488f96 fileId=F0LIST000060
+[18:59:12.485] INFO (#262): runtime stats
+  lagP99Ms: 7
+  lagMaxMs: 12
+  rssMb: 622
+  cpuPercent: 33
+timestamp=2026-11-29T18:59:12.485Z level=INFO fiber=#262 message="runtime stats" lagP99Ms=7 lagMaxMs=12 rssMb=622 cpuPercent=33
+[18:59:14.554] INFO (#50661): scope keys destroyed
+  keys: 1
+  accountId: chac_y6k70sjvr9vt7wj33fbr
+  traceId: 4beb4fdd596668a4b1b95d52571af9b5
+  scope: chat:chws_59mxaagpfqfz9badcdfp
+timestamp=2026-11-29T18:59:14.554Z level=INFO fiber=#50661 message="scope keys destroyed" keys=1 accountId=chac_y6k70sjvr9vt7wj33fbr traceId=4beb4fdd596668a4b1b95d52571af9b5 scope=chat:chws_59mxaagpfqfz9badcdfp
+[18:59:14.554] INFO (#50661): chat data deleted
+  memberships: 35
+  activityDone: 0
+  accountId: chac_y6k70sjvr9vt7wj33fbr
+  traceId: 4beb4fdd596668a4b1b95d52571af9b5
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 35
+timestamp=2026-11-29T18:59:14.554Z level=INFO fiber=#50661 message="chat data deleted" memberships=35 activityDone=0 accountId=chac_y6k70sjvr9vt7wj33fbr traceId=4beb4fdd596668a4b1b95d52571af9b5 later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=35
+[18:59:14.557] ERROR (#50661): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_y6k70sjvr9vt7wj33fbr
+  traceId: 4beb4fdd596668a4b1b95d52571af9b5
+timestamp=2026-11-29T18:59:14.557Z level=ERROR fiber=#50661 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_y6k70sjvr9vt7wj33fbr traceId=4beb4fdd596668a4b1b95d52571af9b5
+--- web.log
+}
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[DOMException [AbortError]: This operation was aborted]
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[DOMException [AbortError]: This operation was aborted]
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[DOMException [AbortError]: This operation was aborted]
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+error: script "test:e2e" exited with code 1

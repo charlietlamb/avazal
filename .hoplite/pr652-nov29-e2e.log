@@ -1,0 +1,179 @@
+$ bash apps/web/e2e/run.sh "44-todo-document-picker.spec.ts" "45-todo-message-picker.spec.ts"
+NOTICE:  database "e2e_6615" does not exist, skipping
+stack ready web=http://127.0.0.1:35805 server=http://127.0.0.1:38159 db=e2e_6615
+
+Running 15 tests using 1 worker
+
+  ✘   1 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 250ms files (3.1s)
+  -   2 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 1500ms files
+  -   3 apps/web/e2e/specs/44-todo-document-picker.spec.ts:101:1 › empty item prefetches the library before opening its picker
+  -   4 apps/web/e2e/specs/44-todo-document-picker.spec.ts:118:3 › attached document app tabs › create draft and pane links keep the Todo tab and draft
+  ✓   5 apps/web/e2e/specs/45-todo-message-picker.spec.ts:42:1 › searches across channels and persists an unimported message reference (19.2s)
+MESSAGE PICKER slack=250ms cold=901ms warm=220ms coldRequests=1
+  ✓   6 apps/web/e2e/specs/45-todo-message-picker.spec.ts:112:1 › debounces, reuses cached results and supports keyboard selection and paste (10.2s)
+  ✓   7 apps/web/e2e/specs/45-todo-message-picker.spec.ts:181:1 › ignores stale results and allows genuine retry after a search failure (10.0s)
+  ✓   8 apps/web/e2e/specs/45-todo-message-picker.spec.ts:219:1 › resolves an unimported message in a known channel and exits an untouched editor (23.2s)
+  ✓   9 apps/web/e2e/specs/45-todo-message-picker.spec.ts:271:1 › persists a pasted bare reply permalink and resolves the reply after reload (17.9s)
+  ✓  10 apps/web/e2e/specs/45-todo-message-picker.spec.ts:327:1 › rapid typing waits 180ms and a distinguishable late response cannot replace current options (13.5s)
+  ✘  11 apps/web/e2e/specs/45-todo-message-picker.spec.ts:428:1 › offline authorization hides warmed detail and hover previews until revalidated (1.0m)
+  -  12 apps/web/e2e/specs/45-todo-message-picker.spec.ts:475:1 › revoked private access rejects cached selection and hides a warmed imported reference
+  -  13 apps/web/e2e/specs/45-todo-message-picker.spec.ts:653:1 › search and saved preview show an author absent from the loaded directory
+  -  14 apps/web/e2e/specs/45-todo-message-picker.spec.ts:703:1 › keeps focus during validation and lets an inline rejection retry
+  -  15 apps/web/e2e/specs/45-todo-message-picker.spec.ts:775:1 › keeps a new-item draft mounted when delayed list members arrive
+
+
+  1) apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 250ms files 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 1000
+    Received:   1165.7174139999988
+
+      54 |       40
+      55 |     );
+    > 56 |     expect(listMs).toBeLessThan(1000);
+         |                    ^
+      57 |     let requests = 0;
+      58 |     page.on("request", (request) => {
+      59 |       if (new URL(request.url()).pathname === "/v1/documents") {
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/44-todo-document-picker.spec.ts:56:20
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    apps/web/test-results/44-todo-document-picker-pi-44a04-250ms-Slack-and-250ms-files/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: apps/web/test-results/44-todo-document-picker-pi-44a04-250ms-Slack-and-250ms-files/error-context.md
+
+    Error Context: apps/web/test-results/44-todo-document-picker-pi-44a04-250ms-Slack-and-250ms-files/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/44-todo-document-picker-pi-44a04-250ms-Slack-and-250ms-files/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/44-todo-document-picker-pi-44a04-250ms-Slack-and-250ms-files/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) apps/web/e2e/specs/45-todo-message-picker.spec.ts:428:1 › offline authorization hides warmed detail and hover previews until revalidated 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.click: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for locator('[data-design="todo-row"]').filter({ hasText: 'Remote message selection' }).getByRole('button', { name: 'Remote message selection', exact: true })
+
+
+      439 |   });
+      440 |   const pane = page.getByRole("complementary", { name: "Item details" });
+    > 441 |   await title.click();
+          |               ^
+      442 |   await expect(pane.locator('[data-design="todo-message-card"]')).toContainText(
+      443 |     REMOTE
+      444 |   );
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/45-todo-message-picker.spec.ts:441:15
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    apps/web/test-results/45-todo-message-picker-off-548d8--previews-until-revalidated/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: apps/web/test-results/45-todo-message-picker-off-548d8--previews-until-revalidated/error-context.md
+
+    Error Context: apps/web/test-results/45-todo-message-picker-off-548d8--previews-until-revalidated/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/45-todo-message-picker-off-548d8--previews-until-revalidated/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/45-todo-message-picker-off-548d8--previews-until-revalidated/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 250ms files 
+    apps/web/e2e/specs/45-todo-message-picker.spec.ts:428:1 › offline authorization hides warmed detail and hover previews until revalidated 
+  7 did not run
+  6 passed (3.9m)
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[20:48:32.026] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_dt5taw4xybfh4zp20vkb
+  organizationId: org_70k5t122annvc34a2yzr
+seeded chat canonical for charlie@avazal.test: workspace chws_dt5taw4xybfh4zp20vkb, 149 board changes in 324ms
+--- gmail.log
+fake gmail http://127.0.0.1:34673 control=42519
+--- slack.log
+fake slack http://127.0.0.1:37205 control=37206
+--- github.log
+--- server.log
+timestamp=2026-11-29T20:48:34.267Z level=WARN fiber=#31 message="dev sandbox enabled"
+timestamp=2026-11-29T20:48:34.273Z level=WARN fiber=#18 message="Context.dev is not configured, workspaces are not branded"
+timestamp=2026-11-29T20:48:34.276Z level=WARN fiber=#47 message="Autumn is not configured, usage is not tracked"
+2026-11-29T20:48:34.307Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+timestamp=2026-11-29T20:48:34.492Z level=INFO fiber=#270 message="ai worker polling"
+timestamp=2026-11-29T20:48:34.492Z level=INFO fiber=#271 message="outbox worker polling"
+timestamp=2026-11-29T20:48:34.493Z level=INFO fiber=#273 message="gmail pull subscriber disabled"
+timestamp=2026-11-29T20:48:34.502Z level=INFO fiber=#269 message="worker polling"
+timestamp=2026-11-29T20:48:34.647Z level=INFO fiber=#249 message="server listening on http://127.0.0.1:38159"
+timestamp=2026-11-29T20:48:46.471Z level=INFO fiber=#407 message="test org seeded" accountId=macc_rsm3cemy9jzmvdvmbwxa organizationId=org_70k5t122annvc34a2yzr threads=50
+timestamp=2026-11-29T20:48:59.277Z level=INFO fiber=#3439 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_4q7ras0fc747qadhdx61 groupId=chat:chws_4q7ras0fc747qadhdx61:history group=chat:chws_4q7ras0fc747qadhdx61:history
+timestamp=2026-11-29T20:48:59.348Z level=INFO fiber=#3458 message="chat import mode set" mode=all traceId=6a080f15b62c924fbf9cae28c35e88b4 workspaceId=chws_4q7ras0fc747qadhdx61
+timestamp=2026-11-29T20:48:59.513Z level=INFO fiber=#3480 message="chat search seed finished" job=ChatBackfill accountId=chac_02k9eymrsc7wg13d7bx4 workspaceId=chws_4q7ras0fc747qadhdx61 calls=1 groupId=chat:chws_4q7ras0fc747qadhdx61:search group=chat:chws_4q7ras0fc747qadhdx61:search conversations=5
+timestamp=2026-11-29T20:49:34.805Z level=INFO fiber=#264 message="runtime stats" lagP99Ms=9 lagMaxMs=10 rssMb=584 cpuPercent=35
+timestamp=2026-11-29T20:49:36.809Z level=INFO fiber=#8838 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_4q7ras0fc747qadhdx61 groupId=chat:chws_4q7ras0fc747qadhdx61:history group=chat:chws_4q7ras0fc747qadhdx61:history
+timestamp=2026-11-29T20:49:53.722Z level=INFO fiber=#9605 message="scope keys destroyed" keys=1 accountId=chac_02k9eymrsc7wg13d7bx4 traceId=f05b2ff005e3de3c1375eabbb59f6855 scope=chat:chws_4q7ras0fc747qadhdx61
+timestamp=2026-11-29T20:49:53.723Z level=INFO fiber=#9605 message="chat data deleted" memberships=36 activityDone=0 accountId=chac_02k9eymrsc7wg13d7bx4 traceId=f05b2ff005e3de3c1375eabbb59f6855 later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=36
+timestamp=2026-11-29T20:49:53.820Z level=ERROR fiber=#9605 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_02k9eymrsc7wg13d7bx4 traceId=f05b2ff005e3de3c1375eabbb59f6855
+timestamp=2026-11-29T20:50:02.542Z level=INFO fiber=#10608 message="chat import mode set" mode=all traceId=9e2c5c2e9f2811148b8976c4e8f426b1 workspaceId=chws_cw5a6fjwnvvr4z2kaw88
+timestamp=2026-11-29T20:50:02.554Z level=INFO fiber=#10646 message="chat search seed finished" job=ChatBackfill accountId=chac_1b1zk0r2rhpq4atsz90d workspaceId=chws_cw5a6fjwnvvr4z2kaw88 calls=0 groupId=chat:chws_cw5a6fjwnvvr4z2kaw88:search group=chat:chws_cw5a6fjwnvvr4z2kaw88:search conversations=0
+timestamp=2026-11-29T20:50:02.593Z level=INFO fiber=#10685 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_cw5a6fjwnvvr4z2kaw88 groupId=chat:chws_cw5a6fjwnvvr4z2kaw88:history group=chat:chws_cw5a6fjwnvvr4z2kaw88:history
+timestamp=2026-11-29T20:50:21.820Z level=WARN fiber=#13847 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_ce3b5wk4n04g6kbpq937 span=ChatSurfacesApi.taskComments traceId=73a14f5c74f3f500aa2e2a18fb668f40 fileId=F0LIST000060 itemId=Rec0000069
+timestamp=2026-11-29T20:50:22.090Z level=WARN fiber=#13915 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_ce3b5wk4n04g6kbpq937 span=ChatSurfacesApi.taskComments traceId=7a77894f881f1dcb768fd6b6e9b00b5e fileId=F0LIST000060 itemId=Rec0000069
+timestamp=2026-11-29T20:50:35.529Z level=INFO fiber=#264 message="runtime stats" lagP99Ms=34 lagMaxMs=36 rssMb=615 cpuPercent=32
+timestamp=2026-11-29T20:50:39.244Z level=INFO fiber=#15667 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_cw5a6fjwnvvr4z2kaw88 groupId=chat:chws_cw5a6fjwnvvr4z2kaw88:history group=chat:chws_cw5a6fjwnvvr4z2kaw88:history
+timestamp=2026-11-29T20:50:45.865Z level=WARN fiber=#16189 message="chat request rejected" reason="Slack is busy. Try again in 12s" conversationId=chcv_ce3b5wk4n04g6kbpq937 span=ChatSurfacesApi.tasks traceId=c7162ba11291a149053132db9a8c92d4 fileId=F0LIST000060
+timestamp=2026-11-29T20:50:46.234Z level=WARN fiber=#16370 message="chat request rejected" reason="Slack is busy. Try again in 12s" conversationId=chcv_ce3b5wk4n04g6kbpq937 span=ChatSurfacesApi.tasks traceId=b2824e6b968d3a2aed61588681a25deb fileId=F0LIST000060
+timestamp=2026-11-29T20:50:47.203Z level=WARN fiber=#16724 message="chat request rejected" reason="Slack is busy. Try again in 11s" conversationId=chcv_ce3b5wk4n04g6kbpq937 span=ChatSurfacesApi.tasks traceId=84901633165ec78f218904c98063f465 fileId=F0LIST000060
+timestamp=2026-11-29T20:50:47.256Z level=WARN fiber=#16778 message="chat request rejected" reason="Slack is busy. Try again in 11s" conversationId=chcv_ce3b5wk4n04g6kbpq937 span=ChatSurfacesApi.tasks traceId=6fcc327db4f50e842138f7531a1f5462 fileId=F0LIST000060
+timestamp=2026-11-29T20:51:05.379Z level=WARN fiber=#17947 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_ce3b5wk4n04g6kbpq937 span=ChatSurfacesApi.taskComments traceId=a418a87a6d1705113d1fa2e71a6c8889 fileId=F0LIST000060 itemId=Rec0000072
+timestamp=2026-11-29T20:51:05.576Z level=WARN fiber=#18007 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_ce3b5wk4n04g6kbpq937 span=ChatSurfacesApi.taskComments traceId=04ba0ba6ded1efd22cdf8c01b0e535c1 fileId=F0LIST000060 itemId=Rec0000072
+timestamp=2026-11-29T20:51:23.265Z level=WARN fiber=#19770 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_ce3b5wk4n04g6kbpq937 span=ChatSurfacesApi.taskComments traceId=11b765a5eaa4fc0656b08adc806a631b fileId=F0LIST000060 itemId=Rec0000073
+timestamp=2026-11-29T20:51:23.498Z level=WARN fiber=#19836 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_ce3b5wk4n04g6kbpq937 span=ChatSurfacesApi.taskComments traceId=f71b46ed8373417eb169b2d60f87dca4 fileId=F0LIST000060 itemId=Rec0000073
+timestamp=2026-11-29T20:51:35.945Z level=INFO fiber=#264 message="runtime stats" lagP99Ms=21 lagMaxMs=27 rssMb=602 cpuPercent=38
+timestamp=2026-11-29T20:52:36.244Z level=INFO fiber=#264 message="runtime stats" lagP99Ms=15 lagMaxMs=21 rssMb=637 cpuPercent=29
+--- web.log
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+8:48:35 PM [vite] (client) Re-optimizing dependencies because lockfile has changed
+
+  VITE v8.3.8  ready in 959 ms
+
+  ➜  Local:   http://127.0.0.1:35805/
+8:48:36 PM [vite] (client) [optimizer] scanning dependencies...
+8:49:31 PM [vite] (client) page reload src/lib/network/api.ts
+8:49:31 PM [vite] (ssr) page reload src/lib/network/api.ts
+8:49:31 PM [vite] (client) hmr update /src/styles/globals.css
+8:49:31 PM [vite] (ssr) hmr update /src/styles/globals.css
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+error: script "test:e2e" exited with code 1
