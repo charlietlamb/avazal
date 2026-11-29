@@ -621,7 +621,7 @@ test("views, filter, display, search", async ({ page }) => {
   await measure(
     page,
     "search cleared",
-    { kind: "shown", selector: rowOf(0) },
+    { kind: "shown", selector: rowOf(1) },
     () => page.getByRole("button", { name: "Clear search" }).click()
   );
 });

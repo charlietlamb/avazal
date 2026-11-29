@@ -14,6 +14,7 @@ import {
   step,
   tagOf,
   team,
+  x,
 } from "./support/effects-harness";
 
 it.live(EffectsTestLive, 60_000)("ambient effects", (it) => {
@@ -256,6 +257,49 @@ it.live(EffectsTestLive, 60_000)("ambient effects", (it) => {
         expect(
           (yield* linked()).every(({ undoneAt }) => undoneAt !== null)
         ).toBe(true);
+      })
+  );
+
+  it.effect(
+    "createTask links a given source instead of the list's own conversation, and only for a member of it",
+    () =>
+      Effect.gen(function* () {
+        const { owner, outsider, message } = yield* team("fx-source");
+        const effects = yield* AmbientEffects;
+        const source = { ...message, messageId: x("2.000100") };
+        const input = {
+          conversationId: message.conversationId,
+          listId: LIST,
+          title: "Checkout fails on retry",
+        };
+
+        expect(
+          yield* tagOf(
+            effects.createTask(
+              owner,
+              { ...input, messageId: message.messageId, source },
+              step("both")
+            )
+          )
+        ).toBe("EffectRejected");
+        expect(
+          yield* tagOf(
+            effects.createTask(outsider, { ...input, source }, step("outsider"))
+          )
+        ).toBe("EffectRejected");
+
+        yield* effects.createTask(owner, { ...input, source }, step("source"));
+        const links = yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db
+              .select({ from: brainLink.fromKey })
+              .from(brainLink)
+              .where(eq(brainLink.organizationId, owner.organizationId))
+          )
+        );
+        expect(links).toHaveLength(1);
+        expect(links[0]?.from).toContain(source.messageId);
+        expect(links[0]?.from).not.toContain(message.messageId);
       })
   );
 });

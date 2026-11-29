@@ -7,6 +7,7 @@ import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { AssistantHome } from "@avazal/ambient/services/assistant/assistant-home";
 import { TrackingVerbs } from "@avazal/ambient/services/assistant/tracking-live";
 import { TriggerDispatch } from "@avazal/ambient/services/dispatch/trigger-dispatch";
+import { TriggerRoutes } from "@avazal/ambient/services/dispatch/trigger-routes";
 import { NoticeDelivery } from "@avazal/ambient/services/notices/deliver-notice";
 import { TriggerTicker } from "@avazal/ambient/services/trigger-ticker";
 import { type Envelope, JobQueue } from "@avazal/jobs";
@@ -39,6 +40,7 @@ export const AmbientJobsLive = Layer.effect(
     const ticker = yield* TriggerTicker;
     const tracking = yield* TrackingVerbs;
     const dmDescribe = yield* DmDescribe;
+    const routes = yield* TriggerRoutes;
 
     return AmbientJobs.of({
       handle: (job) =>
@@ -52,6 +54,7 @@ export const AmbientJobsLive = Layer.effect(
           TriggerTick: () => Effect.asVoid(ticker.tick),
           TrackRun: tracking.settled,
           DescribeInDm: dmDescribe.run,
+          RouteRun: routes.route,
         }).pipe(
           Effect.withSpan("AmbientJobs.handle"),
           Effect.annotateLogs(annotations(job))

@@ -1,0 +1,665 @@
+import { expect } from "bun:test";
+import { RunStore } from "@avazal/agents/repositories/run-store";
+import { Billing, billingOff } from "@avazal/billing/ports/billing";
+import type { ChatChange } from "@avazal/chat/domain/changes";
+import { ChatStore } from "@avazal/chat/repositories/chat-store";
+import { ChatDraftsLive } from "@avazal/chat/repositories/messages/chat-drafts";
+import { Database } from "@avazal/db/client";
+import {
+  agentRun,
+  ambientReceipt,
+  brainLink,
+  chatConversation,
+  chatDraft,
+  trigger as triggerTable,
+} from "@avazal/db/schema";
+import { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { AmbientEffect } from "@avazal/schema/ambient/effects";
+import { stepKeys } from "@avazal/schema/ambient/step-keys";
+import type {
+  ReportRoute,
+  TriggerDraft,
+} from "@avazal/schema/ambient/triggers/trigger";
+import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
+import type { Member } from "@avazal/schema/principal";
+import { it } from "@avazal/testing/effect-test";
+import { eq, like } from "drizzle-orm";
+import { Effect, Layer, Option, Schema } from "effect";
+import { RouteRun } from "../src/domain/jobs";
+import {
+  placesNamed,
+  runApprovalsOf,
+  type ThreadFire,
+} from "../src/domain/triggers/routes";
+import {
+  TriggerRosters,
+  TriggerRostersLive,
+} from "../src/repositories/trigger-rosters";
+import { TriggerStore } from "../src/repositories/trigger-store";
+import {
+  TriggerRoutes,
+  TriggerRoutesLive,
+} from "../src/services/dispatch/trigger-routes";
+import { EffectsTestLive, LIST, team, x } from "./support/effects-harness";
+
+const OWNER = x("U0OWNER");
+const MAYA = x("U0MAYA");
+const OUTSIDER = x("U0OUT");
+const ROOT = "1.000100";
+
+const RoutesTestLive = TriggerRoutesLive.pipe(
+  Layer.provideMerge(
+    Layer.mergeAll(
+      ChatDraftsLive,
+      TriggerRostersLive,
+      Layer.succeed(
+        Billing,
+        Billing.of({
+          ...billingOff("tests"),
+          entitled: () => Effect.succeed(true),
+        })
+      )
+    )
+  ),
+  Layer.provideMerge(EffectsTestLive)
+);
+
+const exec = <A>(run: (db: typeof Database.Service) => Promise<A>) =>
+  Effect.flatMap(Database, (db) => Effect.promise(() => run(db)));
+
+const person = (externalId: ExternalId): ChatChange => ({
+  _tag: "MemberUpserted",
+  member: {
+    externalId,
+    orgExternalId: null,
+    kind: "person",
+    name: externalId,
+    displayName: null,
+    title: null,
+    email: null,
+    avatarUrl: null,
+    avatarImages: [],
+    timeZone: null,
+    pronouns: null,
+    fields: [],
+    status: null,
+    deleted: false,
+    guest: false,
+    admin: false,
+  },
+});
+
+const joined = (
+  conversationId: ExternalId,
+  memberId: ExternalId,
+  state: "joined" | "left" = "joined"
+): ChatChange => ({
+  _tag: "MembershipSet",
+  conversationId,
+  memberId,
+  state,
+  at: new Date(0),
+});
+
+const room = (
+  name: string,
+  kind: ConversationKind,
+  members: readonly ExternalId[],
+  shared: SharedState = "none"
+): ChatChange[] => [
+  {
+    _tag: "ConversationUpserted",
+    conversation: {
+      externalId: x(`C0${name.toUpperCase()}`),
+      kind,
+      name,
+      topic: null,
+      purpose: null,
+      dmMemberId: null,
+      shared,
+      archived: false,
+      readOnly: false,
+      postingRestricted: false,
+      threadsRestricted: false,
+      tabs: [],
+      huddle: null,
+    },
+  },
+  ...members.map((memberId) => joined(x(`C0${name.toUpperCase()}`), memberId)),
+  {
+    _tag: "ConversationMembersSet",
+    conversationId: x(`C0${name.toUpperCase()}`),
+    memberIds: members,
+  },
+];
+
+const ROOMS = {
+  eng: room("eng", "private", [OWNER, MAYA]),
+  general: room("general", "channel", [OWNER, MAYA]),
+  tasks: room("tasks", "private", [OWNER, MAYA]),
+  partner: room("partner", "private", [OWNER, MAYA], "external"),
+  triage: room("triage", "private", [OWNER]),
+  leads: room("leads", "private", [OWNER, MAYA]),
+} as const;
+
+type Room = keyof typeof ROOMS;
+
+interface World {
+  readonly maya: Member;
+  readonly owner: Member;
+  readonly rooms: Readonly<Record<Room, ConversationId>>;
+  readonly source: ConversationId;
+  readonly workspaceId: ChatWorkspaceId;
+}
+
+const world = (slug: string) =>
+  Effect.gen(function* () {
+    const { maya, owner, workspaceId, message } = yield* team(slug);
+    yield* (yield* ChatStore).apply(workspaceId, [
+      person(OWNER),
+      person(MAYA),
+      person(OUTSIDER),
+      ...Object.values(ROOMS).flat(),
+    ]);
+    const rows = yield* exec((db) =>
+      db
+        .select({ id: chatConversation.id, name: chatConversation.externalId })
+        .from(chatConversation)
+        .where(eq(chatConversation.workspaceId, workspaceId))
+    );
+    const idOf = (name: string) =>
+      rows.find((row) => row.name === `C0${name.toUpperCase()}`)
+        ?.id as ConversationId;
+    const rooms = Object.fromEntries(
+      Object.keys(ROOMS).map((name) => [name, idOf(name)])
+    ) as Record<Room, ConversationId>;
+    return {
+      maya,
+      owner,
+      rooms,
+      source: message.conversationId,
+      workspaceId,
+    } satisfies World;
+  });
+
+const draftTo = (conversationId: ConversationId): ReportRoute => ({
+  _tag: "Channel",
+  conversationId,
+  mode: "draft",
+});
+
+const postTo = (conversationId: ConversationId): ReportRoute => ({
+  _tag: "Channel",
+  conversationId,
+  mode: "post",
+});
+
+const listIn = (conversationId: ConversationId): ReportRoute => ({
+  _tag: "List",
+  conversationId,
+  listId: LIST,
+});
+
+const onMessage = (...routes: ReportRoute[]): TriggerDraft => ({
+  name: "Support bugs",
+  scope: "team",
+  when: {
+    _tag: "Message",
+    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  },
+  agent: { _tag: "Avazal" },
+  prompt: "Find the cause.",
+  routes,
+});
+
+const onSchedule = (
+  reads: readonly ConversationId[],
+  ...routes: ReportRoute[]
+): TriggerDraft => ({
+  name: "Morning digest",
+  scope: "team",
+  when: { _tag: "Schedule", days: ["monday"], at: "09:00", reads },
+  agent: { _tag: "Avazal" },
+  prompt: "Summarise the day.",
+  routes,
+});
+
+let runs = 0;
+
+const start = (
+  { owner, source }: World,
+  draft: TriggerDraft,
+  snapshot: "routes" | "none" = "routes"
+) =>
+  Effect.gen(function* () {
+    const trigger = yield* Effect.flatMap(TriggerStore, (store) =>
+      store.insert(owner, draft, true)
+    );
+    const fire: ThreadFire =
+      trigger.when._tag === "Message"
+        ? { source, threadRootId: ROOT }
+        : { source: null };
+    const known = yield* Effect.flatMap(TriggerRosters, (rosters) =>
+      rosters.load(owner.organizationId, placesNamed(trigger, fire))
+    );
+    const approvals = runApprovalsOf(trigger, fire, known);
+    runs += 1;
+    const row = yield* Effect.flatMap(RunStore, (store) =>
+      store.createWithin(
+        {
+          id: AgentRunId.make(`arun_routes${runs}`),
+          organizationId: owner.organizationId,
+          requesterUserId: owner.userId,
+          credentialId: null,
+          harness: "claude",
+          title: "Checkout fails",
+          target: null,
+          state: "working",
+          externalId: null,
+          externalUrl: null,
+          source:
+            fire.source === null
+              ? { _tag: "Direct" }
+              : {
+                  _tag: "ChatThread",
+                  conversationId: source,
+                  threadRootId: x(ROOT),
+                  messageId: x(ROOT),
+                  label: "#effects",
+                },
+          bound: false,
+          cursor: null,
+        },
+        { limit: 50, since: new Date(0), triggerId: trigger.id },
+        snapshot === "routes" ? approvals : undefined
+      )
+    ).pipe(Effect.orDie, Effect.map(Option.getOrThrow));
+    return { approvals, run: row, trigger };
+  });
+
+const report = (
+  run: { readonly id: string; readonly organizationId: string },
+  summary: string
+) =>
+  Effect.flatMap(RunStore, (store) =>
+    store.append(run, [
+      {
+        event: {
+          _tag: "Reported",
+          summary,
+          status: "done",
+          outcomes: [],
+          source: "agent",
+        },
+        key: null,
+      },
+    ])
+  );
+
+const routeJob = Schema.decodeUnknownSync(RouteRun);
+
+const settle = (
+  run: { readonly id: string; readonly organizationId: string },
+  seq = 1
+) =>
+  Effect.flatMap(TriggerRoutes, (routes) =>
+    routes.route(
+      routeJob({
+        _tag: "RouteRun",
+        organizationId: run.organizationId,
+        runId: run.id,
+        seq,
+      })
+    )
+  );
+
+const decodeEffect = Schema.decodeUnknownSync(AmbientEffect);
+
+const receiptsOf = (runId: string) =>
+  Effect.map(
+    exec((db) =>
+      db
+        .select({
+          stepKey: ambientReceipt.stepKey,
+          effect: ambientReceipt.effect,
+        })
+        .from(ambientReceipt)
+        .where(like(ambientReceipt.stepKey, `run:${runId}:%`))
+    ),
+    (rows) =>
+      rows.map(({ stepKey, effect }) => ({
+        stepKey,
+        effect: decodeEffect(effect),
+      }))
+  );
+
+const draftsOf = ({ owner }: World) =>
+  exec((db) =>
+    db
+      .select({
+        conversationId: chatDraft.conversationId,
+        source: chatDraft.source,
+        threadRootId: chatDraft.threadRootId,
+      })
+      .from(chatDraft)
+      .where(eq(chatDraft.organizationId, owner.organizationId))
+  );
+
+const linksOf = ({ owner }: World) =>
+  exec((db) =>
+    db
+      .select({
+        from: brainLink.fromKey,
+        to: brainLink.toKey,
+        basis: brainLink.basis,
+      })
+      .from(brainLink)
+      .where(eq(brainLink.organizationId, owner.organizationId))
+  );
+
+const share = (conversationId: ConversationId) =>
+  exec((db) =>
+    db
+      .update(chatConversation)
+      .set({ shared: "external" })
+      .where(eq(chatConversation.id, conversationId))
+  );
+
+const nothingFrom = (target: World, runId: string) =>
+  Effect.gen(function* () {
+    expect(yield* receiptsOf(runId)).toEqual([]);
+    expect(yield* draftsOf(target)).toEqual([]);
+    expect(yield* linksOf(target)).toEqual([]);
+  });
+
+it.live(RoutesTestLive, 60_000)("trigger routes on settle", (it) => {
+  it.effect(
+    "a Channel draft route writes one draft and one draft_ready notice, however often the run settles",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-draft");
+        const { run } = yield* start(
+          target,
+          onMessage(draftTo(target.rooms.eng))
+        );
+        yield* report(run, "Checkout fails on retry\nmore detail");
+        yield* settle(run);
+        yield* settle(run);
+        yield* settle(run, 2);
+
+        expect(yield* draftsOf(target)).toEqual([
+          {
+            conversationId: target.rooms.eng,
+            source: "assistant",
+            threadRootId: null,
+          },
+        ]);
+        const receipts = yield* receiptsOf(run.id);
+        expect(receipts.map(({ stepKey }) => stepKey)).toEqual([
+          stepKeys.channelDraft(run.id as AgentRunId, target.rooms.eng),
+        ]);
+        expect(receipts[0]?.effect).toMatchObject({
+          _tag: "Notify",
+          template: "draft_ready",
+          draftState: "placed",
+          who: target.owner.memberId,
+        });
+      })
+  );
+
+  it.effect(
+    "a List route adds one row, titled from the report's first line and linked to the run's source message",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-list");
+        const { run } = yield* start(
+          target,
+          onMessage(listIn(target.rooms.tasks))
+        );
+        yield* report(run, "\n  Checkout fails on retry  \nsecond line");
+        yield* settle(run);
+        yield* settle(run);
+
+        const receipts = yield* receiptsOf(run.id);
+        expect(receipts.map(({ stepKey }) => stepKey)).toEqual([
+          stepKeys.listRow(run.id as AgentRunId, LIST),
+        ]);
+        expect(receipts[0]?.effect).toMatchObject({
+          _tag: "CreateTask",
+          conversationId: target.rooms.tasks,
+          listId: LIST,
+        });
+        const links = yield* linksOf(target);
+        expect(links).toHaveLength(1);
+        expect(links[0]?.basis).toBe("task");
+        expect(links[0]?.from).toContain(target.source);
+        expect(links[0]?.from).toContain(ROOT);
+        expect(links[0]?.from).not.toContain(target.rooms.tasks);
+      })
+  );
+
+  it.effect(
+    "LR-03 a List conversation shared after the run started gets no row",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-shared");
+        const { run } = yield* start(
+          target,
+          onMessage(listIn(target.rooms.tasks))
+        );
+        yield* share(target.rooms.tasks);
+        yield* report(run, "Found it");
+        yield* settle(run);
+        yield* nothingFrom(target, run.id);
+      })
+  );
+
+  it.effect(
+    "a List route in a shared conversation never reaches the snapshot",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-shared-start");
+        const { approvals, run } = yield* start(
+          target,
+          onMessage(listIn(target.rooms.partner))
+        );
+        expect(approvals.routes).toEqual([]);
+        yield* report(run, "Found it");
+        yield* settle(run);
+        yield* nothingFrom(target, run.id);
+      })
+  );
+
+  it.effect(
+    "post routes are left to the agent, which already posted them",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-post");
+        const { approvals, run } = yield* start(
+          target,
+          onMessage(
+            { _tag: "Thread", mode: "post" },
+            postTo(target.rooms.general)
+          )
+        );
+        expect(approvals.preapproved).toEqual(["messages_send"]);
+        expect(approvals.routes).toEqual([]);
+        yield* report(run, "Posted the fix");
+        yield* settle(run);
+        yield* nothingFrom(target, run.id);
+      })
+  );
+
+  it.effect("LR-06 a finished run with an empty report sends nothing", () =>
+    Effect.gen(function* () {
+      const target = yield* world("rt-empty");
+      const routes = [draftTo(target.rooms.eng), listIn(target.rooms.tasks)];
+      const silent = yield* start(target, onMessage(...routes));
+      yield* settle(silent.run);
+      const blank = yield* start(target, onMessage(...routes));
+      yield* report(blank.run, "  \n ");
+      yield* settle(blank.run);
+      yield* nothingFrom(target, silent.run.id);
+      yield* nothingFrom(target, blank.run.id);
+    })
+  );
+
+  it.effect(
+    "a route added to the trigger after the run started is ignored",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-edited");
+        const { run, trigger } = yield* start(
+          target,
+          onMessage(listIn(target.rooms.tasks))
+        );
+        yield* exec((db) =>
+          db
+            .update(triggerTable)
+            .set({
+              routes: [listIn(target.rooms.tasks), draftTo(target.rooms.eng)],
+            })
+            .where(eq(triggerTable.id, trigger.id))
+        );
+        yield* report(run, "Found it");
+        yield* settle(run);
+        expect(yield* draftsOf(target)).toEqual([]);
+        expect(
+          (yield* receiptsOf(run.id)).map(({ stepKey }) => stepKey)
+        ).toEqual([stepKeys.listRow(run.id as AgentRunId, LIST)]);
+      })
+  );
+
+  it.effect(
+    "a run with no routes snapshot, like one from before 0109, does nothing",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-null");
+        const { run } = yield* start(
+          target,
+          onMessage(draftTo(target.rooms.eng), listIn(target.rooms.tasks)),
+          "none"
+        );
+        const [stored] = yield* exec((db) =>
+          db
+            .select({ routes: agentRun.routes })
+            .from(agentRun)
+            .where(eq(agentRun.id, run.id))
+        );
+        expect(stored?.routes).toBeNull();
+        yield* report(run, "Found it");
+        yield* settle(run);
+        yield* nothingFrom(target, run.id);
+      })
+  );
+
+  it.effect(
+    "the row is skipped when the owner can no longer see the run's source",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-left");
+        const { run } = yield* start(
+          target,
+          onMessage(listIn(target.rooms.tasks))
+        );
+        yield* (yield* ChatStore).apply(target.workspaceId, [
+          joined(x("C0EFFECTS"), OWNER, "left"),
+        ]);
+        yield* report(run, "Found it");
+        yield* settle(run);
+        yield* nothingFrom(target, run.id);
+      })
+  );
+
+  it.effect(
+    "a draft is skipped when the trigger changed hands after the run started",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-owner");
+        const { run, trigger } = yield* start(
+          target,
+          onMessage(draftTo(target.rooms.eng))
+        );
+        yield* exec((db) =>
+          db
+            .update(triggerTable)
+            .set({ ownerUserId: target.maya.userId })
+            .where(eq(triggerTable.id, trigger.id))
+        );
+        yield* report(run, "Found it");
+        yield* settle(run);
+        yield* nothingFrom(target, run.id);
+      })
+  );
+
+  it.effect(
+    "leak: a declared read someone at the destination can't see turns a post into a draft, and the observer drafts it",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-leak-read");
+        const { approvals, run } = yield* start(
+          target,
+          onSchedule([target.rooms.triage], postTo(target.rooms.eng))
+        );
+        expect(approvals.preapproved).toEqual([]);
+        expect(approvals.routes).toEqual([draftTo(target.rooms.eng)]);
+        yield* report(run, "Two bugs overnight");
+        yield* settle(run);
+        expect(
+          (yield* draftsOf(target)).map(({ conversationId }) => conversationId)
+        ).toEqual([target.rooms.eng]);
+      })
+  );
+
+  it.effect(
+    "leak: a rule watching private #leads adds its row to a private list of the same people and drops it in public #general",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-leak-leads");
+        const leads = { ...target, source: target.rooms.leads };
+        const kept = yield* start(leads, onMessage(listIn(target.rooms.tasks)));
+        const dropped = yield* start(
+          leads,
+          onMessage(listIn(target.rooms.general))
+        );
+        expect(dropped.approvals.routes).toEqual([]);
+        for (const { run } of [kept, dropped]) {
+          yield* report(run, "Lead from Acme");
+          yield* settle(run);
+        }
+        expect(
+          (yield* receiptsOf(kept.run.id)).map(({ stepKey }) => stepKey)
+        ).toEqual([stepKeys.listRow(kept.run.id as AgentRunId, LIST)]);
+        expect(yield* receiptsOf(dropped.run.id)).toEqual([]);
+      })
+  );
+
+  it.effect(
+    "leak: a List row is dropped when someone who can't see a declared read joins the list after the run started",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-leak-joined");
+        const { approvals, run } = yield* start(
+          target,
+          onSchedule([target.rooms.leads], listIn(target.rooms.tasks))
+        );
+        expect(approvals.routes).toEqual([listIn(target.rooms.tasks)]);
+        yield* (yield* ChatStore).apply(target.workspaceId, [
+          {
+            _tag: "ConversationMemberSet",
+            conversationId: x("C0TASKS"),
+            memberId: OUTSIDER,
+            present: true,
+          },
+        ]);
+        yield* report(run, "Morning digest");
+        yield* settle(run);
+        expect(yield* receiptsOf(run.id)).toEqual([]);
+      })
+  );
+});
