@@ -143,11 +143,18 @@ it.live(Harness, 30_000)("MailHintsLive", (it) => {
       Effect.gen(function* () {
         const db = yield* Database;
         const hints = yield* MailHints;
-        const ref: ShareableRef = {
+        const toPerson: ShareableRef = {
           _tag: "Contact",
-          id: ContactId.make("cnt_shared_hint"),
+          id: ContactId.make("cnt_shared_person"),
         };
-        const changed: MailHintSignal = { _tag: "SharedChanged", ref };
+        const toOrg: ShareableRef = {
+          _tag: "Contact",
+          id: ContactId.make("cnt_shared_org"),
+        };
+        const changed = (ref: ShareableRef): MailHintSignal => ({
+          _tag: "SharedChanged",
+          ref,
+        });
         const covered = { organizationId: "org_shared", userId: "user_in" };
         const uncovered = { organizationId: "org_shared", userId: "user_out" };
         const elsewhere = { organizationId: "org_other", userId: "user_in" };
@@ -158,7 +165,7 @@ it.live(Harness, 30_000)("MailHintsLive", (it) => {
         const coveredSeen = yield* take(covered, 2);
         const uncoveredSeen = yield* take(uncovered, 1);
         const elsewhereSeen = yield* take(elsewhere, 1);
-        const shared = (userIds: readonly string[] | null) =>
+        const shared = (ref: ShareableRef, userIds: readonly string[] | null) =>
           Effect.promise(() =>
             db.execute(
               sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, ${encodeHintPayload({
@@ -170,16 +177,16 @@ it.live(Harness, 30_000)("MailHintsLive", (it) => {
             )
           );
 
-        yield* shared(["user_in"]);
-        yield* shared(null);
+        yield* shared(toPerson, ["user_in"]);
+        yield* shared(toOrg, null);
         yield* notify("org_other", "user_in", 9);
 
         expect(Chunk.toReadonlyArray(yield* Fiber.join(coveredSeen))).toEqual([
-          changed,
-          changed,
+          changed(toPerson),
+          changed(toOrg),
         ]);
         expect(Chunk.toReadonlyArray(yield* Fiber.join(uncoveredSeen))).toEqual(
-          [changed]
+          [changed(toOrg)]
         );
         expect(Chunk.toReadonlyArray(yield* Fiber.join(elsewhereSeen))).toEqual(
           [{ _tag: "Changed", accountId: "macc_hints", seq: 9 }]
