@@ -30,7 +30,7 @@ import {
   toConversationId,
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { Array as Arr, Effect, Option, Schema } from "effect";
 
 export interface SharedHost {
@@ -433,5 +433,46 @@ export const makeSharedPlaces = Effect.gen(function* () {
       return { rows, members, syncedAt: synced };
     }).pipe(Effect.withSpan("SharedPlaces.syncedRows"));
 
-  return { places, itemTitle, seats, syncedRows };
+  const guestSeats = (userId: string, workspaceIds: readonly string[]) =>
+    Effect.gen(function* () {
+      const signins = yield* Effect.promise(() => slackSignins(db, userId));
+      if (
+        Arr.isEmptyReadonlyArray(signins) ||
+        Arr.isEmptyReadonlyArray(workspaceIds)
+      ) {
+        return [];
+      }
+      const rows = yield* traced("guestSeats")(() =>
+        db
+          .select({
+            workspaceId: chatMember.workspaceId,
+            externalId: chatMember.externalId,
+          })
+          .from(chatMember)
+          .where(
+            and(
+              inArray(chatMember.workspaceId, [...workspaceIds]),
+              eq(chatMember.isDeleted, false),
+              or(
+                ...signins.map((signin) =>
+                  and(
+                    eq(chatMember.externalId, signin.userId),
+                    eq(chatMember.orgExternalId, signin.teamId)
+                  )
+                )
+              )
+            )
+          )
+      );
+      return rows.map(
+        (row): SlackSeat => ({
+          connected: false,
+          guest: true,
+          memberExternalId: row.externalId,
+          workspaceId: toWorkspaceId(row.workspaceId),
+        })
+      );
+    }).pipe(Effect.withSpan("SharedPlaces.guestSeats"));
+
+  return { places, itemTitle, seats, guestSeats, syncedRows };
 });

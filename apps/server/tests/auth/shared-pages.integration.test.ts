@@ -14,9 +14,13 @@ import {
 } from "@avazal/db/schema";
 import { type Envelope, SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
+import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { Authentication } from "@avazal/schema/principal";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
+import { seedOrganization } from "@avazal/testing/fixtures";
+import { HttpApi } from "@effect/platform";
 import { and, eq, like } from "drizzle-orm";
 import { Effect } from "effect";
 import { type ApiCall, apiClient } from "../api-client";
@@ -26,6 +30,26 @@ import { authSession } from "../worker/worker-harness";
 import { signedInWithSlack } from "./slack-signin-harness";
 
 const LIST_METHOD = /^(lists|files|slackLists)\./;
+
+const PATH_PARAM = /:[A-Za-z]+/g;
+
+const authenticatedRoutes = () => {
+  const routes: { readonly method: string; readonly path: string }[] = [];
+  HttpApi.reflect(AvazalApi, {
+    onGroup: () => undefined,
+    onEndpoint: ({ endpoint, middleware }) => {
+      if ([...middleware].some((tag) => tag.key === Authentication.key)) {
+        routes.push({
+          method: endpoint.method,
+          path: endpoint.path.replaceAll(PATH_PARAM, "x"),
+        });
+      }
+    },
+  });
+  return routes;
+};
+
+const orgRoutes = authenticatedRoutes();
 
 const row = (itemId: string, title: string): TaskRow => ({
   itemId,
@@ -48,11 +72,28 @@ const sharedWorkspace = (slug: string) =>
     const teammate = `U0${upper}MATE`;
     const team = `C0${upper}TEAM`;
     const launch = `C0${upper}PRIV`;
+    const partner = `U0${upper}PARTNER`;
+    const partnerTeam = `T0${upper}PARTNER`;
+    const slackGuest = `U0${upper}GUEST`;
     yield* fake.addUser({
       id: teammate,
       name: `${slug}mate`,
       realName: `${slug} mate`,
       email: `${slug}mate@acme.test`,
+    });
+    yield* fake.addUser({
+      id: partner,
+      team: partnerTeam,
+      name: `${slug}partner`,
+      realName: `${slug} partner`,
+      email: `${slug}partner@partner.test`,
+    });
+    yield* fake.addUser({
+      id: slackGuest,
+      isGuest: true,
+      name: `${slug}guest`,
+      realName: `${slug} guest`,
+      email: `${slug}guest@contractor.test`,
     });
     const list = yield* fake.surfaces.addList({
       title: "Launch todo",
@@ -131,6 +172,9 @@ const sharedWorkspace = (slug: string) =>
       team,
       launch,
       teammate,
+      partner,
+      partnerTeam,
+      slackGuest,
       mate: mate.call,
       mateId: mate.id,
     };
@@ -235,6 +279,17 @@ const ingested = (
       sealedPayload,
     });
   });
+
+const joinedLaunch = (
+  setup: Effect.Effect.Success<ReturnType<typeof sharedWorkspace>>,
+  ...users: readonly string[]
+) =>
+  Effect.forEach(users, (user) =>
+    Effect.flatMap(
+      setup.fake.join({ channel: setup.launch, user }),
+      (envelope) => ingested(setup.workspaceId, `Ev0JOIN${user}`, envelope)
+    )
+  );
 
 const leaks = (body: unknown, ...titles: readonly string[]) =>
   titles.filter((title) => JSON.stringify(body).includes(title));
@@ -680,6 +735,183 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
         expect(before.body).toMatchObject({ _tag: "List" });
         expect(after.body).toMatchObject({ state: "request" });
         expect(leaks([after.body], "Launch todo")).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SP-06 a Slack Connect partner in the channel opens its list as a guest, and only the lists of channels they're in",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sp06");
+        const partner = yield* signedInWithSlack(
+          "sp06partner",
+          setup.partner,
+          setup.partnerTeam
+        );
+        yield* joinedLaunch(setup, setup.partner);
+
+        const inside = yield* resolve(partner.call, `lst_${setup.secret}`);
+        const outside = yield* resolve(partner.call, `lst_${setup.list}`);
+
+        expect(inside.body).toMatchObject({
+          _tag: "List",
+          title: "Layoff plan",
+          conversationName: "sp06-launch",
+          viewerId: setup.partner,
+        });
+        expect(outside.body).toMatchObject({ state: "request", kind: "list" });
+        expect(leaks([outside.body], "Launch todo")).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a roster member's Slack user id signed in under another team gets request access",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("spforge");
+        const forged = yield* signedInWithSlack(
+          "spforgefake",
+          setup.partner,
+          DEFAULT_WORKSPACE.team
+        );
+        const borrowed = yield* signedInWithSlack(
+          "spforgeguest",
+          setup.slackGuest,
+          setup.partnerTeam
+        );
+        yield* joinedLaunch(setup, setup.partner, setup.slackGuest);
+
+        const bodies = yield* Effect.forEach([forged, borrowed], (visitor) =>
+          Effect.map(
+            resolve(visitor.call, `lst_${setup.secret}`),
+            (r) => r.body
+          )
+        );
+
+        expect(bodies).toMatchObject([
+          { state: "request" },
+          { state: "request" },
+        ]);
+        expect(leaks(bodies, "Layoff plan")).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SP-07 a Slack guest account opens the list of a channel it's in as a guest, never a public channel it isn't in",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sp07");
+        const guest = yield* signedInWithSlack(
+          "sp07guest",
+          setup.slackGuest,
+          DEFAULT_WORKSPACE.team
+        );
+        yield* joinedLaunch(setup, setup.slackGuest);
+
+        const inside = yield* resolve(guest.call, `lst_${setup.secret}`);
+        const outside = yield* resolve(guest.call, `lst_${setup.list}`);
+
+        expect(inside.body).toMatchObject({
+          _tag: "List",
+          title: "Layoff plan",
+          viewerId: setup.slackGuest,
+        });
+        expect(outside.body).toMatchObject({ state: "request" });
+        expect(leaks([outside.body], "Launch todo")).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SP-09 a guest removed from the channel gets request access on the next request",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sp09guest");
+        const partner = yield* signedInWithSlack(
+          "sp09partner",
+          setup.partner,
+          setup.partnerTeam
+        );
+        yield* joinedLaunch(setup, setup.partner);
+        const id = `lst_${setup.secret}`;
+
+        const before = yield* resolve(partner.call, id);
+        yield* ingested(
+          setup.workspaceId,
+          "Ev0SP09GUESTLEAVE",
+          yield* setup.fake.leave({
+            channel: setup.launch,
+            user: setup.partner,
+          })
+        );
+        const after = yield* resolve(partner.call, id);
+
+        expect(before.body).toMatchObject({ _tag: "List" });
+        expect(after.body).toMatchObject({ state: "request" });
+        expect(leaks([after.body], "Layoff plan")).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a guest who belongs to another org is still a guest here, matched only through the roster",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sphome");
+        const partner = yield* signedInWithSlack(
+          "sphomepartner",
+          setup.partner,
+          setup.partnerTeam
+        );
+        yield* joinedLaunch(setup, setup.partner);
+        const home = yield* seedOrganization("sphome_partner_org");
+        yield* Effect.promise(() =>
+          setup.db.insert(member).values({
+            id: "member_sphome_partner",
+            organizationId: home.organizationId,
+            userId: partner.id,
+            role: "member",
+            createdAt: new Date(0),
+          })
+        );
+
+        const inside = yield* resolve(partner.call, `lst_${setup.secret}`);
+        const outside = yield* resolve(partner.call, `lst_${setup.list}`);
+
+        expect(inside.body).toMatchObject({ _tag: "List" });
+        expect(outside.body).toMatchObject({ state: "request" });
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a guest is rejected on every org route while their channel's list stays open",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sporg");
+        const partner = yield* signedInWithSlack(
+          "sporgpartner",
+          setup.partner,
+          setup.partnerTeam
+        );
+
+        yield* joinedLaunch(setup, setup.partner);
+        const answers = yield* Effect.forEach(orgRoutes, (route) =>
+          Effect.map(
+            partner.call(route.path, {
+              method: route.method,
+              ...(route.method === "GET" ? {} : { body: "{}" }),
+            }),
+            (answer) => ({ route: `${route.method} ${route.path}`, answer })
+          )
+        );
+        const page = yield* resolve(partner.call, `lst_${setup.secret}`);
+
+        expect(orgRoutes.length).toBeGreaterThan(100);
+        expect(
+          answers
+            .filter(({ answer }) => answer.status < 400)
+            .map(({ route }) => route)
+        ).toEqual([]);
+        expect(leaks(answers, "Layoff plan", "Launch todo")).toEqual([]);
+        expect(page.body).toMatchObject({ _tag: "List" });
       }).pipe(Effect.scoped)
   );
 });
