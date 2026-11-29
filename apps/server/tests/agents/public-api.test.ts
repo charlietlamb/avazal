@@ -23,6 +23,7 @@ describe("public api", () => {
       }
     }
     expect(unscoped.sort()).toEqual([
+      "/v1/asks.decide",
       "/v1/me.get",
       "/v1/runs.ask",
       "/v1/runs.report",
