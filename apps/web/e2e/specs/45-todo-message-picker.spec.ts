@@ -285,6 +285,7 @@ test("persists a pasted bare reply permalink and resolves the reply after reload
     }
   });
   const input = page.getByRole("combobox", { name: LABEL });
+  await expect(input).toBeEditable();
   await input.focus();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.evaluate(
