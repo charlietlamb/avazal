@@ -1,14 +1,20 @@
 import { expect } from "bun:test";
 import { RunStore } from "@avazal/agents/repositories/run-store";
+import {
+  AgentCredentials,
+  AgentCredentialsLive,
+} from "@avazal/auth/agents/agent-credentials";
+import { Membership, MembershipLive } from "@avazal/auth/membership/membership";
 import { Database } from "@avazal/db/client";
-import { trigger } from "@avazal/db/schema";
+import { agentRun, trigger } from "@avazal/db/schema";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
-import type { Session } from "@avazal/schema/principal";
+import { OrganizationId, type Session, UserId } from "@avazal/schema/principal";
 import { RUN_HEADER } from "@avazal/schema/public/agent-authentication";
 import { it } from "@avazal/testing/effect-test";
-import { Effect } from "effect";
+import { eq } from "drizzle-orm";
+import { Effect, Layer } from "effect";
 import { makeFetch } from "../../src/app";
 import {
   ChatApiHarness,
@@ -94,6 +100,24 @@ const triggerOf = (owner: Session, id: TriggerId) =>
     )
   );
 
+const runKey = (owner: Session, runId: AgentRunId) =>
+  Effect.gen(function* () {
+    const membership = yield* Membership;
+    const credentials = yield* AgentCredentials;
+    const member = yield* membership
+      .lookup(
+        UserId.make(owner.userId),
+        OrganizationId.make(owner.organizationId)
+      )
+      .pipe(Effect.flatten, Effect.orDie);
+    const created = yield* credentials.create(
+      member,
+      { name: "Run key", scopes: ["chat:read", "chat:write"] },
+      { runId }
+    );
+    return created.secret;
+  }).pipe(Effect.provide(Layer.merge(MembershipLive, AgentCredentialsLive)));
+
 const setup = (slug: string) =>
   Effect.gen(function* () {
     const board = yield* signedInWithBoard(slug);
@@ -121,18 +145,33 @@ const setup = (slug: string) =>
       triggerId
     );
     const personRun = yield* runIn(owner, design, `arun_${slug}_person`);
+    const runKeys = new Map<string, string>([
+      [triggerRun, yield* runKey(owner, triggerRun)],
+      [personRun, yield* runKey(owner, personRun)],
+    ]);
+    const keyFor = (runId?: string) => runKeys.get(runId ?? "") ?? secret;
     const as =
       (runId?: string) =>
       (tool: string, body: unknown = {}) =>
         rpc(
           `/v1/${tool.replace("_", ".")}`,
           {
-            "x-api-key": secret,
+            "x-api-key": keyFor(runId),
             ...(runId === undefined ? {} : { [RUN_HEADER]: runId }),
           },
           body
         );
-    return { design, rpc, secret, triggerRun, personRun, as };
+    return {
+      call: board.call,
+      design,
+      rpc,
+      personal: secret,
+      keyFor,
+      secret: keyFor(triggerRun),
+      triggerRun,
+      personRun,
+      as,
+    };
   });
 
 const task = (conversationId: ConversationId) => ({
@@ -273,6 +312,79 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
       expect(send.body.result.isError).toBe(true);
       expect(send.body.result.content[0].text).toContain("AskFirst");
       expect(draft.body.result.isError).toBe(false);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("a personal key with a run header gets OutsideRun", () =>
+    Effect.gen(function* () {
+      const { design, rpc, personal, triggerRun } = yield* setup("gate-own");
+      const draft = yield* rpc(
+        "/v1/messages.draft",
+        { "x-api-key": personal, [RUN_HEADER]: triggerRun },
+        { conversationId: design, text: "Here is a fix" }
+      );
+      expect([draft.status, draft.body._tag]).toEqual([403, "OutsideRun"]);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("a run key acts as its run even without the header", () =>
+    Effect.gen(function* () {
+      const { design, rpc, keyFor, triggerRun } = yield* setup("gate-implied");
+      const send = yield* rpc(
+        "/v1/messages.send",
+        { "x-api-key": keyFor(triggerRun) },
+        { conversationId: design, text: "Fixed" }
+      );
+      expect([send.status, send.body._tag]).toEqual([409, "AskFirst"]);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("a run key can't act for another run", () =>
+    Effect.gen(function* () {
+      const { design, rpc, keyFor, triggerRun, personRun } =
+        yield* setup("gate-swap");
+      const tasks = yield* rpc(
+        "/v1/tasks.create",
+        { "x-api-key": keyFor(triggerRun), [RUN_HEADER]: personRun },
+        task(design)
+      );
+      expect([tasks.status, tasks.body._tag]).toEqual([403, "OutsideRun"]);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("PD-07 a run key stops working once its run ends", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const { design, rpc, keyFor, triggerRun } = yield* setup("gate-ended");
+      yield* Effect.promise(() =>
+        db
+          .update(agentRun)
+          .set({ state: "done" })
+          .where(eq(agentRun.id, triggerRun))
+      );
+      const list = { conversationId: design };
+      const named = yield* rpc(
+        "/v1/messages.list",
+        { "x-api-key": keyFor(triggerRun), [RUN_HEADER]: triggerRun },
+        list
+      );
+      const implied = yield* rpc(
+        "/v1/messages.list",
+        { "x-api-key": keyFor(triggerRun) },
+        list
+      );
+      expect([named.status, named.body._tag]).toEqual([401, "KeyRequired"]);
+      expect([implied.status, implied.body._tag]).toEqual([401, "KeyRequired"]);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("run keys stay out of Settings → API keys", () =>
+    Effect.gen(function* () {
+      const { call } = yield* setup("gate-hidden");
+      const keys = yield* call("/v1/agents/keys");
+      expect(
+        keys.body.map((key: { readonly name: string }) => key.name)
+      ).toEqual(["Run agent"]);
     }).pipe(Effect.scoped)
   );
 });
