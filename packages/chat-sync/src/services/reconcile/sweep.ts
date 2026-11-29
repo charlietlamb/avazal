@@ -1,5 +1,6 @@
 import type { ChatJob } from "@avazal/chat/domain/jobs";
 import { ChatProviders } from "@avazal/chat/ports/chat-provider";
+import { ChatBotGrants } from "@avazal/chat/repositories/accounts/chat-bot-grants";
 import { toConversationId, toWorkspaceId } from "@avazal/schema/chat/ids";
 import { Clock, Context, Duration, Effect, Layer } from "effect";
 import { ChatJobs } from "../chat-jobs";
@@ -28,6 +29,7 @@ export const SweepLive = Layer.effect(
     const store = yield* SweepStore;
     const jobs = yield* ChatJobs;
     const { registered, forProvider } = yield* ChatProviders;
+    const grants = yield* ChatBotGrants;
     const throttled = yield* Effect.filter(registered, (provider) =>
       forProvider(provider).pipe(
         Effect.map((found) => found.historyThrottled),
@@ -89,7 +91,14 @@ export const SweepLive = Layer.effect(
           providers,
           throttled
         );
+        const uninspected = yield* grants.uninspected();
         yield* enqueueAll([
+          ...uninspected.map(
+            (authAccountId): ChatJob => ({
+              _tag: "ChatBotInspect",
+              authAccountId,
+            })
+          ),
           ...stalled.map(
             (row): ChatJob => ({
               _tag: "ChatBackfill",

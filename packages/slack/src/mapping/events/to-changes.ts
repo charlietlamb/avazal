@@ -22,6 +22,7 @@ export interface MappedEvent {
 
 const HANDLERS: Readonly<Record<string, EventHandler>> = {
   message: messageEvent,
+  app_mention: messageEvent,
   ...REACTION_EVENTS,
   ...PIN_EVENTS,
   ...CONVERSATION_EVENTS,
