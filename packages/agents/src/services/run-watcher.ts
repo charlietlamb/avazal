@@ -116,23 +116,26 @@ export const makeRunWatcher = Effect.gen(function* () {
     Effect.zipRight(fail(row, detail), store.release(row.id, owner, false));
 
   const begin = (row: RunRow) =>
-    row.deviceId !== null ? store.release(row.id, owner, false) : Effect.flatMap(
-      sessionOf(row),
-      Option.match({
-        onNone: () => stopWith(row, "The agent key for this run was removed."),
-        onSome: ({ events }) => {
-          if (events === undefined) {
-            return store.release(row.id, owner, false);
-          }
-          return row.externalId === null
-            ? stopWith(row, "The agent never accepted this run.")
-            : follow(
-                row,
-                events(row.externalId, Option.fromNullable(row.cursor))
-              );
-        },
-      })
-    );
+    row.deviceId === null
+      ? Effect.flatMap(
+          sessionOf(row),
+          Option.match({
+            onNone: () =>
+              stopWith(row, "The agent key for this run was removed."),
+            onSome: ({ events }) => {
+              if (events === undefined) {
+                return store.release(row.id, owner, false);
+              }
+              return row.externalId === null
+                ? stopWith(row, "The agent never accepted this run.")
+                : follow(
+                    row,
+                    events(row.externalId, Option.fromNullable(row.cursor))
+                  );
+            },
+          })
+        )
+      : store.release(row.id, owner, false);
 
   const watch = (row: RunRow) =>
     begin(row).pipe(
