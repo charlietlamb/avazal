@@ -44,8 +44,10 @@ export const Clarify = Schema.TaggedStruct("Clarify", {
 });
 export type Clarify = typeof Clarify.Type;
 
+export const DESCRIBE_TEXT_MAX = 1000;
+
 export const DescribeInput = Schema.Struct({
-  text: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(1000)),
+  text: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(DESCRIBE_TEXT_MAX)),
   current: Schema.optional(TriggerDraft),
 });
 export type DescribeInput = typeof DescribeInput.Type;
