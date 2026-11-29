@@ -26,6 +26,12 @@ const RECONNECT_DELAY = Duration.seconds(1);
 
 export type SocketHandler = (payload: unknown) => Effect.Effect<void>;
 
+export type InteractiveHandler = (payload: unknown) => Effect.Effect<unknown>;
+
+const INTERACTIVE_REPLY_BUDGET = Duration.millis(2500);
+
+const noReply: InteractiveHandler = () => Effect.succeed(undefined);
+
 type Fork = <A, E>(effect: Effect.Effect<A, E>) => Fiber.RuntimeFiber<A, E>;
 
 const openUrl = (appToken: Redacted.Redacted) =>
@@ -42,7 +48,27 @@ const openUrl = (appToken: Redacted.Redacted) =>
     )
   );
 
-const session = (url: string, handle: SocketHandler, fork: Fork) =>
+const replyTo = (
+  interactive: InteractiveHandler,
+  payload: unknown
+): Effect.Effect<unknown> =>
+  interactive(payload).pipe(
+    Effect.timeoutTo({
+      duration: INTERACTIVE_REPLY_BUDGET,
+      onSuccess: (reply) => reply,
+      onTimeout: () => undefined,
+    }),
+    Effect.catchAllCause((cause) =>
+      Effect.as(Effect.logError("socket interaction failed", cause), undefined)
+    )
+  );
+
+const session = (
+  url: string,
+  handle: SocketHandler,
+  interactive: InteractiveHandler,
+  fork: Fork
+) =>
   Effect.async<never, Transient>((resume) => {
     const socket = new WebSocket(url);
     socket.addEventListener("message", (event) => {
@@ -52,6 +78,20 @@ const session = (url: string, handle: SocketHandler, fork: Fork) =>
         return;
       }
       const { envelope_id: envelopeId, type, payload } = envelope.value;
+      if (type === "interactive" && envelopeId !== undefined) {
+        fork(
+          Effect.map(replyTo(interactive, payload), (reply) =>
+            socket.send(
+              JSON.stringify(
+                reply === undefined
+                  ? { envelope_id: envelopeId }
+                  : { envelope_id: envelopeId, payload: reply }
+              )
+            )
+          )
+        );
+        return;
+      }
       if (envelopeId !== undefined) {
         socket.send(JSON.stringify({ envelope_id: envelopeId }));
       }
@@ -78,7 +118,10 @@ const session = (url: string, handle: SocketHandler, fork: Fork) =>
     return Effect.sync(() => socket.close());
   });
 
-export const runSocketMode = (handle: SocketHandler) =>
+export const runSocketMode = (
+  handle: SocketHandler,
+  interactive: InteractiveHandler = noReply
+) =>
   Effect.gen(function* () {
     const config = yield* SlackConfig;
     if (Option.isNone(config.appToken)) {
@@ -90,7 +133,7 @@ export const runSocketMode = (handle: SocketHandler) =>
     const fork = yield* FiberSet.makeRuntime<never>();
     const once = openUrl(appToken).pipe(
       Effect.retry(OPEN_BACKOFF),
-      Effect.flatMap((url) => session(url, handle, fork)),
+      Effect.flatMap((url) => session(url, handle, interactive, fork)),
       Effect.catchAll((error) =>
         Effect.logInfo("socket mode reconnecting").pipe(
           Effect.annotateLogs({ reason: error.reason })

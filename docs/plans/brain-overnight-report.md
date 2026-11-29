@@ -73,7 +73,7 @@ Implemented —/297 · failing-marked —
 
 ## Defects
 
-Open P0 1 (BD-010, L6: caught at E1 on #764, not on `brain`, fix pending in #764) · P1 0 · P2 1 (BD-003, owner) · P3 0 · fixed overnight 6 (BD-001, BD-002, BD-005, BD-006, BD-008, BD-009); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
+Open P0 1 (BD-010, L6: caught at E1 on #764, not on `brain`, fix pending in #764) · P1 1 (BD-011, L4: team triggers match DMs; baseline) · P2 1 (BD-003, owner) · P3 0 · fixed overnight 6 (BD-001, BD-002, BD-005, BD-006, BD-008, BD-009); BD-004 closed by workaround; BD-007 withdrawn ([brain-defects.md](brain-defects.md))
 
 ## Screenshots
 

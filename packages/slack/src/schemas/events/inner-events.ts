@@ -152,3 +152,10 @@ export const TokensRevokedEvent = Schema.Struct({
     }),
   }),
 });
+
+export const AppHomeOpenedEvent = Schema.Struct({
+  user: ExternalId,
+  channel: Schema.optional(Schema.String),
+  tab: Schema.Literal("home", "messages"),
+  event_ts: Schema.String,
+});

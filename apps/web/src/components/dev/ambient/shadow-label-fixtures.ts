@@ -1,10 +1,8 @@
 import { Probability } from "@avazal/schema/ai/probability";
 import type { RelatedLink, ShadowLabel } from "@avazal/schema/ambient/api";
-import {
-  AMBIENT_POLICY_VERSION,
-  type MessageType,
-} from "@avazal/schema/ambient/classification";
+import type { MessageType } from "@avazal/schema/ambient/classification";
 import type { LinkId } from "@avazal/schema/ambient/links";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 
 const minutesAgo = (minutes: number) =>
@@ -24,7 +22,7 @@ const label = (
   asksActionP: Probability.make(0.2),
   source: "jev",
   model: "jev-1.13.0",
-  policyVersion: AMBIENT_POLICY_VERSION,
+  policyVersion: DEFAULT_AMBIENT_POLICY.version,
   threadId: id,
   at: minutesAgo(minutes),
   matches: [],

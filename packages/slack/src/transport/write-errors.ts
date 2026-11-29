@@ -66,6 +66,10 @@ const REASONS: Readonly<Record<string, string>> = {
   no_permission: "You don't have permission to do this in Slack",
   team_access_not_granted: "Avazal doesn't have access to this Slack workspace",
   org_login_required: "Your Slack workspace is being migrated. Try again later",
+  invalid_trigger_id: "That took too long in Slack. Try again",
+  expired_trigger_id: "That took too long in Slack. Try again",
+  cannot_dm_bot: "Avazal can't message a bot",
+  views_publish_rate_limited: "Slack is busy. Home will refresh shortly",
 };
 
 export const mapWriteError = (error: WireError): ChatWriteError =>

@@ -47,8 +47,7 @@ export const identifyBot = (
       user.team_id !== identity.teamId ||
       !user.profile.email ||
       user.deleted ||
-      user.is_bot ||
-      !(user.is_admin || user.is_owner)
+      user.is_bot
     ) {
       return yield* new SlackOAuthError({
         reason: "Slack Connect installer profile is unavailable",

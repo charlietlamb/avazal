@@ -1,3 +1,6 @@
+import { Probability } from "@avazal/schema/ai/probability";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
+import { Schema } from "effect";
 import { Question } from "../questions";
 
 const NEWEST =
@@ -72,8 +75,6 @@ type AboutKey = `about_${number}`;
 
 const aboutKey = (index: number): AboutKey => `about_${index + 1}`;
 
-const ABOUT_THRESHOLD = 0.8;
-
 export const ambientQuestions = (topics: readonly string[]) => ({
   message_type: messageType,
   is_incident: isIncident,
@@ -83,11 +84,25 @@ export const ambientQuestions = (topics: readonly string[]) => ({
   ) as Readonly<Record<AboutKey, ReturnType<typeof aboutTopic>>>),
 });
 
+const isProbability = Schema.is(Probability);
+
+export const topicAnswers = (
+  topics: readonly string[],
+  answers: Readonly<Record<string, unknown>>
+): Readonly<Record<string, Probability>> =>
+  Object.fromEntries(
+    topics.flatMap((topic, index) => {
+      const answer = answers[aboutKey(index)];
+      return isProbability(answer) ? [[topic, answer]] : [];
+    })
+  );
+
 export const answeredTopics = (
   topics: readonly string[],
   answers: Readonly<Record<string, unknown>>
-): readonly string[] =>
-  topics.filter((_, index) => {
-    const answer = answers[aboutKey(index)];
-    return typeof answer === "number" && answer >= ABOUT_THRESHOLD;
-  });
+): readonly string[] => {
+  const answered = topicAnswers(topics, answers);
+  return topics.filter(
+    (topic) => (answered[topic] ?? 0) >= DEFAULT_AMBIENT_POLICY.thresholds.about
+  );
+};

@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { plainText, ViewBlocks } from "./blocks";
+import { ModalBlocks, plainText, ViewBlocks } from "./blocks";
 
 const BlockId = Schema.String.pipe(Schema.maxLength(255));
 const PrivateMetadata = Schema.String.pipe(Schema.maxLength(3000));
@@ -20,6 +20,6 @@ export const ModalView = Schema.Struct({
   close: Schema.optional(ViewLabel),
   callback_id: Schema.optional(BlockId),
   private_metadata: Schema.optional(PrivateMetadata),
-  blocks: ViewBlocks,
+  blocks: ModalBlocks,
 });
 export type ModalView = typeof ModalView.Type;

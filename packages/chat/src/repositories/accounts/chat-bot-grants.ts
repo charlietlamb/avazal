@@ -5,7 +5,8 @@ import {
   chatBotGrant,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { and, eq, ne, notExists, sql } from "drizzle-orm";
+import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { and, eq, ne, notExists, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Clock, Context, Effect, Layer, Option } from "effect";
 import type { ConnectionIdentity } from "../../ports/chat-provider-types";
@@ -40,6 +41,9 @@ export class ChatBotGrants extends Context.Tag("@avazal/chat/ChatBotGrants")<
       organizationId: string
     ) => Effect.Effect<boolean>;
     readonly find: (viewer: Viewer) => Effect.Effect<Option.Option<BotGrant>>;
+    readonly forWorkspace: (
+      workspaceId: ChatWorkspaceId
+    ) => Effect.Effect<Option.Option<BotGrant>>;
     readonly orphanedBy: (
       installerAccountId: string
     ) => Effect.Effect<readonly BotCredential[]>;
@@ -51,6 +55,31 @@ export const ChatBotGrantsLive = Layer.effect(
   ChatBotGrants,
   Effect.gen(function* () {
     const db = yield* Database;
+    const grantWhere = (condition: SQL | undefined) =>
+      Effect.promise(async () => {
+        const [grant] = await db
+          .select({
+            authAccountId: account.id,
+            userId: account.userId,
+            providerId: account.providerId,
+            providerAccountId: account.accountId,
+            scope: account.scope,
+            installerMemberId: chatAccount.memberExternalId,
+          })
+          .from(chatBotGrant)
+          .innerJoin(account, eq(account.id, chatBotGrant.authAccountId))
+          .innerJoin(
+            chatAccount,
+            and(
+              eq(chatAccount.id, chatBotGrant.installerAccountId),
+              eq(chatAccount.userId, account.userId),
+              eq(chatAccount.workspaceId, chatBotGrant.workspaceId),
+              eq(chatAccount.status, "active")
+            )
+          )
+          .where(and(condition, eq(account.providerId, "slack-connect")));
+        return Option.fromNullable(grant);
+      });
     return ChatBotGrants.of({
       link: (linked, organizationId) =>
         Effect.gen(function* () {
@@ -111,39 +140,17 @@ export const ChatBotGrantsLive = Layer.effect(
           return true;
         }).pipe(Effect.withSpan("ChatBotGrants.link")),
       find: (viewer) =>
-        Effect.promise(async () => {
-          const [grant] = await db
-            .select({
-              authAccountId: account.id,
-              userId: account.userId,
-              providerId: account.providerId,
-              providerAccountId: account.accountId,
-              scope: account.scope,
-              installerMemberId: chatAccount.memberExternalId,
-            })
-            .from(chatBotGrant)
-            .innerJoin(account, eq(account.id, chatBotGrant.authAccountId))
-            .innerJoin(
-              chatAccount,
-              and(
-                eq(chatAccount.id, chatBotGrant.installerAccountId),
-                eq(chatAccount.userId, account.userId),
-                eq(chatAccount.workspaceId, chatBotGrant.workspaceId),
-                eq(chatAccount.status, "active")
-              )
-            )
-            .where(
-              and(
-                eq(chatBotGrant.workspaceId, viewer.workspace.id),
-                eq(
-                  chatBotGrant.organizationId,
-                  viewer.workspace.organizationId
-                ),
-                eq(account.providerId, "slack-connect")
-              )
-            );
-          return Option.fromNullable(grant);
-        }).pipe(Effect.withSpan("ChatBotGrants.find")),
+        grantWhere(
+          and(
+            eq(chatBotGrant.workspaceId, viewer.workspace.id),
+            eq(chatBotGrant.organizationId, viewer.workspace.organizationId)
+          )
+        ).pipe(Effect.withSpan("ChatBotGrants.find")),
+      forWorkspace: (workspaceId) =>
+        grantWhere(eq(chatBotGrant.workspaceId, workspaceId)).pipe(
+          Effect.withSpan("ChatBotGrants.forWorkspace"),
+          Effect.annotateLogs({ workspaceId })
+        ),
       orphanedBy: (installerAccountId) =>
         Effect.promise(() =>
           db
