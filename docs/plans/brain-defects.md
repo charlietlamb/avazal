@@ -22,6 +22,7 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 
 | Id | Case | Sev | Area | Owner | Summary | Test | Found (H) | Fixed in |
 |---|---|---|---|---|---|---|---|---|
+| BD-010 | LK-01 | P0 (leak class; never on `brain`) | trigger routes (A3 pure) | L6 | `approvalsFor` always puts the source thread in `places`, so whenever any route is an effective post, `messages_send` is pre-approved into the source: a connected agent can post into a shared customer thread without asking, and a `Thread{draft}` run can send to the source | `packages/ambient/tests/routes.property.test.ts` invariant on `places` (to add in #764); L7 LK-01 break-it probe on `brain` after #764 merges | H2.2 (R2 E1 on #764, filed by L7) | #764 (pending) |
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
 
 ## Closed
@@ -145,6 +146,26 @@ Expected: every package that depends on `@avazal/billing` (`ai`, `auth`, `gmail`
 Actual: only `@avazal/billing#test` re-ran; 29 of 31 tasks replayed cached passes, so a change that breaks a dependent package's tests passed the gate.
 
 Fix: turbo's transit-node pattern. `transit` has `dependsOn: ["^transit"]` and no script, so it runs nothing but carries every upstream package's hash. `test` (and `@avazal/crypto#test`) depend on `transit`, not on `^test`, so tests still run in parallel. After the fix the same probe gives 14 cache misses (billing plus the 13 packages that import it directly or transitively), 16 hits for unrelated packages, and the `crypto` bypass. The merge steward can drop `--force` once this merges.
+
+### BD-010 · LK-01 · P0 (leak class) · L6
+
+Found: H2.2 by R2's E1 review of #764 (A3 pure, head 30d4ba4), filed by L7 at the coordinator's request. The code isn't on `brain`: `packages/ambient/src/domain/triggers/routes.ts` arrives with #764. So this triggers no §8 freeze, but #764 can't merge until it's fixed.
+Repro (R2's probes on 30d4ba4, not committed): call `approvalsFor(trigger, fire, rosters)` with
+- **A.** a connected agent, source `#support` with `shared: "external"`, routes `Thread{post}` + `Channel{#eng private ⊆ #support, post}`;
+- **B.** the Avazal agent, `Thread{draft}` + `Channel{#eng, post}`;
+- **C.** a connected agent, a source `group` holding a member of `T_cust`, and only `Channel{#eng, post}`.
+Test: a `routes.property.test.ts` invariant (#764): every entry in `places` is a `Channel` destination whose effect is `post`, or the source when the Thread effect is `post`; with a non-Avazal agent, no shared id is ever in `places`.
+
+Expected (TV "Posting through RunGate", leak rules): a connected agent never gets a shared destination pre-approved, and with `Thread{draft}` the agent may call only `messages_draft` in the source.
+Actual: A gives effects `["ask","post"]`, `places: ["chcv_support","chcv_eng"]`, `preapproved: ["messages_send"]`. `RunGate.authorize` skips `asks.unlocks` for a pre-approved op inside `places`, so the connected agent can post into the shared customer thread without asking (LK-01). C does the same with no Thread route at all. B puts the source in `places` with send pre-approved, despite the draft-only Thread route.
+
+Cause: `routes.ts:235-236` builds `places` as the source plus every effective `Channel` post, following TV's wording "places lists the source thread and each effective Channel{post}". That wording is ambiguous, and the coordinator is clarifying the spec line. The leak rules in the same section settle which reading is correct.
+
+Fix (L6, in #764): add the source to `places` only when the Thread route's effect is `post`. The run still has to read its source, so keep it readable through `reads` (or a separate read scope). The `agent_runs.{preapproved, places, reads}` columns are enough, so no contract change is needed.
+
+Follow-up: once #764 merges, L7 runs an LK-01 break-it probe against `brain`: a shared #support source with a connected agent and an internal `Channel{post}`, asserting `messages_send` into the source is `AskFirst`.
+
+Fixed in: #764 (pending)
 
 ## Template
 
