@@ -1,5 +1,6 @@
 import {
   ConnectionAccessKind,
+  PERSONAL_ONLY,
   Provider,
   RunAccess,
 } from "@avazal/schema/agents/connections/access";
@@ -12,6 +13,7 @@ import {
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   foreignKey,
   index,
   integer,
@@ -23,6 +25,7 @@ import {
 import { member } from "../auth/members";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
+import { agentDevice } from "./devices";
 
 export const agentConnection = pgTable(
   "agent_connections",
@@ -37,7 +40,10 @@ export const agentConnection = pgTable(
     hint: text("hint").notNull(),
     shared: boolean("shared").notNull(),
     status: text("status").notNull(),
-    secret: sealed("secret").notNull(),
+    secret: sealed("secret"),
+    deviceId: text("device_id").references(() => agentDevice.id, {
+      onDelete: "cascade",
+    }),
     targets: jsonb("targets").$type<unknown>().notNull(),
     scopes: text("scopes").array(),
     expiresAt: instant("expires_at"),
@@ -46,6 +52,20 @@ export const agentConnection = pgTable(
   },
   (table) => [
     index("agent_connections_org_idx").on(table.organizationId),
+    uniqueIndex("agent_connections_device_key").on(
+      table.deviceId,
+      table.provider
+    ),
+    check(
+      "agent_connections_device_check",
+      sql`(${table.accessKind} = 'device') = (${table.secret} is null) and (${table.accessKind} = 'device') = (${table.deviceId} is not null)`
+    ),
+    check(
+      "agent_connections_personal_check",
+      sql`not (${table.accessKind} in (${sql.raw(
+        [...PERSONAL_ONLY].map((kind) => `'${kind}'`).join(", ")
+      )}) and ${table.shared})`
+    ),
     oneOf(
       "agent_connections_provider_check",
       table.provider,
