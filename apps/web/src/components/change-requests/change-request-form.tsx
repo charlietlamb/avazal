@@ -1,80 +1,98 @@
-import {
-  CHANGE_REQUEST_MAX_LENGTH,
-  CHANGE_REQUEST_MIN_LENGTH,
-} from "@avazal/schema/change-requests";
+import { CHANGE_REQUEST_MAX_LENGTH } from "@avazal/schema/change-requests";
 import { Button } from "@avazal/ui/components/buttons/button";
+import { DialogFailure } from "@avazal/ui/components/dialog-frame/dialog-failure";
+import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { KbdChord } from "@avazal/ui/components/kbd";
-import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { GitPullRequestIcon } from "@phosphor-icons/react";
-import { changeRequestErrorText } from "@/change-requests/change-request-error";
+import { changeRequestErrorReason } from "@/change-requests/change-request-error";
+import {
+  type ChangeRequestFormApi,
+  promptReady,
+} from "@/change-requests/use-change-request-form";
 import type { useStartChangeRequest } from "@/change-requests/use-start-change-request";
 import { submitOnModEnter } from "@/lib/input/modifier-keys";
 
-const ready = (prompt: string) =>
-  prompt.trim().length >= CHANGE_REQUEST_MIN_LENGTH;
+const noteOf = (prompt: string) =>
+  prompt.trim() === "" || promptReady(prompt)
+    ? "Opens a pull request for review"
+    : "Add a bit more detail";
 
 export function ChangeRequestForm({
+  form,
   start,
 }: {
+  readonly form: ChangeRequestFormApi;
   readonly start: ReturnType<typeof useStartChangeRequest>;
 }) {
-  const form = useAppForm({
-    defaultValues: { prompt: "" },
-    onSubmit: ({ value, formApi }) => {
-      if (ready(value.prompt) && !start.isPending) {
-        start.mutate(value.prompt.trim(), { onSuccess: () => formApi.reset() });
-      }
-    },
-  });
   return (
     <form
-      className="flex flex-col gap-3.5 px-3.5 pt-3.5 pb-3"
+      className="flex flex-col gap-3 px-3.5 pt-3 pb-3"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
         form.handleSubmit();
       }}
     >
-      <form.Field name="prompt">
-        {(field) => (
-          <textarea
-            aria-label="Change request"
-            autoFocus
-            className="field-sizing-content max-h-60 min-h-21 w-full resize-none bg-transparent text-ink text-sm leading-5.25 outline-none placeholder:text-ink-faint"
-            maxLength={CHANGE_REQUEST_MAX_LENGTH}
-            onBlur={field.handleBlur}
-            onChange={(event) => field.handleChange(event.target.value)}
-            onKeyDown={submitOnModEnter}
-            placeholder="Describe a change to Avazal…"
-            value={field.state.value}
-          />
-        )}
-      </form.Field>
+      <div className="flex flex-col gap-2">
+        <h2 className="flex h-5 items-center gap-1.5 font-medium text-ink-secondary text-label">
+          <GitPullRequestIcon className="size-3.5 shrink-0 text-icon" />
+          Request a change
+        </h2>
+        <form.Field name="prompt">
+          {(field) => (
+            <textarea
+              aria-label="Change request"
+              autoFocus
+              className="field-sizing-content max-h-60 min-h-16 w-full resize-none bg-transparent text-ink text-sm leading-5.25 outline-none placeholder:text-ink-faint read-only:text-ink-muted"
+              maxLength={CHANGE_REQUEST_MAX_LENGTH}
+              onBlur={field.handleBlur}
+              onChange={(event) => field.handleChange(event.target.value)}
+              onKeyDown={submitOnModEnter}
+              placeholder="Describe the change you want…"
+              readOnly={start.isPending}
+              value={field.state.value}
+            />
+          )}
+        </form.Field>
+      </div>
       {start.isError ? (
-        <p className="text-destructive text-xs leading-4" role="alert">
-          {changeRequestErrorText(start.error)}
-        </p>
+        <DialogFailure
+          reason={changeRequestErrorReason(start.error)}
+          title="Couldn’t send your request"
+        />
       ) : null}
-      <div className="flex items-center gap-2">
-        <GitPullRequestIcon className="size-3.25 shrink-0 text-ink-faint" />
-        <span className="min-w-0 flex-1 truncate text-ink-muted text-xs">
-          Opens a pull request on GitHub
-        </span>
-        <form.Subscribe selector={(state) => ready(state.values.prompt)}>
-          {(filled) => (
+      <form.Subscribe selector={(state) => state.values.prompt}>
+        {(prompt) => (
+          <div className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-ink-muted text-xs">
+              {noteOf(prompt)}
+            </span>
             <Button
-              className="gap-1.5"
-              disabled={!filled || start.isPending}
+              className="gap-1.5 pr-2"
+              disabled={!promptReady(prompt) || start.isPending}
               size="mail"
               type="submit"
               variant="brand"
             >
-              {start.isPending ? "Sending…" : "Send"}
-              <KbdChord aria-hidden keys="mod+enter" variant="brand-label" />
+              {start.isPending ? (
+                <>
+                  <RingSpinner size={12} strokeWidth={1.75} />
+                  Sending…
+                </>
+              ) : (
+                <>
+                  Send
+                  <KbdChord
+                    aria-hidden
+                    keys="mod+enter"
+                    variant="brand-label"
+                  />
+                </>
+              )}
             </Button>
-          )}
-        </form.Subscribe>
-      </div>
+          </div>
+        )}
+      </form.Subscribe>
     </form>
   );
 }

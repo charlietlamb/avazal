@@ -1,6 +1,6 @@
 # Change requests
 
-Status: built. Design: Paper "Charlie 2", boards CR1–CR3. Setup: `docs/runbooks/change-request-routine.md`.
+Status: built. Design: Paper "Charlie 2", boards CR1–CR3; the popover states are board CR4 on the page "Change request · popover redesign". Setup: `docs/runbooks/change-request-routine.md`.
 
 A pull-request icon in the tab bar (⌘J) opens a popover. A teammate describes a change and presses Send. The server fires a Claude Code routine once; Claude edits `charlietlamb/avazal` on `claude/cr-<id>` and opens a PR. Avazal links to the Claude session; GitHub shows the PR.
 
@@ -19,8 +19,9 @@ Out: database table, PR status in the app, GitHub webhook, polling, our own rate
 
 ## Web
 
-- `apps/web/src/change-requests/`: API calls, access query, `useStartChangeRequest`, recent list (last 10, schema-decoded, bad storage ignored), error text.
-- `apps/web/src/components/change-requests/`: `ChangeRequestMenu` (mounted in `tab-bar.tsx`), `ChangeRequestForm`, `ChangeRequestRecent`, `ChangeRequestRow`.
+- `apps/web/src/change-requests/`: API calls, access query, `useStartChangeRequest`, `useChangeRequestForm` (owned by the menu, so a draft survives closing the popover), recent list (last 10, schema-decoded, bad storage ignored), error reason.
+- `apps/web/src/components/change-requests/`: `ChangeRequestMenu` (mounted in `tab-bar.tsx`), `ChangeRequestForm`, `ChangeRequestSent`, `ChangeRequestRecent`, `ChangeRequestRow`.
+- Popover states (CR4): compose ("Request a change" header, "Opens a pull request for review" note); too short ("Add a bit more detail", Send disabled); sending (spinner, prompt read-only); failed (`DialogFailure` "Couldn’t send your request" with the reason); sent ("Request sent", the prompt, View progress ↗ to the session and New request). Reopening after a send shows the form again. Recent rows swap the age for "Open ↗" on hover and focus.
 - `/dev` routes force access on, so the icon previews without a routine.
 
 ## Cloud agent
