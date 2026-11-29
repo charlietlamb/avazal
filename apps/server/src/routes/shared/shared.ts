@@ -1,18 +1,35 @@
+import { ChatHints } from "@avazal/chat/services/chat-hints";
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { ChatRejected } from "@avazal/schema/chat/api/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import { CurrentMember, type Session } from "@avazal/schema/principal";
+import type { Session } from "@avazal/schema/principal";
 import {
   CurrentVisitor,
   PrincipalAuthentication,
   type SharedVisitor,
+  sharedTarget,
 } from "@avazal/schema/shared/api";
-import { HttpApiBuilder } from "@effect/platform";
-import { Clock, Duration, Effect, Fiber, Layer, Option, Record } from "effect";
+import {
+  HttpApiBuilder,
+  HttpApiError,
+  HttpServerRequest,
+} from "@effect/platform";
+import {
+  Clock,
+  Duration,
+  Effect,
+  Fiber,
+  Layer,
+  Option,
+  Record,
+  Stream,
+} from "effect";
+import { sseResponse } from "../../http/hint-stream";
 import { makeMemberOf, makeSignedIn } from "../authentication";
 import { answered } from "../chat/chat-errors";
 import type { SharedReach } from "./shared-access";
+import { sharedEventStream } from "./shared-events";
 import { SharedObjects, SharedObjectsLive } from "./shared-objects";
 import { isSyncedField, SAME_FIELDS, syncedFieldMap } from "./synced-list";
 
@@ -49,20 +66,56 @@ const LIVE_READ_BUDGET = Duration.millis(500);
 const LIVE_READ_ROWS = 300;
 const SNAPSHOT_FRESH = Duration.minutes(5);
 
-const connected = (reach: SharedReach) =>
-  Option.exists(reach.seat, (seat) => seat.connected);
-
 export const SharedApiLive = HttpApiBuilder.group(
   AvazalApi,
   "shared",
   (handlers) =>
     Effect.gen(function* () {
       const objects = yield* SharedObjects;
-      return handlers.handle("resolve", ({ path }) =>
-        Effect.flatMap(CurrentVisitor, (found) =>
-          objects.resolve(found, path.id)
-        ).pipe(Effect.withSpan("SharedApi.resolve"))
-      );
+      const hints = yield* ChatHints;
+      const signedIn = yield* makeSignedIn;
+      return handlers
+        .handle("resolve", ({ path }) =>
+          Effect.flatMap(CurrentVisitor, (found) =>
+            objects.resolve(found, path.id)
+          ).pipe(Effect.withSpan("SharedApi.resolve"))
+        )
+        .handle("events", ({ path }) =>
+          Effect.gen(function* () {
+            const visitor = yield* CurrentVisitor;
+            const target = sharedTarget(path.id);
+            if (visitor._tag === "SignedOut" || Option.isNone(target)) {
+              return yield* new HttpApiError.NotFound();
+            }
+            const { fileId } = target.value;
+            const seen = yield* objects.visit(visitor, fileId);
+            const request = yield* HttpServerRequest.HttpServerRequest;
+            const sameUser = signedIn.pipe(
+              Effect.provideService(
+                HttpServerRequest.HttpServerRequest,
+                request
+              ),
+              Effect.map(({ userId }) => userId === visitor.session.userId),
+              Effect.orElseSucceed(() => false)
+            );
+            const stillVisible = Effect.zipWith(
+              sameUser,
+              Effect.isSuccess(objects.visit(visitor, fileId)),
+              (same, visible) => same && visible
+            );
+            const body = Stream.unwrapScoped(
+              Effect.map(
+                hints.subscribe(seen.reach.place.organizationId),
+                (signals) =>
+                  sharedEventStream(objects, seen, signals, stillVisible)
+              )
+            );
+            return sseResponse(body);
+          }).pipe(
+            Effect.withSpan("SharedApi.events"),
+            Effect.annotateLogs(path)
+          )
+        );
     })
 ).pipe(Layer.provide(SharedObjectsLive));
 
@@ -74,11 +127,15 @@ export const SharedListsApiLive = HttpApiBuilder.group(
       const objects = yield* SharedObjects;
       const surfaces = yield* ChatSurfaces;
       const reached = (fileId: ExternalId) =>
-        Effect.flatMap(CurrentMember, (member: Session) =>
-          Effect.map(objects.reach(member, fileId), (reach) => ({
-            member,
-            reach,
-          }))
+        Effect.flatMap(CurrentVisitor, (visitor) =>
+          objects.visit(visitor, fileId)
+        );
+      const writing = (fileId: ExternalId) =>
+        Effect.flatMap(reached(fileId), ({ reach, writer }) =>
+          Option.match(writer, {
+            onNone: () => Effect.fail(LISTS_CONSENT),
+            onSome: (member) => Effect.succeed({ member, reach }),
+          })
         );
       const fieldMap = (
         member: Session,
@@ -95,7 +152,7 @@ export const SharedListsApiLive = HttpApiBuilder.group(
       return handlers
         .handle("tasks", ({ path }) =>
           Effect.gen(function* () {
-            const { member, reach } = yield* reached(path.fileId);
+            const { reach, writer } = yield* reached(path.fileId);
             const synced = yield* objects.syncedTasks(reach);
             const complete = Option.isSome(synced.syncedAt);
             const tooLargeToReadLive =
@@ -108,12 +165,12 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             if (!complete || (tooLargeToReadLive && !fresh)) {
               yield* objects.snapshot(reach);
             }
-            if (!connected(reach) || (complete && tooLargeToReadLive)) {
+            if (Option.isNone(writer) || (complete && tooLargeToReadLive)) {
               return synced.source;
             }
             const live = Fiber.join(
               yield* Effect.forkDaemon(
-                surfaces.tasks(member, reach.host.id, path.fileId)
+                surfaces.tasks(writer.value, reach.host.id, path.fileId)
               )
             );
             return yield* live.pipe(
@@ -138,10 +195,7 @@ export const SharedListsApiLive = HttpApiBuilder.group(
         )
         .handle("createTask", ({ path, payload }) =>
           Effect.gen(function* () {
-            const { member, reach } = yield* reached(path.fileId);
-            if (!connected(reach)) {
-              return yield* LISTS_CONSENT;
-            }
+            const { member, reach } = yield* writing(path.fileId);
             return yield* fieldMap(
               member,
               reach,
@@ -164,10 +218,7 @@ export const SharedListsApiLive = HttpApiBuilder.group(
         )
         .handle("updateTask", ({ path, payload }) =>
           Effect.gen(function* () {
-            const { member, reach } = yield* reached(path.fileId);
-            if (!connected(reach)) {
-              return yield* LISTS_CONSENT;
-            }
+            const { member, reach } = yield* writing(path.fileId);
             return yield* fieldMap(member, reach, path.fileId, [
               payload.fieldId,
             ]).pipe(
