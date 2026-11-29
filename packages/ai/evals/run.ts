@@ -15,12 +15,15 @@ import {
   TrackingReplyEvalLive,
   trackingReplySuite,
 } from "./suites/tracking-reply";
+import { triggerDescribeSuite } from "./suites/trigger-describe";
+import { TriggerDescribeEvalLive } from "./trigger-describe/eval-live";
 
 const SuiteName = Schema.Literal(
   "ambient",
   "classify",
   "drafts",
-  "tracking-reply"
+  "tracking-reply",
+  "trigger-describe"
 );
 
 const { values } = parseArgs({
@@ -61,6 +64,9 @@ const suites: Readonly<
   drafts: runSuite(draftsSuite).pipe(Effect.provide(DraftsEvalLive)),
   "tracking-reply": runSuite(trackingReplySuite).pipe(
     Effect.provide(TrackingReplyEvalLive)
+  ),
+  "trigger-describe": runSuite(triggerDescribeSuite).pipe(
+    Effect.provide(TriggerDescribeEvalLive)
   ),
 };
 

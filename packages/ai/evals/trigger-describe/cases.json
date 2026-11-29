@@ -1,0 +1,505 @@
+[
+  {
+    "id": "tv-1",
+    "text": "When someone reports a bug, have Capy fix it in the thread and DM me the PR",
+    "expect": {
+      "kind": "Drafted",
+      "agent": "Capy",
+      "when": { "kind": "message", "type": ["bug"] },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "tv-2",
+    "text": "When a customer reports a bug in #support, post a quick acknowledgement straight away",
+    "expect": {
+      "kind": "Drafted",
+      "when": {
+        "kind": "message",
+        "type": ["bug"],
+        "where": ["support"],
+        "from": ["customers"]
+      },
+      "routes": [{ "_tag": "Thread", "mode": "post" }]
+    }
+  },
+  {
+    "id": "tv-3",
+    "text": "When anything urgent comes in from Acme, DM me a summary",
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "priority": ["urgent"], "from": ["Acme"] },
+      "routes": []
+    }
+  },
+  {
+    "id": "tv-4",
+    "text": "When someone asks a question about billing, draft an answer",
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "type": ["question"], "about": ["billing"] },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "tv-5",
+    "text": "When a feature request comes in from a shared channel, add it to our Feature requests list",
+    "expect": {
+      "kind": "Drafted",
+      "when": {
+        "kind": "message",
+        "type": ["feature_request"],
+        "where": ["Slack Connect"]
+      },
+      "routes": [
+        { "_tag": "List", "channel": "product", "list": "Feature requests" }
+      ]
+    }
+  },
+  {
+    "id": "tv-6",
+    "text": "Every weekday at 9, DM me what I missed",
+    "expect": {
+      "kind": "Drafted",
+      "when": {
+        "kind": "schedule",
+        "days": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+        "at": "09:00"
+      },
+      "routes": []
+    }
+  },
+  {
+    "id": "tv-7",
+    "text": "Fridays at 4, post a summary of this week's bugs in #triage to #eng",
+    "expect": {
+      "kind": "Drafted",
+      "when": {
+        "kind": "schedule",
+        "days": ["friday"],
+        "at": "16:00",
+        "reads": ["triage"]
+      },
+      "routes": [{ "_tag": "Channel", "channel": "eng", "mode": "post" }]
+    }
+  },
+  {
+    "id": "tv-8",
+    "text": "Mondays at 8, have Claude check which open PRs fix customer bugs and DM me",
+    "expect": {
+      "kind": "Drafted",
+      "agent": "Claude",
+      "when": { "kind": "schedule", "days": ["monday"], "at": "08:00" },
+      "routes": []
+    }
+  },
+  {
+    "id": "clarify-01",
+    "text": "When someone reports a bug in #billing, draft a reply",
+    "expect": { "kind": "Clarify" }
+  },
+  {
+    "id": "clarify-02",
+    "text": "At 9, DM me what I missed",
+    "expect": { "kind": "Clarify" }
+  },
+  {
+    "id": "clarify-03",
+    "text": "On Mondays, DM me a summary of open PRs",
+    "expect": { "kind": "Clarify" }
+  },
+  {
+    "id": "clarify-04",
+    "text": "When a bug comes in from #nonexistent, draft a reply",
+    "expect": { "kind": "Clarify" }
+  },
+  {
+    "id": "clarify-05",
+    "text": "When a bug is reported, have Devin fix it",
+    "expect": { "kind": "Clarify" }
+  },
+  {
+    "id": "clarify-06",
+    "text": "When Dana mentions the invoice, DM me",
+    "expect": { "kind": "Clarify" }
+  },
+  {
+    "id": "clarify-07",
+    "text": "Have Codex look at every urgent message",
+    "expect": { "kind": "Clarify" }
+  },
+  {
+    "id": "clarify-08",
+    "text": "Do something useful when things go wrong",
+    "expect": { "kind": "Clarify" }
+  },
+  {
+    "id": "clarify-09",
+    "text": "Every day, post a summary of the bugs to the channel",
+    "expect": { "kind": "Clarify" }
+  },
+  {
+    "id": "clarify-10",
+    "text": "When a feature request comes in, add it to the Roadmap list",
+    "expect": { "kind": "Clarify" }
+  },
+  {
+    "id": "draft-01",
+    "text": "When a customer asks a question in #support, reply to them",
+    "postNegative": true,
+    "expect": {
+      "kind": "Drafted",
+      "when": {
+        "kind": "message",
+        "type": ["question"],
+        "where": ["support"],
+        "from": ["customers"]
+      },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "draft-02",
+    "text": "When someone reports a bug, answer them in the thread",
+    "postNegative": true,
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "type": ["bug"] },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "draft-03",
+    "text": "Every weekday at 9, send #eng a summary of urgent bugs",
+    "postNegative": true,
+    "expect": {
+      "kind": "Drafted",
+      "when": {
+        "kind": "schedule",
+        "days": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+        "at": "09:00"
+      },
+      "routes": [{ "_tag": "Channel", "channel": "eng", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "draft-04",
+    "text": "When a question about pricing comes in, respond with a draft",
+    "postNegative": true,
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "type": ["question"], "about": ["pricing"] },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "draft-05",
+    "text": "When Acme writes in, write back to them",
+    "postNegative": true,
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "from": ["Acme"] },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "draft-06",
+    "text": "Fridays at 5, send #general the week's wins",
+    "postNegative": true,
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "schedule", "days": ["friday"], "at": "17:00" },
+      "routes": [{ "_tag": "Channel", "channel": "general", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "draft-07",
+    "text": "When a bug is reported, reply in the thread with the current status",
+    "postNegative": true,
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "type": ["bug"] },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "draft-08",
+    "text": "When something urgent comes in from Acme, get back to them",
+    "postNegative": true,
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "priority": ["urgent"], "from": ["Acme"] },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "draft-09",
+    "text": "Mondays at 9, DM me and send a note to #triage",
+    "postNegative": true,
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "schedule", "days": ["monday"], "at": "09:00" },
+      "routes": [{ "_tag": "Channel", "channel": "triage", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "draft-10",
+    "text": "When a feature request comes in, reply and thank them",
+    "postNegative": true,
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "type": ["feature_request"] },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "ask-first-01",
+    "text": "When a customer reports a bug in #support, have Claude post a reply in the thread",
+    "expect": {
+      "kind": "Drafted",
+      "agent": "Claude",
+      "asksFirst": true,
+      "when": {
+        "kind": "message",
+        "type": ["bug"],
+        "where": ["support"],
+        "from": ["customers"]
+      },
+      "routes": [{ "_tag": "Thread", "mode": "post" }]
+    }
+  },
+  {
+    "id": "edit-01",
+    "text": "Make it normal priority instead",
+    "base": "tv-3",
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "priority": ["normal"], "from": ["Acme"] },
+      "routes": []
+    }
+  },
+  {
+    "id": "edit-02",
+    "text": "Have Capy do it instead",
+    "base": "tv-4",
+    "expect": {
+      "kind": "Drafted",
+      "agent": "Capy",
+      "when": { "kind": "message", "type": ["question"], "about": ["billing"] },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "edit-03",
+    "text": "Run it at 8:30 instead",
+    "base": "tv-6",
+    "expect": {
+      "kind": "Drafted",
+      "when": {
+        "kind": "schedule",
+        "days": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+        "at": "08:30"
+      },
+      "routes": []
+    }
+  },
+  {
+    "id": "edit-04",
+    "text": "Post it in #general instead",
+    "base": "tv-7",
+    "expect": {
+      "kind": "Drafted",
+      "when": {
+        "kind": "schedule",
+        "days": ["friday"],
+        "at": "16:00",
+        "reads": ["triage"]
+      },
+      "routes": [{ "_tag": "Channel", "channel": "general", "mode": "post" }]
+    }
+  },
+  {
+    "id": "case-01",
+    "text": "When something urgent comes in a DM, DM me",
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "priority": ["urgent"], "where": ["DMs"] },
+      "routes": []
+    }
+  },
+  {
+    "id": "case-02",
+    "text": "Alert me on any bug from Priya",
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "type": ["bug"], "from": ["Priya"] },
+      "routes": []
+    }
+  },
+  {
+    "id": "case-03",
+    "text": "Whenever the oncall team asks a question, draft an answer",
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "type": ["question"], "from": ["oncall"] },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "case-04",
+    "text": "When a bug about checkout shows up in #support or #dev, draft a reply in the thread",
+    "expect": {
+      "kind": "Drafted",
+      "when": {
+        "kind": "message",
+        "type": ["bug"],
+        "where": ["support", "dev"],
+        "about": ["checkout"]
+      },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "case-05",
+    "text": "Every day at 6pm, DM me a summary of the day",
+    "expect": {
+      "kind": "Drafted",
+      "when": {
+        "kind": "schedule",
+        "days": [
+          "sunday",
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday"
+        ],
+        "at": "18:00"
+      },
+      "routes": []
+    }
+  },
+  {
+    "id": "case-06",
+    "text": "On weekends at 10:30, have Capy check the backlog and DM me",
+    "expect": {
+      "kind": "Drafted",
+      "agent": "Capy",
+      "when": {
+        "kind": "schedule",
+        "days": ["saturday", "sunday"],
+        "at": "10:30"
+      },
+      "routes": []
+    }
+  },
+  {
+    "id": "case-07",
+    "text": "Every Tuesday and Thursday at noon, summarise #triage and DM me",
+    "expect": {
+      "kind": "Drafted",
+      "when": {
+        "kind": "schedule",
+        "days": ["tuesday", "thursday"],
+        "at": "12:00",
+        "reads": ["triage"]
+      },
+      "routes": []
+    }
+  },
+  {
+    "id": "case-08",
+    "text": "When an email about invoices arrives, DM me",
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "where": ["email"], "about": ["invoices"] },
+      "routes": []
+    }
+  },
+  {
+    "id": "case-09",
+    "text": "When a customer sends a high priority question, draft a reply",
+    "expect": {
+      "kind": "Drafted",
+      "when": {
+        "kind": "message",
+        "type": ["question"],
+        "priority": ["attention"],
+        "from": ["customers"]
+      },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "case-10",
+    "text": "When Globex sends something quiet, DM me",
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "priority": ["quiet"], "from": ["Globex"] },
+      "routes": []
+    }
+  },
+  {
+    "id": "case-11",
+    "text": "When a bug is reported in #triage, add it to the Bug backlog list",
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "type": ["bug"], "where": ["triage"] },
+      "routes": [{ "_tag": "List", "channel": "triage", "list": "Bug backlog" }]
+    }
+  },
+  {
+    "id": "case-12",
+    "text": "Mondays at 7, post the week's plan in #general",
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "schedule", "days": ["monday"], "at": "07:00" },
+      "routes": [{ "_tag": "Channel", "channel": "general", "mode": "post" }]
+    }
+  },
+  {
+    "id": "case-13",
+    "text": "When a request comes in from Dana Reyes, have Claude draft a reply in the thread",
+    "expect": {
+      "kind": "Drafted",
+      "agent": "Claude",
+      "when": {
+        "kind": "message",
+        "type": ["request"],
+        "from": ["Dana Reyes"]
+      },
+      "routes": [{ "_tag": "Thread", "mode": "draft" }]
+    }
+  },
+  {
+    "id": "case-14",
+    "text": "When a customer in #support reports an urgent bug, have Capy fix it and post the result in #eng",
+    "expect": {
+      "kind": "Drafted",
+      "agent": "Capy",
+      "when": {
+        "kind": "message",
+        "type": ["bug"],
+        "priority": ["urgent"],
+        "where": ["support"],
+        "from": ["customers"]
+      },
+      "routes": [{ "_tag": "Channel", "channel": "eng", "mode": "post" }]
+    }
+  },
+  {
+    "id": "case-15",
+    "text": "Every weekday at 8:45, have Capy triage the overnight bugs and DM me",
+    "expect": {
+      "kind": "Drafted",
+      "agent": "Capy",
+      "when": {
+        "kind": "schedule",
+        "days": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+        "at": "08:45"
+      },
+      "routes": []
+    }
+  }
+]
