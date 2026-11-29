@@ -308,6 +308,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "chat_files.file_type": "file type, metadata",
   "chat_files.mode": ENUM,
   "chat_files.access": ENUM,
+  "chat_files.canvas_edited_by": "Slack member id",
   "chat_task_rows.workspace_id": ID,
   "chat_task_rows.file_id": "Slack file id",
   "chat_task_rows.item_id": "Slack list item id",
