@@ -2,7 +2,7 @@
 
 Kept current by L7 on every merge into `brain` (plan §8). The coordinator turns it into the owner's morning report. H0 = 2026-11-28T23:45Z.
 
-brain @ 1614b54 · final PR — (not opened yet)
+brain @ 4bb3740 · final PR — (not opened yet)
 
 ## Landed
 
@@ -19,6 +19,7 @@ brain @ 1614b54 · final PR — (not opened yet)
 | L7 defect log | W0 | #756 | L7 | H1.4 | check | files BD-006, BD-008; withdraws BD-007 |
 | Dependency-aware `test` (BD-009) | W0 | #758 | L7 | H1.5 | check, typecheck, knip, test | `test` depends on a `transit` node, so changing a package re-runs its dependents' tests; closes BD-009 |
 | W0a contracts (C1) | W0 | #753 | L0 | H2.0 | check, typecheck 32/32, knip, `test` 31/31, `test:integration` ambient 26/26, chat 80/80, apps/server 281/281, 0 leaks (steward gate on b17712c) | frozen contracts, stubs, exports and migration `0107_brain.sql`; closes BD-005, BD-006, BD-008 |
+| A2 pure | W0 | #751 | L4 | H2.1 | check, typecheck, knip, test | schedule slots, DST tables and the Cron fall-back guard (SC-01–SC-08 unit and property) |
 
 ## Not landed yet
 
@@ -27,7 +28,6 @@ brain @ 1614b54 · final PR — (not opened yet)
 | W0b | W0 | building | — (carries the session-auth Owed claim route from R1's E0 on #753) |
 | S1 | W0 | PR #761, awaiting merge | — |
 | J1 | W0 | PR #754, awaiting merge | — |
-| A2 pure | W0 | PR #751, awaiting merge | — |
 | When pill UI (A0 web) | W0 | PR #760, awaiting merge | — |
 | S8 backend | W1 | PR #757, awaiting merge | — |
 | S8 form | W1 | PR #762, awaiting merge | — |
