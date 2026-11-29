@@ -65,10 +65,6 @@ export class AssistantPicks extends Context.Tag(
   }
 >() {}
 
-export const AssistantPicksNone = Layer.succeed(AssistantPicks, {
-  forAsk: () => Effect.succeed({ agents: [], issues: [], ships: [] }),
-});
-
 export class AssistantIntents extends Context.Tag(
   "@avazal/server/AssistantIntents"
 )<

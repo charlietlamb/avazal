@@ -32,7 +32,7 @@ import { Clock, Duration, Effect, Layer, Option, Ref } from "effect";
 
 import {
   AssistantIntentsLive,
-  AssistantPicksNone,
+  AssistantPicks,
 } from "../../src/assistant/assistant-intents";
 import {
   SlackInteractions,
@@ -205,7 +205,9 @@ const fakes = (recorder: Recorder, options: Options) =>
         unfurl: () => Effect.void,
       })
     ),
-    AssistantPicksNone,
+    Layer.succeed(AssistantPicks, {
+      forAsk: () => Effect.succeed({ agents: [], issues: [], ships: [] }),
+    }),
     Layer.succeed(DraftEdits, {
       forEdit: (member, draftId) =>
         Effect.succeed(
