@@ -1,30 +1,94 @@
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
 import {
-  conditionsOf,
+  PRIVATE_PLACES,
   pickOf,
   type Trigger,
   TriggerDraft,
   type TriggerScope,
+  type TriggerWhen,
+  type WhenKind,
 } from "@avazal/schema/ambient/triggers/trigger";
+import type { Weekday } from "@avazal/schema/calendar/scheduling";
 import type { Filter } from "@avazal/schema/filters/filter";
 import { Option, Schema } from "effect";
 import { isComplete } from "@/triggers/trigger-sentence";
 
+export interface ScheduleValues {
+  readonly at: string;
+  readonly days: readonly Weekday[];
+  readonly reads: readonly string[];
+}
+
 export interface TriggerValues {
   readonly agent: AgentPick | null;
+  readonly conditions: readonly Filter[];
+  readonly kind: WhenKind;
   readonly name: string;
   readonly prompt: string;
+  readonly schedule: ScheduleValues;
   readonly scope: TriggerScope;
-  readonly when: readonly Filter[];
 }
+
+const NEW_SCHEDULE: ScheduleValues = {
+  at: "09:00",
+  days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
+  reads: [],
+};
 
 export const newValues = (scope: TriggerScope): TriggerValues => ({
   agent: null,
+  conditions: [],
+  kind: "message",
   name: "",
   prompt: "",
+  schedule: NEW_SCHEDULE,
   scope,
-  when: [],
 });
+
+const withoutPrivatePlaces = (condition: Filter): readonly Filter[] => {
+  if (condition.fieldId !== "where" || condition.op._tag !== "Is") {
+    return [condition];
+  }
+  const values = condition.op.values.filter(
+    (value) => !PRIVATE_PLACES.includes(value)
+  );
+  return values.length === 0
+    ? []
+    : [{ ...condition, op: { _tag: "Is", values } }];
+};
+
+const sharedPick = (
+  agent: AgentPick | null,
+  sharedCredentialIds: readonly string[]
+) =>
+  agent !== null && sharedCredentialIds.includes(agent.credentialId)
+    ? agent
+    : null;
+
+export const withScope = (
+  values: TriggerValues,
+  scope: TriggerScope,
+  sharedCredentialIds: readonly string[]
+): TriggerValues =>
+  scope === "personal"
+    ? { ...values, scope }
+    : {
+        ...values,
+        agent: sharedPick(values.agent, sharedCredentialIds),
+        conditions: values.conditions.flatMap(withoutPrivatePlaces),
+        scope,
+      };
+
+const whenValues = (
+  when: TriggerWhen
+): Pick<TriggerValues, "conditions" | "kind" | "schedule"> =>
+  when._tag === "Message"
+    ? { kind: "message", conditions: when.conditions, schedule: NEW_SCHEDULE }
+    : {
+        kind: "schedule",
+        conditions: [],
+        schedule: { at: when.at, days: when.days, reads: when.reads },
+      };
 
 export const valuesOf = ({
   agent,
@@ -37,16 +101,24 @@ export const valuesOf = ({
   name,
   prompt,
   scope,
-  when: conditionsOf(when),
+  ...whenValues(when),
 });
+
+const whenOf = ({ conditions, kind, schedule }: TriggerValues) =>
+  kind === "message"
+    ? { _tag: "Message", conditions: conditions.filter(isComplete) }
+    : { _tag: "Schedule", ...schedule };
 
 const decodeDraft = Schema.decodeUnknownOption(TriggerDraft);
 
-export const draftOf = ({ agent, when, ...values }: TriggerValues) =>
+export const draftOf = (values: TriggerValues) =>
   Option.getOrNull(
     decodeDraft({
-      ...values,
-      agent: agent === null ? null : { _tag: "Connected", ...agent },
-      when: { _tag: "Message", conditions: when.filter(isComplete) },
+      agent:
+        values.agent === null ? null : { _tag: "Connected", ...values.agent },
+      name: values.name,
+      prompt: values.prompt,
+      scope: values.scope,
+      when: whenOf(values),
     })
   );
