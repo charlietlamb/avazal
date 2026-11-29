@@ -8,7 +8,8 @@ type PreviewStateRoute =
   | "/dev/agents"
   | "/dev/ambient"
   | "/dev/drafts"
-  | "/dev/mail";
+  | "/dev/mail"
+  | "/dev/share";
 
 export function PreviewStateNav<State extends string>({
   current,

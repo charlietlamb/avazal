@@ -160,8 +160,14 @@ for (const theme of ["light", "dark"] as const) {
       path: info.outputPath(`past-matches-${theme}.png`),
     });
 
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/v1/triggers/${triggerId}/misses`) &&
+        response.request().method() === "POST"
+    );
     await row.getByRole("button", { name: "Not a match" }).click();
     await expect(rows).toHaveCount(matches.length - 1);
+    expect((await saved).ok()).toBe(true);
     await expect(row).toHaveCount(0);
     await page.reload();
     await expect(rows).toHaveCount(matches.length - 1);

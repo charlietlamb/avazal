@@ -1,6 +1,5 @@
 import { expect } from "bun:test";
 import { appendChatEvents } from "@avazal/chat/repositories/chat-events";
-import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
@@ -14,6 +13,7 @@ import {
   ingested,
   joinedLaunch,
   leaks,
+  partnerOf,
   resolve,
   row,
   type Setup,
@@ -25,24 +25,6 @@ import { signedInWithSlack } from "./slack-signin-harness";
 const LIST_METHOD = /^(lists|files|slackLists)\./;
 
 const CONNECTED = ": connected\nretry: 3000";
-
-const partnerOf = (setup: Setup, slug: string) =>
-  Effect.gen(function* () {
-    yield* (yield* ChatStore).apply(setup.workspaceId, [
-      {
-        _tag: "OrgUpserted",
-        org: {
-          externalId: ExternalId.make(setup.partnerTeam),
-          name: "Mintlify",
-          domain: null,
-          iconUrl: null,
-          isHome: false,
-        },
-      },
-    ]);
-    yield* joinedLaunch(setup, setup.partner);
-    return yield* signedInWithSlack(slug, setup.partner, setup.partnerTeam);
-  });
 
 const fileChanged = (setup: Setup, fileId: string) =>
   Effect.promise(() =>
