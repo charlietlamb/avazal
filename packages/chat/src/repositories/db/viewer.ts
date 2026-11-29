@@ -4,6 +4,7 @@ import {
   chatMembership,
   chatUsergroup,
   chatWorkspace,
+  member,
 } from "@avazal/db/schema";
 import {
   type ChatAccountId,
@@ -37,7 +38,8 @@ export const ownedBy = (session: Session) =>
   and(
     eq(chatAccount.userId, session.userId),
     eq(chatAccount.organizationId, session.organizationId),
-    eq(chatAccount.status, "active")
+    eq(chatAccount.status, "active"),
+    sql`exists (select 1 from ${member} where ${member.userId} = ${chatAccount.userId} and ${member.organizationId} = ${chatAccount.organizationId})`
   );
 
 export const viewerIn = async (
