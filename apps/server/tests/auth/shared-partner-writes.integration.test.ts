@@ -1,16 +1,19 @@
 import { expect } from "bun:test";
-import { chatAccount } from "@avazal/db/schema";
+import { chatAccount, chatWorkspace, member } from "@avazal/db/schema";
 import type { FakeRequestLog } from "@avazal/fakes/slack/slack-fake";
 import { it } from "@avazal/testing/effect-test";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import type { ApiCall } from "../api-client";
 import { ChatApiHarness } from "../chat/chat-read-harness";
 import { json, SLACK } from "../chat/chat-write-harness";
 import {
+  ingested,
   joinedChannel,
+  leaks,
   partnerInstall,
   partnerOf,
+  resolve,
   type Setup,
   sharedWorkspace,
 } from "./shared-pages-harness";
@@ -161,6 +164,79 @@ it.live(ChatApiHarness, 240_000)("partner writes in Slack Connect", (it) => {
         );
 
         expectConsent([created, updated]);
+        expect(slackCalls).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SW-06 a partner removed from the organization that owns their install still reads as a guest but can't write",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sw06");
+        yield* joinedChannel(setup, setup.team, setup.partner);
+        const partner = yield* partnerInstall(setup, "sw06connect");
+        const [install] = yield* Effect.promise(() =>
+          setup.db
+            .select({ organizationId: chatWorkspace.organizationId })
+            .from(chatWorkspace)
+            .where(eq(chatWorkspace.id, partner.workspaceId))
+        );
+        yield* Effect.promise(() =>
+          setup.db
+            .delete(member)
+            .where(
+              and(
+                eq(member.userId, partner.id),
+                eq(member.organizationId, install?.organizationId ?? "")
+              )
+            )
+        );
+
+        const page = yield* resolve(partner.call, `lst_${setup.list}`);
+        const { created, updated, slackCalls } = yield* edits(
+          setup,
+          partner.call,
+          setup.list
+        );
+
+        expect(page.body).toMatchObject({
+          _tag: "List",
+          viewer: { _tag: "Guest" },
+        });
+        expectConsent([created, updated]);
+        expect(slackCalls).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SW-07 a partner who leaves the host's Connect channel keeps their own copy but loses the host's list, read and write",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sw07");
+        yield* joinedChannel(setup, setup.team, setup.partner);
+        const partner = yield* partnerInstall(setup, "sw07connect");
+        yield* ingested(
+          setup.workspaceId,
+          "Ev0SW07LEAVE",
+          yield* setup.fake.leave({ channel: setup.team, user: setup.partner })
+        );
+
+        const page = yield* resolve(partner.call, `lst_${setup.list}`);
+        const tasks = yield* partner.call(
+          `/v1/shared/lists/${setup.list}/tasks`
+        );
+        const { created, updated, slackCalls } = yield* edits(
+          setup,
+          partner.call,
+          setup.list
+        );
+
+        expect(page.body._tag).toBeUndefined();
+        expect(leaks(page.body, "Launch todo")).toEqual([]);
+        expect(tasks.status).toBe(404);
+        expect(leaks(tasks.body, "Fix sync retry")).toEqual([]);
+        expect(created.status).toBe(404);
+        expect(updated.status).toBe(404);
         expect(slackCalls).toEqual([]);
       }).pipe(Effect.scoped)
   );
