@@ -21,7 +21,7 @@ import {
   assertAsyncProperty,
   propertyTimeout,
 } from "@avazal/testing/property/runs";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   Cause,
   Duration,
@@ -42,6 +42,7 @@ import { AmbientNotices } from "../src/services/notices/notices";
 import { TriggerNotices } from "../src/services/trigger-notices";
 import {
   EffectsTestLive,
+  type Enqueued,
   queue,
   resetFakes,
   slack,
@@ -80,6 +81,78 @@ const receiptOf = (id: ReceiptId) =>
 
 const dmTsOf = (receipt: StoredReceipt) =>
   receipt.effect._tag === "Notify" ? receipt.effect.dmTs : undefined;
+
+const pausedNotice = (owner: Member, triggerId: TriggerId, n: number) =>
+  Effect.flatMap(AmbientNotices, (notices) =>
+    notices.send(
+      owner,
+      step(`trigger:${triggerId}:paused:${n}`),
+      Effect.succeed({
+        effect: {
+          _tag: "Notify" as const,
+          subject: { _tag: "ChatMember" as const, member: "U0OWNER" },
+          who: owner.memberId,
+          template: "trigger_paused" as const,
+          triggerId,
+          pauseReason: "key_broken" as const,
+        },
+        recipientId: owner.userId,
+        target: { _tag: "ChatMember" as const, member: "U0OWNER" },
+      })
+    )
+  );
+
+const stuckNotice = (owner: Member, triggerId: TriggerId, n: number) =>
+  Effect.gen(function* () {
+    queue.crashNext = true;
+    yield* Effect.flip(pausedNotice(owner, triggerId, n));
+    const receipts = yield* ReceiptStore;
+    return Option.getOrThrow(
+      yield* receipts.atStep(
+        owner.organizationId,
+        `trigger:${triggerId}:paused:${n}`
+      )
+    );
+  });
+
+const aged = (id: ReceiptId, minutes: number) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .update(ambientReceipt)
+        .set({ createdAt: new Date(Date.now() - minutes * 60_000) })
+        .where(eq(ambientReceipt.id, id))
+    )
+  );
+
+const unmarked = (id: ReceiptId) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .update(ambientReceipt)
+        .set({ effect: sql`${ambientReceipt.effect} - 'queuedAt'` })
+        .where(eq(ambientReceipt.id, id))
+    )
+  );
+
+const sweep = (id: ReceiptId) =>
+  Effect.gen(function* () {
+    queue.enqueued.length = 0;
+    yield* Effect.flatMap(AmbientNotices, (notices) => notices.resend);
+    return queue.enqueued.filter(
+      ({ job }) => job._tag === "DeliverNotice" && job.receiptId === id
+    );
+  });
+
+const deliverAll = (jobs: readonly Enqueued[]) =>
+  Effect.flatMap(NoticeDelivery, (delivery) =>
+    Effect.forEach(
+      jobs,
+      ({ job }) =>
+        job._tag === "DeliverNotice" ? delivery.deliver(job) : Effect.void,
+      { discard: true }
+    )
+  );
 
 const slackTeam = (slug: string) =>
   Effect.zipLeft(team(slug, "slack"), resetFakes);
@@ -613,6 +686,81 @@ it.live(EffectsTestLive, Math.max(60_000, propertyTimeout(400, BUDGET_RUNS)))(
           yield* notices.turnOn(owner, trigger, savedAt);
           expect(queue.enqueued.map(({ job }) => job._tag)).toEqual([
             "DeliverNotice",
+          ]);
+        })
+    );
+
+    it.effect(
+      "NT-23: a notice whose enqueue failed is resent by the next sweep and DMs once",
+      () =>
+        Effect.gen(function* () {
+          const { owner } = yield* slackTeam("nt-resend");
+          const trigger = yield* triggerOf(owner);
+          const stuck = yield* stuckNotice(owner, trigger.id, 1);
+          expect(yield* sweep(stuck.id)).toEqual([]);
+          yield* aged(stuck.id, 5);
+          const resent = yield* sweep(stuck.id);
+          expect(resent.map(({ id }) => id)).toEqual([stuck.id]);
+          yield* deliverAll(resent);
+          expect(yield* sweep(stuck.id)).toEqual([]);
+          expect(slack.posted).toHaveLength(1);
+          expect(dmTsOf(yield* receiptOf(stuck.id))).toBeDefined();
+        })
+    );
+
+    it.effect("NT-24: a notice that was queued is never resent", () =>
+      Effect.gen(function* () {
+        const { owner } = yield* slackTeam("nt-resend-queued");
+        const trigger = yield* triggerOf(owner);
+        const sent = yield* pausedNotice(owner, trigger.id, 1);
+        expect(queue.enqueued.map(({ id }) => id)).toEqual([sent.id]);
+        yield* aged(sent.id, 5);
+        expect(yield* sweep(sent.id)).toEqual([]);
+      })
+    );
+
+    it.effect("NT-25: a delivered notice is never resent", () =>
+      Effect.gen(function* () {
+        const { owner } = yield* slackTeam("nt-resend-delivered");
+        const trigger = yield* triggerOf(owner);
+        const sent = yield* pausedNotice(owner, trigger.id, 1);
+        yield* deliverAll(queue.enqueued.splice(0));
+        expect(slack.posted).toHaveLength(1);
+        yield* unmarked(sent.id);
+        yield* aged(sent.id, 5);
+        expect(yield* sweep(sent.id)).toEqual([]);
+        expect(slack.posted).toHaveLength(1);
+      })
+    );
+
+    it.effect(
+      "NT-26: the sweep leaves undone and day-old notices alone and DMs only the notice's own recipient",
+      () =>
+        Effect.gen(function* () {
+          const { owner } = yield* slackTeam("nt-resend-leaks");
+          const trigger = yield* triggerOf(owner);
+          const undone = yield* stuckNotice(owner, trigger.id, 1);
+          yield* Effect.flatMap(ReceiptStore, (receipts) =>
+            receipts.undo(
+              owner.organizationId,
+              undone.id,
+              owner.userId,
+              new Date()
+            )
+          );
+          const stale = yield* stuckNotice(owner, trigger.id, 2);
+          yield* aged(undone.id, 5);
+          yield* aged(stale.id, 25 * 60);
+          expect(yield* sweep(undone.id)).toEqual([]);
+          expect(yield* sweep(stale.id)).toEqual([]);
+
+          const other = yield* team("nt-resend-other", "slack");
+          const theirTrigger = yield* triggerOf(other.owner);
+          const theirs = yield* stuckNotice(other.owner, theirTrigger.id, 1);
+          yield* aged(theirs.id, 5);
+          yield* deliverAll(yield* sweep(theirs.id));
+          expect(slack.posted.map(({ to }) => to.workspaceId)).toEqual([
+            other.workspaceId,
           ]);
         })
     );

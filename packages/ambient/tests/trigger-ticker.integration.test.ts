@@ -47,6 +47,7 @@ import {
   TriggerStore,
   TriggerStoreLive,
 } from "../src/repositories/trigger-store";
+import { AmbientNotices } from "../src/services/notices/notices";
 import {
   CLAIM_CHUNK,
   skippedSlots,
@@ -110,6 +111,8 @@ const FakeQueue = Layer.succeed(
   })
 );
 
+const NoResend = Layer.mock(AmbientNotices, { resend: Effect.succeed(0) });
+
 const BUDGET = ConfigProvider.fromMap(
   new Map([["TRIGGER_TICK_BUDGET", "20 seconds"]])
 ).pipe(ConfigProvider.orElse(ConfigProvider.fromEnv));
@@ -118,6 +121,7 @@ const TickerTestLive = TriggerTickerLive.pipe(
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(FakeQueue),
   Layer.provideMerge(FakeBilling),
+  Layer.provideMerge(NoResend),
   Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase),
   Layer.provide(Layer.setConfigProvider(BUDGET))
@@ -260,7 +264,8 @@ const tickOn = (store: typeof TriggerStore.Service) =>
       TriggerTickerLive.pipe(
         Layer.provide(Layer.succeed(TriggerStore, store)),
         Layer.provide(FakeQueue),
-        Layer.provide(FakeBilling)
+        Layer.provide(FakeBilling),
+        Layer.provide(NoResend)
       )
     ),
     Effect.withConfigProvider(BUDGET)
