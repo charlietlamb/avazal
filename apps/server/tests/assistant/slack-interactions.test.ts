@@ -355,7 +355,7 @@ describe("AssistantIntents", () => {
     });
   });
 
-  it.effect("a closed modal is acknowledged and queues nothing", () =>
+  it.effect("RX-14 a closed modal is acknowledged and queues nothing", () =>
     Effect.gen(function* () {
       const { jobs, reply } = yield* receive({
         type: "view_closed",
@@ -391,36 +391,38 @@ describe("AssistantIntents", () => {
       })
   );
 
-  it.effect("a submission missing its pick returns Slack's field errors", () =>
-    Effect.gen(function* () {
-      const { reply } = yield* receive({
-        type: "view_submission",
-        user: { id: ALICE },
-        team: { id: TEAM },
-        view: {
-          id: "V0MODAL",
-          callback_id: "shortcut",
-          private_metadata: JSON.stringify({
-            _tag: "OpenModal",
-            kind: "shortcut",
-            ref: {
-              source: "chat",
-              conversationId: "chcv_support",
-              id: "1.000001",
-            },
-          }),
-          state: { values: {} },
-        },
-      });
-      expect(Option.getOrUndefined(reply)).toEqual({
-        response_action: "errors",
-        errors: { action: "Pick an action." },
-      });
-    })
+  it.effect(
+    "RX-13 a submission missing its pick returns Slack's field errors",
+    () =>
+      Effect.gen(function* () {
+        const { reply } = yield* receive({
+          type: "view_submission",
+          user: { id: ALICE },
+          team: { id: TEAM },
+          view: {
+            id: "V0MODAL",
+            callback_id: "shortcut",
+            private_metadata: JSON.stringify({
+              _tag: "OpenModal",
+              kind: "shortcut",
+              ref: {
+                source: "chat",
+                conversationId: "chcv_support",
+                id: "1.000001",
+              },
+            }),
+            state: { values: {} },
+          },
+        });
+        expect(Option.getOrUndefined(reply)).toEqual({
+          response_action: "errors",
+          errors: { action: "Pick an action." },
+        });
+      })
   );
 
   it.effect(
-    "a views.open slower than Slack's window is logged, not a failure",
+    "RX-12 a views.open slower than Slack's window is logged, not a failure",
     () =>
       Effect.gen(function* () {
         const { interactions, modals } = yield* interactionsWith({
