@@ -191,9 +191,11 @@ export const nextSequence = (workspace: WorkspaceState) => {
 export const nextTs = (workspace: WorkspaceState, nowMillis: number) => {
   const micros = Math.max(nowMillis * 1000, workspace.lastTsMicros + 1);
   workspace.lastTsMicros = micros;
-  const seconds = Math.floor(micros / MICROS);
-  return `${seconds}.${String(micros % MICROS).padStart(6, "0")}`;
+  return tsOfMicros(micros);
 };
+
+export const tsOfMicros = (micros: number) =>
+  `${Math.floor(micros / MICROS)}.${String(micros % MICROS).padStart(6, "0")}`;
 
 export const tsMicros = (ts: string) => {
   const [seconds = "0", fraction = ""] = ts.split(".");
