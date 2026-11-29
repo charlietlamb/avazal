@@ -440,6 +440,36 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
   );
 
   it.effect(
+    "SP-20 a connected member waits for Slack rather than seeing an empty list that was never synced",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sp20empty");
+        yield* replaceTaskRows(
+          setup.db,
+          yield* SealedTables,
+          {
+            organizationId: setup.organizationId,
+            workspaceId: setup.workspaceId,
+          },
+          setup.list,
+          [],
+          [],
+          new Date()
+        );
+        yield* setup.fake.setLatency("1 second");
+
+        const read = yield* setup
+          .call(`/v1/shared/lists/${setup.list}/tasks`)
+          .pipe(Effect.ensuring(setup.fake.setLatency(0)));
+
+        expect(read.status).toBe(200);
+        expect(read.body.tasks.map((task: { id: string }) => task.id)).toEqual([
+          setup.item,
+        ]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
     "SP-02 a connected member's edit on synced rows lands on the list's own Slack column",
     () =>
       Effect.gen(function* () {

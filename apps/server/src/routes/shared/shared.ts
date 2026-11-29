@@ -9,7 +9,7 @@ import {
   type SharedVisitor,
 } from "@avazal/schema/shared/api";
 import { HttpApiBuilder } from "@effect/platform";
-import { Duration, Effect, Layer, Option, Record } from "effect";
+import { Duration, Effect, Fiber, Layer, Option, Record } from "effect";
 import { makeMemberOf, makeSignedIn } from "../authentication";
 import { answered } from "../chat/chat-errors";
 import type { SharedReach } from "./shared-access";
@@ -96,17 +96,23 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             if (!connected(reach)) {
               return yield* objects.syncedTasks(reach);
             }
-            return yield* surfaces
-              .tasks(member, reach.host.id, path.fileId)
-              .pipe(
-                Effect.disconnect,
-                Effect.timeout(LIVE_READ_BUDGET),
-                Effect.catchTags({
-                  TimeoutException: () => objects.syncedTasks(reach),
-                  WriteNotFound: () => objects.syncedTasks(reach),
-                }),
-                answered("SharedListsApi.slackTasks")
-              );
+            const live = Fiber.join(
+              yield* Effect.forkDaemon(
+                surfaces.tasks(member, reach.host.id, path.fileId)
+              )
+            );
+            return yield* live.pipe(
+              Effect.timeout(LIVE_READ_BUDGET),
+              Effect.catchTag("TimeoutException", () =>
+                Effect.flatMap(objects.syncedTasks(reach), (synced) =>
+                  synced.tasks.length > 0 ? Effect.succeed(synced) : live
+                )
+              ),
+              Effect.catchTag("WriteNotFound", () =>
+                objects.syncedTasks(reach)
+              ),
+              answered("SharedListsApi.slackTasks")
+            );
           }).pipe(
             Effect.withSpan("SharedListsApi.tasks"),
             Effect.annotateLogs(path)
