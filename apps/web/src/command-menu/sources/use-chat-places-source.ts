@@ -1,12 +1,15 @@
+import type { SidebarPage } from "@avazal/schema/chat/api/read";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import type { ChatCapabilities } from "@avazal/schema/chat/chat";
+import type { CanvasDirectory } from "@avazal/schema/chat/surfaces";
 import {
   type QueryClient,
   useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { type UseNavigateResult, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo } from "react";
 import { orgsById } from "@/chat/channels/channel-admin";
 import { chatCommandView } from "@/chat/commands/chat-commands";
 import { sidebarQuery, workspacesQuery } from "@/chat/data/chat-queries";
@@ -17,6 +20,7 @@ import {
 import { searchFor } from "@/chat/search/chat-search-patches";
 import { canvasDirectoryQuery } from "@/chat/surfaces/surfaces-queries";
 import { useCommandMenuWanted } from "@/command-menu/command-menu-state";
+import type { CommandMenuGroup } from "@/command-menu/command-menu-types";
 import { useCommandSource } from "@/command-menu/sources/command-sources";
 import { canvasGroups } from "@/components/chat/shell/canvas-menu-items";
 import {
@@ -79,60 +83,81 @@ export function useChatPlacesSource() {
       ...sidebarQuery(connection.workspace.id),
       enabled: wanted,
     })),
+    combine: dataOf,
   });
   const directories = useQueries({
     queries: connections.map((connection) => ({
       ...canvasDirectoryQuery(connection.workspace.id),
       enabled: wanted && hasDirectory(connection.workspace.capabilities),
     })),
+    combine: dataOf,
   });
-  useCommandSource({
-    app: "chat",
-    scope: "global",
-    build: () => [
-      chatViewsGroup((id) => {
-        const view = chatCommandView(id);
-        if (view !== null) {
-          navigate({ to: "/chat", search: searchFor(view) }).catch(
-            () => undefined
-          );
-        }
-      }),
-      ...connections.flatMap((connection, index) => {
-        const sidebar = sidebars[index]?.data;
-        const directory = hasDirectory(connection.workspace.capabilities)
-          ? directories[index]?.data
-          : undefined;
-        const members = membersById(sidebar?.members ?? []);
-        return [
-          ...(sidebar === undefined
-            ? []
-            : [
-                conversationGroup({
-                  me: connection.account.memberId,
-                  members,
-                  open,
-                  orgs: orgsById(sidebar.orgs),
-                  rows: sidebar.rows,
-                }),
-              ]),
-          ...(directory === undefined
-            ? []
-            : canvasGroups({
-                conversations: new Map(
-                  (sidebar?.rows ?? []).map((row) => [
-                    row.conversation.id,
-                    row.conversation,
-                  ])
-                ),
-                directory,
-                open: (search) => navigate({ to: "/chat", search }),
-                titleOf: (conversation) =>
-                  conversationTitle(conversation, members),
-                workspaceId: connection.workspace.id,
-              })),
-        ];
-      }),
-    ],
-  });
+  const groups = useMemo(
+    () =>
+      wanted
+        ? placeGroups({ connections, directories, navigate, open, sidebars })
+        : NO_GROUPS,
+    [connections, directories, navigate, open, sidebars, wanted]
+  );
+  useCommandSource({ app: "chat", scope: "global", build: () => groups });
 }
+
+const NO_GROUPS: readonly CommandMenuGroup[] = [];
+
+const dataOf = <Data>(results: readonly { readonly data: Data }[]) =>
+  results.map((result) => result.data);
+
+const placeGroups = ({
+  connections,
+  directories,
+  navigate,
+  open,
+  sidebars,
+}: {
+  readonly connections: readonly WorkspaceConnection[];
+  readonly directories: readonly (CanvasDirectory | undefined)[];
+  readonly navigate: UseNavigateResult<string>;
+  readonly open: ReturnType<typeof useOpenTab>;
+  readonly sidebars: readonly (SidebarPage | undefined)[];
+}): readonly CommandMenuGroup[] => [
+  chatViewsGroup((id) => {
+    const view = chatCommandView(id);
+    if (view !== null) {
+      navigate({ to: "/chat", search: searchFor(view) }).catch(() => undefined);
+    }
+  }),
+  ...connections.flatMap((connection, index) => {
+    const sidebar = sidebars[index];
+    const directory = hasDirectory(connection.workspace.capabilities)
+      ? directories[index]
+      : undefined;
+    const members = membersById(sidebar?.members ?? []);
+    return [
+      ...(sidebar === undefined
+        ? []
+        : [
+            conversationGroup({
+              me: connection.account.memberId,
+              members,
+              open,
+              orgs: orgsById(sidebar.orgs),
+              rows: sidebar.rows,
+            }),
+          ]),
+      ...(directory === undefined
+        ? []
+        : canvasGroups({
+            conversations: new Map(
+              (sidebar?.rows ?? []).map((row) => [
+                row.conversation.id,
+                row.conversation,
+              ])
+            ),
+            directory,
+            open: (search) => navigate({ to: "/chat", search }),
+            titleOf: (conversation) => conversationTitle(conversation, members),
+            workspaceId: connection.workspace.id,
+          })),
+    ];
+  }),
+];

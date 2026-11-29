@@ -14,11 +14,15 @@ export function useNewTabSlide(
       return;
     }
     const previous = last.current;
+    if (previous === null || previous.incoming === incoming) {
+      const frame = requestAnimationFrame(() => {
+        last.current = { incoming, left: button.offsetLeft };
+      });
+      return () => cancelAnimationFrame(frame);
+    }
     const left = button.offsetLeft;
     last.current = { incoming, left };
     if (
-      previous === null ||
-      previous.incoming === incoming ||
       previous.left === left ||
       matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {

@@ -8,6 +8,7 @@ import {
   ChatTestLive,
   conversation,
   joined,
+  MAYA,
   ME,
   message,
   setUpWorkspace,
@@ -17,6 +18,8 @@ import {
 
 const GENERAL = x("C0GENERAL");
 const QUIET = x("C0QUIET");
+const DIRECT = x("D0MAYA");
+const mine = { author: { _tag: "Member" as const, memberId: ME } };
 
 const inThread = (rootId: string) => ({
   thread: {
@@ -299,6 +302,155 @@ it.layer(ChatTestLive)("sidebar badge counts", (it) => {
       );
       expect(page.threads).toEqual([]);
     })
+  );
+
+  it.effect(
+    "only live replies from others after the read point count, and the page previews the latest three",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* setUpWorkspace("threads_live_replies");
+        yield* setup.apply([
+          conversation(GENERAL),
+          joined(GENERAL),
+          upsert(message("9000", "handled"), GENERAL),
+          upsert(message("9001", "read", inThread("9000")), GENERAL),
+          upsert(
+            message("9002", "mine", { ...inThread("9000"), ...mine }),
+            GENERAL
+          ),
+          upsert(message("9003", "gone", inThread("9000")), GENERAL),
+          {
+            _tag: "MessageDeleted",
+            conversationId: GENERAL,
+            messageId: x("9003"),
+            deletedAt: new Date(9004 * 1000),
+          },
+          upsert(message("9100", "busy"), GENERAL),
+          ...["9101", "9102", "9103", "9104", "9105"].map((id) =>
+            upsert(message(id, `reply ${id}`, inThread("9100")), GENERAL)
+          ),
+          follow("9000", "9001"),
+          follow("9100"),
+        ]);
+        const reads = yield* ChatReads;
+        const sidebar = Option.getOrThrow(
+          yield* reads.sidebar(setup.owner, setup.workspaceId)
+        );
+        expect(sidebar.threads).toMatchObject({
+          mentions: 0,
+          unread: 1,
+          withReplies: 1,
+        });
+        const page = Option.getOrThrow(
+          yield* reads.threads(setup.owner, setup.workspaceId, 30)
+        );
+        expect(
+          page.threads.map((thread) => ({
+            root: thread.root.id,
+            replies: thread.replies.map((reply) => reply.id),
+            missingReplies: thread.missingReplies,
+            newReplies: thread.newReplies,
+          }))
+        ).toEqual([
+          {
+            root: x("9100"),
+            replies: [x("9103"), x("9104"), x("9105")],
+            missingReplies: true,
+            newReplies: 5,
+          },
+        ]);
+      })
+  );
+
+  it.effect(
+    "threads with the same latest reply keep one order across calls and pages",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* setUpWorkspace("threads_stable_order");
+        const channels = [x("C0TIEA"), x("C0TIEB"), x("C0TIEC")];
+        yield* setup.apply(
+          channels.flatMap((channel) => [
+            conversation(channel),
+            joined(channel),
+            upsert(message("7000", "root"), channel),
+            upsert(message("7001", "reply", inThread("7000")), channel),
+            { ...follow("7000"), conversationId: channel },
+          ])
+        );
+        const reads = yield* ChatReads;
+        const read = (limit: number) =>
+          Effect.map(
+            reads.threads(setup.owner, setup.workspaceId, limit),
+            Option.getOrThrow
+          );
+        const full = yield* read(30);
+        const order = full.threads.map((thread) => thread.root.conversationId);
+        expect(order).toEqual(order.toSorted().toReversed());
+        expect(yield* read(30)).toEqual(full);
+        const first = yield* read(1);
+        const second = yield* read(2);
+        expect(first.hasMore).toBe(true);
+        expect(first.threads).toEqual(full.threads.slice(0, 1));
+        expect(second.threads).toEqual(full.threads.slice(0, 2));
+      })
+  );
+
+  it.effect(
+    "activity returns full messages for the newest hits across sources",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* setUpWorkspace("activity_hits");
+        yield* setup.apply([
+          conversation(GENERAL),
+          joined(GENERAL),
+          upsert(message("9500", "root"), GENERAL),
+          upsert(message("9501", "first reply", inThread("9500")), GENERAL),
+          upsert(message("9502", mentioning("me")), GENERAL),
+          upsert(message("9503", "second reply", inThread("9500")), GENERAL),
+          upsert(
+            message("9504", "my reply", { ...inThread("9500"), ...mine }),
+            GENERAL
+          ),
+          upsert(message("9505", "gone reply", inThread("9500")), GENERAL),
+          {
+            _tag: "MessageDeleted",
+            conversationId: GENERAL,
+            messageId: x("9505"),
+            deletedAt: new Date(9506 * 1000),
+          },
+          conversation(DIRECT, { kind: "dm", dmMemberId: MAYA }),
+          joined(DIRECT),
+          upsert(message("9507", "direct"), DIRECT),
+          upsert(message("9508", "my direct", mine), DIRECT),
+          upsert(message("9509", "direct reply", inThread("9507")), DIRECT),
+          follow("9500"),
+        ]);
+        const page = Option.getOrThrow(
+          yield* (yield* ChatReads).activity(
+            setup.owner,
+            setup.workspaceId,
+            "all"
+          )
+        );
+        expect(page.counts).toEqual({
+          all: 4,
+          dms: 1,
+          mentions: 1,
+          threads: 2,
+        });
+        expect(
+          page.items.map((item) => [
+            item.kind,
+            item.message.id,
+            item.message.content,
+          ])
+        ).toEqual([
+          ["dm", x("9507"), message("9507", "direct").content],
+          ["reply", x("9503"), message("9503", "second reply").content],
+          ["mention", x("9502"), mentioning("me")],
+          ["reply", x("9501"), message("9501", "first reply").content],
+        ]);
+      })
   );
 
   it.effect(

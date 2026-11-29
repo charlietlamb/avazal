@@ -21,7 +21,12 @@ import { deviceCacheKey } from "./auth/device-cache-key";
 import { config } from "./config";
 import { type Demo, makeDemo } from "./demo/demo";
 import { saveDownloads } from "./downloads";
-import { handleCalls, handleInvokes, handleReads } from "./ipc";
+import {
+  callListeners,
+  handleIpc,
+  invokeListeners,
+  readListeners,
+} from "./ipc";
 import { mark } from "./marks";
 import { makeAgentConfigs } from "./mcp/agent-configs";
 import { askIdentity } from "./mcp/ask-identity";
@@ -76,6 +81,7 @@ let wakeFeeds: (() => void) | null = null;
 let demo: Demo | null = null;
 let menuCommands: readonly MenuCommand[] = [];
 const queuedLinks: string[] = [];
+let startPath = "/";
 
 const send = <K extends keyof DesktopEvent>(
   channel: K,
@@ -138,11 +144,15 @@ const completeSignIn = (signingIn: Promise<void>) =>
     });
 
 const openDeepLink = async (url: string) => {
+  const link = parseDeepLink(url, config.scheme);
   if (!auth) {
-    queuedLinks.push(url);
+    if (link.kind === "open") {
+      startPath = link.path;
+    } else {
+      queuedLinks.push(url);
+    }
     return;
   }
-  const link = parseDeepLink(url, config.scheme);
   if (link.kind === "callback") {
     await completeSignIn(
       auth.then((ready) => ready.completeSignIn(link.token))
@@ -305,46 +315,48 @@ const start = async () => {
       jar: ready,
     })
   );
-  handleReads({ deviceCacheKey });
-  handleCalls({
-    slackRequest: slack.request,
-    localMcp: async (change) => (await localMcp).control(change),
-  });
-  handleInvokes({
-    openSlack,
-    prepareSlackSignIn: (domain) => slackView.prepareSignIn(domain),
-    signInSlack: async (request) => {
-      const signedIn = await slackView
-        .signIn(request)
-        .catch((error: unknown) => {
-          console.error(`slack sign-in failed: ${String(error)}`);
-          return false;
-        });
-      if (signedIn) {
-        slack.turnOnFullSync(request.teamId);
-      }
-      slack.sync(true);
-    },
-    turnOffSlackFullSync: slack.turnOffFullSync,
-    refreshSlackImport: () => slack.sync(true),
-    importSlackHistory: slack.importHistory,
-    importSlackThread: slack.importThread,
-    sendSlackTyping: slack.typing,
-    requestSlackImport: () => slack.requestStatus(),
-    cancelRead,
-    signIn: async (flow) =>
-      demo
-        ? completeSignIn(demo.signIn())
-        : (await desktopAuth).requestSignIn(flow),
-    link: async (link) => (await desktopAuth).requestLink(link),
-    setMenu,
-    setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
-    setWindowTheme,
-    notify: notices.deliver,
-    requestUpdate: () => send("update", currentUpdate()),
-    installUpdate: () => installUpdate(),
-    showDownload,
-  });
+  handleIpc([
+    ...readListeners({ deviceCacheKey }),
+    ...callListeners({
+      slackRequest: slack.request,
+      localMcp: async (change) => (await localMcp).control(change),
+    }),
+    ...invokeListeners({
+      openSlack,
+      prepareSlackSignIn: (domain) => slackView.prepareSignIn(domain),
+      signInSlack: async (request) => {
+        const signedIn = await slackView
+          .signIn(request)
+          .catch((error: unknown) => {
+            console.error(`slack sign-in failed: ${String(error)}`);
+            return false;
+          });
+        if (signedIn) {
+          slack.turnOnFullSync(request.teamId);
+        }
+        slack.sync(true);
+      },
+      turnOffSlackFullSync: slack.turnOffFullSync,
+      refreshSlackImport: () => slack.sync(true),
+      importSlackHistory: slack.importHistory,
+      importSlackThread: slack.importThread,
+      sendSlackTyping: slack.typing,
+      requestSlackImport: () => slack.requestStatus(),
+      cancelRead,
+      signIn: async (flow) =>
+        demo
+          ? completeSignIn(demo.signIn())
+          : (await desktopAuth).requestSignIn(flow),
+      link: async (link) => (await desktopAuth).requestLink(link),
+      setMenu,
+      setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
+      setWindowTheme,
+      notify: notices.deliver,
+      requestUpdate: () => send("update", currentUpdate()),
+      installUpdate: () => installUpdate(),
+      showDownload,
+    }),
+  ]);
   if (config.rendererDevUrl) {
     await waitForRenderer(config.rendererDevUrl);
   }
@@ -364,7 +376,7 @@ const start = async () => {
       return;
     }
   }
-  openWindow();
+  openWindow(startPath);
   mark("window");
   window?.webContents.once("did-finish-load", () => {
     demo?.loaded();

@@ -65,13 +65,7 @@ export function SettingsSidebar({
                     <SidebarItem key={item.id}>
                       <SidebarItem.Button
                         active={item.id === current}
-                        render={
-                          <Link
-                            {...PRESS_NAVIGATE}
-                            preload="viewport"
-                            to={item.to}
-                          />
-                        }
+                        render={<Link {...PRESS_NAVIGATE} to={item.to} />}
                       >
                         <SidebarItem.Label>{item.label}</SidebarItem.Label>
                       </SidebarItem.Button>

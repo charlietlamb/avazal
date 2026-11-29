@@ -13,7 +13,7 @@ import type { MailStoreShape, SyncedEvents } from "../mail-store";
 import { refreshThreads } from "../messages/thread-summaries";
 import { appendEvents, lockAccount, type Sealing, type Tx } from "./events";
 import { withLocalIntent } from "./pending-changes";
-import { encodeCursor, laterCursor } from "./sync-state";
+import { cursorAdvances, encodeCursor } from "./sync-state";
 import {
   relabelMessages,
   type UpsertedMessage,
@@ -108,11 +108,13 @@ export const makeApplyChanges = Effect.gen(function* () {
     Effect.promise(() =>
       db.transaction(async (tx) => {
         await lockAccount(tx, account.accountId);
-        const [state] = await tx
-          .select({ cursor: googleSyncState.cursor })
-          .from(googleSyncState)
-          .where(gmailSyncRow(account.accountId))
-          .for("update");
+        const [state] = batch.cursor
+          ? await tx
+              .select({ cursor: googleSyncState.cursor })
+              .from(googleSyncState)
+              .where(gmailSyncRow(account.accountId))
+              .for("update")
+          : [];
         const headers = await withLocalIntent(
           tx,
           account.accountId,
@@ -150,19 +152,12 @@ export const makeApplyChanges = Effect.gen(function* () {
           batchEvents(account.accountId, batch.synced, upserted, deleted),
           now
         );
-        await tx
-          .update(googleSyncState)
-          .set({
-            ...(batch.cursor
-              ? {
-                  cursor: encodeCursor(
-                    laterCursor(state?.cursor, batch.cursor)
-                  ),
-                }
-              : {}),
-            updatedAt: now,
-          })
-          .where(gmailSyncRow(account.accountId));
+        if (batch.cursor && cursorAdvances(state?.cursor, batch.cursor)) {
+          await tx
+            .update(googleSyncState)
+            .set({ cursor: encodeCursor(batch.cursor), updatedAt: now })
+            .where(gmailSyncRow(account.accountId));
+        }
         return upserted.map(({ id, providerMessageId }) => ({
           id,
           providerMessageId,

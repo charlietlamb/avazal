@@ -9,7 +9,7 @@ How often an action happens decides whether it animates at all.
 | Tier | Examples | Motion |
 |---|---|---|
 | Keyboard or 100+ times a day | ⌘K palette, tab and conversation switches, keyboard pane commands, row hover and selection, toggling agent mode | None. The state changes in the same frame. |
-| Pointer feedback | Hover, press, focus, colour and ring changes | `hover` (150ms) on colour, shadow and opacity only. Presses scale to 0.97. |
+| Pointer feedback | Hover, press, focus, colour and ring changes | `hover` (150ms) on colour, shadow and opacity only. Buttons use `control` (120ms) and never scale on press; they share the one `FOCUS_RING` (Paper "Avazal 2", "Todo · toolbar · round 4"). |
 | Occasional, pointer-triggered | Menus, popovers, tooltips, the sidebar, opening and closing panes, sheets, dialogs | Short motion from the token table, always `--ease-out`, `--ease-sheet` for anything that comes from a screen edge |
 | Rare and ambient | Dither backdrop, collaborator marks lingering, shimmer, typing dots | Long tokens (`backdrop`, `linger`, `shimmer`, `typing`). These run only while nothing is waiting on them. |
 
@@ -23,6 +23,7 @@ The `--transition-duration-*` names map straight to Tailwind (`duration-enter`, 
 |---|---|---|---|
 | Reduced-motion stand-in | `instant` | 1ms | — |
 | Press release, popup and menu exit, fade-out of a layout part | `exit` | 100ms | `--ease-out` |
+| Button hover and press fill, colour and focus ring | `control` | 120ms | `--ease-out` |
 | Tooltip in and out | `tooltip` | 125ms | `--ease-out` |
 | Hover, focus, colour (the Tailwind default) | `hover` | 150ms | `ease` |
 | Popup, menu and mounted-element entrance | `enter` | 150ms | `--ease-out` |

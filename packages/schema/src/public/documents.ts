@@ -1,6 +1,6 @@
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { DocumentsApi } from "../documents/api";
+import { DocumentsApi } from "../api/documents";
 import {
   CreateDocument,
   DocumentId,
