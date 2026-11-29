@@ -1,4 +1,5 @@
 import type { Notice } from "../../chat/notices/notice";
+import { stepKeys } from "../step-keys";
 import type { PauseReason, Trigger } from "./trigger";
 
 export const PAUSE_LABEL: Readonly<Record<PauseReason, string>> = {
@@ -16,7 +17,7 @@ export const pauseNotices = (
       ? []
       : [
           {
-            id: `trigger:${id}:paused:${paused.since.getTime()}`,
+            id: stepKeys.triggerPaused(id, paused.since),
             reason: "agent",
             delivery: "native",
             inApp: true,

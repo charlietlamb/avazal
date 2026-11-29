@@ -56,6 +56,17 @@ export const StaticSelect = Schema.Struct({
 });
 export type StaticSelect = typeof StaticSelect.Type;
 
+export const RadioButtons = Schema.Struct({
+  type: Schema.Literal("radio_buttons"),
+  action_id: identifier,
+  options: Schema.Array(SlackOption).pipe(
+    Schema.minItems(1),
+    Schema.maxItems(10)
+  ),
+  initial_option: Schema.optional(SlackOption),
+});
+export type RadioButtons = typeof RadioButtons.Type;
+
 export const PlainTextInput = Schema.Struct({
   type: Schema.Literal("plain_text_input"),
   action_id: identifier,
@@ -121,12 +132,51 @@ export const RichTextBlock = Schema.Struct({
   ...BlockId,
 });
 
+const RawText = Schema.Struct({
+  type: Schema.Literal("raw_text"),
+  text: Schema.String,
+});
+
+const RawNumber = Schema.Struct({
+  type: Schema.Literal("raw_number"),
+  value: Schema.Number,
+  text: Schema.optional(Schema.String),
+});
+
+const ActionCell = Schema.Struct({
+  type: Schema.Literal("action_cell"),
+  element: Button,
+  fallback: Schema.optional(Schema.Union(RawText, RawNumber)),
+});
+
+const TableCell = Schema.Union(
+  RawText,
+  RawNumber,
+  Schema.Struct({
+    type: Schema.Literal("rich_text"),
+    elements: RichTextBlock.fields.elements,
+  }),
+  ActionCell
+);
+
+export const DataTableBlock = Schema.Struct({
+  type: Schema.Literal("data_table"),
+  caption: Schema.String,
+  rows: Schema.Array(
+    Schema.Array(TableCell).pipe(Schema.minItems(1), Schema.maxItems(20))
+  ).pipe(Schema.minItems(2), Schema.maxItems(201)),
+  page_size: Schema.optional(Schema.Int.pipe(Schema.between(1, 100))),
+  row_header_column_index: Schema.optional(Schema.Int),
+  ...BlockId,
+});
+
 export const InputBlock = Schema.Struct({
   type: Schema.Literal("input"),
   label: plainText(2000),
-  element: Schema.Union(PlainTextInput, StaticSelect),
+  element: Schema.Union(PlainTextInput, StaticSelect, RadioButtons),
   hint: Schema.optional(plainText(2000)),
   optional: Schema.optional(Schema.Boolean),
+  dispatch_action: Schema.optional(Schema.Boolean),
   ...BlockId,
 });
 
@@ -137,6 +187,7 @@ export const Block = Schema.Union(
   ActionsBlock,
   DividerBlock,
   RichTextBlock,
+  DataTableBlock,
   InputBlock
 );
 export type Block = typeof Block.Type;

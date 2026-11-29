@@ -15,13 +15,19 @@ export const SharedApiLive = HttpApiBuilder.group(
   AvazalApi,
   "shared",
   (handlers) =>
-    handlers
-      .handle("resolve", () =>
-        Effect.succeed({ state: "gone" as const }).pipe(
-          Effect.withSpan("SharedApi.resolve")
-        )
+    handlers.handle("resolve", () =>
+      Effect.succeed({ state: "gone" as const }).pipe(
+        Effect.withSpan("SharedApi.resolve")
       )
-      .handle("tasks", () => notFound("SharedApi.tasks"))
-      .handle("createTask", () => notFound("SharedApi.createTask"))
-      .handle("updateTask", () => notFound("SharedApi.updateTask"))
+    )
+);
+
+export const SharedListsApiLive = HttpApiBuilder.group(
+  AvazalApi,
+  "sharedLists",
+  (handlers) =>
+    handlers
+      .handle("tasks", () => notFound("SharedListsApi.tasks"))
+      .handle("createTask", () => notFound("SharedListsApi.createTask"))
+      .handle("updateTask", () => notFound("SharedListsApi.updateTask"))
 );

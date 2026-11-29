@@ -95,17 +95,17 @@ export const Notify = Schema.Union(
       ParseResult.succeed({
         ...rest,
         subject: {
-          _tag: "ChatRef" as const,
-          conversation: conversationId,
+          _tag: "Avazal" as const,
+          id: conversationId,
           message: messageId,
           thread: null,
         },
       }),
     encode: ({ subject, ...rest }, _, ast) =>
-      subject._tag === "ChatRef" && subject.message !== null
+      subject._tag === "Avazal" && subject.message !== null
         ? Effect.map(
             Effect.all({
-              conversationId: decodeConversationId(subject.conversation),
+              conversationId: decodeConversationId(subject.id),
               messageId: decodeExternalId(subject.message),
             }),
             (ref) => ({ ...rest, ...ref })

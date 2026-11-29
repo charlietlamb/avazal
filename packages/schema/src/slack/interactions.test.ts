@@ -12,9 +12,38 @@ describe("Interaction", () => {
       ...base,
       type: "block_actions",
       trigger_id: "13345224609.738474920.8088930838d88f008e0",
-      actions: [{ action_id: "Call:claim", block_id: "b1", value: "{}" }],
+      actions: [
+        {
+          type: "button",
+          action_id: "Call:claim",
+          block_id: "b1",
+          value: "{}",
+        },
+      ],
     });
     expect(Either.getOrThrow(decoded).type).toBe("block_actions");
+  });
+
+  test("decodes an overflow pick from selected_option", () => {
+    const decoded = Either.getOrThrow(
+      decode({
+        ...base,
+        type: "block_actions",
+        trigger_id: "t",
+        actions: [
+          {
+            type: "overflow",
+            action_id: "Call:owed",
+            block_id: "ask:chcv_support:1764319260.000100",
+            selected_option: { value: "snooze" },
+          },
+        ],
+      })
+    );
+    expect(
+      decoded.type === "block_actions" &&
+        decoded.actions[0]?.selected_option?.value
+    ).toBe("snooze");
   });
 
   test("decodes a view_submission with its state", () => {

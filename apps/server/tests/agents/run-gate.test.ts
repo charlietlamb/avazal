@@ -7,11 +7,12 @@ import type {
   ToolInput,
 } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import { ConversationId } from "@avazal/schema/chat/ids";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { OrganizationId, type RunGrant } from "@avazal/schema/principal";
 import { PERSON_TOOLS, TRIGGER_TOOLS } from "@avazal/schema/public/catalog";
 import { Effect, Layer } from "effect";
 import {
+  grantFor,
   RunGate,
   RunGateLive,
   RunTools,
@@ -137,6 +138,34 @@ describe("RunGate", () => {
       "OutsideRun"
     );
     expect(invoked).toEqual([]);
+  });
+
+  test("a run started from a thread may reply in that thread and no other", async () => {
+    const grant = grantFor({
+      id: "arun_thread",
+      organizationId: "org_gate",
+      triggerId: "trg_thread",
+      source: {
+        _tag: "ChatThread",
+        conversationId: CONVERSATION,
+        threadRootId: ExternalId.make("1.000100"),
+        label: "#run",
+      },
+    });
+    const { call, invoked } = harness();
+    expect(
+      await call(grant, "messages_draft", {
+        ...send,
+        threadRootId: "1.000100",
+      })
+    ).toBe("ok");
+    expect(
+      await call(grant, "messages_draft", {
+        ...send,
+        threadRootId: "2.000200",
+      })
+    ).toBe("OutsideRun");
+    expect(invoked).toEqual(["messages_draft"]);
   });
 
   test("outward with no approved ask is AskFirst and nothing runs", async () => {
