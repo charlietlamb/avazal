@@ -13,6 +13,7 @@
     "test": "bun test --parallel=4 ./src ./tests --pass-with-no-tests",
     "perf:inbox": "bash scripts/perf/inbox-lane.sh",
     "perf:message-parsing": "bun scripts/perf/message-parsing.ts",
+    "perf:sync": "bun scripts/perf/sync.ts",
     "perf:media": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/media.ts",
     "perf:media-load": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/media-load.ts",
     "perf:threads": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/threads.ts",
