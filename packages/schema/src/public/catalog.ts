@@ -148,8 +148,12 @@ const BY_NAME: ReadonlyMap<string, PublicOperation> = new Map(
 export const operationNamed = (name: string) =>
   Option.fromNullable(BY_NAME.get(name));
 
+export const AGENT_OPERATIONS = PUBLIC_OPERATIONS.filter(
+  ({ personOnly }) => !personOnly
+);
+
 export const operationsAt = (risk: Risk): readonly string[] =>
-  PUBLIC_OPERATIONS.filter((operation) => operation.risk === risk).map(
+  AGENT_OPERATIONS.filter((operation) => operation.risk === risk).map(
     (operation) => operation.name
   );
 

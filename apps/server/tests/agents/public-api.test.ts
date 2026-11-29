@@ -5,8 +5,10 @@ import {
 } from "@avazal/schema/agents/agent-scopes";
 import {
   operationsAt,
+  PERSON_TOOLS,
   PUBLIC_OPERATIONS,
   REQUIRED_SCOPES,
+  TRIGGER_TOOLS,
 } from "@avazal/schema/public/catalog";
 import { agentTools } from "../../src/public/mcp/mcp-server";
 
@@ -73,6 +75,9 @@ describe("public api", () => {
       expect(names(scopes)).not.toContain("asks_decide");
       expect(names(scopes)).toContain("me_get");
     }
+    expect(PERSON_TOOLS).not.toContain("asks_decide");
+    expect(TRIGGER_TOOLS).not.toContain("asks_decide");
+    expect(PERSON_TOOLS).toContain("runs_ask");
   });
 });
 
