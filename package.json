@@ -141,6 +141,7 @@
     "demo:update": "bash scripts/demo/update.sh",
     "demo:record": "bun apps/web/e2e/demo-videos/cli.ts",
     "bench:sync": "bash apps/server/scripts/perf/bench-sync.sh",
+    "perf:typecheck": "bash scripts/perf/typecheck.sh",
     "bench:chat-search": "bun run db:up && bun --cwd apps/server bench:chat-search",
     "db:up": "docker compose up -d --no-recreate --wait postgres localstack",
     "db:down": "docker compose down",
