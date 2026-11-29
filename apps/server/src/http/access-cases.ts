@@ -1,4 +1,5 @@
-import type { NotPermitted, NotVisible } from "@avazal/access/domain/errors";
+import type { NotVisible } from "@avazal/access/domain/errors";
+import type { NotPermitted } from "@avazal/schema/access/errors";
 import { forbidden, notFound } from "./api-errors";
 
 export type AccessDenied = NotVisible | NotPermitted;

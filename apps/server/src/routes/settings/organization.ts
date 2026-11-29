@@ -3,7 +3,7 @@ import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
-import { forbidden } from "../../http/api-errors";
+import { accessCases } from "../../http/access-cases";
 
 export const OrganizationApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -22,14 +22,14 @@ export const OrganizationApiLive = HttpApiBuilder.group(
           Effect.flatMap(CurrentMember, (member) =>
             settings.setAutoJoin(member, payload.enabled)
           ).pipe(
-            Effect.catchTag("NotPermitted", forbidden),
+            Effect.catchTag("NotPermitted", accessCases.NotPermitted),
             Effect.withSpan("OrganizationApi.autoJoin"),
             Effect.annotateLogs({ enabled: payload.enabled })
           )
         )
         .handle("refreshBrand", () =>
           Effect.flatMap(CurrentMember, settings.refreshBrand).pipe(
-            Effect.catchTag("NotPermitted", forbidden),
+            Effect.catchTag("NotPermitted", accessCases.NotPermitted),
             Effect.withSpan("OrganizationApi.refreshBrand")
           )
         );

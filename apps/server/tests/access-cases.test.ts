@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { NotPermitted, NotVisible } from "@avazal/access/domain/errors";
+import { NotVisible } from "@avazal/access/domain/errors";
+import { NotPermitted } from "@avazal/schema/access/errors";
 import { Effect } from "effect";
 import { forwardFailure, replyFailure } from "../src/routes/mail/errors";
 
