@@ -11,7 +11,12 @@ import {
   searchFor,
   workspaceSearch,
 } from "@/chat/search/chat-search-patches";
-import { chatView, searchView } from "@/chat/view/chat-view";
+import {
+  chatView,
+  gatedView,
+  HOME_VIEW,
+  searchView,
+} from "@/chat/view/chat-view";
 
 const design = ConversationId.make("chcv_design");
 const root = ExternalId.make("1792882206.393000");
@@ -62,6 +67,15 @@ describe("chat search", () => {
       view: "owed",
       tab: undefined,
     });
+  });
+
+  test("Owed falls back to the default view only once the assistant is known to be off", () => {
+    const owed = chatView(validateChatSearch({ view: "owed" }));
+    const later = chatView(validateChatSearch({ view: "later" }));
+    expect(gatedView(owed, { assistant: false })).toEqual(HOME_VIEW);
+    expect(gatedView(owed, { assistant: true })).toEqual(owed);
+    expect(gatedView(owed, undefined)).toEqual(owed);
+    expect(gatedView(later, { assistant: false })).toEqual(later);
   });
 
   test("searchFor clears keys from the previous view", () => {

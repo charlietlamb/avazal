@@ -5,6 +5,7 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { LaterState } from "@avazal/schema/chat/messages/saved";
+import type { WorkspaceFeatures } from "@avazal/schema/workspace-features";
 import {
   type DateFilter,
   NO_FILTERS,
@@ -155,6 +156,14 @@ export const chatView = (search: ChatSearch): ChatView => {
       };
   }
 };
+
+export const HOME_VIEW: ChatView = { kind: "activity", tab: "unread" };
+
+export const gatedView = (
+  view: ChatView,
+  features: Pick<WorkspaceFeatures, "assistant"> | undefined
+): ChatView =>
+  view.kind === "owed" && features?.assistant === false ? HOME_VIEW : view;
 
 export const messageAnchor = (view: ChatView) =>
   view.kind === "conversation" && view.messageId

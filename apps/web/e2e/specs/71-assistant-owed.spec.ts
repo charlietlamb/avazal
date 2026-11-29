@@ -1,5 +1,11 @@
 import { expect, type Page, type Route, test } from "@playwright/test";
-import { CHAT_STATE, openChat, prepareChat, sidebarLink } from "../chat";
+import {
+  CHAT_STATE,
+  composer,
+  openChat,
+  prepareChat,
+  sidebarLink,
+} from "../chat";
 
 const SHOTS = process.env.OWED_SHOTS;
 const THEMES = ["dark", "light"] as const;
@@ -140,7 +146,8 @@ const fakeOwed = async (page: Page, empty = false) => {
     drop(id);
     await route.fulfill({ status: 204 });
   });
-  return { claimed, conversationId, ids, marked };
+  const add = (ask: Ask) => asks.unshift(ask);
+  return { add, claimed, conversationId, ids, marked };
 };
 
 const navRows = (page: Page) =>
@@ -244,6 +251,57 @@ test("OW-26 E-20: Snooze moves the ask out of Owed and into Later with its remin
   await expect(
     page.getByRole("button", { name: REMINDER }).first()
   ).toBeVisible();
+});
+
+test("a new message refreshes Owed live, without a reload", async ({
+  browser,
+  page,
+}) => {
+  const owed = await fakeOwed(page);
+  await openOwed(page);
+  await expect(owedRows(page)).toHaveCount(3);
+  const preview = `Can someone check the export? ${Date.now()}`;
+  owed.add(
+    askOf(owed.conversationId, `${owed.ids[0]}-new`, 0, {
+      author: { name: "Maya Chen", external: false },
+      preview,
+    })
+  );
+  const sender = await browser.newPage({ storageState: CHAT_STATE });
+  await openChat(sender);
+  await sidebarLink(sender, "general").click();
+  const box = composer(sender, "Message #general");
+  await box.fill(preview);
+  await box.press("Enter");
+  await expect(rowWith(page, preview)).toBeVisible();
+  await expect(page).toHaveURL(OWED_URL);
+  await sender.close();
+});
+
+test("with the assistant off, ?view=owed opens the default view instead", async ({
+  page,
+}) => {
+  await page.route("**/v1/features", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), assistant: false },
+    });
+  });
+  let owedReads = 0;
+  await page.route(OWED, (route) => {
+    owedReads += 1;
+    return route.fulfill({ json: { items: [] } });
+  });
+  await openChat(page, "/chat?view=owed");
+  await expect(page.getByRole("navigation", { name: "Apps" })).toBeVisible();
+  await expect(page.locator('[data-design="owed"]')).toHaveCount(0);
+  await expect(
+    page
+      .locator('[data-design="chat-sidebar"]')
+      .getByRole("link", { name: "Owed" })
+  ).toHaveCount(0);
+  expect(owedReads).toBe(0);
 });
 
 test("an empty Owed says new asks show up as they arrive", async ({ page }) => {

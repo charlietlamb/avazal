@@ -13,9 +13,11 @@ import { owedQuery } from "@/components/chat/owed/owed-queries";
 import { OwedRow } from "@/components/chat/owed/owed-row";
 import { owedKey, owedSections } from "@/components/chat/owed/owed-view";
 import { useOwedActions } from "@/components/chat/owed/use-owed-actions";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 export function OwedScreen() {
-  const query = useInfiniteQuery(owedQuery());
+  const { assistant } = useWorkspaceFeatures();
+  const query = useInfiniteQuery({ ...owedQuery(), enabled: assistant });
   const actions = useOwedActions();
   const loading = query.data === undefined;
   const items = loading ? PLACEHOLDER_OWED : owedItems(query.data);

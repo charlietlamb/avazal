@@ -10,7 +10,6 @@ import {
   sameAsk,
   withoutAsk,
 } from "@/components/chat/owed/owed-cache";
-import { OWED_KEY } from "@/components/chat/owed/owed-queries";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -37,10 +36,11 @@ export function useOwedActions(): OwedActions {
   const { workspaceId } = useChatDirectory();
   const optimistic = optimisticMutation<OwedMarking>(queryClient, {
     run: ({ mark, ref }) => markOwed(ref, mark),
-    scope: () => [OWED_KEY, chatKeys.later(workspaceId)],
+    scope: () => [chatKeys.owed, chatKeys.later(workspaceId)],
     patch: ({ ref }) =>
-      queryClient.setQueriesData<OwedPages>({ queryKey: OWED_KEY }, (pages) =>
-        withoutAsk(pages, ref)
+      queryClient.setQueriesData<OwedPages>(
+        { queryKey: chatKeys.owed },
+        (pages) => withoutAsk(pages, ref)
       ),
   });
   const marking = useMutation({
@@ -56,7 +56,7 @@ export function useOwedActions(): OwedActions {
     meta: INLINE_ERRORS,
     onError: (error) =>
       showChatFailure("owed-claim", "Couldn't claim the ask", detailOf(error)),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: OWED_KEY }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: chatKeys.owed }),
   });
   return {
     claim: (ref) => claiming.mutate(ref),
