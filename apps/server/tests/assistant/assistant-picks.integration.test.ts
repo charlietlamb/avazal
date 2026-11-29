@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import {
-  HarnessKeys,
-  HarnessKeysLive,
-} from "@avazal/agents/repositories/harness-keys";
+  Connections,
+  ConnectionsLive,
+} from "@avazal/agents/repositories/connections";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { Membership, MembershipLive } from "@avazal/auth/membership/membership";
 import { Database } from "@avazal/db/client";
@@ -17,6 +17,7 @@ import { LinearConnections } from "@avazal/linear/repositories/linear-connection
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { type Member, OrganizationId, UserId } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
+import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { AssistantPicks } from "../../src/assistant/assistant-intents";
@@ -24,7 +25,7 @@ import { AssistantPicksLive } from "../../src/assistant/assistant-picks";
 import { ChatApiHarness } from "../chat/chat-read-harness";
 import { signUpAsOwner } from "../worker/worker-harness";
 
-const ScriptedKeysLive = HarnessKeysLive.pipe(
+const ScriptedKeysLive = ConnectionsLive.pipe(
   Layer.provide(
     HarnessesLive.pipe(
       Layer.provide(
@@ -33,12 +34,17 @@ const ScriptedKeysLive = HarnessKeysLive.pipe(
         )
       )
     )
-  )
+  ),
+  Layer.provide(FetchHttpClient.layer)
 );
 
 const sharedKey = (member: Member) =>
-  Effect.flatMap(HarnessKeys, (keys) =>
-    keys.connect(member, { key: "fake_e2e_key_1234", shared: true })
+  Effect.flatMap(Connections, (keys) =>
+    keys.connect(member, {
+      _tag: "PasteKey",
+      key: "fake_e2e_key_1234",
+      shared: true,
+    })
   ).pipe(Effect.orDie, Effect.provide(ScriptedKeysLive));
 
 const ACCESS_TOKENS = /^\/app\/installations\/(.+)\/access_tokens$/;
@@ -208,11 +214,11 @@ it.live(ChatApiHarness, 90_000)("AssistantPicks", (it) => {
           options.map(({ value }) => JSON.parse(value));
         expect(agentsOf(mine.agents)).toEqual([
           "avazal",
-          { credentialId: keyA.id, targetId: keyA.targets[0]?.id ?? null },
+          { connectionId: keyA.id, targetId: keyA.targets[0]?.id ?? null },
         ]);
         expect(agentsOf(theirs.agents)).toEqual([
           "avazal",
-          { credentialId: keyB.id, targetId: keyB.targets[0]?.id ?? null },
+          { connectionId: keyB.id, targetId: keyB.targets[0]?.id ?? null },
         ]);
       }).pipe(Effect.scoped)
   );

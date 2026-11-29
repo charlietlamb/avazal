@@ -1,8 +1,8 @@
-import { HarnessKeys } from "@avazal/agents/repositories/harness-keys";
+import { Connections } from "@avazal/agents/repositories/connections";
 import { Database } from "@avazal/db/client";
 import { LinearConnections } from "@avazal/linear/repositories/linear-connections";
+import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { CredentialView } from "@avazal/schema/agents/runs/credentials-api";
 import { TrackingLinkTarget } from "@avazal/schema/assistant/tracking";
 import { DefaultAgent } from "@avazal/schema/chat/messages/saved";
 import type { LinearIssue } from "@avazal/schema/linear/linear";
@@ -33,10 +33,10 @@ const fits = ({ value }: SlackOption) => value.length <= VALUE_MAX;
 
 const AVAZAL = option("Avazal · Credits", encodeAgent("avazal"));
 
-const agentOption = (key: CredentialView) =>
+const agentOption = (key: Connection) =>
   option(
     `${HARNESS_INFO[key.harness].name} · ${key.label}`,
-    encodeAgent({ credentialId: key.id, targetId: key.targets[0]?.id ?? null })
+    encodeAgent({ connectionId: key.id, targetId: key.targets[0]?.id ?? null })
   );
 
 const issueOption = (workspace: string) => (issue: LinearIssue) =>
@@ -79,7 +79,7 @@ const bounded = <E, R>(
 export const AssistantPicksLive = Layer.effect(
   AssistantPicks,
   Effect.gen(function* () {
-    const keys = yield* HarnessKeys;
+    const keys = yield* Connections;
     const connections = yield* LinearConnections;
     const linear = yield* makeLinearAccess;
     const developments = workDevelopmentStore(yield* Database);
