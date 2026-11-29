@@ -1,13 +1,19 @@
 import {
+  CHAOS_PROFILES,
+  isChaosProfile,
+} from "@avazal/fakes/slack/chaos/profiles";
+import {
   type FakeCanvasCommentInput,
   type FakeCanvasInput,
   type FakeCdnFaults,
+  type FakeChaos,
   type FakeConversationInput,
   type FakeListInput,
   type FakePostInput,
   type FakeReactionInput,
   type FakeShareInput,
   type FakeTab,
+  type FakeWorkspaceInput,
   makeSlackFake,
   SlackFake,
   type SlackFakeShape,
@@ -144,6 +150,32 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
     await run(fake.setLatency(Duration.millis(apiMs)));
     await run(fake.setFileLatency(Duration.millis(fileMs)));
     return { apiMs, fileMs };
+  },
+  "GET /chaos": ({ fake, run }) => run(fake.chaos()),
+  "POST /chaos": async ({ fake, request, run }) => {
+    const { profile, ...overrides } = (await request.json()) as FakeChaos & {
+      readonly profile?: string;
+    };
+    if (profile !== undefined && !isChaosProfile(profile)) {
+      return { error: `unknown chaos profile ${profile}` };
+    }
+    const chaos = {
+      ...(profile === undefined ? {} : CHAOS_PROFILES[profile]),
+      ...overrides,
+    };
+    await run(fake.setChaos(chaos));
+    return chaos;
+  },
+  "POST /generate": async ({ fake, request, run }) =>
+    run(fake.generateWorkspace((await request.json()) as FakeWorkspaceInput)),
+  "POST /revoke": async ({ fake, request, run }) => {
+    const { user } = (await request.json()) as { readonly user: string };
+    await run(fake.revoke(user));
+    return "ok";
+  },
+  "POST /disconnect-socket": async ({ fake, run }) => {
+    await run(fake.disconnectSocket());
+    return "ok";
   },
   "POST /fail-next-update": async ({ fake, run }) => {
     await run(fake.refuseNext("slackLists.items.update", "missing_scope"));
