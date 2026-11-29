@@ -503,9 +503,16 @@ it.layer(Live)("chat store", (it) => {
         const addedAgain = yield* stored();
         yield* apply([reaction("ReactionRemoved", 6000)]);
         yield* apply([reaction("ReactionAdded", 7000)]);
-        expect([inOrder, swapped, addedAgain, yield* stored()]).toEqual([
-          0, 0, 1, 1,
-        ]);
+        const readded = yield* stored();
+        yield* apply([reaction("ReactionAdded", 9000)]);
+        yield* apply([reaction("ReactionRemoved", 8000)]);
+        expect([
+          inOrder,
+          swapped,
+          addedAgain,
+          readded,
+          yield* stored(),
+        ]).toEqual([0, 0, 1, 1, 1]);
       })
   );
 

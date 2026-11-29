@@ -4,15 +4,23 @@ import {
   chatReactionRemoval,
 } from "@avazal/db/schema";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
-import { and, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import type { ChatChangeOf } from "../../domain/changes";
 import type { ApplyContext } from "./apply-context";
 
 interface ReactionRow {
+  readonly at?: Date;
   readonly emoji: string;
   readonly memberId: ExternalId;
   readonly url?: string;
 }
+
+const reactionKeyColumns = [
+  chatReaction.conversationId,
+  chatReaction.messageId,
+  chatReaction.emoji,
+  chatReaction.memberExternalId,
+];
 
 const liveAuthor = async (
   context: ApplyContext,
@@ -54,10 +62,15 @@ const insertReactions = async (
         organizationId: context.organizationId,
         workspaceId: context.workspaceId,
         messageAuthorExternalId: message.authorExternalId,
-        createdAt: context.now,
+        createdAt: reaction.at ?? context.now,
       }))
     )
-    .onConflictDoNothing();
+    .onConflictDoUpdate({
+      target: reactionKeyColumns,
+      set: {
+        createdAt: sql`greatest(${chatReaction.createdAt}, excluded.created_at)`,
+      },
+    });
 };
 
 const reactionKey = (reaction: {
@@ -177,7 +190,8 @@ export const removeReaction = async (
         eq(chatReaction.conversationId, conversationId),
         eq(chatReaction.messageId, change.messageId),
         eq(chatReaction.emoji, change.emoji),
-        eq(chatReaction.memberExternalId, change.memberId)
+        eq(chatReaction.memberExternalId, change.memberId),
+        lte(chatReaction.createdAt, change.at)
       )
     );
   await markRemoved(context, conversationId, change);
