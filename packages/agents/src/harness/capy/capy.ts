@@ -5,7 +5,12 @@ import {
 import type { RunImage } from "@avazal/schema/agents/runs/image";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Chunk, Effect, Option, Schema, Stream } from "effect";
-import type { Framed, Harness, HarnessClient, Requester } from "../harness";
+import type {
+  Framed,
+  Harness,
+  Requester,
+  SessionHarnessClient,
+} from "../harness";
 import { vendorSetting } from "../harness-config";
 import { harnessError, unlessHidden } from "../harness-error";
 import { imageBytes } from "../image-blob";
@@ -150,8 +155,8 @@ const uploadImages = (
 const capyClient = (
   api: VendorHttp,
   http: HttpClient.HttpClient
-): HarnessClient => {
-  const start: HarnessClient["start"] = Effect.fn("Capy.start")(
+): SessionHarnessClient => {
+  const start: SessionHarnessClient["start"] = Effect.fn("Capy.start")(
     function* (input) {
       if (input.targetId === null) {
         return yield* harnessError("rejected", "Pick a Capy project.");

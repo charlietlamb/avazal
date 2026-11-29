@@ -1,6 +1,6 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Effect, Option, Schema } from "effect";
-import type { Harness, HarnessClient } from "../harness";
+import type { Harness, SessionHarnessClient } from "../harness";
 import { vendorSetting } from "../harness-config";
 import { type HarnessError, unlessHidden } from "../harness-error";
 import { imageBlob } from "../image-blob";
@@ -33,7 +33,7 @@ const devinSessionId = (id: string) =>
 const devinClient = (
   api: VendorHttp,
   orgPath: Effect.Effect<string, HarnessError>
-): HarnessClient => {
+): SessionHarnessClient => {
   const sessionPath = (sessionId: string) =>
     Effect.map(
       orgPath,

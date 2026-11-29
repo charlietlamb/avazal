@@ -9,8 +9,8 @@ import { isRetryable } from "../harness/harness-error";
 import { Connections, type Resolved } from "../repositories/connections";
 import { type RunRow, stateOf, viewOf } from "../repositories/run-rows";
 import { type NewRun, RunStore } from "../repositories/run-store";
-import { titleFrom } from "./run-control";
 import { hashedRunId } from "./run-ids";
+import { titleFrom } from "./run-title";
 
 export interface SlackLink {
   readonly by: string;
@@ -116,7 +116,7 @@ export const RunLinksLive = Layer.effect(
     const connections = yield* Connections;
 
     const visibleWith = (key: Resolved, sessionId: string) =>
-      key.client.find(sessionId).pipe(
+      (key.client.find?.(sessionId) ?? Effect.succeedNone).pipe(
         Effect.map(Option.map((external) => ({ key, external }))),
         Effect.catchAll((error) =>
           Effect.logInfo("the agent session could not be checked").pipe(
