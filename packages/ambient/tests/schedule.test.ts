@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
-import { DateTime, Duration, Either } from "effect";
+import { DateTime, Duration, Effect, Either, Logger } from "effect";
 import {
   CATCH_UP_WINDOW,
   cronOf,
   nextSlot,
+  scheduleZone,
   slotDecision,
   spreadSeconds,
 } from "../src/domain/triggers/schedule";
@@ -177,6 +178,42 @@ describe("SC-13: slotDecision catch-up window", () => {
     { minutes: 300, expected: "skip" },
   ])("$minutes minutes late: $expected", ({ minutes, expected }) => {
     expect(slotDecision(slot, late(minutes), CATCH_UP_WINDOW)).toBe(expected);
+  });
+});
+
+const zoneLogged = (name: string | null) => {
+  const lines: string[] = [];
+  const capture = Logger.map(Logger.logfmtLogger, (line) => {
+    lines.push(line);
+  });
+  const zone = Effect.runSync(
+    scheduleZone(name).pipe(
+      Effect.provide(Logger.replace(Logger.defaultLogger, capture))
+    )
+  );
+  return { zone: DateTime.zoneToString(zone), lines };
+};
+
+describe("SC-07: scheduleZone", () => {
+  test.each([
+    null,
+    "",
+    "Mars/Olympus_Mons",
+    "UTC+5",
+    "america/new_york",
+    "Europe/London ",
+  ])("%p falls back to UTC and logs it", (name) => {
+    const { zone, lines } = zoneLogged(name);
+    expect(zone).toBe("UTC");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("schedule zone unknown, using UTC");
+  });
+
+  test("a known zone is kept without a log", () => {
+    expect(zoneLogged("Asia/Kathmandu")).toEqual({
+      zone: "Asia/Kathmandu",
+      lines: [],
+    });
   });
 });
 

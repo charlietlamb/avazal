@@ -1,9 +1,25 @@
 import { InvalidSchedule } from "@avazal/schema/ambient/triggers/errors";
 import type { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
 import { Weekday } from "@avazal/schema/calendar/scheduling";
-import { Cron, DateTime, Duration, Either, Hash } from "effect";
+import { Cron, DateTime, Duration, Effect, Either, Hash, Option } from "effect";
 
 export const CATCH_UP_WINDOW = Duration.minutes(15);
+
+const UTC = DateTime.zoneUnsafeMakeNamed("UTC");
+
+export const scheduleZone = (name: string | null) =>
+  Option.fromNullable(name).pipe(
+    Option.flatMap(DateTime.zoneMakeNamed),
+    Option.filter((zone) => DateTime.zoneToString(zone) === name),
+    Option.match({
+      onSome: Effect.succeed,
+      onNone: () =>
+        Effect.logWarning("schedule zone unknown, using UTC").pipe(
+          Effect.annotateLogs({ zone: name ?? "null" }),
+          Effect.as(UTC)
+        ),
+    })
+  );
 
 const SPREAD_SECONDS = 60;
 

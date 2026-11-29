@@ -8,11 +8,25 @@ import {
   instant2026,
   instantNearTransition,
   localTime,
+  unknownZone,
   weekdays,
   zone,
 } from "@avazal/testing/property/zones";
-import { DateTime, Duration, Either, FastCheck, Schema } from "effect";
-import { nextSlot, spreadSeconds } from "../src/domain/triggers/schedule";
+import {
+  DateTime,
+  Duration,
+  Effect,
+  Either,
+  FastCheck,
+  Logger,
+  LogLevel,
+  Schema,
+} from "effect";
+import {
+  nextSlot,
+  scheduleZone,
+  spreadSeconds,
+} from "../src/domain/triggers/schedule";
 
 const LOOKBACK = Duration.toMillis(Duration.hours(3));
 
@@ -96,6 +110,25 @@ describe("nextSlot inside a fall-back overlap", () => {
     },
     propertyTimeout(1)
   );
+});
+
+describe("scheduleZone properties", () => {
+  test("SC-07: an unknown zone is UTC, a known zone is itself", () => {
+    assertProperty(
+      FastCheck.property(
+        FastCheck.oneof(
+          unknownZone.map((name) => ({ name, expected: "UTC" })),
+          zone.map((name) => ({ name, expected: name }))
+        ),
+        ({ name, expected }) => {
+          const resolved = Effect.runSync(
+            scheduleZone(name).pipe(Logger.withMinimumLogLevel(LogLevel.None))
+          );
+          expect(DateTime.zoneToString(resolved)).toBe(expected);
+        }
+      )
+    );
+  });
 });
 
 describe("spreadSeconds properties", () => {
