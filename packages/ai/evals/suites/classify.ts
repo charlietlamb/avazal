@@ -1,14 +1,23 @@
-import { FetchHttpClient } from "@effect/platform";
-import { Clock, Effect, Layer } from "effect";
-import { classifyFacts } from "../src/services/classification/classify-facts";
-import { JevLive, jevCostUsd } from "../src/services/jev/jev";
-import type { ClassifyCase } from "./classify-case";
-import { type CaseResult, scoreClassification } from "./classify-scorecard";
-import { loadClassifyCases } from "./load-cases";
-import { perfBars } from "./perf";
-import { barTable, printBars, writeReport } from "./report";
+import { Clock, Effect } from "effect";
+import { classifyFacts } from "../../src/services/classification/classify-facts";
+import { jevCostUsd } from "../../src/services/jev/jev";
+import { type ClassifyCase, ClassifyCaseFile } from "../classify-case";
+import { type CaseResult, scoreClassification } from "../classify-scorecard";
+import { perfBars } from "../perf";
+import { barTable } from "../report";
+import { defineSuite, everyBarPasses, readCases } from "../suite";
 
-const CONCURRENCY = 6;
+const CLASSIFY_FILES = [
+  "needs-reply.json",
+  "person-no-reply.json",
+  "automated.json",
+  "hard.json",
+  "injection.json",
+] as const;
+
+export const classifyCases = Effect.forEach(CLASSIFY_FILES, (file) =>
+  readCases(ClassifyCaseFile, "classify", file)
+).pipe(Effect.map((files) => files.flat()));
 
 const runCase = (testCase: ClassifyCase) =>
   Effect.gen(function* () {
@@ -41,27 +50,21 @@ const missTable = (misses: readonly CaseResult[]) =>
         ),
       ].join("\n");
 
-const program = Effect.gen(function* () {
-  const cases = yield* loadClassifyCases;
-  const results = yield* Effect.forEach(cases, runCase, {
-    concurrency: CONCURRENCY,
-  });
+const score = (results: readonly CaseResult[]) => {
   const scorecard = scoreClassification(results);
   const perf = perfBars(
-    { title: "Classify", costPerThousandUsd: 0.1 },
+    { title: "Classify", costPerThousandUsd: 0.1, unit: "emails" },
     results
   );
-  yield* printBars("Classification golden set", scorecard.bars);
-  yield* printBars("Perf", perf);
   const bySource = Object.entries(Object.groupBy(results, (r) => r.source)).map(
     ([source, group]) => `${source} ${group?.length ?? 0}`
   );
-  yield* writeReport(
-    "classify",
-    [
+  return {
+    bars: [...scorecard.bars, ...perf],
+    report: [
       "# Classification golden set",
       "",
-      `${cases.length} synthetic cases from \`packages/ai/evals/classify/\`. Sources: ${bySource.join(", ")}.`,
+      `${results.length} synthetic cases from \`packages/ai/evals/classify/\`. Sources: ${bySource.join(", ")}.`,
       "",
       "## Bars",
       "",
@@ -75,14 +78,17 @@ const program = Effect.gen(function* () {
       "",
       missTable(scorecard.misses),
       "",
-    ].join("\n")
-  );
-  if ([...scorecard.bars, ...perf].some((bar) => !bar.pass)) {
-    process.exitCode = 1;
-  }
-});
+    ].join("\n"),
+  };
+};
 
-program.pipe(
-  Effect.provide(JevLive.pipe(Layer.provide(FetchHttpClient.layer))),
-  Effect.runPromise
-);
+export const classifySuite = defineSuite({
+  name: "classify",
+  title: "Classification golden set",
+  concurrency: 6,
+  cases: classifyCases,
+  idOf: (testCase) => testCase.id,
+  run: runCase,
+  score,
+  gate: everyBarPasses,
+});

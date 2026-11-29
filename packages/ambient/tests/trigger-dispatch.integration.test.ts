@@ -49,9 +49,9 @@ import {
   Option,
   Schema,
 } from "effect";
-import { MAIL_FACTS } from "../src/domain/triggers/facts";
 import {
   matchTrigger,
+  type TriggerFacts,
   type TriggerSubject,
 } from "../src/domain/triggers/match";
 import { LabelStoreLive } from "../src/repositories/label-store";
@@ -70,6 +70,10 @@ import { TriggerMatches } from "../src/services/trigger-matches";
 import { Triggers, TriggersLive } from "../src/services/triggers";
 
 const SUPPORT = ConversationId.make("chcv_support");
+const CHANNEL_FACTS: TriggerFacts = {
+  where: [{ id: SUPPORT, label: "support" }],
+  from: [],
+};
 const PRIVATE = ConversationId.make("chcv_private");
 
 const messageIn = (
@@ -519,7 +523,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
               unentitled.add(admin.organizationId);
             }
             const found = yield* Effect.flatMap(AmbientLabels, (labels) =>
-              labels.candidates(admin.organizationId, MAIL_FACTS)
+              labels.candidates(admin.organizationId, CHANNEL_FACTS)
             );
             unentitled.delete(admin.organizationId);
             return found.topics;

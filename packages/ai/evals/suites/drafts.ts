@@ -1,22 +1,23 @@
-import { Clock, Config, Effect, Layer, Ref } from "effect";
-import { generateChecked } from "../src/services/drafts/draft-attempts";
-import { DraftModel, DraftModelLive } from "../src/services/drafts/draft-model";
-import { verifyClaims } from "./claim-verifier";
-import type { DraftCase } from "./draft-case";
-import { draftInput } from "./draft-input";
+import { Clock, Effect, Layer, Ref } from "effect";
+import { generateChecked } from "../../src/services/drafts/draft-attempts";
+import {
+  DraftModel,
+  DraftModelLive,
+} from "../../src/services/drafts/draft-model";
+import { verifyClaims } from "../claim-verifier";
+import { type DraftCase, DraftCaseFile } from "../draft-case";
+import { draftInput } from "../draft-input";
 import {
   JUDGE_MODEL,
   JudgeModel,
   judgeCostUsd,
   judgeDraft,
-} from "./draft-judge";
-import { draftReport } from "./draft-report";
-import { type DraftResult, perfBars, qualityBars } from "./draft-scorecard";
-import { checkStyle } from "./draft-style";
-import { loadDraftCases } from "./load-cases";
-import { printBars, writeReport } from "./report";
+} from "../draft-judge";
+import { draftReport } from "../draft-report";
+import { type DraftResult, perfBars, qualityBars } from "../draft-scorecard";
+import { checkStyle } from "../draft-style";
+import { defineSuite, everyBarPasses, readCases } from "../suite";
 
-const CONCURRENCY = 4;
 const HAIKU_INPUT_USD_PER_MILLION = 0.1;
 const HAIKU_OUTPUT_USD_PER_MILLION = 0.5;
 
@@ -122,37 +123,28 @@ const runCase = (testCase: DraftCase) =>
     );
   }).pipe(Effect.annotateLogs({ caseId: testCase.id }));
 
-const selectedCases = (cases: readonly DraftCase[]) =>
-  Config.string("DRAFT_EVAL_CASES").pipe(
-    Config.withDefault(""),
-    Effect.map((value) => value.split(",").filter((id) => id !== "")),
-    Effect.map((only) =>
-      only.length === 0
-        ? cases
-        : cases.filter((testCase) => only.includes(testCase.id))
-    )
-  );
+export const DraftsEvalLive = Layer.merge(DraftModelLive, JudgeModel);
 
-const program = Effect.gen(function* () {
-  const cases = yield* selectedCases(yield* loadDraftCases);
-  const results = yield* Effect.forEach(cases, runCase, {
-    concurrency: CONCURRENCY,
-  });
-  const quality = qualityBars(results);
-  const perf = perfBars(results);
-  yield* printBars("Draft golden set", quality);
-  yield* printBars("Perf and cost", perf);
-  const draftModel = results[0]?.outcome.model ?? "unknown";
-  yield* writeReport(
-    "drafts",
-    draftReport({ results, quality, perf, draftModel, judgeModel: JUDGE_MODEL })
-  );
-  if ([...quality, ...perf].some((bar) => !bar.pass)) {
-    process.exitCode = 1;
-  }
+export const draftsSuite = defineSuite({
+  name: "drafts",
+  title: "Draft golden set",
+  concurrency: 4,
+  cases: readCases(DraftCaseFile, "drafts", "cases.json"),
+  idOf: (testCase) => testCase.id,
+  run: runCase,
+  score: (results) => {
+    const quality = qualityBars(results);
+    const perf = perfBars(results);
+    return {
+      bars: [...quality, ...perf],
+      report: draftReport({
+        results,
+        quality,
+        perf,
+        draftModel: results[0]?.outcome.model ?? "unknown",
+        judgeModel: JUDGE_MODEL,
+      }),
+    };
+  },
+  gate: everyBarPasses,
 });
-
-program.pipe(
-  Effect.provide(Layer.merge(DraftModelLive, JudgeModel)),
-  Effect.runPromise
-);

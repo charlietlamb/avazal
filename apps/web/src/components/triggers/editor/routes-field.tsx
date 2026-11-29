@@ -1,0 +1,122 @@
+import type {
+  ReportRoute,
+  WhenKind,
+} from "@avazal/schema/ambient/triggers/trigger";
+import type { Conversation } from "@avazal/schema/chat/chat";
+import type { CanvasEntry } from "@avazal/schema/chat/surfaces";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@avazal/ui/components/overlays/dropdown-menu";
+import { MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
+import { ChannelRouteRow } from "@/components/triggers/editor/channel-route-row";
+import { RemovablePill } from "@/components/triggers/pills/removable-pill";
+import {
+  allows,
+  channelMode,
+  type RouteNames,
+  routeKey,
+  routeLabel,
+  routesAllowed,
+  withoutRoute,
+  withRoute,
+} from "@/triggers/trigger-routes";
+
+const DRAFT_IN_THREAD: ReportRoute = { _tag: "Thread", mode: "draft" };
+
+export function RoutesField({
+  channels,
+  kind,
+  lists,
+  names,
+  onChange,
+  routes,
+}: {
+  readonly channels: readonly Conversation[];
+  readonly kind: WhenKind;
+  readonly lists: readonly CanvasEntry[];
+  readonly names: RouteNames;
+  readonly onChange: (routes: readonly ReportRoute[]) => void;
+  readonly routes: readonly ReportRoute[];
+}) {
+  const add = (route: ReportRoute) => onChange(withRoute(routes, route));
+  return (
+    <span className="flex min-w-0 flex-col gap-2">
+      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+        {routesAllowed(kind, routes).map((route) => {
+          const label = routeLabel(route, names);
+          return (
+            <RemovablePill
+              key={routeKey(route)}
+              label={label}
+              onRemove={() => onChange(withoutRoute(routes, route))}
+            >
+              {label}
+            </RemovablePill>
+          );
+        })}
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger className="ml-0.5 text-ink-muted text-label leading-4.5 outline-none hover:text-ink focus-visible:text-ink">
+            + route
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-70">
+            {allows(kind, DRAFT_IN_THREAD) ? (
+              <DropdownMenuItem onClick={() => add(DRAFT_IN_THREAD)}>
+                <span className="truncate">Drafts in the thread</span>
+                <span className={MENU_HINT}>Message rules only</span>
+              </DropdownMenuItem>
+            ) : null}
+            <div className="flex max-h-64 flex-col overflow-y-auto">
+              {channels.map((channel) => (
+                <ChannelRouteRow
+                  key={channel.id}
+                  mode={channelMode(routes, channel.id)}
+                  name={names.channel(channel.id)}
+                  onPick={(mode) =>
+                    add({ _tag: "Channel", conversationId: channel.id, mode })
+                  }
+                />
+              ))}
+            </div>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>Add to a list…</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="max-h-80 w-52 overflow-y-auto">
+                {lists.length === 0 ? (
+                  <p className={MENU_NOTE}>No lists in your channels.</p>
+                ) : (
+                  lists.map((list) => (
+                    <DropdownMenuItem
+                      key={list.fileId}
+                      onClick={() =>
+                        add({
+                          _tag: "List",
+                          conversationId: list.conversationId,
+                          listId: list.fileId,
+                        })
+                      }
+                    >
+                      {names.list(list.fileId)}
+                    </DropdownMenuItem>
+                  ))
+                )}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSeparator />
+            <p className={MENU_NOTE}>
+              Draft waits for you to send. Post sends straight away.
+            </p>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </span>
+      <span className="text-ink-faint text-xs leading-4">
+        You’re told when it needs you, finishes or fails.
+      </span>
+    </span>
+  );
+}

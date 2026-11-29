@@ -1,6 +1,6 @@
 import { ReadyMessagesNoop } from "@avazal/mail/ports/ready-messages";
 import { Config, Effect } from "effect";
-import { quantile } from "../evals/classify-scorecard";
+import { quantile } from "../evals/suite";
 import {
   classifyAndDraft,
   deliverReply,

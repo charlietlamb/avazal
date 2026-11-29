@@ -1,6 +1,7 @@
 import type { Classification } from "@avazal/schema/ambient/classification";
 import {
   conditionsOf,
+  isPrivatePlace,
   type Trigger,
   type TriggerCondition,
   type TriggerField,
@@ -30,6 +31,12 @@ const isLive = (trigger: Trigger) =>
   trigger.paused === null &&
   trigger.agent !== null;
 
+const isPrivate = ({ where }: Pick<TriggerFacts, "where">) =>
+  where.some(({ id }) => isPrivatePlace(id));
+
+const reaches = (trigger: Trigger, facts: Pick<TriggerFacts, "where">) =>
+  isLive(trigger) && (trigger.scope === "personal" || !isPrivate(facts));
+
 const keyOf = (id: string): FilterKey => ({ id, label: id });
 
 export const prefilter = (
@@ -38,23 +45,21 @@ export const prefilter = (
 ): readonly Trigger[] =>
   triggers.filter(
     (trigger) =>
-      isLive(trigger) && conditionsOf(trigger.when).every(holds(facts))
+      reaches(trigger, facts) && conditionsOf(trigger.when).every(holds(facts))
   );
 
 export const matchTrigger = (trigger: Trigger, subject: TriggerSubject) =>
-  isLive(trigger) && conditionsOf(trigger.when).every(holds(subject));
+  reaches(trigger, subject) && conditionsOf(trigger.when).every(holds(subject));
+
+export const aboutOf = (trigger: Trigger): readonly string[] =>
+  conditionsOf(trigger.when).flatMap(({ fieldId, op }) =>
+    fieldId === "about" && op._tag === "Contains" ? [op.text.trim()] : []
+  );
 
 export const aboutTopics = (
   triggers: readonly Trigger[],
   max: number
-): readonly string[] =>
-  Arr.dedupe(
-    triggers.flatMap((trigger) =>
-      conditionsOf(trigger.when).flatMap(({ fieldId, op }) =>
-        fieldId === "about" && op._tag === "Contains" ? [op.text.trim()] : []
-      )
-    )
-  ).slice(0, max);
+): readonly string[] => Arr.dedupe(triggers.flatMap(aboutOf)).slice(0, max);
 
 type LabelFacts = Pick<Classification, "type" | "source">;
 
@@ -87,6 +92,6 @@ export const matchLabel = (
 ): readonly Trigger[] =>
   triggers.filter(
     (trigger) =>
-      isLive(trigger) &&
+      reaches(trigger, facts) &&
       matchesWhen(conditionsOf(trigger.when), label, about, facts)
   );

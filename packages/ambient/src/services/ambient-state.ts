@@ -1,11 +1,12 @@
 import { messageKey } from "@avazal/chat/domain/messages/message-key";
 import type { MessageAmbient } from "@avazal/schema/ambient/api";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type { Member } from "@avazal/schema/principal";
 import { refKey } from "@avazal/schema/refs/object-ref";
 import { Clock, Config, Context, Duration, Effect, Layer } from "effect";
 import { messageObject } from "../domain/links/message-object";
-import { INCIDENT, type Judged, judge } from "../domain/priority/resolve";
+import { type Judged, judge } from "../domain/priority/resolve";
 import { LabelStore, type StoredLabel } from "../repositories/label-store";
 import { ReceiptStore } from "../repositories/receipt-store";
 import { VerdictFacts } from "../repositories/verdict-facts";
@@ -78,7 +79,11 @@ export const AmbientStateLive = Layer.effect(
         const senders = [
           ...new Set(
             current
-              .filter(({ label }) => (label.incidentP ?? 0) >= INCIDENT)
+              .filter(
+                ({ label }) =>
+                  (label.incidentP ?? 0) >=
+                  DEFAULT_AMBIENT_POLICY.thresholds.incident
+              )
               .map(({ sender }) => sender)
           ),
         ];

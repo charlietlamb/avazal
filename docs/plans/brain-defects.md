@@ -23,6 +23,7 @@ Defects found on `brain` by the red team (plan §6) and by any lane that finds o
 | Id | Case | Sev | Area | Owner | Summary | Test | Found (H) | Fixed in |
 |---|---|---|---|---|---|---|---|---|
 | BD-010 | LK-01 | P0 (leak class; never on `brain`) | trigger routes (A3 pure) | L6 | `approvalsFor` always puts the source thread in `places`, so whenever any route is an effective post, `messages_send` is pre-approved into the source: a connected agent can post into a shared customer thread without asking, and a `Thread{draft}` run can send to the source | `packages/ambient/tests/routes.property.test.ts` invariant on `places` (to add in #764); L7 LK-01 break-it probe on `brain` after #764 merges | H2.2 (R2 E1 on #764, filed by L7) | #764 (pending) |
+| BD-011 | — (TV schema filter; baseline) | P1 | trigger matching | L4 | A team trigger matches DMs: chat classification asks for candidates without an owner, and `prefilter`/`matchLabel` never check scope against `@dms`. The only guard is `TriggerDraft`'s `where Is @dms`, so a team rule with no `where` (e.g. `type Is bug`) or with `where IsNot #x` fires on the owner's DMs, and the run is listed to every member through `Triggers.runs` | `packages/ambient/tests/redteam/team-trigger-dms.test.ts` (`test.failing` ×4) | H2.3 (L7 red team r1) | |
 | BD-003 | — (baseline) | P2 | Slack dev app | owner (local follow-up, §9 Q10) | The dev Slack app has no App Home and only `chat:write`, `channels:history`, `channels:read`, `chat:write.customize`, `channels:join`, so `views.publish` returns `not_enabled`; real-Slack Home, modal and unfurl checks can't run until `infra/slack/manifest.dev.yml` is applied | real-Slack tier (§7 T3) | H0.6 (L2) | |
 
 ## Closed
@@ -166,6 +167,30 @@ Fix (L6, in #764): add the source to `places` only when the Thread route's effec
 Follow-up: once #764 merges, L7 runs an LK-01 break-it probe against `brain`: a shared #support source with a connected agent and an internal `Channel{post}`, asserting `messages_send` into the source is `AskFirst`.
 
 Fixed in: #764 (pending)
+
+### BD-011 · TV schema filter (baseline) · P1 · L4
+
+Found: H2.3 on brain @ 4bb3740 by L7's rolling red team (round 1, against #753's trigger contracts). It's pre-existing: `main` @ 3f72696 has the same `readsPrivatePlace` guard and the same owner-less `labels.candidates` call in `ambient-classifier.ts:135`.
+Repro: `cd packages/ambient && bun test tests/redteam/team-trigger-dms.test.ts` (flip `test.failing` to `test` to see the failures)
+Test: `packages/ambient/tests/redteam/team-trigger-dms.test.ts` › "prefilter drops a team trigger with no where condition for a DM", "… with where IsNot a channel …", and the same two for `matchLabel` (`test.failing`); the control "a personal trigger still matches its owner's DM" passes
+
+Expected (TV "Schema filters"; `TriggerDraft`'s own message "A team trigger can't watch DMs or email."): a `team` trigger never matches a message in a private place.
+Actual: both team triggers come back from `prefilter` and `matchLabel` for a DM (`chatFacts({ direct: true })`, where = `[chcv_dm, @dms]`). 1 pass, 4 fail:
+
+```
+(fail) red team BD-011: a team trigger never watches DMs > prefilter drops a team trigger with no where condition for a DM
+(fail) red team BD-011: a team trigger never watches DMs > prefilter drops a team trigger with where IsNot a channel for a DM
+(fail) red team BD-011: a team trigger never watches DMs > matchLabel drops a team trigger with no where condition for a DM
+(fail) red team BD-011: a team trigger never watches DMs > matchLabel drops a team trigger with where IsNot a channel for a DM
+ 1 pass
+ 4 fail
+```
+
+Cause: the guard exists only at save time, and only for `where Is [@dms|@email]` (`packages/schema/src/ambient/triggers/trigger.ts`, `readsPrivatePlace`). Mail is safe because `classify.ts:109` passes `ownerUserId`, which limits candidates to personal triggers. The chat path (`ambient-classifier.ts:135`) passes no owner, so every enabled team trigger is a candidate for a DM, and `holds` treats a field with no condition as matching. Dispatch then reads the message as the owner (`trigger-dispatch.ts`), so a DM the owner can read (their own) starts a run. `Triggers.runs` lists every team trigger's runs to all members (`listForTriggers`), with the run's `title`, `source` and `externalUrl`.
+
+Why P1, not P0: only DMs the trigger's owner (an admin) can read fire it, and what other members see is the run view, not the DM text. It's still wrong behaviour on a main flow, and it breaks the guarantee in the trigger's own error message.
+
+Fix (L4): in `prefilter` and `matchLabel` (`packages/ambient/src/domain/triggers/match.ts`), drop a `team` trigger whenever `facts.where` holds a `PRIVATE_PLACES` key. Reuse `PRIVATE_PLACES` rather than adding a second list. Then flip the four `test.failing` to `test`.
 
 ## Template
 

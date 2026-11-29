@@ -12,10 +12,11 @@ import {
   chatWorkspace,
 } from "@avazal/db/schema";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type { Member } from "@avazal/schema/principal";
 import { and, arrayContains, eq, gte, inArray, or } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
-import { INCIDENT, type ViewerFacts } from "../domain/priority/resolve";
+import type { ViewerFacts } from "../domain/priority/resolve";
 import { authorKindOf, isDirectKind } from "../domain/triggers/facts";
 
 export type MessageFacts = Omit<ViewerFacts, "owner" | "duplicate">;
@@ -235,7 +236,10 @@ export const VerdictFactsLive = Layer.effect(
                 and(
                   eq(ambientLabel.organizationId, organizationId),
                   eq(ambientLabel.messageSource, "chat"),
-                  gte(ambientLabel.incidentP, INCIDENT),
+                  gte(
+                    ambientLabel.incidentP,
+                    DEFAULT_AMBIENT_POLICY.thresholds.incident
+                  ),
                   gte(chatMessage.sentAt, since),
                   inArray(chatMessage.authorExternalId, [...senders])
                 )
