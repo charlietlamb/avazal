@@ -11,7 +11,7 @@ import type {
   ProfilePatch,
 } from "@avazal/chat/ports/chat-provider-types";
 import { ExternalId } from "@avazal/schema/chat/ids";
-import type { NotVisible } from "@avazal/schema/providers/errors";
+import type { ProviderNotVisible } from "@avazal/schema/providers/errors";
 import { Chunk, Effect, Option, Stream } from "effect";
 import {
   conversationChanges,
@@ -35,7 +35,7 @@ import { makeUsergroupWrites } from "./slack-usergroups";
 export interface AdminDeps {
   readonly conversationInfo: (
     conversationId: ExternalId
-  ) => Effect.Effect<ChangePage, ChatProviderError | NotVisible>;
+  ) => Effect.Effect<ChangePage, ChatProviderError | ProviderNotVisible>;
   readonly now: Effect.Effect<Date>;
   readonly read: SessionCall<ChatProviderError>;
   readonly self: Effect.Effect<ExternalId, ChatProviderError>;
