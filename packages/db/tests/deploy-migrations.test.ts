@@ -31,7 +31,9 @@ describe("deploy migration order", () => {
   });
 
   test("drops wait for the new revision unless a later migration adds schema", () => {
-    expect(run("before_update_count 108").stdout).toBe("110");
+    expect(run("before_update_count 108").stdout).toBe(
+      run("migration_count").stdout
+    );
     const blocked = run("before_update_count 82");
     expect(blocked.code).toBe(1);
     expect(blocked.stderr).toContain(
