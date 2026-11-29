@@ -21,6 +21,7 @@ export type ArtifactKind = typeof ArtifactKind.Type;
 export const MAX_ARTIFACT_BYTES = 5_000_000;
 export const MAX_ARTIFACT_IMAGES = 12;
 const MAX_BASE64 = Math.ceil(MAX_ARTIFACT_BYTES / 3) * 4;
+const MAX_TOTAL_BASE64 = MAX_BASE64 * 4;
 
 const FileName = Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(200));
 const MimeType = Schema.String.pipe(
@@ -32,6 +33,8 @@ export const ArtifactItem = Schema.Struct({
   name: FileName,
   mimeType: MimeType,
   size: Schema.NonNegativeInt,
+  width: Schema.optional(Schema.Int),
+  height: Schema.optional(Schema.Int),
 });
 export type ArtifactItem = typeof ArtifactItem.Type;
 
@@ -65,7 +68,8 @@ const fitsKind = ({
   readonly kind: ArtifactKind;
 }) =>
   (kind === "images" || files.length === 1) &&
-  files.every((file) => ACCEPTS[kind](file.mimeType));
+  files.every((file) => ACCEPTS[kind](file.mimeType)) &&
+  files.reduce((sum, file) => sum + file.data.length, 0) <= MAX_TOTAL_BASE64;
 
 export const ArtifactInput = Schema.Struct({
   kind: ArtifactKind,
@@ -78,7 +82,7 @@ export const ArtifactInput = Schema.Struct({
   Schema.filter(
     (input) =>
       fitsKind(input) ||
-      "page, report and file take exactly one file; page needs text/html, report text/markdown and images PNG, JPEG, GIF or WebP."
+      "page, report and file take exactly one file; page needs text/html, report text/markdown and images PNG, JPEG, GIF or WebP. All files together stay under 20 MB."
   )
 );
 export type ArtifactInput = typeof ArtifactInput.Type;

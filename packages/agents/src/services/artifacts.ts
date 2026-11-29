@@ -7,6 +7,7 @@ import {
   type ArtifactItem,
   type ArtifactSaved,
 } from "@avazal/schema/agents/runs/artifacts";
+import { profilePhotoDimensions } from "@avazal/schema/chat/profile-photo";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { viewableUrl } from "@avazal/schema/refs/parsers/avazal";
@@ -96,6 +97,7 @@ export const ArtifactsLive = Layer.effect(
         name: file.name,
         mimeType: file.mimeType,
         size: bytes.byteLength,
+        ...profilePhotoDimensions(bytes, file.mimeType),
       }));
       const rows = yield* sealed.seal(SealedArtifacts, [
         {

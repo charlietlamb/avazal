@@ -1,6 +1,6 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { Conversation } from "@avazal/schema/chat/chat";
-import type { ConversationId } from "@avazal/schema/chat/ids";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import {
   type ViewableId,
@@ -22,6 +22,7 @@ export type ViewableBody =
   | {
       readonly conversationId: ConversationId;
       readonly render: (conversation: Conversation) => ReactNode;
+      readonly workspaceId: ChatWorkspaceId;
     }
   | { readonly conversationId: null; readonly render: () => ReactNode };
 
@@ -40,6 +41,7 @@ const chatBodyOf = (summary: ObjectSummary): ViewableBody | null => {
     const { fileId } = summary;
     return {
       conversationId: summary.conversationId,
+      workspaceId: summary.workspaceId,
       render: (conversation) => (
         <CanvasTab conversation={conversation} fileId={fileId} />
       ),
@@ -55,6 +57,7 @@ const chatBodyOf = (summary: ObjectSummary): ViewableBody | null => {
   const item = { fileId: summary.fileId, itemId: summary.item };
   return {
     conversationId: summary.conversationId,
+    workspaceId: summary.workspaceId,
     render: (conversation) => (
       <TaskItemPane conversation={conversation} item={item} pinned />
     ),

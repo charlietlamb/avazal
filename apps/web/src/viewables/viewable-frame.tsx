@@ -17,7 +17,6 @@ import {
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { chatSearchOf } from "@/objects/use-open-object-link";
 import { usePaneBar } from "@/panes/frame/pane-header";
 import { ViewableFramedContext } from "@/viewables/viewable-framed";
@@ -130,16 +129,14 @@ export function ViewableFrame({
   children,
   source,
   viewable,
-  workspaceName,
+  workspaceName: workspace,
 }: {
   readonly children: ReactNode;
   readonly source: ReactNode;
   readonly viewable: Viewable;
-  readonly workspaceName?: string;
+  readonly workspaceName: string | null;
 }) {
   const bar = usePaneBar();
-  const directory = useChatDirectory();
-  const workspace = workspaceName ?? directory.workspaceName;
   const inPane = bar.id !== null;
   return (
     <section
