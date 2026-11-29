@@ -9,6 +9,7 @@ import { SharedCardFrame } from "@/components/shared/shared-card-frame";
 import { SharedCardShell } from "@/components/shared/shared-card-shell";
 import { cardCopy, messageLabel } from "@/components/shared/shared-copy";
 import { SharedMarkTile } from "@/components/shared/shared-mark-tile";
+import { SharedPullLine } from "@/components/shared/shared-pull-line";
 import {
   continueWithSlack,
   switchSharedAccount,
@@ -24,6 +25,7 @@ export function SharedCardView({
 }) {
   const user = useSessionUser();
   const { body, title } = cardCopy(card);
+  const pullLine = user === null ? <SharedPullLine id={id} /> : undefined;
   switch (card.state) {
     case "sign_in":
       return (
@@ -42,6 +44,7 @@ export function SharedCardView({
             </button>
           }
           body={body}
+          footer={pullLine}
           mark={<LandingMark className="size-7" />}
           note="Avazal only asks Slack who you are."
           title={title}
@@ -95,6 +98,7 @@ export function SharedCardView({
       return (
         <SharedCardFrame
           body={body}
+          footer={pullLine}
           mark={
             <SharedMarkTile>
               <LinkBreakIcon />

@@ -13,3 +13,6 @@ export const appSearchOf = (object: SharedObject) =>
   });
 
 export const sharedListId = (object: SharedObject) => `lst_${object.fileId}`;
+
+export const requestAccessHref = (id: string) =>
+  `/?${new URLSearchParams({ from: id })}`;

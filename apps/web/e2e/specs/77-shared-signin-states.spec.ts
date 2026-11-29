@@ -31,6 +31,7 @@ const SHARED_WITH_YOU = /shared this list with you\./;
 let seed: SharedSeed;
 
 const listLink = (fileId: string) => `/o/lst_${fileId}`;
+const PULL_LINE = '[data-design="shared-pull-line"]';
 
 const leaksIn = (text: string, ...titles: readonly string[]) =>
   titles.filter((title) => text.includes(title));
@@ -82,6 +83,11 @@ test("SP-01 SP-19: a signed-out visitor gets the sign-in card with who and where
     SECRET_TITLE,
     SECRET_ITEM,
   ]);
+  const pullLine = page.locator(PULL_LINE);
+  await expect(pullLine).toContainText("Made with Avazal");
+  await expect(
+    pullLine.getByRole("link", { name: "Request access" })
+  ).toHaveAttribute("href", `/?from=lst_${seed.secret.id}`);
   await page.context().close();
 });
 
@@ -100,6 +106,7 @@ test("SP-04: a teammate outside the private channel is told who to ask and can m
     page.getByRole("button", { name: "Switch account" })
   ).toBeVisible();
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
+  await expect(page.locator(PULL_LINE)).toHaveCount(0);
   await expectNoContent(page, `lst_${seed.secret.id}`, [
     SECRET_TITLE,
     SECRET_ITEM,
