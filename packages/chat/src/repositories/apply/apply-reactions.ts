@@ -1,6 +1,10 @@
-import { chatMessage, chatReaction } from "@avazal/db/schema";
+import {
+  chatMessage,
+  chatReaction,
+  chatReactionRemoval,
+} from "@avazal/db/schema";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import type { ChatChangeOf } from "../../domain/changes";
 import type { ApplyContext } from "./apply-context";
 
@@ -79,14 +83,81 @@ const emitChanged = (
   messageId: ExternalId
 ) => context.emit({ _tag: "reactions.changed", conversationId, messageId });
 
+const removalOf = (
+  conversationId: ConversationId,
+  change: ChatChangeOf<"ReactionAdded" | "ReactionRemoved">
+) =>
+  and(
+    eq(chatReactionRemoval.conversationId, conversationId),
+    eq(chatReactionRemoval.messageId, change.messageId),
+    eq(chatReactionRemoval.emoji, change.emoji),
+    eq(chatReactionRemoval.memberExternalId, change.memberId)
+  );
+
+const removedSince = async (
+  context: ApplyContext,
+  conversationId: ConversationId,
+  change: ChatChangeOf<"ReactionAdded">
+) => {
+  const [later] = await context.tx
+    .select({ removedAt: chatReactionRemoval.removedAt })
+    .from(chatReactionRemoval)
+    .where(
+      and(
+        removalOf(conversationId, change),
+        gte(chatReactionRemoval.removedAt, change.at)
+      )
+    );
+  return later !== undefined;
+};
+
+const markRemoved = async (
+  context: ApplyContext,
+  conversationId: ConversationId,
+  change: ChatChangeOf<"ReactionRemoved">
+) => {
+  if (
+    (await liveAuthor(context, conversationId, change.messageId)) === undefined
+  ) {
+    return;
+  }
+  await context.tx
+    .insert(chatReactionRemoval)
+    .values({
+      conversationId,
+      messageId: change.messageId,
+      emoji: change.emoji,
+      memberExternalId: change.memberId,
+      organizationId: context.organizationId,
+      removedAt: change.at,
+    })
+    .onConflictDoUpdate({
+      target: [
+        chatReactionRemoval.conversationId,
+        chatReactionRemoval.messageId,
+        chatReactionRemoval.emoji,
+        chatReactionRemoval.memberExternalId,
+      ],
+      set: {
+        removedAt: sql`greatest(${chatReactionRemoval.removedAt}, excluded.removed_at)`,
+      },
+    });
+};
+
 export const addReaction = async (
   context: ApplyContext,
   change: ChatChangeOf<"ReactionAdded">
 ) => {
   const conversationId = context.conversations.get(change.conversationId);
-  if (conversationId === undefined) {
+  if (
+    conversationId === undefined ||
+    (await removedSince(context, conversationId, change))
+  ) {
     return;
   }
+  await context.tx
+    .delete(chatReactionRemoval)
+    .where(removalOf(conversationId, change));
   await insertReactions(context, conversationId, change.messageId, [change]);
   emitChanged(context, conversationId, change.messageId);
 };
@@ -109,6 +180,7 @@ export const removeReaction = async (
         eq(chatReaction.memberExternalId, change.memberId)
       )
     );
+  await markRemoved(context, conversationId, change);
   emitChanged(context, conversationId, change.messageId);
 };
 

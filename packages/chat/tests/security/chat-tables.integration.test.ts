@@ -27,6 +27,7 @@ const CHAT_TABLES = [
   "chat_orgs",
   "chat_presence",
   "chat_rate_budgets",
+  "chat_reaction_removals",
   "chat_reactions",
   "chat_scheduled_metadata",
   "chat_sidebar_imports",
@@ -75,6 +76,8 @@ const tenantRows: Record<string, (org: string, user: string) => string> = {
     `INSERT INTO chat_messages (conversation_id, external_id, organization_id, workspace_id, sent_at, kind, content, attachments, synced_at) VALUES ('chcv_a', '9.9', '${org}', 'chws_a', now(), 'message', ${SEALED}, ${SEALED}, now())`,
   chat_reactions: (org) =>
     `INSERT INTO chat_reactions (conversation_id, message_id, emoji, member_external_id, organization_id, workspace_id, created_at) VALUES ('chcv_a', '1.1', 'tada', 'U1', '${org}', 'chws_a', now())`,
+  chat_reaction_removals: (org) =>
+    `INSERT INTO chat_reaction_removals (conversation_id, message_id, emoji, member_external_id, organization_id, removed_at) VALUES ('chcv_a', '1.1', 'tada', 'U1', '${org}', now())`,
   chat_mentions: (org) =>
     `INSERT INTO chat_mentions (conversation_id, message_id, target, organization_id, workspace_id, sent_at) VALUES ('chcv_a', '1.1', 'here', '${org}', 'chws_a', now())`,
   chat_message_files: (org) =>

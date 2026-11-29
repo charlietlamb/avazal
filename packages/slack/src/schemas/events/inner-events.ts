@@ -32,6 +32,7 @@ export const MessageDeletedEvent = Schema.Struct({
 });
 
 export const ReactionEvent = Schema.Struct({
+  ...eventTs,
   user: ExternalId,
   reaction: Schema.String,
   item: Schema.Struct({

@@ -264,6 +264,7 @@ it.layer(Live)("chat store", (it) => {
           messageId: x("101"),
           emoji: "eyes",
           memberId: ME,
+          at: new Date(0),
         } satisfies ChatChange,
       ];
       yield* apply(batch);
@@ -466,6 +467,48 @@ it.layer(Live)("chat store", (it) => {
     })
   );
 
+  it.effect(
+    "SR-02: a reaction follows Slack's event order in either delivery order, and can be added again after a removal",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId, apply } = yield* setUp("reaction-order");
+        const reaction = (
+          tag: "ReactionAdded" | "ReactionRemoved",
+          at: number
+        ): ChatChange => ({
+          _tag: tag,
+          conversationId: CHANNEL,
+          messageId: x("410"),
+          emoji: "eyes",
+          memberId: ME,
+          at: new Date(at),
+        });
+        const stored = () =>
+          Effect.map(
+            snapshot(workspaceId),
+            ({ reactions }) => reactions.length
+          );
+        yield* apply([upsert(message("410", "hello"))]);
+        yield* apply([
+          reaction("ReactionAdded", 1000),
+          reaction("ReactionRemoved", 2000),
+        ]);
+        const inOrder = yield* stored();
+        yield* apply([
+          reaction("ReactionRemoved", 4000),
+          reaction("ReactionAdded", 3000),
+        ]);
+        const swapped = yield* stored();
+        yield* apply([reaction("ReactionAdded", 5000)]);
+        const addedAgain = yield* stored();
+        yield* apply([reaction("ReactionRemoved", 6000)]);
+        yield* apply([reaction("ReactionAdded", 7000)]);
+        expect([inOrder, swapped, addedAgain, yield* stored()]).toEqual([
+          0, 0, 1, 1,
+        ]);
+      })
+  );
+
   it.effect("a Slack Connect reaction keeps its image as others join it", () =>
     Effect.gen(function* () {
       const { workspaceId, apply } = yield* setUp("partner-emoji");
@@ -484,6 +527,7 @@ it.layer(Live)("chat store", (it) => {
           messageId: x("450"),
           emoji: "autumn",
           memberId: ME,
+          at: new Date(0),
         },
       ]);
       const db = yield* Database;

@@ -304,9 +304,9 @@ describe("message events", () => {
 
 describe("reaction and pin events", () => {
   test.each([
-    ["reactionAdded", "ReactionAdded"],
-    ["reactionRemoved", "ReactionRemoved"],
-  ] as const)("%s", (name, tag) => {
+    ["reactionAdded", "ReactionAdded", "2026-10-25T06:33:34.000Z"],
+    ["reactionRemoved", "ReactionRemoved", "2026-10-25T06:33:35.000Z"],
+  ] as const)("%s", (name, tag, at) => {
     expect(mapped(name)).toEqual({
       changes: [
         {
@@ -315,6 +315,7 @@ describe("reaction and pin events", () => {
           messageId: id("1792910000.000100"),
           emoji: "eyes",
           memberId: SELF,
+          at: new Date(at),
         },
       ],
       followUps: [],

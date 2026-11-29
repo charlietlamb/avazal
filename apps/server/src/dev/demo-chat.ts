@@ -251,17 +251,19 @@ export const makeDemoChat = Effect.gen(function* () {
     );
 
   const react = (event: DemoEventOf<"Reaction">) =>
-    Effect.flatMap(reactionTarget(event), ({ channel, messageId }) =>
-      deliver([
+    Effect.gen(function* () {
+      const { channel, messageId } = yield* reactionTarget(event);
+      yield* deliver([
         {
           _tag: "ReactionAdded",
           conversationId: ExternalId.make(channel),
           messageId,
           emoji: event.emoji,
           memberId: ExternalId.make(event.author),
+          at: new Date(yield* Clock.currentTimeMillis),
         },
-      ])
-    );
+      ]);
+    });
 
   const edit = (event: DemoEventOf<"Edit">) =>
     Effect.gen(function* () {

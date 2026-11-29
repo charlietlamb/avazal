@@ -318,6 +318,7 @@ export const ChatWritesLive = Layer.effect(
             messageId: target.messageId,
             emoji,
             memberId: writer.viewer.memberId,
+            at: yield* now,
           },
         ]);
       }).pipe(Effect.withSpan("ChatWrites.react"));

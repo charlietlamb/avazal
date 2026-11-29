@@ -405,32 +405,35 @@ it.effect(
     })
 );
 
-it.failing("SR-02: reaction_removed delivered before reaction_added leaves the message as Slack has it, with no reaction", () =>
-  Effect.gen(function* () {
-    const linked = yield* connect("fuzz_reaction_swapped", alice);
-    yield* drainJobs();
-    const workspaceId = yield* workspaceIdOf(linked.organizationId);
-    const { channel, posted } = yield* reactionFixture("C0SWAPPED");
-    yield* deliverAll([posted.envelope]);
-    const fake = yield* SlackFake;
-    const added = yield* fake.react({
-      channel,
-      name: "eyes",
-      ts: posted.ts,
-      user: alice,
-    });
-    const removed = yield* fake.unreact({
-      channel,
-      name: "eyes",
-      ts: posted.ts,
-      user: alice,
-    });
-    expect((yield* fake.message(channel, posted.ts))?.reactions).toBe(
-      undefined
-    );
-    yield* deliverAll([removed, added]);
-    expect(yield* reactionRows(workspaceId, posted.ts)).toEqual([]);
-  }));
+it.effect(
+  "SR-02: reaction_removed delivered before reaction_added leaves the message as Slack has it, with no reaction",
+  () =>
+    Effect.gen(function* () {
+      const linked = yield* connect("fuzz_reaction_swapped", alice);
+      yield* drainJobs();
+      const workspaceId = yield* workspaceIdOf(linked.organizationId);
+      const { channel, posted } = yield* reactionFixture("C0SWAPPED");
+      yield* deliverAll([posted.envelope]);
+      const fake = yield* SlackFake;
+      const added = yield* fake.react({
+        channel,
+        name: "eyes",
+        ts: posted.ts,
+        user: alice,
+      });
+      const removed = yield* fake.unreact({
+        channel,
+        name: "eyes",
+        ts: posted.ts,
+        user: alice,
+      });
+      expect((yield* fake.message(channel, posted.ts))?.reactions).toBe(
+        undefined
+      );
+      yield* deliverAll([removed, added]);
+      expect(yield* reactionRows(workspaceId, posted.ts)).toEqual([]);
+    })
+);
 
 const reactionFixture = (id: string) => channelWithMessage(id, "react to me");
 
