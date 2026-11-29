@@ -8,6 +8,7 @@ import {
   Trigger,
   type TriggerConditions,
   TriggerDraft,
+  TriggerSwitch,
   WHEN_ROUTES,
 } from "./trigger";
 
@@ -185,5 +186,18 @@ describe("StoredRule", () => {
       when: conditions,
       routes: [{ _tag: "Thread", mode: "draft" }],
     });
+  });
+});
+
+describe("suggested", () => {
+  test("is read-only: write payloads drop it", () => {
+    const written = { ...draft("personal", "C_support"), suggested: true };
+    expect(Either.getOrThrow(decode(written))).not.toHaveProperty("suggested");
+    expect(
+      Schema.decodeUnknownSync(TriggerSwitch)({
+        enabled: false,
+        suggested: true,
+      })
+    ).toEqual({ enabled: false });
   });
 });

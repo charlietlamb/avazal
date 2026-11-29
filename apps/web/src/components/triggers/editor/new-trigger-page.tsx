@@ -15,6 +15,7 @@ export function NewTriggerPage({
       {loading ? null : (
         <TriggerEditor
           id={null}
+          ownerId={null}
           values={newValues(scope === "team" && admin ? "team" : "personal")}
         />
       )}
