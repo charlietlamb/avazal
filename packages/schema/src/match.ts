@@ -18,16 +18,36 @@ export const MatchTier = {
 } as const;
 export type MatchTier = (typeof MatchTier)[keyof typeof MatchTier];
 
-const fold = (text: string) =>
-  text.normalize("NFKD").replace(MARKS, "").toLowerCase();
+const MEMO_LIMIT = 50_000;
+
+const memoized = <T>(compute: (text: string) => T) => {
+  const memo = new Map<string, T>();
+  return (text: string): T => {
+    const known = memo.get(text);
+    if (known !== undefined) {
+      return known;
+    }
+    if (memo.size >= MEMO_LIMIT) {
+      memo.clear();
+    }
+    const value = compute(text);
+    memo.set(text, value);
+    return value;
+  };
+};
+
+const fold = memoized((text) =>
+  text.normalize("NFKD").replace(MARKS, "").toLowerCase()
+);
 
 const words = (search: string) =>
   search.toLowerCase().trim().split(WHITESPACE).filter(Boolean);
 
-const labelWords = (text: string) =>
+const labelWords = memoized((text): readonly string[] =>
   (text.normalize("NFKD").replace(MARKS, "").match(WORD) ?? []).map((word) =>
     word.toLowerCase()
-  );
+  )
+);
 
 export const matchesWords = (
   search: string,

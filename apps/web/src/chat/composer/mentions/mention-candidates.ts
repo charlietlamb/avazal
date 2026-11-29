@@ -102,13 +102,18 @@ const memberCandidate = (member: Member, signals: MentionSignals) => {
   };
 };
 
-export const mentionCandidates = (
-  sources: MentionSources,
+export const memberCandidates = (
+  members: readonly Member[],
+  signals: MentionSignals
+): readonly Candidate[] =>
+  members
+    .filter((member) => !member.deleted)
+    .map((member) => memberCandidate(member, signals));
+
+export const otherCandidates = (
+  sources: Omit<MentionSources, "members">,
   signals: MentionSignals
 ): readonly Candidate[] => [
-  ...sources.members
-    .filter((member) => !member.deleted)
-    .map((member) => memberCandidate(member, signals)),
   ...sources.groups
     .filter((group) => !group.disabled)
     .map((group) =>
@@ -150,4 +155,12 @@ export const mentionCandidates = (
   ...sources.broadcasts.map((range) =>
     candidate({ kind: "broadcast", range }, [range])
   ),
+];
+
+export const mentionCandidates = (
+  sources: MentionSources,
+  signals: MentionSignals
+): readonly Candidate[] => [
+  ...memberCandidates(sources.members, signals),
+  ...otherCandidates(sources, signals),
 ];

@@ -1,5 +1,5 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
-import type { Conversation, Member } from "@avazal/schema/chat/chat";
+import type { Conversation, Member, Usergroup } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { SlackCommand } from "@avazal/schema/desktop/slack/slack-command-requests";
 import { isPaneSummary } from "@avazal/schema/refs/object-summary";
@@ -22,18 +22,25 @@ import {
   mentionPriority,
   type Suggestion,
 } from "@/chat/composer/mentions/autocomplete";
-import { mentionCandidates } from "@/chat/composer/mentions/mention-candidates";
+import {
+  type Candidate,
+  memberCandidates,
+  otherCandidates,
+} from "@/chat/composer/mentions/mention-candidates";
 import { rankMentions } from "@/chat/composer/mentions/mention-rank";
 import {
   type Mentionable,
+  mentionMatcher,
   type PastePiece,
-  pasteMentions,
 } from "@/chat/composer/mentions/paste-mentions";
 import { useMentionSignals } from "@/chat/composer/mentions/use-mention-signals";
 import { memberName } from "@/chat/directory/chat-directory";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
-import { conversationMembersQuery } from "@/chat/directory/directory-queries";
-import { usePeople, useUsergroups } from "@/chat/directory/use-directory-data";
+import {
+  conversationMembersQuery,
+  peopleDirectoryQuery,
+} from "@/chat/directory/directory-queries";
+import { useUsergroups } from "@/chat/directory/use-directory-data";
 import { emojiGlyph } from "@/chat/emoji/emoji";
 import {
   surfaceKinds,
@@ -45,8 +52,10 @@ import { useObjectSearch } from "@/search/use-object-search";
 const MENTION_OBJECTS = 8;
 const MIN_OBJECT_QUERY = 2;
 const NO_MEMBERS: readonly Member[] = [];
+const NO_GROUPS: readonly Usergroup[] = [];
 const NO_RUNS: readonly RunView[] = [];
 const NO_COMMANDS: readonly SlackCommand[] = [];
+const NO_CANDIDATES: readonly Candidate[] = [];
 
 const distinctMembers = (members: Iterable<Member>) => [
   ...new Map(
@@ -54,11 +63,15 @@ const distinctMembers = (members: Iterable<Member>) => [
   ).values(),
 ];
 
-export function useTokenLabels(): {
+export function useTokenLabels(people: readonly Member[]): {
   readonly labels: TokenLabels;
   readonly version: string;
 } {
   const { conversations, emoji, me, members } = useChatDirectory();
+  const directory = useMemo(
+    () => new Map(people.map((member) => [member.externalId, member])),
+    [people]
+  );
   const emojiVersion = useMemo(
     () => JSON.stringify([...emoji.values()]),
     [emoji]
@@ -68,21 +81,24 @@ export function useTokenLabels(): {
     groups.find((group) => group.externalId === groupId);
   return {
     labels: {
-      member: (memberId) => memberName(members, memberId),
+      member: (memberId) =>
+        memberName(members.has(memberId) ? members : directory, memberId),
       channel: (externalId) => conversations.get(externalId)?.name ?? "channel",
       emoji: (name) => emojiGlyph(name, emoji),
       group: (groupId) => groupWithId(groupId)?.handle ?? "group",
       mine: (token) => tokenIncludes(token, me, groupWithId),
     },
-    version: `${me}:${members.size}:${conversations.size}:${groups.length}:${emojiVersion}`,
+    version: `${me}:${members.size}:${directory.size}:${conversations.size}:${groups.length}:${emojiVersion}`,
   };
 }
 
-function useMentionDirectory(conversation: Conversation) {
-  const { members, orgs } = useChatDirectory();
+export type MentionDirectory = ReturnType<typeof useMentionDirectory>;
+
+export function useMentionDirectory(conversation: Conversation) {
+  const { members, orgs, workspaceId } = useChatDirectory();
   const backend = useDirectoryBackend();
-  const groups = useUsergroups().data?.usergroups ?? [];
-  const people = usePeople("").data;
+  const groups = useUsergroups().data?.usergroups ?? NO_GROUPS;
+  const directory = useQuery(peopleDirectoryQuery(backend, workspaceId)).data;
   const listed =
     useQuery(
       conversationMembersQuery(
@@ -91,15 +107,16 @@ function useMentionDirectory(conversation: Conversation) {
         conversation.id
       )
     ).data?.members ?? NO_MEMBERS;
-  return {
-    groups,
-    listed,
-    people: distinctMembers([...listed, ...(people ?? members.values())]),
-    priority: mentionPriority(
-      new Set(listed.map((member) => member.externalId)),
-      orgs
-    ),
-  };
+  const people = useMemo(
+    () => distinctMembers([...listed, ...(directory ?? members.values())]),
+    [listed, directory, members]
+  );
+  const priority = useMemo(
+    () =>
+      mentionPriority(new Set(listed.map((member) => member.externalId)), orgs),
+    [listed, orgs]
+  );
+  return { groups, listed, people, priority };
 }
 
 const memberMentionables = (
@@ -118,12 +135,13 @@ const memberMentionables = (
         }))
     );
 
-export function usePasteMentions(
-  conversation: Conversation
+export function pasteMentionsFor(
+  conversation: Conversation,
+  { groups, people, priority }: MentionDirectory
 ): (text: string) => readonly PastePiece[] {
-  const { groups, people, priority } = useMentionDirectory(conversation);
-  return (text) =>
-    pasteMentions(text, [
+  let matcher: ((text: string) => readonly PastePiece[]) | null = null;
+  return (text) => {
+    matcher ??= mentionMatcher([
       ...memberMentionables(people, priority),
       ...groups
         .filter((group) => !group.disabled)
@@ -138,15 +156,17 @@ export function usePasteMentions(
         token: { _tag: "Broadcast", range } as const,
       })),
     ]);
+    return matcher(text);
+  };
 }
 
 export function useComposerSuggestions(
   autocomplete: Autocomplete | null,
   conversation: Conversation,
-  rootId: ExternalId | null
+  rootId: ExternalId | null,
+  { groups, listed, people }: MentionDirectory
 ): readonly Suggestion[] {
   const { capabilities, conversations, emoji } = useChatDirectory();
-  const { groups, listed, people } = useMentionDirectory(conversation);
   const mentioning = autocomplete?.trigger === "@";
   const query = autocomplete?.query ?? "";
   const objects = useObjectSearch(
@@ -157,6 +177,10 @@ export function useComposerSuggestions(
   const runs =
     useQuery({ ...runsQuery(), enabled: mentioning }).data ?? NO_RUNS;
   const signals = useMentionSignals(conversation, listed, rootId, mentioning);
+  const memberPool = useMemo(
+    () => (mentioning ? memberCandidates(people, signals) : NO_CANDIDATES),
+    [mentioning, people, signals]
+  );
   const commands = withSurfaceCommands(
     useQuery({
       ...slackCommandsQuery(useSlackSession()),
@@ -167,17 +191,19 @@ export function useComposerSuggestions(
   switch (autocomplete?.trigger) {
     case "@":
       return rankMentions(
-        mentionCandidates(
-          {
-            broadcasts: broadcastRanges(conversation),
-            channels: conversations.values(),
-            groups,
-            members: people,
-            objects: objects.filter(isPaneSummary),
-            runs,
-          },
-          signals
-        ),
+        [
+          ...memberPool,
+          ...otherCandidates(
+            {
+              broadcasts: broadcastRanges(conversation),
+              channels: conversations.values(),
+              groups,
+              objects: objects.filter(isPaneSummary),
+              runs,
+            },
+            signals
+          ),
+        ],
         query
       );
     case "#":

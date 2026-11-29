@@ -9,6 +9,7 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
 } from "react";
 import type {
   Autocomplete,
@@ -19,6 +20,7 @@ import {
   type TokenLabels,
   tokenElement,
 } from "@/chat/composer/editor/composer-tokens";
+import { bulkDeleter } from "@/chat/composer/editor/editor-bulk-delete";
 import {
   applyShortcuts,
   detect,
@@ -27,6 +29,7 @@ import {
 } from "@/chat/composer/editor/editor-caret";
 import {
   type FormatCommand,
+  insertCodeText,
   insertElement,
   insertFragment,
   insertLink,
@@ -141,6 +144,24 @@ export function useComposerEditor({
     detect(root, latest.current, dispatch);
   };
 
+  const [bulkDelete] = useState(bulkDeleter);
+  const latestChanged = useRef(changed);
+  latestChanged.current = changed;
+
+  useEffect(() => {
+    const root = ref.current;
+    if (root === null) {
+      return;
+    }
+    const onBeforeInput = (event: InputEvent) => {
+      if (bulkDelete(root, event)) {
+        latestChanged.current(root);
+      }
+    };
+    root.addEventListener("beforeinput", onBeforeInput);
+    return () => root.removeEventListener("beforeinput", onBeforeInput);
+  }, [bulkDelete]);
+
   const linkRange = useRef<Range | null>(null);
 
   const pastePieces = (pieces: readonly PastePiece[]) => {
@@ -148,36 +169,28 @@ export function useComposerEditor({
       if (piece._tag === "Text") {
         insertPlainText(document, piece.text);
       } else {
-        insertElement(
-          document,
-          tokenElement(document, piece.token, {
-            ...labels,
-            member: () => piece.label,
-            group: () => piece.label,
-          })
-        );
+        insertElement(document, tokenElement(document, piece.token, labels));
       }
     }
   };
 
   const pasteText = (root: HTMLElement, text: string) => {
-    const markup = parseMarkup(text);
-    const inCode = formatsAt(
+    const { active } = formatsAt(
       root,
       document.getSelection()?.anchorNode ?? null
-    ).active;
-    if (
-      inCode.has("codeBlock") ||
-      inCode.has("code") ||
-      !hasFormatting(markup)
-    ) {
+    );
+    if (active.has("codeBlock")) {
+      insertCodeText(document, text);
+      return;
+    }
+    const markup = active.has("code") ? null : parseMarkup(text);
+    if (markup === null || !(text.includes("\n") || hasFormatting(markup))) {
       pastePieces(pasteMentions(text));
       return;
     }
-    const { content, labelled } = markupMentions(markup, pasteMentions);
     insertFragment(
       document,
-      writeRichText(document, content, labelled(labels))
+      writeRichText(document, markupMentions(markup, pasteMentions), labels)
     );
   };
 
@@ -228,20 +241,12 @@ export function useComposerEditor({
           changed(root);
           return;
         }
-        const token = suggestionToken(suggestion);
-        insertToken(selection, latest.current.range, token, {
-          ...labels,
-          member: (memberId) =>
-            suggestion.kind === "member" &&
-            suggestion.member.externalId === memberId
-              ? suggestion.member.name
-              : labels.member(memberId),
-          group: (groupId) =>
-            suggestion.kind === "group" &&
-            suggestion.group.externalId === groupId
-              ? suggestion.group.handle
-              : labels.group(groupId),
-        });
+        insertToken(
+          selection,
+          latest.current.range,
+          suggestionToken(suggestion),
+          labels
+        );
         dispatch({ type: "autocomplete", match: null });
         changed(root);
       }),
