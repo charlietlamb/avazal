@@ -313,12 +313,15 @@ export const SharedObjectsLive = Layer.effect(
         Effect.option
       );
 
-    const canvasOf = ({ reach, writer }: SharedVisit) =>
+    const canvasOf = ({ reach, role, writer }: SharedVisit) =>
       Effect.flatMap(
-        Option.match(writer, {
-          onNone: () => Effect.succeedNone,
-          onSome: (session) => liveCanvas(session, reach),
-        }),
+        Option.match(
+          Option.filter(writer, () => role._tag === "Member"),
+          {
+            onNone: () => Effect.succeedNone,
+            onSome: (session) => liveCanvas(session, reach),
+          }
+        ),
         Option.match({
           onNone: () => snapshots.read(reach.place),
           onSome: (canvas) => Effect.succeedSome(canvas),
