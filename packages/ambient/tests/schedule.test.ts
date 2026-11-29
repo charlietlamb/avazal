@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
+import {
+  cronOf,
+  nextSlot,
+  nextSlots,
+} from "@avazal/schema/ambient/triggers/schedule-slots";
 import type { ScheduleWhen } from "@avazal/schema/ambient/triggers/trigger";
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
 import { DateTime, Duration, Effect, Either, Logger } from "effect";
 import {
   CATCH_UP_WINDOW,
-  cronOf,
-  nextSlot,
   scheduleZone,
   slotDecision,
   spreadSeconds,
@@ -39,15 +42,10 @@ const slots = (
   zone: string,
   after: string,
   count: number
-) => {
-  const timeZone = DateTime.zoneUnsafeMakeNamed(zone);
-  const next = (from: Date) =>
-    Either.getOrThrow(nextSlot(when, timeZone, from));
-  return Array.from({ length: count }).reduce<Date[]>(
-    (found) => [...found, next(found.at(-1) ?? new Date(after))],
-    []
+) =>
+  Either.getOrThrow(
+    nextSlots(when, DateTime.zoneUnsafeMakeNamed(zone), new Date(after), count)
   );
-};
 
 const iso = (dates: readonly Date[]) => dates.map((date) => date.toISOString());
 
@@ -161,6 +159,43 @@ describe("weekdays", () => {
     expect(
       iso(slots(schedule("09:00"), "UTC", "2026-11-28T09:00:00Z", 1))
     ).toEqual(["2026-11-29T09:00:00.000Z"]);
+  });
+});
+
+describe("nextSlots", () => {
+  test("lists the editor's next three Fridays at 16:00", () => {
+    expect(
+      iso(
+        slots(
+          schedule("16:00", ["friday"]),
+          "Europe/London",
+          "2026-11-28T23:45:00Z",
+          3
+        )
+      )
+    ).toEqual([
+      "2026-12-04T16:00:00.000Z",
+      "2026-12-11T16:00:00.000Z",
+      "2026-12-18T16:00:00.000Z",
+    ]);
+  });
+
+  test("each slot is the nextSlot after the one before", () => {
+    const when = schedule("01:30", WEEKDAYS);
+    const zone = DateTime.zoneUnsafeMakeNamed("America/New_York");
+    const listed = slots(when, "America/New_York", "2026-10-28T00:00:00Z", 6);
+    const chained = listed
+      .slice(0, -1)
+      .map((slot) =>
+        Either.getOrThrow(nextSlot(when, zone, slot)).toISOString()
+      );
+    expect(chained).toEqual(iso(listed.slice(1)));
+  });
+
+  test("a count of zero lists nothing", () => {
+    expect(slots(schedule("09:00"), "UTC", "2026-11-28T00:00:00Z", 0)).toEqual(
+      []
+    );
   });
 });
 
