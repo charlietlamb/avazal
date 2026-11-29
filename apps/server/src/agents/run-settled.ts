@@ -1,9 +1,11 @@
 import { RunSettled, type Settled } from "@avazal/agents/ports/run-settled";
+import { TrackRun } from "@avazal/ambient/domain/jobs";
+import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import {
   RunNotices,
   RunNoticesLive,
 } from "@avazal/ambient/services/notices/run-notices";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 
 interface SettledObserver {
   readonly settled: (settled: Settled) => Effect.Effect<void>;
@@ -28,11 +30,30 @@ const RequesterNoticeOnSettledLive = Layer.effect(
   Effect.map(RunNotices, (notices) => ({ settled: notices.settled }))
 ).pipe(Layer.provide(RunNoticesLive));
 
-const TrackingOnSettledNoop = Layer.succeed(TrackingOnSettled, noop);
+const trackRunOf = Schema.decodeUnknownOption(TrackRun);
+
+const TrackingOnSettledLive = Layer.effect(
+  TrackingOnSettled,
+  Effect.map(AmbientQueue, (queue) => ({
+    settled: ({ run, seq }: Settled) =>
+      Option.match(
+        trackRunOf({
+          _tag: "TrackRun",
+          organizationId: run.organizationId,
+          runId: run.id,
+          seq,
+        }),
+        {
+          onNone: () => Effect.logWarning("run not trackable"),
+          onSome: (job) => Effect.orDie(queue.enqueue([job])),
+        }
+      ),
+  }))
+);
 const RoutesOnSettledNoop = Layer.succeed(RoutesOnSettled, noop);
 
 export const SettledObserversLive = Layer.mergeAll(
-  TrackingOnSettledNoop,
+  TrackingOnSettledLive,
   RequesterNoticeOnSettledLive,
   RoutesOnSettledNoop
 );

@@ -1,4 +1,5 @@
 import { AskAction } from "@avazal/schema/agents/runs/events";
+import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { MessageRef } from "@avazal/schema/ambient/classification";
 import { ReceiptId } from "@avazal/schema/ambient/effects";
 import { Fired } from "@avazal/schema/ambient/triggers/fired";
@@ -43,13 +44,21 @@ export type FireTrigger = typeof FireTrigger.Type;
 export const TriggerTick = Schema.TaggedStruct("TriggerTick", {});
 export type TriggerTick = typeof TriggerTick.Type;
 
+export const TrackRun = Schema.TaggedStruct("TrackRun", {
+  organizationId: OrganizationId,
+  runId: AgentRunId,
+  seq: Schema.Int,
+});
+export type TrackRun = typeof TrackRun.Type;
+
 export const AmbientJob = Schema.Union(
   RefreshHome,
   RunAssistantCall,
   RunReaction,
   DeliverNotice,
   FireTrigger,
-  TriggerTick
+  TriggerTick,
+  TrackRun
 );
 export type AmbientJob = typeof AmbientJob.Type;
 
@@ -62,6 +71,7 @@ export const ambientGroupOf = Match.typeTags<AmbientJob>()({
   DeliverNotice: ({ receiptId }) => `notice:${receiptId}`,
   FireTrigger: ({ triggerId }) => `${triggerId}`,
   TriggerTick: () => "trigger-tick",
+  TrackRun: ({ runId }) => `run:${runId}`,
 });
 
 export const HOME_REFRESH_MS = 10_000;
@@ -120,6 +130,8 @@ export const ambientDedupOf = (
           `${job.userId}:${encodeRef(job.ref)}:${job.emoji}:${job.added}:${job.at.epochMillis}`
         ),
       };
+    case "TrackRun":
+      return { id: `track:${job.runId}:${job.seq}` };
     default:
       return job satisfies never;
   }

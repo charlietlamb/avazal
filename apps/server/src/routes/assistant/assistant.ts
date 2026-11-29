@@ -11,5 +11,5 @@ export const AssistantApiLive = HttpApiBuilder.group(
       .handle("owed", ({ urlParams }) => listOwed(urlParams))
       .handle("markOwed", ({ path, payload }) => markOwed(path, payload))
       .handle("claimOwed", ({ path }) => claimOwed(path))
-      .handle("tracking", () => listTracking)
+      .handle("tracking", ({ urlParams }) => listTracking(urlParams))
 );
