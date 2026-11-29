@@ -1,3 +1,4 @@
+import { Shipments } from "@avazal/ambient/ports/shipments";
 import { Database } from "@avazal/db/client";
 import { type workDevelopment, workItem } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
@@ -20,6 +21,7 @@ import {
 } from "../routes/work-completion-store";
 import { workItemsStore } from "../routes/work-items-store";
 import { CompletionWake } from "./due-wakes";
+import { mergedShipment } from "./github-projection";
 import { publishGithubObservation } from "./github-reconciliation-store";
 import { workCompletionEnqueuer } from "./work-completion-jobs";
 
@@ -153,6 +155,7 @@ const applyVerifiedPull = async (
 
 export const makeWorkMergeObserver = Effect.gen(function* () {
   const db = yield* Database;
+  const shipments = yield* Shipments;
   const enqueue = workCompletionEnqueuer(yield* JobQueue);
   const completionWake = yield* CompletionWake;
   const source = yield* makeWorkCompletionSource;
@@ -228,6 +231,13 @@ export const makeWorkMergeObserver = Effect.gen(function* () {
         now,
         verified
       );
+      const shipment =
+        published.length > 0
+          ? mergedShipment(target.projection, projection, now)
+          : undefined;
+      if (shipment) {
+        yield* shipments.shipped(target.organizationId, shipment);
+      }
       if (operation?.state === "queued") {
         yield* completionWake.nudge;
         yield* enqueue({

@@ -1,3 +1,4 @@
+import { Shipments } from "@avazal/ambient/ports/shipments";
 import { notifyRealtime } from "@avazal/chat/repositories/members/presence";
 import { Database } from "@avazal/db/client";
 import { linearDelivery } from "@avazal/db/schema";
@@ -10,7 +11,12 @@ import {
   HttpServerRequest,
 } from "@effect/platform";
 import { Clock, Effect, Option, Redacted } from "effect";
-import { isLinearRevocation, linearDeliveryFacts } from "./linear-delivery";
+import { linearCompletion } from "./linear-completion";
+import {
+  completedIssue,
+  isLinearRevocation,
+  linearDeliveryFacts,
+} from "./linear-delivery";
 import { hmacSha256Matches, readBody } from "./signed-body";
 
 const LINEAR_MAX_DELIVERY_BYTES = 1024 * 1024;
@@ -22,7 +28,9 @@ export const LinearWebhooksApiLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const db = yield* Database;
       const connections = yield* LinearConnections;
+      const shipments = yield* Shipments;
       const { webhookSecret: secret } = yield* LinearConfig;
+      const complete = linearCompletion(db, connections, shipments);
       const announce = (linearOrganizationId: string, issueId: string) =>
         Effect.flatMap(
           connections.organizationsOf(linearOrganizationId),
@@ -78,6 +86,10 @@ export const LinearWebhooksApiLive = HttpApiBuilder.group(
             catch: () => new HttpApiError.ServiceUnavailable(),
           });
           yield* settle(delivery, stored.length > 0);
+          const completed = completedIssue(body);
+          if (completed) {
+            yield* complete(delivery.id, completed, new Date(now));
+          }
         }).pipe(Effect.withSpan("Webhooks.linearEvents"))
       );
     })

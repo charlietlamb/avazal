@@ -1,3 +1,4 @@
+import type { Shipment } from "@avazal/schema/assistant/shipment";
 import type {
   WorkDevelopment,
   WorkPull,
@@ -114,6 +115,35 @@ const chooseDisputedPull = (
       : undefined,
   pulls: current === "unavailable" ? observed.pulls : current.pulls,
 });
+
+export const mergedShipment = (
+  previous: WorkDevelopment | null,
+  projection: WorkDevelopment,
+  now: Date
+): Shipment | undefined => {
+  const pull = projection.pulls.find(
+    ({ id }) => id === projection.selectedPullId
+  );
+  if (
+    pull?.state !== "merged" ||
+    previous?.pulls.some(
+      ({ id, state }) => id === pull.id && state === "merged"
+    )
+  ) {
+    return;
+  }
+  const identity = githubDevelopmentIdentity(pull.url);
+  return {
+    _tag: "PullMerged",
+    repo:
+      identity?.kind === "pull"
+        ? `${identity.owner}/${identity.repo}`
+        : projection.repository,
+    number: pull.number,
+    url: pull.url,
+    mergedAt: new Date(pull.mergedAt ?? now),
+  };
+};
 
 export const reconcileGithubProjection = (
   previous: WorkDevelopment,
