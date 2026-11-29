@@ -112,7 +112,7 @@ const COMMITMENT = new RegExp(
 const PROMISE =
   /\b(?:i['’]ll|i will|we['’]ll|we will) (?:make sure|ensure|guarantee)\b/i;
 const AFFIRMED_GAP =
-  /(?:^|[\s¡¿"(])(?:yes|yeah|sí|oui|ja|sim)(?!\p{L})[^.?!\n]*\{\{gap:\d+\}\}/iu;
+  /(?:^|[\s¡¿"(])(?:yes|yeah|sí|oui|ja|sim)(?!\p{L})[^.?!\n]*[:\u2013\u2014-]\s*\{\{gap:\d+\}\}/iu;
 const SPACES = /\s+/g;
 const TIME_OF_DAY = /\b(\d{1,2}(?::\d{2})?)\s?(am|pm)\b/gi;
 const DEFERRAL =

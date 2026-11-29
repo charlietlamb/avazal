@@ -407,6 +407,11 @@ describe("checkDraft affirmed facts", () => {
     ).toBe("ok");
     expect(
       ruleFor(
+        "Hi Priya,\n\nYes, thanks for the reminder, the updated number is {{gap:1}}.\n\nSam"
+      )
+    ).toBe("ok");
+    expect(
+      ruleFor(
         "Hola Carlos,\n\nSi lo necesitas, la retención a 7 días es {{gap:1}}.\n\nSam"
       )
     ).toBe("ok");
