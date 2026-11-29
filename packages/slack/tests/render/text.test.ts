@@ -11,6 +11,12 @@ describe("render text", () => {
     );
   });
 
+  test("LK-18: a < joined to a combining mark is still escaped", () => {
+    expect(escapedClip("<\u0338!channel>", 3000)).toBe(
+      "&lt;\u0338!channel&gt;"
+    );
+  });
+
   test("clips to the limit with an ellipsis and never splits an entity", () => {
     expect(escapedClip("a<b<c<d", 9)).toBe("a&lt;b…");
   });

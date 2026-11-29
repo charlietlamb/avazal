@@ -12,22 +12,24 @@ import type {
   UnfurlSubject,
   UnfurlView,
 } from "@avazal/schema/slack/links";
-import { clip, escaped, linked, linkUrl, markup, plain } from "./text";
+import {
+  clip,
+  escaped,
+  linked,
+  linkUrl,
+  markup,
+  name,
+  note,
+  plain,
+} from "./text";
 import { isoDayLabel } from "./times";
 
-const NAME_MAX = 80;
 const TITLE_MAX = 200;
-
-const name = (value: string) => escaped(clip(value.trim(), NAME_MAX));
 
 const title = (value: string) =>
   escaped(clip(value.trim() || "Untitled", TITLE_MAX));
 
-const meta = (text: string): Block => ({
-  type: "context",
-  block_id: "unfurl-meta",
-  elements: [markup(text, 2000)],
-});
+const meta = (text: string) => note("unfurl-meta", text);
 
 const linkedTitle = (url: string | undefined, text: string): Block => ({
   type: "section",
@@ -120,6 +122,11 @@ const KIND_NOUN: Readonly<Record<UnfurlContent["_tag"], string>> = {
   Item: "a todo item",
 };
 
+export const genericUnfurl = (url: string): readonly Block[] => [
+  meta("Avazal"),
+  linkedTitle(linkUrl(url), "Shared from Avazal"),
+];
+
 export const unfurlBlocks = (
   subject: UnfurlSubject,
   view: UnfurlView
@@ -140,10 +147,7 @@ export const unfurlBlocks = (
         },
       ];
     case "generic":
-      return [
-        meta("Avazal"),
-        linkedTitle(linkUrl(subject.url), "Shared from Avazal"),
-      ];
+      return genericUnfurl(subject.url);
     default:
       return view satisfies never;
   }
