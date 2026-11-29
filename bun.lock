@@ -62,7 +62,6 @@
       "name": "@avazal/server",
       "version": "0.0.0",
       "dependencies": {
-        "@avazal/access": "workspace:*",
         "@avazal/agents": "workspace:*",
         "@avazal/ai": "workspace:*",
         "@avazal/ambient": "workspace:*",
@@ -178,9 +177,6 @@
       "name": "@avazal/access",
       "version": "0.0.0",
       "dependencies": {
-        "@avazal/auth": "workspace:*",
-        "@avazal/chat": "workspace:*",
-        "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/schema": "workspace:*",
         "drizzle-orm": "catalog:",
