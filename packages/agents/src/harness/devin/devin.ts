@@ -1,11 +1,11 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
-import { Effect, Option, Redacted, Schema } from "effect";
-import type { Harness, HarnessClient } from "../harness";
+import { Effect, Option, Schema } from "effect";
+import type { Harness, SessionHarnessClient } from "../harness";
 import { vendorSetting } from "../harness-config";
 import { type HarnessError, unlessHidden } from "../harness-error";
 import { imageBlob } from "../image-blob";
 import { polled } from "../polled";
-import { type VendorHttp, vendorHttp } from "../vendor-http";
+import { bearer, type VendorHttp, vendorHttp } from "../vendor-http";
 import {
   DevinMessages,
   DevinSession,
@@ -33,7 +33,7 @@ const devinSessionId = (id: string) =>
 const devinClient = (
   api: VendorHttp,
   orgPath: Effect.Effect<string, HarnessError>
-): HarnessClient => {
+): SessionHarnessClient => {
   const sessionPath = (sessionId: string) =>
     Effect.map(
       orgPath,
@@ -149,7 +149,7 @@ const devinClient = (
 
 export const devin: Harness = {
   id: "devin",
-  connect: (key) =>
+  http: (token) =>
     Effect.gen(function* () {
       const api = vendorHttp(yield* HttpClient.HttpClient, {
         vendor: "Devin",
@@ -157,7 +157,8 @@ export const devin: Harness = {
           "DEVIN_API_URL",
           "https://api.devin.ai/v3"
         ),
-        headers: { authorization: `Bearer ${Redacted.value(key)}` },
+        token,
+        authorize: bearer,
       });
       const orgPath = yield* Effect.cached(
         api

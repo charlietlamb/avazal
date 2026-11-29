@@ -298,6 +298,7 @@
   --transition-duration-typing: 1200ms;
   --transition-duration-shimmer: 2s;
   --typing-dot-stagger: 160ms;
+  --typing-delay: 300ms;
   --send-grace: 1s;
   --send-grace-files: 4s;
 }

@@ -10,6 +10,7 @@ import {
 import {
   type SharedCard,
   type SharedObject,
+  type SharedRole,
   type SharedTarget,
   type SharedVisitor,
   sharedTarget,
@@ -24,29 +25,46 @@ import {
 } from "../../repositories/shared-places";
 import {
   cardOf,
-  placeIn,
   reachOf,
   type SharedReach,
   sharerSlackUrlOf,
 } from "./shared-access";
 import { syncedList } from "./synced-list";
 
+export interface SharedVisit {
+  readonly reach: SharedReach;
+  readonly role: SharedRole;
+  readonly writer: Option.Option<Session>;
+}
+
 export interface SharedObjectsShape {
-  readonly reach: (
-    member: Session,
-    fileId: ExternalId
-  ) => Effect.Effect<SharedReach, HttpApiError.NotFound>;
+  readonly eventHead: (place: SharedPlace) => Effect.Effect<number>;
+  readonly fileChanged: (
+    place: SharedPlace,
+    after: number,
+    through: number
+  ) => Effect.Effect<boolean>;
   readonly resolve: (
     visitor: SharedVisitor,
     id: string
   ) => Effect.Effect<SharedObject | SharedCard>;
   readonly snapshot: (reach: SharedReach) => Effect.Effect<void>;
   readonly syncedTasks: (reach: SharedReach) => Effect.Effect<SyncedTasks>;
+  readonly visit: (
+    visitor: SharedVisitor,
+    fileId: ExternalId
+  ) => Effect.Effect<SharedVisit, HttpApiError.NotFound>;
 }
 
 interface SyncedTasks {
   readonly source: TaskSource;
   readonly syncedAt: Option.Option<Date>;
+}
+
+interface Standing {
+  readonly closed: SharedCard["state"];
+  readonly place: SharedPlace;
+  readonly visit: Option.Option<SharedVisit>;
 }
 
 export class SharedObjects extends Context.Tag("@avazal/server/SharedObjects")<
@@ -56,12 +74,20 @@ export class SharedObjects extends Context.Tag("@avazal/server/SharedObjects")<
 
 const GONE: SharedCard = { state: "gone" };
 
+const MEMBER: SharedRole = { _tag: "Member" };
+
 const objectOf = (
   target: SharedTarget,
-  reach: SharedReach,
-  title: string
+  { reach, role }: SharedVisit,
+  title: string,
+  partnerTeamName: Option.Option<string>
 ): SharedObject => {
   const frame = {
+    viewer: role,
+    ...Option.match(partnerTeamName, {
+      onNone: () => ({}),
+      onSome: (name) => ({ partnerTeamName: name }),
+    }),
     conversationId: reach.host.id,
     conversationName: reach.host.name ?? reach.place.workspaceName,
     conversationKind: reach.host.kind,
@@ -99,25 +125,6 @@ export const SharedObjectsLive = Layer.effect(
         ? Effect.succeed(Option.some(place.title))
         : places.itemTitle(place, target.fileId, target.itemId);
 
-    const answer = (
-      target: SharedTarget,
-      place: SharedPlace,
-      reach: Option.Option<SharedReach>,
-      closed: SharedCard["state"]
-    ) =>
-      Effect.map(
-        titleOf(target, place),
-        Option.match({
-          onNone: (): SharedObject | SharedCard => GONE,
-          onSome: (title) =>
-            Option.match(reach, {
-              onNone: (): SharedObject | SharedCard =>
-                cardOf(closed, target, place),
-              onSome: (found) => objectOf(target, found, title),
-            }),
-        })
-      );
-
     const homeOf = (userId: UserId, found: readonly SharedPlace[]) =>
       Effect.map(
         Effect.forEach(
@@ -135,33 +142,80 @@ export const SharedObjectsLive = Layer.effect(
         (homes) => Arr.head(Arr.getSomes(homes))
       );
 
-    const asMember = (
-      target: SharedTarget,
-      userId: UserId,
-      home: SharedPlace
-    ) =>
-      Effect.flatMap(places.seats(userId), (seats) =>
-        answer(target, home, reachOf(home, seats), "denied")
+    const asMember = (userId: UserId, home: SharedPlace) =>
+      Effect.map(
+        places.seats(userId),
+        (seats): Standing => ({
+          closed: "denied",
+          place: home,
+          visit: Option.map(reachOf(home, seats), (reach) => ({
+            reach,
+            role: MEMBER,
+            writer: Option.exists(reach.seat, (seat) => seat.connected)
+              ? Option.some({ organizationId: home.organizationId, userId })
+              : Option.none(),
+          })),
+        })
       );
 
     const asGuest = (
-      target: SharedTarget,
       guest: Guest,
       found: Arr.NonEmptyReadonlyArray<SharedPlace>
     ) =>
       Effect.flatMap(places.seats(guest.userId), (seats) => {
-        const asGuests = seats.map((seat) => ({ ...seat, guest: true }));
-        const reach = Arr.findFirst(found, (place) =>
-          Option.filter(reachOf(place, asGuests), ({ seat }) =>
-            Option.isSome(seat)
+        const asGuests = seats.map((seat) => ({
+          ...seat,
+          connected: false,
+          guest: true,
+        }));
+        const seated = Arr.findFirst(found, (place) =>
+          Option.flatMap(reachOf(place, asGuests), (reach) =>
+            Option.map(reach.seat, (seat) => ({ reach, seat }))
           )
         );
-        const place = Option.match(reach, {
-          onNone: () => found[0],
-          onSome: (reached) => reached.place,
+        return Option.match(seated, {
+          onNone: () =>
+            Effect.succeed<Standing>({
+              closed: "request",
+              place: found[0],
+              visit: Option.none(),
+            }),
+          onSome: ({ reach, seat }) =>
+            Effect.map(
+              places.teamName(reach.place, seat),
+              (teamName): Standing => ({
+                closed: "request",
+                place: reach.place,
+                visit: Option.some({
+                  reach,
+                  role: { _tag: "Guest", teamName },
+                  writer: Option.none(),
+                }),
+              })
+            ),
         });
-        return answer(target, place, reach, "request");
       });
+
+    const standing = (
+      visitor: SharedVisitor,
+      found: Arr.NonEmptyReadonlyArray<SharedPlace>
+    ) => {
+      if (visitor._tag === "SignedOut") {
+        return Effect.succeed<Standing>({
+          closed: "sign_in",
+          place: found[0],
+          visit: Option.none(),
+        });
+      }
+      const { userId } = visitor.session;
+      return Effect.flatMap(
+        homeOf(userId, found),
+        Option.match({
+          onNone: () => asGuest(Guest.make({ userId }), found),
+          onSome: (home) => asMember(userId, home),
+        })
+      );
+    };
 
     const resolve: SharedObjectsShape["resolve"] = (visitor, id) =>
       Effect.gen(function* () {
@@ -173,37 +227,33 @@ export const SharedObjectsLive = Layer.effect(
         if (!Arr.isNonEmptyReadonlyArray(found)) {
           return GONE;
         }
-        if (visitor._tag === "SignedOut") {
-          return yield* answer(
-            target.value,
-            found[0],
-            Option.none(),
-            "sign_in"
-          );
+        const { closed, place, visit } = yield* standing(visitor, found);
+        const title = yield* titleOf(target.value, place);
+        if (Option.isNone(title)) {
+          return GONE;
         }
-        const { userId } = visitor.session;
-        const home = yield* homeOf(userId, found);
-        return yield* Option.match(home, {
-          onNone: () => asGuest(target.value, Guest.make({ userId }), found),
-          onSome: (place) => asMember(target.value, userId, place),
-        });
+        if (Option.isNone(visit)) {
+          return cardOf(closed, target.value, place);
+        }
+        const { reach, role } = visit.value;
+        const partner =
+          role._tag === "Member"
+            ? yield* places.partnerTeamName(reach.place, reach.host)
+            : Option.none<string>();
+        return objectOf(target.value, visit.value, title.value, partner);
       }).pipe(Effect.withSpan("SharedObjects.resolve"));
 
-    const reach: SharedObjectsShape["reach"] = (member, fileId) =>
+    const visit: SharedObjectsShape["visit"] = (visitor, fileId) =>
       Effect.gen(function* () {
-        const home = placeIn(
-          yield* places.places(fileId),
-          member.organizationId
-        );
-        if (Option.isNone(home)) {
+        const found = yield* places.places(fileId);
+        if (!Arr.isNonEmptyReadonlyArray(found)) {
           return yield* notFound();
         }
-        const seats = yield* places.seats(member.userId);
-        return yield* Option.match(reachOf(home.value, seats), {
+        return yield* Option.match((yield* standing(visitor, found)).visit, {
           onNone: notFound,
           onSome: Effect.succeed,
         });
-      }).pipe(Effect.withSpan("SharedObjects.reach"));
+      }).pipe(Effect.withSpan("SharedObjects.visit"));
 
     const syncedTasks: SharedObjectsShape["syncedTasks"] = (found) =>
       places.syncedRows(found.place).pipe(
@@ -230,6 +280,13 @@ export const SharedObjectsLive = Layer.effect(
           Effect.withSpan("SharedObjects.snapshot")
         );
 
-    return SharedObjects.of({ resolve, reach, snapshot, syncedTasks });
+    return SharedObjects.of({
+      eventHead: places.eventHead,
+      fileChanged: places.fileChanged,
+      resolve,
+      snapshot,
+      syncedTasks,
+      visit,
+    });
   })
 );

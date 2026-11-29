@@ -13,44 +13,52 @@ import { Schema } from "effect";
 import { ipcMain } from "electron";
 import { isAppUrl } from "./security";
 
+interface Sender {
+  readonly senderFrame: { readonly url: string } | null;
+}
+type Listener = (event: Sender, input?: unknown) => Promise<unknown>;
+type Listeners = readonly (readonly [string, Listener])[];
+
+const fromApp =
+  (kind: string, listener: (input: unknown) => Promise<unknown>): Listener =>
+  (event, input) => {
+    if (!isAppUrl(event.senderFrame?.url ?? "")) {
+      return Promise.reject(
+        new Error(`Blocked a desktop ${kind} from outside the app`)
+      );
+    }
+    return listener(input);
+  };
+
 type Handlers = {
   readonly [K in keyof DesktopInvoke]: (
     input: DesktopInvoke[K]
   ) => Promise<void> | void;
 };
 
-const decoderFor = <K extends keyof DesktopInvoke>(channel: K) =>
-  Schema.decodeUnknownSync(
-    DesktopInvoke[channel] as unknown as Schema.Schema<DesktopInvoke[K]>
-  );
-
-export const handleInvokes = (handlers: Handlers) => {
-  for (const channel of Object.keys(handlers) as (keyof DesktopInvoke)[]) {
-    const decode = decoderFor(channel);
+export const invokeListeners = (handlers: Handlers): Listeners =>
+  (Object.keys(handlers) as (keyof DesktopInvoke)[]).map((channel) => {
+    const decode = Schema.decodeUnknownSync(
+      DesktopInvoke[channel] as unknown as Schema.Schema<unknown>
+    );
     const handler = handlers[channel] as (input: unknown) => unknown;
-    ipcMain.handle(desktopChannel(channel), async (event, input: unknown) => {
-      if (!isAppUrl(event.senderFrame?.url ?? "")) {
-        throw new Error("Blocked a desktop call from outside the app");
-      }
-      await handler(decode(input));
-    });
-  }
-};
+    return [
+      desktopChannel(channel),
+      fromApp("call", async (input) => {
+        await handler(decode(input));
+      }),
+    ];
+  });
 
 type Reads = {
   readonly [K in keyof DesktopRead]: () => Promise<DesktopRead[K]>;
 };
 
-export const handleReads = (reads: Reads) => {
-  for (const channel of Object.keys(reads) as (keyof DesktopRead)[]) {
-    ipcMain.handle(desktopReadChannel(channel), (event) => {
-      if (!isAppUrl(event.senderFrame?.url ?? "")) {
-        throw new Error("Blocked a desktop read from outside the app");
-      }
-      return reads[channel]();
-    });
-  }
-};
+export const readListeners = (reads: Reads): Listeners =>
+  (Object.keys(reads) as (keyof DesktopRead)[]).map((channel) => [
+    desktopReadChannel(channel),
+    fromApp("read", () => reads[channel]()),
+  ]);
 
 type Calls = {
   readonly [K in keyof DesktopCallInput]: (
@@ -58,29 +66,23 @@ type Calls = {
   ) => Promise<DesktopCallOutput[K]>;
 };
 
-const callCodecs = (channel: keyof DesktopCallInput) => {
-  const { input, output } = DesktopCall[channel] as unknown as {
-    readonly input: Schema.Schema<unknown>;
-    readonly output: Schema.Schema<unknown>;
-  };
-  return {
-    decode: Schema.decodeUnknownSync(input),
-    encode: Schema.encodeSync(output),
-  };
-};
-
-export const handleCalls = (calls: Calls) => {
-  for (const channel of Object.keys(calls) as (keyof DesktopCallInput)[]) {
-    const { decode, encode } = callCodecs(channel);
+export const callListeners = (calls: Calls): Listeners =>
+  (Object.keys(calls) as (keyof DesktopCallInput)[]).map((channel) => {
+    const { input, output } = DesktopCall[channel] as unknown as {
+      readonly input: Schema.Schema<unknown>;
+      readonly output: Schema.Schema<unknown>;
+    };
+    const decode = Schema.decodeUnknownSync(input);
+    const encode = Schema.encodeSync(output);
     const call = calls[channel] as (input: unknown) => Promise<unknown>;
-    ipcMain.handle(
+    return [
       desktopCallChannel(channel),
-      async (event, input: unknown) => {
-        if (!isAppUrl(event.senderFrame?.url ?? "")) {
-          throw new Error("Blocked a desktop call from outside the app");
-        }
-        return encode(await call(decode(input)));
-      }
-    );
+      fromApp("call", async (raw) => encode(await call(decode(raw)))),
+    ];
+  });
+
+export const handleIpc = (listeners: Listeners) => {
+  for (const [channel, listener] of listeners) {
+    ipcMain.handle(channel, listener);
   }
 };

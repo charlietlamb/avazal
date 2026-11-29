@@ -90,6 +90,18 @@ export const withPendingReplies = (
       message.thread
     );
 
+export const withPendingThreads = (
+  messages: readonly ChatMessage[],
+  entries: readonly OutboxEntry[],
+  me: ExternalId | null
+): readonly ChatMessage[] =>
+  entries.length === 0
+    ? messages
+    : messages.map((message) => {
+        const thread = withPendingReplies(message, entries, me);
+        return thread === message.thread ? message : { ...message, thread };
+      });
+
 export const withLandedReply = (
   page: MessagePage,
   rootId: ExternalId,

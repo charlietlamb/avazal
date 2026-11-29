@@ -98,10 +98,13 @@ const vendor = HttpClient.make((request) =>
 
 const withCapy = <A, E>(
   use: (
-    client: Effect.Effect.Success<ReturnType<typeof capy.connect>>
+    client: Effect.Effect.Success<ReturnType<typeof capy.http>>
   ) => Effect.Effect<A, E>
 ) =>
-  Effect.flatMap(capy.connect(Redacted.make("capy_test")), use).pipe(
+  Effect.flatMap(
+    capy.http(Effect.succeed(Redacted.make("capy_test"))),
+    use
+  ).pipe(
     Effect.provideService(HttpClient.HttpClient, vendor),
     Effect.runPromise
   );

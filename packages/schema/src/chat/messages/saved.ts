@@ -189,7 +189,6 @@ const fields = {
   showTabs: Schema.Boolean,
   conversationWidth: ConversationWidth,
   keybindings: Keybindings,
-  singleKeyShortcuts: Schema.Boolean,
   homeChannel: Schema.NullOr(Schema.String),
   notices: NoticeSettings,
   reactionSignals: ReactionSignals,
@@ -253,9 +252,6 @@ export const ChatPreferences = Schema.Struct({
   }),
   keybindings: Schema.optionalWith(fields.keybindings, {
     default: () => ({}),
-  }),
-  singleKeyShortcuts: Schema.optionalWith(fields.singleKeyShortcuts, {
-    default: () => true,
   }),
   homeChannel: Schema.optionalWith(fields.homeChannel, {
     default: () => null,
