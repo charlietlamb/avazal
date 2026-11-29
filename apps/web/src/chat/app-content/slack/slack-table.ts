@@ -37,7 +37,7 @@ const TABLE_PAGE_SIZE = 10;
 
 const NUMBER_NOISE = /[^\d.-]/g;
 
-const NUMERIC = /^[\s+\-−$€£¥]*\d[\d,.\s]*(?:%|[kKmMbB])?\s*$/;
+const NUMERIC = /^[\s+\-−$€£¥]*\d[\d,.\s]*(?:[%kKmMbB]\s*)?$/;
 
 const cell = (raw: unknown): RichText =>
   Option.match(decodeCell(raw), {

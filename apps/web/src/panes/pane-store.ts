@@ -19,6 +19,7 @@ import {
   movePane as moveIn,
   newPane,
   openDrop,
+  type Pane,
   type PaneDrop,
   PaneLayout,
   panesOf,
@@ -351,6 +352,19 @@ const isThread = (url: URL) => isChat(url) && url.searchParams.has("thread");
 
 const isTaskItem = (url: URL) => isChat(url) && url.searchParams.has("item");
 
+const isCanvasComments = (url: URL) =>
+  isChat(url) && url.searchParams.has("comments");
+
+const showsCanvasComments = (pane: Pane) =>
+  isCanvasComments(new URL(pane.href, "http://pane"));
+
+/* The split pane of this tab that shows canvas comments, if any. */
+export const useCommentsSplit = () =>
+  useStore(
+    stateStore,
+    (state) => panesOf(layoutOf(state)).find(showsCanvasComments) ?? null
+  );
+
 const itemOf = (href: string) => {
   const url = new URL(href, "http://pane");
   return isTaskItem(url) ? url.searchParams.get("item") : null;
@@ -412,7 +426,9 @@ const isAgentRun = (url: URL) =>
 
 export const isDockedPane = (href: string) => {
   const url = new URL(href, "http://pane");
-  return isThread(url) || isTaskItem(url) || isAgentRun(url);
+  return (
+    isThread(url) || isTaskItem(url) || isCanvasComments(url) || isAgentRun(url)
+  );
 };
 
 export const hasPaneGrid = () =>
@@ -467,6 +483,9 @@ export const openRunPane = (href: string, origin: Element | null) =>
 
 export const openItemPane = (href: string, origin: Element | null) =>
   openPaneOfKind(href, origin, isTaskItem, { focus: false });
+
+export const openCommentsPane = (href: string, origin: Element | null) =>
+  openPaneOfKind(href, origin, isCanvasComments);
 
 export const openObjectPane = (
   href: string,

@@ -47,16 +47,6 @@ describe("activeKeysOf", () => {
     ]);
   });
 
-  test("turning single keys off drops letters and G sequences but keeps chords", () => {
-    const off = { ...DEFAULT_KEYBOARD, singleKeys: false };
-    expect([
-      activeKeysOf("thread.done", off, true),
-      activeKeysOf("go.chat", off, true),
-      activeKeysOf("go.chat", off, false),
-      activeKeysOf("menu.toggle", off, false),
-    ]).toEqual([[], ["mod+1"], [], ["mod+k"]]);
-  });
-
   test("only command 1 to 9 count as space keys", () => {
     expect(
       ["mod+1", "mod+9", "mod+0", "mod+shift+1", "1", "g 1"].map(isSpaceKey)

@@ -1,3 +1,4 @@
+import { hostname } from "node:os";
 import { join, resolve } from "node:path";
 import { DESKTOP_ORIGIN, desktopChannel } from "@avazal/schema/desktop/bridge";
 import type { DesktopEvent, MenuCommand } from "@avazal/schema/desktop/desktop";
@@ -11,13 +12,21 @@ import {
   safeStorage,
   session,
 } from "electron";
+import { checkoutRoots } from "./agents/detect";
+import { startDevice } from "./agents/device";
+import { cliPath, makeRunCli } from "./agents/run-cli";
 import { type DesktopAuth, makeDesktopAuth, parseDeepLink } from "./auth/auth";
 import { type CookieJar, openCookieJar } from "./auth/cookie-jar";
 import { deviceCacheKey } from "./auth/device-cache-key";
 import { config } from "./config";
 import { type Demo, makeDemo } from "./demo/demo";
 import { saveDownloads } from "./downloads";
-import { handleCalls, handleInvokes, handleReads } from "./ipc";
+import {
+  callListeners,
+  handleIpc,
+  invokeListeners,
+  readListeners,
+} from "./ipc";
 import { mark } from "./marks";
 import { makeAgentConfigs } from "./mcp/agent-configs";
 import { askIdentity } from "./mcp/ask-identity";
@@ -48,6 +57,7 @@ import { setWindowTheme } from "./window/window-theme";
 
 const RENDERER_POLL_MS = 250;
 const DEV_APP_NAME = "Avazal Dev";
+const LOCAL_HOST = /\.local$/;
 
 if (config.fromSource) {
   const name = config.appName ?? DEV_APP_NAME;
@@ -67,10 +77,11 @@ registerAppScheme();
 
 let window: BrowserWindow | null = null;
 let auth: Promise<DesktopAuth> | null = null;
-let wakeNotices: (() => void) | null = null;
+let wakeFeeds: (() => void) | null = null;
 let demo: Demo | null = null;
 let menuCommands: readonly MenuCommand[] = [];
 const queuedLinks: string[] = [];
+let startPath = "/";
 
 const send = <K extends keyof DesktopEvent>(
   channel: K,
@@ -121,7 +132,7 @@ const reloadHome = () =>
 const completeSignIn = (signingIn: Promise<void>) =>
   signingIn
     .then(() => {
-      wakeNotices?.();
+      wakeFeeds?.();
       navigate("/");
     })
     .catch((error: unknown) => {
@@ -133,11 +144,15 @@ const completeSignIn = (signingIn: Promise<void>) =>
     });
 
 const openDeepLink = async (url: string) => {
+  const link = parseDeepLink(url, config.scheme);
   if (!auth) {
-    queuedLinks.push(url);
+    if (link.kind === "open") {
+      startPath = link.path;
+    } else {
+      queuedLinks.push(url);
+    }
     return;
   }
-  const link = parseDeepLink(url, config.scheme);
   if (link.kind === "callback") {
     await completeSignIn(
       auth.then((ready) => ready.completeSignIn(link.token))
@@ -232,9 +247,23 @@ const start = async () => {
       notification.show();
     },
   });
-  powerMonitor.on("resume", notices.wake);
-  powerMonitor.on("unlock-screen", notices.wake);
-  wakeNotices = notices.wake;
+  const home = app.getPath("home");
+  const device = startDevice({
+    apiUrl: config.apiUrl,
+    idFile: join(app.getPath("userData"), "device-id"),
+    jar,
+    name: hostname().replace(LOCAL_HOST, ""),
+    roots: config.checkoutRoots ?? checkoutRoots(home),
+    run: makeRunCli({ ...process.env, PATH: cliPath(home, process.env.PATH) }),
+    statusEvery: config.deviceStatusEvery,
+  });
+  wakeFeeds = () => {
+    notices.wake();
+    device.wake();
+  };
+  powerMonitor.on("resume", wakeFeeds);
+  powerMonitor.on("unlock-screen", wakeFeeds);
+  app.on("browser-window-focus", device.redetect);
   const localMcp = jar.then(openLocalMcp);
   let cookieJar: CookieJar | null = null;
   jar.then(
@@ -251,6 +280,7 @@ const start = async () => {
     }
     slack.dispose();
     notices.stop();
+    device.stop();
     localMcp.then(
       ({ mcp }) => mcp.stop(),
       () => undefined
@@ -285,46 +315,48 @@ const start = async () => {
       jar: ready,
     })
   );
-  handleReads({ deviceCacheKey });
-  handleCalls({
-    slackRequest: slack.request,
-    localMcp: async (change) => (await localMcp).control(change),
-  });
-  handleInvokes({
-    openSlack,
-    prepareSlackSignIn: (domain) => slackView.prepareSignIn(domain),
-    signInSlack: async (request) => {
-      const signedIn = await slackView
-        .signIn(request)
-        .catch((error: unknown) => {
-          console.error(`slack sign-in failed: ${String(error)}`);
-          return false;
-        });
-      if (signedIn) {
-        slack.turnOnFullSync(request.teamId);
-      }
-      slack.sync(true);
-    },
-    turnOffSlackFullSync: slack.turnOffFullSync,
-    refreshSlackImport: () => slack.sync(true),
-    importSlackHistory: slack.importHistory,
-    importSlackThread: slack.importThread,
-    sendSlackTyping: slack.typing,
-    requestSlackImport: () => slack.requestStatus(),
-    cancelRead,
-    signIn: async (flow) =>
-      demo
-        ? completeSignIn(demo.signIn())
-        : (await desktopAuth).requestSignIn(flow),
-    link: async (link) => (await desktopAuth).requestLink(link),
-    setMenu,
-    setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
-    setWindowTheme,
-    notify: notices.deliver,
-    requestUpdate: () => send("update", currentUpdate()),
-    installUpdate: () => installUpdate(),
-    showDownload,
-  });
+  handleIpc([
+    ...readListeners({ deviceCacheKey }),
+    ...callListeners({
+      slackRequest: slack.request,
+      localMcp: async (change) => (await localMcp).control(change),
+    }),
+    ...invokeListeners({
+      openSlack,
+      prepareSlackSignIn: (domain) => slackView.prepareSignIn(domain),
+      signInSlack: async (request) => {
+        const signedIn = await slackView
+          .signIn(request)
+          .catch((error: unknown) => {
+            console.error(`slack sign-in failed: ${String(error)}`);
+            return false;
+          });
+        if (signedIn) {
+          slack.turnOnFullSync(request.teamId);
+        }
+        slack.sync(true);
+      },
+      turnOffSlackFullSync: slack.turnOffFullSync,
+      refreshSlackImport: () => slack.sync(true),
+      importSlackHistory: slack.importHistory,
+      importSlackThread: slack.importThread,
+      sendSlackTyping: slack.typing,
+      requestSlackImport: () => slack.requestStatus(),
+      cancelRead,
+      signIn: async (flow) =>
+        demo
+          ? completeSignIn(demo.signIn())
+          : (await desktopAuth).requestSignIn(flow),
+      link: async (link) => (await desktopAuth).requestLink(link),
+      setMenu,
+      setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
+      setWindowTheme,
+      notify: notices.deliver,
+      requestUpdate: () => send("update", currentUpdate()),
+      installUpdate: () => installUpdate(),
+      showDownload,
+    }),
+  ]);
   if (config.rendererDevUrl) {
     await waitForRenderer(config.rendererDevUrl);
   }
@@ -344,7 +376,7 @@ const start = async () => {
       return;
     }
   }
-  openWindow();
+  openWindow(startPath);
   mark("window");
   window?.webContents.once("did-finish-load", () => {
     demo?.loaded();

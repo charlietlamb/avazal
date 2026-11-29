@@ -103,7 +103,16 @@ const run = (method: SlackMethod, context: MethodContext, token?: string) => {
       method.auth === "user"
         ? method.run(context, callerOf(context.state, token))
         : method.run(context);
-    return Response.json({ ok: true, ...body });
+    const held =
+      token === undefined
+        ? undefined
+        : context.state.workspace.tokens.get(token);
+    return Response.json(
+      { ok: true, ...body },
+      held === undefined
+        ? undefined
+        : { headers: { "x-oauth-scopes": held.scopes.join(",") } }
+    );
   } catch (error) {
     if (error instanceof SlackError) {
       return slackError(error.code);

@@ -1,6 +1,7 @@
-import { HarnessKeysLive } from "@avazal/agents/repositories/harness-keys";
+import { ConnectionsLive } from "@avazal/agents/repositories/connections";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { AsksLive } from "@avazal/agents/services/asks";
+import { DeviceRunsLive } from "@avazal/agents/services/device-runs";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunCaptainsLive } from "@avazal/agents/services/run-captains";
 import { RunControlLive } from "@avazal/agents/services/run-control";
@@ -10,6 +11,8 @@ import { RunLinksLive } from "@avazal/agents/services/run-links";
 import { RunUndoLive } from "@avazal/agents/services/run-undo";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Layer } from "effect";
+import { GithubRepoAccessLive } from "@/agents/github-repo-access";
+import { IdentityRouterLive } from "@/agents/identity-router";
 import { RunSettledLive, SettledObserversLive } from "@/agents/run-settled";
 import { RunSlackLive } from "@/agents/run-slack";
 import { AmbientQueueLive } from "../assistant/ambient-jobs";
@@ -30,18 +33,20 @@ export const AgentsLive = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
-      HarnessKeysLive,
+      ConnectionsLive,
       RunStoreLive.pipe(
         Layer.provideMerge(RunWakeLive),
         Layer.provide(RunSettledServerLive)
       )
     )
   ),
-  Layer.provideMerge(HarnessesLive)
+  Layer.provideMerge(HarnessesLive),
+  Layer.provideMerge(GithubRepoAccessLive)
 );
 
 export const withRunControl = <A, E, R>(features: Layer.Layer<A, E, R>) =>
-  RunControlLive.pipe(
+  IdentityRouterLive.pipe(
+    Layer.provideMerge(Layer.mergeAll(RunControlLive, DeviceRunsLive)),
     Layer.provideMerge(RunSlackLive),
     Layer.provideMerge(features)
   );

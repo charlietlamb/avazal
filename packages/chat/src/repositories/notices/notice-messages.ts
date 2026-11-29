@@ -20,7 +20,7 @@ import {
   systemActivity,
 } from "../../domain/notices/notice-rules";
 import { keyed } from "../db/keyed";
-import { conversationFromRow } from "../db/rows";
+import { conversationFromRow, messageColumns } from "../db/rows";
 import type { Db } from "../db/tx";
 import { mentionTargetsFor, type Viewer } from "../db/viewer";
 import { hydrateMessages, loadMembers } from "../hydrate/hydrate";
@@ -51,7 +51,7 @@ const DIRECT_KINDS = new Set(["dm", "group", "self"]);
 const rowsFor = (db: Db, viewer: Viewer, refs: readonly MessageRef[]) =>
   db
     .select({
-      message: chatMessage,
+      message: messageColumns,
       conversation: chatConversation,
       muted: chatMembership.muted,
     })

@@ -4,12 +4,12 @@ import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import type { Member } from "@avazal/schema/principal";
 import { Clock, Context, Duration, Effect, Layer, Option, Ref } from "effect";
 import type { ExternalSession, Requester } from "../harness/harness";
-import { HarnessKeys, type OpenedKey } from "../repositories/harness-keys";
+import { Connections, type Resolved } from "../repositories/connections";
 import { requesterOf } from "../repositories/requesters";
 import { type RunRow, stateOf } from "../repositories/run-rows";
 import { RunStore } from "../repositories/run-store";
-import { titleFrom } from "./run-control";
 import { externalRun, linkedRunId } from "./run-links";
+import { titleFrom } from "./run-title";
 
 const CHECK_EVERY = Duration.minutes(1);
 
@@ -27,7 +27,7 @@ export const RunImportsLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const store = yield* RunStore;
-    const keys = yield* HarnessKeys;
+    const connections = yield* Connections;
     const checked = yield* Ref.make(new Map<string, number>());
 
     const due = (member: Member) =>
@@ -62,7 +62,7 @@ export const RunImportsLive = Layer.effect(
 
     const adopt = (
       member: Member,
-      key: OpenedKey,
+      key: Resolved,
       harness: HarnessId,
       session: ExternalSession
     ) =>
@@ -93,7 +93,8 @@ export const RunImportsLive = Layer.effect(
             },
             {
               id,
-              credentialId: key.view.id,
+              connectionId: key.connection.id,
+              access: "key",
               externalId: session.id,
               externalUrl: session.url,
             }
@@ -108,7 +109,7 @@ export const RunImportsLive = Layer.effect(
       harness: HarnessId
     ) =>
       Effect.gen(function* () {
-        const opened = yield* keys.openAll(member, harness);
+        const opened = yield* connections.openAll(member, harness);
         const key = opened.find(({ client }) => client.recent !== undefined);
         if (key?.client.recent === undefined) {
           return;
@@ -119,7 +120,7 @@ export const RunImportsLive = Layer.effect(
               "the agent's recent sessions could not be listed"
             ).pipe(
               Effect.annotateLogs({
-                credentialId: key.view.id,
+                connectionId: key.connection.id,
                 reason: error.reason,
               })
             )
@@ -145,7 +146,7 @@ export const RunImportsLive = Layer.effect(
             .map(({ harness }) => harness)
         );
         const harnesses = new Set(
-          (yield* keys.list(member))
+          (yield* connections.list(member))
             .map(({ harness }) => harness)
             .filter((harness) => !starting.has(harness))
         );

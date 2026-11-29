@@ -13,7 +13,7 @@ import {
 import { mentionTargets } from "@avazal/schema/chat/messages/rich-text";
 import { and, desc, eq, lte, ne, or } from "drizzle-orm";
 import { Array as Arr, Effect, Option } from "effect";
-import type { AppReply } from "../services/surfaces/app-replies";
+import type { HeardMessage } from "../services/surfaces/app-replies";
 
 const THREAD_LOOKBACK = 30;
 
@@ -21,7 +21,7 @@ export const agentRequests = Effect.gen(function* () {
   const db = yield* Database;
   const sealed = yield* SealedTables;
 
-  const mentionOf = (reply: AppReply, rootId: string, botId: string) =>
+  const mentionOf = (reply: HeardMessage, rootId: string, botId: string) =>
     Effect.promise(() =>
       db
         .select()
@@ -52,7 +52,7 @@ export const agentRequests = Effect.gen(function* () {
       )
     );
 
-  const requesterOf = (reply: AppReply, memberId: string) =>
+  const requesterOf = (reply: HeardMessage, memberId: string) =>
     Effect.promise(() =>
       db
         .select({ userId: chatAccount.userId, name: user.name })
@@ -68,7 +68,7 @@ export const agentRequests = Effect.gen(function* () {
         .limit(1)
     ).pipe(Effect.map(Arr.head));
 
-  const placeOf = (reply: AppReply) =>
+  const placeOf = (reply: HeardMessage) =>
     Effect.promise(() =>
       db
         .select()
