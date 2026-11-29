@@ -79,6 +79,7 @@ const keepSeededPlaces = (page: Page) =>
   page.route(PLACES_REQUESTS, (route) => route.abort());
 
 const openLarge = async (page: Page, url: string, label: string) => {
+  await page.goto("about:blank");
   const started = Date.now();
   await page.goto(url);
   const links = page.locator(CHAT_SIDEBAR).getByRole("link");
