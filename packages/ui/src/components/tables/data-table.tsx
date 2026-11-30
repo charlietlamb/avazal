@@ -77,8 +77,15 @@ export type DataTableVariant = keyof typeof VARIANTS;
 
 const FROZEN = "sticky left-0 z-1";
 
+const GROUP_BODY = "flex flex-col [view-timeline:--group_block]";
+
 const groupHeader = (variant: DataTableVariant) =>
-  cn("sticky z-2 bg-panel", variant === "rows" ? "top-0" : "top-8");
+  cn(
+    "group-handoff sticky z-2 bg-panel",
+    variant === "rows"
+      ? "top-0 [--group-top:0px]"
+      : "top-8 [--group-top:--spacing(8)]"
+  );
 
 const laneClass = <Row,>(column: DataColumn<Row>) =>
   cn(
@@ -143,14 +150,20 @@ export function DataTable<Row>({
     key: string,
     content: ReactNode,
     props?: DataAttributes,
-    className?: string
+    className?: string,
+    cellClassName?: string
   ) => (
     <tr
       {...props}
       className={cn("flex items-center", look.full, className)}
       key={key}
     >
-      <td className="sticky left-0 flex h-full min-w-0 flex-1 items-center p-0">
+      <td
+        className={cn(
+          "sticky left-0 flex h-full min-w-0 flex-1 items-center p-0",
+          cellClassName
+        )}
+      >
         {content}
       </td>
     </tr>
@@ -235,8 +248,14 @@ export function DataTable<Row>({
       </thead>
       {blocks.map((block) =>
         block._tag === "Group" ? (
-          <tbody className="flex flex-col" key={block.key}>
-            {fullRow("header", block.header, undefined, groupHeader(variant))}
+          <tbody className={GROUP_BODY} key={block.key}>
+            {fullRow(
+              "header",
+              block.header,
+              undefined,
+              groupHeader(variant),
+              "stuck:shadow-stuck"
+            )}
             {bodyRows(block.rows)}
           </tbody>
         ) : (
