@@ -68,3 +68,18 @@ It never applies without `DRY_RUN=0` and at least one item name. Each item check
 | `avazal-ci-key` | deactivates the `avazal-ci` access key used least recently, leaving one active | only one key is active, the least recently used one was used in the last 90 days, or its use cannot be read | `aws iam update-access-key --user-name avazal-ci --access-key-id <id> --status Active` | an unused active key |
 
 `avazal-ci-key` only deactivates. Delete the key with `aws iam delete-access-key` after a week without breakage. A KMS key pending deletion that something still uses fails those calls with `KMSInvalidStateException`; cancel the deletion if one shows up in the logs.
+
+## 6. Vercel build volume
+
+Vercel bills builds per CPU minute, so a 30 vCPU Turbo machine (the default for new Pro projects) costs $0.105 a build minute against $0.014 on Standard. November had about 2,030 builds of about 50 seconds each: 877 production builds from main and 1,156 previews.
+
+Vercel now builds only when the `version` in `apps/web/package.json` changes (`scripts/vercel/ignore-build.sh`), on main and on preview branches alike; every other push is cancelled before the build starts. `charlie/`, `claude/`, `devin/` and `hoplite/` branches don't deploy at all (`apps/web/vercel.json`). To ship web, run `bun web:release` (bumps the patch version) and merge that commit to main. To redeploy without a bump, use Redeploy on the latest production deployment in Vercel and untick "Use project's Ignore Build Step".
+
+Dashboard settings, in Vercel unless noted:
+
+| Setting | Where | Change | Saves a month |
+| --- | --- | --- | --- |
+| Build machine | `avazal` → Settings → Build and Deployment → Build Machine | Standard (or Elastic) instead of Turbo; builds take longer but cost about a seventh per minute | most of the build line, ~$40–60 at November's volume |
+| Concurrent builds | `avazal` → Settings → Build and Deployment → On-Demand Concurrent Builds | Run up to one build per branch: a newer push skips queued older ones | a few builds; pushes to main are rarely within a build's length |
+| Spend Management | Team → Settings → Billing → Spend Management | Set a monthly budget (e.g. $40) with alerts at 50/75/100%; leave "pause production deployments" off so the site stays up | caps surprises |
+| Usage check | Team → Usage | Confirm Build CPU Minutes is the main line and Fast Origin Transfer and Edge Requests stay inside the included 10 GB and 10M | — |

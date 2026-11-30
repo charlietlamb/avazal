@@ -84,6 +84,33 @@ for (const theme of ["light", "dark"]) {
       await expect(page.locator('[data-design="todo-row"]')).toHaveCount(7);
     });
 
+    test("right-click deletion retains cancellation and next-row focus", async ({
+      page,
+    }) => {
+      await open(page);
+      const row = page.locator(ROW);
+      const title = row.locator('[data-design="todo-title"] button[data-cell]');
+      await title.click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Delete issue…" }).click();
+      await expect(dialog(page)).toBeVisible();
+      await expect(
+        dialog(page).getByRole("button", { name: "Cancel" })
+      ).toBeFocused();
+      await dialog(page).getByRole("button", { name: "Cancel" }).click();
+      await expect(dialog(page)).toHaveCount(0);
+      await expect(row).toContainText(TITLE);
+      await expect(
+        row.getByRole("button", { name: "Item actions" })
+      ).toBeFocused();
+      await title.click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Delete issue…" }).click();
+      await confirm(page).click();
+      await expect(dialog(page)).toHaveCount(0);
+      await expect(row).toHaveCount(0);
+      await expect(pane(page)).toHaveCount(0);
+      await expect(page.locator(NEXT_TITLE)).toBeFocused();
+    });
+
     test("a rejected delete keeps the issue and dialog available", async ({
       page,
     }, info) => {

@@ -31,11 +31,11 @@ export const sessionOf = async (
   response: Response | null,
   checkAccess: () => Promise<Response | null>
 ): Promise<SessionResult> => {
-  if (response === null || response.status === 502) {
-    return state("unreachable");
-  }
-  if (!response.ok) {
+  if (response?.status === 401) {
     return state("signedOut");
+  }
+  if (!response?.ok) {
+    return state("unreachable");
   }
   const body = await bodyOf(response);
   if (body === NOT_JSON) {

@@ -13,15 +13,19 @@ import type { TabView } from "@/components/tabs/tab-views";
 
 export function StripTab({
   active,
+  digit = null,
   fit = false,
   hidden = false,
+  hinting = false,
   onClose,
   style,
   tabId,
   view,
 }: {
   readonly active: boolean;
+  readonly digit?: number | null;
   readonly fit?: boolean;
+  readonly hinting?: boolean;
   readonly hidden?: boolean;
   readonly onClose: (event: MouseEvent<HTMLElement>) => void;
   readonly style?: CSSProperties;
@@ -64,6 +68,8 @@ export function StripTab({
       <TabSlot
         active={active}
         close={{ label: `Close ${view.title}`, onClose }}
+        digit={digit}
+        hinting={hinting}
         indicator={view.indicator}
       />
     </li>

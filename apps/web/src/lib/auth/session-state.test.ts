@@ -10,11 +10,13 @@ const unasked = () => {
 };
 
 describe("sessionOf", () => {
-  test("is unreachable without a response or behind a 502", async () => {
+  test("is unreachable without a response or on a server failure", async () => {
     expect(await sessionOf(null, unasked)).toEqual({ session: "unreachable" });
-    expect(await sessionOf(new Response("", { status: 502 }), unasked)).toEqual(
-      { session: "unreachable" }
-    );
+    for (const status of [429, 500, 502, 503, 504]) {
+      expect(await sessionOf(new Response("", { status }), unasked)).toEqual({
+        session: "unreachable",
+      });
+    }
   });
 
   test("is signed out on a 401 or a session with no user", async () => {

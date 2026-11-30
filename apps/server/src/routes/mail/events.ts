@@ -11,6 +11,7 @@ import { Effect, Match, Schema, Stream } from "effect";
 import {
   type HintFormat,
   hintStream,
+  type SessionState,
   sessionCheck,
   sseResponse,
 } from "../../http/hint-stream";
@@ -38,8 +39,8 @@ const MAIL_HINTS: HintFormat<MailHintSignal> = {
 
 export const eventStream = (
   signals: Stream.Stream<MailHintSignal>,
-  sessionValid: Effect.Effect<boolean>
-) => hintStream(signals, MAIL_HINTS, sessionValid);
+  sessionState: Effect.Effect<SessionState>
+) => hintStream(signals, MAIL_HINTS, sessionState);
 
 export const MailEventsApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -53,13 +54,13 @@ export const MailEventsApiLive = HttpApiBuilder.group(
         .handle("stream", () =>
           Effect.gen(function* () {
             const member = yield* CurrentMember;
-            const sessionValid = yield* sessionCheck(member);
+            const sessionState = yield* sessionCheck(member);
             const body = Stream.unwrapScoped(
               Effect.map(hints.subscribe(member), (signals) =>
-                eventStream(signals, sessionValid)
+                eventStream(signals, sessionState)
               )
             );
-            return sseResponse(body);
+            return yield* sseResponse(body, sessionState);
           }).pipe(Effect.withSpan("MailEvents.stream"))
         )
         .handle("heads", () =>

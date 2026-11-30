@@ -17,7 +17,7 @@ export function ShortcutKeysLane({
   readonly replacing: string | null | undefined;
 }) {
   const { actions, state } = useEditor();
-  const keys = shownKeysOf(id, state.overrides, state.spaces, onDesktop);
+  const keys = shownKeysOf(id, state.overrides, onDesktop);
   const recording = replacing !== undefined;
   return (
     <span className="flex shrink-0 items-center gap-1.5">

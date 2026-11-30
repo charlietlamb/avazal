@@ -1,7 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { Task, TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
-import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { conversationPanel } from "@/chat/search/chat-search-patches";
 import {
   type TaskItem,
@@ -13,13 +13,8 @@ import type { TaskPanePosition } from "@/components/tasks/pane/task-pane";
 import { usePaneId } from "@/panes/pane-context";
 import { panesOf } from "@/panes/pane-layout";
 import { animateLayout } from "@/panes/pane-motion";
-import {
-  closePane,
-  hasPaneGrid,
-  openItemPane,
-  paneLayout,
-  useItemPane,
-} from "@/panes/pane-store";
+import { closePane, paneLayout, useItemPane } from "@/panes/pane-store";
+import { useOpenItem } from "@/panes/use-open-item";
 import { isTaskDone } from "@/tasks/task-done";
 
 /* Paper 05: from the table an item opens in its own split pane, beside the
@@ -31,7 +26,7 @@ export function useTaskSelection(
   pinned: ExternalId | null = null
 ) {
   const navigate = useNavigate();
-  const router = useRouter();
+  const openItem = useOpenItem();
   const paneId = usePaneId();
   const search = useSearch({ strict: false });
   const itemPane = useItemPane();
@@ -50,23 +45,15 @@ export function useTaskSelection(
       replace,
     });
   const select = (itemId: ExternalId | null) => {
-    const patch = taskItemSearch(itemId === null ? null : { fileId, itemId });
     if (itemId === null && docked) {
       animateLayout(() => closePane(paneId));
       return;
     }
-    if (itemId !== null && !docked && hasPaneGrid()) {
-      const { href } = router.buildLocation({
-        to: ".",
-        search: (prev: object) => ({ ...patch(prev), panel: undefined }),
-      } as Parameters<typeof router.buildLocation>[0]);
-      const origin = document.activeElement;
-      const open = () => openItemPane(href, origin);
-      if (itemPane === null) {
-        animateLayout(open);
-      } else {
-        open();
-      }
+    if (
+      itemId !== null &&
+      !docked &&
+      openItem({ conversationId: conversation.id, fileId, itemId })
+    ) {
       return;
     }
     show(itemId, false);

@@ -42,7 +42,7 @@ it.effect(
               Effect.succeed(
                 signal._tag !== "Changed" || signal.workspaceId !== theirs
               ),
-            Effect.succeed(true),
+            Effect.succeed("valid" as const),
             changed
           ).pipe(Stream.take(4))
         )
@@ -95,7 +95,7 @@ it.effect(
           chatEventStream(
             Stream.fromIterable(signals).pipe(Stream.concat(Stream.never)),
             () => Effect.succeed(true),
-            Effect.succeed(true),
+            Effect.succeed("valid" as const),
             changed
           ).pipe(Stream.take(5))
         )
@@ -142,7 +142,7 @@ it.effect(
           chatEventStream(
             Stream.fromIterable(signals).pipe(Stream.concat(Stream.never)),
             () => Effect.succeed(true),
-            Effect.succeed(true),
+            Effect.succeed("valid" as const),
             changed
           ).pipe(Stream.take(5))
         )

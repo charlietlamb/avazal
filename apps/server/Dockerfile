@@ -44,8 +44,9 @@ COPY --from=build /app/assets ./assets
 
 ENV HOST=0.0.0.0
 ENV PORT=3003
+ENV BUN_JSC_forceRAMSize=805306368
 EXPOSE 3003
 
 USER bun
 
-CMD ["bun", "dist/server.js"]
+CMD ["bun", "--smol", "dist/server.js"]

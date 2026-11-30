@@ -106,7 +106,7 @@ Separators are `MENU_SEPARATOR` everywhere: 1px, inset 6px, 4px above and below 
 
 ## R01 · App rail
 
-Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`, `RailPlusButton`), `rail-spaces.ts`, `rail-avatar.tsx`, `apps/web/src/components/chat/rail/chat-rail.tsx` (presence, pause badge, account menu), `mail/mail-account-menu.tsx`, `chat/rail-icons.tsx`, `chat/provider-mark.tsx`, `lib/use-command-held.ts`. Tiles render in rail order Home (chat), Notifications, Email, Calendar, Files, Agents (Paper "N0 · Rail · before → after + states", as in Slack), on ⌘1–⌘6. Notifications opens `/chat` on the Notifications home and is active there; Home is active on every other chat view.
+Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`, `RailPlusButton`), `rail-spaces.ts`, `rail-avatar.tsx`, `apps/web/src/components/chat/rail/chat-rail.tsx` (presence, pause badge, account menu), `mail/mail-account-menu.tsx`, `chat/rail-icons.tsx`, `chat/provider-mark.tsx`. Tiles render in rail order Home (chat), Notifications, Email, Calendar, Files, Agents (Paper "N0 · Rail · before → after + states", as in Slack),. Notifications opens `/chat` on the Notifications home and is active there; Home is active on every other chat view.
 
 | Element | Value |
 |---|---|
@@ -120,8 +120,7 @@ Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`,
 | Icons | 17px outline glyphs, stroke 1.3, from `rail-icons.tsx`: house (`RailHomeIcon`, filled when Home is active), bell (`RailBellIcon`, filled when Notifications is active), envelope (`RailMailIcon`), calendar with today's date 5.4px semibold (`RailCalendarIcon`), file (`RailFileIcon`), terminal (`RailAgentsIcon`). |
 | Count badge (R01b) | `<Badge variant="count" />` with a 2px `background` ring, absolute `-top-1 -right-1` of the tile. Notifications: Slack's own badge (unread mentions incl. @channel/@here, DMs, replies in followed threads, after Slack notification settings and mutes). Home never shows a count, only the unread dot. Email: unread threads across every inbox tab, the same number as the Inbox row (like Gmail). Shows the exact number up to 99, then "99+". Stays on the active space. Appears with 150ms scale 0.6→1 + fade, ease-out; reduced motion fades only. |
 | Unread dot | `<Badge variant="ringed-dot" />` absolute at `top-0.75 right-0.75` of the tile, only when the space has no count but unread channel chatter. Never on the active space. |
-| ⌘ held | after `use-command-held` fires, each icon crossfades (150ms opacity, `duration-150`) to a centred `<Kbd>⌘1</Kbd>`, `⌘2`, `⌘3`. Nothing moves. Already wired to `Kbd`. |
-| Tooltip | `Tooltip` on each tile, `side="right"`, 17px offset from the tile (10px past the rail edge), vertically centred on the tile, 400ms open delay. Contents: space name (12 / 16 medium `ink`), the exact count "4 for you" (`font-normal text-ink-muted`, omit when 0; also in the tile's `aria-label`), then `<Kbd>⌘3</Kbd>`. 28px tall, `pl-2.5 pr-1.25` (automatic with the trailing kbd), 8px gap. |
+| Tooltip | `Tooltip` on each tile, `side="right"`, 17px offset from the tile (10px past the rail edge), vertically centred on the tile, 400ms open delay. Contents: space name (12 / 16 medium `ink`), the exact count "4 for you" (`font-normal text-ink-muted`, omit when 0; also in the tile's `aria-label`), then the space's `G` sequence in `<Kbd>` (`G M`). 28px tall, `pl-2.5 pr-1.25` (automatic with the trailing kbd), 8px gap. |
 | Foot | `mt-auto`, column, 8px gap (`gap-2`). Order: plus, theme, avatar. |
 | Plus | 28px round (`size-7 rounded-full`), `chip` fill, 14px plus, stroke 2, `icon`. Tooltip "Connect another Slack workspace" (`Connect another ${PROVIDER_LABEL} workspace`). |
 | Theme | 34px box, 15px moon (`RailMoonIcon`, stroke 1.3), `ink-faint`; hover `ink-secondary`. Tooltip "Toggle theme". |
@@ -130,7 +129,7 @@ Owner: `apps/web/src/components/shell/rail/app-rail.tsx` (`AppRail`, `RailLink`,
 | Presence: away | same 10px dot, hollow: transparent with a 1.3px inset `ink-faint` ring. |
 | Paused | replaces the dot: 13px (`size-3.25`) round `ink-ghost` badge, 2px `background` ring, absolute `-right-1 -bottom-1`, a bold 8 / 10 "z" in `ink`. Today `account-menu.tsx` draws a 16px/12px version; replace it. |
 
-States on the board: Default, ⌘ held, Hover a space (tooltip on Home: "Home · 3 for you · ⌘1"; the hovered tile has `alpha-4` and an `ink-secondary` icon), Away + paused (no unread dot, z badge).
+States on the board: Default, Hover a space (tooltip on Home: "Home · 3 for you · G S"; the hovered tile has `alpha-4` and an `ink-secondary` icon), Away + paused (no unread dot, z badge).
 
 Copy: tooltip names are the `RAIL_SPACES` labels: Home, Email, Calendar, Files, Agents.
 

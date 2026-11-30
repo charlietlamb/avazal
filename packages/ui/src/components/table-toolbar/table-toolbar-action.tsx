@@ -14,9 +14,11 @@ export function TableToolbarAction({
   children,
   className,
   shortcut = "n",
+  variant = "tint",
   ...props
 }: Omit<ComponentProps<typeof Button>, "ref" | "size" | "variant"> & {
   readonly shortcut?: string;
+  readonly variant?: "brand" | "tint";
 }) {
   const ref = useShortcutClick<HTMLButtonElement>(shortcut, {});
   return (
@@ -28,13 +30,18 @@ export function TableToolbarAction({
             className={cn("ml-2.5 pr-2.5", className)}
             ref={ref}
             size="toolbar"
-            variant="tint"
+            variant={variant}
             {...props}
           />
         }
       >
         <PlusGlyph />
         {children}
+        {variant === "brand" ? (
+          <Kbd aria-hidden variant="brand-tile">
+            {shortcut.toUpperCase()}
+          </Kbd>
+        ) : null}
       </TooltipTrigger>
       <TooltipContent side="bottom">
         {children}

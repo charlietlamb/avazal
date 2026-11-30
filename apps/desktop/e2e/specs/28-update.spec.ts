@@ -283,6 +283,13 @@ test("an unreachable feed stays silent and Check for Updates recovers @macos", a
     .poll(() => dialogs(desktop), { timeout: DOWNLOAD_MS })
     .toContain(`Downloading ${NAME} ${NEW}`);
   await expectReady(desktop, NEW);
+  await expect
+    .poll(() => dialogs(desktop))
+    .toEqual([
+      "Could not check for updates",
+      `Downloading ${NAME} ${NEW}`,
+      `${NAME} ${NEW} is ready to install`,
+    ]);
   await checkForUpdates(desktop);
   await expect
     .poll(() => dialogs(desktop))

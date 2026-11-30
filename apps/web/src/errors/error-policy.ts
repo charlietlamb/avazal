@@ -15,6 +15,10 @@ export const INLINE_ERRORS = {
   inlineErrors: true,
 } as const satisfies ErrorMeta;
 
+export const MISSING_INLINE = {
+  inlineErrors: ["NotFound"],
+} as const satisfies ErrorMeta;
+
 export const handledInline = (meta: ErrorMeta | undefined, error: AppError) => {
   const inline = meta?.inlineErrors;
   return inline === true || (inline?.includes(error._tag) ?? false);

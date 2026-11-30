@@ -15,7 +15,13 @@ import {
 } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { cn } from "@avazal/ui/lib/utils";
 import { TrashIcon } from "@phosphor-icons/react";
-import { type ReactNode, useRef } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useRef,
+} from "react";
 import { TaskCheckbox } from "@/components/tasks/cells/task-checkbox";
 import { TaskMenuItem } from "@/components/tasks/menus/task-menu-item";
 import { useMessageJump } from "@/components/tasks/messages/use-message-jump";
@@ -27,13 +33,25 @@ import { isArchived } from "@/tasks/views/list-views";
 
 export function TaskMenu({
   allowSlackFallback = true,
+  anchor,
   children,
   className,
+  finalFocus,
+  open,
+  onOpenChange,
   onRename,
   task,
+  triggerRef,
 }: {
   readonly allowSlackFallback?: boolean;
+  readonly anchor?: ComponentProps<typeof DropdownMenuContent>["anchor"];
   readonly children?: ReactNode;
+  readonly finalFocus?: ComponentProps<
+    typeof DropdownMenuContent
+  >["finalFocus"];
+  readonly open?: boolean;
+  readonly onOpenChange?: (open: boolean) => void;
+  readonly triggerRef?: Ref<HTMLButtonElement>;
   readonly className?: string;
   readonly onRename: () => void;
   readonly task: Task;
@@ -45,6 +63,18 @@ export function TaskMenu({
     "requestDelete"
   );
   const trigger = useRef<HTMLButtonElement | null>(null);
+  const attachTrigger = useCallback(
+    (button: HTMLButtonElement | null) => {
+      trigger.current = button;
+      if (typeof triggerRef === "function") {
+        return triggerRef(button);
+      }
+      if (triggerRef) {
+        triggerRef.current = button;
+      }
+    },
+    [triggerRef]
+  );
   const fields = useTasksSelect(({ source }) => source.fields);
   const links = useItemLinks();
   const jump = useMessageJump(allowSlackFallback);
@@ -52,7 +82,7 @@ export function TaskMenu({
   const done = isTaskDone(task, doneField);
   const title = fieldWithRole(fields, "title");
   return (
-    <DropdownMenu modal={false}>
+    <DropdownMenu modal={false} onOpenChange={onOpenChange} open={open}>
       <DropdownMenuTrigger
         aria-label="Item actions"
         className={cn(
@@ -60,11 +90,18 @@ export function TaskMenu({
           className
         )}
         data-design="todo-actions"
-        ref={trigger}
+        ref={attachTrigger}
       >
         <MoreGlyph />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-58" data-design="todo-menu">
+      <DropdownMenuContent
+        align={anchor === undefined ? "end" : "start"}
+        anchor={anchor}
+        className="w-58"
+        data-design="todo-menu"
+        finalFocus={finalFocus}
+        sideOffset={anchor === undefined ? 4 : 0}
+      >
         {children}
         {message === null ? null : (
           <TaskMenuItem
