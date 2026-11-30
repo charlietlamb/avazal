@@ -12,7 +12,7 @@ import type {
 } from "@avazal/schema/chat/messages/message";
 import { mentionTargets } from "@avazal/schema/chat/messages/rich-text";
 import { and, eq, inArray } from "drizzle-orm";
-import { Effect, Ref } from "effect";
+import { Effect } from "effect";
 import { systemMembers } from "../../domain/members/member-refs";
 import { messageKey } from "../../domain/messages/message-key";
 import { keyed } from "../db/keyed";
@@ -242,32 +242,26 @@ export const sharedMemberLoader = (
   db: Db,
   sealed: typeof SealedTables.Service
 ): Effect.Effect<MemberLoader> =>
-  Effect.map(
-    Ref.make<ReadonlyMap<string, Member | null>>(new Map()),
-    (known) => (workspaceId, memberIds) =>
-      Effect.gen(function* () {
-        const keyOf = (id: string) => `${workspaceId}:${id}`;
-        const ids = [...new Set(memberIds)];
-        const seen = yield* Ref.get(known);
-        const missing = ids.filter((id) => !seen.has(keyOf(id)));
-        const loaded = new Map(
-          (yield* loadMembers(db, sealed, workspaceId, missing)).map(
-            (member) => [member.externalId as string, member]
-          )
-        );
-        const all = yield* Ref.updateAndGet(
-          known,
-          (current) =>
-            new Map([
-              ...current,
-              ...missing.map(
-                (id) => [keyOf(id), loaded.get(id) ?? null] as const
-              ),
-            ])
-        );
-        return ids.flatMap((id) => all.get(keyOf(id)) ?? []);
-      })
-  );
+  Effect.sync(() => {
+    const known = new Map<string, Member | null>();
+    return (workspaceId, memberIds) => {
+      const keyOf = (id: string) => `${workspaceId}:${id}`;
+      const ids = [...new Set(memberIds)];
+      const missing = ids.filter((id) => !known.has(keyOf(id)));
+      return Effect.map(
+        loadMembers(db, sealed, workspaceId, missing),
+        (loaded) => {
+          const byId = new Map(
+            loaded.map((member) => [member.externalId as string, member])
+          );
+          for (const id of missing) {
+            known.set(keyOf(id), byId.get(id) ?? null);
+          }
+          return ids.flatMap((id) => known.get(keyOf(id)) ?? []);
+        }
+      );
+    };
+  });
 
 export const memberIdsOf = (
   messages: readonly ChatMessage[],

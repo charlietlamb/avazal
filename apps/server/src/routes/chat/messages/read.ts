@@ -5,7 +5,15 @@ import { ReadRefresh } from "@avazal/chat-sync/services/reconcile/read-refresh";
 import { ChatFeaturedWorkflows } from "@avazal/chat-sync/services/surfaces/chat-featured-workflows";
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
-import type { MessagePage, ThreadPage } from "@avazal/schema/chat/api/read";
+import {
+  ActivityPage,
+  MessagePage,
+  PagesResponse,
+  SidebarPage,
+  ThreadPage,
+  ThreadPagesResponse,
+  ThreadsPage,
+} from "@avazal/schema/chat/api/read";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
@@ -14,6 +22,7 @@ import { found } from "../../../http/api-errors";
 import { eachWithRefs, messageUrls, withRefs } from "../../../refs/with-refs";
 import { answered } from "../chat-errors";
 import { serveChatFile } from "../files/file-handler";
+import { trustedJson } from "../trusted-json";
 
 const messageCursor = (urlParams: {
   readonly after?: ExternalId | undefined;
@@ -33,6 +42,14 @@ const pageUrls = (page: MessagePage) => messageUrls(page.messages);
 const threadUrls = (page: ThreadPage) =>
   messageUrls([page.root, ...page.replies]);
 const withPageRefs = withRefs(pageUrls);
+
+const sidebarJson = trustedJson(SidebarPage);
+const messagesJson = trustedJson(MessagePage);
+const pagesJson = trustedJson(PagesResponse);
+const threadPagesJson = trustedJson(ThreadPagesResponse);
+const threadJson = trustedJson(ThreadPage);
+const activityJson = trustedJson(ActivityPage);
+const threadsJson = trustedJson(ThreadsPage);
 
 export const ChatReadApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -59,7 +76,7 @@ export const ChatReadApiLive = HttpApiBuilder.group(
                 refresh.lookUnread(member, page)
               )
             );
-            return page;
+            return sidebarJson(page);
           }).pipe(
             Effect.withSpan("ChatReadApi.sidebar"),
             Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
@@ -91,6 +108,7 @@ export const ChatReadApiLive = HttpApiBuilder.group(
             return page;
           }).pipe(
             withPageRefs,
+            Effect.map(messagesJson),
             Effect.withSpan("ChatReadApi.messages"),
             Effect.annotateLogs({ conversationId: path.conversationId })
           )
@@ -100,7 +118,7 @@ export const ChatReadApiLive = HttpApiBuilder.group(
             reads.pages(member, path.workspaceId, payload.conversationIds)
           ).pipe(
             eachWithRefs(pageUrls, PAGE_REFS_CONCURRENCY),
-            Effect.map((pages) => ({ pages })),
+            Effect.map((pages) => pagesJson({ pages })),
             Effect.withSpan("ChatReadApi.pages"),
             Effect.annotateLogs({
               workspaceId: path.workspaceId,
@@ -113,7 +131,7 @@ export const ChatReadApiLive = HttpApiBuilder.group(
             reads.threadPages(member, path.workspaceId, payload.threads)
           ).pipe(
             eachWithRefs(threadUrls, PAGE_REFS_CONCURRENCY),
-            Effect.map((threads) => ({ threads })),
+            Effect.map((threads) => threadPagesJson({ threads })),
             Effect.withSpan("ChatReadApi.threadPages"),
             Effect.annotateLogs({
               workspaceId: path.workspaceId,
@@ -134,6 +152,7 @@ export const ChatReadApiLive = HttpApiBuilder.group(
             return page;
           }).pipe(
             withRefs(threadUrls),
+            Effect.map(threadJson),
             Effect.withSpan("ChatReadApi.replies"),
             Effect.annotateLogs(path)
           )
@@ -147,6 +166,7 @@ export const ChatReadApiLive = HttpApiBuilder.group(
           Effect.flatMap(CurrentMember, (member) =>
             found(reads.activity(member, urlParams.workspaceId, urlParams.tab))
           ).pipe(
+            Effect.map(activityJson),
             Effect.withSpan("ChatReadApi.activity"),
             Effect.annotateLogs(urlParams)
           )
@@ -155,6 +175,7 @@ export const ChatReadApiLive = HttpApiBuilder.group(
           Effect.flatMap(CurrentMember, (member) =>
             found(reads.threads(member, urlParams.workspaceId, urlParams.limit))
           ).pipe(
+            Effect.map(threadsJson),
             Effect.withSpan("ChatReadApi.threads"),
             Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
           )

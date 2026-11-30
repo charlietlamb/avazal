@@ -279,7 +279,8 @@ export const ChatReadsLive = Layer.effect(
       viewer: ConversationViewer,
       titled: Conversation,
       page: StreamPage,
-      hydrated: readonly ChatMessage[]
+      hydrated: readonly ChatMessage[],
+      memberIds: readonly string[]
     ) =>
       Effect.gen(function* () {
         const importable =
@@ -296,10 +297,7 @@ export const ChatReadsLive = Layer.effect(
         return {
           conversation,
           messages: hydrated,
-          members: yield* load(
-            conversation.workspaceId,
-            pageMemberIds(conversation, hydrated)
-          ),
+          members: yield* load(conversation.workspaceId, memberIds),
           readCursor: readCursorOf(viewer, conversation.id),
           hasOlder: page.hasOlder || backfilling,
           hasNewer: page.hasNewer,
@@ -342,7 +340,8 @@ export const ChatReadsLive = Layer.effect(
                 viewer,
                 titled,
                 page,
-                hydrated
+                hydrated,
+                pageMemberIds(titled, hydrated)
               )
             );
           })
@@ -422,22 +421,23 @@ export const ChatReadsLive = Layer.effect(
         const entries = titled.flatMap((conversation) => {
           const page = latest.get(conversation.id);
           const owner = viewers.get(conversation.id);
-          return page === undefined || owner === undefined
-            ? []
-            : [
-                {
-                  owner,
-                  conversation,
-                  page,
-                  messages: hydratedIn(hydrated, page.rows),
-                },
-              ];
+          if (page === undefined || owner === undefined) {
+            return [];
+          }
+          const messages = hydratedIn(hydrated, page.rows);
+          return [
+            {
+              owner,
+              conversation,
+              page,
+              messages,
+              memberIds: pageMemberIds(conversation, messages),
+            },
+          ];
         });
         yield* load(
           workspaceId,
-          entries.flatMap((entry) =>
-            pageMemberIds(entry.conversation, entry.messages)
-          )
+          entries.flatMap((entry) => entry.memberIds)
         );
         const found = new Map(
           entries.map((entry) => [entry.conversation.id as string, entry])
@@ -450,7 +450,8 @@ export const ChatReadsLive = Layer.effect(
               entry.owner,
               entry.conversation,
               entry.page,
-              entry.messages
+              entry.messages,
+              entry.memberIds
             )
         );
       }).pipe(
