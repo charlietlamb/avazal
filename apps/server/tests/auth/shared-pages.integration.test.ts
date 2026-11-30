@@ -1,5 +1,7 @@
 import { expect } from "bun:test";
 import type { TaskRow } from "@avazal/chat/domain/tasks/task-changes";
+import { loadTaskRows } from "@avazal/chat/repositories/tasks/task-rows";
+import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import {
   chatEvent,
   chatFile,
@@ -531,6 +533,48 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
         expect(completed.map(({ payload }) => payload)).toMatchObject([
           { change: "completed", itemId: setup.item, fileId: setup.list },
         ]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SP-02 a tick on Slack's own column is stored without reading the list's fields again after the write",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sp02live");
+        const path = `/v1/shared/lists/${setup.list}`;
+        const live = yield* setup.call(`${path}/tasks`);
+        const done = live.body.fields.find(
+          (field: { role: string }) => field.role === "done"
+        );
+        const before = (yield* setup.fake.requests()).length;
+        const edit = yield* setup.call(
+          `${path}/items/${setup.item}`,
+          json("PATCH", {
+            fieldId: done.id,
+            value: { _tag: "Checkbox", checked: true },
+          })
+        );
+        const methods = (yield* setup.fake.requests())
+          .slice(before)
+          .map((request) => request.method);
+        const stored = yield* loadTaskRows(
+          setup.db,
+          yield* SealedTables,
+          {
+            organizationId: setup.organizationId,
+            workspaceId: setup.workspaceId,
+          },
+          setup.list
+        );
+
+        expect(done.id).toBe("Col1");
+        expect(edit.status).toBe(200);
+        expect(edit.body.values.Col1).toEqual({
+          _tag: "Checkbox",
+          checked: true,
+        });
+        expect(methods.at(-1)).toBe("slackLists.items.info");
+        expect(stored).toMatchObject([{ itemId: setup.item, done: true }]);
       }).pipe(Effect.scoped)
   );
 

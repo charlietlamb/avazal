@@ -14,7 +14,7 @@ import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { LinkUnfurls } from "../../src/assistant/link-unfurls";
 import { ChatApiHarness } from "../chat/chat-read-harness";
 import { connectSlack, SLACK } from "../chat/chat-write-harness";
@@ -97,15 +97,18 @@ const workspaceWithLists = (slug: string) =>
       sealed,
       scope,
       open.id,
-      {
-        before: [],
-        after: [
-          row(fixSync, "Fix sync retry", { assignee: [SLACK.bob] }),
-          row(shipIt, ":partyparrot: Ship it"),
-          row(docs, "Write docs", { done: true }),
-        ],
-      },
-      [],
+      () =>
+        Option.some({
+          change: {
+            before: [],
+            after: [
+              row(fixSync, "Fix sync retry", { assignee: [SLACK.bob] }),
+              row(shipIt, ":partyparrot: Ship it"),
+              row(docs, "Write docs", { done: true }),
+            ],
+          },
+          events: [],
+        }),
       new Date()
     );
     yield* replaceTaskRows(
@@ -113,8 +116,7 @@ const workspaceWithLists = (slug: string) =>
       sealed,
       scope,
       secret.id,
-      { before: [], after: [] },
-      [],
+      () => Option.some({ change: { before: [], after: [] }, events: [] }),
       new Date()
     );
     yield* Effect.flatMap(

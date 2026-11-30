@@ -1,9 +1,10 @@
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
+import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import { chatFile, chatTaskRow } from "@avazal/db/schema";
 import type { ChatFeedEvent } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { Array as Arr, Effect } from "effect";
+import { Array as Arr, Effect, Option, Runtime } from "effect";
 import {
   type TaskRow,
   type TaskRowsChange,
@@ -11,7 +12,7 @@ import {
 } from "../../domain/tasks/task-changes";
 import { appendChatEvents, type WorkspaceScope } from "../chat-events";
 import { keyed } from "../db/keyed";
-import type { Db } from "../db/tx";
+import type { Db, Tx } from "../db/tx";
 import { ChatFiles, TaskRows } from "../sealing/sealed-tables";
 
 export interface TaskRef {
@@ -26,6 +27,15 @@ export interface TaskTitle {
   readonly title: string;
 }
 
+export interface TaskRowsWrite {
+  readonly change: TaskRowsChange;
+  readonly events: readonly ChatFeedEvent[];
+}
+
+export type TaskRowsPlan = (
+  stored: readonly TaskRow[]
+) => Option.Option<TaskRowsWrite>;
+
 const FALLBACK_LIST_TITLE = "a list";
 const CHUNK = 1000;
 
@@ -36,7 +46,7 @@ const inFile = (scope: WorkspaceScope, fileId: string) =>
   );
 
 export const loadTaskRows = (
-  db: Db,
+  db: Db | Tx,
   sealed: typeof SealedTables.Service,
   scope: WorkspaceScope,
   fileId: string
@@ -60,36 +70,53 @@ export const loadTaskRows = (
     );
   });
 
+const sealRows = (
+  sealed: typeof SealedTables.Service,
+  scope: WorkspaceScope,
+  fileId: string,
+  rows: readonly TaskRow[]
+) =>
+  sealed.seal(
+    TaskRows,
+    rows.map((row) => ({
+      workspaceId: scope.workspaceId,
+      fileId,
+      itemId: row.itemId,
+      organizationId: scope.organizationId,
+      title: row.title,
+      assigneeIds: [...row.assigneeIds],
+      creatorId: row.creatorId,
+      status: row.status,
+      done: row.done,
+      commentCount: row.commentCount,
+      updatedAt: row.updatedAt,
+    }))
+  );
+
 const writeTaskRows = (
   db: Db,
   sealed: typeof SealedTables.Service,
   scope: WorkspaceScope,
   fileId: string,
-  change: TaskRowsChange,
-  events: readonly ChatFeedEvent[],
+  plan: TaskRowsPlan,
   now: Date,
   snapshot: boolean
 ): Effect.Effect<void> =>
   Effect.gen(function* () {
-    const { removed, written } = taskRowsDiff(change);
-    const sealedRows = yield* sealed.seal(
-      TaskRows,
-      written.map((row) => ({
-        workspaceId: scope.workspaceId,
-        fileId,
-        itemId: row.itemId,
-        organizationId: scope.organizationId,
-        title: row.title,
-        assigneeIds: [...row.assigneeIds],
-        creatorId: row.creatorId,
-        status: row.status,
-        done: row.done,
-        commentCount: row.commentCount,
-        updatedAt: row.updatedAt,
-      }))
-    );
+    const run = Runtime.runPromise(yield* Effect.runtime<never>());
     yield* Effect.promise(() =>
       db.transaction(async (tx) => {
+        await advisoryXactLock(
+          tx,
+          `chat-task-rows:${scope.workspaceId}:${fileId}`,
+          "hashtextextended"
+        );
+        const write = plan(await run(loadTaskRows(tx, sealed, scope, fileId)));
+        if (Option.isNone(write)) {
+          return;
+        }
+        const { removed, written } = taskRowsDiff(write.value.change);
+        const sealedRows = await run(sealRows(sealed, scope, fileId, written));
         for (const chunk of Arr.chunksOf(removed, CHUNK)) {
           await tx
             .delete(chatTaskRow)
@@ -129,7 +156,7 @@ const writeTaskRows = (
               )
             );
         }
-        await appendChatEvents(tx, scope, events, now);
+        await appendChatEvents(tx, scope, write.value.events, now);
       })
     );
   });
@@ -139,20 +166,18 @@ export const replaceTaskRows = (
   sealed: typeof SealedTables.Service,
   scope: WorkspaceScope,
   fileId: string,
-  change: TaskRowsChange,
-  events: readonly ChatFeedEvent[],
+  plan: TaskRowsPlan,
   now: Date
-) => writeTaskRows(db, sealed, scope, fileId, change, events, now, true);
+) => writeTaskRows(db, sealed, scope, fileId, plan, now, true);
 
 export const patchTaskRows = (
   db: Db,
   sealed: typeof SealedTables.Service,
   scope: WorkspaceScope,
   fileId: string,
-  change: TaskRowsChange,
-  events: readonly ChatFeedEvent[],
+  plan: TaskRowsPlan,
   now: Date
-) => writeTaskRows(db, sealed, scope, fileId, change, events, now, false);
+) => writeTaskRows(db, sealed, scope, fileId, plan, now, false);
 
 export const taskTitles = (
   db: Db,

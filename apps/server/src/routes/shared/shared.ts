@@ -9,7 +9,7 @@ import {
   type SharedVisitor,
   sharedTarget,
 } from "@avazal/schema/shared/api";
-import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
+import type { Task } from "@avazal/schema/tasks/tasks";
 import {
   HttpApiBuilder,
   HttpApiError,
@@ -141,56 +141,31 @@ export const SharedListsApiLive = HttpApiBuilder.group(
             onSome: (found) => Effect.succeed({ reach, writer: found }),
           })
         );
-      const liveFields = (
-        { session, conversationId }: SharedWriter,
-        fileId: ExternalId
-      ) => surfaces.taskFields(session, conversationId, fileId);
-      const fieldsFor = (
-        writer: SharedWriter,
-        fileId: ExternalId,
-        fieldIds: readonly string[]
-      ) =>
-        fieldIds.some(isSyncedField)
-          ? Effect.map(liveFields(writer, fileId), Option.some)
-          : Effect.succeedNone;
-      const written =
-        (
-          reach: SharedReach,
-          writer: SharedWriter,
-          fileId: ExternalId,
-          live: Option.Option<readonly TaskField[]>
-        ) =>
-        <T extends Task>(task: T) =>
-          Option.match(live, {
-            onNone: () => liveFields(writer, fileId),
-            onSome: Effect.succeed,
-          }).pipe(
-            Effect.flatMap((fields) => objects.storeTask(reach, task, fields)),
-            Effect.catchAll((error) =>
-              Effect.logWarning("shared list write not stored").pipe(
-                Effect.annotateLogs({ reason: error._tag })
-              )
-            ),
-            Effect.as(
-              Option.match(live, {
-                onNone: () => task,
-                onSome: (fields) => syncedFieldMap(fields).toSynced(task),
-              })
-            )
-          );
       const writeWith = <T extends Task, E, R>(
         { reach, writer }: { reach: SharedReach; writer: SharedWriter },
         fileId: ExternalId,
         fieldIds: readonly string[],
         write: (toLive: (fieldId: string) => string) => Effect.Effect<T, E, R>
       ) =>
-        Effect.flatMap(fieldsFor(writer, fileId, fieldIds), (live) =>
-          write(
-            Option.match(live, {
-              onNone: () => SAME_FIELDS,
-              onSome: syncedFieldMap,
-            }).toLive
-          ).pipe(Effect.flatMap(written(reach, writer, fileId, live)))
+        Effect.flatMap(
+          surfaces.taskFields(writer.session, writer.conversationId, fileId),
+          (fields) => {
+            const { toLive, toSynced } = fieldIds.some(isSyncedField)
+              ? syncedFieldMap(fields)
+              : SAME_FIELDS;
+            return write(toLive).pipe(
+              Effect.tap((task) =>
+                objects
+                  .storeTask(reach, task, fields)
+                  .pipe(
+                    Effect.catchAllCause((cause) =>
+                      Effect.logWarning("shared list write not stored", cause)
+                    )
+                  )
+              ),
+              Effect.map(toSynced)
+            );
+          }
         );
       return handlers
         .handle("tasks", ({ path }) =>
