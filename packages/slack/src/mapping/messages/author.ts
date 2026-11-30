@@ -56,8 +56,10 @@ const appAuthor = (message: SlackMessage): MessageAuthor | null => {
   const icons = message.icons ?? {};
   const profileIcons = profile?.icons ?? {};
   const identityId = identityOf(message);
+  const botId = toId(message.bot_id ?? profile?.id);
   return {
     ...(identityId === undefined ? {} : { identityId }),
+    ...(botId === null ? {} : { botId }),
     _tag: "App",
     appId,
     name: slackbot

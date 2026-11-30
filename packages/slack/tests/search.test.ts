@@ -137,6 +137,7 @@ describe("searchMatch", () => {
     expect(match?.author).toEqual({
       _tag: "App",
       appId: ExternalId.make("A0HELPER"),
+      botId: ExternalId.make("B0HELPER"),
       name: fixture.expectedName,
       iconUrl: fixture.expectedIcon,
       iconEmoji: fixture.expectedEmoji,

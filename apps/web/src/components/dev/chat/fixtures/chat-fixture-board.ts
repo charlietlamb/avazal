@@ -17,7 +17,10 @@ import {
   ConversationId,
   type ExternalId,
 } from "@avazal/schema/chat/ids";
-import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import {
+  type ChatMessage,
+  replierOf,
+} from "@avazal/schema/chat/messages/message";
 import {
   mentionTargets,
   previewText,
@@ -144,14 +147,15 @@ const rootPreviewOf = (entry: BoardConversation, message: BoardMessage) => {
 const replyAppsOf = (entry: BoardConversation, message: BoardMessage) =>
   [
     ...new Map(
-      entry.messages.flatMap((reply) =>
-        reply.thread?.rootId === message.id &&
-        reply.id !== message.id &&
-        reply.author._tag === "App" &&
-        reply.author.memberId !== null
-          ? [[reply.author.memberId, reply.author] as const]
-          : []
-      )
+      entry.messages.flatMap((reply) => {
+        const replier = replierOf(reply.author);
+        return reply.thread?.rootId === message.id &&
+          reply.id !== message.id &&
+          reply.author._tag === "App" &&
+          replier !== null
+          ? [[replier, reply.author] as const]
+          : [];
+      })
     ).values(),
   ].map(({ _tag, ...app }) => app);
 

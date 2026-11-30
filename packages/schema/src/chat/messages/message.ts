@@ -186,9 +186,13 @@ export const AppAuthor = Schema.Struct({
   iconUrl: Schema.NullOr(Schema.String),
   iconEmoji: Schema.NullOr(Schema.String),
   memberId: Schema.NullOr(ExternalId),
+  botId: Schema.optional(ExternalId),
   identityId: Schema.optional(AgentIdentityId),
 });
 export type AppAuthor = typeof AppAuthor.Type;
+
+export const isReplier = (app: AppAuthor, replierId: string) =>
+  app.memberId === replierId || app.botId === replierId;
 
 export const MessageAuthor = Schema.Union(
   Schema.TaggedStruct("Member", {
@@ -199,6 +203,15 @@ export const MessageAuthor = Schema.Union(
   Schema.TaggedStruct("Unknown", {})
 );
 export type MessageAuthor = typeof MessageAuthor.Type;
+
+export const replierOf = (author: MessageAuthor): ExternalId | null => {
+  if (author._tag === "Member") {
+    return author.memberId;
+  }
+  return author._tag === "App"
+    ? (author.memberId ?? author.botId ?? null)
+    : null;
+};
 
 export const MessageKind = Schema.Literal("message", "me", "system", "app");
 export type MessageKind = typeof MessageKind.Type;
