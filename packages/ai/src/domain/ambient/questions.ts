@@ -1,5 +1,4 @@
 import { Probability } from "@avazal/schema/ai/probability";
-import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import { Schema } from "effect";
 import { Question } from "../questions";
 
@@ -96,13 +95,3 @@ export const topicAnswers = (
       return isProbability(answer) ? [[topic, answer]] : [];
     })
   );
-
-export const answeredTopics = (
-  topics: readonly string[],
-  answers: Readonly<Record<string, unknown>>
-): readonly string[] => {
-  const answered = topicAnswers(topics, answers);
-  return topics.filter(
-    (topic) => (answered[topic] ?? 0) >= DEFAULT_AMBIENT_POLICY.thresholds.about
-  );
-};

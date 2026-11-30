@@ -9,6 +9,7 @@ import {
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { AgentPick } from "@avazal/schema/agents/runs/run";
+import { TriggerSensitivity } from "@avazal/schema/ambient/policy";
 import { nextSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
 import { StoredRule } from "@avazal/schema/ambient/triggers/sources";
 import {
@@ -166,6 +167,7 @@ const ownerOf = (row: TriggerRow) =>
 const decodeId = Schema.decodeUnknownSync(TriggerId);
 const decodeScope = Schema.decodeUnknownSync(TriggerScope);
 const decodeReason = Schema.decodeUnknownSync(PauseReason);
+const decodeSensitivity = Schema.decodeUnknownSync(TriggerSensitivity);
 const decodeRule = Schema.decodeUnknownSync(StoredRule);
 const encodeRule = Schema.encodeSync(StoredRule);
 const decodeConnectionId = Schema.decodeUnknownSync(AgentConnectionId);
@@ -245,6 +247,7 @@ const viewOf = (row: TriggerRow, now: Date): Trigger => ({
   }),
   agent: agentOf(row),
   prompt: row.prompt,
+  sensitivity: decodeSensitivity(row.sensitivity),
   enabled: row.enabled,
   paused: pauseOf(row, now),
   lastRunAt: row.lastRunAt,
@@ -333,6 +336,9 @@ export const TriggerStoreLive = Layer.effect(
           Effect.map((row) => ({
             ...row,
             scope: draft.scope,
+            ...(draft.sensitivity === undefined
+              ? {}
+              : { sensitivity: draft.sensitivity }),
             kind: kindOf(draft.when),
             schedule: rule.kind === "schedule" ? rule.schedule : null,
             routes: rule.routes,

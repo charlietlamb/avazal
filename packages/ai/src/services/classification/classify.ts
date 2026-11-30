@@ -240,7 +240,6 @@ export const ClassifierLive = Layer.effect(
         });
         yield* recordAmbient(job, loaded, NO_CANDIDATES, {
           label: fallbackLabel(mailRef(loaded, job)),
-          about: [],
         });
         yield* Effect.logWarning("model kept failing, stored fallback").pipe(
           Effect.annotateLogs({ reason })

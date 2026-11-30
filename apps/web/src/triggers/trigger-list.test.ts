@@ -27,6 +27,7 @@ const trigger = (
   enabled: true,
   paused: null,
   lastRunAt: null,
+  sensitivity: "standard",
   suggested: false,
 });
 

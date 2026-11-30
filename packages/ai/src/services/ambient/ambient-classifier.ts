@@ -99,7 +99,7 @@ export const AmbientClassifierLive = Layer.effect(
         ? Effect.map(
             decide(job, arrival, candidates, attempt),
             Option.match({
-              onNone: (): Decided => ({ label: fallbackLabel(ref), about: [] }),
+              onNone: (): Decided => ({ label: fallbackLabel(ref) }),
               onSome: (decision) => decidedLabel(ref, decision, candidates),
             })
           )

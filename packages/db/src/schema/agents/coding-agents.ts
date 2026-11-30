@@ -8,6 +8,10 @@ import { RunState } from "@avazal/schema/agents/runs/events";
 import { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { TriggerCause } from "@avazal/schema/agents/runs/run";
 import {
+  DEFAULT_SENSITIVITY,
+  TriggerSensitivity,
+} from "@avazal/schema/ambient/policy";
+import {
   PauseReason,
   TriggerScope,
   WhenKind,
@@ -134,6 +138,7 @@ export const trigger = pgTable(
       .notNull()
       .default(sql`'[{"_tag":"Thread","mode":"draft"}]'::jsonb`),
     prompt: sealed("prompt").notNull(),
+    sensitivity: text("sensitivity").notNull().default(DEFAULT_SENSITIVITY),
     connectionId: text("connection_id"),
     targetId: text("target_id"),
     enabled: boolean("enabled").notNull(),
@@ -151,6 +156,11 @@ export const trigger = pgTable(
       .where(sql`${table.enabled} and ${table.kind} = 'schedule'`),
     oneOf("triggers_scope_check", table.scope, TriggerScope.literals),
     oneOf("triggers_kind_check", table.kind, WhenKind.literals),
+    oneOf(
+      "triggers_sensitivity_check",
+      table.sensitivity,
+      TriggerSensitivity.literals
+    ),
     oneOf("triggers_agent_kind_check", table.agentKind, [
       "avazal",
       "connected",

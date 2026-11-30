@@ -18,11 +18,16 @@ import { ambientFeedback, chatConversation } from "@avazal/db/schema";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { Probability } from "@avazal/schema/ai/probability";
 import type {
+  LabelAnswers,
   LabelSource,
   MessageRef,
   MessageType,
 } from "@avazal/schema/ambient/classification";
-import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
+import {
+  DEFAULT_AMBIENT_POLICY,
+  TRIGGER_SENSITIVITY,
+  type TriggerSensitivity,
+} from "@avazal/schema/ambient/policy";
 import {
   pickOf,
   type Trigger,
@@ -168,7 +173,8 @@ const workspace = (slug: string) =>
       id: string,
       text: string,
       type: MessageType,
-      source: LabelSource = "jev"
+      source: LabelSource = "jev",
+      answers?: LabelAnswers
     ) =>
       Effect.gen(function* () {
         yield* store.apply(workspaceId, [
@@ -209,7 +215,8 @@ const workspace = (slug: string) =>
             policyVersion: DEFAULT_AMBIENT_POLICY.version,
           },
           id,
-          new Date()
+          new Date(),
+          answers === undefined ? undefined : { answers }
         );
         return ref;
       });
@@ -223,7 +230,14 @@ const workspace = (slug: string) =>
           admin.organizationId,
           ref,
           ref.id,
-          [trigger.id],
+          [
+            {
+              triggerId: trigger.id,
+              sensitivity: trigger.sensitivity,
+              typeP: Probability.make(0.9),
+              aboutP: null,
+            },
+          ],
           new Date()
         ),
     };
@@ -252,12 +266,14 @@ const addTrigger = (owner: Member, scope: TriggerScope, when = BUGS) =>
 const matchesFor = (
   viewer: Member,
   when: TriggerConditions,
-  triggerId?: Trigger["id"]
+  triggerId?: Trigger["id"],
+  sensitivity?: TriggerSensitivity
 ) =>
   Effect.flatMap(PastMatches, (matches) =>
     matches.list(viewer, {
       when,
       ...(triggerId === undefined ? {} : { triggerId }),
+      ...(sensitivity === undefined ? {} : { sensitivity }),
     })
   ).pipe(Effect.map((found) => found.map(({ message }) => message.id)));
 
@@ -359,6 +375,80 @@ it.live(PastMatchesTestLive, 60_000)("past matches", (it) => {
         "TriggerNotFound"
       );
     })
+  );
+
+  it.effect(
+    "each level counts the past messages it would have matched from stored scores",
+    () =>
+      Effect.gen(function* () {
+        const { admin, post } = yield* workspace("pm-levels");
+        const { strict, standard, relaxed } = TRIGGER_SENSITIVITY;
+        const scored = (id: string, bug: number) =>
+          post(SUPPORT, id, `Report ${id}`, "bug", "jev", {
+            messageType: {
+              bug: Probability.make(bug),
+              other: Probability.make(1 - bug),
+            },
+            about: {},
+          });
+        yield* scored("4.1", strict.type.bug);
+        yield* scored("4.2", (standard.type.bug + strict.type.bug) / 2);
+        yield* scored("4.3", (relaxed.type.bug + standard.type.bug) / 2);
+        yield* scored("4.4", 0.5);
+        const matches = yield* PastMatches;
+
+        expect(yield* matches.levels(admin, { when: BUGS })).toEqual({
+          strict: 1,
+          standard: 2,
+          relaxed: 3,
+          unscored: 0,
+        });
+        expect(yield* matchesFor(admin, BUGS)).toEqual(["4.2", "4.1"]);
+        const saved = yield* addTrigger(admin, "team");
+        expect(yield* matchesFor(admin, BUGS, saved.id, "relaxed")).toEqual([
+          "4.3",
+          "4.2",
+          "4.1",
+        ]);
+      })
+  );
+
+  it.effect(
+    "a topic with no stored score is counted as unscored, never as a match",
+    () =>
+      Effect.gen(function* () {
+        const { admin, post } = yield* workspace("pm-topics");
+        const about = (text: string): TriggerConditions => [
+          { fieldId: "about", op: { _tag: "Contains", text } },
+        ];
+        const checkout = yield* addTrigger(admin, "team", about("checkout"));
+        const scored = (id: string, type: MessageType, topic: number) =>
+          post(SUPPORT, id, `Message ${id}`, type, "jev", {
+            messageType: { [type]: Probability.make(0.99) },
+            about: { [checkout.id]: Probability.make(topic) },
+          });
+        yield* scored("5.1", "bug", 0.99);
+        yield* scored("5.2", "other", 0.02);
+        const matches = yield* PastMatches;
+        const levels = (when: TriggerConditions, triggerId?: Trigger["id"]) =>
+          matches.levels(admin, {
+            when,
+            ...(triggerId === undefined ? {} : { triggerId }),
+          });
+
+        expect(yield* levels(about("checkout"), checkout.id)).toEqual({
+          strict: 1,
+          standard: 1,
+          relaxed: 1,
+          unscored: 0,
+        });
+        const none = { strict: 0, standard: 0, relaxed: 0, unscored: 2 };
+        expect(yield* levels(about("refunds"), checkout.id)).toEqual(none);
+        expect(yield* levels(about("checkout"))).toEqual(none);
+        expect(yield* matchesFor(admin, about("refunds"), checkout.id)).toEqual(
+          []
+        );
+      })
   );
 
   it.effect(

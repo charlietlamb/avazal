@@ -4,9 +4,14 @@ import { Probability } from "@avazal/schema/ai/probability";
 import {
   AMBIENT_POLICY_VERSION,
   type Classification,
+  type LabelAnswers,
   type LabelSource,
   MessageType,
 } from "@avazal/schema/ambient/classification";
+import {
+  TRIGGER_SENSITIVITY,
+  TriggerSensitivity,
+} from "@avazal/schema/ambient/policy";
 import type {
   Trigger,
   TriggerCondition,
@@ -41,8 +46,9 @@ import {
   matchLabel,
   matchTrigger,
   prefilter,
-  subjectOf,
+  scoresOf,
   type TriggerFacts,
+  type TriggerSubject,
 } from "../../src/domain/triggers/match";
 
 const PRIVATE_IDS = ["@dms", "@email"] as const;
@@ -134,7 +140,23 @@ const label = FastCheck.tuple(
   FastCheck.constantFrom<LabelSource>("rule", "jev", "fallback")
 ).map(([type, source]) => classification(type, source));
 
-const about = FastCheck.array(identifier, { maxLength: 4 });
+const score = FastCheck.double({ min: 0, max: 1, noNaN: true }).map((value) =>
+  Probability.make(value)
+);
+
+const answers = FastCheck.option(
+  FastCheck.record({
+    messageType: FastCheck.dictionary(
+      FastCheck.constantFrom(...MessageType.literals),
+      score
+    ),
+    about: FastCheck.dictionary(
+      FastCheck.constantFrom("trg_fuzz", "trg_other"),
+      score
+    ),
+  }),
+  { nil: undefined }
+).map((found) => found as LabelAnswers | undefined);
 
 const triggerOf = (
   scope: Trigger["scope"],
@@ -156,8 +178,20 @@ const triggerOf = (
   enabled: true,
   paused: null,
   lastRunAt: null,
+  sensitivity: "standard",
   suggested: false,
   ...overrides,
+});
+
+const subjectFor = (
+  found: Classification,
+  place: TriggerFacts
+): TriggerSubject => ({
+  ...place,
+  type: [keyOf(found.type)],
+  priority: [],
+  label: [],
+  about: [],
 });
 
 const scope = FastCheck.constantFrom<Trigger["scope"]>("team", "personal");
@@ -179,19 +213,19 @@ describe("fuzz: trigger matching never throws and is deterministic", () => {
             { minLength: 1, maxLength: 5 }
           ),
           label,
-          about,
+          answers,
           facts,
-          (specs, found, topics, place) => {
+          (specs, found, scored, place) => {
             const triggers = specs.map(([who, when, enabled]) =>
               triggerOf(who, when, { enabled })
             );
-            const first = matchLabel(triggers, found, topics, place);
-            expect(matchLabel(triggers, found, topics, place)).toEqual(first);
+            const first = matchLabel(triggers, found, scored, place);
+            expect(matchLabel(triggers, found, scored, place)).toEqual(first);
             expect(prefilter(triggers, place)).toEqual(
               prefilter(triggers, place)
             );
-            const subject = subjectOf(found, topics, place);
             for (const trigger of triggers) {
+              const subject = subjectFor(found, place);
               expect(matchTrigger(trigger, subject)).toBe(
                 matchTrigger(trigger, subject)
               );
@@ -210,12 +244,12 @@ describe("fuzz: trigger matching never throws and is deterministic", () => {
           maxLength: 5,
         }),
         label,
-        about,
+        answers,
         facts,
-        (specs, found, topics, place) => {
+        (specs, found, scored, place) => {
           const triggers = specs.map(([who, when]) => triggerOf(who, when));
           const passed = prefilter(triggers, place);
-          for (const matched of matchLabel(triggers, found, topics, place)) {
+          for (const matched of matchLabel(triggers, found, scored, place)) {
             expect(passed).toContain(matched);
           }
         }
@@ -233,11 +267,11 @@ describe("fuzz: trigger matching never throws and is deterministic", () => {
             maxLength: 5,
           }),
           label,
-          about,
+          answers,
           facts,
-          (specs, found, topics, place) => {
+          (specs, found, scored, place) => {
             const triggers = specs.map(([who, when]) => triggerOf(who, when));
-            const matched = matchLabel(triggers, found, topics, place);
+            const matched = matchLabel(triggers, found, scored, place);
             expect(matched.every((one) => triggers.includes(one))).toBe(true);
             expect(matched).toEqual(
               triggers.filter((trigger) => matched.includes(trigger))
@@ -262,18 +296,18 @@ describe("fuzz: a team rule never reaches a private place", () => {
           })),
           FastCheck.constantFrom<readonly string[]>(["@dms"], ["@email"]),
           label,
-          about,
-          (when, place, privateIds, found, topics) => {
+          answers,
+          (when, place, privateIds, found, scored) => {
             const team = triggerOf("team", when);
             const inPrivate: TriggerFacts = {
               ...place,
               where: [...place.where, ...privateIds.map(keyOf)],
             };
             expect(prefilter([team], inPrivate)).toEqual([]);
-            expect(matchLabel([team], found, topics, inPrivate)).toEqual([]);
-            expect(
-              matchTrigger(team, subjectOf(found, topics, inPrivate))
-            ).toBe(false);
+            expect(matchLabel([team], found, scored, inPrivate)).toEqual([]);
+            expect(matchTrigger(team, subjectFor(found, inPrivate))).toBe(
+              false
+            );
           }
         )
       );
@@ -290,8 +324,8 @@ describe("fuzz: a team rule never reaches a private place", () => {
           FastCheck.constantFrom(...ConversationKind.literals),
           FastCheck.boolean(),
           label,
-          about,
-          (when, conversationId, kind, shared, found, topics) => {
+          answers,
+          (when, conversationId, kind, shared, found, scored) => {
             const team = triggerOf("team", when);
             const place = chatFacts(
               { conversationId, direct: isDirectKind(kind), shared },
@@ -301,10 +335,10 @@ describe("fuzz: a team rule never reaches a private place", () => {
               isDirectKind(kind) || hasPrivatePlace(place) ? false : null;
             if (reaches === false) {
               expect(prefilter([team], place)).toEqual([]);
-              expect(matchLabel([team], found, topics, place)).toEqual([]);
+              expect(matchLabel([team], found, scored, place)).toEqual([]);
             }
             expect(prefilter([team], MAIL_FACTS)).toEqual([]);
-            expect(matchLabel([team], found, topics, MAIL_FACTS)).toEqual([]);
+            expect(matchLabel([team], found, scored, MAIL_FACTS)).toEqual([]);
           }
         )
       );
@@ -364,36 +398,65 @@ describe("fuzz: Is and IsNot are exact opposites", () => {
     }
   );
 
+  const opposites = (
+    fields: FastCheck.Arbitrary<TriggerField>,
+    values: FastCheck.Arbitrary<string[]>,
+    expected: (matched: number) => boolean
+  ) =>
+    assertProperty(
+      FastCheck.property(
+        fields,
+        values,
+        scope,
+        facts.filter((place) => !hasPrivatePlace(place)),
+        FastCheck.constantFrom(...MessageType.literals),
+        answers,
+        FastCheck.constantFrom(...TriggerSensitivity.literals),
+        (fieldId, picked, who, place, type, scored, sensitivity) => {
+          const matched = matchLabel(
+            [
+              triggerOf(
+                who,
+                [{ fieldId, op: { _tag: "Is", values: picked } }],
+                {
+                  sensitivity,
+                }
+              ),
+              triggerOf(
+                who,
+                [{ fieldId, op: { _tag: "IsNot", values: picked } }],
+                { sensitivity }
+              ),
+            ],
+            classification(type, "jev"),
+            scored,
+            place
+          );
+          expect(expected(matched.length)).toBe(true);
+        }
+      )
+    );
+
   property(
-    "fuzz: for a live rule on one field, exactly one of Is and IsNot matches when the rule is reached",
-    () => {
-      assertProperty(
-        FastCheck.property(
-          FastCheck.constantFrom<TriggerField>("where", "from", "type"),
-          FastCheck.array(identifier, { minLength: 1, maxLength: 4 }),
-          scope,
-          facts.filter((place) => !hasPrivatePlace(place)),
-          FastCheck.constantFrom(...MessageType.literals),
-          about,
-          (fieldId, values, who, place, type, topics) => {
-            const found = classification(type, "jev");
-            const wanted = triggerOf(who, [
-              { fieldId, op: { _tag: "Is", values } },
-            ]);
-            const unwanted = triggerOf(who, [
-              { fieldId, op: { _tag: "IsNot", values } },
-            ]);
-            const matched = matchLabel(
-              [wanted, unwanted],
-              found,
-              topics,
-              place
-            );
-            expect(matched).toHaveLength(1);
-          }
-        )
-      );
-    }
+    "fuzz: for a live rule on a deterministic field, exactly one of Is and IsNot matches when the rule is reached",
+    () =>
+      opposites(
+        FastCheck.constantFrom<TriggerField>("where", "from"),
+        FastCheck.array(identifier, { minLength: 1, maxLength: 4 }),
+        (matched) => matched === 1
+      )
+  );
+
+  property(
+    "fuzz: for the AI-judged type, Is and IsNot never both match, and an unsure score matches neither",
+    () =>
+      opposites(
+        FastCheck.constant<TriggerField>("type"),
+        FastCheck.subarray([...MessageType.literals, "chcv_a"], {
+          minLength: 1,
+        }),
+        (matched) => matched <= 1
+      )
   );
 
   property(
@@ -434,10 +497,10 @@ describe("fuzz: empty and degenerate conditions", () => {
     "fuzz: no conditions match every label except a fallback label",
     () => {
       assertProperty(
-        FastCheck.property(label, about, facts, (found, topics, place) => {
-          expect(matchesWhen([], found, topics, place)).toBe(
-            found.source !== "fallback"
-          );
+        FastCheck.property(label, answers, facts, (found, scored, place) => {
+          expect(
+            matchesWhen([], found, scoresOf(found, scored), place, "standard")
+          ).toBe(found.source !== "fallback");
         })
       );
     }
@@ -450,12 +513,12 @@ describe("fuzz: empty and degenerate conditions", () => {
         FastCheck.property(
           conditions,
           FastCheck.constantFrom(...MessageType.literals),
-          about,
+          answers,
           facts,
-          (when, type, topics, place) => {
+          (when, type, scored, place) => {
             const found = classification(type, "fallback");
             expect(
-              matchLabel([triggerOf("personal", when)], found, topics, place)
+              matchLabel([triggerOf("personal", when)], found, scored, place)
             ).toEqual([]);
           }
         )
@@ -489,15 +552,13 @@ describe("fuzz: empty and degenerate conditions", () => {
             }
           ),
           label,
-          about,
+          answers,
           facts,
-          (when, overrides, found, topics, place) => {
+          (when, overrides, found, scored, place) => {
             const off = triggerOf("personal", when, overrides);
             expect(prefilter([off], place)).toEqual([]);
-            expect(matchLabel([off], found, topics, place)).toEqual([]);
-            expect(matchTrigger(off, subjectOf(found, topics, place))).toBe(
-              false
-            );
+            expect(matchLabel([off], found, scored, place)).toEqual([]);
+            expect(matchTrigger(off, subjectFor(found, place))).toBe(false);
           }
         )
       );
@@ -512,8 +573,8 @@ describe("fuzz: empty and degenerate conditions", () => {
           FastCheck.constantFrom<TriggerField>("where", "from"),
           FastCheck.boolean(),
           label,
-          about,
-          (fieldId, hasKey, found, topics) => {
+          answers,
+          (fieldId, hasKey, found, scored) => {
             const place: TriggerFacts = {
               where: hasKey && fieldId === "where" ? [keyOf("chcv_a")] : [],
               from: hasKey && fieldId === "from" ? [keyOf("member:U1")] : [],
@@ -521,7 +582,7 @@ describe("fuzz: empty and degenerate conditions", () => {
             const rule = triggerOf("personal", [
               { fieldId, op: { _tag: "Empty" } },
             ]);
-            expect(matchLabel([rule], found, topics, place).length === 1).toBe(
+            expect(matchLabel([rule], found, scored, place).length === 1).toBe(
               !hasKey && found.source !== "fallback"
             );
           }
@@ -555,12 +616,12 @@ describe("fuzz: hostile and oversized values", () => {
               from: fieldId === "from" ? [keyOf(id)] : [],
             });
             const found = classification("bug", "jev");
-            expect(matchLabel([rule], found, [], place(wanted))).toHaveLength(
-              1
-            );
-            expect(matchLabel([rule], found, [], place(other))).toHaveLength(
-              other === wanted ? 1 : 0
-            );
+            expect(
+              matchLabel([rule], found, undefined, place(wanted))
+            ).toHaveLength(1);
+            expect(
+              matchLabel([rule], found, undefined, place(other))
+            ).toHaveLength(other === wanted ? 1 : 0);
           }
         )
       );
@@ -568,22 +629,31 @@ describe("fuzz: hostile and oversized values", () => {
   );
 
   property(
-    "fuzz: an about Contains rule with hostile text matches by case-insensitive substring only",
+    "fuzz: an about rule with hostile text matches exactly when its own score clears its level",
     () => {
       assertProperty(
-        FastCheck.property(hostile, about, (text, topics) => {
-          const rule = triggerOf("personal", [
-            { fieldId: "about", op: { _tag: "Contains", text } },
-          ]);
-          const found = classification("bug", "jev");
-          const place: TriggerFacts = { where: [], from: [] };
-          const expected = topics.some((topic) =>
-            topic.toLowerCase().includes(text.toLowerCase())
-          );
-          expect(matchLabel([rule], found, topics, place).length === 1).toBe(
-            expected
-          );
-        })
+        FastCheck.property(
+          hostile,
+          score,
+          FastCheck.constantFrom(...TriggerSensitivity.literals),
+          (text, about, sensitivity) => {
+            const rule = triggerOf(
+              "personal",
+              [{ fieldId: "about", op: { _tag: "Contains", text } }],
+              { sensitivity }
+            );
+            const found = classification("bug", "jev");
+            const place: TriggerFacts = { where: [], from: [] };
+            expect(
+              matchLabel(
+                [rule],
+                found,
+                { messageType: {}, about: { [rule.id]: about } },
+                place
+              ).length === 1
+            ).toBe(about >= TRIGGER_SENSITIVITY[sensitivity].about);
+          }
+        )
       );
     }
   );

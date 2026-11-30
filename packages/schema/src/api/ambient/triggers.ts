@@ -9,6 +9,7 @@ import { RunNotFound } from "../../agents/runs/errors";
 import { AgentRunId } from "../../agents/runs/ids";
 import { AgentPick, RunView } from "../../agents/runs/run";
 import {
+  PAST_MATCH_LEVELS_PATH,
   PAST_MATCHES_PATH,
   TRIGGER_DESCRIBE_PATH,
   TRIGGER_RETRY_PATH,
@@ -27,6 +28,7 @@ import {
 import {
   PastMatch,
   PastMatchesQuery,
+  PastMatchLevels,
   TriggerMiss,
 } from "../../ambient/triggers/past-match";
 import { TriggerSkip } from "../../ambient/triggers/skip";
@@ -103,6 +105,12 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
     HttpApiEndpoint.post("matches", PAST_MATCHES_PATH)
       .setPayload(PastMatchesQuery)
       .addSuccess(Schema.Array(PastMatch))
+      .addError(TriggerNotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("matchLevels", PAST_MATCH_LEVELS_PATH)
+      .setPayload(PastMatchesQuery)
+      .addSuccess(PastMatchLevels)
       .addError(TriggerNotFound)
   )
   .add(

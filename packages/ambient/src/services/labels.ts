@@ -23,6 +23,7 @@ import {
 } from "effect";
 import {
   aboutTopics,
+  firedAt,
   matchLabel,
   prefilter,
   readsPriority,
@@ -51,7 +52,6 @@ export interface Candidates {
 }
 
 export interface LabelInput extends LabelStored {
-  readonly about: readonly string[];
   readonly candidates: Candidates;
   readonly facts: TriggerFacts;
   readonly label: Classification;
@@ -219,7 +219,7 @@ export const AmbientLabelsLive = Layer.effect(
       const matching = matchLabel(
         input.candidates.triggers,
         label,
-        input.about,
+        input.answers,
         input.facts,
         (ownerId) => priority.get(ownerId)
       );
@@ -227,7 +227,10 @@ export const AmbientLabelsLive = Layer.effect(
         organizationId,
         label.message,
         threadId,
-        matching.map(({ id }) => id),
+        matching.map((trigger) => ({
+          triggerId: trigger.id,
+          ...firedAt(trigger, label, input.answers),
+        })),
         at
       );
       const matched = matching.filter(({ id }) => recorded.includes(id));

@@ -46,6 +46,7 @@ const trigger = (
   enabled: true,
   paused: null,
   lastRunAt: null,
+  sensitivity: "standard",
   suggested: false,
 });
 
@@ -78,7 +79,7 @@ describe("red team BD-011: a team trigger never watches DMs", () => {
     teamCases
   )("matchLabel drops a team trigger %s for a DM", (_name, conditions) => {
     expect(
-      matchLabel([trigger("team", conditions)], dmLabel, [], dmFacts)
+      matchLabel([trigger("team", conditions)], dmLabel, undefined, dmFacts)
     ).toEqual([]);
   });
 
@@ -100,6 +101,8 @@ describe("red team BD-011: a team trigger never watches DMs", () => {
 
   test("a personal trigger still matches its owner's DM", () => {
     const personal = trigger("personal", [bug]);
-    expect(matchLabel([personal], dmLabel, [], dmFacts)).toEqual([personal]);
+    expect(matchLabel([personal], dmLabel, undefined, dmFacts)).toEqual([
+      personal,
+    ]);
   });
 });

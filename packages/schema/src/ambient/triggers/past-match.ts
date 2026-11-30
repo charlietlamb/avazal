@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { ExternalId } from "../../chat/ids";
 import { MessageRef } from "../classification";
+import { TriggerSensitivity } from "../policy";
 import { TriggerConditions } from "./trigger";
 import { TriggerId } from "./trigger-id";
 
@@ -10,6 +11,7 @@ export const MAX_PAST_MATCHES = 50;
 export const PastMatchesQuery = Schema.Struct({
   triggerId: Schema.optional(TriggerId),
   when: TriggerConditions,
+  sensitivity: Schema.optional(TriggerSensitivity),
 });
 export type PastMatchesQuery = typeof PastMatchesQuery.Type;
 
@@ -20,6 +22,14 @@ export const PastMatch = Schema.Struct({
   at: Schema.Date,
 });
 export type PastMatch = typeof PastMatch.Type;
+
+export const PastMatchLevels = Schema.Struct({
+  strict: Schema.NonNegativeInt,
+  standard: Schema.NonNegativeInt,
+  relaxed: Schema.NonNegativeInt,
+  unscored: Schema.NonNegativeInt,
+});
+export type PastMatchLevels = typeof PastMatchLevels.Type;
 
 export const TriggerMiss = Schema.Struct({ message: MessageRef });
 export type TriggerMiss = typeof TriggerMiss.Type;

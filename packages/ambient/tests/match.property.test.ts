@@ -18,7 +18,6 @@ import {
   matchLabel,
   matchTrigger,
   prefilter,
-  subjectOf,
   type TriggerFacts,
   type TriggerSubject,
 } from "../src/domain/triggers/match";
@@ -75,6 +74,7 @@ const triggerOf = (
   enabled: true,
   paused: null,
   lastRunAt: null,
+  sensitivity: "standard",
   suggested: false,
 });
 
@@ -95,11 +95,22 @@ const labelOf = FastCheck.constantFrom(...TYPES).map(
   (type): Classification => ({
     message: { source: "chat", conversationId: "chcv_any", id: "1.0" },
     type,
-    typeP: Probability.make(0.9),
+    typeP: Probability.make(1),
     source: "jev",
     policyVersion: AMBIENT_POLICY_VERSION,
   })
 );
+
+const subjectOf = (
+  label: Classification,
+  facts: TriggerFacts
+): TriggerSubject => ({
+  ...facts,
+  type: [{ id: label.type, label: label.type }],
+  priority: [],
+  label: [],
+  about: [],
+});
 
 const holdsOver =
   (keys: Partial<TriggerSubject>) =>
@@ -112,7 +123,7 @@ const expected = (
   when: readonly TriggerCondition[],
   label: Classification,
   facts: TriggerFacts
-) => when.every(holdsOver(subjectOf(label, [], facts)));
+) => when.every(holdsOver(subjectOf(label, facts)));
 
 describe("BD-011 scope at match time", () => {
   test("a team trigger never matches a DM or group DM, whatever its where says", () => {
@@ -124,8 +135,8 @@ describe("BD-011 scope at match time", () => {
         (when, facts, label) => {
           const team = triggerOf("team", when);
           expect(prefilter([team], facts)).toEqual([]);
-          expect(matchLabel([team], label, [], facts)).toEqual([]);
-          expect(matchTrigger(team, subjectOf(label, [], facts))).toBe(false);
+          expect(matchLabel([team], label, undefined, facts)).toEqual([]);
+          expect(matchTrigger(team, subjectOf(label, facts))).toBe(false);
         }
       )
     );
@@ -139,9 +150,9 @@ describe("BD-011 scope at match time", () => {
         labelOf,
         (when, facts, label) => {
           const personal = triggerOf("personal", when);
-          expect(matchLabel([personal], label, [], facts).length === 1).toBe(
-            expected(when, label, facts)
-          );
+          expect(
+            matchLabel([personal], label, undefined, facts).length === 1
+          ).toBe(expected(when, label, facts));
           expect(prefilter([personal], facts).length === 1).toBe(
             when.every(holdsOver(facts))
           );
@@ -158,7 +169,7 @@ describe("BD-011 scope at match time", () => {
         labelOf,
         (when, facts, label) => {
           const team = triggerOf("team", when);
-          expect(matchLabel([team], label, [], facts).length === 1).toBe(
+          expect(matchLabel([team], label, undefined, facts).length === 1).toBe(
             expected(when, label, facts)
           );
           expect(prefilter([team], facts).length === 1).toBe(

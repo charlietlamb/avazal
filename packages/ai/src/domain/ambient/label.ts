@@ -1,16 +1,16 @@
 import { aboutOf } from "@avazal/ambient/domain/triggers/match";
-import type { LabelAnswers } from "@avazal/ambient/repositories/label-store";
 import type { Candidates } from "@avazal/ambient/services/labels";
 import { Probability } from "@avazal/schema/ai/probability";
 import type {
   Classification,
+  LabelAnswers,
   MessageRef,
   MessageType,
 } from "@avazal/schema/ambient/classification";
 import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { Array as Arr, Predicate } from "effect";
-import { answeredTopics, topicAnswers } from "./questions";
+import { topicAnswers } from "./questions";
 
 interface AmbientAnswers {
   readonly asks_action: Probability;
@@ -27,7 +27,6 @@ export interface AmbientDecision {
 }
 
 export interface Decided {
-  readonly about: readonly string[];
   readonly answers?: LabelAnswers;
   readonly label: Classification;
 }
@@ -97,10 +96,9 @@ export const decidedLabel = (
   { topics, triggers }: Candidates
 ): Decided =>
   decision === undefined
-    ? { label: ruleLabel(message), about: [] }
+    ? { label: ruleLabel(message) }
     : {
         label: labelOf(message, decision),
-        about: answeredTopics(topics, decision.answers),
         answers: {
           messageType: decision.answers.message_type.probabilities,
           about: triggerAnswers(

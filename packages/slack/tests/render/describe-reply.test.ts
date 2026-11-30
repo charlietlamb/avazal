@@ -47,6 +47,7 @@ const SAVED: Trigger = {
   enabled: true,
   paused: null,
   lastRunAt: null,
+  sensitivity: "standard",
   suggested: false,
 };
 
