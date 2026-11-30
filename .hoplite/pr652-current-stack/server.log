@@ -1,0 +1,18 @@
+timestamp=2026-11-29T21:58:02.834Z level=WARN fiber=#31 message="dev sandbox enabled"
+timestamp=2026-11-29T21:58:02.844Z level=WARN fiber=#18 message="Context.dev is not configured, workspaces are not branded"
+timestamp=2026-11-29T21:58:02.849Z level=WARN fiber=#47 message="Autumn is not configured, usage is not tracked"
+2026-11-29T21:58:02.962Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+timestamp=2026-11-29T21:58:03.195Z level=INFO fiber=#274 message="ai worker polling"
+timestamp=2026-11-29T21:58:03.195Z level=INFO fiber=#275 message="outbox worker polling"
+timestamp=2026-11-29T21:58:03.197Z level=INFO fiber=#277 message="gmail pull subscriber disabled"
+timestamp=2026-11-29T21:58:03.206Z level=INFO fiber=#273 message="worker polling"
+timestamp=2026-11-29T21:58:03.342Z level=INFO fiber=#253 message="server listening on http://127.0.0.1:36387"
+timestamp=2026-11-29T21:58:16.107Z level=INFO fiber=#412 message="test org seeded" accountId=macc_thbk021dd2z97e3z75zs organizationId=org_cxrnh69ns9vyb2s85k3w threads=50
+timestamp=2026-11-29T21:58:36.129Z level=INFO fiber=#3339 message="chat import mode set" mode=all traceId=772c074c6e13fdb972b5e43b208a3f76 workspaceId=chws_71s1xvzan19qyz54ta4e
+timestamp=2026-11-29T21:58:36.176Z level=INFO fiber=#3377 message="chat search seed finished" job=ChatBackfill accountId=chac_m16vmnmqyx5ppcbyw900 workspaceId=chws_71s1xvzan19qyz54ta4e calls=0 groupId=chat:chws_71s1xvzan19qyz54ta4e:search group=chat:chws_71s1xvzan19qyz54ta4e:search conversations=0
+timestamp=2026-11-29T21:58:36.210Z level=INFO fiber=#3432 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_71s1xvzan19qyz54ta4e groupId=chat:chws_71s1xvzan19qyz54ta4e:history group=chat:chws_71s1xvzan19qyz54ta4e:history
+timestamp=2026-11-29T21:59:03.756Z level=INFO fiber=#268 message="runtime stats" lagP99Ms=22 lagMaxMs=26 rssMb=584 cpuPercent=34
+timestamp=2026-11-29T21:59:10.312Z level=INFO fiber=#7778 message="scope keys destroyed" keys=1 accountId=chac_m16vmnmqyx5ppcbyw900 traceId=2abe77187b5b25f6bc0849e4e1b11366 scope=chat:chws_71s1xvzan19qyz54ta4e
+timestamp=2026-11-29T21:59:10.312Z level=INFO fiber=#7778 message="chat data deleted" memberships=36 activityDone=0 accountId=chac_m16vmnmqyx5ppcbyw900 traceId=2abe77187b5b25f6bc0849e4e1b11366 later=0 threadStates=0 drafts=0 workspaces=1 accounts=1 conversations=36
+timestamp=2026-11-29T21:59:10.316Z level=ERROR fiber=#7778 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_m16vmnmqyx5ppcbyw900 traceId=2abe77187b5b25f6bc0849e4e1b11366
+timestamp=2026-11-29T21:59:11.842Z level=INFO fiber=#7857 message="server stopped"

@@ -1,0 +1,17 @@
+$ turbo run typecheck typecheck:scripts --concurrency=4
+• turbo 2.9.16
+
+   • Packages in scope: //, @avazal/agents, @avazal/ai, @avazal/ambient, @avazal/auth, @avazal/billing, @avazal/calendar, @avazal/chat, @avazal/chat-sync, @avazal/cli, @avazal/config, @avazal/contacts, @avazal/contract, @avazal/crypto, @avazal/db, @avazal/desktop, @avazal/docs, @avazal/documents, @avazal/email, @avazal/fakes, @avazal/fixtures, @avazal/gmail, @avazal/google-sync, @avazal/jobs, @avazal/linear, @avazal/mail, @avazal/scheduling, @avazal/schema, @avazal/server, @avazal/slack, @avazal/testing, @avazal/ui, @avazal/web
+   • Running typecheck, typecheck:scripts in 33 packages
+   • Remote caching disabled
+
+//:typecheck:scripts: cache miss, executing 9b525fe28bfd6a7e
+@avazal/schema:typecheck: cache miss, executing 95c75b31ba2978fb
+@avazal/config:typecheck: cache hit, replaying logs 706b2991b7e90b1c
+@avazal/ui:typecheck: cache miss, executing 57cfc9655f33b856
+@avazal/config:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/cli:typecheck: cache miss, executing 5c84ef047cae599d
+//:typecheck:scripts: $ tsc -p tsconfig.scripts.json
+@avazal/schema:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/ui:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/cli:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
