@@ -1,0 +1,76 @@
+import { Schema } from "effect";
+import { ApiError, apiErrorBody } from "@/lib/network/api";
+
+const recoveryBody = apiErrorBody(
+  Schema.Struct({
+    _tag: Schema.optional(Schema.Unknown),
+    code: Schema.optional(Schema.Unknown),
+    reason: Schema.optional(Schema.Unknown),
+    reconnect: Schema.optional(Schema.Unknown),
+    retryAfterSeconds: Schema.optional(Schema.Unknown),
+  })
+);
+
+const isRetryAfter = Schema.is(Schema.Finite.pipe(Schema.nonNegative()));
+const LEGACY_SLACK_BUSY = /^Slack is busy\. Try again in (\d+)s$/;
+const DEFAULT_COOLDOWN_MS = 60_000;
+const MIN_COOLDOWN_MS = 1000;
+const MAX_COOLDOWN_MS = 300_000;
+
+export type ReadRecovery =
+  | { readonly kind: "access" }
+  | { readonly kind: "rate-limited"; readonly cooldownMs: number }
+  | { readonly kind: "retryable" };
+
+export const isReadAccessError = (error: unknown): boolean => {
+  if (!(error instanceof ApiError)) {
+    return false;
+  }
+  if ([401, 403, 404].includes(error.status)) {
+    return true;
+  }
+  const body = recoveryBody(error);
+  return (
+    body?.reconnect === true ||
+    body?.code === "not_visible" ||
+    (body?._tag === "ChatRejected" &&
+      body.reason === "Slack can no longer see this")
+  );
+};
+
+export const readRetryAfterMs = (error: unknown): number => {
+  if (!(error instanceof ApiError) || isReadAccessError(error)) {
+    return 0;
+  }
+  const body = recoveryBody(error);
+  const legacy =
+    error.status === 422 &&
+    body?._tag === "ChatRejected" &&
+    typeof body.reason === "string"
+      ? LEGACY_SLACK_BUSY.exec(body.reason)
+      : null;
+  const seconds = body?.retryAfterSeconds;
+  const metadata = isRetryAfter(seconds);
+  if (
+    error.status !== 429 &&
+    !(error.status === 422 && body?._tag === "ChatRejected" && metadata) &&
+    !legacy
+  ) {
+    return 0;
+  }
+  const delay = metadata ? seconds * 1000 : Number(legacy?.[1]) * 1000;
+  if (!Number.isFinite(delay)) {
+    return DEFAULT_COOLDOWN_MS;
+  }
+  return Math.min(MAX_COOLDOWN_MS, Math.max(MIN_COOLDOWN_MS, delay));
+};
+
+export const readRecovery = (error: unknown): ReadRecovery => {
+  if (isReadAccessError(error)) {
+    return { kind: "access" };
+  }
+  const cooldownMs = readRetryAfterMs(error);
+  return cooldownMs > 0
+    ? { kind: "rate-limited", cooldownMs }
+    : { kind: "retryable" };
+};

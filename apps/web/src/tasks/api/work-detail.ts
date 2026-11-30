@@ -19,5 +19,8 @@ export const workDetailQuery = (
       ),
     staleTime: 10_000,
     retry: false,
+    refetchOnMount: (query) => query.state.status !== "error",
+    refetchOnWindowFocus: (query) => query.state.status !== "error",
+    refetchOnReconnect: (query) => query.state.status !== "error",
     meta: INLINE_ERRORS,
   });
