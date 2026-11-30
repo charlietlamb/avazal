@@ -1,4 +1,5 @@
 import type { ShareableRef } from "@avazal/schema/access/object-ref";
+import { cn } from "@avazal/ui/lib/utils";
 import { LockSimpleIcon, UsersIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useShareBackend } from "@/access/share-api";
@@ -57,11 +58,7 @@ export function ShareAccessLine({
           <span className="flex shrink-0">
             {summary.grants.slice(0, STACK_LIMIT).map((grant, index) => (
               <ShareRecipientTile
-                className={
-                  index > 0
-                    ? "-ml-1 ring-[1.5px] ring-panel"
-                    : "ring-[1.5px] ring-panel"
-                }
+                className={cn("ring-[1.5px] ring-panel", index > 0 && "-ml-1")}
                 image={grant.to._tag === "Person" ? grant.to.image : null}
                 key={grant.id}
                 name={grant.to.name}
