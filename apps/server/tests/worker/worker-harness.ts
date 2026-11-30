@@ -62,11 +62,11 @@ import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
 import {
   AmbientLive,
+  withAssistant,
   withBrain,
   withTriggerDispatch,
   withTriggerTry,
 } from "../../src/layers/ambient";
-import { BrainLanesLive } from "../../src/layers/brain-lanes";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
 import { triggerDescribeWith } from "../../src/layers/trigger-describe";
@@ -251,8 +251,8 @@ const domainHarness = (
   ai: ReturnType<typeof aiHarness>,
   sandbox: DevSandboxShape
 ) =>
-  Layer.merge(BrainLanesLive, AssistantCallsNoop).pipe(
-    Layer.provideMerge(
+  Layer.merge(
+    withAssistant(
       FeaturesLive.pipe(
         Layer.provide(TestDocumentContentStore),
         Layer.provideMerge(ai),
@@ -268,7 +268,8 @@ const domainHarness = (
         Layer.provideMerge(Infrastructure),
         Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
       )
-    )
+    ),
+    AssistantCallsNoop
   );
 
 export const servicesHarness = (

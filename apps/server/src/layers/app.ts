@@ -10,11 +10,11 @@ import { AgentsLive, withRunControl } from "./agents";
 import { AiLive } from "./ai";
 import {
   AmbientLive,
+  withAssistant,
   withBrain,
   withTriggerDispatch,
   withTriggerTry,
 } from "./ambient";
-import { BrainLanesLive } from "./brain-lanes";
 import { FeaturesLive } from "./features";
 import { InfrastructureLive } from "./infrastructure";
 import { MailProviderLive } from "./mail";
@@ -40,4 +40,4 @@ const DomainLive = Layer.mergeAll(
   )
 ).pipe(Layer.provideMerge(InfrastructureLive));
 
-export const AppLive = BrainLanesLive.pipe(Layer.provideMerge(DomainLive));
+export const AppLive = withAssistant(DomainLive);
