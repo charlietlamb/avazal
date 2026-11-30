@@ -102,7 +102,7 @@ const serve = async (
   await page.route(`**/v1/shared/objects/${id}`, (route) =>
     route.fulfill({ json: { ...body, viewer } })
   );
-  await page.route(`**/v1/shared/${id}/events`, (route) =>
+  await page.route(`**/v1/shared/objects/${id}/events`, (route) =>
     route.fulfill({ contentType: "text/event-stream", body: "" })
   );
 };
@@ -171,7 +171,7 @@ test.describe("signed out, anyone with the link", () => {
         json: ready ? { ...DOC, viewer: LINK } : PENDING_DOC,
       })
     );
-    await page.route(`**/v1/shared/${DOC_ID}/events`, (route) =>
+    await page.route(`**/v1/shared/objects/${DOC_ID}/events`, (route) =>
       route.fulfill({ contentType: "text/event-stream", body: "" })
     );
     await page.goto(`/o/${DOC_ID}`);

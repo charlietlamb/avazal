@@ -1,4 +1,5 @@
 import { slackSignins } from "@avazal/auth/membership/member-queries";
+import { taskChanges, taskRowOf } from "@avazal/chat/domain/tasks/task-changes";
 import { loadMembers } from "@avazal/chat/repositories/hydrate/hydrate";
 import {
   ChatConversations,
@@ -8,7 +9,10 @@ import {
   ChatWorkspaces,
   TaskRows,
 } from "@avazal/chat/repositories/sealing/sealed-tables";
-import { loadTaskRows } from "@avazal/chat/repositories/tasks/task-rows";
+import {
+  loadTaskRows,
+  patchTaskRows,
+} from "@avazal/chat/repositories/tasks/task-rows";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
@@ -34,6 +38,7 @@ import {
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
 import type { FileMode } from "@avazal/schema/chat/messages/message";
+import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
 import {
   and,
   desc,
@@ -48,7 +53,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array as Arr, Effect, Option, Schema } from "effect";
+import { Array as Arr, Clock, Effect, Option, Schema } from "effect";
 
 export interface SharedHost {
   readonly id: ConversationId;
@@ -433,21 +438,46 @@ export const makeSharedPlaces = Effect.gen(function* () {
         )
     ).pipe(Effect.map(([file]) => Option.fromNullable(file?.tasksSyncedAt)));
 
+  const scopeOf = (place: SharedPlace) => ({
+    organizationId: place.organizationId,
+    workspaceId: place.workspaceId,
+  });
+
+  const storedRows = (place: SharedPlace) =>
+    loadTaskRows(db, sealed, scopeOf(place), place.fileId);
+
+  const storeTask = (
+    place: SharedPlace,
+    task: Task,
+    fields: readonly TaskField[],
+    actorId: string | null
+  ) =>
+    Effect.gen(function* () {
+      const before = yield* storedRows(place);
+      if (!Arr.isNonEmptyReadonlyArray(before)) {
+        return;
+      }
+      const previous = before.find((row) => row.itemId === task.id);
+      const row = taskRowOf(
+        { ...task, comments: task.comments ?? previous?.commentCount ?? null },
+        fields
+      );
+      const now = new Date(yield* Clock.currentTimeMillis);
+      yield* patchTaskRows(
+        db,
+        sealed,
+        scopeOf(place),
+        place.fileId,
+        { before: previous === undefined ? [] : [previous], after: [row] },
+        taskChanges(place.fileId, before, [row], actorId),
+        now
+      );
+    }).pipe(Effect.withSpan("SharedPlaces.storeTask"));
+
   const syncedRows = (place: SharedPlace) =>
     Effect.gen(function* () {
       const [rows, synced] = yield* Effect.all(
-        [
-          loadTaskRows(
-            db,
-            sealed,
-            {
-              organizationId: place.organizationId,
-              workspaceId: place.workspaceId,
-            },
-            place.fileId
-          ),
-          syncedAt(place),
-        ],
+        [storedRows(place), syncedAt(place)],
         { concurrency: "unbounded" }
       );
       const members = yield* loadMembers(
@@ -641,6 +671,7 @@ export const makeSharedPlaces = Effect.gen(function* () {
     memberName,
     itemTitle,
     seats,
+    storeTask,
     syncedRows,
     teamName,
     partnerTeamName,

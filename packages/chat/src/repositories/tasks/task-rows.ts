@@ -60,14 +60,15 @@ export const loadTaskRows = (
     );
   });
 
-export const replaceTaskRows = (
+const writeTaskRows = (
   db: Db,
   sealed: typeof SealedTables.Service,
   scope: WorkspaceScope,
   fileId: string,
   change: TaskRowsChange,
   events: readonly ChatFeedEvent[],
-  now: Date
+  now: Date,
+  snapshot: boolean
 ): Effect.Effect<void> =>
   Effect.gen(function* () {
     const { removed, written } = taskRowsDiff(change);
@@ -117,19 +118,41 @@ export const replaceTaskRows = (
               },
             });
         }
-        await tx
-          .update(chatFile)
-          .set({ tasksSyncedAt: now })
-          .where(
-            and(
-              eq(chatFile.workspaceId, scope.workspaceId),
-              eq(chatFile.externalId, fileId)
-            )
-          );
+        if (snapshot) {
+          await tx
+            .update(chatFile)
+            .set({ tasksSyncedAt: now })
+            .where(
+              and(
+                eq(chatFile.workspaceId, scope.workspaceId),
+                eq(chatFile.externalId, fileId)
+              )
+            );
+        }
         await appendChatEvents(tx, scope, events, now);
       })
     );
   });
+
+export const replaceTaskRows = (
+  db: Db,
+  sealed: typeof SealedTables.Service,
+  scope: WorkspaceScope,
+  fileId: string,
+  change: TaskRowsChange,
+  events: readonly ChatFeedEvent[],
+  now: Date
+) => writeTaskRows(db, sealed, scope, fileId, change, events, now, true);
+
+export const patchTaskRows = (
+  db: Db,
+  sealed: typeof SealedTables.Service,
+  scope: WorkspaceScope,
+  fileId: string,
+  change: TaskRowsChange,
+  events: readonly ChatFeedEvent[],
+  now: Date
+) => writeTaskRows(db, sealed, scope, fileId, change, events, now, false);
 
 export const taskTitles = (
   db: Db,
