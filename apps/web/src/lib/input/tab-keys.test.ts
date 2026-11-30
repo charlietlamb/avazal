@@ -74,23 +74,25 @@ describe("tab commands", () => {
 });
 
 describe("tabSelectOf", () => {
-  test("control 1 to 8 select by position and 9 selects the last tab", () => {
+  test("command 1 to 8 select by position and 9 selects the last tab", () => {
     expect([
-      tabSelectOf(press("1", { ctrlKey: true })),
-      tabSelectOf(press("8", { ctrlKey: true })),
-      tabSelectOf(press("9", { ctrlKey: true })),
+      tabSelectOf(press("1", { metaKey: true }), true),
+      tabSelectOf(press("8", { metaKey: true }), true),
+      tabSelectOf(press("9", { metaKey: true }), true),
+      tabSelectOf(press("2", { ctrlKey: true }), false),
     ]).toEqual([
       { kind: "select", index: 0 },
       { kind: "select", index: 7 },
       { kind: "select", index: "last" },
+      { kind: "select", index: 1 },
     ]);
   });
 
-  test("leaves command digits to the spaces and ignores other modifiers", () => {
+  test("ignores control on a Mac, extra modifiers and zero", () => {
     expect([
-      tabSelectOf(press("1", { metaKey: true })),
-      tabSelectOf(press("1", { ctrlKey: true, shiftKey: true })),
-      tabSelectOf(press("0", { ctrlKey: true })),
+      tabSelectOf(press("1", { ctrlKey: true }), true),
+      tabSelectOf(press("!", { metaKey: true, shiftKey: true }), true),
+      tabSelectOf(press("0", { metaKey: true }), true),
     ]).toEqual([null, null, null]);
   });
 });
