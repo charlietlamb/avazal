@@ -1,5 +1,6 @@
 import type { DescribeStep } from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
+import { DraftEdits } from "@avazal/ambient/services/assistant/draft-edit";
 import { SlackSurfaces } from "@avazal/chat/ports/slack-surfaces";
 import { SlackActors } from "@avazal/chat/repositories/accounts/slack-actors";
 import type { AskAction } from "@avazal/schema/agents/runs/events";
@@ -27,6 +28,7 @@ import {
 } from "@avazal/slack/render/describe";
 import {
   askHeaderBlocks,
+  editDraftModal,
   pickAgentModal,
   ShortcutChoice,
   type ShortcutPicks,
@@ -62,10 +64,6 @@ export class AssistantPicks extends Context.Tag(
     ) => Effect.Effect<ShortcutPicks>;
   }
 >() {}
-
-export const AssistantPicksNone = Layer.succeed(AssistantPicks, {
-  forAsk: () => Effect.succeed({ agents: [], issues: [], ships: [] }),
-});
 
 export class AssistantIntents extends Context.Tag(
   "@avazal/server/AssistantIntents"
@@ -128,6 +126,7 @@ export const AssistantIntentsLive = Layer.effect(
     const surfaces = yield* SlackSurfaces;
     const actors = yield* SlackActors;
     const picks = yield* AssistantPicks;
+    const edits = yield* DraftEdits;
 
     const inline = <A>(name: string, effect: Effect.Effect<A, unknown>) =>
       effect.pipe(
@@ -177,23 +176,25 @@ export const AssistantIntentsLive = Layer.effect(
     const modalFor = (
       member: Member,
       intent: OpenModal
-    ): Option.Option<Effect.Effect<ModalView>> => {
+    ): Effect.Effect<Option.Option<ModalView>> => {
       const ref = intent.ref;
       if (ref === undefined) {
-        return Option.none();
+        return Effect.succeedNone;
       }
       switch (intent.kind) {
         case "shortcut":
-          return Option.some(shortcutView(member, ref, [], "claim"));
+          return Effect.asSome(shortcutView(member, ref, [], "claim"));
         case "pick_agent":
-          return Option.some(
-            Effect.map(picks.forAsk(member, ref), ({ agents }) =>
-              pickAgentModal({ header: [], agents, ref })
-            )
+          return Effect.map(picks.forAsk(member, ref), ({ agents }) =>
+            Option.some(pickAgentModal({ header: [], agents, ref }))
           );
         case "edit_draft":
-        case "settings":
-          return Option.none();
+          return intent.draftId === undefined
+            ? Effect.succeedNone
+            : Effect.map(
+                edits.forEdit(member, intent.draftId),
+                Option.map(editDraftModal)
+              );
         default:
           return intent.kind satisfies never;
       }
@@ -202,12 +203,17 @@ export const AssistantIntentsLive = Layer.effect(
     const openFor = (
       triggerId: BlockActions["trigger_id"],
       { workspaceId }: IntentContext,
-      view: Effect.Effect<ModalView>
+      view: Effect.Effect<Option.Option<ModalView>>
     ) =>
       inline(
         "views.open",
-        Effect.flatMap(view, (modal) =>
-          surfaces.openModal(workspaceId, triggerId, modal)
+        Effect.flatMap(
+          view,
+          Option.match({
+            onNone: () => Effect.logInfo("no modal for this action"),
+            onSome: (modal) =>
+              surfaces.openModal(workspaceId, triggerId, modal),
+          })
         )
       );
 
@@ -305,10 +311,11 @@ export const AssistantIntentsLive = Layer.effect(
                 })
             ),
           OpenModal: (intent) =>
-            Option.match(modalFor(context.member, intent), {
-              onNone: () => skipped(`no ${intent.kind} modal for this action`),
-              onSome: (view) => openFor(payload.trigger_id, context, view),
-            }),
+            openFor(
+              payload.trigger_id,
+              context,
+              modalFor(context.member, intent)
+            ),
         }),
       });
 
@@ -406,7 +413,9 @@ export const AssistantIntentsLive = Layer.effect(
                 return openFor(
                   payload.trigger_id,
                   context,
-                  shortcutView(context.member, ref, header, "claim")
+                  Effect.asSome(
+                    shortcutView(context.member, ref, header, "claim")
+                  )
                 );
               },
             })

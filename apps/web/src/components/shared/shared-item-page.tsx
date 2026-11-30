@@ -1,10 +1,10 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
-import type { SharedObject } from "@avazal/schema/shared/api";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { LinkBreakIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
+import type { ListObject } from "@/components/shared/shared-api";
 import { sharedListId } from "@/components/shared/shared-links";
 import {
   TaskPane,
@@ -22,7 +22,7 @@ export function SharedItemPage({
   item,
 }: {
   readonly conversation: Conversation;
-  readonly item: Extract<SharedObject, { _tag: "Item" }>;
+  readonly item: Extract<ListObject, { _tag: "Item" }>;
 }) {
   const navigate = useNavigate();
   const tab = useTasksTab(conversation, item.fileId, 0);
