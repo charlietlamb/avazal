@@ -23,7 +23,7 @@ const workspaceId = ChatWorkspaceId.make("chws_fuzz");
 const LOOKBACK = 100;
 const CONNECTING = 0;
 
-type Step =
+export type Step =
   | { readonly _tag: "burst"; readonly size: number; readonly twice: boolean }
   | { readonly _tag: "drop" }
   | { readonly _tag: "reopen" }
@@ -97,24 +97,28 @@ const fakeServer = () => {
     reconnect: () => {
       connection = undefined;
     },
-    frame: () => {
-      const head = log.length;
-      const after = connection ?? Math.max(0, head - LOOKBACK);
-      if (head <= after) {
-        return null;
-      }
-      const { events, through } = list(after);
-      connection = Math.max(head, through);
-      return events.length === 0
-        ? null
-        : JSON.stringify(
+    frames: () => {
+      const sent: string[] = [];
+      let after = connection ?? Math.max(0, log.length - LOOKBACK);
+      while (log.length > after) {
+        const { events, through } = list(after);
+        after = through;
+        sent.push(
+          JSON.stringify(
             Schema.encodeSync(ChatChangedFrame)({
               workspaceId,
-              seq: connection,
+              seq: through,
               events,
               arrived: [],
             })
-          );
+          )
+        );
+        if (events.length < CHAT_EVENT_PAGE) {
+          break;
+        }
+      }
+      connection = after;
+      return sent;
     },
   };
 };
@@ -124,11 +128,12 @@ interface Refresh {
   readonly key: QueryKey;
 }
 
+const all = JSON.stringify(chatKeys.workspace(workspaceId));
+
 const covered = (refreshes: readonly Refresh[], seq: number) => {
   const own = JSON.stringify(
     chatKeys.messages(workspaceId, conversationAt(seq))
   );
-  const all = JSON.stringify(chatKeys.workspace(workspaceId));
   return refreshes.some(
     ({ at, key }) =>
       at >= seq && (JSON.stringify(key) === own || JSON.stringify(key) === all)
@@ -148,6 +153,7 @@ export interface SessionResult {
   readonly catchUps: number;
   readonly events: number;
   readonly missed: readonly number[];
+  readonly refetchedAll: number;
 }
 
 export const simulateSession = async (
@@ -179,8 +185,7 @@ export const simulateSession = async (
   const deliver = (data: string) =>
     source.onmessage?.({ data } as MessageEvent);
   const push = (twice: boolean) => {
-    const frame = connected ? server.frame() : null;
-    if (frame !== null) {
+    for (const frame of connected ? server.frames() : []) {
       frames.push(frame);
       deliver(frame);
       if (twice) {
@@ -194,6 +199,7 @@ export const simulateSession = async (
     source.onopen?.(new Event("open"));
   };
   const drain = async () => {
+    await Bun.sleep(0);
     while (scheduler.count() > 0) {
       await scheduler.waitAll();
       await Bun.sleep(0);
@@ -231,6 +237,8 @@ export const simulateSession = async (
   return {
     catchUps: catchUps - baselineCatchUps,
     events,
+    refetchedAll: refreshes.filter(({ key }) => JSON.stringify(key) === all)
+      .length,
     missed: Array.from(
       { length: events },
       (_, index) => start + index + 1

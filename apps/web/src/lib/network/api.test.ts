@@ -44,6 +44,15 @@ test("a shed request waits for Retry-After and tries again", async () => {
   expect(calls[0]?.cache).toBe("no-cache");
 });
 
+test("shed clients spread their retries over half the Retry-After window instead of returning together", async () => {
+  const random = spyOn(Math, "random").mockReturnValue(1);
+  serve([busy(), Response.json({ ok: true })]);
+  const started = performance.now();
+  await request("/v1/chat/sidebar");
+  random.mockRestore();
+  expect(performance.now() - started).toBeGreaterThanOrEqual(1490);
+});
+
 test("permission-sensitive reads retain no-store when retried", async () => {
   const { calls } = serve([busy(), Response.json({ ok: true })]);
   await request("/v1/chat/search/message", { cache: "no-store" });

@@ -19,6 +19,9 @@ export const requestedWaitMs = (response: Response) => {
     : null;
 };
 
+export const spreadWaitMs = (waitMs: number, random = Math.random()) =>
+  waitMs * (1 + random / 2);
+
 export const retryAfterMs = (response: Response) => {
   const wait = requestedWaitMs(response);
   return wait === null ? null : Math.min(wait, MAX_DELAY_MS);
