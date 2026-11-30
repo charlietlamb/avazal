@@ -180,6 +180,7 @@
     "./errors": "./src/errors.ts",
     "./filters/filter": "./src/filters/filter.ts",
     "./filters/matches-filter": "./src/filters/matches-filter.ts",
+    "./http/backoff": "./src/http/backoff.ts",
     "./http/sse": "./src/http/sse.ts",
     "./http/sse-feed": "./src/http/sse-feed.ts",
     "./ids/make-id": "./src/ids/make-id.ts",

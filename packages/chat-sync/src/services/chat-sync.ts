@@ -36,23 +36,35 @@ import { WorkspaceSync, WorkspaceSyncLive } from "./workspace-sync";
 
 const HISTORY_JOB_STALE_AFTER = Duration.minutes(30);
 
+const waitedFor = (queuedAt: number | undefined) =>
+  Effect.map(Clock.currentTimeMillis, (now) =>
+    queuedAt === undefined ? 0 : now - queuedAt
+  );
+
+const dropped = (waited: number, retryAfter: number) =>
+  Effect.logInfo(
+    "chat history job dropped, budget is too far out; the sweep reconciles later"
+  ).pipe(Effect.annotateLogs({ waitedMs: waited, retryAfterMs: retryAfter }));
+
 const dropWhenStale =
   (queuedAt: number | undefined) =>
   (job: Effect.Effect<void, SyncError>): Effect.Effect<void, SyncError> =>
-    Effect.catchTag(job, "RateLimited", (error) =>
-      Effect.gen(function* () {
-        const now = yield* Clock.currentTimeMillis;
-        const waited = queuedAt === undefined ? 0 : now - queuedAt;
-        const retryAfter = Duration.toMillis(error.retryAfter);
-        if (waited + retryAfter <= Duration.toMillis(HISTORY_JOB_STALE_AFTER)) {
-          return yield* Effect.fail(error);
-        }
-        yield* Effect.logInfo(
-          "chat history job dropped, budget is too far out; the sweep reconciles later"
-        ).pipe(
-          Effect.annotateLogs({ waitedMs: waited, retryAfterMs: retryAfter })
-        );
-      })
+    Effect.flatMap(waitedFor(queuedAt), (waited) =>
+      waited > Duration.toMillis(HISTORY_JOB_STALE_AFTER)
+        ? dropped(waited, 0)
+        : Effect.catchTag(job, "RateLimited", (error) =>
+            Effect.gen(function* () {
+              const waitedNow = yield* waitedFor(queuedAt);
+              const retryAfter = Duration.toMillis(error.retryAfter);
+              if (
+                waitedNow + retryAfter <=
+                Duration.toMillis(HISTORY_JOB_STALE_AFTER)
+              ) {
+                return yield* Effect.fail(error);
+              }
+              yield* dropped(waitedNow, retryAfter);
+            })
+          )
     );
 
 export interface ChatSyncShape {

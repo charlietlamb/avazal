@@ -167,6 +167,7 @@ it.live(ChatApiHarness, 120_000)("chat surface create api", (it) => {
           body: {
             _tag: "ChatRejected",
             reason: "Your Slack plan doesn't include this",
+            code: "not_allowed",
           },
         });
         const blank = yield* call(

@@ -386,7 +386,7 @@
 }
 
 [data-linked-message] {
-  animation: unmark var(--transition-duration-dock-open) var(--ease-out);
+  animation: unmark var(--transition-duration-layout-open) var(--ease-out);
 }
 
 @keyframes unmark {
@@ -426,13 +426,13 @@ html[data-pane-dragging] * {
 
 @keyframes pane-slide-in {
   from {
-    transform: translateX(100%);
+    transform: translateX(var(--dock-travel, 100%));
   }
 }
 
 @keyframes pane-slide-out {
   to {
-    transform: translateX(100%);
+    transform: translateX(var(--dock-travel, 100%));
   }
 }
 
@@ -530,28 +530,15 @@ html[data-layout-motion] [data-pane-card="main"] [data-composer-card] {
 
 html[data-layout-motion] {
   --layout-duration: var(--transition-duration-layout-open);
-  --layout-ease: var(--ease-out);
 }
 
-html[data-layout-pace="leave"] {
+html[data-layout-closing] {
   --layout-duration: var(--transition-duration-layout-close);
-}
-
-html[data-layout-pace$="dock"] {
-  --layout-ease: var(--ease-sheet);
-}
-
-html[data-layout-pace="dock"] {
-  --layout-duration: var(--transition-duration-dock-open);
-}
-
-html[data-layout-pace="undock"] {
-  --layout-duration: var(--transition-duration-dock-close);
 }
 
 html[data-layout-motion]::view-transition-group(*) {
   animation-duration: var(--layout-duration);
-  animation-timing-function: var(--layout-ease);
+  animation-timing-function: var(--ease-layout);
 }
 
 html[data-layout-motion]::view-transition-group(.pane) {
@@ -573,7 +560,7 @@ html[data-layout-motion]::view-transition-group-children(.pane) {
 }
 
 html[data-layout-motion]::view-transition-group(.pane-leaving) {
-  z-index: -1;
+  z-index: 1;
 }
 
 html[data-layout-motion]::view-transition-old(*),
@@ -593,12 +580,14 @@ html[data-layout-motion]::view-transition-new(.layout-centre) {
   object-position: center top;
 }
 
+html[data-layout-motion]::view-transition-old(.pane),
 html[data-layout-motion]::view-transition-new(.pane) {
   outline: var(--line-width) solid var(--color-border);
   outline-offset: calc(-1 * var(--line-width));
   background: var(--color-panel);
 }
 
+html[data-layout-motion]::view-transition-old(.composer),
 html[data-layout-motion]::view-transition-new(.composer) {
   outline: var(--line-width) solid var(--color-border);
   outline-offset: calc(-1 * var(--line-width));
@@ -610,19 +599,14 @@ html[data-layout-motion]::view-transition-new(.pane-focused) {
   outline-color: var(--color-pane-focused);
 }
 
-html[data-layout-motion]::view-transition-old(.pane-leaving) {
-  outline: var(--line-width) solid var(--color-border);
-  outline-offset: calc(-1 * var(--line-width));
-}
-
-html[data-layout-motion]::view-transition-new(.pane):only-child {
-  animation: pane-enter var(--layout-duration) var(--layout-ease);
+html[data-layout-motion]::view-transition-new(.pane):only-child,
+html[data-layout-motion]::view-transition-old(.pane):only-child {
+  opacity: 1;
+  animation: pane-enter var(--layout-duration) var(--ease-layout) both;
 }
 
 html[data-layout-motion]::view-transition-old(.pane):only-child {
-  opacity: 1;
-  animation: pane-exit var(--transition-duration-layout-close) var(--ease-out)
-    forwards;
+  animation-name: pane-exit;
 }
 
 html[data-layout-motion]::view-transition-new(.pane-docked):only-child {
@@ -630,26 +614,7 @@ html[data-layout-motion]::view-transition-new(.pane-docked):only-child {
 }
 
 html[data-layout-motion]::view-transition-old(.pane-docked):only-child {
-  animation: pane-slide-out var(--layout-duration) var(--layout-ease) forwards;
-}
-
-html[data-layout-motion]::view-transition-new(.layout-part):only-child {
-  animation: fade-in calc(var(--layout-duration) / 2) var(--ease-out)
-    calc(var(--layout-duration) / 2) backwards;
-}
-
-html[data-layout-motion]::view-transition-old(.layout-part):only-child {
-  opacity: 1;
-  animation: fade-out var(--transition-duration-exit) var(--ease-out) forwards;
-}
-
-html[data-layout-motion]::view-transition-old(pane-placed) {
-  opacity: 1;
-  animation: fade-out var(--transition-duration-exit) var(--ease-out) forwards;
-}
-
-html[data-layout-motion]::view-transition-new(pane-placed) {
-  animation: fade-in var(--transition-duration-enter) var(--ease-out);
+  animation-name: pane-slide-out;
 }
 
 html[data-layout-motion]::view-transition-group(root) {
@@ -657,6 +622,39 @@ html[data-layout-motion]::view-transition-group(root) {
   animation: none;
 }
 
-html[data-layout-motion]::view-transition-new(root) {
-  opacity: 1;
+@media (prefers-reduced-motion: reduce) {
+  html[data-layout-motion]::view-transition-group(*) {
+    animation: none;
+  }
+
+  html[data-layout-motion]::view-transition-old(*) {
+    opacity: 1;
+  }
+
+  html[data-layout-motion]::view-transition-new(*),
+  html[data-layout-motion]::view-transition-new(.pane):only-child {
+    animation: fade-in calc(var(--layout-duration) / 2) var(--ease-layout) both;
+  }
+
+  html[data-layout-motion]::view-transition-old(.pane):only-child {
+    animation: fade-out calc(var(--layout-duration) / 2) var(--ease-layout) both;
+  }
+
+  html[data-layout-motion]:not([data-layout-closing])::view-transition-group(
+    .pane
+  ) {
+    background: var(--color-panel);
+  }
+
+  html[data-layout-motion]::view-transition-old(.shell),
+  html[data-layout-motion]::view-transition-new(.shell),
+  html[data-layout-motion]::view-transition-old(root),
+  html[data-layout-motion]::view-transition-new(root) {
+    animation: none;
+  }
+
+  html[data-layout-motion]::view-transition-old(.shell),
+  html[data-layout-motion]::view-transition-old(root) {
+    opacity: 0;
+  }
 }

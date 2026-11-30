@@ -166,16 +166,28 @@ server_secrets() {
     || { log "could not list /${SECRETS_PREFIX} parameters; keeping the service's secret references"; echo '{}'; }
 }
 
+start_command() {
+  git -C "$ROOT" show "$1:apps/server/Dockerfile" 2>/dev/null \
+    | sed -n 's/^CMD //p' | tail -n 1 | jq -r 'join(" ")' 2>/dev/null
+}
+
+with_image() {
+  jq --arg image "$1" --arg key "$2" --argjson secrets "$3" --arg start "$4" '
+    .ImageRepository.ImageIdentifier = $image
+    | .ImageRepository.ImageConfiguration.RuntimeEnvironmentSecrets =
+        ($secrets + (.ImageRepository.ImageConfiguration.RuntimeEnvironmentSecrets // {}))
+    | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.DATA_KMS_KEY_ID = $key
+    | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.WORKER_ENABLED = "true"
+    | if $start == "" then . else .ImageRepository.ImageConfiguration.StartCommand = $start end
+    | del(.CodeRepository)'
+}
+
 update_service() {
-  local arn="$1" image="$2" data_key="$3" source
+  local arn="$1" image="$2" data_key="$3" start source
+  start="$(start_command "${image##*:}")" || start=""
+  [ -n "$start" ] || log "no CMD in apps/server/Dockerfile at ${image##*:}; keeping the service's start command"
   source="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.SourceConfiguration --output json \
-    | jq --arg image "$image" --arg key "$data_key" --argjson secrets "$(server_secrets)" '
-        .ImageRepository.ImageIdentifier = $image
-        | .ImageRepository.ImageConfiguration.RuntimeEnvironmentSecrets =
-            ($secrets + (.ImageRepository.ImageConfiguration.RuntimeEnvironmentSecrets // {}))
-        | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.DATA_KMS_KEY_ID = $key
-        | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.WORKER_ENABLED = "true"
-        | del(.CodeRepository)')"
+    | with_image "$image" "$data_key" "$(server_secrets)" "$start")"
   aws_ apprunner update-service --service-arn "$arn" --source-configuration "$source" \
     --health-check-configuration "$HEALTH_CHECK" --query OperationId --output text
 }

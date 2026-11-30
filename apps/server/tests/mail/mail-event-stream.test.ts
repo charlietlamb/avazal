@@ -14,7 +14,9 @@ it.effect(
         Stream.runCollect(
           eventStream(
             Stream.never,
-            Ref.updateAndGet(checks, (n) => n + 1).pipe(Effect.as(true))
+            Ref.updateAndGet(checks, (n) => n + 1).pipe(
+              Effect.as("valid" as const)
+            )
           ).pipe(Stream.take(11))
         )
       );
@@ -39,7 +41,7 @@ it.effect(
             Stream.make({ _tag: "Resync" } as const).pipe(
               Stream.concat(Stream.never)
             ),
-            Effect.succeed(false)
+            Effect.succeed("invalid" as const)
           )
         )
       );
@@ -63,7 +65,7 @@ it.effect("the mail event stream sends hints and resyncs as data", () =>
             { _tag: "Changed", accountId: "macc_1", seq: 4 } as const,
             { _tag: "Resync" } as const
           ).pipe(Stream.concat(Stream.never)),
-          Effect.succeed(true)
+          Effect.succeed("valid" as const)
         ).pipe(Stream.take(4))
       )
     );
@@ -90,7 +92,7 @@ it.effect(
               { _tag: "Changed", accountId: "macc_1", seq: 5 } as const,
               { _tag: "CalendarChanged", accountId: "macc_1" } as const
             ).pipe(Stream.concat(Stream.never)),
-            Effect.succeed(true)
+            Effect.succeed("valid" as const)
           ).pipe(Stream.take(4))
         )
       );
@@ -115,7 +117,7 @@ it.effect("a contacts change is a named event with no payload", () =>
             { _tag: "ContactsChanged" } as const,
             { _tag: "ContactsChanged" } as const
           ).pipe(Stream.concat(Stream.never)),
-          Effect.succeed(true)
+          Effect.succeed("valid" as const)
         ).pipe(Stream.take(3))
       )
     );
@@ -147,7 +149,7 @@ it.effect(
                 ref: { _tag: "MailThread", id: "mthr_1" },
               }
             ).pipe(Stream.concat(Stream.never)),
-            Effect.succeed(true)
+            Effect.succeed("valid" as const)
           ).pipe(Stream.take(4))
         )
       );

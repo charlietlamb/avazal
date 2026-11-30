@@ -6,6 +6,8 @@ import { Glob } from "bun";
 const ROOT = join(import.meta.dir, "../../../..");
 const SOURCES = ["apps/web/src", "packages/ui/src"];
 
+const LAYOUT_CURVE = /--ease-layout:\s*linear\(([^)]+)\)/;
+
 const ALLOWED: Readonly<Record<string, string>> = {
   "packages/ui/src/styles/theme.css": "the motion token file",
 };
@@ -67,6 +69,29 @@ const violations = () =>
 
 test("durations and curves come from the motion tokens in theme.css", () => {
   expect(violations()).toEqual([]);
+});
+
+test("planes spring on a curve that never overshoots and close faster than they open", () => {
+  const theme = readFileSync(
+    join(ROOT, "packages/ui/src/styles/theme.css"),
+    "utf8"
+  );
+  const curve = LAYOUT_CURVE.exec(theme)?.[1] ?? "";
+  const points = curve.split(",").map((point) => Number.parseFloat(point));
+  expect(points.at(0)).toBe(0);
+  expect(points.at(-1)).toBe(1);
+  expect(points.every((at, index) => at >= (points[index - 1] ?? 0))).toBe(
+    true
+  );
+  expect(Math.max(...points)).toBe(1);
+  const duration = (name: string) =>
+    Number(
+      new RegExp(`--transition-duration-layout-${name}:\\s*(\\d+)ms`).exec(
+        theme
+      )?.[1]
+    );
+  expect(duration("close")).toBeLessThan(duration("open"));
+  expect(duration("open")).toBeLessThanOrEqual(300);
 });
 
 test("the guard catches raw motion values", () => {

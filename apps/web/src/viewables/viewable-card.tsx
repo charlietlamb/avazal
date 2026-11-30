@@ -1,12 +1,12 @@
+import type { Attachment } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
-import { richTextRefUrls } from "@avazal/schema/refs/link-urls";
-import { prefixOf } from "@avazal/schema/refs/object-id";
 import type { ObjectRef } from "@avazal/schema/refs/object-ref";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, type ReactNode, use, useState } from "react";
 import { PaneGlyph } from "@/components/tabs/tab-icons";
-import { refOf, refQuery } from "@/objects/ref-queries";
+import { refQuery } from "@/objects/ref-queries";
 import { ViewableLink } from "@/viewables/viewable-link";
+import { viewableLinksOf } from "@/viewables/viewable-links";
 import { ViewableTile } from "@/viewables/viewable-tile";
 import { viewableMeta, viewableOf } from "@/viewables/viewables";
 
@@ -17,12 +17,6 @@ export const useCardedLinks = () => use(CardedLinksContext);
 export function CardedLinks({ children }: { readonly children: ReactNode }) {
   return <CardedLinksContext value>{children}</CardedLinksContext>;
 }
-
-const isViewableRef = (ref: ObjectRef | null) =>
-  ref !== null &&
-  ((ref._tag === "RemoteFile" && ref.provider === "slack") ||
-    (ref._tag === "ChatList" && ref.item !== null) ||
-    (ref._tag === "Avazal" && prefixOf(ref.id) === "aart"));
 
 function ViewableCard({
   objectRef,
@@ -63,14 +57,14 @@ function ViewableCard({
   );
 }
 
-const viewableLinksOf = (content: RichText) =>
-  [...new Set(richTextRefUrls(content))].flatMap((url) => {
-    const ref = refOf(url);
-    return isViewableRef(ref) && ref !== null ? [{ ref, url }] : [];
-  });
-
-export function ViewableCards({ content }: { readonly content: RichText }) {
-  const links = viewableLinksOf(content);
+export function ViewableCards({
+  attachments,
+  content,
+}: {
+  readonly attachments: readonly Attachment[];
+  readonly content: RichText;
+}) {
+  const links = viewableLinksOf(content, attachments);
   return links.length === 0 ? null : (
     <div className="mt-1.5 flex flex-wrap gap-2" data-viewable-cards="">
       {links.map(({ ref, url }) => (

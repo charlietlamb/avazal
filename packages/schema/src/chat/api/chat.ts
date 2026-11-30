@@ -14,8 +14,11 @@ export class ChatRejected extends Schema.TaggedError<ChatRejected>()(
     outcome: Schema.optional(ChatWriteOutcome),
     reconciliationId: Schema.optional(OperationId),
     reconnect: Schema.optional(Schema.Boolean),
+    retryAfterSeconds: Schema.optional(
+      Schema.NonNegative.pipe(Schema.finite())
+    ),
+    code: Schema.optional(Schema.String),
     recovery: Schema.optional(ConnectRecovery),
-    retryAfterSeconds: Schema.optional(Schema.NonNegativeInt),
   },
   HttpApiSchema.annotations({ status: 422 })
 ) {}

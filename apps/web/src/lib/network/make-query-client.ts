@@ -1,3 +1,4 @@
+import { backoffDelay } from "@avazal/schema/http/backoff";
 import {
   MutationCache,
   notifyManager,
@@ -9,14 +10,17 @@ import { type AppError, toAppError } from "@/errors/app-error";
 import type { ErrorToast } from "@/errors/error-copy";
 import {
   handledInline,
+  isAborted,
   isTimedOut,
+  isUnreachable,
   makeQueryToastLedger,
   shouldRetryQuery,
 } from "@/errors/error-policy";
 import { shareDeep } from "@/lib/equal-deep";
-import { isOffline, makeReconnectWatch } from "@/lib/network/reconnect-watch";
-
-const HEALTH_PATH = "/v1/health";
+import {
+  type Connectivity,
+  connectivity as sharedConnectivity,
+} from "@/lib/network/connectivity";
 
 notifyManager.setScheduler(queueMicrotask);
 
@@ -42,46 +46,41 @@ const unconfirmedBy = (rules: readonly QueryErrorRule[], error: unknown) => {
 };
 
 export const makeQueryClient = ({
+  connectivity = sharedConnectivity,
   rules,
   toasts,
 }: {
+  readonly connectivity?: Pick<Connectivity, "failed" | "status" | "subscribe">;
   readonly rules: readonly QueryErrorRule[];
   readonly toasts: QueryErrorToasts;
 }): QueryClient => {
   const ledger = makeQueryToastLedger();
-
-  const reconnect = makeReconnectWatch({
-    probe: () =>
-      fetch(HEALTH_PATH, { cache: "no-store" }).then((response) => response.ok),
-    onReconnect: () => {
-      client
-        .refetchQueries({
-          type: "active",
-          predicate: (query) =>
-            query.state.status === "error" && !isTimedOut(query.state.error),
-        })
-        .catch(() => undefined);
-    },
-    schedule: (run, ms) => {
-      setTimeout(run, ms);
-    },
-  });
+  const down = () => {
+    const status = connectivity.status();
+    return status === "unreachable" || status === "offline";
+  };
 
   const client: QueryClient = new QueryClient({
     defaultOptions: {
       queries: {
         retry: (failures, error) =>
-          !isTimedOut(error) && shouldRetryQuery(failures, toAppError(error)),
+          !(isTimedOut(error) || isAborted(error) || down()) &&
+          shouldRetryQuery(failures, toAppError(error)),
+        retryDelay: (failures) => backoffDelay(failures),
         structuralSharing: shareDeep,
       },
     },
     queryCache: new QueryCache({
       onError: (error, query) => {
         const appError = toAppError(error);
-        if (isOffline(appError._tag) && !isTimedOut(error)) {
-          reconnect.start();
+        if (isUnreachable(appError) && !isTimedOut(error)) {
+          connectivity.failed();
         }
-        if (handledInline(query.meta, appError)) {
+        if (
+          isAborted(error) ||
+          isUnreachable(appError) ||
+          handledInline(query.meta, appError)
+        ) {
           return;
         }
         if (
@@ -108,7 +107,7 @@ export const makeQueryClient = ({
     mutationCache: new MutationCache({
       onError: (error, variables, _result, mutation) => {
         const appError = toAppError(error);
-        if (handledInline(mutation.meta, appError)) {
+        if (isAborted(error) || handledInline(mutation.meta, appError)) {
           return;
         }
         const unconfirmed = unconfirmedBy(rules, error);
@@ -127,6 +126,23 @@ export const makeQueryClient = ({
         });
       },
     }),
+  });
+
+  let previous = connectivity.status();
+  connectivity.subscribe(() => {
+    const status = connectivity.status();
+    if (status === "online" && previous !== "online") {
+      client
+        .refetchQueries({
+          type: "active",
+          predicate: (query) =>
+            query.state.status === "error" &&
+            isUnreachable(toAppError(query.state.error)) &&
+            !isTimedOut(query.state.error),
+        })
+        .catch(() => undefined);
+    }
+    previous = status;
   });
   return client;
 };

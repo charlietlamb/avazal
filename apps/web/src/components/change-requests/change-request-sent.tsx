@@ -28,7 +28,7 @@ export function ChangeRequestSent({
           {prompt}
         </p>
         <p className="text-ink-muted text-xs leading-4">
-          Claude is working on it. The pull request opens on GitHub when it’s
+          An agent is working on it. The pull request opens on GitHub when it’s
           ready.
         </p>
       </div>

@@ -5,10 +5,9 @@ const CONVERSATION_URL = /conversation=/;
 const THREADS_URL = /tab=threads/;
 const CALENDAR_URL = /\/calendar/;
 const CHAT_URL = /\/chat/;
-const INBOX_URL = /^app:\/\/avazal\/(\?.*)?$/;
 const TRAFFIC_LIGHTS_BOTTOM = 28;
 const TRAFFIC_LIGHTS_RIGHT = 68;
-const GO_TO_EMAIL = /^Go to Email (?:⌘|Ctrl ?)3$/;
+const GO_TO_EMAIL = /^Go to Email\b/;
 const SLACK_AUTHORIZE = "http://127.0.0.1:9/slack/authorize";
 
 let desktop: Desktop;
@@ -144,76 +143,31 @@ test("open tabs and the sidebar stay when switching between spaces", async () =>
   await expect(chatSidebar()).toBeVisible();
 });
 
-const holdFeatures = () =>
-  desktop.app.evaluate(() => {
-    const original = globalThis.fetch;
-    const held = Promise.withResolvers<void>();
-    Object.assign(globalThis, {
-      releaseFeatures: held.resolve,
-      fetch: (input: Parameters<typeof fetch>[0], init?: RequestInit) =>
-        new URL(input.toString()).pathname === "/v1/features"
-          ? held.promise.then(() => original(input, init))
-          : original(input, init),
-    });
-  });
-
-const releaseFeatures = () =>
-  desktop.app.evaluate(() => Reflect.get(globalThis, "releaseFeatures")());
-
-const expectSpace = async (space: string, url: RegExp) => {
-  await expect(desktop.window).toHaveURL(url);
-  await expect(
-    desktop.window.locator(`nav[aria-label=Apps] a[aria-label^="${space}"]`)
-  ).toHaveAttribute("aria-current", "page");
-};
-
-test("command 1 right after loading Mail directly opens chat", async () => {
-  const { window } = desktop;
-  await window.goto("app://avazal/");
-  await expect(
-    window.locator("nav[aria-label=Apps] a[aria-label=Home]")
-  ).toBeVisible();
-  await window.keyboard.press("Meta+1");
-  await expect(window).toHaveURL(CHAT_URL);
-  await expect(chatSidebar()).toBeVisible();
-});
-
-test("command 3 pressed before features load on Settings opens Email", async () => {
-  const { window } = desktop;
-  await holdFeatures();
-  await window.goto("app://avazal/settings/appearance");
-  await expect(
-    window.locator("nav[aria-label=Apps] a[aria-label=Home]")
-  ).toBeVisible();
-  await window.keyboard.press("Meta+3");
-  await releaseFeatures();
-  await expectSpace("Email", INBOX_URL);
-});
-
-test("command 1, 3 and 4 switch spaces and holding command shows the hints", async () => {
+test("g m, g s and g l switch spaces", async () => {
   const { window } = desktop;
   const active = (label: string) =>
     window.locator(`nav[aria-label=Apps] a[aria-label^="${label}"]`);
-  await window.keyboard.press("Meta+3");
+  const chord = async (keys: string) => {
+    await window.evaluate(() =>
+      (document.activeElement as HTMLElement | null)?.blur()
+    );
+    for (const key of keys.split(" ")) {
+      await window.keyboard.press(key);
+    }
+  };
+  await chord("g m");
   await expect(window.locator("[data-design=sidebar]")).toBeVisible();
   await expect(active("Email")).toHaveAttribute("aria-current", "page");
-  await window.keyboard.press("Meta+1");
+  await chord("g s");
   await expect(window).toHaveURL(CHAT_URL);
   await expect(chatSidebar()).toBeVisible();
-  await window.keyboard.press("Meta+4");
+  await chord("g l");
   await expect(window).toHaveURL(CALENDAR_URL);
   await expect(window.locator("[data-design=calendar-sidebar]")).toBeVisible();
-  await window.keyboard.press("Meta+3");
+  await chord("g m");
   await expect(active("Email")).toHaveAttribute("aria-current", "page");
-  await window.keyboard.press("Meta+1");
+  await chord("g s");
   await expect(window).toHaveURL(CHAT_URL);
-  const hint = window.locator(
-    "nav[aria-label=Apps] a[href='/calendar'] > span[aria-hidden]"
-  );
-  await window.keyboard.down("Meta");
-  await expect(hint).toHaveCSS("opacity", "1");
-  await window.keyboard.up("Meta");
-  await expect(hint).toHaveCSS("opacity", "0");
 });
 
 test("⌘K opens the command menu in chat and jumps to a conversation", async () => {

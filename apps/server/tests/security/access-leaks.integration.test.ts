@@ -172,9 +172,9 @@ it.live(ApiHarness, 60_000)("access leaks", (it) => {
           afterRemoval,
           user: stillUser?.id,
         }).toEqual({
-          whileMember: true,
-          afterSwitch: false,
-          afterRemoval: false,
+          whileMember: "valid",
+          afterSwitch: "invalid",
+          afterRemoval: "invalid",
           user: home.userId,
         });
       }).pipe(Effect.scoped)

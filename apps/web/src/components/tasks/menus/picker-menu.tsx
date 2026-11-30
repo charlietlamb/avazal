@@ -51,19 +51,32 @@ export function PickerMenu({
   readonly selected: readonly string[];
 }) {
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(defaultOpen ?? false);
   const needle = query.trim().toLowerCase();
   const shown = options.filter((option) =>
     option.text.toLowerCase().includes(needle)
   );
+  const [first] = shown;
+  const pickFirst = () => {
+    if (first === undefined) {
+      return;
+    }
+    onChange(toggled(selected, first.id, multi));
+    setQuery("");
+    if (!multi) {
+      setOpen(false);
+    }
+  };
   return (
     <DropdownMenu
-      defaultOpen={defaultOpen}
       modal={false}
-      onOpenChange={(open) => {
-        if (!open) {
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) {
           setQuery("");
         }
       }}
+      open={open}
     >
       <DropdownMenuTrigger
         className={lane}
@@ -78,7 +91,12 @@ export function PickerMenu({
         sideOffset={4}
       >
         {search === undefined ? null : (
-          <PickerSearch label={search} onChange={setQuery} value={query} />
+          <PickerSearch
+            label={search}
+            onChange={setQuery}
+            onSubmit={pickFirst}
+            value={query}
+          />
         )}
         {shown.length === 0 ? (
           <DropdownMenuItem disabled>

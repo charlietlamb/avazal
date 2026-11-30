@@ -17,6 +17,15 @@ interface ArchiveVars {
 
 const toastId = (id: WorkItemId) => `tasks:archive:${id}`;
 
+const slackMissed = (archived: boolean, error: unknown) => {
+  const done = archived
+    ? "Archived here, but not in Slack"
+    : "Restored here, but not in Slack";
+  return error instanceof Error && error.message !== ""
+    ? `${done}: ${error.message}`
+    : done;
+};
+
 const markArchived =
   ({ archived, id }: ArchiveVars) =>
   (source: TaskSource | undefined) =>
@@ -37,18 +46,26 @@ export function useTaskArchive(key: TaskSourceKey, arm: () => void) {
     meta: INLINE_ERRORS,
     ...optimisticMutation(queryClient, {
       run: async ({ archived, id, itemId }: ArchiveVars) => {
-        if (key.workspaceId !== null) {
-          await backend.setSlackArchived({
-            workspaceId: key.workspaceId,
-            fileId: key.fileId,
-            itemId,
-            archived,
-          });
-        }
-        return backend.setArchived(id, {
+        const saved = await backend.setArchived(id, {
           archived,
           conversationId: key.conversationId,
         });
+        if (key.workspaceId !== null) {
+          await backend
+            .setSlackArchived({
+              workspaceId: key.workspaceId,
+              fileId: key.fileId,
+              itemId,
+              archived,
+            })
+            .catch((error: unknown) =>
+              showTodoToast({
+                id: `${toastId(id)}:slack`,
+                title: slackMissed(archived, error),
+              })
+            );
+        }
+        return saved;
       },
       patch: (vars) =>
         queryClient.setQueryData<TaskSource>(queryKey, markArchived(vars)),

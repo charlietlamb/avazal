@@ -131,10 +131,10 @@ known_revision() {
   [[ -n $1 ]] && { git cat-file -e "$1^{commit}" 2>/dev/null || git fetch --quiet origin "$1" 2>/dev/null; }
 }
 
-server_changed() {
+changed_since() {
   local changed
-  known_revision "$1" || return 0
-  changed="$(changed_paths server "$1" "$target")" || return 0
+  known_revision "$2" || return 0
+  changed="$(changed_paths "$1" "$2" "$target")" || return 0
   [[ -n $changed ]]
 }
 
@@ -149,21 +149,20 @@ seen_since() {
 }
 
 deploy_due() {
-  local production="$1" seen pending
+  local paths="$1" deployed="$2" pending="$state/$1-pending" seen
   seen="$(seen_since)"
   if [[ ${MAIN_WATCH_FORCE:-0} == 1 ]]; then
-    log "forced deploy of ${target:0:8}"
+    log "forced $paths deploy of ${target:0:8}"
     return 0
   fi
-  if ! server_changed "$production"; then
-    rm -f "$state/deploy-pending"
-    note_once "no server changes between ${production:0:8} and ${target:0:8}; not deploying"
+  if ! changed_since "$paths" "$deployed"; then
+    rm -f "$pending"
+    note_once "no $paths changes between ${deployed:0:8} and ${target:0:8}; not deploying"
     return 1
   fi
-  [[ -f "$state/deploy-pending" ]] || now >"$state/deploy-pending"
-  pending="$(cat "$state/deploy-pending")"
-  if (($(now) - seen < quiet_seconds && $(now) - pending < max_wait_seconds)); then
-    note_once "server changed at ${target:0:8}; deploying once main is quiet for $((quiet_seconds / 60)) min"
+  [[ -f "$pending" ]] || now >"$pending"
+  if (($(now) - seen < quiet_seconds && $(now) - $(cat "$pending") < max_wait_seconds)); then
+    note_once "$paths changed at ${target:0:8}; deploying once main is quiet for $((quiet_seconds / 60)) min"
     return 1
   fi
 }
@@ -172,17 +171,17 @@ deploy_server() {
   local production
   production="$(production_revision)"
   if [[ $production == "$target" ]]; then
-    rm -f "$state/deploy-pending"
+    rm -f "$state/server-pending"
     return
   fi
-  if failed_on deploy || ! deploy_due "$production"; then
+  if failed_on deploy || ! deploy_due server "$production"; then
     return
   fi
   log "deploying ${target:0:8} to production"
   use_file_docker_credentials
   if ensure_docker && bun install --frozen-lockfile >/dev/null && verify &&
     bash infra/backup-data-loss.sh && bash infra/deploy-server.sh; then
-    rm -f "$state/deploy-pending"
+    rm -f "$state/server-pending"
     log "production is on ${target:0:8}"
   else
     mark_failed deploy

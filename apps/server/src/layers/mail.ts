@@ -6,8 +6,8 @@ import {
   LateConnectionsLive,
 } from "@avazal/auth/connections/late-connections";
 import { MemberLifecycleLive } from "@avazal/auth/membership/member-lifecycle";
-import { ChatJobsLive } from "@avazal/chat-sync/services/chat-jobs";
 import { ChatConnectLive } from "@avazal/chat-sync/services/connections/connect-chat";
+import { ScheduledChatJobsLive } from "@avazal/chat-sync/services/reply-schedule";
 import { makeGmailProvider } from "@avazal/gmail/gmail-provider";
 import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
@@ -48,7 +48,9 @@ const MailCoreLive = AccountHooksLive.pipe(
   Layer.provide(WorkspaceFeaturesLive),
   Layer.provideMerge(
     ChatConnectLive.pipe(
-      Layer.provideMerge(Layer.mergeAll(ChatProvidersLive, ChatJobsLive))
+      Layer.provideMerge(
+        ScheduledChatJobsLive.pipe(Layer.provideMerge(ChatProvidersLive))
+      )
     )
   ),
   Layer.provideMerge(ConnectMailboxLive),

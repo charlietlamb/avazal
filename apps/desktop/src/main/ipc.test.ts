@@ -27,7 +27,10 @@ const registered = new Map([
     },
     localMcp: () => Promise.reject(new Error("unused")),
   }),
-  ...readListeners({ deviceCacheKey: async () => "key" }),
+  ...readListeners({
+    deviceCacheKey: async () => "key",
+    resumedUpdate: async () => false,
+  }),
 ]);
 
 const fromApp = { senderFrame: { url: `${DESKTOP_ORIGIN}/chat` } };
@@ -51,7 +54,9 @@ const sender = FastCheck.oneof(
 const channels = [
   ...Object.keys(DesktopInvoke).map(desktopChannel),
   ...Object.keys(DesktopCall).map(desktopCallChannel),
-  ...Object.keys({ deviceCacheKey: null }).map(desktopReadChannel),
+  ...Object.keys({ deviceCacheKey: null, resumedUpdate: null }).map(
+    desktopReadChannel
+  ),
 ];
 
 const settle = async (run: () => unknown) => {

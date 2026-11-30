@@ -100,6 +100,7 @@
     "desktop:branch": "bash apps/desktop/scripts/branch-app.sh",
     "desktop:release": "bash apps/desktop/scripts/release.sh",
     "desktop:ship": "bash apps/desktop/scripts/ship.sh",
+    "web:release": "cd apps/web && bun pm version patch --no-git-tag-version",
     "main:watch": "bash scripts/main-watch/service.sh",
     "skills:pstack": "bash scripts/skills/pull-pstack.sh",
     "dev:desktop": "env -u INFISICAL_TOKEN -u INFISICAL_UNIVERSAL_AUTH_ACCESS_TOKEN infisical run --env=dev --recursive --silent -- turbo dev:desktop",

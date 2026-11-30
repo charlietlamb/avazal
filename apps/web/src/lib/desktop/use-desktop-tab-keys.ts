@@ -20,7 +20,7 @@ const currentIn = (strip: HTMLElement) =>
   [...strip.querySelectorAll("[aria-current=page]")].at(-1) ?? null;
 
 const tabsOf = (strip: HTMLElement) => [
-  ...strip.querySelectorAll<HTMLAnchorElement>("a[href]"),
+  ...strip.querySelectorAll<HTMLElement>("[data-tab-id] [data-tab-link]"),
 ];
 
 const selectTab = (strip: HTMLElement, index: number | "last") => {
@@ -36,8 +36,7 @@ const stepTab = (strip: HTMLElement, by: 1 | -1) => {
     return false;
   }
   const active = currentIn(strip);
-  const current =
-    active instanceof HTMLAnchorElement ? tabs.indexOf(active) : -1;
+  const current = active instanceof HTMLElement ? tabs.indexOf(active) : -1;
   tabs[stepIndex(Math.max(current, 0), by, tabs.length)]?.click();
   return true;
 };

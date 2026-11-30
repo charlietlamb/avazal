@@ -41,6 +41,7 @@ import { makeGithubReconciliation } from "./github-reconciliation";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
 import { LocalSchedulesLive } from "./local-schedules";
 import { OutboxWorkerLive } from "./outbox-worker-live";
+import { workerWarmUp } from "./warm-up";
 import { RefreshWorkMergeJob, WorkCompletionJob } from "./work-completion-jobs";
 import { makeWorkCompletionWorker } from "./work-completion-worker";
 
@@ -95,6 +96,7 @@ const groupOfJob = (
 export const MailWorkerLive = Layer.scopedDiscard(
   Effect.gen(function* () {
     const queue = yield* JobQueue;
+    const warmUp = yield* workerWarmUp;
     const canvasChanges = yield* CanvasChanges;
     const canvasSnapshots = yield* CanvasSnapshots;
     const identityWakes = yield* Effect.serviceOption(IdentityWakes);
@@ -255,14 +257,16 @@ export const MailWorkerLive = Layer.scopedDiscard(
       )
     );
     yield* Effect.forkScoped(
-      queue.consume(({ body }) =>
-        decodeWorkerJob(body).pipe(
-          Effect.matchEffect({
-            onFailure: () => undecodable,
-            onSuccess: handle,
-          })
+      queue
+        .consume(({ body }) =>
+          decodeWorkerJob(body).pipe(
+            Effect.matchEffect({
+              onFailure: () => undecodable,
+              onSuccess: handle,
+            })
+          )
         )
-      )
+        .pipe(Effect.delay(warmUp))
     );
     yield* Effect.logInfo("worker polling");
   })
