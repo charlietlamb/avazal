@@ -17,7 +17,7 @@ import {
   RUN_HEADER,
   ScopeRequired,
 } from "@avazal/schema/public/agent-authentication";
-import { operationName, REQUIRED_SCOPES } from "@avazal/schema/public/catalog";
+import { operationName, requiredScopes } from "@avazal/schema/public/catalog";
 import { HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Schema } from "effect";
 import { INTERNAL_ORIGIN } from "./internal-api";
@@ -92,7 +92,7 @@ export const AgentAuthenticationLive = Layer.effect(
         return yield* new AccessPending();
       }
       const pathname = new URL(request.url, INTERNAL_ORIGIN).pathname;
-      const scope = REQUIRED_SCOPES.get(pathname) ?? null;
+      const scope = requiredScopes().get(pathname) ?? null;
       if (scope !== null && !grants(agent.scopes, scope)) {
         return yield* new ScopeRequired({
           scope,

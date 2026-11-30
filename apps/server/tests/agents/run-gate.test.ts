@@ -9,7 +9,7 @@ import type {
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { ConversationId } from "@avazal/schema/chat/ids";
 import { OrganizationId, type RunGrant } from "@avazal/schema/principal";
-import { PERSON_TOOLS, TRIGGER_TOOLS } from "@avazal/schema/public/catalog";
+import { personTools, triggerTools } from "@avazal/schema/public/catalog";
 import { Effect, Layer } from "effect";
 import {
   RunGate,
@@ -27,9 +27,9 @@ const grantOf = (tools: readonly string[]): RunGrant => ({
   tools,
 });
 
-const hosted = grantOf(PERSON_TOOLS);
+const hosted = grantOf(personTools());
 
-const trigger = grantOf(TRIGGER_TOOLS);
+const trigger = grantOf(triggerTools());
 
 const send = { conversationId: CONVERSATION, text: "Fixed" };
 
