@@ -16,7 +16,22 @@ import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { Layer } from "effect";
 import { GithubRepoAccessLive } from "@/agents/github-repo-access";
 import { IdentityRouterLive } from "@/agents/identity-router";
+import { RunSettledLive, SettledObserversLive } from "@/agents/run-settled";
 import { RunSlackLive } from "@/agents/run-slack";
+import { AmbientQueueLive } from "../assistant/ambient-jobs";
+import { AmbientNoticesServerLive } from "./ambient-notices";
+import { TriggerBacklogServerLive } from "./trigger-backlog";
+
+const RunSettledServerLive = RunSettledLive.pipe(
+  Layer.provide(SettledObserversLive),
+  Layer.provide(
+    Layer.mergeAll(
+      AmbientNoticesServerLive,
+      AmbientQueueLive,
+      TriggerBacklogServerLive
+    )
+  )
+);
 
 export const AgentsLive = Layer.mergeAll(
   RunCaptainsLive,
@@ -32,7 +47,10 @@ export const AgentsLive = Layer.mergeAll(
   Layer.provideMerge(
     Layer.mergeAll(
       ConnectionsLive,
-      RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))
+      RunStoreLive.pipe(
+        Layer.provideMerge(RunWakeLive),
+        Layer.provide(RunSettledServerLive)
+      )
     )
   ),
   Layer.provideMerge(HarnessesLive),

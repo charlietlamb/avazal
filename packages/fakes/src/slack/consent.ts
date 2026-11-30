@@ -9,6 +9,8 @@ export interface ScopeRequest {
 interface PendingCode {
   readonly botScopes: readonly string[];
   readonly codeChallenge: string | undefined;
+  readonly flow: ConsentFlow;
+  readonly nonce: string | undefined;
   readonly redirectUri: string;
   readonly scopes: readonly string[];
   readonly userId: string;
@@ -38,10 +40,13 @@ const SCOPE_SEPARATOR = /[\s,]+/;
 const scopesOf = (url: URL, key: string) =>
   (url.searchParams.get(key) ?? "").split(SCOPE_SEPARATOR).filter(Boolean);
 
+export type ConsentFlow = "oauth" | "openid";
+
 export const authorize = (
   consent: ConsentState,
   credentials: ClientCredentials,
-  url: URL
+  url: URL,
+  flow: ConsentFlow = "oauth"
 ) => {
   const redirectUri = url.searchParams.get("redirect_uri");
   if (
@@ -51,16 +56,19 @@ export const authorize = (
     return new Response("invalid_client_id or redirect_uri", { status: 400 });
   }
   const redirect = new URL(redirectUri);
-  const userScope = scopesOf(url, "user_scope");
-  consent.requests.push({ scope: scopesOf(url, "scope"), userScope });
+  const botScopes = flow === "oauth" ? scopesOf(url, "scope") : [];
+  const userScope = scopesOf(url, flow === "oauth" ? "user_scope" : "scope");
+  consent.requests.push({ scope: botScopes, userScope });
   if (consent.refuseNext) {
     consent.refuseNext = false;
     redirect.searchParams.set("error", "access_denied");
   } else {
     const code = `fake-code-${consent.requests.length}`;
     consent.codes.set(code, {
-      botScopes: scopesOf(url, "scope"),
+      botScopes,
       codeChallenge: url.searchParams.get("code_challenge") ?? undefined,
+      flow,
+      nonce: url.searchParams.get("nonce") ?? undefined,
       redirectUri,
       scopes: [...userScope, ...scopesOf(url, "user_optional")],
       userId: consent.consentingUser,
@@ -92,7 +100,8 @@ export const exchangeCode = (
   consent: ConsentState,
   credentials: ClientCredentials,
   request: Request,
-  params: Params
+  params: Params,
+  flow: ConsentFlow = "oauth"
 ) => {
   const merged = { ...params, ...basicCredentials(request) };
   if (textParam(merged, "client_id") !== credentials.clientId) {
@@ -103,7 +112,7 @@ export const exchangeCode = (
   }
   const code = textParam(params, "code") ?? "";
   const pending = consent.codes.get(code);
-  if (pending === undefined) {
+  if (pending === undefined || pending.flow !== flow) {
     throw new SlackError({ code: "invalid_code" });
   }
   consent.codes.delete(code);

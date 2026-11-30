@@ -21,11 +21,20 @@ import { chatMethods } from "../methods/chat";
 import { conversationsMethods } from "../methods/conversations";
 import { filesMethods } from "../methods/files";
 import type { Caller, MethodContext, SlackMethod } from "../methods/method";
+import { openIdMethods } from "../methods/openid";
 import { peopleMethods } from "../methods/people";
 import { scheduledMethods } from "../methods/scheduled";
 import { surfacesMethods } from "../methods/surfaces";
 import { usersMethods } from "../methods/users";
+import { viewsMethods } from "../methods/views";
 import { writeMethods } from "../methods/writes";
+import {
+  OPENID_AUTHORIZE_PATH,
+  OPENID_DISCOVERY_PATH,
+  OPENID_KEYS_PATH,
+  openIdDiscovery,
+  openIdKeys,
+} from "../openid";
 import { revokeUser } from "../workspace/lifecycle";
 import {
   bearerOf,
@@ -57,6 +66,8 @@ const METHODS: ReadonlyMap<string, SlackMethod> = new Map(
     ...scheduledMethods,
     ...filesMethods,
     ...surfacesMethods,
+    ...viewsMethods,
+    ...openIdMethods,
   })
 );
 
@@ -295,6 +306,15 @@ export const handle = (
   }
   if (url.pathname === "/oauth/v2/authorize") {
     return authorize(deps.state.consent, deps.state.config, url);
+  }
+  if (url.pathname === OPENID_AUTHORIZE_PATH) {
+    return authorize(deps.state.consent, deps.state.config, url, "openid");
+  }
+  if (url.pathname === OPENID_DISCOVERY_PATH) {
+    return Response.json(openIdDiscovery(url.origin));
+  }
+  if (url.pathname === OPENID_KEYS_PATH) {
+    return Response.json(openIdKeys());
   }
   return new Response("not found", { status: 404 });
 };

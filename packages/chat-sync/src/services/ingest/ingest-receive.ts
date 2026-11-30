@@ -96,7 +96,7 @@ export const ingestReceiver = (process: ProcessDelivery) =>
                     )
                 )
               )
-            : Effect.succeed<Delivered>("applied")
+            : Effect.succeed<Delivered>("dropped")
       );
     };
 

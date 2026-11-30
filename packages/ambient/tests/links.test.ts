@@ -3,7 +3,7 @@ import { Probability } from "@avazal/schema/ai/probability";
 import type { ObjectId } from "@avazal/schema/refs/object-id";
 import type { ObjectRef } from "@avazal/schema/refs/object-ref";
 import { Option } from "effect";
-import { decideLink, fuzzyKinds, linkable } from "../src/domain/links/decide";
+import { decideLink, fuzzyChecks, linkable } from "../src/domain/links/decide";
 import { explicitReferences } from "../src/domain/links/explicit";
 import { messageObject, messageOf } from "../src/domain/links/message-object";
 import { label } from "./label-fixture";
@@ -102,23 +102,50 @@ describe("explicit references", () => {
 });
 
 describe("fuzzy tier", () => {
+  const channel = { direct: false, threadId: null };
+  const reply = { direct: false, threadId: "0.9" };
+  const dm = { direct: true, threadId: null };
+  const root = label({
+    type: "other",
+    message: { source: "chat", conversationId: "chcv_a", id: "0.9" },
+  });
+
   test.each([
-    ["a bug looks for duplicates", label({}), ["duplicate"]],
+    ["a bug looks for duplicates", label({}), channel, [["duplicate", null]]],
     [
-      "a question looks for what it answers",
+      "a thread reply looks for the ask it answers, whatever its type",
+      label({ type: "other" }),
+      reply,
+      [["answers", "0.9"]],
+    ],
+    [
+      "a bug in a thread looks for duplicates and the ask it answers",
+      label({}),
+      reply,
+      [
+        ["duplicate", null],
+        ["answers", "0.9"],
+      ],
+    ],
+    [
+      "a DM message looks for the ask it answers",
+      label({ type: "other" }),
+      dm,
+      [["answers", null]],
+    ],
+    ["a thread root never answers its own thread", root, reply, []],
+    [
+      "a top-level channel message answers nothing",
       label({ type: "question" }),
-      ["answers"],
+      channel,
+      [],
     ],
-    [
-      "a request looks for what it answers",
-      label({ type: "request" }),
-      ["answers"],
-    ],
-    ["other never asks the model", label({ type: "other" }), []],
-    ["a rule label never asks the model", label({ source: "rule" }), []],
-    ["a fallback never asks the model", label({ source: "fallback" }), []],
-  ] as const)("%s", (_name, given, kinds) => {
-    expect(fuzzyKinds(given)).toEqual([...kinds]);
+    ["a rule label never asks the model", label({ source: "rule" }), dm, []],
+    ["a fallback never asks the model", label({ source: "fallback" }), dm, []],
+  ] as const)("%s", (_name, given, place, checks) => {
+    expect(fuzzyChecks(given, place)).toEqual(
+      checks.map(([kind, threadId]) => ({ kind, threadId }))
+    );
   });
 
   test("R5: a fallback label never links at all", () => {

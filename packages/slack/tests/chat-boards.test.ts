@@ -180,7 +180,7 @@ test("app messages carry the Block Kit captured from the sandbox verbatim", () =
         )
       ),
     ].sort()
-  ).toEqual(["Brindle Billing", "GitHub", "Lookout"]);
+  ).toEqual(["Brindle Billing", "GitHub", "Lookout", "waguri"]);
   for (const entry of Object.values(APP_BLOCKS)) {
     const captured = byTs.get(entry.ts);
     expect(captured?.username).toBe(entry.username);

@@ -31,7 +31,7 @@ it.live(apiWithoutWorker(), 60_000)("workspace features api", (it) => {
 
       expect(yield* call("/v1/features")).toEqual({
         status: 200,
-        body: { gmail: true, calendar: true },
+        body: { gmail: true, calendar: true, assistant: true, triggers: true },
       });
       expect(statusOf(yield* call(AI_SETTINGS))).toBe(200);
     }).pipe(Effect.scoped)
@@ -43,7 +43,7 @@ it.live(apiWithoutWorker(), 60_000)("workspace features api", (it) => {
 
       expect(yield* call("/v1/features")).toEqual({
         status: 200,
-        body: { gmail: false, calendar: true },
+        body: { gmail: false, calendar: true, assistant: true, triggers: true },
       });
       const settings = yield* call(AI_SETTINGS);
       expect(settings.status).toBe(403);
@@ -58,13 +58,38 @@ it.live(apiWithoutWorker(), 60_000)("workspace features api", (it) => {
 
       expect(yield* call("/v1/features")).toEqual({
         status: 200,
-        body: { gmail: true, calendar: false },
+        body: { gmail: true, calendar: false, assistant: true, triggers: true },
       });
       const event = yield* call("/v1/calendar/events/missing");
       expect(event.status).toBe(403);
       expect(event.body._tag).toBe("FeatureOff");
       expect(event.body.feature).toBe("calendar");
       expect(statusOf(yield* call(AI_SETTINGS))).toBe(200);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("refuses assistant routes when the assistant is off", () =>
+    Effect.gen(function* () {
+      const call = yield* memberWithout("no-assistant", ["assistant"]);
+
+      const owed = yield* call("/v1/assistant/owed");
+      expect(owed.status).toBe(403);
+      expect(owed.body._tag).toBe("FeatureOff");
+      expect(owed.body.feature).toBe("assistant");
+      expect(statusOf(yield* call("/v1/triggers"))).toBe(200);
+      expect(statusOf(yield* call(AI_SETTINGS))).toBe(200);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("refuses trigger routes when triggers are off", () =>
+    Effect.gen(function* () {
+      const call = yield* memberWithout("no-triggers", ["triggers"]);
+
+      const triggers = yield* call("/v1/triggers");
+      expect(triggers.status).toBe(403);
+      expect(triggers.body._tag).toBe("FeatureOff");
+      expect(triggers.body.feature).toBe("triggers");
+      expect(statusOf(yield* call("/v1/assistant/owed"))).toBe(200);
     }).pipe(Effect.scoped)
   );
 });

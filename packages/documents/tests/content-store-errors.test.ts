@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { CryptoMemoryLive } from "@avazal/crypto/layers";
-import { Effect, Either, Logger } from "effect";
+import { Effect, Either, Logger, Stream } from "effect";
 import { FilesError } from "files-sdk";
 import { makeDocumentContentStore } from "../src/repositories/content-store";
 
@@ -11,9 +11,7 @@ const failing = (error: unknown) => ({
   upload: () => Promise.reject(error),
   download: () => Promise.reject(error),
   delete: () => Promise.reject(error),
-  listAll: () => ({
-    [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(error) }),
-  }),
+  list: () => Promise.reject(error),
 });
 
 const logsOf = (error: unknown) =>
@@ -28,7 +26,7 @@ const logsOf = (error: unknown) =>
       [
         store.get("org/o/documents/d/revisions/r/body.enc"),
         store.put("o", "org/o/documents/d/revisions/r/body.enc", "# Hi"),
-        store.revisionKeys("o", new Date(0)),
+        Stream.runDrain(store.revisionKeys("o", new Date(0))),
       ].map(Effect.either)
     ).pipe(Effect.provide(capture));
     yield* store.remove("org/o/k").pipe(Effect.provide(capture));
@@ -52,12 +50,19 @@ test("storage failures log the underlying S3 error and status", async () => {
   }
 });
 
-test("a missing object reports NoSuchKey", async () => {
-  const { lines } = await logsOf(
+test("a missing object reports NoSuchKey and reads as not found", async () => {
+  const { lines, results } = await logsOf(
     new FilesError("NotFound", "missing", s3Error("NoSuchKey", 404))
   );
   expect(lines[0]).toContain("s3Error=NoSuchKey");
   expect(lines[0]).toContain("s3Status=404");
+  expect(
+    results.map((result) => Either.isLeft(result) && result.left._tag)
+  ).toEqual([
+    "DocumentNotFound",
+    "DocumentStorageFailed",
+    "DocumentStorageFailed",
+  ]);
 });
 
 test("errors without an S3 response keep the files code only", async () => {

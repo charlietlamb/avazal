@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Clock, Effect } from "effect";
-import type { Bar } from "./classify-scorecard";
+import type { Bar } from "./suite";
 
 const REPORTS_DIR = join(import.meta.dir, "reports");
 

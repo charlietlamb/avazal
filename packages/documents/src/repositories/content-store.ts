@@ -1,8 +1,20 @@
 import { attachmentsBucket, awsClient } from "@avazal/config";
 import { orgScope } from "@avazal/crypto/scopes/scope";
 import { Cipher } from "@avazal/crypto/sealing/cipher";
-import { DocumentStorageFailed } from "@avazal/schema/documents/documents";
-import { Cause, Config, Context, Effect, Layer, Option, Schema } from "effect";
+import {
+  DocumentNotFound,
+  DocumentStorageFailed,
+} from "@avazal/schema/documents/documents";
+import {
+  Cause,
+  Config,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Schema,
+  Stream,
+} from "effect";
 import { Files, FilesError } from "files-sdk";
 import { s3 } from "files-sdk/s3";
 
@@ -16,12 +28,14 @@ export class DocumentContentStore extends Context.Tag(
       key: string,
       markdown: string
     ) => Effect.Effect<void, DocumentStorageFailed>;
-    readonly get: (key: string) => Effect.Effect<string, DocumentStorageFailed>;
+    readonly get: (
+      key: string
+    ) => Effect.Effect<string, DocumentNotFound | DocumentStorageFailed>;
     readonly remove: (key: string) => Effect.Effect<void>;
     readonly revisionKeys: (
       organizationId: string,
       before: Date
-    ) => Effect.Effect<readonly string[], DocumentStorageFailed>;
+    ) => Stream.Stream<readonly string[], DocumentStorageFailed>;
   }
 >() {}
 export const revisionObjectKey = (revision: {
@@ -39,12 +53,17 @@ export const planObjectKey = (op: {
   readonly organizationId: string;
 }) =>
   `org/${op.organizationId}/documents/${op.documentId}/operations/${op.id}/plan.enc`;
+const LIST_PAGE_SIZE = 1000;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const failed = () =>
   new DocumentStorageFailed({
     reason: "Document content could not be stored or read",
   });
+const missingOrFailed = (cause: unknown) =>
+  cause instanceof FilesError && cause.code === "NotFound"
+    ? new DocumentNotFound()
+    : failed();
 const aad = (key: string) => `document_content:${key}`;
 const s3Failure = Schema.decodeUnknownOption(
   Schema.Struct({
@@ -68,7 +87,7 @@ const logFailure = (message: string) => (cause: Cause.Cause<unknown>) =>
     Effect.annotateLogs(storageFields(Cause.squash(cause)))
   );
 export const makeDocumentContentStore = (
-  files: Pick<Files, "upload" | "download" | "delete" | "listAll">
+  files: Pick<Files, "upload" | "download" | "delete" | "list">
 ) =>
   Effect.gen(function* () {
     const cipher = yield* Cipher;
@@ -116,7 +135,7 @@ export const makeDocumentContentStore = (
           Effect.tapErrorCause(
             logFailure("Document content could not be read")
           ),
-          Effect.mapError(failed),
+          Effect.mapError(missingOrFailed),
           Effect.withSpan("DocumentContentStore.get")
         ),
       remove: (key) =>
@@ -130,31 +149,37 @@ export const makeDocumentContentStore = (
           Effect.withSpan("DocumentContentStore.remove")
         ),
       revisionKeys: (organizationId, before) =>
-        Effect.tryPromise({
-          try: async (signal) => {
-            const keys: string[] = [];
-            for await (const file of files.listAll({
-              prefix: `org/${organizationId}/documents/`,
-              signal,
-            })) {
-              if (
-                revisionIdOfKey(file.key) !== null &&
-                (file.lastModified ?? Number.POSITIVE_INFINITY) <
-                  before.getTime()
-              ) {
-                keys.push(file.key);
-              }
-            }
-            return keys;
-          },
-          catch: (cause) => cause,
-        }).pipe(
-          Effect.tapErrorCause(
-            logFailure("Document content could not be listed")
-          ),
-          Effect.mapError(failed),
-          Effect.withSpan("DocumentContentStore.revisionKeys")
-        ),
+        Stream.paginateEffect(undefined as string | undefined, (cursor) =>
+          Effect.tryPromise({
+            try: (signal) =>
+              files.list({
+                prefix: `org/${organizationId}/documents/`,
+                cursor,
+                limit: LIST_PAGE_SIZE,
+                signal,
+              }),
+            catch: (cause) => cause,
+          }).pipe(
+            Effect.map(
+              (page) =>
+                [
+                  page.items
+                    .filter(
+                      (file) =>
+                        revisionIdOfKey(file.key) !== null &&
+                        (file.lastModified ?? Number.POSITIVE_INFINITY) <
+                          before.getTime()
+                    )
+                    .map((file) => file.key),
+                  Option.fromNullable(page.cursor),
+                ] as const
+            ),
+            Effect.tapErrorCause(
+              logFailure("Document content could not be listed")
+            ),
+            Effect.mapError(failed)
+          )
+        ).pipe(Stream.withSpan("DocumentContentStore.revisionKeys")),
     });
   });
 export const DocumentContentStoreLive = Layer.scoped(

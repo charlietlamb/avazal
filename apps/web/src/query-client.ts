@@ -5,6 +5,7 @@ import {
   subscribeUserPresence,
   userPresent,
 } from "@/lib/desktop/user-presence";
+import { watchDevice } from "@/lib/network/connectivity";
 import { makeQueryClient } from "@/lib/network/make-query-client";
 import { featureErrorRule } from "@/workspace-features/feature-error-rule";
 
@@ -13,6 +14,10 @@ focusManager.setEventListener((setFocused) =>
     ? undefined
     : subscribeUserPresence(() => setFocused(userPresent()))
 );
+
+if (typeof window !== "undefined") {
+  watchDevice(window);
+}
 
 export const queryClient = makeQueryClient({
   rules: [chatErrorRule, featureErrorRule],

@@ -9,7 +9,7 @@ import {
 const recent = (index: number): RecentChangeRequest => ({
   id: ChangeRequestId.make(`creq_${index}`),
   title: `Request ${index}`,
-  sessionUrl: `https://claude.ai/code/session_${index}`,
+  sessionUrl: `https://app.hoplite.sh/threads/thr_${index}`,
   createdAt: new Date(Date.UTC(2026, 10, 2, 12, index)),
 });
 

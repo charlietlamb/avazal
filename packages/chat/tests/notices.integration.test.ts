@@ -1,14 +1,14 @@
 import { expect } from "bun:test";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { chatWorkspace } from "@avazal/db/schema";
+import { chatAccount, chatWorkspace, member } from "@avazal/db/schema";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { Notice } from "@avazal/schema/chat/notices/notice";
 import { noticeSettingsWith } from "@avazal/schema/chat/notices/notice-settings";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   Chunk,
   Clock,
@@ -197,6 +197,37 @@ const nothingWithin = (stream: Stream.Stream<NoticeFrame>) =>
     return Option.isNone(yield* Fiber.poll(fiber));
   });
 
+type Owner = Effect.Effect.Success<ReturnType<typeof seedOrganization>>;
+
+const removeFromOrg = (owner: Owner) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .delete(member)
+        .where(
+          and(
+            eq(member.userId, owner.userId),
+            eq(member.organizationId, owner.organizationId)
+          )
+        )
+    )
+  );
+
+const revokeAccounts = (owner: Owner) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .update(chatAccount)
+        .set({ status: "revoked" })
+        .where(
+          and(
+            eq(chatAccount.userId, owner.userId),
+            eq(chatAccount.organizationId, owner.organizationId)
+          )
+        )
+    )
+  );
+
 it.live(Harness, 60_000)("Notices", (it) => {
   it.effect("a DM from someone else notifies with who, what and where", () =>
     Effect.gen(function* () {
@@ -215,6 +246,25 @@ it.live(Harness, 60_000)("Notices", (it) => {
       expect(notice?.path).toContain(`workspace=${setup.workspaceId}`);
     }).pipe(Effect.scoped)
   );
+
+  for (const [how, depart] of [
+    ["removed from the org", removeFromOrg],
+    ["whose chat account is revoked", revokeAccounts],
+  ] as const) {
+    it.effect(`a member ${how} mid-stream gets no further notices`, () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace(`notices_depart_${depart.name}`);
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        yield* Effect.sleep("200 millis");
+        yield* depart(setup.owner);
+        yield* setup.apply([upsert(yield* fresh("still there?"), DM)]);
+        expect(yield* nothingWithin(stream)).toBe(true);
+      }).pipe(Effect.scoped)
+    );
+  }
 
   it.effect(
     "a workspace connected after the stream opened still notifies",
@@ -691,8 +741,8 @@ it.live(Harness, 60_000)("Notices", (it) => {
           sealed,
           scope,
           LIST,
-          { before: [], after: [row] },
-          [],
+          () =>
+            Option.some({ change: { before: [], after: [row] }, events: [] }),
           new Date()
         );
         const stream = yield* (yield* Notices).stream(
@@ -716,8 +766,11 @@ it.live(Harness, 60_000)("Notices", (it) => {
           sealed,
           scope,
           LIST,
-          { before: [row], after: [mine] },
-          [assigned(ME)],
+          () =>
+            Option.some({
+              change: { before: [row], after: [mine] },
+              events: [assigned(ME)],
+            }),
           new Date()
         );
         yield* replaceTaskRows(
@@ -725,8 +778,11 @@ it.live(Harness, 60_000)("Notices", (it) => {
           sealed,
           scope,
           LIST,
-          { before: [mine], after: [mine] },
-          [assigned(MAYA)],
+          () =>
+            Option.some({
+              change: { before: [mine], after: [mine] },
+              events: [assigned(MAYA)],
+            }),
           new Date()
         );
         const [notice] = notices(yield* Fiber.join(received));

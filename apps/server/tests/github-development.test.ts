@@ -9,7 +9,10 @@ import type {
 import { Effect, Redacted } from "effect";
 import { githubDevelopmentIdentity } from "../src/routes/github-development-identity";
 import { resolveGithubDevelopment } from "../src/routes/github-development-provider";
-import { reconcileGithubProjection } from "../src/worker/github-projection";
+import {
+  mergedShipment,
+  reconcileGithubProjection,
+} from "../src/worker/github-projection";
 import { eligibleMerge } from "../src/worker/work-merge-observer";
 
 test("a PR observed open can merge in the same GitHub timestamp second", () => {
@@ -48,6 +51,61 @@ test("a PR observed open can merge in the same GitHub timestamp second", () => {
       "done"
     )
   ).toBe(false);
+});
+
+test("a PR shipment is emitted once, on the transition to merged, in owner/name form", () => {
+  const open = {
+    id: "71",
+    number: 7,
+    url: "https://github.com/Acme/app/pull/7",
+    base: "main",
+    head: "dev",
+    headRepositoryId: "22",
+    headSha: "head",
+    state: "open" as const,
+    mergedAt: null,
+    mergeSha: null,
+  };
+  const merged = {
+    ...open,
+    state: "merged" as const,
+    mergedAt: "2026-01-01T00:00:00Z",
+    mergeSha: "merged",
+  };
+  const before = {
+    kind: "pull" as const,
+    repository: "acme/app",
+    branch: "dev",
+    url: open.url,
+    branchesDeleted: false,
+    version: 2,
+    pulls: [open],
+    selectedPullId: open.id,
+  };
+  const after = { ...before, pulls: [merged] };
+  const now = new Date("2026-01-02T00:00:00Z");
+  expect(mergedShipment(before, after, now)).toEqual({
+    _tag: "PullMerged",
+    repo: "Acme/app",
+    number: 7,
+    url: open.url,
+    mergedAt: new Date("2026-01-01T00:00:00Z"),
+  });
+  expect(mergedShipment(after, after, now)).toBeUndefined();
+  expect(mergedShipment(before, before, now)).toBeUndefined();
+  expect(
+    mergedShipment(before, { ...after, selectedPullId: null }, now)
+  ).toBeUndefined();
+  expect(mergedShipment(null, after, now)).toMatchObject({
+    _tag: "PullMerged",
+  });
+  expect(
+    mergedShipment(
+      before,
+      { ...after, pulls: [{ ...merged, mergedAt: null }] },
+      now
+    )
+  ).toMatchObject({ mergedAt: now });
 });
 
 test("reconciliation retains the exact selected PR and pauses a changed target or deleted branch", () => {

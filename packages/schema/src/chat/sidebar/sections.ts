@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { PrefixedId } from "../../ids/prefixed-id";
 import { ConversationId, ExternalId } from "../ids";
 import {
   SlackConversationActivity,
@@ -19,10 +20,7 @@ export const SidebarSectionType = Schema.Literal(
 );
 export type SidebarSectionType = typeof SidebarSectionType.Type;
 
-export const SidebarSectionId = Schema.TemplateLiteral(
-  "chss_",
-  Schema.String
-).pipe(Schema.brand("SidebarSectionId"));
+export const SidebarSectionId = PrefixedId("chss_", "SidebarSectionId");
 export type SidebarSectionId = typeof SidebarSectionId.Type;
 
 export const SidebarSection = Schema.Struct({

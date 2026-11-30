@@ -1,4 +1,3 @@
-import { ErrorResponseSchema } from "@avazal/schema/api/api";
 import {
   Clock,
   Config,
@@ -8,19 +7,15 @@ import {
   Layer,
   Schedule,
 } from "effect";
-import { json } from "./json";
+import { type Fetch, isAlwaysServed, serverBusy } from "./server-busy";
 
 const BYTES_PER_MB = 1024 * 1024;
 const SAMPLE_EVERY = Duration.seconds(1);
-const COLLECT_EVERY = Duration.seconds(10);
-const RETRY_AFTER_SECONDS = 5;
-const ALWAYS_SERVED = new Set(["/healthz", "/healthz/deep", "/v1/health"]);
-
-type Fetch = (request: Request) => Promise<Response>;
+const COLLECT_FIRST = Duration.toMillis("10 seconds");
+const COLLECT_AT_MOST = Duration.toMillis("5 minutes");
 
 export interface MemoryGateOptions {
   readonly collect: () => void;
-  readonly retryAfterSeconds: number;
   readonly rssBytes: () => number;
   readonly shedBytes: number;
 }
@@ -29,7 +24,6 @@ const toMb = (bytes: number) => Math.round(bytes / BYTES_PER_MB);
 
 export const makeMemoryGate = ({
   collect,
-  retryAfterSeconds,
   rssBytes,
   shedBytes,
 }: MemoryGateOptions) =>
@@ -38,20 +32,26 @@ export const makeMemoryGate = ({
     let shedInEpisode = 0;
     let shedSinceDrain = 0;
     let collectedAt = Number.NEGATIVE_INFINITY;
+    let collectEvery = COLLECT_FIRST;
 
     const collectIfDue = (now: number) => {
-      if (now - collectedAt < Duration.toMillis(COLLECT_EVERY)) {
+      if (rssBytes() < shedBytes) {
+        collectEvery = COLLECT_FIRST;
+        return;
+      }
+      if (now - collectedAt < collectEvery) {
         return;
       }
       collectedAt = now;
       collect();
+      if (rssBytes() >= shedBytes) {
+        collectEvery = Math.min(collectEvery * 2, COLLECT_AT_MOST);
+      }
     };
 
     const sample = Effect.gen(function* () {
       const now = yield* Clock.currentTimeMillis;
-      if (rssBytes() >= shedBytes) {
-        collectIfDue(now);
-      }
+      collectIfDue(now);
       const rss = rssBytes();
       const over = rss >= shedBytes;
       if (over === (shedSince !== null)) {
@@ -79,20 +79,13 @@ export const makeMemoryGate = ({
     const busy = () => {
       shedInEpisode += 1;
       shedSinceDrain += 1;
-      return json(
-        ErrorResponseSchema,
-        { error: "Server busy" },
-        {
-          status: 503,
-          headers: { "retry-after": String(retryAfterSeconds) },
-        }
-      );
+      return serverBusy();
     };
 
     const guard =
       (fetch: Fetch): Fetch =>
       (request) =>
-        shedSince !== null && !ALWAYS_SERVED.has(new URL(request.url).pathname)
+        shedSince !== null && !isAlwaysServed(request)
           ? Promise.resolve(busy())
           : fetch(request);
 
@@ -122,7 +115,6 @@ export const MemoryGateLive = Layer.scoped(
   Effect.gen(function* () {
     const { guard, sample, drainShed } = yield* makeMemoryGate({
       shedBytes: (yield* shedMb) * BYTES_PER_MB,
-      retryAfterSeconds: RETRY_AFTER_SECONDS,
       rssBytes: () => process.memoryUsage.rss(),
       collect: () => Bun.gc(true),
     });

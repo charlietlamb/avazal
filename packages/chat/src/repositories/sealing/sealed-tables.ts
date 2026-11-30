@@ -100,6 +100,7 @@ export const ChatFiles = sealedTable(chatFile, {
     urlPrivate: OptionalText,
     thumbUrl: OptionalText,
     preview: OptionalText,
+    canvasHtml: OptionalText,
   },
   search: {
     from: ["name", "title"],

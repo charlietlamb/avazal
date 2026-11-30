@@ -13,10 +13,11 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import { Deferred, Effect, Fiber, Option, Redacted } from "effect";
+import { ChatJobs } from "../chat-jobs";
 import { ProviderAccess } from "../connections/provider-access";
 import { makeFreshReads } from "../surfaces/fresh-reads";
 import { ListReads } from "../surfaces/list-reads";
-import type { SyncWorkspace } from "../sync-store";
+import { SyncStore, type SyncWorkspace } from "../sync-store";
 import type { WriteError } from "../writes/write-context";
 import { taskSnapshots } from "./task-snapshots";
 
@@ -61,7 +62,13 @@ const fixture = (
       }),
     }),
     transaction: async (use: (tx: unknown) => Promise<void>) => {
-      await use({});
+      await use({
+        execute: () => Promise.resolve(),
+        select: db.select,
+        update: () => ({
+          set: () => ({ where: () => Promise.resolve() }),
+        }),
+      });
       replacements += 1;
     },
   } as unknown as typeof Database.Service;
@@ -82,7 +89,12 @@ const fixture = (
     service: taskSnapshots.pipe(
       Effect.provideService(Database, db),
       Effect.provideService(SealedTables, sealed),
-      Effect.provideService(ProviderAccess, access)
+      Effect.provideService(ProviderAccess, access),
+      Effect.provideService(ChatJobs, { enqueue: () => Effect.die("unused") }),
+      Effect.provideService(SyncStore, {
+        workspace: () => Effect.succeed(Option.some(WORKSPACE)),
+        activeAccounts: () => Effect.succeed(ACCOUNTS),
+      } as unknown as typeof SyncStore.Service)
     ),
     counts: () => ({ loads, replacements }),
   };
@@ -107,7 +119,10 @@ test.each([
   expect(setup.counts()).toEqual({ loads: 1, replacements: 1 });
 });
 
-test("a snapshot invalidated during its provider fetch never loads or replaces durable rows", async () => {
+test.each([
+  "refresh",
+  "snapshot",
+] as const)("%s invalidated during its provider fetch never loads or replaces durable rows", async (method) => {
   const counts = await Effect.runPromise(
     Effect.gen(function* () {
       const started = yield* Deferred.make<void>();
@@ -125,7 +140,9 @@ test("a snapshot invalidated during its provider fetch never loads or replaces d
         Effect.provideService(ListReads, reads)
       );
       const snapshot = yield* Effect.fork(
-        service.refresh(WORKSPACE, ACCOUNTS, FILE, undefined)
+        method === "refresh"
+          ? service.refresh(WORKSPACE, ACCOUNTS, FILE, undefined)
+          : service.snapshot(WORKSPACE.id, FILE)
       );
       yield* Deferred.await(started);
       yield* reads.patch(FILE, (content) => content);

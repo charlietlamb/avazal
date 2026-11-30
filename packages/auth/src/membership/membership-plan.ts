@@ -2,11 +2,14 @@ import { joinableDomain } from "../organizations/email-domain";
 
 export interface MembershipFacts {
   readonly domainOrganizationId: string | undefined;
+  readonly guest: boolean;
+  readonly teamOrganizationId: string | undefined;
 }
 
 export type MembershipPlan =
   | { readonly _tag: "Join"; readonly organizationId: string }
-  | { readonly _tag: "Create" };
+  | { readonly _tag: "Create" }
+  | { readonly _tag: "Guest" };
 
 export interface NewUser {
   readonly email: string;
@@ -18,10 +21,11 @@ export const autoJoinLookupDomain = (user: NewUser) =>
   user.emailVerified ? joinableDomain(user.email) : null;
 
 export const planMembership = (facts: MembershipFacts): MembershipPlan => {
-  if (facts.domainOrganizationId) {
-    return { _tag: "Join", organizationId: facts.domainOrganizationId };
+  const joinable = facts.teamOrganizationId ?? facts.domainOrganizationId;
+  if (joinable) {
+    return { _tag: "Join", organizationId: joinable };
   }
-  return { _tag: "Create" };
+  return facts.guest ? { _tag: "Guest" } : { _tag: "Create" };
 };
 
 const WHITESPACE = /\s+/;

@@ -112,7 +112,7 @@ export const conversationsMethods: MethodFamily = {
     if (roots !== undefined) {
       return messagePage(roots, params, 100);
     }
-    const conversation = joinedConversation(
+    const conversation = visibleConversation(
       state.workspace,
       requiredParam(params, "channel"),
       caller.userId
@@ -130,7 +130,7 @@ export const conversationsMethods: MethodFamily = {
     if (comments !== undefined) {
       return messagePage(comments, params, 1000);
     }
-    const conversation = joinedConversation(
+    const conversation = visibleConversation(
       state.workspace,
       requiredParam(params, "channel"),
       caller.userId

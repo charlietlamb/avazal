@@ -27,7 +27,7 @@ export function SettingsSectionSelect({
   readonly current: SettingsSectionEntry | null;
 }) {
   const navigate = useNavigate();
-  const groups = useSettingsGroups();
+  const { groups } = useSettingsGroups();
   const { inPane } = usePaneScope();
   return (
     <Select

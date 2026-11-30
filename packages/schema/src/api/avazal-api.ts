@@ -1,4 +1,8 @@
 import { HttpApi } from "@effect/platform";
+import { AccessApi } from "../access/api";
+import { AccessRequestsApi } from "../access/requests";
+import { AssistantApi } from "../assistant/api";
+import { SharedApi, SharedListsApi } from "../shared/api";
 import { AgentArtifactsApi } from "./agents/artifacts";
 import { AgentConnectionsApi } from "./agents/connections";
 import { AgentDecisionsApi } from "./agents/decisions";
@@ -41,6 +45,7 @@ import { LinkTitlesApi } from "./mail/link-titles";
 import { OutboxApi } from "./mail/outbox";
 import { MailSettingsApi } from "./mail/settings";
 import { WebhooksApi } from "./mail/webhooks";
+import { OpenGraphApi } from "./open-graph";
 import { OrganizationApi } from "./organization";
 import { RefsApi } from "./refs";
 import { WorkDevelopmentApi } from "./tasks/development";
@@ -73,6 +78,11 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AgentDecisionsApi)
   .add(TriggersApi)
   .add(AmbientApi)
+  .add(AssistantApi)
+  .add(AccessRequestsApi)
+  .add(AccessApi)
+  .add(SharedApi)
+  .add(SharedListsApi)
   .add(BillingApi)
   .add(ChangeRequestsApi)
   .add(WorkspaceFeaturesApi)
@@ -101,4 +111,5 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(LinearApi)
   .add(LinearTasksApi)
   .add(LinearWebhooksApi)
-  .add(WebhooksApi) {}
+  .add(WebhooksApi)
+  .add(OpenGraphApi) {}

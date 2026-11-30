@@ -1,8 +1,8 @@
 import type { Attachment } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { SlackRichTextBlock } from "@avazal/schema/slack/rich-text";
 import { Option, Schema } from "effect";
 import type { SlackMessage } from "../../schemas/messages/message";
-import { SlackRichTextBlock } from "../../schemas/messages/rich-text";
 import { mrkdwnToRichText } from "../mrkdwn/mrkdwn";
 import { fromRichTextBlocks } from "../rich-text/rich-text";
 import { legacyAttachments } from "./attachments";

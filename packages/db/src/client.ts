@@ -9,7 +9,7 @@ import {
 } from "effect";
 import { Pool } from "pg";
 import { DatabaseActivity, DatabaseActivityLive } from "./activity";
-import { DatabaseConfig } from "./config";
+import { connectionOptions, DatabaseConfig } from "./config";
 import { ListenerLive } from "./listen";
 import { schema } from "./schema";
 
@@ -28,7 +28,10 @@ export const DatabaseLive = Layer.scoped(
       Effect.sync(() => {
         const created = new Pool({
           connectionString: Redacted.value(config.url),
+          ...connectionOptions,
           max: config.poolMax,
+          idleTimeoutMillis: 30_000,
+          query_timeout: 60_000,
         });
         created.on("error", (error) =>
           Runtime.runFork(runtime)(

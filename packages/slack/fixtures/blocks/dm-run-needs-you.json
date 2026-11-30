@@ -1,0 +1,78 @@
+{
+  "text": "Claude wants to reply to Lena Fischer for DATA-412",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "run-ask",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Claude wants to reply to Lena Fischer* for <https://linear.app/autumn/issue/DATA-412|DATA-412> · CSV export drops rows over 10k"
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "run-ask-fields",
+      "fields": [
+        {
+          "type": "mrkdwn",
+          "text": "*Where*\n<#C0CBZASTGE8>, in Lena's thread"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Pull request*\nautumn/api #1284, merged"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*Reply*\nHi Lena, the CSV export fix is merged and rolling out today. Exports over 10k rows will come through in full."
+        }
+      ]
+    },
+    {
+      "type": "actions",
+      "block_id": "run-ask-actions",
+      "elements": [
+        {
+          "type": "button",
+          "action_id": "Call:approve",
+          "text": {
+            "type": "plain_text",
+            "text": "Approve",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_decide\",\"input\":{\"askId\":\"aask_csv_export\",\"decision\":\"approved\"}}}",
+          "style": "primary"
+        },
+        {
+          "type": "button",
+          "action_id": "Call:deny",
+          "text": {
+            "type": "plain_text",
+            "text": "Deny",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_decide\",\"input\":{\"askId\":\"aask_csv_export\",\"decision\":\"dismissed\"}}}"
+        },
+        {
+          "type": "button",
+          "action_id": "link:view-run",
+          "text": {
+            "type": "plain_text",
+            "text": "View run",
+            "emoji": true
+          },
+          "url": "https://avazal.com/agents?run=arun_csv_export"
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "block_id": "run-ask-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "You started this run from Lena Fischer's message in <#C0CBZASTGE8>"
+        }
+      ]
+    }
+  ]
+}

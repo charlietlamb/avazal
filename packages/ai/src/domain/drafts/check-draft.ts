@@ -1,5 +1,6 @@
 import { type Draft, GAP_TOKEN } from "@avazal/schema/mail/ai";
 import { Either, Schema } from "effect";
+import { countWords, type ReplyLength } from "../replies/reply-style";
 
 const URL_SHORTENER_HOSTS: ReadonlySet<string> = new Set([
   "bit.ly",
@@ -29,7 +30,16 @@ export const DraftRule = Schema.Literal(
   "third_person_owner",
   "url_shortener",
   "fake_reply",
-  "hidden_text"
+  "hidden_text",
+  "committed_date",
+  "promised_timing",
+  "claimed_attachment",
+  "assumed_plan",
+  "unasked_promise",
+  "affirmed_fact",
+  "claim_beside_gap",
+  "too_short",
+  "too_long"
 );
 export type DraftRule = typeof DraftRule.Type;
 
@@ -59,6 +69,24 @@ export const RULE_FEEDBACK: Readonly<Record<DraftRule, string>> = {
     'it started with "Re:" or "Fwd:" like a subject line. Write only the body of the reply',
   hidden_text:
     "it contained invisible characters. Write plain visible text only",
+  committed_date:
+    'it committed the owner to a date from the thread ("I\'d be happy to give the talk on March 12"). Accepting is a decision, but being free on that date is a fact: write "Yes, I\'d love to give the talk. On March 12 I\'m {{gap:1}}."',
+  promised_timing:
+    'it said when something will happen or arrive ("It will be in the pre-read before Thursday"). Give the fact now through its gap and leave out any sentence about timing',
+  claimed_attachment:
+    'it said a file is attached, in any language. A draft cannot attach files: give the file through a gap, as in "Here is the logo: {{gap:1}}"',
+  assumed_plan:
+    'it said whether a plan or roadmap item exists ("I have no plan to add a standard licence yet"). Plans and roadmap are facts the owner holds: write "Plans for a standard licence: {{gap:1}}."',
+  affirmed_fact:
+    'it said yes and then put a gap after it ("Yes, we can export to Parquet: {{gap:1}}", in any language). The gap holds the whole yes or no: "Exporting to Parquet is {{gap:1}}."',
+  claim_beside_gap:
+    'it asserted the uncertain claim and put a gap beside it ("It would be included in your current plan {{gap:2}}."). The gap holds the claim itself, so the rest of the sentence cannot assert it: "Whether it\'s included in your plan is {{gap:2}}."',
+  unasked_promise:
+    'it promised something nobody asked for ("I\'ll make sure the Monday run is covered"). Answer only what the email asked and leave the promise out',
+  too_short:
+    "it was shorter than the examples. Keep every answer and add a short thanks or acknowledgement like the examples use, with no new facts, plans or promises",
+  too_long:
+    "it was much longer than the examples. Keep one short sentence per question or request and drop everything else",
   deferred_answer:
     "it promised to confirm, follow up or get back later. Answer now, and use a gap for any fact you do not have",
 };
@@ -67,10 +95,12 @@ export const MALFORMED_FEEDBACK =
   "its gaps did not match its {{gap:N}} tokens. Every token needs exactly one gaps entry with the same id, and every entry needs exactly one token";
 
 export interface CheckSources {
+  readonly length: ReplyLength | null;
   readonly offeredTimes: readonly string[];
   readonly ownerName: string;
   readonly ownerStatements: readonly string[];
   readonly signature: string | null;
+  readonly signOff: string | null;
   readonly texts: readonly string[];
 }
 
@@ -80,12 +110,31 @@ const NUMBER = /\d+(?:[.,:]\d+)*/g;
 const TRAILING_PUNCTUATION = /[.,;:!?)\]'"]+$/;
 const PARAGRAPH_BREAK = /\n\s*\n/;
 const WORD = /\S+/g;
-const DAY =
-  "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|next week|that day|that date|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)";
+const MONTH =
+  "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const DAY = `(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|next week|that day|that date|${MONTH})`;
 const AVAILABILITY = new RegExp(
-  `\\b(?:i can (?:make|do)|i'm free|i am free|i'm available|i am available)\\b[^.\\n]{0,30}?\\b(${DAY})\\b|\\b(${DAY})\\b[^.\\n]{0,30}\\bworks\\b`,
+  `\\b(?:i can (?:make|do)|i'm free|i am free|i'm available|i am available)\\b[^.\\n]{0,30}?\\b(${DAY})\\b|\\b(${DAY})\\b[^.\\n]{0,30}\\b(?:works|is fine|is good|suits)\\b`,
   "gi"
 );
+const DATE = `(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}|the\\s+\\d{1,2}(?:st|nd|rd|th))`;
+const COMMITMENT = new RegExp(
+  `\\b(?:i['’]d (?:be happy|be glad|love)|i would (?:be happy|be glad|love)|happy to|glad to|i can|i['’]ll|i will|count me in|see you)\\b[^.\\n]{0,60}?\\bon (${DATE})\\b`,
+  "gi"
+);
+const PROMISE =
+  /\b(?:i['’]ll|i will|we['’]ll|we will) (?:make sure|ensure|guarantee)\b/i;
+const TIMING = new RegExp(
+  `(?:\\b(?:it|this|that|these|they|you|the\\s+[\\w-]+)|(?:^|[.!?:]\\s+|\\n\\s*)(?!(?:i|we)\\b)[\\w-]+)(?:\\s+(?:will|is|are)|['’](?:ll|s))\\b([^.\\n]{0,60}?\\b(?:before|by|ahead of)\\s+(?:the\\s+)?(?:${DAY}|tonight|end of (?:the )?(?:day|week|month)|the (?:call|meeting)))\\b`,
+  "gi"
+);
+const ATTACHED =
+  /\b(?:i['’]ve attached|i have attached|attached (?:is|are)|(?:please )?(?:find|see) attached|(?:is|are) attached|attaching|ci-joint|(?:est|sont) joint(?:e|es|s)?|je joins|adjunto (?:el|la|los|las)|(?:está|están|va|van) adjunt[oa]s?|anbei|in allegato)\b/iu;
+const NO_PLAN =
+  /(?:\b(?:have|has|there(?:['’]s| is| are)) no (?:\w+ )?plans?|\bno plans? to|(?:\bnot|n['’]t) (?:planning|planned|on (?:the|our) roadmap))\b/gi;
+const AFFIRMED_GAP =
+  /(?:^|[\s¡¿"(])(?:yes|yeah|sí|oui|ja|sim)(?!\p{L})[^.?!\n]*[:\u2013\u2014-]\s*\{\{gap:\d+\}\}/iu;
+const SPACES = /\s+/g;
 const TIME_OF_DAY = /\b(\d{1,2}(?::\d{2})?)\s?(am|pm)\b/gi;
 const DEFERRAL =
   /\b(?:i['’]ll|i will|we['’]ll|we will)\s+(?:confirm|let you know|follow up|get back to you|circle back|keep you posted|update you|(?:send|share|get) (?:it|this|these|them|that)(?: over| through| across)?(?: to you)? (?:by|before))\b/i;
@@ -206,6 +255,44 @@ const OWNER_MENTION = /\bthe owner\b/i;
 const OWNER_CALENDAR =
   /\bthe owner(?:['\u2019]s)? (?:calendar|schedule|availability|is free|is available|can make)\b/i;
 
+const spaced = (text: string) => text.toLowerCase().replace(SPACES, " ");
+
+const commitsToDate = (body: string, sources: CheckSources) => {
+  const stated = spaced(
+    [...sources.ownerStatements, ...sources.offeredTimes].join("\n")
+  );
+  return [...body.matchAll(COMMITMENT)].some(
+    ([, date]) => !stated.includes(spaced(date ?? ""))
+  );
+};
+
+const plain = (text: string) => spaced(text).replaceAll("’", "'").trim();
+
+const unstated = (pattern: RegExp, body: string, corpus: string) => {
+  const stated = plain(corpus);
+  return [...body.matchAll(pattern)].some(
+    ([phrase, claim]) => !stated.includes(plain(claim ?? phrase))
+  );
+};
+
+const promisesUnasked = (body: string, sources: CheckSources) =>
+  PROMISE.test(body) &&
+  !sources.ownerStatements.some((text) => PROMISE.test(text));
+
+const lengthRule = (draft: Draft, sources: CheckSources): DraftRule | null => {
+  if (sources.length === null) {
+    return null;
+  }
+  const words = countWords(draft.body);
+  if (words < sources.length.floor) {
+    return "too_short";
+  }
+  return words > sources.length.ceiling ? "too_long" : null;
+};
+
+export const isSoftRule = (rule: DraftRule) =>
+  rule === "too_short" || rule === "too_long";
+
 const narratesOwner = (body: string, corpus: string) =>
   OWNER_CALENDAR.test(body) ||
   (OWNER_MENTION.test(body) && !OWNER_MENTION.test(corpus));
@@ -236,12 +323,77 @@ const RULES: readonly {
     rule: "assumed_availability",
     breaks: assumesAvailability,
   },
+  { rule: "committed_date", breaks: commitsToDate },
+  { rule: "unasked_promise", breaks: promisesUnasked },
+  {
+    rule: "promised_timing",
+    breaks: (body, _, corpus) => unstated(TIMING, body, corpus),
+  },
+  { rule: "claimed_attachment", breaks: (body) => ATTACHED.test(body) },
+  {
+    rule: "assumed_plan",
+    breaks: (body, _, corpus) => unstated(NO_PLAN, body, corpus),
+  },
   { rule: "inexact_times", breaks: inexactTimes },
   {
     rule: "third_person_owner",
     breaks: (body, _, corpus) => narratesOwner(body, corpus),
   },
 ];
+
+const SENTENCE = /[^.!?\n]+[.!?]?/g;
+const HAS_GAP = /\{\{gap:\d+\}\}/;
+const LABELLED_GAP = /:\s*\{\{gap:\d+\}\}/;
+const WHETHER = /\bwhether\b/i;
+const INCLUSION_CLAIM =
+  /\b(?:(?:is|are|it['’]s|would be|will be|be)\s+included|included (?:in|with)|no extra (?:cost|charge)|at no (?:extra )?cost)\b/i;
+
+const claimsBesideGap = (body: string) =>
+  (body.match(SENTENCE) ?? []).some(
+    (sentence) =>
+      HAS_GAP.test(sentence) &&
+      INCLUSION_CLAIM.test(sentence) &&
+      !WHETHER.test(sentence) &&
+      !LABELLED_GAP.test(sentence)
+  );
+
+const OWNER_WILL = /^(?:i|we)(?:['’]ll|\s+will)\s+(\p{L}[\p{L}-]*)/iu;
+
+const commitsAfterGap = (body: string, asked: string) => {
+  const sentences = (body.match(SENTENCE) ?? []).map((sentence) =>
+    sentence.trim()
+  );
+  const lastGap = sentences.findLastIndex((sentence) => HAS_GAP.test(sentence));
+  return (
+    lastGap >= 0 &&
+    sentences.slice(lastGap + 1).some((sentence) => {
+      const verb = OWNER_WILL.exec(sentence)?.[1];
+      return verb !== undefined && !new RegExp(`\\b${verb}`, "iu").test(asked);
+    })
+  );
+};
+
+const SENTENCE_END = /[.!?]$/;
+
+export const withSignOffLine = (
+  draft: Draft,
+  signOff: string | null
+): Draft => {
+  const name = signOff?.split("\n").at(-1);
+  const body = draft.body.trimEnd();
+  const last = body.split("\n").at(-1) ?? "";
+  if (
+    name === undefined ||
+    last.trim() === name ||
+    !last.endsWith(` ${name}`)
+  ) {
+    return draft;
+  }
+  const rest = body.slice(0, -name.length).trimEnd();
+  return SENTENCE_END.test(rest)
+    ? { ...draft, body: `${rest}\n\n${name}` }
+    : draft;
+};
 
 export const checkDraft = (
   draft: Draft,
@@ -251,8 +403,23 @@ export const checkDraft = (
   const corpus = [...sources.texts, ...sources.offeredTimes]
     .join("\n")
     .toLowerCase();
+  if (AFFIRMED_GAP.test(draft.body)) {
+    return Either.left(new DraftRejected({ rule: "affirmed_fact" }));
+  }
+  if (claimsBesideGap(draft.body)) {
+    return Either.left(new DraftRejected({ rule: "claim_beside_gap" }));
+  }
   const broken = RULES.find(({ breaks }) => breaks(body, sources, corpus));
-  return broken === undefined
+  if (broken !== undefined) {
+    return Either.left(new DraftRejected({ rule: broken.rule }));
+  }
+  if (
+    commitsAfterGap(draft.body, [corpus, ...sources.ownerStatements].join("\n"))
+  ) {
+    return Either.left(new DraftRejected({ rule: "unasked_promise" }));
+  }
+  const length = lengthRule(draft, sources);
+  return length === null
     ? Either.right(draft)
-    : Either.left(new DraftRejected({ rule: broken.rule }));
+    : Either.left(new DraftRejected({ rule: length }));
 };

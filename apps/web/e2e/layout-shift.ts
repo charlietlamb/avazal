@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { BUSY } from "./loaded";
 
 interface ShiftSource {
   readonly current: string;
@@ -107,12 +108,7 @@ export const layoutScore = (shifts: readonly Shift[]) =>
     .reduce((total, shift) => total + shift.value, 0);
 
 const busy = (page: Page) =>
-  page.evaluate(
-    () =>
-      document.querySelector(
-        "[data-skeleton], [data-measuring], [aria-busy=true]"
-      ) !== null
-  );
+  page.evaluate((selector) => document.querySelector(selector) !== null, BUSY);
 
 export const settle = async (page: Page) => {
   const start = Date.now();

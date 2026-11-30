@@ -28,14 +28,23 @@ const RETRYABLE: ReadonlySet<AppErrorTag> = new Set([
   "Network",
   "ServerUnreachable",
   "ServerError",
-  "RateLimited",
   "Unknown",
+]);
+
+const UNREACHABLE: ReadonlySet<AppErrorTag> = new Set([
+  "Network",
+  "ServerUnreachable",
 ]);
 
 const MAX_QUERY_RETRIES = 3;
 
+export const isUnreachable = (error: AppError) => UNREACHABLE.has(error._tag);
+
 export const isTimedOut = (error: unknown) =>
   error instanceof DOMException && error.name === "TimeoutError";
+
+export const isAborted = (error: unknown) =>
+  error instanceof DOMException && error.name === "AbortError";
 
 export const shouldRetryQuery = (failures: number, error: AppError) =>
   failures < MAX_QUERY_RETRIES && RETRYABLE.has(error._tag);

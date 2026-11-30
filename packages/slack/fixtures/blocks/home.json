@@ -1,0 +1,629 @@
+{
+  "type": "home",
+  "blocks": [
+    {
+      "type": "header",
+      "block_id": "owed",
+      "text": {
+        "type": "plain_text",
+        "text": "Owed",
+        "emoji": true
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "owed-updated",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Asks waiting on a reply · <!date^1764322860^updated {time}|updated 9:41 AM>"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "block_id": "owed-yours",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Yours* · 3"
+      }
+    },
+    {
+      "type": "data_table",
+      "block_id": "owed-yours-table",
+      "caption": "Yours",
+      "page_size": 5,
+      "rows": [
+        [
+          {
+            "type": "raw_text",
+            "text": "Ask"
+          },
+          {
+            "type": "raw_text",
+            "text": "From"
+          },
+          {
+            "type": "raw_text",
+            "text": "Where"
+          },
+          {
+            "type": "raw_text",
+            "text": "Waiting"
+          },
+          {
+            "type": "raw_text",
+            "text": "Action"
+          }
+        ],
+        [
+          {
+            "type": "rich_text",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "link",
+                    "url": "https://avazal.slack.com/archives/C0CBZASTGE8/p1764319260000100",
+                    "text": "Does the usage API take idempotency keys?"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "raw_text",
+            "text": "Leo Park · Mintlify"
+          },
+          {
+            "type": "raw_text",
+            "text": "#support"
+          },
+          {
+            "type": "raw_text",
+            "text": "1h"
+          },
+          {
+            "type": "action_cell",
+            "element": {
+              "type": "button",
+              "action_id": "Call:done-0",
+              "text": {
+                "type": "plain_text",
+                "text": "Done",
+                "emoji": true
+              },
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764319260.000100\",\"mark\":\"done\"}}}"
+            },
+            "fallback": {
+              "type": "raw_text",
+              "text": "Done"
+            }
+          }
+        ],
+        [
+          {
+            "type": "rich_text",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "link",
+                    "url": "https://avazal.slack.com/archives/C0CBENG0001/p1764312060000200",
+                    "text": "Can you review the entitlements migration?"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "raw_text",
+            "text": "Daniel Ortiz"
+          },
+          {
+            "type": "raw_text",
+            "text": "#eng"
+          },
+          {
+            "type": "raw_text",
+            "text": "3h"
+          },
+          {
+            "type": "action_cell",
+            "element": {
+              "type": "button",
+              "action_id": "Call:done-1",
+              "text": {
+                "type": "plain_text",
+                "text": "Done",
+                "emoji": true
+              },
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"conversationId\":\"chcv_eng\",\"messageId\":\"1764312060.000200\",\"mark\":\"done\"}}}"
+            },
+            "fallback": {
+              "type": "raw_text",
+              "text": "Done"
+            }
+          }
+        ],
+        [
+          {
+            "type": "rich_text",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "link",
+                    "url": "https://avazal.slack.com/archives/D0CBPRIYA01/p1764248400000300",
+                    "text": "OK to raise Mintlify's cap to 2M events?"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "raw_text",
+            "text": "Priya Raman"
+          },
+          {
+            "type": "raw_text",
+            "text": "Direct message"
+          },
+          {
+            "type": "raw_text",
+            "text": "Yesterday"
+          },
+          {
+            "type": "action_cell",
+            "element": {
+              "type": "button",
+              "action_id": "Call:done-2",
+              "text": {
+                "type": "plain_text",
+                "text": "Done",
+                "emoji": true
+              },
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"conversationId\":\"chcv_dm_priya\",\"messageId\":\"1764248400.000300\",\"mark\":\"done\"}}}"
+            },
+            "fallback": {
+              "type": "raw_text",
+              "text": "Done"
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "type": "section",
+      "block_id": "owed-customers",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Customers waiting* · 2"
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "owed-customers-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Owed to the whole team until someone replies or claims it"
+        }
+      ]
+    },
+    {
+      "type": "data_table",
+      "block_id": "owed-customers-table",
+      "caption": "Customers waiting",
+      "page_size": 5,
+      "rows": [
+        [
+          {
+            "type": "raw_text",
+            "text": "Ask"
+          },
+          {
+            "type": "raw_text",
+            "text": "From"
+          },
+          {
+            "type": "raw_text",
+            "text": "Where"
+          },
+          {
+            "type": "raw_text",
+            "text": "Waiting"
+          },
+          {
+            "type": "raw_text",
+            "text": "Action"
+          }
+        ],
+        [
+          {
+            "type": "rich_text",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "link",
+                    "url": "https://avazal.slack.com/archives/C0CBZASTGE8/p1764321360000400",
+                    "text": "Can exports include archived seats?"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "raw_text",
+            "text": "Lena Fischer · Mintlify"
+          },
+          {
+            "type": "raw_text",
+            "text": "#support"
+          },
+          {
+            "type": "raw_text",
+            "text": "25m"
+          },
+          {
+            "type": "action_cell",
+            "element": {
+              "type": "button",
+              "action_id": "Call:claim-0",
+              "text": {
+                "type": "plain_text",
+                "text": "Claim",
+                "emoji": true
+              },
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_claim\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764321360.000400\"}}}"
+            },
+            "fallback": {
+              "type": "raw_text",
+              "text": "Claim"
+            }
+          }
+        ],
+        [
+          {
+            "type": "rich_text",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "link",
+                    "url": "https://avazal.slack.com/archives/C0CBZASTGE8/p1764149460000500",
+                    "text": "Any ETA on proration for seat changes?"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "raw_text",
+            "text": "Leo Park · Mintlify"
+          },
+          {
+            "type": "raw_text",
+            "text": "#support"
+          },
+          {
+            "type": "raw_text",
+            "text": "2d"
+          },
+          {
+            "type": "action_cell",
+            "element": {
+              "type": "button",
+              "action_id": "Call:claim-1",
+              "text": {
+                "type": "plain_text",
+                "text": "Claim",
+                "emoji": true
+              },
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_claim\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764149460.000500\"}}}"
+            },
+            "fallback": {
+              "type": "raw_text",
+              "text": "Claim"
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "type": "divider",
+      "block_id": "setup-divider"
+    },
+    {
+      "type": "header",
+      "block_id": "setup",
+      "text": {
+        "type": "plain_text",
+        "text": "Setup",
+        "emoji": true
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "setup-count",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "3 of 5"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "block_id": "setup-steps",
+      "text": {
+        "type": "mrkdwn",
+        "text": "✓  Slack account connected\n✓  App installed in Autumn\n✓  First owed ask cleared\n○  Claim an ask — react :eyes: on a thread, or use *Avazal actions* on a message"
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "setup-notifications",
+      "text": {
+        "type": "mrkdwn",
+        "text": "○  Choose what Avazal can DM you"
+      },
+      "accessory": {
+        "type": "button",
+        "action_id": "link:setup-review",
+        "text": {
+          "type": "plain_text",
+          "text": "Review",
+          "emoji": true
+        },
+        "url": "https://avazal.com/settings/notifications"
+      }
+    },
+    {
+      "type": "divider",
+      "block_id": "flight-divider"
+    },
+    {
+      "type": "header",
+      "block_id": "flight",
+      "text": {
+        "type": "plain_text",
+        "text": "In flight",
+        "emoji": true
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "flight-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Asks you claimed, until the customer is told"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "block_id": "ask:chcv_support:1764233460.000600",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*<https://avazal.slack.com/archives/C0CBZASTGE8/p1764233460000600|Usage resets twice on annual plans>*\nLeo Park in #support"
+      },
+      "accessory": {
+        "type": "overflow",
+        "action_id": "Call:flight-0",
+        "options": [
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Mark done",
+              "emoji": true
+            },
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"mark\":\"done\"}}}"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Not mine",
+              "emoji": true
+            },
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"mark\":\"not_mine\"}}}"
+          }
+        ]
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "flight-stage-0",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "*Claimed* › Shipped › Told · Avazal is working · DATA-418"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "block_id": "ask:chcv_support:1764147060.000700",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*<https://avazal.slack.com/archives/C0CBZASTGE8/p1764147060000700|CSV export drops rows over 10k>*\nLena Fischer in #support"
+      },
+      "accessory": {
+        "type": "button",
+        "action_id": "OpenModal:review-reply-1",
+        "text": {
+          "type": "plain_text",
+          "text": "Review reply",
+          "emoji": true
+        },
+        "value": "{\"_tag\":\"OpenModal\",\"kind\":\"edit_draft\",\"ref\":{\"source\":\"chat\",\"conversationId\":\"chcv_support\",\"id\":\"1764147060.000700\"},\"draftId\":\"chdr_csv_export\"}"
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "flight-stage-1",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Claimed › *Shipped* › Told · PR #1284 merged 20m ago · reply drafted · DATA-412"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "block_id": "ask:chcv_support:1764060660.000800",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*<https://avazal.slack.com/archives/C0CBZASTGE8/p1764060660000800|Invoice PDFs show the old VAT number>*\nLeo Park in #support"
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "flight-stage-2",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Claimed › Shipped › *Told* · Replied Nov 26 · PR #1171"
+        }
+      ]
+    },
+    {
+      "type": "divider",
+      "block_id": "settings-divider"
+    },
+    {
+      "type": "header",
+      "block_id": "settings",
+      "text": {
+        "type": "plain_text",
+        "text": "Settings",
+        "emoji": true
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "settings-urgent",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*DM me urgent asks*\nOff · they show here and in Avazal"
+      },
+      "accessory": {
+        "type": "button",
+        "action_id": "Call:urgent-dm",
+        "text": {
+          "type": "plain_text",
+          "text": "Turn on",
+          "emoji": true
+        },
+        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"notices\":{\"urgent\":{\"slackDm\":true}}}}}"
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "settings-agent",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*DM me about my agents, drafts and reports*\nOn"
+      },
+      "accessory": {
+        "type": "button",
+        "action_id": "Call:agent-dm",
+        "text": {
+          "type": "plain_text",
+          "text": "Turn off",
+          "emoji": true
+        },
+        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"notices\":{\"agent\":{\"slackDm\":false}}}}}"
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "settings-default-agent",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Default agent*\nRuns when you react :robot_face:"
+      },
+      "accessory": {
+        "type": "static_select",
+        "action_id": "Call:default-agent",
+        "initial_option": {
+          "text": {
+            "type": "plain_text",
+            "text": "Avazal",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":\"avazal\"}}}"
+        },
+        "options": [
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Avazal",
+              "emoji": true
+            },
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":\"avazal\"}}}"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Claude",
+              "emoji": true
+            },
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_claude\",\"targetId\":null}}}}"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Codex",
+              "emoji": true
+            },
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_codex\",\"targetId\":null}}}}"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Capy",
+              "emoji": true
+            },
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_capy\",\"targetId\":null}}}}"
+          }
+        ]
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "settings-reactions",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Reactions*\n:eyes: claim · :robot_face: start agent · :bell: watch for ship · :white_check_mark: done"
+      },
+      "accessory": {
+        "type": "button",
+        "action_id": "link:reactions",
+        "text": {
+          "type": "plain_text",
+          "text": "Edit on web",
+          "emoji": true
+        },
+        "url": "https://avazal.com/settings/slack"
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "settings-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Avazal reads your reactions and adds nothing to a message unless you turn that on."
+        }
+      ]
+    }
+  ]
+}

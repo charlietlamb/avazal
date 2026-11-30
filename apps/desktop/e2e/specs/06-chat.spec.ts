@@ -7,7 +7,7 @@ const CALENDAR_URL = /\/calendar/;
 const CHAT_URL = /\/chat/;
 const TRAFFIC_LIGHTS_BOTTOM = 28;
 const TRAFFIC_LIGHTS_RIGHT = 68;
-const GO_TO_EMAIL = /^Go to Email (?:⌘|Ctrl ?)3$/;
+const GO_TO_EMAIL = /^Go to Email\b/;
 const SLACK_AUTHORIZE = "http://127.0.0.1:9/slack/authorize";
 
 let desktop: Desktop;
@@ -143,30 +143,31 @@ test("open tabs and the sidebar stay when switching between spaces", async () =>
   await expect(chatSidebar()).toBeVisible();
 });
 
-test("command 1 to 3 switch spaces and holding command shows the hints", async () => {
+test("g m, g s and g l switch spaces", async () => {
   const { window } = desktop;
   const active = (label: string) =>
-    window.locator(`nav[aria-label=Apps] a[aria-label="${label}"]`);
-  await window.keyboard.press("Meta+3");
+    window.locator(`nav[aria-label=Apps] a[aria-label^="${label}"]`);
+  const chord = async (keys: string) => {
+    await window.evaluate(() =>
+      (document.activeElement as HTMLElement | null)?.blur()
+    );
+    for (const key of keys.split(" ")) {
+      await window.keyboard.press(key);
+    }
+  };
+  await chord("g m");
   await expect(window.locator("[data-design=sidebar]")).toBeVisible();
   await expect(active("Email")).toHaveAttribute("aria-current", "page");
-  await window.keyboard.press("Meta+1");
+  await chord("g s");
   await expect(window).toHaveURL(CHAT_URL);
   await expect(chatSidebar()).toBeVisible();
-  await window.keyboard.press("Meta+2");
+  await chord("g l");
   await expect(window).toHaveURL(CALENDAR_URL);
   await expect(window.locator("[data-design=calendar-sidebar]")).toBeVisible();
-  await window.keyboard.press("Meta+3");
+  await chord("g m");
   await expect(active("Email")).toHaveAttribute("aria-current", "page");
-  await window.keyboard.press("Meta+1");
+  await chord("g s");
   await expect(window).toHaveURL(CHAT_URL);
-  const hint = window.locator(
-    "nav[aria-label=Apps] a[href='/calendar'] > span[aria-hidden]"
-  );
-  await window.keyboard.down("Meta");
-  await expect(hint).toHaveCSS("opacity", "1");
-  await window.keyboard.up("Meta");
-  await expect(hint).toHaveCSS("opacity", "0");
 });
 
 test("⌘K opens the command menu in chat and jumps to a conversation", async () => {

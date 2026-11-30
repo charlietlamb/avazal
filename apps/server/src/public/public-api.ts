@@ -1,3 +1,4 @@
+import type { AgentAuthentication } from "@avazal/schema/public/agent-authentication";
 import { PublicApi } from "@avazal/schema/public/public-api";
 import {
   HttpApiBuilder,
@@ -10,6 +11,8 @@ import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
 import { AgentAuthenticationLive } from "./agent-authentication";
 import { PublicAmbientLive } from "./handlers/ambient";
+import { PublicAsksLive } from "./handlers/asks";
+import { PublicAssistantLive } from "./handlers/assistant/assistant";
 import {
   PublicConversationsLive,
   PublicMessagesLive,
@@ -18,6 +21,7 @@ import {
 import { PublicInboxLive } from "./handlers/inbox";
 import { PublicDraftsLive, PublicThreadsLive } from "./handlers/mail";
 import { PublicRunsLive } from "./handlers/runs";
+import { PublicTriggersLive } from "./handlers/triggers";
 import {
   PublicCalendarsLive,
   PublicContactsLive,
@@ -27,6 +31,7 @@ import {
   PublicSearchLive,
 } from "./handlers/workspace";
 import { internalApiLayer } from "./internal-api";
+import { PersonAuthenticationLive, personCalls } from "./person-calls";
 
 const GroupsLive = Layer.mergeAll(
   PublicMeLive,
@@ -42,7 +47,10 @@ const GroupsLive = Layer.mergeAll(
   PublicContactsLive,
   PublicDocumentsLive,
   PublicRunsLive,
-  PublicAmbientLive
+  PublicAsksLive,
+  PublicAmbientLive,
+  PublicAssistantLive,
+  PublicTriggersLive
 );
 
 const DocsLive = Layer.mergeAll(
@@ -50,13 +58,16 @@ const DocsLive = Layer.mergeAll(
   HttpApiScalar.layer({ path: "/v1/docs" })
 );
 
-const publicApiLive = (dashboard: HttpApp.Default) =>
+const publicApiLive = <R>(
+  dashboard: HttpApp.Default,
+  authentication: Layer.Layer<AgentAuthentication, never, R>
+) =>
   Layer.mergeAll(
     DocsLive.pipe(
       Layer.provideMerge(
         HttpApiBuilder.api(PublicApi).pipe(
           Layer.provide(GroupsLive),
-          Layer.provide(AgentAuthenticationLive),
+          Layer.provide(authentication),
           Layer.provide(internalApiLayer(dashboard))
         )
       )
@@ -66,9 +77,14 @@ const publicApiLive = (dashboard: HttpApp.Default) =>
     HttpApiBuilder.Middleware.layer
   );
 
-export const makePublicApp = (dashboard: HttpApp.Default) =>
+const webHandlerOf = <R>(
+  dashboard: HttpApp.Default,
+  authentication: Layer.Layer<AgentAuthentication, never, R>
+) =>
   Effect.gen(function* () {
-    const context = yield* Layer.build(publicApiLive(dashboard));
+    const context = yield* Layer.build(
+      publicApiLive(dashboard, authentication)
+    );
     return yield* Effect.gen(function* () {
       const app = yield* HttpApiBuilder.httpApp;
       const runtime =
@@ -76,3 +92,9 @@ export const makePublicApp = (dashboard: HttpApp.Default) =>
       return HttpApp.toWebHandlerRuntime(runtime)(errorEnvelope(app));
     }).pipe(Effect.provide(context));
   });
+
+export const makePublicApp = (dashboard: HttpApp.Default) =>
+  webHandlerOf(dashboard, AgentAuthenticationLive);
+
+export const makePersonCalls = (dashboard: HttpApp.Default) =>
+  Effect.map(webHandlerOf(dashboard, PersonAuthenticationLive), personCalls);

@@ -4,31 +4,51 @@ import {
   HttpApiGroup,
   HttpApiMiddleware,
 } from "@effect/platform";
-import { Schema } from "effect";
+import { Record, Schema } from "effect";
 import { AccessPending, NoOrganization } from "../errors";
 import { CurrentMember } from "../principal";
-import { FeatureOff, WorkspaceFeatures } from "../workspace-features";
+import {
+  FEATURES_OFF,
+  FeatureOff,
+  type WorkspaceFeature,
+  WorkspaceFeatures,
+} from "../workspace-features";
 import { Authentication } from "./authentication";
 
+const FeatureAccessFailure = Schema.Union(
+  HttpApiError.Unauthorized,
+  NoOrganization,
+  AccessPending,
+  FeatureOff
+);
+
 const featureAccess = {
-  failure: Schema.Union(
-    HttpApiError.Unauthorized,
-    NoOrganization,
-    AccessPending,
-    FeatureOff
-  ),
+  failure: FeatureAccessFailure,
   provides: CurrentMember,
 } as const;
 
-export class GmailAccess extends HttpApiMiddleware.Tag<GmailAccess>()(
-  "GmailAccess",
-  featureAccess
-) {}
+export interface FeatureAccessService {
+  readonly [HttpApiMiddleware.TypeId]: {
+    readonly provides: CurrentMember;
+    readonly failure: typeof FeatureAccessFailure.Type;
+    readonly failureContext: never;
+  };
+}
 
-export class CalendarAccess extends HttpApiMiddleware.Tag<CalendarAccess>()(
-  "CalendarAccess",
-  featureAccess
-) {}
+const accessTag = (feature: WorkspaceFeature) =>
+  HttpApiMiddleware.Tag<FeatureAccessService>()(
+    `FeatureAccess/${feature}`,
+    featureAccess
+  );
+
+export type FeatureAccessTag = ReturnType<typeof accessTag>;
+
+const FEATURE_ACCESS = Record.map(FEATURES_OFF, (_, feature) =>
+  accessTag(feature)
+);
+
+export const FeatureAccess = (feature: WorkspaceFeature): FeatureAccessTag =>
+  FEATURE_ACCESS[feature];
 
 export class WorkspaceFeaturesApi extends HttpApiGroup.make("workspaceFeatures")
   .add(

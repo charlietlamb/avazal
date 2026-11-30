@@ -13,17 +13,18 @@ import { TODO_SCROLLER } from "@/components/tasks/messages/use-message-jump";
 import { NothingOpenRow } from "@/components/tasks/pane/nothing-open-row";
 import { GroupHeader } from "@/components/tasks/table/group-header";
 import { groupLead } from "@/components/tasks/table/group-lead";
-import { LiveRow, LiveRowsContext } from "@/components/tasks/table/live-row";
 import { NewTaskRow } from "@/components/tasks/table/new-task-row";
 import { TableAction } from "@/components/tasks/table/table-action";
-import { useLiveRows } from "@/components/tasks/table/use-live-rows";
+import { useRowWindow } from "@/components/tasks/table/use-row-window";
 import { useSheetKeys } from "@/components/tasks/table/use-sheet-keys";
 import { useTaskColumns } from "@/components/tasks/table/use-task-columns";
 import { useTasks } from "@/components/tasks/tasks-context";
 import type { TasksContent } from "@/components/tasks/use-tasks-tab";
 import { useTodoRestore } from "@/components/tasks/use-todo-restore";
+import { useStore } from "@/lib/storage/external-store";
 import { TableScopeContext } from "@/tasks/cells/table-scope";
 import { isTaskDone } from "@/tasks/task-done";
+import { createdTodo } from "@/tasks/todo-places";
 import type { AppliedView } from "@/tasks/views/apply-view";
 import { groupValues } from "@/tasks/views/group-value";
 import type { ListLanes } from "@/tasks/views/list-lanes";
@@ -150,38 +151,40 @@ export function TaskTable({
   const body = loading
     ? [{ _tag: "Rows" as const, key: "loading", rows: source.tasks }]
     : bodies[content];
-  const live = useLiveRows(body, restore);
+  const created = useStore(createdTodo, (entry) =>
+    entry?.fileId === source.ref.fileId ? entry.itemId : null
+  );
+  const rowWindow = useRowWindow(body, selected, created, restore);
   return (
-    <TableScopeContext value={live.table}>
-      <LiveRowsContext value={live.rows}>
-        <DataTable
-          actions={(task) =>
-            loading ? null : (
-              <RowActions selected={task.id === selected} task={task} />
-            )
-          }
-          actionsClassName="w-10 justify-center [&>span]:justify-center"
-          actionsReveal="always"
-          body={body}
-          className="min-h-0 overflow-y-auto [scrollbar-width:none] [&_tr]:transition-[background-color,box-shadow] [&_tr]:duration-control [&_tr]:ease-out"
-          columns={list ? listColumns : tableColumns}
-          frameClassName={cn("shrink", content === "table" && "min-h-0")}
-          frameDesign={TODO_SCROLLER}
-          headProps={{ "data-design": "todo-columns" }}
-          isSelected={(task) => task.id === selected}
-          label={source.title}
-          onKeyDown={keys}
-          rowBody={(task, render) => <LiveRow id={task.id} render={render} />}
-          rowKey={(task) => task.id}
-          rowProps={(task) => ({
-            "data-design": "todo-row",
-            "data-done": doneOf(task) ? "" : undefined,
-            "data-row": task.id,
-          })}
-          tableRef={live.ref}
-          variant={list ? "rows" : "contained"}
-        />
-      </LiveRowsContext>
+    <TableScopeContext value={rowWindow.table}>
+      <DataTable
+        actions={(task) =>
+          loading ? null : (
+            <RowActions selected={task.id === selected} task={task} />
+          )
+        }
+        actionsClassName="w-10 justify-center [&>span]:justify-center"
+        actionsReveal="always"
+        body={body}
+        className="min-h-0 overflow-y-auto [scrollbar-width:none] [&_tr]:transition-[background-color,box-shadow] [&_tr]:duration-control [&_tr]:ease-out"
+        columns={list ? listColumns : tableColumns}
+        frameClassName={cn("shrink", content === "table" && "min-h-0")}
+        frameDesign={TODO_SCROLLER}
+        headProps={{ "data-design": "todo-columns" }}
+        isSelected={(task) => task.id === selected}
+        label={source.title}
+        onKeyDown={keys}
+        rowKey={(task) => task.id}
+        rowProps={(task) => ({
+          "data-design": "todo-row",
+          "data-index": rowWindow.indexOf(task.id),
+          "data-done": doneOf(task) ? "" : undefined,
+          "data-row": task.id,
+        })}
+        tableRef={rowWindow.ref}
+        variant={list ? "rows" : "contained"}
+        windowRows={rowWindow.windowRows}
+      />
     </TableScopeContext>
   );
 }

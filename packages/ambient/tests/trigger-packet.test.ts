@@ -1,11 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import type {
+  ScheduleWhen,
+  Trigger,
+} from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
-import { triggerDraft } from "../src/services/dispatch/trigger-packet";
+import {
+  scheduleDraft,
+  triggerDraft,
+} from "../src/services/dispatch/trigger-packet";
 
 const agent = {
   connectionId: "acred_a" as AgentConnectionId,
@@ -16,13 +22,18 @@ const trigger: Trigger = {
   id: TriggerId.make("trg_a"),
   name: "Support bugs",
   scope: "team",
-  when: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-  agent,
+  when: {
+    _tag: "Message",
+    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  },
+  routes: [],
+  agent: { _tag: "Connected", ...agent },
   prompt: "Find the cause and open a draft PR.",
   ownerId: "u_owner",
   enabled: true,
   paused: null,
   lastRunAt: null,
+  suggested: false,
 };
 
 const said = (id: string, text: string, deleted = false): ChatMessage => ({
@@ -96,5 +107,44 @@ describe("triggerDraft", () => {
         blank
       ).title
     ).toBe("Support bugs");
+  });
+});
+
+describe("SC-24: scheduleDraft", () => {
+  const window = {
+    since: new Date("2026-11-27T09:00:00Z"),
+    until: new Date("2026-11-30T09:00:00Z"),
+  };
+  const when = (count: number): ScheduleWhen => ({
+    _tag: "Schedule",
+    days: ["monday"],
+    at: "09:00",
+    reads: Array.from({ length: count }, (_, index) =>
+      ConversationId.make(`chcv_${index}`)
+    ),
+  });
+
+  test("with no reads it names no channels and covers the slot window", () => {
+    const draft = scheduleDraft(trigger, when(0), agent, window);
+    expect(draft.prompt.startsWith(trigger.prompt)).toBe(true);
+    expect(draft.prompt).toContain("Read only");
+    expect(draft.prompt).toContain(
+      "2026-11-27T09:00:00.000Z to 2026-11-30T09:00:00.000Z"
+    );
+    expect(draft.prompt).not.toContain("these channels");
+    expect(draft).toMatchObject({
+      title: "Support bugs",
+      source: { _tag: "Direct" },
+      bound: false,
+    });
+  });
+
+  test("with 50 reads it lists exactly those channels", () => {
+    const reads = when(50);
+    const draft = scheduleDraft(trigger, reads, agent, window);
+    expect(draft.prompt).toContain(
+      `Read only these channels: ${reads.reads.join(", ")}.`
+    );
+    expect(draft.prompt.split("chcv_").length - 1).toBe(50);
   });
 });

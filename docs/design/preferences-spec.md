@@ -12,31 +12,35 @@ Decisions the board carries:
 
 ## Settings → Notifications (N4)
 
-Paper "Charlie 2", page "Settings · Notifications · sources and Slack overlap", board N4. The page is `/settings/notifications` in the Settings Account group, right after Profile.
+Paper "Charlie 2", page "Settings · Notifications · sources and Slack overlap", board N4, extended by board `47Y-2` ("08 · Notifications") in Paper `01M8J2HGVJV68BAQQCHM2VS245` page `p-2-0`, which adds the Slack DM column and the Urgent asks row (`slack-app-implementation.md` S4, D3). The page is `/settings/notifications` in the Settings Account group, right after Profile.
 
 | Element | Value |
 |---|---|
 | Page | `SettingsSection section="notifications"`, description "Choose what Avazal notifies you about. Changes save as you make them." |
 | Blocked | `DialogFailure` look above the first card ("Notifications are blocked" / "Allow notifications for Avazal in your browser settings."). The Desktop column is disabled while blocked or while Desktop notifications is off; In app still works. |
 | Card | `SettingsCard` (divided): Desktop notifications · "Banners from Avazal on this computer." (`Switch`, default size); Default reminder time · "When a Later reminder has no time." (`OptionSelect`, 6:00 AM to 8:00 PM hourly). |
-| Table | `DataTable variant="contained"` under the card. Columns: "Notify me about" (flex, 13 / 20 `ink-body`), "Desktop" (88), "In app" (88), "With Slack open" (128), each channel centred with the shared `Checkbox`, labelled "<row> · <column>". Group rows span the table on `soft`, 12 / 16 medium `ink-secondary`. "With Slack open" is a checkbox on Slack rows only and an `ink-ghost` em dash elsewhere. |
+| Table | `DataTable variant="contained"` under the card. Columns: "Notify me about" (flex, 13 / 20 `ink-body`), "Desktop" (88), "In app" (88), "With Slack open" (128), "Slack DM" (96), each channel centred with the shared `Checkbox`, labelled "<row> · <column>". Headers are 12 / 16 medium `ink-faint`. Group rows span the table on `soft`, 12 / 16 medium `ink-secondary`. "With Slack open" and "Slack DM" are checkboxes only where `NOTICE_CHANNELS[kind]` says the column applies (`slackOpen` on Slack rows, `slackDm` on Urgent asks and Agents) and an `ink-ghost` em dash elsewhere. |
+| Note | Under the table, 12 / 16 `ink-faint`: "Slack DM comes from the Avazal bot and only applies to urgent asks and agent reports. Urgent DMs stay off until you turn them on." |
 | Entry | The bell in headers (`HeaderActions`) and the account menu navigate to `/settings/notifications`. |
 
-Rows and defaults. "With Slack open" defaults off everywhere: when ticked, Avazal also notifies while a Slack client is connected for you.
+Rows and defaults. "With Slack open" defaults off everywhere: when ticked, Avazal also notifies while a Slack client is connected for you. "Slack DM" means the Avazal bot also sends it as a DM in Slack; it applies only to Urgent asks (default off) and Agents (default on), and a stored setting with no `slackDm` takes the kind's default. An urgent ask with Slack DM off still shows in the app and on the desktop.
 
-| Group | Row | Kind | Desktop | In app |
-|---|---|---|---|---|
-| Slack | Direct messages | `dm` | on | on |
-| Slack | Mentions | `mention` | on | on |
-| Slack | Replies in threads I follow | `reply` | on | on |
-| Slack | My keywords | `keyword` | on | off |
-| Todos | Assigned to me | `todoAssigned` | on | on |
-| Todos | Status changes on my todos | `todoStatus` | on | off |
-| Todos | Comments on my todos | `todoComment` | on | on |
-| Todos | Anything else on my lists | `todoOther` | off | off |
-| Avazal | Reminders | `reminder` | on | on |
-| Avazal | Agents needing me or finishing | `agent` | on | on |
-| Avazal | Mail needing a reply | `mail` | on | off |
+| Group | Row | Kind | Desktop | In app | With Slack open | Slack DM |
+|---|---|---|---|---|---|---|
+| Slack | Direct messages | `dm` | on | on | off | — |
+| Slack | Mentions | `mention` | on | on | off | — |
+| Slack | Replies in threads I follow | `reply` | on | on | off | — |
+| Slack | My keywords | `keyword` | on | off | off | — |
+| Todos | Assigned to me | `todoAssigned` | on | on | — | — |
+| Todos | Status changes on my todos | `todoStatus` | on | off | — | — |
+| Todos | Comments on my todos | `todoComment` | on | on | — | — |
+| Todos | Anything else on my lists | `todoOther` | off | off | — | — |
+| Avazal | Urgent asks for me | `urgent` | on | on | — | off |
+| Avazal | Reminders | `reminder` | on | on | — | — |
+| Avazal | Agents needing me or finishing | `agent` | on | on | — | on |
+| Avazal | Mail needing a reply | `mail` | on | off | — | — |
+
+Board `47Y-2` also redraws the card's descriptions ("Allowed in this browser", "Reminder time · When "remind me tomorrow" lands"). Those are copy still being polished; the card keeps the values above until the board settles.
 
 ## Composition
 
@@ -49,6 +53,7 @@ Rows and defaults. "With Slack open" defaults off everywhere: when ticked, Avaza
 | `OptionSelect look="pill"` | `settings/forms/option-select.tsx` | `label`, `name`, `onChange`, `options`, `value` | Default reminder time |
 | `NotificationPrefsProvider` | `settings/notifications/notification-prefs-provider.tsx` (context in `notification-prefs-context.ts`) | `{ state: { desktop, blocked, notices, reminderTime }, actions: { setDesktop, setNotice, setReminderTime }, meta: { loaded } }` over `useChatPreferences` (TanStack Query, optimistic `PUT`) and `chatNotifier().permission()` | `NotificationsSection` and its parts |
 | `NOTICE_GROUPS` | `settings/notifications/notice-rows.ts` | the groups, kinds and labels above | `NoticesTable` |
+| `NOTICE_CHANNELS` | `packages/schema/src/chat/notices/notice-settings.ts` | `Record<NoticeKind, { slackOpen, slackDm }>`: which Slack columns apply to each kind | `NoticesTable` (checkbox or em dash), `routeFor` on the server |
 | `reminderTimes`, `reminderClock` | `chat/later/reminder-times.ts` | 06:00 to 20:00 hourly plus a saved off-hour time; `"09:00"` → "9:00 AM" | Default reminder time |
 
 While preferences load, `NotificationsSection` paints the same layout inside `SkeletonScope`. `/dev/notifications` previews the page with a fixture backend. The mail "needs a reply" desktop alert (`use-desktop-attention.ts`) only fires when `notices.mail.desktop` is on.
@@ -57,7 +62,7 @@ While preferences load, `NotificationsSection` paints the same layout inside `Sk
 
 | Reads | Writes |
 |---|---|
-| `GET /v1/chat/preferences` → `ChatPreferences` (`notices`); browser `Notification.permission` | `PUT /v1/chat/preferences` with `desktopNotifications`, `reminderTime` or the whole `notices` object |
+| `GET /v1/chat/preferences` → `ChatPreferences` (`notices`, including `slackDm` on `urgent` and `agent`); browser `Notification.permission` | `PUT /v1/chat/preferences` with `desktopNotifications`, `reminderTime` or the whole `notices` object. Whether App Home's Settings section may write the same two `slackDm` cells through `settings_update` is pending a coordinator decision (`slack-app-spec.md` Gaps) |
 
 Not shown: `notifyAbout`, `keywords` (still applied by `notify-rules.ts` with their saved values), `threadReplies`, `showPreview` (fixed `true`). Appearance fields (`density`, `names`, `sort`, `dmsTab`, `dmAvatars`, `hideMuted`) are controlled in root Settings at `/settings/appearance`. `homeChannel` (default `null`, meaning the first channel) is the searchable "Open Slack to" picker at the top of root Settings → Slack (`/settings/slack`, shown on web and desktop); it lists the first workspace's open channels by name, and Home (`g s`, the rail, the command menu) opens that channel, falling back to the first open channel when the workspace has no channel by that name. Notifications is the rail's bell tile (`g n`), so Home never lands there unless the workspace has no channels. No board yet. `showTabs` (default `true`) is the Show tabs switch under Theme. Off, with the sidebar open, removes the whole top bar (tabs, draft tabs and the bar's actions) so the sidebar and panel start at the top of the window; on desktop only back/forward stay, above the sidebar under the traffic lights. With the sidebar collapsed the bar comes back without tabs, so the sidebar can be reopened. Theme uses the shared theme provider and applies to every app; see Themes below.
 

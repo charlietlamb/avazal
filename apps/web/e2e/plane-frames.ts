@@ -106,6 +106,100 @@ export const planeFrames = async (
   return motion;
 };
 
+const pauseOnReady = () => {
+  const start = document.startViewTransition.bind(document);
+  const probe = window as unknown as Record<string, unknown>;
+  document.startViewTransition = ((update: () => void) => {
+    document.startViewTransition = start;
+    const transition = start(update);
+    transition.ready.then(() => {
+      const animations = document
+        .getAnimations()
+        .filter((animation) =>
+          (
+            animation.effect as KeyframeEffect | null
+          )?.pseudoElement?.startsWith("::view-transition")
+        );
+      for (const animation of animations) {
+        animation.pause();
+      }
+      probe.lumaSeek = (at: number) => {
+        for (const animation of animations) {
+          animation.currentTime = at;
+        }
+      };
+      probe.lumaFinish = () => {
+        for (const animation of animations) {
+          animation.finish();
+        }
+      };
+      probe.lumaEnd = Math.max(
+        ...animations.map((animation) =>
+          Number(animation.effect?.getComputedTiming().endTime ?? 0)
+        )
+      );
+    });
+    return transition;
+  }) as typeof document.startViewTransition;
+};
+
+const meanLuma = async (page: Page, png: Buffer) =>
+  await page.evaluate(async (data) => {
+    const response = await fetch(`data:image/png;base64,${data}`);
+    const bitmap = await createImageBitmap(await response.blob());
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = canvas.getContext("2d");
+    context?.drawImage(bitmap, 0, 0);
+    const pixels =
+      context?.getImageData(0, 0, bitmap.width, bitmap.height).data ?? [];
+    let total = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      total +=
+        0.2126 * (pixels[index] ?? 0) +
+        0.7152 * (pixels[index + 1] ?? 0) +
+        0.0722 * (pixels[index + 2] ?? 0);
+    }
+    return total / (pixels.length / 4);
+  }, png.toString("base64"));
+
+export const cardLuma = async (
+  page: Page,
+  act: () => Promise<unknown>
+): Promise<readonly number[]> => {
+  const clip = await page.locator('[data-pane-card="main"]').boundingBox();
+  if (clip === null) {
+    throw new Error("no main card");
+  }
+  const shot = async () =>
+    await meanLuma(page, await page.screenshot({ clip }));
+  const lumas = [await shot()];
+  await page.evaluate(pauseOnReady);
+  await act();
+  await page.waitForFunction(() => "lumaEnd" in window);
+  const end = await page.evaluate(
+    () => (window as unknown as { lumaEnd: number }).lumaEnd
+  );
+  for (let at = FRAME_MS; at < end; at += FRAME_MS) {
+    await page.evaluate(
+      (time) =>
+        (window as unknown as { lumaSeek: (at: number) => void }).lumaSeek(
+          time
+        ),
+      at
+    );
+    lumas.push(await shot());
+  }
+  await page.evaluate(() => {
+    const probe = window as unknown as Record<string, unknown>;
+    (probe.lumaFinish as () => void)();
+    Reflect.deleteProperty(probe, "lumaEnd");
+  });
+  await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+  await page.waitForTimeout(200);
+  lumas.push(await shot());
+  return lumas;
+};
+
 const travelOf = (path: readonly number[]) =>
   Math.abs((path.at(-1) ?? 0) - (path[0] ?? 0));
 

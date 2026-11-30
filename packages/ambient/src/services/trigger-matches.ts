@@ -1,13 +1,12 @@
+import type { Fired } from "@avazal/schema/ambient/triggers/fired";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
-import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { Context, type Effect } from "effect";
 
-export interface TriggerMatch {
-  readonly conversationId: ConversationId;
-  readonly messageId: ExternalId;
-  readonly threadId?: ExternalId;
+export type Matched = Extract<Fired, { readonly _tag: "Matched" }>;
+
+export type TriggerMatch = Omit<Matched, "_tag"> & {
   readonly trigger: Trigger;
-}
+};
 
 export interface TriggerMatchesShape {
   readonly onMatch: (input: TriggerMatch) => Effect.Effect<void>;

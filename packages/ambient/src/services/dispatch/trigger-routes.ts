@@ -1,0 +1,271 @@
+import type { RunRow } from "@avazal/agents/repositories/run-rows";
+import { RunStore } from "@avazal/agents/repositories/run-store";
+import { Billing } from "@avazal/billing/ports/billing";
+import { viewerOf } from "@avazal/chat/repositories/db/viewer";
+import { ChatDrafts } from "@avazal/chat/repositories/messages/chat-drafts";
+import { Database } from "@avazal/db/client";
+import { foldAll } from "@avazal/schema/agents/runs/fold";
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { emptyTranscript } from "@avazal/schema/agents/runs/transcript";
+import {
+  type ChatMessageRef,
+  EffectRejected,
+} from "@avazal/schema/ambient/effects";
+import { stepKeys } from "@avazal/schema/ambient/step-keys";
+import { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import {
+  ConversationId,
+  toAccountId,
+  toWorkspaceId,
+} from "@avazal/schema/chat/ids";
+import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
+import type { Member } from "@avazal/schema/principal";
+import type { ObjectRef } from "@avazal/schema/refs/object-ref";
+import { Context, Effect, Layer, Option, Schema } from "effect";
+import type { RouteRun } from "../../domain/jobs";
+import {
+  type EffectiveRoute,
+  listRowTitle,
+  type RouteSnapshot,
+  routesFor,
+  settledEffects,
+  snapshotPlaces,
+} from "../../domain/triggers/routes";
+import { TriggerRosters } from "../../repositories/trigger-rosters";
+import { TriggerStore } from "../../repositories/trigger-store";
+import { AmbientEffects } from "../ambient-effects";
+import { AmbientNotices } from "../notices/notices";
+
+export class TriggerRoutes extends Context.Tag("@avazal/ambient/TriggerRoutes")<
+  TriggerRoutes,
+  { readonly route: (job: RouteRun) => Effect.Effect<void> }
+>() {}
+
+type ChannelRoute = Extract<ReportRoute, { readonly _tag: "Channel" }>;
+type ListRoute = Extract<ReportRoute, { readonly _tag: "List" }>;
+
+const decodeRoutes = Schema.decodeUnknownOption(Schema.Array(ReportRoute));
+const decodeReads = Schema.decodeUnknownOption(
+  Schema.NullOr(Schema.Array(ConversationId))
+);
+
+const snapshotOf = (run: RunRow): Option.Option<RouteSnapshot> =>
+  Option.map(
+    Option.all({
+      routes: decodeRoutes(run.routes),
+      reads: Option.orElseSome(decodeReads(run.reads), () => null),
+    }),
+    ({ routes, reads }) => ({
+      routes,
+      reads,
+      source:
+        run.source._tag === "ChatThread" ? run.source.conversationId : null,
+    })
+  );
+
+const sourceOf = (run: RunRow): ChatMessageRef | undefined =>
+  run.source._tag === "ChatThread"
+    ? {
+        conversationId: run.source.conversationId,
+        messageId: run.source.messageId ?? run.source.threadRootId,
+      }
+    : undefined;
+
+const skipped = (message: string, reason: string) =>
+  Effect.logInfo(message).pipe(Effect.annotateLogs({ reason }));
+
+export const TriggerRoutesLive = Layer.effect(
+  TriggerRoutes,
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const runs = yield* RunStore;
+    const triggers = yield* TriggerStore;
+    const rosters = yield* TriggerRosters;
+    const billing = yield* Billing;
+    const drafts = yield* ChatDrafts;
+    const effects = yield* AmbientEffects;
+    const notices = yield* AmbientNotices;
+
+    const reportOf = (run: RunRow) =>
+      Effect.map(
+        runs.events(run.organizationId, run.id, 0),
+        (events) =>
+          foldAll(emptyTranscript, events).parts.findLast(
+            (part) => part._tag === "Report"
+          )?.summary ?? ""
+      );
+
+    const offered = (
+      owner: Member,
+      triggerId: TriggerId,
+      conversationId: ConversationId,
+      report: string
+    ) =>
+      Effect.gen(function* () {
+        const viewer = yield* Effect.promise(() =>
+          viewerOf(db, owner, conversationId)
+        );
+        if (viewer === undefined) {
+          return yield* new EffectRejected({
+            message: "The owner isn't in that channel.",
+          });
+        }
+        const placed = yield* drafts.offer(
+          {
+            accountId: toAccountId(viewer.accountId),
+            organizationId: owner.organizationId,
+            workspaceId: toWorkspaceId(viewer.workspace.id),
+          },
+          { content: plainRichText(report), conversationId, threadRootId: null }
+        );
+        const subject: ObjectRef = {
+          _tag: "Avazal",
+          id: conversationId,
+          message: null,
+          thread: null,
+        };
+        return {
+          effect: {
+            _tag: "Notify" as const,
+            subject,
+            who: owner.memberId,
+            template: "draft_ready" as const,
+            triggerId,
+            draftState: placed ? ("placed" as const) : ("exists" as const),
+          },
+          recipientId: owner.userId,
+          target: subject,
+        };
+      });
+
+    const channelDraft = (
+      owner: Member,
+      run: RunRow,
+      triggerId: TriggerId,
+      { conversationId }: ChannelRoute,
+      report: string
+    ) =>
+      notices
+        .send(
+          owner,
+          {
+            runId: run.id as AgentRunId,
+            stepKey: stepKeys.channelDraft(
+              run.id as AgentRunId,
+              conversationId
+            ),
+          },
+          offered(owner, triggerId, conversationId, report)
+        )
+        .pipe(
+          Effect.catchTags({
+            EffectRejected: ({ message }) =>
+              skipped("channel draft skipped", message),
+            BudgetExceeded: ({ message }) =>
+              skipped("channel draft skipped", message),
+            JobQueueError: Effect.die,
+          }),
+          Effect.annotateLogs({ conversationId })
+        );
+
+    const listRow = (
+      owner: Member,
+      run: RunRow,
+      { conversationId, listId }: ListRoute,
+      report: string
+    ) => {
+      const source = sourceOf(run);
+      return effects
+        .createTask(
+          owner,
+          {
+            conversationId,
+            listId,
+            title: listRowTitle(report),
+            ...(source === undefined ? {} : { source }),
+          },
+          {
+            runId: run.id as AgentRunId,
+            stepKey: stepKeys.listRow(run.id as AgentRunId, listId),
+          }
+        )
+        .pipe(
+          Effect.catchTag("EffectRejected", ({ message }) =>
+            skipped("list row skipped", message)
+          ),
+          Effect.annotateLogs({ conversationId, listId })
+        );
+    };
+
+    const dropped = (routes: readonly EffectiveRoute[]) =>
+      Effect.forEach(
+        routes.filter(({ effect }) => effect === "dropped"),
+        ({ route, reason }) =>
+          skipped("route skipped", reason?._tag ?? "dropped").pipe(
+            Effect.annotateLogs({ route: route._tag })
+          ),
+        { discard: true }
+      );
+
+    const deliver = (
+      owner: Member,
+      run: RunRow,
+      triggerId: TriggerId,
+      snapshot: RouteSnapshot
+    ) =>
+      Effect.gen(function* () {
+        const report = yield* reportOf(run);
+        const effective = settledEffects(
+          snapshot,
+          yield* rosters.load(run.organizationId, snapshotPlaces(snapshot))
+        );
+        yield* dropped(effective);
+        yield* Effect.forEach(
+          routesFor(effective, report),
+          (route) => {
+            switch (route._tag) {
+              case "Channel":
+                return channelDraft(owner, run, triggerId, route, report);
+              case "List":
+                return listRow(owner, run, route, report);
+              default:
+                return Effect.void;
+            }
+          },
+          { discard: true }
+        );
+      });
+
+    const route = ({ organizationId, runId }: RouteRun) =>
+      Effect.gen(function* () {
+        const row = yield* runs.row(runId);
+        if (Option.isNone(row) || row.value.organizationId !== organizationId) {
+          return yield* skipped("routes skipped", "no run");
+        }
+        const run = row.value;
+        const snapshot = snapshotOf(run);
+        if (run.triggerId === null || Option.isNone(snapshot)) {
+          return yield* skipped("routes skipped", "no routes snapshot");
+        }
+        const triggerId = run.triggerId as TriggerId;
+        const stored = yield* triggers.load(triggerId);
+        const owner = Option.flatMap(stored, ({ owner: found }) => found);
+        if (
+          Option.isNone(owner) ||
+          owner.value.userId !== run.requesterUserId
+        ) {
+          return yield* skipped("routes skipped", "owner changed");
+        }
+        if (!(yield* billing.entitled({ id: organizationId }, "triggers"))) {
+          return yield* skipped("routes skipped", "triggers off");
+        }
+        yield* deliver(owner.value, run, triggerId, snapshot.value);
+      }).pipe(
+        Effect.annotateLogs({ runId }),
+        Effect.withSpan("TriggerRoutes.route", { attributes: { runId } })
+      );
+
+    return TriggerRoutes.of({ route });
+  })
+);

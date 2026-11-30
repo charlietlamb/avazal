@@ -1,5 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import { apikey } from "@avazal/db/schema";
+import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { OrganizationId } from "@avazal/schema/principal";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { Option, Schema } from "effect";
@@ -10,6 +11,7 @@ const KeyMetadata = Schema.Struct({
   organizationId: OrganizationId,
   identityId: Schema.optional(Schema.NonEmptyTrimmedString),
   sessionId: Schema.optional(Schema.NonEmptyTrimmedString),
+  runId: Schema.optional(AgentRunId),
 });
 const StoredMetadata = Schema.Union(KeyMetadata, Schema.parseJson(KeyMetadata));
 export const decodeMetadata = Schema.decodeUnknownOption(StoredMetadata);

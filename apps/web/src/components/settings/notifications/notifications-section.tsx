@@ -18,6 +18,10 @@ function NotificationsBody() {
         <ReminderTimeRow />
       </SettingsCard>
       <NoticesTable />
+      <p className="text-ink-faint text-xs leading-4">
+        Slack DM comes from the Avazal bot and only applies to urgent asks and
+        agent reports. Urgent DMs stay off until you turn them on.
+      </p>
     </SkeletonScope>
   );
 }

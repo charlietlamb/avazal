@@ -1,4 +1,5 @@
 import { ReceiptStoreLive } from "@avazal/ambient/repositories/receipt-store";
+import { NoticeViewsLive } from "@avazal/ambient/services/notices/notice-views";
 import { SentNoticesLive } from "@avazal/ambient/services/sent-notices";
 import { ChatBotGrantsLive } from "@avazal/chat/repositories/accounts/chat-bot-grants";
 import { ChatActivityDoneLive } from "@avazal/chat/repositories/activity/chat-activity-done";
@@ -115,7 +116,9 @@ export const ChatLive = Layer.mergeAll(
         ChatHintsLive,
         ChatPreferencesStoreLive,
         NoticeReadsLive,
-        SentNoticesLive.pipe(Layer.provide(ReceiptStoreLive)),
+        SentNoticesLive.pipe(
+          Layer.provide(Layer.mergeAll(ReceiptStoreLive, NoticeViewsLive))
+        ),
         SlackClientPresenceLive.pipe(Layer.provide(ChatWritesWithContextLive))
       )
     )

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Draft, Tab } from "@avazal/schema/mail/ai";
+import { assertProperty } from "@avazal/testing/property/runs";
 import { Arbitrary, Either, FastCheck, Schema } from "effect";
 import {
   type DraftFacts,
@@ -37,7 +38,7 @@ const isWrite = (facts: DraftFacts) => shouldDraft(facts)._tag === "Write";
 
 describe("draft decision properties", () => {
   test("never drafts when the owner sent the last message", () => {
-    FastCheck.assert(
+    assertProperty(
       FastCheck.property(automaticFacts, (facts) => {
         const last = { id: "m9", fromOwner: true, to: "maya@fund.example" };
         expect(isWrite({ ...facts, messages: [...facts.messages, last] })).toBe(
@@ -48,7 +49,7 @@ describe("draft decision properties", () => {
   });
 
   test("never drafts when the owner is only cc'd on the latest inbound message", () => {
-    FastCheck.assert(
+    assertProperty(
       FastCheck.property(automaticFacts, (facts) => {
         const latest = { id: "m9", fromOwner: false, to: "sam@acme.test" };
         expect(
@@ -63,7 +64,7 @@ describe("draft decision properties", () => {
   });
 
   test("never drafts for a sender the owner has never emailed", () => {
-    FastCheck.assert(
+    assertProperty(
       FastCheck.property(automaticFacts, (facts) => {
         expect(isWrite({ ...facts, contactThreads: 0 })).toBe(false);
       })
@@ -84,7 +85,7 @@ const draftInput = FastCheck.record({
 
 describe("Draft gap token properties", () => {
   test("decodes exactly when every token has one gap and every gap has a token", () => {
-    FastCheck.assert(
+    assertProperty(
       FastCheck.property(draftInput, ({ tokens, gapIds }) => {
         const body = `Reply ${tokens.map((id) => `{{gap:${id}}}`).join(" and ")}.`;
         const gaps = gapIds.map((id) => ({

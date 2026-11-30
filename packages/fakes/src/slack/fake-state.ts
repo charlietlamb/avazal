@@ -1,6 +1,7 @@
 import { type ConsentState, makeConsentState } from "./consent";
 import { type Harness, makeHarness } from "./harness";
 import { makeSocketHub, type SocketHub } from "./http/socket";
+import { type FakeViews, makeFakeViews } from "./views/views-state";
 import {
   type FakeTeam,
   makeWorkspaceState,
@@ -26,7 +27,9 @@ export interface FakeState {
   readonly consent: ConsentState;
   readonly harness: Harness;
   readonly hub: SocketHub;
+  interactivity: DeliveryTarget | undefined;
   target: DeliveryTarget | undefined;
+  readonly views: FakeViews;
   readonly workspace: WorkspaceState;
 }
 
@@ -39,6 +42,8 @@ export const makeFakeState = (
   consent: makeConsentState(consentingUser),
   harness: makeHarness(),
   hub: makeSocketHub(),
+  interactivity: undefined,
   target: undefined,
+  views: makeFakeViews(),
   workspace: makeWorkspaceState(team),
 });

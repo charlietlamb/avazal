@@ -28,7 +28,7 @@ import {
   SendOptions,
 } from "../../mail/sending/outbox";
 import { ComposeSenders, InvalidSender } from "../../mail/sending/send-as";
-import { GmailAccess } from "../workspace-features";
+import { FeatureAccess } from "../workspace-features";
 
 const ComposePath = Schema.Struct({ composeId: ComposeDraftId });
 
@@ -50,6 +50,7 @@ export class ComposeApi extends HttpApiGroup.make("compose")
       .setPayload(ForwardRequest)
       .addSuccess(ComposeCreate)
       .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.Forbidden)
       .addError(NoMailbox)
       .addError(ReconnectRequired)
       .addError(RateLimited)
@@ -102,4 +103,4 @@ export class ComposeApi extends HttpApiGroup.make("compose")
       .addError(RateLimited)
       .addError(ServerUnreachable)
   )
-  .middleware(GmailAccess) {}
+  .middleware(FeatureAccess("gmail")) {}

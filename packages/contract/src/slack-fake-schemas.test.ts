@@ -11,6 +11,7 @@ import {
   ConversationOpen,
   ConversationsList,
   EmojiList,
+  Empty,
   MessagePage,
   Permalink,
   PostedMessage,
@@ -25,8 +26,9 @@ import {
   Usergroups,
   UserInfo,
   UsersList,
+  ViewResult,
 } from "@avazal/slack/schemas/responses";
-import { Clock, Effect, Either, Schema } from "effect";
+import { Clock, Effect, Either, Option, Schema } from "effect";
 
 const ALICE = "U0ALICE";
 const BOB = "U0BOB";
@@ -207,5 +209,68 @@ describe("Slack fake responses", () => {
     );
     expect(verdicts.length).toBeGreaterThan(0);
     expect(verdicts.every(Boolean)).toBe(true);
+  });
+
+  test("bot surface methods decode with the Slack client's own schemas", async () => {
+    const found = await Effect.runPromise(
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const bot = yield* fake.grantBotToken("A0FAKEAPP", "U0BOT");
+        const decoded = <A, I>(
+          body: { readonly ok: boolean },
+          schema: Schema.Schema<A, I>
+        ) =>
+          body.ok && Either.isRight(Schema.decodeUnknownEither(schema)(body));
+        const home = yield* call(fake.apiUrl, bot, {
+          method: "views.publish",
+          params: {
+            user_id: ALICE,
+            view: JSON.stringify({ type: "home", blocks: [] }),
+          },
+          schema: ViewResult,
+        });
+        const { triggerId } = yield* fake.deliverInteraction({
+          type: "message_action",
+          user: { id: ALICE },
+        });
+        const modal = JSON.stringify({
+          type: "modal",
+          title: { type: "plain_text", text: "Avazal" },
+          blocks: [],
+        });
+        const opened = yield* call(fake.apiUrl, bot, {
+          method: "views.open",
+          params: { trigger_id: triggerId, view: modal },
+          schema: ViewResult,
+        });
+        const viewId = Schema.decodeUnknownOption(ViewResult)(opened).pipe(
+          Option.map(({ view }) => view.id),
+          Option.getOrElse(() => "")
+        );
+        const updated = yield* call(fake.apiUrl, bot, {
+          method: "views.update",
+          params: { view_id: viewId, view: modal },
+          schema: ViewResult,
+        });
+        const unfurled = yield* call(fake.apiUrl, bot, {
+          method: "chat.unfurl",
+          params: {
+            channel: GENERAL,
+            ts: "1.000001",
+            unfurls: JSON.stringify({
+              "https://avazal.com/o/lst_1": { blocks: [] },
+            }),
+          },
+          schema: Empty,
+        });
+        return [
+          ["views.publish", decoded(home, ViewResult)],
+          ["views.open", decoded(opened, ViewResult)],
+          ["views.update", decoded(updated, ViewResult)],
+          ["chat.unfurl", decoded(unfurled, Empty)],
+        ].filter(([, ok]) => !ok);
+      }).pipe(Effect.provide(SlackFakeLive), Effect.scoped)
+    );
+    expect(found).toEqual([]);
   });
 });

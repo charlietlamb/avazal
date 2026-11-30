@@ -1,0 +1,212 @@
+{
+  "type": "home",
+  "blocks": [
+    {
+      "type": "header",
+      "block_id": "owed",
+      "text": {
+        "type": "plain_text",
+        "text": "Owed",
+        "emoji": true
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "owed-updated",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Asks waiting on a reply · <!date^1764322860^updated {time}|updated 9:41 AM>"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "block_id": "owed-empty",
+      "text": {
+        "type": "mrkdwn",
+        "text": "New asks show up here as they arrive."
+      }
+    },
+    {
+      "type": "divider",
+      "block_id": "setup-divider"
+    },
+    {
+      "type": "header",
+      "block_id": "setup",
+      "text": {
+        "type": "plain_text",
+        "text": "Setup",
+        "emoji": true
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "setup-count",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "2 of 5"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "block_id": "setup-steps",
+      "text": {
+        "type": "mrkdwn",
+        "text": "✓  Slack account connected\n✓  App installed in Autumn\n○  Clear your first owed ask\n○  Claim an ask — react :eyes: on a thread, or use *Avazal actions* on a message"
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "setup-notifications",
+      "text": {
+        "type": "mrkdwn",
+        "text": "○  Choose what Avazal can DM you"
+      },
+      "accessory": {
+        "type": "button",
+        "action_id": "link:setup-review",
+        "text": {
+          "type": "plain_text",
+          "text": "Review",
+          "emoji": true
+        },
+        "url": "https://avazal.com/settings/notifications"
+      }
+    },
+    {
+      "type": "divider",
+      "block_id": "settings-divider"
+    },
+    {
+      "type": "header",
+      "block_id": "settings",
+      "text": {
+        "type": "plain_text",
+        "text": "Settings",
+        "emoji": true
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "settings-urgent",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*DM me urgent asks*\nOff · they show here and in Avazal"
+      },
+      "accessory": {
+        "type": "button",
+        "action_id": "Call:urgent-dm",
+        "text": {
+          "type": "plain_text",
+          "text": "Turn on",
+          "emoji": true
+        },
+        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"notices\":{\"urgent\":{\"slackDm\":true}}}}}"
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "settings-agent",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*DM me about my agents, drafts and reports*\nOn"
+      },
+      "accessory": {
+        "type": "button",
+        "action_id": "Call:agent-dm",
+        "text": {
+          "type": "plain_text",
+          "text": "Turn off",
+          "emoji": true
+        },
+        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"notices\":{\"agent\":{\"slackDm\":false}}}}}"
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "settings-default-agent",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Default agent*\nRuns when you react :robot_face:"
+      },
+      "accessory": {
+        "type": "static_select",
+        "action_id": "Call:default-agent",
+        "initial_option": {
+          "text": {
+            "type": "plain_text",
+            "text": "Avazal",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":\"avazal\"}}}"
+        },
+        "options": [
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Avazal",
+              "emoji": true
+            },
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":\"avazal\"}}}"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Claude",
+              "emoji": true
+            },
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_claude\",\"targetId\":null}}}}"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Codex",
+              "emoji": true
+            },
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_codex\",\"targetId\":null}}}}"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Capy",
+              "emoji": true
+            },
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_capy\",\"targetId\":null}}}}"
+          }
+        ]
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "settings-reactions",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Reactions*\n:eyes: claim · :robot_face: start agent · :bell: watch for ship · :white_check_mark: done"
+      },
+      "accessory": {
+        "type": "button",
+        "action_id": "link:reactions",
+        "text": {
+          "type": "plain_text",
+          "text": "Edit on web",
+          "emoji": true
+        },
+        "url": "https://avazal.com/settings/slack"
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "settings-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Avazal reads your reactions and adds nothing to a message unless you turn that on."
+        }
+      ]
+    }
+  ]
+}

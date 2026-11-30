@@ -7,12 +7,13 @@ import type {
   Usergroup,
 } from "@avazal/schema/chat/chat";
 import { ExternalId } from "@avazal/schema/chat/ids";
-import type {
-  AppAuthor,
-  Attachment,
-  ChatFile,
-  MessageAuthor,
-  MessageFields,
+import {
+  type AppAuthor,
+  type Attachment,
+  type ChatFile,
+  type MessageAuthor,
+  type MessageFields,
+  replierOf,
 } from "@avazal/schema/chat/messages/message";
 import type {
   Inline,
@@ -219,13 +220,7 @@ export const withReplies = (
         rootId: root.id,
         replyCount: replies.length,
         replyMemberIds: [
-          ...new Set(
-            replies.flatMap((reply) => {
-              const memberId =
-                reply.author._tag === "Unknown" ? null : reply.author.memberId;
-              return memberId === null ? [] : [memberId];
-            })
-          ),
+          ...new Set(replies.flatMap((reply) => replierOf(reply.author) ?? [])),
         ],
         latestReplyAt: latest?.sentAt ?? null,
         broadcast: false,

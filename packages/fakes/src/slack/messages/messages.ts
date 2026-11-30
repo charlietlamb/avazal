@@ -75,7 +75,11 @@ export const sentBefore = (
     );
 
 export const threadRootOf = (conversation: FakeConversation, ts: string) => {
-  const root = conversation.messages.find((message) => message.ts === ts);
+  const reply = [...conversation.replies.values()]
+    .flat()
+    .find((message) => message.ts === ts);
+  const rootTs = reply?.thread_ts ?? ts;
+  const root = conversation.messages.find((message) => message.ts === rootTs);
   if (root === undefined) {
     throw new SlackError({ code: "thread_not_found" });
   }
@@ -84,7 +88,9 @@ export const threadRootOf = (conversation: FakeConversation, ts: string) => {
 
 const refreshRoot = (conversation: FakeConversation, rootTs: string) => {
   const replies = conversation.replies.get(rootTs) ?? [];
-  const users = [...new Set(replies.flatMap((reply) => reply.user ?? []))];
+  const users = [
+    ...new Set(replies.flatMap((reply) => reply.user ?? reply.bot_id ?? [])),
+  ];
   replaceMessage(conversation, rootTs, (root) => ({
     ...root,
     thread_ts: rootTs,

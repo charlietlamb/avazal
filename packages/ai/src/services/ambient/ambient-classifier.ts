@@ -1,4 +1,5 @@
 import { chatFacts } from "@avazal/ambient/domain/triggers/facts";
+import type { LabelSeen } from "@avazal/ambient/repositories/label-store";
 import { type Arrival, BrainLinks } from "@avazal/ambient/services/brain-links";
 import {
   AmbientLabels,
@@ -7,16 +8,15 @@ import {
 import { Billing } from "@avazal/billing/ports/billing";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
+import { jevState, reachesJev } from "../../domain/ambient/chat-input";
 import {
   type AmbientDecision,
-  asksModel,
+  type Decided,
   decidedLabel,
   fallbackLabel,
 } from "../../domain/ambient/label";
 import { ambientQuestions } from "../../domain/ambient/questions";
-import { truncate } from "../../domain/facts/excerpt";
 import type { ClassifyChatJob } from "../../domain/jobs";
-import { neutralizeChat } from "../../domain/prompts/neutralize";
 import {
   type ChatArrival,
   ChatArrivals,
@@ -38,17 +38,6 @@ export class AmbientClassifier extends Context.Tag(
 )<AmbientClassifier, AmbientClassifierShape>() {}
 
 const LIVE_WINDOW = Duration.minutes(15);
-const TEXT_CHARS = 4000;
-
-const jevState = (arrival: ChatArrival, messageId: string) => ({
-  message: {
-    text: truncate(neutralizeChat(arrival.text), TEXT_CHARS),
-    author: arrival.authorKind,
-    place: arrival.place.kind,
-    shared_channel: arrival.place.shared,
-    in_thread: arrival.threadId !== messageId,
-  },
-});
 
 const connect = (arrival: Arrival) =>
   Effect.flatMap(
@@ -60,8 +49,10 @@ const connect = (arrival: Arrival) =>
   );
 
 const isLive = (arrival: ChatArrival, now: number) =>
-  !arrival.edited &&
   now - arrival.sentAt.getTime() <= Duration.toMillis(LIVE_WINDOW);
+
+const needsLabel = (seen: LabelSeen, arrival: ChatArrival) =>
+  seen === "new" || (seen === "changed" && arrival.edited);
 
 export const AmbientClassifierLive = Layer.effect(
   AmbientClassifier,
@@ -104,16 +95,15 @@ export const AmbientClassifierLive = Layer.effect(
       candidates: Candidates,
       attempt: number
     ) =>
-      arrival.authorKind === "app" || !asksModel(arrival.text)
-        ? Effect.succeed(decidedLabel(ref, undefined, candidates.topics))
-        : Effect.map(
+      reachesJev(arrival, job.messageId)
+        ? Effect.map(
             decide(job, arrival, candidates, attempt),
             Option.match({
-              onNone: () => ({ label: fallbackLabel(ref), about: [] }),
-              onSome: (decision) =>
-                decidedLabel(ref, decision, candidates.topics),
+              onNone: (): Decided => ({ label: fallbackLabel(ref), about: [] }),
+              onSome: (decision) => decidedLabel(ref, decision, candidates),
             })
-          );
+          )
+        : Effect.succeed(decidedLabel(ref, undefined, candidates));
 
     const classifyAttempt = (job: ClassifyChatJob, attempt: number) =>
       Effect.gen(function* () {
@@ -128,7 +118,8 @@ export const AmbientClassifierLive = Layer.effect(
           conversationId: job.conversationId,
           id: job.messageId,
         };
-        if (yield* labels.exists(ref)) {
+        const seen = yield* labels.seen(job.organizationId, ref, arrival.text);
+        if (!needsLabel(seen, arrival)) {
           return "unchanged" as const;
         }
         const facts = chatFacts(arrival.place, arrival.author);
@@ -136,6 +127,7 @@ export const AmbientClassifierLive = Layer.effect(
         const result = yield* labelled(job, ref, arrival, candidates, attempt);
         yield* labels.record({
           ...result,
+          text: arrival.text,
           organizationId: job.organizationId,
           threadId: arrival.threadId,
           facts,
@@ -143,6 +135,7 @@ export const AmbientClassifierLive = Layer.effect(
         });
         yield* connect({
           label: result.label,
+          direct: arrival.place.direct,
           organizationId: job.organizationId,
           text: arrival.text,
           threadId: arrival.threadId,

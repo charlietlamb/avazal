@@ -1,0 +1,21 @@
+{
+  "text": "PR #1284 merged, so Lena Fischer's ask is fixed.",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "draft",
+      "text": {
+        "type": "mrkdwn",
+        "text": "<https://github.com/autumn/api/pull/1284|PR #1284> merged, so Lena Fischer's ask is fixed."
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "draft-exists",
+      "text": {
+        "type": "mrkdwn",
+        "text": "You have a draft in that thread already, so I left it alone. <https://avazal.slack.com/archives/C0CBZASTGE8/p1764147060000700|Open the thread in #support>"
+      }
+    }
+  ]
+}

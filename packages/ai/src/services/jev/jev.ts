@@ -1,3 +1,4 @@
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import {
   Config,
@@ -119,7 +120,9 @@ export const suggestDevelopmentCandidate = (
       return null;
     }
     const matching = bounded.filter(
-      ({ name }) => (decision.value.answers[name] ?? 0) >= 0.9
+      ({ name }) =>
+        (decision.value.answers[name] ?? 0) >=
+        DEFAULT_AMBIENT_POLICY.thresholds.developmentMatch
     );
     return matching.length === 1 ? (matching[0]?.id ?? null) : null;
   }).pipe(Effect.withSpan("Jev.suggestDevelopmentCandidate"));

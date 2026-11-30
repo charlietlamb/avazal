@@ -17,6 +17,7 @@ import { and, asc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { ChatEventsNotice } from "../domain/realtime";
 import type { Tx } from "./db/tx";
+import { ownedBy } from "./db/viewer";
 
 export const CHAT_EVENTS_CHANNEL = "chat_events";
 
@@ -146,11 +147,7 @@ export const ChatEventsLive = Layer.effect(
               eq(chatWorkspace.id, chatAccount.workspaceId)
             )
             .where(
-              and(
-                eq(chatAccount.workspaceId, workspaceId),
-                eq(chatAccount.userId, session.userId),
-                eq(chatAccount.organizationId, session.organizationId)
-              )
+              and(eq(chatAccount.workspaceId, workspaceId), ownedBy(session))
             )
             .limit(1)
         );

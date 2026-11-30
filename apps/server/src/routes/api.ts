@@ -5,15 +5,20 @@ import {
   type HttpRouter,
   HttpServer,
 } from "@effect/platform";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Runtime, Scope } from "effect";
 import { SlackLinksLive } from "../agents/slack-links";
 import { errorEnvelope } from "../http/error-envelope";
 import { makeHeavyGate } from "../http/heavy-gate";
+import { SseSessionsLive } from "../http/hint-stream";
 import { serverTiming } from "../http/server-timing";
 import { makeStreamThrottle } from "../http/stream-throttle";
-import { makeMcpHandler } from "../public/mcp/mcp-handler";
-import { makePublicApp } from "../public/public-api";
+import type { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
+import { AccessApiLive } from "./access/access";
+import {
+  AccessRequestsApiLive,
+  PendingAuthenticationLive,
+} from "./access-requests";
 import { AgentArtifactsApiLive } from "./agents/artifacts";
 import { AgentConnectionsApiLive } from "./agents/connections";
 import { AgentDecisionsApiLive } from "./agents/decisions";
@@ -24,11 +29,8 @@ import { AgentPicturesApiLive } from "./agents/pictures";
 import { AgentRunsApiLive } from "./agents/runs";
 import { AmbientApiLive } from "./ambient/ambient";
 import { TriggersApiLive } from "./ambient/triggers";
-import {
-  AuthenticationLive,
-  CalendarAccessLive,
-  GmailAccessLive,
-} from "./authentication";
+import { AssistantApiLive } from "./assistant/assistant";
+import { AuthenticationLive } from "./authentication";
 import { CalendarApiLive } from "./calendar";
 import { ChangeRequestsApiLive } from "./change-requests";
 import { ChatChannelsApiLive } from "./chat/channels";
@@ -44,6 +46,7 @@ import { ChatSurfacesApiLive } from "./chat/surfaces";
 import { ChatWorkspacesApiLive } from "./chat/workspaces";
 import { ContactsApiLive } from "./contacts";
 import { DocumentsApiLive } from "./documents";
+import { FeatureAccessLive } from "./feature-access";
 import { GithubWorkApiLive } from "./github-work";
 import { LinearApiLive } from "./linear";
 import { LinearConnectionApiLive } from "./linear-connection";
@@ -56,11 +59,17 @@ import { MailEventsApiLive } from "./mail/events";
 import { ImagesApiLive } from "./mail/images";
 import { InboxApiLive } from "./mail/inbox";
 import { OutboxApiLive } from "./mail/outbox";
+import { OpenGraphApiLive } from "./open-graph";
 import { RefsApiLive } from "./refs";
 import { SchedulingApiLive } from "./scheduling";
 import { BillingApiLive } from "./settings/billing";
 import { MailSettingsApiLive } from "./settings/mail";
 import { OrganizationApiLive } from "./settings/organization";
+import {
+  PrincipalAuthenticationLive,
+  SharedApiLive,
+  SharedListsApiLive,
+} from "./shared/shared";
 import { ViewablesApiLive } from "./viewables";
 import { GithubWebhooksApiLive } from "./webhooks/github";
 import { WebhooksApiLive } from "./webhooks/google";
@@ -96,6 +105,11 @@ const GroupsLive = Layer.mergeAll(
   AgentDecisionsApiLive,
   TriggersApiLive,
   AmbientApiLive,
+  AssistantApiLive,
+  AccessRequestsApiLive,
+  AccessApiLive,
+  SharedApiLive,
+  SharedListsApiLive,
   BillingApiLive,
   ChangeRequestsApiLive,
   WorkspaceFeaturesApiLive,
@@ -125,29 +139,39 @@ const GroupsLive = Layer.mergeAll(
   ChatWebhooksApiLive.pipe(Layer.provide(SlackLinksLive)),
   GithubWebhooksApiLive,
   LinearWebhooksApiLive,
-  WebhooksApiLive
+  WebhooksApiLive,
+  OpenGraphApiLive
 );
 
 const ApiLive = Layer.mergeAll(
   HttpApiBuilder.api(AvazalApi).pipe(
     Layer.provide(GroupsLive),
     Layer.provide(
-      Layer.mergeAll(AuthenticationLive, GmailAccessLive, CalendarAccessLive)
+      Layer.mergeAll(
+        AuthenticationLive,
+        FeatureAccessLive,
+        PendingAuthenticationLive,
+        PrincipalAuthenticationLive
+      )
     ),
-    Layer.provide(WorkspaceFeaturesLive)
+    Layer.provide(Layer.merge(WorkspaceFeaturesLive, SseSessionsLive))
   ),
   HttpServer.layerContext,
   HttpApiBuilder.Router.Live,
   HttpApiBuilder.Middleware.layer
 );
 
+type PublicAppServices = Effect.Effect.Context<
+  ReturnType<typeof makePublicApp>
+>;
+
 const isPublicPath = (pathname: string) => PUBLIC_PATH.test(pathname);
 
-export const makeApiHandler = Effect.gen(function* () {
+export const makeDashboardApp = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
   const heavyGate = yield* makeHeavyGate();
   const streamThrottle = yield* makeStreamThrottle();
-  const dashboard = yield* Effect.gen(function* () {
+  return yield* Effect.gen(function* () {
     const app = errorEnvelope(
       serverTiming(streamThrottle(heavyGate(yield* HttpApiBuilder.httpApp)))
     );
@@ -158,8 +182,32 @@ export const makeApiHandler = Effect.gen(function* () {
       handler: HttpApp.toWebHandlerRuntime(runtime)(app),
     };
   }).pipe(Effect.provide(context));
-  const publicApi = yield* makePublicApp(dashboard.app);
-  const mcp = makeMcpHandler(publicApi);
+});
+
+export const makeApiHandler = Effect.gen(function* () {
+  const dashboard = yield* makeDashboardApp;
+  const scope = yield* Effect.scope;
+  const runtime = yield* Effect.runtime<PublicAppServices>();
+  const publicApps = yield* Effect.cached(
+    Effect.promise(() =>
+      Promise.all([
+        import("../public/public-api"),
+        import("../public/mcp/mcp-handler"),
+      ])
+    ).pipe(
+      Effect.flatMap(([{ makePublicApp }, { makeMcpHandler }]) =>
+        Effect.map(makePublicApp(dashboard.app), (publicApi) => ({
+          publicApi,
+          mcp: makeMcpHandler(publicApi),
+        }))
+      ),
+      Scope.extend(scope)
+    )
+  );
+  const loadPublicApps = () => Runtime.runPromise(runtime, publicApps);
+  const publicApi = async (request: Request) =>
+    (await loadPublicApps()).publicApi(request);
+  const mcp = async (request: Request) => (await loadPublicApps()).mcp(request);
   return (request: Request) => {
     const { pathname } = new URL(request.url);
     if (pathname === MCP_PATH) {

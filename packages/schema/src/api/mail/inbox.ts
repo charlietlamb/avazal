@@ -17,7 +17,7 @@ import {
   ThreadDetails,
   ThreadKey,
 } from "../../mail/api/inbox";
-import { GmailAccess } from "../workspace-features";
+import { FeatureAccess } from "../workspace-features";
 
 export class InboxApi extends HttpApiGroup.make("inbox")
   .add(
@@ -64,4 +64,4 @@ export class InboxApi extends HttpApiGroup.make("inbox")
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
   )
-  .middleware(GmailAccess) {}
+  .middleware(FeatureAccess("gmail")) {}

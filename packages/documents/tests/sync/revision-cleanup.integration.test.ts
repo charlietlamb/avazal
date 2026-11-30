@@ -4,7 +4,7 @@ import type { Database } from "@avazal/db/client";
 import { DocumentRevisionId } from "@avazal/schema/documents/documents";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
-import { Effect, Either, Layer, Schema } from "effect";
+import { Effect, Either, Layer, Schema, Stream } from "effect";
 import { Documents } from "../../src/documents";
 import { DocumentsLive } from "../../src/documents-live";
 import {
@@ -42,7 +42,11 @@ const run = <A, E>(
 
 const keysOf = (organizationId: string) =>
   Effect.flatMap(DocumentContentStore, (store) =>
-    store.revisionKeys(organizationId, new Date(Date.now() + 60_000))
+    Stream.runFold(
+      store.revisionKeys(organizationId, new Date(Date.now() + 60_000)),
+      [] as readonly string[],
+      (keys, page) => [...keys, ...page]
+    )
   );
 
 test(

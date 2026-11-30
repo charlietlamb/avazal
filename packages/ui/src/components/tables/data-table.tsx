@@ -73,12 +73,23 @@ const FRAMES: Partial<Record<keyof typeof VARIANTS, string>> = {
   rows: "relative flex min-h-0 flex-col overflow-clip",
 };
 
+export type RowSpan<Row> =
+  | { readonly _tag: "Rows"; readonly rows: readonly Row[] }
+  | { readonly _tag: "Gap"; readonly height: number; readonly key: string };
+
 export type DataTableVariant = keyof typeof VARIANTS;
 
 const FROZEN = "sticky left-0 z-1";
 
+const GROUP_BODY = "flex flex-col [view-timeline:--group_block]";
+
 const groupHeader = (variant: DataTableVariant) =>
-  cn("sticky z-2 bg-panel", variant === "rows" ? "top-0" : "top-8");
+  cn(
+    "group-handoff sticky z-2 bg-panel",
+    variant === "rows"
+      ? "top-0 [--group-top:0px]"
+      : "top-8 [--group-top:--spacing(8)]"
+  );
 
 const laneClass = <Row,>(column: DataColumn<Row>) =>
   cn(
@@ -107,13 +118,13 @@ export function DataTable<Row>({
   isSelected,
   label,
   onKeyDown,
-  rowBody,
   rowKey,
   rowOverlay,
   rowProps,
   rows,
   tableRef,
   variant = "list",
+  windowRows,
 }: {
   readonly actions?: (row: Row) => ReactNode;
   readonly actionsClassName?: string;
@@ -129,13 +140,13 @@ export function DataTable<Row>({
   readonly isSelected?: (row: Row) => boolean;
   readonly label: string;
   readonly onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
-  readonly rowBody?: (row: Row, render: () => ReactNode) => ReactNode;
   readonly rowKey: (row: Row) => string;
   readonly rowOverlay?: (row: Row) => ReactNode;
   readonly rowProps?: (row: Row) => DataAttributes;
   readonly rows?: readonly Row[];
   readonly tableRef?: Ref<HTMLTableElement>;
   readonly variant?: DataTableVariant;
+  readonly windowRows?: (rows: readonly Row[]) => readonly RowSpan<Row>[];
 }) {
   const look = VARIANTS[variant];
   const frozenAt = (index: number) => frozen && index === 0 && FROZEN;
@@ -143,14 +154,20 @@ export function DataTable<Row>({
     key: string,
     content: ReactNode,
     props?: DataAttributes,
-    className?: string
+    className?: string,
+    cellClassName?: string
   ) => (
     <tr
       {...props}
       className={cn("flex items-center", look.full, className)}
       key={key}
     >
-      <td className="sticky left-0 flex h-full min-w-0 flex-1 items-center p-0">
+      <td
+        className={cn(
+          "sticky left-0 flex h-full min-w-0 flex-1 items-center p-0",
+          cellClassName
+        )}
+      >
         {content}
       </td>
     </tr>
@@ -176,7 +193,7 @@ export function DataTable<Row>({
       )}
     </>
   );
-  const bodyRows = (list: readonly Row[]) =>
+  const listRows = (list: readonly Row[]) =>
     list.map((row) => (
       <ListRow
         {...rowProps?.(row)}
@@ -185,11 +202,22 @@ export function DataTable<Row>({
         render={<tr />}
         selected={isSelected?.(row) ?? false}
       >
-        {rowBody === undefined
-          ? renderCells(row)
-          : rowBody(row, () => renderCells(row))}
+        {renderCells(row)}
       </ListRow>
     ));
+  const bodyRows = (list: readonly Row[]) =>
+    (windowRows?.(list) ?? [{ _tag: "Rows", rows: list }]).flatMap((span) =>
+      span._tag === "Gap" ? (
+        <tr
+          aria-hidden
+          className="shrink-0"
+          key={span.key}
+          style={{ height: span.height }}
+        />
+      ) : (
+        listRows(span.rows)
+      )
+    );
   const blocks = body ?? [{ _tag: "Rows", key: "rows", rows: rows ?? [] }];
   const table = (
     /* biome-ignore lint/a11y/noNoninteractiveElementInteractions: with onKeyDown the table is a grid whose cells take the arrow keys */
@@ -235,8 +263,14 @@ export function DataTable<Row>({
       </thead>
       {blocks.map((block) =>
         block._tag === "Group" ? (
-          <tbody className="flex flex-col" key={block.key}>
-            {fullRow("header", block.header, undefined, groupHeader(variant))}
+          <tbody className={GROUP_BODY} key={block.key}>
+            {fullRow(
+              "header",
+              block.header,
+              undefined,
+              groupHeader(variant),
+              "stuck:shadow-stuck"
+            )}
             {bodyRows(block.rows)}
           </tbody>
         ) : (

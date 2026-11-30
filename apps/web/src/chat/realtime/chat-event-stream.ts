@@ -15,6 +15,7 @@ import {
 import {
   deliveredKey,
   parseAgentStatusEvent,
+  parseAmbientEvent,
   parseCanvasEvent,
   parseHint,
   parsePresenceEvent,
@@ -281,6 +282,10 @@ export const connectChatEvents = ({
             })
             .catch(() => undefined);
         }),
+      ambient: (data) =>
+        Option.map(parseAmbientEvent(data), () => {
+          invalidate(chatKeys.assistant);
+        }),
       resync: recover,
     },
     onMessage: (data) =>
@@ -299,9 +304,6 @@ export const connectChatEvents = ({
       connected = true;
     },
     presence,
-    random: Math.random,
-    setTimer: (run, delay) => setTimeout(run, delay),
-    clearTimer: clearTimeout,
   });
   return () => {
     close();

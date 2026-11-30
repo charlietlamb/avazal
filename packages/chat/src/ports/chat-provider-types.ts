@@ -1,6 +1,9 @@
 import type { SearchHas } from "@avazal/schema/chat/api/search";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import type { ChatFile } from "@avazal/schema/chat/messages/message";
+import type {
+  ChatFile,
+  MessageAuthor,
+} from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { TaskCommentContinuation } from "@avazal/schema/tasks/comments";
 import type {
@@ -13,6 +16,7 @@ import type { Option, Redacted, Stream } from "effect";
 import type { ChatChange, FileSource } from "../domain/changes";
 import type { ChatProviderError } from "../domain/errors";
 import type { ChatFollowUp } from "../domain/follow-ups";
+import type { AppEvent } from "./ingest-announcements";
 
 export interface ChangePage {
   readonly changes: readonly ChatChange[];
@@ -127,16 +131,21 @@ export interface ProviderSearchQuery {
   readonly count: number;
   readonly fromMemberId: ExternalId | null;
   readonly has: SearchHas | null;
+  readonly page?: number;
+  readonly sort?: "relevant" | "newest";
   readonly text: string;
 }
 
 export interface SearchMatch {
+  readonly author?: MessageAuthor;
   readonly authorId: ExternalId | null;
+  readonly channelName?: string | null;
   readonly content: RichText;
   readonly conversationId: ExternalId;
   readonly messageId: ExternalId;
   readonly sentAt: Date;
   readonly threadRootId: ExternalId | null;
+  readonly url?: string;
 }
 
 export interface SearchMatches {
@@ -210,6 +219,7 @@ export interface ImportedHistory {
 }
 
 export interface DecodedDelivery {
+  readonly appEvents: readonly AppEvent[];
   readonly challenge?: string;
   readonly changes: readonly ChatChange[];
   readonly deliveryId: string;

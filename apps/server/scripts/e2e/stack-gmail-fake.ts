@@ -1,3 +1,4 @@
+import type { JevRequest } from "@avazal/ai/services/jev/jev-memory";
 import {
   type FakeCalendar,
   type FakeEventInput,
@@ -14,37 +15,10 @@ import {
   routeTable,
   serveControl,
 } from "./control-server";
+import { stackJevReply } from "./stack-jev-fake";
 
 type FakeAliases = Parameters<GmailFakeShape["setAliases"]>[0];
 type FakeMessageInput = Parameters<GmailFakeShape["deliver"]>[0];
-
-interface JevRequest {
-  readonly questions: Readonly<Record<string, unknown>>;
-  readonly state: { readonly email?: { readonly subject?: string } };
-}
-
-const ASKS = /\?/;
-
-const jevProbability = (key: string, asks: boolean) => {
-  if (key === "needs_reply") {
-    return asks ? 0.92 : 0.08;
-  }
-  return key === "from_person" ? 0.95 : 0.04;
-};
-
-const jevAnswer = ({ questions, state }: JevRequest) => {
-  const asks = ASKS.test(JSON.stringify(state));
-  return {
-    model: "e2e-fake-jev",
-    answers: Object.fromEntries(
-      Object.keys(questions).map((key) => [
-        key,
-        { type: "noul", noul: jevProbability(key, asks) },
-      ])
-    ),
-    usage: { input_tokens: 1, output_tokens: 0 },
-  };
-};
 
 interface AnthropicRequest {
   readonly tool_choice?: { readonly name?: string };
@@ -138,7 +112,7 @@ const READS: ControlRoutes<GmailFake, { readonly fake: GmailFakeShape }> = {
     return run(fake.calendar.addEvent(calendarId, input));
   },
   "POST /jev/v1/systemone": async ({ request }) =>
-    jevAnswer((await request.json()) as JevRequest),
+    stackJevReply((await request.json()) as JevRequest),
   "POST /anthropic/v1/messages": async ({ request }) =>
     anthropicDraft((await request.json()) as AnthropicRequest),
   "POST /anthropic/demo/draft": async ({ request }) => {

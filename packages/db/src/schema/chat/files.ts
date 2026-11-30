@@ -1,5 +1,12 @@
 import { FileAccess, FileMode } from "@avazal/schema/chat/messages/message";
-import { index, integer, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  unique,
+} from "drizzle-orm/pg-core";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { sealed, searchTerms } from "../crypto/columns";
 import { chatWorkspace } from "./workspaces";
@@ -25,10 +32,20 @@ export const chatFile = pgTable(
     access: text("access").notNull().default("ok"),
     editedAt: instant("edited_at"),
     deletedAt: instant("deleted_at"),
+    tasksSyncedAt: instant("tasks_synced_at"),
+    canvasHtml: sealed("canvas_html"),
+    canvasEditedAt: instant("canvas_edited_at"),
+    canvasEditedBy: text("canvas_edited_by"),
+    canvasSyncedAt: instant("canvas_synced_at"),
     searchTerms: searchTerms(),
   },
   (table) => [
     primaryKey({ columns: [table.workspaceId, table.externalId] }),
+    unique("chat_files_tenant_key").on(
+      table.workspaceId,
+      table.externalId,
+      table.organizationId
+    ),
     sameTenant(
       "chat_files_workspace_fk",
       [table.workspaceId, table.organizationId],

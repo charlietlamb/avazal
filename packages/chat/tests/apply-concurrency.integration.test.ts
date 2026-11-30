@@ -94,6 +94,7 @@ it.layer(ChatTestLive)("concurrent applies to one workspace", (it) => {
                   messageId: x(ROOT),
                   emoji: "eyes",
                   memberId: member(index),
+                  at: new Date(0),
                 },
               ])
             ),

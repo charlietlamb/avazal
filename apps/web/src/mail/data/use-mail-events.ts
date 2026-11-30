@@ -1,11 +1,13 @@
+import { backoffDelay } from "@avazal/schema/http/backoff";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { refreshSharedGrants } from "@/access/share-queries";
 import { refreshCalendar } from "@/calendar/calendar-queries";
 import { CONTACTS_KEY } from "@/contacts/contacts-queries";
 import { CHANGE_REJECTED_TOAST } from "@/errors/error-copy";
 import { presentToast } from "@/errors/show-error-toast";
 import { userPresence } from "@/lib/desktop/user-presence";
-import { connectEventStream, reconnectDelay } from "@/lib/network/event-stream";
+import { connectEventStream } from "@/lib/network/event-stream";
 import {
   shareConnection,
   VIEW_SWITCH_LINGER_MS,
@@ -56,7 +58,7 @@ const connectMailEvents = (queryClient: QueryClient) => {
   const retryLater = (error: unknown) => {
     console.error("Mail event catch-up failed", error);
     if (retry === undefined) {
-      retry = setTimeout(resume, reconnectDelay(retries, Math.random()));
+      retry = setTimeout(resume, backoffDelay(retries));
       retries += 1;
     }
   };
@@ -66,6 +68,7 @@ const connectMailEvents = (queryClient: QueryClient) => {
       "calendar.changed": () => refreshCalendar(queryClient),
       "contacts.changed": () =>
         queryClient.invalidateQueries({ queryKey: CONTACTS_KEY }),
+      "shared.changed": (data) => refreshSharedGrants(queryClient, data),
     },
     onOpen: () => {
       refresh();
@@ -76,9 +79,6 @@ const connectMailEvents = (queryClient: QueryClient) => {
       feed.hint(data).catch(retryLater);
     },
     presence: userPresence,
-    random: Math.random,
-    setTimer: (run, delay) => setTimeout(run, delay),
-    clearTimer: clearTimeout,
   });
   return () => {
     feed.close();

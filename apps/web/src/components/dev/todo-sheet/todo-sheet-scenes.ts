@@ -11,7 +11,11 @@ import {
   type SheetItem,
   tasksOf,
 } from "@/components/dev/todo-sheet/todo-sheet-fixture";
-import { MANY, ROWS } from "@/components/dev/todo-sheet/todo-sheet-items";
+import {
+  GROUPED,
+  MANY,
+  ROWS,
+} from "@/components/dev/todo-sheet/todo-sheet-items";
 import {
   SCHEMA_FIELDS,
   SCHEMA_TASKS,
@@ -132,6 +136,10 @@ const SCENES = {
   "16-tools-add-filter-menu": scene({}),
   "17-tools-sorted-by-due-date": scene({
     view: edited({ sorts: [{ fieldId: "Due", direction: "asc" }] }),
+  }),
+  "grouped-by-assignee": scene({
+    tasks: tasksOf(GROUPED),
+    view: edited({ groupBy: "Assignee" }),
   }),
   "18-tools-grouped-by-priority": scene({
     view: edited({ groupBy: "Priority" }),

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { growth, LINEAR_GROWTH } from "@avazal/schema/testing/growth";
 import { FastCheck as fc } from "effect";
 import { slackBlocks } from "@/chat/app-content/slack/slack-blocks";
 
 const SEED = 20_261_129;
-const LINEAR_BUDGET_MS = 250;
 const value = fc.oneof(
   fc.string({ maxLength: 10 }),
   fc.constantFrom(
@@ -77,13 +77,16 @@ describe("slackBlocks properties", () => {
 
   test("checks a spaced-out numeric-looking table cell in linear time", () => {
     const raw = (text: string) => ({ type: "raw_text", text });
-    const start = performance.now();
-    slackBlocks([
-      {
-        type: "table",
-        rows: [[raw("Amount")], [raw(`1${" ".repeat(50_000)}x`)]],
-      },
-    ]);
-    expect(performance.now() - start).toBeLessThan(LINEAR_BUDGET_MS);
+    expect(
+      growth((scale) => {
+        const table = [
+          {
+            type: "table",
+            rows: [[raw("Amount")], [raw(`1${" ".repeat(5000 * scale)}x`)]],
+          },
+        ];
+        return () => slackBlocks(table);
+      })
+    ).toBeLessThan(LINEAR_GROWTH);
   });
 });

@@ -3,7 +3,7 @@ import { ConnectRecovery } from "@avazal/schema/chat/connections/connect";
 import { OperationId } from "@avazal/schema/chat/operations/operation-result";
 import type {
   AuthRevoked,
-  NotVisible,
+  ProviderNotVisible,
   RateLimited,
   Transient,
 } from "@avazal/schema/providers/errors";
@@ -14,6 +14,7 @@ export class Rejected extends Schema.TaggedError<Rejected>()("Rejected", {
   outcome: Schema.optional(ChatWriteOutcome),
   reconciliationId: Schema.optional(OperationId),
   reconnect: Schema.optional(Schema.Boolean),
+  retryAfterSeconds: Schema.optional(Schema.NonNegative.pipe(Schema.finite())),
   recovery: Schema.optional(ConnectRecovery),
   code: Schema.optional(Schema.String),
 }) {}
@@ -51,6 +52,6 @@ export type ChatProviderError =
 
 export type ChatWriteError =
   | ChatProviderError
-  | NotVisible
+  | ProviderNotVisible
   | Rejected
   | OutcomeUnknown;

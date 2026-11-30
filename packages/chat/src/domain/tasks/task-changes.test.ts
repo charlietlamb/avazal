@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type TaskRow, taskChanges } from "./task-changes";
+import { fresherRows, type TaskRow, taskChanges } from "./task-changes";
 
 const row = (patch: Partial<TaskRow> = {}): TaskRow => ({
   itemId: "Rec1",
@@ -107,4 +107,24 @@ describe("taskChanges", () => {
       }
     });
   }
+});
+
+describe("fresherRows", () => {
+  const stored = row({ done: true, updatedAt: new Date(2000) });
+
+  test("a Slack read older than the stored edit keeps the edit", () => {
+    expect(fresherRows([stored], [row({ updatedAt: new Date(1000) })])).toEqual(
+      [stored]
+    );
+  });
+
+  test("a Slack read as new as the stored row wins", () => {
+    const read = row({ title: "Renamed", updatedAt: new Date(2000) });
+    expect(fresherRows([stored], [read])).toEqual([read]);
+  });
+
+  test("rows only Slack has are taken and rows Slack dropped are not kept", () => {
+    const added = row({ itemId: "Rec2" });
+    expect(fresherRows([stored], [added])).toEqual([added]);
+  });
 });

@@ -178,7 +178,12 @@ interface Workspace {
   readonly post: (
     id: string,
     text: string,
-    options?: { readonly sentAt?: Date; readonly app?: boolean }
+    options?: {
+      readonly sentAt?: Date;
+      readonly app?: boolean;
+      readonly editedAt?: Date;
+      readonly threadRoot?: string;
+    }
   ) => Effect.Effect<ExternalId>;
 }
 
@@ -233,8 +238,18 @@ export const workspace = (slug: string) =>
                 ],
               },
               attachments: [],
-              thread: null,
-              editedAt: null,
+              thread:
+                options.threadRoot === undefined
+                  ? null
+                  : {
+                      rootId: x(options.threadRoot),
+                      replyCount: 0,
+                      replyMemberIds: [],
+                      latestReplyAt: null,
+                      broadcast: false,
+                      locked: false,
+                    },
+              editedAt: options.editedAt ?? null,
               restricted: null,
               fileIds: [],
             },
@@ -264,8 +279,8 @@ export const addTrigger = (
     const created = yield* store.insert(admin, {
       name: "Checkout bugs",
       scope: "team",
-      when,
-      agent: { connectionId: key.id, targetId: "demo" },
+      when: { _tag: "Message", conditions: when },
+      agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
       prompt: "Find the cause.",
     });
     return enabled

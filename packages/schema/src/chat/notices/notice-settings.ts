@@ -1,10 +1,11 @@
-import { Schema } from "effect";
+import { Record as Rec, Schema } from "effect";
 
 export const NoticeKind = Schema.Literal(
   "dm",
   "mention",
   "reply",
   "keyword",
+  "urgent",
   "todoAssigned",
   "todoStatus",
   "todoComment",
@@ -15,29 +16,52 @@ export const NoticeKind = Schema.Literal(
 );
 export type NoticeKind = typeof NoticeKind.Type;
 
-export const SLACK_NOTICE_KINDS = [
-  "dm",
-  "mention",
-  "reply",
-  "keyword",
-] as const satisfies readonly NoticeKind[];
-
-export const isSlackNoticeKind = (kind: NoticeKind) =>
-  (SLACK_NOTICE_KINDS as readonly NoticeKind[]).includes(kind);
-
 export const NoticeChannels = Schema.Struct({
   desktop: Schema.Boolean,
   inApp: Schema.Boolean,
   slackOpen: Schema.Boolean,
+  slackDm: Schema.Boolean,
 });
 export type NoticeChannels = typeof NoticeChannels.Type;
 
 export type NoticeChannel = keyof NoticeChannels;
 
-const channels = (desktop: boolean, inApp: boolean): NoticeChannels => ({
+const SLACK_OPEN: readonly NoticeChannel[] = ["desktop", "inApp", "slackOpen"];
+const SLACK_DM: readonly NoticeChannel[] = ["desktop", "inApp", "slackDm"];
+const APP_ONLY: readonly NoticeChannel[] = ["desktop", "inApp"];
+
+export const NOTICE_CHANNELS: Readonly<
+  Record<NoticeKind, readonly NoticeChannel[]>
+> = {
+  dm: SLACK_OPEN,
+  mention: SLACK_OPEN,
+  reply: SLACK_OPEN,
+  keyword: SLACK_OPEN,
+  urgent: SLACK_DM,
+  todoAssigned: APP_ONLY,
+  todoStatus: APP_ONLY,
+  todoComment: APP_ONLY,
+  todoOther: APP_ONLY,
+  reminder: APP_ONLY,
+  agent: SLACK_DM,
+  mail: APP_ONLY,
+};
+
+export const hasNoticeChannel = (kind: NoticeKind, channel: NoticeChannel) =>
+  NOTICE_CHANNELS[kind].includes(channel);
+
+export const kindsWithChannel = (channel: NoticeChannel) =>
+  NoticeKind.literals.filter((kind) => hasNoticeChannel(kind, channel));
+
+const channels = (
+  desktop: boolean,
+  inApp: boolean,
+  slackDm = false
+): NoticeChannels => ({
   desktop,
   inApp,
   slackOpen: false,
+  slackDm,
 });
 
 export const DEFAULT_NOTICE_SETTINGS: Readonly<
@@ -47,34 +71,40 @@ export const DEFAULT_NOTICE_SETTINGS: Readonly<
   mention: channels(true, true),
   reply: channels(true, true),
   keyword: channels(true, false),
+  urgent: channels(true, true),
   todoAssigned: channels(true, true),
   todoStatus: channels(true, false),
   todoComment: channels(true, true),
   todoOther: channels(false, false),
   reminder: channels(true, true),
-  agent: channels(true, true),
+  agent: channels(true, true, true),
   mail: channels(true, false),
 };
 
-const setting = (kind: NoticeKind) =>
-  Schema.optionalWith(NoticeChannels, {
-    default: () => DEFAULT_NOTICE_SETTINGS[kind],
-  });
-
-export const NoticeSettings = Schema.Struct({
-  dm: setting("dm"),
-  mention: setting("mention"),
-  reply: setting("reply"),
-  keyword: setting("keyword"),
-  todoAssigned: setting("todoAssigned"),
-  todoStatus: setting("todoStatus"),
-  todoComment: setting("todoComment"),
-  todoOther: setting("todoOther"),
-  reminder: setting("reminder"),
-  agent: setting("agent"),
-  mail: setting("mail"),
+const StoredChannels = Schema.Struct({
+  desktop: Schema.Boolean,
+  inApp: Schema.Boolean,
+  slackOpen: Schema.Boolean,
+  slackDm: Schema.optional(Schema.Boolean),
 });
+
+export const NoticeSettings = Schema.transform(
+  Schema.partial(Schema.Record({ key: NoticeKind, value: StoredChannels })),
+  Schema.typeSchema(Schema.Record({ key: NoticeKind, value: NoticeChannels })),
+  {
+    strict: true,
+    decode: (stored) =>
+      Rec.map(DEFAULT_NOTICE_SETTINGS, (defaults, kind) => ({
+        ...defaults,
+        ...stored[kind],
+      })),
+    encode: (settings) => settings,
+  }
+);
 export type NoticeSettings = typeof NoticeSettings.Type;
+
+export const slackDmOn = (settings: NoticeSettings, kind: NoticeKind) =>
+  hasNoticeChannel(kind, "slackDm") && settings[kind].slackDm;
 
 export const noticeSettingsWith = (
   settings: NoticeSettings,

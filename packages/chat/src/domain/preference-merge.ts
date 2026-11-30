@@ -31,17 +31,24 @@ const legacySortOf = (stored: object) =>
     ? { sidebarSort: "recent" as const }
     : {};
 
-export const resolvePreferences = (
-  stored: unknown,
-  patch: ChatPreferencesPatch = {}
-): ChatPreferences =>
+const storedPreferences = (stored: unknown): ChatPreferences =>
   Option.getOrElse(
     decodePreferences({
       ...DEFAULT_CHAT_PREFERENCES,
       ...fieldsOf(stored),
       ...legacyFilterOf(fieldsOf(stored)),
       ...legacySortOf(fieldsOf(stored)),
-      ...patch,
     }),
-    () => ({ ...DEFAULT_CHAT_PREFERENCES, ...patch })
+    () => DEFAULT_CHAT_PREFERENCES
   );
+
+export const resolvePreferences = (
+  stored: unknown,
+  patch: ChatPreferencesPatch = {}
+): ChatPreferences => {
+  const current = storedPreferences(stored);
+  return Option.getOrElse(
+    decodePreferences({ ...current, ...patch }),
+    () => current
+  );
+};

@@ -23,7 +23,7 @@ FROM install AS build
 COPY tsconfig.json ./
 COPY apps/server ./apps/server
 COPY packages ./packages
-RUN bun build apps/server/src/server.ts --target=bun --sourcemap=linked \
+RUN bun build apps/server/src/server.ts --target=bun --sourcemap=external \
       --external tiktoken --outdir dist \
     && mkdir -p dist/node_modules \
     && cp -RL node_modules/.bun/tiktoken@*/node_modules/tiktoken dist/node_modules/ \

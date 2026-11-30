@@ -22,5 +22,5 @@ export const matchesQueryOf = (
 
 export const channelName = (
   conversationId: string,
-  channels: readonly Conversation[]
+  channels: readonly Pick<Conversation, "id" | "name">[]
 ) => channels.find(({ id }) => id === conversationId)?.name ?? "Direct message";

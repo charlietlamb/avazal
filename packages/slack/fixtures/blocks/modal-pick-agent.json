@@ -1,0 +1,127 @@
+{
+  "type": "modal",
+  "callback_id": "pick_agent",
+  "title": {
+    "type": "plain_text",
+    "text": "Start an agent",
+    "emoji": true
+  },
+  "submit": {
+    "type": "plain_text",
+    "text": "Start Avazal",
+    "emoji": true
+  },
+  "close": {
+    "type": "plain_text",
+    "text": "Cancel",
+    "emoji": true
+  },
+  "private_metadata": "{\"_tag\":\"OpenModal\",\"kind\":\"pick_agent\",\"ref\":{\"source\":\"chat\",\"conversationId\":\"chcv_support\",\"id\":\"1764339360.000900\"}}",
+  "blocks": [
+    {
+      "type": "context",
+      "block_id": "ask-meta",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Lena Fischer at Mintlify in <#C0CBZASTGE8> · <!date^1764339360^{date_short_pretty} at {time}|Today at 2:16 PM>"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "block_id": "ask-quote",
+      "text": {
+        "type": "mrkdwn",
+        "text": "“Our CSV export of last month's usage stops at 10,000 rows, and finance closes the books tomorrow. Can someone look today?”"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "agent",
+      "label": {
+        "type": "plain_text",
+        "text": "Agent",
+        "emoji": true
+      },
+      "element": {
+        "type": "radio_buttons",
+        "action_id": "agent",
+        "initial_option": {
+          "text": {
+            "type": "plain_text",
+            "text": "Avazal · Credits",
+            "emoji": true
+          },
+          "value": "\"avazal\"",
+          "description": {
+            "type": "plain_text",
+            "text": "Your default",
+            "emoji": true
+          }
+        },
+        "options": [
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Avazal · Credits",
+              "emoji": true
+            },
+            "value": "\"avazal\"",
+            "description": {
+              "type": "plain_text",
+              "text": "Your default",
+              "emoji": true
+            }
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Claude",
+              "emoji": true
+            },
+            "value": "{\"connectionId\":\"acred_claude\",\"targetId\":null}"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Codex",
+              "emoji": true
+            },
+            "value": "{\"connectionId\":\"acred_codex\",\"targetId\":null}"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Capy",
+              "emoji": true
+            },
+            "value": "{\"connectionId\":\"acred_capy\",\"targetId\":null}"
+          }
+        ]
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "instructions",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Instructions",
+        "emoji": true
+      },
+      "hint": {
+        "type": "plain_text",
+        "text": "The message and its thread go with it. The run's asks come to you in a DM.",
+        "emoji": true
+      },
+      "element": {
+        "type": "plain_text_input",
+        "action_id": "instructions",
+        "multiline": true,
+        "max_length": 2000,
+        "initial_value": "Find why proration skips seats added mid-cycle and open a PR against autumn/api."
+      }
+    }
+  ]
+}

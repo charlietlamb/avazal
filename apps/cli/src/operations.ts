@@ -1,6 +1,6 @@
 import {
-  PUBLIC_OPERATIONS,
   type PublicOperation,
+  publicOperations,
 } from "@avazal/schema/public/catalog";
 import { Option } from "effect";
 
@@ -9,17 +9,19 @@ const keyOf = (operation: PublicOperation) =>
 
 export const findOperation = (name: string) =>
   Option.fromNullable(
-    PUBLIC_OPERATIONS.find(
+    publicOperations().find(
       (operation) => keyOf(operation) === name || operation.name === name
     )
   );
 
 export const operationTable = () => {
-  const width = Math.max(...PUBLIC_OPERATIONS.map((op) => keyOf(op).length));
-  return PUBLIC_OPERATIONS.map(
-    (operation) =>
-      `  ${keyOf(operation).padEnd(width)}  ${(operation.scope ?? "any").padEnd(15)}  ${operation.title}`
-  ).join("\n");
+  const width = Math.max(...publicOperations().map((op) => keyOf(op).length));
+  return publicOperations()
+    .map(
+      (operation) =>
+        `  ${keyOf(operation).padEnd(width)}  ${(operation.scope ?? "any").padEnd(15)}  ${operation.title}`
+    )
+    .join("\n");
 };
 
 export const describeOperation = (operation: PublicOperation) =>

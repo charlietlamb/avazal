@@ -44,7 +44,11 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
     verify: () => Effect.fail(new InvalidSignature()),
     decode: (request) =>
       decodeSandboxDelivery(request.rawBody).pipe(
-        Effect.map((delivery) => ({ ...delivery, followUps: [] })),
+        Effect.map((delivery) => ({
+          ...delivery,
+          appEvents: [],
+          followUps: [],
+        })),
         Effect.mapError(() => new InvalidSignature())
       ),
     describeWorkspace: () =>

@@ -1,4 +1,7 @@
+import { AccessLog } from "@avazal/access/access-log";
+import { AccessJob } from "@avazal/access/domain/jobs";
 import { ProposalChecks } from "@avazal/ai/services/scheduling/proposal-checks";
+import { AmbientJob, isAmbientJob } from "@avazal/ambient/domain/jobs";
 import {
   CalendarJob,
   groupOf as calendarGroupOf,
@@ -6,7 +9,6 @@ import {
 import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
 import { ChatJob, chatGroupOf } from "@avazal/chat/domain/jobs";
 import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
-import { AppReplies } from "@avazal/chat-sync/services/surfaces/app-replies";
 import { CanvasChanges } from "@avazal/chat-sync/services/surfaces/canvas-changes";
 import { IdentityWakes } from "@avazal/chat-sync/services/surfaces/identity-wakes";
 import { ContactJob, contactGroupOf } from "@avazal/contacts/domain/jobs";
@@ -17,10 +19,18 @@ import { groupOf, MailJob } from "@avazal/mail/domain/jobs";
 import { Outbox } from "@avazal/mail/services/outbox/outbox";
 import { MailSync } from "@avazal/mail/services/sync/sync-mailbox";
 import { Config, Duration, Effect, Layer, Match, Option, Schema } from "effect";
-import { SlackLinksLive } from "@/agents/slack-links";
+import { AmbientJobs, AmbientJobsLive } from "@/assistant/ambient-jobs";
 import { KeyJob, keyGroupOf } from "@/keys/jobs";
 import { KeyLifecycle } from "@/keys/key-lifecycle";
 import { CanvasChangesLive } from "../adapters/canvas-changes";
+import {
+  CanvasSnapshotJob,
+  canvasSnapshotGroupOf,
+} from "../routes/shared/canvas-snapshot-job";
+import {
+  CanvasSnapshots,
+  CanvasSnapshotsLive,
+} from "../routes/shared/canvas-snapshots";
 import { makeActivityGate } from "./activity-gate";
 import { AiWorkerLive } from "./ai-worker-live";
 import { attemptEach } from "./attempt-each";
@@ -31,6 +41,7 @@ import { makeGithubReconciliation } from "./github-reconciliation";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
 import { LocalSchedulesLive } from "./local-schedules";
 import { OutboxWorkerLive } from "./outbox-worker-live";
+import { workerWarmUp } from "./warm-up";
 import { RefreshWorkMergeJob, WorkCompletionJob } from "./work-completion-jobs";
 import { makeWorkCompletionWorker } from "./work-completion-worker";
 
@@ -42,7 +53,10 @@ const WorkerJob = Schema.Union(
   KeyJob,
   GithubDeliveryJob,
   RefreshWorkMergeJob,
-  WorkCompletionJob
+  WorkCompletionJob,
+  AmbientJob,
+  AccessJob,
+  CanvasSnapshotJob
 );
 const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
 const undecodable = Effect.logError("job dropped, body does not decode").pipe(
@@ -53,6 +67,8 @@ const isContactJob = Schema.is(ContactJob);
 const isCalendarJob = Schema.is(CalendarJob);
 const isChatJob = Schema.is(ChatJob);
 const isKeyJob = Schema.is(KeyJob);
+const isAccessJob = Schema.is(AccessJob);
+const isCanvasSnapshotJob = Schema.is(CanvasSnapshotJob);
 
 const groupOfJob = (
   job: Exclude<
@@ -61,8 +77,13 @@ const groupOfJob = (
     | typeof GithubDeliveryJob.Type
     | typeof WorkCompletionJob.Type
     | typeof RefreshWorkMergeJob.Type
+    | AmbientJob
+    | AccessJob
   >
 ) => {
+  if (isCanvasSnapshotJob(job)) {
+    return canvasSnapshotGroupOf(job);
+  }
   if (isChatJob(job)) {
     return chatGroupOf(job);
   }
@@ -75,8 +96,9 @@ const groupOfJob = (
 export const MailWorkerLive = Layer.scopedDiscard(
   Effect.gen(function* () {
     const queue = yield* JobQueue;
+    const warmUp = yield* workerWarmUp;
     const canvasChanges = yield* CanvasChanges;
-    const appReplies = yield* AppReplies;
+    const canvasSnapshots = yield* CanvasSnapshots;
     const identityWakes = yield* Effect.serviceOption(IdentityWakes);
     const mailSync = yield* MailSync;
     const outbox = yield* Outbox;
@@ -92,6 +114,8 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const chatGate = yield* makeActivityGate();
     const githubWake = yield* GithubWake;
     const completionWake = yield* CompletionWake;
+    const ambient = yield* AmbientJobs;
+    const accessLog = yield* AccessLog;
 
     const handle = (job: typeof WorkerJob.Type) =>
       Effect.gen(function* () {
@@ -109,6 +133,14 @@ export const MailWorkerLive = Layer.scopedDiscard(
           yield* github
             .refreshWork(job.organizationId, job.workItemId)
             .pipe(Effect.ignoreLogged);
+          return Outcome.Done();
+        }
+        if (isAmbientJob(job)) {
+          yield* ambient.handle(job);
+          return Outcome.Done();
+        }
+        if (isAccessJob(job)) {
+          yield* accessLog.prune;
           return Outcome.Done();
         }
         if (isKeyJob(job)) {
@@ -163,7 +195,6 @@ export const MailWorkerLive = Layer.scopedDiscard(
               .handle(ingest)
               .pipe(
                 Effect.provideService(CanvasChanges, canvasChanges),
-                Effect.provideService(AppReplies, appReplies),
                 (effect) =>
                   Option.isSome(identityWakes)
                     ? Effect.provideService(
@@ -177,6 +208,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ChatBackfill: chatSync.handle,
           ChatHistoryStep: chatSync.handle,
           ChatFetchReplies: chatSync.handle,
+          ChatSnapshotList: chatSync.handle,
           ChatReconcile: chatSync.handle,
           ChatRefreshReads: chatSync.handle,
           ChatSyncMemberships: chatSync.handle,
@@ -187,6 +219,8 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ChatSweep: (sweep) => chatGate.run(chatSync.handle(sweep)),
           ChatFollowUps: chatSync.handle,
           ChatBotInspect: chatSync.handle,
+          SnapshotCanvas: ({ workspaceId, fileId }) =>
+            canvasSnapshots.refresh(workspaceId, fileId),
         }).pipe(
           Effect.annotateLogs({
             group: groupOfJob(job),
@@ -223,18 +257,24 @@ export const MailWorkerLive = Layer.scopedDiscard(
       )
     );
     yield* Effect.forkScoped(
-      queue.consume(({ body }) =>
-        decodeWorkerJob(body).pipe(
-          Effect.matchEffect({
-            onFailure: () => undecodable,
-            onSuccess: handle,
-          })
+      queue
+        .consume(({ body }) =>
+          decodeWorkerJob(body).pipe(
+            Effect.matchEffect({
+              onFailure: () => undecodable,
+              onSuccess: handle,
+            })
+          )
         )
-      )
+        .pipe(Effect.delay(warmUp))
     );
     yield* Effect.logInfo("worker polling");
   })
-).pipe(Layer.provide(Layer.mergeAll(CanvasChangesLive, SlackLinksLive)));
+).pipe(
+  Layer.provide(
+    Layer.mergeAll(CanvasChangesLive, CanvasSnapshotsLive, AmbientJobsLive)
+  )
+);
 
 export const WorkerLive = Layer.unwrapEffect(
   Config.boolean("WORKER_ENABLED").pipe(

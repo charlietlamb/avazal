@@ -1,4 +1,5 @@
 import { pullUrl, REPOSITORY } from "@avazal/fixtures/story";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
 import { slackViewParams } from "@avazal/slack/mapping/lists/list-view-writes";
@@ -731,6 +732,21 @@ test("the merge preference survives reloading a Slack todo without changing its 
 test("completion reconciles without duplicate list or view reads", async ({
   page,
 }, info) => {
+  test.setTimeout(SYNC_TIMEOUT_MS * 2);
+  await expect(async () => {
+    const response = await page.request.get("/v1/chat/workspaces");
+    expect(response.ok()).toBe(true);
+    const connections: readonly WorkspaceConnection[] = await response.json();
+    const progress = connections.find(
+      ({ workspace }) => workspace.id === workspaceId
+    )?.sync;
+    expect(progress?.conversations).toBeGreaterThan(0);
+    expect(progress?.complete).toBe(progress?.conversations);
+    await info.attach("workspace-import-before-open", {
+      body: JSON.stringify(progress),
+      contentType: "application/json",
+    });
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await openList(page);
   const requests: string[] = [];
   page.on("request", (request) => {
@@ -1517,6 +1533,29 @@ test("New item creates the title, due date and message in one Slack write", asyn
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await page.locator('[data-design="todo-new-item"]').click();
   await expect(title).toHaveValue("");
+});
+
+test("Enter in the New item assignee search picks the highlighted person", async ({
+  page,
+}) => {
+  await openList(page, launch.id);
+  await page.locator('[data-design="todo-new-item"]').click();
+  const dialog = page.getByRole("dialog", { name: "New item" });
+  await dialog
+    .getByRole("textbox", { name: "Item title" })
+    .fill("Pick by Enter");
+  await dialog.getByRole("button", { name: "Assignee" }).click();
+  const search = page.getByRole("textbox", { name: "Find a person" });
+  await search.fill("bob");
+  await search.press("Enter");
+  await expect(dialog).toContainText("Bob Baker");
+  await expect(search).toHaveValue("");
+  await page.screenshot({
+    path: test.info().outputPath("new-item-assignee-enter.png"),
+  });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await expect(row(page, "Pick by Enter")).toHaveCount(0);
 });
 
 test("New item takes a typed date and Create more keeps the dialog for the next", async ({
@@ -2522,12 +2561,19 @@ const refused = (reason: string) => ({
 });
 
 /* Stands in for the desktop app's bridge: its Slack session is the fake, reached from the test process. */
-const desktopThroughFake = async (page: Page, asked: DesktopAsk[]) => {
+const desktopThroughFake = async (
+  page: Page,
+  asked: DesktopAsk[],
+  refusing: ReadonlySet<string> = new Set()
+) => {
   const token = await slackControl<string>("/token", { user: SLACK.alice });
   await page.exposeFunction(
     "e2eDesktopCall",
     async (_channel: string, input: Readonly<Record<string, unknown>>) => {
       asked.push({ channel: String(input._tag), input });
+      if (refusing.has(String(input._tag))) {
+        return refused("invalid_arguments");
+      }
       if (input._tag === "WriteListView") {
         const write = input as unknown as SlackListViewWrite;
         const params = {
@@ -2682,6 +2728,38 @@ test("inside the desktop app archiving an item archives it in Slack and restorin
   await page.reload();
   await expect(row(page, title)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   await expect(page.getByRole("tab", { name: ARCHIVED })).toHaveCount(0);
+});
+
+test("inside the desktop app an item still archives when Slack refuses, and says why", async ({
+  page,
+}) => {
+  await desktopThroughFake(page, [], new Set(["SetListItemArchived"]));
+  await openList(page);
+  const title = "Book the parity run";
+  const target = row(page, title);
+  await target.hover();
+  await target.getByRole("button", { name: "Item actions" }).click();
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await expect(target).toHaveCount(0);
+  await expect(
+    page.getByText(
+      "Archived here, but not in Slack: Slack said invalid_arguments"
+    )
+  ).toBeVisible();
+  await expect(page.getByText("Couldn't archive the item")).toHaveCount(0);
+  expect(await archivedInSlack()).toEqual([]);
+  await page.reload();
+  await page.getByRole("tab", { name: ARCHIVED_1 }).click();
+  await expect(target).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await target.locator('[data-design="todo-title"] button[data-cell]').focus();
+  await page.keyboard.press("a");
+  await expect(
+    page.getByText(
+      "Restored here, but not in Slack: Slack said invalid_arguments"
+    )
+  ).toBeVisible();
+  await page.reload();
+  await expect(row(page, title)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
 });
 
 interface FakeView {
