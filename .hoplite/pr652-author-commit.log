@@ -1,0 +1,80 @@
+$ ultracite fix
+Checked 6220 files in 6s. No fixes applied.
+$ ultracite check
+Checked 6220 files in 3s. No fixes applied.
+$ turbo run typecheck typecheck:scripts --concurrency=4
+• turbo 2.9.16
+
+   • Packages in scope: //, @avazal/agents, @avazal/ai, @avazal/ambient, @avazal/auth, @avazal/billing, @avazal/calendar, @avazal/chat, @avazal/chat-sync, @avazal/cli, @avazal/config, @avazal/contacts, @avazal/contract, @avazal/crypto, @avazal/db, @avazal/desktop, @avazal/docs, @avazal/documents, @avazal/email, @avazal/fakes, @avazal/fixtures, @avazal/gmail, @avazal/google-sync, @avazal/jobs, @avazal/linear, @avazal/mail, @avazal/scheduling, @avazal/schema, @avazal/server, @avazal/slack, @avazal/testing, @avazal/ui, @avazal/web
+   • Running typecheck, typecheck:scripts in 33 packages
+   • Remote caching disabled
+
+//:typecheck:scripts: cache hit, replaying logs 89726ee806257b1d
+//:typecheck:scripts: $ tsc -p tsconfig.scripts.json
+@avazal/schema:typecheck: cache miss, executing 6525ec020a17975b
+@avazal/config:typecheck: cache hit, replaying logs 706b2991b7e90b1c
+@avazal/config:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/ui:typecheck: cache miss, executing f846badf9616c4d7
+@avazal/fixtures:typecheck: cache miss, executing 1af3fdf88ec087d1
+@avazal/cli:typecheck: cache miss, executing 204dcb3c8fbb7060
+@avazal/schema:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/fixtures:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/ui:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/cli:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/db:typecheck: cache miss, executing 131d1b4bfa68773a
+@avazal/db:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/email:typecheck: cache miss, executing e36bb3441dabad35
+@avazal/email:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/billing:typecheck: cache miss, executing d9b4889262ebfc39
+@avazal/billing:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/testing:typecheck: cache miss, executing 47ff6e4539edaa59
+@avazal/testing:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/google-sync:typecheck: cache miss, executing 5a79fb65ff797c38
+@avazal/google-sync:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/crypto:typecheck: cache miss, executing 92e7d039c60390de
+@avazal/crypto:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/jobs:typecheck: cache miss, executing 1df332ffc577e94e
+@avazal/jobs:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/agents:typecheck: cache miss, executing 7b65883fb98f76c0
+@avazal/agents:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/chat:typecheck: cache miss, executing a38871434c90f335
+@avazal/chat:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/slack:typecheck: cache miss, executing 2d47b0dfb76032f8
+@avazal/slack:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/fakes:typecheck: cache miss, executing e619ff91fca9e21b
+@avazal/fakes:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/desktop:typecheck: cache miss, executing 25b53bc03b6ee624
+@avazal/desktop:typecheck: $ tsc --noEmit --checkers 1
+@avazal/auth:typecheck: cache miss, executing 9396666eb918e1aa
+@avazal/auth:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/linear:typecheck: cache miss, executing 5b9c33b56c7a819d
+@avazal/linear:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/slack:typecheck: tests/search.test.ts(136,34): error TS2769: No overload matches this call.
+@avazal/slack:typecheck:   The last overload gave the following error.
+@avazal/slack:typecheck:     Argument of type '"U0BOT" | null' is not assignable to parameter of type '(string & Brand<"ExternalId">) | null | undefined'.
+@avazal/slack:typecheck:       Type 'string' is not assignable to type 'string & Brand<"ExternalId">'.
+@avazal/slack:typecheck:         Type 'string' is not assignable to type 'Brand<"ExternalId">'.
+@avazal/slack:typecheck: tests/search.test.ts(137,35): error TS2769: No overload matches this call.
+@avazal/slack:typecheck:   The last overload gave the following error.
+@avazal/slack:typecheck:     Argument of type '{ _tag: "App"; appId: string; name: "Claude" | "Helper"; iconUrl: "https://example.com/claude.png" | "https://example.com/helper.png"; iconEmoji: ":robot:" | null; memberId: "U0BOT" | null; }' is not assignable to parameter of type '{ readonly _tag: "Member"; readonly memberId: string & Brand<"ExternalId">; readonly identityId?: (`agid_${string}` & Brand<"AgentIdentityId">) | undefined; } | { readonly _tag: "App"; ... 5 more ...; readonly identityId?: (`agid_${string}` & Brand<...>) | undefined; } | { ...; } | undefined'.
+@avazal/slack:typecheck:       Types of property 'appId' are incompatible.
+@avazal/slack:typecheck:         Type 'string' is not assignable to type 'string & Brand<"ExternalId">'.
+@avazal/slack:typecheck:           Type 'string' is not assignable to type 'Brand<"ExternalId">'.
+@avazal/slack:typecheck: tests/search.test.ts(203,34): error TS2769: No overload matches this call.
+@avazal/slack:typecheck:   The last overload gave the following error.
+@avazal/slack:typecheck:     Argument of type 'string' is not assignable to parameter of type 'string & Brand<"ExternalId">'.
+@avazal/slack:typecheck:       Type 'string' is not assignable to type 'Brand<"ExternalId">'.
+@avazal/slack:typecheck: error: script "typecheck" exited with code 1
+@avazal/documents:typecheck: cache miss, executing 6965042b36a2fe1a
+@avazal/mail:typecheck: cache miss, executing f7664e03f4843922
+@avazal/chat-sync:typecheck: cache miss, executing 0565b07109fc26fd
+ ERROR  @avazal/slack#typecheck: command (/tmp/hoplite/workspace/packages/slack) /home/hoplite/.local/share/mise/installs/bun/1.3.14/bin/bun run typecheck exited (1)
+
+ Tasks:    16 successful, 23 total
+Cached:    2 cached, 23 total
+  Time:    7.478s 
+Failed:    @avazal/slack#typecheck
+
+ ERROR  run failed: command  exited (1)
+error: script "typecheck" exited with code 1
+husky - pre-commit script failed (code 1)
