@@ -11,7 +11,7 @@ UPTIME_PATH="${UPTIME_PATH:-/healthz/deep}"
 UPTIME_REGION=us-east-1
 UPTIME_CHECKERS='["us-east-1", "us-west-2", "eu-west-1"]'
 QUEUE="${QUEUE:-mail-sync.fifo}"
-QUEUE_MAX_AGE="${QUEUE_MAX_AGE:-900}"
+QUEUE_MAX_AGE="${QUEUE_MAX_AGE:-1800}"
 DLQS="${DLQS:-mail-sync-dlq.fifo mail-ai-dlq mail-ai-backfill-dlq mail-outbox-dlq}"
 DRY_RUN="${DRY_RUN:-0}"
 
