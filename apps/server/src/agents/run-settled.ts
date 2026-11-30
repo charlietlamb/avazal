@@ -5,6 +5,7 @@ import {
   RunNotices,
   RunNoticesLive,
 } from "@avazal/ambient/services/notices/run-notices";
+import { retryingEnqueue } from "@avazal/jobs/retry-enqueue";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 interface SettledObserver {
@@ -43,7 +44,8 @@ const TrackingOnSettledLive = Layer.effect(
         }),
         {
           onNone: () => Effect.logWarning("run not trackable"),
-          onSome: (job) => Effect.orDie(queue.enqueue([job])),
+          onSome: (job) =>
+            Effect.orDie(retryingEnqueue(() => queue.enqueue([job]))),
         }
       ),
   }))
@@ -66,7 +68,8 @@ export const RoutesOnSettledLive = Layer.effect(
             }),
             {
               onNone: () => Effect.logWarning("run not routable"),
-              onSome: (job) => Effect.orDie(queue.enqueue([job])),
+              onSome: (job) =>
+                Effect.orDie(retryingEnqueue(() => queue.enqueue([job]))),
             }
           ),
   }))

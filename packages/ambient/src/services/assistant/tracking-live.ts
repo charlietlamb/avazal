@@ -12,6 +12,7 @@ import {
 } from "@avazal/chat/repositories/messages/chat-tracking";
 import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
 import { Database } from "@avazal/db/client";
+import { retryEnqueue } from "@avazal/jobs/retry-enqueue";
 import { isFinal } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
@@ -192,13 +193,11 @@ const makeTracking = Effect.gen(function* () {
       Option.match(owner, {
         onNone: () => Effect.void,
         onSome: ({ userId }) =>
-          queue
-            .enqueue([{ _tag: "RefreshHome", userId: UserId.make(userId) }])
-            .pipe(
-              Effect.catchAllCause((cause) =>
-                Effect.logWarning("home refresh enqueue failed", cause)
-              )
-            ),
+          retryEnqueue("home refresh", () =>
+            queue.enqueue([
+              { _tag: "RefreshHome", userId: UserId.make(userId) },
+            ])
+          ),
       })
     );
 
