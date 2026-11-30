@@ -1,9 +1,6 @@
 import type { TaskRow } from "@avazal/chat/domain/tasks/task-changes";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
-import {
-  loadTaskRows,
-  replaceTaskRows,
-} from "@avazal/chat/repositories/tasks/task-rows";
+import { replaceTaskRows } from "@avazal/chat/repositories/tasks/task-rows";
 import { ingestPayloads } from "@avazal/chat-sync/repositories/ingest-payload";
 import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
@@ -22,7 +19,7 @@ import {
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import type { ApiCall } from "../api-client";
 import { connectSlack, linkSlack, SLACK } from "../chat/chat-write-harness";
 import { openWorkspace } from "../worker/worker-harness";
@@ -130,8 +127,11 @@ export const sharedWorkspace = (slug: string) =>
         workspaceId: connected.workspaceId,
       },
       list.id,
-      { before: [], after: [row(item, "Fix sync retry")] },
-      [],
+      () =>
+        Option.some({
+          change: { before: [], after: [row(item, "Fix sync retry")] },
+          events: [],
+        }),
       new Date()
     );
     const mate = yield* signedInWithSlack(
@@ -216,14 +216,12 @@ export const snapshotRows = (
       organizationId: setup.organizationId,
       workspaceId: setup.workspaceId,
     };
-    const before = yield* loadTaskRows(setup.db, sealed, scope, fileId);
     yield* replaceTaskRows(
       setup.db,
       sealed,
       scope,
       fileId,
-      { before, after: rows },
-      [],
+      (before) => Option.some({ change: { before, after: rows }, events: [] }),
       new Date()
     );
   });

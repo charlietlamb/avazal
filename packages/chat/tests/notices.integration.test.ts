@@ -741,8 +741,8 @@ it.live(Harness, 60_000)("Notices", (it) => {
           sealed,
           scope,
           LIST,
-          { before: [], after: [row] },
-          [],
+          () =>
+            Option.some({ change: { before: [], after: [row] }, events: [] }),
           new Date()
         );
         const stream = yield* (yield* Notices).stream(
@@ -766,8 +766,11 @@ it.live(Harness, 60_000)("Notices", (it) => {
           sealed,
           scope,
           LIST,
-          { before: [row], after: [mine] },
-          [assigned(ME)],
+          () =>
+            Option.some({
+              change: { before: [row], after: [mine] },
+              events: [assigned(ME)],
+            }),
           new Date()
         );
         yield* replaceTaskRows(
@@ -775,8 +778,11 @@ it.live(Harness, 60_000)("Notices", (it) => {
           sealed,
           scope,
           LIST,
-          { before: [mine], after: [mine] },
-          [assigned(MAYA)],
+          () =>
+            Option.some({
+              change: { before: [mine], after: [mine] },
+              events: [assigned(MAYA)],
+            }),
           new Date()
         );
         const [notice] = notices(yield* Fiber.join(received));

@@ -1,5 +1,6 @@
 import type { ChatChange } from "@avazal/chat/domain/changes";
 import {
+  fresherRows,
   type TaskRow,
   taskChanges,
   taskRowOf,
@@ -111,13 +112,22 @@ export const taskSnapshots = Effect.gen(function* () {
         (task): TaskRow => taskRowOf(task, content.fields)
       );
       yield* seedList(fileId, read.value, editorId);
-      const before = yield* store.load(scope, fileId);
-      const events =
-        before.length === 0
-          ? []
-          : taskChanges(fileId, before, rows, editorId ?? null);
       const now = new Date(yield* Clock.currentTimeMillis);
-      yield* store.replace(scope, fileId, { before, after: rows }, events, now);
+      yield* store.replace(
+        scope,
+        fileId,
+        (before) => {
+          const after = fresherRows(before, rows);
+          return Option.some({
+            change: { before, after },
+            events:
+              before.length === 0
+                ? []
+                : taskChanges(fileId, before, after, editorId ?? null),
+          });
+        },
+        now
+      );
     }).pipe(Effect.annotateLogs({ fileId }));
 
   const refresh = (

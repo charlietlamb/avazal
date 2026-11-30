@@ -1,13 +1,11 @@
-import type { TaskRowsChange } from "@avazal/chat/domain/tasks/task-changes";
 import type { WorkspaceScope } from "@avazal/chat/repositories/chat-events";
 import {
-  loadTaskRows,
   replaceTaskRows,
+  type TaskRowsPlan,
 } from "@avazal/chat/repositories/tasks/task-rows";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatFile } from "@avazal/db/schema";
-import type { ChatFeedEvent } from "@avazal/schema/chat/chat";
 import {
   type ChatWorkspaceId,
   type ExternalId,
@@ -56,16 +54,12 @@ export const taskSnapshotRows = Effect.gen(function* () {
           Effect.map((rows) => rows.map((row) => toExternalId(row.fileId)))
         );
 
-  const load = (scope: WorkspaceScope, fileId: ExternalId) =>
-    loadTaskRows(db, sealed, scope, fileId);
-
   const replace = (
     scope: WorkspaceScope,
     fileId: ExternalId,
-    change: TaskRowsChange,
-    events: readonly ChatFeedEvent[],
+    plan: TaskRowsPlan,
     now: Date
-  ) => replaceTaskRows(db, sealed, scope, fileId, change, events, now);
+  ) => replaceTaskRows(db, sealed, scope, fileId, plan, now);
 
-  return { isList, load, replace, unsynced };
+  return { isList, replace, unsynced };
 });

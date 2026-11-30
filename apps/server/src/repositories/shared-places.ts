@@ -452,27 +452,35 @@ export const makeSharedPlaces = Effect.gen(function* () {
     fields: readonly TaskField[],
     actorId: string | null
   ) =>
-    Effect.gen(function* () {
-      const before = yield* storedRows(place);
-      if (!Arr.isNonEmptyReadonlyArray(before)) {
-        return;
-      }
-      const previous = before.find((row) => row.itemId === task.id);
-      const row = taskRowOf(
-        { ...task, comments: task.comments ?? previous?.commentCount ?? null },
-        fields
-      );
-      const now = new Date(yield* Clock.currentTimeMillis);
-      yield* patchTaskRows(
+    Effect.flatMap(Clock.currentTimeMillis, (millis) =>
+      patchTaskRows(
         db,
         sealed,
         scopeOf(place),
         place.fileId,
-        { before: previous === undefined ? [] : [previous], after: [row] },
-        taskChanges(place.fileId, before, [row], actorId),
-        now
-      );
-    }).pipe(Effect.withSpan("SharedPlaces.storeTask"));
+        (before) => {
+          if (!Arr.isNonEmptyReadonlyArray(before)) {
+            return Option.none();
+          }
+          const previous = before.find((row) => row.itemId === task.id);
+          const row = taskRowOf(
+            {
+              ...task,
+              comments: task.comments ?? previous?.commentCount ?? null,
+            },
+            fields
+          );
+          return Option.some({
+            change: {
+              before: previous === undefined ? [] : [previous],
+              after: [row],
+            },
+            events: taskChanges(place.fileId, before, [row], actorId),
+          });
+        },
+        new Date(millis)
+      )
+    ).pipe(Effect.withSpan("SharedPlaces.storeTask"));
 
   const syncedRows = (place: SharedPlace) =>
     Effect.gen(function* () {
