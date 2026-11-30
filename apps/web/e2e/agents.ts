@@ -1,3 +1,8 @@
+import {
+  AGENT_KEYS_PATH,
+  type CreatedAgentKey,
+} from "@avazal/schema/agents/agent-keys";
+import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
 import type {
   Access,
   ConnectionAccessKind,
@@ -150,6 +155,61 @@ export const serveRuns = (page: Page, runs: readonly RunView[]) =>
       ? route.fulfill({ contentType: "text/event-stream", body: "" })
       : route.fulfill({ json: encodeSnapshot({ run, events: [] }) });
   });
+
+const MCP_HEADERS = {
+  accept: "application/json, text/event-stream",
+  "content-type": "application/json",
+};
+
+export const mintKey = async (page: Page, scopes: readonly AgentScope[]) => {
+  const response = await page.request.post(AGENT_KEYS_PATH, {
+    data: { name: `e2e ${Date.now()}`, scopes, expiresInDays: 1 },
+  });
+  expect(response.status()).toBe(201);
+  return ((await response.json()) as CreatedAgentKey).secret;
+};
+
+export const mcp = async <A>(
+  page: Page,
+  secret: string,
+  method: string,
+  params: object = {}
+) => {
+  const response = await page.request.post("/mcp", {
+    headers: { ...MCP_HEADERS, authorization: `Bearer ${secret}` },
+    data: { jsonrpc: "2.0", id: 1, method, params },
+  });
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("application/json");
+  const body = (await response.json()) as { result: A; error?: unknown };
+  expect(body.error).toBeUndefined();
+  return body.result;
+};
+
+export const mcpTools = async (page: Page, secret: string) => {
+  const result = await mcp<{ tools: { name: string }[] }>(
+    page,
+    secret,
+    "tools/list"
+  );
+  return result.tools.map((tool) => tool.name);
+};
+
+export const callTool = async <A>(
+  page: Page,
+  secret: string,
+  name: string,
+  args: object
+) => {
+  const result = await mcp<{ isError: boolean; content: { text: string }[] }>(
+    page,
+    secret,
+    "tools/call",
+    { name, arguments: args }
+  );
+  expect(result.isError, result.content[0]?.text).toBe(false);
+  return JSON.parse(result.content[0]?.text ?? "null") as A;
+};
 
 export const SIGN_IN_URL = "https://hoplite.example/oauth/authorize?state=e2e";
 

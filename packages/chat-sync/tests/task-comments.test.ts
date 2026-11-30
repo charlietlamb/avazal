@@ -73,6 +73,7 @@ const live = (
           members: () => Effect.succeed([]),
           pinned: () => Effect.dieMessage("unused"),
           sent: () => Effect.dieMessage("unused"),
+          todos: () => Effect.dieMessage("unused"),
         })
       )
     )

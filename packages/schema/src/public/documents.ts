@@ -28,6 +28,7 @@ export class PublicDocumentsApi extends HttpApiGroup.make("documents")
       scope: "documents:read",
       risk: "read",
       summary: "Read a document",
+      resource: "documents",
       description:
         "Markdown content and the revisionId to pass when you update it.",
     }).setPayload(DocumentRef)

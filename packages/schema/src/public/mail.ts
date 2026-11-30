@@ -41,6 +41,7 @@ export class PublicThreadsApi extends HttpApiGroup.make("threads")
       scope: "mail:read",
       risk: "read",
       summary: "Read a thread",
+      resource: "threads",
       description:
         "Every message in a thread, plus its classification and any reply draft Avazal prepared.",
     }).setPayload(ThreadRef)

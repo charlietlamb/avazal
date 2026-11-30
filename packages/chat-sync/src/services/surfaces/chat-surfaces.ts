@@ -23,6 +23,7 @@ import {
   toExternalId,
 } from "@avazal/schema/chat/ids";
 import type {
+  AssignedTodos,
   Bookmark,
   BookmarkList,
   BookmarkPatch,
@@ -170,6 +171,10 @@ export interface ChatSurfacesShape {
     fileId: ExternalId,
     options?: { readonly recent?: boolean }
   ) => Surface<WithSourceWorkspace<TaskSource>>;
+  readonly todos: (
+    session: Session,
+    workspaceId: ChatWorkspaceId
+  ) => Stored<AssignedTodos>;
   readonly updateTask: (
     session: Session,
     conversationId: ConversationId,
@@ -562,6 +567,11 @@ export const ChatSurfacesLive = Layer.effect(
         reads.sent(writer.viewer)
       ).pipe(Effect.withSpan("ChatSurfaces.sent"));
 
+    const todos: ChatSurfacesShape["todos"] = (session, workspaceId) =>
+      Effect.flatMap(context.inWorkspace(session, workspaceId), (writer) =>
+        reads.todos(writer.viewer)
+      ).pipe(Effect.withSpan("ChatSurfaces.todos"));
+
     return ChatSurfaces.of({
       addBookmark,
       attachTaskFiles,
@@ -581,6 +591,7 @@ export const ChatSurfacesLive = Layer.effect(
       pins,
       removeBookmark,
       sent,
+      todos,
       updateTask,
     });
   })

@@ -1,74 +1,64 @@
-import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
+import type { PublicOperation } from "@avazal/schema/public/catalog";
 
 const RESOURCE_SCHEME = "avazal";
+const RESOURCE_URI = new RegExp(`^${RESOURCE_SCHEME}://([a-z-]+)/(.+)$`);
 
 export interface McpResourceTemplate {
   readonly description: string;
   readonly kind: string;
-  readonly param: string;
+  readonly params: readonly string[];
   readonly path: string;
-  readonly scope: AgentScope;
   readonly title: string;
 }
 
-export const MCP_RESOURCE_TEMPLATES: readonly McpResourceTemplate[] = [
-  {
-    kind: "threads",
-    param: "threadId",
-    path: "/v1/threads.get",
-    scope: "mail:read",
-    title: "Mail thread",
-    description: "A mail thread with its messages, by mthr_ id.",
-  },
-  {
-    kind: "conversations",
-    param: "conversationId",
-    path: "/v1/conversations.get",
-    scope: "chat:read",
-    title: "Chat conversation",
-    description: "A channel or DM, by chcv_ id.",
-  },
-  {
-    kind: "events",
-    param: "eventId",
-    path: "/v1/events.get",
-    scope: "calendar:read",
-    title: "Calendar event",
-    description: "A calendar event with attendees and conferencing.",
-  },
-  {
-    kind: "contacts",
-    param: "contactId",
-    path: "/v1/contacts.get",
-    scope: "contacts:read",
-    title: "Contact",
-    description: "A contact with recent interactions, by cnt_ id.",
-  },
-  {
-    kind: "documents",
-    param: "id",
-    path: "/v1/documents.get",
-    scope: "documents:read",
-    title: "Document",
-    description: "A document's content as markdown, or a folder, by doc_ id.",
-  },
-];
+const paramsOf = ({ inputSchema }: PublicOperation) =>
+  Object.keys(inputSchema.properties ?? {}).filter((name) =>
+    inputSchema.required?.includes(name)
+  );
+
+export const resourceTemplates = (
+  operations: readonly PublicOperation[]
+): readonly McpResourceTemplate[] =>
+  operations.flatMap((operation) =>
+    operation.resource === null
+      ? []
+      : [
+          {
+            kind: operation.resource,
+            params: paramsOf(operation),
+            path: operation.path,
+            title: operation.title,
+            description: operation.description,
+          },
+        ]
+  );
 
 export const uriTemplateOf = (template: McpResourceTemplate) =>
-  `${RESOURCE_SCHEME}://${template.kind}/{${template.param}}`;
+  `${RESOURCE_SCHEME}://${template.kind}/${template.params
+    .map((param) => `{${param}}`)
+    .join("/")}`;
 
-export const uriOf = (kind: string, id: string) =>
-  `${RESOURCE_SCHEME}://${kind}/${encodeURIComponent(id)}`;
-
-const RESOURCE_URI = new RegExp(`^${RESOURCE_SCHEME}://([a-z]+)/([^/]+)$`);
+export const uriOf = (kind: string, ...ids: readonly string[]) =>
+  `${RESOURCE_SCHEME}://${kind}/${ids.map(encodeURIComponent).join("/")}`;
 
 export const parseUri = (
   uri: string,
   templates: readonly McpResourceTemplate[]
 ) => {
   const match = RESOURCE_URI.exec(uri);
-  const template = templates.find((entry) => entry.kind === match?.[1]);
-  return match?.[2] === undefined || template === undefined
+  const ids = match?.[2]?.split("/") ?? [];
+  const template = templates.find(
+    (entry) => entry.kind === match?.[1] && entry.params.length === ids.length
+  );
+  return template === undefined || ids.some((id) => id === "")
     ? undefined
-    : { template, id: decodeURIComponent(match[2]) };
+    : {
+        template,
+        args: Object.fromEntries(
+          template.params.map((param, index) => [
+            param,
+            decodeURIComponent(ids[index] ?? ""),
+          ])
+        ),
+      };
 };

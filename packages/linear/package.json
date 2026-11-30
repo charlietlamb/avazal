@@ -12,8 +12,7 @@
     "./repositories/linear-object-kind": "./src/repositories/linear-object-kind.ts",
     "./repositories/sealed-rows": "./src/repositories/sealed-rows.ts",
     "./tasks/linear-task-comments": "./src/tasks/linear-task-comments.ts",
-    "./tasks/linear-task-source": "./src/tasks/linear-task-source.ts",
-    "./tasks/rich-text-markdown": "./src/tasks/rich-text-markdown.ts"
+    "./tasks/linear-task-source": "./src/tasks/linear-task-source.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",

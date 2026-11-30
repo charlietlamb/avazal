@@ -33,6 +33,7 @@ export class PublicEventsApi extends HttpApiGroup.make("events")
       scope: "calendar:read",
       risk: "read",
       summary: "Read a calendar event",
+      resource: "events",
       description: "Attendees, description, and the email threads about it.",
     }).setPayload(EventRef)
   )

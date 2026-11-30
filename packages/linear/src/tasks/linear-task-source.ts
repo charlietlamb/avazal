@@ -8,6 +8,7 @@ import {
   plainRichText,
   plainText,
 } from "@avazal/schema/chat/messages/rich-text";
+import { richTextMarkdown } from "@avazal/schema/chat/messages/rich-text-markdown";
 import {
   type LinearIssue,
   type LinearIssueCreate,
@@ -31,7 +32,6 @@ import {
   type TaskField,
 } from "@avazal/schema/tasks/tasks";
 import { Array as Arr, Option, Schema } from "effect";
-import { richTextMarkdown } from "./rich-text-markdown";
 
 const GROUP: Readonly<Record<LinearStateType, ChoiceGroup>> = {
   triage: "backlog",
