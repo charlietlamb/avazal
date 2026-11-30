@@ -1,4 +1,5 @@
 import { scheduleRunId, triggerRunId } from "@avazal/agents/services/run-ids";
+import { retryEnqueueOrDie } from "@avazal/jobs/retry-enqueue";
 import type {
   AdmitRefusal,
   Fired,
@@ -161,7 +162,7 @@ export const TriggerMatchesQueued = Layer.effect(
   Effect.map(AmbientQueue, (queue) =>
     TriggerMatches.of({
       onMatch: ({ trigger, ...matched }) =>
-        Effect.orDie(
+        retryEnqueueOrDie("trigger fire", () =>
           queue.enqueue([
             {
               _tag: "FireTrigger",

@@ -3,7 +3,9 @@ import { RunSettled, type Settled } from "@avazal/agents/ports/run-settled";
 import type { RunRow } from "@avazal/agents/repositories/run-rows";
 import type { AmbientJob, RunReaction } from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
+import { TriggerBacklogStoreLive } from "@avazal/ambient/repositories/trigger-backlog";
 import { AmbientNotices } from "@avazal/ambient/services/notices/notices";
+import { TriggerBacklogLive } from "@avazal/ambient/services/trigger-backlog";
 import {
   type Announcement,
   IngestAnnouncements,
@@ -134,6 +136,8 @@ const settle = Effect.flatMap(RunSettled, (port) =>
   Effect.provide(
     RunSettledLive.pipe(
       Layer.provide(SettledObserversLive),
+      Layer.provide(TriggerBacklogLive),
+      Layer.provide(TriggerBacklogStoreLive),
       Layer.provide(
         Layer.mergeAll(queue, Layer.mock(AmbientNotices, {}), TestDatabase)
       )

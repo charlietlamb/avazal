@@ -142,11 +142,12 @@ export const queue = {
   enqueued: [] as Enqueued[],
   calls: [] as number[],
   crashNext: false,
+  down: false,
 };
 
 export const recordedQueue = Layer.succeed(AmbientQueue, {
   enqueue: (jobs) => {
-    if (queue.crashNext) {
+    if (queue.down || queue.crashNext) {
       queue.crashNext = false;
       return Effect.fail(
         new JobQueueError({ reason: "queue unavailable", cause: null })
@@ -173,6 +174,7 @@ export const resetFakes = Effect.sync(() => {
   queue.enqueued.length = 0;
   queue.calls.length = 0;
   queue.crashNext = false;
+  queue.down = false;
 });
 
 const settledToNotices = Layer.effect(

@@ -5,6 +5,7 @@ import {
   RunNotices,
   RunNoticesLive,
 } from "@avazal/ambient/services/notices/run-notices";
+import { TriggerBacklog } from "@avazal/ambient/services/trigger-backlog";
 import { retryingEnqueue } from "@avazal/jobs/retry-enqueue";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
@@ -55,7 +56,7 @@ const routeRunOf = Schema.decodeUnknownOption(RouteRun);
 
 export const RoutesOnSettledLive = Layer.effect(
   RoutesOnSettled,
-  Effect.map(AmbientQueue, (queue) => ({
+  Effect.map(TriggerBacklog, (backlog) => ({
     settled: ({ run, seq, outcome }: Settled) =>
       run.triggerId === null || outcome !== "finished"
         ? Effect.void
@@ -68,8 +69,7 @@ export const RoutesOnSettledLive = Layer.effect(
             }),
             {
               onNone: () => Effect.logWarning("run not routable"),
-              onSome: (job) =>
-                Effect.orDie(retryingEnqueue(() => queue.enqueue([job]))),
+              onSome: (job) => Effect.orDie(backlog.enqueue([job])),
             }
           ),
   }))

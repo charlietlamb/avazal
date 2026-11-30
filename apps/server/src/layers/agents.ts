@@ -20,10 +20,17 @@ import { RunSettledLive, SettledObserversLive } from "@/agents/run-settled";
 import { RunSlackLive } from "@/agents/run-slack";
 import { AmbientQueueLive } from "../assistant/ambient-jobs";
 import { AmbientNoticesServerLive } from "./ambient-notices";
+import { TriggerBacklogServerLive } from "./trigger-backlog";
 
 const RunSettledServerLive = RunSettledLive.pipe(
   Layer.provide(SettledObserversLive),
-  Layer.provide(Layer.mergeAll(AmbientNoticesServerLive, AmbientQueueLive))
+  Layer.provide(
+    Layer.mergeAll(
+      AmbientNoticesServerLive,
+      AmbientQueueLive,
+      TriggerBacklogServerLive
+    )
+  )
 );
 
 export const AgentsLive = Layer.mergeAll(

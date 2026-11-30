@@ -1,4 +1,5 @@
 import { Billing } from "@avazal/billing/ports/billing";
+import type { JobQueueError } from "@avazal/jobs";
 import { nextSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
 import {
   Array as Arr,
@@ -28,6 +29,7 @@ import {
   TriggerStore,
 } from "../repositories/trigger-store";
 import { AmbientNotices } from "./notices/notices";
+import { TriggerBacklog } from "./trigger-backlog";
 
 export const CLAIM_CHUNK = 100;
 
@@ -123,16 +125,25 @@ export const TriggerTickerLive = Layer.effect(
     const billing = yield* Billing;
     const budget = yield* TriggerTickBudget;
     const notices = yield* AmbientNotices;
+    const backlog = yield* TriggerBacklog;
+
+    const stopped =
+      (message: string) => (sending: Effect.Effect<number, JobQueueError>) =>
+        Effect.catchTag(sending, "JobQueueError", (error) =>
+          Effect.as(
+            Effect.logWarning(message).pipe(
+              Effect.annotateLogs({ reason: error.reason })
+            ),
+            0
+          )
+        );
 
     const resend = notices.resend.pipe(
-      Effect.catchTag("JobQueueError", (error) =>
-        Effect.as(
-          Effect.logWarning("notice resend stopped, sending failed").pipe(
-            Effect.annotateLogs({ reason: error.reason })
-          ),
-          0
-        )
-      )
+      stopped("notice resend stopped, sending failed")
+    );
+
+    const requeue = backlog.requeue.pipe(
+      stopped("trigger requeue stopped, sending failed")
     );
 
     const passOver = (slots: readonly Planned[], log: typeof skipped) =>
@@ -205,7 +216,11 @@ export const TriggerTickerLive = Layer.effect(
       );
     });
 
-    const tick = Effect.all({ sent: fireDue, resent: resend }).pipe(
+    const tick = Effect.all({
+      sent: fireDue,
+      resent: resend,
+      requeued: requeue,
+    }).pipe(
       Effect.tap((counts) =>
         Effect.logInfo("trigger tick").pipe(Effect.annotateLogs(counts))
       ),
