@@ -13,6 +13,8 @@ import {
 } from "../src/services/reply-schedule";
 
 const workspaceId = ChatWorkspaceId.make("chws_autumn");
+const EVERY_MS = Duration.toMillis(THROTTLED_REPLIES_EVERY);
+const SLOTS = Math.floor(Duration.toMillis(REPLIES_HORIZON) / EVERY_MS) + 1;
 
 const replies = (rootId: number): ChatJob => ({
   _tag: "ChatFetchReplies",
@@ -72,18 +74,18 @@ const harness = Effect.gen(function* () {
 });
 
 it.effect(
-  "a 3,000-thread import queues only what the reply budget can serve, one a minute",
+  "a 3,000-thread import queues only what the reply budget can serve, one per slot",
   () =>
     Effect.gen(function* () {
       const { importThreads, queued, delays, reservations } = yield* harness;
 
       yield* importThreads(0, 3000);
 
-      expect(queued()).toBe(16);
+      expect(queued()).toBe(SLOTS);
       expect(delays()).toEqual(
-        Array.from({ length: 16 }, (_, slot) => slot * 60_000)
+        Array.from({ length: SLOTS }, (_, slot) => slot * EVERY_MS)
       );
-      expect(reservations()).toBe(17);
+      expect(reservations()).toBe(SLOTS + 1);
     })
 );
 
@@ -98,8 +100,8 @@ it.effect(
       yield* importThreads(0, 3000);
       yield* importThreads(5000, 100);
 
-      expect(queued()).toBe(16);
-      expect(reservations()).toBe(17);
+      expect(queued()).toBe(SLOTS);
+      expect(reservations()).toBe(SLOTS + 1);
     })
 );
 
@@ -108,10 +110,10 @@ it.effect("slots open again as the booked minutes pass", () =>
     const { importThreads, queued } = yield* harness;
     yield* importThreads(0, 3000);
 
-    yield* TestClock.adjust("5 minutes");
+    yield* TestClock.adjust(Duration.times(THROTTLED_REPLIES_EVERY, 5));
     yield* importThreads(10_000, 100);
 
-    expect(queued()).toBe(21);
+    expect(queued()).toBe(SLOTS + 5);
   })
 );
 
@@ -126,10 +128,10 @@ it.effect(
       yield* enqueue(replies(2999));
       expect(rootIds()).not.toContain(refusedRoot);
 
-      yield* TestClock.adjust("1 minute");
+      yield* TestClock.adjust(THROTTLED_REPLIES_EVERY);
       yield* enqueue(replies(2999));
 
-      expect(queued()).toBe(17);
+      expect(queued()).toBe(SLOTS + 1);
       expect(rootIds().at(-1)).toBe(refusedRoot);
     })
 );
@@ -141,7 +143,7 @@ it.effect(
       const { enqueue, importThreads, queued, reservations } = yield* harness;
       yield* importThreads(0, 3000);
       yield* enqueue({ _tag: "ChatSweep" });
-      expect(queued()).toBe(17);
-      expect(reservations()).toBe(17);
+      expect(queued()).toBe(SLOTS + 1);
+      expect(reservations()).toBe(SLOTS + 1);
     })
 );
