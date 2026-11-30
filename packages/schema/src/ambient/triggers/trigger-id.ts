@@ -1,6 +1,4 @@
-import { Schema } from "effect";
+import { PrefixedId } from "../../ids/prefixed-id";
 
-export const TriggerId = Schema.TemplateLiteral("trg_", Schema.String)
-  .pipe(Schema.brand("TriggerId"))
-  .annotations({ identifier: "TriggerId" });
+export const TriggerId = PrefixedId("trg_", "TriggerId");
 export type TriggerId = typeof TriggerId.Type;

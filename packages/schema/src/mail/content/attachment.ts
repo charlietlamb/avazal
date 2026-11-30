@@ -1,5 +1,6 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
+import { PrefixedId } from "../../ids/prefixed-id";
 
 const BYTES_PER_KB = 1024;
 const BYTES_PER_MB = 1024 * BYTES_PER_KB;
@@ -9,9 +10,7 @@ const CONTENT_TYPE_PATTERN = /^[\w.+-]+\/[\w.+-]+$/;
 
 export const MESSAGE_LIMIT_BYTES = 25 * BYTES_PER_MB;
 
-export const AttachmentId = Schema.TemplateLiteral("att_", Schema.String).pipe(
-  Schema.brand("AttachmentId")
-);
+export const AttachmentId = PrefixedId("att_", "AttachmentId");
 export type AttachmentId = typeof AttachmentId.Type;
 
 export const AttachmentKey = Schema.String.pipe(
