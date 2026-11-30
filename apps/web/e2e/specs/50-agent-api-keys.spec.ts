@@ -1,29 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
+import { callTool, mcp, mcpTools } from "../agents";
 
 const KEY_PREFIX = /^avz_/;
-const MCP_HEADERS = {
-  accept: "application/json, text/event-stream",
-  "content-type": "application/json",
-};
 
 const call = (page: Page, secret: string, path: string, data: object) =>
   page.request.post(path, {
     headers: { authorization: `Bearer ${secret}` },
     data,
   });
-
-const mcpTools = async (page: Page, secret: string) => {
-  const response = await page.request.post("/mcp", {
-    headers: { ...MCP_HEADERS, authorization: `Bearer ${secret}` },
-    data: { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
-  });
-  expect(response.status()).toBe(200);
-  expect(response.headers()["content-type"]).toContain("application/json");
-  const body = (await response.json()) as {
-    result: { tools: { name: string }[] };
-  };
-  return body.result.tools.map((tool) => tool.name);
-};
 
 const createKey = async (page: Page, name: string) => {
   await page.goto("/settings/api-keys");
@@ -74,4 +58,107 @@ test("A key created in Settings works for the RPC API and MCP until it is revoke
 
   const revoked = await call(page, secret, "/v1/me.get", {});
   expect(revoked.status()).toBe(401);
+});
+
+const firstMessage = async (
+  page: Page,
+  secret: string,
+  conversationIds: readonly string[]
+) => {
+  for (const conversationId of conversationIds) {
+    const messages = await callTool<{ items: { id: string }[] }>(
+      page,
+      secret,
+      "messages_list",
+      { conversationId }
+    );
+    const message = messages.items[0];
+    if (message !== undefined) {
+      return { conversationId, messageId: message.id };
+    }
+  }
+  throw new Error("No seeded conversation has a message");
+};
+
+test("An agent reads Slack messages, links, todos and canvases over MCP", async ({
+  page,
+}) => {
+  const secret = await createKey(page, `Reader ${Date.now()}`);
+
+  expect(await mcpTools(page, secret)).toEqual(
+    expect.arrayContaining([
+      "refs_resolve",
+      "messages_get",
+      "lists_list",
+      "lists_get",
+      "lists_item",
+      "todos_mine",
+      "canvases_list",
+      "canvases_get",
+    ])
+  );
+
+  const { resourceTemplates } = await mcp<{
+    resourceTemplates: { uriTemplate: string }[];
+  }>(page, secret, "resources/templates/list");
+  expect(resourceTemplates.map((template) => template.uriTemplate)).toEqual(
+    expect.arrayContaining([
+      "avazal://messages/{conversationId}/{messageId}",
+      "avazal://canvases/{conversationId}/{fileId}",
+    ])
+  );
+
+  const workspaces = await callTool<{
+    items: { workspace: { id: string } }[];
+  }>(page, secret, "workspaces_list", {});
+  const workspaceId = workspaces.items[0]?.workspace.id;
+  const conversations = await callTool<{
+    items: { conversation: { id: string } }[];
+  }>(page, secret, "conversations_list", { workspaceId });
+  const { conversationId, messageId } = await firstMessage(
+    page,
+    secret,
+    conversations.items.map((row) => row.conversation.id)
+  );
+
+  const read = await callTool<{ message: { id: string; markdown: string } }>(
+    page,
+    secret,
+    "messages_get",
+    { conversationId, messageId }
+  );
+  expect(read.message).toMatchObject({
+    id: messageId,
+    markdown: expect.any(String),
+  });
+
+  const resource = await mcp<{ contents: { text: string }[] }>(
+    page,
+    secret,
+    "resources/read",
+    { uri: `avazal://messages/${conversationId}/${messageId}` }
+  );
+  expect(JSON.parse(resource.contents[0]?.text ?? "null")).toMatchObject({
+    message: { id: messageId },
+  });
+
+  const link = `https://www.avazal.com/o/${conversationId}?message=${messageId}`;
+  const unknown = "https://example.com/nothing";
+  const resolved = await callTool<{ links: unknown[] }>(
+    page,
+    secret,
+    "refs_resolve",
+    { urls: [link, unknown] }
+  );
+  expect(resolved.links).toEqual([
+    { url: link, object: expect.objectContaining({ id: conversationId }) },
+    { url: unknown, object: null },
+  ]);
+
+  for (const tool of ["todos_mine", "lists_list", "canvases_list"]) {
+    const listed = await callTool<{ items: unknown[] }>(page, secret, tool, {
+      workspaceId,
+    });
+    expect(listed.items).toEqual(expect.any(Array));
+  }
 });

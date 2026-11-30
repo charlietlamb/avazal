@@ -157,6 +157,23 @@ export const TabTitles = Schema.Record({
 });
 export type TabTitles = typeof TabTitles.Type;
 
+export const AssignedTodo = Schema.Struct({
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  itemId: ExternalId,
+  title: Schema.String,
+  listTitle: Schema.NullOr(Schema.String),
+  done: Schema.Boolean,
+  commentCount: Schema.NonNegativeInt,
+  updatedAt: Schema.Date,
+});
+export type AssignedTodo = typeof AssignedTodo.Type;
+
+export const AssignedTodos = Schema.Struct({
+  todos: Schema.Array(AssignedTodo),
+});
+export type AssignedTodos = typeof AssignedTodos.Type;
+
 export const MessageList = Schema.Struct({
   messages: Schema.Array(ChatMessage),
   members: Schema.Array(Member),

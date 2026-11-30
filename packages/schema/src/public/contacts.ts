@@ -39,6 +39,7 @@ export class PublicContactsApi extends HttpApiGroup.make("contacts")
       scope: "contacts:read",
       risk: "read",
       summary: "Read a contact",
+      resource: "contacts",
       description: "Their details plus recent threads and meetings with them.",
     }).setPayload(ContactRef)
   )

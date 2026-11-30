@@ -1,3 +1,4 @@
+import { STATUS_CODES } from "node:http";
 import { type AgentScope, grants } from "@avazal/schema/agents/agent-scopes";
 import { FileNode } from "@avazal/schema/documents/documents";
 import {
@@ -21,8 +22,8 @@ import {
 import { Schema } from "effect";
 import { MCP_PROMPTS } from "./mcp-prompts";
 import {
-  MCP_RESOURCE_TEMPLATES,
   parseUri,
+  resourceTemplates,
   uriOf,
   uriTemplateOf,
 } from "./mcp-resources";
@@ -38,7 +39,8 @@ const INSTRUCTIONS = [
   "Each tool is one call to the Avazal API (POST /v1/<resource>.<action>) and acts as the member who created the API key, limited to the key's scopes.",
   "Start with search_query to find anything by keyword, or threads_list, conversations_list and documents_list to browse. Ids carry a prefix such as mthr_, chcv_ or doc_.",
   "List tools return items and nextCursor. Pass nextCursor back as cursor for the next page; null means the last page.",
-  "Records are also readable as resources, for example avazal://threads/{threadId} or avazal://documents/{id}.",
+  "When someone pastes a link (a Slack message, thread, List or canvas, or an avazal.com link), call refs_resolve, then read what it points to with the get tool it names.",
+  "Records are also readable as resources, for example avazal://threads/{threadId}, avazal://messages/{conversationId}/{messageId} or avazal://documents/{id}.",
   "Tools marked destructive reach people or systems outside Avazal (threads_reply, drafts_send, messages_send) and act immediately; confirm with the user first.",
   "In a run Avazal handed to you, save pages, screenshots, reports and files you make with runs_artifact, finish with runs_report, and call runs_ask with an action before any destructive tool.",
 ].join("\n");
@@ -62,8 +64,19 @@ const readJson = async (response: Response) => {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
+const toolText = async (response: Response) => {
+  const body = await response.text();
+  if (body !== "" || response.ok) {
+    return body === "" ? "null" : body;
+  }
+  return JSON.stringify({
+    status: response.status,
+    error: STATUS_CODES[response.status] ?? "Error",
+  });
+};
+
 const toolResult = async (tool: PublicOperation, response: Response) => {
-  const { text } = await readJson(response);
+  const text = await toolText(response);
   const parsed: unknown = JSON.parse(text);
   return {
     isError: !response.ok,
@@ -114,15 +127,9 @@ export const makeMcpServer = (
   scopes: readonly AgentScope[],
   identity: McpIdentity
 ) => {
-  const allowed = <A extends { readonly scope: AgentScope | null }>(
-    entries: readonly A[]
-  ) =>
-    entries.filter(
-      (entry) => entry.scope === null || grants(scopes, entry.scope)
-    );
   const tools = agentTools(scopes);
-  const templates = allowed(MCP_RESOURCE_TEMPLATES);
-  const prompts = allowed(MCP_PROMPTS);
+  const templates = resourceTemplates(tools);
+  const prompts = MCP_PROMPTS.filter((prompt) => grants(scopes, prompt.scope));
   const toolsByName = new Map(tools.map((tool) => [tool.name, tool]));
   const promptsByName = new Map(prompts.map((prompt) => [prompt.name, prompt]));
   const listsDocuments = templates.some((entry) => entry.kind === "documents");
@@ -184,9 +191,7 @@ export const makeMcpServer = (
     if (target === undefined) {
       throw missing(`Resource ${params.uri}`);
     }
-    const response = await rpc(target.template.path, {
-      [target.template.param]: target.id,
-    });
+    const response = await rpc(target.template.path, target.args);
     if (!response.ok) {
       throw await rpcFailure(response);
     }

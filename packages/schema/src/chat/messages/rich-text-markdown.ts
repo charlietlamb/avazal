@@ -1,22 +1,26 @@
 import {
   type Inline,
   inlineText,
+  type MemberNameOf,
   type RichText,
   type RichTextBlock,
   type TextStyle,
-} from "@avazal/schema/chat/messages/rich-text";
+} from "./rich-text";
+
+const PADDED = /^(\s*)([\s\S]*?)(\s*)$/;
 
 const styled = (text: string, style: TextStyle | undefined) => {
-  if (text === "" || style === undefined) {
+  const [, lead = "", core = "", trail = ""] = PADDED.exec(text) ?? [];
+  if (core === "" || style === undefined) {
     return text;
   }
-  const code = style.code ? `\`${text}\`` : text;
+  const code = style.code ? `\`${core}\`` : core;
   const strike = style.strike ? `~~${code}~~` : code;
   const italic = style.italic ? `_${strike}_` : strike;
-  return style.bold ? `**${italic}**` : italic;
+  return `${lead}${style.bold ? `**${italic}**` : italic}${trail}`;
 };
 
-const inlineMarkdown = (inline: Inline) => {
+const inlineMarkdown = (inline: Inline, nameOf?: MemberNameOf) => {
   switch (inline._tag) {
     case "Text":
       return styled(inline.text, inline.style);
@@ -25,14 +29,14 @@ const inlineMarkdown = (inline: Inline) => {
         ? inline.url
         : `[${inline.text}](${inline.url})`;
     default:
-      return inlineText(inline);
+      return inlineText(inline, nameOf);
   }
 };
 
-const inlinesMarkdown = (inlines: readonly Inline[]) =>
-  inlines.map(inlineMarkdown).join("");
+const inlinesMarkdown = (inlines: readonly Inline[], nameOf?: MemberNameOf) =>
+  inlines.map((inline) => inlineMarkdown(inline, nameOf)).join("");
 
-const blockMarkdown = (block: RichTextBlock) => {
+const blockMarkdown = (block: RichTextBlock, nameOf?: MemberNameOf) => {
   switch (block._tag) {
     case "List":
       return block.items
@@ -42,11 +46,11 @@ const blockMarkdown = (block: RichTextBlock) => {
               block.style === "ordered"
                 ? `${(block.offset ?? 0) + index + 1}.`
                 : "-"
-            } ${inlinesMarkdown(item)}`
+            } ${inlinesMarkdown(item, nameOf)}`
         )
         .join("\n");
     case "Quote":
-      return inlinesMarkdown(block.inlines)
+      return inlinesMarkdown(block.inlines, nameOf)
         .split("\n")
         .map((line) => `> ${line}`)
         .join("\n");
@@ -55,9 +59,12 @@ const blockMarkdown = (block: RichTextBlock) => {
         .map((inline) => (inline._tag === "Text" ? inline.text : inline.url))
         .join("")}\n\`\`\``;
     default:
-      return inlinesMarkdown(block.inlines);
+      return inlinesMarkdown(block.inlines, nameOf);
   }
 };
 
-export const richTextMarkdown = (content: RichText) =>
-  content.blocks.map(blockMarkdown).join("\n\n").trim();
+export const richTextMarkdown = (content: RichText, nameOf?: MemberNameOf) =>
+  content.blocks
+    .map((block) => blockMarkdown(block, nameOf))
+    .join("\n\n")
+    .trim();

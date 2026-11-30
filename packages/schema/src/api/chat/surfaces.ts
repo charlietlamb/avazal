@@ -25,6 +25,7 @@ import {
   SaveLaterRequest,
 } from "../../chat/messages/saved";
 import {
+  AssignedTodos,
   Bookmark,
   BookmarkList,
   BookmarkPatch,
@@ -170,6 +171,12 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
     HttpApiEndpoint.get("sent", "/v1/chat/workspaces/:workspaceId/sent")
       .setPath(WorkspacePath)
       .addSuccess(MessageList)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("todos", "/v1/chat/workspaces/:workspaceId/todos")
+      .setPath(WorkspacePath)
+      .addSuccess(AssignedTodos)
       .addError(HttpApiError.NotFound)
   )
   .add(

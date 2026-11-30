@@ -140,6 +140,11 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
             surfaces.sent(member, path.workspaceId)
           ).pipe(stored("ChatSurfacesApi.sent"), Effect.annotateLogs(path))
         )
+        .handle("todos", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            surfaces.todos(member, path.workspaceId)
+          ).pipe(stored("ChatSurfacesApi.todos"), Effect.annotateLogs(path))
+        )
         .handle("conversationFiles", ({ path, urlParams }) =>
           Effect.flatMap(CurrentMember, (member) =>
             surfaces.conversationFiles(

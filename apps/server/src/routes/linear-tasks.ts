@@ -14,8 +14,8 @@ import {
   linearTaskSource,
   linearWorkspaceId,
 } from "@avazal/linear/tasks/linear-task-source";
-import { richTextMarkdown } from "@avazal/linear/tasks/rich-text-markdown";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import { richTextMarkdown } from "@avazal/schema/chat/messages/rich-text-markdown";
 import type { LinearIssue } from "@avazal/schema/linear/linear";
 import type { LinearSourceRef } from "@avazal/schema/linear/linear-tasks";
 import type { Member } from "@avazal/schema/principal";

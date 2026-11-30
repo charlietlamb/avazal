@@ -179,6 +179,24 @@ export const patchTaskRows = (
   now: Date
 ) => writeTaskRows(db, sealed, scope, fileId, plan, now, false);
 
+export const assignedTaskRows = (
+  db: Db,
+  sealed: typeof SealedTables.Service,
+  workspaceId: string,
+  memberId: string
+) =>
+  Effect.promise(() =>
+    db
+      .select()
+      .from(chatTaskRow)
+      .where(
+        and(
+          eq(chatTaskRow.workspaceId, workspaceId),
+          sql`${memberId} = any(${chatTaskRow.assigneeIds})`
+        )
+      )
+  ).pipe(Effect.flatMap((rows) => sealed.open(TaskRows, rows)));
+
 export const taskTitles = (
   db: Db,
   sealed: typeof SealedTables.Service,

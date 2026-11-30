@@ -1,9 +1,15 @@
-import type { CanvasDirectory } from "@avazal/schema/chat/surfaces";
+import type {
+  CanvasDirectory,
+  CanvasEntry,
+} from "@avazal/schema/chat/surfaces";
+import type { Document } from "@avazal/schema/documents/documents";
+import type { TaskSource } from "@avazal/schema/tasks/tasks";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type * as DeviceKey from "../../src/data/device-cache/device-key";
 import type * as DeviceSeal from "../../src/data/device-cache/seal";
 import type * as DeviceStore from "../../src/data/device-cache/store";
 import type * as LazyPanes from "../../src/panes/lazy-panes";
+import { callTool, mintKey } from "../agents";
 import { CHAT_STATE, prepareChat } from "../chat";
 import { expectInstant, loadingIn, openTimed } from "../instant";
 import {
@@ -28,6 +34,7 @@ interface SidebarPage {
 
 const PLAN_TEXT = "Six weeks to a paid pilot.";
 const MEMO_TEXT = "Seats start at forty a month.";
+const BRIEF_TEXT = "Agents read this from Slack.";
 const TASK = "Draft the launch email";
 const CACHED_MS = 1500;
 const SLOW_NETWORK_MS = 8000;
@@ -607,4 +614,90 @@ test("/list picks fields from every Slack type, then opens the list as a tab", a
   await expect(
     page.getByRole("columnheader", { name: "Due date" })
   ).toHaveCount(0);
+});
+
+test("an agent reads a channel's canvases and lists, and pasted Slack links, over MCP", async ({
+  page,
+}) => {
+  const brief = await canvas("Agent brief", BRIEF_TEXT);
+  await slackControl("/share", {
+    channel: SLACK.general,
+    fileId: brief,
+    user: SLACK.bob,
+  });
+  await page.goto("/");
+  const secret = await mintKey(page, [
+    "chat:read",
+    "documents:read",
+    "search:read",
+  ]);
+  const inGeneral = { workspaceId, conversationId: generalId };
+  const briefEntry = async () =>
+    (
+      await callTool<{ items: CanvasEntry[] }>(
+        page,
+        secret,
+        "canvases_list",
+        inGeneral
+      )
+    ).items.find(({ fileId }) => fileId === brief);
+  await expect
+    .poll(async () => (await briefEntry())?.documentId, {
+      timeout: SYNC_TIMEOUT_MS,
+    })
+    .toBeNull();
+
+  const read = await callTool<Document>(page, secret, "canvases_get", {
+    conversationId: generalId,
+    fileId: brief,
+  });
+  expect(read.markdown).toContain(BRIEF_TEXT);
+  expect((await briefEntry())?.documentId).toBe(read.node.id);
+
+  const lists = await callTool<{ items: CanvasEntry[] }>(
+    page,
+    secret,
+    "lists_list",
+    inGeneral
+  );
+  expect(lists.items.map(({ fileId }) => fileId)).toContain(listId);
+  const tracker = await callTool<TaskSource>(page, secret, "lists_get", {
+    conversationId: generalId,
+    fileId: listId,
+  });
+  const task = tracker.tasks.find((item) =>
+    JSON.stringify(item.values).includes(TASK)
+  );
+  expect(task).toBeDefined();
+  const item = await callTool<{
+    item: { id: string };
+    list: { title: string };
+  }>(page, secret, "lists_item", {
+    conversationId: generalId,
+    fileId: listId,
+    itemId: task?.id,
+  });
+  expect(item).toMatchObject({
+    item: { id: task?.id },
+    list: { title: "Launch tracker" },
+  });
+
+  const listUrl = `https://acme.slack.com/lists/T0ACME/${listId}`;
+  const briefUrl = `https://acme.slack.com/docs/T0ACME/${brief}`;
+  const resolved = await callTool<{ links: unknown[] }>(
+    page,
+    secret,
+    "refs_resolve",
+    { urls: [listUrl, briefUrl] }
+  );
+  expect(resolved.links).toEqual([
+    {
+      url: listUrl,
+      object: expect.objectContaining({ _tag: "List", fileId: listId }),
+    },
+    {
+      url: briefUrl,
+      object: expect.objectContaining({ title: "Agent brief" }),
+    },
+  ]);
 });

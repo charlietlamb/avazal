@@ -9,6 +9,7 @@ import {
   PersonOnly,
   RequiredRisk,
   RequiredScope,
+  ResourceKind,
 } from "./rpc";
 
 export interface ObjectSchema {
@@ -27,6 +28,7 @@ export interface PublicOperation {
   readonly paginated: boolean;
   readonly path: string;
   readonly personOnly: boolean;
+  readonly resource: string | null;
   readonly risk: Risk;
   readonly scope: AgentScope | null;
   readonly title: string;
@@ -49,6 +51,7 @@ interface Annotations {
   readonly askFirst: boolean;
   readonly paginated: boolean;
   readonly personOnly: boolean;
+  readonly resource: string | null;
   readonly risk: Risk;
   readonly scope: AgentScope | null;
 }
@@ -83,6 +86,11 @@ const annotations = once(() => {
           endpoint.annotations,
           PersonOnly,
           () => false
+        ),
+        resource: Context.getOrElse(
+          endpoint.annotations,
+          ResourceKind,
+          () => null
         ),
         paginated: Option.isSome(
           Context.getOption(endpoint.annotations, Paginated)

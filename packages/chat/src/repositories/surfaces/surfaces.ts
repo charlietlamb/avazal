@@ -19,6 +19,7 @@ import {
 } from "@avazal/schema/chat/ids";
 import type { SystemEvent } from "@avazal/schema/chat/messages/message";
 import type {
+  AssignedTodos,
   CanvasDirectory,
   CanvasEntry,
   FileEntry,
@@ -57,6 +58,7 @@ import {
   ChatFiles,
   ChatMessages,
 } from "../sealing/sealed-tables";
+import { assignedTaskRows } from "../tasks/task-rows";
 
 const FILES_CAP = 200;
 const HUDDLES_CAP = 50;
@@ -97,6 +99,7 @@ export interface ChatSurfaceReadsShape {
   ) => Effect.Effect<readonly Member[]>;
   readonly pinned: (viewer: ConversationViewer) => Effect.Effect<MessageList>;
   readonly sent: (viewer: Viewer) => Effect.Effect<MessageList>;
+  readonly todos: (viewer: Viewer) => Effect.Effect<AssignedTodos>;
 }
 
 export class ChatSurfaceReads extends Context.Tag(
@@ -592,6 +595,41 @@ export const ChatSurfaceReadsLive = Layer.effect(
         );
       }).pipe(Effect.withSpan("ChatSurfaceReads.fileTitles"));
 
+    const todos: ChatSurfaceReadsShape["todos"] = (viewer) =>
+      Effect.gen(function* () {
+        const [rows, directory] = yield* Effect.all(
+          [
+            assignedTaskRows(db, sealed, viewer.workspace.id, viewer.memberId),
+            canvases(viewer),
+          ],
+          { concurrency: 2 }
+        );
+        const lists = new Map(
+          directory.canvases
+            .filter((entry) => entry.kind === "list")
+            .map((entry) => [entry.fileId, entry])
+        );
+        return {
+          todos: rows.flatMap((row) => {
+            const list = lists.get(toExternalId(row.fileId));
+            return list === undefined
+              ? []
+              : [
+                  {
+                    conversationId: list.conversationId,
+                    fileId: list.fileId,
+                    itemId: toExternalId(row.itemId),
+                    title: row.title,
+                    listTitle: list.title,
+                    done: row.done,
+                    commentCount: row.commentCount,
+                    updatedAt: row.updatedAt,
+                  },
+                ];
+          }),
+        };
+      }).pipe(Effect.withSpan("ChatSurfaceReads.todos"));
+
     return ChatSurfaceReads.of({
       canvases,
       fileTitles,
@@ -600,6 +638,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
       members,
       pinned,
       sent,
+      todos,
     });
   })
 );

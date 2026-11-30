@@ -74,6 +74,22 @@ export const MCP_PROMPTS: readonly McpPrompt[] = [
       ].join("\n"),
   },
   {
+    name: "read_link",
+    title: "Read a link",
+    description:
+      "Open a pasted Slack message, thread, List, canvas or Avazal link and summarise it.",
+    scope: "search:read",
+    arguments: [
+      { name: "url", description: "The link to read.", required: true },
+    ],
+    text: ({ url }) =>
+      [
+        `Call refs_resolve with urls ${JSON.stringify([url ?? ""])}.`,
+        "Read the object it returns with the get tool its description names, such as messages_get, lists_item or canvases_get.",
+        "Summarise what it says and anything waiting on me. If the object is null, tell me Avazal can't see that link.",
+      ].join("\n"),
+  },
+  {
     name: "prepare_meeting",
     title: "Prepare for a meeting",
     description:
