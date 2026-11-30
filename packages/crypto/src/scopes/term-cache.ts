@@ -1,4 +1,4 @@
-const CAPACITY = 200_000;
+const CAPACITY = 20_000;
 
 export interface TermCache<V> {
   readonly get: (key: string) => V | undefined;

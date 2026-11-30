@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { PUBLIC_OPERATIONS } from "@avazal/schema/public/catalog";
+import { publicOperations } from "@avazal/schema/public/catalog";
 import { Effect, Either } from "effect";
 import { type Keyset, openPage } from "../../src/public/page";
 
@@ -77,8 +77,8 @@ describe("public pagination", () => {
   });
 
   test("every list operation shares the cursor contract", () => {
-    const lists = PUBLIC_OPERATIONS.filter((operation) => operation.paginated);
-    const unpaged = PUBLIC_OPERATIONS.filter(
+    const lists = publicOperations().filter((operation) => operation.paginated);
+    const unpaged = publicOperations().filter(
       (operation) => !operation.paginated && LIST_PATH.test(operation.path)
     );
 

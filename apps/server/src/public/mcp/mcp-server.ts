@@ -1,8 +1,8 @@
 import { type AgentScope, grants } from "@avazal/schema/agents/agent-scopes";
 import { FileNode } from "@avazal/schema/documents/documents";
 import {
-  PUBLIC_OPERATIONS,
   type PublicOperation,
+  publicOperations,
 } from "@avazal/schema/public/catalog";
 import type { Me } from "@avazal/schema/public/me";
 import { Page } from "@avazal/schema/public/page";
@@ -115,7 +115,7 @@ export const makeMcpServer = (
     entries.filter(
       (entry) => entry.scope === null || grants(scopes, entry.scope)
     );
-  const tools = allowed(PUBLIC_OPERATIONS);
+  const tools = allowed(publicOperations());
   const templates = allowed(MCP_RESOURCE_TEMPLATES);
   const prompts = allowed(MCP_PROMPTS);
   const toolsByName = new Map(tools.map((tool) => [tool.name, tool]));
