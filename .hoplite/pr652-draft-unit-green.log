@@ -1,0 +1,11 @@
+bun test v1.3.14 (0d9b296a)
+
+apps/web/src/components/chat/surfaces/with-members.test.tsx:
+(pass) preserves the draft across member transitions (initially populated: %s) [24.72ms]
+(pass) preserves the draft across member transitions (initially populated: %s) [4.80ms]
+(pass) merges supplied members without replacing parent directory members [7.61ms]
+
+ 3 pass
+ 0 fail
+ 24 expect() calls
+Ran 3 tests across 1 file. [298.00ms]

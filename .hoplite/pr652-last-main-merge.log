@@ -1,0 +1,6 @@
+Merge made by the 'ort' strategy.
+ apps/web/e2e/specs/47-slack-canvases.spec.ts  | 12 ++++++++++++
+ apps/web/src/chat/tabs/chat-strip-tab.test.ts |  2 +-
+ apps/web/src/chat/tabs/chat-strip-tab.ts      |  9 ++++++++-
+ apps/web/src/components/tabs/tab-views.tsx    | 11 ++++++++++-
+ 4 files changed, 31 insertions(+), 3 deletions(-)
