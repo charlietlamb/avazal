@@ -260,6 +260,8 @@ How the lists map:
 - Calendar: found times (`calendar/found-times.tsx`) are `List.Row className="h-8 gap-2 px-2 hover:bg-selected/60"` with the time in `List.Text` and Copy in `List.Actions reveal="always"`; the sidebar calendars (`calendar-toggle-row.tsx`, `sidebar-calendars.tsx`) are `SidebarItem`s.
 - Directory groups (`chat/directory/group-row.tsx`) use `List.Row` with `List.Content`, `List.Title`, `List.Description` and `List.Meta`, 56px with a bottom `border-subtle` line.
 
+Todo’s New item uses `TableToolbar.Action variant="brand"` with a visible `Kbd variant="brand-tile"` N shortcut; other toolbar actions retain their neutral tint by default.
+
 ### Settings row and lanes
 
 There is no settings row component: a settings row is a `List.Row` in a `SettingsCard` (`divided`), composed from parts in this order:
