@@ -108,7 +108,10 @@ test("RA-03: ?via and ?from survive sign-in and are stored on the request", asyn
   const page = await signedOut(browser);
   await page.goto(`/?via=${referrerUser?.id}&from=${SOURCE}`);
   await expect(
-    page.getByRole("button", { name: "Use test org" })
+    page.getByRole("heading", {
+      level: 1,
+      name: "The agentic workspace for engineering teams.",
+    })
   ).toBeVisible();
   const email = await signUp(page, "ra-03");
   await page.reload();
