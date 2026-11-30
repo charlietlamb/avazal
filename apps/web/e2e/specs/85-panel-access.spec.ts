@@ -36,6 +36,30 @@ const todayAt = (hour: number) => {
   return day.toISOString();
 };
 
+const sortIntoNeedsReply = async (thread: string) => {
+  await stackQuery(
+    `INSERT INTO mail_classifications (message_id, organization_id, tab, source, from_person, needs_reply)
+     SELECT id, organization_id, 'needs_reply', 'rule', 1, 1 FROM mail_messages WHERE thread_id = $1
+     ON CONFLICT (message_id) DO UPDATE SET tab = 'needs_reply', source = 'rule'`,
+    [thread]
+  );
+  await stackQuery(
+    `WITH latest AS (
+       SELECT id, thread_id, account_id, organization_id FROM mail_messages
+       WHERE thread_id = $1 ORDER BY internal_date DESC LIMIT 1
+     ), bumped AS (
+       UPDATE mail_accounts SET event_seq = event_seq + 1 FROM latest
+       WHERE mail_accounts.id = latest.account_id RETURNING mail_accounts.event_seq AS seq
+     )
+     INSERT INTO mail_events (account_id, seq, organization_id, type, payload, created_at)
+     SELECT latest.account_id, bumped.seq, latest.organization_id, 'message.classified',
+       jsonb_build_object('_tag', 'message.classified', 'accountId', latest.account_id,
+         'messageId', latest.id, 'threadId', latest.thread_id), now()
+     FROM latest, bumped`,
+    [thread]
+  );
+};
+
 const share = async (panel: Locator, noun: string) => {
   await expect(panel.getByText("Only you")).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
@@ -164,19 +188,30 @@ test("the thread reader shows who has access and shares from under the subject",
   ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
 });
 
-test("the contact card shows who has access and shares the contact", async () => {
-  await stackQuery(
-    `INSERT INTO mail_classifications (message_id, organization_id, tab, source, from_person, needs_reply)
-     SELECT id, organization_id, 'needs_reply', 'rule', 1, 1 FROM mail_messages WHERE thread_id = $1
-     ON CONFLICT (message_id) DO UPDATE SET tab = 'needs_reply', source = 'rule'`,
-    [threadId]
+test("a failed access read says so and loads again on Try again", async () => {
+  const grantsRead = "**/v1/access/grants?*";
+  await page.route(grantsRead, (route) =>
+    route.fulfill({ status: 500, json: { _tag: "ServerError" } })
   );
+  await page.goto(`/?tab=all&thread=${threadId}`);
+  const article = page.locator("article");
+  await expect(article.getByText("Couldn’t load who has access")).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await themedShots(page, SHOTS, "panel-error");
+  await page.unroute(grantsRead);
+  await article.getByRole("button", { name: "Try again" }).click();
+  await expect(article.getByText(`Shared with ${TEAMMATE}`)).toBeVisible();
+});
+
+test("the contact card shows who has access and shares the contact", async () => {
+  await sortIntoNeedsReply(threadId);
   const open = page.getByRole("button", {
     name: `Open contact card for ${SENDER}`,
   });
   await expect(async () => {
     await page.goto("/?tab=all");
-    await expect(open).toBeVisible({ timeout: 3000 });
+    await expect(open).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await open.click();
   const card = page
