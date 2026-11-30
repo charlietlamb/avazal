@@ -22,7 +22,8 @@ One pass, skipping whatever is already current:
 1. Fetch `origin/main` and move the watcher checkout to it.
 2. `bun desktop:update avazal` from that checkout.
 3. If production isn't on that commit, the server's runtime files changed since the deployed commit (`scripts/workspace-paths/list.mjs server`), and main has been quiet for 15 minutes (or a server change has waited an hour): start OrbStack if needed, typecheck and test the server and its packages (`turbo run typecheck test --filter=@avazal/server...`), back up what pending data-loss migrations drop (`infra/backup-data-loss.sh`, into `~/Documents/avazal/local-backups/prod-<migration>-<date>/`), then `infra/deploy-server.sh`. `bun main:watch deploy` skips the path and quiet checks to deploy main now.
-4. Restart Avazal with `open -g`, unless it's the frontmost app; then it waits for a later pass.
+4. If `~/Library/Caches/Avazal/main-watch/vercel-deploy-hook` exists and web paths (`list.mjs web`) changed since the last web deploy, the same quiet window applies, then it POSTs the hook so Vercel deploys web production.
+5. Restart Avazal with `open -g`, unless it's the frontmost app; then it waits for a later pass.
 
 Charlie's standing OK covers every deploy, data-loss migrations included once backed up.
 

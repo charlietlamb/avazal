@@ -6,15 +6,6 @@ RUN_BUILD=1
 
 source "$(dirname "${BASH_SOURCE[0]}")/../workspace-paths/changed.sh"
 
-case "${VERCEL_GIT_COMMIT_REF:-}" in
-  devin/* | charlie/*)
-    if [ "${VERCEL_ENV:-}" != production ]; then
-      echo "Skipping the preview for agent branch ${VERCEL_GIT_COMMIT_REF}"
-      exit "$SKIP_BUILD"
-    fi
-    ;;
-esac
-
 previous="${VERCEL_GIT_PREVIOUS_SHA:-}"
 if [ -z "$previous" ] || ! git cat-file -e "$previous^{commit}" 2>/dev/null; then
   echo "No previous commit to compare; building"
