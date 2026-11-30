@@ -22,7 +22,7 @@ import {
   type SharedVisitor,
   sharedTarget,
 } from "@avazal/schema/shared/api";
-import type { TaskSource } from "@avazal/schema/tasks/tasks";
+import type { Task, TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
 import type { HttpApiError } from "@effect/platform";
 import { Array as Arr, Clock, Context, Effect, Layer, Option } from "effect";
 import { notFound } from "../../http/api-errors";
@@ -67,6 +67,11 @@ export interface SharedObjectsShape {
     link: string | undefined
   ) => Effect.Effect<Resolution>;
   readonly snapshot: (reach: SharedReach) => Effect.Effect<void>;
+  readonly storeTask: (
+    reach: SharedReach,
+    task: Task,
+    fields: readonly TaskField[]
+  ) => Effect.Effect<void>;
   readonly syncedTasks: (reach: SharedReach) => Effect.Effect<SyncedTasks>;
   readonly visit: (
     visitor: SharedVisitor,
@@ -481,6 +486,16 @@ export const SharedObjectsLive = Layer.effect(
         Effect.withSpan("SharedObjects.syncedTasks")
       );
 
+    const storeTask: SharedObjectsShape["storeTask"] = (found, task, fields) =>
+      places.storeTask(
+        found.place,
+        task,
+        fields,
+        Option.getOrNull(
+          Option.map(found.seat, (seat) => seat.memberExternalId)
+        )
+      );
+
     const snapshot: SharedObjectsShape["snapshot"] = (found) =>
       jobs
         .enqueue({
@@ -502,6 +517,7 @@ export const SharedObjectsLive = Layer.effect(
       fileChanged: places.fileChanged,
       resolve,
       snapshot,
+      storeTask,
       syncedTasks,
       visit,
     });

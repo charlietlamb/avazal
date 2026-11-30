@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import type { TaskRow } from "@avazal/chat/domain/tasks/task-changes";
 import {
+  chatEvent,
   chatFile,
   chatMember,
   chatRateBudget,
@@ -485,6 +486,51 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
         });
         expect(Object.keys(edit.body.values)).not.toContain("Col1");
         expect(stored?.fields.get("Col1")).toMatchObject({ checkbox: true });
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SP-02 a tick stays ticked when the next read falls back to the synced rows, and says so once",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* sharedWorkspace("sp02kept");
+        const path = `/v1/shared/lists/${setup.list}`;
+        yield* setup.fake.rateLimit("slackLists.items.list", "1 minute", {
+          calls: 1,
+        });
+        const [edit, after] = yield* Effect.gen(function* () {
+          yield* setup.call(`${path}/tasks`);
+          const tick = yield* setup.call(
+            `${path}/items/${setup.item}`,
+            json("PATCH", {
+              fieldId: "done",
+              value: { _tag: "Checkbox", checked: true },
+            })
+          );
+          return [tick, yield* setup.call(`${path}/tasks`)] as const;
+        }).pipe(Effect.ensuring(clearItemsBudget(setup)));
+        const completed = yield* Effect.promise(() =>
+          setup.db
+            .select({ payload: chatEvent.payload })
+            .from(chatEvent)
+            .where(
+              and(
+                eq(chatEvent.workspaceId, setup.workspaceId),
+                eq(chatEvent.type, "task.changed")
+              )
+            )
+        );
+
+        expect(edit.status).toBe(200);
+        expect(after.status).toBe(200);
+        expect(
+          after.body.tasks.find(
+            (task: { id: string }) => task.id === setup.item
+          )?.values.done
+        ).toEqual({ _tag: "Checkbox", checked: true });
+        expect(completed.map(({ payload }) => payload)).toMatchObject([
+          { change: "completed", itemId: setup.item, fileId: setup.list },
+        ]);
       }).pipe(Effect.scoped)
   );
 

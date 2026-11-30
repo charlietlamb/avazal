@@ -106,7 +106,7 @@ export const openSharedStream = (
   }
 ) => {
   const source = new EventSource(
-    `/v1/shared/${encodeURIComponent(id)}/events`,
+    `/v1/shared/objects/${encodeURIComponent(id)}/events`,
     { withCredentials: true }
   );
   for (const type of STREAM_EVENTS) {

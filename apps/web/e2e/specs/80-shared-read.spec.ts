@@ -89,7 +89,7 @@ const serve = async (
   await page.route(`**/v1/shared/${id}`, (route) =>
     route.fulfill({ json: { ...body, viewer } })
   );
-  await page.route(`**/v1/shared/${id}/events`, (route) =>
+  await page.route(`**/v1/shared/objects/${id}/events`, (route) =>
     route.fulfill({ contentType: "text/event-stream", body: "" })
   );
 };

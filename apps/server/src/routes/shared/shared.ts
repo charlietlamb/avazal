@@ -9,6 +9,7 @@ import {
   type SharedVisitor,
   sharedTarget,
 } from "@avazal/schema/shared/api";
+import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
 import {
   HttpApiBuilder,
   HttpApiError,
@@ -27,6 +28,7 @@ import {
 import { sseResponse } from "../../http/hint-stream";
 import { makeMemberOf, makeSignedIn } from "../authentication";
 import { answered } from "../chat/chat-errors";
+import type { SharedReach } from "./shared-access";
 import { sharedEventStream } from "./shared-events";
 import {
   SharedObjects,
@@ -133,23 +135,63 @@ export const SharedListsApiLive = HttpApiBuilder.group(
           objects.visit(visitor, fileId)
         );
       const writing = (fileId: ExternalId) =>
-        Effect.flatMap(reached(fileId), ({ writer }) =>
+        Effect.flatMap(reached(fileId), ({ reach, writer }) =>
           Option.match(writer, {
             onNone: () => Effect.fail(LISTS_CONSENT),
-            onSome: Effect.succeed,
+            onSome: (found) => Effect.succeed({ reach, writer: found }),
           })
         );
-      const fieldMap = (
+      const liveFields = (
         { session, conversationId }: SharedWriter,
+        fileId: ExternalId
+      ) => surfaces.taskFields(session, conversationId, fileId);
+      const fieldsFor = (
+        writer: SharedWriter,
         fileId: ExternalId,
         fieldIds: readonly string[]
       ) =>
         fieldIds.some(isSyncedField)
-          ? Effect.map(
-              surfaces.taskFields(session, conversationId, fileId),
-              syncedFieldMap
+          ? Effect.map(liveFields(writer, fileId), Option.some)
+          : Effect.succeedNone;
+      const written =
+        (
+          reach: SharedReach,
+          writer: SharedWriter,
+          fileId: ExternalId,
+          live: Option.Option<readonly TaskField[]>
+        ) =>
+        <T extends Task>(task: T) =>
+          Option.match(live, {
+            onNone: () => liveFields(writer, fileId),
+            onSome: Effect.succeed,
+          }).pipe(
+            Effect.flatMap((fields) => objects.storeTask(reach, task, fields)),
+            Effect.catchAll((error) =>
+              Effect.logWarning("shared list write not stored").pipe(
+                Effect.annotateLogs({ reason: error._tag })
+              )
+            ),
+            Effect.as(
+              Option.match(live, {
+                onNone: () => task,
+                onSome: (fields) => syncedFieldMap(fields).toSynced(task),
+              })
             )
-          : Effect.succeed(SAME_FIELDS);
+          );
+      const writeWith = <T extends Task, E, R>(
+        { reach, writer }: { reach: SharedReach; writer: SharedWriter },
+        fileId: ExternalId,
+        fieldIds: readonly string[],
+        write: (toLive: (fieldId: string) => string) => Effect.Effect<T, E, R>
+      ) =>
+        Effect.flatMap(fieldsFor(writer, fileId, fieldIds), (live) =>
+          write(
+            Option.match(live, {
+              onNone: () => SAME_FIELDS,
+              onSome: syncedFieldMap,
+            }).toLive
+          ).pipe(Effect.flatMap(written(reach, writer, fileId, live)))
+        );
       return handlers
         .handle("tasks", ({ path }) =>
           Effect.gen(function* () {
@@ -199,50 +241,36 @@ export const SharedListsApiLive = HttpApiBuilder.group(
           )
         )
         .handle("createTask", ({ path, payload }) =>
-          Effect.gen(function* () {
-            const writer = yield* writing(path.fileId);
-            return yield* fieldMap(
-              writer,
+          Effect.flatMap(writing(path.fileId), (found) =>
+            writeWith(
+              found,
               path.fileId,
-              Record.keys(payload.values)
-            ).pipe(
-              Effect.flatMap((fields) =>
-                surfaces
-                  .createTask(
-                    writer.session,
-                    writer.conversationId,
-                    path.fileId,
-                    {
-                      values: Record.mapKeys(payload.values, fields.toLive),
-                    }
-                  )
-                  .pipe(Effect.map(fields.toSynced))
-              ),
-              answered("SharedListsApi.slackCreateTask")
-            );
-          }).pipe(
+              Record.keys(payload.values),
+              (toLive) =>
+                surfaces.createTask(
+                  found.writer.session,
+                  found.writer.conversationId,
+                  path.fileId,
+                  { values: Record.mapKeys(payload.values, toLive) }
+                )
+            ).pipe(answered("SharedListsApi.slackCreateTask"))
+          ).pipe(
             Effect.withSpan("SharedListsApi.createTask"),
             Effect.annotateLogs(path)
           )
         )
         .handle("updateTask", ({ path, payload }) =>
-          Effect.gen(function* () {
-            const writer = yield* writing(path.fileId);
-            return yield* fieldMap(writer, path.fileId, [payload.fieldId]).pipe(
-              Effect.flatMap((fields) =>
-                surfaces
-                  .updateTask(
-                    writer.session,
-                    writer.conversationId,
-                    path.fileId,
-                    path.itemId,
-                    { ...payload, fieldId: fields.toLive(payload.fieldId) }
-                  )
-                  .pipe(Effect.map(fields.toSynced))
-              ),
-              answered("SharedListsApi.slackUpdateTask")
-            );
-          }).pipe(
+          Effect.flatMap(writing(path.fileId), (found) =>
+            writeWith(found, path.fileId, [payload.fieldId], (toLive) =>
+              surfaces.updateTask(
+                found.writer.session,
+                found.writer.conversationId,
+                path.fileId,
+                path.itemId,
+                { ...payload, fieldId: toLive(payload.fieldId) }
+              )
+            ).pipe(answered("SharedListsApi.slackUpdateTask"))
+          ).pipe(
             Effect.withSpan("SharedListsApi.updateTask"),
             Effect.annotateLogs(path)
           )
