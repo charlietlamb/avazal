@@ -9,6 +9,7 @@ import {
   threadPane,
 } from "../chat";
 import { FULL_MOTION, REDUCED_MOTION } from "../motion";
+import { edgeSteps, planeFrames } from "../plane-frames";
 import {
   movementsAfterAppearing,
   startFrames,
@@ -376,11 +377,15 @@ const movedProperties = async (page: Page, act: () => Promise<void>) => {
 test.describe("reduced motion", () => {
   test.use(REDUCED_MOTION);
 
-  test("reduced motion makes every layout change instant", async ({ page }) => {
+  test("reduced motion fades a layout change in place", async ({ page }) => {
     await openDesign(page);
-    expect(await layoutMotion(page, () => sidebarToggle(page).click())).toEqual(
-      []
-    );
+    expect(
+      await movedProperties(page, () => sidebarToggle(page).click())
+    ).toEqual([]);
+    await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+    const played = await layoutMotion(page, () => sidebarToggle(page).click());
+    expect(played.some((name) => name.includes(" layout-in "))).toBe(true);
+    expect(played.some((name) => name.includes(" layout-out "))).toBe(true);
   });
 
   test("a thread docks and undocks in place with nothing sliding", async ({
@@ -417,14 +422,14 @@ test.describe("layout motion", () => {
     expect(group("sidebar")).toBe(true);
     expect(group("pane-main")).toBe(true);
     expect(clicked).toContain(
-      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 150"
+      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 200"
     );
     await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
     const reopened = await layoutMotion(page, () =>
       sidebarToggle(page).click()
     );
     expect(reopened).toContain(
-      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 200"
+      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 260"
     );
     await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
     expect(
@@ -475,7 +480,7 @@ test.describe("layout motion", () => {
         .getByRole("link", { name: "3 replies" })
         .click()
     );
-    expect(opened.some((name) => name.endsWith(" pane-slide-in 280"))).toBe(
+    expect(opened.some((name) => name.endsWith(" pane-slide-in 260"))).toBe(
       true
     );
     await expect(threadPane(page)).toContainText(LOOKS_GOOD);
@@ -686,6 +691,102 @@ test.describe("layout motion", () => {
     for (const [index, gap] of gaps.entries()) {
       expect(Math.abs(gap - final), `frame ${index}`).toBeLessThan(2);
     }
+  });
+
+  test("every plane opens and closes as one gentle seam, frame by frame", async ({
+    page,
+  }) => {
+    await openDesign(page);
+    const closeButton = (scope: Locator) =>
+      scope.getByRole("button", { name: "Close pane" });
+    const flows = [
+      {
+        name: "thread open",
+        act: () =>
+          message(mainCard(page), "Northwind signed page is live")
+            .getByRole("link", { name: "3 replies" })
+            .click(),
+      },
+      {
+        name: "thread close",
+        closing: true,
+        seam: true,
+        act: () => closeButton(threadPane(page)).click(),
+      },
+      {
+        name: "split open",
+        act: () => sidebarLink(page, "eng").click({ modifiers: ["Alt"] }),
+      },
+      {
+        name: "split close",
+        closing: true,
+        act: () => closeButton(pane(page, "eng")).click(),
+      },
+      {
+        name: "sidebar close",
+        closing: true,
+        act: () => sidebarToggle(page).click(),
+      },
+      { name: "sidebar open", act: () => sidebarToggle(page).click() },
+    ];
+    for (const { name, act, closing = false, seam = false } of flows) {
+      const motion = await planeFrames(page, act);
+      const { maxStep, movingMs, travel } = edgeSteps(motion);
+      await test.info().attach(name, {
+        body: JSON.stringify({ maxStep, movingMs, travel, ...motion }),
+        contentType: "application/json",
+      });
+      const moving = motion.frames.slice(0, -1);
+      const gaps = moving.map((frame) => (frame.leaving?.x ?? 0) - frame.right);
+      console.log(
+        `${name}: ${Math.round(travel)}px, largest step ${(maxStep * 100).toFixed(1)}%, moving ${Math.round(movingMs)}ms, old content ${motion.frames[1]?.old} on frame 1, leaving on top ${motion.leavingOnTop}`
+      );
+      expect(travel, `${name} travel`).toBeGreaterThan(100);
+      expect.soft(maxStep, `${name} largest step`).toBeLessThanOrEqual(0.15);
+      expect
+        .soft(motion.frames[1]?.old, `${name} old content on frame 1`)
+        .toBeGreaterThan(0.5);
+      if (closing) {
+        expect
+          .soft(movingMs, `${name} visibly moving`)
+          .toBeGreaterThanOrEqual(150);
+      }
+      if (motion.leavingOnTop !== null) {
+        expect.soft(motion.leavingOnTop, `${name} leaving on top`).toBe(true);
+        expect
+          .soft(
+            Math.min(...moving.map((frame) => frame.leaving?.opacity ?? 0)),
+            `${name} leaving pane visible`
+          )
+          .toBeGreaterThan(0);
+      }
+      if (seam) {
+        expect.soft(Math.min(...gaps), `${name} seam`).toBeGreaterThan(-1);
+        expect.soft(Math.max(...gaps), `${name} seam`).toBeLessThan(24);
+      }
+    }
+  });
+
+  test("a thread opened and closed from the keyboard changes in one frame", async ({
+    page,
+  }) => {
+    await openDesign(page);
+    const opened = await layoutMotion(page, async () => {
+      await message(mainCard(page), "Northwind signed page is live")
+        .getByRole("link", { name: "3 replies" })
+        .focus();
+      await page.keyboard.press("Enter");
+    });
+    expect(opened).toEqual([]);
+    await expect(threadPane(page)).toContainText(LOOKS_GOOD);
+    const closed = await layoutMotion(page, async () => {
+      await threadPane(page)
+        .getByRole("button", { name: "Close pane" })
+        .focus();
+      await page.keyboard.press("Enter");
+    });
+    expect(closed).toEqual([]);
+    await expect(panes(page)).toHaveCount(0);
   });
 });
 
@@ -1432,6 +1533,7 @@ test("only a split dims the whole of each card that is not focused", async ({
   await altOpen(page, "eng");
   await expect(engCard).toHaveAttribute("data-focused", "");
   await expect.poll(() => rest(mainCard(page))).toBe("1");
+  await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
   expect(await rest(engCard)).toBe("0");
   expect(await outlined(engCard)).toBe(true);
   expect(await outlined(mainCard(page))).toBe(false);
