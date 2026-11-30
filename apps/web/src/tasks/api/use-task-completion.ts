@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useTasksSelect } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { useReadRecovery } from "@/lib/network/use-read-recovery";
 import { tasksKey } from "@/tasks/api/tasks-queries";
 import { requestWorkCompletion } from "@/tasks/api/work-completion";
 import { workDetailQuery } from "@/tasks/api/work-detail";
@@ -69,9 +70,15 @@ export function useTaskCompletion(work: WorkItem) {
   const read = useQuery({
     ...query,
     select: (item) => item.completion,
-    refetchInterval: (current) =>
-      pending(current.state.data?.completion.operation) ? 1500 : 15_000,
+    refetchInterval: (current) => {
+      if (current.state.status === "error") {
+        return false;
+      }
+      return pending(current.state.data?.completion.operation) ? 1500 : 15_000;
+    },
   });
+  const recovery = useReadRecovery(read);
+  const readable = read.isSuccess;
   const write = useMutation({
     meta: INLINE_ERRORS,
     mutationFn: ({
@@ -80,15 +87,22 @@ export function useTaskCompletion(work: WorkItem) {
     }: {
       readonly desired: boolean;
       readonly repair?: string;
-    }) =>
-      requestWorkCompletion(work.id, {
+    }) => {
+      if (client.getQueryState(query.queryKey)?.status !== "success") {
+        throw new Error("Reload completion before making changes.");
+      }
+      return requestWorkCompletion(work.id, {
         conversationId: ref.conversationId,
         requestId: crypto.randomUUID(),
         expectedVersion: read.data?.version ?? 0,
         desired,
         repair,
-      }),
+      });
+    },
     onSuccess: (operation) => {
+      if (client.getQueryState(query.queryKey)?.status === "error") {
+        return;
+      }
       client.setQueryData<WorkItemDetail>(query.queryKey, (item) =>
         item && item.completion.version < operation.version
           ? {
@@ -102,9 +116,18 @@ export function useTaskCompletion(work: WorkItem) {
           : item
       );
     },
-    onSettled: () => client.invalidateQueries({ queryKey: query.queryKey }),
+    onSettled: () => {
+      if (client.getQueryState(query.queryKey)?.status !== "error") {
+        return client.invalidateQueries({ queryKey: query.queryKey });
+      }
+    },
   });
-  const status = read.data;
+  const submit = (desired: boolean, repair?: string) => {
+    if (client.getQueryState(query.queryKey)?.status === "success") {
+      write.mutate({ desired, repair });
+    }
+  };
+  const status = recovery.accessLost ? undefined : read.data;
   const verified =
     status?.operation?.state === "verified" ? status.operation.id : undefined;
   const { conversationId, fileId } = ref;
@@ -118,19 +141,32 @@ export function useTaskCompletion(work: WorkItem) {
         .catch(() => undefined);
     }
   }, [client, workspaceId, conversationId, fileId, verified]);
+  if (read.isError) {
+    return {
+      read,
+      completed: status?.completed,
+      toggle: undefined,
+      shown: true,
+      label: recovery.retryLabel,
+      supporting: undefined,
+      state: "attention" as const,
+      detail: "Couldn’t check completion. Try again.",
+      action: { disabled: recovery.retryDisabled, run: recovery.retry },
+    };
+  }
   const view = status && display(status);
   const desired = view?.desired;
-  const failed = write.isError || read.isError;
+  const failed = write.isError;
   const operation = status?.operation;
   const requested =
-    (write.isPending ? write.variables : undefined)?.desired ??
-    (pending(operation) ? operation?.desired : undefined);
+    (readable && write.isPending ? write.variables : undefined)?.desired ??
+    (readable && pending(operation) ? operation?.desired : undefined);
   return {
     read,
     completed: requested ?? status?.completed,
     toggle:
-      status?.writable && !write.isPending && !pending(operation)
-        ? () => write.mutate({ desired: !status.completed })
+      readable && status?.writable && !write.isPending && !pending(operation)
+        ? () => submit(!status.completed)
         : undefined,
     shown:
       failed ||
@@ -138,15 +174,15 @@ export function useTaskCompletion(work: WorkItem) {
       view?.state === "attention" ||
       (view?.state === "completed" &&
         (view.supporting !== undefined || operation?.changed === true)),
-    label: view?.label,
+    label: failed ? "Retry" : view?.label,
     supporting: view?.supporting,
     state: view?.state,
-    detail: failed ? "Couldn’t check completion. Try again." : view?.detail,
+    detail: failed ? "Couldn’t update completion. Try again." : view?.detail,
     action:
-      view?.label && desired !== undefined
+      readable && view?.label && desired !== undefined
         ? {
             disabled: write.isPending || !status?.writable,
-            run: () => write.mutate({ desired, repair: view.repair }),
+            run: () => submit(desired, view.repair),
           }
         : undefined,
   };
