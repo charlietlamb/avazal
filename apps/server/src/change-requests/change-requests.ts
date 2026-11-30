@@ -1,8 +1,8 @@
-import { routineRoute } from "@avazal/agents/harness/claude/routine-route";
 import {
   type HarnessError,
   harnessError,
 } from "@avazal/agents/harness/harness-error";
+import { hopliteThreadRoute } from "@avazal/agents/harness/hoplite/hoplite-thread-route";
 import { findUser } from "@avazal/auth/membership/member-queries";
 import { Billing } from "@avazal/billing/ports/billing";
 import { Database } from "@avazal/db/client";
@@ -13,8 +13,8 @@ import {
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { Context, Data, Effect, Layer, Option } from "effect";
+import { changeRequestPrompt } from "./change-request-prompt";
 import { ChangeRequestsConfig } from "./change-requests-config";
-import { routinePayload } from "./routine-payload";
 
 class ChangeRequestsNotAllowed extends Data.TaggedError(
   "ChangeRequestsNotAllowed"
@@ -41,13 +41,13 @@ export const ChangeRequestsLive = Layer.effect(
     const config = yield* ChangeRequestsConfig;
     const billing = yield* Billing;
     const db = yield* Database;
-    const routine = yield* Effect.transposeMapOption(
-      config.routine,
-      routineRoute
+    const hoplite = yield* Effect.transposeMapOption(
+      config.hoplite,
+      hopliteThreadRoute
     );
 
     const allows = (member: Member) =>
-      Option.isSome(routine)
+      Option.isSome(hoplite)
         ? billing.entitled({ id: member.organizationId }, "change_requests")
         : Effect.succeed(false);
 
@@ -68,25 +68,20 @@ export const ChangeRequestsLive = Layer.effect(
         if (!(yield* allows(member))) {
           return yield* new ChangeRequestsNotAllowed();
         }
-        const client = yield* Effect.orElseFail(routine, () =>
-          harnessError("unavailable", "change request routine not configured")
+        const client = yield* Effect.orElseFail(hoplite, () =>
+          harnessError("unavailable", "change requests are not configured")
         );
         const id = yield* makeBrandedId(ChangeRequestId, "creq");
         const requester = yield* requesterOf(member);
-        const session = yield* client.start({
+        const thread = yield* client.start({
           requestId: id,
-          prompt: routinePayload({ id, requester, prompt }),
+          prompt: changeRequestPrompt({ id, requester, prompt }),
           title: prompt,
-          images: [],
-          targetId: null,
-          captainId: null,
-          requester,
-          secrets: {},
         });
         yield* Effect.logInfo("change request started").pipe(
           Effect.annotateLogs({ changeRequestId: id })
         );
-        return { id, sessionUrl: session.url ?? "" };
+        return { id, sessionUrl: thread.url };
       }).pipe(
         Effect.annotateLogs({
           organizationId: member.organizationId,
