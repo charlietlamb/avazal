@@ -1,0 +1,10 @@
+$ bash apps/web/e2e/run.sh "48-todo-delete.spec.ts" "49-todo-row-context-menu.spec.ts" "73-viewables.spec.ts" "--output=/tmp/hoplite/workspace/.hoplite/conflict667-e2e-results"
+NOTICE:  database "e2e_23466" does not exist, skipping
+stack ready web=http://127.0.0.1:36931 server=http://127.0.0.1:35963 db=e2e_23466
+
+Running 28 tests using 1 worker
+
+  ✓   1 apps/web/e2e/specs/48-todo-delete.spec.ts:44:5 › delete issue in light › confirmation cancels with Cancel and Escape, then deletes and focuses the next row (15.3s)
+  ✓   2 apps/web/e2e/specs/48-todo-delete.spec.ts:87:5 › delete issue in light › right-click deletion retains cancellation and next-row focus (5.2s)
+  ✓   3 apps/web/e2e/specs/48-todo-delete.spec.ts:114:5 › delete issue in light › a rejected delete keeps the issue and dialog available (4.7s)
+  ✓   4 apps/web/e2e/specs/48-todo-delete.spec.ts:135:5 › delete issue in light › deleting the last issue focuses New item (4.9s)
