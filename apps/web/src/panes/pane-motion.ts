@@ -9,12 +9,22 @@ const PLANES = '[data-pane-card], [data-slot="sidebar"][data-state="expanded"]';
 
 let current: ViewTransition | null = null;
 
+const MOTION_KEY = "plane-motion";
+
 let keyed = false;
 
 if (typeof document !== "undefined") {
   document.addEventListener("keydown", () => (keyed = true), true);
   document.addEventListener("pointerdown", () => (keyed = false), true);
 }
+
+const planeMotion = () => {
+  const chosen = new URLSearchParams(window.location.search).get(MOTION_KEY);
+  if (chosen !== null) {
+    localStorage.setItem(MOTION_KEY, chosen);
+  }
+  return chosen ?? localStorage.getItem(MOTION_KEY) ?? "a";
+};
 
 const planes = () =>
   new Set(
@@ -37,6 +47,7 @@ export const animateLayout = (update: () => void) => {
   takePlaced();
   holdLayout();
   const root = document.documentElement;
+  root.dataset.planeMotion = planeMotion();
   root.dataset.layoutMotion = "old";
   const before = planes();
   const dropped = document.querySelector(DROP_ZONE) !== null;
@@ -48,6 +59,10 @@ export const animateLayout = (update: () => void) => {
     root.toggleAttribute(
       "data-layout-closing",
       [...before].some((plane) => !after.has(plane))
+    );
+    root.toggleAttribute(
+      "data-layout-sidebar",
+      before.has("sidebar") !== after.has("sidebar")
     );
     const id = takePlaced();
     placed =
@@ -68,6 +83,7 @@ export const animateLayout = (update: () => void) => {
       releaseLayout();
       delete root.dataset.layoutMotion;
       root.removeAttribute("data-layout-closing");
+      root.removeAttribute("data-layout-sidebar");
     }
   });
 };

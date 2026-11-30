@@ -304,6 +304,44 @@
   --send-grace-files: 4s;
 }
 
+html {
+  --ease-plane-spring: linear(
+    0,
+    0.049 5%,
+    0.157 10%,
+    0.285 15%,
+    0.411 20%,
+    0.526 25%,
+    0.625 30%,
+    0.707 35%,
+    0.775 40%,
+    0.828 45%,
+    0.87 50%,
+    0.903 55%,
+    0.929 60%,
+    0.948 65%,
+    0.963 70%,
+    0.974 75%,
+    0.983 80%,
+    0.989 85%,
+    0.994 90%,
+    0.997 95%,
+    1
+  );
+  --plane-nudge: 20px;
+  --plane-glide: 64px;
+  --plane-b-open: 180ms;
+  --plane-b-close: 120ms;
+  --plane-c-open: 200ms;
+  --plane-c-close: 150ms;
+  --plane-d-open: 300ms;
+  --plane-d-close: 240ms;
+  --plane-e-open: 280ms;
+  --plane-e-close: 220ms;
+  --plane-f-open: 260ms;
+  --plane-f-close: 200ms;
+}
+
 @utility layout-end {
   html[data-layout-motion] & {
     view-transition-name: match-element;
