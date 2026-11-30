@@ -12,6 +12,7 @@ import {
   RunReaction,
   TrackRun,
   TriggerTick,
+  UnfurlLinks,
 } from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { AssistantHome } from "@avazal/ambient/services/assistant/assistant-home";
@@ -25,10 +26,12 @@ import { dedupHash } from "@avazal/jobs/dedup-hash";
 import { AskAction } from "@avazal/schema/agents/runs/events";
 import { Fired } from "@avazal/schema/ambient/triggers/fired";
 import { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
-import { ExternalId } from "@avazal/schema/chat/ids";
+import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
+import { UserId } from "@avazal/schema/principal";
 import {
   Arbitrary,
   Array as Arr,
+  Clock,
   Effect,
   Exit,
   FastCheck,
@@ -43,6 +46,7 @@ import {
   AmbientQueueLive,
 } from "../../src/assistant/ambient-jobs";
 import { DmDescribe } from "../../src/assistant/dm-describe";
+import { LinkUnfurls } from "../../src/assistant/link-unfurls";
 import { AssistantCalls } from "../../src/assistant/run-assistant-call";
 import { ReactionRuns } from "../../src/assistant/run-reaction";
 
@@ -59,6 +63,7 @@ const JOBS: readonly AmbientJob[] = [
   ...sampleOf(TrackRun),
   ...sampleOf(DescribeInDm),
   ...sampleOf(RouteRun),
+  ...sampleOf(UnfurlLinks),
 ];
 
 const decodeBody = Schema.decodeUnknownSync(Schema.parseJson(AmbientJob));
@@ -94,7 +99,8 @@ const recordingHandlers = (handled: string[]) => {
       refused: () => Effect.void,
     }),
     Layer.succeed(DmDescribe, { run: record("DescribeInDm") }),
-    Layer.succeed(TriggerRoutes, { route: record("RouteRun") })
+    Layer.succeed(TriggerRoutes, { route: record("RouteRun") }),
+    Layer.succeed(LinkUnfurls, { unfurl: record("UnfurlLinks") })
   );
 };
 
@@ -162,6 +168,7 @@ describe("AmbientQueue", () => {
       ["TrackRun", "run"],
       ["DescribeInDm", "assistant"],
       ["RouteRun", "run"],
+      ["UnfurlLinks", "unfurl"],
     ]);
   });
 });
@@ -237,21 +244,18 @@ describe("ambientDedupOf", () => {
     });
   });
 
-  test("a home refresh is keyed by member and the change that made Home stale", () => {
-    const changed = { ...refresh, change: "tracking:7" };
-    expect(ambientDedupOf(changed, 0, keyOf)).toEqual({
-      id: `${refresh.userId}:tracking:7`,
+  test("a home refresh is keyed by member and 10-second bucket, delayed to the bucket's end", () => {
+    const home = { _tag: "RefreshHome" as const, userId: refresh.userId };
+    expect(ambientDedupOf(home, 12_500, keyOf)).toEqual({
+      id: `home:${refresh.userId}:1`,
+      delaySeconds: 7.5,
     });
-    expect(ambientDedupOf(changed, 600_000, dedupHash)).toEqual(
-      ambientDedupOf(changed, 0, dedupHash)
+    expect(ambientDedupOf(home, 19_999, keyOf).id).toBe(
+      ambientDedupOf({ ...home, change: "tracking:7" }, 10_000, keyOf).id
     );
-    expect(
-      ambientDedupOf(
-        { _tag: "RefreshHome", userId: refresh.userId },
-        12_345,
-        keyOf
-      )
-    ).toEqual({ id: `${refresh.userId}:12345` });
+    expect(ambientDedupOf(home, 20_000, keyOf).id).toBe(
+      `home:${refresh.userId}:2`
+    );
   });
 
   test("a scheduled fire is keyed by trigger and slot, a match by its message", () => {
@@ -317,59 +321,160 @@ describe("ambientDedupOf", () => {
   });
 });
 
-const fifoHome = (state: { version: number; shown: number[] }) => {
+interface Change {
+  readonly at: number;
+  readonly job: AmbientJob;
+}
+
+interface Delivery {
+  readonly due: number;
+  readonly envelope: Envelope;
+}
+
+const fifoQueue = (delivered: Delivery[]) => {
   const seen = new Set<string>();
-  const deliver = (envelope: Envelope) => {
+  const deliver = (now: number) => (envelope: Envelope) => {
     if (!seen.has(envelope.deduplicationId)) {
       seen.add(envelope.deduplicationId);
-      state.shown.push(state.version);
+      delivered.push({
+        due: now + (envelope.delaySeconds ?? 0) * 1000,
+        envelope,
+      });
     }
   };
   return Layer.succeed(JobQueue, {
     consume: () => Effect.void,
-    send: (envelope) => Effect.sync(() => deliver(envelope)),
-    sendBatch: (envelopes) => Effect.sync(() => envelopes.forEach(deliver)),
+    send: (envelope) =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        Effect.sync(() => deliver(now)(envelope))
+      ),
+    sendBatch: (envelopes) =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        Effect.sync(() => envelopes.forEach(deliver(now)))
+      ),
   });
 };
 
-const refreshes = (changes: readonly number[]) => {
-  const state = { version: 0, shown: [] as number[] };
+const deliveries = (changes: readonly Change[]) => {
+  const delivered: Delivery[] = [];
   return Effect.flatMap(AmbientQueue, (queue) =>
     Effect.forEach(
       changes,
-      (version) =>
-        Effect.sync(() => {
-          state.version = version;
-        }).pipe(
-          Effect.zipRight(
-            queue.enqueue([
-              {
-                _tag: "RefreshHome",
-                userId: refresh.userId,
-                change: `v${version}`,
-              },
-            ])
-          ),
-          Effect.zipRight(TestClock.adjust("3 seconds"))
-        ),
+      ({ at, job }) =>
+        TestClock.setTime(at).pipe(Effect.zipRight(queue.enqueue([job]))),
       { discard: true }
     )
   ).pipe(
-    Effect.as(state.shown),
-    Effect.provide(AmbientQueueLive.pipe(Layer.provide(fifoHome(state)))),
+    Effect.as(delivered),
+    Effect.provide(AmbientQueueLive.pipe(Layer.provide(fifoQueue(delivered)))),
     Effect.provide(TestContext.TestContext),
     Effect.runPromise
   );
 };
 
+const userOf = (n: number) => UserId.make(`user_${n}`);
+
+const changed = (at: number, userId = refresh.userId): Change => ({
+  at,
+  job: { _tag: "RefreshHome", userId },
+});
+
+const homeOf = ({ envelope }: Delivery) =>
+  decodeBody(envelope.body) as RefreshHome;
+
+const shownAt =
+  (changes: readonly Change[]) =>
+  (delivery: Delivery): number => {
+    const { userId } = homeOf(delivery);
+    return changes.findLastIndex(
+      ({ at, job }) =>
+        at <= delivery.due &&
+        job._tag === "RefreshHome" &&
+        job.userId === userId
+    );
+  };
+
 describe("AmbientQueue on a FIFO queue", () => {
-  test("three changes within 10 seconds leave Home showing the last one", async () => {
-    const shown = await refreshes([1, 2, 3]);
-    expect(shown.at(-1)).toBe(3);
+  test("HM-01: 50 changes in 10 seconds publish once, with the final state", async () => {
+    const changes = Arr.makeBy(50, (i) => changed(i * 190));
+    const published = await deliveries(changes);
+
+    expect(published).toHaveLength(1);
+    expect(published.map(shownAt(changes))).toEqual([49]);
+  });
+
+  test("HM-02: changes straddling a bucket edge publish twice, the last one correct", async () => {
+    const changes = [8000, 9000, 11_000, 12_000].map((at) => changed(at));
+    const published = await deliveries(changes);
+
+    expect(published.map(shownAt(changes))).toEqual([1, 3]);
+  });
+
+  test("HM-03: a waiting debounced refresh doesn't delay that member's button click", async () => {
+    const click = {
+      ...call,
+      actor: { ...call.actor, userId: refresh.userId },
+    };
+    const published = await deliveries([
+      changed(1000),
+      { at: 1500, job: click },
+    ]);
+    const [home, clicked] = published.map(({ envelope }) => envelope);
+
+    expect(home?.groupId).not.toBe(clicked?.groupId);
+    expect(home?.delaySeconds).toBeGreaterThan(0);
+    expect(clicked?.delaySeconds).toBeUndefined();
+  });
+
+  test("HM-05: 200 members, 1,000 changes in 60 seconds publish at most once per member per window, each final Home correct", async () => {
+    const changes = Arr.makeBy(1000, (i) =>
+      changed((i * 7919) % 60_000, userOf(i % 200))
+    ).sort((a, b) => a.at - b.at);
+    const published = await deliveries(changes);
+    const shown = shownAt(changes);
+    const window = (delivery: Delivery) => Math.floor(delivery.due / 10_000);
+
+    const perMemberWindow = Arr.groupBy(
+      published,
+      (delivery) => `${homeOf(delivery).userId}:${window(delivery)}`
+    );
+    expect(
+      Object.values(perMemberWindow).every((group) => group.length === 1)
+    ).toBe(true);
+    const perWindow = Arr.groupBy(published, (delivery) =>
+      String(window(delivery))
+    );
+    expect(
+      Math.max(...Object.values(perWindow).map((group) => group.length))
+    ).toBeLessThanOrEqual(200);
+    const perMember = Arr.groupBy(
+      published,
+      (delivery) => homeOf(delivery).userId
+    );
+    for (const n of Arr.range(0, 199)) {
+      const last = changes.findLastIndex(
+        ({ job }) => job._tag === "RefreshHome" && job.userId === userOf(n)
+      );
+      const final = perMember[userOf(n)]?.at(-1);
+      expect(final === undefined ? -1 : shown(final)).toBe(last);
+    }
+  }, 15_000);
+
+  test("SR-04: five Home opens in a second enqueue one undelayed open refresh", async () => {
+    const opened = refresh.opened ?? ChatWorkspaceId.make("chws_open");
+    const published = await deliveries(
+      Arr.makeBy(5, (i) => ({
+        at: 2000 + i * 200,
+        job: { _tag: "RefreshHome", userId: refresh.userId, opened },
+      }))
+    );
+
+    expect(published).toHaveLength(1);
+    expect(published[0]?.envelope.delaySeconds).toBeUndefined();
   });
 
   test("the same change enqueued twice refreshes Home once", async () => {
-    expect(await refreshes([1, 1])).toEqual([1]);
+    expect(await deliveries([changed(1000), changed(1000)])).toHaveLength(1);
   });
 });
 
@@ -396,6 +501,7 @@ describe("AmbientJobs", () => {
       "TrackRun",
       "DescribeInDm",
       "RouteRun",
+      "UnfurlLinks",
     ]);
   });
 });

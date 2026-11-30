@@ -1,11 +1,18 @@
-import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { pillClass } from "@avazal/ui/lib/pill";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 
 export const TOOL =
   "flex size-7 shrink-0 items-center justify-center rounded-sm text-ink-muted outline-none hover:bg-alpha-4 hover:text-ink-secondary focus-visible:inset-ring focus-visible:inset-ring-ink-muted data-active:bg-chip data-active:text-ink data-popup-open:bg-chip data-popup-open:text-ink";
 
-const TOOL_PILL = `flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2 font-medium text-ink-muted text-label leading-4 outline-none hover:bg-alpha-4 hover:text-ink ${FOCUS_RING} disabled:opacity-50 data-popup-open:bg-alpha-4 data-popup-open:text-ink [&>svg]:text-icon`;
+const GHOST_TOOL = cn(
+  buttonVariants({ variant: "ghost", size: "toolbar" }),
+  "text-ink-muted data-popup-open:bg-alpha-4 data-popup-open:text-ink [&>svg]:text-icon"
+);
+
+export const TOOL_ICON = cn(GHOST_TOOL, "w-7 px-0 hover:text-ink-secondary");
+
+const TOOL_PILL = cn(GHOST_TOOL, "hover:text-ink");
 
 export const toolPill = (on: boolean) =>
   cn(TOOL_PILL, on && "bg-chip text-ink hover:bg-chip");

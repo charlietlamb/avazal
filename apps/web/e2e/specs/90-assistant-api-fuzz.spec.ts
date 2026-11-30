@@ -366,7 +366,7 @@ const resolveShared: Action = async (fuzz) => {
   const id = fuzz.rng.pick(pathSafe([...FORGED, ...HOSTILE]));
   const outcome = await call(fuzz, {
     method: "GET",
-    path: `/v1/shared/${encode(id)}`,
+    path: `/v1/shared/objects/${encode(id)}`,
   });
   if (outcome.status === 200) {
     const body: { state?: string } = JSON.parse(outcome.text);
@@ -537,7 +537,11 @@ const NUL_REACHES_POSTGRES =
   "the path id reaches Postgres with a NUL byte (22021 invalid byte sequence) and surfaces as a 500";
 
 const NUL_PATHS: readonly (Call & { readonly defect?: string })[] = [
-  { method: "GET", path: "/v1/shared/%00nul", defect: NUL_REACHES_POSTGRES },
+  {
+    method: "GET",
+    path: "/v1/shared/objects/%00nul",
+    defect: NUL_REACHES_POSTGRES,
+  },
   {
     method: "GET",
     path: "/v1/shared/lists/%00nul/tasks",

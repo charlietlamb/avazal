@@ -1,7 +1,5 @@
-import {
-  FeatureAccess,
-  WorkspaceFeature,
-} from "@avazal/schema/workspace-features";
+import { FeatureAccess } from "@avazal/schema/api/workspace-features";
+import { WorkspaceFeature } from "@avazal/schema/workspace-features";
 import { Array as Arr, Effect, Layer } from "effect";
 import { WorkspaceFeatures } from "../workspace-features/workspace-features";
 import { makeAuthenticate } from "./authentication";

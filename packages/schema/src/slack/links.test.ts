@@ -22,6 +22,7 @@ describe("LinksShared", () => {
     const decoded = Schema.decodeUnknownEither(LinksShared)(slackEvent);
     expect(Either.getOrThrow(decoded)).toEqual({
       channel: "C0123ABCD",
+      user: "U0123ABCD",
       messageTs: "1700000000.000100",
       unfurlId: "C0123ABCD.1700000000.000100.9f8e7d",
       source: "conversations_history",

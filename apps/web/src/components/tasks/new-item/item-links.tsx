@@ -1,10 +1,8 @@
-import type { TaskRef } from "@avazal/schema/tasks/tasks";
 import { FileChip } from "@avazal/ui/components/file-chip/file-chip";
-import { ChatCircleIcon, FileTextIcon } from "@phosphor-icons/react";
+import { FileTextIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { ChannelGlyph } from "@/components/chat/rich/inline/channel-glyph";
-import { useRefName } from "@/components/tasks/messages/message-refs";
+import { MessageSourceChip } from "@/components/tasks/messages/message-source-chip";
 import { TaskDocumentLink } from "@/components/tasks/task-document-link";
 import { documentsQuery } from "@/documents/api/documents-queries";
 import type { ItemDraft } from "@/tasks/new-item/item-draft";
@@ -26,26 +24,6 @@ function LinkChip({
   );
 }
 
-function MessageName({ refValue }: { readonly refValue: TaskRef }) {
-  const { conversation, glyph, name } = useRefName(refValue);
-  return (
-    <>
-      <FileChip.Icon
-        render={
-          glyph === "none" ? (
-            <ChatCircleIcon className="text-icon" />
-          ) : (
-            <span className="flex items-center justify-center text-icon *:size-full">
-              <ChannelGlyph conversation={conversation} />
-            </span>
-          )
-        }
-      />
-      <FileChip.Name>{name}</FileChip.Name>
-    </>
-  );
-}
-
 export function ItemLinks({
   draft,
   setDraft,
@@ -63,14 +41,13 @@ export function ItemLinks({
   return (
     <div className="flex flex-wrap gap-1.5">
       {message === null ? null : (
-        <LinkChip
-          label="message"
+        <MessageSourceChip
+          onOpen={onDocumentOpen}
           onRemove={() =>
             setDraft((current) => ({ ...current, message: null }))
           }
-        >
-          <MessageName refValue={message} />
-        </LinkChip>
+          refValue={message}
+        />
       )}
       {documents.map((id) => {
         const name =

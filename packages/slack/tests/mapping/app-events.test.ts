@@ -47,6 +47,7 @@ describe("Slack app events", () => {
         _tag: "LinksShared",
         workspaceExternalId: team,
         channel: ExternalId.make("C1"),
+        user: ExternalId.make("U1"),
         messageTs: ExternalId.make("1.2"),
         unfurlId: "UF1",
         source: "conversations_history",

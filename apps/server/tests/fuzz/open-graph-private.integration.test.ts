@@ -56,7 +56,7 @@ it.live(ChatApiHarness, 180_000)("open graph for private objects", (it) => {
         const { fileId, connected } = yield* privateList("ogone");
         const id = `lst_${fileId}`;
 
-        const known = yield* connected.call(`/v1/shared/${id}`);
+        const known = yield* connected.call(`/v1/shared/objects/${id}`);
         expect(known.body).toMatchObject({
           state: "denied",
           workspaceName: "Fake Workspace",

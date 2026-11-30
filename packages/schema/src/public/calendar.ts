@@ -1,7 +1,7 @@
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
+import { CalendarApi } from "../api/calendar/calendar";
 import {
-  CalendarApi,
   CalendarEventView,
   CalendarView,
   EventResponse,

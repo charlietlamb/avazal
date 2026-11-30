@@ -8,7 +8,7 @@ export function TableToolbarBar({
 }: ComponentProps<"div">) {
   return (
     <div
-      className={cn("flex h-11 shrink-0 items-center gap-1", className)}
+      className={cn("flex h-11 shrink-0 items-center gap-0.5", className)}
       data-design={useDesign("toolbar")}
       {...props}
     />

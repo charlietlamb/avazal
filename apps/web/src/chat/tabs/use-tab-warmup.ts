@@ -5,8 +5,8 @@ import { conversationFilesQuery } from "@/chat/surfaces/surfaces-queries";
 import { prefetchCanvasTab, prefetchListTab } from "@/chat/tabs/tab-prefetch";
 import type { ConversationPanel } from "@/chat/view/chat-view";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { warmConversationPanels } from "@/components/chat/tabs/conversation/lazy-conversation-panels";
 import { preloadRichEditor } from "@/documents/editor/editor-preload";
+import { preloadPanes } from "@/panes/lazy-panes";
 
 export const useTabWarmup = (conversationId: ConversationId) => {
   const queryClient = useQueryClient();
@@ -14,7 +14,7 @@ export const useTabWarmup = (conversationId: ConversationId) => {
   const { capabilities, workspaceId } = useChatDirectory();
   return (panel: ConversationPanel) => {
     if (panel.kind !== "messages") {
-      warmConversationPanels();
+      preloadPanes();
     }
     if (panel.kind === "files") {
       queryClient

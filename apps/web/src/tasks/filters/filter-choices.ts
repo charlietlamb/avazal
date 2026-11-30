@@ -16,7 +16,9 @@ const ME: FilterValue = { id: VIEWER, label: "me" };
 export const valueOptions = (
   field: TaskField,
   source: TaskSource,
-  nameOf: NameOf
+  nameOf: NameOf,
+  me: string | null = null,
+  selected: readonly string[] = []
 ): readonly FilterValue[] => {
   const seen = new Map<string, { count: number; key: FieldKey }>();
   for (const task of source.tasks) {
@@ -27,5 +29,20 @@ export const valueOptions = (
   const values = [...seen.values()]
     .toSorted((a, b) => compareKeys(a.key, b.key))
     .map(({ count, key }) => ({ count, id: key.id, label: key.label }));
-  return field.type._tag === "Person" ? [ME, ...values] : values;
+  if (field.type._tag !== "Person") {
+    return values;
+  }
+  if (me === null) {
+    return [ME, ...values];
+  }
+  const self = values.find((value) => value.id === me);
+  return [
+    {
+      ...self,
+      ...(selected.includes(me) ? { aliases: [VIEWER] } : {}),
+      id: selected.includes(me) ? me : VIEWER,
+      label: `${nameOf(me)} (me)`,
+    },
+    ...values.filter((value) => value.id !== me),
+  ];
 };

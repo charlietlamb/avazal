@@ -151,7 +151,7 @@ it.live(ChatApiHarness, 180_000)("shared pages for guests", (it) => {
         const setup = yield* sharedWorkspace("sg04");
         const partner = yield* partnerOf(setup, "sg04connect");
         const stream = yield* openStream(
-          `/v1/shared/lst_${setup.secret}/events`,
+          `/v1/shared/objects/lst_${setup.secret}/events`,
           partner.browser.jar.header()
         );
         expect(stream.status).toBe(200);
@@ -192,13 +192,13 @@ it.live(ChatApiHarness, 180_000)("shared pages for guests", (it) => {
           DEFAULT_WORKSPACE.team
         );
         const signedOut = yield* apiClient(browser);
-        const secret = `/v1/shared/lst_${setup.secret}/events`;
+        const secret = `/v1/shared/objects/lst_${setup.secret}/events`;
 
         const answers = yield* Effect.all([
           signedOut(secret),
           outsider.call(secret),
           setup.mate(secret),
-          setup.call("/v1/shared/lst_not!valid/events"),
+          setup.call("/v1/shared/objects/lst_not!valid/events"),
         ]);
 
         expect(answers.map((answer) => answer.status)).toEqual([
