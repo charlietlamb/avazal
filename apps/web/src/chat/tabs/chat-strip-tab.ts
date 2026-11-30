@@ -12,6 +12,13 @@ const GLYPHS: Readonly<Record<Conversation["kind"], ChatTabGlyph>> = {
   self: "person",
 };
 
+const stripTitle = (title: string, view?: TabEntry) => {
+  if (view === undefined || view.panel.kind === "messages") {
+    return title;
+  }
+  return view.panel.kind === "files" ? `${title} · ${view.label}` : view.label;
+};
+
 const chatTabId = (conversationId: ConversationId, panel?: string) =>
   panel === undefined ? conversationId : `${conversationId}:${panel}`;
 
@@ -28,7 +35,7 @@ export const chatStripTab = (
     kind: "chat",
     conversationId: conversation.id,
     workspaceId,
-    title: panel === undefined ? title : `${title} · ${view?.label}`,
+    title: stripTitle(title, view),
     glyph: GLYPHS[conversation.kind],
     image,
     ...(panel === undefined ? {} : { panel }),
