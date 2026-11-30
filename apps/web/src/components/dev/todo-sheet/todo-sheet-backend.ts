@@ -231,6 +231,16 @@ export const todoSheetBackend = (
         source = { ...source, tasks: [...source.tasks, task] };
         return task;
       }),
+    deleteTask: (_conversationId, _fileId, itemId) =>
+      reply(() => {
+        if (scene.failure === "save") {
+          throw rejected("Slack didn't accept deleting this issue.");
+        }
+        source = {
+          ...source,
+          tasks: source.tasks.filter((entry) => entry.id !== itemId),
+        };
+      }),
     attachTaskFiles: (_conversationId, _fileId, itemId, attach) =>
       reply(() => {
         const current = source.tasks.find((entry) => entry.id === itemId);

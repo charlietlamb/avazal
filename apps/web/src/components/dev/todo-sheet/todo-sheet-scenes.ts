@@ -228,6 +228,9 @@ const SCENES = {
     view: edited({ groupBy: "Priority" }),
   }),
   "status-picker": scene({ fields: [STATUS_PICKER_FIELD] }),
+  "delete-single": scene({
+    tasks: tasksOf(ROWS.filter((item) => item.id === 3)),
+  }),
   "board-loading": scene({ layout: "board", loading: true }),
   "schema-variation": scene({ fields: SCHEMA_FIELDS, tasks: SCHEMA_TASKS }),
   "schema-variation-narrow": scene({

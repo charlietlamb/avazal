@@ -130,6 +130,23 @@ const toggleInlineCode = (root: Element, selection: Selection) => {
   selection.addRange(range);
 };
 
+const TRAILING_NEWLINE = /\n$/;
+
+const unwrapCodeBlock = (pre: Element, selection: Selection) => {
+  const doc = pre.ownerDocument;
+  const lines = (pre.textContent ?? "")
+    .replaceAll(ZERO_WIDTH_SPACE, "")
+    .replace(TRAILING_NEWLINE, "")
+    .split("\n")
+    .map((text) => {
+      const line = doc.createElement("div");
+      line.append(text === "" ? doc.createElement("br") : text);
+      return line;
+    });
+  pre.replaceWith(...lines);
+  selection.collapse(lines[0] ?? null, 0);
+};
+
 export const runFormat = (
   root: Element,
   command: FormatCommand,
@@ -148,6 +165,11 @@ export const runFormat = (
   const native = EXEC[command];
   if (native !== undefined) {
     exec(doc, native);
+    return;
+  }
+  const pre = enclosing(root, selection.anchorNode, ["PRE"]);
+  if (command === "codeBlock" && pre !== null) {
+    unwrapCodeBlock(pre, selection);
     return;
   }
   const block = BLOCK[command];
@@ -216,6 +238,14 @@ export const insertNewline = (root: Element) => {
   } else {
     exec(doc, "insertParagraph");
   }
+};
+
+export const exitCodeBlock = (root: Element, selection: Selection) => {
+  const doc = root.ownerDocument;
+  const line = doc.createElement("div");
+  line.append(doc.createElement("br"));
+  root.append(line);
+  selection.collapse(line, 0);
 };
 
 export const insertPlainText = (doc: Document, text: string) =>

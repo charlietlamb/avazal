@@ -32,6 +32,7 @@ Ship L1 as the default layout and L2 as the alternative, switched in Display. Li
 - **Overdue** dates use `attention`; urgent priority uses the existing priority glyph. No other colour on rows.
 - **Keyboard**: `J`/`K` and arrows move the focus row; `X` selects; `F` opens Filter; `⇧D` opens Display; everything in v2's Keyboard section still applies. Check `X` against "selecting several rows", which v2 parked.
 - **Status picker**: compact flat rows share the menu surface and focus treatment; dashed, empty, half-filled, checked and crossed circles distinguish Backlog, Todo, In progress, Done and Canceled. Labels stay neutral, a trailing check marks selection, and Clear is muted and only appears when a value is set. Enter selects, arrows navigate, Escape leaves the value unchanged, and closing returns focus to the field. `/dev/todo-sheet?board=status-picker` previews the shared editor.
+- **Delete issue**: the row and pane action menus offer a separated destructive action for editable lists. Confirmation names the issue, explains deletion for everyone in Slack and that it cannot be undone, and initially focuses Cancel. Cancel or Escape preserves the issue and restores the menu trigger; pending deletion prevents dismissal and duplicate confirmation. Rejection retains the issue and comments with the service error inline. Confirmed deletion removes only that issue and its cached comments, closes its detail, and focuses the next surviving row or New item. The separate API-backed change stays unmerged until its API revision is deployed and healthy.
 - **Pane**: property chips open the same pickers as the cells. Comments render through the existing comment bridge; there is no activity log.
 - **Dialog**: the date pill accepts typed dates ("fri", "next fri", "dec 3", "tomorrow"), parsed on the client. Create more keeps the dialog open with list and pills kept and the title cleared.
 
@@ -60,6 +61,8 @@ Ship L1 as the default layout and L2 as the alternative, switched in Display. Li
 Board layout, sub-items, bulk edits beyond selection, notifications on field changes, an activity log.
 
 ## Gaps
+
+- **Delete-confirmation board.** Built from the existing shared destructive confirmation dialog; fresh light/dark dev fixtures cover confirmation and failure. Paper update remains pending because the local design connection is unavailable.
 
 - **Status-picker board.** The implemented light/dark states are available in the dev preview; the Paper board still needs the flat-row update.
 

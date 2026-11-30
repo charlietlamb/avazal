@@ -78,17 +78,6 @@ export const taskSnapshots = Effect.gen(function* () {
       onSome: (reads) => Effect.asVoid(reads.forget(fileId)),
     });
 
-  const seedList = (
-    fileId: ExternalId,
-    read: ReadList,
-    editorId: ExternalId | undefined
-  ) =>
-    Option.match(lists, {
-      onNone: () => Effect.void,
-      onSome: (reads) =>
-        reads.seed(read.accountId, fileId, read.content, editorId),
-    });
-
   const replace = (
     workspace: SyncWorkspace,
     accounts: readonly SyncAccount[],
@@ -103,6 +92,9 @@ export const taskSnapshots = Effect.gen(function* () {
       if (!(yield* store.isList(scope, fileId))) {
         return yield* forgetList(fileId);
       }
+      const seed = Option.isSome(lists)
+        ? yield* lists.value.prepareSeed(fileId)
+        : undefined;
       const read = yield* readList(workspace, accounts, fileId);
       if (Option.isNone(read)) {
         return yield* forgetList(fileId);
@@ -111,23 +103,29 @@ export const taskSnapshots = Effect.gen(function* () {
       const rows = content.tasks.map(
         (task): TaskRow => taskRowOf(task, content.fields)
       );
-      yield* seedList(fileId, read.value, editorId);
-      const now = new Date(yield* Clock.currentTimeMillis);
-      yield* store.replace(
-        scope,
-        fileId,
-        (before) => {
-          const after = fresherRows(before, rows);
-          return Option.some({
-            change: { before, after },
-            events:
-              before.length === 0
-                ? []
-                : taskChanges(fileId, before, after, editorId ?? null),
-          });
-        },
-        now
-      );
+      const persist = Effect.gen(function* () {
+        const now = new Date(yield* Clock.currentTimeMillis);
+        yield* store.replace(
+          scope,
+          fileId,
+          (before) => {
+            const after = fresherRows(before, rows);
+            return Option.some({
+              change: { before, after },
+              events:
+                before.length === 0
+                  ? []
+                  : taskChanges(fileId, before, after, editorId ?? null),
+            });
+          },
+          now
+        );
+      });
+      if (seed === undefined) {
+        yield* persist;
+      } else {
+        yield* seed(read.value.accountId, content, editorId, persist);
+      }
     }).pipe(Effect.annotateLogs({ fileId }));
 
   const refresh = (
@@ -138,10 +136,7 @@ export const taskSnapshots = Effect.gen(function* () {
   ) =>
     replace(workspace, accounts, fileId, editorId).pipe(
       Effect.catchAllCause((cause) =>
-        Effect.zipRight(
-          forgetList(fileId),
-          Effect.logWarning("task snapshot not updated", cause)
-        )
+        Effect.logWarning("task snapshot not updated", cause)
       ),
       Effect.withSpan("TaskSnapshots.refresh")
     );
