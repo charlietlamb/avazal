@@ -161,7 +161,7 @@ it.effect(
 );
 
 it.effect(
-  "open streams of one user share a single events read per change, other users read their own",
+  "open streams of one user share a single access check and events read per change, other users read their own",
   () =>
     Effect.gen(function* () {
       const conversationId = ConversationId.make("chcv_design");
@@ -190,17 +190,27 @@ it.effect(
             });
           }),
       };
-      const changedFor = yield* sharedChangedFrames(events, {
-        arrived: () =>
-          Effect.sync(() => {
-            arrivals++;
-            return Option.none();
-          }),
-      });
       const maya = { organizationId: "org_1", userId: "user_maya" };
       const jim = { organizationId: "org_1", userId: "user_jim" };
+      const ann = { organizationId: "org_1", userId: "user_ann" };
+      let checks = 0;
+      const changedFor = yield* sharedChangedFrames(
+        events,
+        {
+          arrived: () =>
+            Effect.sync(() => {
+              arrivals++;
+              return Option.none();
+            }),
+        },
+        (session) => () =>
+          Effect.sync(() => {
+            checks++;
+            return session.userId !== ann.userId;
+          })
+      );
       const streams = yield* Effect.forEach(
-        [maya, maya, maya, maya, maya, jim],
+        [maya, maya, maya, maya, maya, jim, ann],
         changedFor
       );
       const frames = yield* Effect.forEach(
@@ -210,13 +220,21 @@ it.effect(
         { concurrency: "unbounded" }
       );
 
-      expect(frames.map((sent) => sent.length)).toEqual([1, 1, 1, 1, 1, 1]);
-      expect({ lists, arrivals }).toEqual({ lists: 2, arrivals: 2 });
+      expect(frames.map((sent) => sent.length)).toEqual([1, 1, 1, 1, 1, 1, 0]);
+      expect({ checks, lists, arrivals }).toEqual({
+        checks: 3,
+        lists: 2,
+        arrivals: 2,
+      });
 
       yield* Effect.forEach(streams, (changedFrames) =>
         changedFrames({ _tag: "Changed", workspaceId: mine, seq: 201 })
       );
 
-      expect({ lists, arrivals }).toEqual({ lists: 4, arrivals: 4 });
+      expect({ checks, lists, arrivals }).toEqual({
+        checks: 6,
+        lists: 4,
+        arrivals: 4,
+      });
     })
 );

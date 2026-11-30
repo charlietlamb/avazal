@@ -83,9 +83,11 @@ it.effect(
           const connectedAt = log.head();
           const changed = Effect.runSync(
             Effect.flatMap(
-              sharedChangedFrames(log.events, {
-                arrived: () => Effect.succeed(Option.none()),
-              }),
+              sharedChangedFrames(
+                log.events,
+                { arrived: () => Effect.succeed(Option.none()) },
+                () => () => Effect.succeed(true)
+              ),
               (forSession) => forSession(member)
             )
           );
