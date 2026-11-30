@@ -19,6 +19,7 @@ const COLD_LOAD_MS = 20_000;
 const STAMP = Date.now();
 const LONDON = "Europe/London";
 const NEW_YORK = "America/New_York";
+const SYDNEY = "Australia/Sydney";
 const PRIMARY = process.env.E2E_GMAIL_OWNER ?? "olive@northwind.example";
 const TEAM = `team-${STAMP}`;
 const LANES = process.env.E2E_LANES_DIR ?? "test-results/calendar-lanes";
@@ -81,6 +82,28 @@ const THIS_THURSDAY = (() => {
 })();
 const FRIDAY = isoDate(Date.parse(`${THIS_THURSDAY}T00:00:00Z`) + DAY_MS);
 
+const SYNCED_DAYS_BACK = 25;
+const SYNCED_DAYS_AHEAD = 175;
+
+const dstShift = (timeZone: string) => {
+  const noon = Date.parse(`${londonToday()}T12:00:00Z`);
+  const shift = Array.from(
+    { length: SYNCED_DAYS_BACK + SYNCED_DAYS_AHEAD },
+    (_, day) => noon + (day - SYNCED_DAYS_BACK) * DAY_MS
+  ).find(
+    (day) =>
+      zoneOffsetMs(day, timeZone) !== zoneOffsetMs(day - DAY_MS, timeZone)
+  );
+  return shift === undefined
+    ? []
+    : [{ timeZone, sunday: Date.parse(`${isoDate(shift)}T00:00:00Z`) }];
+};
+
+const [DST] = [NEW_YORK, SYDNEY].flatMap(dstShift);
+const DST_FRIDAY = isoDate(DST.sunday - 2 * DAY_MS);
+const DST_SUNDAY = isoDate(DST.sunday);
+const DST_WEEK = isoDate(DST.sunday - 6 * DAY_MS);
+
 const timed = (
   calendarId: string,
   summary: string,
@@ -136,8 +159,22 @@ test.beforeAll(async ({ browser }) => {
     transparency: "transparent",
   });
   await timed(TEAM, "Team planning", FRIDAY, "11:00", "12:00");
-  await timed(PRIMARY, "NY Friday", "2026-10-30", "09:00", "10:00", NEW_YORK);
-  await timed(PRIMARY, "NY Sunday", "2026-11-01", "09:00", "10:00", NEW_YORK);
+  await timed(
+    PRIMARY,
+    "DST Friday",
+    DST_FRIDAY,
+    "09:00",
+    "10:00",
+    DST.timeZone
+  );
+  await timed(
+    PRIMARY,
+    "DST Sunday",
+    DST_SUNDAY,
+    "09:00",
+    "10:00",
+    DST.timeZone
+  );
   await gmailControl("/deliver", {
     subject: ASK,
     from: "Maya Chen <maya@harborlight.example>",
@@ -269,25 +306,25 @@ test("lane 5: moving an event in Google updates the open week within five second
   await lane(page, "live");
 });
 
-test("lane 6 and 7: a New York viewer sees the same instants in their zone, across the DST change", async ({
+test("lane 6 and 7: a viewer in another zone sees the same instants in their zone, across its DST change", async ({
   browser,
 }) => {
   const context = await browser.newContext({
     baseURL: test.info().project.use.baseURL,
     storageState: await page.context().storageState(),
     viewport: { width: 1440, height: 1000 },
-    timezoneId: NEW_YORK,
+    timezoneId: DST.timeZone,
   });
-  const ny = await context.newPage();
-  await openCalendar(ny, THIS_THURSDAY);
-  await expect(block(ny, "Standup")).toContainText(
-    clockIn(wallTime(THIS_THURSDAY, "11:00", LONDON), NEW_YORK)
+  const viewer = await context.newPage();
+  await openCalendar(viewer, THIS_THURSDAY);
+  await expect(block(viewer, "Standup")).toContainText(
+    clockIn(wallTime(THIS_THURSDAY, "11:00", LONDON), DST.timeZone)
   );
-  await lane(ny, "tz");
-  await openCalendar(ny, "2026-10-26");
-  await expect(block(ny, "NY Friday")).toContainText("09:00");
-  await expect(block(ny, "NY Sunday")).toContainText("09:00");
-  await lane(ny, "dst");
+  await lane(viewer, "tz");
+  await openCalendar(viewer, DST_WEEK);
+  await expect(block(viewer, "DST Friday")).toContainText("09:00");
+  await expect(block(viewer, "DST Sunday")).toContainText("09:00");
+  await lane(viewer, "dst");
   await context.close();
 });
 
