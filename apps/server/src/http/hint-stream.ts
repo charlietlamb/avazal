@@ -10,7 +10,6 @@ const SESSION_TTL = "25 seconds";
 const COALESCE_WINDOW = "250 millis";
 const COALESCE_LIMIT = 1024;
 const RECONNECT_MS = 3000;
-const LOOKUP_RETRY_SECONDS = 5;
 
 export type SessionState = "valid" | "invalid" | "unavailable";
 
@@ -78,21 +77,15 @@ export const hintStream = <Signal>(
     sessionState
   );
 
-const refusal = (
-  status: number,
-  error: string,
-  headers: Record<string, string> = {}
-) =>
+const refusal = (status: number, error: string) =>
   HttpServerResponse.unsafeJson(
     Schema.encodeSync(ErrorResponseSchema)({ error }),
-    { status, headers }
+    { status }
   );
 
 const REFUSED = {
   invalid: refusal(401, "Session expired"),
-  unavailable: refusal(503, "Session check unavailable", {
-    "retry-after": String(LOOKUP_RETRY_SECONDS),
-  }),
+  unavailable: refusal(503, "Session check unavailable"),
 };
 
 export const sseResponse = <E>(

@@ -11,6 +11,7 @@ import { compress } from "./http/compression";
 import { unhandledResponse } from "./http/error-envelope";
 import { revalidate } from "./http/etag";
 import { MemoryGate, MemoryGateLive } from "./http/memory-gate";
+import { withRetryAfter } from "./http/retry-after";
 import { AppLive } from "./layers/app";
 import { ObservabilityLive } from "./observability/observability";
 import { RouteTally, RouteTallyLive } from "./observability/route-tally";
@@ -71,7 +72,7 @@ const HttpServerLive = Layer.scoped(
     const config = yield* ServerConfig;
     const tally = yield* RouteTally;
     const { guard } = yield* MemoryGate;
-    const fetch = guard(yield* makeFetch);
+    const fetch = withRetryAfter(guard(yield* makeFetch));
     const runtime = yield* Effect.runtime<never>();
     const server = yield* Effect.acquireRelease(
       Effect.sync(() =>
