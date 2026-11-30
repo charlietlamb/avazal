@@ -1,6 +1,8 @@
 import { expect } from "bun:test";
+import { Rejected } from "@avazal/chat/domain/errors";
 import type { TaskRow } from "@avazal/chat/domain/tasks/task-changes";
 import { loadTaskRows } from "@avazal/chat/repositories/tasks/task-rows";
+import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import {
   chatEvent,
@@ -537,26 +539,39 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
   );
 
   it.effect(
-    "SP-02 a tick on Slack's own column is stored without reading the list's fields again after the write",
+    "SP-02 a tick on Slack's own column is stored even when the list's fields can't be read after the write",
     () =>
       Effect.gen(function* () {
         const setup = yield* sharedWorkspace("sp02live");
-        const path = `/v1/shared/lists/${setup.list}`;
-        const live = yield* setup.call(`${path}/tasks`);
-        const done = live.body.fields.find(
-          (field: { role: string }) => field.role === "done"
+        const surfaces = yield* ChatSurfaces;
+        let wrote = false;
+        const call = yield* apiClient(setup.session).pipe(
+          Effect.provideService(
+            ChatSurfaces,
+            ChatSurfaces.of({
+              ...surfaces,
+              updateTask: (...args) =>
+                surfaces.updateTask(...args).pipe(
+                  Effect.ensuring(
+                    Effect.sync(() => {
+                      wrote = true;
+                    })
+                  )
+                ),
+              taskFields: (...args) =>
+                wrote
+                  ? Effect.fail(new Rejected({ reason: "rate limited" }))
+                  : surfaces.taskFields(...args),
+            })
+          )
         );
-        const before = (yield* setup.fake.requests()).length;
-        const edit = yield* setup.call(
-          `${path}/items/${setup.item}`,
+        const edit = yield* call(
+          `/v1/shared/lists/${setup.list}/items/${setup.item}`,
           json("PATCH", {
-            fieldId: done.id,
+            fieldId: "Col1",
             value: { _tag: "Checkbox", checked: true },
           })
         );
-        const methods = (yield* setup.fake.requests())
-          .slice(before)
-          .map((request) => request.method);
         const stored = yield* loadTaskRows(
           setup.db,
           yield* SealedTables,
@@ -567,13 +582,11 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
           setup.list
         );
 
-        expect(done.id).toBe("Col1");
         expect(edit.status).toBe(200);
         expect(edit.body.values.Col1).toEqual({
           _tag: "Checkbox",
           checked: true,
         });
-        expect(methods.at(-1)).toBe("slackLists.items.info");
         expect(stored).toMatchObject([{ itemId: setup.item, done: true }]);
       }).pipe(Effect.scoped)
   );
