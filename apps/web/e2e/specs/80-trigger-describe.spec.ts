@@ -75,6 +75,9 @@ const fakeConnectionId = async (page: Page) => {
 
 const box = (page: Page) => page.locator('[data-design="describe-box"]');
 
+const result = (page: Page) =>
+  box(page).locator('[data-design="describe-result"]');
+
 const input = (page: Page) => page.getByLabel("Describe a trigger");
 
 const describeText = async (page: Page, text: string) => {
@@ -94,9 +97,7 @@ for (const theme of ["light", "dark"] as const) {
     ]);
     await page.goto("/settings/triggers");
     await expect(input(page)).toBeVisible();
-    await expect(
-      box(page).locator('[data-design="describe-result"]')
-    ).toHaveCount(0);
+    await expect(result(page)).toHaveCount(0);
     await page.screenshot({
       path: join(BOARD_SHOTS, `261-2-empty-${theme}.png`),
     });
@@ -319,7 +320,7 @@ test("the DM Edit link prefills, describes once and clears the param", async ({
 
   await page.reload();
   await expect(input(page)).toHaveValue("");
-  await page.waitForLoadState("networkidle");
+  await expect(result(page)).toHaveCount(0);
   expect(sent).toHaveLength(1);
 });
 
