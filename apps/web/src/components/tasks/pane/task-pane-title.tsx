@@ -8,10 +8,12 @@ import { EDITING, PANE_TILE } from "@/components/tasks/cells/cell-look";
 import { CellInput } from "@/components/tasks/cells/editors/cell-input";
 import { RichLine } from "@/components/tasks/cells/rich-line";
 import { TaskCheck } from "@/components/tasks/cells/task-check";
+import { TaskMenu } from "@/components/tasks/menus/task-menu";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { editableText, isEdited } from "@/tasks/cells/editable-text";
 import { parseValueInput } from "@/tasks/cells/value-input";
 import { isTaskDone } from "@/tasks/task-done";
+import { useViewableFramed } from "@/viewables/viewable-framed";
 
 export const PANE_TITLE = "pane-title";
 
@@ -38,6 +40,7 @@ export function TaskPaneTitle({
     "setEditing"
   );
   const done = isTaskDone(task, doneField);
+  const framed = useViewableFramed();
   const check = (
     <TaskCheck
       done={completion?.completed ?? done}
@@ -95,6 +98,14 @@ export function TaskPaneTitle({
             "Untitled"
           )}
         </button>
+      )}
+      {framed && (
+        <TaskMenu
+          allowSlackFallback={false}
+          className="size-7 shrink-0 rounded-sm hover:bg-alpha-4"
+          onRename={() => setEditing({ itemId: task.id, fieldId: PANE_TITLE })}
+          task={task}
+        />
       )}
     </div>
   );

@@ -50,6 +50,7 @@ export interface TasksContextValue {
   readonly nameOf: NameOf;
   readonly open: (itemId: ExternalId) => void;
   readonly people: readonly Member[];
+  readonly requestDelete: (task: Task, origin: HTMLElement | null) => void;
   readonly rows: readonly Task[];
   readonly save: (
     itemId: ExternalId,
@@ -75,6 +76,7 @@ const ACTIONS: ReadonlySet<Key> = new Set<Key>([
   "archive",
   "attachFiles",
   "create",
+  "requestDelete",
   "edit",
   "follow",
   "open",

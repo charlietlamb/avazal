@@ -20,6 +20,7 @@ import type {
   TasksContextValue,
 } from "@/components/tasks/tasks-context";
 import { useDoneToggle } from "@/components/tasks/use-done-toggle";
+import { useTaskDelete } from "@/components/tasks/use-task-delete";
 import { useTodoUndo } from "@/components/tasks/use-todo-undo";
 import { useViewTab } from "@/components/tasks/views/use-view-tab";
 import { browserTimeZone } from "@/lib/browser-time-zone";
@@ -84,8 +85,8 @@ export function useTasksTab(
   const [ui, setUi] = useState(INITIAL_UI);
   const patchUi = (patch: Partial<TabUi>) =>
     setUi((current) => ({ ...current, ...patch }));
-  const { follow, paneOf, select, selected } = useTaskSelection(
-    conversation.id,
+  const { deleted, follow, paneOf, select, selected } = useTaskSelection(
+    conversation,
     fileId,
     pinned
   );
@@ -129,6 +130,17 @@ export function useTasksTab(
   const title = titleField === undefined ? [] : [titleField];
   const lanes = listLanes(applied.fields);
 
+  const deletion = useTaskDelete({
+    rows: ordered,
+    remove: mutations.remove,
+    onDeleted: (itemId) => {
+      deleted(itemId);
+      if (ui.editing?.itemId === itemId) {
+        patchUi({ editing: null });
+      }
+    },
+  });
+
   const context: TasksContextValue = {
     adding: ui.adding,
     archive,
@@ -143,6 +155,7 @@ export function useTasksTab(
         : [...title, ...fit.lanes.map((lane) => lane.field)],
     conversation,
     create: mutations.create,
+    requestDelete: deletion.request,
     doneField,
     edit: viewTab.edit,
     editing: ui.editing,
@@ -179,6 +192,7 @@ export function useTasksTab(
     content: contentOf(applied, loading, source.tasks.length),
     counts: fetched ? applied.counts : null,
     context,
+    deletion,
     enabled,
     fit,
     error: tasks.isError && loading ? tasks.error : null,

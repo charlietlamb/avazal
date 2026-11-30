@@ -327,6 +327,97 @@ test("an item's title and chips paint from the list without waiting on the netwo
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
+for (const origin of ["list row", "split detail"] as const) {
+  test(`Delete issue from the ${origin} persists and closes the matching split pane`, async ({
+    page,
+  }, info) => {
+    const seeded = await seedList(message);
+    const [itemId = "", survivorId = ""] = seeded.itemIds;
+    const path = `/v1/chat/conversations/${generalId}/lists/${seeded.id}/items/${itemId}`;
+    const main = page.locator('[data-pane-card="main"]');
+    const target = main.locator(`${ROW}[data-row="${itemId}"]`);
+    const survivor = main.locator(
+      `[data-design="todo-title"] button[data-cell="${survivorId}:Col0"]`
+    );
+    const split = page.locator('[data-pane-card]:not([data-pane-card="main"])');
+    const pane = split.getByRole("complementary", { name: "Item details" });
+    const dialog = page.getByRole("dialog", {
+      name: "Delete issue?",
+      exact: true,
+    });
+    let deletes = 0;
+    page.on("request", (request) => {
+      if (
+        request.method() === "DELETE" &&
+        new URL(request.url()).pathname === path
+      ) {
+        deletes += 1;
+      }
+    });
+    await openList(page, seeded.id);
+    await target
+      .locator('[data-design="todo-title"] button[data-cell]')
+      .click();
+    await expect(pane).toBeVisible();
+    await expect(pane.locator('[data-design="todo-pane-title"]')).toContainText(
+      "Ship the sheet"
+    );
+    const trigger = (origin === "list row" ? target : pane).getByRole(
+      "button",
+      {
+        name: "Item actions",
+      }
+    );
+    await target.hover();
+    await trigger.click();
+    await page.getByRole("menuitem", { name: "Delete issue…" }).click();
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((value) => {
+        localStorage.setItem("theme", value);
+        document.documentElement.classList.toggle("dark", value === "dark");
+        document.documentElement.style.colorScheme = value;
+      }, theme);
+      const screenshot = info.outputPath(
+        `delete-${origin.replace(" ", "-")}-${theme}.png`
+      );
+      await page.screenshot({ animations: "disabled", path: screenshot });
+      await info.attach(`delete-${theme}`, {
+        path: screenshot,
+        contentType: "image/png",
+      });
+    }
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await expect(pane).toBeVisible();
+    expect(deletes).toBe(0);
+    expect(await cellsOf(itemId, seeded.id)).not.toBeNull();
+    await target.hover();
+    await trigger.click();
+    await page.getByRole("menuitem", { name: "Delete issue…" }).click();
+    const deleted = page.waitForResponse(
+      (response) =>
+        response.request().method() === "DELETE" &&
+        new URL(response.url()).pathname === path
+    );
+    await dialog
+      .getByRole("button", { name: "Delete issue", exact: true })
+      .click();
+    expect((await deleted).ok()).toBe(true);
+    await expect(dialog).toHaveCount(0);
+    await expect(target).toHaveCount(0);
+    await expect(split).toHaveCount(0);
+    await expect(survivor).toBeFocused();
+    expect(deletes).toBe(1);
+    await expect.poll(() => cellsOf(itemId, seeded.id)).toBeNull();
+    await page.reload();
+    await expect(survivor).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+    await expect(target).toHaveCount(0);
+    await expect(split).toHaveCount(0);
+  });
+}
+
 test("scrolling rows past a resting pointer reads no comments until it settles on one", async ({
   page,
 }) => {
@@ -1300,6 +1391,7 @@ test("F filters through three-part chips and ⇧D shows or hides properties", as
   page,
 }) => {
   await openList(page);
+  await page.locator(TITLES).first().focus();
   await page.keyboard.press("f");
   const search = page.getByRole("textbox", { name: "Filter…" });
   await expect(search).toBeFocused();

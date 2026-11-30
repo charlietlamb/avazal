@@ -12,6 +12,7 @@ import { NewItemDialog } from "@/components/tasks/new-item/new-item-dialog";
 import { TaskPane } from "@/components/tasks/pane/task-pane";
 import { TaskTable } from "@/components/tasks/table/task-table";
 import { useMeasuredWidth } from "@/components/tasks/table/use-measured-width";
+import { TaskDeleteConfirmation } from "@/components/tasks/task-delete-confirmation";
 import { TasksContext } from "@/components/tasks/tasks-context";
 import { TasksFailed } from "@/components/tasks/tasks-failed";
 import { TasksToolbar } from "@/components/tasks/tasks-toolbar";
@@ -119,6 +120,7 @@ export function TasksTab({
             </TableToolbar>
           </SidePane.Layout>
         </div>
+        <TaskDeleteConfirmation deletion={tab.deletion} />
         <DialogPresence value={context.adding}>
           {(values) => (
             <NewItemDialog

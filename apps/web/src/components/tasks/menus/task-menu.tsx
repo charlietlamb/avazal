@@ -2,6 +2,7 @@ import { fieldWithRole, type Task } from "@avazal/schema/tasks/tasks";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
@@ -13,7 +14,14 @@ import {
   MoreGlyph,
 } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ComponentProps, ReactNode, Ref } from "react";
+import { TrashIcon } from "@phosphor-icons/react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useRef,
+} from "react";
 import { TaskCheckbox } from "@/components/tasks/cells/task-checkbox";
 import { TaskMenuItem } from "@/components/tasks/menus/task-menu-item";
 import { useMessageJump } from "@/components/tasks/messages/use-message-jump";
@@ -48,10 +56,24 @@ export function TaskMenu({
   readonly onRename: () => void;
   readonly task: Task;
 }) {
-  const { archive, doneField, toggleDone } = useTasks(
+  const { archive, doneField, toggleDone, requestDelete } = useTasks(
     "archive",
     "doneField",
-    "toggleDone"
+    "toggleDone",
+    "requestDelete"
+  );
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const attachTrigger = useCallback(
+    (button: HTMLButtonElement | null) => {
+      trigger.current = button;
+      if (typeof triggerRef === "function") {
+        return triggerRef(button);
+      }
+      if (triggerRef) {
+        triggerRef.current = button;
+      }
+    },
+    [triggerRef]
   );
   const fields = useTasksSelect(({ source }) => source.fields);
   const links = useItemLinks();
@@ -68,7 +90,7 @@ export function TaskMenu({
           className
         )}
         data-design="todo-actions"
-        ref={triggerRef}
+        ref={attachTrigger}
       >
         <MoreGlyph />
       </DropdownMenuTrigger>
@@ -136,6 +158,18 @@ export function TaskMenu({
             </TaskMenuItem>
           </>
         )}
+        {title?.editable === true ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-destructive"
+              onClick={() => requestDelete(task, trigger.current)}
+            >
+              <TrashIcon aria-hidden className="size-3.5" />
+              Delete issue…
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
