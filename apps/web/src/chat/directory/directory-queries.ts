@@ -20,6 +20,7 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const SEARCH_STALE_MS = 60_000;
 const AFFINITY_STALE_MS = 300_000;
+const USERGROUPS_STALE_MS = 300_000;
 
 export const channelDirectoryQuery = (
   backend: DirectoryBackend,
@@ -76,7 +77,7 @@ export const usergroupsQuery = (
     queryFn: workspaceId
       ? () => backend.fetchUsergroups(workspaceId)
       : skipToken,
-    ...STREAMED,
+    ...polled(USERGROUPS_STALE_MS),
   });
 
 export const affinityQuery = (

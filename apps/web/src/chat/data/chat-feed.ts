@@ -79,6 +79,7 @@ const keysFor = (
     "conversation.changed": ({ conversationId }) => [
       ...messages(conversationId),
       chatKeys.conversation(workspaceId, conversationId),
+      chatKeys.conversationMembers(workspaceId, conversationId),
       sidebar,
       canvases,
     ],
@@ -94,8 +95,6 @@ const keysFor = (
       ...messages(conversationId),
     ],
     "member.changed": ({ memberId }) => [
-      chatKeys.directory(workspaceId),
-      chatKeys.conversationMembers(workspaceId),
       chatKeys.profile(workspaceId, memberId),
     ],
     "org.changed": () => [workspace],

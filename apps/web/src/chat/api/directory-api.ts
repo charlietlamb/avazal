@@ -120,13 +120,15 @@ export const openDirectMessage = async (
     jsonBody("POST", { memberIds })
   );
 
+export const DIRECTORY_LIMIT = 1000;
+
 export const fetchDirectoryMembers = async (
   workspaceId: ChatWorkspaceId,
   query: string
 ) =>
   requestJson(
     Schema.Array(Member),
-    `${workspacePath(workspaceId)}/members?${new URLSearchParams({ query, limit: "1000" })}`
+    `${workspacePath(workspaceId)}/members?${new URLSearchParams({ query, limit: String(DIRECTORY_LIMIT) })}`
   );
 
 export const fetchUsergroups = async (workspaceId: ChatWorkspaceId) =>

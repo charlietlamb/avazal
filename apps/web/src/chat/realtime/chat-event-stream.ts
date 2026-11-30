@@ -9,6 +9,7 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { Option } from "effect";
 import {
   isMemberCached,
+  isMemberUnlisted,
   keysShowingFile,
   patchCachedMember,
 } from "@/chat/data/cached-chat";
@@ -48,6 +49,7 @@ import {
 
 const HEAD_ONLY = Number.MAX_SAFE_INTEGER;
 export const READS_GAP_MS = 60_000;
+const MEMBER_PATCH_LIMIT = 20;
 
 const lostAt = new Map<string, number>();
 
@@ -172,7 +174,16 @@ export const connectChatEvents = ({
   };
 
   const refreshMembers = (memberIds: readonly ExternalId[]) => {
-    for (const memberId of new Set(memberIds)) {
+    const changed = new Set(memberIds);
+    if (changed.size > MEMBER_PATCH_LIMIT) {
+      invalidate(chatKeys.directory(workspaceId));
+      invalidate(chatKeys.conversationMembers(workspaceId));
+      return;
+    }
+    for (const memberId of changed) {
+      if (isMemberUnlisted(queryClient, workspaceId, memberId)) {
+        invalidate(chatKeys.directory(workspaceId, "people"));
+      }
       if (isMemberCached(queryClient, workspaceId, memberId)) {
         fetchProfile(memberId)
           .then(({ member }) =>

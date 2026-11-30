@@ -195,6 +195,63 @@ test("a member change patches cached pages in place instead of refetching the wo
   close();
 });
 
+const names = (members: readonly Member[] | undefined) =>
+  members?.map(({ name }) => name);
+
+test("a member change patches the directory, groups and rosters without refetching them", async () => {
+  const people = chatKeys.directory(workspaceId, "people");
+  const groups = chatKeys.directory(workspaceId, "usergroups");
+  const roster = chatKeys.conversationMembers(workspaceId, conversationId);
+  queryClient.setQueryData(people, [maya]);
+  queryClient.setQueryData(groups, { usergroups: [], members: [maya] });
+  queryClient.setQueryData(roster, { members: [maya] });
+  const { close, source } = connect();
+  source().onmessage?.(
+    changed({ _tag: "member.changed", memberId: maya.externalId })
+  );
+  await Bun.sleep(0);
+  expect(profiled).toEqual([maya.externalId]);
+  expect(names(queryClient.getQueryData(people))).toEqual(["Maya Renamed"]);
+  for (const key of [groups, roster]) {
+    expect(
+      names(queryClient.getQueryData<{ members: Member[] }>(key)?.members)
+    ).toEqual(["Maya Renamed"]);
+  }
+  expect(invalidated).toEqual([chatKeys.profile(workspaceId, maya.externalId)]);
+  close();
+});
+
+test("a member missing from the full directory refetches only the people list", () => {
+  queryClient.setQueryData(chatKeys.directory(workspaceId, "people"), [maya]);
+  const { close, source } = connect();
+  const joined = ExternalId.make("U0JOINED");
+  source().onmessage?.(changed({ _tag: "member.changed", memberId: joined }));
+  expect(invalidated).toEqual([
+    chatKeys.profile(workspaceId, joined),
+    chatKeys.directory(workspaceId, "people"),
+  ]);
+  expect(profiled).toEqual([]);
+  close();
+});
+
+test("a bulk member change refetches the member lists once instead of every profile", () => {
+  queryClient.setQueryData(chatKeys.directory(workspaceId, "people"), [maya]);
+  const { close, source } = connect();
+  source().onmessage?.(
+    changed(
+      ...Array.from({ length: 21 }, (_, index) => ({
+        _tag: "member.changed" as const,
+        memberId:
+          index === 0 ? maya.externalId : ExternalId.make(`U0BULK${index}`),
+      }))
+    )
+  );
+  expect(profiled).toEqual([]);
+  expect(invalidated).toContainEqual(chatKeys.directory(workspaceId));
+  expect(invalidated).toContainEqual(chatKeys.conversationMembers(workspaceId));
+  close();
+});
+
 test("a file change refetches only the pages that show the file", () => {
   const fileId = ExternalId.make("F0SHOWN");
   const shown = chatKeys.messages(workspaceId, conversationId);
