@@ -1,0 +1,37 @@
+bun test v1.3.14 (0d9b296a)
+
+packages/slack/tests/search.test.ts:
+(pass) slackSearchQuery > plain terms pass through trimmed [0.11ms]
+(pass) slackSearchQuery > filters become Slack modifiers [0.10ms]
+(pass) slackSearchQuery > a filter alone is still a query [0.02ms]
+(pass) searchMatch > maps a match and reads the thread root from the permalink [2.72ms]
+(pass) searchMatch > keeps channel names and permalinks for unimported result references [0.29ms]
+(pass) searchMatch > reads the actual thread root from a reply response without a permalink hint [0.23ms]
+(pass) searchMatch > preserves app profile author metadata [0.52ms]
+(pass) searchMatch > preserves persona overrides author metadata [0.28ms]
+(pass) searchMatch > preserves structured rich blocks when fallback text is empty [0.77ms]
+(pass) searchMatch > retains mrkdwn fallback when unrelated message fields are malformed [0.40ms]
+(pass) searchMatch > drops matches without a usable ts [0.07ms]
+
+packages/chat-sync/tests/search/provider-message-members.test.ts:
+(pass) hydrates a previously unseen author in search and saved-reference reads [12.16ms]
+(pass) deduplicates authors, ignores anonymous matches and hydrates only the bounded page with eight concurrent lookups [26.15ms]
+(pass) author lookup failure keeps authorized messages and omits unavailable profiles: %s [2.34ms]
+(pass) author lookup failure keeps authorized messages and omits unavailable profiles: %s [1.28ms]
+(pass) author lookup failure keeps authorized messages and omits unavailable profiles: %s [1.36ms]
+(pass) revoked credentials during author hydration fail closed for search and saved-reference reads [2.17ms]
+(pass) empty search and missing-message responses never request author profiles [0.51ms]
+(pass) remote message schema accepts older responses without author hydration [0.07ms]
+(pass) search and reference schemas retain app authors and structured content [3.37ms]
+
+apps/web/src/lib/network/api.test.ts:
+(pass) a shed request waits for Retry-After and tries again [1001.64ms]
+(pass) permission-sensitive reads retain no-store when retried [1002.15ms]
+(pass) writes are retried with the same body [1001.77ms]
+(pass) a 503 without Retry-After fails at once [0.37ms]
+(pass) gives up after two retries [2002.55ms]
+
+ 25 pass
+ 0 fail
+ 70 expect() calls
+Ran 25 tests across 3 files. [5.50s]
