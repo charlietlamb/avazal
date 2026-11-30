@@ -99,7 +99,7 @@ const serve = async (
   body: object,
   viewer: Viewer = LINK
 ) => {
-  await page.route(`**/v1/shared/${id}`, (route) =>
+  await page.route(`**/v1/shared/objects/${id}`, (route) =>
     route.fulfill({ json: { ...body, viewer } })
   );
   await page.route(`**/v1/shared/${id}/events`, (route) =>
@@ -166,7 +166,7 @@ test.describe("signed out, anyone with the link", () => {
     page,
   }) => {
     let ready = false;
-    await page.route(`**/v1/shared/${DOC_ID}`, (route) =>
+    await page.route(`**/v1/shared/objects/${DOC_ID}`, (route) =>
       route.fulfill({
         json: ready ? { ...DOC, viewer: LINK } : PENDING_DOC,
       })
@@ -214,7 +214,7 @@ test.describe("signed out, anyone with the link", () => {
   test("a revoked canvas link falls back to the app instead of a dead page", async ({
     page,
   }) => {
-    await page.route(`**/v1/shared/${DOC_ID}`, (route) =>
+    await page.route(`**/v1/shared/objects/${DOC_ID}`, (route) =>
       route.fulfill({ json: { state: "gone" } })
     );
     await page.goto(`/o/${DOC_ID}`);
@@ -234,7 +234,7 @@ test.describe("signed out, anyone with the link", () => {
     test(`screenshot: canvas being prepared, ${theme}`, async ({ page }) => {
       test.skip(SHOTS === undefined, "set SHARED_PAGES_SHOTS=<dir> to capture");
       await themed(page, theme);
-      await page.route(`**/v1/shared/${DOC_ID}`, (route) =>
+      await page.route(`**/v1/shared/objects/${DOC_ID}`, (route) =>
         route.fulfill({ json: PENDING_DOC })
       );
       await page.goto(`/o/${DOC_ID}`);

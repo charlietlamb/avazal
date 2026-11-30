@@ -21,7 +21,7 @@ const PRESENCE = {
 };
 const FROM_LINK = /from=lst_/;
 const ALL_TAB = /^All items/;
-const RESOLVE = /\/v1\/shared\/lst_[^/]+$/;
+const RESOLVE = /\/v1\/shared\/objects\/lst_[^/]+$/;
 const EVENTS = /\/v1\/shared\/lst_[^/]+\/events$/;
 const MARK = /^Mark/;
 
