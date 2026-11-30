@@ -1,6 +1,7 @@
 import type { ChatFollowUp } from "@avazal/chat/ports/chat-provider-types";
 import { STANDARD_GLYPHS } from "@avazal/schema/chat/messages/emoji-text";
 import { ReactionEvent } from "../../schemas/events/inner-events";
+import { tsToDate } from "../ts";
 import { decoded, type EventHandler } from "./event-handler";
 
 const isStandard = (emoji: string) =>
@@ -32,6 +33,7 @@ const reaction = (tag: "ReactionAdded" | "ReactionRemoved") =>
         messageId: event.item.ts,
         emoji: event.reaction,
         memberId: event.user,
+        at: tsToDate(event.event_ts),
       },
     ],
     followUps: tag === "ReactionAdded" ? imageFollowUps(event) : [],

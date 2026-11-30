@@ -42,6 +42,7 @@ const react = (workspaceId: ChatWorkspaceId, emoji: string) =>
         messageId: id("1.000000"),
         emoji,
         memberId: id("U0MAYA"),
+        at: new Date(0),
       },
     ])
   );

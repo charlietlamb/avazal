@@ -18,6 +18,7 @@ export * from "./operations";
 export * from "./orgs";
 export * from "./presence";
 export * from "./rate-budgets";
+export * from "./reaction-removals";
 export * from "./reactions";
 export * from "./scheduled-metadata";
 export * from "./sidebar-sections";
