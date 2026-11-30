@@ -23,7 +23,11 @@ const OPEN_BACKOFF = Schedule.exponential("1 second").pipe(
   Schedule.union(Schedule.spaced("30 seconds")),
   Schedule.jittered
 );
-const RECONNECT_DELAY = Duration.seconds(1);
+const RECONNECT_BACKOFF = Schedule.exponential("1 second").pipe(
+  Schedule.union(Schedule.spaced("1 minute")),
+  Schedule.jittered
+);
+const HEALTHY_AFTER = Duration.minutes(1);
 
 export type SocketHandler = (payload: unknown) => Effect.Effect<void>;
 
@@ -91,15 +95,22 @@ export const runSocketMode = (handle: SocketHandler) =>
     }
     const appToken = config.appToken.value;
     const fork = yield* FiberSet.makeRuntime<never>();
-    const once = openUrl(appToken).pipe(
-      Effect.retry(OPEN_BACKOFF),
-      Effect.flatMap((url) => session(url, handle, fork)),
-      Effect.catchAll((error) =>
-        Effect.logInfo("socket mode reconnecting").pipe(
-          Effect.annotateLogs({ reason: error.reason })
-        )
-      ),
-      Effect.zipRight(Effect.sleep(RECONNECT_DELAY))
-    );
+    const reconnect = yield* Schedule.driver(RECONNECT_BACKOFF);
+    const once = Effect.gen(function* () {
+      const url = yield* openUrl(appToken).pipe(
+        Effect.retry(OPEN_BACKOFF),
+        Effect.orDie
+      );
+      const [lasted, closed] = yield* Effect.timed(
+        Effect.flip(session(url, handle, fork))
+      );
+      if (Duration.greaterThanOrEqualTo(lasted, HEALTHY_AFTER)) {
+        yield* reconnect.reset;
+      }
+      yield* Effect.logInfo("socket mode reconnecting").pipe(
+        Effect.annotateLogs({ reason: closed.reason })
+      );
+      yield* Effect.ignore(reconnect.next(undefined));
+    });
     return yield* Effect.forever(once);
   }).pipe(Effect.scoped, Effect.withSpan("SocketMode.run"));

@@ -1,6 +1,14 @@
 import { AuthRevoked, Transient } from "@avazal/schema/providers/errors";
 import { transientBackoff } from "@avazal/schema/providers/retry";
-import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
+import {
+  Clock,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Stream,
+} from "effect";
 import {
   type SyncFleet,
   type SyncPage,
@@ -13,6 +21,7 @@ import { isRetryableTransient } from "./google-api";
 
 const RENEW_AHEAD = Duration.days(1);
 const BACKFILL_STALL = Duration.minutes(15);
+export const SYNC_PAGES_PER_RUN = 100;
 
 const retryFetch = transientBackoff(2);
 
@@ -53,33 +62,27 @@ const drain = <Cursor, Change, E extends Tagged>(
     pageToken: Option.Option<string>
   ) => Effect.Effect<SyncPage<Cursor, Change>, E>,
   reset: boolean
-) => {
-  const step = (
-    pageToken: Option.Option<string>,
-    first: boolean
-  ): Effect.Effect<number, E> =>
+) =>
+  Stream.paginateEffect(Option.none<string>(), (pageToken) =>
     fetch(pageToken).pipe(
       Effect.retry({ schedule: retryFetch, while: isRetryableTransient }),
-      Effect.tap((page) =>
-        apply({
-          changes: page.changes,
-          cursor: page.cursor,
-          reset: reset && first,
-        })
-      ),
-      Effect.flatMap((page) =>
-        Option.match(page.next, {
-          onNone: () => Effect.succeed(page.size),
-          onSome: (next) =>
-            Effect.map(
-              step(Option.some(next), false),
-              (size) => size + page.size
-            ),
-        })
-      )
-    );
-  return step(Option.none(), true);
-};
+      Effect.map((page) => [page, Option.map(page.next, Option.some)] as const)
+    )
+  ).pipe(
+    Stream.zipWithIndex,
+    Stream.tap(([page, index]) =>
+      apply({
+        changes: page.changes,
+        cursor: page.cursor,
+        reset: reset && index === 0,
+      })
+    ),
+    Stream.takeUntil(
+      ([page, index]) =>
+        index + 1 >= SYNC_PAGES_PER_RUN && Option.isSome(page.cursor)
+    ),
+    Stream.runFold(0, (size, [page]) => size + page.size)
+  );
 
 const fullSync = <Cursor, Change, E extends Tagged, Expired extends Tagged>(
   resource: SyncResource<Cursor, Change, E, Expired>,

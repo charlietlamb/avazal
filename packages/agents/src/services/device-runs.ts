@@ -1,3 +1,4 @@
+import { Listener } from "@avazal/db/listen";
 import type {
   DeviceCommand,
   DeviceCommandResult,
@@ -20,16 +21,22 @@ import {
   Layer,
   Match,
   Option,
+  PubSub,
+  Runtime,
   Schedule,
   Stream,
 } from "effect";
 import { RunReplies } from "../ports/run-replies";
-import { DeviceCommands } from "../repositories/device-commands";
-import { Devices } from "../repositories/devices";
+import {
+  DEVICE_COMMANDS_CHANNEL,
+  DeviceCommands,
+} from "../repositories/device-commands";
+import { Devices, TOUCH_EVERY } from "../repositories/devices";
 import type { RunRow } from "../repositories/run-rows";
 import { RunStore } from "../repositories/run-store";
 
-const CLAIM_EVERY = Duration.seconds(3);
+const CLAIM_FALLBACK = Duration.seconds(30);
+const NUDGES = 256;
 const QUEUED_FOR = Duration.hours(24);
 const EXPIRE_EVERY = Duration.minutes(10);
 const OFFLINE = "Your Mac didn't come online.";
@@ -62,13 +69,28 @@ export class DeviceRuns extends Context.Tag("@avazal/agents/DeviceRuns")<
 const runNotFound = () =>
   new RunNotFound({ message: "No run on this Mac has that id." });
 
-export const DeviceRunsLive = Layer.effect(
+const wakes = (nudge: Option.Option<string>, deviceId: AgentDeviceId) =>
+  Option.isNone(nudge) || nudge.value === deviceId;
+
+export const DeviceRunsLive = Layer.scoped(
   DeviceRuns,
   Effect.gen(function* () {
     const devices = yield* Devices;
     const commands = yield* DeviceCommands;
     const store = yield* RunStore;
     const replies = yield* RunReplies;
+    const listener = yield* Listener;
+    const nudges = yield* PubSub.sliding<Option.Option<string>>(NUDGES);
+    const runtime = yield* Effect.runtime<never>();
+
+    yield* listener.listen({
+      channels: [DEVICE_COMMANDS_CHANNEL],
+      onNotification: (_channel, deviceId) =>
+        Runtime.runFork(runtime)(
+          PubSub.publish(nudges, Option.fromNullable(deviceId))
+        ),
+      onReconnect: PubSub.publish(nudges, Option.none()),
+    });
 
     const settle = (row: RunRow, event: RunEvent, key: string) =>
       Effect.zipRight(
@@ -140,13 +162,33 @@ export const DeviceRunsLive = Layer.effect(
       yield* replies.refresh(row.id);
     });
 
+    const claims = (deviceId: AgentDeviceId) =>
+      Stream.unwrapScoped(
+        Effect.map(PubSub.subscribe(nudges), (woken) =>
+          Stream.merge(
+            Stream.fromQueue(woken).pipe(
+              Stream.filter((nudge) => wakes(nudge, deviceId))
+            ),
+            Stream.tick(CLAIM_FALLBACK)
+          ).pipe(
+            Stream.mapEffect(() => commands.claim(deviceId)),
+            Stream.flattenIterables
+          )
+        )
+      );
+
     const commandsOf = (member: Member, deviceId: AgentDeviceId) =>
       Effect.as(
         devices.owned(member, deviceId),
-        Stream.repeatEffectWithSchedule(
-          Effect.zipRight(devices.touch(deviceId), commands.claim(deviceId)),
-          Schedule.spaced(CLAIM_EVERY)
-        ).pipe(Stream.flattenIterables)
+        Stream.merge(
+          claims(deviceId),
+          Stream.drain(
+            Stream.repeatEffectWithSchedule(
+              devices.touch(deviceId),
+              Schedule.spaced(TOUCH_EVERY)
+            )
+          )
+        )
       ).pipe(Effect.withSpan("DeviceRuns.commands"));
 
     const expire = Effect.gen(function* () {
