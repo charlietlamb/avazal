@@ -78,6 +78,9 @@ export const taskCommentsQuery = (
     getNextPageParam: (last) =>
       last.hasMore ? (last.nextCursor ?? undefined) : undefined,
     staleTime: COMMENTS_STALE_MS,
+    refetchOnMount: (query) => query.state.status !== "error",
+    refetchOnWindowFocus: (query) => query.state.status !== "error",
+    refetchOnReconnect: (query) => query.state.status !== "error",
     retry: false,
     meta: INLINE_ERRORS,
   });

@@ -5,8 +5,10 @@ import { useMergeRule } from "@/tasks/api/use-merge-rule";
 
 export function TaskMergeRule({
   detailFor,
+  disabled,
   work,
 }: {
+  readonly disabled: boolean;
   readonly detailFor: (enabled: boolean) => string;
   readonly work: WorkItem;
 }) {
@@ -36,11 +38,12 @@ export function TaskMergeRule({
       <Switch
         aria-busy={save.isPending}
         aria-describedby={detailId}
-        aria-disabled={save.isPending}
+        aria-disabled={disabled || save.isPending}
         aria-labelledby={labelId}
         checked={enabled}
+        disabled={disabled || save.isPending}
         onCheckedChange={(next) => {
-          if (!save.isPending) {
+          if (!(disabled || save.isPending)) {
             save.mutate({ id: work.id, enabled: next });
           }
         }}
