@@ -114,6 +114,7 @@ it.live(ChatApiHarness, 180_000)(
             status: 422,
             body: {
               _tag: "ChatRejected",
+              code: "cant_leave_general",
               reason: "Everyone stays in the general channel",
             },
           });
@@ -147,6 +148,7 @@ it.live(ChatApiHarness, 180_000)(
         );
         expect(taken.body).toEqual({
           _tag: "ChatRejected",
+          code: "name_taken",
           reason: "That name is already taken",
         });
         const badName = yield* call(

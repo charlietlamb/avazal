@@ -766,6 +766,7 @@ it.live(ChatApiHarness, 180_000)("chat write api", (it) => {
           status: 422,
           body: {
             _tag: "ChatRejected",
+            code: "restricted_action",
             reason: "Your Slack workspace doesn't allow this",
           },
         });
