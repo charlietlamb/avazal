@@ -379,6 +379,8 @@ const itemPaneOf = (state: PaneState) =>
 /* The list item a split pane of this tab shows, as its `item` param. */
 export const useItemPane = () => useStoreLater(stateStore, itemPaneOf);
 
+export const itemPaneOpen = () => itemPaneOf(stateStore.get()) !== null;
+
 const threadOf = (href: string) => {
   const url = new URL(href, "http://pane");
   return isThread(url) ? parseChatSearch(url.search).thread : null;

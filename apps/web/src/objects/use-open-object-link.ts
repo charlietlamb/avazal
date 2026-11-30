@@ -18,6 +18,7 @@ import { openOutside } from "@/lib/links/open-outside";
 import { withPane } from "@/objects/object-pane-search";
 import { refOf, refQuery } from "@/objects/ref-queries";
 import { useOpenObjectPane } from "@/objects/use-open-object-pane";
+import { type ItemPaneTarget, useOpenItem } from "@/panes/use-open-item";
 
 const conversationSearchOf = (summary: SummaryOf<"Conversation">) =>
   validateChatSearch({
@@ -81,10 +82,44 @@ export const chatSearchOf = (
   }
 };
 
+export const itemTargetOf = (summary: ObjectSummary): ItemPaneTarget | null =>
+  summary._tag === "List" &&
+  summary.conversationId !== null &&
+  summary.item !== null
+    ? {
+        conversationId: summary.conversationId,
+        fileId: summary.fileId,
+        itemId: summary.item,
+        workspace: summary.workspaceId,
+      }
+    : null;
+
 export function useOpenObjectLink() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const openPane = useOpenObjectPane();
+  const openItem = useOpenItem();
+  const openInApp = useCallback(
+    (summary: ObjectSummary): boolean => {
+      const item = itemTargetOf(summary);
+      if (item !== null && openItem(item)) {
+        return true;
+      }
+      const search = chatSearchOf(summary);
+      if (search !== null) {
+        navigate({ to: "/chat", search });
+        return true;
+      }
+      if (!isPaneSummary(summary)) {
+        return false;
+      }
+      if (!openPane(summary.id)) {
+        navigate({ to: ".", search: withPane(summary.id) });
+      }
+      return true;
+    },
+    [navigate, openItem, openPane]
+  );
   return useCallback(
     (url: string): boolean => {
       const ref = refOf(url);
@@ -94,21 +129,14 @@ export function useOpenObjectLink() {
       client
         .fetchQuery(refQuery(url, ref))
         .then((summary) => {
-          const search = summary === null ? null : chatSearchOf(summary);
-          if (search !== null) {
-            navigate({ to: "/chat", search });
-          } else if (summary !== null && isPaneSummary(summary)) {
-            if (!openPane(summary.id)) {
-              navigate({ to: ".", search: withPane(summary.id) });
-            }
-          } else {
+          if (summary === null || !openInApp(summary)) {
             openOutside(url);
           }
         })
         .catch(() => openOutside(url));
       return true;
     },
-    [client, navigate, openPane]
+    [client, openInApp]
   );
 }
 
