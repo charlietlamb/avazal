@@ -10,8 +10,10 @@ import { DevSandbox } from "./dev/dev-sandbox";
 import { compress } from "./http/compression";
 import { unhandledResponse } from "./http/error-envelope";
 import { revalidate } from "./http/etag";
+import { startMemoryGate } from "./http/memory-gate";
 import { AppLive } from "./layers/app";
 import { ObservabilityLive } from "./observability/observability";
+import { RouteTally, RouteTallyLive } from "./observability/route-tally";
 import { RuntimeStatsLive } from "./observability/runtime-stats";
 import { type DevRoutes, route } from "./routes";
 import { makeApiHandler } from "./routes/api";
@@ -67,12 +69,17 @@ const HttpServerLive = Layer.scoped(
   HttpServer,
   Effect.gen(function* () {
     const config = yield* ServerConfig;
-    const fetch = yield* makeFetch;
+    const tally = yield* RouteTally;
+    const guard = yield* startMemoryGate;
+    const fetch = guard(yield* makeFetch);
     const runtime = yield* Effect.runtime<never>();
     const server = yield* Effect.acquireRelease(
       Effect.sync(() =>
         Bun.serve({
-          fetch,
+          fetch: (request) => {
+            tally.record(request);
+            return fetch(request);
+          },
           error: (error) => Runtime.runSync(runtime)(unhandledResponse(error)),
           hostname: config.host,
           port: config.port,
@@ -102,7 +109,7 @@ export const main = Layer.launch(
     RunWatcherLive,
     DeviceExpiryLive,
     RuntimeStatsLive
-  )
+  ).pipe(Layer.provide(RouteTallyLive))
 ).pipe(
   Effect.provide(AppLive),
   Effect.scoped,

@@ -1,5 +1,7 @@
 import { Clock, Duration, Effect, Layer } from "effect";
+import { busiestRoutes, RouteTally } from "./route-tally";
 
+const BUSIEST_ROUTES = 8;
 const SAMPLE = Duration.millis(500);
 const SAMPLES_PER_REPORT = 120;
 const LAG_PERCENTILE = 0.99;
@@ -47,15 +49,18 @@ const report = Effect.gen(function* () {
   const cpu = yield* Effect.sync(() => process.cpuUsage(cpuBefore));
   const wallMs = (yield* Clock.currentTimeMillis) - start;
   const rssBytes = yield* Effect.sync(() => process.memoryUsage().rss);
+  const routes = yield* (yield* RouteTally).drain;
   yield* Effect.logInfo("runtime stats").pipe(
-    Effect.annotateLogs(
-      runtimeStats({
+    Effect.annotateLogs({
+      ...runtimeStats({
         cpuMicros: cpu.user + cpu.system,
         wallMs,
         lagsMs,
         rssBytes,
-      })
-    )
+      }),
+      requests: [...routes.values()].reduce((sum, count) => sum + count, 0),
+      busiestRoutes: busiestRoutes(routes, BUSIEST_ROUTES),
+    })
   );
 });
 

@@ -109,7 +109,7 @@ export const AgentRunsApiLive = HttpApiBuilder.group(
                   )
               )
             );
-            return sseResponse(body);
+            return yield* sseResponse(body, sessionValid);
           }).pipe(
             Effect.withSpan("AgentRunsApi.events"),
             Effect.annotateLogs({ runId: path.runId })

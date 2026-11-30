@@ -275,7 +275,7 @@ export const ChatEventsApiLive = HttpApiBuilder.group(
                 );
               })
             );
-            return sseResponse(body);
+            return yield* sseResponse(body, sessionValid);
           }).pipe(Effect.withSpan("ChatEventsApi.stream"))
         )
         .handle("list", ({ urlParams }) =>
