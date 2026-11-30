@@ -9,7 +9,7 @@ import {
   threadPane,
 } from "../chat";
 import { FULL_MOTION, REDUCED_MOTION } from "../motion";
-import { edgeSteps, planeFrames } from "../plane-frames";
+import { cardLuma, edgeSteps, planeFrames } from "../plane-frames";
 import {
   movementsAfterAppearing,
   startFrames,
@@ -377,15 +377,39 @@ const movedProperties = async (page: Page, act: () => Promise<void>) => {
 test.describe("reduced motion", () => {
   test.use(REDUCED_MOTION);
 
-  test("reduced motion fades a layout change in place", async ({ page }) => {
+  test("reduced motion fades the new layout in over the old one in place", async ({
+    page,
+  }) => {
     await openDesign(page);
     expect(
       await movedProperties(page, () => sidebarToggle(page).click())
     ).toEqual([]);
     await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
     const played = await layoutMotion(page, () => sidebarToggle(page).click());
-    expect(played.some((name) => name.includes(" layout-in "))).toBe(true);
-    expect(played.some((name) => name.includes(" layout-out "))).toBe(true);
+    expect(played.some((name) => name.includes(" fade-in "))).toBe(true);
+    expect(played.some((name) => name.includes(" fade-out "))).toBe(false);
+  });
+
+  test("reduced motion never dims the main card, dark", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+    await openDesign(page);
+    const flows = [
+      () =>
+        message(mainCard(page), "Northwind signed page is live")
+          .getByRole("link", { name: "3 replies" })
+          .click(),
+      () =>
+        threadPane(page).getByRole("button", { name: "Close pane" }).click(),
+      () => sidebarToggle(page).click(),
+      () => sidebarToggle(page).click(),
+    ];
+    for (const act of flows) {
+      const lumas = await cardLuma(page, act);
+      const floor = Math.min(lumas[0] ?? 0, lumas.at(-1) ?? 0);
+      expect.soft(floor - Math.min(...lumas)).toBeLessThanOrEqual(2.55);
+      await pause(page);
+    }
   });
 
   test("a thread docks and undocks in place with nothing sliding", async ({
@@ -422,14 +446,14 @@ test.describe("layout motion", () => {
     expect(group("sidebar")).toBe(true);
     expect(group("pane-main")).toBe(true);
     expect(clicked).toContain(
-      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 200"
+      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 240"
     );
     await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
     const reopened = await layoutMotion(page, () =>
       sidebarToggle(page).click()
     );
     expect(reopened).toContain(
-      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 260"
+      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 300"
     );
     await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
     expect(
@@ -480,14 +504,14 @@ test.describe("layout motion", () => {
         .getByRole("link", { name: "3 replies" })
         .click()
     );
-    expect(opened.some((name) => name.endsWith(" pane-slide-in 260"))).toBe(
+    expect(opened.some((name) => name.endsWith(" pane-slide-in 300"))).toBe(
       true
     );
     await expect(threadPane(page)).toContainText(LOOKS_GOOD);
     const closed = await layoutMotion(page, () =>
       threadPane(page).getByRole("button", { name: "Close pane" }).click()
     );
-    expect(closed.some((name) => name.endsWith(" pane-slide-out 200"))).toBe(
+    expect(closed.some((name) => name.endsWith(" pane-slide-out 240"))).toBe(
       true
     );
     await expect(panes(page)).toHaveCount(0);
@@ -693,7 +717,7 @@ test.describe("layout motion", () => {
     }
   });
 
-  test("every plane opens and closes as one gentle seam, frame by frame", async ({
+  test("every plane springs open and closed on its final layout as one seam, frame by frame", async ({
     page,
   }) => {
     await openDesign(page);
@@ -728,6 +752,23 @@ test.describe("layout motion", () => {
         act: () => sidebarToggle(page).click(),
       },
       { name: "sidebar open", act: () => sidebarToggle(page).click() },
+      {
+        name: "split open again",
+        act: () => sidebarLink(page, "eng").click({ modifiers: ["Alt"] }),
+      },
+      {
+        name: "thread open beside a split",
+        act: () =>
+          message(mainCard(page), "Northwind signed page is live")
+            .getByRole("link", { name: "3 replies" })
+            .click(),
+      },
+      {
+        name: "thread close beside a split",
+        closing: true,
+        seam: true,
+        act: () => closeButton(threadPane(page)).click(),
+      },
     ];
     for (const { name, act, closing = false, seam = false } of flows) {
       const motion = await planeFrames(page, act);
@@ -741,11 +782,19 @@ test.describe("layout motion", () => {
       console.log(
         `${name}: ${Math.round(travel)}px, largest step ${(maxStep * 100).toFixed(1)}%, moving ${Math.round(movingMs)}ms, old content ${motion.frames[1]?.old} on frame 1, leaving on top ${motion.leavingOnTop}`
       );
+      const duration = closing ? 240 : 300;
       expect(travel, `${name} travel`).toBeGreaterThan(100);
-      expect.soft(maxStep, `${name} largest step`).toBeLessThanOrEqual(0.15);
+      expect.soft(motion.duration, `${name} duration`).toBe(duration);
+      expect.soft(maxStep, `${name} largest step`).toBeLessThanOrEqual(0.18);
       expect
-        .soft(motion.frames[1]?.old, `${name} old content on frame 1`)
-        .toBeGreaterThan(0.5);
+        .soft(movingMs, `${name} settled before the end`)
+        .toBeLessThanOrEqual(duration - 40);
+      expect
+        .soft(
+          Math.max(...motion.frames.map((frame) => frame.old)),
+          `${name} old content`
+        )
+        .toBe(0);
       if (closing) {
         expect
           .soft(movingMs, `${name} visibly moving`)
@@ -761,11 +810,91 @@ test.describe("layout motion", () => {
           .toBeGreaterThan(0);
       }
       if (seam) {
+        expect
+          .soft(
+            Math.min(...moving.map((frame) => frame.leaving?.opacity ?? 0)),
+            `${name} leaving pane solid`
+          )
+          .toBe(1);
         expect.soft(Math.min(...gaps), `${name} seam`).toBeGreaterThan(-1);
         expect.soft(Math.max(...gaps), `${name} seam`).toBeLessThan(24);
       }
     }
   });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`the main card never dims or flashes while a plane moves, ${colorScheme}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.addInitScript((scheme) => {
+        localStorage.setItem("theme", scheme);
+      }, colorScheme);
+      await openDesign(page);
+      const todoRow = page
+        .locator('[data-design="todo-row"]')
+        .filter({ hasText: "Invoice layout v3" });
+      const flows = [
+        {
+          name: "thread open",
+          act: () =>
+            message(mainCard(page), "Northwind signed page is live")
+              .getByRole("link", { name: "3 replies" })
+              .click(),
+        },
+        {
+          name: "thread close",
+          act: () =>
+            threadPane(page)
+              .getByRole("button", { name: "Close pane" })
+              .click(),
+        },
+        {
+          name: "sidebar close",
+          act: () => sidebarToggle(page).click(),
+        },
+        { name: "sidebar open", act: () => sidebarToggle(page).click() },
+        {
+          name: "todo open",
+          before: async () => {
+            await page.getByRole("link", { name: "Q4 launch tracker" }).click();
+            await expect(todoRow).toBeVisible();
+            await page.mouse.move(1300, 880);
+            await pause(page);
+          },
+          act: () =>
+            todoRow
+              .locator('[data-design="todo-title"] button[data-cell]')
+              .click(),
+        },
+        {
+          name: "todo close",
+          act: () =>
+            page
+              .locator("[data-pane-docked]")
+              .getByRole("button", { name: "Close pane" })
+              .click(),
+        },
+      ];
+      for (const { name, act, before } of flows) {
+        await before?.();
+        const lumas = await cardLuma(page, act);
+        const floor = Math.min(lumas[0] ?? 0, lumas.at(-1) ?? 0);
+        const dip = floor - Math.min(...lumas);
+        console.log(
+          `${colorScheme} ${name}: endpoints ${lumas[0]?.toFixed(1)} → ${lumas.at(-1)?.toFixed(1)}, deepest dip ${dip.toFixed(2)}/255`
+        );
+        await test.info().attach(`${colorScheme} ${name}`, {
+          body: JSON.stringify(lumas),
+          contentType: "application/json",
+        });
+        expect
+          .soft(dip, `${colorScheme} ${name} dip`)
+          .toBeLessThanOrEqual(2.55);
+        await pause(page);
+      }
+    });
+  }
 
   test("a thread opened and closed from the keyboard changes in one frame", async ({
     page,
