@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { expectLoaded } from "../loaded";
 
 const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 
@@ -32,8 +33,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await featuresWith(page, false);
     await page.goto("/settings/profile");
-    await expect(page.getByRole("link", { name: "Triggers" })).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await expectLoaded(page, page.getByRole("link", { name: "Triggers" }));
     const calls = triggerCalls(page);
 
     await page.getByRole("link", { name: "Triggers" }).click();
@@ -46,7 +46,7 @@ for (const theme of ["light", "dark"] as const) {
       0
     );
     await expect(page.getByRole("link", { name: "History" })).toHaveCount(0);
-    await page.waitForLoadState("networkidle");
+    await expectLoaded(page, offState(page));
     expect(calls).toEqual([]);
     await page.screenshot({
       path: join(BOARD_SHOTS, `6HR-0-off-${theme}.png`),
@@ -64,7 +64,7 @@ test("with triggers off the history and editor routes show the off state and loa
     await expect(offState(page)).toBeVisible();
     await expect(page.locator('[data-design="trigger-editor"]')).toHaveCount(0);
   }
-  await page.waitForLoadState("networkidle");
+  await expectLoaded(page, offState(page));
   expect(calls.filter((url) => url.includes("/v1/triggers/"))).toEqual([]);
 });
 

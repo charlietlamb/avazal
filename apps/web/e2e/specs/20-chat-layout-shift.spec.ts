@@ -19,6 +19,7 @@ import {
   shiftReport,
   takeShifts,
 } from "../layout-shift";
+import { expectLoaded } from "../loaded";
 
 const OPENS_TAB = { opensTab: true } as const;
 const PENDING_PNG = readFileSync(
@@ -50,8 +51,7 @@ const expectFirstLoadStill = async (
   ready: Locator = chatSidebar(page)
 ) => {
   await page.goto(path);
-  await expect(ready).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await expectLoaded(page, ready);
   await settle(page);
   const shifts = await takeShifts(page);
   expect(

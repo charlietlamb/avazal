@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   expectNoShift,
   layoutScore,
@@ -10,6 +10,7 @@ import {
   takeShifts,
   takeSkeletons,
 } from "../layout-shift";
+import { expectLoaded, shellOf } from "../loaded";
 import { emailFrame, serveRemoteImages, type Tab, threadRow } from "../support";
 import { holdRequests } from "../transitions";
 
@@ -37,9 +38,13 @@ const tabLink = (page: Page, label: string) =>
 const listOf = (page: Page, tab: Tab) =>
   page.locator(`ul[data-view="tab:${tab}"] [data-thread]`).first();
 
-const expectFirstLoadStill = async (page: Page, path: string) => {
+const expectFirstLoadStill = async (
+  page: Page,
+  path: string,
+  ready: Locator = shellOf(page, path)
+) => {
   await page.goto(path);
-  await page.waitForLoadState("networkidle");
+  await expectLoaded(page, ready);
   await settle(page);
   const shifts = await takeShifts(page);
   expect(
@@ -65,7 +70,11 @@ test("the landing page does not shift", async ({ browser }) => {
   });
   const page = await context.newPage();
   await recordShifts(page);
-  await expectFirstLoadStill(page, "/");
+  await expectFirstLoadStill(
+    page,
+    "/",
+    page.getByRole("heading", { level: 1 })
+  );
   await context.close();
 });
 
