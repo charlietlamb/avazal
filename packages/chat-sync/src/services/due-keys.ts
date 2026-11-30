@@ -1,19 +1,29 @@
-import { Clock, Duration, Effect, Ref } from "effect";
+import { Clock, Duration, Effect } from "effect";
 
 export const makeDueKeys = (every: Duration.DurationInput) =>
-  Effect.map(Ref.make(new Map<string, number>()), (last) => {
+  Effect.sync(() => {
     const everyMs = Duration.toMillis(every);
+    const seen = new Map<string, number>();
+    let prunedAt = Number.NEGATIVE_INFINITY;
+    const prune = (now: number) => {
+      if (now - prunedAt < everyMs) {
+        return;
+      }
+      prunedAt = now;
+      for (const [key, at] of seen) {
+        if (now - at >= everyMs) {
+          seen.delete(key);
+        }
+      }
+    };
     return (key: string) =>
-      Effect.flatMap(Clock.currentTimeMillis, (now) =>
-        Ref.modify(last, (seen) => {
-          const at = seen.get(key);
-          if (at !== undefined && now - at < everyMs) {
-            return [false, seen] as const;
-          }
-          const kept = new Map(
-            [...seen].filter(([, time]) => now - time < everyMs)
-          );
-          return [true, kept.set(key, now)] as const;
-        })
-      );
+      Effect.map(Clock.currentTimeMillis, (now) => {
+        prune(now);
+        const at = seen.get(key);
+        if (at !== undefined && now - at < everyMs) {
+          return false;
+        }
+        seen.set(key, now);
+        return true;
+      });
   });

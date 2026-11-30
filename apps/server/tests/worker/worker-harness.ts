@@ -68,6 +68,8 @@ import { OutboxWorkerLive } from "../../src/worker/outbox-worker-live";
 import { MailWorkerLive } from "../../src/worker/worker-live";
 import { TestBilling } from "../test-billing";
 
+process.env.WORKER_WARM_UP_SECONDS = "0";
+
 export const API_ORIGIN = "http://127.0.0.1:3003";
 export const WEB_URL = "http://localhost:3005";
 

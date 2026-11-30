@@ -17,6 +17,8 @@ import {
 } from "effect";
 import { DocumentWorkerLive } from "../../src/worker/document-worker";
 
+process.env.WORKER_WARM_UP_SECONDS = "0";
+
 it.effect("disabled document worker performs no recovery or refresh", () =>
   Effect.gen(function* () {
     const calls = yield* Ref.make(0);
@@ -102,6 +104,9 @@ it.effect(
           yield* TestClock.adjust("31 seconds");
           expect(yield* Ref.get(recoveries)).toBe(2);
           expect(yield* Ref.get(refreshes)).toBe(2);
+          expect(yield* Ref.get(sweeps)).toBe(0);
+          yield* TestClock.adjust("15 minutes");
+          expect(yield* Ref.get(sweeps)).toBe(1);
           yield* TestClock.adjust("1 day");
           expect(yield* Ref.get(sweeps)).toBe(2);
           expect(yield* Ref.get(recoveries)).toBe(2);
