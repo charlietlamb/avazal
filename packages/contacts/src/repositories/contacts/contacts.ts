@@ -1,8 +1,17 @@
 import { contact, contactEmail } from "@avazal/db/schema";
 import type { ContactId, Strength } from "@avazal/schema/contacts/contacts";
-import { and, eq, inArray, isNull, lte, type SQL, sql } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { Effect } from "effect";
+import {
+  and,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  lte,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import type { AnyPgColumn, PgColumn } from "drizzle-orm/pg-core";
+import { Array as Arr, Effect } from "effect";
 import { ownsContact } from "../../access/contact-policy";
 import type { ContactFacts } from "../../domain/project-contact";
 import { byAddressChunks, emailIsOneOf } from "../addresses";
@@ -138,25 +147,63 @@ export const pastNextMeetings = async (db: Db, owner: Owner, now: Date) => {
   return rows.map((row) => row.id);
 };
 
+const UPDATES_PER_QUERY = 500;
+
+const contactColumns = getTableColumns(contact);
+
+type ContactColumn = keyof typeof contactColumns;
+
+const typed = (column: PgColumn, value: unknown) =>
+  sql`${sql.param(value, column)}::${sql.raw(column.getSQLType())}`;
+
+const updateRows = (
+  db: Db,
+  rows: readonly Readonly<Record<string, unknown>>[]
+) => {
+  const columns = Object.keys(rows[0] ?? {}).filter(
+    (key): key is ContactColumn => key in contactColumns
+  );
+  const names = columns.map((key) => sql.identifier(contactColumns[key].name));
+  const values = rows.map(
+    (row) =>
+      sql`(${sql.join(
+        columns.map((key) => typed(contactColumns[key], row[key] ?? null)),
+        sql`, `
+      )})`
+  );
+  const id = sql.identifier(contact.id.name);
+  return db.execute(sql`
+    update ${contact} set ${sql.join(
+      names.map((name) => sql`${name} = v.${name}`),
+      sql`, `
+    )}
+    from (values ${sql.join(values, sql`, `)}) as v(${sql.join(names, sql`, `)})
+    where ${contact}.${id} = v.${id}`);
+};
+
 export const updateDerived = (
   db: Db,
   sealed: Sealed,
-  stored: { readonly id: string; readonly organizationId: string },
-  derived: DerivedContact,
+  organizationId: string,
+  derived: readonly { readonly id: string; readonly contact: DerivedContact }[],
   now: Date
 ) =>
   Effect.gen(function* () {
-    const [values] = yield* sealed.seal(Contacts, [
-      { ...stored, ...derived, photoUrl: null, title: null },
-    ]);
-    if (values === undefined) {
-      return;
-    }
-    yield* Effect.promise(() =>
-      db
-        .update(contact)
-        .set({ ...values, updatedAt: now })
-        .where(eq(contact.id, stored.id))
+    const rows = yield* sealed.seal(
+      Contacts,
+      derived.map(({ id, contact: facts }) => ({
+        id,
+        organizationId,
+        ...facts,
+        photoUrl: null,
+        title: null,
+        updatedAt: now,
+      }))
+    );
+    yield* Effect.forEach(
+      Arr.chunksOf(rows, UPDATES_PER_QUERY),
+      (chunk) => Effect.promise(() => updateRows(db, chunk)),
+      { discard: true }
     );
   });
 

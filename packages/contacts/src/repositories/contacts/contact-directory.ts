@@ -9,7 +9,7 @@ import { ContactEmails, Contacts } from "../sealing/sealed-tables";
 import { displayName, emailColumns, STRENGTH_ORDER } from "./contacts";
 
 const DIRECTORY_TTL = Duration.seconds(30);
-const OWNERS_CACHED = 1000;
+const OWNERS_CACHED = 64;
 const SEARCH_LIMIT = 8;
 
 export interface DirectoryEntry {

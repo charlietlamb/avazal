@@ -10,7 +10,7 @@ import {
   DeviceCommandId,
 } from "@avazal/schema/agents/runs/ids";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
-import { and, eq, isNull, lt } from "drizzle-orm";
+import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import {
   Array as Arr,
   Clock,
@@ -21,6 +21,8 @@ import {
   Order,
 } from "effect";
 import { SealedDeviceCommands } from "./sealed-rows";
+
+export const DEVICE_COMMANDS_CHANNEL = "agent_device_commands";
 
 export interface DeviceTarget {
   readonly deviceId: string;
@@ -87,7 +89,14 @@ export const DeviceCommandsLive = Layer.effect(
       if (row === undefined) {
         return yield* Effect.die(new Error("sealing returned no row"));
       }
-      yield* Effect.promise(() => db.insert(agentDeviceCommand).values(row));
+      yield* Effect.promise(() =>
+        db.transaction(async (tx) => {
+          await tx.insert(agentDeviceCommand).values(row);
+          await tx.execute(
+            sql`SELECT pg_notify(${DEVICE_COMMANDS_CHANNEL}, ${device.deviceId})`
+          );
+        })
+      );
       return id;
     });
 

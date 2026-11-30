@@ -1,6 +1,8 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import type { RunEvent, RunState } from "@avazal/schema/agents/runs/events";
+import type { RunSource } from "@avazal/schema/agents/runs/run";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Exit, Option } from "effect";
@@ -224,6 +226,77 @@ it.live(AgentsTestLive)("run store", (it) => {
       }
       expect(yield* store.events(carol.organizationId, run.id, 0)).toEqual([]);
       expect((yield* control.snapshot(alice, run.id)).events).toHaveLength(1);
+    })
+  );
+
+  it.effect("reads a long event log in pages, in order and complete", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("store-pages");
+      const store = yield* RunStore;
+      const run = yield* startedRun(alice);
+      const row = { id: run.id, organizationId: alice.organizationId };
+      const before = (yield* store.events(alice.organizationId, run.id, 0))
+        .length;
+      const texts = Array.from({ length: 1234 }, (_, index) => `d${index}`);
+      yield* store.append(
+        row,
+        texts.map((text) => ({ event: delta(text), key: null }))
+      );
+      const all = yield* store.events(alice.organizationId, run.id, 0);
+      expect(all.map(({ seq }) => seq)).toEqual(
+        Array.from({ length: before + texts.length }, (_, index) => index + 1)
+      );
+      expect(all.slice(before).map(({ event }) => event)).toEqual(
+        texts.map(delta)
+      );
+      const tail = yield* store.events(alice.organizationId, run.id, 700);
+      expect(tail).toEqual(all.slice(700));
+    })
+  );
+
+  it.effect("finds the run started from a chat thread", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("store-thread");
+      const store = yield* RunStore;
+      const connection = yield* connectFake(alice);
+      const conversationId = ConversationId.make("chcv_1");
+      const source = (threadRootId: string): RunSource => ({
+        _tag: "ChatThread",
+        conversationId,
+        threadRootId: ExternalId.make(threadRootId),
+        label: "#general",
+      });
+      const create = (id: string, runSource: RunSource) =>
+        store.create({
+          id,
+          organizationId: alice.organizationId,
+          requesterUserId: alice.userId,
+          connectionId: connection.id,
+          access: "key",
+          harness: "fake",
+          title: `Run ${id}`,
+          target: { id: "demo", label: "Demo repo" },
+          state: "working",
+          externalId: null,
+          externalUrl: null,
+          source: runSource,
+          bound: false,
+          cursor: null,
+        });
+      yield* create(`arun_${alice.organizationId}_a`, source("100.1"));
+      yield* create(`arun_${alice.organizationId}_b`, source("200.1"));
+      yield* create(`arun_${alice.organizationId}_c`, { _tag: "Direct" });
+      const thread = {
+        connectionId: connection.id,
+        conversationId,
+        organizationId: alice.organizationId,
+        userId: alice.userId,
+      };
+      const found = yield* store.inThread({ ...thread, threadRootId: "200.1" });
+      expect(found).toEqual(yield* store.row(`arun_${alice.organizationId}_b`));
+      expect(
+        yield* store.inThread({ ...thread, threadRootId: "300.1" })
+      ).toEqual(Option.none());
     })
   );
 

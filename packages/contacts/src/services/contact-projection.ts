@@ -112,38 +112,29 @@ export const ContactProjectionLive = Layer.effect(
           if (!first) {
             continue;
           }
-          const withoutEvidence: string[] = [];
           const owner = yield* Effect.promise(() => ownerOfUser(db, first));
           const ownedAddresses = owned.map((row) => row.address);
           const history = yield* historyOf(db, sealed, owner, ownedAddresses);
-          for (const [contactId, emails] of Map.groupBy(
-            owned,
-            (row) => row.contactId
-          )) {
-            const addresses = emails.map((row) => row.address).toSorted();
-            const merged = addresses
-              .flatMap((address) => history.get(address) ?? [])
-              .toSorted(
-                (a, b) =>
-                  a.interaction.at.getTime() - b.interaction.at.getTime()
-              );
-            const derived = deriveContact(
-              addresses,
-              merged,
-              owner.addresses,
-              at
-            );
-            yield* updateDerived(
-              db,
-              sealed,
-              { id: contactId, organizationId: first.organizationId },
-              derived,
-              at
-            );
-            if (!hasEvidence(merged)) {
-              withoutEvidence.push(contactId);
+          const projected = [...Map.groupBy(owned, (row) => row.contactId)].map(
+            ([id, emails]) => {
+              const addresses = emails.map((row) => row.address).toSorted();
+              const merged = addresses
+                .flatMap((address) => history.get(address) ?? [])
+                .toSorted(
+                  (a, b) =>
+                    a.interaction.at.getTime() - b.interaction.at.getTime()
+                );
+              return {
+                id,
+                contact: deriveContact(addresses, merged, owner.addresses, at),
+                evidence: hasEvidence(merged),
+              };
             }
-          }
+          );
+          yield* updateDerived(db, sealed, first.organizationId, projected, at);
+          const withoutEvidence = projected
+            .filter(({ evidence }) => !evidence)
+            .map(({ id }) => id);
           yield* Effect.promise(() =>
             deleteContactsWithoutEvidence(db, withoutEvidence)
           );
