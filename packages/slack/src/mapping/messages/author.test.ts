@@ -28,6 +28,14 @@ describe("messageAuthor identity metadata", () => {
     expect(renamed).toMatchObject({ _tag: "App", identityId: "agid_claude" });
   });
 
+  test("a customised bot post keeps the bot id Slack lists it under", () => {
+    expect(
+      messageAuthor(
+        persona("waguri", { subtype: "bot_message", user: undefined })
+      )
+    ).toMatchObject({ _tag: "App", botId: "B0AVAZAL", memberId: null });
+  });
+
   test("two apps with the same name are told apart by metadata", () => {
     expect(messageAuthor(persona("Claude"))).not.toHaveProperty("identityId");
   });

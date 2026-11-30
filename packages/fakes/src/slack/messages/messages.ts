@@ -88,7 +88,9 @@ export const threadRootOf = (conversation: FakeConversation, ts: string) => {
 
 const refreshRoot = (conversation: FakeConversation, rootTs: string) => {
   const replies = conversation.replies.get(rootTs) ?? [];
-  const users = [...new Set(replies.flatMap((reply) => reply.user ?? []))];
+  const users = [
+    ...new Set(replies.flatMap((reply) => reply.user ?? reply.bot_id ?? [])),
+  ];
   replaceMessage(conversation, rootTs, (root) => ({
     ...root,
     thread_ts: rootTs,

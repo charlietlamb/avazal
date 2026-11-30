@@ -176,7 +176,10 @@ export const loadReplyApps = (
     if (roots.length === 0) {
       return new Map<string, AppAuthor[]>();
     }
-    const replierId = sql<string>`coalesce(${chatMessage.authorExternalId}, ${chatMember.externalId})`;
+    const memberId = sql<
+      string | null
+    >`coalesce(${chatMessage.authorExternalId}, ${chatMember.externalId})`;
+    const replierId = sql`coalesce(${memberId}, ${chatMessage.appExternalId})`;
     const found = yield* Effect.promise(() =>
       db
         .selectDistinctOn(
@@ -187,7 +190,7 @@ export const loadReplyApps = (
             externalId: chatMessage.externalId,
             threadRootId: chatMessage.threadRootId,
             appProfile: chatMessage.appProfile,
-            replierId,
+            memberId,
           }
         )
         .from(chatMessage)
@@ -208,7 +211,6 @@ export const loadReplyApps = (
             ),
             ne(chatMessage.externalId, chatMessage.threadRootId),
             isNotNull(chatMessage.appExternalId),
-            isNotNull(replierId),
             isNull(chatMessage.deletedAt)
           )
         )
@@ -228,7 +230,7 @@ export const loadReplyApps = (
       const key = messageKey(row.conversationId, row.threadRootId);
       const app = {
         ...row.appProfile,
-        memberId: ExternalId.make(row.replierId),
+        memberId: row.memberId === null ? null : ExternalId.make(row.memberId),
       };
       apps.set(key, [...(apps.get(key) ?? []), app]);
     }

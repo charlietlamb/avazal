@@ -32,6 +32,7 @@ describe("Slackbot authors", () => {
     ).toEqual({
       _tag: "App",
       appId: id("B01"),
+      botId: id("B01"),
       memberId: id("USLACKBOT"),
       name: "Slackbot",
       iconUrl: icon,
