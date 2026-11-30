@@ -14,9 +14,9 @@ import { useKeyboardEditor } from "@/keyboard/use-keyboard-editor";
 export function KeyboardSection() {
   const editor = useKeyboardEditor();
   const [filter, setFilter] = useState<ShortcutFilter>(NO_FILTER);
-  const { overrides, spaces } = editor.state;
+  const { overrides } = editor.state;
   const edited = Object.keys(overrides).length;
-  const sections = filteredSections(filter, overrides, spaces);
+  const sections = filteredSections(filter, overrides);
   return (
     <KeyboardEditorContext value={editor}>
       <SettingsSection

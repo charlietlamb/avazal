@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { spaceOrderOf } from "@/components/shell/rail/rail-spaces";
 import {
   activeKeysOf,
   configuredKeysOf,
@@ -14,7 +13,6 @@ import {
   withoutConflict,
 } from "@/keyboard/keybindings";
 import { SHORTCUT_IDS, shortcutOf } from "@/keyboard/shortcuts";
-import { featureSwitches } from "@/workspace-features/use-workspace-features";
 
 describe("defaults", () => {
   test("no two commands that work in the same place share a key", () => {
@@ -45,20 +43,8 @@ describe("activeKeysOf", () => {
     ]);
   });
 
-  test("space numbers follow the apps shown in the rail", () => {
-    const spaces = spaceOrderOf(
-      featureSwitches({ gmail: false, calendar: false })
-    );
-    const keyboard = { ...DEFAULT_KEYBOARD, spaces };
-    expect([
-      activeKeysOf("go.files", keyboard, true),
-      activeKeysOf("go.agents", keyboard, true),
-      activeKeysOf("go.mail", keyboard, true),
-    ]).toEqual([["g f", "mod+3"], ["g a", "mod+4"], ["g m"]]);
-    expect(activeKeysOf("go.files", DEFAULT_KEYBOARD, true)).toEqual([
-      "g f",
-      "mod+5",
-    ]);
+  test("command digits belong to tabs, not the rail's apps", () => {
+    expect(activeKeysOf("go.files", DEFAULT_KEYBOARD, true)).toEqual(["g f"]);
   });
 
   test("context keys follow the command they mirror", () => {

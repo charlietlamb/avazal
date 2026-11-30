@@ -11,7 +11,6 @@ import type {
 } from "@/components/shell/rail/rail-spaces";
 import { RailTooltip } from "@/components/shell/rail/rail-tooltip";
 import { badgeCount } from "@/lib/badge-count";
-import { desktop } from "@/lib/desktop/desktop";
 import { PRESS_NAVIGATE } from "@/lib/input/press-navigation";
 
 const RAIL_TILE = `relative flex size-8 items-center justify-center rounded-control text-ink-faint outline-none transition-colors hover:bg-alpha-4 hover:text-ink-secondary ${FOCUS_RING}`;
@@ -21,23 +20,20 @@ const ACTIVE_TILE = "bg-alpha-8 text-ink hover:bg-alpha-8 hover:text-ink";
 export function RailLink({
   active,
   children,
-  hint,
   label,
   search,
-  showHint,
+  shortcut,
   to,
   unread,
 }: {
   readonly active: boolean;
   readonly children: ReactNode;
-  readonly hint: number;
   readonly label: string;
   readonly search?: object;
-  readonly showHint: boolean;
+  readonly shortcut: string | null;
   readonly to: RailPath;
   readonly unread: RailAttention;
 }) {
-  const shortcut = `⌘${hint}`;
   return (
     <RailTooltip
       content={
@@ -48,14 +44,13 @@ export function RailLink({
               {unread.count} for you
             </span>
           ) : null}
-          {desktop === null ? null : <Kbd>{shortcut}</Kbd>}
+          {shortcut === null ? null : <Kbd>{shortcut}</Kbd>}
         </>
       }
       trigger={
         <Link
           {...PRESS_NAVIGATE}
           aria-current={active ? "page" : undefined}
-          aria-keyshortcuts={desktop === null ? undefined : `Meta+${hint}`}
           aria-label={
             unread.count > 0 ? `${label}, ${unread.count} for you` : label
           }
@@ -63,12 +58,7 @@ export function RailLink({
           search={search}
           to={to}
         >
-          <span
-            className={cn(
-              "flex items-center justify-center transition-opacity",
-              showHint && "opacity-0"
-            )}
-          >
+          <span className="flex items-center justify-center">
             {children}
             {unread.count === 0 && unread.unread && !active ? (
               <Badge
@@ -88,15 +78,6 @@ export function RailLink({
               {badgeCount(unread.count)}
             </Badge>
           ) : null}
-          <span
-            aria-hidden
-            className={cn(
-              "absolute inset-0 flex items-center justify-center opacity-0 transition-opacity",
-              showHint && "opacity-100"
-            )}
-          >
-            <Kbd>{shortcut}</Kbd>
-          </span>
         </Link>
       }
     />
