@@ -1,0 +1,52 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+  VITE v8.3.8  ready in 1117 ms
+
+  ➜  Local:   http://127.0.0.1:33989/
+2:31:00 PM [vite] (client) [optimizer] bundling dependencies...
+2:31:00 PM [vite] (client) dependency optimized: @base-ui/react/combobox
+2:31:00 PM [vite] (client) optimized dependencies changed. reloading
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+2:31:57 PM [vite] (client) hmr update /src/styles/globals.css
+2:31:57 PM [vite] (ssr) hmr update /src/styles/globals.css
+2:31:57 PM [vite] (client) hmr update /src/styles/globals.css
+2:31:57 PM [vite] (ssr) hmr update /src/styles/globals.css
+2:31:57 PM [vite] (client) hmr update /src/styles/globals.css, /@fs/tmp/hoplite/workspace/packages/ui/src/components/tables/data-table.tsx
+2:31:57 PM [vite] (ssr) hmr update /src/styles/globals.css
+2:31:57 PM [vite] (client) hmr update /src/styles/globals.css, /src/documents/documents.css
+2:31:57 PM [vite] (ssr) hmr update /src/styles/globals.css
+2:31:57 PM [vite] (client) hmr update /src/styles/globals.css
+2:31:57 PM [vite] (ssr) hmr update /src/styles/globals.css
+2:31:57 PM [vite] (client) hmr update /src/styles/globals.css
+2:31:57 PM [vite] (ssr) hmr update /src/styles/globals.css
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
