@@ -114,6 +114,31 @@ const EXTRA = [
   "Plan change proration",
 ] as const;
 
+const TEAMMATES = [
+  ["owen", 6],
+  ["charlie", 14],
+  ["tanvir", 3],
+  ["gone", 1],
+] as const;
+
+export const GROUPED: readonly SheetItem[] = [
+  ...TEAMMATES.flatMap(([who, size], group) =>
+    Array.from(
+      { length: size },
+      (_, index): SheetItem => ({
+        id: 100 + group * 20 + index,
+        title: EXTRA[(group * 5 + index) % EXTRA.length] ?? "",
+        who: [who],
+        ...(index % 3 === 0 ? { msg: [TEAM] } : {}),
+        ...(index % 4 === 1 ? { pri: "high" as const } : {}),
+      })
+    )
+  ),
+  ...EXTRA.slice(0, 9).map(
+    (title, index): SheetItem => ({ id: 200 + index, title })
+  ),
+];
+
 /* Board 12: the open rows followed by twelve more, as r6.ts.txt `many` builds them. */
 export const MANY: readonly SheetItem[] = [
   ...ROWS.filter((row) => row.done !== true),

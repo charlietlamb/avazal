@@ -80,4 +80,23 @@ describe("DataTable variants", () => {
       expect.arrayContaining(["sticky", "top-8"])
     );
   });
+
+  test("a group header fades on its body's scroll timeline and shadows only while stuck", () => {
+    const markup = renderToStaticMarkup(
+      <DataTable
+        body={[{ _tag: "Group", key: "high", header: "High", rows: ["Alpha"] }]}
+        columns={[{ id: "name", header: "Name", cell: (row: string) => row }]}
+        label="Rows"
+        rowKey={(row) => row}
+        variant="rows"
+      />
+    );
+    expect(classesOf(markup, "tbody")).toContain(
+      "[view-timeline:--group_block]"
+    );
+    expect(classesOf(markup, "tr", 1)).toEqual(
+      expect.arrayContaining(["group-handoff", "top-0", "[--group-top:0px]"])
+    );
+    expect(classesOf(markup, "td")).toContain("stuck:shadow-stuck");
+  });
 });
