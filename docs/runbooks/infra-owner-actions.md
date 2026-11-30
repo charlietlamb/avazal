@@ -24,7 +24,7 @@ Creates the `avazal-server-alarms` topic in `us-east-2` and `us-east-1`, the Rou
 | --- | --- |
 | `avazal-server-container-exit` | the App Runner service log says `Container exit code` (OOM kill 137 or a crash); a log metric filter counts it |
 | `avazal-server-dlq-<queue>` | any message sits in `mail-sync-dlq.fifo`, `mail-ai-dlq`, `mail-ai-backfill-dlq` or `mail-outbox-dlq` |
-| `avazal-server-mail-sync-backlog` | the oldest `mail-sync.fifo` message is over 15 minutes old for 15 minutes |
+| `avazal-server-mail-sync-backlog` | the oldest `mail-sync.fifo` message is over 30 minutes old for 15 minutes; failing jobs retry after 15 s, 1, 4 and 15 minutes (about 20 minutes) before dead-lettering, so normal backoff stays under it and the DLQ alarm catches real losses |
 
 Confirm the two subscription emails AWS sends to `charlie@avazal.com`; until then nothing is delivered, including the deploy watcher's alerts. `avazal-server-uptime` (`us-east-1`) should read `OK` within five minutes. `avazal-server-dlq-mail-sync-dlq` fires at once until step 3 empties that queue. The $2 is the health check and alarms; the checkers also keep App Runner's vCPU billed through the few idle gaps it had, up to about $2 more (see [Alarms](deploy-server.md#alarms)).
 
