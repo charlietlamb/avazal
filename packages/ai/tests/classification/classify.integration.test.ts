@@ -325,6 +325,7 @@ it.live(Harness)("Classifier", (it) => {
           store.unclassifiedReady({
             since: new Date(0),
             syncedBefore: new Date(Date.now() + 60_000),
+            sweptBefore: new Date(Date.now() + 60_000),
             limit: 10,
           }),
           (rows) =>

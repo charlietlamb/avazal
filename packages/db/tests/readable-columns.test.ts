@@ -553,6 +553,8 @@ const READABLE: Readonly<Record<string, string>> = {
   "mail_classifications.tab": ENUM,
   "mail_classifications.source": ENUM,
   "mail_classifications.model": "model name",
+  "mail_classify_sweeps.message_id": ID,
+  "mail_classify_sweeps.organization_id": ID,
   "mail_compose_drafts.id": ID,
   "mail_compose_drafts.organization_id": ID,
   "mail_compose_drafts.user_id": ID,

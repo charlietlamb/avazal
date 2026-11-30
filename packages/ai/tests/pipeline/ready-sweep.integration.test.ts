@@ -1,6 +1,9 @@
 import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { mailClassifySweep } from "@avazal/db/schema";
 import { ReadyMessages } from "@avazal/mail/ports/ready-messages";
 import { it } from "@avazal/testing/effect-test";
+import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { ReadyMessagesLive } from "../../src/services/outbox/ready-messages-live";
 import {
@@ -85,6 +88,46 @@ it.live(Harness, 60_000)("ready sweep", (it) => {
         expect((yield* classificationOf(backfilled))[0]?.tab).toBe(
           "needs_reply"
         );
+      })
+  );
+
+  it.effect(
+    "a restarted server does not queue the same message again until an hour has passed",
+    () =>
+      Effect.gen(function* () {
+        const { accountId } = yield* seedAccount("sweep-restart");
+        const pending = yield* deliver(accountId, {
+          id: "sr1",
+          threadId: "t-sr1",
+          from: "Maya <maya@fund.example>",
+          subject: "Pending",
+          text: "Still waiting",
+          bodyFetched: false,
+        });
+        const sweep = Effect.flatMap(ReadyMessages, (ready) =>
+          ready.sweep()
+        ).pipe(Effect.provide(ReadyMessagesLive));
+        const db = yield* Database;
+
+        const first = yield* sweep;
+        const afterRestart = yield* sweep;
+        yield* Effect.promise(() =>
+          db
+            .update(mailClassifySweep)
+            .set({ sweptAt: new Date(Date.now() - 61 * 60_000) })
+            .where(eq(mailClassifySweep.messageId, pending))
+        );
+        const anHourLater = yield* sweep;
+        const jobs = yield* drainLane("backfill");
+
+        expect({ first, afterRestart, anHourLater }).toEqual({
+          first: 1,
+          afterRestart: 0,
+          anHourLater: 1,
+        });
+        expect(
+          jobs.map((job) => job._tag === "Classify" && job.messageId)
+        ).toEqual([pending, pending]);
       })
   );
 });

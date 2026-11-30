@@ -2,13 +2,14 @@ import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { contact, contactEmail } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/principal";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Cache, Context, Data, Duration, Effect, Layer } from "effect";
 import { ownsContact } from "../../access/contact-policy";
 import { ContactEmails, Contacts } from "../sealing/sealed-tables";
 import { displayName, emailColumns, STRENGTH_ORDER } from "./contacts";
 
-const DIRECTORY_TTL = Duration.seconds(30);
+const VERSION_TTL = Duration.seconds(30);
+const DIRECTORY_TTL = Duration.minutes(5);
 const OWNERS_CACHED = 64;
 const SEARCH_LIMIT = 8;
 
@@ -162,17 +163,48 @@ export const ContactDirectoryLive = Layer.effect(
           })
         );
       }).pipe(Effect.withSpan("ContactDirectory.load"));
-    const cache = yield* Cache.make({
+    const version = ({ organizationId, userId }: OwnerKey) =>
+      Effect.promise(() =>
+        db
+          .select({
+            contacts: sql<number>`count(*)`.mapWith(Number),
+            updatedAt: sql<string | null>`max(${contact.updatedAt})::text`,
+            emails:
+              sql<number>`(select count(*) from ${contactEmail} where ${contactEmail.organizationId} = ${organizationId} and ${contactEmail.userId} = ${userId})`.mapWith(
+                Number
+              ),
+          })
+          .from(contact)
+          .where(
+            and(
+              eq(contact.organizationId, organizationId),
+              eq(contact.userId, userId)
+            )
+          )
+      ).pipe(
+        Effect.map(([row]) => JSON.stringify(row)),
+        Effect.withSpan("ContactDirectory.version")
+      );
+    const versions = yield* Cache.make({
+      capacity: OWNERS_CACHED,
+      timeToLive: VERSION_TTL,
+      lookup: version,
+    });
+    const directories = yield* Cache.make({
       capacity: OWNERS_CACHED,
       timeToLive: DIRECTORY_TTL,
       lookup: load,
     });
     return ContactDirectory.of({
       search: (owner, query) =>
-        Effect.map(cache.get(ownerKey(owner)), (entries) =>
-          searchDirectory(entries, query)
-        ),
-      invalidate: (owner) => cache.invalidate(ownerKey(owner)),
+        Effect.gen(function* () {
+          const key = ownerKey(owner);
+          const entries = yield* directories.get(
+            Data.struct({ ...key, version: yield* versions.get(key) })
+          );
+          return searchDirectory(entries, query);
+        }),
+      invalidate: (owner) => versions.invalidate(ownerKey(owner)),
     });
   })
 );
