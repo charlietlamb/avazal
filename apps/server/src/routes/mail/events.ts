@@ -59,7 +59,7 @@ export const MailEventsApiLive = HttpApiBuilder.group(
                 eventStream(signals, sessionValid)
               )
             );
-            return sseResponse(body);
+            return yield* sseResponse(body, sessionValid);
           }).pipe(Effect.withSpan("MailEvents.stream"))
         )
         .handle("heads", () =>

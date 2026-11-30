@@ -71,11 +71,23 @@ export const hintStream = <Signal>(
     sessionValid
   );
 
-export const sseResponse = <E>(body: Stream.Stream<string, E>) =>
-  HttpServerResponse.stream(body.pipe(Stream.encodeText), {
-    contentType: "text/event-stream",
-    headers: { "cache-control": "no-cache", "x-accel-buffering": "no" },
-  });
+const STALE_SESSION_RETRY_SECONDS = 5;
+
+export const sseResponse = <E>(
+  body: Stream.Stream<string, E>,
+  sessionValid: Effect.Effect<boolean>
+) =>
+  Effect.map(sessionValid, (valid) =>
+    valid
+      ? HttpServerResponse.stream(body.pipe(Stream.encodeText), {
+          contentType: "text/event-stream",
+          headers: { "cache-control": "no-cache", "x-accel-buffering": "no" },
+        })
+      : HttpServerResponse.empty({
+          status: 503,
+          headers: { "retry-after": String(STALE_SESSION_RETRY_SECONDS) },
+        })
+  );
 
 export const sessionCheck = (member: Member) =>
   Effect.gen(function* () {

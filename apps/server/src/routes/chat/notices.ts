@@ -40,7 +40,7 @@ export const NoticesApiLive = HttpApiBuilder.group(
               )
             )
           );
-          return sseResponse(body);
+          return yield* sseResponse(body, sessionValid);
         }).pipe(Effect.withSpan("NoticesApi.stream"))
       );
     })
