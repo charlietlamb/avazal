@@ -8,6 +8,7 @@ import {
 } from "@avazal/schema/chat/ids";
 import { Option } from "effect";
 import { deliveredKey, parseHint, staleKeys } from "@/chat/data/chat-feed";
+import { chatKeys } from "@/chat/data/chat-keys";
 
 const workspaceId = ChatWorkspaceId.make("chws_a");
 const conversationId = ConversationId.make("chcv_design");
@@ -102,5 +103,23 @@ describe("chat feed", () => {
       ["chat", "assistant"],
       ["chat", "chws_a", "messages", "chcv_design"],
     ]);
+  });
+
+  test("a member change refreshes only its profile, a conversation change its roster", () => {
+    const stored = (event: StoredChatEvent["event"]) => ({
+      seq: 1,
+      conversationId: null,
+      createdAt: at,
+      event,
+    });
+    const memberId = ExternalId.make("U0MAYA");
+    expect(
+      staleKeys(workspaceId, [stored({ _tag: "member.changed", memberId })])
+    ).toEqual([chatKeys.profile(workspaceId, memberId)]);
+    expect(
+      staleKeys(workspaceId, [
+        stored({ _tag: "conversation.changed", conversationId }),
+      ])
+    ).toContainEqual(chatKeys.conversationMembers(workspaceId, conversationId));
   });
 });
