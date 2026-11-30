@@ -11,6 +11,7 @@ import { Effect, Stream } from "effect";
 import { liveStream, sessionCheck, sseResponse } from "../../http/hint-stream";
 
 const RESUME_HEADER = "last-event-id";
+const CURSOR_EVENT = "cursor";
 
 export const NoticesApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -29,9 +30,10 @@ export const NoticesApiLive = HttpApiBuilder.group(
             Effect.map(notices.stream(member, resume), (envelopes) =>
               liveStream(
                 envelopes.pipe(
-                  Stream.map(
-                    ({ cursor, notice }) =>
-                      `id: ${cursor}\nevent: ${NOTICE_EVENT}\ndata: ${encodeNoticeFrame(notice)}`
+                  Stream.map((frame) =>
+                    "notice" in frame
+                      ? `id: ${frame.cursor}\nevent: ${NOTICE_EVENT}\ndata: ${encodeNoticeFrame(frame.notice)}`
+                      : `id: ${frame.cursor}\nevent: ${CURSOR_EVENT}\ndata: {}`
                   )
                 ),
                 sessionValid

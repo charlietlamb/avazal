@@ -108,12 +108,14 @@ const ProvidersLive = Layer.effect(
   Effect.map(makeSlackProvider, (slack) => makeChatProviders([slack]))
 );
 
-export const harness = (
+export const harness = <S = never>(
   listed: boolean,
   fake: SlackFakeOptions = {},
-  budgets: Layer.Layer<RateBudgets, never, Database> = RateBudgetsLive
+  budgets: Layer.Layer<RateBudgets, never, Database> = RateBudgetsLive,
+  surfaces = Layer.empty as Layer.Layer<S>
 ) =>
   Layer.mergeAll(ChatSyncLive, ChatConnectLive).pipe(
+    Layer.provideMerge(surfaces),
     Layer.provideMerge(ProvidersLive),
     Layer.provideMerge(SlackWireLive),
     Layer.provideMerge(

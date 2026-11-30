@@ -1,5 +1,4 @@
 import { recentMap } from "@avazal/ui/lib/state/recent-map";
-import type * as Highlights from "@pierre/highlights";
 
 export type CodeTone =
   | "plain"
@@ -10,40 +9,14 @@ export type CodeTone =
   | "number"
   | "comment";
 
-interface CodeRun {
+export interface CodeRun {
   readonly text: string;
   readonly tone: CodeTone;
 }
 
 export type CodeLines = readonly (readonly CodeRun[])[];
 
-export interface Highlighter {
-  readonly detectLanguage: (code: string) => string | null;
-  readonly highlights: typeof Highlights;
-}
-
-const SCOPE = /^var\(--hls-([a-z]+)/;
-
-const TONE_BY_SCOPE: ReadonlyMap<string, CodeTone> = new Map([
-  ["comment", "comment"],
-  ["keyword", "keyword"],
-  ["tag", "keyword"],
-  ["string", "string"],
-  ["function", "function"],
-  ["constructor", "function"],
-  ["type", "type"],
-  ["namespace", "type"],
-  ["number", "number"],
-  ["constant", "number"],
-  ["boolean", "number"],
-]);
-
-const CSS_VARIABLES: Highlights.Theme = {
-  name: "Avazal",
-  appearance: "light",
-  cssVariables: true,
-  style: {},
-};
+export type Highlighter = typeof import("@avazal/ui/lib/text/code-language");
 
 const LANGUAGE_CLASS = /\blanguage-([\w+#-]+)/;
 
@@ -54,11 +27,8 @@ let loaded: Highlighter | null = null;
 const listeners = new Set<() => void>();
 
 export const loadHighlighter = (): Promise<Highlighter> => {
-  loading ??= Promise.all([
-    import("@pierre/highlights"),
-    import("@avazal/ui/lib/text/code-language"),
-  ]).then(([highlights, { detectLanguage }]) => {
-    loaded = { highlights, detectLanguage };
+  loading ??= import("@avazal/ui/lib/text/code-language").then((module) => {
+    loaded = module;
     for (const listener of listeners) {
       listener();
     }
@@ -77,25 +47,18 @@ export const subscribeHighlighter = (listener: () => void) => {
   };
 };
 
-export const codeTone = (color: string | undefined): CodeTone =>
-  TONE_BY_SCOPE.get(SCOPE.exec(color ?? "")?.[1] ?? "") ?? "plain";
-
 export const plainLines = (code: string): CodeLines =>
   code.split("\n").map((line) => [{ text: line, tone: "plain" }]);
 
 const resolveLanguage = (
-  { highlights, detectLanguage }: Highlighter,
+  { detectLanguage, isSupportedLanguage }: Highlighter,
   code: string,
   language: string | null
 ) => {
   const named = language?.toLowerCase();
-  if (named !== undefined && highlights.isSupportedLanguage(named)) {
-    return named;
-  }
-  const detected = detectLanguage(code);
-  return detected !== null && highlights.isSupportedLanguage(detected)
-    ? detected
-    : null;
+  return named !== undefined && isSupportedLanguage(named)
+    ? named
+    : detectLanguage(code);
 };
 
 const tokenize = (
@@ -108,14 +71,7 @@ const tokenize = (
     return plainLines(code);
   }
   try {
-    return highlighter.highlights
-      .codeToTokens(code, { lang, theme: CSS_VARIABLES })
-      .tokens.map((line) =>
-        line.map((token) => ({
-          text: token.content,
-          tone: codeTone(token.color),
-        }))
-      );
+    return highlighter.codeToLines(code, lang);
   } catch {
     return plainLines(code);
   }

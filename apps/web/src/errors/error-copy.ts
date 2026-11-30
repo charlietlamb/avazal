@@ -50,6 +50,10 @@ const ERROR_COPY: Record<AppErrorTag, ErrorCopy> = {
     title: "Your workspace is on the waitlist",
     description: "You'll get in as soon as it's approved.",
   },
+  FeatureOff: {
+    title: "This isn't turned on for your workspace",
+    description: "Ask a workspace owner to turn it on.",
+  },
   ReconnectRequired: {
     title: "Gmail needs reconnecting",
     description: "Avazal lost access to your Gmail.",

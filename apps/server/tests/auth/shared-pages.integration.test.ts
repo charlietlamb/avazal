@@ -8,8 +8,8 @@ import {
   memberDeparture,
 } from "@avazal/db/schema";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
+import { Authentication } from "@avazal/schema/api/authentication";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
-import { Authentication } from "@avazal/schema/principal";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";

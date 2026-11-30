@@ -4,6 +4,7 @@ import {
   sealedTable,
 } from "@avazal/crypto/sealing/sealed-table";
 import {
+  agentArtifact,
   agentAsk,
   agentConnection,
   agentDeviceCommand,
@@ -13,6 +14,7 @@ import {
 } from "@avazal/db/schema";
 import { SealedSecret } from "@avazal/schema/agents/connections/secret";
 import { DeviceCommandPayload } from "@avazal/schema/agents/devices/device-command";
+import { ArtifactItem } from "@avazal/schema/agents/runs/artifacts";
 import { AskAnswer } from "@avazal/schema/agents/runs/decisions-api";
 import { AskAction, RunEvent } from "@avazal/schema/agents/runs/events";
 import { RunSource } from "@avazal/schema/agents/runs/run";
@@ -60,7 +62,14 @@ export const SealedAsks = sealedTable(agentAsk, {
   },
 });
 
+export const SealedArtifacts = sealedTable(agentArtifact, {
+  scope: ["organizationId", orgScope],
+  rowId: ["id"],
+  cells: { title: Schema.String, items: Schema.Array(ArtifactItem) },
+});
+
 export const AgentsSealedTables: readonly AnySealedTable[] = [
+  SealedArtifacts,
   SealedConnections,
   SealedDeviceCommands,
   SealedOAuthStates,

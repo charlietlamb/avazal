@@ -10,6 +10,7 @@ import {
 import type {
   PullRequestPart,
   ReportPart,
+  RunArtifact,
   RunUsage,
   Step,
   StepsPart,
@@ -276,7 +277,24 @@ const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
       );
     },
     Usage: () => parts,
+    Artifact: () => parts,
   });
+
+const artifactsAfter = (
+  { artifacts }: Transcript,
+  event: RunEvent
+): readonly RunArtifact[] =>
+  event._tag === "Artifact"
+    ? [
+        ...artifacts.filter(({ id }) => id !== event.artifactId),
+        {
+          id: event.artifactId,
+          kind: event.kind,
+          title: event.title,
+          items: event.items,
+        },
+      ]
+    : artifacts;
 
 const usageAfter = ({ usage }: Transcript, event: RunEvent): RunUsage =>
   event._tag === "Usage"
@@ -309,6 +327,7 @@ export const fold = (transcript: Transcript, envelope: Envelope): Transcript =>
   envelope.seq <= transcript.lastSeq
     ? transcript
     : {
+        artifacts: artifactsAfter(transcript, envelope.event),
         parts: partsAfter(transcript, envelope),
         reason: reasonAfter(transcript, envelope.event),
         state: stateAfter(transcript, envelope.event),

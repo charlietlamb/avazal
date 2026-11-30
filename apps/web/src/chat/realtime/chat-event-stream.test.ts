@@ -1,4 +1,4 @@
-import { beforeEach, expect, spyOn, test } from "bun:test";
+import { beforeEach, expect, setSystemTime, spyOn, test } from "bun:test";
 import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import type { MessagePage } from "@avazal/schema/chat/api/read";
 import type { Member, StoredChatEvent } from "@avazal/schema/chat/chat";
@@ -18,8 +18,14 @@ import {
 import { Schema } from "effect";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { IDLE_WINDOW, OLDER_PAGE } from "@/chat/messages/message-window";
-import { connectChatEvents } from "@/chat/realtime/chat-event-stream";
-import { resumeRestored } from "@/data/device-cache/resume-points";
+import {
+  connectChatEvents,
+  READS_GAP_MS,
+} from "@/chat/realtime/chat-event-stream";
+import {
+  forgetResumes,
+  resumeRestored,
+} from "@/data/device-cache/resume-points";
 import type { EventStreamSource } from "@/lib/network/event-stream";
 
 const workspaceId = ChatWorkspaceId.make("chws_a");
@@ -108,6 +114,8 @@ let listed: number[];
 let profiled: ExternalId[];
 let stored: { events: readonly StoredChatEvent[]; through: number };
 beforeEach(() => {
+  forgetResumes();
+  setSystemTime();
   invalidated = [];
   listed = [];
   profiled = [];
@@ -353,6 +361,67 @@ test("a reopened stream catches up from its last event instead of refetching the
   await Bun.sleep(0);
   expect(listed.at(-1)).toBe(9);
   close();
+});
+
+const threadFrame = (seq: number) =>
+  message(
+    JSON.stringify(
+      Schema.encodeSync(ChatChangedFrame)({
+        workspaceId,
+        seq,
+        events: [threadChanged(seq)],
+        arrived: [],
+      })
+    )
+  );
+
+const reads = [chatKeys.sidebar(workspaceId), chatKeys.threads(workspaceId)];
+const replies = chatKeys.replies(
+  workspaceId,
+  conversationId,
+  ExternalId.make("1.0")
+);
+
+test("a brief drop catches up from the event log without refetching reads, and live frames keep arriving", async () => {
+  const { close, source } = connect();
+  await reopen(source());
+  source().onerror?.(new Event("error"));
+  await reopen(source());
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER, 7]);
+  expect(invalidated).toEqual([]);
+  source().onmessage?.(threadFrame(8));
+  expect(invalidated).toContainEqual(replies);
+  close();
+});
+
+test("a stream back after a long gap refetches the sidebar and threads once", async () => {
+  const { close, source } = connect();
+  await reopen(source());
+  source().onerror?.(new Event("error"));
+  source().onerror?.(new Event("error"));
+  setSystemTime(new Date(Date.now() + READS_GAP_MS));
+  await reopen(source());
+  expect(invalidated).toEqual(reads);
+  invalidated = [];
+  await reopen(source());
+  expect(invalidated).toEqual([]);
+  close();
+});
+
+test("a stream reopened after a view switch resumes from the last cursor, and live frames keep arriving", async () => {
+  const first = connect();
+  await reopen(first.source());
+  first.close();
+  stored = { events: [threadChanged(8)], through: 9 };
+  const second = connect();
+  await reopen(second.source());
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER, 7]);
+  expect(invalidated).toContainEqual(replies);
+  expect(invalidated).not.toContainEqual(chatKeys.workspace(workspaceId));
+  invalidated = [];
+  second.source().onmessage?.(threadFrame(10));
+  expect(invalidated).toContainEqual(replies);
+  second.close();
 });
 
 test("a stream opened after a reload replays from the saved cursor", async () => {

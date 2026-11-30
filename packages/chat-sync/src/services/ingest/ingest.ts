@@ -1,3 +1,4 @@
+import type { ChatChange } from "@avazal/chat/domain/changes";
 import type { InvalidSignature } from "@avazal/chat/domain/errors";
 import type {
   ChatFollowUp,
@@ -9,6 +10,7 @@ import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import type {
   ChatProviderId,
   ChatWorkspaceId,
+  ConversationId,
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { Transient } from "@avazal/schema/providers/errors";
@@ -17,12 +19,18 @@ import { ingestPayloads } from "../../repositories/ingest-payload";
 import { ChatJobs } from "../chat-jobs";
 import type { SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
+import { GapCheck } from "../reconcile/gap-check";
 import { SyncStore, type SyncWorkspace } from "../sync-store";
 import { taskSnapshots } from "../tasks/task-snapshots";
 import { announcementsOf } from "./announcements";
 import { followUpJobs } from "./follow-up-jobs";
 import { ingestFollowUps } from "./ingest-follow-ups";
-import { ingestDecoder, ingestReceiver, type Received } from "./ingest-receive";
+import {
+  ingestDecoder,
+  ingestReceiver,
+  type ProcessDelivery,
+  type Received,
+} from "./ingest-receive";
 
 export interface ChatIngestShape {
   readonly fetchReplies: (
@@ -68,45 +76,84 @@ export const ChatIngestLive = Layer.effect(
     const decode = yield* ingestDecoder;
     const { fetchUnknown, firstSeeing, followUp } = yield* ingestFollowUps;
     const announcements = yield* Effect.serviceOption(IngestAnnouncements);
+    const gaps = yield* GapCheck;
 
-    const announce = (workspace: SyncWorkspace, delivery: DecodedDelivery) =>
+    const announce = (
+      workspace: SyncWorkspace,
+      delivery: DecodedDelivery,
+      conversations: ReadonlyMap<string, ConversationId>
+    ) =>
       Option.match(announcements, {
         onNone: () => Effect.void,
         onSome: ({ announce: send }) =>
           announcementsOf(workspace, delivery, (externalId) =>
-            store.conversationIdOf(workspace.id, externalId)
+            Option.match(Option.fromNullable(conversations.get(externalId)), {
+              onNone: () => store.conversationIdOf(workspace.id, externalId),
+              onSome: Effect.succeedSome,
+            })
           ).pipe(Effect.flatMap(send)),
       });
 
-    const process = (
-      workspaceId: ChatWorkspaceId,
-      provider: ChatProviderId,
-      payload: string
+    const checkGaps = (
+      workspace: SyncWorkspace,
+      changes: readonly ChatChange[],
+      conversations: ReadonlyMap<string, ConversationId>
+    ) =>
+      gaps.active(
+        workspace,
+        [
+          ...new Set(
+            changes.flatMap((change) =>
+              "conversationId" in change ? [change.conversationId] : []
+            )
+          ),
+        ].flatMap((externalId) => {
+          const id = conversations.get(externalId);
+          return id === undefined ? [] : [id];
+        })
+      );
+
+    const process: ProcessDelivery = (
+      workspace,
+      provider,
+      payload,
+      deliveryId
     ) =>
       Effect.gen(function* () {
-        const workspace = yield* store.workspace(workspaceId);
-        if (Option.isNone(workspace)) {
-          return;
-        }
         const decoded = yield* decode(provider, {
           headers: {},
           rawBody: payload,
         });
         if (Option.isNone(decoded)) {
-          return;
+          return true;
         }
         const { changes, followUps } = decoded.value;
-        const accounts = yield* store.activeAccounts(workspaceId);
-        yield* fetchUnknown(workspace.value, changes, accounts);
-        yield* chatStore.apply(workspaceId, changes, { live: true });
-        yield* members.afterApply(workspaceId, changes);
-        yield* tasks.seen(workspaceId, changes);
-        yield* announce(workspace.value, decoded.value);
+        const accounts = yield* store.activeAccounts(workspace.id);
+        const known = yield* fetchUnknown(workspace, changes, accounts);
+        const applied = yield* chatStore.apply(workspace.id, changes, {
+          accounts,
+          conversations: known,
+          ...(deliveryId === undefined
+            ? {}
+            : { delivery: { provider, deliveryId } }),
+          live: true,
+          organizationId: workspace.organizationId,
+        });
+        if (Option.isNone(applied)) {
+          yield* Effect.logInfo("chat delivery duplicate dropped");
+          return false;
+        }
+        const { conversations } = applied.value;
+        yield* members.afterApply(workspace.id, changes);
+        yield* tasks.seen(workspace.id, changes);
+        yield* announce(workspace, decoded.value, conversations);
+        yield* checkGaps(workspace, changes, conversations);
         yield* Effect.forEach(
-          followUpJobs(workspaceId, followUps),
+          followUpJobs(workspace.id, followUps),
           (job) => jobs.enqueue(job),
           { discard: true }
         );
+        return true;
       });
 
     const { receive, verify } = yield* ingestReceiver(process);
@@ -137,13 +184,14 @@ export const ChatIngestLive = Layer.effect(
       deliveryId: string,
       sealedPayload: string
     ) =>
-      payloads.open({ workspaceId, deliveryId }, sealedPayload).pipe(
-        Effect.flatMap(
-          Option.match({
-            onNone: () =>
-              Effect.logInfo("chat delivery for a destroyed scope dropped"),
-            onSome: (payload) => process(workspaceId, provider, payload),
-          })
+      Effect.all([
+        store.workspace(workspaceId),
+        payloads.open({ workspaceId, deliveryId }, sealedPayload),
+      ]).pipe(
+        Effect.flatMap(([workspace, payload]) =>
+          Option.isSome(workspace) && Option.isSome(payload)
+            ? Effect.asVoid(process(workspace.value, provider, payload.value))
+            : Effect.logInfo("chat delivery for a destroyed scope dropped")
         ),
         Effect.withSpan("ChatIngest.process"),
         Effect.annotateLogs({ workspaceId, deliveryId })

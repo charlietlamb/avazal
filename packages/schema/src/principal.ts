@@ -1,4 +1,3 @@
-import { HttpApiError, HttpApiMiddleware } from "@effect/platform";
 import { Context, Schema } from "effect";
 import { OrganizationRole } from "./access/org-permissions";
 import { AgentScopes } from "./agents/agent-scopes";
@@ -6,7 +5,6 @@ import { ActingIdentity } from "./agents/identity";
 import { OperationName } from "./agents/runs/events";
 import { AgentRunId } from "./agents/runs/ids";
 import { ConversationId } from "./chat/ids";
-import { AccessPending, NoOrganization } from "./errors";
 
 const AuthId = <B extends string>(brand: B) =>
   Schema.NonEmptyTrimmedString.pipe(Schema.brand(brand));
@@ -88,15 +86,3 @@ export class CurrentMember extends Context.Tag("@avazal/schema/CurrentMember")<
   CurrentMember,
   Member
 >() {}
-
-export class Authentication extends HttpApiMiddleware.Tag<Authentication>()(
-  "Authentication",
-  {
-    failure: Schema.Union(
-      HttpApiError.Unauthorized,
-      NoOrganization,
-      AccessPending
-    ),
-    provides: CurrentMember,
-  }
-) {}

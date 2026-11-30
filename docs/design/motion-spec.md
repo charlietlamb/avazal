@@ -9,7 +9,7 @@ How often an action happens decides whether it animates at all.
 | Tier | Examples | Motion |
 |---|---|---|
 | Keyboard or 100+ times a day | ⌘K palette, tab and conversation switches, keyboard pane commands, row hover and selection, toggling agent mode | None. The state changes in the same frame. |
-| Pointer feedback | Hover, press, focus, colour and ring changes | `hover` (150ms) on colour, shadow and opacity only. Presses scale to 0.97. |
+| Pointer feedback | Hover, press, focus, colour and ring changes | `hover` (150ms) on colour, shadow and opacity only. Buttons use `control` (120ms) and never scale on press; they share the one `FOCUS_RING` (Paper "Avazal 2", "Todo · toolbar · round 4"). |
 | Occasional, pointer-triggered | Menus, popovers, tooltips, the sidebar, opening and closing panes, sheets, dialogs | Short motion from the token table, always `--ease-out`, `--ease-sheet` for anything that comes from a screen edge |
 | Rare and ambient | Dither backdrop, collaborator marks lingering, shimmer, typing dots | Long tokens (`backdrop`, `linger`, `shimmer`, `typing`). These run only while nothing is waiting on them. |
 
@@ -23,6 +23,7 @@ The `--transition-duration-*` names map straight to Tailwind (`duration-enter`, 
 |---|---|---|---|
 | Reduced-motion stand-in | `instant` | 1ms | — |
 | Press release, popup and menu exit, fade-out of a layout part | `exit` | 100ms | `--ease-out` |
+| Button hover and press fill, colour and focus ring | `control` | 120ms | `--ease-out` |
 | Tooltip in and out | `tooltip` | 125ms | `--ease-out` |
 | Hover, focus, colour (the Tailwind default) | `hover` | 150ms | `ease` |
 | Popup, menu and mounted-element entrance | `enter` | 150ms | `--ease-out` |
@@ -85,7 +86,7 @@ The quiet line above the composer (`composer-spec.md`, Typing line) is ambient. 
 |---|---|---|
 | Something mounts in place (a badge, a status line, a results panel, an incoming tab) | `ENTER_MOTION`, plus a `starting:` offset such as `starting:-translate-y-1` or `starting:scale-96` when it should come from somewhere | `packages/ui/src/lib/motion.ts` |
 | A Base UI popup: menu, popover, select, preview card, dialog | `POPUP_MOTION`, or `MODAL` and `OVERLAY` for dialogs | `packages/ui/src/lib/popup.ts` |
-| A dialog opened from app state (a store flag, a URL param, a selected message) | `DialogPresence` around the dialog, so it mounts closed-to-open and stays mounted through its exit | `packages/ui/src/components/ui/dialog/dialog-presence.tsx` |
+| A dialog opened from app state (a store flag, a URL param, a selected message) | `DialogPresence` around the dialog, so it mounts closed-to-open and stays mounted through its exit. Never render a dialog behind `cond ? <Dialog /> : null` or change its `key` on close: both unmount it before the exit plays. Reset a form with a `key` inside the presence callback | `packages/ui/src/components/ui/dialog/dialog-presence.tsx` |
 | The layout changes: the sidebar toggles, a pane opens, closes, splits, docks or is dropped | `animateLayout(update, { leaving })` | `apps/web/src/panes/pane-motion.ts` |
 | A control inside a plane that moves with the layout | `layout-end` (right-aligned) or `layout-centre` (centred reading column) | `packages/ui/src/styles/theme.css` |
 | A WAAPI animation from JS | `motionTiming("enter" \| "exit" \| "reveal")` | `packages/ui/src/lib/motion.ts` |

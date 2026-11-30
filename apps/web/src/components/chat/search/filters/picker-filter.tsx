@@ -46,8 +46,8 @@ export function PickerFilter<Id extends string>({
             setOpen(false);
           }}
           options={options}
+          picked={value === null ? [] : [value]}
           placeholder={placeholder}
-          value={value}
         />
       </PopoverContent>
     </Popover>
