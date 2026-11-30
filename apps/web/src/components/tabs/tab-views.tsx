@@ -2,9 +2,13 @@ import { cn } from "@avazal/ui/lib/utils";
 import { FileTextIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { searchFor } from "@/chat/search/chat-search-patches";
+import {
+  conversationPanel,
+  searchFor,
+} from "@/chat/search/chat-search-patches";
 import { LockIcon } from "@/components/chat/chat-icons";
 import type { homeTab } from "@/components/chat/shell/chat-home-tab";
+import { TAB_ICONS } from "@/components/chat/tabs/tab-icons";
 import { AgentsIcon } from "@/components/icons/agents-icon";
 import {
   CalendarIcon,
@@ -74,6 +78,11 @@ export const sectionView = (section: Section): TabView => ({
 });
 
 const chatMark = (tab: ChatTab): ReactNode => {
+  const { kind } = conversationPanel(tab);
+  if (kind === "canvas" || kind === "list") {
+    const PanelIcon = TAB_ICONS[kind];
+    return <PanelIcon />;
+  }
   if (tab.glyph === "channel") {
     return <HashMark />;
   }
