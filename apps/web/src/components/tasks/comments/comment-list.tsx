@@ -33,40 +33,50 @@ export function CommentList({
     loadMoreFailed,
     refreshFailed,
     retry,
+    retryDisabled,
+    retryLabel,
     unavailable,
   } = thread;
   return (
     <div className="flex flex-col gap-3" data-design="todo-comments">
-      {continuation && (
+      {!(unavailable || refreshFailed) && continuation && (
         <p className={PANE_NOTE}>
           Showing earlier comments. Load newer to see the rest.
         </p>
       )}
       {unavailable && <p className={PANE_NOTE}>{unavailableNote}</p>}
-      {!unavailable && refreshFailed && (
+      {refreshFailed && (
         <div
           className="-mr-2 flex items-center justify-between gap-2"
           role="status"
         >
-          <span className={PANE_NOTE}>Couldn’t refresh comments.</span>
-          <PaneAction onClick={retry}>Retry</PaneAction>
+          {!unavailable && (
+            <span className={PANE_NOTE}>
+              {comments?.messages.length
+                ? "Couldn’t refresh comments."
+                : "Couldn’t load comments."}
+            </span>
+          )}
+          <PaneAction disabled={retryDisabled} onClick={retry}>
+            {retryLabel}
+          </PaneAction>
         </div>
       )}
-      {(loading || !painted) && <CommentsLoading />}
-      {loadMoreFailed && (
+      {!unavailable && (loading || !painted) && <CommentsLoading />}
+      {!unavailable && loadMoreFailed && (
         <p className={PANE_NOTE} role="status">
           Could not load more comments.
         </p>
       )}
-      {painted && comments && (
+      {painted && !unavailable && comments && (
         <WithMembers members={comments.members}>
-          {comments.messages.length === 0 ? (
-            <p className={PANE_NOTE}>{empty}</p>
-          ) : (
-            comments.messages.map((message) => (
-              <TaskCommentMessage key={message.id} message={message} />
-            ))
-          )}
+          {comments.messages.length === 0
+            ? !(refreshFailed || loading) && (
+                <p className={PANE_NOTE}>{empty}</p>
+              )
+            : comments.messages.map((message) => (
+                <TaskCommentMessage key={message.id} message={message} />
+              ))}
         </WithMembers>
       )}
     </div>
