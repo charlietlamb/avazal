@@ -1,0 +1,240 @@
+import { describe, expect, spyOn, test } from "bun:test";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
+import { DocumentId } from "@avazal/schema/documents/documents";
+import { WorkItemId } from "@avazal/schema/tasks/work";
+import type { WorkItemDetail } from "@avazal/schema/tasks/work-detail";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, type ReactNode } from "react";
+import { TaskDevelopment } from "@/components/tasks/pane/task-development";
+import { TaskDocuments } from "@/components/tasks/pane/task-documents";
+import {
+  TasksContext,
+  type TasksContextValue,
+} from "@/components/tasks/tasks-context";
+import { documentsQuery } from "@/documents/api/documents-queries";
+import { ApiError } from "@/lib/network/api";
+import { useTaskCompletion } from "@/tasks/api/use-task-completion";
+import { workDetailQuery } from "@/tasks/api/work-detail";
+import { renderHook, withDom } from "@/testing/render-hook";
+
+const work = {
+  id: WorkItemId.make("49299ced-8c75-4209-a1b5-79ccf11fe3a4"),
+  key: "todo",
+  mergeRule: { enabled: false, revision: 0 },
+};
+const ref = {
+  _tag: "SlackList" as const,
+  conversationId: ConversationId.make("chcv_test"),
+  fileId: ExternalId.make("FTEST"),
+};
+const detail: WorkItemDetail = {
+  source: {
+    ref,
+    fields: [],
+    members: [],
+    capabilities: { create: true, comments: "none" },
+  },
+  task: {
+    id: ExternalId.make("I1"),
+    values: {},
+    createdAt: null,
+    createdBy: null,
+    updatedAt: null,
+    comments: null,
+    position: null,
+    viewPositions: {},
+  },
+  completion: {
+    version: 0,
+    operation: null,
+    automaticEnabled: false,
+    writable: true,
+    completed: false,
+  },
+  development: {
+    kind: "branch",
+    url: "https://github.com/test/repo/tree/private-branch",
+    repository: "test/repo",
+    branch: "private-branch",
+    branchesDeleted: false,
+    selectedPullId: null,
+    pulls: [],
+    version: 1,
+  },
+  documents: [
+    { _tag: "Restricted", documentId: DocumentId.make("doc_private") },
+  ],
+  automation: work.mergeRule,
+};
+const options = workDetailQuery(work.id, ref.conversationId);
+const settle = () =>
+  act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+
+const harness = async (panes = false) => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  client.setQueryData(options.queryKey, detail);
+  client.setQueryData(documentsQuery().queryKey, []);
+  const value = {
+    source: { ref },
+    conversation: { id: ref.conversationId },
+  } as unknown as TasksContextValue;
+  let host: HTMLDivElement | null = null;
+  const wrap = (children: ReactNode) => (
+    <QueryClientProvider client={client}>
+      <TasksContext value={value}>
+        <div
+          ref={(node) => {
+            host = node;
+          }}
+        >
+          {children}
+          {panes && <TaskDevelopment work={work} />}
+          {panes && <TaskDocuments id={work.id} />}
+        </div>
+      </TasksContext>
+    </QueryClientProvider>
+  );
+  const rendered = await renderHook(() => useTaskCompletion(work), wrap);
+  const query = client.getQueryCache().find({ queryKey: options.queryKey });
+  if (!query) {
+    throw new Error("Expected the detail query.");
+  }
+  return {
+    ...rendered,
+    client,
+    query,
+    host: () => host,
+    fail: async (error: Error) => {
+      await act(() =>
+        query.setState({ status: "error", error, errorUpdatedAt: Date.now() })
+      );
+      await settle();
+    },
+    dispose: async () => {
+      await rendered.unmount();
+      client.clear();
+    },
+  };
+};
+
+describe("todo detail read recovery", () => {
+  test("a failed read replaces completion writes with retry and blocks retained callbacks", () =>
+    withDom(async () => {
+      const view = await harness();
+      const toggle = view.current().toggle;
+      const action = view.current().action;
+      expect(toggle).toBeDefined();
+      expect(view.current().label).toBe("Complete todo now");
+      const fetch = spyOn(globalThis, "fetch");
+      try {
+        await view.fail(new Error("Malformed detail"));
+        expect(view.current().toggle).toBeUndefined();
+        expect(view.current().label).toBe("Retry");
+        expect(view.current().action?.disabled).toBe(false);
+        expect(view.current().detail).toContain("Couldn’t check completion");
+        await act(() => {
+          toggle?.();
+          action?.run();
+        });
+        await settle();
+        expect(fetch).not.toHaveBeenCalled();
+        await view.fail(new ApiError("/detail", 403));
+        expect(view.current().completed).toBeUndefined();
+      } finally {
+        fetch.mockRestore();
+        await view.dispose();
+      }
+    }));
+
+  test("preserves transient cached panes, disables stale writes, and redacts access loss", () =>
+    withDom(async () => {
+      const view = await harness(true);
+      try {
+        expect(view.host()?.textContent).toContain("private-branch");
+        expect(view.host()?.textContent).toContain("Restricted document");
+        await view.fail(new Error("Malformed detail"));
+        expect(view.host()?.textContent).toContain("private-branch");
+        expect(view.host()?.textContent).toContain("Restricted document");
+        expect(view.host()?.textContent).toContain(
+          "Couldn’t load linked documents"
+        );
+        expect(
+          view
+            .host()
+            ?.querySelector('[role="switch"]')
+            ?.hasAttribute("disabled")
+        ).toBe(true);
+        expect(
+          [...(view.host()?.querySelectorAll("button") ?? [])].filter(
+            (button) => button.textContent === "Retry"
+          )
+        ).toHaveLength(2);
+        expect(view.host()?.textContent).not.toContain("Unlink");
+        expect(view.host()?.textContent).not.toContain("Link document");
+        await view.fail(new ApiError("/detail", 404));
+        expect(view.host()?.textContent).not.toContain("private-branch");
+        expect(view.host()?.textContent).not.toContain("Restricted document");
+        expect(view.host()?.querySelector('[role="switch"]')).toBeNull();
+      } finally {
+        await view.dispose();
+      }
+    }));
+
+  test("stops polling on error, then restores pending and normal polling after success", () =>
+    withDom(async () => {
+      const intervals = spyOn(globalThis, "setInterval");
+      const clears = spyOn(globalThis, "clearInterval");
+      const fetch = spyOn(globalThis, "fetch").mockResolvedValue(
+        Response.json(detail)
+      );
+      const view = await harness();
+      try {
+        expect(intervals.mock.calls.some((call) => call[1] === 15_000)).toBe(
+          true
+        );
+        const pending = {
+          ...detail,
+          completion: {
+            ...detail.completion,
+            operation: {
+              id: "80af68c5-3a5e-4571-8805-6604ba754e41",
+              state: "queued" as const,
+              origin: "manual" as const,
+              version: 1,
+              desired: true,
+              pullNumber: null,
+              changed: false,
+              inspecting: false,
+            },
+          },
+        };
+        await act(() => view.client.setQueryData(options.queryKey, pending));
+        await settle();
+        expect(intervals.mock.calls.at(-1)?.[1]).toBe(1500);
+        const pendingTimer = intervals.mock.results.at(-1)?.value;
+        const before = intervals.mock.calls.length;
+        await view.fail(new Error("Provider unavailable"));
+        expect(clears.mock.calls.some((call) => call[0] === pendingTimer)).toBe(
+          true
+        );
+        expect(intervals.mock.calls).toHaveLength(before);
+        await act(async () => {
+          await view.current().action?.run();
+        });
+        await settle();
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(intervals.mock.calls.at(-1)?.[1]).toBe(15_000);
+        expect(view.current().toggle).toBeDefined();
+        await act(() => view.client.setQueryData(options.queryKey, pending));
+        await settle();
+        expect(intervals.mock.calls.at(-1)?.[1]).toBe(1500);
+      } finally {
+        await view.dispose();
+        fetch.mockRestore();
+        intervals.mockRestore();
+        clears.mockRestore();
+      }
+    }));
+});

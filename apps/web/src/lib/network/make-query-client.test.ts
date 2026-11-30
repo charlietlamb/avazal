@@ -168,3 +168,48 @@ describe("makeQueryClient", () => {
     expect(toasts).toEqual(["Conflict"]);
   });
 });
+
+test("network recovery does not refetch access, rate-limit, or decode failures", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (() =>
+    Promise.resolve(Response.json({ ok: true }))) as typeof fetch;
+  const { client } = clientWith([]);
+  const { QueryObserver } = await import("@tanstack/react-query");
+  const requests = [0, 0, 0, 0];
+  const errors = [
+    new ApiError("/detail", 401),
+    new ApiError("/comments", 422, {
+      _tag: "ChatRejected",
+      reason: "Slack is busy. Try again in 60s",
+      reconnect: false,
+    }),
+    new Error("Malformed detail payload"),
+    new ApiError("/detail", 502, { _tag: "ServerUnreachable" }),
+  ];
+  const stops = errors.map((error, index) => {
+    const observer = new QueryObserver(client, {
+      queryKey: ["reconnect-isolation", index],
+      retry: false,
+      refetchOnMount: false,
+      meta: { inlineErrors: true },
+      queryFn: () => {
+        requests[index] = (requests[index] ?? 0) + 1;
+        return index === 3 && requests[index] === 2
+          ? Promise.resolve("recovered")
+          : Promise.reject(error);
+      },
+    });
+    return observer.subscribe(() => undefined);
+  });
+  try {
+    await Bun.sleep(3300);
+    expect(requests).toEqual([1, 1, 1, 2]);
+    expect(client.getQueryData(["reconnect-isolation", 3])).toBe("recovered");
+  } finally {
+    for (const stop of stops) {
+      stop();
+    }
+    client.clear();
+    globalThis.fetch = originalFetch;
+  }
+});
