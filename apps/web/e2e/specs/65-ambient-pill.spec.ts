@@ -105,8 +105,11 @@ const startTriggerRun = async (page: Page, spot: Spot, messageId: string) => {
   const trigger = await api<{ id: string }>(page, "/v1/triggers", "POST", {
     name: "Export bugs",
     scope: "personal",
-    when: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-    agent,
+    when: {
+      _tag: "Message",
+      conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+    },
+    agent: { _tag: "Connected", ...agent },
     prompt: "Find the cause.",
   });
   const run = await api<{ id: string }>(page, "/v1/agents/runs", "POST", {

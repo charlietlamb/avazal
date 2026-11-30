@@ -1,0 +1,58 @@
+{
+  "text": "Hi Charlie, Avazal is set up in Autumn.",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "welcome",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Hi Charlie, Avazal is set up in Autumn."
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "welcome-body",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Your Home tab lists the asks you still owe a reply to. Claim one with a reaction, and when the fix ships I'll draft the reply for you to send. Nothing is posted in a channel unless you turn it on."
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "welcome-actions",
+      "elements": [
+        {
+          "type": "button",
+          "action_id": "link:open-home",
+          "text": {
+            "type": "plain_text",
+            "text": "Open Home",
+            "emoji": true
+          },
+          "url": "slack://app?team=T0CB9435L4X&id=A0CBAVAZAL1&tab=home",
+          "style": "primary"
+        },
+        {
+          "type": "button",
+          "action_id": "link:notifications",
+          "text": {
+            "type": "plain_text",
+            "text": "Choose what I DM you",
+            "emoji": true
+          },
+          "url": "https://avazal.com/settings/notifications"
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "block_id": "welcome-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Only you got this. Teammates hear from Avazal once they open its Home tab."
+        }
+      ]
+    }
+  ]
+}

@@ -19,6 +19,7 @@ import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import {
   ChatAgentStatusFrame,
+  ChatAmbientFrame,
   ChatCanvasFrame,
   ChatChangedFrame,
   ChatLinearFrame,
@@ -73,6 +74,8 @@ const liveKey = Match.typeTags<LiveSignal>()({
   CanvasActivity: ({ fileId, memberId }) =>
     `CanvasActivity:${fileId}:${memberId ?? ""}`,
   LinearChanged: ({ issueIds }) => `LinearChanged:${issueIds.join(",")}`,
+  AmbientChanged: ({ conversationId, messageId }) =>
+    `AmbientChanged:${conversationId}:${messageId}`,
 });
 
 const frame =
@@ -94,6 +97,7 @@ const typingFrame = frame(ChatTypingFrame);
 const agentStatusFrame = frame(ChatAgentStatusFrame);
 const canvasFrame = frame(ChatCanvasFrame);
 const linearFrame = frame(ChatLinearFrame);
+const ambientFrame = frame(ChatAmbientFrame);
 
 const named = (event: string, data: string) => `event: ${event}\ndata: ${data}`;
 
@@ -122,6 +126,8 @@ const line = Match.typeTags<LiveSignal>()({
       canvasFrame({ workspaceId, fileId, memberId: memberId ?? null })
     ),
   LinearChanged: ({ issueIds }) => named("linear", linearFrame({ issueIds })),
+  AmbientChanged: ({ _tag, ...changed }) =>
+    named("ambient", ambientFrame(changed)),
 });
 
 export const chatEventStream = (
@@ -182,11 +188,9 @@ const readPage =
   ({ organizationId, userId, workspaceId, after, seq }: PageKey) =>
     Effect.gen(function* () {
       const session = { organizationId, userId };
-      const visible = yield* audience(session)({
-        _tag: "Changed",
-        workspaceId,
-        seq,
-      });
+      const visible = yield* Effect.flatMap(audience(session), (check) =>
+        check({ _tag: "Changed", workspaceId, seq })
+      );
       if (!visible) {
         return Option.none<Page>();
       }
@@ -291,16 +295,13 @@ export const ChatEventsApiLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const member = yield* CurrentMember;
             const sessionState = yield* sessionCheck(member);
+            const visible = yield* realtime.audience(member);
             const body = Stream.unwrapScoped(
               Effect.gen(function* () {
                 const signals = yield* hints.subscribe(member.organizationId);
-                const audience = realtime.audience(member);
                 return chatEventStream(
                   signals,
-                  (signal) =>
-                    signal._tag === "Changed"
-                      ? Effect.succeed(true)
-                      : audience(signal),
+                  visible,
                   sessionState,
                   yield* changedFor(member)
                 );

@@ -14,6 +14,7 @@ import {
 } from "./model";
 
 const ARRIVAL_MS = 20_000;
+const HOVER_SETTLE_MS = 1000;
 const TOKEN_PREFIX = /^fz/;
 const CLOSE_THREAD = /^Close (thread|pane)$/;
 const REACTIONS = ["tada", "eyes", "rocket", "fire", "100"] as const;
@@ -97,8 +98,12 @@ export const burst = async (fuzz: Fuzz) => {
 };
 
 const openMenu = async (page: Page, row: Locator, item: string) => {
-  await row.hover();
-  await row.getByRole("button", { name: "More actions" }).click();
+  const more = row.getByRole("button", { name: "More actions" });
+  await expect(async () => {
+    await row.hover();
+    await expect(more).toBeVisible({ timeout: HOVER_SETTLE_MS });
+  }).toPass({ timeout: ARRIVAL_MS });
+  await more.click();
   await page.getByRole("menuitem", { name: item }).click();
 };
 

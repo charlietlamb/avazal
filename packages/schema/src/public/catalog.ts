@@ -3,7 +3,13 @@ import { Context, Option } from "effect";
 import type { AgentScope } from "../agents/agent-scopes";
 import { PublicApi } from "./public-api";
 import type { Risk } from "./risk";
-import { Paginated, RequiredRisk, RequiredScope } from "./rpc";
+import {
+  AskFirst,
+  Paginated,
+  PersonOnly,
+  RequiredRisk,
+  RequiredScope,
+} from "./rpc";
 
 export interface ObjectSchema {
   readonly properties?: Readonly<Record<string, unknown>>;
@@ -13,12 +19,14 @@ export interface ObjectSchema {
 }
 
 export interface PublicOperation {
+  readonly askFirst: boolean;
   readonly description: string;
   readonly inputSchema: ObjectSchema;
   readonly name: string;
   readonly outputSchema: ObjectSchema | undefined;
   readonly paginated: boolean;
   readonly path: string;
+  readonly personOnly: boolean;
   readonly risk: Risk;
   readonly scope: AgentScope | null;
   readonly title: string;
@@ -38,7 +46,9 @@ interface Operation {
 }
 
 interface Annotations {
+  readonly askFirst: boolean;
   readonly paginated: boolean;
+  readonly personOnly: boolean;
   readonly risk: Risk;
   readonly scope: AgentScope | null;
 }
@@ -64,6 +74,16 @@ const annotations = once(() => {
           Context.getOption(endpoint.annotations, RequiredScope)
         ),
         risk: Context.unsafeGet(endpoint.annotations, RequiredRisk),
+        askFirst: Context.getOrElse(
+          endpoint.annotations,
+          AskFirst,
+          () => false
+        ),
+        personOnly: Context.getOrElse(
+          endpoint.annotations,
+          PersonOnly,
+          () => false
+        ),
         paginated: Option.isSome(
           Context.getOption(endpoint.annotations, Paginated)
         ),
@@ -134,8 +154,12 @@ const byName = once(
 export const operationNamed = (name: string) =>
   Option.fromNullable(byName().get(name));
 
+export const agentOperations = once((): readonly PublicOperation[] =>
+  publicOperations().filter(({ personOnly }) => !personOnly)
+);
+
 export const operationsAt = (risk: Risk): readonly string[] =>
-  publicOperations()
+  agentOperations()
     .filter((operation) => operation.risk === risk)
     .map((operation) => operation.name);
 

@@ -86,7 +86,7 @@ it.effect(
               sharedChangedFrames(
                 log.events,
                 { arrived: () => Effect.succeed(Option.none()) },
-                () => () => Effect.succeed(true)
+                () => Effect.succeed(() => Effect.succeed(true))
               ),
               (forSession) => forSession(member)
             )

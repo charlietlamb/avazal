@@ -1,8 +1,9 @@
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import type {
-  AppAuthor,
-  MessageAuthor,
+import {
+  type AppAuthor,
+  isReplier,
+  type MessageAuthor,
 } from "@avazal/schema/chat/messages/message";
 
 export type Members = ReadonlyMap<string, Member>;
@@ -67,7 +68,7 @@ export const replierSpeaker = (
   thread: { readonly replyApps: readonly AppAuthor[] },
   memberId: ExternalId
 ) => {
-  const app = thread.replyApps.find((known) => known.memberId === memberId);
+  const app = thread.replyApps.find((known) => isReplier(known, memberId));
   return app === undefined
     ? memberSpeaker(members, memberId)
     : speakerOf({ _tag: "App", ...app }, members);

@@ -1,6 +1,9 @@
-import { type RunRow, stateOf } from "@avazal/agents/repositories/run-rows";
+import { stateOf } from "@avazal/agents/repositories/run-rows";
 import { RunStore } from "@avazal/agents/repositories/run-store";
-import { AgentCredentials } from "@avazal/auth/agents/agent-credentials";
+import {
+  AgentCredentials,
+  type VerifiedKey,
+} from "@avazal/auth/agents/agent-credentials";
 import { AgentRefinement } from "@avazal/auth/agents/agent-refinement";
 import { Membership } from "@avazal/auth/membership/membership";
 import { Billing } from "@avazal/billing/ports/billing";
@@ -16,8 +19,13 @@ import {
   OutsideRun,
   RUN_HEADER,
   ScopeRequired,
+  ToolNotGranted,
 } from "@avazal/schema/public/agent-authentication";
-import { operationName, requiredScopes } from "@avazal/schema/public/catalog";
+import {
+  operationName,
+  operationNamed,
+  requiredScopes,
+} from "@avazal/schema/public/catalog";
 import { HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Schema } from "effect";
 import { INTERNAL_ORIGIN } from "./internal-api";
@@ -40,12 +48,34 @@ const unauthorized = () =>
 
 const outsideRun = () =>
   new OutsideRun({
-    message: `The run in ${RUN_HEADER} isn't an active run of this key's member, so nothing can be done for it.`,
+    message: `The run in ${RUN_HEADER} isn't a live run this key can act for. Use the key minted for the run, or your own key for a run you started.`,
   });
 
-const decodeRunId = Schema.decodeUnknownOption(AgentRunId);
-
 const decodeInput = Schema.decodeUnknown(Schema.parseJson(ToolInput));
+
+const decodeRunId = Schema.decodeUnknown(AgentRunId);
+
+interface RunClaim {
+  readonly gone: () => KeyRequired | OutsideRun;
+  readonly runId: AgentRunId;
+}
+
+const claimedRun = (verified: VerifiedKey, header: Option.Option<string>) =>
+  Option.match(verified.runId, {
+    onNone: () =>
+      Effect.transposeMapOption(header, (named) =>
+        decodeRunId(named).pipe(
+          Effect.mapBoth({
+            onFailure: outsideRun,
+            onSuccess: (runId): RunClaim => ({ runId, gone: outsideRun }),
+          })
+        )
+      ),
+    onSome: (runId) =>
+      Option.exists(header, (named) => named !== runId)
+        ? Effect.fail(outsideRun())
+        : Effect.succeedSome<RunClaim>({ runId, gone: unauthorized }),
+  });
 
 export const AgentAuthenticationLive = Layer.effect(
   AgentAuthentication,
@@ -57,15 +87,14 @@ export const AgentAuthenticationLive = Layer.effect(
     const runs = yield* RunStore;
     const gate = yield* RunGate;
 
-    const grantOf = (member: Member, header: string) =>
-      Option.match(decodeRunId(header), {
-        onNone: () => Effect.succeed(Option.none<RunRow>()),
-        onSome: (runId) => runs.find(member, runId),
-      }).pipe(
-        Effect.map(Option.filter((row) => !isFinal(stateOf(row)))),
-        Effect.flatten,
-        Effect.mapBoth({ onFailure: outsideRun, onSuccess: grantFor })
-      );
+    const grantOf = (member: Member, claim: RunClaim) =>
+      runs
+        .find(member, claim.runId)
+        .pipe(
+          Effect.map(Option.filter((row) => !isFinal(stateOf(row)))),
+          Effect.flatten,
+          Effect.mapBoth({ onFailure: claim.gone, onSuccess: grantFor })
+        );
 
     const refine = (member: Member, agent: Agent) =>
       Option.match(refinement, {
@@ -84,6 +113,13 @@ export const AgentAuthenticationLive = Layer.effect(
       const member = yield* membership
         .lookup(verified.userId, verified.organizationId)
         .pipe(Effect.flatten, Effect.mapError(unauthorized));
+      const claim = yield* claimedRun(
+        verified,
+        Option.fromNullable(request.headers[RUN_HEADER]?.trim() || undefined)
+      );
+      const run = yield* Effect.transposeMapOption(claim, (found) =>
+        grantOf(member, found)
+      );
       const agent = yield* refine(member, verified.agent).pipe(
         Effect.flatten,
         Effect.mapError(unauthorized)
@@ -99,19 +135,25 @@ export const AgentAuthenticationLive = Layer.effect(
           message: `This key is missing the ${scope} scope. Create a key with it in Settings → API keys.`,
         });
       }
-      const runId = Option.fromNullable(
-        request.headers[RUN_HEADER]?.trim() || undefined
-      );
-      if (Option.isNone(runId)) {
+      if (Option.isNone(run)) {
+        const tool = operationName(pathname);
+        if (Option.exists(operationNamed(tool), (found) => found.askFirst)) {
+          return yield* new ToolNotGranted({
+            tool,
+            message: `${tool} needs a person's approval, so it only runs inside an agent run that asked first.`,
+          });
+        }
         return { ...member, agent };
       }
-      const run = yield* grantOf(member, runId.value);
       const input = yield* request.text.pipe(
         Effect.flatMap(decodeInput),
         Effect.orElseSucceed(() => ({}))
       );
-      yield* gate.authorize(run, { tool: operationName(pathname), input });
-      return { ...member, agent: { ...agent, run } };
+      yield* gate.authorize(run.value, {
+        tool: operationName(pathname),
+        input,
+      });
+      return { ...member, agent: { ...agent, run: run.value } };
     }).pipe(
       Effect.tapError((error) =>
         Effect.logInfo("agent request rejected").pipe(

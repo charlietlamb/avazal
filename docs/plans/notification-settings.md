@@ -21,9 +21,12 @@ The Notifications dialog becomes **Settings → Notifications** (Account group).
 | Slack | Thread replies | Switch | on |
 | Slack | While Slack is open | Let Slack notify / Notify in both | Let Slack notify |
 | Todos | Todo updates | Assigned to me / Everything on my lists / Off | Assigned to me |
+| Avazal | Urgent asks (`urgent`, SA S4) | Desktop, In app, Slack DM | Desktop on, In app on, Slack DM off |
 | Avazal | Reminders | Switch | on |
-| Avazal | Agents | Switch | on |
+| Avazal | Agents (`agent`, SA S4: a run asks, finishes or fails) | Desktop, In app, Slack DM | Desktop on, In app on, Slack DM on (SA S4 `slackDm`: on for `agent`) |
 | Avazal | Mail needing a reply | Switch | on |
+
+The shipped page is the N4 table (`docs/design/preferences-spec.md`). Board `47Y-2` in Paper `01M8J2HGVJV68BAQQCHM2VS245` (page `p-2-0`) adds a fifth column, "Slack DM", after "With Slack open", and puts "Urgent asks for me" first in the Avazal group. Slack DM is a checkbox on Urgent asks and Agents only, an em dash on every other row, and is read from `NOTICE_CHANNELS`.
 
 Desktop notifications off greys out every row below it. Blocked keeps the existing `DialogFailure` look above the first card.
 

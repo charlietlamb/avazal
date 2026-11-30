@@ -16,6 +16,7 @@ import type { Option, Redacted, Stream } from "effect";
 import type { ChatChange, FileSource } from "../domain/changes";
 import type { ChatProviderError } from "../domain/errors";
 import type { ChatFollowUp } from "../domain/follow-ups";
+import type { AppEvent } from "./ingest-announcements";
 
 export interface ChangePage {
   readonly changes: readonly ChatChange[];
@@ -218,6 +219,7 @@ export interface ImportedHistory {
 }
 
 export interface DecodedDelivery {
+  readonly appEvents: readonly AppEvent[];
   readonly challenge?: string;
   readonly changes: readonly ChatChange[];
   readonly deliveryId: string;

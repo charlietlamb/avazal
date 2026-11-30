@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { FetchHttpClient } from "@effect/platform";
 import { Clock, Effect, Layer } from "effect";
-import { loadClassifyCases } from "../../evals/load-cases";
+import { classifyCases } from "../../evals/suites/classify";
 import { fromPerson, needsReply } from "../../src/domain/questions";
 import { jevState } from "../../src/domain/state";
 import { Jev, JevLive, jevCostUsd } from "../../src/services/jev/jev";
@@ -35,7 +35,7 @@ const inRange = (value: number, [low, high]: Range) =>
 test("Jev answers ten golden cases inside their expected probability ranges", async () => {
   const results = await Effect.runPromise(
     Effect.gen(function* () {
-      const cases = (yield* loadClassifyCases).filter(
+      const cases = (yield* classifyCases).filter(
         (each) => each.id in EXPECTED
       );
       const jev = yield* Jev;

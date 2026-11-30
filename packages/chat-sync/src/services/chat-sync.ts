@@ -31,6 +31,7 @@ import { ReconcileStoreLive } from "./reconcile/reconcile-store";
 import { Sweep, SweepLive } from "./reconcile/sweep";
 import { SweepStoreLive } from "./reconcile/sweep-store";
 import { SyncStoreLive } from "./sync-store";
+import { taskSnapshots } from "./tasks/task-snapshots";
 import { WorkspaceSync, WorkspaceSyncLive } from "./workspace-sync";
 
 const HISTORY_JOB_STALE_AFTER = Duration.minutes(30);
@@ -87,6 +88,7 @@ const ChatSyncHandlerLive = Layer.effect(
     const sweep = yield* Sweep;
     const presence = yield* PresencePoll;
     const members = yield* MemberResolve;
+    const tasks = yield* taskSnapshots;
     const { inspect: inspectBot } = yield* makeWorkspaceBot;
 
     const handle = (job: ChatJob): Effect.Effect<void, SyncError> =>
@@ -120,6 +122,8 @@ const ChatSyncHandlerLive = Layer.effect(
             .pipe(dropWhenStale(queuedAt)),
         ChatReconcile: ({ conversationId, queuedAt }) =>
           reconcile.reconcile(conversationId).pipe(dropWhenStale(queuedAt)),
+        ChatSnapshotList: ({ workspaceId, fileId }) =>
+          tasks.snapshot(workspaceId, fileId),
         ChatRefreshReads: ({ accountId, conversationIds }) =>
           reconcile.refreshReads(accountId, conversationIds),
         ChatSyncMemberships: ({ workspaceId, accountId }) =>

@@ -88,6 +88,15 @@ it.effect(
         return yield* Effect.dieMessage("Missing fixture viewer");
       }
       expect(Option.isSome(yield* grants.find(viewer))).toBe(true);
+      expect(
+        Option.map(
+          yield* grants.forWorkspace(first.workspaceId),
+          (grant) => grant.providerAccountId
+        )
+      ).toEqual(Option.some(linked.accountId));
+      expect(Option.isNone(yield* grants.forWorkspace(other.workspaceId))).toBe(
+        true
+      );
       expect(Option.isNone(yield* grants.find(otherViewer))).toBe(true);
       expect(
         Option.isNone(

@@ -1,0 +1,33 @@
+{
+  "name": "@avazal/access",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./access": "./src/access.ts",
+    "./access-log": "./src/access-log.ts",
+    "./domain/errors": "./src/domain/errors.ts",
+    "./domain/jobs": "./src/domain/jobs.ts",
+    "./grant-levels": "./src/grant-levels.ts",
+    "./grants": "./src/grants.ts",
+    "./link-token": "./src/link-token.ts",
+    "./policy": "./src/policy.ts",
+    "./repositories/grant-row": "./src/repositories/grant-row.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@avazal/db": "workspace:*",
+    "@avazal/schema": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

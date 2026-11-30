@@ -100,7 +100,7 @@ test.describe("landing page", () => {
       await recordShifts(page);
       await recordFrames(page);
       await page.goto("/home");
-      await page.waitForLoadState("networkidle");
+      await expect.poll(() => canvasLit(page)).toBeGreaterThan(MIN_LIT);
       await expectStillFirstLoad(page);
 
       const frames = await takeFrames(page);
@@ -116,7 +116,7 @@ test.describe("landing page", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await recordShifts(page);
     await page.goto("/home");
-    await page.waitForLoadState("networkidle");
+    await expect.poll(() => canvasLit(page)).toBeGreaterThan(MIN_LIT);
     await expectStillFirstLoad(page);
     expect(await canvasLit(page)).toBeGreaterThan(MIN_LIT);
   });

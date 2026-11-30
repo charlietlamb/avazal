@@ -9,7 +9,7 @@ import {
   EventResponseChange,
 } from "../../calendar/api";
 import { ServerUnreachable } from "../../errors";
-import { CalendarAccess } from "../workspace-features";
+import { FeatureAccess } from "../workspace-features";
 
 const EventPath = Schema.Struct({ eventId: Schema.String });
 
@@ -47,4 +47,4 @@ export class CalendarApi extends HttpApiGroup.make("calendar")
       .addSuccess(Schema.Array(CalendarView))
       .addError(ServerUnreachable)
   )
-  .middleware(CalendarAccess) {}
+  .middleware(FeatureAccess("calendar")) {}

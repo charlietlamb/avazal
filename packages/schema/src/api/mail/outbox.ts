@@ -10,7 +10,7 @@ import {
   OutboxId,
   RescheduleRequest,
 } from "../../mail/sending/outbox";
-import { GmailAccess } from "../workspace-features";
+import { FeatureAccess } from "../workspace-features";
 
 const OutboxPath = Schema.Struct({ outboxId: OutboxId });
 
@@ -43,4 +43,4 @@ export class OutboxApi extends HttpApiGroup.make("outbox")
       .setUrlParams(Schema.Struct({ status: Schema.Literal("scheduled") }))
       .addSuccess(Schema.Array(ScheduledSend))
   )
-  .middleware(GmailAccess) {}
+  .middleware(FeatureAccess("gmail")) {}

@@ -9,6 +9,7 @@ import { HarnessId } from "@avazal/schema/agents/runs/harness";
 import {
   PauseReason,
   TriggerScope,
+  WhenKind,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { sql } from "drizzle-orm";
 import {
@@ -121,7 +122,16 @@ export const trigger = pgTable(
     ownerUserId: text("owner_user_id").notNull(),
     scope: text("scope").notNull(),
     name: sealed("name").notNull(),
-    when: sealed("when").notNull(),
+    kind: text("kind").notNull().default("message"),
+    when: sealed("when"),
+    schedule: jsonb("schedule").$type<unknown>(),
+    nextRunAt: instant("next_run_at"),
+    leaseUntil: instant("lease_until"),
+    agentKind: text("agent_kind"),
+    routes: jsonb("routes")
+      .$type<unknown>()
+      .notNull()
+      .default(sql`'[{"_tag":"Thread","mode":"draft"}]'::jsonb`),
     prompt: sealed("prompt").notNull(),
     connectionId: text("connection_id"),
     targetId: text("target_id"),
@@ -135,7 +145,15 @@ export const trigger = pgTable(
   },
   (table) => [
     index("triggers_enabled_idx").on(table.organizationId, table.enabled),
+    index("triggers_due_idx")
+      .on(table.nextRunAt)
+      .where(sql`${table.enabled} and ${table.kind} = 'schedule'`),
     oneOf("triggers_scope_check", table.scope, TriggerScope.literals),
+    oneOf("triggers_kind_check", table.kind, WhenKind.literals),
+    oneOf("triggers_agent_kind_check", table.agentKind, [
+      "avazal",
+      "connected",
+    ]),
     oneOf(
       "triggers_paused_reason_check",
       table.pausedReason,
@@ -175,6 +193,11 @@ export const agentRun = pgTable(
     cursor: text("cursor"),
     lastSeq: integer("last_seq").notNull().default(0),
     watch: boolean("watch").notNull().default(true),
+    preapproved: jsonb("preapproved").$type<unknown>(),
+    places: jsonb("places").$type<unknown>(),
+    reads: jsonb("reads").$type<unknown>(),
+    routes: jsonb("routes").$type<unknown>(),
+    routesQueuedAt: instant("routes_queued_at"),
     leaseOwner: text("lease_owner"),
     leaseUntil: instant("lease_until"),
     createdAt: instant("created_at").notNull(),
@@ -194,6 +217,11 @@ export const agentRun = pgTable(
     index("agent_runs_watch_idx")
       .on(table.leaseUntil)
       .where(sql`${table.watch}`),
+    index("agent_runs_unrouted_idx")
+      .on(table.updatedAt)
+      .where(
+        sql`${table.routesQueuedAt} is null and ${table.routes} is not null`
+      ),
     oneOf("agent_runs_harness_check", table.harness, HarnessId.literals),
     oneOf("agent_runs_access_check", table.access, RunAccess.literals),
     oneOf("agent_runs_state_check", table.state, RunState.literals),

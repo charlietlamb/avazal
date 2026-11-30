@@ -75,6 +75,7 @@ describe("referencedMemberIds", () => {
         messageId: id("1792900000.000100"),
         emoji: "eyes",
         memberId: id("U0REACT"),
+        at: new Date(0),
       },
       {
         _tag: "ReactionsReplaced",

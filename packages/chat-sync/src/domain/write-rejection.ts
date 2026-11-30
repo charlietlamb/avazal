@@ -26,16 +26,18 @@ export const writeRejection = (
         reason: `Reconnect ${label} to keep going`,
         reconnect: true,
       });
-    case "RateLimited":
+    case "RateLimited": {
+      const retryAfterSeconds = Math.ceil(Duration.toSeconds(error.retryAfter));
       return new Rejected({
-        reason: `${label} is busy. Try again in ${Math.ceil(Duration.toSeconds(error.retryAfter))}s`,
-        retryAfterSeconds: Duration.toSeconds(error.retryAfter),
+        reason: `${label} is busy. Try again in ${retryAfterSeconds}s`,
+        retryAfterSeconds,
       });
+    }
     case "Transient":
       return new Rejected({ reason: `${label} did not respond` });
     case "ProviderUnavailable":
       return new Rejected({ reason: `${label} is not available` });
-    case "NotVisible":
+    case "ProviderNotVisible":
       return new Rejected({
         reason: `${label} can no longer see this`,
         code: "not_visible",

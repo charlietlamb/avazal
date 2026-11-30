@@ -7,6 +7,7 @@ export interface SocketData {
 export interface SocketHub {
   readonly acks: string[];
   envelopes: number;
+  readonly replies: Map<string, (payload: unknown) => void>;
   readonly sockets: Set<ServerWebSocket<SocketData>>;
   readonly tickets: Set<string>;
 }
@@ -21,6 +22,7 @@ const CLOSE_AFTER_DISCONNECT_MS = 10;
 export const makeSocketHub = (): SocketHub => ({
   acks: [],
   envelopes: 0,
+  replies: new Map(),
   sockets: new Set(),
   tickets: new Set(),
 });
@@ -28,7 +30,12 @@ export const makeSocketHub = (): SocketHub => ({
 const envelopeIdOf = (sequence: number) =>
   `00000000-0000-4000-8000-${String(sequence).padStart(12, "0")}`;
 
-const ackOf = (message: string | Buffer) => {
+interface Ack {
+  readonly envelopeId: string;
+  readonly payload: unknown;
+}
+
+const ackOf = (message: string | Buffer): Ack | undefined => {
   try {
     const parsed: unknown = JSON.parse(String(message));
     if (
@@ -37,7 +44,10 @@ const ackOf = (message: string | Buffer) => {
       "envelope_id" in parsed &&
       typeof parsed.envelope_id === "string"
     ) {
-      return parsed.envelope_id;
+      return {
+        envelopeId: parsed.envelope_id,
+        payload: "payload" in parsed ? parsed.payload : undefined,
+      };
     }
   } catch {
     return;
@@ -66,9 +76,11 @@ export const socketHandlers = (
     );
   },
   message: (_socket, message) => {
-    const envelopeId = ackOf(message);
-    if (envelopeId !== undefined) {
-      hub.acks.push(envelopeId);
+    const ack = ackOf(message);
+    if (ack !== undefined) {
+      hub.acks.push(ack.envelopeId);
+      hub.replies.get(ack.envelopeId)?.(ack.payload);
+      hub.replies.delete(ack.envelopeId);
     }
   },
   close: (socket) => {
@@ -79,7 +91,8 @@ export const socketHandlers = (
 export const pushOverSocket = (
   hub: SocketHub,
   payload: unknown,
-  retry: SocketRetry
+  retry: SocketRetry,
+  type: "events_api" | "interactive" = "events_api"
 ) => {
   const [socket] = hub.sockets;
   if (socket === undefined) {
@@ -89,10 +102,10 @@ export const pushOverSocket = (
   const envelopeId = envelopeIdOf(hub.envelopes);
   socket.send(
     JSON.stringify({
-      type: "events_api",
+      type,
       envelope_id: envelopeId,
       payload,
-      accepts_response_payload: false,
+      accepts_response_payload: type === "interactive",
       retry_attempt: retry.retryNum ?? 0,
       retry_reason: retry.retryReason ?? "",
     })

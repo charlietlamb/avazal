@@ -2,9 +2,14 @@ import { expect } from "bun:test";
 import { RateBudgets } from "@avazal/chat/repositories/rate-budgets";
 import { makeSlackFake, SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
+import { Interaction } from "@avazal/schema/slack/interactions";
 import { SlackConfig } from "@avazal/slack/config";
 import { AuthTest } from "@avazal/slack/schemas/auth-test";
-import { MessagePage, PostedMessage } from "@avazal/slack/schemas/responses";
+import {
+  MessagePage,
+  PostedMessage,
+  ViewResult,
+} from "@avazal/slack/schemas/responses";
 import { runSocketMode } from "@avazal/slack/transport/socket-mode";
 import { SlackWire, SlackWireLive } from "@avazal/slack/transport/wire";
 import { it } from "@avazal/testing/effect-test";
@@ -15,9 +20,11 @@ import {
   Effect,
   Fiber,
   Layer,
+  Logger,
   Option,
   Redacted,
   Ref,
+  Schema,
 } from "effect";
 
 const APP_TOKEN = "xapp-1-A0FAKEAPP-fake";
@@ -307,5 +314,157 @@ it.live(Live)("SlackWire against slack-fake", (it) => {
       yield* Fiber.interrupt(fiber);
       expect(yield* Deferred.isDone(stopped)).toBe(true);
     })
+  );
+});
+
+const HOME_VIEW = JSON.stringify({ type: "home", blocks: [] });
+
+it.live(Live)("SlackWire bot surfaces against slack-fake", (it) => {
+  it.effect(
+    "SR-08 views methods are never retried and a 5xx surfaces as an unknown outcome",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const wire = yield* SlackWire;
+        const bot = yield* fake.grantBotToken("A0FAKEAPP", "U0BOT");
+        const tags = yield* Effect.forEach(
+          [
+            "views.publish",
+            "views.open",
+            "views.update",
+            "chat.unfurl",
+          ] as const,
+          (method) =>
+            Effect.gen(function* () {
+              yield* fake.failNext(method, 503);
+              const before = (yield* fake.requests()).filter(
+                (request) => request.method === method
+              ).length;
+              const failure = yield* wire
+                .call(
+                  method,
+                  { user_id: DEFAULT_WORKSPACE.alice, view: HOME_VIEW },
+                  ViewResult,
+                  caller(bot)
+                )
+                .pipe(Effect.flip);
+              const after = (yield* fake.requests()).filter(
+                (request) => request.method === method
+              ).length;
+              return [method, failure._tag, after - before] as const;
+            })
+        );
+        expect(tags).toEqual([
+          ["views.publish", "OutcomeUnknown", 1],
+          ["views.open", "OutcomeUnknown", 1],
+          ["views.update", "OutcomeUnknown", 1],
+          ["chat.unfurl", "OutcomeUnknown", 1],
+        ]);
+      })
+  );
+
+  it.effect("an unknown trigger id is a Slack API error, not a retry", () =>
+    Effect.gen(function* () {
+      const fake = yield* SlackFake;
+      const bot = yield* fake.grantBotToken("A0FAKEAPP", "U0BOT");
+      const failure = yield* (yield* SlackWire)
+        .call(
+          "views.open",
+          { trigger_id: "1.1.unknown", view: HOME_VIEW },
+          ViewResult,
+          caller(bot)
+        )
+        .pipe(Effect.flip);
+      expect(failure).toMatchObject({
+        _tag: "SlackApiError",
+        error: "invalid_trigger_id",
+      });
+    })
+  );
+
+  it.effect(
+    "SR-07 socket mode forwards an interaction and acks with the handler's reply",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
+        const received = yield* Ref.make<readonly unknown[]>([]);
+        const events = yield* Ref.make(0);
+        const fiber = yield* Effect.fork(
+          runSocketMode(
+            () => Ref.update(events, (count) => count + 1),
+            (payload) =>
+              Ref.update(received, (list) => [...list, payload]).pipe(
+                Effect.as({ response_action: "errors", errors: { a: "b" } })
+              )
+          )
+        );
+        yield* Effect.sleep("300 millis");
+        const delivery = yield* fake.deliverInteraction({
+          type: "block_actions",
+          user: { id: DEFAULT_WORKSPACE.alice },
+          actions: [
+            {
+              type: "button",
+              action_id: "Call.1",
+              block_id: "ask",
+              value: "{}",
+            },
+          ],
+        });
+        yield* Fiber.interrupt(fiber);
+        expect(delivery).toMatchObject({
+          transport: "socket",
+          reply: { response_action: "errors", errors: { a: "b" } },
+        });
+        expect(
+          (yield* Ref.get(received)).map(
+            (payload) => Schema.decodeUnknownSync(Interaction)(payload).type
+          )
+        ).toEqual(["block_actions"]);
+        expect(yield* Ref.get(events)).toBe(0);
+      })
+  );
+
+  it.effect(
+    "a socket interaction slower than 2.5s is acked empty and logged as a warning",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
+        const warnings = yield* Ref.make<readonly unknown[]>([]);
+        const logger = Logger.make(({ logLevel, message }) => {
+          if (logLevel._tag === "Warning") {
+            Effect.runSync(Ref.update(warnings, (list) => [...list, message]));
+          }
+        });
+        const fiber = yield* Effect.fork(
+          runSocketMode(
+            () => Effect.void,
+            () => Effect.as(Effect.sleep("3 seconds"), { ignored: true })
+          ).pipe(Effect.provide(Logger.replace(Logger.defaultLogger, logger)))
+        );
+        yield* Effect.sleep("300 millis");
+        const delivery = yield* fake.deliverInteraction({
+          type: "block_actions",
+          user: { id: DEFAULT_WORKSPACE.alice },
+          actions: [
+            {
+              type: "button",
+              action_id: "Call.1",
+              block_id: "ask",
+              value: "{}",
+            },
+          ],
+        });
+        yield* Fiber.interrupt(fiber);
+        expect(delivery).toMatchObject({
+          transport: "socket",
+          reply: undefined,
+        });
+        expect(yield* Ref.get(warnings)).toEqual([
+          ["socket interaction acked empty after 2.5s"],
+        ]);
+      })
   );
 });

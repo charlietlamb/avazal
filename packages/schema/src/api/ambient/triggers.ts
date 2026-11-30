@@ -8,9 +8,11 @@ import { Schema } from "effect";
 import { AgentPick, RunView } from "../../agents/runs/run";
 import {
   PAST_MATCHES_PATH,
+  TRIGGER_DESCRIBE_PATH,
   TRIGGER_RUNS_PATH,
   TRIGGERS_PATH,
 } from "../../ambient/triggers/api";
+import { DescribeInput, DescribeReply } from "../../ambient/triggers/describe";
 import {
   AgentUnavailable,
   SharedKeyRequired,
@@ -28,7 +30,8 @@ import {
   TriggerSwitch,
 } from "../../ambient/triggers/trigger";
 import { TriggerId } from "../../ambient/triggers/trigger-id";
-import { Authentication } from "../authentication";
+import { RateLimited } from "../../errors";
+import { FeatureAccess } from "../workspace-features";
 
 const TriggerPath = Schema.Struct({ triggerId: TriggerId });
 
@@ -44,6 +47,12 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       .addError(SharedKeyRequired)
       .addError(AgentUnavailable)
       .addError(HttpApiError.Forbidden)
+  )
+  .add(
+    HttpApiEndpoint.post("describe", TRIGGER_DESCRIBE_PATH)
+      .setPayload(DescribeInput)
+      .addSuccess(DescribeReply)
+      .addError(RateLimited)
   )
   .add(
     HttpApiEndpoint.put("update", `${TRIGGERS_PATH}/:triggerId`)
@@ -100,4 +109,4 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       Schema.Array(RunView)
     )
   )
-  .middleware(Authentication) {}
+  .middleware(FeatureAccess("triggers")) {}

@@ -4,9 +4,10 @@ import { apikey, member } from "@avazal/db/schema";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { makeFetch } from "../../src/app";
 import { ApiHarness, apiClient } from "../api-client";
+import { withhold } from "../test-billing";
 import { API_ORIGIN, authSession } from "../worker/worker-harness";
 
 const READ = ["mail:read", "search:read", "documents:read"];
@@ -59,6 +60,15 @@ const createKey = (
       return { id: body.key.id, secret: body.secret };
     }
   );
+
+const decodeListedTools = Schema.decodeUnknownSync(
+  Schema.Array(
+    Schema.Struct({
+      name: Schema.String,
+      annotations: Schema.Struct({ destructiveHint: Schema.Boolean }),
+    })
+  )
+);
 
 const withDb = <A>(run: (db: Database["Type"]) => Promise<A>) =>
   Effect.flatMap(Database, (db) => Effect.promise(() => run(db)));
@@ -122,6 +132,75 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       });
       expect(allowed.status).toBe(200);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "AK-02 a key outside a run can't call an ask-first operation, but still reads",
+    () =>
+      Effect.gen(function* () {
+        const call = yield* owner("agent-askfirst@agents.test");
+        const key = yield* createKey(call, [...READ, "chat:write"]);
+        const rpc = yield* machine;
+
+        const refused = yield* rpc(
+          "/v1/settings.update",
+          { "x-api-key": key.secret },
+          {}
+        );
+        const read = yield* rpc("/v1/me.get", { "x-api-key": key.secret });
+
+        expect(refused.status).toBe(403);
+        expect(refused.body).toMatchObject({
+          _tag: "ToolNotGranted",
+          tool: "settings_update",
+        });
+        expect(read.status).toBe(200);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "assistant tools pass the gate while assistant is on and refuse with FeatureOff while it is off",
+    () =>
+      Effect.gen(function* () {
+        const call = yield* owner("agent-assistant-off@agents.test");
+        const key = yield* createKey(call, [
+          ...READ,
+          "chat:read",
+          "chat:write",
+        ]);
+        const rpc = yield* machine;
+        const me = yield* rpc("/v1/me.get", { "x-api-key": key.secret });
+        const ask = { conversationId: "chcv_missing", messageId: "1.000100" };
+
+        const tools = Effect.forEach(
+          [
+            ["/v1/tracking.start", { ...ask, agent: "avazal" }],
+            ["/v1/tracking.claim", ask],
+            [
+              "/v1/tracking.link",
+              {
+                ...ask,
+                link: {
+                  _tag: "PullRequest",
+                  url: "https://github.com/a/b/pull/1",
+                },
+              },
+            ],
+            ["/v1/owed.list", {}],
+          ] as const,
+          ([path, body]) => rpc(path, { "x-api-key": key.secret }, body)
+        );
+        const outcomes = Effect.map(tools, (responses) =>
+          responses.map(({ status, body }) => [status, body._tag])
+        );
+
+        expect(yield* outcomes).not.toContainEqual([403, "FeatureOff"]);
+
+        yield* withhold(me.body.organizationId, "assistant");
+        expect(yield* outcomes).toEqual(
+          Array.from({ length: 4 }, () => [403, "FeatureOff"])
+        );
+      }).pipe(Effect.scoped)
   );
 
   it.effect("the key list never returns secrets", () =>
@@ -266,6 +345,34 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       expect(names).not.toContain("messages_send");
       expect(search.body.result.isError).toBeFalsy();
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "mcp lists the assistant and trigger tools, askFirst ones destructive",
+    () =>
+      Effect.gen(function* () {
+        const call = yield* owner("agent-mcp-assistant@agents.test");
+        const key = yield* createKey(call, ["chat:read", "chat:write"]);
+        const rpc = yield* machine;
+        const listed = yield* rpc(
+          "/mcp",
+          { authorization: `Bearer ${key.secret}` },
+          { jsonrpc: "2.0", id: 1, method: "tools/list" }
+        );
+        const hints = new Map(
+          decodeListedTools(listed.body.result.tools).map((tool) => [
+            tool.name,
+            tool.annotations.destructiveHint,
+          ])
+        );
+
+        expect(hints.get("owed_list")).toBe(false);
+        expect(hints.get("tracking_claim")).toBe(false);
+        expect(hints.get("tracking_send")).toBe(true);
+        expect(hints.get("settings_update")).toBe(true);
+        expect(hints.get("triggers_list")).toBe(false);
+        expect(hints.get("triggers_update")).toBe(true);
+      }).pipe(Effect.scoped)
   );
 
   it.effect("mcp speaks the protocol: initialize, resources, prompts", () =>

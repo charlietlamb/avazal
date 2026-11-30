@@ -1,13 +1,14 @@
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
-import { AppReplies } from "@avazal/chat-sync/services/surfaces/app-replies";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import {
   HttpApiBuilder,
   HttpApiError,
   HttpServerRequest,
+  HttpServerResponse,
 } from "@effect/platform";
 import { Effect, Option } from "effect";
+import { SlackInteractions } from "../../assistant/slack-interactions";
 import { readBody } from "./signed-body";
 
 const SLACK_MAX_DELIVERY_BYTES = 1024 * 1024;
@@ -35,7 +36,7 @@ export const ChatWebhooksApiLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const ingest = yield* ChatIngest;
-      const appReplies = yield* AppReplies;
+      const interactions = yield* SlackInteractions;
 
       return handlers
         .handle("slackEvents", () =>
@@ -44,22 +45,22 @@ export const ChatWebhooksApiLive = HttpApiBuilder.group(
               .receive(SLACK_PROVIDER_ID, yield* ingestRequest, {
                 trusted: false,
               })
-              .pipe(
-                Effect.provideService(AppReplies, appReplies),
-                Effect.catchTags(ingestFailures)
-              );
+              .pipe(Effect.catchTags(ingestFailures));
             return Option.match(received.challenge, {
               onNone: () => ({}),
               onSome: (challenge) => ({ challenge }),
             });
           }).pipe(Effect.withSpan("Webhooks.slackEvents"))
         )
-        .handle("slackInteractivity", () =>
+        .handleRaw("slackInteractivity", () =>
           Effect.gen(function* () {
-            yield* ingest
-              .verify(SLACK_PROVIDER_ID, yield* ingestRequest)
+            const reply = yield* interactions
+              .receive(yield* ingestRequest, { trusted: false })
               .pipe(Effect.catchTags(ingestFailures));
-            yield* Effect.logInfo("slack interactivity received");
+            return Option.match(reply, {
+              onNone: () => HttpServerResponse.empty({ status: 200 }),
+              onSome: (body) => HttpServerResponse.unsafeJson(body),
+            });
           }).pipe(Effect.withSpan("Webhooks.slackInteractivity"))
         );
     })

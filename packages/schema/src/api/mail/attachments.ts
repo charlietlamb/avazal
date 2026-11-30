@@ -17,7 +17,7 @@ import {
   AttachmentUpload,
   AttachmentUploadRequest,
 } from "../../mail/content/attachment";
-import { GmailAccess } from "../workspace-features";
+import { FeatureAccess } from "../workspace-features";
 
 const DownloadPath = Schema.Struct({
   messageId: Schema.String,
@@ -56,4 +56,4 @@ export class AttachmentsApi extends HttpApiGroup.make("attachments")
       .addError(RateLimited)
       .addError(ServerUnreachable)
   )
-  .middleware(GmailAccess) {}
+  .middleware(FeatureAccess("gmail")) {}

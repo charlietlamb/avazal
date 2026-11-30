@@ -1,0 +1,31 @@
+{
+  "text": "Sent in #support",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "draft",
+      "text": {
+        "type": "mrkdwn",
+        "text": "<https://github.com/autumn/api/pull/1284|PR #1284> merged, so Lena Fischer's ask is fixed. Here's a reply for her thread:"
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "draft-quote",
+      "text": {
+        "type": "mrkdwn",
+        "text": "“Hi Lena, this is fixed and rolling out now. CSV exports include every row again, however large the month. Thanks for flagging it.”"
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "draft-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": ":white_check_mark: Sent in <#C0CBZASTGE8> at <!date^1764342300^{time}|3:05 PM> · <https://avazal.slack.com/archives/C0CBZASTGE8/p1764342300001000|View message>"
+        }
+      ]
+    }
+  ]
+}

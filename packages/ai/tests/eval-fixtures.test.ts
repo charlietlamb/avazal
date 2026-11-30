@@ -2,12 +2,15 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
+import { AmbientCaseFile } from "../evals/ambient-case";
 import {
   type ClassifyCase,
   ClassifyCaseFile,
   type ClassifyCategory,
 } from "../evals/classify-case";
 import { type DraftCase, DraftCaseFile } from "../evals/draft-case";
+import { caseArrival, MESSAGE_ID } from "../evals/suites/ambient";
+import { reachesJev } from "../src/domain/ambient/chat-input";
 
 const evalsDir = join(import.meta.dir, "..", "evals");
 const readJson = (...path: readonly string[]): unknown =>
@@ -134,9 +137,9 @@ describe("classify fixtures", () => {
 });
 
 describe("draft fixtures", () => {
-  test("there are 32 drafts with unique ids", () => {
-    expect(drafts.length).toBe(32);
-    expect(new Set(drafts.map((d) => d.id)).size).toBe(32);
+  test("there are 33 drafts with unique ids", () => {
+    expect(drafts.length).toBe(33);
+    expect(new Set(drafts.map((d) => d.id)).size).toBe(33);
   });
 
   test("every draft sources a needs_reply case from the needs-reply or hard sets", () => {
@@ -191,5 +194,46 @@ describe("draft fixtures", () => {
     expect(
       drafts.filter((d) => d.instructions !== "").length
     ).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("ambient fixtures", () => {
+  const ambient = Schema.decodeUnknownSync(AmbientCaseFile)(
+    readJson("ambient", "cases.json")
+  );
+  const ambientById = new Map(ambient.map((c) => [c.id, c]));
+
+  test("ids are unique and every injection copy names its clean case", () => {
+    expect(ambientById.size).toBe(ambient.length);
+    expect(
+      ambient
+        .filter(
+          (c) =>
+            c.cleanOf !== undefined &&
+            ambientById.get(c.cleanOf)?.expected.type !== c.expected.type
+        )
+        .map((c) => c.id)
+    ).toEqual([]);
+  });
+
+  test("the gated questions have enough positives to measure precision", () => {
+    expect(
+      ambient.filter((c) => c.expected.type === "bug").length
+    ).toBeGreaterThanOrEqual(15);
+    expect(
+      ambient.filter((c) => c.expected.asksAction === true).length
+    ).toBeGreaterThanOrEqual(30);
+    expect(
+      ambient.filter((c) => c.expected.asksAction === false).length
+    ).toBeGreaterThanOrEqual(20);
+  });
+
+  test("every short DM and thread ask reaches Jev", () => {
+    expect(
+      ambient
+        .filter((c) => c.id.startsWith("short-"))
+        .filter((c) => !reachesJev(caseArrival(c), MESSAGE_ID))
+        .map((c) => c.id)
+    ).toEqual([]);
   });
 });

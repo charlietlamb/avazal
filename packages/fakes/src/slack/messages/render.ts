@@ -10,6 +10,7 @@ export interface FakeUserInput {
   readonly deleted?: boolean;
   readonly displayName?: string;
   readonly email?: string;
+  readonly emailVerified?: boolean;
   readonly id: string;
   readonly isAdmin?: boolean;
   readonly isBot?: boolean;
@@ -56,7 +57,7 @@ export const userJson = (
     is_bot: input.isBot ?? false,
     is_app_user: false,
     updated: 1_792_000_000,
-    is_email_confirmed: true,
+    is_email_confirmed: input.emailVerified ?? true,
     who_can_share_contact_card: "EVERYONE",
     profile: {
       title: input.title ?? "",

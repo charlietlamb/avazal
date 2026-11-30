@@ -7,7 +7,7 @@ import type {
 import type {
   SlackRichTextElement,
   SlackRichTextInline,
-} from "../../schemas/messages/rich-text";
+} from "@avazal/schema/slack/rich-text";
 
 export interface SlackRichTextBlockOut {
   readonly elements: readonly SlackRichTextElement[];

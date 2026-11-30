@@ -77,8 +77,13 @@ const seed = (page: Page, messages: readonly string[]) =>
         body: JSON.stringify({
           name,
           scope: "personal",
-          when: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
-          agent,
+          when: {
+            _tag: "Message",
+            conditions: [
+              { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+            ],
+          },
+          agent: { _tag: "Connected", ...agent },
           prompt: "Find the cause and open a draft PR.",
         }),
       });

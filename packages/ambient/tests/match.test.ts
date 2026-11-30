@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { Probability } from "@avazal/schema/ai/probability";
-import {
-  AMBIENT_POLICY_VERSION,
-  type Classification,
-} from "@avazal/schema/ambient/classification";
+import type { Classification } from "@avazal/schema/ambient/classification";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type {
   Trigger,
   TriggerCondition,
@@ -24,6 +22,11 @@ const is = (
   ...values: string[]
 ): TriggerCondition => ({ fieldId, op: { _tag: "Is", values } });
 
+const isNot = (
+  fieldId: TriggerCondition["fieldId"],
+  ...values: string[]
+): TriggerCondition => ({ fieldId, op: { _tag: "IsNot", values } });
+
 const about = (text: string): TriggerCondition => ({
   fieldId: "about",
   op: { _tag: "Contains", text },
@@ -37,12 +40,18 @@ const makeTrigger = (
   name: "Bugs",
   scope: "team",
   ownerId: "user_a",
-  when,
-  agent: { connectionId: "acred_a" as AgentConnectionId, targetId: null },
+  when: { _tag: "Message", conditions: when },
+  routes: [{ _tag: "Thread", mode: "draft" }],
+  agent: {
+    _tag: "Connected",
+    connectionId: "acred_a" as AgentConnectionId,
+    targetId: null,
+  },
   prompt: "Find the cause",
   enabled: true,
   paused: null,
   lastRunAt: null,
+  suggested: false,
   ...overrides,
 });
 
@@ -138,7 +147,7 @@ describe("matchLabel", () => {
     type: "bug",
     typeP: Probability.make(0.9),
     source: "jev",
-    policyVersion: AMBIENT_POLICY_VERSION,
+    policyVersion: DEFAULT_AMBIENT_POLICY.version,
     ...overrides,
   });
 
@@ -187,6 +196,21 @@ describe("matchLabel", () => {
         facts
       )
     ).toEqual([]);
+  });
+
+  test.each([
+    ["no where", [is("type", "bug")]],
+    ["where is not #random", [isNot("where", "chcv_random")]],
+    ["where is the DM itself", [is("where", "chcv_dm")]],
+  ] as const)("BD-011: a team trigger with %s never matches a DM", (_name, when) => {
+    const dm = chatFacts(
+      { conversationId: "chcv_dm", direct: true, shared: false },
+      { memberId: "U_priya", groupIds: ["S_eng"], orgId: null }
+    );
+    const team = makeTrigger(when);
+    const personal = makeTrigger(when, { scope: "personal" });
+    expect(prefilter([team, personal], dm)).toEqual([personal]);
+    expect(matchLabel([team, personal], label(), [], dm)).toEqual([personal]);
   });
 
   test("email is its own place", () => {

@@ -1,3 +1,7 @@
+import {
+  TRIGGER_NAME_MAX,
+  type TriggerScope,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
@@ -14,33 +18,51 @@ import {
 import { CARD } from "@/components/mail/drafts/draft-card";
 import { LeaveGuard } from "@/components/settings/forms/leave-guard";
 import { AgentPicker } from "@/components/triggers/editor/agent-picker";
+import { NextSlots } from "@/components/triggers/editor/next-slots";
 import { PastMatches } from "@/components/triggers/editor/past-matches";
+import { ReadsField } from "@/components/triggers/editor/reads-field";
+import { RoutesField } from "@/components/triggers/editor/routes-field";
+import { ScheduleWhen } from "@/components/triggers/editor/schedule-when";
+import { ScopeField } from "@/components/triggers/editor/scope-field";
 import { TriggerWhen } from "@/components/triggers/editor/trigger-when";
+import { WhenKindSwitch } from "@/components/triggers/editor/when-kind-switch";
 import { matchesQueryOf } from "@/triggers/past-matches";
-import { draftOf, type TriggerValues } from "@/triggers/trigger-draft";
+import {
+  draftOf,
+  type TriggerValues,
+  withScope,
+} from "@/triggers/trigger-draft";
 import { useTriggerForm } from "@/triggers/use-trigger-form";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
 
+const ALL_SCOPES: readonly TriggerScope[] = ["personal", "team"];
+
+const PERSONAL_ONLY: readonly TriggerScope[] = ["personal"];
+
 export function TriggerEditor({
   id,
+  ownerId,
   values,
 }: {
   readonly id: TriggerId | null;
+  readonly ownerId: string | null;
   readonly values: TriggerValues;
 }) {
-  const { credentials } = useTriggerMeta();
-  const { byId, channels, fields, people } = useTriggerFields(values.scope);
+  const { admin, credentials, zoneOf } = useTriggerMeta();
+  const zone = zoneOf(ownerId);
   const { failure, form } = useTriggerForm({ id, values });
+  const scope = useStore(form.store, (state) => state.values.scope);
+  const kind = useStore(form.store, (state) => state.values.kind);
+  const { byId, channels, fields, lists, names, people } =
+    useTriggerFields(scope);
   const dirty = useStore(form.store, (state) => state.isDirty);
   const saving = useStore(form.store, (state) => state.isSubmitting);
   const ready = useStore(form.store, (state) => draftOf(state.values) !== null);
-  const when = useStore(form.store, (state) => state.values.when);
-  const matches = matchesQueryOf(id, when);
-  const options = agentOptions(
-    credentials.filter(
-      (credential) => values.scope === "personal" || credential.shared
-    )
-  );
+  const conditions = useStore(form.store, (state) => state.values.conditions);
+  const schedule = useStore(form.store, (state) => state.values.schedule);
+  const matches = kind === "message" ? matchesQueryOf(id, conditions) : null;
+  const shared = credentials.filter((credential) => credential.shared);
+  const options = agentOptions(scope === "personal" ? credentials : shared);
   return (
     <>
       <form
@@ -59,31 +81,101 @@ export function TriggerEditor({
                 Name
               </label>
               <input
+                aria-describedby="trigger-name-cap"
                 autoFocus={id === null}
                 className={FIELD_INPUT}
                 id="trigger-name"
+                maxLength={TRIGGER_NAME_MAX}
                 onChange={(event) =>
                   field.handleChange(event.currentTarget.value)
                 }
                 placeholder="Name this trigger"
                 value={field.state.value}
               />
+              <span
+                className={cn(
+                  "shrink-0 text-ink-faint text-xs leading-4",
+                  field.state.value.length < TRIGGER_NAME_MAX && "invisible"
+                )}
+                id="trigger-name-cap"
+              >
+                {TRIGGER_NAME_MAX} characters max
+              </span>
             </ComposeField>
           )}
         </form.Field>
-        <ComposeField className="py-2">
-          <span className={FIELD_LABEL}>When</span>
-          <form.Field name="when">
+        <ComposeField>
+          <span className={FIELD_LABEL}>Scope</span>
+          <form.Field name="scope">
             {(field) => (
-              <TriggerWhen
-                byId={byId}
-                fields={fields}
-                onChange={field.handleChange}
-                when={field.state.value}
+              <ScopeField
+                onChange={(next) => {
+                  const scoped = withScope(
+                    form.state.values,
+                    next,
+                    shared.map((credential) => credential.id)
+                  );
+                  field.handleChange(scoped.scope);
+                  form.setFieldValue("agent", scoped.agent);
+                  form.setFieldValue("conditions", scoped.conditions);
+                }}
+                scope={field.state.value}
+                scopes={admin ? ALL_SCOPES : PERSONAL_ONLY}
               />
             )}
           </form.Field>
         </ComposeField>
+        <ComposeField className="items-start pt-2.5 pb-3">
+          <span className={cn(FIELD_LABEL, "pt-1.5")}>When</span>
+          <span className="flex min-w-0 flex-1 flex-col gap-2.5">
+            <form.Field name="kind">
+              {(field) => (
+                <WhenKindSwitch
+                  kind={field.state.value}
+                  onChange={field.handleChange}
+                />
+              )}
+            </form.Field>
+            {kind === "message" ? (
+              <form.Field name="conditions">
+                {(field) => (
+                  <TriggerWhen
+                    byId={byId}
+                    fields={fields}
+                    onChange={field.handleChange}
+                    when={field.state.value}
+                  />
+                )}
+              </form.Field>
+            ) : (
+              <form.Field name="schedule">
+                {(field) => (
+                  <ScheduleWhen
+                    onChange={field.handleChange}
+                    schedule={field.state.value}
+                    zone={zone}
+                  />
+                )}
+              </form.Field>
+            )}
+          </span>
+        </ComposeField>
+        {kind === "schedule" ? (
+          <ComposeField>
+            <span className={FIELD_LABEL}>Reads</span>
+            <form.Field name="schedule">
+              {(field) => (
+                <ReadsField
+                  channels={channels}
+                  onChange={(reads) =>
+                    field.handleChange({ ...field.state.value, reads })
+                  }
+                  reads={field.state.value.reads}
+                />
+              )}
+            </form.Field>
+          </ComposeField>
+        ) : null}
         <ComposeField>
           <span className={FIELD_LABEL}>Agent</span>
           <form.Field name="agent">
@@ -92,6 +184,21 @@ export function TriggerEditor({
                 onChange={field.handleChange}
                 options={options}
                 value={field.state.value}
+              />
+            )}
+          </form.Field>
+        </ComposeField>
+        <ComposeField className="items-start pt-2.5 pb-3">
+          <span className={cn(FIELD_LABEL, "pt-0.5")}>Reports</span>
+          <form.Field name="routes">
+            {(field) => (
+              <RoutesField
+                channels={channels}
+                kind={kind}
+                lists={lists}
+                names={names}
+                onChange={field.handleChange}
+                routes={field.state.value}
               />
             )}
           </form.Field>
@@ -138,6 +245,9 @@ export function TriggerEditor({
       {matches === null ? null : (
         <PastMatches channels={channels} people={people} query={matches} />
       )}
+      {kind === "schedule" && zone !== null ? (
+        <NextSlots schedule={schedule} zone={zone} />
+      ) : null}
     </>
   );
 }

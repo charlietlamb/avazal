@@ -10,13 +10,19 @@ import {
   authorizationParams,
   BOT_SCOPES,
   SLACK_CONNECT_PROVIDER_ID,
+  SLACK_SIGNIN_PROVIDER_ID,
+  SLACK_SIGNIN_SCOPES,
 } from "@avazal/slack/auth/scopes";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { FetchHttpClient, type HttpClient } from "@effect/platform";
 import { APIError } from "better-auth/api";
 import type { GenericOAuthConfig } from "better-auth/plugins";
-import { Clock, Effect, Redacted, Schema } from "effect";
+import { Clock, Effect, Option, Redacted, Schema } from "effect";
 import type { AuthConfigShape, SlackOAuthConfig } from "../config";
+import {
+  SLACK_OPENID_DISCOVERY_URL,
+  slackSigninOf,
+} from "./slack-signin-claims";
 
 export type RunPromise = <A, E>(effect: Effect.Effect<A, E>) => Promise<A>;
 
@@ -94,13 +100,38 @@ const slackProvider = (
   mapProfileToUser: () => ({}),
 });
 
-const connectRedirectUrl = (slack: SlackOAuthConfig) =>
+const callbackUrl = (slack: SlackOAuthConfig, providerId: string) =>
   slack.redirectUrl
-    ? new URL(
-        `/api/auth/oauth2/callback/${SLACK_CONNECT_PROVIDER_ID}`,
-        slack.redirectUrl
-      ).href
+    ? new URL(`/api/auth/oauth2/callback/${providerId}`, slack.redirectUrl).href
     : undefined;
+
+const connectRedirectUrl = (slack: SlackOAuthConfig) =>
+  callbackUrl(slack, SLACK_CONNECT_PROVIDER_ID);
+
+const slackSigninProvider = (slack: SlackOAuthConfig): GenericOAuthConfig => {
+  const redirectURI = callbackUrl(slack, SLACK_SIGNIN_PROVIDER_ID);
+  return {
+    providerId: SLACK_SIGNIN_PROVIDER_ID,
+    clientId: slack.clientId,
+    clientSecret: Redacted.value(slack.clientSecret),
+    discoveryUrl: slack.openIdDiscoveryUrl ?? SLACK_OPENID_DISCOVERY_URL,
+    scopes: [...SLACK_SIGNIN_SCOPES],
+    ...(redirectURI ? { redirectURI } : {}),
+    getUserInfo: (tokens) =>
+      Promise.resolve(
+        Option.match(slackSigninOf(tokens.idToken), {
+          onNone: () => null,
+          onSome: (signin) => ({
+            id: signin.userId,
+            email: signin.email,
+            emailVerified: false,
+            name: signin.name,
+            image: signin.image,
+          }),
+        })
+      ),
+  };
+};
 
 const slackConnectProvider = (
   slack: SlackOAuthConfig,
@@ -178,6 +209,7 @@ export const chatProviders = (
     ? [
         slackProvider(config.slack, withFetch(runPromise)),
         slackConnectProvider(config.slack, withFetch(runPromise)),
+        slackSigninProvider(config.slack),
       ]
     : [];
 

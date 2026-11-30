@@ -11,6 +11,7 @@ on:
       - "patches/**"
       - ".dockerignore"
       - "apps/server/**"
+      - "packages/access/**"
       - "packages/agents/**"
       - "packages/ai/**"
       - "packages/ambient/**"

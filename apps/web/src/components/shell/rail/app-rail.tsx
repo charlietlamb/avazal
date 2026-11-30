@@ -1,3 +1,4 @@
+import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
@@ -24,7 +25,7 @@ import { RailTooltip } from "@/components/shell/rail/rail-tooltip";
 import { RailWorkspaceMenu } from "@/components/shell/rail/rail-workspace-menu";
 import { hintOf } from "@/keyboard/keyboard-store";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
-import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
+import { useFeatureLayout } from "@/workspace-features/use-workspace-features";
 
 export function AppRail({
   account,
@@ -42,7 +43,7 @@ export function AppRail({
   const { toggle } = useToggleTheme();
   const mod = useMetaKeyLabel();
   const spaceSearch = useSpaceSearch();
-  const features = useWorkspaceFeatures();
+  const { features, loading } = useFeatureLayout();
   const icons: Readonly<Record<RailTile, ReactNode>> = {
     chat: <RailHomeIcon filled={active === "chat"} />,
     notifications: <RailBellIcon filled={active === "notifications"} />,
@@ -60,19 +61,21 @@ export function AppRail({
         <RailWorkspaceMenu />
       </span>
       <div className="flex flex-col gap-1.5 pt-1.5">
-        {shownTiles(features).map((space) => (
-          <RailLink
-            active={active === space.id}
-            key={space.id}
-            label={space.label}
-            search={spaceSearch(space.id)}
-            shortcut={hintOf(spaceShortcutOf(space.id), mod)}
-            to={space.to}
-            unread={tileAttention(unread, space.id)}
-          >
-            {icons[space.id]}
-          </RailLink>
-        ))}
+        <SkeletonScope key={String(loading)} loading={loading}>
+          {shownTiles(features).map((space) => (
+            <RailLink
+              active={active === space.id}
+              key={space.id}
+              label={space.label}
+              search={spaceSearch(space.id)}
+              shortcut={hintOf(spaceShortcutOf(space.id), mod)}
+              to={space.to}
+              unread={tileAttention(unread, space.id)}
+            >
+              {icons[space.id]}
+            </RailLink>
+          ))}
+        </SkeletonScope>
       </div>
       <div className="mt-auto flex flex-col items-center gap-2">
         {plus}

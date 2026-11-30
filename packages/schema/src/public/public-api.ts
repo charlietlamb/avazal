@@ -1,6 +1,8 @@
 import { HttpApi, OpenApi } from "@effect/platform";
 import { withAgentSecurity } from "./agent-authentication";
 import { PublicAmbientApi } from "./ambient";
+import { PublicAsksApi } from "./asks";
+import { PublicAssistantApi } from "./assistant";
 import { PublicCalendarsApi, PublicEventsApi } from "./calendar";
 import {
   PublicConversationsApi,
@@ -14,6 +16,7 @@ import { PublicDraftsApi, PublicThreadsApi } from "./mail";
 import { PublicMeApi } from "./me";
 import { PublicRunsApi } from "./runs";
 import { PublicSearchApi } from "./search";
+import { PublicTriggersApi } from "./triggers";
 
 export const PUBLIC_API_DESCRIPTION = `Every operation is \`POST /v1/<resource>.<action>\` with a JSON body, so agents and scripts call Avazal the same way.
 
@@ -35,7 +38,10 @@ export class PublicApi extends HttpApi.make("avazal")
   .add(PublicContactsApi)
   .add(PublicDocumentsApi)
   .add(PublicRunsApi)
+  .add(PublicAsksApi)
   .add(PublicAmbientApi)
+  .add(PublicAssistantApi)
+  .add(PublicTriggersApi)
   .annotate(OpenApi.Title, "Avazal API")
   .annotate(OpenApi.Version, "1")
   .annotate(OpenApi.Description, PUBLIC_API_DESCRIPTION)

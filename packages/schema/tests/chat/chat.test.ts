@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { Either, Schema } from "effect";
+import { ChatRejected } from "../../src/chat/api/chat";
 import { DndRequest } from "../../src/chat/api/people";
 import { SendMessageRequest } from "../../src/chat/api/write";
 import { Conversation, MemberStatus, Workspace } from "../../src/chat/chat";
@@ -190,4 +191,21 @@ test("me updates encode dates as ISO strings and keep nulls", () => {
     text: "Lunch",
     expiresAt: "2026-11-04T09:30:00.000Z",
   });
+});
+
+test("a rejection decodes with or without retryAfterSeconds", () => {
+  const decode = Schema.decodeUnknownEither(ChatRejected);
+  const old = decode({ _tag: "ChatRejected", reason: "Slack is busy" });
+  expect(Either.isRight(old) && old.right.retryAfterSeconds).toBeUndefined();
+  const limited = decode({
+    _tag: "ChatRejected",
+    reason: "Slack is busy. Try again in 3s",
+    retryAfterSeconds: 3,
+  });
+  expect(Either.isRight(limited) && limited.right.retryAfterSeconds).toBe(3);
+  expect(
+    Either.isLeft(
+      decode({ _tag: "ChatRejected", reason: "x", retryAfterSeconds: -1 })
+    )
+  ).toBe(true);
 });

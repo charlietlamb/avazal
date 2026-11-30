@@ -33,14 +33,25 @@ export type AgentCredential = typeof AgentCredential.Type;
 export const RunPlace = Schema.Struct({
   conversationId: Schema.optional(ConversationId),
   threadId: Schema.optional(Schema.String),
+  threadRootId: Schema.optional(Schema.String),
 });
 export type RunPlace = typeof RunPlace.Type;
+
+export const RunApprovals = Schema.Struct({
+  preapproved: Schema.Array(Schema.Literal("messages_send")),
+  places: Schema.Array(RunPlace),
+  reads: Schema.NullOr(Schema.Array(ConversationId)),
+});
+export type RunApprovals = typeof RunApprovals.Type;
 
 export const RunGrant = Schema.Struct({
   runId: AgentRunId,
   organizationId: OrganizationId,
   place: RunPlace,
   tools: Schema.Array(OperationName),
+  preapproved: Schema.optional(RunApprovals.fields.preapproved),
+  places: Schema.optional(RunApprovals.fields.places),
+  reads: Schema.optional(RunApprovals.fields.reads),
 });
 export type RunGrant = typeof RunGrant.Type;
 
@@ -64,6 +75,12 @@ export const Member = Schema.TaggedStruct("Member", {
   sessionId: Schema.optional(Schema.NonEmptyTrimmedString),
 });
 export type Member = typeof Member.Type;
+
+export const Guest = Schema.TaggedStruct("Guest", { userId: UserId });
+export type Guest = typeof Guest.Type;
+
+export const Principal = Schema.Union(Member, Guest);
+export type Principal = typeof Principal.Type;
 
 export class CurrentMember extends Context.Tag("@avazal/schema/CurrentMember")<
   CurrentMember,

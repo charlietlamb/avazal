@@ -33,10 +33,15 @@
     "db:migrate": {
       "cache": false
     },
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "test": {
+      "dependsOn": ["transit"],
       "outputs": []
     },
     "@avazal/crypto#test": {
+      "dependsOn": ["transit"],
       "cache": false
     },
     "//#test:scripts": {
@@ -47,9 +52,6 @@
         "packages/*/package.json"
       ],
       "outputs": []
-    },
-    "transit": {
-      "dependsOn": ["^transit"]
     },
     "typecheck": {
       "dependsOn": ["transit"],

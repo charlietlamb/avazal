@@ -2,11 +2,12 @@ import {
   type ChatProviderError,
   OutcomeUnknown,
 } from "@avazal/chat/domain/errors";
+import { backgroundReads } from "@avazal/chat/ports/read-priority";
 import { RateBudgets } from "@avazal/chat/repositories/rate-budgets";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import {
   AuthRevoked,
-  NotVisible,
+  ProviderNotVisible,
   RateLimited,
   Transient,
 } from "@avazal/schema/providers/errors";
@@ -76,6 +77,8 @@ export const budgetWait = FiberRef.unsafeMake(MAX_BUDGET_WAIT);
 const RATE_LIMIT_FALLBACK = Duration.seconds(30);
 const RATE_LIMIT_RETRIES = 2;
 const TRANSIENT_RETRIES = 3;
+const BACKGROUND_RETRIES = 20;
+const BACKGROUND_PATIENCE = Duration.minutes(1);
 
 const decodeEnvelope = Schema.decodeUnknownOption(Schema.parseJson(Envelope));
 
@@ -109,9 +112,9 @@ export const readError = (error: WireError): ChatProviderError => {
 
 export const lookupError = (
   error: WireError
-): ChatProviderError | NotVisible =>
+): ChatProviderError | ProviderNotVisible =>
   error._tag === "SlackApiError" && SLACK_NOT_VISIBLE_ERRORS.has(error.error)
-    ? new NotVisible({ reason: `slack ${error.method} ${error.error}` })
+    ? new ProviderNotVisible({ reason: `slack ${error.method} ${error.error}` })
     : readError(error);
 
 const isAmbiguous = (error: WireError) =>
@@ -138,6 +141,14 @@ const rateLimitRetry = (caller: Caller) =>
     Schedule.intersect(Schedule.recurs(RATE_LIMIT_RETRIES))
   );
 
+const BACKGROUND_RETRY = Schedule.identity<WireError>().pipe(
+  Schedule.addDelay((error) =>
+    error._tag === "RateLimited" ? error.retryAfter : Duration.zero
+  ),
+  Schedule.intersect(Schedule.recurs(BACKGROUND_RETRIES)),
+  Schedule.upTo(BACKGROUND_PATIENCE)
+);
+
 export interface SlackWireShape {
   readonly call: <A, I>(
     method: SlackMethod,
@@ -163,7 +174,8 @@ export const SlackWireLive = Layer.effect(
     const reserve = (
       method: SlackMethod,
       teamId: string | null,
-      maxWait: Duration.Duration
+      maxWait: Duration.Duration,
+      background: boolean
     ) => {
       if (teamId === null) {
         return Effect.void;
@@ -177,8 +189,8 @@ export const SlackWireLive = Layer.effect(
             bucket: budget.bucket,
           },
           budget.interval,
-          maxWait,
-          budget.burst
+          background ? Duration.zero : maxWait,
+          background ? 1 : budget.burst
         )
         .pipe(Effect.flatMap((wait) => Effect.sleep(wait)));
     };
@@ -255,10 +267,11 @@ export const SlackWireLive = Layer.effect(
       schema: Schema.Schema<A, I>,
       caller: Caller,
       maxWait: Duration.Duration,
+      background: boolean,
       multipart?: FormData
     ): Effect.Effect<A, WireError> =>
       Effect.gen(function* () {
-        yield* reserve(method, caller.teamId, maxWait);
+        yield* reserve(method, caller.teamId, maxWait, background);
         const request = requestOf(method, params, multipart).pipe(
           HttpClientRequest.bearerToken(Redacted.value(caller.token))
         );
@@ -307,24 +320,34 @@ export const SlackWireLive = Layer.effect(
       caller: Caller,
       multipart?: FormData
     ) =>
-      Effect.flatMap(FiberRef.get(budgetWait), (maxWait) =>
-        once(method, params, schema, caller, maxWait, multipart).pipe(
-          (attempt) =>
-            retriesSafely(method)
-              ? Effect.retry(attempt, {
-                  schedule: transientBackoff(TRANSIENT_RETRIES),
-                  while: (error) => error._tag === "Transient",
-                })
-              : Effect.mapError(attempt, (error) =>
-                  ambiguousOutcome(method, error)
-                ),
-          Effect.retry({
-            schedule: rateLimitRetry(caller),
-            while: (error) =>
-              error._tag === "RateLimited" &&
-              Duration.lessThanOrEqualTo(error.retryAfter, maxWait),
-          })
-        )
+      Effect.flatMap(
+        Effect.zip(FiberRef.get(budgetWait), FiberRef.get(backgroundReads)),
+        ([maxWait, background]) =>
+          once(
+            method,
+            params,
+            schema,
+            caller,
+            maxWait,
+            background,
+            multipart
+          ).pipe(
+            (attempt) =>
+              retriesSafely(method)
+                ? Effect.retry(attempt, {
+                    schedule: transientBackoff(TRANSIENT_RETRIES),
+                    while: (error) => error._tag === "Transient",
+                  })
+                : Effect.mapError(attempt, (error) =>
+                    ambiguousOutcome(method, error)
+                  ),
+            Effect.retry({
+              schedule: background ? BACKGROUND_RETRY : rateLimitRetry(caller),
+              while: (error) =>
+                error._tag === "RateLimited" &&
+                Duration.lessThanOrEqualTo(error.retryAfter, maxWait),
+            })
+          )
       ).pipe(
         tallied,
         Effect.withSpan("SlackWire.call", { attributes: { method } }),

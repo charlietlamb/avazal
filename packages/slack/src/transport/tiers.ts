@@ -44,6 +44,7 @@ const SLACK_METHODS = {
   "chat.postMessage": { tier: "special", retry: "never" },
   "chat.scheduleMessage": { tier: "tier3", retry: "never" },
   "chat.scheduledMessages.list": { tier: "tier3", retry: "safe" },
+  "chat.unfurl": { tier: "tier3", retry: "never" },
   "chat.update": { tier: "tier3", retry: "never" },
   "conversations.archive": { tier: "tier2", retry: "never" },
   "conversations.close": { tier: "tier2", retry: "never" },
@@ -99,6 +100,9 @@ const SLACK_METHODS = {
   "users.setPhoto": { tier: "tier2", retry: "never" },
   "users.deletePhoto": { tier: "tier2", retry: "never" },
   "users.setPresence": { tier: "tier2", retry: "safe" },
+  "views.open": { tier: "tier4", retry: "never" },
+  "views.publish": { tier: "tier4", retry: "never" },
+  "views.update": { tier: "tier4", retry: "never" },
 } as const satisfies Record<string, MethodSpec>;
 
 export type SlackMethod = keyof typeof SLACK_METHODS;

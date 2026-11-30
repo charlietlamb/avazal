@@ -76,6 +76,7 @@ const seed = (slug: string) =>
         messageId: x("2000"),
         emoji: "tada",
         memberId: DAN,
+        at: new Date(0),
       },
       upsert(message("3000", "hello"), DIRECT),
       upsert(message("4000", "group hello"), GROUP),

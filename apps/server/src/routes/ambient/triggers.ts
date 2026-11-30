@@ -24,6 +24,11 @@ export const TriggersApiLive = HttpApiBuilder.group(
             triggers.create(member, payload)
           ).pipe(Effect.withSpan("TriggersApi.create"))
         )
+        .handle("describe", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            triggers.describe(member, payload)
+          ).pipe(Effect.withSpan("TriggersApi.describe"))
+        )
         .handle("update", ({ path, payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
             triggers.update(member, path.triggerId, payload)

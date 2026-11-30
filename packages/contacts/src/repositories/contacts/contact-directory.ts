@@ -4,6 +4,7 @@ import { contact, contactEmail } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, sql } from "drizzle-orm";
 import { Cache, Context, Data, Duration, Effect, Layer } from "effect";
+import { ownsContact } from "../../access/contact-policy";
 import { ContactEmails, Contacts } from "../sealing/sealed-tables";
 import { displayName, emailColumns, STRENGTH_ORDER } from "./contacts";
 
@@ -116,8 +117,7 @@ export const ContactDirectoryLive = Layer.effect(
     const load = ({ organizationId, userId }: OwnerKey) =>
       Effect.gen(function* () {
         const owned = and(
-          eq(contact.organizationId, organizationId),
-          eq(contact.userId, userId),
+          ownsContact({ organizationId, userId }),
           eq(contact.hidden, false)
         );
         const [contacts, emails] = yield* Effect.all(

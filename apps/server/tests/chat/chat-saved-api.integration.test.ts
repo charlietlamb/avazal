@@ -2,6 +2,10 @@ import { expect } from "bun:test";
 import { ChatAccounts } from "@avazal/chat/repositories/accounts/chat-accounts";
 import { Database } from "@avazal/db/client";
 import { chatMessage, member } from "@avazal/db/schema";
+import {
+  DEFAULT_REACTION_SIGNALS,
+  DEFAULT_REACTION_TRIGGERS,
+} from "@avazal/schema/assistant/reactions";
 import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import {
   plainText,
@@ -411,6 +415,9 @@ it.live(ChatApiHarness, 90_000)("chat saved api", (it) => {
           showTabs: true,
           keybindings: {},
           notices: DEFAULT_NOTICE_SETTINGS,
+          reactionSignals: DEFAULT_REACTION_SIGNALS,
+          reactionTriggers: DEFAULT_REACTION_TRIGGERS,
+          defaultAgent: null,
         },
       ]);
 

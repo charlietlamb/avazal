@@ -1,4 +1,13 @@
 import { Schema } from "effect";
+import { AgentPick } from "../../agents/runs/run";
+import { ReactionSignals } from "../../assistant/home";
+import {
+  DEFAULT_REACTION_SIGNALS,
+  DEFAULT_REACTION_TRIGGERS,
+  ReactionTriggers,
+  reactionsDisjoint,
+  verbsDistinct,
+} from "../../assistant/reactions";
 import { Member } from "../chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
 import {
@@ -10,7 +19,7 @@ import { RichText } from "./rich-text";
 import { UploadedFile } from "./uploaded-file";
 
 /* Slack-owned saved items and drafts are written back through the desktop app. */
-export const SavedSource = Schema.Literal("avazal", "slack");
+export const SavedSource = Schema.Literal("avazal", "slack", "assistant");
 export type SavedSource = typeof SavedSource.Type;
 
 export const DraftKey = Schema.Struct({
@@ -155,7 +164,13 @@ export const Keybindings = Schema.Record({
 });
 export type Keybindings = typeof Keybindings.Type;
 
-const preferenceFields = {
+export const ConversationWidth = Schema.Literal("wide", "centred");
+export type ConversationWidth = typeof ConversationWidth.Type;
+
+export const DefaultAgent = Schema.Union(AgentPick, Schema.Literal("avazal"));
+export type DefaultAgent = typeof DefaultAgent.Type;
+
+const fields = {
   desktopNotifications: Schema.Boolean,
   notifyAbout: NotifyAbout,
   threadReplies: Schema.Boolean,
@@ -169,66 +184,98 @@ const preferenceFields = {
   dmAvatars: Schema.Boolean,
   hideMuted: Schema.Boolean,
   sidebarShow: SidebarShow,
+  sidebarFilter: SidebarFilter,
+  sidebarSort: SidebarSort,
+  showTabs: Schema.Boolean,
+  conversationWidth: ConversationWidth,
+  keybindings: Keybindings,
+  homeChannel: Schema.NullOr(Schema.String),
+  notices: NoticeSettings,
+  reactionSignals: ReactionSignals,
+  reactionTriggers: ReactionTriggers,
+  defaultAgent: Schema.NullOr(DefaultAgent),
 };
 
-export const ConversationWidth = Schema.Literal("wide", "centred");
-export type ConversationWidth = typeof ConversationWidth.Type;
+const reactionsApart = (prefs: {
+  readonly reactionSignals?: ReactionSignals;
+  readonly reactionTriggers?: ReactionTriggers;
+}) => {
+  const { reactionSignals: signals, reactionTriggers: triggers } = prefs;
+  if (triggers !== undefined && !verbsDistinct(triggers)) {
+    return "Each reaction trigger needs its own emoji.";
+  }
+  return (
+    signals === undefined ||
+    triggers === undefined ||
+    reactionsDisjoint(signals, triggers) ||
+    "A signal emoji can't also be a reaction trigger."
+  );
+};
 
 export const ChatPreferences = Schema.Struct({
-  ...preferenceFields,
-  sidebarFilter: Schema.optionalWith(SidebarFilter, {
+  desktopNotifications: Schema.optionalWith(fields.desktopNotifications, {
+    default: () => true,
+  }),
+  notifyAbout: Schema.optionalWith(fields.notifyAbout, {
+    default: () => "mentions",
+  }),
+  threadReplies: Schema.optionalWith(fields.threadReplies, {
+    default: () => true,
+  }),
+  keywords: Schema.optionalWith(fields.keywords, { default: () => [] }),
+  reminderTime: Schema.optionalWith(fields.reminderTime, {
+    default: () => "09:00",
+  }),
+  showPreview: Schema.optionalWith(fields.showPreview, {
+    default: () => true,
+  }),
+  density: Schema.optionalWith(fields.density, {
+    default: () => "comfortable",
+  }),
+  names: Schema.optionalWith(fields.names, { default: () => "display" }),
+  sort: Schema.optionalWith(fields.sort, { default: () => "alphabetical" }),
+  dmsTab: Schema.optionalWith(fields.dmsTab, { default: () => false }),
+  dmAvatars: Schema.optionalWith(fields.dmAvatars, { default: () => true }),
+  hideMuted: Schema.optionalWith(fields.hideMuted, { default: () => false }),
+  sidebarShow: Schema.optionalWith(fields.sidebarShow, {
+    default: () => "all",
+  }),
+  sidebarFilter: Schema.optionalWith(fields.sidebarFilter, {
     default: () => "slack",
   }),
-  sidebarSort: Schema.optionalWith(SidebarSort, {
+  sidebarSort: Schema.optionalWith(fields.sidebarSort, {
     default: () => "slack",
   }),
-  showTabs: Schema.optionalWith(Schema.Boolean, { default: () => true }),
-  conversationWidth: Schema.optionalWith(ConversationWidth, {
+  showTabs: Schema.optionalWith(fields.showTabs, { default: () => true }),
+  conversationWidth: Schema.optionalWith(fields.conversationWidth, {
     default: () => "wide",
   }),
-  keybindings: Schema.optionalWith(Keybindings, { default: () => ({}) }),
-  homeChannel: Schema.optionalWith(Schema.NullOr(Schema.String), {
+  keybindings: Schema.optionalWith(fields.keybindings, {
+    default: () => ({}),
+  }),
+  homeChannel: Schema.optionalWith(fields.homeChannel, {
     default: () => null,
   }),
-  notices: Schema.optionalWith(NoticeSettings, {
+  notices: Schema.optionalWith(fields.notices, {
     default: () => DEFAULT_NOTICE_SETTINGS,
   }),
-});
+  reactionSignals: Schema.optionalWith(fields.reactionSignals, {
+    default: () => DEFAULT_REACTION_SIGNALS,
+  }),
+  reactionTriggers: Schema.optionalWith(fields.reactionTriggers, {
+    default: () => DEFAULT_REACTION_TRIGGERS,
+  }),
+  defaultAgent: Schema.optionalWith(fields.defaultAgent, {
+    default: () => null,
+  }),
+}).pipe(Schema.filter(reactionsApart));
 export type ChatPreferences = typeof ChatPreferences.Type;
 
-export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
-  desktopNotifications: true,
-  notifyAbout: "mentions",
-  threadReplies: true,
-  keywords: [],
-  reminderTime: "09:00",
-  showPreview: true,
-  density: "comfortable",
-  names: "display",
-  sort: "alphabetical",
-  dmsTab: false,
-  dmAvatars: true,
-  hideMuted: false,
-  sidebarShow: "all",
-  sidebarFilter: "slack",
-  sidebarSort: "slack",
-  showTabs: true,
-  conversationWidth: "wide",
-  keybindings: {},
-  homeChannel: null,
-  notices: DEFAULT_NOTICE_SETTINGS,
-};
+export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = Schema.decodeSync(
+  ChatPreferences
+)({});
 
-export const ChatPreferencesPatch = Schema.partial(
-  Schema.Struct({
-    ...preferenceFields,
-    sidebarFilter: SidebarFilter,
-    sidebarSort: SidebarSort,
-    showTabs: Schema.Boolean,
-    conversationWidth: ConversationWidth,
-    keybindings: Keybindings,
-    homeChannel: Schema.NullOr(Schema.String),
-    notices: NoticeSettings,
-  })
+export const ChatPreferencesPatch = Schema.partial(Schema.Struct(fields)).pipe(
+  Schema.filter(reactionsApart)
 );
 export type ChatPreferencesPatch = typeof ChatPreferencesPatch.Type;

@@ -65,6 +65,20 @@ export interface TaskRowsChange {
   readonly before: readonly TaskRow[];
 }
 
+export const fresherRows = (
+  stored: readonly TaskRow[],
+  read: readonly TaskRow[]
+) => {
+  const known = new Map(stored.map((row) => [row.itemId, row]));
+  return read.map((row) => {
+    const kept = known.get(row.itemId);
+    return kept !== undefined &&
+      kept.updatedAt.getTime() > row.updatedAt.getTime()
+      ? kept
+      : row;
+  });
+};
+
 export const taskRowsDiff = ({ before, after }: TaskRowsChange) => {
   const known = new Map(before.map((row) => [row.itemId, row]));
   const kept = new Set(after.map((row) => row.itemId));

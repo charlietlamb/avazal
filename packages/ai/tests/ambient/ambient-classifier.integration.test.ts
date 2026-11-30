@@ -1,11 +1,12 @@
 import { expect } from "bun:test";
 import { AmbientLabels } from "@avazal/ambient/services/labels";
 import { Database } from "@avazal/db/client";
-import { chatMessage } from "@avazal/db/schema";
+import { ambientLabel, chatMessage } from "@avazal/db/schema";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Clock, Duration, Effect } from "effect";
+import { Clock, Duration, Effect, TestClock, TestContext } from "effect";
 import { AmbientClassifier } from "../../src/services/ambient/ambient-classifier";
 import {
   AmbientHarness,
@@ -29,6 +30,16 @@ const classify = (
     classifier.classifyAttempt(
       { _tag: "ClassifyChat", organizationId, conversationId, messageId },
       attempt
+    )
+  );
+
+const storedLabels = (conversationId: ConversationId) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .select()
+        .from(ambientLabel)
+        .where(eq(ambientLabel.conversationId, conversationId))
     )
   );
 
@@ -226,5 +237,100 @@ it.live(AmbientHarness, 60_000)("ambient chat classification", (it) => {
       expect(p95).toBeLessThan(5000);
       expect(jev.calls().length).toBe(40);
     })
+  );
+
+  it.effect("JV-01: an edit relabels once per distinct text", () =>
+    Effect.gen(function* () {
+      yield* reset;
+      const { admin, conversationId, post } = yield* workspace("amb-edit");
+      const id = yield* post("6.000100", LUNCH);
+      const run = classify(admin.organizationId, conversationId, id);
+      expect(yield* run).toBe("labelled");
+      yield* post("6.000100", CHECKOUT, { editedAt: new Date() });
+      expect(yield* run).toBe("labelled");
+      expect(yield* run).toBe("unchanged");
+      yield* post("6.000100", CHECKOUT, {
+        editedAt: new Date(Date.now() + 1000),
+      });
+      expect(yield* run).toBe("unchanged");
+      yield* post("6.000100", LUNCH, { editedAt: new Date(Date.now() + 2000) });
+      expect(yield* run).toBe("labelled");
+      expect(jev.calls().length).toBe(3);
+      expect(
+        (yield* storedLabels(conversationId)).map((row) => [
+          row.messageId,
+          row.type,
+        ])
+      ).toEqual([[id, "question"]]);
+    })
+  );
+
+  it.effect("JV-02: an edit after 15 minutes never relabels", () =>
+    Effect.gen(function* () {
+      yield* reset;
+      const { admin, conversationId, post } = yield* workspace("amb-late");
+      const sentAt = new Date(Date.now() - Duration.toMillis("10 minutes"));
+      const id = yield* post("7.000100", LUNCH, { sentAt });
+      const run = classify(admin.organizationId, conversationId, id);
+      expect(yield* run).toBe("labelled");
+      yield* post("7.000100", CHECKOUT, { sentAt, editedAt: new Date() });
+      const later = yield* TestClock.setTime(
+        Date.now() + Duration.toMillis("6 minutes")
+      ).pipe(Effect.zipRight(run), Effect.provide(TestContext.TestContext));
+      expect(later).toBe("skipped");
+      expect(jev.calls().length).toBe(1);
+      expect(
+        (yield* storedLabels(conversationId)).map(({ type }) => type)
+      ).toEqual(["question"]);
+    })
+  );
+
+  it.effect(
+    "SR-03: an edit's job that runs before the original's labels once",
+    () =>
+      Effect.gen(function* () {
+        yield* reset;
+        const { admin, conversationId, post } = yield* workspace("amb-order");
+        yield* post("8.000100", LUNCH);
+        const id = yield* post("8.000100", CHECKOUT, { editedAt: new Date() });
+        const run = classify(admin.organizationId, conversationId, id);
+        expect(yield* run).toBe("labelled");
+        expect(yield* run).toBe("unchanged");
+        expect(jev.calls().length).toBe(1);
+        expect(
+          (yield* storedLabels(conversationId)).map(({ type }) => type)
+        ).toEqual(["bug"]);
+      })
+  );
+
+  it.effect(
+    "JV-05: an edit of an old-policy label carries the new version",
+    () =>
+      Effect.gen(function* () {
+        yield* reset;
+        const { admin, conversationId, post } = yield* workspace("amb-policy");
+        const id = yield* post("9.000100", LUNCH);
+        const run = classify(admin.organizationId, conversationId, id);
+        expect(yield* run).toBe("labelled");
+        const db = yield* Database;
+        yield* Effect.promise(() =>
+          db
+            .update(ambientLabel)
+            .set({ policyVersion: 1, textHmac: null })
+            .where(eq(ambientLabel.conversationId, conversationId))
+        );
+        yield* post("9.000100", CHECKOUT, { editedAt: new Date() });
+        expect(yield* run).toBe("labelled");
+        const [row] = yield* storedLabels(conversationId);
+        expect([row?.type, row?.policyVersion]).toEqual([
+          "bug",
+          DEFAULT_AMBIENT_POLICY.version,
+        ]);
+        expect(DEFAULT_AMBIENT_POLICY.version).toBeGreaterThan(1);
+        expect(row?.answers).toMatchObject({
+          messageType: { bug: 0.92 },
+          about: {},
+        });
+      })
   );
 });

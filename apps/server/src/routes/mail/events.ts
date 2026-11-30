@@ -25,6 +25,7 @@ const MAIL_HINTS: HintFormat<MailHintSignal> = {
     Changed: ({ accountId }) => `Changed:${accountId}`,
     CalendarChanged: ({ accountId }) => `CalendarChanged:${accountId}`,
     ContactsChanged: () => "ContactsChanged",
+    SharedChanged: ({ ref }) => `SharedChanged:${ref._tag}:${ref.id}`,
     Resync: () => "Resync",
   }),
   line: Match.typeTags<MailHintSignal>()({
@@ -33,6 +34,8 @@ const MAIL_HINTS: HintFormat<MailHintSignal> = {
     CalendarChanged: ({ accountId }) =>
       `event: calendar.changed\ndata: ${JSON.stringify({ accountId })}`,
     ContactsChanged: () => "event: contacts.changed\ndata: {}",
+    SharedChanged: ({ ref }) =>
+      `event: shared.changed\ndata: ${JSON.stringify({ kind: ref._tag, id: ref.id })}`,
     Resync: () => "data: resync",
   }),
 };

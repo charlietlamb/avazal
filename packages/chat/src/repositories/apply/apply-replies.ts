@@ -4,6 +4,7 @@ import {
   type ExternalId,
   toExternalId,
 } from "@avazal/schema/chat/ids";
+import { replierOf } from "@avazal/schema/chat/messages/message";
 import { mentionTargets } from "@avazal/schema/chat/messages/rich-text";
 import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -14,15 +15,6 @@ export interface NewReply {
   readonly conversationId: ConversationId;
   readonly message: IncomingMessage;
 }
-
-const replierOf = (message: IncomingMessage): ExternalId | null => {
-  if (message.author._tag === "Member") {
-    return message.author.memberId;
-  }
-  return message.author._tag === "App"
-    ? (message.author.memberId ?? null)
-    : null;
-};
 
 const reply = alias(chatMessage, "reply");
 
@@ -104,7 +96,7 @@ export const adoptEarlyReplies = async (
       continue;
     }
     await followThread(context, written.conversationId, written.message.id, [
-      replierOf(written.message),
+      replierOf(written.message.author),
       ...mentionTargets(written.message.content),
     ]);
     for (const early of replies) {
@@ -131,7 +123,7 @@ export const countReplies = async (
       .set({
         replyCount: sql`greatest(${chatMessage.replyCount}, (${context.tx.select({ count: sql`count(*)::int` }).from(reply).where(storedReplies(written.conversationId, rootId))}))`,
         threadRootId: sql`coalesce(${chatMessage.threadRootId}, ${chatMessage.externalId})`,
-        replyMemberIds: withReplier(replierOf(written.message)),
+        replyMemberIds: withReplier(replierOf(written.message.author)),
         latestReplyAt: sql`greatest(${chatMessage.latestReplyAt}, ${written.message.sentAt}::timestamptz)`,
         syncedAt: context.now,
       })
@@ -152,7 +144,7 @@ export const countReplies = async (
         )
       );
     await followThread(context, written.conversationId, rootId, [
-      replierOf(written.message),
+      replierOf(written.message.author),
       root?.authorId ?? null,
       ...mentionTargets(written.message.content),
       ...rootMentions.map((mention) => mention.target),

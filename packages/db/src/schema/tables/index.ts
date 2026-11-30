@@ -1,3 +1,5 @@
+export * from "../access/events";
+export * from "../access/grants";
 export * from "../agents/agent-threads";
 export * from "../agents/artifacts";
 export * from "../agents/asks";
@@ -5,6 +7,7 @@ export * from "../agents/coding-agents";
 export * from "../agents/device-commands";
 export * from "../agents/devices";
 export * from "../ambient/ambient";
+export * from "../auth/access-requests";
 export * from "../auth/accounts";
 export * from "../auth/agent-identities";
 export * from "../auth/api-keys";

@@ -5,6 +5,7 @@ import {
   MessageType,
 } from "@avazal/schema/ambient/classification";
 import { LinkBasis, LinkKind } from "@avazal/schema/ambient/links";
+import { sql } from "drizzle-orm";
 import {
   foreignKey,
   index,
@@ -20,6 +21,7 @@ import {
 import { trigger } from "../agents/coding-agents";
 import { organization } from "../auth/organizations";
 import { instant, oneOf, organizationId } from "../columns";
+import { bytea } from "../crypto/columns";
 
 const inOrganization = (name: string, column: PgColumn) =>
   foreignKey({
@@ -43,6 +45,8 @@ export const ambientLabel = pgTable(
     source: text("source").notNull(),
     model: text("model"),
     policyVersion: integer("policy_version").notNull(),
+    answers: jsonb("answers").$type<unknown>(),
+    textHmac: bytea("text_hmac"),
     createdAt: instant("created_at").notNull(),
   },
   (table) => [
@@ -74,6 +78,7 @@ export const triggerMatch = pgTable(
     organizationId: organizationId(),
     threadId: text("thread_id"),
     createdAt: instant("created_at").notNull(),
+    queuedAt: instant("queued_at"),
   },
   (table) => [
     primaryKey({
@@ -84,6 +89,11 @@ export const triggerMatch = pgTable(
         table.messageId,
       ],
     }),
+    index("trigger_matches_unqueued_idx")
+      .on(table.createdAt)
+      .where(
+        sql`${table.queuedAt} is null and ${table.messageSource} = 'chat'`
+      ),
     foreignKey({
       name: "trigger_matches_trigger_fk",
       columns: [table.triggerId],

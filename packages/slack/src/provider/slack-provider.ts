@@ -25,9 +25,10 @@ import { inspectBot } from "../auth/oauth-bot";
 import { isValidSignature } from "../auth/signature";
 import { makeSession } from "../auth/slack-session";
 import { SlackConfig } from "../config";
+import { appEventsOf } from "../mapping/events/app-events";
 import { eventChanges } from "../mapping/events/to-changes";
 import { importedHistory } from "../mapping/history/imported-history";
-import { teamIconUrl } from "../mapping/team";
+import { connectionOf, teamIconUrl } from "../mapping/team";
 import { AuthTest } from "../schemas/auth-test";
 import { type EventCallback, SlackDelivery } from "../schemas/events/events";
 import { Empty, TeamInfo } from "../schemas/responses";
@@ -72,6 +73,7 @@ const readSlackDelivery = (rawBody: string): ReadDelivery => {
       delivery: {
         deliveryId: `undecodable:${bodyHash(rawBody)}`,
         workspaceExternalId: UNKNOWN_TEAM,
+        appEvents: [],
         changes: [],
         followUps: [],
       },
@@ -85,6 +87,7 @@ const readSlackDelivery = (rawBody: string): ReadDelivery => {
         delivery: {
           deliveryId: `url_verification:${bodyHash(rawBody)}`,
           workspaceExternalId: UNKNOWN_TEAM,
+          appEvents: [],
           challenge: delivery.challenge,
           changes: [],
           followUps: [],
@@ -96,6 +99,7 @@ const readSlackDelivery = (rawBody: string): ReadDelivery => {
         delivery: {
           deliveryId: `app_rate_limited:${delivery.team_id}:${delivery.minute_rate_limited}`,
           workspaceExternalId: ExternalId.make(delivery.team_id),
+          appEvents: [],
           changes: [],
           followUps: [{ _tag: "ReconcileAll" }],
         },
@@ -111,6 +115,7 @@ const readSlackDelivery = (rawBody: string): ReadDelivery => {
         delivery: {
           deliveryId: delivery.event_id,
           workspaceExternalId: teamId,
+          appEvents: appEventsOf(delivery.event, teamId),
           changes: mapped.changes,
           followUps: mapped.followUps,
         },
@@ -176,15 +181,7 @@ export const makeSlackProvider = Effect.gen(function* () {
   const provider: ChatProviderShape = {
     ...makeSlackConnect(wire),
     provider: SLACK_PROVIDER_ID,
-    connectionOf: (authAccountId) => {
-      const [team, user, ...rest] = authAccountId.split(":");
-      return team && user && rest.length === 0
-        ? Option.some({
-            workspaceExternalId: ExternalId.make(team),
-            memberId: ExternalId.make(user),
-          })
-        : Option.none();
-    },
+    connectionOf,
     verify,
     decode: (request) => decodeSlackDelivery(request.rawBody),
     describeWorkspace: (token) =>

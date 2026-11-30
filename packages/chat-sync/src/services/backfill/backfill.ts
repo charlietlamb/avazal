@@ -12,6 +12,7 @@ import { ProviderAccess, type SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
 import { ReconcileStore } from "../reconcile/reconcile-store";
 import { SyncStore } from "../sync-store";
+import { taskSnapshots } from "../tasks/task-snapshots";
 import { BackfillStore } from "./backfill-store";
 
 export const NEWEST_PAGE = 100;
@@ -73,6 +74,7 @@ export const BackfillLive = Layer.effect(
     const chatStore = yield* ChatStore;
     const jobs = yield* ChatJobs;
     const members = yield* MemberResolve;
+    const tasks = yield* taskSnapshots;
     const reconcileStore = yield* ReconcileStore;
 
     const refreshCursors = (conversationId: ConversationId) =>
@@ -125,7 +127,7 @@ export const BackfillLive = Layer.effect(
             })
           )
           .pipe(
-            Effect.catchTag("NotVisible", () =>
+            Effect.catchTag("ProviderNotVisible", () =>
               Effect.succeed(
                 Option.some<ChangePage>({ changes: [], next: Option.none() })
               )
@@ -135,6 +137,7 @@ export const BackfillLive = Layer.effect(
           const fetched = page.value;
           yield* chatStore.apply(workspaceId, fetched.changes);
           yield* members.afterApply(workspaceId, fetched.changes);
+          yield* tasks.seen(workspaceId, fetched.changes);
           if (
             Option.isNone(before) &&
             Number.isFinite(oldestSent(fetched.changes))

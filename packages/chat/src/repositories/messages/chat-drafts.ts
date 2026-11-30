@@ -17,10 +17,19 @@ import type {
   DraftKey,
   DraftsPage,
   SaveDraftRequest,
+  SavedSource,
 } from "@avazal/schema/chat/messages/saved";
 import type { Session } from "@avazal/schema/principal";
-import { and, desc, eq, isNull, lte, not, sql } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { and, desc, eq, inArray, isNull, lte, not, sql } from "drizzle-orm";
+import {
+  Array as Arr,
+  Clock,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Schema,
+} from "effect";
 import { keyed } from "../db/keyed";
 import { viewerIn, viewerOf } from "../db/viewer";
 import { heldBy } from "../members/membership";
@@ -41,11 +50,21 @@ export interface SlackDraftsOwner {
   readonly workspaceId: ChatWorkspaceId;
 }
 
+export interface OfferedDraft {
+  readonly content: RichText;
+  readonly conversationId: ConversationId;
+  readonly threadRootId: ExternalId | null;
+}
+
 export interface ChatDraftsShape {
   readonly list: (
     session: Session,
     workspaceId: ChatWorkspaceId
   ) => Effect.Effect<Option.Option<DraftsPage>>;
+  readonly offer: (
+    owner: SlackDraftsOwner,
+    draft: OfferedDraft
+  ) => Effect.Effect<boolean>;
   readonly remove: (
     session: Session,
     key: DraftKey
@@ -67,6 +86,11 @@ export interface ChatDraftsShape {
     session: Session,
     request: SaveDraftRequest
   ) => Effect.Effect<Option.Option<ChatDraft>>;
+  readonly take: (
+    owner: SlackDraftsOwner,
+    key: DraftKey,
+    sources: readonly SavedSource[]
+  ) => Effect.Effect<Option.Option<RichText>>;
 }
 
 export class ChatDrafts extends Context.Tag("@avazal/chat/ChatDrafts")<
@@ -279,6 +303,66 @@ export const ChatDraftsLive = Layer.effect(
         Effect.annotateLogs({ count: drafts.length })
       );
 
-    return ChatDrafts.of({ list, save, remove, replaceSlack });
+    const offer = (owner: SlackDraftsOwner, draft: OfferedDraft) =>
+      Effect.gen(function* () {
+        const updatedAt = new Date(yield* Clock.currentTimeMillis);
+        const rows = yield* sealed.seal(Drafts, [
+          {
+            ...owner,
+            ...draft,
+            files: null,
+            source: "assistant" as const,
+            updatedAt,
+          },
+        ]);
+        const placed = yield* Effect.promise(() =>
+          db
+            .insert(chatDraft)
+            .values(rows)
+            .onConflictDoUpdate({
+              target: [
+                chatDraft.accountId,
+                chatDraft.conversationId,
+                chatDraft.threadRootId,
+              ],
+              set: { content: sql`excluded.content`, files: null, updatedAt },
+              setWhere: eq(chatDraft.source, "assistant"),
+            })
+            .returning({ conversationId: chatDraft.conversationId })
+        );
+        return placed.length > 0;
+      }).pipe(
+        Effect.withSpan("ChatDrafts.offer"),
+        Effect.annotateLogs({ conversationId: draft.conversationId })
+      );
+
+    const take = (
+      owner: SlackDraftsOwner,
+      key: DraftKey,
+      sources: readonly SavedSource[]
+    ) =>
+      Effect.gen(function* () {
+        const taken = yield* Effect.promise(() =>
+          db
+            .delete(chatDraft)
+            .where(
+              and(
+                keyOf(owner.accountId, key),
+                inArray(chatDraft.source, [...sources])
+              )
+            )
+            .returning()
+        );
+        const opened = yield* sealed.open(
+          Drafts,
+          taken.map((row) => ({ ...row, workspaceId: owner.workspaceId }))
+        );
+        return Option.map(Arr.head(opened), (row) => row.content);
+      }).pipe(
+        Effect.withSpan("ChatDrafts.take"),
+        Effect.annotateLogs({ conversationId: key.conversationId })
+      );
+
+    return ChatDrafts.of({ list, offer, save, remove, replaceSlack, take });
   })
 );

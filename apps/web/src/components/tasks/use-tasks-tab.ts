@@ -163,7 +163,8 @@ export function useTasksTab(
     view,
   };
 
-  const loading = tasks.data === undefined || !viewTab.settled;
+  const fetched = tasks.data !== undefined;
+  const loading = !(fetched && viewTab.settled);
   return {
     applied,
     board: {
@@ -176,6 +177,7 @@ export function useTasksTab(
     },
     close: () => select(null),
     content: contentOf(applied, loading, source.tasks.length),
+    counts: fetched ? applied.counts : null,
     context,
     enabled,
     fit,

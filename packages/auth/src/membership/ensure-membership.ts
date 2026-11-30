@@ -1,7 +1,9 @@
 import { advisoryXactLock } from "@avazal/db/advisory-lock";
+import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { Effect, Runtime } from "effect";
 import { runUnwrapped } from "../run-unwrapped";
 import {
+  accessApproved,
   autoJoinOrganizationId,
   type Db,
   existingMember,
@@ -9,6 +11,8 @@ import {
   findUser,
   type MemberRow,
   type Reader,
+  signsInOnlyWith,
+  teamOrganizationId,
 } from "./member-queries";
 import {
   autoJoinLookupDomain,
@@ -70,6 +74,10 @@ const settleMembership = async (
       userId,
       autoJoinLookupDomain(found)
     ),
+    guest:
+      (await signsInOnlyWith(tx, userId, SLACK_SIGNIN_PROVIDER_ID)) &&
+      !(await accessApproved(tx, userId)),
+    teamOrganizationId: await teamOrganizationId(tx, userId),
   });
   switch (plan._tag) {
     case "Join":
@@ -92,6 +100,8 @@ const settleMembership = async (
       });
       return created?.members[0];
     }
+    case "Guest":
+      return;
     default:
       return plan satisfies never;
   }

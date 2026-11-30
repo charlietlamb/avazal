@@ -32,6 +32,7 @@ export const MessageDeletedEvent = Schema.Struct({
 });
 
 export const ReactionEvent = Schema.Struct({
+  ...eventTs,
   user: ExternalId,
   reaction: Schema.String,
   item: Schema.Struct({
@@ -151,4 +152,11 @@ export const TokensRevokedEvent = Schema.Struct({
       default: () => [],
     }),
   }),
+});
+
+export const AppHomeOpenedEvent = Schema.Struct({
+  user: ExternalId,
+  channel: Schema.optional(Schema.String),
+  tab: Schema.Literal("home", "messages"),
+  event_ts: Schema.String,
 });

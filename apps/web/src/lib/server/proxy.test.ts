@@ -52,6 +52,16 @@ describe("apiProxyHandlers", () => {
     expect(headers.get("host")).toBeNull();
   });
 
+  test("a GET that arrived with a body is forwarded without its framing headers", async () => {
+    const headers = await forwardedHeaders(
+      new Request("http://localhost:3005/v1/triggers", {
+        headers: { "content-length": "14", "transfer-encoding": "chunked" },
+      })
+    );
+    expect(headers.get("content-length")).toBeNull();
+    expect(headers.get("transfer-encoding")).toBeNull();
+  });
+
   test("cancels the upstream request when the browser goes away", async () => {
     const previous = process.env.AUTH_SERVER_URL;
     process.env.AUTH_SERVER_URL = SERVER;

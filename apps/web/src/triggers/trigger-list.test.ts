@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
-import { tabCounts, triggerGroups } from "@/triggers/trigger-list";
+import {
+  lastRunLabel,
+  tabCounts,
+  triggerGroups,
+} from "@/triggers/trigger-list";
 
 const trigger = (
   id: string,
@@ -13,12 +17,17 @@ const trigger = (
   name,
   scope,
   ownerId,
-  when: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  when: {
+    _tag: "Message",
+    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  },
+  routes: [],
   agent: null,
   prompt: "Find it",
   enabled: true,
   paused: null,
   lastRunAt: null,
+  suggested: false,
 });
 
 const TRIGGERS = [
@@ -55,6 +64,14 @@ describe("trigger list", () => {
         ({ scope }) => scope
       )
     ).toEqual(["personal"]);
+  });
+
+  test("only a suggested rule reads Suggested", () => {
+    const now = new Date("2026-11-29T09:00:00Z");
+    const off = { ...TRIGGERS[0], enabled: false };
+    expect(lastRunLabel({ ...off, suggested: true }, now)).toBe("Suggested");
+    expect(lastRunLabel(off, now)).toBe("Never");
+    expect(lastRunLabel(TRIGGERS[0], now)).toBe("Never");
   });
 
   test("searches names and applies filters", () => {

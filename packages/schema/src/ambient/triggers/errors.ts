@@ -24,3 +24,12 @@ export class AgentUnavailable extends Schema.TaggedError<AgentUnavailable>()(
   { message: Schema.String },
   HttpApiSchema.annotations({ status: 422 })
 ) {}
+
+export class InvalidSchedule extends Schema.TaggedError<InvalidSchedule>()(
+  "InvalidSchedule",
+  { message: Schema.String }
+) {}
+
+export class RunOverlap extends Schema.TaggedError<RunOverlap>()("RunOverlap", {
+  message: Schema.String,
+}) {}

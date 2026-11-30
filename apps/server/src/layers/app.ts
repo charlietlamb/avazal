@@ -8,12 +8,19 @@ import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { ServerConfigLive } from "../config";
 import { AgentsLive, withRunControl } from "./agents";
 import { AiLive } from "./ai";
-import { AmbientLive, withBrain, withTriggerDispatch } from "./ambient";
+import {
+  AmbientLive,
+  withAssistant,
+  withBrain,
+  withTriggerDispatch,
+  withTriggerTry,
+} from "./ambient";
 import { FeaturesLive } from "./features";
 import { InfrastructureLive } from "./infrastructure";
 import { MailProviderLive } from "./mail";
+import { TriggerDescribeLive } from "./trigger-describe";
 
-export const AppLive = Layer.mergeAll(
+const DomainLive = Layer.mergeAll(
   ServerConfigLive,
   OrganizationSettingsLive,
   KeyLifecycleLive,
@@ -22,11 +29,15 @@ export const AppLive = Layer.mergeAll(
     Layer.provideMerge(AiLive),
     Layer.provideMerge(AgentAccessLive),
     Layer.provideMerge(AmbientLive),
+    Layer.provideMerge(TriggerDescribeLive),
     Layer.provideMerge(AgentsLive),
     Layer.provideMerge(MailProviderLive),
     Layer.provideMerge(AutumnBillingLive.pipe(Layer.provide(AutumnConfigLive))),
     withRunControl,
     withTriggerDispatch,
+    withTriggerTry,
     withBrain
   )
 ).pipe(Layer.provideMerge(InfrastructureLive));
+
+export const AppLive = withAssistant(DomainLive);

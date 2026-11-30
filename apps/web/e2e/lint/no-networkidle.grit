@@ -1,0 +1,5 @@
+language js
+
+`"networkidle"` as $idle where {
+  register_diagnostic(span=$idle, message="Signed-in pages keep live event streams open over fetch, so networkidle never fires. Wait on the UI state the test needs instead, such as expectLoaded from e2e/loaded.ts.")
+}

@@ -15,5 +15,6 @@ export function useConversationBookmarks(conversation: Conversation) {
   return {
     editable,
     nodes: bookmarkTree(bookmarks.data ?? { bookmarks: [] }),
+    settled: !bookmarks.isLoading,
   };
 }
