@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { ReadAgentMembers } from "@avazal/schema/desktop/slack/slack-channel-requests";
+import { SlackNotDone } from "@avazal/schema/desktop/slack/slack-failure";
+import { resultOf } from "@avazal/schema/desktop/slack/slack-request";
 import { AlreadySent } from "@avazal/schema/mail/api/outbox";
+import { Exit, Schema } from "effect";
 import { toAppError } from "@/errors/app-error";
 import { AuthRequestError } from "@/lib/auth/auth-result";
 import { askSlack } from "@/lib/desktop/ask-slack";
@@ -52,6 +55,47 @@ describe("toAppError", () => {
       message: "Join this channel to do that",
       traceId: "trace-2",
     });
+  });
+
+  test("maps structured chat recovery without changing old generic rejections", () => {
+    for (const [body, tag] of [
+      [{ reconnect: true }, "ReconnectRequired"],
+      [{ code: "not_visible" }, "Forbidden"],
+      [{ reason: "Slack can no longer see this" }, "Forbidden"],
+      [{ code: "rate_limited" }, "RateLimited"],
+      [{ retryAfterSeconds: 60 }, "RateLimited"],
+      [{}, "ChatRejected"],
+    ] as const) {
+      expect(
+        toAppError(
+          failed(422, {
+            _tag: "ChatRejected",
+            reason: "Slack refused",
+            ...body,
+          })
+        )._tag
+      ).toBe(tag);
+    }
+  });
+
+  test("desktop auth and access refusals are distinct from transport unavailability", async () => {
+    const request = new ReadAgentMembers({ workspaceId: "chws_1" });
+    const encode = Schema.encodeSync(Schema.exitSchema(resultOf(request)));
+    for (const [reason, tag] of [
+      ["not_visible", "Forbidden"],
+      ["not_in_channel", "Forbidden"],
+      ["channel_not_found", "Forbidden"],
+      ["no Slack session", "ReconnectRequired"],
+      ["invalid_auth", "ReconnectRequired"],
+      ["token_revoked", "ReconnectRequired"],
+      ["the desktop app couldn't reach Slack", "ChatRejected"],
+    ] as const) {
+      const error = await askSlack(
+        () => Promise.resolve(encode(Exit.fail(new SlackNotDone({ reason })))),
+        request
+      ).catch((cause: unknown) => cause);
+      expect(toAppError(error)._tag).toBe(tag);
+    }
   });
 
   test("decodes attachment rejections from a send", () => {
