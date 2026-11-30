@@ -1,4 +1,5 @@
 import { pullUrl, REPOSITORY } from "@avazal/fixtures/story";
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
 import { slackViewParams } from "@avazal/slack/mapping/lists/list-view-writes";
@@ -640,6 +641,21 @@ test("the merge preference survives reloading a Slack todo without changing its 
 test("completion reconciles without duplicate list or view reads", async ({
   page,
 }, info) => {
+  test.setTimeout(SYNC_TIMEOUT_MS * 2);
+  await expect(async () => {
+    const response = await page.request.get("/v1/chat/workspaces");
+    expect(response.ok()).toBe(true);
+    const connections: readonly WorkspaceConnection[] = await response.json();
+    const progress = connections.find(
+      ({ workspace }) => workspace.id === workspaceId
+    )?.sync;
+    expect(progress?.conversations).toBeGreaterThan(0);
+    expect(progress?.complete).toBe(progress?.conversations);
+    await info.attach("workspace-import-before-open", {
+      body: JSON.stringify(progress),
+      contentType: "application/json",
+    });
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await openList(page);
   const requests: string[] = [];
   page.on("request", (request) => {

@@ -173,8 +173,9 @@ const AccessLive = Layer.scoped(
       Config.map(Duration.seconds),
       Config.withDefault(Duration.minutes(5))
     );
+    const store = yield* documentAccessStore;
     const confirmed = accessConfirmations(
-      yield* documentAccessStore,
+      store,
       busy,
       fresh,
       yield* Effect.scope
@@ -198,16 +199,15 @@ const AccessLive = Layer.scoped(
           workspaceId: binding.workspaceId,
           remoteObjectId: binding.remoteObjectId,
         };
-        const authenticated = revalidate
-          ? caller
-          : Effect.succeed(yield* caller.pipe(Effect.mapError(documentError)));
+        const authenticated = yield* caller.pipe(
+          Effect.tapError((error) =>
+            error._tag === "AuthRevoked" ? store.forget(key) : Effect.void
+          ),
+          Effect.mapError(documentError)
+        );
         yield* confirmed(
           key,
-          authenticated.pipe(
-            Effect.flatMap((resolved) =>
-              slack.access(resolved, binding.remoteObjectId)
-            )
-          ),
+          slack.access(authenticated, binding.remoteObjectId),
           revalidate
         ).pipe(Effect.mapError(accessError));
         return {

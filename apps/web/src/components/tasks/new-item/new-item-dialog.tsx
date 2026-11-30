@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
+import { MessageSearchPicker } from "@/components/tasks/messages/message-search-picker";
 import { ItemAttach } from "@/components/tasks/new-item/item-attach";
 import { ItemLinks } from "@/components/tasks/new-item/item-links";
 import { ItemPills } from "@/components/tasks/new-item/item-pills";
@@ -150,6 +151,12 @@ function NewItemForm({
           />
         )}
       </div>
+      {fields.message !== undefined && draft.message === null ? (
+        <MessageSearchPicker
+          disabled={pending || loading}
+          onSelect={(message) => edit({ message })}
+        />
+      ) : null}
       <ItemLinks draft={draft} onDocumentOpen={onDismiss} setDraft={setDraft} />
       <ItemPills
         draft={draft}

@@ -6,9 +6,11 @@ import {
 } from "@avazal/ui/components/overlays/preview-card";
 import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
-import { MessagePreviewBody } from "@/components/tasks/messages/message-preview-body";
-import { useMessagePreviewSource } from "@/components/tasks/messages/use-message-preview-source";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { messageSearchRefQuery } from "@/components/tasks/messages/message-search-ref-query";
+import { RemoteMessagePreviewBody } from "@/components/tasks/messages/remote-message-preview-body";
 
 const HOVER_MS = 400;
 
@@ -20,17 +22,18 @@ export function MessagePreview({
   readonly refValue: TaskRef;
 }) {
   const [hovered, setHovered] = useState(false);
-  const { conversation, messageId, query } = useMessagePreviewSource(
-    refValue,
-    hovered
-  );
-  const message = query.data;
+  const { workspaceId, me } = useChatDirectory();
+  const query = useQuery({
+    ...messageSearchRefQuery(workspaceId, refValue.url, me),
+    enabled: hovered && workspaceId !== null,
+  });
+  const message = query.data?.message;
   const ready =
     hovered &&
-    (message !== undefined ||
-      query.isError ||
-      conversation === undefined ||
-      messageId === null);
+    query.fetchStatus === "idle" &&
+    !query.isError &&
+    message !== undefined &&
+    message !== null;
   return (
     <PreviewCard onOpenChange={setHovered} open={ready}>
       <PreviewCardTrigger delay={HOVER_MS} render={children} />
@@ -42,7 +45,10 @@ export function MessagePreview({
           side="bottom"
           sideOffset={4}
         >
-          <MessagePreviewBody conversation={conversation} message={message} />
+          <RemoteMessagePreviewBody
+            authors={query.data?.members ?? []}
+            message={message}
+          />
         </PreviewCardContent>
       ) : null}
     </PreviewCard>

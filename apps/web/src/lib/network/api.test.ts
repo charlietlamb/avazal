@@ -44,6 +44,12 @@ test("a shed request waits for Retry-After and tries again", async () => {
   expect(calls[0]?.cache).toBe("no-cache");
 });
 
+test("permission-sensitive reads retain no-store when retried", async () => {
+  const { calls } = serve([busy(), Response.json({ ok: true })]);
+  await request("/v1/chat/search/message", { cache: "no-store" });
+  expect(calls.map((call) => call.cache)).toEqual(["no-store", "no-store"]);
+});
+
 test("a rate-limited request waits out Retry-After without counting as an outage", async () => {
   const { calls } = serve([
     Response.json(

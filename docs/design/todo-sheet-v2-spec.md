@@ -103,7 +103,7 @@ The desktop call is `writeSlackListView` (`packages/schema/src/desktop/slack-lis
 - Enter or blur saves. Esc cancels. Tab saves and moves on. This changes today's blur-cancels behaviour.
 - A title cleared and saved shows "Untitled". Check what Slack accepts.
 - Assignee, Due date and Priority keep the value in the cell with the fill and open the shared picker anchored under the cell.
-- Message, when empty: paste a Slack link in the cell. A bad link gets a `destructive` inset ring and the toast "That isn't a Slack message link".
+- Message, when empty: search messages across accessible Slack channels or paste a Slack link. The shared combobox shows sender, channel, time and a single-line snippet; arrows choose, Enter attaches and Esc cancels. Search starts after two characters and a short debounce, with loading, empty, unavailable/retry and bounded Show more states. New item uses the same picker.
 - Failed save: value returns, toast "Couldn't save Due date", Retry.
 - Keyboard focus: 1px inset ring on the cell, arrows move it.
 - Read-only list or field: no pencil, hint, chevron or New item.
@@ -240,3 +240,7 @@ Decisions the boards settled where the spec was silent:
 - **File names** aren't shown: Slack's item read gives file ids only, so tiles show the thumbnail and a paperclip otherwise. Names need one `files.info` per file.
 - **Files board**: no Paper board draws the Files section; it reuses the composer's tiles.
 - **Go to message** in the fake stack lands on the message's conversation with the anchor set, but the fake's anchored history doesn't render a message posted after import, so the e2e spec checks the URL and the return rather than the highlight.
+
+### Message search build notes
+
+Slack-indexed search uses the requesting user’s permissions and includes accessible channels Avazal has not imported, without joining or importing them. Results are cached per workspace and query for 30 seconds and capped at five 20-result pages, followed by a refine-search hint. Saved references retain the Slack permalink. The item pane revalidates unimported message previews through the provider instead of treating an unknown sidebar channel as private; failures offer Retry message and never display a cached snippet. Search, loading, empty and retry states are recorded in Paper file "Charlie 2", page "Todos · New item dialog (Linear-style)", board "00F.4 · Todo message search · states" (`B2Q0-1`).

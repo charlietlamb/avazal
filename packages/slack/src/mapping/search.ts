@@ -5,8 +5,11 @@ import type {
 } from "@avazal/chat/ports/chat-provider-types";
 import type { SearchHas } from "@avazal/schema/chat/api/search";
 import { Option, Schema } from "effect";
+import { SlackMessage } from "../schemas/messages/message";
 import { SearchHit } from "../schemas/responses";
 import { toId } from "./ids";
+import { messageAuthor } from "./messages/author";
+import { messageContent } from "./messages/message-content";
 import { mrkdwnToRichText } from "./mrkdwn/mrkdwn";
 import { isTs, tsToDate } from "./ts";
 
@@ -22,6 +25,7 @@ const DAY = 86_400_000;
 const isoDay = (at: Date) => at.toISOString().slice(0, 10);
 
 export const decodeSearchHit = Schema.decodeUnknownOption(SearchHit);
+const decodeMessage = Schema.decodeUnknownOption(SlackMessage);
 
 export const slackSearchQuery = (query: ProviderSearchQuery): string =>
   [
@@ -67,12 +71,23 @@ export const searchMatch = (raw: unknown): SearchMatch | null => {
   ) {
     return null;
   }
+  const message = Option.getOrNull(decodeMessage(raw));
   return {
+    ...(message === null ? {} : { author: messageAuthor(message) }),
+    channelName: hit.channel.name ?? null,
+    url: hit.permalink,
     conversationId,
     messageId,
     sentAt: tsToDate(messageId),
     authorId: toId(hit.user),
-    content: mrkdwnToRichText(hit.text),
-    threadRootId: toId(threadTsOf(hit.permalink)),
+    content:
+      message === null
+        ? mrkdwnToRichText(hit.text)
+        : messageContent(message).content,
+    threadRootId: toId(
+      hit.thread_ts !== undefined && isTs(hit.thread_ts)
+        ? hit.thread_ts
+        : threadTsOf(hit.permalink)
+    ),
   };
 };
