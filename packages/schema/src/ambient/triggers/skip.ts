@@ -1,4 +1,5 @@
 import { Option, Schema } from "effect";
+import { TriggerSensitivity } from "../policy";
 import { type AdmitRefusal, Fired } from "./fired";
 import { TriggerId } from "./trigger-id";
 
@@ -10,7 +11,9 @@ export const SkipReason = Schema.Literal(
   "key_broken",
   "daily_limit",
   "agent_rejected",
-  "overlap"
+  "overlap",
+  "hourly_limit",
+  "below_sensitivity"
 );
 export type SkipReason = typeof SkipReason.Type;
 
@@ -19,6 +22,7 @@ export const TriggerSkip = Schema.Struct({
   triggerId: TriggerId,
   reason: SkipReason,
   fired: Fired,
+  wouldFireAt: Schema.NullOr(TriggerSensitivity),
   at: Schema.Date,
 });
 export type TriggerSkip = typeof TriggerSkip.Type;

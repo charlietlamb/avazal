@@ -10,13 +10,14 @@ import type {
   AdmitRefusal,
   Fired,
 } from "@avazal/schema/ambient/triggers/fired";
+import { FiredAt } from "@avazal/schema/ambient/triggers/fired";
 import { previousSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import type { TriggerRunStarted } from "@avazal/schema/public/triggers";
 import { HttpApiError } from "@effect/platform";
-import { Clock, Context, Effect, Either, Layer, Option } from "effect";
+import { Clock, Context, Effect, Either, Layer, Option, Schema } from "effect";
 import { scheduleZone } from "../../domain/triggers/schedule";
 import {
   type StoredTrigger,
@@ -68,13 +69,19 @@ const launchFailedAs = (error: LaunchError): TryError =>
     ? unavailable()
     : new HttpApiError.Forbidden();
 
-const firedBy = ({ source, createdAt }: RunRow): Fired =>
+const decodeMatch = Schema.decodeUnknownOption(FiredAt);
+
+const firedBy = ({ source, createdAt, match }: RunRow): Fired =>
   source._tag === "ChatThread"
     ? {
         _tag: "Matched",
         conversationId: source.conversationId,
         messageId: source.messageId ?? source.threadRootId,
         threadId: source.threadRootId,
+        ...Option.match(decodeMatch(match), {
+          onNone: () => ({}),
+          onSome: (score) => ({ score }),
+        }),
       }
     : { _tag: "Due", slot: createdAt };
 

@@ -129,6 +129,7 @@ export const triggerSkip = pgTable(
     triggerId: text("trigger_id").notNull(),
     reason: text("reason").notNull(),
     fired: jsonb("fired").$type<unknown>().notNull(),
+    wouldFireAt: text("would_fire_at"),
     at: instant("at").notNull(),
   },
   (table) => [
@@ -143,6 +144,11 @@ export const triggerSkip = pgTable(
       table.at.desc()
     ),
     oneOf("trigger_skips_reason_check", table.reason, SkipReason.literals),
+    oneOf(
+      "trigger_skips_would_fire_at_check",
+      table.wouldFireAt,
+      TriggerSensitivity.literals
+    ),
   ]
 );
 

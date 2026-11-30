@@ -141,10 +141,13 @@ const READABLE: Readonly<Record<string, string>> = {
   "agent_runs.trigger_cause": ENUM,
   "agent_runs.deliveries":
     "route names and Avazal's fixed refusal reasons, never message text",
+  "agent_runs.match":
+    "sensitivity level, match probabilities and a draft flag, never message text",
   "trigger_skips.id": ID,
   "trigger_skips.organization_id": ID,
   "trigger_skips.trigger_id": ID,
   "trigger_skips.reason": ENUM,
+  "trigger_skips.would_fire_at": ENUM,
   "trigger_skips.fired":
     "conversation and message ids or a slot time, never message text",
   "triggers.id": ID,

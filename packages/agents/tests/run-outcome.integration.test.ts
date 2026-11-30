@@ -3,6 +3,7 @@ import { Database } from "@avazal/db/client";
 import { trigger } from "@avazal/db/schema";
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { Probability } from "@avazal/schema/ai/probability";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
@@ -199,6 +200,65 @@ it.live(AgentsTestLive)("run outcomes", (it) => {
           { ...refused, at: new Date(2) },
         ],
       });
+    })
+  );
+
+  it.effect(
+    "the hourly cap refuses the next run without touching the daily count",
+    () =>
+      Effect.gen(function* () {
+        const { alice } = yield* tenancy("outcome-hourly");
+        const store = yield* RunStore;
+        const triggerId = yield* seedTrigger(alice);
+        const quota = {
+          cause: "message",
+          hourly: { limit: 2, since: new Date(0) },
+          limit: 5,
+          since: new Date(0),
+          triggerId,
+        } as const;
+        yield* store.createWithin(newRun(alice, "arun_hourly_1"), quota);
+        yield* store.createWithin(newRun(alice, "arun_hourly_2"), quota);
+        const refused = yield* Effect.flip(
+          store.createWithin(newRun(alice, "arun_hourly_3"), quota)
+        );
+        expect(refused._tag).toBe("HourlyRunLimit");
+        expect(Option.isNone(yield* store.row("arun_hourly_3"))).toBe(true);
+        const manual = yield* store.createWithin(
+          newRun(alice, "arun_hourly_4"),
+          {
+            cause: "manual",
+            limit: 5,
+            since: new Date(0),
+            triggerId,
+          }
+        );
+        expect(Option.isSome(manual)).toBe(true);
+      })
+  );
+
+  it.effect("the match a run was started on is kept on its view", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("outcome-match");
+      const store = yield* RunStore;
+      const triggerId = yield* seedTrigger(alice);
+      const match = {
+        sensitivity: "relaxed",
+        typeP: Probability.make(0.81),
+        aboutP: null,
+        drafted: true,
+      } as const;
+      yield* store.createWithin(newRun(alice, "arun_match"), {
+        cause: "message",
+        limit: 5,
+        match,
+        since: new Date(0),
+        triggerId,
+      });
+      const [view] = yield* store.listForTriggers(alice.organizationId, [
+        triggerId,
+      ]);
+      expect(view?.match).toEqual(match);
     })
   );
 });

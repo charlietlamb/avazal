@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { RunMatch } from "../../ambient/triggers/fired";
 import { TriggerId } from "../../ambient/triggers/trigger-id";
 import { ConversationId, ExternalId } from "../../chat/ids";
 import { MessageAuthor } from "../../chat/messages/message";
@@ -74,6 +75,7 @@ export const RunView = Schema.Struct({
   requesterId: Schema.String,
   triggerId: Schema.optional(TriggerId),
   cause: Schema.optional(TriggerCause),
+  match: Schema.optional(RunMatch),
   report: Schema.optional(RunReport),
   lastSeq: Schema.Int,
   createdAt: Schema.Date,

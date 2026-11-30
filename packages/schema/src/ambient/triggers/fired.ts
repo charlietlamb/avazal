@@ -1,11 +1,27 @@
 import { Schema } from "effect";
+import { Probability } from "../../ai/probability";
 import { ConversationId, ExternalId } from "../../chat/ids";
+import { TriggerSensitivity } from "../policy";
+
+export const FiredAt = Schema.Struct({
+  sensitivity: TriggerSensitivity,
+  typeP: Schema.NullOr(Probability),
+  aboutP: Schema.NullOr(Probability),
+});
+export type FiredAt = typeof FiredAt.Type;
+
+export const RunMatch = Schema.Struct({
+  ...FiredAt.fields,
+  drafted: Schema.Boolean,
+});
+export type RunMatch = typeof RunMatch.Type;
 
 export const Fired = Schema.Union(
   Schema.TaggedStruct("Matched", {
     conversationId: ConversationId,
     messageId: ExternalId,
     threadId: Schema.optional(ExternalId),
+    score: Schema.optional(FiredAt),
   }),
   Schema.TaggedStruct("Due", { slot: Schema.Date })
 );

@@ -6,6 +6,7 @@ import type {
   MessageRef,
   Priority,
 } from "@avazal/schema/ambient/classification";
+import type { FiredAt } from "@avazal/schema/ambient/triggers/fired";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
@@ -25,6 +26,8 @@ import {
   aboutTopics,
   firedAt,
   matchLabel,
+  type NearMiss,
+  nearMisses,
   prefilter,
   readsPriority,
   type TriggerFacts,
@@ -42,6 +45,7 @@ import {
   TriggerBacklogStore,
   type TriggerBacklogStoreShape,
 } from "../repositories/trigger-backlog";
+import { TriggerSkips, TriggerSkipsLive } from "../repositories/trigger-skips";
 import { TriggerStore } from "../repositories/trigger-store";
 import { AmbientState } from "./ambient-state";
 import { TriggerMatches } from "./trigger-matches";
@@ -85,22 +89,29 @@ const AboutPerMessage = Config.integer("TRIGGER_ABOUT_PER_MESSAGE").pipe(
 
 const SHADOW_WINDOW = Duration.days(1);
 
+interface Scored {
+  readonly score: FiredAt;
+  readonly trigger: Trigger;
+}
+
+const firedOf = ({ label, threadId }: LabelInput) =>
+  label.message.source === "chat"
+    ? Option.some({
+        conversationId: toConversationId(label.message.conversationId),
+        messageId: toExternalId(label.message.id),
+        ...(threadId === null ? {} : { threadId: toExternalId(threadId) }),
+      })
+    : Option.none();
+
 const announce = (
   input: LabelInput,
-  matched: readonly Trigger[],
+  matched: readonly Scored[],
   queued: TriggerBacklogStoreShape["queued"]
 ) => {
-  const { message } = input.label;
-  if (message.source !== "chat" || matched.length === 0) {
+  const fired = firedOf(input);
+  if (Option.isNone(fired) || matched.length === 0) {
     return Effect.void;
   }
-  const fired = {
-    conversationId: toConversationId(message.conversationId),
-    messageId: toExternalId(message.id),
-    ...(input.threadId === null
-      ? {}
-      : { threadId: toExternalId(input.threadId) }),
-  };
   return Effect.flatMap(
     Effect.serviceOption(TriggerMatches),
     Option.match({
@@ -108,14 +119,14 @@ const announce = (
       onSome: ({ onMatch }) =>
         Effect.forEach(
           matched,
-          (trigger) =>
-            onMatch({ trigger, ...fired }).pipe(
+          ({ trigger, score }) =>
+            onMatch({ trigger, ...fired.value, score }).pipe(
               Effect.zipRight(
                 queued([
                   {
                     _tag: "FireTrigger",
                     triggerId: trigger.id,
-                    fired: { _tag: "Matched", ...fired },
+                    fired: { _tag: "Matched", ...fired.value, score },
                   },
                 ])
               )
@@ -134,6 +145,7 @@ export const AmbientLabelsLive = Layer.effect(
     const triggers = yield* TriggerStore;
     const billing = yield* Billing;
     const recipients = yield* ArrivalRecipients;
+    const skips = yield* TriggerSkips;
     const aboutMax = yield* AboutPerMessage;
     const enabled = yield* Cache.make({
       capacity: 1000,
@@ -203,6 +215,24 @@ export const AmbientLabelsLive = Layer.effect(
       return new Map(Arr.getSomes(verdicts));
     });
 
+    const recordNearMisses = (input: LabelInput, misses: readonly NearMiss[]) =>
+      Option.match(firedOf(input), {
+        onNone: () => Effect.void,
+        onSome: (fired) =>
+          Effect.forEach(
+            misses,
+            ({ trigger, score, wouldFireAt }) =>
+              skips.record(
+                input.organizationId,
+                trigger.id,
+                "below_sensitivity",
+                { _tag: "Matched", ...fired, score },
+                wouldFireAt
+              ),
+            { discard: true }
+          ),
+      });
+
     const record = Effect.fn("AmbientLabels.record")(function* (
       input: LabelInput
     ) {
@@ -216,25 +246,41 @@ export const AmbientLabelsLive = Layer.effect(
         label.message,
         input.candidates.triggers
       );
+      const priorityOf = (ownerId: string) => priority.get(ownerId);
       const matching = matchLabel(
         input.candidates.triggers,
         label,
         input.answers,
         input.facts,
-        (ownerId) => priority.get(ownerId)
-      );
+        priorityOf
+      ).map((trigger) => ({
+        trigger,
+        score: firedAt(trigger, label, input.answers),
+      }));
       const recorded = yield* labels.match(
         organizationId,
         label.message,
         threadId,
-        matching.map((trigger) => ({
+        matching.map(({ trigger, score }) => ({
           triggerId: trigger.id,
-          ...firedAt(trigger, label, input.answers),
+          ...score,
         })),
         at
       );
-      const matched = matching.filter(({ id }) => recorded.includes(id));
+      const matched = matching.filter(({ trigger }) =>
+        recorded.includes(trigger.id)
+      );
       yield* announce(input, matched, backlog.queued);
+      yield* recordNearMisses(
+        input,
+        nearMisses(
+          input.candidates.triggers,
+          label,
+          input.answers,
+          input.facts,
+          priorityOf
+        )
+      );
       yield* Effect.logInfo("message labelled").pipe(
         Effect.annotateLogs({
           type: label.type,
@@ -242,7 +288,7 @@ export const AmbientLabelsLive = Layer.effect(
           matches: matched.length,
         })
       );
-      return matched;
+      return matched.map(({ trigger }) => trigger);
     });
 
     const shadow = Effect.fn("AmbientLabels.shadow")(function* (
@@ -282,4 +328,4 @@ export const AmbientLabelsLive = Layer.effect(
       shadow,
     });
   })
-).pipe(Layer.provide(ArrivalRecipientsLive));
+).pipe(Layer.provide([ArrivalRecipientsLive, TriggerSkipsLive]));

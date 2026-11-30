@@ -1,5 +1,8 @@
 import { Connections } from "@avazal/agents/repositories/connections";
-import type { DailyRunLimit } from "@avazal/agents/repositories/run-store";
+import type {
+  DailyRunLimit,
+  HourlyRunLimit,
+} from "@avazal/agents/repositories/run-store";
 import { RunControl } from "@avazal/agents/services/run-control";
 import { Billing } from "@avazal/billing/ports/billing";
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
@@ -17,10 +20,20 @@ import type { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import type {
   AdmitRefusal,
   Fired,
+  FiredAt,
 } from "@avazal/schema/ambient/triggers/fired";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
-import { Clock, Config, Context, Effect, Either, Layer, Option } from "effect";
+import {
+  Clock,
+  Config,
+  Context,
+  Duration,
+  Effect,
+  Either,
+  Layer,
+  Option,
+} from "effect";
 import {
   type AdmitContext,
   type Admitted,
@@ -29,6 +42,8 @@ import {
 } from "../../domain/triggers/admit";
 import { dayWindow } from "../../domain/triggers/day-window";
 import {
+  draftedRoutes,
+  hasPost,
   placesNamed,
   runApprovalsOf,
   type ThreadFire,
@@ -41,6 +56,10 @@ import type { StoredTrigger } from "../../repositories/trigger-store";
 import type { Matched } from "../trigger-matches";
 import { TriggerPauses } from "./trigger-pauses";
 
+const TriggerHourlyRuns = Config.integer("TRIGGER_HOURLY_RUNS").pipe(
+  Config.withDefault(6)
+);
+
 const TriggerDailyRuns = Config.integer("TRIGGER_DAILY_RUNS").pipe(
   Config.withDefault(20)
 );
@@ -51,12 +70,14 @@ export interface TriggerStart {
   readonly fire: ThreadFire;
   readonly overlap: boolean;
   readonly runId: AgentRunId;
+  readonly score?: FiredAt;
 }
 
 export type LaunchError =
   | AgentRejected
   | ConnectionNotFound
   | DailyRunLimit
+  | HourlyRunLimit
   | RunOverlap;
 
 export interface TriggerRunsShape {
@@ -87,6 +108,7 @@ export const TriggerRunsLive = Layer.effect(
     const pauses = yield* TriggerPauses;
     const rosters = yield* TriggerRosters;
     const dailyRuns = yield* TriggerDailyRuns;
+    const hourlyRuns = yield* TriggerHourlyRuns;
 
     const threadOf = (member: Member, fired: Matched) =>
       reads
@@ -163,16 +185,19 @@ export const TriggerRunsLive = Layer.effect(
       });
 
     const launch = (
-      trigger: Trigger,
+      original: Trigger,
       member: Member,
       timeZone: string | null,
-      { cause, draft, fire, runId, overlap }: TriggerStart
+      { cause, draft, fire, score, runId, overlap }: TriggerStart
     ) =>
       Effect.gen(function* () {
-        const day = dayWindow(
-          new Date(yield* Clock.currentTimeMillis),
-          timeZone
-        );
+        const at = yield* Clock.currentTimeMillis;
+        const day = dayWindow(new Date(at), timeZone);
+        const drafted =
+          score?.sensitivity === "relaxed" && hasPost(original.routes);
+        const trigger = drafted
+          ? { ...original, routes: draftedRoutes(original.routes) }
+          : original;
         const known = yield* rosters.load(
           member.organizationId,
           placesNamed(trigger, fire)
@@ -184,7 +209,18 @@ export const TriggerRunsLive = Layer.effect(
             runId,
             quota: {
               cause,
+              ...(cause === "message"
+                ? {
+                    hourly: {
+                      limit: hourlyRuns,
+                      since: new Date(
+                        at - Duration.toMillis(Duration.hours(1))
+                      ),
+                    },
+                  }
+                : {}),
               limit: dailyRuns,
+              ...(score === undefined ? {} : { match: { ...score, drafted } }),
               overlap,
               since: day.since,
               triggerId: trigger.id,

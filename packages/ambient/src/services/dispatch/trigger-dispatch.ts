@@ -84,6 +84,7 @@ export const TriggerDispatchLive = Layer.effect(
           Effect.asVoid,
           Effect.catchTags({
             DailyRunLimit: () => skip(stored, fired, "daily_limit"),
+            HourlyRunLimit: () => skip(stored, fired, "hourly_limit"),
             ConnectionNotFound: () => skip(stored, fired, "key_broken"),
             RunOverlap: () =>
               Effect.logInfo("trigger run overlaps a run in progress").pipe(

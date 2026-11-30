@@ -335,3 +335,15 @@ export const listRowTitle = (report: string) => {
     (_, index) => (ends[index] ?? Number.POSITIVE_INFINITY) <= TITLE_CODE_POINTS
   ).join("");
 };
+
+const posts = (route: ReportRoute) =>
+  route._tag !== "List" && route.mode === "post";
+
+export const hasPost = (routes: readonly ReportRoute[]) => routes.some(posts);
+
+export const draftedRoutes = (
+  routes: readonly ReportRoute[]
+): readonly ReportRoute[] =>
+  routes.map((route) =>
+    posts(route) ? { ...route, mode: "draft" as const } : route
+  );
