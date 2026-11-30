@@ -1,4 +1,3 @@
-import { ErrorResponseSchema } from "@avazal/schema/api/api";
 import {
   Clock,
   Config,
@@ -8,14 +7,11 @@ import {
   Layer,
   Schedule,
 } from "effect";
-import { json } from "./json";
+import { type Fetch, isAlwaysServed, serverBusy } from "./server-busy";
 
 const BYTES_PER_MB = 1024 * 1024;
 const SAMPLE_EVERY = Duration.seconds(1);
 const COLLECT_EVERY = Duration.seconds(10);
-const ALWAYS_SERVED = new Set(["/healthz", "/healthz/deep", "/v1/health"]);
-
-type Fetch = (request: Request) => Promise<Response>;
 
 export interface MemoryGateOptions {
   readonly collect: () => void;
@@ -76,17 +72,13 @@ export const makeMemoryGate = ({
     const busy = () => {
       shedInEpisode += 1;
       shedSinceDrain += 1;
-      return json(
-        ErrorResponseSchema,
-        { error: "Server busy" },
-        { status: 503 }
-      );
+      return serverBusy();
     };
 
     const guard =
       (fetch: Fetch): Fetch =>
       (request) =>
-        shedSince !== null && !ALWAYS_SERVED.has(new URL(request.url).pathname)
+        shedSince !== null && !isAlwaysServed(request)
           ? Promise.resolve(busy())
           : fetch(request);
 

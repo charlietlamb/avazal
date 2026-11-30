@@ -15,7 +15,7 @@ import {
   OrganizationId,
   type RunGrant,
 } from "@avazal/schema/principal";
-import { PERSON_TOOLS, TRIGGER_TOOLS } from "@avazal/schema/public/catalog";
+import { personTools, triggerTools } from "@avazal/schema/public/catalog";
 import { Effect, Layer } from "effect";
 import { RunEffectsLive } from "../../src/ambient/run-effects";
 import { RunGate, RunGateLive } from "../../src/public/run-gate";
@@ -32,8 +32,8 @@ const grantOf = (tools: readonly string[]): RunGrant => ({
   tools,
 });
 
-const hosted = grantOf(PERSON_TOOLS);
-const trigger = grantOf(TRIGGER_TOOLS);
+const hosted = grantOf(personTools());
+const trigger = grantOf(triggerTools());
 
 const message = { conversationId: CONVERSATION, messageId: "1.0001" };
 

@@ -9,8 +9,8 @@ import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { HttpServerRequest } from "@effect/platform";
 import { and, eq } from "drizzle-orm";
-import { Effect, Option } from "effect";
-import { sessionCheck } from "../../src/http/hint-stream";
+import { Effect, Layer, Option } from "effect";
+import { SseSessionsLive, sessionCheck } from "../../src/http/hint-stream";
 import { ApiHarness, apiClient } from "../api-client";
 import {
   API_ORIGIN,
@@ -64,7 +64,7 @@ const streamStillValid = (session: Session, streaming: Member) =>
         })
       )
     ),
-    Effect.provide(MembershipLive)
+    Effect.provide(SseSessionsLive.pipe(Layer.provide(MembershipLive)))
   );
 
 it.live(ApiHarness, 60_000)("access leaks", (it) => {
