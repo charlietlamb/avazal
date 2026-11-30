@@ -11,6 +11,7 @@ import {
 import {
   Array as Arr,
   Cause,
+  Chunk,
   Clock,
   Context,
   Duration,
@@ -19,12 +20,15 @@ import {
   Fiber,
   Layer,
   Option,
+  ParseResult,
   Ref,
   Schedule,
   Schema,
 } from "effect";
 import {
   DEFAULT_JOB_TIMEOUT_SECONDS,
+  DEFAULT_MAX_RECEIVES,
+  DEFAULT_RETRY_DELAYS_SECONDS,
   type JobQueueConfigShape,
   jobQueueConfig,
 } from "./job-queue-config";
@@ -117,6 +121,15 @@ const visibilitySeconds = (duration: Duration.Duration) =>
     Math.max(MIN_DEFER_SECONDS, Math.ceil(Duration.toSeconds(duration)))
   );
 
+const isPermanent = (cause: Cause.Cause<unknown>) => {
+  const failures = Cause.failures(cause);
+  return (
+    !Cause.isDie(cause) &&
+    Chunk.isNonEmpty(failures) &&
+    Chunk.every(failures, ParseResult.isParseError)
+  );
+};
+
 export const makeJobQueue = (
   client: SQSClient,
   config: JobQueueConfigShape
@@ -124,6 +137,9 @@ export const makeJobQueue = (
   Effect.gen(function* () {
     const QueueUrl = config.queueUrl;
     const jobTimeout = config.jobTimeoutSeconds ?? DEFAULT_JOB_TIMEOUT_SECONDS;
+    const maxReceives = config.maxReceives ?? DEFAULT_MAX_RECEIVES;
+    const retryDelays =
+      config.retryDelaysSeconds ?? DEFAULT_RETRY_DELAYS_SECONDS;
     const receiveFailing = yield* Ref.make(false);
     const fifo = isFifoQueue(QueueUrl);
     const groupOfMessage = (message: Message) => groupOf(fifo, message);
@@ -214,7 +230,7 @@ export const makeJobQueue = (
         Effect.retry(
           Schedule.spaced("1 second").pipe(Schedule.upTo("5 seconds"))
         ),
-        Effect.delay(Duration.seconds(config.visibilityTimeoutSeconds / 2)),
+        Effect.delay(Duration.seconds(config.visibilityTimeoutSeconds / 3)),
         Effect.forever
       );
 
@@ -270,12 +286,29 @@ export const makeJobQueue = (
         )
       );
 
-    const unsettled = (message: Message, cause: Cause.Cause<unknown>) =>
-      Cause.isInterruptedOnly(cause)
-        ? changeVisibility(message, 0)
-        : Effect.logWarning("job failed", Cause.stripFailures(cause)).pipe(
-            Effect.annotateLogs({ failure: summarizeCause(cause) })
-          );
+    const retryInSeconds = (
+      receiveCount: number,
+      cause: Cause.Cause<unknown>
+    ) =>
+      receiveCount >= maxReceives || isPermanent(cause)
+        ? 0
+        : (retryDelays[Math.min(receiveCount, retryDelays.length) - 1] ?? 0);
+
+    const unsettled = (message: Message, cause: Cause.Cause<unknown>) => {
+      if (Cause.isInterruptedOnly(cause)) {
+        return changeVisibility(message, 0);
+      }
+      const receiveCount = receiveCountOf(message);
+      const retryIn = retryInSeconds(receiveCount, cause);
+      return Effect.logWarning("job failed", Cause.stripFailures(cause)).pipe(
+        Effect.annotateLogs({
+          failure: summarizeCause(cause),
+          receiveCount,
+          retryInSeconds: retryIn,
+        }),
+        Effect.zipRight(changeVisibility(message, retryIn))
+      );
+    };
 
     const consume = <R>(
       handle: (delivery: Delivery) => Effect.Effect<Outcome, unknown, R>

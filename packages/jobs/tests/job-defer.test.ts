@@ -1,51 +1,17 @@
-import { expect, spyOn, test } from "bun:test";
+import { expect, test } from "bun:test";
 import {
   ChangeMessageVisibilityCommand,
   DeleteMessageCommand,
   type Message,
   ReceiveMessageCommand,
   SendMessageCommand,
-  SQSClient,
 } from "@aws-sdk/client-sqs";
 import { Deferred, Duration, Effect, Fiber, Logger, TestContext } from "effect";
 import { makeJobQueue, Outcome } from "../src/job-queue";
+import { fakeSqs, inputOf, message } from "./fake-sqs";
 
 const FIFO_URL = "http://127.0.0.1:4566/000000000000/test.fifo";
 const STANDARD_URL = "http://127.0.0.1:4566/000000000000/test";
-
-interface Sent {
-  readonly input: Record<string, unknown>;
-  readonly name: string;
-}
-
-const fakeSqs = (
-  message: Message | undefined,
-  onSend: (name: string) => void = () => undefined
-) => {
-  const sent: Sent[] = [];
-  const client = new SQSClient({ region: "us-east-2" });
-  let delivered = message === undefined;
-  spyOn(client, "send").mockImplementation(((
-    command: { input: Record<string, unknown> },
-    options?: { abortSignal?: AbortSignal }
-  ) => {
-    sent.push({ name: command.constructor.name, input: command.input });
-    onSend(command.constructor.name);
-    if (command instanceof ReceiveMessageCommand) {
-      if (!delivered) {
-        delivered = true;
-        return Promise.resolve({ Messages: [message] });
-      }
-      return new Promise((_resolve, reject) =>
-        options?.abortSignal?.addEventListener("abort", () =>
-          reject(new Error("aborted"))
-        )
-      );
-    }
-    return Promise.resolve({});
-  }) as never);
-  return { client, sent };
-};
 
 const consumeOnce = (
   queueUrl: string,
@@ -81,26 +47,9 @@ const consumeOnce = (
     return { handled, sent };
   }).pipe(Effect.provide(TestContext.TestContext), Effect.runPromise);
 
-const message = (
-  receiveCount: number,
-  attributes?: Message["MessageAttributes"]
-): Message => ({
-  MessageId: "msg_1",
-  ReceiptHandle: "receipt_1",
-  Body: '{"_tag":"Job"}',
-  Attributes: {
-    ApproximateReceiveCount: String(receiveCount),
-    MessageGroupId: "group",
-  },
-  ...(attributes === undefined ? {} : { MessageAttributes: attributes }),
-});
-
 const deferUntil = (millis: number) => ({
   deferUntil: { DataType: "Number", StringValue: String(millis) },
 });
-
-const inputOf = (sent: readonly Sent[], name: string) =>
-  sent.find((entry) => entry.name === name)?.input;
 
 test("a message queued before deferUntil existed runs as it did", async () => {
   const { handled, sent } = await consumeOnce(
