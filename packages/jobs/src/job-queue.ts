@@ -11,7 +11,6 @@ import {
 import {
   Array as Arr,
   Cause,
-  Chunk,
   Clock,
   Context,
   Duration,
@@ -19,8 +18,8 @@ import {
   Either,
   Fiber,
   Layer,
+  LogLevel,
   Option,
-  ParseResult,
   Ref,
   Schedule,
   Schema,
@@ -120,15 +119,6 @@ const visibilitySeconds = (duration: Duration.Duration) =>
     MAX_VISIBILITY_SECONDS,
     Math.max(MIN_DEFER_SECONDS, Math.ceil(Duration.toSeconds(duration)))
   );
-
-const isPermanent = (cause: Cause.Cause<unknown>) => {
-  const failures = Cause.failures(cause);
-  return (
-    !Cause.isDie(cause) &&
-    Chunk.isNonEmpty(failures) &&
-    Chunk.every(failures, ParseResult.isParseError)
-  );
-};
 
 export const makeJobQueue = (
   client: SQSClient,
@@ -286,21 +276,20 @@ export const makeJobQueue = (
         )
       );
 
-    const retryInSeconds = (
-      receiveCount: number,
-      cause: Cause.Cause<unknown>
-    ) =>
-      receiveCount >= maxReceives || isPermanent(cause)
-        ? 0
-        : (retryDelays[Math.min(receiveCount, retryDelays.length) - 1] ?? 0);
-
     const unsettled = (message: Message, cause: Cause.Cause<unknown>) => {
       if (Cause.isInterruptedOnly(cause)) {
         return changeVisibility(message, 0);
       }
       const receiveCount = receiveCountOf(message);
-      const retryIn = retryInSeconds(receiveCount, cause);
-      return Effect.logWarning("job failed", Cause.stripFailures(cause)).pipe(
+      const deadLetters = receiveCount >= maxReceives;
+      const retryIn = deadLetters
+        ? 0
+        : (retryDelays[Math.min(receiveCount, retryDelays.length) - 1] ?? 0);
+      return Effect.logWithLevel(
+        deadLetters ? LogLevel.Error : LogLevel.Warning,
+        deadLetters ? "job failed, dead-lettering" : "job failed",
+        Cause.stripFailures(cause)
+      ).pipe(
         Effect.annotateLogs({
           failure: summarizeCause(cause),
           receiveCount,

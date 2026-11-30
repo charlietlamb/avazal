@@ -59,9 +59,6 @@ const WorkerJob = Schema.Union(
   CanvasSnapshotJob
 );
 const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
-const undecodable = Effect.logError("job dropped, body does not decode").pipe(
-  Effect.as(Outcome.Done())
-);
 
 const isContactJob = Schema.is(ContactJob);
 const isCalendarJob = Schema.is(CalendarJob);
@@ -258,14 +255,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     );
     yield* Effect.forkScoped(
       queue
-        .consume(({ body }) =>
-          decodeWorkerJob(body).pipe(
-            Effect.matchEffect({
-              onFailure: () => undecodable,
-              onSuccess: handle,
-            })
-          )
-        )
+        .consume(({ body }) => Effect.flatMap(decodeWorkerJob(body), handle))
         .pipe(Effect.delay(warmUp))
     );
     yield* Effect.logInfo("worker polling");
