@@ -1,6 +1,10 @@
 import { busyRetryAfterSeconds } from "@avazal/schema/chat/api/chat";
 import { TRACE_ID_HEADER } from "@avazal/schema/errors";
-import { MAX_DELAY_MS, requestedWaitMs } from "@avazal/schema/http/backoff";
+import {
+  MAX_DELAY_MS,
+  requestedWaitMs,
+  spreadWaitMs,
+} from "@avazal/schema/http/backoff";
 import { Data, Option, Schema } from "effect";
 import { fetchRead } from "@/lib/desktop/desktop-read";
 import {
@@ -102,7 +106,7 @@ const sendPatiently = async (
   if (retries === 0 || wait === null || wait > MAX_DELAY_MS) {
     return response;
   }
-  await new Promise((done) => setTimeout(done, wait));
+  await new Promise((done) => setTimeout(done, spreadWaitMs(wait)));
   init?.signal?.throwIfAborted();
   return sendPatiently(path, init, retries - 1);
 };

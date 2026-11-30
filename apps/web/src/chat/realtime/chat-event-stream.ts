@@ -3,6 +3,7 @@ import {
   type ChatEventPage,
 } from "@avazal/schema/chat/api/events";
 import type { MemberProfile, MessagePage } from "@avazal/schema/chat/api/read";
+import type { StoredChatEvent } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatChangedFrame } from "@avazal/schema/chat/live-events";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
@@ -50,6 +51,7 @@ import {
 const HEAD_ONLY = Number.MAX_SAFE_INTEGER;
 export const READS_GAP_MS = 60_000;
 const MEMBER_PATCH_LIMIT = 20;
+const CATCH_UP_PAGES = 10;
 
 const lostAt = new Map<string, number>();
 
@@ -116,18 +118,29 @@ export const connectChatEvents = ({
     await refreshWorkspace(queryClient, workspaceId);
   };
 
-  const catchUpFrom = async (after: number | null) => {
-    if (after !== null) {
-      const page = await listEvents(after);
+  const replay = async (after: number) => {
+    const events: StoredChatEvent[] = [];
+    let through = after;
+    for (let pages = 0; pages < CATCH_UP_PAGES; pages += 1) {
+      const page = await listEvents(through);
+      events.push(...page.events);
+      through = page.through;
       if (page.events.length < CHAT_EVENT_PAGE) {
-        apply(
-          { workspaceId, seq: page.through, events: page.events, arrived: [] },
-          after
-        );
-        return;
+        return Option.some({ events, through });
       }
     }
-    await refetchAll();
+    return Option.none();
+  };
+
+  const catchUpFrom = async (after: number | null) => {
+    const missed = after === null ? Option.none() : await replay(after);
+    if (Option.isNone(missed)) {
+      await refetchAll();
+      return cursor;
+    }
+    const { events, through } = missed.value;
+    apply({ workspaceId, seq: through, events, arrived: [] }, after);
+    return through;
   };
 
   const catchUp = (after = cursor): Promise<void> => {
@@ -139,10 +152,14 @@ export const connectChatEvents = ({
       return catching;
     }
     const run = async () => {
+      let reached: number | null = null;
       while (queued !== undefined) {
-        const next = queued;
+        const next =
+          queued === null || reached === null
+            ? queued
+            : Math.max(queued, reached);
         queued = undefined;
-        await catchUpFrom(next);
+        reached = await catchUpFrom(next);
       }
     };
     catching = run().finally(() => {
@@ -262,13 +279,7 @@ export const connectChatEvents = ({
       resync();
       return;
     }
-    if (frame.events.length < CHAT_EVENT_PAGE) {
-      apply(frame);
-      return;
-    }
-    const last = frame.events.at(-1)?.seq ?? frame.seq;
-    apply({ ...frame, seq: last });
-    resync(last);
+    apply(frame);
   };
 
   const close = connectEventStream({

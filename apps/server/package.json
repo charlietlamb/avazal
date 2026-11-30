@@ -32,6 +32,7 @@
     "bench:chat-search": "bun scripts/perf/bench-chat-search.ts",
     "bench:chat-send": "bun scripts/perf/bench-chat-send.ts",
     "bench:directory-burst": "bun scripts/perf/bench-directory-burst.ts",
+    "bench:event-overflow": "bun scripts/perf/bench-event-overflow.ts",
     "bench:slack-webhook": "bun scripts/perf/bench-slack-webhook.ts",
     "keys:restore-drill": "bun scripts/keys/restore-drill.ts",
     "keys:rotate": "bun scripts/keys/rotate.ts"
