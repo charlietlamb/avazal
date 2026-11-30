@@ -139,6 +139,26 @@ describe("withLandedReply", () => {
     });
   });
 
+  test("a captain reply without a bot user is listed under its bot id", () => {
+    const waguri = {
+      appId: ExternalId.make("A0CAPY"),
+      name: "waguri",
+      iconUrl: "https://capy.ai/uploads/waguri.png",
+      iconEmoji: null,
+      memberId: null,
+      botId: ExternalId.make("B0CAPY"),
+    };
+    const page = { messages: [root()] } as unknown as MessagePage;
+    const next = withLandedReply(page, rootId, {
+      ...landed,
+      author: { _tag: "App", ...waguri },
+    });
+    expect(next.messages[0]?.thread).toMatchObject({
+      replyMemberIds: [waguri.botId],
+      replyApps: [waguri],
+    });
+  });
+
   test("a root missing from the page leaves the page alone", () => {
     const page = { messages: [] } as unknown as MessagePage;
     expect(withLandedReply(page, rootId, landed)).toBe(page);

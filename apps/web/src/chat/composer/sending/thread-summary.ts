@@ -1,9 +1,11 @@
 import type { MessagePage } from "@avazal/schema/chat/api/read";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import type {
-  AppAuthor,
-  ChatMessage,
-  MessageAuthor,
+import {
+  type AppAuthor,
+  type ChatMessage,
+  isReplier,
+  type MessageAuthor,
+  replierOf,
 } from "@avazal/schema/chat/messages/message";
 import {
   type OutboxEntry,
@@ -26,22 +28,16 @@ const counts = (thread: Thread, at: Date) =>
   thread.latestReplyAt !== null &&
   thread.latestReplyAt.getTime() >= at.getTime();
 
-const replierOf = (author: MessageAuthor): ExternalId | null => {
-  if (author._tag === "Member") {
-    return author.memberId;
-  }
-  return author._tag === "App" ? author.memberId : null;
-};
-
 const withApp = (
   apps: readonly AppAuthor[],
   author: MessageAuthor
 ): readonly AppAuthor[] => {
-  if (author._tag !== "App" || author.memberId === null) {
+  const replier = replierOf(author);
+  if (author._tag !== "App" || replier === null) {
     return apps;
   }
   const { _tag, ...app } = author;
-  return [...apps.filter((known) => known.memberId !== app.memberId), app];
+  return [...apps.filter((known) => !isReplier(known, replier)), app];
 };
 
 const withOneMore = (

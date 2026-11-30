@@ -31,6 +31,7 @@ import {
 } from "./chat-board-surfaces";
 
 import {
+  AVATARS,
   BILLING_APP,
   COMPANY,
   MEMBERS,
@@ -101,6 +102,10 @@ export const GITHUB = app("A0GITHUB", "GitHub", {
 });
 const SAZABI = app("A0SAZABI", "Lookout", {
   iconEmoji: ":rotating_light:",
+});
+const CAPTAIN = app("A0CAPY", "waguri", {
+  iconUrl: `${AVATARS}/keiko.svg`,
+  botId: id("B0CAPY"),
 });
 
 export const CALL_NOTES_FILE: ChatFile = {
@@ -307,6 +312,12 @@ const engMessages = (clock: ReturnType<typeof clockOf>) => {
             clock.minutesAgo(64),
             by(MEMBERS.tom),
             plain("Confirmed, one-off plans sync again."),
+            { rootAt: alertAt }
+          ),
+          say(
+            clock.minutesAgo(62),
+            CAPTAIN,
+            plain("Added a regression test for mid-cycle plan changes."),
             { rootAt: alertAt }
           ),
         ]

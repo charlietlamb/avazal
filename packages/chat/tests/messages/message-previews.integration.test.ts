@@ -195,4 +195,46 @@ it.layer(ChatTestLive)("message previews", (it) => {
         ]);
       })
   );
+
+  it.effect("a captain reply without a bot user keeps its bot id", () =>
+    Effect.gen(function* () {
+      const { owner, accountId, apply } =
+        yield* setUpWorkspace("reply-app-bot-id");
+      const waguri = {
+        _tag: "App" as const,
+        appId: x("A0CAPY"),
+        name: "waguri",
+        iconUrl: "https://capy.ai/uploads/waguri.png",
+        iconEmoji: null,
+        memberId: null,
+        botId: x("B0CAPY"),
+      };
+      yield* apply([conversation(CHANNEL), joined(CHANNEL)]);
+      yield* apply(
+        [
+          message("600", "captain=waguri"),
+          message("601", "Sent to waguri.", {
+            author: waguri,
+            thread: replyTo("600", false),
+          }),
+        ].map((incoming) => upsert(incoming, CHANNEL))
+      );
+      const ids = yield* (yield* ChatLookups).conversationIds(accountId, [
+        CHANNEL,
+      ]);
+      const conversationId = Option.getOrThrow(
+        Option.fromNullable(ids.get(CHANNEL))
+      );
+      const page = Option.getOrThrow(
+        yield* (yield* ChatReads).messages(owner, conversationId, {})
+      );
+      const { _tag, ...app } = waguri;
+      expect(
+        page.messages.map((entry) => [
+          entry.thread?.replyMemberIds,
+          entry.thread?.replyApps,
+        ])
+      ).toEqual([[[x("B0CAPY")], [app]]]);
+    })
+  );
 });

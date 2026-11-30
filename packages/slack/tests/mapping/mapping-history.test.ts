@@ -63,6 +63,7 @@ describe("historyChanges over the captured #billing-approvals page", () => {
       author: {
         _tag: "App",
         appId: id("A0CBL4DE4FM"),
+        botId: id("B0CBS5SQP50"),
         name: "Brindle Billing",
         iconUrl: null,
         iconEmoji: ":brindle:",
@@ -94,6 +95,7 @@ describe("historyChanges over the captured #billing-approvals page", () => {
     expect(upserted(changes, "1792885341.564079").author).toEqual({
       _tag: "App",
       appId: id("A0CBL4DE4FM"),
+      botId: id("B0CBS5SQP50"),
       name: "Avazal Dev",
       iconUrl: "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
       iconEmoji: null,
@@ -136,6 +138,7 @@ describe("historyChanges over the captured #billing-approvals page", () => {
     expect(message.author).toEqual({
       _tag: "App",
       appId: id("A0CBL4DE4FM"),
+      botId: id("B0CBS5SQP50"),
       name: "Sentry",
       iconUrl: null,
       iconEmoji: ":warning:",
@@ -313,6 +316,7 @@ describe("messageChanges on hand-made messages", () => {
     expect(authorOf(broadcast)).toEqual({
       _tag: "App",
       appId: id("A0CEF0ZJKQE"),
+      botId: id("B0CEGE88VKQ"),
       name: "The Riddler",
       iconUrl: "https://avatars.slack-edge.com/riddler_72.png",
       iconEmoji: null,
@@ -685,6 +689,7 @@ describe("messageChanges on hand-made messages", () => {
     expect(message.author).toEqual({
       _tag: "App",
       appId: id("B0CBLEGACY"),
+      botId: id("B0CBLEGACY"),
       name: "App",
       iconUrl: null,
       iconEmoji: null,

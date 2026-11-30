@@ -42,6 +42,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": null,
         "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
         "memberId": "U0CBQCDCYVC",
@@ -155,6 +156,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": ":warning:",
         "iconUrl": null,
         "memberId": null,
@@ -228,6 +230,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": null,
         "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
         "memberId": "U0CBQCDCYVC",
@@ -286,6 +289,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": null,
         "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
         "memberId": "U0CBQCDCYVC",
@@ -352,6 +356,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": null,
         "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
         "memberId": "U0CBQCDCYVC",
@@ -438,6 +443,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": null,
         "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
         "memberId": "U0CBQCDCYVC",
@@ -604,6 +610,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": null,
         "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
         "memberId": "U0CBQCDCYVC",
@@ -694,6 +701,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": null,
         "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
         "memberId": "U0CBQCDCYVC",
@@ -779,6 +787,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": null,
         "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
         "memberId": "U0CBQCDCYVC",
@@ -867,6 +876,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": null,
         "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
         "memberId": "U0CBQCDCYVC",
@@ -1100,6 +1110,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": null,
         "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
         "memberId": "U0CBQCDCYVC",
@@ -1206,6 +1217,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": null,
         "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
         "memberId": "U0CBQCDCYVC",
@@ -1482,6 +1494,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": null,
         "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
         "memberId": "U0CBQCDCYVC",
@@ -1546,6 +1559,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": ":rotating_light:",
         "iconUrl": null,
         "memberId": null,
@@ -1668,6 +1682,7 @@ Sarah Kim"
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": ":brindle:",
         "iconUrl": null,
         "memberId": null,
@@ -1779,6 +1794,7 @@ Sarah Kim"
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": ":brindle:",
         "iconUrl": null,
         "memberId": null,
@@ -1899,6 +1915,7 @@ Sarah Kim"
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": ":brindle:",
         "iconUrl": null,
         "memberId": null,
@@ -2028,6 +2045,7 @@ Daniel Ortiz"
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": ":brindle:",
         "iconUrl": null,
         "memberId": null,
@@ -2197,6 +2215,7 @@ Priya Raman"
       "author": {
         "_tag": "App",
         "appId": "A0CBL4DE4FM",
+        "botId": "B0CBS5SQP50",
         "iconEmoji": ":brindle:",
         "iconUrl": null,
         "memberId": null,
