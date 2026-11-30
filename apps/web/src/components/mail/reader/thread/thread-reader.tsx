@@ -1,9 +1,11 @@
 import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import { localDateKey } from "@avazal/schema/time/zoned-time";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { threadTarget } from "@/access/share-targets";
 import { offeredDay } from "@/calendar/events/offer-blocks";
 import { localToday, mentionedDay } from "@/calendar/layout/calendar-layout";
 import { ThreadDayPane } from "@/calendar/layout/thread-day-pane";
+import { ShareAccess } from "@/components/access/share/share-access";
 import { ReaderBackRow } from "@/components/mail/reader/reader-back-row";
 import { ReaderFooter } from "@/components/mail/reader/reader-footer";
 import { ReaderFrame } from "@/components/mail/reader/reader-frame";
@@ -64,6 +66,7 @@ export function ThreadReader({
     today;
   const drafting = draftView(detail, drafts.requests[detail.thread.id], now);
   const fallback = draftState(drafting);
+  const shareTarget = threadTarget(detail.thread);
   const mode: ReaderMode = loading
     ? { kind: "loading", tab: detail.thread.tab }
     : {
@@ -114,6 +117,11 @@ export function ThreadReader({
         }
         subject={detail.thread.subject}
       />
+      {shareTarget === null ? null : (
+        <div className="-mt-3 mb-3">
+          <ShareAccess target={shareTarget} />
+        </div>
+      )}
       <div className="mb-5">
         {loading ? <SkeletonScope>{messages}</SkeletonScope> : messages}
       </div>
