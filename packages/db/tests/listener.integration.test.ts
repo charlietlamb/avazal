@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { connect, createServer, type Socket } from "node:net";
 import {
   Effect,
   Layer,
@@ -6,6 +7,8 @@ import {
   Ref,
   type Scope,
   SubscriptionRef,
+  TestClock,
+  TestContext,
 } from "effect";
 import { Client } from "pg";
 import { DatabaseActivity, DatabaseActivityLive } from "../src/activity";
@@ -16,14 +19,15 @@ const url =
   process.env.TEST_DATABASE_URL ??
   "postgres://postgres:********@127.0.0.1:5433/postgres";
 
-const Live = ListenerLive.pipe(
-  Layer.provideMerge(
-    Layer.merge(
-      Layer.succeed(DatabaseConfig, { url: Redacted.make(url) }),
-      DatabaseActivityLive
+const liveAt = (target: string) =>
+  ListenerLive.pipe(
+    Layer.provideMerge(
+      Layer.merge(
+        Layer.succeed(DatabaseConfig, { url: Redacted.make(target) }),
+        DatabaseActivityLive
+      )
     )
-  )
-);
+  );
 
 const admin = Effect.acquireRelease(
   Effect.promise(async () => {
@@ -36,7 +40,44 @@ const admin = Effect.acquireRelease(
 
 const run = <A>(
   effect: Effect.Effect<A, never, Listener | DatabaseActivity | Scope.Scope>
-) => Effect.runPromise(effect.pipe(Effect.provide(Live), Effect.scoped));
+) => Effect.runPromise(effect.pipe(Effect.provide(liveAt(url)), Effect.scoped));
+
+const freezableProxy = Effect.acquireRelease(
+  Effect.promise(async () => {
+    const database = new URL(url);
+    const open: Socket[] = [];
+    const server = createServer((client) => {
+      const upstream = connect(Number(database.port), database.hostname);
+      client.pipe(upstream);
+      upstream.pipe(client);
+      open.push(client, upstream);
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve)
+    );
+    const address = server.address();
+    const proxied = new URL(url);
+    proxied.port = String(typeof address === "object" ? address?.port : "");
+    return {
+      server,
+      open,
+      url: proxied.toString(),
+      freeze: () => {
+        for (const socket of open.splice(0)) {
+          socket.unpipe();
+          socket.pause();
+        }
+      },
+    };
+  }),
+  ({ server, open }) =>
+    Effect.sync(() => {
+      for (const socket of open) {
+        socket.destroy();
+      }
+      server.close();
+    })
+);
 
 const subscriber = (channels: readonly string[]) =>
   Effect.gen(function* () {
@@ -74,10 +115,12 @@ const eventually = <A>(read: Effect.Effect<A>, accept: (value: A) => boolean) =>
       if (accept(value)) {
         return value;
       }
-      yield* Effect.sleep("50 millis");
+      yield* realSleep;
     }
     return yield* read;
   });
+
+const realSleep = Effect.promise(() => Bun.sleep(50));
 
 describe("Listener", () => {
   test("routes several channels over one connection to the right subscriber", () =>
@@ -163,4 +206,38 @@ describe("Listener", () => {
         expect(yield* listening(prefix, client)).toBe(1);
       })
     ));
+
+  test("a half-open connection is found by the liveness ping and replaced", () =>
+    Effect.gen(function* () {
+      const proxy = yield* freezableProxy;
+      yield* Effect.gen(function* () {
+        const channel = `lst_${crypto.randomUUID().replaceAll("-", "")}_a`;
+        const client = yield* admin;
+        const activity = yield* DatabaseActivity;
+        const listener = yield* Listener;
+        const watcher = yield* subscriber([channel]);
+        yield* listener.listen(watcher.options);
+        const touch = SubscriptionRef.update(activity, (n) => n + 1);
+
+        proxy.freeze();
+        yield* touch;
+        yield* TestClock.adjust("30 seconds");
+        yield* realSleep;
+        expect(yield* Ref.get(watcher.reconnects)).toBe(0);
+        yield* TestClock.adjust("10 seconds");
+        yield* realSleep;
+        yield* TestClock.adjust("5 seconds");
+        yield* realSleep;
+        yield* touch;
+
+        yield* eventually(Ref.get(watcher.reconnects), (n) => n === 1);
+        expect(yield* Ref.get(watcher.reconnects)).toBe(1);
+        yield* notify(client, channel, "after");
+        yield* eventually(Ref.get(watcher.received), (all) => all.length > 0);
+        expect(yield* Ref.get(watcher.received)).toEqual([`${channel}:after`]);
+      }).pipe(
+        Effect.provide(liveAt(proxy.url)),
+        Effect.provide(TestContext.TestContext)
+      );
+    }).pipe(Effect.scoped, Effect.runPromise));
 });
