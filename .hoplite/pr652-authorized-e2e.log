@@ -1,0 +1,20 @@
+$ bash apps/web/e2e/run.sh "44-todo-document-picker.spec.ts" "45-todo-message-picker.spec.ts"
+NOTICE:  database "e2e_23003" does not exist, skipping
+stack ready web=http://127.0.0.1:33989 server=http://127.0.0.1:42401 db=e2e_23003
+
+Running 16 tests using 1 worker
+
+DOCUMENT PICKER files=250ms list=170ms cold=45ms warm=32ms requests=1
+  ✓   1 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 250ms files (7.0s)
+DOCUMENT PICKER files=1500ms list=155ms cold=62ms warm=32ms requests=1
+  ✓   2 apps/web/e2e/specs/44-todo-document-picker.spec.ts:42:3 › picker latency with 250ms Slack and 1500ms files (7.1s)
+  ✓   3 apps/web/e2e/specs/44-todo-document-picker.spec.ts:101:1 › empty item prefetches the library before opening its picker (5.8s)
+  ✓   4 apps/web/e2e/specs/44-todo-document-picker.spec.ts:118:3 › attached document app tabs › create draft and pane links keep the Todo tab and draft (9.4s)
+  ✓   5 apps/web/e2e/specs/45-todo-message-picker.spec.ts:42:1 › searches across channels and persists an unimported message reference (14.2s)
+MESSAGE PICKER slack=250ms cold=895ms warm=249ms coldRequests=1
+  ✓   6 apps/web/e2e/specs/45-todo-message-picker.spec.ts:112:1 › debounces, reuses cached results and supports keyboard selection and paste (17.3s)
+  ✓   7 apps/web/e2e/specs/45-todo-message-picker.spec.ts:181:1 › ignores stale results and allows genuine retry after a search failure (9.1s)
+  ✓   8 apps/web/e2e/specs/45-todo-message-picker.spec.ts:219:1 › resolves an unimported message in a known channel and exits an untouched editor (15.7s)
+  ✓   9 apps/web/e2e/specs/45-todo-message-picker.spec.ts:271:1 › persists a pasted bare reply permalink and resolves the reply after reload (14.2s)
+  ✓  10 apps/web/e2e/specs/45-todo-message-picker.spec.ts:327:1 › rapid typing waits 180ms and a distinguishable late response cannot replace current options (11.0s)
+  ✓  11 apps/web/e2e/specs/45-todo-message-picker.spec.ts:428:1 › offline authorization hides warmed detail and hover previews until revalidated (14.3s)
