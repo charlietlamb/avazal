@@ -25,20 +25,32 @@ describe("config", () => {
   });
 
   test("aws clients share the region and read their own endpoint", () => {
-    expect(load(awsClient("S3"), {})).toEqual({ region: "us-east-2" });
+    expect(load(awsClient("S3"), {})).toMatchObject({ region: "us-east-2" });
     expect(
       load(awsClient("SQS"), {
         AWS_REGION: "eu-west-1",
         AWS_ENDPOINT_URL_SQS: "http://localhost:4566",
         AWS_ENDPOINT_URL_S3: "http://other",
       })
-    ).toEqual({ region: "eu-west-1", endpoint: "http://localhost:4566" });
+    ).toMatchObject({ region: "eu-west-1", endpoint: "http://localhost:4566" });
     expect(
       load(awsClient("S3"), { AWS_ENDPOINT_URL_S3: "http://localhost:4566" })
-    ).toEqual({
+    ).toMatchObject({
       region: "us-east-2",
       endpoint: "http://localhost:4566",
       forcePathStyle: true,
     });
+  });
+
+  test("aws requests time out, and an SQS long poll outlives its 20 s wait", () => {
+    const handler = (service: "KMS" | "S3" | "SQS") =>
+      load(awsClient(service), {}).requestHandler;
+    expect(handler("KMS")).toEqual({
+      connectionTimeout: 3000,
+      requestTimeout: 5000,
+      throwOnRequestTimeout: true,
+    });
+    expect(handler("S3").requestTimeout).toBe(30_000);
+    expect(handler("SQS").requestTimeout).toBeGreaterThan(20_000);
   });
 });
