@@ -8,7 +8,12 @@ import { and, eq, sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { forViewer } from "../db/read-viewer";
 import { conversationFromRow, workspaceFromRow } from "../db/rows";
-import { mentionTargetsFor, personalTargets, viewerIn } from "../db/viewer";
+import {
+  mentionTargetsFor,
+  personalTargets,
+  type Viewer,
+  viewerIn,
+} from "../db/viewer";
 import { loadMembers } from "../hydrate/hydrate";
 import { channelOrgIds } from "../members/channel-orgs";
 import { groupMemberIds } from "../members/group-members";
@@ -19,13 +24,51 @@ import { ChatConversations, ChatWorkspaces } from "../sealing/sealed-tables";
 import { sidebarSectionsOf } from "./sidebar-sections";
 import { laterOf, slackSidebarOf } from "./sidebar-slack";
 import { sidebarThreads } from "./sidebar-threads";
-import { activeAtOf, mentionedIn, unreadOf } from "./sidebar-unread";
+import { activeOf, mentionedIn, sinceRead, unreadOf } from "./sidebar-unread";
 
 export const sidebarRead = (
   db: typeof Database.Service,
   sealed: typeof SealedTables.Service,
   orgs: typeof WorkspaceOrgs.Service
 ) => {
+  const membershipRows = (
+    viewer: Viewer,
+    scope: SidebarScope,
+    targets: readonly string[]
+  ) => {
+    const active = activeOf(db, viewer);
+    return db
+      .select({
+        conversation: chatConversation,
+        muted: chatMembership.muted,
+        closed: chatMembership.closed,
+        unread: sinceRead(active.at, unreadOf(viewer)),
+        mentioned: sinceRead(
+          active.at,
+          sql`case when ${chatMembership.muted}
+            then ${unreadOf(viewer, mentionedIn(personalTargets(targets)))}
+            else ${unreadOf(viewer, mentionedIn(targets))} end`
+        ),
+        activeAt: active.at,
+      })
+      .from(chatMembership)
+      .innerJoin(
+        chatConversation,
+        eq(chatConversation.id, chatMembership.conversationId)
+      )
+      .crossJoinLateral(active)
+      .where(
+        and(
+          eq(chatMembership.accountId, viewer.accountId),
+          joinedMembership,
+          scope === "imported" && viewer.workspace.importMode === "selected"
+            ? eq(chatConversation.importEnabled, true)
+            : undefined
+        )
+      )
+      .orderBy(sql`${chatConversation.latestMessageAt} desc nulls last`);
+  };
+
   const sidebar = (
     session: Session,
     workspaceId: ChatWorkspaceId,
@@ -44,34 +87,30 @@ export const sidebarRead = (
           const targets = yield* Effect.promise(() =>
             mentionTargetsFor(db, viewer)
           );
-          const rows = yield* Effect.promise(() =>
-            db
-              .select({
-                conversation: chatConversation,
-                muted: chatMembership.muted,
-                closed: chatMembership.closed,
-                unread: unreadOf(viewer),
-                mentioned: sql<number>`case when ${chatMembership.muted}
-                    then ${unreadOf(viewer, mentionedIn(personalTargets(targets)))}
-                    else ${unreadOf(viewer, mentionedIn(targets))} end`,
-                activeAt: activeAtOf(viewer),
-              })
-              .from(chatMembership)
-              .innerJoin(
-                chatConversation,
-                eq(chatConversation.id, chatMembership.conversationId)
-              )
-              .where(
-                and(
-                  eq(chatMembership.accountId, viewer.accountId),
-                  joinedMembership,
-                  scope === "imported" &&
-                    viewer.workspace.importMode === "selected"
-                    ? eq(chatConversation.importEnabled, true)
-                    : undefined
+          const { rows, threads, slack, workspaceOrgs } = yield* Effect.all(
+            {
+              rows: Effect.promise(() =>
+                membershipRows(viewer, scope, targets)
+              ),
+              threads: Effect.promise(() =>
+                sidebarThreads(db, viewer, targets)
+              ),
+              slack: slackSidebarOf(db, sealed, viewer.accountId).pipe(
+                Effect.flatMap((view) =>
+                  Effect.map(
+                    sidebarSectionsOf(
+                      db,
+                      sealed,
+                      viewer.accountId,
+                      view.settingsOf
+                    ),
+                    (sections) => ({ ...view, sections })
+                  )
                 )
-              )
-              .orderBy(sql`${chatConversation.latestMessageAt} desc nulls last`)
+              ),
+              workspaceOrgs: orgs.of(workspaceId),
+            },
+            { concurrency: "unbounded" }
           );
           const opened = yield* sealed.open(
             ChatConversations,
@@ -86,18 +125,19 @@ export const sidebarRead = (
             viewer.memberId,
             opened.map(conversationFromRow)
           );
-          const groupMembers = yield* groupMemberIds(db, conversations);
-          const channelOrgs = yield* channelOrgIds(db, conversations);
+          const [groupMembers, channelOrgs] = yield* Effect.all(
+            [
+              groupMemberIds(db, conversations),
+              channelOrgIds(db, conversations),
+            ],
+            { concurrency: "unbounded" }
+          );
           const members = yield* loadMembers(db, sealed, workspaceId, [
             ...conversations.flatMap((conversation) =>
               conversation.dmMemberId === null ? [] : [conversation.dmMemberId]
             ),
             ...[...groupMembers.values()].flat(),
           ]);
-          const slack = yield* slackSidebarOf(db, sealed, viewer.accountId);
-          const threads = yield* Effect.promise(() =>
-            sidebarThreads(db, viewer, targets)
-          );
           return Option.some<SidebarPage>({
             workspace: workspaceFromRow(workspace),
             threads,
@@ -125,14 +165,9 @@ export const sidebarRead = (
                 },
               ];
             }),
-            sections: yield* sidebarSectionsOf(
-              db,
-              sealed,
-              viewer.accountId,
-              slack.settingsOf
-            ),
+            sections: slack.sections,
             members,
-            orgs: yield* orgs.of(workspaceId),
+            orgs: workspaceOrgs,
           });
         })
     );

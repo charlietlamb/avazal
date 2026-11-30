@@ -5,7 +5,8 @@ import {
   chatMention,
   chatMessage,
 } from "@avazal/db/schema";
-import { inArray, sql } from "drizzle-orm";
+import { inArray, type SQL, type SQLWrapper, sql } from "drizzle-orm";
+import type { Db } from "../db/tx";
 import { showsInChannelSql } from "../messages/message-visibility";
 
 const UNREAD_CAP = 100;
@@ -37,12 +38,22 @@ export const unreadOf = (
   ) capped
 )`;
 
-export const activeAtOf = (viewer: { readonly memberId: string }) =>
-  sql<Date | null>`(
-    select max(${chatMessage.sentAt}) from ${chatMessage}
-    where ${visibleInStream}
-      and (${said} or (${chatMessage.systemKind} = 'joined' and ${chatMessage.authorExternalId} = ${viewer.memberId}))
-  )`.mapWith(chatMessage.sentAt);
+export const activeOf = (db: Db, viewer: { readonly memberId: string }) =>
+  db
+    .select({
+      at: sql<Date | null>`max(${chatMessage.sentAt})`
+        .mapWith(chatMessage.sentAt)
+        .as("active_at"),
+    })
+    .from(chatMessage)
+    .where(
+      sql`${visibleInStream}
+      and (${said} or (${chatMessage.systemKind} = 'joined' and ${chatMessage.authorExternalId} = ${viewer.memberId}))`
+    )
+    .as("active");
+
+export const sinceRead = (activeAt: SQLWrapper, count: SQL) =>
+  sql<number>`case when ${activeAt} > ${readUntil} then ${count} else 0 end`;
 
 export const mentionedIn = (targets: readonly string[]) =>
   sql`exists (
