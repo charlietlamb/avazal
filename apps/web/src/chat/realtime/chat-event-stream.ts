@@ -299,9 +299,6 @@ export const connectChatEvents = ({
       connected = true;
     },
     presence,
-    random: Math.random,
-    setTimer: (run, delay) => setTimeout(run, delay),
-    clearTimer: clearTimeout,
   });
   return () => {
     close();

@@ -1,8 +1,19 @@
-import { Data, Duration, Effect, Option, Ref, Schedule, Stream } from "effect";
+import {
+  Clock,
+  Data,
+  Duration,
+  Effect,
+  Option,
+  Random,
+  Ref,
+  Stream,
+} from "effect";
+import { backoffDelay, retryAfterMs } from "./backoff";
 import { parseSse, sseBlocks } from "./sse";
 
 export class FeedLost extends Data.TaggedError("FeedLost")<{
   readonly reason: string;
+  readonly retryAfterMs?: number | null;
 }> {}
 
 export interface FeedOptions {
@@ -24,12 +35,8 @@ type FeedItem<A> =
   | { readonly _tag: "Item"; readonly item: A };
 
 const SILENCE = Duration.seconds(15);
+const STABLE = Duration.seconds(30);
 const BEAT = { _tag: "Beat" } as const;
-
-const RECONNECT = Schedule.exponential("100 millis").pipe(
-  Schedule.union(Schedule.spaced("30 seconds")),
-  Schedule.jittered
-);
 
 const itemsOf =
   <A>(format: FeedFormat<A>) =>
@@ -67,7 +74,10 @@ const connection = <A>(
         catch: (cause) => new FeedLost({ reason: String(cause) }),
       });
       if (!response.ok || response.body === null) {
-        return yield* new FeedLost({ reason: `status ${response.status}` });
+        return yield* new FeedLost({
+          reason: `status ${response.status}`,
+          retryAfterMs: retryAfterMs(response),
+        });
       }
       const body = response.body;
       return sseBlocks(
@@ -85,25 +95,54 @@ const woken = (wake: Stream.Stream<unknown>) =>
     Stream.flatMap(() => Stream.fail(new FeedLost({ reason: "woken" })))
   );
 
+const backOff = (attempts: Ref.Ref<number>, openedAt: number, lost: FeedLost) =>
+  Effect.gen(function* () {
+    if (lost.reason === "woken") {
+      return;
+    }
+    const now = yield* Clock.currentTimeMillis;
+    if (now - openedAt >= Duration.toMillis(STABLE)) {
+      yield* Ref.set(attempts, 0);
+    }
+    const attempt = yield* Ref.getAndUpdate(attempts, (count) => count + 1);
+    yield* Effect.sleep(
+      backoffDelay(attempt, yield* Random.next, lost.retryAfterMs)
+    );
+  });
+
 export const sseFeed = <A>(
   options: FeedOptions,
   format: FeedFormat<A>
 ): Stream.Stream<A> =>
   Stream.unwrap(
-    Effect.map(Ref.make<string | null>(null), (lastId) =>
-      Stream.merge(connection(options, format, lastId), woken(options.wake), {
-        haltStrategy: "either",
-      }).pipe(
-        Stream.timeoutFail(() => new FeedLost({ reason: "silent" }), SILENCE),
-        Stream.concat(Stream.fail(new FeedLost({ reason: "closed" }))),
-        Stream.retry(RECONNECT),
+    Effect.gen(function* () {
+      const lastId = yield* Ref.make<string | null>(null);
+      const attempts = yield* Ref.make(0);
+      const session = Stream.unwrap(
+        Effect.map(Clock.currentTimeMillis, (openedAt) =>
+          Stream.merge(
+            connection(options, format, lastId),
+            woken(options.wake),
+            { haltStrategy: "either" }
+          ).pipe(
+            Stream.timeoutFail(
+              () => new FeedLost({ reason: "silent" }),
+              SILENCE
+            ),
+            Stream.concat(Stream.fail(new FeedLost({ reason: "closed" }))),
+            Stream.catchAll((lost) =>
+              Stream.execute(backOff(attempts, openedAt, lost))
+            )
+          )
+        )
+      );
+      return Stream.forever(session).pipe(
         Stream.tap((item) =>
           item._tag === "Cursor" ? Ref.set(lastId, item.id) : Effect.void
         ),
         Stream.filterMap((item) =>
           item._tag === "Item" ? Option.some(item.item) : Option.none()
-        ),
-        Stream.orDie
-      )
-    )
+        )
+      );
+    })
   );
