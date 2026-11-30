@@ -11,9 +11,11 @@ const PLACEHOLDER = "Add a comment…";
 
 export function TaskCommentComposer({
   conversation,
+  disabled = false,
   onPost,
 }: {
   readonly conversation: Conversation;
+  readonly disabled?: boolean;
   readonly onPost: (
     content: RichText,
     attempt: TaskCommentAttempt
@@ -35,7 +37,7 @@ export function TaskCommentComposer({
       revision.current += 1;
     },
     onSubmit: (submission): "held" => {
-      if (!posting) {
+      if (!(disabled || posting)) {
         const sentRevision = revision.current;
         const prior =
           attempted.current?.revision === sentRevision
@@ -71,7 +73,11 @@ export function TaskCommentComposer({
     <ComposerProvider
       actions={composer.actions}
       meta={composer.meta}
-      state={posting ? { ...composer.state, ready: false } : composer.state}
+      state={
+        disabled || posting
+          ? { ...composer.state, ready: false }
+          : composer.state
+      }
     >
       <Composer.Frame
         className="shrink-0 bg-panel px-3 pb-4"
