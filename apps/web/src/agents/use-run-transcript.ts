@@ -55,7 +55,6 @@ export function useRunTranscript(runId: AgentRunId, stream = true) {
         .lastSeq ?? 0;
     return shareConnection(`run:${runId}`, () =>
       connectEventStream({
-        clearTimer: clearTimeout,
         create: () =>
           new EventSource(`${runEventsPath(runId)}?after=${lastSeq()}`),
         listeners: {
@@ -67,8 +66,6 @@ export function useRunTranscript(runId: AgentRunId, stream = true) {
         onMessage: () => undefined,
         onOpen: () => undefined,
         presence: userPresence,
-        random: Math.random,
-        setTimer: (run, delay) => setTimeout(run, delay),
       })
     );
   }, [live, queryClient, runId]);

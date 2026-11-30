@@ -274,6 +274,8 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-layout: cubic-bezier(0.4, 0.55, 0.5, 1);
+  --blur-layout: 2px;
   --default-transition-timing-function: ease;
   --default-transition-duration: var(--transition-duration-hover);
 
@@ -289,10 +291,8 @@
   --transition-duration-sheet: 300ms;
   --transition-duration-sheet-exit: 200ms;
 
-  --transition-duration-layout-open: 200ms;
-  --transition-duration-layout-close: 150ms;
-  --transition-duration-dock-open: 280ms;
-  --transition-duration-dock-close: 200ms;
+  --transition-duration-layout-open: 260ms;
+  --transition-duration-layout-close: 200ms;
 
   --transition-duration-tick: 250ms;
   --transition-duration-linger: 1200ms;
@@ -307,24 +307,24 @@
 @utility layout-end {
   html[data-layout-motion] & {
     view-transition-name: match-element;
-    view-transition-class: layout-part pane-leaving;
+    view-transition-class: pane-leaving;
     view-transition-group: nearest;
   }
 
   html[data-layout-motion="new"] & {
-    view-transition-class: layout-part;
+    view-transition-class: none;
   }
 }
 
 @utility layout-centre {
   html[data-layout-motion] & {
     view-transition-name: match-element;
-    view-transition-class: layout-part layout-centre pane-leaving;
+    view-transition-class: layout-centre pane-leaving;
     view-transition-group: nearest;
   }
 
   html[data-layout-motion="new"] & {
-    view-transition-class: layout-part layout-centre;
+    view-transition-class: layout-centre;
   }
 }
 

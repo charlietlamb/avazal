@@ -1,13 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { FEATURES_OFF } from "@avazal/schema/workspace-features";
-import { spaceOrderOf } from "@/components/shell/rail/rail-spaces";
 import {
   activeKeysOf,
   configuredKeysOf,
   conflictOf,
   DEFAULT_KEYBOARD,
   isSingleKey,
-  isSpaceKey,
   keysAfter,
   matchKeys,
   reachesWhileTyping,
@@ -16,7 +13,6 @@ import {
   withoutConflict,
 } from "@/keyboard/keybindings";
 import { SHORTCUT_IDS, shortcutOf } from "@/keyboard/shortcuts";
-import { featureSwitches } from "@/workspace-features/use-workspace-features";
 
 describe("defaults", () => {
   test("no two commands that work in the same place share a key", () => {
@@ -47,26 +43,8 @@ describe("activeKeysOf", () => {
     ]);
   });
 
-  test("only command 1 to 9 count as space keys", () => {
-    expect(
-      ["mod+1", "mod+9", "mod+0", "mod+shift+1", "1", "g 1"].map(isSpaceKey)
-    ).toEqual([true, true, false, false, false, false]);
-  });
-
-  test("space numbers follow the apps shown in the rail", () => {
-    const spaces = spaceOrderOf(
-      featureSwitches({ ...FEATURES_OFF, gmail: false, calendar: false })
-    );
-    const keyboard = { ...DEFAULT_KEYBOARD, spaces };
-    expect([
-      activeKeysOf("go.files", keyboard, true),
-      activeKeysOf("go.agents", keyboard, true),
-      activeKeysOf("go.mail", keyboard, true),
-    ]).toEqual([["g f", "mod+3"], ["g a", "mod+4"], ["g m"]]);
-    expect(activeKeysOf("go.files", DEFAULT_KEYBOARD, true)).toEqual([
-      "g f",
-      "mod+5",
-    ]);
+  test("command digits belong to tabs, not the rail's apps", () => {
+    expect(activeKeysOf("go.files", DEFAULT_KEYBOARD, true)).toEqual(["g f"]);
   });
 
   test("context keys follow the command they mirror", () => {

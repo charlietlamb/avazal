@@ -26,7 +26,7 @@ const APPS: readonly RailSpaceLink[] = [
 
 export const RAIL_SPACES: readonly RailSpaceLink[] = [HOME, ...APPS];
 
-export const RAIL_TILES: readonly RailSpaceLink<RailTile>[] = [
+const RAIL_TILES: readonly RailSpaceLink<RailTile>[] = [
   HOME,
   { id: "notifications", label: "Notifications", to: "/chat" },
   ...APPS,
@@ -36,9 +36,6 @@ export const shownTiles = (features: FeatureSwitches) =>
   RAIL_TILES.filter((tile) => appShown(features, tile.id));
 
 export const spaceShortcutOf = (tile: RailTile) => `go.${tile}` as const;
-
-export const spaceOrderOf = (features: FeatureSwitches) =>
-  shownTiles(features).map(({ id }) => spaceShortcutOf(id));
 
 export const tileAttention = (
   unread: RailUnread,

@@ -1,14 +1,17 @@
 import { Auth } from "@avazal/auth";
 import { Membership } from "@avazal/auth/membership/membership";
+import { ErrorResponseSchema } from "@avazal/schema/api/api";
 import type { Member } from "@avazal/schema/principal";
 import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
-import { Chunk, Effect, Option, Stream } from "effect";
+import { Chunk, Effect, Option, Schema, Stream } from "effect";
 
 const KEEPALIVE = "5 seconds";
 const SESSION_TTL = "25 seconds";
 const COALESCE_WINDOW = "250 millis";
 const COALESCE_LIMIT = 1024;
 const RECONNECT_MS = 3000;
+
+export type SessionState = "valid" | "invalid" | "unavailable";
 
 export interface HintFormat<Signal> {
   readonly key: (signal: Signal) => string;
@@ -28,13 +31,16 @@ export const latestPerKey =
 
 const keepalive = Stream.tick(KEEPALIVE).pipe(Stream.as(sse(": ping")));
 
-const whileValid =
-  (sessionValid: Effect.Effect<boolean>) => (lines: Stream.Stream<string>) =>
+const untilInvalid =
+  (sessionState: Effect.Effect<SessionState>) =>
+  (lines: Stream.Stream<string>) =>
     Stream.unwrap(
-      Effect.map(Effect.cachedWithTTL(sessionValid, SESSION_TTL), (valid) =>
+      Effect.map(Effect.cachedWithTTL(sessionState, SESSION_TTL), (state) =>
         lines.pipe(
           Stream.mapEffect((line) =>
-            Effect.map(valid, (ok) => (ok ? Option.some(line) : Option.none()))
+            Effect.map(state, (current) =>
+              current === "invalid" ? Option.none() : Option.some(line)
+            )
           ),
           Stream.takeWhile(Option.isSome),
           Stream.map((line) => line.value)
@@ -44,12 +50,12 @@ const whileValid =
 
 export const liveStream = (
   lines: Stream.Stream<string>,
-  sessionValid: Effect.Effect<boolean>
+  sessionState: Effect.Effect<SessionState>
 ) =>
   Stream.make(sse(`: connected\nretry: ${RECONNECT_MS}`)).pipe(
     Stream.concat(
       Stream.merge(
-        lines.pipe(whileValid(sessionValid), Stream.map(sse)),
+        lines.pipe(untilInvalid(sessionState), Stream.map(sse)),
         keepalive,
         { haltStrategy: "either" }
       )
@@ -59,7 +65,7 @@ export const liveStream = (
 export const hintStream = <Signal>(
   signals: Stream.Stream<Signal>,
   format: HintFormat<Signal>,
-  sessionValid: Effect.Effect<boolean>
+  sessionState: Effect.Effect<SessionState>
 ) =>
   liveStream(
     signals.pipe(
@@ -68,14 +74,34 @@ export const hintStream = <Signal>(
       Stream.filterEffect(format.visible ?? (() => Effect.succeed(true))),
       Stream.map(format.line)
     ),
-    sessionValid
+    sessionState
   );
 
-export const sseResponse = <E>(body: Stream.Stream<string, E>) =>
-  HttpServerResponse.stream(body.pipe(Stream.encodeText), {
-    contentType: "text/event-stream",
-    headers: { "cache-control": "no-cache", "x-accel-buffering": "no" },
-  });
+const refusal = (status: number, error: string) =>
+  HttpServerResponse.unsafeJson(
+    Schema.encodeSync(ErrorResponseSchema)({ error }),
+    { status }
+  );
+
+const REFUSED = {
+  invalid: refusal(401, "Session expired"),
+  unavailable: refusal(503, "Session check unavailable"),
+};
+
+export const sseResponse = <E>(
+  body: Stream.Stream<string, E>,
+  sessionState: Effect.Effect<SessionState>
+) =>
+  Effect.map(sessionState, (state) =>
+    state === "valid"
+      ? HttpServerResponse.stream(body.pipe(Stream.encodeText), {
+          contentType: "text/event-stream",
+          headers: { "cache-control": "no-cache", "x-accel-buffering": "no" },
+        })
+      : REFUSED[state]
+  );
+
+const stateOf = (ok: boolean): SessionState => (ok ? "valid" : "invalid");
 
 export const sessionCheck = (member: Member) =>
   Effect.gen(function* () {
@@ -84,26 +110,28 @@ export const sessionCheck = (member: Member) =>
     const headers = new Headers(
       (yield* HttpServerRequest.HttpServerRequest).headers
     );
-    const sameSession = Effect.tryPromise(() =>
-      auth.api.getSession({ headers, query: { disableCookieCache: true } })
-    ).pipe(
-      Effect.map(
-        (current) =>
+    const sameSession = Effect.map(
+      Effect.tryPromise(() =>
+        auth.api.getSession({ headers, query: { disableCookieCache: true } })
+      ),
+      (current) =>
+        stateOf(
           current?.user.id === member.userId &&
-          current.session.activeOrganizationId === member.organizationId
-      ),
-      Effect.tapErrorCause((cause) =>
-        Effect.logWarning("sse session check failed", cause)
-      ),
-      Effect.orElseSucceed(() => false)
+            current.session.activeOrganizationId === member.organizationId
+        )
     );
     const stillMember = Effect.map(
       membership.lookup(member.userId, member.organizationId),
-      Option.isSome
+      (found) => stateOf(Option.isSome(found))
     );
-    return Effect.zipWith(
-      sameSession,
-      stillMember,
-      (session, live) => session && live
+    return Effect.flatMap(sameSession, (state) =>
+      state === "valid" ? stillMember : Effect.succeed(state)
+    ).pipe(
+      Effect.catchAllCause((cause) =>
+        Effect.as(
+          Effect.logWarning("sse session check failed", cause),
+          "unavailable" as const
+        )
+      )
     );
   });

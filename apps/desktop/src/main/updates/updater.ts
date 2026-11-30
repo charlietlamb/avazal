@@ -1,5 +1,5 @@
 import type { UpdateState } from "@avazal/schema/desktop/desktop";
-import { powerMonitor, shell, autoUpdater as squirrel } from "electron";
+import { app, powerMonitor, shell, autoUpdater as squirrel } from "electron";
 import type { AppUpdater } from "electron-updater";
 import { config } from "../config";
 import {
@@ -10,15 +10,17 @@ import {
 import { type CheckOutcome, showCheckOutcome } from "./update-dialogs";
 import { IDLE_UPDATE, nextUpdate, type UpdateEvent } from "./update-moves";
 
-const CHECK_EVERY_MS = 60 * 60 * 1000;
-const RETRY_AFTER_MS = 10 * 60 * 1000;
-const WAKE_CHECK_AFTER_MS = 10 * 60 * 1000;
+const CHECK_EVERY_MS = 5 * 60 * 1000;
+const RETRY_AFTER_MS = 2 * 60 * 1000;
+const STALE_AFTER_MS = 60 * 1000;
 
 let current: UpdateState = IDLE_UPDATE;
 let publish: (state: UpdateState) => void = () => undefined;
+let beforeInstall: () => void = () => undefined;
 let updater: Promise<AppUpdater> | null = null;
 let lastCheck = 0;
 let retry: ReturnType<typeof setTimeout> | undefined;
+let offerWhenSettled = false;
 
 const downloadUrl = () => `${config.webUrl}/download`;
 
@@ -29,6 +31,13 @@ const apply = (event: UpdateEvent) => {
   }
   current = next;
   publish(next);
+  if (offerWhenSettled && next.status !== "downloading") {
+    offerWhenSettled = false;
+    const settled = settledOutcome();
+    if (settled !== null) {
+      offer(settled);
+    }
+  }
 };
 
 const loadUpdater = async () => {
@@ -97,16 +106,20 @@ const checkQuietly = () =>
       })
     : Promise.resolve(null);
 
-const checkAfterWake = () => {
-  if (Date.now() - lastCheck >= WAKE_CHECK_AFTER_MS) {
+const checkIfStale = () => {
+  if (Date.now() - lastCheck >= STALE_AFTER_MS) {
     checkQuietly();
   }
 };
 
 export const currentUpdate = () => current;
 
-export const startUpdates = async (onChange: (state: UpdateState) => void) => {
+export const startUpdates = async (
+  onChange: (state: UpdateState) => void,
+  onInstall: () => void
+) => {
   publish = onChange;
+  beforeInstall = onInstall;
   if (config.fromSource) {
     return;
   }
@@ -116,8 +129,9 @@ export const startUpdates = async (onChange: (state: UpdateState) => void) => {
     }
     return;
   }
-  powerMonitor.on("resume", checkAfterWake);
-  powerMonitor.on("unlock-screen", checkAfterWake);
+  powerMonitor.on("resume", checkIfStale);
+  powerMonitor.on("unlock-screen", checkIfStale);
+  app.on("browser-window-focus", checkIfStale);
   setInterval(checkQuietly, CHECK_EVERY_MS);
   await checkQuietly();
 };
@@ -131,7 +145,14 @@ export const installUpdate = async () => {
     return;
   }
   const { autoUpdater } = await import("electron-updater");
+  beforeInstall();
   autoUpdater.quitAndInstall();
+};
+
+const offer = async (outcome: CheckOutcome) => {
+  if (await showCheckOutcome(outcome)) {
+    await installUpdate();
+  }
 };
 
 const checkOutcome = async (): Promise<CheckOutcome> => {
@@ -156,7 +177,7 @@ export const checkForUpdatesNow = async () => {
     await offerMoveToApplications();
     return;
   }
-  if (await showCheckOutcome(await checkOutcome())) {
-    await installUpdate();
-  }
+  const outcome = await checkOutcome();
+  offerWhenSettled = outcome._tag === "Downloading";
+  await offer(outcome);
 };

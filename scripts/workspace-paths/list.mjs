@@ -23,19 +23,10 @@ const notShipped = [
   "**/*.md",
 ];
 
-const targets = {
-  server: {
-    app: "apps/server",
-    withDevDependencies: false,
-    files: [".dockerignore"],
-    exclude: ["**/scripts/**"],
-  },
-  web: {
-    app: "apps/web",
-    withDevDependencies: true,
-    files: ["turbo.json"],
-    exclude: [],
-  },
+const server = {
+  app: "apps/server",
+  files: [".dockerignore"],
+  exclude: ["**/scripts/**"],
 };
 
 const manifest = (dir) =>
@@ -51,33 +42,29 @@ const workspacesByName = () =>
       .map((dir) => [manifest(dir).name, dir])
   );
 
-const workspaceDirs = ({ app, withDevDependencies }) => {
+const workspaceDirs = (app) => {
   const byName = workspacesByName();
   const seen = new Set();
-  const visit = (dir, includeDev) => {
+  const visit = (dir) => {
     if (seen.has(dir)) {
       return;
     }
     seen.add(dir);
-    const { dependencies = {}, devDependencies = {} } = manifest(dir);
-    const names = Object.keys(
-      includeDev ? { ...dependencies, ...devDependencies } : dependencies
-    );
-    for (const name of names) {
+    for (const name of Object.keys(manifest(dir).dependencies ?? {})) {
       const dependency = byName.get(name);
       if (dependency) {
-        visit(dependency, false);
+        visit(dependency);
       }
     }
   };
-  visit(app, withDevDependencies);
+  visit(app);
   return [...seen].sort();
 };
 
 const pathsFor = (target) => [
   ...sharedFiles,
   ...target.files,
-  ...workspaceDirs(target).map((dir) => `${dir}/**`),
+  ...workspaceDirs(target.app).map((dir) => `${dir}/**`),
   ...[...notShipped, ...target.exclude].map((glob) => `!${glob}`),
 ];
 
@@ -85,12 +72,11 @@ const asPathspec = (glob) =>
   glob.startsWith("!") ? `:(glob,exclude)${glob.slice(1)}` : `:(glob)${glob}`;
 
 const [name, format] = process.argv.slice(2);
-const target = targets[name];
-if (!target) {
-  process.stderr.write("usage: list.mjs server|web [--git]\n");
+if (name !== "server") {
+  process.stderr.write("usage: list.mjs server [--git]\n");
   process.exit(1);
 }
-const paths = pathsFor(target);
+const paths = pathsFor(server);
 process.stdout.write(
   `${(format === "--git" ? paths.map(asPathspec) : paths).join("\n")}\n`
 );

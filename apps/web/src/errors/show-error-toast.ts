@@ -3,12 +3,14 @@ import type { Capability } from "@avazal/schema/providers/capability";
 import { showFailureToast } from "@avazal/ui/components/toast/show-failure-toast";
 import { connectChat } from "@/chat/connect/connect-chat";
 import { type AppError, toAppError } from "@/errors/app-error";
+import { makeConnectivityToast } from "@/errors/connectivity-toast";
 import {
   ACTION_LABELS,
   type ErrorAction,
   type ErrorToast,
   errorToast,
 } from "@/errors/error-copy";
+import { isUnreachable } from "@/errors/error-policy";
 import { connectGmail } from "@/lib/auth/auth-linking";
 import {
   addAccount,
@@ -18,6 +20,7 @@ import {
   switchAccount,
   switchWorkspace,
 } from "@/lib/auth/auth-session-actions";
+import { connectivity } from "@/lib/network/connectivity";
 import { updatePermissions } from "@/settings/members/update-permissions";
 
 const attempt = (task: () => Promise<unknown>) => {
@@ -93,5 +96,9 @@ export const presentToast = (shown: ErrorToast, retry?: () => void) => {
   });
 };
 
+const connectivityToast = makeConnectivityToast(connectivity);
+
 export const toastAppError = (error: AppError, retry?: () => void) =>
-  presentToast(errorToast(error), retry);
+  isUnreachable(error)
+    ? connectivityToast.actionFailed(errorToast(error), retry)
+    : presentToast(errorToast(error), retry);

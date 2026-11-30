@@ -64,6 +64,6 @@ export const sharedEventStream = (
         Stream.filterMap(identity),
         Stream.filterMap(identity)
       );
-      return liveStream(lines, Effect.succeed(true));
+      return liveStream(lines, Effect.succeed("valid"));
     })
   );

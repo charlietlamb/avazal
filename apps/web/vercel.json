@@ -1,3 +1,12 @@
 {
-  "ignoreCommand": "bash ../../scripts/vercel/ignore-build.sh"
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "bash ../../scripts/vercel/ignore-build.sh",
+  "git": {
+    "deploymentEnabled": {
+      "charlie/**": false,
+      "claude/**": false,
+      "devin/**": false,
+      "hoplite/**": false
+    }
+  }
 }

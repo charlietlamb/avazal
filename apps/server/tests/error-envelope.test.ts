@@ -25,6 +25,34 @@ test("a defect becomes a JSON 500 carrying the trace id from the header", async 
   });
 });
 
+test("a dropped or timed-out database call is a retryable 503, not a 500", async () => {
+  const statementTimeout = Object.assign(
+    new Error("canceling statement due to statement timeout"),
+    { code: "57014" }
+  );
+  const reset = new Error("Failed query: select 1", {
+    cause: Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }),
+  });
+  for (const error of [
+    statementTimeout,
+    reset,
+    new Error("Connection terminated unexpectedly"),
+  ]) {
+    const response = await serve(Effect.die(error));
+    expect(response.status).toBe(503);
+    expect((await response.json())._tag).toBe("ServerError");
+  }
+});
+
+test("a database error that is not transient stays a 500", async () => {
+  const response = await serve(
+    Effect.die(
+      Object.assign(new Error("duplicate key value"), { code: "23505" })
+    )
+  );
+  expect(response.status).toBe(500);
+});
+
 test("an unhandled failure is a JSON 500 too, not an empty body", async () => {
   const response = await serve(Effect.fail("unexpected"));
   expect(response.status).toBe(500);

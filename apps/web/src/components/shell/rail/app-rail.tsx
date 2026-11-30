@@ -1,3 +1,4 @@
+import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
@@ -16,11 +17,12 @@ import {
   type RailTile,
   type RailUnread,
   shownTiles,
+  spaceShortcutOf,
   tileAttention,
 } from "@/components/shell/rail/rail-spaces";
 import { RailTooltip } from "@/components/shell/rail/rail-tooltip";
 import { RailWorkspaceMenu } from "@/components/shell/rail/rail-workspace-menu";
-import { useCommandHeld } from "@/lib/input/use-command-held";
+import { hintOf } from "@/keyboard/keyboard-store";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
@@ -38,7 +40,7 @@ export function AppRail({
   readonly unread?: RailUnread;
 }) {
   const { toggle } = useToggleTheme();
-  const commandHeld = useCommandHeld();
+  const mod = useMetaKeyLabel();
   const spaceSearch = useSpaceSearch();
   const features = useWorkspaceFeatures();
   const icons: Readonly<Record<RailTile, ReactNode>> = {
@@ -58,14 +60,13 @@ export function AppRail({
         <RailWorkspaceMenu />
       </span>
       <div className="flex flex-col gap-1.5 pt-1.5">
-        {shownTiles(features).map((space, index) => (
+        {shownTiles(features).map((space) => (
           <RailLink
             active={active === space.id}
-            hint={index + 1}
             key={space.id}
             label={space.label}
             search={spaceSearch(space.id)}
-            showHint={commandHeld}
+            shortcut={hintOf(spaceShortcutOf(space.id), mod)}
             to={space.to}
             unread={tileAttention(unread, space.id)}
           >

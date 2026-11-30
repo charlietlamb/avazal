@@ -10,6 +10,7 @@ import { messagesQuery, sidebarQuery } from "@/chat/data/chat-queries";
 import { invalidateChat } from "@/chat/data/invalidate-chat";
 import { withSidebarUnread } from "@/chat/messages/message-cache";
 import { optimisticMutation } from "@/data/mutate";
+import { MISSING_INLINE } from "@/errors/error-policy";
 
 interface ConversationRef {
   readonly conversationId: ConversationId;
@@ -21,6 +22,7 @@ export const markConversationReadMutation = (
   run: (ref: ConversationRef) => Promise<void>
 ) =>
   optimisticMutation<ConversationRef>(queryClient, {
+    meta: MISSING_INLINE,
     run,
     settle: ({ workspaceId }) =>
       invalidateChat(queryClient, sidebarQuery(workspaceId).queryKey),

@@ -1,7 +1,6 @@
 import { keyGlyphs, type ModKey } from "@avazal/ui/lib/keyboard/key-glyphs";
 import { useEffect } from "react";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
-import { spaceOrderOf } from "@/components/shell/rail/rail-spaces";
 import {
   activeKeysOf,
   DEFAULT_KEYBOARD,
@@ -11,7 +10,6 @@ import {
 import type { ShortcutId } from "@/keyboard/shortcuts";
 import { desktop } from "@/lib/desktop/desktop";
 import { createStore, useStore } from "@/lib/storage/external-store";
-import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 const keyboard = createStore<KeyboardSettings>(DEFAULT_KEYBOARD);
 
@@ -41,12 +39,7 @@ export const recordingKeys = () => recording.get();
 
 export function useSyncKeyboard() {
   const { keybindings } = useChatPreferences().preferences;
-  const { assistant, calendar, gmail, google, triggers } =
-    useWorkspaceFeatures();
   useEffect(() => {
-    keyboard.set({
-      overrides: keybindings,
-      spaces: spaceOrderOf({ assistant, calendar, gmail, google, triggers }),
-    });
-  }, [keybindings, assistant, calendar, gmail, google, triggers]);
+    keyboard.set({ overrides: keybindings });
+  }, [keybindings]);
 }

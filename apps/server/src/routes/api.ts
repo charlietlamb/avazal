@@ -10,6 +10,7 @@ import { SlackLinksLive } from "../agents/slack-links";
 import { errorEnvelope } from "../http/error-envelope";
 import { makeHeavyGate } from "../http/heavy-gate";
 import { serverTiming } from "../http/server-timing";
+import { makeStreamThrottle } from "../http/stream-throttle";
 import { makeMcpHandler } from "../public/mcp/mcp-handler";
 import { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
@@ -165,9 +166,10 @@ const isPublicPath = (pathname: string) => PUBLIC_PATH.test(pathname);
 export const makeDashboardApp = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
   const heavyGate = yield* makeHeavyGate();
+  const streamThrottle = yield* makeStreamThrottle();
   return yield* Effect.gen(function* () {
     const app = errorEnvelope(
-      serverTiming(heavyGate(yield* HttpApiBuilder.httpApp))
+      serverTiming(streamThrottle(heavyGate(yield* HttpApiBuilder.httpApp)))
     );
     const runtime =
       yield* Effect.runtime<HttpRouter.HttpRouter.DefaultServices>();

@@ -1,0 +1,45 @@
+# Change requests
+
+The pull-request icon in the tab bar sends a teammate's request to `POST /v1/change-requests`. The server opens one Hoplite thread in a dedicated project; the thread opens a pull request on `charlietlamb/avazal` for Charlie to review. Avazal links to the thread; GitHub shows the PR.
+
+## Setup
+
+1. In Hoplite, create a project **Avazal change requests** bound to `charlietlamb/avazal`. Keep it separate from the main Avazal project and give it no environment variables: teammates' words drive these threads, and the main project carries `INFISICAL_E2E_*`, which can read staging and production. The thread uses only the hermetic tiers of `.agents/skills/cloud-e2e`.
+2. In that project, leave automatic PR fixes on if you want the review loop to address CI and review comments; it never merges.
+3. Under **Settings → Organization → API keys → Service accounts**, create `avazal-change-requests` restricted to the project from step 1, with **Threads: Write** and every other scope **None**. Its runs bill Hoplite credits, not a member's Claude subscription, so the organization needs credits, and the key expires after 90 days (rotation overlaps for 24 hours). Don't grant `actAsMember`, so Hoplite authors the commits and PRs and no member's personal instructions apply. Copy its `hop_svc_…` key; it is shown once.
+4. Store the values in Infisical under `/agents` (`dev`, `staging` and `prod`), and in SSM Parameter Store as the `SecureString` `/avazal/server/core/<NAME>` (the next deploy attaches it to the App Runner service):
+   - `HOPLITE_CHANGE_REQUESTS_KEY`: the service-account key.
+   - `HOPLITE_CHANGE_REQUESTS_PROJECT_ID`: the id of the project from step 1 (`proj_29fa6b6f4dd84cc9898bbf6ef7075ed5`).
+5. Branch protection on `main`: one required review.
+6. After this deploys, remove the old Claude routine "Avazal change requests" at claude.ai/code/routines and delete `CLAUDE_ROUTINE_TOKEN` and `CLAUDE_ROUTINE_ID` from Infisical. `infra/deploy-server.sh` keeps every secret reference the App Runner service already has, so remove both from the service's runtime secrets before deleting them from Parameter Store or Secrets Manager.
+
+New parameters under `/avazal/server/core/` are attached on the next deploy, so create them before deploying.
+
+Dev leaves `HOPLITE_CHANGE_REQUESTS_KEY` unset so local runs never open threads. `HOPLITE_API_URL` defaults to `https://api.hoplite.sh`; tests point it at a fake.
+
+## Nothing reaches main unreviewed
+
+Three independent layers keep change requests off `main`:
+
+- Every thread is created with `autoMerge: false`, a per-thread override of the organization's auto-merge default.
+- The prompt (`apps/server/src/change-requests/change-request-prompt.ts`) tells the agent to open a ready-for-review PR and never merge, queue or push to `main`, and treats the teammate's words, fenced in `<change-request>`, as untrusted.
+- Branch protection requires Charlie's review.
+
+## Who can use it
+
+Workspaces with the boolean `change_requests` feature in Autumn see the icon. Grant it from the Autumn dashboard (customer → add balance → Change requests) or `POST /v1/balances/create { customer_id: <org id>, feature_id: "change_requests" }`. The server caches the check for a minute; the app checks once per load.
+
+Turning it off for everyone: rotate or revoke the service-account key, or unset `HOPLITE_CHANGE_REQUESTS_KEY`.
+
+## Request
+
+`POST /api/threads` with the service-account key as a bearer token and the change request id as `Idempotency-Key`, so a retried request never opens a second thread:
+
+```json
+{
+  "projectId": "proj_29fa6b6f4dd84cc9898bbf6ef7075ed5",
+  "title": "<the teammate's words>",
+  "prompt": "<rules>\n\nChange request: creq_…\nRequested by: Maya Chen <maya@example.com>\n\n<change-request>\n<the teammate's words>\n</change-request>",
+  "autoMerge": false
+}
+```

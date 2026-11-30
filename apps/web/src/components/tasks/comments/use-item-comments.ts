@@ -1,15 +1,14 @@
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { useServiceName } from "@/components/chat/shell/chat-context";
-import { toAppError } from "@/errors/app-error";
+import { useReadRecovery } from "@/lib/network/use-read-recovery";
 import { useCommentOnTask } from "@/tasks/api/task-comment-mutations";
 import {
   type TaskSourceKey,
   taskCommentsQuery,
 } from "@/tasks/api/tasks-queries";
 
-/* One Slack comment thread on a file item: a list record, or a canvas section keyed by its root. */
 export function useItemComments(
   key: TaskSourceKey,
   itemId: ExternalId,
@@ -17,16 +16,21 @@ export function useItemComments(
 ) {
   const backend = useSurfacesBackend();
   const service = useServiceName();
+  const client = useQueryClient();
+  const options = taskCommentsQuery(backend, key, itemId);
   const query = useInfiniteQuery({
-    ...taskCommentsQuery(backend, key, itemId),
+    ...options,
     enabled,
+    retryOnMount: false,
   });
   const post = useCommentOnTask(key, itemId, service);
-  const pages = query.data?.pages;
-  const failure =
-    query.isRefetchError || query.isLoadingError
-      ? toAppError(query.error)._tag
-      : null;
+  const recovery = useReadRecovery(query, options.queryKey);
+  const pages = recovery.accessLost ? undefined : query.data?.pages;
+  const canWrite = enabled && query.isSuccess;
+  const postComment: typeof post = (...args) =>
+    enabled && client.getQueryState(options.queryKey)?.status === "success"
+      ? post(...args)
+      : Promise.resolve("rejected");
   return {
     comments: pages
       ? {
@@ -50,19 +54,23 @@ export function useItemComments(
           ],
         }
       : null,
-    unavailable:
-      failure === "Forbidden" ||
-      failure === "Unauthorized" ||
-      failure === "NotFound",
-    refreshFailed: failure !== null,
-    retry: () => query.refetch(),
+    unavailable: recovery.accessLost,
+    refreshFailed: query.isError,
+    retry: recovery.retry,
+    retryDisabled: recovery.retryDisabled,
+    retryLabel: recovery.retryLabel,
+    canWrite,
     loading: enabled && query.data === undefined && !query.isError,
-    hasMore: query.hasNextPage,
-    continuation: pages?.at(-1)?.continuation,
+    hasMore: !query.isError && query.hasNextPage,
+    continuation: query.isError ? undefined : pages?.at(-1)?.continuation,
     loadingMore: query.isFetchingNextPage,
     loadMoreFailed: query.isFetchNextPageError,
-    loadMore: () => query.fetchNextPage(),
-    post,
+    loadMore: () => {
+      if (!(query.isError || query.isFetching)) {
+        return query.fetchNextPage({ cancelRefetch: false });
+      }
+    },
+    post: postComment,
   };
 }
 
