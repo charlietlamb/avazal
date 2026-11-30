@@ -1,18 +1,13 @@
 import { Schema } from "effect";
+import { PrefixedId } from "../ids/prefixed-id";
 import { ThreadAction } from "./ai";
 import { OutboxUpdate } from "./sending/outbox";
 
-export const MailAccountId = Schema.TemplateLiteral(
-  "macc_",
-  Schema.String
-).pipe(Schema.brand("MailAccountId"));
+export const MailAccountId = PrefixedId("macc_", "MailAccountId");
 export type MailAccountId = typeof MailAccountId.Type;
 export const toMailAccountId = Schema.decodeUnknownSync(MailAccountId);
 
-export const MailMessageId = Schema.TemplateLiteral(
-  "mmsg_",
-  Schema.String
-).pipe(Schema.brand("MailMessageId"));
+export const MailMessageId = PrefixedId("mmsg_", "MailMessageId");
 export type MailMessageId = typeof MailMessageId.Type;
 export const toMailMessageId = Schema.decodeUnknownSync(MailMessageId);
 

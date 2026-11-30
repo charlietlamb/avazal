@@ -398,8 +398,7 @@ const modalIntent: FastCheck.Arbitrary<OpenModal> = FastCheck.record({
   kind: FastCheck.constantFrom<OpenModal["kind"]>(
     "shortcut",
     "edit_draft",
-    "pick_agent",
-    "settings"
+    "pick_agent"
   ),
   ref: FastCheck.option(FastCheck.oneof(FastCheck.constant(GOOD_REF), ref), {
     nil: undefined,
@@ -460,9 +459,6 @@ describe("fuzz: view submissions map to a call, an error or a skip", () => {
             expect(result._tag).toBe("Skip");
           }
           if (intent.kind === "edit_draft" && intent.draftId === undefined) {
-            expect(result._tag).toBe("Skip");
-          }
-          if (intent.kind === "settings") {
             expect(result._tag).toBe("Skip");
           }
         })

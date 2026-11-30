@@ -13,32 +13,31 @@ import {
 import type { StoredReceipt } from "../../repositories/receipt-store";
 import { NoticeBlocks } from "../notices/notice-blocks";
 
+export const offeredDraftOf =
+  (drafts: typeof ChatDrafts.Service) =>
+  (organizationId: string, place: DraftPlace) =>
+    Effect.map(
+      drafts.list({ organizationId, userId: place.userId }, place.workspaceId),
+      (page) =>
+        Option.flatMap(page, ({ drafts: listed }) =>
+          Option.map(
+            Arr.findFirst(
+              listed,
+              (draft) =>
+                draft.source === "assistant" &&
+                draft.conversationId === place.conversationId &&
+                draft.threadRootId === place.threadRootId
+            ),
+            (draft) => plainText(draft.content)
+          )
+        )
+    );
+
 export const DraftNoticeBlocksLive = Layer.effect(
   NoticeBlocks,
   Effect.gen(function* () {
     const store = yield* ShipmentStore;
-    const drafts = yield* ChatDrafts;
-
-    const offered = (organizationId: string, place: DraftPlace) =>
-      Effect.map(
-        drafts.list(
-          { organizationId, userId: place.userId },
-          place.workspaceId
-        ),
-        (page) =>
-          Option.flatMap(page, ({ drafts: listed }) =>
-            Option.map(
-              Arr.findFirst(
-                listed,
-                (draft) =>
-                  draft.source === "assistant" &&
-                  draft.conversationId === place.conversationId &&
-                  draft.threadRootId === place.threadRootId
-              ),
-              (draft) => plainText(draft.content)
-            )
-          )
-      );
+    const offered = offeredDraftOf(yield* ChatDrafts);
 
     const blocks = (receipt: StoredReceipt) =>
       Effect.gen(function* () {

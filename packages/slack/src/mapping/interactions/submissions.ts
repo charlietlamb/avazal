@@ -147,8 +147,6 @@ export const submissionOf = (intent: OpenModal, state: State): Submission => {
       return startAgent(ask.value, state);
     case "edit_draft":
       return editDraft(ask.value, intent, state);
-    case "settings":
-      return Skip({ reason: "settings are changed from Home" });
     default:
       return intent.kind satisfies never;
   }
