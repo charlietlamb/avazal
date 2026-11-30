@@ -23,7 +23,8 @@ import {
 
 export type DeviceRow = typeof agentDevice.$inferSelect;
 
-const ONLINE_WITHIN = Duration.seconds(30);
+export const TOUCH_EVERY = Duration.minutes(1);
+const ONLINE_WITHIN = Duration.sum(TOUCH_EVERY, Duration.seconds(30));
 
 const decodeClis = Schema.decodeUnknownOption(Schema.Array(CliStatus));
 

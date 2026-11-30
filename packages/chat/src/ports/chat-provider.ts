@@ -1,4 +1,5 @@
 import type { PostingPlan } from "@avazal/schema/agents/identity-posting";
+import type { RemoteMessageParams } from "@avazal/schema/chat/api/search";
 import type {
   ConnectCommand,
   ConnectInvites,
@@ -66,6 +67,7 @@ import type {
   RecentRequest,
   ScheduledSend,
   ScheduleRequest,
+  SearchMatch,
   SearchMatches,
   SendRequest,
   SentMessage,
@@ -168,6 +170,9 @@ export interface ChatSession {
   readonly listEmoji: () => Read<ChangePage>;
   readonly listMembers: (cursor: Option.Option<string>) => Read<ChangePage>;
   readonly listUsergroups: () => Read<ChangePage>;
+  readonly lookupMessage?: (
+    request: RemoteMessageParams
+  ) => Read<SearchMatch | null>;
   readonly markRead: (
     conversationId: ExternalId,
     messageId: ExternalId

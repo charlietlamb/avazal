@@ -19,6 +19,7 @@ const StandardQueue = Layer.scoped(
       queueUrl: queue.queueUrl,
       waitTimeSeconds: 1,
       visibilityTimeoutSeconds: 2,
+      retryDelaysSeconds: [1],
       batchSize: 10,
       concurrency: 2,
     })

@@ -13,7 +13,6 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { unionAll } from "drizzle-orm/pg-core";
 import { messageKey } from "../../domain/messages/message-key";
 import { keyed } from "../db/keyed";
 import { type MessageRow, messageColumns } from "../db/rows";
@@ -117,13 +116,21 @@ export const latestPages = async (
   limit = PAGE
 ): Promise<ReadonlyMap<string, StreamPage>> => {
   const ids = [...new Set(conversationIds)];
-  const [first, second, ...rest] = ids.map((conversationId) =>
-    pageQuery(db, conversationId, "older", undefined, false, limit)
-  );
+  const latest = db
+    .select(messageColumns)
+    .from(chatMessage)
+    .where(and(sql`${chatMessage.conversationId} = page.id`, inStream))
+    .orderBy(desc(chatMessage.sentAt), desc(chatMessage.externalId))
+    .limit(limit + 1)
+    .as("latest");
   const rows =
-    first === undefined || second === undefined
-      ? await (first ?? [])
-      : await unionAll(first, second, ...rest);
+    ids.length === 0
+      ? []
+      : await db
+          .select(latest._.selectedFields)
+          .from(sql`unnest(${sql.param(ids)}::text[]) as page(id)`)
+          .crossJoinLateral(latest)
+          .orderBy(desc(latest.sentAt), desc(latest.externalId));
   const found = Map.groupBy(rows, (row) => row.conversationId);
   return new Map(
     ids.map((conversationId) => {

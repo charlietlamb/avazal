@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { CryptoMemoryLive } from "@avazal/crypto/layers";
-import { Effect, Either, Logger } from "effect";
+import { Effect, Either, Logger, Stream } from "effect";
 import { FilesError } from "files-sdk";
 import { makeDocumentContentStore } from "../src/repositories/content-store";
 
@@ -11,9 +11,7 @@ const failing = (error: unknown) => ({
   upload: () => Promise.reject(error),
   download: () => Promise.reject(error),
   delete: () => Promise.reject(error),
-  listAll: () => ({
-    [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(error) }),
-  }),
+  list: () => Promise.reject(error),
 });
 
 const logsOf = (error: unknown) =>
@@ -28,7 +26,7 @@ const logsOf = (error: unknown) =>
       [
         store.get("org/o/documents/d/revisions/r/body.enc"),
         store.put("o", "org/o/documents/d/revisions/r/body.enc", "# Hi"),
-        store.revisionKeys("o", new Date(0)),
+        Stream.runDrain(store.revisionKeys("o", new Date(0))),
       ].map(Effect.either)
     ).pipe(Effect.provide(capture));
     yield* store.remove("org/o/k").pipe(Effect.provide(capture));

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { growth, LINEAR_GROWTH } from "@avazal/schema/testing/growth";
 import { FastCheck as fc } from "effect";
 import { linkSegments, linkUrl } from "@/lib/links/linkify";
 
@@ -40,11 +41,10 @@ const linkish = fc.oneof(
   fc.string({ unit: "binary", maxLength: 120 })
 );
 
-const LINEAR_BUDGET_MS = 250;
-const PATHOLOGICAL: Readonly<Record<string, string>> = {
-  "closing brackets": `https://a.co/${")".repeat(100_000)}`,
-  "trailing dots": `https://a.co/${".".repeat(100_000)}x`,
-  "mixed punctuation": `https://a.co/${".)]*_".repeat(20_000)}`,
+const PATHOLOGICAL: Readonly<Record<string, (size: number) => string>> = {
+  "closing brackets": (size) => `https://a.co/${")".repeat(size)}`,
+  "trailing dots": (size) => `https://a.co/${".".repeat(size)}x`,
+  "mixed punctuation": (size) => `https://a.co/${".)]*_".repeat(size / 5)}`,
 };
 
 describe("linkSegments properties", () => {
@@ -69,8 +69,11 @@ describe("linkSegments properties", () => {
   test.each(
     Object.entries(PATHOLOGICAL)
   )("trims %s in linear time", (_, text) => {
-    const start = performance.now();
-    linkSegments(text);
-    expect(performance.now() - start).toBeLessThan(LINEAR_BUDGET_MS);
+    expect(
+      growth((scale) => {
+        const input = text(10_000 * scale);
+        return () => linkSegments(input);
+      })
+    ).toBeLessThan(LINEAR_GROWTH);
   });
 });

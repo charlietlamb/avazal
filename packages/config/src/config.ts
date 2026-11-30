@@ -41,7 +41,20 @@ export interface AwsClientOptions {
   readonly endpoint?: string;
   readonly forcePathStyle?: boolean;
   readonly region: string;
+  readonly requestHandler: {
+    readonly connectionTimeout: number;
+    readonly requestTimeout: number;
+    readonly throwOnRequestTimeout: boolean;
+  };
 }
+
+const AWS_CONNECTION_TIMEOUT_MS = 3000;
+
+const AWS_REQUEST_TIMEOUT_MS: Record<AwsService, number> = {
+  KMS: 5000,
+  S3: 30_000,
+  SQS: 30_000,
+};
 
 export const awsClient = (
   service: AwsService
@@ -50,15 +63,21 @@ export const awsClient = (
     region: awsRegion,
     endpoint: optionalString(`AWS_ENDPOINT_URL_${service}`),
   }).pipe(
-    Config.map(({ region, endpoint }) =>
-      Option.match(endpoint, {
-        onNone: () => ({ region }),
+    Config.map(({ region, endpoint }) => ({
+      region,
+      requestHandler: {
+        connectionTimeout: AWS_CONNECTION_TIMEOUT_MS,
+        requestTimeout: AWS_REQUEST_TIMEOUT_MS[service],
+        throwOnRequestTimeout: true,
+      },
+      ...Option.match(endpoint, {
+        onNone: () => ({}),
         onSome: (url) =>
           service === "S3"
-            ? { region, endpoint: url, forcePathStyle: true }
-            : { region, endpoint: url },
-      })
-    )
+            ? { endpoint: url, forcePathStyle: true }
+            : { endpoint: url },
+      }),
+    }))
   );
 
 export const attachmentsBucket = Config.string("ATTACHMENTS_BUCKET").pipe(

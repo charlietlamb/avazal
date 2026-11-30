@@ -10,6 +10,10 @@ bundle_id=com.avazal.desktop
 api_url="${AVAZAL_PROD_API_URL:-https://api.avazal.com}"
 quiet_seconds="${MAIN_WATCH_QUIET_SECONDS:-900}"
 max_wait_seconds="${MAIN_WATCH_MAX_WAIT_SECONDS:-3600}"
+lag_alert_seconds="${MAIN_WATCH_LAG_ALERT_SECONDS:-7200}"
+alert_region="${MAIN_WATCH_ALERT_REGION:-us-east-2}"
+alert_topic="${MAIN_WATCH_ALERT_TOPIC:-avazal-server-alarms}"
+failed_step=""
 
 log() {
   echo "$(date '+%F %T') $*"
@@ -17,6 +21,24 @@ log() {
 
 notify() {
   osascript -e "display notification \"$1\" with title \"Avazal main\"" >/dev/null 2>&1 || true
+}
+
+alert() {
+  local topic
+  notify "$1"
+  topic="$(aws --region "$alert_region" sns list-topics \
+    --query "Topics[?ends_with(TopicArn, ':$alert_topic')].TopicArn | [0]" --output text 2>/dev/null)" || topic=""
+  if [[ $topic == arn:* ]] && aws --region "$alert_region" sns publish --topic-arn "$topic" \
+    --subject "Avazal main watch" --message "$1" >/dev/null 2>&1; then
+    log "alert sent to $alert_topic"
+  else
+    log "could not publish to the $alert_topic SNS topic (run infra/alarms.sh); notified locally only"
+  fi
+}
+
+step() {
+  failed_step="$1"
+  "${@:2}"
 }
 
 take_tick_lock() {
@@ -56,9 +78,15 @@ failed_on() {
 }
 
 mark_failed() {
+  local message="$1 failed at ${target:0:8} during $failed_step"
   echo "$target" >"$state/failed-$1"
-  notify "$1 failed at ${target:0:8}. Run: bun main:watch status"
-  log "$1 failed at $target"
+  echo "$(date '+%F %T') $message" >"$state/last-failure"
+  log "$message"
+  if [[ $1 == deploy ]]; then
+    alert "$message. Run: bun main:watch status"
+  else
+    notify "$message. Run: bun main:watch status"
+  fi
 }
 
 build_app() {
@@ -70,7 +98,7 @@ build_app() {
     return
   fi
   log "building Avazal at ${target:0:8}"
-  if bun install --frozen-lockfile >/dev/null && bash apps/desktop/scripts/update-local.sh avazal; then
+  if step install install_dependencies && step update-local bash apps/desktop/scripts/update-local.sh avazal; then
     echo "$target" >"$state/built"
     touch "$state/restart"
   else
@@ -110,6 +138,10 @@ use_file_docker_credentials() {
   jq -n --arg context "$(jq -r '.currentContext // "default"' "$home/config.json" 2>/dev/null || echo default)" \
     '{currentContext: $context, auths: {}}' >"$own/config.json"
   export DOCKER_CONFIG="$own"
+}
+
+install_dependencies() {
+  bun install --frozen-lockfile >/dev/null
 }
 
 verify() {
@@ -167,6 +199,28 @@ deploy_due() {
   fi
 }
 
+deploy() {
+  log "deploying ${target:0:8} to production"
+  use_file_docker_credentials
+  if step docker ensure_docker && step install install_dependencies && step verify verify &&
+    step backup bash infra/backup-data-loss.sh && step deploy-server bash infra/deploy-server.sh; then
+    rm -f "$state/server-pending"
+    log "production is on ${target:0:8}"
+  else
+    mark_failed deploy
+  fi
+}
+
+alert_if_lagging() {
+  local production="$1" since waited
+  since="$(cat "$state/server-pending" 2>/dev/null)" || return 0
+  waited=$(($(now) - since))
+  if ((waited > lag_alert_seconds)) && [[ $(cat "$state/lag-alerted" 2>/dev/null) != "$since" ]]; then
+    echo "$since" >"$state/lag-alerted"
+    alert "Production (${production:0:8}) has missed server changes on main (${target:0:8}) for $((waited / 60)) min. Run: bun main:watch status"
+  fi
+}
+
 deploy_server() {
   local production
   production="$(production_revision)"
@@ -174,18 +228,10 @@ deploy_server() {
     rm -f "$state/server-pending"
     return
   fi
-  if failed_on deploy || ! deploy_due server "$production"; then
-    return
+  if ! failed_on deploy && deploy_due server "$production"; then
+    deploy
   fi
-  log "deploying ${target:0:8} to production"
-  use_file_docker_credentials
-  if ensure_docker && bun install --frozen-lockfile >/dev/null && verify &&
-    bash infra/backup-data-loss.sh && bash infra/deploy-server.sh; then
-    rm -f "$state/server-pending"
-    log "production is on ${target:0:8}"
-  else
-    mark_failed deploy
-  fi
+  alert_if_lagging "$production"
 }
 
 restart_app() {
@@ -213,6 +259,7 @@ restart_app() {
 
 main() {
   take_tick_lock
+  date '+%F %T' >"$state/last-tick"
   trim_log
   sync_checkout
   cd "$checkout"

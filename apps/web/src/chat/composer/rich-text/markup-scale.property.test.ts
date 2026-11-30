@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { growth, LINEAR_GROWTH } from "@avazal/schema/testing/growth";
 import { FastCheck as fc } from "effect";
 import { typedLink } from "@/chat/composer/rich-text/links";
 import { parseMarkup } from "@/chat/composer/rich-text/markup";
 import { parseInlines } from "@/chat/composer/rich-text/markup-inline";
 
 const SEED = 20_261_129;
-const LINEAR_BUDGET_MS = 250;
 
 const PIECES = [
   "*",
@@ -25,12 +25,6 @@ const PIECES = [
   "@maya",
 ];
 
-const elapsed = (run: () => unknown) => {
-  const start = performance.now();
-  run();
-  return performance.now() - start;
-};
-
 const visibleLength = (text: string) =>
   parseInlines(text).reduce(
     (total, inline) =>
@@ -41,17 +35,26 @@ const visibleLength = (text: string) =>
   );
 
 describe("composer markup at scale", () => {
-  test.each([
-    ["unmatched bold openers", "*a ".repeat(13_333)],
-    ["unmatched code openers", "`a ".repeat(13_333)],
-    ["one long line of underscores", `_${"x_ ".repeat(20_000)}`],
-  ])("%p parse in linear time", (_, text) => {
-    expect(elapsed(() => parseInlines(text))).toBeLessThan(LINEAR_BUDGET_MS);
+  test.each<[string, (size: number) => string]>([
+    ["unmatched bold openers", (size) => "*a ".repeat(size)],
+    ["unmatched code openers", (size) => "`a ".repeat(size)],
+    ["one long line of underscores", (size) => `_${"x_ ".repeat(size)}`],
+  ])("%p parse in linear time", (_, markup) => {
+    expect(
+      growth((scale) => {
+        const text = markup(1500 * scale);
+        return () => parseInlines(text);
+      })
+    ).toBeLessThan(LINEAR_GROWTH);
   });
 
-  test("a typed link followed by a long punctuation run is trimmed quickly", () => {
-    const text = `x https://a.co/${".".repeat(40_000)}x `;
-    expect(elapsed(() => typedLink(text))).toBeLessThan(LINEAR_BUDGET_MS);
+  test("a typed link followed by a long punctuation run is trimmed in linear time", () => {
+    expect(
+      growth((scale) => {
+        const text = `x https://a.co/${".".repeat(4000 * scale)}x `;
+        return () => typedLink(text);
+      })
+    ).toBeLessThan(LINEAR_GROWTH);
     expect(typedLink("see https://a.co/x).) ")?.url).toBe("https://a.co/x");
   });
 

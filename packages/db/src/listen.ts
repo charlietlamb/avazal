@@ -2,6 +2,7 @@ import {
   Context,
   Data,
   Deferred,
+  Duration,
   Effect,
   Layer,
   Option,
@@ -14,7 +15,7 @@ import {
 } from "effect";
 import { Client } from "pg";
 import { DatabaseActivity, queryAfter } from "./activity";
-import { DatabaseConfig, listenUrl } from "./config";
+import { connectionOptions, DatabaseConfig, listenUrl } from "./config";
 
 export class ListenLost extends Data.TaggedError("ListenLost")<{
   readonly cause: unknown;
@@ -43,6 +44,10 @@ const connectBackoff = Schedule.exponential("500 millis").pipe(
   Schedule.union(Schedule.spaced("30 seconds"))
 );
 
+const PING_INTERVAL = Duration.seconds(30);
+const QUERY_TIMEOUT = Duration.seconds(10);
+const CLOSE_TIMEOUT = Duration.seconds(5);
+
 export const reconnectOnActivity = <E, R>(
   session: Effect.Effect<number, E, R>
 ) =>
@@ -61,6 +66,22 @@ const listenOn = (client: Client, channels: readonly string[]) =>
     for (const channel of channels) {
       await client.query(`LISTEN ${channel}`);
     }
+  }).pipe(Effect.timeout(QUERY_TIMEOUT));
+
+const pingWhileActive = (
+  client: Client,
+  activity: SubscriptionRef.SubscriptionRef<number>
+) =>
+  Effect.gen(function* () {
+    const seen = yield* Ref.make(yield* SubscriptionRef.get(activity));
+    yield* Effect.gen(function* () {
+      const now = yield* SubscriptionRef.get(activity);
+      if (now !== (yield* Ref.getAndSet(seen, now))) {
+        yield* Effect.tryPromise(() => client.query("SELECT 1")).pipe(
+          Effect.timeout(QUERY_TIMEOUT)
+        );
+      }
+    }).pipe(Effect.repeat(Schedule.spaced(PING_INTERVAL)));
   });
 
 export const ListenerLive = Layer.scoped(
@@ -94,6 +115,7 @@ export const ListenerLive = Layer.scoped(
         Effect.sync(() => {
           const client = new Client({
             connectionString: Redacted.value(listenUrl(config.url)),
+            ...connectionOptions,
           });
           client.on("error", lose);
           client.on("end", () => lose("connection ended"));
@@ -106,7 +128,11 @@ export const ListenerLive = Layer.scoped(
           });
           return client;
         }),
-        (client) => Effect.tryPromise(() => client.end()).pipe(Effect.ignore)
+        (client) =>
+          Effect.tryPromise(() => client.end()).pipe(
+            Effect.timeout(CLOSE_TIMEOUT),
+            Effect.ignore
+          )
       );
       yield* Effect.tryPromise({
         try: () => client.connect(),
@@ -122,6 +148,11 @@ export const ListenerLive = Layer.scoped(
             () => SubscriptionRef.set(connection, Option.none())
           );
         })
+      );
+      yield* Effect.forkScoped(
+        pingWhileActive(client, activity).pipe(
+          Effect.catchAll((cause) => Effect.sync(() => lose(cause)))
+        )
       );
       if (yield* Ref.getAndSet(connectedBefore, true)) {
         yield* Effect.forEach(subscribed(), ({ onReconnect }) => onReconnect, {

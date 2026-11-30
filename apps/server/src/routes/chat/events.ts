@@ -10,7 +10,10 @@ import {
   type ChatHintSignal,
   ChatHints,
 } from "@avazal/chat/services/chat-hints";
-import { ChatRealtime } from "@avazal/chat/services/realtime";
+import {
+  ChatRealtime,
+  type ChatRealtimeShape,
+} from "@avazal/chat/services/realtime";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
@@ -80,7 +83,15 @@ const frame =
   (data: A) =>
     JSON.stringify(Schema.encodeSync(schema)(data));
 
-const changedFrame = frame(ChatChangedFrame);
+const encodeChanged = frame(ChatChangedFrame);
+const encodedChanged = new WeakMap<ChatChangedFrame, string>();
+
+const changedFrame = (data: ChatChangedFrame) => {
+  const encoded = encodedChanged.get(data) ?? encodeChanged(data);
+  encodedChanged.set(data, encoded);
+  return encoded;
+};
+
 const presenceFrame = frame(ChatPresenceFrame);
 const typingFrame = frame(ChatTypingFrame);
 const agentStatusFrame = frame(ChatAgentStatusFrame);
@@ -158,6 +169,8 @@ const arrivedIds = (events: ChatChangedFrame["events"]) => {
 
 type ArrivedReads = Pick<ChatReadsShape, "arrived">;
 
+type Audience = ChatRealtimeShape["audience"];
+
 interface PageKey extends Session {
   readonly after: number;
   readonly seq: number;
@@ -171,10 +184,16 @@ interface Page {
 }
 
 const readPage =
-  (events: ChatEventsShape, reads: ArrivedReads) =>
-  ({ organizationId, userId, workspaceId, after }: PageKey) =>
+  (events: ChatEventsShape, reads: ArrivedReads, audience: Audience) =>
+  ({ organizationId, userId, workspaceId, after, seq }: PageKey) =>
     Effect.gen(function* () {
       const session = { organizationId, userId };
+      const visible = yield* Effect.flatMap(audience(session), (check) =>
+        check({ _tag: "Changed", workspaceId, seq })
+      );
+      if (!visible) {
+        return Option.none<Page>();
+      }
       const listed = yield* events.list(session, workspaceId, after);
       if (Option.isNone(listed)) {
         return Option.none<Page>();
@@ -239,13 +258,14 @@ const followPages =
 
 export const sharedChangedFrames = (
   events: ChatEventsShape,
-  reads: ArrivedReads
+  reads: ArrivedReads,
+  audience: Audience
 ) =>
   Effect.map(
     Cache.make({
       capacity: SHARED_PAGES,
       timeToLive: SHARED_PAGE_TTL,
-      lookup: readPage(events, reads),
+      lookup: readPage(events, reads, audience),
     }),
     (pages) => (session: Session) =>
       Effect.map(
@@ -264,7 +284,11 @@ export const ChatEventsApiLive = HttpApiBuilder.group(
       const hints = yield* ChatHints;
       const realtime = yield* ChatRealtime;
       const events = yield* ChatEvents;
-      const changedFor = yield* sharedChangedFrames(events, yield* ChatReads);
+      const changedFor = yield* sharedChangedFrames(
+        events,
+        yield* ChatReads,
+        realtime.audience
+      );
 
       return handlers
         .handle("stream", () =>

@@ -27,7 +27,17 @@ const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const world = (random: () => number, key: DraftKey) => {
-  const lag = () => sleep(Math.floor(random() * 6));
+  let pending = 0;
+  const lag = async () => {
+    pending += 1;
+    await sleep(Math.floor(random() * 6));
+    pending -= 1;
+  };
+  const settled = async () => {
+    do {
+      await sleep(1);
+    } while (pending > 0);
+  };
   const state = {
     slack: null as string | null,
     server: null as string | null,
@@ -71,10 +81,8 @@ const world = (random: () => number, key: DraftKey) => {
       value === null ? null : { content: text(value), files: [] };
     writeDraft(key, body, store);
   };
-  return { state, flush };
+  return { state, flush, settled };
 };
-
-const settled = () => sleep(80);
 
 describe("draft writes", () => {
   test("a send right after a save leaves no draft behind", async () => {
@@ -82,7 +90,7 @@ describe("draft writes", () => {
       conversationId: ConversationId.make("chcv_team"),
       threadRootId: null,
     };
-    const { state, flush } = world(() => 0.99, key);
+    const { state, flush, settled } = world(() => 0.99, key);
     flush("honestly a facinating read");
     flush(null);
     await settled();
@@ -99,7 +107,7 @@ describe("draft writes", () => {
           threadRootId:
             random() < 0.5 ? null : ExternalId.make(`1700000000.${seed}`),
         };
-        const { state, flush } = world(random, key);
+        const { state, flush, settled } = world(random, key);
         const steps = 2 + Math.floor(random() * 8);
         let last: string | null = null;
         for (let step = 0; step < steps; step += 1) {

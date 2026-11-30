@@ -46,13 +46,14 @@ status() {
   launchctl print "$service" >/dev/null 2>&1 && loaded=yes
   production=$(curl -fsS --max-time 15 https://api.avazal.com/healthz/deep | jq -r .revision 2>/dev/null || echo unreachable)
   git -C "$root" fetch --quiet origin main
-  echo "watching:        $loaded"
+  echo "watching:        $loaded (last tick $(cat "$state/last-tick" 2>/dev/null || echo never))"
   echo "origin/main:     $(git -C "$root" log -1 --format='%h %s' origin/main)"
   echo "Avazal built:    $(cut -c1-9 "$state/built" 2>/dev/null || echo none)"
   echo "production:      ${production:0:9}"
   [[ -f "$state/restart" ]] && echo "restart pending: Avazal was in front"
   [[ -f "$state/failed-build" ]] && echo "build failed at: $(cut -c1-9 "$state/failed-build")"
   [[ -f "$state/failed-deploy" ]] && echo "deploy failed at: $(cut -c1-9 "$state/failed-deploy")"
+  [[ -f "$state/last-failure" ]] && echo "last failure:    $(cat "$state/last-failure")"
   [[ -f "$state/deploy-note" ]] && echo "deploy:          $(cat "$state/deploy-note")"
   [[ -d "$tick_lock" ]] && echo "running now:     pid $(cat "$tick_lock/pid" 2>/dev/null)"
   echo "--- last log lines"

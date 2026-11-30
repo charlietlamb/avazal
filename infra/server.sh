@@ -19,7 +19,6 @@ KEY_ADMIN_ROLE="${KEY_ADMIN_ROLE:-avazal-key-admin}"
 TASK_ROLE="${TASK_ROLE:-AppRunnerAvazalInstanceRole}"
 TASK_ROLE_SERVICE="${TASK_ROLE_SERVICE:-tasks.apprunner.amazonaws.com}"
 ROTATE_KMS="${ROTATE_KMS:-0}"
-ATTACHMENT_DAYS=30
 SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
 IMAGE_TAG="${IMAGE_TAG:-latest}"
 CONTAINER_PORT=3003
@@ -182,7 +181,7 @@ ensure_bucket_setting() {
 }
 
 ensure_bucket() {
-  local bucket="$1" access encryption lifecycle
+  local bucket="$1" access encryption
   if aws_ s3api head-bucket --bucket "$bucket" >/dev/null 2>&1; then
     note "bucket $bucket"
   else
@@ -202,14 +201,6 @@ ensure_bucket() {
       | jq -c '{Rules: [.ServerSideEncryptionConfiguration.Rules[] | {ApplyServerSideEncryptionByDefault: {SSEAlgorithm: .ApplyServerSideEncryptionByDefault.SSEAlgorithm}}]}' 2>/dev/null \
       || echo '{}')" \
     "$encryption" put-bucket-encryption --server-side-encryption-configuration "$encryption"
-
-  lifecycle="$(jq -cn --argjson days "$ATTACHMENT_DAYS" \
-    '{Rules: [{ID: "expire-org-attachments", Status: "Disabled", Filter: {Prefix: "org/"}, Expiration: {Days: $days}}]}')"
-  ensure_bucket_setting "$bucket" "lifecycle" \
-    "$(aws_ s3api get-bucket-lifecycle-configuration --bucket "$bucket" --output json 2>/dev/null \
-      | jq -c '{Rules: [.Rules[] | {ID, Status, Filter: {Prefix: .Filter.Prefix}, Expiration: {Days: .Expiration.Days}}]}' 2>/dev/null \
-      || echo '{}')" \
-    "$lifecycle" put-bucket-lifecycle-configuration --lifecycle-configuration "$lifecycle"
 
   if aws_ s3api get-bucket-cors --bucket "$bucket" >/dev/null 2>&1; then
     change s3api delete-bucket-cors --bucket "$bucket"
@@ -276,13 +267,14 @@ ensure_managed_policy() {
 }
 
 ensure_schedule() {
-  local name="$1" expression="$2" job="$3" target_arn="$4" role_arn="$5" group="${6:-schedules}"
+  local name="$1" expression="$2" job="$3" target_arn="$4" role_arn="$5" group="${6:-schedule:$3}"
   local target current
   target="$(jq -cn \
     --arg arn "$target_arn" --arg role "$role_arn" --arg job "$job" --arg group "$group" \
     '{Arn: $arn, RoleArn: $role, Input: ("{\"_tag\":\"" + $job + "\",\"at\":\"<aws.scheduler.scheduled-time>\"}"), SqsParameters: {MessageGroupId: $group}}')"
-  if current="$(aws_ scheduler get-schedule --name "$name" --query ScheduleExpression --output text 2>/dev/null)"; then
-    if [ "$current" = "$expression" ]; then
+  if current="$(aws_ scheduler get-schedule --name "$name" \
+    --query '[ScheduleExpression, Target.SqsParameters.MessageGroupId]' --output text 2>/dev/null)"; then
+    if [ "$current" = "$expression"$'\t'"$group" ]; then
       note "schedule $name"
       return
     fi
