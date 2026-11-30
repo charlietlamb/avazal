@@ -105,6 +105,24 @@ describe("inline code and code languages", () => {
     expect(root.textContent).toBe("run bun x now");
     expect(root.querySelector("code")).toBeNull();
   });
+
+  test.each([
+    ["<pre>​</pre>", "<div><br></div>"],
+    [
+      "<pre>a = 1\n\nb = 2\n</pre>",
+      "<div>a = 1</div><div><br></div><div>b = 2</div>",
+    ],
+  ])("leaving code block %p puts each line back and the caret at the start", (html, expected) => {
+    const { document, root } = editor(html);
+    const text = root.querySelector("pre")?.firstChild ?? null;
+    if (text === null) {
+      throw new Error("no code block");
+    }
+    select(document, text, 0, 0);
+    runFormat(root, "codeBlock", formatsAt(root, text));
+    expect(root.innerHTML).toBe(expected);
+    expect(document.getSelection()?.anchorNode).toBe(root.firstChild);
+  });
 });
 
 describe("inserted HTML", () => {

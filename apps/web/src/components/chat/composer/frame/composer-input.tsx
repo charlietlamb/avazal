@@ -36,12 +36,12 @@ export function ComposerInput({
     onKeyDown: actions.keyDown,
   } as const;
   return (
-    <div className="relative px-2">
+    <div className="group/input relative px-2">
       {state.empty ? (
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-x-2 top-0 truncate text-ink-subtle text-sm",
+            "pointer-events-none absolute inset-x-2 top-0 truncate text-ink-subtle text-sm group-has-[pre,blockquote,ul,ol]/input:hidden",
             className
           )}
         >

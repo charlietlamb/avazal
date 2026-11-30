@@ -28,6 +28,7 @@ import {
   placeCaretAtEnd,
 } from "@/chat/composer/editor/editor-caret";
 import {
+  exitCodeBlock,
   type FormatCommand,
   insertCodeText,
   insertElement,
@@ -359,6 +360,14 @@ export function useComposerEditor({
       withRoot((root) => {
         insertNewline(root);
         changed(root);
+      }),
+    exitCode: () =>
+      withRoot((root) => {
+        const selection = document.getSelection();
+        if (selection !== null) {
+          exitCodeBlock(root, selection);
+          changed(root);
+        }
       }),
     format: (command: FormatCommand) =>
       withRoot((root) => {
