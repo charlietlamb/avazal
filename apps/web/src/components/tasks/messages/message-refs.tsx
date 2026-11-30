@@ -63,16 +63,22 @@ export function useRefName(ref: TaskRef) {
   return { conversation, author, glyph, name };
 }
 
-export function MessagePill({
-  className,
-  done,
-  refValue,
-}: {
+interface PillProps {
   readonly className?: string;
   readonly done: boolean;
   readonly refValue: TaskRef;
+}
+
+function RefPill({
+  author,
+  className,
+  done,
+  refName: { conversation, glyph, name },
+  refValue,
+}: PillProps & {
+  readonly author: string | null;
+  readonly refName: ReturnType<typeof useRefName>;
 }) {
-  const { conversation, author, glyph, name } = useRefName(refValue);
   const RefIcon = REF_LOOKS[refValue.kind].icon;
   return (
     <InlineRef
@@ -94,6 +100,17 @@ export function MessagePill({
       </InlineRef.Icon>
       <InlineRef.Label>{name}</InlineRef.Label>
     </InlineRef>
+  );
+}
+
+export function MessagePill(props: PillProps) {
+  const refName = useRefName(props.refValue);
+  return <RefPill {...props} author={refName.author} refName={refName} />;
+}
+
+export function ChannelPill(props: PillProps) {
+  return (
+    <RefPill {...props} author={null} refName={useRefName(props.refValue)} />
   );
 }
 
