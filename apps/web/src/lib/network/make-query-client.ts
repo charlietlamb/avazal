@@ -58,7 +58,9 @@ export const makeQueryClient = ({
         .refetchQueries({
           type: "active",
           predicate: (query) =>
-            query.state.status === "error" && !isTimedOut(query.state.error),
+            query.state.status === "error" &&
+            isOffline(toAppError(query.state.error)._tag) &&
+            !isTimedOut(query.state.error),
         })
         .catch(() => undefined);
     },
