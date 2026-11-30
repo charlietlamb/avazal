@@ -2,16 +2,44 @@
 
 One-time AWS changes that agents prepare but do not apply. Run them from the repository root on `main` with the admin AWS profile (`us-east-2`). Every script previews with `DRY_RUN=1` and is safe to re-run.
 
-## 1. Alarms (+$2 to $4 a month)
+## 1. Server resources (required, $0)
 
 ```sh
-DRY_RUN=1 bash infra/alarms.sh   # preview
+DRY_RUN=1 bash infra/server.sh
+bash infra/server.sh
+```
+
+Reconciles queues, the data key, the attachments bucket, schedules and the instance role's policies. It defaults to `SKIP_COMPUTE=1` and `TASK_ROLE=AppRunnerAvazalInstanceRole`, so it never creates the Fargate stack. This run moves each EventBridge schedule onto its own FIFO group (`schedule:SweepStale`, `schedule:ChatSweep`, …), so a slow sweep no longer delays the others. It no longer writes any lifecycle rule to `avazal-attachments`; check `aws s3api get-bucket-lifecycle-configuration --bucket avazal-attachments` still answers `NoSuchLifecycleConfiguration`, because document bodies live under `org/*/documents/` in that bucket.
+
+## 2. Alarms (+$3 to $5 a month)
+
+```sh
+DRY_RUN=1 bash infra/alarms.sh
 bash infra/alarms.sh
 ```
 
-Creates the `avazal-server-alarms` topic in `us-east-2` and `us-east-1`, the Route 53 uptime check on `https://api.avazal.com/healthz/deep`, and the five alarms in [Alarms](deploy-server.md#alarms). Confirm the two subscription emails AWS sends to `charlie@avazal.com`; until then nothing is delivered. Check it with `aws --region us-east-1 cloudwatch describe-alarms --alarm-names avazal-server-uptime --query 'MetricAlarms[0].StateValue'`, which should read `OK` within five minutes. The $2 is the health check and alarms; the checkers also keep App Runner's vCPU billed through the few idle gaps it had, up to about $2 more (see [Alarms](deploy-server.md#alarms)).
+Creates the `avazal-server-alarms` topic in `us-east-2` and `us-east-1`, the Route 53 uptime check on `https://api.avazal.com/healthz/deep`, the five alarms in [Alarms](deploy-server.md#alarms), and:
 
-## 2. Secrets Manager to SSM Parameter Store (−$6 a month)
+| Alarm | Fires when |
+| --- | --- |
+| `avazal-server-container-exit` | the App Runner service log says `Container exit code` (OOM kill 137 or a crash); a log metric filter counts it |
+| `avazal-server-dlq-<queue>` | any message sits in `mail-sync-dlq.fifo`, `mail-ai-dlq`, `mail-ai-backfill-dlq` or `mail-outbox-dlq` |
+| `avazal-server-mail-sync-backlog` | the oldest `mail-sync.fifo` message is over 15 minutes old for 15 minutes |
+
+Confirm the two subscription emails AWS sends to `charlie@avazal.com`; until then nothing is delivered, including the deploy watcher's alerts. `avazal-server-uptime` (`us-east-1`) should read `OK` within five minutes. `avazal-server-dlq-mail-sync-dlq` fires at once until step 3 empties that queue. The $2 is the health check and alarms; the checkers also keep App Runner's vCPU billed through the few idle gaps it had, up to about $2 more (see [Alarms](deploy-server.md#alarms)).
+
+## 3. Dead-letter queues
+
+```sh
+bash infra/redrive-dlq.sh inspect mail-sync-dlq.fifo            # depth and the 10 oldest jobs
+DRY_RUN=0 bash infra/redrive-dlq.sh redrive mail-sync-dlq.fifo  # back to mail-sync.fifo, 5 a second
+bash infra/redrive-dlq.sh status mail-sync-dlq.fifo             # move task progress
+DRY_RUN=0 bash infra/redrive-dlq.sh purge mail-sync-dlq.fifo    # or delete them for good
+```
+
+`redrive` and `purge` only print what they would do without `DRY_RUN=0`. `RATE` sets the redrive speed. Purge jobs that are sweeps or schedules (they rerun on their own); redrive per-account work such as backfills. On Nov 30 `mail-sync-dlq.fifo` held 1,144 messages, none newer than Nov 20.
+
+## 4. Secrets Manager to SSM Parameter Store (−$6 a month)
 
 ```sh
 DRY_RUN=1 bash infra/secrets-to-ssm.sh migrate   # lists the 15 references it would repoint
@@ -20,7 +48,7 @@ bash infra/secrets-to-ssm.sh migrate
 
 `migrate` adds the `read-parameters` policy to `AppRunnerAvazalInstanceRole` (`ssm:GetParameters` on `/avazal/server/core/*`, `kms:Decrypt` through SSM only), copies each secret the service references into a `SecureString` parameter of the same name under `/avazal/server/core/` (tagged `avazal:source` with the secret's ARN), points the service's runtime secrets at the parameters, and waits for the App Runner deployment and `/healthz/deep`. The image does not change. App Runner keeps the previous configuration if the new one fails to start. Values never leave AWS except through a 700-permission temp directory deleted on exit. Re-running it skips parameters that already match.
 
-Rollback, at any point until step 3 has been past its 30 day window:
+Rollback, at any point until step 5 has been past its 30 day window:
 
 ```sh
 bash infra/secrets-to-ssm.sh rollback
@@ -28,7 +56,7 @@ bash infra/secrets-to-ssm.sh rollback
 
 It points every reference back at its Secrets Manager secret (restoring any scheduled for deletion) and redeploys the configuration. A value changed in SSM after the migration is not copied back; set it in Secrets Manager too before rolling back. Deploys keep reading `DATABASE_URL` from SSM while the parameter exists.
 
-## 3. Retire the secrets (a week after step 2)
+## 5. Retire the secrets (a week after step 4)
 
 ```sh
 DRY_RUN=1 bash infra/secrets-to-ssm.sh retire
@@ -39,16 +67,7 @@ Refuses to run while the service still references Secrets Manager. Schedules eac
 
 From then on, add or change a server secret with `aws ssm put-parameter --type SecureString --overwrite --name /avazal/server/core/<NAME> --value <value>`. The next deploy attaches a new name; a changed value needs a deploy to reach running instances.
 
-## 4. Role permissions (optional, $0)
-
-```sh
-DRY_RUN=1 bash infra/server.sh
-bash infra/server.sh
-```
-
-Reconciles queues, the data key, the bucket, schedules and the instance role's policies, including `read-parameters`. It now defaults to `SKIP_COMPUTE=1` and `TASK_ROLE=AppRunnerAvazalInstanceRole`. With the old defaults, a plain run would have created a load balancer and Fargate service next to App Runner (+$16–25 a month) and rewritten the `alias/avazal-data` key policy to grant `avazal-server-task` instead of the App Runner role.
-
-## 5. Leftovers (optional)
+## 6. Leftovers (optional)
 
 ```sh
 bash infra/cleanup-leftovers.sh                          # dry run of everything, prints evidence per item
@@ -61,7 +80,7 @@ It never applies without `DRY_RUN=0` and at least one item name. Each item check
 | --- | --- | --- | --- | --- |
 | `anpord` | deletes the two `/aws/apprunner/anpord-server/…` log groups (about 11 MB, no retention) and the unused `anpord-server` auto scaling configuration | an `anpord-server` service still exists, or the configuration is attached to one | none; the logs are gone | ~$0 |
 | `ecs-log-group` | deletes `/ecs/avazal-server` | it holds any bytes | recreate | $0 |
-| `ecs-roles` | deletes `avazal-server-execution` and `avazal-server-task` with their policies | a role is the App Runner instance or ECR access role, is named in the `alias/avazal-data` key policy (run step 4 first), or has recent activity | recreate with `SKIP_COMPUTE=0` | $0, smaller attack surface |
+| `ecs-roles` | deletes `avazal-server-execution` and `avazal-server-task` with their policies | a role is the App Runner instance or ECR access role, is named in the `alias/avazal-data` key policy (run step 1 first), or has recent activity | recreate with `SKIP_COMPUTE=0` | $0, smaller attack surface |
 | `kms` | schedules deletion (30 days) of customer managed keys other than `alias/avazal-data` | the key has grants, a cryptographic call in the last 90 days, a secret or bucket default encryption uses it, or any of those checks cannot be read | `aws kms cancel-key-deletion` within 30 days | $1 a month per key |
 | `botcoin` | first run: deactivates the four `botcoin-*` users' access keys and removes console logins; a run a week later deletes the users. Deletes `botcoin-hisco-ec2-role` and empty `botcoin-*` buckets. Prints a non-empty bucket's size; `EXPIRE_BUCKETS=1` adds a one-day expiry rule so a later run can delete it | a user or the role has recent activity, an EC2 instance may use the role, or a bucket already has other lifecycle rules | reactivate keys until the second run; objects are gone once expired | S3 storage, four active access keys |
 | `henry` | same two steps for the IAM user `henry` (console password last used Jun 21, one active key) | recent activity | reactivate the key or set a new password until the second run | an unused console login |
@@ -69,7 +88,7 @@ It never applies without `DRY_RUN=0` and at least one item name. Each item check
 
 `avazal-ci-key` only deactivates. Delete the key with `aws iam delete-access-key` after a week without breakage. A KMS key pending deletion that something still uses fails those calls with `KMSInvalidStateException`; cancel the deletion if one shows up in the logs.
 
-## 6. Vercel build volume
+## 7. Vercel build volume
 
 Vercel bills builds per CPU minute, so a 30 vCPU Turbo machine (the default for new Pro projects) costs $0.105 a build minute against $0.014 on Standard. November had about 2,030 builds of about 50 seconds each: 877 production builds from main and 1,156 previews.
 

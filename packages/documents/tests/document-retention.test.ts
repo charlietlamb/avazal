@@ -1,16 +1,7 @@
 import { expect, test } from "bun:test";
-import { revisionObjectKey } from "../src/repositories/content-store";
 
-const LIFECYCLE_ARG = /--lifecycle-configuration (\{.*\}) --bucket/;
-
-interface LifecycleRule {
-  readonly Expiration?: { readonly Days: number };
-  readonly Filter: { readonly Prefix: string };
-  readonly Status: string;
-}
-
-const appliedLifecycle = (): readonly LifecycleRule[] => {
-  const run = Bun.spawnSync(
+const bucketChanges = () =>
+  Bun.spawnSync(
     [
       "bash",
       "-c",
@@ -20,29 +11,15 @@ change() { echo "$*"; }
 ensure_bucket avazal-attachments`,
     ],
     { cwd: `${import.meta.dir}/../../..` }
-  );
-  const line = run.stdout
-    .toString()
+  )
+    .stdout.toString()
     .split("\n")
-    .find((entry) => entry.includes("put-bucket-lifecycle-configuration"));
-  const json = line?.match(LIFECYCLE_ARG)?.[1];
-  return json ? (JSON.parse(json) as { Rules: LifecycleRule[] }).Rules : [];
-};
+    .filter(Boolean);
 
-test("the shared bucket lifecycle never expires document bodies", () => {
-  const rules = appliedLifecycle();
-  const key = revisionObjectKey({
-    organizationId: "org_1",
-    documentId: "doc_1",
-    id: "drev_1",
-  });
-  expect(rules.length).toBeGreaterThan(0);
-  expect(
-    rules.filter(
-      (rule) =>
-        rule.Status === "Enabled" &&
-        rule.Expiration !== undefined &&
-        key.startsWith(rule.Filter.Prefix)
-    )
-  ).toEqual([]);
+test("server.sh never puts a lifecycle rule on the shared bucket", () => {
+  const changes = bucketChanges();
+  expect(changes.some((line) => line.includes("put-bucket-encryption"))).toBe(
+    true
+  );
+  expect(changes.filter((line) => line.includes("lifecycle"))).toEqual([]);
 });
