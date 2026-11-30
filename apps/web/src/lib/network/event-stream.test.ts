@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import {
   connectEventStream,
   type EventStreamSource,
-  reconnectDelay,
   type StreamPresence,
 } from "@/lib/network/event-stream";
 
@@ -21,6 +20,7 @@ const harness = (presence?: StreamPresence) => {
   const timers: { delay: number; run: () => void; cleared: boolean }[] = [];
   const log: string[] = [];
   const lost = { count: 0 };
+  const clock = { now: 0 };
   const close = connectEventStream({
     presence,
     onLost: () => {
@@ -51,14 +51,17 @@ const harness = (presence?: StreamPresence) => {
       "calendar.changed": () => log.push("calendar"),
       "contacts.changed": () => log.push("contacts"),
     },
-    random: () => 1,
-    setTimer: (run, delay) => {
-      const timer = { delay, run, cleared: false };
-      timers.push(timer);
-      return timer;
-    },
-    clearTimer: (timer) => {
-      (timer as { cleared: boolean }).cleared = true;
+    clock: {
+      now: () => clock.now,
+      random: () => 1,
+      setTimer: (run, delay) => {
+        const timer = { delay, run, cleared: false };
+        timers.push(timer);
+        return timer;
+      },
+      clearTimer: (timer) => {
+        (timer as { cleared: boolean }).cleared = true;
+      },
     },
   });
   const latest = () => sources.at(-1) as FakeSource;
@@ -73,17 +76,20 @@ const harness = (presence?: StreamPresence) => {
   const emit = (type: string) =>
     latest().listeners.get(type)?.(new MessageEvent(type, { data: "{}" }));
   const fire = () => (timers.at(-1) as { run: () => void }).run();
-  return { close, emit, fail, fire, log, lost, open, sources, timers, latest };
+  return {
+    clock,
+    close,
+    emit,
+    fail,
+    fire,
+    log,
+    lost,
+    open,
+    sources,
+    timers,
+    latest,
+  };
 };
-
-describe("reconnectDelay", () => {
-  test("doubles from one second with jitter and caps at thirty", () => {
-    expect(
-      [0, 1, 2, 5, 10].map((attempt) => reconnectDelay(attempt, 1))
-    ).toEqual([1000, 2000, 4000, 30_000, 30_000]);
-    expect(reconnectDelay(3, 0)).toBe(4000);
-  });
-});
 
 describe("connectEventStream", () => {
   test("routes calendar.changed hints apart from mail hints, across reconnects", () => {
@@ -106,7 +112,7 @@ describe("connectEventStream", () => {
     expect(log).toEqual(["open", "contacts", "contacts"]);
   });
 
-  test("reopens a stream the browser gave up on, backing off until it opens", () => {
+  test("reopens a dropped stream with backoff that an open alone doesn't reset", () => {
     const { fail, fire, log, open, sources, timers, latest } = harness();
     open();
     latest().onmessage?.(new MessageEvent("message", { data: "hint" }));
@@ -122,19 +128,33 @@ describe("connectEventStream", () => {
       CLOSED,
       CLOSED,
     ]);
-    expect(timers.map((timer) => timer.delay)).toEqual([1000, 2000, 1000]);
+    expect(timers.map((timer) => timer.delay)).toEqual([1000, 2000, 4000]);
     expect(log).toEqual(["open", "message hint", "open"]);
   });
 
-  test("leaves a stream the browser is already retrying alone", () => {
-    const { fail, sources, timers } = harness();
-    fail(CONNECTING);
-    const afterRetrying = timers.length;
-    fail(CLOSED);
+  test("a server that accepts and drops the stream never reconnects faster than the backoff", () => {
+    const { fail, fire, open, sources, timers } = harness();
+    for (let cycle = 0; cycle < 6; cycle += 1) {
+      open();
+      fail(CONNECTING);
+      fire();
+    }
+    expect(sources.slice(0, -1).every((source) => source.closed)).toBe(true);
+    expect(timers.map((timer) => timer.delay)).toEqual([
+      1000, 2000, 4000, 8000, 16_000, 30_000,
+    ]);
+  });
 
-    expect(afterRetrying).toBe(0);
-    expect(timers.map((timer) => timer.delay)).toEqual([1000]);
-    expect(sources).toHaveLength(1);
+  test("a connection that stayed up resets the backoff", () => {
+    const { clock, fail, fire, open, timers } = harness();
+    fail(CLOSED);
+    fire();
+    fail(CLOSED);
+    fire();
+    open();
+    clock.now += 30_000;
+    fail(CLOSED);
+    expect(timers.map((timer) => timer.delay)).toEqual([1000, 2000, 1000]);
   });
 
   test("closing stops the stream and any pending reconnect", () => {
@@ -180,9 +200,10 @@ describe("connectEventStream", () => {
   });
 
   test("reports every lost connection, whether the browser retries it or it is closed", () => {
-    const { close, fail, lost, open } = harness();
+    const { close, fail, fire, lost, open } = harness();
     open();
     fail(CONNECTING);
+    fire();
     open();
     close();
     expect(lost.count).toBe(2);

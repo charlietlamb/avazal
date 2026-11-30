@@ -18,6 +18,7 @@ import {
   hopliteFrames,
   type Messages,
 } from "./hoplite-events";
+import { hopliteThreadUrl, ThreadReply } from "./hoplite-thread-route";
 
 const SILENCE = "45 seconds";
 const POLL = { every: "2 seconds", max: "15 seconds" } as const;
@@ -29,9 +30,6 @@ const Projects = Schema.Struct({
   projects: Schema.Array(
     Schema.Struct({ id: Schema.String, name: Schema.String })
   ),
-});
-const ThreadReply = Schema.Struct({
-  thread: Schema.Struct({ id: Schema.String }),
 });
 const ActiveRun = Schema.Struct({
   activeRun: Schema.NullOr(Schema.Struct({ runId: Schema.String })),
@@ -45,9 +43,6 @@ interface Route {
 
 const threadPath = (threadId: string) =>
   `/api/threads/${encodeURIComponent(threadId)}`;
-
-const threadUrl = (threadId: string) =>
-  `https://app.hoplite.sh/threads/${encodeURIComponent(threadId)}`;
 
 const hopliteClient = (
   vendor: VendorHttp,
@@ -150,7 +145,7 @@ const hopliteClient = (
         },
         ThreadReply
       );
-      return { id: thread.id, url: threadUrl(thread.id) };
+      return { id: thread.id, url: hopliteThreadUrl(thread.id) };
     }),
     find: (threadId) =>
       unlessHidden(
@@ -159,7 +154,7 @@ const hopliteClient = (
         Effect.map(
           Option.map(({ thread }) => ({
             id: thread.id,
-            url: threadUrl(thread.id),
+            url: hopliteThreadUrl(thread.id),
           }))
         )
       ),

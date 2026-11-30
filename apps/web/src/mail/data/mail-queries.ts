@@ -8,7 +8,7 @@ import {
   skipToken,
 } from "@tanstack/react-query";
 import { polled, STREAMED } from "@/data/policy";
-import { type ErrorMeta, INLINE_ERRORS } from "@/errors/error-policy";
+import { INLINE_ERRORS, MISSING_INLINE } from "@/errors/error-policy";
 import {
   fetchComposeDraft,
   fetchComposeSenders,
@@ -21,7 +21,6 @@ import { isImporting } from "@/mail/data/mailbox-status";
 import { inboxLimit } from "@/mail/inbox/inbox-limits";
 import type { MailView } from "@/mail/state/mail-view";
 
-const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
 const SENDERS_STALE_MS = 5 * 60_000;
 const SCHEDULED_STALE_MS = 30_000;
 const IMPORT_POLL_MS = 2000;

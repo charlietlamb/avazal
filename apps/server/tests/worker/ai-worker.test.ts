@@ -8,6 +8,8 @@ import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer, Ref } from "effect";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
 
+process.env.WORKER_WARM_UP_SECONDS = "0";
+
 const delivery = (job: object): Delivery => ({
   body: JSON.stringify(job),
   groupId: "group",

@@ -1,6 +1,12 @@
 import { TRACE_ID_HEADER } from "@avazal/schema/errors";
+import { retryAfterMs } from "@avazal/schema/http/backoff";
 import { Data, Option, Schema } from "effect";
 import { fetchRead } from "@/lib/desktop/desktop-read";
+import {
+  connectivity,
+  isReachFailure,
+  isUnreachableStatus,
+} from "@/lib/network/connectivity";
 
 export class ApiError extends Data.TaggedError("ApiError")<{
   readonly body: unknown;
@@ -29,7 +35,6 @@ const errorBody = (response: Response): Promise<unknown> =>
 
 const READ_TIMEOUT_MS = 30_000;
 const BUSY_RETRIES = 2;
-const MAX_RETRY_AFTER_MS = 10_000;
 
 const isRead = (init?: RequestInit) =>
   (init?.method ?? "GET").toUpperCase() === "GET";
@@ -46,20 +51,13 @@ const withReadTimeout = (init?: RequestInit): RequestInit => ({
 const send = (path: string, init?: RequestInit) =>
   isRead(init) ? fetchRead(path, withReadTimeout(init)) : fetch(path, init);
 
-const busyDelay = (response: Response) => {
-  const seconds = Number(response.headers.get("retry-after"));
-  return response.status === 503 && seconds > 0
-    ? Math.min(seconds * 1000, MAX_RETRY_AFTER_MS)
-    : null;
-};
-
 const sendPatiently = async (
   path: string,
   init?: RequestInit,
   retries = BUSY_RETRIES
 ): Promise<Response> => {
   const response = await send(path, init);
-  const delay = retries > 0 ? busyDelay(response) : null;
+  const delay = retries > 0 ? retryAfterMs(response) : null;
   if (delay === null) {
     return response;
   }
@@ -68,8 +66,51 @@ const sendPatiently = async (
   return sendPatiently(path, init, retries - 1);
 };
 
+const observed = (path: string, init?: RequestInit) =>
+  sendPatiently(path, init).then(
+    (response) => {
+      if (isUnreachableStatus(response.status)) {
+        connectivity.failed();
+      } else {
+        connectivity.reached();
+      }
+      return response;
+    },
+    (error: unknown) => {
+      if (!init?.signal?.aborted && isReachFailure(error)) {
+        connectivity.failed();
+      }
+      throw error;
+    }
+  );
+
+const shouldResend = (outcome: Response | unknown, init?: RequestInit) =>
+  outcome instanceof Response
+    ? isUnreachableStatus(outcome.status)
+    : !init?.signal?.aborted && outcome instanceof TypeError;
+
+const whenReachable = (path: string, init?: RequestInit) =>
+  connectivity.status() === "online"
+    ? observed(path, init)
+    : connectivity.ready(init?.signal).then(() => observed(path, init));
+
+const sendRead = async (path: string, init?: RequestInit) => {
+  const first = await whenReachable(path, init).catch(
+    (error: unknown) => error
+  );
+  if (!shouldResend(first, init)) {
+    if (first instanceof Response) {
+      return first;
+    }
+    throw first;
+  }
+  return whenReachable(path, init);
+};
+
 export const request = async (path: string, init?: RequestInit) => {
-  const response = await sendPatiently(path, init);
+  const response = await (isRead(init)
+    ? sendRead(path, init)
+    : observed(path, init));
   if (!response.ok) {
     throw new ApiError(
       path,

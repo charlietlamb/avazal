@@ -33,7 +33,7 @@ import {
 } from "@/components/chat/rich/links/link-titles";
 import { RichTextView } from "@/components/chat/rich-text";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { ViewableCards } from "@/viewables/viewable-card";
+import { CardedLinks, ViewableCards } from "@/viewables/viewable-card";
 
 const RESTRICTED: Record<"plan" | "ekm", string> = {
   plan: "Hidden by the workspace's plan.",
@@ -113,13 +113,15 @@ export function MessagePayload({
                 previews: taskPreviewsOf(attachments),
               }}
             >
-              <RichTextView
-                className={cn(
-                  tone === "quiet" && "text-ink-secondary",
-                  me && "text-ink-secondary italic"
-                )}
-                content={me ? withActor(content, actor) : content}
-              />
+              <CardedLinks>
+                <RichTextView
+                  className={cn(
+                    tone === "quiet" && "text-ink-secondary",
+                    me && "text-ink-secondary italic"
+                  )}
+                  content={me ? withActor(content, actor) : content}
+                />
+              </CardedLinks>
             </LinkTasks>
           </LinkTitles>
           {message.editedAt === null ? null : (
@@ -130,7 +132,7 @@ export function MessagePayload({
       {showContent ? (
         <>
           <LinkScreenshots attachments={attachments} content={content} />
-          <ViewableCards content={content} />
+          <ViewableCards attachments={attachments} content={content} />
         </>
       ) : null}
       <MessageMedia message={own} />

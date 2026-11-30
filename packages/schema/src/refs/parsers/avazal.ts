@@ -1,6 +1,6 @@
 import { isObjectId, type ObjectId, prefixOf } from "../object-id";
 import type { ObjectRef } from "../object-ref";
-import { VIEWABLE_PATH, viewableRef } from "../viewable";
+import { VIEWABLE_PATH, viewablePath, viewableRef } from "../viewable";
 
 const APP_ORIGIN = "https://www.avazal.com";
 
@@ -27,6 +27,12 @@ export const objectUrl = (
   origin = APP_ORIGIN
 ) =>
   `${origin}/o/${id}${message === null ? "" : `?${new URLSearchParams({ message })}`}`;
+
+export const viewableUrl = (
+  workspace: string,
+  id: string,
+  origin = APP_ORIGIN
+) => `${origin}${viewablePath(workspace, id)}`;
 
 export const runUrl = (id: ObjectId, origin = APP_ORIGIN) =>
   `${origin}/agents?${new URLSearchParams({ run: id })}`;

@@ -10,6 +10,7 @@ import { RunStatus } from "@/components/agents/run-status";
 import { RunCardHeader } from "@/components/chat/message/run-card/run-card-header";
 import { RunCardPullRequest } from "@/components/chat/message/run-card/run-card-pull-request";
 import { useRunLinkClick } from "@/objects/runs/use-run-link-click";
+import { RunArtifacts } from "@/viewables/artifacts/run-artifacts";
 
 export function RunCardSettled({
   ref,
@@ -62,6 +63,9 @@ export function RunCardSettled({
         )}
         {pullRequest === undefined ? null : (
           <RunCardPullRequest part={pullRequest} />
+        )}
+        {transcript === undefined ? null : (
+          <RunArtifacts artifacts={transcript.artifacts} />
         )}
       </div>
     </div>

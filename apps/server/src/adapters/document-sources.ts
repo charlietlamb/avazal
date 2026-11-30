@@ -1,3 +1,4 @@
+import type { documentBinding } from "@avazal/db/schema";
 import {
   DocumentProviders,
   DocumentWriteRejected,
@@ -13,6 +14,7 @@ import {
   DocumentSnapshot,
   DocumentWritePlan,
 } from "@avazal/schema/documents/sync";
+import type { Member } from "@avazal/schema/principal";
 import { slackFileUrl } from "@avazal/schema/refs/parsers/slack";
 import {
   SlackCanvasSource,
@@ -23,6 +25,7 @@ import { SLACK_NOT_VISIBLE_ERRORS } from "@avazal/slack/transport/error-codes";
 import type { WireError } from "@avazal/slack/transport/wire";
 import { Config, Duration, Effect, Layer, Schema } from "effect";
 import { accessConfirmations } from "./access-confirmations";
+import { makeDenialCache } from "./denial-cache";
 import { documentAccessStore } from "./document-access-store";
 import {
   DocumentSourceIdentity,
@@ -177,39 +180,52 @@ const AccessLive = Layer.scoped(
       fresh,
       yield* Effect.scope
     );
+    const denials = yield* makeDenialCache<DocumentError>(
+      fresh,
+      (error) => error._tag === "DocumentNotFound"
+    );
+    const live = (
+      member: Member,
+      binding: typeof documentBinding.$inferSelect,
+      revalidate: boolean
+    ) =>
+      Effect.gen(function* () {
+        if (binding.organizationId !== member.organizationId) {
+          return yield* new DocumentNotFound();
+        }
+        const { caller, canWrite } = yield* identity.authorize(member, binding);
+        const key = {
+          userId: member.userId,
+          workspaceId: binding.workspaceId,
+          remoteObjectId: binding.remoteObjectId,
+        };
+        const authenticated = yield* caller.pipe(
+          Effect.tapError((error) =>
+            error._tag === "AuthRevoked" ? store.forget(key) : Effect.void
+          ),
+          Effect.mapError(documentError)
+        );
+        yield* confirmed(
+          key,
+          slack.access(authenticated, binding.remoteObjectId),
+          revalidate
+        ).pipe(Effect.mapError(accessError));
+        return {
+          canWrite,
+          url: slackFileUrl(
+            encodeURIComponent(binding.remoteWorkspaceId),
+            encodeURIComponent(binding.remoteObjectId)
+          ),
+        };
+      }).pipe(Effect.withSpan("DocumentSourceAccess.check"));
     return DocumentSourceAccess.of({
-      check: (member, binding) =>
-        Effect.gen(function* () {
-          if (binding.organizationId !== member.organizationId) {
-            return yield* new DocumentNotFound();
-          }
-          const { caller, canWrite } = yield* identity.authorize(
-            member,
-            binding
-          );
-          const key = {
-            userId: member.userId,
-            workspaceId: binding.workspaceId,
-            remoteObjectId: binding.remoteObjectId,
-          };
-          const authenticated = yield* caller.pipe(
-            Effect.tapError((error) =>
-              error._tag === "AuthRevoked" ? store.forget(key) : Effect.void
-            ),
-            Effect.mapError(documentError)
-          );
-          yield* confirmed(
-            key,
-            slack.access(authenticated, binding.remoteObjectId)
-          ).pipe(Effect.mapError(accessError));
-          return {
-            canWrite,
-            url: slackFileUrl(
-              encodeURIComponent(binding.remoteWorkspaceId),
-              encodeURIComponent(binding.remoteObjectId)
-            ),
-          };
-        }).pipe(Effect.withSpan("DocumentSourceAccess.check")),
+      check: (member, binding, revalidate = false) =>
+        revalidate
+          ? denials(
+              `${member.userId}:${binding.workspaceId}:${binding.remoteObjectId}`,
+              live(member, binding, true)
+            )
+          : live(member, binding, false),
     });
   })
 );

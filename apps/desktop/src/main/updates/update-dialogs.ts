@@ -21,8 +21,7 @@ const outcomeDialog = (outcome: CheckOutcome): MessageBoxOptions => {
       return {
         type: "info",
         message: `Downloading ${app.name} ${outcome.version}`,
-        detail:
-          "Update appears in the title bar when it is ready. It also installs the next time you quit.",
+        detail: "You'll be asked to restart as soon as it's ready.",
       };
     case "Ready":
       return {

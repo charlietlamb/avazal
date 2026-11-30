@@ -40,6 +40,7 @@ import { found } from "../../http/api-errors";
 import {
   latestPerKey,
   liveStream,
+  type SessionState,
   sessionCheck,
   sseResponse,
 } from "../../http/hint-stream";
@@ -115,7 +116,7 @@ const line = Match.typeTags<LiveSignal>()({
 export const chatEventStream = (
   signals: Stream.Stream<ChatHintSignal>,
   visible: (signal: ChatHintSignal) => Effect.Effect<boolean>,
-  sessionValid: Effect.Effect<boolean>,
+  sessionState: Effect.Effect<SessionState>,
   changed: ChangedFrames
 ) =>
   liveStream(
@@ -133,7 +134,7 @@ export const chatEventStream = (
       ),
       Stream.flattenIterables
     ),
-    sessionValid
+    sessionState
   );
 
 const arrivedIds = (events: ChatChangedFrame["events"]) => {
@@ -263,19 +264,19 @@ export const ChatEventsApiLive = HttpApiBuilder.group(
         .handle("stream", () =>
           Effect.gen(function* () {
             const member = yield* CurrentMember;
-            const sessionValid = yield* sessionCheck(member);
+            const sessionState = yield* sessionCheck(member);
             const body = Stream.unwrapScoped(
               Effect.gen(function* () {
                 const signals = yield* hints.subscribe(member.organizationId);
                 return chatEventStream(
                   signals,
                   realtime.audience(member),
-                  sessionValid,
+                  sessionState,
                   yield* changedFor(member)
                 );
               })
             );
-            return sseResponse(body);
+            return yield* sseResponse(body, sessionState);
           }).pipe(Effect.withSpan("ChatEventsApi.stream"))
         )
         .handle("list", ({ urlParams }) =>

@@ -1,3 +1,4 @@
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
@@ -8,69 +9,126 @@ import {
   viewableIdOf,
   viewablePath,
 } from "@avazal/schema/refs/viewable";
-import { CheckSquareIcon, type Icon, NoteIcon } from "@phosphor-icons/react";
+import { ago } from "@avazal/ui/lib/time/time-label";
 import type { ReactNode } from "react";
 import { CanvasTab } from "@/components/chat/tabs/canvas/canvas-tab";
 import { TaskItemPane } from "@/panes/lazy-panes";
+import { ArtifactBody } from "@/viewables/artifacts/artifact-body";
+import { memberArtifact } from "@/viewables/artifacts/artifact-content";
+import { artifactMeta } from "@/viewables/artifacts/artifact-meta";
+import { VIEWABLE_KINDS } from "@/viewables/viewable-kinds";
+
+type ViewableBody =
+  | {
+      readonly conversationId: ConversationId;
+      readonly render: (conversation: Conversation) => ReactNode;
+      readonly workspaceId: ChatWorkspaceId;
+    }
+  | { readonly conversationId: null; readonly render: () => ReactNode };
 
 export interface Viewable {
-  readonly body: (conversation: Conversation) => ReactNode;
-  readonly conversationId: ConversationId;
+  readonly body: ViewableBody;
   readonly href: string;
   readonly id: ViewableId;
   readonly kind: ViewableKind;
   readonly summary: ViewableSummary;
   readonly title: string;
-  readonly workspaceId: ChatWorkspaceId;
+  readonly workspaceId: string;
 }
 
-export const VIEWABLE_KINDS: {
-  readonly [K in ViewableKind]: { readonly icon: Icon; readonly noun: string };
-} = {
-  canvas: { icon: NoteIcon, noun: "Canvas" },
-  todo: { icon: CheckSquareIcon, noun: "To-do" },
+const chatBodyOf = (summary: ObjectSummary): ViewableBody | null => {
+  if (summary._tag === "File" && summary.conversationId !== null) {
+    const { fileId } = summary;
+    return {
+      conversationId: summary.conversationId,
+      workspaceId: summary.workspaceId,
+      render: (conversation) => (
+        <CanvasTab conversation={conversation} fileId={fileId} />
+      ),
+    };
+  }
+  if (
+    summary._tag !== "List" ||
+    summary.conversationId === null ||
+    summary.item === null
+  ) {
+    return null;
+  }
+  const item = { fileId: summary.fileId, itemId: summary.item };
+  return {
+    conversationId: summary.conversationId,
+    workspaceId: summary.workspaceId,
+    render: (conversation) => (
+      <TaskItemPane conversation={conversation} item={item} pinned />
+    ),
+  };
 };
 
-const bodyOf = (summary: ViewableSummary) => {
-  if (summary._tag === "File") {
-    return (conversation: Conversation) => (
-      <CanvasTab conversation={conversation} fileId={summary.fileId} />
-    );
+const viewableBodyOf = (summary: ObjectSummary): ViewableBody | null =>
+  summary._tag === "Artifact"
+    ? {
+        conversationId: null,
+        render: () => <ArtifactBody artifact={memberArtifact(summary)} />,
+      }
+    : chatBodyOf(summary);
+
+const kindOf = (summary: ViewableSummary): ViewableKind => {
+  if (summary._tag === "Artifact") {
+    return summary.kind;
   }
-  const item =
-    summary.item === null
-      ? null
-      : { fileId: summary.fileId, itemId: summary.item };
-  return item === null
-    ? null
-    : (conversation: Conversation) => (
-        <TaskItemPane conversation={conversation} item={item} pinned />
-      );
+  return summary._tag === "File" ? "canvas" : "todo";
 };
 
 export const viewableOf = (summary: ObjectSummary): Viewable | null => {
   const id = viewableIdOf(summary);
+  const body = viewableBodyOf(summary);
   if (
     id === null ||
-    !(summary._tag === "File" || summary._tag === "List") ||
-    summary.conversationId === null
+    body === null ||
+    !(
+      summary._tag === "File" ||
+      summary._tag === "List" ||
+      summary._tag === "Artifact"
+    )
   ) {
     return null;
   }
-  const body = bodyOf(summary);
-  return body === null
-    ? null
-    : {
-        body,
-        conversationId: summary.conversationId,
-        href: viewablePath(summary.workspaceId, id),
-        id,
-        kind: summary._tag === "File" ? "canvas" : "todo",
-        summary,
-        title:
-          summary._tag === "List"
-            ? (summary.itemTitle ?? summary.title)
-            : summary.title,
-        workspaceId: summary.workspaceId,
-      };
+  return {
+    body,
+    href: viewablePath(summary.workspaceId, id),
+    id,
+    kind: kindOf(summary),
+    summary,
+    title:
+      summary._tag === "List"
+        ? (summary.itemTitle ?? summary.title)
+        : summary.title,
+    workspaceId: summary.workspaceId,
+  };
+};
+
+const detailOf = (summary: ViewableSummary, now: Date) => {
+  switch (summary._tag) {
+    case "Artifact":
+      return HARNESS_INFO[summary.harness].name;
+    case "File":
+      return summary.editedAt === undefined
+        ? null
+        : `edited ${ago(summary.editedAt, now)}`;
+    case "List":
+      return summary.itemTitle === undefined
+        ? null
+        : [summary.title, summary.itemDone ? "Done" : "Open"].join(" · ");
+    default:
+      return summary satisfies never;
+  }
+};
+
+export const viewableMeta = ({ kind, summary }: Viewable, now: Date) => {
+  const noun =
+    summary._tag === "Artifact"
+      ? artifactMeta(summary.kind, summary.items)
+      : VIEWABLE_KINDS[kind].noun;
+  const detail = detailOf(summary, now);
+  return detail === null ? noun : `${noun} · ${detail}`;
 };

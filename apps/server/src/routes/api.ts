@@ -6,12 +6,15 @@ import {
   HttpServer,
 } from "@effect/platform";
 import { Effect, Layer } from "effect";
+import { SlackLinksLive } from "../agents/slack-links";
 import { errorEnvelope } from "../http/error-envelope";
 import { makeHeavyGate } from "../http/heavy-gate";
 import { serverTiming } from "../http/server-timing";
+import { makeStreamThrottle } from "../http/stream-throttle";
 import { makeMcpHandler } from "../public/mcp/mcp-handler";
 import { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
+import { AgentArtifactsApiLive } from "./agents/artifacts";
 import { AgentConnectionsApiLive } from "./agents/connections";
 import { AgentDecisionsApiLive } from "./agents/decisions";
 import { AgentDevicesApiLive } from "./agents/devices";
@@ -58,6 +61,7 @@ import { SchedulingApiLive } from "./scheduling";
 import { BillingApiLive } from "./settings/billing";
 import { MailSettingsApiLive } from "./settings/mail";
 import { OrganizationApiLive } from "./settings/organization";
+import { ViewablesApiLive } from "./viewables";
 import { GithubWebhooksApiLive } from "./webhooks/github";
 import { WebhooksApiLive } from "./webhooks/google";
 import { LinearWebhooksApiLive } from "./webhooks/linear";
@@ -87,6 +91,8 @@ const GroupsLive = Layer.mergeAll(
   AgentConnectionsApiLive,
   AgentDevicesApiLive,
   AgentRunsApiLive,
+  AgentArtifactsApiLive,
+  ViewablesApiLive,
   AgentDecisionsApiLive,
   TriggersApiLive,
   AmbientApiLive,
@@ -116,7 +122,7 @@ const GroupsLive = Layer.mergeAll(
   NoticesApiLive,
   ChatWriteApiLive,
   RealtimeApiLive,
-  ChatWebhooksApiLive,
+  ChatWebhooksApiLive.pipe(Layer.provide(SlackLinksLive)),
   GithubWebhooksApiLive,
   LinearWebhooksApiLive,
   WebhooksApiLive
@@ -140,9 +146,10 @@ const isPublicPath = (pathname: string) => PUBLIC_PATH.test(pathname);
 export const makeApiHandler = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
   const heavyGate = yield* makeHeavyGate();
+  const streamThrottle = yield* makeStreamThrottle();
   const dashboard = yield* Effect.gen(function* () {
     const app = errorEnvelope(
-      serverTiming(heavyGate(yield* HttpApiBuilder.httpApp))
+      serverTiming(streamThrottle(heavyGate(yield* HttpApiBuilder.httpApp)))
     );
     const runtime =
       yield* Effect.runtime<HttpRouter.HttpRouter.DefaultServices>();

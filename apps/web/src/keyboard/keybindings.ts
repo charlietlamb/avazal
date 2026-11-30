@@ -1,28 +1,16 @@
 import type { Keybindings } from "@avazal/schema/chat/messages/saved";
 import {
-  RAIL_TILES,
-  spaceShortcutOf,
-} from "@/components/shell/rail/rail-spaces";
-import {
   SHORTCUT_IDS,
   type ShortcutId,
   type ShortcutSection,
   shortcutOf,
 } from "@/keyboard/shortcuts";
 
-export type SpaceOrder = readonly ShortcutId[];
-
-const ALL_SPACES: SpaceOrder = RAIL_TILES.map(({ id }) => spaceShortcutOf(id));
-
 export interface KeyboardSettings {
   readonly overrides: Keybindings;
-  readonly spaces: SpaceOrder;
 }
 
-export const DEFAULT_KEYBOARD: KeyboardSettings = {
-  overrides: {},
-  spaces: ALL_SPACES,
-};
+export const DEFAULT_KEYBOARD: KeyboardSettings = { overrides: {} };
 
 const CHORD_MODIFIERS = new Set(["mod", "ctrl", "alt"]);
 
@@ -58,29 +46,20 @@ const BROWSER_KEYS = new Set([
 
 export const isBrowserKey = (keys: string) => BROWSER_KEYS.has(keys);
 
-const spaceKeysOf = (id: ShortcutId, spaces: SpaceOrder) => {
-  const slot = spaces.indexOf(id);
-  return slot === -1 || slot > 8 ? [] : [`mod+${slot + 1}`];
-};
-
-export const defaultKeysOf = (
-  id: ShortcutId,
-  spaces: SpaceOrder = ALL_SPACES
-): readonly string[] => {
+export const defaultKeysOf = (id: ShortcutId): readonly string[] => {
   const { keys, desktopKeys = [] } = shortcutOf(id);
-  return [...keys, ...desktopKeys, ...spaceKeysOf(id, spaces)];
+  return [...keys, ...desktopKeys];
 };
 
 export const configuredKeysOf = (
   id: ShortcutId,
-  overrides: Keybindings,
-  spaces: SpaceOrder = ALL_SPACES
+  overrides: Keybindings
 ): readonly string[] => {
   const { follows } = shortcutOf(id);
   if (follows !== undefined) {
-    return configuredKeysOf(follows as ShortcutId, overrides, spaces);
+    return configuredKeysOf(follows as ShortcutId, overrides);
   }
-  return overrides[id] ?? defaultKeysOf(id, spaces);
+  return overrides[id] ?? defaultKeysOf(id);
 };
 
 export const isEdited = (id: ShortcutId, overrides: Keybindings) =>
@@ -91,7 +70,7 @@ export const activeKeysOf = (
   settings: KeyboardSettings,
   onDesktop: boolean
 ) =>
-  configuredKeysOf(id, settings.overrides, settings.spaces).filter(
+  configuredKeysOf(id, settings.overrides).filter(
     (keys) => onDesktop || !isBrowserKey(keys)
   );
 
@@ -101,13 +80,10 @@ const sameKeys = (a: readonly string[], b: readonly string[]) =>
 export const withKeys = (
   overrides: Keybindings,
   id: ShortcutId,
-  keys: readonly string[],
-  spaces: SpaceOrder = ALL_SPACES
+  keys: readonly string[]
 ): Keybindings => {
   const { [id]: _replaced, ...rest } = overrides;
-  return sameKeys(keys, defaultKeysOf(id, spaces))
-    ? rest
-    : { ...rest, [id]: keys };
+  return sameKeys(keys, defaultKeysOf(id)) ? rest : { ...rest, [id]: keys };
 };
 
 export const keysAfter = (
@@ -142,32 +118,25 @@ const sharePlace = (a: ShortcutId, b: ShortcutId) => {
 export const conflictOf = (
   id: ShortcutId,
   keys: string,
-  overrides: Keybindings,
-  spaces: SpaceOrder = ALL_SPACES
+  overrides: Keybindings
 ): ShortcutId | null =>
   SHORTCUT_IDS.find(
     (other) =>
       other !== id &&
       shortcutOf(other).hidden === undefined &&
       sharePlace(id, other) &&
-      configuredKeysOf(other, overrides, spaces).some((taken) =>
-        overlaps(taken, keys)
-      )
+      configuredKeysOf(other, overrides).some((taken) => overlaps(taken, keys))
   ) ?? null;
 
 export const withoutConflict = (
   overrides: Keybindings,
   other: ShortcutId,
-  keys: string,
-  spaces: SpaceOrder = ALL_SPACES
+  keys: string
 ) =>
   withKeys(
     overrides,
     other,
-    configuredKeysOf(other, overrides, spaces).filter(
-      (taken) => !overlaps(taken, keys)
-    ),
-    spaces
+    configuredKeysOf(other, overrides).filter((taken) => !overlaps(taken, keys))
   );
 
 const RESERVED: Readonly<Record<string, string>> = {
