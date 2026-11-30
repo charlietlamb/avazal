@@ -81,14 +81,21 @@ const wireAnswer = (wire: unknown, given: MemoryAnswer | undefined) =>
         : noulAnswer(given),
   });
 
-const answersFor = (answer: JevAnswers, request: JevRequest) => {
-  const given = answer(request);
-  return Record.map(request.questions, (wire, key) =>
-    wireAnswer(wire, given[key])
-  );
-};
-
 export const JEV_MEMORY_MODEL = "jev-memory";
+
+export const jevReply = (answer: JevAnswers, request: JevRequest) => {
+  const given = answer(request);
+  return {
+    model: JEV_MEMORY_MODEL,
+    answers: Record.map(request.questions, (wire, key) =>
+      wireAnswer(wire, given[key])
+    ),
+    usage: {
+      input_tokens: Math.ceil(JSON.stringify(request.state).length / 4),
+      output_tokens: 0,
+    },
+  };
+};
 
 const requestBody = (request: HttpClientRequest.HttpClientRequest) =>
   request.body._tag === "Uint8Array"
@@ -132,14 +139,7 @@ export const makeJevMemory = (
       }
       calls.push(body);
       statuses.push(200);
-      return respond(request, 200, {
-        model: JEV_MEMORY_MODEL,
-        answers: answersFor(answer, body),
-        usage: {
-          input_tokens: Math.ceil(JSON.stringify(body.state).length / 4),
-          output_tokens: 0,
-        },
-      });
+      return respond(request, 200, jevReply(answer, body));
     }).pipe(Effect.delay(latency))
   );
 

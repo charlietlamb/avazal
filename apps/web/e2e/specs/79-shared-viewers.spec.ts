@@ -21,7 +21,7 @@ const PRESENCE = {
 };
 const FROM_LINK = /from=lst_/;
 const ALL_TAB = /^All items/;
-const RESOLVE = /\/v1\/shared\/lst_[^/]+$/;
+const RESOLVE = /\/v1\/shared\/objects\/lst_[^/]+$/;
 const EVENTS = /\/v1\/shared\/objects\/lst_[^/]+\/events$/;
 const MARK = /^Mark/;
 
@@ -59,7 +59,7 @@ const open = async (page: Page) => {
 
 const GUEST: Viewer = { _tag: "Guest", teamName: "Mintlify" };
 const LINK: Viewer = { _tag: "Link" };
-const LINK_EXTRA = { linkSharedBy: "Charlie Lamb" };
+const LINK_EXTRA = { sharerName: "Charlie Lamb" };
 
 test.use({ storageState: CHAT_STATE, viewport: { width: 1440, height: 900 } });
 test.describe.configure({ mode: "serial" });

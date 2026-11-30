@@ -85,6 +85,7 @@ describe("announcementsOf", () => {
       emoji: "eyes",
       memberId: member,
       messageId: ExternalId.make("1"),
+      at: new Date(0),
     };
     const found = await announced([
       { _tag: "ReactionAdded", ...ref },

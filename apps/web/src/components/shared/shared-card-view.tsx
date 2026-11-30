@@ -1,4 +1,5 @@
 import type { SharedCard } from "@avazal/schema/shared/api";
+import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { LinkBreakIcon, LockSimpleIcon } from "@phosphor-icons/react";
@@ -96,6 +97,19 @@ export function SharedCardView({
             source={id}
           />
         </SharedCardShell>
+      );
+    case "pending":
+      return (
+        <SharedCardFrame
+          body={body}
+          footer={pullLine}
+          mark={
+            <SharedMarkTile>
+              <RingSpinner size={14} strokeWidth={2} />
+            </SharedMarkTile>
+          }
+          title={title}
+        />
       );
     default:
       return (

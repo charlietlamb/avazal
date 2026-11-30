@@ -1,4 +1,3 @@
-import { ago } from "@avazal/ui/lib/time/time-label";
 import { useNow } from "@/agents/use-now";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 import type { SharedDocObject } from "@/components/shared/shared-api";
@@ -7,6 +6,7 @@ import {
   type DocProse,
   groupBlocks,
 } from "@/components/shared/shared-doc-groups";
+import { docMeta } from "@/components/shared/shared-doc-meta";
 import { speakerOf } from "@/components/shared/shared-speaker";
 
 function DocProseBlock({ block }: { readonly block: DocProse }) {
@@ -32,7 +32,7 @@ export function SharedDocBody({ doc }: { readonly doc: SharedDocObject }) {
       <div className="flex items-center gap-2">
         <ChatAvatar size="row" speaker={speakerOf(doc.authorName)} />
         <span className="truncate text-ink-faint text-label leading-4.5">
-          {doc.authorName} · Edited {ago(doc.editedAt, now)}
+          {docMeta(doc, now).join(" · ")}
         </span>
       </div>
       {groupBlocks(doc.blocks).map((group, index) =>
