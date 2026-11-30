@@ -266,7 +266,11 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
           .open({ workspaceId, deliveryId: "Ev0OTHER" }, sealed)
           .pipe(Effect.exit);
 
-        const before = (yield* queuedJobs).length;
+        const ingestJobs = Effect.map(
+          queuedJobs,
+          (jobs) => jobs.filter((job) => job._tag === "ChatIngest").length
+        );
+        const before = yield* ingestJobs;
         const huge = yield* fake.post({
           channel: general,
           user: bob,
@@ -283,7 +287,7 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
         );
         expect(Exit.isFailure(moved)).toBe(true);
         expect(received.enqueued).toBe(0);
-        expect((yield* queuedJobs).length).toBe(before);
+        expect(yield* ingestJobs).toBe(before);
       })
   );
 

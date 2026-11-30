@@ -1,17 +1,18 @@
 import { CheckIcon } from "@avazal/ui/components/icons/menu-icons";
 import { Kbd } from "@avazal/ui/components/kbd";
+import { showFailureToast } from "@avazal/ui/components/toast/show-failure-toast";
 import { Toast } from "@avazal/ui/components/toast/toast";
+import {
+  ToastAlertIcon,
+  ToastBellIcon,
+  ToastCloseIcon,
+} from "@avazal/ui/components/toast/toast-icons";
 import {
   dismissThen,
   panelToasts,
 } from "@avazal/ui/lib/notifications/panel-toasts";
 import { copyText } from "@avazal/ui/lib/text/copy-text";
 import { failureReason } from "@/chat/composer/sending/send-failure";
-import {
-  ToastAlertIcon,
-  ToastBellIcon,
-} from "@/components/chat/feedback/toast-icons";
-import { CloseIcon } from "@/components/icons/app-icons";
 
 export type ChatFailureReport = "inline" | "toast";
 
@@ -39,25 +40,12 @@ export const showChatFailure = (
   detail = "",
   retry?: () => void
 ) =>
-  panelToasts.show(
-    {
-      id,
-      undo: null,
-      render: () => (
-        <Toast.Body variant="alert">
-          <Toast.Icon render={<ToastAlertIcon />} tone="destructive" />
-          <Toast.Lines detail={detail} title={title} />
-          {retry === undefined ? null : (
-            <Toast.Action onClick={dismissThen(id, retry)}>Retry</Toast.Action>
-          )}
-          <Toast.Dismiss onClick={() => panelToasts.dismiss(id)}>
-            <CloseIcon />
-          </Toast.Dismiss>
-        </Toast.Body>
-      ),
-    },
-    UNTIL_ACTED
-  );
+  showFailureToast({
+    action: retry === undefined ? undefined : { label: "Retry", run: retry },
+    detail,
+    id,
+    title,
+  });
 
 export const showChatOffer = (
   id: string,
@@ -77,7 +65,7 @@ export const showChatOffer = (
             {offer.label}
           </Toast.Action>
           <Toast.Dismiss onClick={() => panelToasts.dismiss(id)}>
-            <CloseIcon />
+            <ToastCloseIcon />
           </Toast.Dismiss>
         </Toast.Body>
       ),

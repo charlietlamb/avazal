@@ -1,12 +1,6 @@
 import type { IdentityAudience } from "@avazal/schema/agents/identity";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@avazal/ui/components/overlays/dropdown-menu";
+import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { LabelledRow } from "@/components/settings/agents/identities/labelled-row";
-import { PickerOption } from "@/components/settings/agents/identities/picker-option";
-import { PickerTrigger } from "@/components/settings/agents/identities/picker-trigger";
 import { audienceLabel } from "@/settings/agents/identity-view";
 import {
   type IdentityForm,
@@ -26,28 +20,26 @@ export function AudienceField({
     <form.Field name="audience">
       {(field) => (
         <LabelledRow label="Prompted by">
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <PickerTrigger
-                  aria-label="Prompted by"
-                  label={audienceLabel(field.state.value, workspace)}
-                />
-              }
-            />
-            <DropdownMenuContent>
-              {AUDIENCES.map((audience) => (
-                <PickerOption
-                  key={audience}
-                  label={audienceLabel(audience, workspace)}
-                  onSelect={() =>
-                    setModel(form, form.state.values.scope, audience)
-                  }
-                  selected={audience === field.state.value}
-                />
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Tabs
+            aria-label="Prompted by"
+            className="max-w-full self-start"
+            size="md"
+            variant="segmented"
+          >
+            {AUDIENCES.map((audience) => (
+              <Tabs.Tab
+                active={audience === field.state.value}
+                key={audience}
+                onClick={() =>
+                  setModel(form, form.state.values.scope, audience)
+                }
+              >
+                <span className="truncate">
+                  {audienceLabel(audience, workspace)}
+                </span>
+              </Tabs.Tab>
+            ))}
+          </Tabs>
         </LabelledRow>
       )}
     </form.Field>

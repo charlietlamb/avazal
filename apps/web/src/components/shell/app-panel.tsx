@@ -1,24 +1,21 @@
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { ResizablePanel } from "@avazal/ui/components/ui/resizable";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
+import { toastHostRef } from "@avazal/ui/lib/notifications/toast-host";
 import { usePaneScope } from "@avazal/ui/lib/state/pane-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import { useSearch } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { NewTabPage } from "@/components/new-tab/new-tab-page";
 import { PANEL_SURFACE } from "@/components/shell/app-sidebar-style";
-import { lazyComponent } from "@/lib/lazy-component";
 import { UnclaimedPaneHeader } from "@/panes/frame/pane-header";
 import { PaneGrid } from "@/panes/grid/pane-grid";
+import { ObjectPane } from "@/panes/lazy-panes";
 import { PaneHeaderContext, usePaneHeaderSlot } from "@/panes/pane-context";
 import { MAIN_PANE } from "@/panes/pane-layout";
 import { usePaneSplit } from "@/panes/pane-store";
 import { useTabBarHidden } from "@/tabs/bar/use-tab-bar-hidden";
 import { useShownBlankTab } from "@/tabs/store/tab-store";
-
-const ObjectPane = lazyComponent(() =>
-  import("@/objects/object-pane").then((module) => module.ObjectPane)
-);
 
 const MAIN_PANEL = "main";
 const MAIN_MIN_WIDTH = 360;
@@ -27,11 +24,9 @@ const VISIBLE = { overflow: "visible" } as const;
 export function AppPanel({
   bar,
   children,
-  overlay,
 }: {
   readonly bar: ReactNode;
   readonly children: ReactNode;
-  readonly overlay?: ReactNode;
 }) {
   const { inPane } = usePaneScope();
   const blank = useShownBlankTab();
@@ -40,6 +35,7 @@ export function AppPanel({
   const { open, isMobile } = useSidebar();
   const split = usePaneSplit();
   const header = usePaneHeaderSlot(MAIN_PANE);
+  const [claimToasts] = useState(toastHostRef);
   const content = (
     <SidePane.Layout pane={pane ? <ObjectPane id={pane} key={pane} /> : null}>
       {children}
@@ -63,7 +59,10 @@ export function AppPanel({
       <PaneGrid
         className={open && !isMobile ? undefined : "pl-[7px]"}
         main={
-          <main className={cn(PANEL_SURFACE, "min-w-0 flex-col")}>
+          <main
+            className={cn(PANEL_SURFACE, "min-w-0 flex-col")}
+            ref={claimToasts}
+          >
             <PaneHeaderContext value={split ? header : null}>
               {split && blank === null ? (
                 <UnclaimedPaneHeader slot={header} />
@@ -78,7 +77,6 @@ export function AppPanel({
               </div>
             </PaneHeaderContext>
             {blank === null ? null : <NewTabPage key={blank} tab={blank} />}
-            {overlay}
           </main>
         }
       />

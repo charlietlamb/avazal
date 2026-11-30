@@ -92,17 +92,27 @@ export const AppEventsGateLive = Layer.effect(
                   event.userExternalId
                 ),
                 Option.map(
-                  ({ member }): AmbientJob => ({
+                  ({ member, workspaceId }): AmbientJob => ({
                     _tag: "RefreshHome",
                     userId: member.userId,
+                    opened: workspaceId,
                   })
                 )
               )
             : Effect.succeed(Option.none());
         case "DirectMessaged":
           return describeOf(announced, event);
-        case "LinksShared":
-          return Effect.succeed(Option.none());
+        case "LinksShared": {
+          const { _tag, workspaceExternalId, ...shared } = event;
+          return Effect.succeed(
+            Option.some<AmbientJob>({
+              _tag: "UnfurlLinks",
+              organizationId: OrganizationId.make(announced.organizationId),
+              workspaceId: announced.workspaceId,
+              shared,
+            })
+          );
+        }
         default:
           return event satisfies never;
       }

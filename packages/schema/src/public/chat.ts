@@ -1,15 +1,13 @@
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { ChatReadApi, SidebarRow, SidebarScope } from "../chat/api/read";
-import {
-  ChatSearchApi,
-  MessageHit,
-  SearchParams,
-  SearchSort,
-} from "../chat/api/search";
-import { ChatSavedApi } from "../chat/api/surfaces";
-import { ChatWorkspacesApi, WorkspaceConnection } from "../chat/api/workspaces";
-import { ChatWriteApi } from "../chat/api/write";
+import { ChatReadApi } from "../api/chat/read";
+import { ChatSearchApi } from "../api/chat/search";
+import { ChatSavedApi } from "../api/chat/surfaces";
+import { ChatWorkspacesApi } from "../api/chat/workspaces";
+import { ChatWriteApi } from "../api/chat/write";
+import { SidebarRow, SidebarScope } from "../chat/api/read";
+import { MessageHit, SearchParams, SearchSort } from "../chat/api/search";
+import { WorkspaceConnection } from "../chat/api/workspaces";
 import { Member } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
 import { ChatMessage } from "../chat/messages/message";

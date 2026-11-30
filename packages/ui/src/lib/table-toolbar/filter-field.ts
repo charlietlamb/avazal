@@ -2,6 +2,7 @@ import type { FilterOpTag } from "@avazal/schema/filters/filter";
 import type { ReactNode } from "react";
 
 export interface FilterValue {
+  readonly aliases?: readonly string[];
   readonly count?: number;
   readonly id: string;
   readonly label: string;

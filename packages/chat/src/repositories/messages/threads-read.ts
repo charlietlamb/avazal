@@ -96,7 +96,11 @@ export const threadsRead = (
                   isNotNull(chatMessage.latestReplyAt)
                 )
               )
-              .orderBy(desc(chatMessage.latestReplyAt))
+              .orderBy(
+                desc(chatMessage.latestReplyAt),
+                desc(chatMessage.conversationId),
+                desc(chatMessage.externalId)
+              )
               .limit(limit + 1)
           );
           const roots = candidates.slice(0, limit);

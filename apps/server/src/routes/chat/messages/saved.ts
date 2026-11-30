@@ -1,9 +1,10 @@
+import { refreshHomesAfterWrite } from "@avazal/ambient/services/assistant/home-refresh";
 import { ChatActivityDone } from "@avazal/chat/repositories/activity/chat-activity-done";
 import { ChatPreferencesStore } from "@avazal/chat/repositories/chat-preferences";
 import { ChatDrafts } from "@avazal/chat/repositories/messages/chat-drafts";
 import { ChatLater } from "@avazal/chat/repositories/messages/chat-later";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
-import { CurrentMember } from "@avazal/schema/principal";
+import { CurrentMember, UserId } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { found } from "../../../http/api-errors";
@@ -111,7 +112,13 @@ export const ChatSavedApiLive = HttpApiBuilder.group(
         )
         .handle("setPreferences", ({ payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
-            preferences.set(member, payload)
+            preferences
+              .set(member, payload)
+              .pipe(
+                Effect.tap(() =>
+                  refreshHomesAfterWrite([UserId.make(member.userId)])
+                )
+              )
           ).pipe(Effect.withSpan("ChatSavedApi.setPreferences"))
         );
     })

@@ -1,9 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
-import {
-  plainText,
-  type RichText,
-} from "@avazal/schema/chat/messages/rich-text";
+import { displayText } from "@avazal/schema/chat/messages/emoji-text";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { DocumentId } from "@avazal/schema/documents/documents";
 import {
   type FieldKind,
@@ -142,7 +140,7 @@ export const candidateLink = (candidate: GithubCandidate): GithubLink => ({
 });
 
 export const messageTitle = (content: RichText) =>
-  plainText(content)
+  displayText(content)
     .split("\n")
     .map((line) => line.trim())
     .find((line) => line !== "") ?? "";

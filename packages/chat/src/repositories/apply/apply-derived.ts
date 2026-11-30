@@ -19,7 +19,7 @@ export const groupByConversation = <
   items: readonly A[]
 ) => Map.groupBy(items, (item) => item.conversationId);
 
-export const replaceDerived = async (
+export const clearDerived = async (
   context: ApplyContext,
   rows: readonly Located[]
 ) => {
@@ -42,6 +42,12 @@ export const replaceDerived = async (
         )
       );
   }
+};
+
+export const insertDerived = async (
+  context: ApplyContext,
+  rows: readonly Located[]
+) => {
   const mentions = rows.flatMap((row) =>
     mentionTargets(row.message.content).map((target) => ({
       conversationId: row.conversationId,

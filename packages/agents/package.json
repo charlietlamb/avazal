@@ -10,6 +10,10 @@
     "./ports/repo-access": "./src/ports/repo-access.ts",
     "./ports/run-replies": "./src/ports/run-replies.ts",
     "./ports/run-settled": "./src/ports/run-settled.ts",
+    "./repositories/artifact-content": "./src/repositories/artifact-content.ts",
+    "./repositories/artifact-object-kind": "./src/repositories/artifact-object-kind.ts",
+    "./repositories/artifact-rows": "./src/repositories/artifact-rows.ts",
+    "./services/artifacts": "./src/services/artifacts.ts",
     "./repositories/connections": "./src/repositories/connections.ts",
     "./repositories/devices": "./src/repositories/devices.ts",
     "./services/device-runs": "./src/services/device-runs.ts",
@@ -37,12 +41,14 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@avazal/config": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@effect/platform": "catalog:",
     "drizzle-orm": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "files-sdk": "3.1.2"
   },
   "devDependencies": {
     "@avazal/testing": "workspace:*",

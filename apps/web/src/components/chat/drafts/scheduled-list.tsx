@@ -1,6 +1,5 @@
 import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
-import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
-import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import { displayText } from "@avazal/schema/chat/messages/emoji-text";
 import { List } from "@avazal/ui/components/list/list";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { iconButtonVariants } from "@avazal/ui/lib/styles/buttons/icon-button-variants";
@@ -66,7 +65,7 @@ export function ScheduledList({
           }
           conversationId={item.conversationId}
           key={item.id}
-          text={shortcodeText(plainText(item.content))}
+          text={displayText(item.content)}
           time={dayClock(item.sendAt, now, timeZone)}
           timeIcon={<ReminderIcon />}
         />
