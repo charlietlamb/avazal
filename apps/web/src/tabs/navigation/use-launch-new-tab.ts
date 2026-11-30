@@ -21,6 +21,9 @@ const firstOpen = () => {
   }
 };
 
+const resumedUpdate = () =>
+  desktop?.read("resumedUpdate").catch(() => false) ?? Promise.resolve(false);
+
 export function useLaunchNewTab(signedIn: boolean) {
   useEffect(() => {
     if (
@@ -29,7 +32,11 @@ export function useLaunchNewTab(signedIn: boolean) {
       firstOpen() &&
       launchesNewTab(loadedUrl())
     ) {
-      showNewTab();
+      resumedUpdate().then((resumed) => {
+        if (resumed !== true) {
+          showNewTab();
+        }
+      });
     }
   }, [signedIn]);
 }

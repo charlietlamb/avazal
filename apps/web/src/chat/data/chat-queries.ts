@@ -32,7 +32,7 @@ import { withLatest } from "@/chat/messages/message-window";
 import { noteWorkspaces } from "@/chat/realtime/workspace-arrivals";
 import { isImporting, isSyncing } from "@/chat/workspace/workspace-state";
 import { polled, STREAMED } from "@/data/policy";
-import { type ErrorMeta, INLINE_ERRORS } from "@/errors/error-policy";
+import { INLINE_ERRORS, MISSING_INLINE } from "@/errors/error-policy";
 import { seedRefs } from "@/objects/ref-queries";
 
 const SCHEDULED_STALE_MS = 300_000;
@@ -43,8 +43,6 @@ const sortedBySendAt = (list: readonly ScheduledMessage[]) =>
   list.toSorted(
     (left, right) => left.sendAt.getTime() - right.sendAt.getTime()
   );
-const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
-
 export const workspacesQuery = queryOptions({
   queryKey: chatKeys.workspaces,
   queryFn: async ({ client, queryKey, signal }) => {

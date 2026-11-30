@@ -10,6 +10,7 @@ import {
   withSidebarUnread,
 } from "@/chat/messages/message-cache";
 import { optimisticMutation } from "@/data/mutate";
+import { MISSING_INLINE } from "@/errors/error-policy";
 
 export interface ReadVars {
   readonly body: ReadRequest;
@@ -29,6 +30,7 @@ export const readMutation = (
     ...(body.threadRootId === undefined ? [] : [chatKeys.threads(workspaceId)]),
   ];
   const optimistic = optimisticMutation<ReadVars>(client, {
+    meta: MISSING_INLINE,
     run,
     scope,
     settle: (vars) =>

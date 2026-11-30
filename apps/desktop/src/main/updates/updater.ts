@@ -16,6 +16,7 @@ const STALE_AFTER_MS = 60 * 1000;
 
 let current: UpdateState = IDLE_UPDATE;
 let publish: (state: UpdateState) => void = () => undefined;
+let beforeInstall: () => void = () => undefined;
 let updater: Promise<AppUpdater> | null = null;
 let lastCheck = 0;
 let retry: ReturnType<typeof setTimeout> | undefined;
@@ -113,8 +114,12 @@ const checkIfStale = () => {
 
 export const currentUpdate = () => current;
 
-export const startUpdates = async (onChange: (state: UpdateState) => void) => {
+export const startUpdates = async (
+  onChange: (state: UpdateState) => void,
+  onInstall: () => void
+) => {
   publish = onChange;
+  beforeInstall = onInstall;
   if (config.fromSource) {
     return;
   }
@@ -140,6 +145,7 @@ export const installUpdate = async () => {
     return;
   }
   const { autoUpdater } = await import("electron-updater");
+  beforeInstall();
   autoUpdater.quitAndInstall();
 };
 

@@ -5,41 +5,32 @@ export const PLACED_CARD = "pane-placed";
 
 const DROP_ZONE = '[data-pane-drop-zone]:not([data-pane-drop-zone="tab"])';
 
+const PLANES = '[data-pane-card], [data-slot="sidebar"][data-state="expanded"]';
+
 let current: ViewTransition | null = null;
 
-const still = () =>
-  typeof document.startViewTransition !== "function" ||
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
+let keyed = false;
 
-const dockedCards = () =>
+if (typeof document !== "undefined") {
+  document.addEventListener("keydown", () => (keyed = true), true);
+  document.addEventListener("pointerdown", () => (keyed = false), true);
+}
+
+const planes = () =>
   new Set(
     Array.from(
-      document.querySelectorAll<HTMLElement>("[data-pane-docked]"),
-      (card) => card.dataset.paneCard
+      document.querySelectorAll<HTMLElement>(PLANES),
+      (plane) => plane.dataset.paneCard ?? "sidebar"
     )
   );
-
-const pace = (leaving: boolean, before: ReadonlySet<string | undefined>) => {
-  const after = dockedCards();
-  if ([...after].some((id) => !before.has(id))) {
-    return "dock";
-  }
-  if ([...before].some((id) => !after.has(id))) {
-    return "undock";
-  }
-  return leaving ? "leave" : "";
-};
 
 export const interruptLayoutMotion = () => {
   current?.skipTransition();
   return current !== null;
 };
 
-export const animateLayout = (
-  update: () => void,
-  { leaving = false }: { leaving?: boolean } = {}
-) => {
-  if (still()) {
+export const animateLayout = (update: () => void) => {
+  if (keyed || typeof document.startViewTransition !== "function") {
     update();
     return;
   }
@@ -47,13 +38,17 @@ export const animateLayout = (
   holdLayout();
   const root = document.documentElement;
   root.dataset.layoutMotion = "old";
-  const docked = dockedCards();
+  const before = planes();
   const dropped = document.querySelector(DROP_ZONE) !== null;
   let placed: HTMLElement | null = null;
   const transition = document.startViewTransition(() => {
     flushSync(update);
     root.dataset.layoutMotion = "new";
-    root.dataset.layoutPace = pace(leaving, docked);
+    const after = planes();
+    root.toggleAttribute(
+      "data-layout-closing",
+      [...before].some((plane) => !after.has(plane))
+    );
     const id = takePlaced();
     placed =
       id === null || !dropped
@@ -72,7 +67,7 @@ export const animateLayout = (
       current = null;
       releaseLayout();
       delete root.dataset.layoutMotion;
-      delete root.dataset.layoutPace;
+      root.removeAttribute("data-layout-closing");
     }
   });
 };

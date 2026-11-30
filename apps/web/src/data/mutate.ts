@@ -1,4 +1,5 @@
 import type { MutationKey, QueryClient, QueryKey } from "@tanstack/react-query";
+import type { ErrorMeta } from "@/errors/error-policy";
 
 export const snapshotOf = async <T>(
   queryClient: QueryClient,
@@ -13,6 +14,7 @@ type Snapshot = readonly (readonly [QueryKey, unknown])[];
 interface Optimistic<Vars, Result> {
   readonly failed?: (vars: Vars) => void;
   readonly latestWins?: MutationKey;
+  readonly meta?: ErrorMeta;
   readonly patch: (vars: Vars) => void;
   readonly run: (vars: Vars) => Promise<Result>;
   readonly scope: (vars: Vars) => readonly QueryKey[];
@@ -21,7 +23,15 @@ interface Optimistic<Vars, Result> {
 
 export const optimisticMutation = <Vars, Result = unknown>(
   queryClient: QueryClient,
-  { failed, latestWins, patch, run, scope, settle }: Optimistic<Vars, Result>
+  {
+    failed,
+    latestWins,
+    meta,
+    patch,
+    run,
+    scope,
+    settle,
+  }: Optimistic<Vars, Result>
 ) => {
   const isLatest = () =>
     latestWins === undefined ||
@@ -32,6 +42,7 @@ export const optimisticMutation = <Vars, Result = unknown>(
     );
   return {
     ...(latestWins === undefined ? {} : { mutationKey: latestWins }),
+    ...(meta === undefined ? {} : { meta }),
     mutationFn: run,
     onMutate: async (vars: Vars): Promise<Snapshot> => {
       const keys = scope(vars);

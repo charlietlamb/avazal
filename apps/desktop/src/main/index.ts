@@ -45,6 +45,7 @@ import { makeFullSyncSwitch } from "./slack/import/sync/full-sync-switch";
 import { slackResetFor } from "./slack/session/session-reset";
 import { createSlackView } from "./slack/view";
 import { openSlack } from "./slack-link";
+import { saveResumePath, takeResumePath } from "./updates/resume-path";
 import {
   checkForUpdatesNow,
   currentUpdate,
@@ -81,7 +82,9 @@ let wakeFeeds: (() => void) | null = null;
 let demo: Demo | null = null;
 let menuCommands: readonly MenuCommand[] = [];
 const queuedLinks: string[] = [];
-let startPath = "/";
+const resumeFile = join(app.getPath("userData"), "resume-path");
+let resumedPath = takeResumePath(resumeFile);
+let startPath = resumedPath ?? "/";
 
 const send = <K extends keyof DesktopEvent>(
   channel: K,
@@ -111,6 +114,7 @@ const openWindow = (path = "/") => {
   window = createMainWindow(path);
   window.on("closed", () => {
     window = null;
+    resumedPath = null;
   });
 };
 
@@ -316,7 +320,10 @@ const start = async () => {
     })
   );
   handleIpc([
-    ...readListeners({ deviceCacheKey }),
+    ...readListeners({
+      deviceCacheKey,
+      resumedUpdate: async () => resumedPath !== null,
+    }),
     ...callListeners({
       slackRequest: slack.request,
       localMcp: async (change) => (await localMcp).control(change),
@@ -380,7 +387,14 @@ const start = async () => {
   mark("window");
   window?.webContents.once("did-finish-load", () => {
     demo?.loaded();
-    startUpdates((state) => send("update", state)).catch((error: unknown) =>
+    startUpdates(
+      (state) => send("update", state),
+      () => {
+        if (window !== null) {
+          saveResumePath(resumeFile, window.webContents.getURL());
+        }
+      }
+    ).catch((error: unknown) =>
       console.error(`updates did not start: ${String(error)}`)
     );
     setTimeout(() => slack.sync(true), SLACK_SYNC_START_MS);
