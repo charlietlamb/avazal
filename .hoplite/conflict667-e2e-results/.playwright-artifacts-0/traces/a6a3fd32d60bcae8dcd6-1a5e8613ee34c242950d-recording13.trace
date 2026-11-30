@@ -1,0 +1,1 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1796037314152,"monotonicTime":57573.154,"sdkLanguage":"javascript","title":"48-todo-delete.spec.ts:44 › delete issue in dark › confirmation cancels with Cancel and Escape, then deletes and focuses the next row"}

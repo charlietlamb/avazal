@@ -1,0 +1,1 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1796037272240,"monotonicTime":15661.571,"sdkLanguage":"javascript","title":"48-todo-delete.spec.ts:44 › delete issue in light › confirmation cancels with Cancel and Escape, then deletes and focuses the next row"}
