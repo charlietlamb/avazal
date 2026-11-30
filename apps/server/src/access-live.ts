@@ -1,5 +1,6 @@
 import { AccessLive as AccessCoreLive } from "@avazal/access/access";
 import { GrantLevelsLive } from "@avazal/access/grant-levels";
+import { GrantsLive } from "@avazal/access/grants";
 import { ObjectPolicies, type Policies } from "@avazal/access/policy";
 import { calendarEventPolicy } from "@avazal/calendar/access/calendar-event-policy";
 import { chatConversationPolicy } from "@avazal/chat/access/chat-conversation-policy";
@@ -20,6 +21,8 @@ const ObjectPoliciesLive = Layer.effect(
   )
 );
 
-export const AccessLive = AccessCoreLive.pipe(
+const AccessLive = AccessCoreLive.pipe(
   Layer.provide(Layer.merge(ObjectPoliciesLive, GrantLevelsLive))
 );
+
+export const AccessGrantsLive = GrantsLive.pipe(Layer.provideMerge(AccessLive));
