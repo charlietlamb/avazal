@@ -10,6 +10,7 @@ import { TaskPaneTitle } from "@/components/tasks/pane/task-pane-title";
 import { TaskWorkHeading } from "@/components/tasks/pane/task-work-heading";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { usePaneArrows } from "@/components/tasks/use-todo-arrows";
+import { useViewableFramed } from "@/viewables/viewable-framed";
 
 export interface TaskPanePosition {
   readonly first: boolean;
@@ -31,6 +32,7 @@ export function TaskPane({
   const { source } = useTasks("source");
   const title = source.fields.find((field) => field.role === "title");
   const painted = useDeferredValue(true, false);
+  const framed = useViewableFramed();
   usePaneArrows(onStep);
   return (
     <SidePane
@@ -38,12 +40,14 @@ export function TaskPane({
       className="@container/pane border-transparent border-l bg-panel"
       data-design="todo-pane"
     >
-      <TaskPaneHeader
-        onClose={onClose}
-        onStep={onStep}
-        position={position}
-        task={task}
-      />
+      {framed ? null : (
+        <TaskPaneHeader
+          onClose={onClose}
+          onStep={onStep}
+          position={position}
+          task={task}
+        />
+      )}
       <TaskComments key={task.id} painted={painted} task={task}>
         {task.work ? (
           <TaskWorkHeading field={title} task={task} work={task.work} />

@@ -1,6 +1,4 @@
-import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "../../principal";
 import { Conversation, Member } from "../chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
 import { ChatFile, ChatMessage } from "../messages/message";
@@ -96,12 +94,3 @@ export const SearchPage = Schema.Struct({
   provider: ProviderSearchState,
 });
 export type SearchPage = typeof SearchPage.Type;
-
-export class ChatSearchApi extends HttpApiGroup.make("chatSearch")
-  .add(
-    HttpApiEndpoint.get("search", "/v1/chat/search")
-      .setUrlParams(SearchParams)
-      .addSuccess(SearchPage)
-      .addError(HttpApiError.NotFound)
-  )
-  .middleware(Authentication) {}

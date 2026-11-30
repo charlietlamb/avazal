@@ -1,9 +1,9 @@
 import { speaksAsOwner } from "@avazal/schema/agents/identity";
 import { RadioGroup } from "@avazal/ui/components/inputs/radio-group";
+import { RadioOption } from "@avazal/ui/components/inputs/radio-option";
 import { useStore } from "@tanstack/react-form";
 import { useState } from "react";
 import { PostAsMeConfirm } from "@/components/settings/agents/identities/post-as-me-confirm";
-import { PostingOption } from "@/components/settings/agents/identities/posting-option";
 import {
   type PreviewPerson,
   SlackPreview,
@@ -48,13 +48,13 @@ export function PostingField({
         }
         value={values.posting._tag}
       >
-        <PostingOption
+        <RadioOption
           description="Its name and picture on the Avazal app. Nothing to install."
           selected={values.posting._tag === "SharedBot"}
           title="Shared Avazal bot"
           value="SharedBot"
         />
-        <PostingOption
+        <RadioOption
           description={
             canOwner
               ? `Messages go out under your name, marked as sent via ${values.name.trim() || "this identity"}.`

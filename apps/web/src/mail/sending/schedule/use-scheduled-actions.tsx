@@ -1,9 +1,9 @@
 import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
 import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import {
-  dismissNotice,
-  notifyCustom,
-} from "@avazal/ui/lib/notifications/notify";
+  dismissThen,
+  panelToasts,
+} from "@avazal/ui/lib/notifications/panel-toasts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SendToast } from "@/components/mail/sending/send-toast";
 import { cancelSend, rescheduleSend, sendNow } from "@/mail/api/outbox-api";
@@ -55,18 +55,18 @@ export function useScheduledActions(outboxId: OutboxId) {
       navigate({ send: undefined });
       refreshMail(queryClient);
       const view = noticeView("Send cancelled", "openDraft");
-      notifyCustom(
-        CANCELLED_NOTICE,
-        () => (
-          <SendToast
-            onAction={() => {
-              dismissNotice(CANCELLED_NOTICE);
-              reopen(restored);
-            }}
-            onUndo={() => undefined}
-            view={view}
-          />
-        ),
+      panelToasts.show(
+        {
+          id: CANCELLED_NOTICE,
+          render: () => (
+            <SendToast
+              onAction={dismissThen(CANCELLED_NOTICE, () => reopen(restored))}
+              onUndo={() => undefined}
+              view={view}
+            />
+          ),
+          undo: null,
+        },
         view.duration
       );
     },

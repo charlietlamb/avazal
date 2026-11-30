@@ -7,6 +7,7 @@ const OBJECT_PREFIXES = [
   "doc",
   "chcv",
   "arun",
+  "aart",
   "lin",
   "lst",
   "tsk",

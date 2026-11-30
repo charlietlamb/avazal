@@ -156,6 +156,7 @@ export const ChatFile = Schema.Struct({
   imageSize: Schema.NullOr(ImageSize),
   preview: Schema.optional(Schema.NullOr(FilePreview)),
   durationMs: Schema.optional(Schema.NullOr(Schema.NonNegativeInt)),
+  editedAt: Schema.optional(Schema.NullOr(Schema.Date)),
   access: FileAccess,
   deletedAt: Schema.NullOr(Schema.Date),
 });

@@ -127,12 +127,12 @@ const ItemPath = Schema.Struct({ ...ListPath.fields, itemId: ExternalId });
 
 export class SharedApi extends HttpApiGroup.make("shared")
   .add(
-    HttpApiEndpoint.get("resolve", "/v1/shared/:id")
+    HttpApiEndpoint.get("resolve", "/v1/shared/objects/:id")
       .setPath(ObjectPath)
       .addSuccess(Schema.Union(SharedObject, SharedRun, SharedCard))
   )
   .add(
-    HttpApiEndpoint.get("events", "/v1/shared/:id/events")
+    HttpApiEndpoint.get("events", "/v1/shared/objects/:id/events")
       .setPath(ObjectPath)
       .addError(HttpApiError.NotFound)
   )

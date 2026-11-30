@@ -1,4 +1,5 @@
-import { plainText, textSection } from "@avazal/schema/chat/messages/rich-text";
+import { displayText } from "@avazal/schema/chat/messages/emoji-text";
+import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import {
   EMPTY_VALUE,
   type FieldKind,
@@ -15,7 +16,7 @@ export type InputKind = Extract<
 export const valueInput = (value: FieldValue | undefined) => {
   switch (value?._tag) {
     case "Text":
-      return plainText(value.rich);
+      return displayText(value.rich);
     case "Number":
       return String(value.value);
     case "Date":

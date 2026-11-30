@@ -59,7 +59,7 @@ export const doneInSlack = async (listId: string, itemId: string) => {
 };
 
 export const resolved = async (page: Page, id: string) => {
-  const response = await page.request.get(`/v1/shared/${id}`);
+  const response = await page.request.get(`/v1/shared/objects/${id}`);
   return { status: response.status(), body: await response.text() };
 };
 
@@ -80,7 +80,7 @@ const importAll = async (page: Page, workspaceId: string) => {
 };
 
 const tagOf = async (page: Page, id: string) => {
-  const response = await page.request.get(`/v1/shared/${id}`);
+  const response = await page.request.get(`/v1/shared/objects/${id}`);
   const shared: { readonly _tag?: string } = response.ok()
     ? await response.json()
     : {};

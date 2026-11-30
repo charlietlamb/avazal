@@ -366,7 +366,7 @@ const resolveShared: Action = async (fuzz) => {
   const id = fuzz.rng.pick(pathSafe([...FORGED, ...HOSTILE]));
   const outcome = await call(fuzz, {
     method: "GET",
-    path: `/v1/shared/${encode(id)}`,
+    path: `/v1/shared/objects/${encode(id)}`,
   });
   if (outcome.status === 200) {
     const body: { state?: string } = JSON.parse(outcome.text);
@@ -534,7 +534,7 @@ for (const seed of SEEDS) {
 }
 
 const NUL_PATHS: readonly Call[] = [
-  { method: "GET", path: "/v1/shared/%00nul" },
+  { method: "GET", path: "/v1/shared/objects/%00nul" },
   { method: "GET", path: "/v1/shared/lists/%00nul/tasks" },
   {
     method: "POST",

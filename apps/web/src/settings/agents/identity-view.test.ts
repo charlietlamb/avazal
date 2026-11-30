@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { botStatus } from "@avazal/schema/agents/identity-posting";
 import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import {
+  frontsSummary,
   handleFrom,
   identityStatus,
   previewMode,
@@ -80,5 +81,28 @@ describe("sameFronts", () => {
         { _tag: "Harness", harness: "codex" }
       )
     ).toBe(false);
+  });
+});
+
+describe("frontsSummary", () => {
+  const claude = {
+    id: "acred_claude",
+    harness: "claude",
+    label: "",
+    principal: "me@avazal.com",
+  } as unknown as Parameters<typeof frontsSummary>[1][number];
+
+  test("names the kind and the target", () => {
+    expect(frontsSummary({ _tag: "Keys" }, [])).toEqual({
+      label: "Any key",
+      hint: "Scripts, bots, the desktop app",
+    });
+    expect(frontsSummary({ _tag: "Harness", harness: "claude" }, [])).toEqual({
+      label: "Claude Code",
+      hint: "any connection",
+    });
+    expect(
+      frontsSummary({ _tag: "Connection", connectionId: claude.id }, [claude])
+    ).toEqual({ label: "Claude Code", hint: "me@avazal.com" });
   });
 });

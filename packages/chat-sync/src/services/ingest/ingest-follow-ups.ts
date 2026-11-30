@@ -79,7 +79,10 @@ export const ingestFollowUps = Effect.gen(function* () {
           })
         );
         if (Option.isSome(page)) {
-          yield* chatStore.apply(workspace.id, page.value.changes);
+          yield* chatStore.apply(workspace.id, page.value.changes, {
+            accounts,
+            organizationId: workspace.organizationId,
+          });
           yield* members.afterApply(workspace.id, page.value.changes);
           yield* tasks.seen(workspace.id, page.value.changes);
           return true;
@@ -128,6 +131,7 @@ export const ingestFollowUps = Effect.gen(function* () {
           fetchConversation(workspace, accounts, conversationId),
         { discard: true }
       );
+      return known;
     });
 
   const reconcileAll = (workspace: SyncWorkspace) =>
@@ -202,10 +206,10 @@ export const ingestFollowUps = Effect.gen(function* () {
         return firstSeeing(workspace, accounts, (session) =>
           session.fileInfo(next.fileId)
         ).pipe(
-          Effect.zipRight(canvasChanged(workspace, next.fileId, next.editorId)),
           Effect.zipRight(
             tasks.refresh(workspace, accounts, next.fileId, next.editorId)
           ),
+          Effect.zipRight(canvasChanged(workspace, next.fileId, next.editorId)),
           Effect.asVoid
         );
       case "FetchUsergroups":

@@ -157,6 +157,7 @@ export const AgentIdentity = Schema.Struct({
   ...IdentityFields,
   ...IdentityModel,
   picture: IdentityPicture,
+  uploaded: Schema.optional(Schema.Boolean),
   transfer: Schema.optionalWith(Schema.NullOr(IdentityTransfer), {
     default: () => null,
   }),
