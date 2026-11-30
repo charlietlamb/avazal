@@ -15,7 +15,7 @@ export const SLACK = {
 } as const;
 
 interface WorkspaceRow {
-  readonly account: { readonly id: string };
+  readonly account: { readonly id: string; readonly status: string };
   readonly workspace: { readonly id: string; readonly provider: string };
 }
 
@@ -48,6 +48,8 @@ export const linkSlack = async (page: Page) => {
   expect(callback, "slack consent redirect").not.toBeNull();
   await page.goto(callback ?? "");
 };
+
+const isLive = (row: WorkspaceRow) => row.account.status !== "revoked";
 
 const slackConnections = async (page: Page) => {
   const response = await page.request.get("/v1/chat/workspaces");
@@ -87,6 +89,11 @@ export const disconnectSlack = async (browser: Browser) => {
   const context = await browser.newContext({ storageState: CHAT_STATE });
   const page = await context.newPage();
   await page.goto("/");
+  await disconnectSlackOf(page);
+  await context.close();
+};
+
+export const disconnectSlackOf = async (page: Page) => {
   for (const row of await slackConnections(page)) {
     await page.evaluate(async (accountId) => {
       await fetch(`/v1/chat/accounts/${accountId}`, {
@@ -95,6 +102,7 @@ export const disconnectSlack = async (browser: Browser) => {
       });
     }, row.account.id);
   }
-  await expect.poll(async () => (await slackConnections(page)).length).toBe(0);
-  await context.close();
+  await expect
+    .poll(async () => (await slackConnections(page)).filter(isLive).length)
+    .toBe(0);
 };

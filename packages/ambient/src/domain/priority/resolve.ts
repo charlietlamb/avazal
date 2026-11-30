@@ -1,7 +1,12 @@
+import type { ChatAuthorKind } from "@avazal/chat/domain/rosters";
 import type { Classification } from "@avazal/schema/ambient/classification";
-import type { Verdict, VerdictReason } from "@avazal/schema/ambient/verdict";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
+import type {
+  Owed,
+  Verdict,
+  VerdictReason,
+} from "@avazal/schema/ambient/verdict";
 import { Duration } from "effect";
-import type { ChatAuthorKind } from "../triggers/facts";
 
 export interface ViewerFacts {
   readonly author: ChatAuthorKind;
@@ -9,6 +14,7 @@ export interface ViewerFacts {
   readonly duplicate: boolean;
   readonly owner: boolean;
   readonly shared: boolean;
+  readonly thread: boolean;
 }
 
 export interface Judged {
@@ -25,38 +31,56 @@ interface Dated {
   readonly verdict: Verdict;
 }
 
-export const INCIDENT = 0.9;
-const ASKS_ACTION = 0.75;
+const { asksAction, incident } = DEFAULT_AMBIENT_POLICY.thresholds;
 export const URGENT_PER_SENDER = 3;
 const BUDGET_WINDOW = Duration.toMillis(Duration.hours(24));
 
 const isIncident = (label: Classification) =>
-  (label.incidentP ?? 0) >= INCIDENT;
+  (label.incidentP ?? 0) >= incident;
+
+const asks = (label: Classification) => (label.asksActionP ?? 0) >= asksAction;
+
+const reaches = (facts: ViewerFacts) => facts.direct || facts.thread;
+
+const fromCustomer = (facts: ViewerFacts) =>
+  facts.shared && (facts.author === "external" || facts.author === "guest");
 
 const urgentAllowed = (label: Classification, facts: ViewerFacts) =>
   (label.type === "bug" || label.type === "other") &&
   facts.author !== "app" &&
-  (facts.direct || facts.owner) &&
+  (reaches(facts) || facts.owner) &&
   !facts.duplicate;
 
 const reasonOf = (label: Classification, facts: ViewerFacts): VerdictReason => {
   if (isIncident(label)) {
     return urgentAllowed(label, facts) ? "incident" : "incident_held";
   }
-  if (facts.direct && (label.asksActionP ?? 0) >= ASKS_ACTION) {
-    return "direct_ask";
+  if (reaches(facts) && asks(label)) {
+    return facts.direct ? "direct_ask" : "thread_ask";
   }
   if (facts.owner) {
     return "owner";
   }
-  if (
-    label.type === "bug" &&
-    facts.shared &&
-    (facts.author === "external" || facts.author === "guest")
-  ) {
+  if (fromCustomer(facts) && label.type === "bug") {
     return "customer_bug";
   }
-  return facts.author === "app" && !facts.direct ? "automated" : "default";
+  if (fromCustomer(facts) && asks(label)) {
+    return "customer_ask";
+  }
+  return facts.author === "app" && !reaches(facts) ? "automated" : "default";
+};
+
+const owedOf = (label: Classification, facts: ViewerFacts): Owed | null => {
+  if (fromCustomer(facts) && (asks(label) || label.type === "bug")) {
+    return "customer";
+  }
+  if (!asks(label)) {
+    return null;
+  }
+  if (facts.direct) {
+    return "direct";
+  }
+  return facts.thread ? "thread" : null;
 };
 
 const PRIORITY_OF = {
@@ -64,20 +88,23 @@ const PRIORITY_OF = {
   incident_held: "attention",
   over_budget: "attention",
   direct_ask: "attention",
+  thread_ask: "attention",
   owner: "attention",
   customer_bug: "attention",
+  customer_ask: "attention",
   automated: "quiet",
   default: "normal",
 } as const satisfies Record<VerdictReason, Verdict["priority"]>;
 
-const verdictOf = (label: Classification, reason: VerdictReason): Verdict => ({
-  priority: PRIORITY_OF[reason],
-  type: label.type,
-  reason,
-});
-
-export const resolve = (label: Classification, facts: ViewerFacts) =>
-  verdictOf(label, reasonOf(label, facts));
+export const resolve = (label: Classification, facts: ViewerFacts): Verdict => {
+  const reason = reasonOf(label, facts);
+  return {
+    priority: PRIORITY_OF[reason],
+    type: label.type,
+    reason,
+    owed: owedOf(label, facts),
+  };
+};
 
 export const withinBudget = <T extends Dated>(
   entries: readonly T[]

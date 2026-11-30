@@ -43,6 +43,7 @@ export const searchFor = (view: ChatView): ChatSearch => {
         pane: undefined,
       };
     case "huddles":
+    case "owed":
       return { ...CLEARED, view: view.kind };
     case "drafts":
       return {

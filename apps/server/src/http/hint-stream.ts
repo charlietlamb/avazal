@@ -147,7 +147,9 @@ export const SseSessionsLive = Layer.effect(
     }: SessionKey) => {
       const headers = new Headers({ authorization, cookie });
       const sameSession = Effect.map(
-        Effect.tryPromise(() => auth.api.getSession({ headers })),
+        Effect.tryPromise(() =>
+          auth.api.getSession({ headers, query: { disableCookieCache: true } })
+        ),
         (current) =>
           stateOf(
             current?.user.id === userId &&

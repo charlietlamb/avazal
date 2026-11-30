@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     "./auth/oauth": "./src/auth/oauth.ts",
+    "./provider/writes/slack-surfaces": "./src/provider/writes/slack-surfaces.ts",
+    "./render/*": "./src/render/*.ts",
     "./auth/oauth-bot": "./src/auth/oauth-bot.ts",
     "./auth/scopes": "./src/auth/scopes.ts",
     "./auth/session-identity": "./src/auth/session-identity.ts",
@@ -23,6 +25,7 @@
     "./mapping/history/followed-threads": "./src/mapping/history/followed-threads.ts",
     "./mapping/history/from-history": "./src/mapping/history/from-history.ts",
     "./mapping/history/imported-history": "./src/mapping/history/imported-history.ts",
+    "./mapping/interactions/*": "./src/mapping/interactions/*.ts",
     "./mapping/lists/list-view-writes": "./src/mapping/lists/list-view-writes.ts",
     "./provider/reads/task-comment-page": "./src/provider/reads/task-comment-page.ts",
     "./mapping/messages/app-actions": "./src/mapping/messages/app-actions.ts",
@@ -56,6 +59,7 @@
     "test": "bun test --timeout 30000 --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "slack:capture": "infisical run --env=dev --path=/slack --silent -- bun scripts/capture.ts",
     "slack:smoke": "infisical run --env=dev --path=/slack --silent -- bun scripts/smoke.ts",
+    "slack:home": "infisical run --env=dev --path=/slack --silent -- bun scripts/home.ts",
     "slack:live-parity": "bun scripts/live-parity.ts",
     "slack:live-canvas": "bun scripts/live-canvas.ts"
   },

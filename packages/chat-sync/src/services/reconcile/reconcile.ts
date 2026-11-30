@@ -16,6 +16,7 @@ import {
   SyncStore,
   type SyncWorkspace,
 } from "../sync-store";
+import { taskSnapshots } from "../tasks/task-snapshots";
 import { ReconcileStore } from "./reconcile-store";
 
 export interface ReconcileShape {
@@ -91,6 +92,7 @@ export const ReconcileLive = Layer.effect(
     const access = yield* ProviderAccess;
     const chatStore = yield* ChatStore;
     const members = yield* MemberResolve;
+    const tasks = yield* taskSnapshots;
     const jobs = yield* ChatJobs;
 
     const fetchIncompleteThreads = (
@@ -154,7 +156,9 @@ export const ReconcileLive = Layer.effect(
               .asAccount(workspace, target.accountId, (session) =>
                 session.history(target.externalId, { limit: NEWEST_PAGE })
               )
-              .pipe(Effect.catchTag("NotVisible", () => Effect.succeedNone));
+              .pipe(
+                Effect.catchTag("ProviderNotVisible", () => Effect.succeedNone)
+              );
             if (Option.isNone(page)) {
               return;
             }
@@ -173,6 +177,7 @@ export const ReconcileLive = Layer.effect(
               ...deletes,
             ]);
             yield* members.afterApply(workspace.id, page.value.changes);
+            yield* tasks.seen(workspace.id, page.value.changes);
             yield* fetchIncompleteThreads(target, page.value.changes);
             if (deletes.length > 0) {
               yield* Effect.logInfo("reconcile found missed deletes").pipe(
@@ -208,7 +213,7 @@ export const ReconcileLive = Layer.effect(
                 chatStore.apply(workspace.id, page.changes)
               ),
               Effect.catchTags({
-                NotVisible: () => Effect.void,
+                ProviderNotVisible: () => Effect.void,
                 Transient: (error) =>
                   Effect.logWarning("read refresh skipped").pipe(
                     Effect.annotateLogs({ reason: error.reason })

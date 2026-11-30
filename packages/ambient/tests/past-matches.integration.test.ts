@@ -17,16 +17,17 @@ import { Database } from "@avazal/db/client";
 import { ambientFeedback, chatConversation } from "@avazal/db/schema";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { Probability } from "@avazal/schema/ai/probability";
-import {
-  AMBIENT_POLICY_VERSION,
-  type LabelSource,
-  type MessageRef,
-  type MessageType,
-} from "@avazal/schema/ambient/classification";
 import type {
-  Trigger,
-  TriggerConditions,
-  TriggerScope,
+  LabelSource,
+  MessageRef,
+  MessageType,
+} from "@avazal/schema/ambient/classification";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
+import {
+  pickOf,
+  type Trigger,
+  type TriggerConditions,
+  type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
@@ -41,11 +42,15 @@ import { PastMatchStoreLive } from "../src/repositories/past-match-store";
 import { TriggerStoreLive } from "../src/repositories/trigger-store";
 import { PastMatches, PastMatchesLive } from "../src/services/past-matches";
 import { Triggers, TriggersLive } from "../src/services/triggers";
+import { RecordedDescribeLive } from "./support/recorded-describer";
+import { StoredNoticesLive } from "./support/stored-notices";
 
 const PastMatchesTestLive = Layer.mergeAll(
   TriggersLive,
   PastMatchesLive.pipe(Layer.provide(PastMatchStoreLive))
 ).pipe(
+  Layer.provide(StoredNoticesLive),
+  Layer.provide(RecordedDescribeLive),
   Layer.provideMerge(
     Layer.mergeAll(
       TriggerStoreLive,
@@ -201,7 +206,7 @@ const workspace = (slug: string) =>
             type,
             typeP: Probability.make(0.9),
             source,
-            policyVersion: AMBIENT_POLICY_VERSION,
+            policyVersion: DEFAULT_AMBIENT_POLICY.version,
           },
           id,
           new Date()
@@ -238,8 +243,8 @@ const addTrigger = (owner: Member, scope: TriggerScope, when = BUGS) =>
     return yield* (yield* Triggers).create(owner, {
       name: "Bugs",
       scope,
-      when,
-      agent: { connectionId: key.id, targetId: "demo" },
+      when: { _tag: "Message", conditions: when },
+      agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
       prompt: "Find the cause.",
     });
   });
@@ -370,7 +375,7 @@ it.live(PastMatchesTestLive, 60_000)("past matches", (it) => {
               id: `arun_${trigger.id}` as AgentRunId,
               organizationId: admin.organizationId,
               requesterUserId: admin.userId,
-              connectionId: trigger.agent?.connectionId ?? null,
+              connectionId: pickOf(trigger.agent)?.connectionId ?? null,
               access: "key",
               harness: "fake",
               title: `Run for ${trigger.scope}`,

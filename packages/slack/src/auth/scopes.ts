@@ -51,6 +51,8 @@ export const authorizationParams = (): Record<string, string> => ({
 });
 
 export const SLACK_CONNECT_PROVIDER_ID = "slack-connect";
+export const SLACK_SIGNIN_PROVIDER_ID = "slack-signin";
+export const SLACK_SIGNIN_SCOPES = ["openid", "email", "profile"] as const;
 export const BOT_SCOPES = [
   "chat:write",
   "chat:write.customize",
@@ -65,4 +67,22 @@ export const BOT_SCOPES = [
   "im:history",
   "im:read",
   "im:write",
+  "reactions:write",
+  "links:read",
+  "links:write",
+  "commands",
 ] as const;
+
+export const BOT_EVENTS = [
+  "app_home_opened",
+  "app_mention",
+  "app_uninstalled",
+  "link_shared",
+  "message.im",
+  "shared_channel_invite_accepted",
+  "tokens_revoked",
+] as const;
+
+export const MESSAGE_SHORTCUT = "avazal_actions";
+
+export const UNFURL_DOMAIN = "avazal.com";

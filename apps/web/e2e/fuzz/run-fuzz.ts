@@ -1,8 +1,7 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { chatSidebar } from "../chat";
 import { recordShifts } from "../layout-shift";
+import { serveRemoteImages } from "../support";
 import {
   burst,
   draft,
@@ -12,7 +11,12 @@ import {
   send,
   threadReply,
 } from "./message-actions";
-import { checkInvariants, type Fuzz, stream, watchErrors } from "./model";
+import {
+  checkInvariants,
+  type Fuzz,
+  storedMessages,
+  watchErrors,
+} from "./model";
 import {
   commandMenu,
   offlineSend,
@@ -22,16 +26,12 @@ import {
   switchSpace,
 } from "./nav-actions";
 import { makeRng } from "./rng";
+import { runSession, type SessionPlan, type WeightedActions } from "./session";
 
-const FAILURES = fileURLToPath(
-  new URL("../test-results/fuzz", import.meta.url)
-);
 const HEAP_SAMPLE_EVERY = 10;
 const ACTION_TIMEOUT_MS = 15_000;
 
-type Action = (fuzz: Fuzz) => Promise<string>;
-
-const ACTIONS: readonly (readonly [string, Action, number])[] = [
+const ACTIONS: WeightedActions<Fuzz> = [
   ["send", send, 8],
   ["burst", burst, 2],
   ["edit", edit, 2],
@@ -57,11 +57,8 @@ const ACTIONS: readonly (readonly [string, Action, number])[] = [
 const appUrl = (page: Page, path: string) =>
   page.url().startsWith("about:") ? path : new URL(path, page.url()).toString();
 
-export interface FuzzPlan {
+export interface FuzzPlan extends SessionPlan {
   readonly maxHeapGrowthMb?: number;
-  readonly minutes?: number;
-  readonly seed: number;
-  readonly steps: number;
 }
 
 const heapMb = async (page: Page) => {
@@ -78,19 +75,36 @@ const verifyDelivered = async (fuzz: Fuzz) => {
   );
   const conversations = new Set(live.map((sent) => sent.conversation));
   for (const conversation of conversations) {
-    await fuzz.page.goto(
-      appUrl(fuzz.page, `/chat?conversation=${conversation}`)
-    );
+    const stored = await storedMessages(fuzz.page, conversation);
     for (const sent of live.filter(
       (item) => item.conversation === conversation
     )) {
-      await expect(
-        stream(fuzz.page).getByRole("article").filter({ hasText: sent.token }),
-        `${sent.token} delivered exactly once`
-      ).toHaveCount(1);
+      expect(
+        stored.filter((content) => content.includes(sent.token)),
+        `${sent.token} stored exactly once`
+      ).toHaveLength(1);
     }
+    await fuzz.page.goto(
+      appUrl(fuzz.page, `/chat?conversation=${conversation}`)
+    );
     await checkInvariants(fuzz);
   }
+};
+
+const expectHeapSettled = (
+  fuzz: Fuzz,
+  heap: readonly number[],
+  maxHeapGrowthMb: number
+) => {
+  if (heap.length <= 2) {
+    return;
+  }
+  const settled = Math.min(...heap.slice(1, 3));
+  const last = Math.min(...heap.slice(-2));
+  fuzz.log.push(`heap ${heap.map((value) => value.toFixed(1)).join(" ")}`);
+  expect(last - settled, "heap growth over the session in MB").toBeLessThan(
+    maxHeapGrowthMb
+  );
 };
 
 export const runFuzz = async (
@@ -111,67 +125,32 @@ export const runFuzz = async (
     serial: 0,
   };
   watchErrors(fuzz, page);
+  await serveRemoteImages(page);
   page.setDefaultTimeout(ACTION_TIMEOUT_MS);
   await recordShifts(page);
   await page.goto(appUrl(page, "/chat"));
   await expect(chatSidebar(page)).toBeVisible();
   await openConversation(fuzz);
-  const deadline =
-    plan.minutes === undefined ? null : Date.now() + plan.minutes * 60_000;
+  const { maxHeapGrowthMb } = plan;
   const heap: number[] = [];
-  try {
-    for (
-      let step = 0;
-      deadline === null ? step < plan.steps : Date.now() < deadline;
-      step += 1
-    ) {
-      const [name, action] = fuzz.rng.weighted(
-        ACTIONS.map(
-          ([label, run, weight]) => [[label, run] as const, weight] as const
-        )
-      );
-      const detail = await action(fuzz);
-      fuzz.log.push(`${step} ${name} ${detail}`);
-      await checkInvariants(fuzz);
-      if (
-        plan.maxHeapGrowthMb !== undefined &&
-        step % HEAP_SAMPLE_EVERY === 0
-      ) {
-        heap.push(await heapMb(page));
-      }
-    }
-    await verifyDelivered(fuzz);
-    if (plan.maxHeapGrowthMb !== undefined && heap.length > 2) {
-      const settled = Math.min(...heap.slice(1, 3));
-      const last = Math.min(...heap.slice(-2));
-      fuzz.log.push(`heap ${heap.map((value) => value.toFixed(1)).join(" ")}`);
-      expect(last - settled, "heap growth over the session in MB").toBeLessThan(
-        plan.maxHeapGrowthMb
-      );
-    }
-  } catch (error) {
-    mkdirSync(FAILURES, { recursive: true });
-    const path = `${FAILURES}/seed-${plan.seed}.json`;
-    writeFileSync(
-      path,
-      JSON.stringify(
-        { error: String(error), log: fuzz.log, seed: plan.seed },
-        null,
-        2
-      )
-    );
-    await info.attach(`fuzz seed ${plan.seed}`, {
-      path,
-      contentType: "application/json",
-    });
-    await page
-      .screenshot({ path: `${FAILURES}/seed-${plan.seed}.png` })
-      .catch(() => undefined);
-    throw error;
-  }
-  await info.attach(`fuzz log ${plan.seed}`, {
-    body: fuzz.log.join("\n"),
-    contentType: "text/plain",
-  });
-  return fuzz.log;
+  return await runSession(
+    {
+      actions: ACTIONS,
+      check: checkInvariants,
+      fuzz,
+      plan,
+      onStep: async (_, step) => {
+        if (maxHeapGrowthMb !== undefined && step % HEAP_SAMPLE_EVERY === 0) {
+          heap.push(await heapMb(page));
+        }
+      },
+      verify: async () => {
+        await verifyDelivered(fuzz);
+        if (maxHeapGrowthMb !== undefined) {
+          expectHeapSettled(fuzz, heap, maxHeapGrowthMb);
+        }
+      },
+    },
+    info
+  );
 };

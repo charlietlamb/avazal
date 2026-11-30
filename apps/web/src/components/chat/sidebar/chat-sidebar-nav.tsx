@@ -10,7 +10,9 @@ import {
   CommentIcon,
   PaperPlaneIcon,
 } from "@/components/chat/chat-icons";
+import { OwedNavRow } from "@/components/chat/owed/owed-nav-row";
 import { SidebarNavRow } from "@/components/chat/sidebar/sidebar-nav-row";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 export function ChatSidebarNav({
   view,
@@ -20,6 +22,7 @@ export function ChatSidebarNav({
   readonly workspaceId: ChatWorkspaceId;
 }) {
   const { preferences } = useChatPreferences();
+  const { assistant } = useWorkspaceFeatures();
   const savedBackend = useSavedBackend();
   const drafts = useQuery(draftsQuery(workspaceId, savedBackend));
   return (
@@ -31,6 +34,7 @@ export function ChatSidebarNav({
         label="Drafts & sent"
         to={{ kind: "drafts", tab: "drafts" }}
       />
+      {assistant ? <OwedNavRow view={view} /> : null}
       <SidebarNavRow
         active={view.kind === "later"}
         count={0}

@@ -1,0 +1,68 @@
+{
+  "text": "Avazal added a rule while working on DATA-412",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "turn-on",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Avazal added a rule while working on <https://linear.app/autumn/issue/DATA-412|DATA-412>. It stays off until you turn it on."
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "turn-on-rule",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Customer bug acks*\nWhen a customer reports a bug in #support, reply in the thread that we're on it and link the issue."
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "turn-on-actions",
+      "elements": [
+        {
+          "type": "button",
+          "action_id": "Call:turn-on",
+          "text": {
+            "type": "plain_text",
+            "text": "Turn on",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"triggers_set_enabled\",\"input\":{\"triggerId\":\"trg_bug_acks\",\"enabled\":true}}}",
+          "style": "primary"
+        },
+        {
+          "type": "button",
+          "action_id": "link:edit",
+          "text": {
+            "type": "plain_text",
+            "text": "Edit",
+            "emoji": true
+          },
+          "url": "https://avazal.com/settings/triggers?trigger=trg_bug_acks"
+        },
+        {
+          "type": "button",
+          "action_id": "Call:delete",
+          "text": {
+            "type": "plain_text",
+            "text": "Delete",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"triggers_remove\",\"input\":{\"triggerId\":\"trg_bug_acks\"}}}"
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "block_id": "turn-on-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Added by Avazal · agents can write rules but can't turn them on"
+        }
+      ]
+    }
+  ]
+}

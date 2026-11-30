@@ -4,6 +4,7 @@ import {
   chatEvent,
   chatMessage,
   chatOperation,
+  chatReactionRemoval,
   chatWorkspace,
 } from "@avazal/db/schema";
 import { OPERATION_RETENTION_MS } from "@avazal/schema/chat/operations/operation-result";
@@ -12,12 +13,14 @@ import { Duration } from "effect";
 
 const EVENTS_KEPT = Duration.days(7);
 const DELIVERIES_KEPT = Duration.hours(25);
+const REACTION_REMOVALS_KEPT = Duration.days(3);
 
 export interface Pruned {
   readonly deliveries: number;
   readonly events: number;
   readonly messages: number;
   readonly operations: number;
+  readonly reactionRemovals: number;
 }
 
 const before = (now: number, kept: Duration.Duration) =>
@@ -46,6 +49,13 @@ export const pruneExpired = async (
     db
       .delete(chatDelivery)
       .where(lt(chatDelivery.receivedAt, before(now, DELIVERIES_KEPT)))
+  ),
+  reactionRemovals: await counted(
+    db
+      .delete(chatReactionRemoval)
+      .where(
+        lt(chatReactionRemoval.removedAt, before(now, REACTION_REMOVALS_KEPT))
+      )
   ),
   messages: await counted(
     db.delete(chatMessage).where(

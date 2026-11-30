@@ -80,7 +80,7 @@ Answered by Charlie on 2026-11-23 (the numbers are the old open-decision numbers
 - **Triggers stay the one rule model.** A schedule is `Trigger` with `kind: "schedule"`: the same table, store, editor shell, pause reasons, daily cap, history and API. The Schedules page is a filtered view of triggers.
 - **One Slack writer per surface.** For a run that belongs to a task, `TaskSlack` owns the thread and `RunSlack` skips it. It reuses `ChatWrites`, the persona fallback, the run-card text helpers in `describe.ts`, and the wire's rate budget. `TaskListSync` is the only code that reads or writes a bound Slack List, through the same wire and budget. A task in a queue bound to both has one writer per surface, each keeping its own bookkeeping row, and neither reads the other.
 - **One way in.** Slack List edits, channel messages, the web, agents and schedules all become `TaskCommand`s with deterministic `requestId`s, so the list needs no apply path, permission check or event kind of its own beyond its refusal and override notes.
-- **One notice pipeline.** Task notices are a server producer step in the existing `Notices` stream (`notifications.md` §5). The client-side `run-notices.ts` skips runs that belong to a task, so nothing notifies twice.
+- **One notice pipeline.** Task notices are a server producer step in the existing `Notices` stream (`notifications.md` §5). The server-side run notice (`RunSettled`, `slack-app-implementation.md` S4, which replaces the client-side `run-notices.ts`) skips runs that belong to a task, so nothing notifies twice.
 - **Reuse before adding.** Use `sameTenant` FKs, `sealed` columns, `oneOf` checks, `listenChannels` + `pg_notify`, `runWhenDue`/`makeWake`, `liveStream`/`hintStream`/`sseResponse`, `connectEventStream`/`shareConnection`, `DataTable` and `TableToolbar`, `SidePane`, `SidebarItem`, `Pill`, `AgentMark`/`AgentLabel`, `RunStateMark`, `DropdownMenu`, `SuggestionMenu`, `EmptyState`, `toast`, and the fake harness and Slack fake.
 
 ## What exists, verified
@@ -110,7 +110,7 @@ Checked at `210579b` (main moved on from the `7503de4` the brief named; every it
 | Slack ingest | `chat_delivery` dedupe on `event_id`; FIFO per workspace; `mergeMessage` (newest `editedAt ?? sentAt` wins, tombstones block late writes); `message_deleted`, `channel_archive` → refetch, `member_left_channel`, `app_uninstalled` → `ChatDeletion.deleteWorkspace`, `tokens_revoked`; `chat_events` + `pg_notify`; `AgentInbox` long-polls `chat_events` with a cursor and a bounded `seen` list | `TaskInbox` reuses the `AgentInbox` cursor over `chat_events` |
 | Slack binding UI | `apps/web/src/components/agents/pane/slack-binding.tsx` (read-only link to the thread) | Reused in the details pane's Slack row |
 | `/` menu | `use-composer-suggestions.ts`: `/` queries Slack commands only. `featured-workflows.ts` is Slack Workflow Builder only | Untouched in v1 |
-| Notices | `NoticeReason` includes `agent`; `Notices.stream` server producers (chat, reminders); `GET /v1/notices/events`; run notices built client-side in `run-notices.ts` (id `agent:<runId>:<outcome>:<updatedAt>`) | New server producer step for tasks |
+| Notices | `NoticeReason` includes `agent`; `Notices.stream` server producers (chat, reminders); `GET /v1/notices/events`; run notices built client-side in `run-notices.ts` (id `agent:<runId>:<outcome>:<updatedAt>`), moving server-side to `RunSettled` in `slack-app-implementation.md` S4 | New server producer step for tasks |
 | Activity | `ActivityKind` = mention, reply, reaction, dm (`packages/schema/src/chat/api/read.ts`), `apps/web/src/components/chat/activity/*`; rail `RailSpace` includes `agents` | `task` activity kind; no new rail tile |
 | Live updates | `listenChannels` (`@avazal/db/listen`), `RunFeed` (PubSub, resync on reconnect), `hintStream`, `liveStream`, `sseResponse` (`apps/server/src/http/hint-stream.ts`), web `connectEventStream` + `shareConnection` | `TaskFeed` copies `RunFeed` |
 | Time zones | Effect `DateTime` with `zoneMakeNamed` and `disambiguation` (`compatible \| earlier \| later \| reject`, effect 3.22.3); `dayWindow` in `packages/ambient/src/domain/triggers/day-window.ts` | Schedule occurrences |
@@ -633,7 +633,7 @@ Pausing never touches a task. Resuming reads the whole list, applies edits made 
 | `ListReads` and its list branch of `CanvasActivity` | Deleted in TQ-10b |
 | `ChatSurfaces.tasks/createTask/updateTask/deleteTask`, `ChatSession.tasks/createTask/updateTask/deleteTask/commentOnTask/taskComments*`, the list routes (`tasks`, `createTask`, `updateTask`, `taskComments`, `taskCommentThread`, `commentOnTask`, `taskView`, `saveTaskView`) and their fakes | Deleted in TQ-10b. `SlackListPort` is the one way to Slack Lists, and the tasks API is the one way for the UI |
 | `TaskSourceRef.SlackList`, `ListView`, the sheet's `TaskView`, `TaskCapabilities`, `list-views.ts`, `list-view-writes.ts`, `list-view-filters.ts` | Deleted in TQ-10b. Queue tabs, search and filters replace per-list views. `TaskSource` folds into `LinearTaskSource`, its last user |
-| `AmbientEffects.createTask` | Reshaped to `TaskCreator.create` in the list's queue ("That list isn't synced with a queue" when unbound). Its `ObjectRef.ChatList` link resolves to the task through `task_list_rows` |
+| `AmbientEffects.createTask` | Reshaped to `TaskCreator.create` in the list's queue ("That list isn't synced with a queue" when unbound). Its `ObjectRef.ChatList` link resolves to the task through `task_list_rows`. Triggers v2's `List` route (`triggers-v2.md`) calls it, so it follows the reshape |
 | The list tab (`tasks-tab.tsx`, `use-tasks-tab.ts`) and the generic table, cells and pane | The tab renders the bound queue's `QueueTable`, or "Sync this list with a queue" when unbound. The generic parts follow the Reuse map |
 | `components/tasks/{board,new-item,comments,menus,views}`, the field-type cells, `apps/web/src/tasks/{views,filters,fields,new-item,links}` and the list hooks in `apps/web/src/tasks/api/` | Deleted in TQ-10b, except what the Reuse map moves. Todo specs `42`–`47` are ported to `70`–`80` or removed |
 
@@ -738,7 +738,7 @@ Data hooks in `apps/web/src/tasks/`: `tasks-api.ts` (the `TasksApi` client), `ta
 | `work_item` + `WorkItemId` + `WorkItem` | `tasks` + `TaskId` + `TaskView` (TQ-3, a mechanical rename) |
 | Two lease implementations (run watcher, work completion) | One kit: TQ-1 moves the run watcher onto it, and TQ-10a deletes the work-completion lease with its table |
 | `RunSlack` posting a run card into a task's thread | Skips runs with a `task_id`. `TaskSlack` posts one card per thread |
-| `run-notices.ts` notifying on task runs | Skips runs with a `taskId`. `TaskNotices` is the one source |
+| Run notices (`RunSettled`, SA S4) notifying on task runs | Skips runs with a `taskId`. `TaskNotices` is the one source |
 | Table selection and keys in `components/tasks/table` | A generic `DataTable` hook in `packages/ui` used by tasks and triggers |
 | Generic cells (`skeleton-cells`, `priority-bars`, `title-text`) | Moved next to `DataTable` in `packages/ui` |
 | New run in the Agents sidebar | The sidebar pencil opens New task (decision 13). `NewRunDialog` stays behind "Send to agent" and the composer |
@@ -1147,7 +1147,7 @@ Files: `packages/ambient/src/services/dispatch/schedule-ticker.ts`, `packages/am
 
 ### TQ-9 Notifications and activity (row 08)
 
-Files: `packages/tasks/src/services/task-notices.ts`, the `Notices` producer registration, `ActivityKind` `task` (`packages/schema/src/chat/api/read.ts`), `apps/web/src/components/chat/activity/**`, `run-notices.ts` skipping task runs. Depends on TQ-4. Parallel with TQ-7 and TQ-8.
+Files: `packages/tasks/src/services/task-notices.ts`, the `Notices` producer registration, `ActivityKind` `task` (`packages/schema/src/chat/api/read.ts`), `apps/web/src/components/chat/activity/**`, `RunSettled` (SA S4) skipping task runs. Depends on TQ-4. Parallel with TQ-7 and TQ-8.
 
 - [ ] Producer, recipients table, coalescing, activity rows.
 - [ ] `task-notices.integration.test.ts`, e2e `77`.

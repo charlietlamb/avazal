@@ -6,6 +6,7 @@ import { emitEvent } from "./http/events";
 import { handle } from "./http/routes";
 import { type SocketData, socketHandlers } from "./http/socket";
 import { defaultTeamIcon } from "./messages/render";
+import { OPENID_DISCOVERY_PATH } from "./openid";
 import { makeOperations } from "./operations";
 import type { SlackFakeOperations } from "./operations-shape";
 import {
@@ -50,6 +51,7 @@ export interface SlackFakeShape extends SlackFakeOperations {
   readonly apiUrl: string;
   readonly authorizeUrl: string;
   readonly baseUrl: string;
+  readonly openIdDiscoveryUrl: string;
   readonly team: FakeTeam;
   readonly tokenUrl: string;
 }
@@ -125,6 +127,7 @@ export const makeSlackFake = (options: SlackFakeOptions = {}) =>
       baseUrl,
       apiUrl,
       authorizeUrl: `${baseUrl}/oauth/v2/authorize`,
+      openIdDiscoveryUrl: `${baseUrl}${OPENID_DISCOVERY_PATH}`,
       tokenUrl: `${apiUrl}/oauth.v2.access`,
       team,
     });

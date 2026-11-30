@@ -19,7 +19,6 @@ import {
   Fiber,
   Layer,
   Option,
-  Redacted,
   Schedule,
   Schema,
 } from "effect";
@@ -29,7 +28,7 @@ import {
   BillingUnavailable,
   billingOff,
 } from "../ports/billing";
-import { AutumnConfig } from "./autumn-config";
+import { AutumnConfig, autumnClient } from "./autumn-config";
 
 const AutumnFeature = Schema.Struct({
   unlimited: Schema.Boolean,
@@ -120,15 +119,10 @@ export const AutumnBillingLive = Layer.effect(
       );
       return billingOff("Autumn is not configured");
     }
-    const secretKey = config.secretKey.value;
-    const http = (yield* HttpClient.HttpClient).pipe(
-      HttpClient.mapRequest((request) =>
-        request.pipe(
-          HttpClientRequest.prependUrl(config.apiUrl),
-          HttpClientRequest.bearerToken(Redacted.value(secretKey))
-        )
-      ),
-      HttpClient.filterStatusOk
+    const http = autumnClient(
+      yield* HttpClient.HttpClient,
+      config.apiUrl,
+      config.secretKey.value
     );
 
     const post = <A, E>(

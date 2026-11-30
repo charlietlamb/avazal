@@ -61,6 +61,11 @@ export const PostedMessage = Schema.Struct({
   message: SlackMessage,
 });
 
+export const PostedRef = Schema.Struct({
+  channel: Schema.String,
+  ts: Schema.String,
+});
+
 export const UpdatedMessage = Schema.Struct({
   channel: Schema.String,
   ts: Schema.String,
@@ -122,6 +127,10 @@ export const OAuthAccess = Schema.Struct({
 export type OAuthAccess = typeof OAuthAccess.Type;
 
 export const ConnectionsOpen = Schema.Struct({ url: Schema.String });
+
+export const ViewResult = Schema.Struct({
+  view: Schema.Struct({ id: Schema.String }),
+});
 
 export const Empty = Schema.Struct({});
 

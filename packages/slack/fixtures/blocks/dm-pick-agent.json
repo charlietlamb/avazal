@@ -1,0 +1,70 @@
+{
+  "text": "Which agent should start work when you react to a message?",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "pick-agent",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Which agent should start work when you react to a message? I'll use it from now on, starting with Lena Fischer's ask in <#C0CBZASTGE8>."
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "ask:chcv_support:1764339360.000900",
+      "elements": [
+        {
+          "type": "button",
+          "action_id": "Call:agent-avazal",
+          "text": {
+            "type": "plain_text",
+            "text": "Avazal",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_start\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764339360.000900\",\"agent\":\"avazal\"}}}",
+          "style": "primary"
+        },
+        {
+          "type": "button",
+          "action_id": "Call:agent-claude",
+          "text": {
+            "type": "plain_text",
+            "text": "Claude",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_start\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764339360.000900\",\"agent\":{\"connectionId\":\"acred_claude\",\"targetId\":null}}}}"
+        },
+        {
+          "type": "button",
+          "action_id": "Call:agent-codex",
+          "text": {
+            "type": "plain_text",
+            "text": "Codex",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_start\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764339360.000900\",\"agent\":{\"connectionId\":\"acred_codex\",\"targetId\":null}}}}"
+        },
+        {
+          "type": "button",
+          "action_id": "Call:agent-capy",
+          "text": {
+            "type": "plain_text",
+            "text": "Capy",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_start\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764339360.000900\",\"agent\":{\"connectionId\":\"acred_capy\",\"targetId\":null}}}}"
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "block_id": "pick-agent-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Avazal runs on your team's credits · change it any time in Home"
+        }
+      ]
+    }
+  ]
+}

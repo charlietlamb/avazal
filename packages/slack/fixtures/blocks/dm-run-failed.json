@@ -1,0 +1,39 @@
+{
+  "text": "Codex failed · Prorate seats added mid-cycle",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "run-failed",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Codex failed · Prorate seats added mid-cycle*\nTests in billing/proration timed out after 20 minutes, so no pull request was opened."
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "run-failed-actions",
+      "elements": [
+        {
+          "type": "button",
+          "action_id": "link:view-run",
+          "text": {
+            "type": "plain_text",
+            "text": "View run",
+            "emoji": true
+          },
+          "url": "https://avazal.com/agents?run=arun_proration"
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "block_id": "run-failed-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "You started this run on <https://linear.app/autumn/issue/DATA-415|DATA-415>"
+        }
+      ]
+    }
+  ]
+}

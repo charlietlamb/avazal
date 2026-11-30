@@ -31,7 +31,7 @@ export type MessageRef = typeof MessageRef.Type;
 export const LabelSource = Schema.Literal("rule", "jev", "fallback");
 export type LabelSource = typeof LabelSource.Type;
 
-export const AMBIENT_POLICY_VERSION = 1;
+export const AMBIENT_POLICY_VERSION = 2;
 
 export const Classification = Schema.Struct({
   message: MessageRef,
@@ -50,6 +50,8 @@ export const FeedbackKind = Schema.Literal(
   "undone",
   "unlinked",
   "notified",
-  "not_a_match"
+  "not_a_match",
+  "not_mine",
+  "not_ask"
 );
 export type FeedbackKind = typeof FeedbackKind.Type;

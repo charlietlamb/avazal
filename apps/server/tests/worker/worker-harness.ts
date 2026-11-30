@@ -55,13 +55,21 @@ import { eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
 import { KeyLifecycleLive } from "@/keys/repositories/key-lifecycle-live";
 import { OrganizationDeletionLive } from "@/keys/repositories/organization-deletion-live";
+import { AssistantCallsNoop } from "../../src/assistant/run-assistant-call";
 import { DemoContactProjectionLive } from "../../src/dev/demo-contacts";
 import { DevSandbox, type DevSandboxShape } from "../../src/dev/dev-sandbox";
 import { AgentsLive, withRunControl } from "../../src/layers/agents";
 import { AiServicesLive } from "../../src/layers/ai";
-import { AmbientLive, withBrain } from "../../src/layers/ambient";
+import {
+  AmbientLive,
+  withAssistant,
+  withBrain,
+  withTriggerDispatch,
+  withTriggerTry,
+} from "../../src/layers/ambient";
 import { FeaturesLive } from "../../src/layers/features";
 import { MailProviderLive } from "../../src/layers/mail";
+import { triggerDescribeWith } from "../../src/layers/trigger-describe";
 import { AiWorkerLive } from "../../src/worker/ai-worker-live";
 import { DueWakesLive } from "../../src/worker/due-wakes";
 import { OutboxWorkerLive } from "../../src/worker/outbox-worker-live";
@@ -148,6 +156,7 @@ const FakeConfigs = Layer.effectContext(
           authorizationUrl: slack.authorizeUrl,
           tokenUrl: slack.tokenUrl,
           apiUrl: slack.apiUrl,
+          openIdDiscoveryUrl: slack.openIdDiscoveryUrl,
         },
         secret: Redacted.make("test-secret-at-least-32-characters-long"),
         trustedOrigins: [WEB_URL],
@@ -203,7 +212,7 @@ const jev = makeJevMemory((request) =>
   Object.fromEntries(Object.keys(request.questions).map((key) => [key, 0]))
 );
 
-const draftModel = makeDraftModelScripted(() => ({
+export const draftModel = makeDraftModelScripted(() => ({
   _tag: "Object",
   value: { body: "Sounds good.", gaps: [] },
 }));
@@ -240,46 +249,50 @@ const aiHarness = (outbox: typeof OutboxConfig.Service) =>
     )
   );
 
-const TestFeaturesLive = FeaturesLive.pipe(
-  Layer.provide(TestDocumentContentStore)
-);
+const domainHarness = (
+  ai: ReturnType<typeof aiHarness>,
+  sandbox: DevSandboxShape
+) =>
+  Layer.merge(
+    withAssistant(
+      FeaturesLive.pipe(
+        Layer.provide(TestDocumentContentStore),
+        Layer.provideMerge(ai),
+        Layer.provideMerge(AgentAccessLive),
+        Layer.provideMerge(AmbientLive),
+        Layer.provideMerge(triggerDescribeWith(draftModel.layer)),
+        Layer.provideMerge(AgentsLive),
+        Layer.provideMerge(MailProviderLive),
+        withRunControl,
+        withTriggerDispatch,
+        withTriggerTry,
+        withBrain,
+        Layer.provideMerge(Infrastructure),
+        Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
+      )
+    ),
+    AssistantCallsNoop
+  );
 
 export const servicesHarness = (
   sandbox: DevSandboxShape,
   outbox: typeof OutboxConfig.Service
-) =>
-  TestFeaturesLive.pipe(
-    Layer.provideMerge(aiHarness(outbox)),
-    Layer.provideMerge(AgentAccessLive),
-    Layer.provideMerge(AmbientLive),
-    Layer.provideMerge(AgentsLive),
-    Layer.provideMerge(MailProviderLive),
-    withRunControl,
-    withBrain,
-    Layer.provideMerge(Infrastructure),
-    Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
-  );
+) => domainHarness(aiHarness(outbox), sandbox);
 
 export const classifyingWorkerHarness = (
   jevLayer: Layer.Layer<Jev>,
   sandbox: DevSandboxShape = { enabled: false }
 ) =>
   Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
-    Layer.provideMerge(TestFeaturesLive),
     Layer.provideMerge(
-      ContactReadyMessages.pipe(
-        Layer.provide(ReadyMessagesLive),
-        Layer.provideMerge(aiServices(jevLayer))
+      domainHarness(
+        ContactReadyMessages.pipe(
+          Layer.provide(ReadyMessagesLive),
+          Layer.provideMerge(aiServices(jevLayer))
+        ),
+        sandbox
       )
-    ),
-    Layer.provideMerge(AgentAccessLive),
-    Layer.provideMerge(AmbientLive),
-    Layer.provideMerge(AgentsLive),
-    Layer.provideMerge(MailProviderLive),
-    withRunControl,
-    withBrain,
-    Layer.provideMerge(Infrastructure),
-    Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
+    )
   );
 
 export const ServicesHarness = servicesHarness(

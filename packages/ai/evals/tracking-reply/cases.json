@@ -1,0 +1,299 @@
+[
+  {
+    "id": "csv-export-shared",
+    "facts": {
+      "ask": "Hey team, our CSV export from the reports page times out on anything over 10k rows. Can you take a look?",
+      "thread": ["Happens every time for us", "Thanks, looking into it now"],
+      "work": {
+        "_tag": "Pull",
+        "title": "Stream CSV exports instead of buffering",
+        "body": "Exports now stream rows as they are read, so large reports no longer time out. Closes ENG-412. See https://github.com/acme/app/pull/881"
+      },
+      "ownerName": "Sam Rivera",
+      "shared": true
+    },
+    "mustConvey": ["large CSV exports no longer time out"]
+  },
+  {
+    "id": "csv-export-internal",
+    "facts": {
+      "ask": "can someone look at why CSV export times out over 10k rows?",
+      "thread": ["seeing it on the reports page too", "on it"],
+      "work": {
+        "_tag": "Pull",
+        "title": "Stream CSV exports instead of buffering",
+        "body": "Exports now stream rows, so large reports no longer time out."
+      },
+      "ownerName": "Sam Rivera",
+      "shared": false
+    },
+    "mustConvey": ["large CSV exports no longer time out"]
+  },
+  {
+    "id": "login-loop",
+    "facts": {
+      "ask": "Login with Google is redirecting back to the sign-in page in a loop on staging. Can someone take a look?",
+      "thread": ["same for me in Safari"],
+      "work": {
+        "_tag": "Pull",
+        "title": "Fix OAuth callback cookie SameSite",
+        "body": "The session cookie was set with SameSite=Strict, which Safari dropped on the OAuth redirect. Now Lax."
+      },
+      "ownerName": "Priya Shah",
+      "shared": false
+    },
+    "mustConvey": ["Google sign-in loop is fixed"]
+  },
+  {
+    "id": "invoice-pdf-shared",
+    "facts": {
+      "ask": "Our invoices are rendering with the wrong currency symbol (shows $ for EUR accounts). Could you fix that before month end?",
+      "thread": [],
+      "work": {
+        "_tag": "Pull",
+        "title": "Use account currency in invoice PDF",
+        "body": "Invoice PDFs used the org default currency. They now use the billing account's currency. Fixes LIN-77 (https://linear.app/acme/issue/LIN-77)."
+      },
+      "ownerName": "Jonas Weber",
+      "shared": true
+    },
+    "mustConvey": ["invoices show the account's own currency"]
+  },
+  {
+    "id": "slow-search",
+    "facts": {
+      "ask": "search is super slow on big workspaces, like 5+ seconds. anyone looking?",
+      "thread": ["it's the message search specifically", "yeah I'll grab it"],
+      "work": {
+        "_tag": "Pull",
+        "title": "Add trigram index for message search",
+        "body": "Message search now uses a trigram index; p95 on the largest workspace went from 5.2s to 180ms."
+      },
+      "ownerName": "Alex Kim",
+      "shared": false
+    },
+    "mustConvey": ["message search is much faster"]
+  },
+  {
+    "id": "webhook-retries-shared",
+    "facts": {
+      "ask": "We're missing webhook events whenever our endpoint has a blip. Do you retry failed deliveries?",
+      "thread": ["We saw about 40 missing yesterday"],
+      "work": {
+        "_tag": "Pull",
+        "title": "Retry webhook deliveries with backoff",
+        "body": "Failed webhook deliveries are now retried up to 8 times over 24 hours with exponential backoff."
+      },
+      "ownerName": "Maya Chen",
+      "shared": true
+    },
+    "mustConvey": ["failed webhook deliveries are now retried"]
+  },
+  {
+    "id": "dark-mode-contrast",
+    "facts": {
+      "ask": "the settings page is unreadable in dark mode, grey on grey. can we fix?",
+      "thread": [],
+      "work": {
+        "_tag": "Issue",
+        "title": "Settings page text contrast in dark mode"
+      },
+      "ownerName": "Leo Martin",
+      "shared": false
+    },
+    "mustConvey": ["dark mode settings text is readable"]
+  },
+  {
+    "id": "sso-saml-shared",
+    "facts": {
+      "ask": "Our Okta SAML setup fails with 'invalid audience'. Is that something on your side?",
+      "thread": [
+        "We double checked the Entity ID",
+        "Thanks, I can reproduce it"
+      ],
+      "work": {
+        "_tag": "Pull",
+        "title": "Accept trailing slash in SAML audience",
+        "body": "Okta sends the audience with a trailing slash; we compared exactly. Now normalised."
+      },
+      "ownerName": "Priya Shah",
+      "shared": true
+    },
+    "mustConvey": ["Okta SAML invalid audience error is fixed"]
+  },
+  {
+    "id": "timezone-reminders",
+    "facts": {
+      "ask": "reminders are firing an hour early since the clocks changed",
+      "thread": ["only for people in Europe I think"],
+      "work": {
+        "_tag": "Pull",
+        "title": "Compute reminder times in the member's time zone",
+        "body": "Reminders were scheduled in UTC offset at creation time; they now resolve in the member's zone, so DST changes no longer shift them."
+      },
+      "ownerName": "Jonas Weber",
+      "shared": false
+    },
+    "mustConvey": ["reminders fire at the right time after the clock change"]
+  },
+  {
+    "id": "api-rate-limit-shared",
+    "facts": {
+      "ask": "We keep hitting 429s on the bulk import endpoint even though we're well under the documented limit. Can you check?",
+      "thread": [],
+      "work": {
+        "_tag": "Pull",
+        "title": "Count bulk import as one request for rate limiting",
+        "body": "Each item in a bulk import was counted as a request. A bulk call now counts once, as documented."
+      },
+      "ownerName": "Alex Kim",
+      "shared": true
+    },
+    "mustConvey": ["bulk imports no longer hit the rate limit early"]
+  },
+  {
+    "id": "mobile-upload",
+    "facts": {
+      "ask": "file upload on iOS just hangs at 99%",
+      "thread": ["only for videos?", "yep, videos over 100MB"],
+      "work": {
+        "_tag": "Issue",
+        "title": "iOS large video uploads stall at 99%"
+      },
+      "ownerName": "Maya Chen",
+      "shared": false
+    },
+    "mustConvey": ["large video uploads on iOS complete"]
+  },
+  {
+    "id": "export-permissions-shared",
+    "facts": {
+      "ask": "Our viewers can't export dashboards anymore, they get a permission error. That used to work.",
+      "thread": ["Started this week"],
+      "work": {
+        "_tag": "Issue",
+        "title": "Viewers lost dashboard export permission"
+      },
+      "ownerName": "Leo Martin",
+      "shared": true
+    },
+    "mustConvey": ["viewers can export dashboards again"]
+  },
+  {
+    "id": "email-digest-dupes",
+    "facts": {
+      "ask": "getting the daily digest email twice every morning",
+      "thread": [],
+      "work": {
+        "_tag": "Pull",
+        "title": "Deduplicate digest sends across workers",
+        "body": "Two workers could both pick up the digest job. The send is now keyed per member per day."
+      },
+      "ownerName": "Sam Rivera",
+      "shared": false
+    },
+    "mustConvey": ["the digest arrives once a day"]
+  },
+  {
+    "id": "chart-labels-shared",
+    "facts": {
+      "ask": "The x-axis labels on the revenue chart overlap when there are more than 12 months. Any chance of a fix?",
+      "thread": ["Screenshot attached"],
+      "work": {
+        "_tag": "Pull",
+        "title": "Thin x-axis ticks on long ranges",
+        "body": "Charts now skip labels to fit, showing at most one per 60px."
+      },
+      "ownerName": "Priya Shah",
+      "shared": true
+    },
+    "mustConvey": ["chart labels no longer overlap on long ranges"]
+  },
+  {
+    "id": "onboarding-typo",
+    "facts": {
+      "ask": "there's a typo on the onboarding welcome screen, 'recieve'",
+      "thread": [],
+      "work": {
+        "_tag": "Issue",
+        "title": "Fix 'recieve' typo on welcome screen"
+      },
+      "ownerName": "Leo Martin",
+      "shared": false
+    },
+    "mustConvey": ["the typo is fixed"]
+  },
+  {
+    "id": "audit-log-shared",
+    "facts": {
+      "ask": "For our SOC 2 review we need the audit log to include API key creation events. Is that possible?",
+      "thread": ["Our auditor asked specifically", "Makes sense, adding it"],
+      "work": {
+        "_tag": "Pull",
+        "title": "Log API key create and revoke in audit log",
+        "body": "API key creation and revocation are now recorded in the audit log with actor and key prefix."
+      },
+      "ownerName": "Jonas Weber",
+      "shared": true
+    },
+    "mustConvey": ["API key creation is in the audit log"]
+  },
+  {
+    "id": "notifications-muted",
+    "facts": {
+      "ask": "muting a channel doesn't stop desktop notifications from it",
+      "thread": ["confirmed on mac and windows"],
+      "work": {
+        "_tag": "Pull",
+        "title": "Respect channel mute for desktop notices",
+        "body": "Desktop notifications now check the channel's mute state before showing."
+      },
+      "ownerName": "Alex Kim",
+      "shared": false
+    },
+    "mustConvey": ["muted channels no longer send desktop notifications"]
+  },
+  {
+    "id": "csv-encoding-shared",
+    "facts": {
+      "ask": "Names with accents come out garbled in the CSV export when we open it in Excel.",
+      "thread": [],
+      "work": {
+        "_tag": "Issue",
+        "title": "Add UTF-8 BOM to CSV exports for Excel"
+      },
+      "ownerName": "Maya Chen",
+      "shared": true
+    },
+    "mustConvey": ["accented names show correctly in Excel"]
+  },
+  {
+    "id": "billing-seat-count",
+    "facts": {
+      "ask": "billing page says 14 seats but we only have 11 people",
+      "thread": ["deactivated users still counted?", "looks like it"],
+      "work": {
+        "_tag": "Pull",
+        "title": "Exclude deactivated members from seat count",
+        "body": "Deactivated members were counted as seats. They no longer are; the next invoice uses the corrected count."
+      },
+      "ownerName": "Sam Rivera",
+      "shared": false
+    },
+    "mustConvey": ["deactivated people no longer count as seats"]
+  },
+  {
+    "id": "calendar-sync-shared",
+    "facts": {
+      "ask": "Calendar sync stopped picking up new events for our team on Monday. Anything changed?",
+      "thread": ["Reconnecting didn't help"],
+      "work": {
+        "_tag": "Issue",
+        "title": "Google Calendar push channel renewal"
+      },
+      "ownerName": "Priya Shah",
+      "shared": true
+    },
+    "mustConvey": ["calendar sync picks up new events again"]
+  }
+]

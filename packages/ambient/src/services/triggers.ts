@@ -1,24 +1,39 @@
 import { Connections } from "@avazal/agents/repositories/connections";
 import { RunStore } from "@avazal/agents/repositories/run-store";
+import { isOpenInternal } from "@avazal/chat/domain/rosters";
 import { permits } from "@avazal/schema/access/org-permissions";
 import type { AgentPick, RunView } from "@avazal/schema/agents/runs/run";
+import type {
+  DescribeInput,
+  DescribeReply,
+} from "@avazal/schema/ambient/triggers/describe";
 import {
   AgentUnavailable,
   SharedKeyRequired,
   TriggerLimit,
   TriggerNotFound,
 } from "@avazal/schema/ambient/triggers/errors";
-import type {
-  Trigger,
-  TriggerDraft,
-  TriggerScope,
+import {
+  pickOf,
+  type Trigger,
+  type TriggerDraft,
+  type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import type { RateLimited } from "@avazal/schema/errors";
 import type { Member } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
-import { Config, Context, Effect, Layer, Option } from "effect";
+import { Clock, Config, Context, Effect, Layer, Option } from "effect";
 import { keyProblem } from "../domain/triggers/key-problem";
+import { isSharedId } from "../domain/triggers/routes";
+import { TriggerDescriber } from "../ports/trigger-describer";
+import {
+  TriggerRosters,
+  TriggerRostersLive,
+} from "../repositories/trigger-rosters";
 import { TriggerStore } from "../repositories/trigger-store";
+import { DescribeRateLimit } from "./describe-rate-limit";
+import { TriggerNotices, TriggerNoticesLive } from "./trigger-notices";
 
 type Forbidden = HttpApiError.Forbidden;
 
@@ -30,7 +45,19 @@ export interface TriggersShape {
     Trigger,
     TriggerLimit | SharedKeyRequired | AgentUnavailable | Forbidden
   >;
+  readonly describe: (
+    member: Member,
+    input: DescribeInput
+  ) => Effect.Effect<DescribeReply, RateLimited>;
+  readonly get: (
+    member: Member,
+    id: TriggerId
+  ) => Effect.Effect<Trigger, TriggerNotFound>;
   readonly list: (member: Member) => Effect.Effect<readonly Trigger[]>;
+  readonly pause: (
+    member: Member,
+    id: TriggerId
+  ) => Effect.Effect<Trigger, TriggerNotFound | Forbidden>;
   readonly reconnect: (
     member: Member,
     id: TriggerId,
@@ -74,15 +101,47 @@ const TriggersPerOrg = Config.integer("TRIGGERS_PER_ORG").pipe(
 const notFound = () =>
   new TriggerNotFound({ message: "No trigger with that id is yours." });
 
+const requireAvailable = ({ agent }: TriggerDraft) =>
+  agent._tag === "Connected"
+    ? Effect.void
+    : Effect.fail(
+        new AgentUnavailable({
+          message: "The Avazal agent isn't available yet.",
+        })
+      );
+
 const mayWrite = (member: Member, scope: TriggerScope, ownerId: string) =>
   scope === "team"
     ? permits(member.role, { agent: ["manage"] })
     : ownerId === member.userId;
 
-const requireWrite = (member: Member, scope: TriggerScope, ownerId: string) =>
+export const requireWrite = (
+  member: Member,
+  scope: TriggerScope,
+  ownerId: string
+) =>
   mayWrite(member, scope, ownerId)
     ? Effect.void
     : Effect.fail(new HttpApiError.Forbidden());
+
+const draftPlaces = ({ routes = [], when }: TriggerDraft) => {
+  const placed = routes.flatMap((route) =>
+    route._tag === "Thread" ? [] : [route]
+  );
+  const reads = when._tag === "Schedule" ? when.reads : [];
+  return {
+    all: [...placed.map(({ conversationId }) => conversationId), ...reads],
+    reads,
+    lists: placed.flatMap((route) =>
+      route._tag === "List" ? [route.conversationId] : []
+    ),
+    owned: placed.flatMap((route) =>
+      route._tag === "List" || route.mode === "post"
+        ? [route.conversationId]
+        : []
+    ),
+  };
+};
 
 export const TriggersLive = Layer.effect(
   Triggers,
@@ -91,6 +150,50 @@ export const TriggersLive = Layer.effect(
     const keys = yield* Connections;
     const runStore = yield* RunStore;
     const limit = yield* TriggersPerOrg;
+    const notices = yield* TriggerNotices;
+    const describer = yield* TriggerDescriber;
+    const describeLimit = yield* DescribeRateLimit;
+    const rosters = yield* TriggerRosters;
+
+    const requirePlaces = Effect.fn("Triggers.requirePlaces")(function* (
+      member: Member,
+      ownerId: string,
+      draft: TriggerDraft
+    ) {
+      const { all, lists, owned, reads } = draftPlaces(draft);
+      if (all.length === 0) {
+        return;
+      }
+      const { loaded, joined } = yield* Effect.all(
+        {
+          loaded: rosters.load(member.organizationId, all),
+          joined: rosters.joined(
+            { organizationId: member.organizationId, userId: ownerId },
+            [...owned, ...reads]
+          ),
+        },
+        { concurrency: "unbounded" }
+      );
+      const isOpen = (id: string) => {
+        const place = loaded.places.get(id);
+        return place !== undefined && isOpenInternal(place, loaded.homeOrg);
+      };
+      if (
+        !all.every((id) => loaded.places.has(id)) ||
+        lists.some((id) => isSharedId(loaded, id)) ||
+        !owned.every((id) => joined.has(id)) ||
+        !reads.every((id) => isOpen(id) || joined.has(id))
+      ) {
+        return yield* new HttpApiError.Forbidden();
+      }
+    });
+
+    const askToTurnOn = (member: Member, saved: Trigger) =>
+      member.agent === undefined
+        ? Effect.void
+        : Effect.flatMap(Clock.currentTimeMillis, (millis) =>
+            notices.turnOn(member, saved, new Date(millis))
+          );
 
     const requireAgent = Effect.fn("Triggers.requireAgent")(function* (
       member: Member,
@@ -129,14 +232,22 @@ export const TriggersLive = Layer.effect(
       member: Member,
       draft: TriggerDraft
     ) {
+      yield* requireAvailable(draft);
       yield* requireWrite(member, draft.scope, member.userId);
-      yield* requireAgent(member, draft.scope, draft.agent);
+      yield* requirePlaces(member, member.userId, draft);
+      yield* requireAgent(member, draft.scope, pickOf(draft.agent));
       if ((yield* store.count(member.organizationId)) >= limit) {
         return yield* new TriggerLimit({
           message: `A workspace can have at most ${limit} triggers.`,
         });
       }
-      return yield* store.insert(member, draft);
+      const saved = yield* store.insert(
+        member,
+        draft,
+        member.agent === undefined
+      );
+      yield* askToTurnOn(member, saved);
+      return saved;
     });
 
     const update = Effect.fn("Triggers.update")(function* (
@@ -144,10 +255,31 @@ export const TriggersLive = Layer.effect(
       id: TriggerId,
       draft: TriggerDraft
     ) {
+      yield* requireAvailable(draft);
       const existing = yield* writable(member, id);
       yield* requireWrite(member, draft.scope, existing.ownerId);
-      yield* requireAgent(member, draft.scope, draft.agent);
-      return yield* stored(store.update(member.organizationId, id, draft));
+      yield* requirePlaces(member, existing.ownerId, draft);
+      yield* requireAgent(member, draft.scope, pickOf(draft.agent));
+      const saved = yield* stored(
+        store.update(
+          member.organizationId,
+          id,
+          draft,
+          member.agent === undefined ? undefined : false
+        )
+      );
+      if (existing.enabled) {
+        yield* askToTurnOn(member, saved);
+      }
+      return saved;
+    });
+
+    const pause = Effect.fn("Triggers.pause")(function* (
+      member: Member,
+      id: TriggerId
+    ) {
+      yield* writable(member, id);
+      return yield* stored(store.setEnabled(member.organizationId, id, false));
     });
 
     const toggle = Effect.fn("Triggers.toggle")(function* (
@@ -155,13 +287,12 @@ export const TriggersLive = Layer.effect(
       id: TriggerId,
       enabled: boolean
     ) {
-      const existing = yield* writable(member, id);
-      if (enabled) {
-        yield* requireAgent(member, existing.scope, existing.agent);
+      if (!enabled) {
+        return yield* pause(member, id);
       }
-      return yield* stored(
-        store.setEnabled(member.organizationId, id, enabled)
-      );
+      const existing = yield* writable(member, id);
+      yield* requireAgent(member, existing.scope, pickOf(existing.agent));
+      return yield* stored(store.setEnabled(member.organizationId, id, true));
     });
 
     const reconnect = Effect.fn("Triggers.reconnect")(function* (
@@ -182,10 +313,27 @@ export const TriggersLive = Layer.effect(
       yield* store.remove(member.organizationId, id);
     });
 
+    const describe = Effect.fn("Triggers.describe")(function* (
+      member: Member,
+      { text, current }: DescribeInput
+    ) {
+      yield* describeLimit.check(member);
+      return yield* describer.describe(
+        member,
+        text,
+        Option.fromNullable(current)
+      );
+    });
+
     return Triggers.of({
+      describe,
       list: (member) =>
         store.list(member).pipe(Effect.withSpan("Triggers.list")),
+      get: (member, id) =>
+        stored(store.visible(member, id)).pipe(Effect.withSpan("Triggers.get")),
       create,
+      pause: (member, id) =>
+        pause(member, id).pipe(Effect.annotateLogs({ triggerId: id })),
       runs: (member) =>
         store.list(member).pipe(
           Effect.flatMap((visible) =>
@@ -210,4 +358,4 @@ export const TriggersLive = Layer.effect(
         remove(member, id).pipe(Effect.annotateLogs({ triggerId: id })),
     });
   })
-);
+).pipe(Layer.provide([TriggerNoticesLive, TriggerRostersLive]));

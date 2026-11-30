@@ -1,34 +1,24 @@
-import type { Filter } from "@avazal/schema/filters/filter";
+import type { TriggerWhen } from "@avazal/schema/ambient/triggers/trigger";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
-import { Fragment } from "react";
-import { ChipPill } from "@/components/pills/chip-pill";
-import { ClauseLead } from "@/components/triggers/pills/clause-lead";
-import { ClauseWord } from "@/components/triggers/pills/clause-word";
-import { clauseLabel, clausesOf } from "@/triggers/trigger-sentence";
+import { ConditionsSentence } from "@/components/triggers/pills/conditions-sentence";
+import { ScheduleSentence } from "@/components/triggers/pills/schedule-sentence";
+
+const SENTENCE = "flex min-w-0 items-center gap-1.5 overflow-clip";
 
 export function TriggerSentence({
   fields,
   when,
 }: {
   readonly fields: ReadonlyMap<string, FilterField>;
-  readonly when: readonly Filter[];
+  readonly when: TriggerWhen;
 }) {
   return (
-    <span className="flex min-w-0 items-center gap-1.5 overflow-clip">
-      {clausesOf(when).map((clause) => {
-        const label = clauseLabel(clause, fields);
-        return (
-          <Fragment key={clause.key}>
-            <ClauseWord>{clause.connector}</ClauseWord>
-            <ChipPill
-              className="shrink-0"
-              lead={<ClauseLead clause={clause} label={label} />}
-            >
-              {label}
-            </ChipPill>
-          </Fragment>
-        );
-      })}
+    <span className={SENTENCE}>
+      {when._tag === "Message" ? (
+        <ConditionsSentence conditions={when.conditions} fields={fields} />
+      ) : (
+        <ScheduleSentence fields={fields} when={when} />
+      )}
     </span>
   );
 }

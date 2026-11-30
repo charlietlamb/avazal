@@ -3,7 +3,7 @@ import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat/chat";
 import { toWorkspaceId } from "@avazal/schema/chat/ids";
 import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
 import type { Notice } from "@avazal/schema/chat/notices/notice";
-import { SLACK_NOTICE_KINDS } from "@avazal/schema/chat/notices/notice-settings";
+import { kindsWithChannel } from "@avazal/schema/chat/notices/notice-settings";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Effect, Option, Ref } from "effect";
 import {
@@ -19,7 +19,12 @@ import type { ChatEventsShape } from "../repositories/chat-events";
 import type { ChatPreferencesStoreShape } from "../repositories/chat-preferences";
 import type { Viewer } from "../repositories/db/viewer";
 import type { NoticeReadsShape } from "../repositories/notices/notice-reads";
-import { messageNotice, reminderNotice, todoNotice } from "./notice-build";
+import {
+  messageNotice,
+  reminderNotice,
+  sentNotice,
+  todoNotice,
+} from "./notice-build";
 
 export interface NoticeEnvelope {
   readonly cursor: string;
@@ -97,12 +102,14 @@ const envelope = (
     ? []
     : [{ notice, cursor: encodeNoticeCursor(cursor) }];
 
+const SLACK_OPEN_KINDS = kindsWithChannel("slackOpen");
+
 const slackClientOpen = (
   deps: NoticeStepDeps,
   viewer: Viewer,
   notices: ChatPreferences["notices"]
 ) =>
-  SLACK_NOTICE_KINDS.every((kind) => notices[kind].slackOpen)
+  SLACK_OPEN_KINDS.every((kind) => notices[kind].slackOpen)
     ? Effect.succeed(false)
     : Option.match(deps.presence, {
         onNone: () => Effect.succeed(false),
@@ -272,7 +279,6 @@ export const reminderNotices = (
     }));
     const prefs = yield* deps.preferences.get(deps.session);
     const reminderRoute = routeFor("reminder", prefs, false);
-    const agentRoute = routeFor("agent", prefs, false);
     const due = yield* Effect.forEach(viewers, (viewer) =>
       Effect.map(
         deps.reads.reminders(viewer, new Date(at.remindersAt), new Date(now)),
@@ -295,9 +301,7 @@ export const reminderNotices = (
     });
     return [
       ...due.flat(),
-      ...(agentRoute === null
-        ? []
-        : sent.map((notice): Notice => ({ ...notice, ...agentRoute }))),
+      ...sent.flatMap((notice) => sentNotice(notice, prefs)),
     ]
       .toSorted((a, b) => a.at.getTime() - b.at.getTime())
       .flatMap((notice) =>

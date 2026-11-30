@@ -3,12 +3,12 @@ import type {
   RichTextText,
   TextStyle,
 } from "@avazal/schema/chat/messages/rich-text";
-import { Option, Schema } from "effect";
 import {
   SlackRichTextInline,
   type SlackTextStyle,
   SlackUnknownInline,
-} from "../../schemas/messages/rich-text";
+} from "@avazal/schema/slack/rich-text";
+import { Option, Schema } from "effect";
 import { epochSecondsToDate, isValidDate } from "../ts";
 
 export type CodeInline = Extract<Inline, { readonly _tag: "Text" | "Link" }>;

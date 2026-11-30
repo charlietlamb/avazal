@@ -6,6 +6,7 @@ export const NoticeReason = Schema.Literal(
   "mention",
   "reply",
   "keyword",
+  "urgent",
   "message",
   "reminder",
   "mail",

@@ -1,0 +1,58 @@
+{
+  "text": "PR #1284 merged, so Lena Fischer's ask is fixed.",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "draft",
+      "text": {
+        "type": "mrkdwn",
+        "text": "<https://github.com/autumn/api/pull/1284|PR #1284> merged, so Lena Fischer's ask is fixed. Here's a reply for her thread:"
+      }
+    },
+    {
+      "type": "section",
+      "block_id": "draft-quote",
+      "text": {
+        "type": "mrkdwn",
+        "text": "“Hi Lena, this is fixed and rolling out now. CSV exports include every row again, however large the month. Thanks for flagging it.”"
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "draft-actions",
+      "elements": [
+        {
+          "type": "button",
+          "action_id": "Call:send",
+          "text": {
+            "type": "plain_text",
+            "text": "Send",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_send\",\"input\":{\"draftId\":\"chdr_csv_export\"}}}",
+          "style": "primary"
+        },
+        {
+          "type": "button",
+          "action_id": "OpenModal:edit",
+          "text": {
+            "type": "plain_text",
+            "text": "Edit",
+            "emoji": true
+          },
+          "value": "{\"_tag\":\"OpenModal\",\"kind\":\"edit_draft\",\"ref\":{\"source\":\"chat\",\"conversationId\":\"chcv_support\",\"id\":\"1764147060.000700\"},\"draftId\":\"chdr_csv_export\"}"
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "block_id": "draft-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Posts as you in the thread in <#C0CBZASTGE8>"
+        }
+      ]
+    }
+  ]
+}

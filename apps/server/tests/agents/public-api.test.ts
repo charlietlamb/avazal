@@ -1,10 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { AGENT_SCOPES } from "@avazal/schema/agents/agent-scopes";
+import {
+  AGENT_SCOPES,
+  type AgentScope,
+} from "@avazal/schema/agents/agent-scopes";
 import {
   operationsAt,
+  personTools,
   publicOperations,
   requiredScopes,
+  triggerTools,
 } from "@avazal/schema/public/catalog";
+import { agentTools } from "../../src/public/mcp/mcp-server";
 
 const TOOL_NAME = /^[a-z]+_[a-z_]+$/;
 const RPC_PATH = /^\/v1\/[a-z]+\.[a-z_]+$/;
@@ -23,6 +29,7 @@ describe("public api", () => {
       }
     }
     expect(unscoped.sort()).toEqual([
+      "/v1/asks.decide",
       "/v1/me.get",
       "/v1/runs.artifact",
       "/v1/runs.ask",
@@ -63,6 +70,18 @@ describe("public api", () => {
       }
     }
   });
+
+  test("person-only operations are never an agent's tool, whatever its scopes", () => {
+    const names = (scopes: readonly AgentScope[]) =>
+      agentTools(scopes).map(({ name }) => name);
+    for (const scopes of [[], AGENT_SCOPES]) {
+      expect(names(scopes)).not.toContain("asks_decide");
+      expect(names(scopes)).toContain("me_get");
+    }
+    expect(personTools()).not.toContain("asks_decide");
+    expect(triggerTools()).not.toContain("asks_decide");
+    expect(personTools()).toContain("runs_ask");
+  });
 });
 
 describe("risk", () => {
@@ -76,6 +95,7 @@ describe("risk", () => {
       "messages_send",
       "threads_reply",
       "threads_update",
+      "tracking_send",
     ]);
   });
 

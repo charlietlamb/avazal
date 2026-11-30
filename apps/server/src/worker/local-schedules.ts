@@ -1,9 +1,14 @@
+import {
+  ACCESS_SCHEDULE_GROUP,
+  encodeAccessJob,
+} from "@avazal/access/domain/jobs";
+import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import { CalendarJobs } from "@avazal/calendar/services/calendar-jobs";
 import { ChatJobs } from "@avazal/chat-sync/services/chat-jobs";
-import type { JobQueueError } from "@avazal/jobs";
+import { JobQueue, type JobQueueError } from "@avazal/jobs";
 import { MailJobs } from "@avazal/mail/services/mail-jobs";
 import type { Transient } from "@avazal/schema/providers/errors";
-import { Config, Duration, Effect, Layer, Schedule } from "effect";
+import { Clock, Config, Duration, Effect, Layer, Schedule } from "effect";
 import { KeyLifecycle } from "@/keys/key-lifecycle";
 import { INTERVALS } from "./intervals";
 
@@ -22,6 +27,8 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
     const calendar = yield* CalendarJobs;
     const chat = yield* ChatJobs;
     const keys = yield* KeyLifecycle;
+    const ambient = yield* AmbientQueue;
+    const queue = yield* JobQueue;
     const every = (
       interval: Schedule.Schedule<unknown>,
       enqueue: Effect.Effect<void, Transient | JobQueueError>
@@ -46,8 +53,22 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
       chat.enqueue({ _tag: "ChatSweep" })
     );
     yield* every(
+      Schedule.spaced(INTERVALS.triggerTick),
+      ambient.enqueue([{ _tag: "TriggerTick" }])
+    );
+    yield* every(
       Schedule.spaced(INTERVALS.keySweep),
       keys.enqueue({ _tag: "SweepKeys" })
+    );
+    yield* every(
+      Schedule.spaced(INTERVALS.accessPrune),
+      Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        queue.send({
+          groupId: ACCESS_SCHEDULE_GROUP,
+          deduplicationId: `prune-access-events:${Math.floor(now / Duration.toMillis(INTERVALS.accessPrune))}`,
+          body: encodeAccessJob({ _tag: "PruneAccessEvents" }),
+        })
+      )
     );
     yield* Effect.logInfo("local mail schedules running");
   })

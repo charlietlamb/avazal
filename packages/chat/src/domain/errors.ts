@@ -3,7 +3,7 @@ import { ConnectRecovery } from "@avazal/schema/chat/connections/connect";
 import { OperationId } from "@avazal/schema/chat/operations/operation-result";
 import type {
   AuthRevoked,
-  NotVisible,
+  ProviderNotVisible,
   RateLimited,
   Transient,
 } from "@avazal/schema/providers/errors";
@@ -52,6 +52,6 @@ export type ChatProviderError =
 
 export type ChatWriteError =
   | ChatProviderError
-  | NotVisible
+  | ProviderNotVisible
   | Rejected
   | OutcomeUnknown;

@@ -267,14 +267,14 @@ ensure_managed_policy() {
 }
 
 ensure_schedule() {
-  local name="$1" expression="$2" job="$3" target_arn="$4" role_arn="$5"
+  local name="$1" expression="$2" job="$3" target_arn="$4" role_arn="$5" group="${6:-schedule:$3}"
   local target current
   target="$(jq -cn \
-    --arg arn "$target_arn" --arg role "$role_arn" --arg job "$job" \
-    '{Arn: $arn, RoleArn: $role, Input: ("{\"_tag\":\"" + $job + "\",\"at\":\"<aws.scheduler.scheduled-time>\"}"), SqsParameters: {MessageGroupId: ("schedule:" + $job)}}')"
+    --arg arn "$target_arn" --arg role "$role_arn" --arg job "$job" --arg group "$group" \
+    '{Arn: $arn, RoleArn: $role, Input: ("{\"_tag\":\"" + $job + "\",\"at\":\"<aws.scheduler.scheduled-time>\"}"), SqsParameters: {MessageGroupId: $group}}')"
   if current="$(aws_ scheduler get-schedule --name "$name" \
     --query '[ScheduleExpression, Target.SqsParameters.MessageGroupId]' --output text 2>/dev/null)"; then
-    if [ "$current" = "$expression"$'\t'"schedule:$job" ]; then
+    if [ "$current" = "$expression"$'\t'"$group" ]; then
       note "schedule $name"
       return
     fi
@@ -538,7 +538,9 @@ main() {
   ensure_schedule "${APP}-extend-calendar-window" "rate(1 day)" ExtendCalendarWindow "$queue_arn_value" "$scheduler_role_arn"
   retire_schedule "${APP}-release-expired-holds"
   ensure_schedule "${APP}-sweep-keys" "rate(1 day)" SweepKeys "$queue_arn_value" "$scheduler_role_arn"
+  ensure_schedule "${APP}-prune-access-events" "rate(1 day)" PruneAccessEvents "$queue_arn_value" "$scheduler_role_arn" access:schedules
   ensure_schedule "${APP}-chat-sweep" "rate(5 minutes)" ChatSweep "$queue_arn_value" "$scheduler_role_arn"
+  ensure_schedule "${APP}-trigger-tick" "rate(1 minute)" TriggerTick "$queue_arn_value" "$scheduler_role_arn" trigger-tick
 
   if [ "$SKIP_COMPUTE" = 1 ]; then
     note "compute skipped"

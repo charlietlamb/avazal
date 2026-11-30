@@ -3,12 +3,14 @@ import type { ChaosStats, FakeChaos } from "./chaos/chaos";
 import type { ScopeRequest } from "./consent";
 import type { FakeRequestLog } from "./harness";
 import type { Envelope, FakeDelivery } from "./http/events";
+import type { FakeInteractionDelivery } from "./http/interactions";
 import type { SocketRetry } from "./http/socket";
 import type { FakeCdnFaults } from "./messages/cdn-faults";
 import type { FakeMediaInput, FakeShareInput } from "./messages/media";
 import type { FakeEvent, FakePostInput } from "./messages/messages";
 import type { FakeReactionInput } from "./messages/reactions";
 import type { FakeUserInput } from "./messages/render";
+import type { FakeModal, FakeUnfurl } from "./views/views-state";
 import type { FakeAgentInput, FakeAppMention } from "./workspace/agents";
 import type {
   FakeGeneratedWorkspace,
@@ -22,6 +24,7 @@ import type {
   FakePresence,
   FakeScheduled,
   FakeUsergroup,
+  JsonObject,
   SlackMessageJson,
   SlackUserJson,
 } from "./workspace/workspace-state";
@@ -36,6 +39,11 @@ export interface FakePosted {
 interface Membership {
   readonly channel: string;
   readonly user: string;
+}
+
+interface Sharing {
+  readonly channel: string;
+  readonly team: string;
 }
 
 export interface SlackFakeOperations {
@@ -60,6 +68,13 @@ export interface SlackFakeOperations {
     envelope: Envelope,
     retry?: SocketRetry
   ) => Effect.Effect<FakeDelivery>;
+  readonly deliverInteraction: (
+    payload: JsonObject
+  ) => Effect.Effect<FakeInteractionDelivery>;
+  readonly deliverInteractionsTo: (
+    url: string,
+    signingSecret: string
+  ) => Effect.Effect<void>;
   readonly deliverTo: (
     webhookUrl: string,
     signingSecret: string
@@ -121,6 +136,7 @@ export interface SlackFakeOperations {
   readonly revoke: (userId: string) => Effect.Effect<Envelope>;
   readonly scheduled: () => Effect.Effect<readonly FakeScheduled[]>;
   readonly scopeRequests: () => Effect.Effect<readonly ScopeRequest[]>;
+  readonly selfLeave: (input: Membership) => Effect.Effect<Envelope>;
   readonly setAutoEvents: (on: boolean) => Effect.Effect<void>;
   readonly setCdnFaults: (faults: FakeCdnFaults) => Effect.Effect<void>;
   readonly setChaos: (chaos: FakeChaos) => Effect.Effect<void>;
@@ -133,6 +149,7 @@ export interface SlackFakeOperations {
     ts: string
   ) => Effect.Effect<void>;
   readonly setLatency: (latency: Duration.DurationInput) => Effect.Effect<void>;
+  readonly share: (input: Sharing) => Effect.Effect<Envelope>;
   readonly shareFile: (
     origin: string,
     input: FakeShareInput
@@ -144,5 +161,11 @@ export interface SlackFakeOperations {
   readonly surfaces: FakeSurfaceOperations;
   readonly throttleHistory: (on: boolean) => Effect.Effect<void>;
   readonly unreact: (input: FakeReactionInput) => Effect.Effect<Envelope>;
+  readonly unshare: (input: Sharing) => Effect.Effect<Envelope>;
   readonly user: (id: string) => Effect.Effect<SlackUserJson | undefined>;
+  readonly views: {
+    readonly home: (userId: string) => Effect.Effect<JsonObject | undefined>;
+    readonly modals: () => Effect.Effect<readonly FakeModal[]>;
+    readonly unfurls: () => Effect.Effect<readonly FakeUnfurl[]>;
+  };
 }

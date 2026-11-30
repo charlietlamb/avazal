@@ -23,7 +23,7 @@ import type {
   UsergroupWriteResult,
 } from "@avazal/schema/chat/usergroups";
 import type { CanvasComments } from "@avazal/schema/documents/canvas-comments";
-import type { NotVisible } from "@avazal/schema/providers/errors";
+import type { ProviderNotVisible } from "@avazal/schema/providers/errors";
 import type {
   ProviderLink,
   ProviderTarget,
@@ -32,6 +32,7 @@ import type { TaskCommentThread } from "@avazal/schema/tasks/comments";
 import type {
   Task,
   TaskCreate,
+  TaskField,
   TaskFilesAttach,
   TaskValueUpdate,
 } from "@avazal/schema/tasks/tasks";
@@ -80,7 +81,7 @@ import type {
 
 type Read<A> = Effect.Effect<A, ChatProviderError>;
 
-type Lookup<A> = Effect.Effect<A, ChatProviderError | NotVisible>;
+type Lookup<A> = Effect.Effect<A, ChatProviderError | ProviderNotVisible>;
 
 type Write<A> = Effect.Effect<A, ChatWriteError>;
 
@@ -264,6 +265,7 @@ export interface ChatSession {
     fileId: ExternalId,
     itemId: ExternalId
   ) => Write<Pick<TaskThread, "conversationId" | "rootId">>;
+  readonly taskFields?: (fileId: ExternalId) => Write<readonly TaskField[]>;
   readonly tasks: (fileId: ExternalId) => Write<TaskContent>;
   readonly teamInfo: (teamId: ExternalId) => Read<ChangePage>;
   readonly unpin: (

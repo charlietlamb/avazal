@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type { Verdict } from "@avazal/schema/ambient/verdict";
 import {
   gateUrgent,
@@ -17,8 +18,11 @@ const facts = (fields: Partial<ViewerFacts> = {}): ViewerFacts => ({
   duplicate: false,
   owner: false,
   shared: false,
+  thread: false,
   ...fields,
 });
+
+const { asksAction } = DEFAULT_AMBIENT_POLICY.thresholds;
 
 const incident = label({ incidentP: 0.95 });
 
@@ -30,6 +34,7 @@ describe("resolve", () => {
       facts({ direct: true }),
       "urgent",
       "incident",
+      null,
     ],
     [
       "an incident I own",
@@ -37,6 +42,7 @@ describe("resolve", () => {
       facts({ owner: true }),
       "urgent",
       "incident",
+      null,
     ],
     [
       "an incident in a channel I only read",
@@ -44,6 +50,7 @@ describe("resolve", () => {
       facts(),
       "attention",
       "incident_held",
+      null,
     ],
     [
       "an incident from an app",
@@ -51,6 +58,7 @@ describe("resolve", () => {
       facts({ author: "app", direct: true }),
       "attention",
       "incident_held",
+      null,
     ],
     [
       "a question that looks like an incident",
@@ -58,6 +66,7 @@ describe("resolve", () => {
       facts({ direct: true }),
       "attention",
       "incident_held",
+      null,
     ],
     [
       "a duplicate of an incident",
@@ -65,6 +74,7 @@ describe("resolve", () => {
       facts({ direct: true, duplicate: true }),
       "attention",
       "incident_held",
+      null,
     ],
     [
       "an incident just under the bar",
@@ -72,6 +82,7 @@ describe("resolve", () => {
       facts({ direct: true }),
       "normal",
       "default",
+      null,
     ],
     [
       "a direct ask",
@@ -79,6 +90,7 @@ describe("resolve", () => {
       facts({ direct: true }),
       "attention",
       "direct_ask",
+      "direct",
     ],
     [
       "an ask in a channel",
@@ -86,6 +98,7 @@ describe("resolve", () => {
       facts(),
       "normal",
       "default",
+      null,
     ],
     [
       "something I own",
@@ -93,6 +106,7 @@ describe("resolve", () => {
       facts({ owner: true }),
       "attention",
       "owner",
+      null,
     ],
     [
       "a customer bug in a shared channel",
@@ -100,6 +114,7 @@ describe("resolve", () => {
       facts({ author: "external", shared: true }),
       "attention",
       "customer_bug",
+      "customer",
     ],
     [
       "a guest bug in a shared channel",
@@ -107,6 +122,7 @@ describe("resolve", () => {
       facts({ author: "guest", shared: true }),
       "attention",
       "customer_bug",
+      "customer",
     ],
     [
       "a teammate bug in a shared channel",
@@ -114,6 +130,7 @@ describe("resolve", () => {
       facts({ shared: true }),
       "normal",
       "default",
+      null,
     ],
     [
       "an app with no relation to me",
@@ -121,6 +138,7 @@ describe("resolve", () => {
       facts({ author: "app" }),
       "quiet",
       "automated",
+      null,
     ],
     [
       "an app that messaged me directly",
@@ -128,6 +146,7 @@ describe("resolve", () => {
       facts({ author: "app", direct: true }),
       "normal",
       "default",
+      null,
     ],
     [
       "a teammate's chat",
@@ -135,12 +154,78 @@ describe("resolve", () => {
       facts(),
       "normal",
       "default",
+      null,
     ],
-  ] as const)("%s", (_name, given, viewer, priority, reason) => {
+    [
+      "an ask in a thread I follow",
+      label({ type: "request", asksActionP: 0.8 }),
+      facts({ thread: true }),
+      "attention",
+      "thread_ask",
+      "thread",
+    ],
+    [
+      "an incident in a thread I follow",
+      incident,
+      facts({ thread: true }),
+      "urgent",
+      "incident",
+      null,
+    ],
+    [
+      "an app in a thread I follow",
+      label({ type: "other" }),
+      facts({ author: "app", thread: true }),
+      "normal",
+      "default",
+      null,
+    ],
+    [
+      "a customer question in a shared channel",
+      label({ type: "question", asksActionP: 0.8 }),
+      facts({ author: "external", shared: true }),
+      "attention",
+      "customer_ask",
+      "customer",
+    ],
+    [
+      "a customer remark in a shared channel",
+      label({ type: "other", asksActionP: 0.2 }),
+      facts({ author: "guest", shared: true }),
+      "normal",
+      "default",
+      null,
+    ],
+    [
+      "OW-03: an incident that asks me directly stays an incident and is owed",
+      label({ incidentP: 0.95, asksActionP: 0.8 }),
+      facts({ direct: true }),
+      "urgent",
+      "incident",
+      "direct",
+    ],
+    [
+      "OW-04: a customer bug is owed to the team",
+      label({ asksActionP: 0.1 }),
+      facts({ author: "external", shared: true, direct: true }),
+      "attention",
+      "customer_bug",
+      "customer",
+    ],
+    [
+      "OW-05: an ask exactly at the threshold is owed",
+      label({ type: "request", asksActionP: asksAction }),
+      facts({ direct: true }),
+      "attention",
+      "direct_ask",
+      "direct",
+    ],
+  ] as const)("%s", (_name, given, viewer, priority, reason, owed) => {
     expect(resolve(given, viewer)).toEqual({
       priority,
       type: given.type,
       reason,
+      owed,
     });
   });
 
@@ -159,10 +244,17 @@ describe("resolve", () => {
 
 const HOUR = 60 * 60 * 1000;
 
+const URGENT: Verdict = {
+  priority: "urgent",
+  type: "bug",
+  reason: "incident",
+  owed: null,
+};
+
 const urgentAt = (hours: number, sender = "U0DANA") => ({
   at: new Date(hours * HOUR),
   sender,
-  verdict: { priority: "urgent", type: "bug", reason: "incident" } as Verdict,
+  verdict: URGENT,
 });
 
 describe("budget", () => {
@@ -196,6 +288,7 @@ describe("budget", () => {
       priority: "attention",
       type: "bug",
       reason: "incident_held",
+      owed: null,
     });
     expect(gateUrgent(verdict, true)).toBe(verdict);
   });

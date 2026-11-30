@@ -1,0 +1,23 @@
+{
+  "text": "Triggers aren't on for Autumn yet. We'll let you know when they are.",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "describe-off",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Triggers aren't on for Autumn yet. We'll let you know when they are."
+      }
+    },
+    {
+      "type": "context",
+      "block_id": "describe-off-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Nothing was saved"
+        }
+      ]
+    }
+  ]
+}

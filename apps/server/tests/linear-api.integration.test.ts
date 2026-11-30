@@ -1,11 +1,17 @@
 import { expect } from "bun:test";
 import { createHmac, randomUUID } from "node:crypto";
+import { Database } from "@avazal/db/client";
+import { linearDelivery } from "@avazal/db/schema";
 import { LinearFake } from "@avazal/fakes/linear/linear-fake";
+import { LinearConnections } from "@avazal/linear/repositories/linear-connections";
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { linearIssueUrl } from "@avazal/schema/refs/parsers/linear";
 import { it } from "@avazal/testing/effect-test";
+import { eq } from "drizzle-orm";
 import { Effect } from "effect";
+import { linearCompletion } from "../src/routes/webhooks/linear-completion";
 import { ApiHarness, apiClient } from "./api-client";
+import { recordingShipments } from "./recording-shipments";
 import {
   signUpAsOwner,
   TEST_LINEAR_WEBHOOK_SECRET,
@@ -29,7 +35,9 @@ it.live(ApiHarness, 90_000)("linear api", (it) => {
     () =>
       Effect.gen(function* () {
         const fake = yield* LinearFake;
-        const { session } = yield* signUpAsOwner(SLUG);
+        const { session, owner } = yield* signUpAsOwner(SLUG);
+        const db = yield* Database;
+        const connections = yield* LinearConnections;
         const call = yield* apiClient(session);
 
         expect((yield* call("/v1/linear/connection")).body).toEqual({
@@ -224,6 +232,77 @@ it.live(ApiHarness, 90_000)("linear api", (it) => {
         expect((yield* deliver(update, signed(update, "wrong"))).status).toBe(
           401
         );
+
+        const handledAtOf = (deliveryId: string) =>
+          Effect.promise(() =>
+            db
+              .select({ handledAt: linearDelivery.handledAt })
+              .from(linearDelivery)
+              .where(eq(linearDelivery.id, deliveryId))
+          ).pipe(Effect.map(([row]) => row?.handledAt));
+        const issueUpdate = (state: string) =>
+          webhookBody({
+            type: "Issue",
+            action: "update",
+            organizationId: fake.workspace.id,
+            data: {
+              id: "issue-2",
+              title: "Fix export",
+              state: { type: state },
+            },
+            updatedFrom: { stateId: "state-before" },
+          });
+        const started = issueUpdate("started");
+        const startedHeaders = signed(started);
+        expect((yield* deliver(started, startedHeaders)).status).toBe(200);
+        expect(
+          yield* handledAtOf(startedHeaders["linear-delivery"])
+        ).toBeNull();
+        const completed = issueUpdate("completed");
+        const completedHeaders = signed(completed);
+        expect((yield* deliver(completed, completedHeaders)).status).toBe(200);
+        expect(
+          yield* handledAtOf(completedHeaders["linear-delivery"])
+        ).toBeInstanceOf(Date);
+
+        const { shipments, recorded } = yield* recordingShipments;
+        const complete = linearCompletion(db, connections, shipments);
+        const closed = {
+          linearOrganizationId: fake.workspace.id,
+          issueId: "issue-2",
+          title: "Fix export",
+        };
+        const pendingId = randomUUID();
+        yield* Effect.promise(() =>
+          db.insert(linearDelivery).values({
+            id: pendingId,
+            linearOrganizationId: fake.workspace.id,
+            type: "Issue",
+            action: "update",
+            entityId: closed.issueId,
+            issueId: closed.issueId,
+            receivedAt: new Date(),
+          })
+        );
+        yield* complete(
+          completedHeaders["linear-delivery"],
+          closed,
+          new Date()
+        );
+        expect(yield* recorded).toEqual([]);
+        yield* complete(pendingId, closed, new Date());
+        yield* complete(pendingId, closed, new Date());
+        expect(yield* recorded).toEqual([
+          {
+            organizationId: owner.organizationId,
+            shipment: {
+              _tag: "IssueClosed",
+              issueId: "issue-2",
+              title: "Fix export",
+            },
+          },
+        ]);
+        expect(yield* handledAtOf(pendingId)).toBeInstanceOf(Date);
 
         const revoked = webhookBody({
           type: "OAuthApp",

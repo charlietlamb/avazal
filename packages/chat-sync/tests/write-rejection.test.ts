@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { OutcomeUnknown, Rejected } from "@avazal/chat/domain/errors";
 import {
   AuthRevoked,
-  NotVisible,
+  ProviderNotVisible,
   RateLimited,
   Transient,
 } from "@avazal/schema/providers/errors";
@@ -48,7 +48,10 @@ test("a provider rate limit retains its structured wait", () => {
 test("access loss stays distinct from reconnect and rate limits", () => {
   expect(
     Schema.encodeSync(Rejected)(
-      writeRejection("Slack", new NotVisible({ reason: "channel_not_found" }))
+      writeRejection(
+        "Slack",
+        new ProviderNotVisible({ reason: "channel_not_found" })
+      )
     )
   ).toEqual({
     _tag: "Rejected",
@@ -67,6 +70,17 @@ test("a transient failure and provider rejections stay plain", () => {
   expect([transient.reason, transient.outcome]).toEqual([
     "Slack did not respond",
     undefined,
+  ]);
+});
+
+test("a rate limit says when to try again, in words and in seconds", () => {
+  const rejection = writeRejection(
+    "Slack",
+    new RateLimited({ retryAfter: Duration.millis(2500) })
+  );
+  expect([rejection.reason, rejection.retryAfterSeconds]).toEqual([
+    "Slack is busy. Try again in 3s",
+    3,
   ]);
 });
 

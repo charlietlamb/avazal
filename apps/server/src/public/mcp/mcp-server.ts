@@ -1,8 +1,8 @@
 import { type AgentScope, grants } from "@avazal/schema/agents/agent-scopes";
 import { FileNode } from "@avazal/schema/documents/documents";
 import {
+  agentOperations,
   type PublicOperation,
-  publicOperations,
 } from "@avazal/schema/public/catalog";
 import type { Me } from "@avazal/schema/public/me";
 import { Page } from "@avazal/schema/public/page";
@@ -85,7 +85,7 @@ const describeTool = (tool: PublicOperation) => ({
   annotations: {
     title: tool.title,
     readOnlyHint: tool.risk === "read",
-    destructiveHint: tool.risk === "outward",
+    destructiveHint: tool.risk === "outward" || tool.askFirst,
     idempotentHint: tool.risk === "read",
     openWorldHint: tool.risk === "outward",
   },
@@ -103,6 +103,11 @@ const rpcFailure = async (response: Response) =>
 
 const decodeDocumentPage = Schema.decodeUnknownPromise(Page(FileNode));
 
+export const agentTools = (scopes: readonly AgentScope[]) =>
+  agentOperations().filter(
+    ({ scope }) => scope === null || grants(scopes, scope)
+  );
+
 /* One server per request: the key's scopes decide which tools, resources and prompts exist, and nothing outlives the call. */
 export const makeMcpServer = (
   rpc: Rpc,
@@ -115,7 +120,7 @@ export const makeMcpServer = (
     entries.filter(
       (entry) => entry.scope === null || grants(scopes, entry.scope)
     );
-  const tools = allowed(publicOperations());
+  const tools = agentTools(scopes);
   const templates = allowed(MCP_RESOURCE_TEMPLATES);
   const prompts = allowed(MCP_PROMPTS);
   const toolsByName = new Map(tools.map((tool) => [tool.name, tool]));

@@ -39,6 +39,10 @@
   },
   "overrides": [
     {
+      "includes": ["apps/web/e2e/specs/**"],
+      "plugins": ["./apps/web/e2e/lint/no-networkidle.grit"]
+    },
+    {
       "includes": ["apps/web/src/components/mail/drafts/draft-editor.tsx"],
       "linter": {
         "rules": {

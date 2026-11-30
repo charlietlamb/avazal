@@ -1,203 +1,21 @@
 import { expect } from "bun:test";
 import { SentNotices } from "@avazal/chat/ports/sent-notices";
-import {
-  ChatAccounts,
-  ChatAccountsLive,
-} from "@avazal/chat/repositories/accounts/chat-accounts";
-import { ChatStore, ChatStoreLive } from "@avazal/chat/repositories/chat-store";
-import {
-  ChatLater,
-  ChatLaterLive,
-} from "@avazal/chat/repositories/messages/chat-later";
-import { ReminderChangesLive } from "@avazal/chat/services/reminder-changes";
-import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { SealedTablesLive } from "@avazal/crypto/sealing/sealed-tables";
+import { ChatLater } from "@avazal/chat/repositories/messages/chat-later";
 import { Database } from "@avazal/db/client";
-import { brainLink, chatConversation } from "@avazal/db/schema";
-import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
-import type { Member } from "@avazal/schema/principal";
-import { ObjectRefs } from "@avazal/schema/refs/object-refs";
+import { ambientReceipt, brainLink } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
-import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
-import { ConfigProvider, Effect, Layer, Option } from "effect";
-import { LabelStoreLive } from "../src/repositories/label-store";
-import { LinkStoreLive } from "../src/repositories/link-store";
-import { ReceiptStoreLive } from "../src/repositories/receipt-store";
+import { Effect, Option } from "effect";
+import { AmbientEffects } from "../src/services/ambient-effects";
 import {
-  AmbientEffects,
-  AmbientEffectsLive,
-} from "../src/services/ambient-effects";
-import { BrainLinksLive } from "../src/services/brain-links";
-import { SentNoticesLive } from "../src/services/sent-notices";
-
-const x = (value: string) => ExternalId.make(value);
-const CHANNEL = x("C0EFFECTS");
-const LIST = x("F0BUGS");
-const TITLE_FIELD = "Col0TITLE";
-
-const deleted: string[] = [];
-
-const surfaces = Layer.mock(ChatSurfaces, {
-  tasks: () =>
-    Effect.succeed({
-      fields: [
-        {
-          id: TITLE_FIELD,
-          name: "Title",
-          type: "text",
-          role: "title",
-          editable: true,
-          system: false,
-        },
-      ],
-    } as never),
-  createTask: (_session, _conversation, _list, create) =>
-    Effect.succeed({
-      id: x(`Rec${Object.keys(create.values).length}${deleted.length}`),
-    } as never),
-  deleteTask: (_session, _conversation, _list, itemId) =>
-    Effect.sync(() => {
-      deleted.push(itemId);
-    }),
-});
-
-const EffectsTestLive = Layer.mergeAll(
-  AmbientEffectsLive,
-  SentNoticesLive
-).pipe(
-  Layer.provideMerge(BrainLinksLive),
-  Layer.provideMerge(
-    Layer.mergeAll(
-      LinkStoreLive,
-      LabelStoreLive,
-      ReceiptStoreLive,
-      ChatLaterLive,
-      ChatStoreLive,
-      ChatAccountsLive,
-      surfaces,
-      Layer.mock(ObjectRefs, {})
-    )
-  ),
-  Layer.provideMerge(ReminderChangesLive),
-  Layer.provideMerge(SealedTablesLive),
-  Layer.provideMerge(CryptoMemoryKmsLive),
-  Layer.provideMerge(TestDatabase),
-  Layer.provide(
-    Layer.setConfigProvider(
-      ConfigProvider.fromMap(
-        new Map([["AMBIENT_NOTICES_PER_PERSON", "2"]])
-      ).pipe(ConfigProvider.orElse(ConfigProvider.fromEnv))
-    )
-  )
-);
-
-const team = (slug: string) =>
-  Effect.gen(function* () {
-    const owner = yield* seedOrganization(slug);
-    const maya = yield* seedMember(owner.organizationId, `${slug}-maya`);
-    const outsider = yield* seedMember(owner.organizationId, `${slug}-out`);
-    const accounts = yield* ChatAccounts;
-    const workspaceId = yield* accounts.upsertWorkspace({
-      organizationId: owner.organizationId,
-      provider: "sandbox",
-      externalId: x(`T0${slug}`),
-      name: slug,
-      domain: null,
-      iconUrl: null,
-      ownAppId: null,
-      plan: null,
-      status: "live",
-    });
-    const joined: [Member, string][] = [
-      [owner, "U0OWNER"],
-      [maya, "U0MAYA"],
-    ];
-    for (const [member, memberId] of joined) {
-      yield* accounts.upsertAccount({
-        workspaceId,
-        organizationId: owner.organizationId,
-        userId: member.userId,
-        authAccountId: null,
-        memberExternalId: x(memberId),
-        scope: null,
-      });
-    }
-    yield* (yield* ChatStore).apply(workspaceId, [
-      {
-        _tag: "ConversationUpserted",
-        conversation: {
-          externalId: CHANNEL,
-          kind: "channel",
-          name: "effects",
-          topic: null,
-          purpose: null,
-          dmMemberId: null,
-          shared: "none",
-          archived: false,
-          readOnly: false,
-          postingRestricted: false,
-          threadsRestricted: false,
-          tabs: [],
-          huddle: null,
-        },
-      },
-      ...joined.map(([, memberId]) => ({
-        _tag: "MembershipSet" as const,
-        conversationId: CHANNEL,
-        memberId: x(memberId),
-        state: "joined" as const,
-        at: new Date(0),
-      })),
-      {
-        _tag: "MessageUpserted",
-        conversationId: CHANNEL,
-        message: {
-          id: x("1.000100"),
-          sentAt: new Date(),
-          author: { _tag: "Member", memberId: x("U0OWNER") },
-          kind: "message",
-          system: null,
-          content: {
-            blocks: [
-              {
-                _tag: "Section",
-                inlines: [{ _tag: "Text", text: "export hangs again" }],
-              },
-            ],
-          },
-          attachments: [],
-          thread: null,
-          editedAt: null,
-          restricted: null,
-          fileIds: [],
-        },
-      },
-    ]);
-    const [row] = yield* Effect.flatMap(Database, (db) =>
-      Effect.promise(() =>
-        db
-          .select({ id: chatConversation.id })
-          .from(chatConversation)
-          .where(eq(chatConversation.workspaceId, workspaceId))
-      )
-    );
-    const conversationId = row?.id as ConversationId;
-    return {
-      owner,
-      maya,
-      outsider,
-      message: { conversationId, messageId: x("1.000100") },
-    };
-  });
-
-const tagOf = <A, E extends { readonly _tag: string }, R>(
-  effect: Effect.Effect<A, E, R>
-) => Effect.map(Effect.flip(effect), (error) => error._tag);
-
-const step = (stepKey: string) => ({ stepKey });
+  deleted,
+  EffectsTestLive,
+  LIST,
+  step,
+  tagOf,
+  team,
+  x,
+} from "./support/effects-harness";
 
 it.live(EffectsTestLive, 60_000)("ambient effects", (it) => {
   it.effect(
@@ -359,6 +177,46 @@ it.live(EffectsTestLive, 60_000)("ambient effects", (it) => {
   );
 
   it.effect(
+    "a notice stored with conversationId and messageId still reaches the recipient (BD-005)",
+    () =>
+      Effect.gen(function* () {
+        const { owner, maya, message } = yield* team("fx-legacy");
+        const db = yield* Database;
+        yield* Effect.promise(() =>
+          db.insert(ambientReceipt).values({
+            id: "arcp_legacy",
+            organizationId: owner.organizationId,
+            stepKey: "legacy-notice",
+            actorId: owner.userId,
+            recipientId: maya.userId,
+            effect: {
+              _tag: "Notify",
+              ...message,
+              who: maya.memberId,
+              template: "done",
+            },
+            subjectKey: "legacy",
+            targetRef: {
+              _tag: "Avazal",
+              id: message.conversationId,
+              message: message.messageId,
+              thread: null,
+            },
+            createdAt: new Date(),
+          })
+        );
+        const notices = yield* (yield* SentNotices).between(
+          { organizationId: maya.organizationId, userId: maya.userId },
+          new Date(0),
+          new Date(Date.now() + 1000)
+        );
+        expect(
+          notices.map(({ title, place }) => [title, place?.conversationId])
+        ).toEqual([["Done", message.conversationId]]);
+      })
+  );
+
+  it.effect(
     "tasks.create links the task to its message and undo deletes both",
     () =>
       Effect.gen(function* () {
@@ -399,6 +257,49 @@ it.live(EffectsTestLive, 60_000)("ambient effects", (it) => {
         expect(
           (yield* linked()).every(({ undoneAt }) => undoneAt !== null)
         ).toBe(true);
+      })
+  );
+
+  it.effect(
+    "createTask links a given source instead of the list's own conversation, and only for a member of it",
+    () =>
+      Effect.gen(function* () {
+        const { owner, outsider, message } = yield* team("fx-source");
+        const effects = yield* AmbientEffects;
+        const source = { ...message, messageId: x("2.000100") };
+        const input = {
+          conversationId: message.conversationId,
+          listId: LIST,
+          title: "Checkout fails on retry",
+        };
+
+        expect(
+          yield* tagOf(
+            effects.createTask(
+              owner,
+              { ...input, messageId: message.messageId, source },
+              step("both")
+            )
+          )
+        ).toBe("EffectRejected");
+        expect(
+          yield* tagOf(
+            effects.createTask(outsider, { ...input, source }, step("outsider"))
+          )
+        ).toBe("EffectRejected");
+
+        yield* effects.createTask(owner, { ...input, source }, step("source"));
+        const links = yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db
+              .select({ from: brainLink.fromKey })
+              .from(brainLink)
+              .where(eq(brainLink.organizationId, owner.organizationId))
+          )
+        );
+        expect(links).toHaveLength(1);
+        expect(links[0]?.from).toContain(source.messageId);
+        expect(links[0]?.from).not.toContain(message.messageId);
       })
   );
 });

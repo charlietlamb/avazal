@@ -1,9 +1,8 @@
 import { Schema } from "effect";
+import { PrefixedId } from "../../ids/prefixed-id";
 import { RunImageType } from "./image";
 
-export const ArtifactId = Schema.TemplateLiteral("aart_", Schema.String)
-  .pipe(Schema.brand("ArtifactId"))
-  .annotations({ identifier: "ArtifactId" });
+export const ArtifactId = PrefixedId("aart_", "ArtifactId");
 export type ArtifactId = typeof ArtifactId.Type;
 
 export const ArtifactKind = Schema.Literal(

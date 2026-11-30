@@ -1,6 +1,6 @@
 # Chat requests: asks, bugs and reminders
 
-Status: proposed, 2026-11-21. Nothing here is built. Companion to `chat-priority.md`: priority decides *how loudly* a message reaches each person; this plan decides *whether a message is still owed something* and by whom.
+Status: proposed, 2026-11-21. Nothing here is built. Tracking (`chat_tracking`) is implemented by the assistant plan, [`slack-app-implementation.md`](slack-app-implementation.md) S5, with extra columns for runs, PRs and the reply sent. That plan builds only the slice it needs, and the rest of this one still holds. Companion to `chat-priority.md`: priority decides *how loudly* a message reaches each person; this plan decides *whether a message is still owed something* and by whom.
 
 ## Recommendation
 

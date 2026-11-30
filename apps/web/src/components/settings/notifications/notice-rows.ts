@@ -32,6 +32,7 @@ export const NOTICE_GROUPS: readonly NoticeGroup[] = [
   {
     title: "Avazal",
     rows: [
+      { kind: "urgent", label: "Urgent asks for me" },
       { kind: "reminder", label: "Reminders" },
       { kind: "agent", label: "Agents needing me or finishing" },
       { kind: "mail", label: "Mail needing a reply" },

@@ -1,0 +1,89 @@
+{
+  "text": "What you missed since Friday",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "report",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*What you missed since Friday*"
+      }
+    },
+    {
+      "type": "rich_text",
+      "block_id": "report-items",
+      "elements": [
+        {
+          "type": "rich_text_list",
+          "style": "bullet",
+          "elements": [
+            {
+              "type": "rich_text_section",
+              "elements": [
+                {
+                  "type": "text",
+                  "text": "Leo Park at Mintlify asked if the usage API takes idempotency keys. "
+                },
+                {
+                  "type": "link",
+                  "url": "https://avazal.slack.com/archives/C0CBZASTGE8/p1764319260000100",
+                  "text": "Still yours"
+                },
+                {
+                  "type": "text",
+                  "text": "."
+                }
+              ]
+            },
+            {
+              "type": "rich_text_section",
+              "elements": [
+                {
+                  "type": "text",
+                  "text": "Priya Raman needs a yes or no on raising Mintlify's cap to 2M events before their renewal call on Wednesday."
+                }
+              ]
+            },
+            {
+              "type": "rich_text_section",
+              "elements": [
+                {
+                  "type": "text",
+                  "text": "Codex opened "
+                },
+                {
+                  "type": "link",
+                  "url": "https://github.com/autumn/api/pull/1292",
+                  "text": "PR #1292"
+                },
+                {
+                  "type": "text",
+                  "text": " for "
+                },
+                {
+                  "type": "link",
+                  "url": "https://linear.app/autumn/issue/DATA-415",
+                  "text": "DATA-415"
+                },
+                {
+                  "type": "text",
+                  "text": ". Daniel Ortiz is reviewing it."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "block_id": "report-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Your rule \"Every weekday at 9, DM me what I missed\" · <https://avazal.com/settings/triggers?trigger=trg_missed|Edit rule>"
+        }
+      ]
+    }
+  ]
+}

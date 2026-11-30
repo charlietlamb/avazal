@@ -1,0 +1,39 @@
+{
+  "text": "Saved Customer bug acks",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "describe",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*When a bug from a customer comes in <#C0SUPPORT>, Avazal drafts a reply in the thread.*\nReply in the thread that we're on it."
+      }
+    },
+    {
+      "type": "actions",
+      "block_id": "describe-saved",
+      "elements": [
+        {
+          "type": "button",
+          "action_id": "link:open",
+          "text": {
+            "type": "plain_text",
+            "text": "Open in Triggers",
+            "emoji": true
+          },
+          "url": "https://avazal.com/settings/triggers?trigger=trg_bug_acks"
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "block_id": "describe-note",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Saved · it's on"
+        }
+      ]
+    }
+  ]
+}

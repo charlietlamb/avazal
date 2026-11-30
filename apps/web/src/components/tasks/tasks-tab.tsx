@@ -78,7 +78,7 @@ export function TasksTab({
                 ref={measure}
               >
                 <TasksToolbar
-                  counts={tab.applied.counts}
+                  counts={tab.error === null ? tab.counts : null}
                   dropped={tab.layout === "table" ? tab.fit.dropped : []}
                   loading={tab.loading || tab.error !== null}
                   onTab={tab.setTab}

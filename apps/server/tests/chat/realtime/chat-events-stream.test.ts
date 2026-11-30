@@ -161,6 +161,42 @@ it.effect(
 );
 
 it.effect(
+  "ambient changes coalesce per message and reach the client as an ambient event",
+  () =>
+    Effect.gen(function* () {
+      const ambient = (messageId: string): ChatHintSignal => ({
+        _tag: "AmbientChanged",
+        workspaceId: mine,
+        conversationId: ConversationId.make("chcv_support"),
+        messageId: ExternalId.make(messageId),
+      });
+      const output = yield* Effect.fork(
+        Stream.runCollect(
+          chatEventStream(
+            Stream.fromIterable([
+              ambient("1700000000.000100"),
+              ambient("1700000000.000100"),
+              ambient("1700000000.000200"),
+            ]).pipe(Stream.concat(Stream.never)),
+            () => Effect.succeed(true),
+            Effect.succeed("valid" as const),
+            changed
+          ).pipe(Stream.take(4))
+        )
+      );
+
+      yield* TestClock.adjust("1 second");
+
+      expect(
+        Chunk.toReadonlyArray(yield* Fiber.join(output)).slice(1, 3)
+      ).toEqual([
+        'event: ambient\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_support","messageId":"1700000000.000100"}\n\n',
+        'event: ambient\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_support","messageId":"1700000000.000200"}\n\n',
+      ]);
+    })
+);
+
+it.effect(
   "open streams of one user share a single access check and events read per change, other users read their own",
   () =>
     Effect.gen(function* () {
@@ -203,11 +239,13 @@ it.effect(
               return Option.none();
             }),
         },
-        (session) => () =>
-          Effect.sync(() => {
-            checks++;
-            return session.userId !== ann.userId;
-          })
+        (session) =>
+          Effect.succeed(() =>
+            Effect.sync(() => {
+              checks++;
+              return session.userId !== ann.userId;
+            })
+          )
       );
       const streams = yield* Effect.forEach(
         [maya, maya, maya, maya, maya, jim, ann],

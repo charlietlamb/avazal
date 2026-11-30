@@ -1,4 +1,3 @@
-import type { Bar } from "./classify-scorecard";
 import { inventedFacts } from "./draft-judge";
 import {
   coveredGaps,
@@ -6,6 +5,7 @@ import {
   failureReasons,
 } from "./draft-scorecard";
 import { barTable } from "./report";
+import type { Bar } from "./suite";
 
 interface DraftReportInput {
   readonly draftModel: string;
@@ -25,7 +25,9 @@ const caseRow = (r: DraftResult) => {
     r.case.id,
     r.outcome._tag === "Accepted" ? "ok" : r.outcome.reason,
     String(r.attempts),
-    `${coveredGaps(r)}/${r.case.expected.requiredGaps.length}`,
+    r.judgeError === null
+      ? `${coveredGaps(r)}/${r.case.expected.requiredGaps.length}`
+      : "unjudged",
     j === null ? "-" : String(inventedFacts(j).length),
     j === null
       ? "-"

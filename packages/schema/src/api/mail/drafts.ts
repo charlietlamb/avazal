@@ -22,7 +22,7 @@ import {
   InvalidAttachment,
 } from "../../mail/content/attachment";
 import { InvalidSendTime, SendAccepted } from "../../mail/sending/outbox";
-import { GmailAccess } from "../workspace-features";
+import { FeatureAccess } from "../workspace-features";
 
 const DraftPath = Schema.Struct({ draftId: DraftId });
 
@@ -61,6 +61,7 @@ export class DraftsApi extends HttpApiGroup.make("drafts")
       .setPayload(ReplyRequest)
       .addSuccess(SendAccepted, { status: 202 })
       .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.Forbidden)
       .addError(HttpApiError.BadRequest)
       .addError(InvalidRecipients)
       .addError(HttpApiError.Conflict)
@@ -81,4 +82,4 @@ export class DraftsApi extends HttpApiGroup.make("drafts")
       .setPayload(AiSettings)
       .addSuccess(AiSettings)
   )
-  .middleware(GmailAccess) {}
+  .middleware(FeatureAccess("gmail")) {}

@@ -3,11 +3,11 @@ import type {
   RichText,
   RichTextBlock,
 } from "@avazal/schema/chat/messages/rich-text";
-import { Option, Schema } from "effect";
 import {
   SlackRichTextBlock,
   SlackRichTextElement,
-} from "../../schemas/messages/rich-text";
+} from "@avazal/schema/slack/rich-text";
+import { Option, Schema } from "effect";
 import {
   codeInline,
   inlines,

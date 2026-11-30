@@ -21,6 +21,7 @@ const ReactionRef = {
   ...MessageRef,
   emoji: Schema.String,
   memberId: ExternalId,
+  at: Schema.Date,
 };
 
 export const IncomingMessage = Schema.Struct({

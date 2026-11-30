@@ -1,0 +1,24 @@
+{
+  "type": "home",
+  "blocks": [
+    {
+      "type": "section",
+      "block_id": "signed-out",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Sign in with Slack to see what you owe."
+      },
+      "accessory": {
+        "type": "button",
+        "action_id": "link:sign-in",
+        "text": {
+          "type": "plain_text",
+          "text": "Sign in with Slack",
+          "emoji": true
+        },
+        "url": "https://avazal.com/sign-in/slack",
+        "style": "primary"
+      }
+    }
+  ]
+}

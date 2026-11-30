@@ -1,16 +1,18 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import {
+  account,
   member,
   organization,
   session as sessionTable,
   user,
 } from "@avazal/db/schema";
-import { signUp } from "@avazal/testing/auth-session";
+import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
+import { type Session, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { ApiHarness, apiClient } from "../api-client";
 import { authSession } from "../worker/worker-harness";
 
@@ -51,6 +53,45 @@ const organizationsOf = (id: string) =>
         .from(member)
         .where(eq(member.userId, id))
     )
+  );
+
+const signInOnlyWithSlack = (id: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .update(account)
+        .set({ providerId: SLACK_SIGNIN_PROVIDER_ID, accountId: `U_${id}` })
+        .where(eq(account.userId, id))
+    )
+  );
+
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+const sessionExpiry = (id: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .select({ expiresAt: sessionTable.expiresAt })
+        .from(sessionTable)
+        .where(eq(sessionTable.userId, id))
+        .then(([row]) => row?.expiresAt.getTime() ?? 0)
+    )
+  );
+
+const expireSessionAt = (id: string, millis: number) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .update(sessionTable)
+        .set({ expiresAt: new Date(millis) })
+        .where(eq(sessionTable.userId, id))
+    )
+  );
+
+const readUncached = (session: Session) =>
+  Effect.promise(() =>
+    session.get("/api/auth/get-session?disableCookieCache=true")
   );
 
 const forgetOrganization = (id: string) =>
@@ -212,6 +253,87 @@ it.live(ApiHarness, 60_000)("authentication", (it) => {
 
         expect(statuses).toEqual([200, 200, 200, 200]);
         expect(memberships.map(({ role }) => role)).toEqual(["owner"]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SP-11 a Slack-only guest gets no workspace, however often they call",
+    () =>
+      Effect.gen(function* () {
+        const browser = yield* signedUp("guest@slack-partner.test");
+        const id = yield* userId("guest@slack-partner.test");
+        yield* signInOnlyWithSlack(id);
+
+        const call = yield* apiClient(browser);
+        const replies = yield* Effect.all(
+          ["/v1/org/settings", "/v1/mail/mailboxes", "/v1/org/settings"].map(
+            (path) => call(path)
+          ),
+          { concurrency: "unbounded" }
+        );
+
+        expect(replies.map(({ status }) => status)).toEqual([403, 403, 403]);
+        expect(replies.map(({ body }) => body._tag)).toEqual([
+          "NoOrganization",
+          "NoOrganization",
+          "NoOrganization",
+        ]);
+        expect(yield* organizationsOf(id)).toEqual([]);
+        expect(yield* activeOrganizations(id)).toEqual([null]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a Slack-only user with a verified work email joins that domain's workspace",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const owner = yield* seedOrganization("slack-domain");
+        yield* Effect.promise(() =>
+          db
+            .update(organization)
+            .set({ autoJoinDomain: "slack-domain.test" })
+            .where(eq(organization.id, owner.organizationId))
+        );
+        const browser = yield* signedUp("ana@slack-domain.test");
+        const id = yield* userId("ana@slack-domain.test");
+        yield* signInOnlyWithSlack(id);
+        yield* Effect.promise(() =>
+          db.update(user).set({ emailVerified: true }).where(eq(user.id, id))
+        );
+
+        const call = yield* apiClient(browser);
+        const joined = yield* call("/v1/org/settings");
+
+        expect(joined.status).toBe(200);
+        expect(joined.body.role).toBe("member");
+        expect(yield* organizationsOf(id)).toEqual([
+          { organizationId: owner.organizationId, role: "member" },
+        ]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "SP-18 a session lasts 30 days and is refreshed once it is a day old",
+    () =>
+      Effect.gen(function* () {
+        const browser = yield* signedUp("lasting@auth.test");
+        const id = yield* userId("lasting@auth.test");
+        const call = yield* apiClient(browser);
+        const now = yield* Clock.currentTimeMillis;
+        const fresh = yield* sessionExpiry(id);
+
+        expect(fresh - now).toBeGreaterThan(29 * DAY_MS);
+        expect(fresh - now).toBeLessThanOrEqual(30 * DAY_MS + MINUTE_MS);
+
+        yield* expireSessionAt(id, now + 28 * DAY_MS);
+        yield* readUncached(browser);
+        expect((yield* call("/v1/org/settings")).status).toBe(200);
+        expect((yield* sessionExpiry(id)) - now).toBeGreaterThan(29 * DAY_MS);
+
+        yield* expireSessionAt(id, now - MINUTE_MS);
+        yield* readUncached(browser);
+        expect((yield* call("/v1/org/settings")).status).toBe(401);
       }).pipe(Effect.scoped)
   );
 

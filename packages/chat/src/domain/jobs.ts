@@ -43,6 +43,10 @@ export const ChatJob = Schema.Union(
     rootId: ExternalId,
     queuedAt: Schema.optional(Schema.Number),
   }),
+  Schema.TaggedStruct("ChatSnapshotList", {
+    workspaceId: ChatWorkspaceId,
+    fileId: ExternalId,
+  }),
   Schema.TaggedStruct("ChatRefreshReads", {
     accountId: ChatAccountId,
     conversationIds: Schema.Array(ConversationId),
@@ -92,6 +96,8 @@ export const chatGroupOf = (job: ChatJob) => {
       return `chat:${job.workspaceId}:replies`;
     case "ChatFollowUps":
       return `chat:${job.workspaceId}:follow-ups`;
+    case "ChatSnapshotList":
+      return `chat:${job.workspaceId}:lists`;
     case "ChatHistoryStep":
     case "ChatReconcile":
       return `chat:${job.workspaceId}:history`;

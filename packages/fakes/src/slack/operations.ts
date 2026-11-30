@@ -4,6 +4,7 @@ import { configureChaos } from "./chaos/chaos";
 import type { FakeState } from "./fake-state";
 import { unlistedThrottle } from "./harness";
 import { buildEnvelope, emitEvent, sendEnvelope } from "./http/events";
+import { deliverInteraction } from "./http/interactions";
 import { disconnectSockets } from "./http/socket";
 import { configureCdn } from "./messages/cdn-faults";
 import { shareFile, shareMedia } from "./messages/media";
@@ -19,7 +20,12 @@ import type { FakePosted, SlackFakeOperations } from "./operations-shape";
 import { answerMentions } from "./workspace/agents";
 import { botEvents } from "./workspace/bot-events";
 import { generateWorkspace } from "./workspace/generate";
-import { changeMembership, revokeUser } from "./workspace/lifecycle";
+import {
+  changeMembership,
+  changeSharing,
+  revokeUser,
+  selfLeave,
+} from "./workspace/lifecycle";
 import { addConversation, addUser } from "./workspace/setup";
 import { makeSurfaceOperations } from "./workspace/surfaces";
 import {
@@ -98,6 +104,11 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       emitting((now) => changeMembership(workspace, now, input, true)),
     leave: (input) =>
       emitting((now) => changeMembership(workspace, now, input, false)),
+    selfLeave: (input) => emitting((now) => selfLeave(workspace, now, input)),
+    share: (input) =>
+      emitting((now) => changeSharing(workspace, now, input, true)),
+    unshare: (input) =>
+      emitting((now) => changeSharing(workspace, now, input, false)),
     setLastRead: (channel, userId, ts) =>
       configure(() =>
         conversationOf(workspace, channel).lastRead.set(userId, ts)
@@ -245,6 +256,19 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
     disconnectSocket: () => configure(() => disconnectSockets(state.hub)),
     emitted: () => Effect.sync(() => [...state.harness.emitted]),
     acks: () => Effect.sync(() => [...state.hub.acks]),
+    deliverInteractionsTo: (url, signingSecret) =>
+      configure(() => {
+        state.interactivity = { url, signingSecret };
+      }),
+    deliverInteraction: (payload) =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        Effect.promise(() => deliverInteraction(state, now, payload))
+      ),
+    views: {
+      home: (userId) => Effect.sync(() => state.views.homes.get(userId)),
+      modals: () => Effect.sync(() => [...state.views.modals.values()]),
+      unfurls: () => Effect.sync(() => [...state.views.unfurls]),
+    },
     surfaces: makeSurfaceOperations(workspace),
   };
 };

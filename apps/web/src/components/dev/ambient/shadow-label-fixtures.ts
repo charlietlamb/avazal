@@ -1,10 +1,8 @@
 import { Probability } from "@avazal/schema/ai/probability";
 import type { RelatedLink, ShadowLabel } from "@avazal/schema/ambient/api";
-import {
-  AMBIENT_POLICY_VERSION,
-  type MessageType,
-} from "@avazal/schema/ambient/classification";
+import type { MessageType } from "@avazal/schema/ambient/classification";
 import type { LinkId } from "@avazal/schema/ambient/links";
+import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 
 const minutesAgo = (minutes: number) =>
@@ -24,11 +22,11 @@ const label = (
   asksActionP: Probability.make(0.2),
   source: "jev",
   model: "jev-1.13.0",
-  policyVersion: AMBIENT_POLICY_VERSION,
+  policyVersion: DEFAULT_AMBIENT_POLICY.version,
   threadId: id,
   at: minutesAgo(minutes),
   matches: [],
-  verdict: { priority: "normal", type, reason: "default" },
+  verdict: { priority: "normal", type, reason: "default", owed: null },
   links: [],
   ...extra,
 });
@@ -65,7 +63,12 @@ export const SAMPLE_LABELS: readonly ShadowLabel[] = [
     incidentP: Probability.make(0.81),
     asksActionP: Probability.make(0.44),
     matches: [{ id: "trg_checkout" as TriggerId, name: "Checkout bugs" }],
-    verdict: { priority: "attention", type: "bug", reason: "customer_bug" },
+    verdict: {
+      priority: "attention",
+      type: "bug",
+      reason: "customer_bug",
+      owed: null,
+    },
     links: [issueLink("ENG-412", "Checkout fails on saved cards")],
   }),
   label("1795366412.201300", 6, "question", 0.78, {
@@ -73,7 +76,12 @@ export const SAMPLE_LABELS: readonly ShadowLabel[] = [
   }),
   label("1795366305.104100", 11, "request", 0.71, {
     asksActionP: Probability.make(0.88),
-    verdict: { priority: "attention", type: "request", reason: "direct_ask" },
+    verdict: {
+      priority: "attention",
+      type: "request",
+      reason: "direct_ask",
+      owed: "direct",
+    },
   }),
   label("1795366190.880200", 17, "other", 0.42),
   label("mmsg_q2", 24, "feature_request", 0.86, {

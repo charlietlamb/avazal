@@ -8,21 +8,43 @@ import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
-import { trigger } from "@avazal/db/schema";
-import type {
-  TriggerDraft,
-  TriggerScope,
+import {
+  chatAccount,
+  chatConversation,
+  chatMembership,
+  chatWorkspace,
+  trigger,
+} from "@avazal/db/schema";
+import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
+import {
+  conditionsOf,
+  type TriggerDraft,
+  type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
+import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
+import { ConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
-import { ConfigProvider, Effect, Layer } from "effect";
-import { TriggerStoreLive } from "../src/repositories/trigger-store";
+import { eq, sql } from "drizzle-orm";
+import { Array as Arr, ConfigProvider, Effect, Layer, Option } from "effect";
+import {
+  TriggerStore,
+  TriggerStoreLive,
+} from "../src/repositories/trigger-store";
 import { Triggers, TriggersLive } from "../src/services/triggers";
+import {
+  DESCRIBED,
+  describeCalls,
+  RecordedDescribeLive,
+} from "./support/recorded-describer";
+import { StoredNoticesLive } from "./support/stored-notices";
 
 const TriggersTestLive = TriggersLive.pipe(
+  Layer.provide(StoredNoticesLive),
+  Layer.provide(RecordedDescribeLive),
   Layer.provideMerge(TriggerStoreLive),
   Layer.provideMerge(RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))),
   Layer.provideMerge(ConnectionsLive),
@@ -57,18 +79,84 @@ const connect = (member: Member, shared: boolean) =>
   );
 
 const draftFor = (
-  connectionId: TriggerDraft["agent"]["connectionId"],
+  connectionId: AgentConnectionId,
   scope: TriggerScope
 ): TriggerDraft => ({
   name: "Support bugs",
   scope,
-  when: [
-    { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
-    { fieldId: "where", op: { _tag: "Is", values: ["C_support"] } },
-  ],
-  agent: { connectionId, targetId: "demo" },
+  when: {
+    _tag: "Message",
+    conditions: [
+      { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+      { fieldId: "where", op: { _tag: "Is", values: ["C_support"] } },
+    ],
+  },
+  agent: { _tag: "Connected", connectionId, targetId: "demo" },
   prompt: "Find the cause and open a draft PR.",
 });
+
+const LIST = toExternalId("F_lr09_list");
+
+const seedConversation = (
+  owner: Member,
+  name: string,
+  shared: SharedState,
+  seated = true,
+  kind: ConversationKind = "channel"
+) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(async () => {
+      const at = new Date();
+      const { organizationId, userId } = owner;
+      const workspaceId = `cws_${organizationId}`;
+      const memberExternalId = `U${organizationId}`;
+      const id = ConversationId.make(`chcv_${organizationId}_${name}`);
+      await db
+        .insert(chatWorkspace)
+        .values({
+          id: workspaceId,
+          organizationId,
+          provider: "slack",
+          externalId: `T${organizationId}`,
+          name: Buffer.from("Acme"),
+          status: "live",
+          createdAt: at,
+          updatedAt: at,
+        })
+        .onConflictDoNothing();
+      await db
+        .insert(chatAccount)
+        .values({
+          id: `cacc_${organizationId}`,
+          organizationId,
+          workspaceId,
+          userId,
+          memberExternalId,
+          status: "active",
+          createdAt: at,
+          updatedAt: at,
+        })
+        .onConflictDoNothing();
+      await db.insert(chatConversation).values({
+        id,
+        organizationId,
+        workspaceId,
+        externalId: `C_${name}`,
+        kind,
+        shared,
+        properties: Buffer.from("{}"),
+        syncedAt: at,
+      });
+      if (seated) {
+        await db.insert(chatMembership).values({
+          accountId: `cacc_${organizationId}`,
+          conversationId: id,
+          organizationId,
+        });
+      }
+      return id;
+    })
+  );
 
 const tagOf = <A, E extends { readonly _tag: string }, R>(
   effect: Effect.Effect<A, E, R>
@@ -88,6 +176,7 @@ it.live(TriggersTestLive)("triggers", (it) => {
         enabled: true,
         paused: null,
         lastRunAt: null,
+        suggested: false,
       });
       expect(yield* triggers.list(admin)).toEqual([created]);
 
@@ -102,10 +191,15 @@ it.live(TriggersTestLive)("triggers", (it) => {
       const edited = yield* triggers.update(admin, created.id, {
         ...draft,
         name: "Billing bugs",
-        when: [{ fieldId: "about", op: { _tag: "Contains", text: "billing" } }],
+        when: {
+          _tag: "Message",
+          conditions: [
+            { fieldId: "about", op: { _tag: "Contains", text: "billing" } },
+          ],
+        },
       });
       expect(edited.name).toBe("Billing bugs");
-      expect(edited.when).toEqual([
+      expect(conditionsOf(edited.when)).toEqual([
         { fieldId: "about", op: { _tag: "Contains", text: "billing" } },
       ]);
 
@@ -117,6 +211,39 @@ it.live(TriggersTestLive)("triggers", (it) => {
       );
       yield* triggers.remove(admin, created.id);
       expect(yield* triggers.list(admin)).toEqual([]);
+    })
+  );
+
+  it.effect("reads suggested only for a rule that was never turned on", () =>
+    Effect.gen(function* () {
+      const { admin } = yield* tenancy("trg-suggested");
+      const triggers = yield* Triggers;
+      const key = yield* connect(admin, true);
+      const draft = draftFor(key.id, "personal");
+      const suggestedOf = (id: string) =>
+        Effect.map(
+          triggers.list(admin),
+          (rows) => rows.find((row) => row.id === id)?.suggested
+        );
+
+      const own = yield* triggers.create(admin, draft);
+      expect(own.suggested).toBe(false);
+      yield* triggers.toggle(admin, own.id, false);
+      expect(yield* suggestedOf(own.id)).toBe(false);
+
+      const agent = yield* triggers.create(admin, draft);
+      yield* Effect.flatMap(Database, (db) =>
+        Effect.promise(() =>
+          db
+            .update(trigger)
+            .set({ enabled: false, enabledAt: null })
+            .where(eq(trigger.id, agent.id))
+        )
+      );
+      expect(yield* suggestedOf(agent.id)).toBe(true);
+      yield* triggers.toggle(admin, agent.id, true);
+      yield* triggers.toggle(admin, agent.id, false);
+      expect(yield* suggestedOf(agent.id)).toBe(false);
     })
   );
 
@@ -184,6 +311,276 @@ it.live(TriggersTestLive)("triggers", (it) => {
     })
   );
 
+  it.effect("reads a row written before 0107 as a message trigger", () =>
+    Effect.gen(function* () {
+      const { admin } = yield* tenancy("trg-legacy");
+      const triggers = yield* Triggers;
+      const key = yield* connect(admin, true);
+      const created = yield* triggers.create(admin, draftFor(key.id, "team"));
+      yield* Effect.flatMap(Database, (db) =>
+        Effect.promise(() =>
+          db
+            .update(trigger)
+            .set({
+              kind: sql`default`,
+              routes: sql`default`,
+              agentKind: null,
+              schedule: null,
+            })
+            .where(eq(trigger.id, created.id))
+        )
+      );
+      expect(yield* triggers.list(admin)).toEqual([
+        { ...created, routes: [{ _tag: "Thread", mode: "draft" }] },
+      ]);
+    })
+  );
+
+  it.effect(
+    "SC-26: stores a schedule with no routes as [] and an Avazal agent by kind",
+    () =>
+      Effect.gen(function* () {
+        const { admin } = yield* tenancy("trg-union");
+        const store = yield* TriggerStore;
+        const saved = yield* store.insert(admin, {
+          name: "Monday digest",
+          scope: "team",
+          when: {
+            _tag: "Schedule",
+            days: ["monday"],
+            at: "08:00",
+            reads: [],
+          },
+          agent: { _tag: "Avazal" },
+          prompt: "Summarise last week.",
+        });
+        expect(saved).toMatchObject({
+          when: { _tag: "Schedule", days: ["monday"], at: "08:00", reads: [] },
+          routes: [],
+          agent: { _tag: "Avazal" },
+        });
+        const [raw] = yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db.select().from(trigger).where(eq(trigger.id, saved.id))
+          )
+        );
+        expect(raw).toMatchObject({
+          kind: "schedule",
+          when: null,
+          routes: [],
+          agentKind: "avazal",
+          connectionId: null,
+        });
+        const ids = (kind: "message" | "schedule") =>
+          Effect.map(store.enabledFor(admin.organizationId, kind), (found) =>
+            found.map(({ id }) => id)
+          );
+        expect(yield* ids("schedule")).toEqual([saved.id]);
+        expect(yield* ids("message")).toEqual([]);
+      })
+  );
+
+  it.effect(
+    "saves a schedule on a connected key with its next slot; the Avazal agent stays refused",
+    () =>
+      Effect.gen(function* () {
+        const { admin } = yield* tenancy("trg-schedule");
+        const triggers = yield* Triggers;
+        const key = yield* connect(admin, true);
+        const reads = yield* Effect.forEach(Arr.range(1, 50), (index) =>
+          seedConversation(admin, `read_${index}`, "none", false)
+        );
+        const schedule: TriggerDraft = {
+          ...draftFor(key.id, "team"),
+          when: { _tag: "Schedule", days: ["monday"], at: "08:00", reads },
+          routes: [],
+        };
+        const saved = yield* triggers.create(admin, schedule);
+        const [raw] = yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db.select().from(trigger).where(eq(trigger.id, saved.id))
+          )
+        );
+        expect(saved.when).toEqual(schedule.when);
+        expect(raw?.kind).toBe("schedule");
+        expect(raw?.nextRunAt?.getUTCDay()).toBe(1);
+        expect(raw?.nextRunAt?.getTime()).toBeGreaterThan(Date.now());
+        expect(
+          yield* tagOf(
+            triggers.create(admin, { ...schedule, agent: { _tag: "Avazal" } })
+          )
+        ).toBe("AgentUnavailable");
+      })
+  );
+
+  it.effect("LR-09: a List route in a shared conversation is Forbidden", () =>
+    Effect.gen(function* () {
+      const { admin } = yield* tenancy("trg-lr09");
+      const triggers = yield* Triggers;
+      const key = yield* connect(admin, true);
+      const internal = yield* seedConversation(admin, "internal", "none");
+      const external = yield* seedConversation(admin, "external", "external");
+      const pending = yield* seedConversation(admin, "pending", "pending");
+      const listRoutes = (conversationId: ConversationId) =>
+        [{ _tag: "List", conversationId, listId: LIST }] as const;
+      const listIn = (conversationId: ConversationId): TriggerDraft => ({
+        ...draftFor(key.id, "team"),
+        routes: listRoutes(conversationId),
+      });
+
+      const saved = yield* triggers.create(admin, listIn(internal));
+      expect(saved.routes).toEqual(listRoutes(internal));
+      expect(yield* tagOf(triggers.create(admin, listIn(external)))).toBe(
+        "Forbidden"
+      );
+      expect(yield* tagOf(triggers.create(admin, listIn(pending)))).toBe(
+        "Forbidden"
+      );
+      expect(
+        yield* tagOf(triggers.update(admin, saved.id, listIn(external)))
+      ).toBe("Forbidden");
+      expect((yield* triggers.get(admin, saved.id)).routes).toEqual(
+        listRoutes(internal)
+      );
+    })
+  );
+
+  it.effect(
+    "LR-10: a Channel{post} or List route in a conversation the owner isn't in is Forbidden",
+    () =>
+      Effect.gen(function* () {
+        const { admin, outsider } = yield* tenancy("trg-lr10");
+        const triggers = yield* Triggers;
+        const key = yield* connect(admin, true);
+        const joined = yield* seedConversation(admin, "joined", "none");
+        const away = yield* seedConversation(admin, "away", "none", false);
+        const routed = (
+          ...routes: NonNullable<TriggerDraft["routes"]>
+        ): TriggerDraft => ({ ...draftFor(key.id, "team"), routes });
+        const post = (conversationId: ConversationId) =>
+          ({ _tag: "Channel", conversationId, mode: "post" }) as const;
+        const list = (conversationId: ConversationId) =>
+          ({ _tag: "List", conversationId, listId: LIST }) as const;
+
+        const saved = yield* triggers.create(
+          admin,
+          routed(post(joined), list(joined))
+        );
+        expect(yield* tagOf(triggers.create(admin, routed(post(away))))).toBe(
+          "Forbidden"
+        );
+        expect(yield* tagOf(triggers.create(admin, routed(list(away))))).toBe(
+          "Forbidden"
+        );
+        expect(
+          yield* tagOf(triggers.update(admin, saved.id, routed(post(away))))
+        ).toBe("Forbidden");
+        expect((yield* triggers.get(admin, saved.id)).routes).toEqual([
+          post(joined),
+          list(joined),
+        ]);
+        yield* triggers.create(
+          admin,
+          routed({ _tag: "Channel", conversationId: away, mode: "draft" })
+        );
+
+        const left = yield* seedConversation(admin, "left", "none");
+        yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db
+              .update(chatMembership)
+              .set({ leftAt: new Date() })
+              .where(eq(chatMembership.conversationId, left))
+          )
+        );
+        expect(yield* tagOf(triggers.create(admin, routed(post(left))))).toBe(
+          "Forbidden"
+        );
+
+        const foreign = yield* seedConversation(outsider, "foreign", "none");
+        const foreignDraft = routed({
+          _tag: "Channel",
+          conversationId: foreign,
+          mode: "draft",
+        });
+        expect(yield* tagOf(triggers.create(admin, foreignDraft))).toBe(
+          "Forbidden"
+        );
+        expect(
+          yield* tagOf(triggers.create(admin, routed(list(foreign))))
+        ).toBe("Forbidden");
+
+        yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db
+              .update(chatAccount)
+              .set({ status: "revoked" })
+              .where(eq(chatAccount.userId, admin.userId))
+          )
+        );
+        expect(yield* tagOf(triggers.create(admin, routed(post(joined))))).toBe(
+          "Forbidden"
+        );
+      })
+  );
+
+  it.effect(
+    "BD-060: a schedule reading a private or shared conversation its owner isn't in is Forbidden on create and update",
+    () =>
+      Effect.gen(function* () {
+        const { admin, outsider } = yield* tenancy("trg-bd060");
+        const triggers = yield* Triggers;
+        const key = yield* connect(admin, true);
+        const seated = yield* seedConversation(
+          admin,
+          "tasks",
+          "none",
+          true,
+          "private"
+        );
+        const hidden = yield* seedConversation(
+          admin,
+          "triage",
+          "none",
+          false,
+          "private"
+        );
+        const open = yield* seedConversation(admin, "general", "none", false);
+        const external = yield* seedConversation(
+          admin,
+          "partners",
+          "external",
+          false
+        );
+        const foreign = yield* seedConversation(outsider, "foreign", "none");
+        const reading = (...reads: ConversationId[]): TriggerDraft => ({
+          name: "Morning digest",
+          scope: "team",
+          when: { _tag: "Schedule", days: ["monday"], at: "09:00", reads },
+          agent: { _tag: "Connected", connectionId: key.id, targetId: "demo" },
+          prompt: "Summarise the day.",
+        });
+
+        const saved = yield* triggers.create(admin, reading(seated, open));
+        expect(yield* tagOf(triggers.create(admin, reading(hidden)))).toBe(
+          "Forbidden"
+        );
+        expect(yield* tagOf(triggers.create(admin, reading(foreign)))).toBe(
+          "Forbidden"
+        );
+        expect(yield* tagOf(triggers.create(admin, reading(external)))).toBe(
+          "Forbidden"
+        );
+        expect(
+          yield* tagOf(triggers.update(admin, saved.id, reading(hidden)))
+        ).toBe("Forbidden");
+        expect((yield* triggers.get(admin, saved.id)).when).toMatchObject({
+          reads: [seated, open],
+        });
+        expect(yield* triggers.list(admin)).toHaveLength(1);
+      })
+  );
+
   it.effect("refuses an agent that isn't connected or is broken", () =>
     Effect.gen(function* () {
       const { admin, member } = yield* tenancy("trg-agent");
@@ -203,5 +600,52 @@ it.live(TriggersTestLive)("triggers", (it) => {
         "AgentUnavailable"
       );
     })
+  );
+
+  it.effect(
+    "describe hands the words and the draft being edited to the describer and returns its reply",
+    () =>
+      Effect.gen(function* () {
+        const { admin } = yield* tenancy("trg-describe");
+        const triggers = yield* Triggers;
+        const current = draftFor((yield* connect(admin, false)).id, "personal");
+        describeCalls.length = 0;
+        expect(yield* triggers.describe(admin, { text: "new rule" })).toEqual(
+          DESCRIBED
+        );
+        expect(
+          yield* triggers.describe(admin, { text: "make it urgent", current })
+        ).toEqual(DESCRIBED);
+        expect(describeCalls).toEqual([
+          { member: admin, text: "new rule", current: Option.none() },
+          {
+            member: admin,
+            text: "make it urgent",
+            current: Option.some(current),
+          },
+        ]);
+      })
+  );
+
+  it.effect(
+    "DS-07: a member's 31st describe in a minute is RateLimited before the describer runs, and others are unaffected",
+    () =>
+      Effect.gen(function* () {
+        const { admin, member } = yield* tenancy("trg-describe-limit");
+        const triggers = yield* Triggers;
+        yield* Effect.forEach(Arr.range(1, 30), () =>
+          triggers.describe(admin, { text: "a rule" })
+        );
+        describeCalls.length = 0;
+        const refused = yield* Effect.flip(
+          triggers.describe(admin, { text: "a rule" })
+        );
+        expect(refused._tag).toBe("RateLimited");
+        expect(refused.retryAfterSeconds).toBeGreaterThan(0);
+        expect(describeCalls).toEqual([]);
+        expect(yield* triggers.describe(member, { text: "a rule" })).toEqual(
+          DESCRIBED
+        );
+      })
   );
 });

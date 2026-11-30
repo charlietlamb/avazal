@@ -167,6 +167,11 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
     const { user } = (await request.json()) as { readonly user: string };
     return run(fake.grantToken(user));
   },
+  "POST /consent-as": async ({ fake, request, run }) => {
+    const { user } = (await request.json()) as { readonly user: string };
+    await run(fake.consentAs(user));
+    return "ok";
+  },
   "POST /latency": async ({ fake, request, run }) => {
     const { apiMs, fileMs } = (await request.json()) as {
       readonly apiMs: number;
@@ -204,6 +209,15 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
   },
   "POST /fail-next-update": async ({ fake, run }) => {
     await run(fake.refuseNext("slackLists.items.update", "missing_scope"));
+    return "ok";
+  },
+  "POST /rate-limit": async ({ fake, request, run }) => {
+    const { method, seconds, calls } = (await request.json()) as {
+      readonly calls: number;
+      readonly method: string;
+      readonly seconds: number;
+    };
+    await run(fake.rateLimit(method, Duration.seconds(seconds), { calls }));
     return "ok";
   },
   "POST /cdn-faults": async ({ fake, request, run }) => {

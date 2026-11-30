@@ -1,6 +1,7 @@
 import { backoffDelay } from "@avazal/schema/http/backoff";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { refreshSharedGrants } from "@/access/share-queries";
 import { refreshCalendar } from "@/calendar/calendar-queries";
 import { CONTACTS_KEY } from "@/contacts/contacts-queries";
 import { CHANGE_REJECTED_TOAST } from "@/errors/error-copy";
@@ -67,6 +68,7 @@ const connectMailEvents = (queryClient: QueryClient) => {
       "calendar.changed": () => refreshCalendar(queryClient),
       "contacts.changed": () =>
         queryClient.invalidateQueries({ queryKey: CONTACTS_KEY }),
+      "shared.changed": (data) => refreshSharedGrants(queryClient, data),
     },
     onOpen: () => {
       refresh();

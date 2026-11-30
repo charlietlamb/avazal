@@ -84,6 +84,7 @@ const viewParams = (search: ChatSearchInput): ChatSearch => {
   const view = Option.getOrUndefined(decodeView(search.view));
   switch (view) {
     case "huddles":
+    case "owed":
       return { view };
     case "drafts": {
       const box = Option.getOrUndefined(decodeDraftsTab(search.box));

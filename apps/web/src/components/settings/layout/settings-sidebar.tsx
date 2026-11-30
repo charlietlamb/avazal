@@ -2,6 +2,7 @@ import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
+import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { MailAccountMenu } from "@/components/mail/sidebar/mail-account-menu";
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
@@ -27,7 +28,7 @@ export function SettingsSidebar({
   readonly user: SidebarUserInfo | null;
 }) {
   const chatUnread = useChatRailUnread();
-  const groups = useSettingsGroups();
+  const { groups, loading } = useSettingsGroups();
   const current = useRouterState({
     select: (state) => sectionAtPath(state.location.pathname)?.id ?? null,
   });
@@ -55,25 +56,27 @@ export function SettingsSidebar({
             <SidebarToggle />
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pt-1.5 pb-4">
-            {groups.map((group) => (
-              <section className="flex flex-col gap-px" key={group.label}>
-                <h2 className="flex h-7 shrink-0 items-center px-2 font-medium text-ink-faint text-xs">
-                  {group.label}
-                </h2>
-                <SidebarMenu className="gap-px">
-                  {group.items.map((item) => (
-                    <SidebarItem key={item.id}>
-                      <SidebarItem.Button
-                        active={item.id === current}
-                        render={<Link {...PRESS_NAVIGATE} to={item.to} />}
-                      >
-                        <SidebarItem.Label>{item.label}</SidebarItem.Label>
-                      </SidebarItem.Button>
-                    </SidebarItem>
-                  ))}
-                </SidebarMenu>
-              </section>
-            ))}
+            <SkeletonScope key={String(loading)} loading={loading}>
+              {groups.map((group) => (
+                <section className="flex flex-col gap-px" key={group.label}>
+                  <h2 className="flex h-7 shrink-0 items-center px-2 font-medium text-ink-faint text-xs">
+                    {group.label}
+                  </h2>
+                  <SidebarMenu className="gap-px">
+                    {group.items.map((item) => (
+                      <SidebarItem key={item.id}>
+                        <SidebarItem.Button
+                          active={item.id === current}
+                          render={<Link {...PRESS_NAVIGATE} to={item.to} />}
+                        >
+                          <SidebarItem.Label>{item.label}</SidebarItem.Label>
+                        </SidebarItem.Button>
+                      </SidebarItem>
+                    ))}
+                  </SidebarMenu>
+                </section>
+              ))}
+            </SkeletonScope>
           </div>
         </nav>
       </div>

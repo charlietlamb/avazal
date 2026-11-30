@@ -1,6 +1,9 @@
 import { Schema } from "effect";
 import { AgentPick } from "../../agents/runs/run";
-import { Filter } from "../../filters/filter";
+import { Weekday } from "../../calendar/scheduling";
+import { ConversationId, ExternalId } from "../../chat/ids";
+import { ClockTime } from "../../chat/messages/saved";
+import { Filter, isBlankText } from "../../filters/filter";
 import { TriggerId } from "./trigger-id";
 
 export const TriggerScope = Schema.Literal("team", "personal");
@@ -31,12 +34,84 @@ export type TriggerConditions = typeof TriggerConditions.Type;
 
 export const PRIVATE_PLACES: readonly string[] = ["@dms", "@email"];
 
-const readsPrivatePlace = ({ fieldId, op }: TriggerCondition) =>
-  fieldId === "where" &&
-  op._tag === "Is" &&
-  op.values.some((value) => PRIVATE_PLACES.includes(value));
+export const isPrivatePlace = (id: string) => PRIVATE_PLACES.includes(id);
 
-export const PauseReason = Schema.Literal("daily_limit", "key_broken");
+const readsPrivatePlace = ({ fieldId, op }: TriggerCondition) =>
+  fieldId === "where" && op._tag === "Is" && op.values.some(isPrivatePlace);
+
+export const WhenKind = Schema.Literal("message", "schedule");
+export type WhenKind = typeof WhenKind.Type;
+
+export const MessageWhen = Schema.TaggedStruct("Message", {
+  conditions: TriggerConditions,
+});
+export type MessageWhen = typeof MessageWhen.Type;
+
+export const ScheduleWhen = Schema.TaggedStruct("Schedule", {
+  days: Schema.NonEmptyArray(Weekday).pipe(Schema.maxItems(7)),
+  at: ClockTime,
+  reads: Schema.optionalWith(Schema.Array(ConversationId), {
+    default: () => [],
+  }),
+});
+export type ScheduleWhen = typeof ScheduleWhen.Type;
+
+export const TriggerWhen = Schema.Union(MessageWhen, ScheduleWhen);
+export type TriggerWhen = typeof TriggerWhen.Type;
+
+const KIND_OF: Readonly<Record<TriggerWhen["_tag"], WhenKind>> = {
+  Message: "message",
+  Schedule: "schedule",
+};
+
+export const kindOf = (when: TriggerWhen): WhenKind => KIND_OF[when._tag];
+
+export const conditionsOf = (when: TriggerWhen): readonly TriggerCondition[] =>
+  when._tag === "Message" ? when.conditions : [];
+
+export const TriggerAgent = Schema.Union(
+  Schema.TaggedStruct("Avazal", {}),
+  Schema.TaggedStruct("Connected", AgentPick.fields)
+);
+export type TriggerAgent = typeof TriggerAgent.Type;
+
+export const pickOf = (agent: TriggerAgent | null): AgentPick | null =>
+  agent?._tag === "Connected"
+    ? { connectionId: agent.connectionId, targetId: agent.targetId }
+    : null;
+
+const mode = Schema.optionalWith(Schema.Literal("draft", "post"), {
+  default: () => "draft",
+});
+
+export const ReportRoute = Schema.Union(
+  Schema.TaggedStruct("Thread", { mode }),
+  Schema.TaggedStruct("Channel", { conversationId: ConversationId, mode }),
+  Schema.TaggedStruct("List", {
+    conversationId: ConversationId,
+    listId: ExternalId,
+  })
+);
+export type ReportRoute = typeof ReportRoute.Type;
+
+interface WhenRoutes {
+  readonly allowedRoutes: readonly ReportRoute["_tag"][];
+  readonly defaultRoutes: readonly ReportRoute[];
+}
+
+export const WHEN_ROUTES: Readonly<Record<WhenKind, WhenRoutes>> = {
+  message: {
+    allowedRoutes: ["Thread", "Channel", "List"],
+    defaultRoutes: [{ _tag: "Thread", mode: "draft" }],
+  },
+  schedule: { allowedRoutes: ["Channel", "List"], defaultRoutes: [] },
+};
+
+export const PauseReason = Schema.Literal(
+  "daily_limit",
+  "key_broken",
+  "no_credits"
+);
 export type PauseReason = typeof PauseReason.Type;
 
 export const TriggerPause = Schema.Struct({
@@ -46,32 +121,52 @@ export const TriggerPause = Schema.Struct({
 });
 export type TriggerPause = typeof TriggerPause.Type;
 
+export const TRIGGER_NAME_MAX = 60;
+
 const TriggerFields = Schema.Struct({
-  name: Schema.Trim.pipe(Schema.minLength(1), Schema.maxLength(60)),
+  name: Schema.Trim.pipe(
+    Schema.minLength(1),
+    Schema.maxLength(TRIGGER_NAME_MAX)
+  ),
   scope: TriggerScope,
-  when: TriggerConditions,
-  agent: AgentPick,
+  when: TriggerWhen,
+  agent: TriggerAgent,
   prompt: Schema.Trim.pipe(Schema.minLength(1), Schema.maxLength(2000)),
+  routes: Schema.optional(Schema.Array(ReportRoute)),
 });
 
 export const TriggerDraft = TriggerFields.pipe(
   Schema.filter(
-    (draft) =>
-      draft.scope === "personal" ||
-      !draft.when.some(readsPrivatePlace) ||
+    ({ when }) =>
+      !conditionsOf(when).some(({ op }) => isBlankText(op)) ||
+      "A condition that looks for text needs some text."
+  ),
+  Schema.filter(
+    ({ scope, when }) =>
+      scope === "personal" ||
+      when._tag === "Schedule" ||
+      !when.conditions.some(readsPrivatePlace) ||
       "A team trigger can't watch DMs or email."
+  ),
+  Schema.filter(
+    ({ when, routes = [] }) =>
+      routes.every(({ _tag }) =>
+        WHEN_ROUTES[kindOf(when)].allowedRoutes.includes(_tag)
+      ) || "A schedule has no thread to reply in."
   )
 );
 export type TriggerDraft = typeof TriggerDraft.Type;
 
 export const Trigger = Schema.Struct({
   ...TriggerFields.fields,
+  routes: Schema.Array(ReportRoute),
   id: TriggerId,
   ownerId: Schema.String,
-  agent: Schema.NullOr(AgentPick),
+  agent: Schema.NullOr(TriggerAgent),
   enabled: Schema.Boolean,
   paused: Schema.NullOr(TriggerPause),
   lastRunAt: Schema.NullOr(Schema.Date),
+  suggested: Schema.Boolean,
 });
 export type Trigger = typeof Trigger.Type;
 

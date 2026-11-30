@@ -1,13 +1,12 @@
 import { viewerOf } from "@avazal/chat/repositories/db/viewer";
 import { ChatLater } from "@avazal/chat/repositories/messages/chat-later";
-import { ReminderChanges } from "@avazal/chat/services/reminder-changes";
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
 import { Database } from "@avazal/db/client";
 import { member as memberTable } from "@avazal/db/schema";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import {
   type AmbientEffect,
-  BudgetExceeded,
+  type BudgetExceeded,
   type ChatMessageRef,
   EffectNotUndoable,
   EffectRejected,
@@ -24,16 +23,7 @@ import type {
 import { type ObjectRef, refKey } from "@avazal/schema/refs/object-ref";
 import { fieldWithRole } from "@avazal/schema/tasks/tasks";
 import { and, eq } from "drizzle-orm";
-import {
-  Clock,
-  Config,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  PubSub,
-} from "effect";
+import { Clock, Context, Effect, Layer, Option } from "effect";
 import { messageObject } from "../domain/links/message-object";
 import {
   type Origin,
@@ -41,13 +31,18 @@ import {
   type StoredReceipt,
 } from "../repositories/receipt-store";
 import { BrainLinks } from "./brain-links";
+import { AmbientNotices } from "./notices/notices";
 
 type Applied = Effect.Effect<StoredReceipt, EffectRejected>;
+
+export interface TaskRowInput extends TaskCreateInput {
+  readonly source?: ChatMessageRef;
+}
 
 export interface AmbientEffectsShape {
   readonly createTask: (
     member: Member,
-    input: TaskCreateInput,
+    input: TaskRowInput,
     origin: Origin
   ) => Applied;
   readonly link: (
@@ -79,11 +74,6 @@ export class AmbientEffects extends Context.Tag(
   "@avazal/ambient/AmbientEffects"
 )<AmbientEffects, AmbientEffectsShape>() {}
 
-const NoticesPerPerson = Config.integer("AMBIENT_NOTICES_PER_PERSON").pipe(
-  Config.withDefault(10)
-);
-const NOTICE_WINDOW = Duration.hours(24);
-
 const rejected = (message: string) => new EffectRejected({ message });
 const notUndoable = (message: string) => new EffectNotUndoable({ message });
 
@@ -106,8 +96,7 @@ export const AmbientEffectsLive = Layer.effect(
     const links = yield* BrainLinks;
     const surfaces = yield* ChatSurfaces;
     const later = yield* ChatLater;
-    const reminderChanges = yield* ReminderChanges;
-    const noticeLimit = yield* NoticesPerPerson;
+    const notices = yield* AmbientNotices;
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
 
     const once = <E>(
@@ -171,16 +160,33 @@ export const AmbientEffectsLive = Layer.effect(
             : Effect.void
       );
 
-    const createTask = (
+    const aboutOf = (
       member: Member,
-      input: TaskCreateInput,
-      origin: Origin
-    ) =>
+      { conversationId, messageId, source }: TaskRowInput
+    ): Effect.Effect<ChatMessageRef | undefined, EffectRejected> => {
+      if (source === undefined) {
+        return Effect.succeed(
+          messageId === undefined ? undefined : { conversationId, messageId }
+        );
+      }
+      return messageId === undefined
+        ? Effect.as(
+            inConversation(
+              sessionOf(member.organizationId, member.userId),
+              source.conversationId
+            ),
+            source
+          )
+        : Effect.fail(rejected("Link the task to a message or a source."));
+    };
+
+    const createTask = (member: Member, input: TaskRowInput, origin: Origin) =>
       once(
         member,
         origin,
         Effect.gen(function* () {
           const { conversationId, listId } = input;
+          const about = yield* aboutOf(member, input);
           const list = yield* surfaces.tasks(member, conversationId, listId);
           const title = fieldWithRole(list.fields, "title");
           if (title === undefined) {
@@ -212,11 +218,7 @@ export const AmbientEffectsLive = Layer.effect(
             item: task.id,
           };
           const message =
-            input.messageId === undefined
-              ? null
-              : messageObject(
-                  chatMessage({ conversationId, messageId: input.messageId })
-                );
+            about === undefined ? null : messageObject(chatMessage(about));
           const link =
             message === null
               ? undefined
@@ -290,46 +292,36 @@ export const AmbientEffectsLive = Layer.effect(
       ).pipe(Effect.withSpan("AmbientEffects.remind"));
 
     const notify = (member: Member, input: NoticeSendInput, origin: Origin) =>
-      once(
-        member,
-        origin,
-        Effect.gen(function* () {
-          const recipientId = yield* userOf(member.organizationId, input.who);
-          yield* inConversation(
-            sessionOf(member.organizationId, recipientId),
-            input.conversationId
-          );
-          const since = new Date(
-            (yield* Clock.currentTimeMillis) - Duration.toMillis(NOTICE_WINDOW)
-          );
-          if (
-            (yield* receipts.noticesSince(recipientId, since)) >= noticeLimit
-          ) {
-            return yield* new BudgetExceeded({
-              message: `That person already got ${noticeLimit} notices from Avazal today. Try again tomorrow.`,
-            });
-          }
-          const target = messageObject(chatMessage(input));
-          return {
-            effect: {
-              _tag: "Notify" as const,
-              conversationId: input.conversationId,
-              messageId: input.messageId,
-              who: input.who,
-              template: input.template,
-              ...(input.triggerId === undefined
-                ? {}
-                : { triggerId: input.triggerId }),
-            },
-            recipientId,
-            subject: target,
-            target,
-          };
-        })
-      ).pipe(
-        Effect.tap(() => PubSub.publish(reminderChanges, undefined)),
-        Effect.withSpan("AmbientEffects.notify")
-      );
+      notices
+        .send(
+          member,
+          origin,
+          Effect.gen(function* () {
+            const recipientId = yield* userOf(member.organizationId, input.who);
+            yield* inConversation(
+              sessionOf(member.organizationId, recipientId),
+              input.conversationId
+            );
+            const target = messageObject(chatMessage(input));
+            return {
+              effect: {
+                _tag: "Notify" as const,
+                subject: target,
+                who: input.who,
+                template: input.template,
+                ...(input.triggerId === undefined
+                  ? {}
+                  : { triggerId: input.triggerId }),
+              },
+              recipientId,
+              target,
+            };
+          })
+        )
+        .pipe(
+          Effect.catchTag("JobQueueError", Effect.die),
+          Effect.withSpan("AmbientEffects.notify")
+        );
 
     const link = (member: Member, input: LinkAddInput, origin: Origin) =>
       once(

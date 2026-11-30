@@ -1,4 +1,5 @@
 import { Database } from "@avazal/db/client";
+import { chatAccount, chatMembership } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type {
   HeartbeatRequest,
@@ -14,10 +15,12 @@ import {
   toWorkspaceId,
 } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
+import { and, eq, isNull } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Match, Option } from "effect";
 import { capabilitiesOf } from "../repositories/db/rows";
 import {
   type ConversationViewer,
+  ownedBy,
   viewerIn,
   viewerOf,
   viewerOfExternal,
@@ -41,7 +44,7 @@ export interface Heartbeat {
 export interface ChatRealtimeShape {
   readonly audience: (
     session: Session
-  ) => (signal: ChatHintSignal) => Effect.Effect<boolean>;
+  ) => Effect.Effect<(signal: ChatHintSignal) => Effect.Effect<boolean>>;
   readonly heartbeat: (
     session: Session,
     request: HeartbeatRequest
@@ -66,6 +69,13 @@ export class ChatRealtime extends Context.Tag("@avazal/chat/ChatRealtime")<
 >() {}
 
 const traced = tracedQuery("ChatRealtime");
+
+const AUDIENCE_TTL = "30 seconds";
+
+interface Seen {
+  readonly conversations: ReadonlyMap<string, string>;
+  readonly workspaces: ReadonlySet<string>;
+}
 
 export const ChatRealtimeLive = Layer.effect(
   ChatRealtime,
@@ -198,30 +208,69 @@ export const ChatRealtimeLive = Layer.effect(
         return Option.some(undefined);
       });
 
-    const audience =
-      (session: Session) =>
-      (signal: ChatHintSignal): Effect.Effect<boolean> =>
-        Match.value(signal).pipe(
-          Match.tag("Resync", "LinearChanged", () => Effect.succeed(true)),
-          Match.tag("Typing", ({ conversationId, memberId }) =>
-            traced("audience")(async () => {
-              const viewer = await viewerOf(db, session, conversationId);
-              return viewer !== undefined && viewer.memberId !== memberId;
-            })
-          ),
-          Match.tag("AgentStatus", ({ conversationId }) =>
-            traced("audience")(
-              async () =>
-                (await viewerOf(db, session, conversationId)) !== undefined
-            )
-          ),
-          Match.orElse(({ workspaceId }) =>
-            traced("audience")(
-              async () =>
-                (await viewerIn(db, session, workspaceId)) !== undefined
+    const seenBy = (session: Session) =>
+      traced("audience")(async (): Promise<Seen> => {
+        const rows = await db
+          .select({
+            workspaceId: chatAccount.workspaceId,
+            memberId: chatAccount.memberExternalId,
+            conversationId: chatMembership.conversationId,
+          })
+          .from(chatAccount)
+          .leftJoin(
+            chatMembership,
+            and(
+              eq(chatMembership.accountId, chatAccount.id),
+              isNull(chatMembership.leftAt)
             )
           )
-        );
+          .where(ownedBy(session));
+        return {
+          workspaces: new Set(rows.map((row) => row.workspaceId)),
+          conversations: new Map(
+            rows.flatMap((row) =>
+              row.conversationId === null
+                ? []
+                : [[row.conversationId, row.memberId] as const]
+            )
+          ),
+        };
+      });
+
+    const audience = (session: Session) =>
+      Effect.map(
+        Effect.cachedInvalidateWithTTL(seenBy(session), AUDIENCE_TTL),
+        ([seen, refresh]) =>
+          (signal: ChatHintSignal): Effect.Effect<boolean> =>
+            Match.value(signal).pipe(
+              Match.tag("Resync", () => Effect.as(refresh, true)),
+              Match.tag("LinearChanged", () => Effect.succeed(true)),
+              Match.tag("Changed", ({ workspaceId }) =>
+                Effect.zipRight(
+                  refresh,
+                  Effect.map(seen, ({ workspaces }) =>
+                    workspaces.has(workspaceId)
+                  )
+                )
+              ),
+              Match.tag("Typing", ({ conversationId, memberId }) =>
+                Effect.map(seen, ({ conversations }) => {
+                  const own = conversations.get(conversationId);
+                  return own !== undefined && own !== memberId;
+                })
+              ),
+              Match.tag("AgentStatus", "AmbientChanged", ({ conversationId }) =>
+                Effect.map(seen, ({ conversations }) =>
+                  conversations.has(conversationId)
+                )
+              ),
+              Match.orElse(({ workspaceId }) =>
+                Effect.map(seen, ({ workspaces }) =>
+                  workspaces.has(workspaceId)
+                )
+              )
+            )
+      );
 
     return ChatRealtime.of({
       audience,

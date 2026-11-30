@@ -3,17 +3,25 @@ display_information:
   description: Avazal development app for Slack sync and parity testing.
   background_color: "#0a0a0b"
 features:
+  app_home:
+    home_tab_enabled: true
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
   bot_user:
     display_name: Avazal Dev
     always_online: false
-  app_home:
-    home_tab_enabled: false
-    messages_tab_enabled: true
-    messages_tab_read_only_enabled: false
+  shortcuts:
+    - name: Avazal
+      type: message
+      callback_id: avazal_actions
+      description: Claim, run an agent or watch for a fix
+  unfurl_domains:
+    - avazal.com
 oauth_config:
   redirect_urls:
     - https://REPLACE-WITH-TUNNEL-HOST/api/auth/oauth2/callback/slack
     - https://REPLACE-WITH-TUNNEL-HOST/api/auth/oauth2/callback/slack-connect
+    - https://REPLACE-WITH-TUNNEL-HOST/api/auth/oauth2/callback/slack-signin
   scopes:
     user:
       - channels:history
@@ -53,6 +61,9 @@ oauth_config:
       - lists:read
       - lists:write
       - usergroups:write
+      - openid
+      - email
+      - profile
     user_optional:
       - files:read
       - files:write
@@ -63,20 +74,23 @@ oauth_config:
       - lists:write
       - usergroups:write
     bot:
-      - conversations.connect:write
-      - conversations.connect:manage
-      - users:read
-      - users:read.email
       - chat:write
       - chat:write.customize
       - chat:write.public
-      - channels:join
-      - channels:read
-      - channels:history
+      - users:read
+      - users:read.email
+      - conversations.connect:write
+      - conversations.connect:manage
       - app_mentions:read
+      - channels:history
+      - channels:read
       - im:history
       - im:read
       - im:write
+      - reactions:write
+      - links:read
+      - links:write
+      - commands
 settings:
   event_subscriptions:
     user_events:
@@ -134,7 +148,10 @@ settings:
       - dnd_updated
       - dnd_updated_user
     bot_events:
+      - app_home_opened
       - app_uninstalled
+      - link_shared
+      - shared_channel_invite_accepted
       - tokens_revoked
       - app_mention
       - message.im

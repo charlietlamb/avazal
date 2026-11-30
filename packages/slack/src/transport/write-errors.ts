@@ -1,4 +1,6 @@
 import { type ChatWriteError, Rejected } from "@avazal/chat/domain/errors";
+import { RateLimited } from "@avazal/schema/providers/errors";
+import { Duration } from "effect";
 import type { WireError } from "./wire";
 
 const REASONS: Readonly<Record<string, string>> = {
@@ -66,12 +68,21 @@ const REASONS: Readonly<Record<string, string>> = {
   no_permission: "You don't have permission to do this in Slack",
   team_access_not_granted: "Avazal doesn't have access to this Slack workspace",
   org_login_required: "Your Slack workspace is being migrated. Try again later",
+  invalid_trigger_id: "That took too long in Slack. Try again",
+  expired_trigger_id: "That took too long in Slack. Try again",
+  cannot_dm_bot: "Avazal can't message a bot",
+};
+
+const RETRY_LATER: ReadonlyMap<string, Duration.Duration> = new Map([
+  ["views_publish_rate_limited", Duration.seconds(1)],
+]);
+
+const refusalOf = (code: string): ChatWriteError => {
+  const retryAfter = RETRY_LATER.get(code);
+  return retryAfter === undefined
+    ? new Rejected({ reason: REASONS[code] ?? code, code })
+    : new RateLimited({ retryAfter });
 };
 
 export const mapWriteError = (error: WireError): ChatWriteError =>
-  error._tag === "SlackApiError"
-    ? new Rejected({
-        reason: REASONS[error.error] ?? error.error,
-        code: error.error,
-      })
-    : error;
+  error._tag === "SlackApiError" ? refusalOf(error.error) : error;

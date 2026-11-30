@@ -1,5 +1,11 @@
 import { writeFile } from "node:fs/promises";
-import { expect, type Page, type TestInfo, test } from "@playwright/test";
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+  test,
+} from "@playwright/test";
 import { CHAT_STATE, prepareChat } from "../chat";
 import { settle } from "../layout-shift";
 import { recordRenders, takeRenders, totalRenders } from "../render-probe";
@@ -64,8 +70,22 @@ const mountedCells = (page: Page) =>
       '[data-design="todo-title"] button[data-cell]'
     ).length,
   }));
+const revealRow = async (table: Locator, id: string) => {
+  const row = table.locator(`tr[data-row="${id}"]`);
+  await expect(async () => {
+    if ((await row.count()) === 0) {
+      await table.evaluate((node) => {
+        const end = node.scrollTop + node.clientHeight >= node.scrollHeight - 1;
+        node.scrollTop = end ? 0 : node.scrollTop + node.clientHeight;
+      });
+    }
+    expect(await row.count()).toBe(1);
+  }).toPass({ intervals: [100] });
+  await row.evaluate((node) => node.scrollIntoView({ block: "center" }));
+};
 const scrollTo = (page: Page, index: number) =>
-  rowOf(page, index).evaluate((row) => row.scrollIntoView({ block: "center" }));
+  revealRow(tableOf(page), list.itemIds[index] ?? "");
+const mountedRows = (page: Page) => page.locator(`${MAIN} ${ROW}`).count();
 const scrollHeight = (page: Page) =>
   tableOf(page).evaluate((table) => table.scrollHeight);
 const offscreen = (page: Page, index: number) =>
@@ -83,7 +103,7 @@ const openList = async (page: Page) => {
     `/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${list.id}`
   );
   await expect(cellOf(page, 0)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
-  await expect(page.locator(`${MAIN} ${ROW}`)).toHaveCount(ITEMS);
+  expect(await mountedRows(page)).toBeLessThan(ITEMS);
 };
 
 const captureThemes = async (page: Page, info: TestInfo, name: string) => {
@@ -216,15 +236,15 @@ test("1440px item split captures render counts and isolates table focus", async 
   await page.keyboard.press("j");
   await expect(cellOf(page, 2)).toBeFocused();
   await expect(pane.locator('[data-design="todo-pane-title"]')).toContainText(
-    "Window task 002"
+    "Window task 003"
   );
   expect(afterSplit.width).toBeLessThan(beforeSplit.width);
-  expect(afterSplit.shells).toBe(ITEMS);
+  expect(afterSplit.shells).toBeLessThan(ITEMS);
   expect(afterSplit.titles).toBeLessThan(ITEMS);
   await expect(cellOf(page, 90)).toHaveCount(0);
 });
 
-test("windowing preserves shells and scroll height while deep cells mount and unmount", async ({
+test("windowing keeps the scroll height while deep rows mount and unmount", async ({
   page,
 }, info) => {
   await openList(page);
@@ -234,7 +254,7 @@ test("windowing preserves shells and scroll height while deep cells mount and un
   await scrollTo(page, 90);
   await expect(cellOf(page, 90, "Col2")).toBeVisible();
   await expect(cellOf(page, 0, "Col2")).toHaveCount(0);
-  await expect(page.locator(`${MAIN} ${ROW}`)).toHaveCount(ITEMS);
+  expect(await mountedRows(page)).toBeLessThan(ITEMS);
   expect(Math.abs((await scrollHeight(page)) - height)).toBeLessThanOrEqual(1);
   await captureThemes(page, info, "deep-window");
   await scrollTo(page, 0);
@@ -399,9 +419,12 @@ test("message jump from Item details restores its table's deep scroll position",
   await page.goto(
     `/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${seeded.id}`
   );
-  const row = tableOf(page).locator(`tr[data-row="${seeded.itemIds[80]}"]`);
-  await expect(row).toBeAttached({ timeout: SYNC_TIMEOUT_MS });
-  await row.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const deepId = seeded.itemIds[80] ?? "";
+  const row = tableOf(page).locator(`tr[data-row="${deepId}"]`);
+  await expect(
+    tableOf(page).locator(`tr[data-row="${seeded.itemIds[0]}"]`)
+  ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await revealRow(tableOf(page), deepId);
   await row.locator('[data-design="todo-title"] button[data-cell]').click();
   const pane = page.locator('[data-pane-card]:not([data-pane-card="main"])');
   await expect(
@@ -425,4 +448,22 @@ test("message jump from Item details restores its table's deep scroll position",
   await expect
     .poll(() => returned.evaluate((table) => table.scrollTop))
     .toBe(scrollTop);
+});
+
+test("a new item at the end of a long list scrolls into view and paints at once", async ({
+  page,
+}, info) => {
+  await openList(page);
+  await page.locator('[data-design="todo-new-item"]').click();
+  const dialog = page.getByRole("dialog", { name: "New item" });
+  await dialog
+    .getByRole("textbox", { name: "Item title" })
+    .fill("Window task created last");
+  await dialog.getByRole("button", { name: "Create item" }).click();
+  await expect(
+    tableOf(page).locator(ROW).filter({ hasText: "Window task created last" })
+  ).toBeInViewport({ timeout: 2000 });
+  await expect(dialog).toHaveCount(0);
+  await settle(page);
+  await captureThemes(page, info, "created-row");
 });

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { FEATURES_OFF } from "@avazal/schema/workspace-features";
 import {
   type GlobalPath,
   globalCommandGroups,
@@ -8,7 +9,11 @@ import {
   featureSwitches,
 } from "@/workspace-features/use-workspace-features";
 
-const ALL_ON = featureSwitches({ gmail: true, calendar: true });
+const ALL_ON = featureSwitches({
+  ...FEATURES_OFF,
+  gmail: true,
+  calendar: true,
+});
 
 const groups = (
   go: (to: GlobalPath) => void = () => undefined,
@@ -61,7 +66,7 @@ describe("globalCommandGroups", () => {
   test("leaves out Email and Calendar when the workspace doesn't have them", () => {
     const labels = groups(
       undefined,
-      featureSwitches({ gmail: false, calendar: false })
+      featureSwitches({ ...FEATURES_OFF, gmail: false, calendar: false })
     ).map((item) => item.label);
     expect(labels).not.toContain("Go to Email");
     expect(labels).not.toContain("Go to Calendar");
@@ -73,7 +78,7 @@ describe("globalCommandGroups", () => {
   test("keeps connected accounts when only Calendar is on", () => {
     const labels = groups(
       undefined,
-      featureSwitches({ gmail: false, calendar: true })
+      featureSwitches({ ...FEATURES_OFF, gmail: false, calendar: true })
     ).map((item) => item.label);
     expect(labels).toContain("Go to Calendar");
     expect(labels).toContain("Manage connected accounts");
