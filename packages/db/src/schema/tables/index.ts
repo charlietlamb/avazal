@@ -1,6 +1,7 @@
 export * from "../access/events";
 export * from "../access/grants";
 export * from "../agents/agent-threads";
+export * from "../agents/artifacts";
 export * from "../agents/asks";
 export * from "../agents/coding-agents";
 export * from "../agents/device-commands";
@@ -40,6 +41,7 @@ export * from "../mail/pending-changes";
 export * from "../mail/sync-states";
 export * from "../mail/threads";
 export * from "../scheduling/preferences";
+export * from "../viewable-shares";
 export * from "../work-completion";
 export * from "../work-development";
 export * from "../work-development-suggestions";

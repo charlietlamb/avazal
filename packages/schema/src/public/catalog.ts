@@ -2,13 +2,13 @@ import { HttpApi, OpenApi } from "@effect/platform";
 import { Context, Option } from "effect";
 import type { AgentScope } from "../agents/agent-scopes";
 import { PublicApi } from "./public-api";
+import type { Risk } from "./risk";
 import {
   AskFirst,
   Paginated,
   PersonOnly,
   RequiredRisk,
   RequiredScope,
-  type Risk,
 } from "./rpc";
 
 export interface ObjectSchema {
@@ -167,5 +167,6 @@ export const TRIGGER_TOOLS: readonly string[] = [
   "messages_draft",
   "threads_draft_reply",
   "runs_report",
+  "runs_artifact",
   "runs_ask",
 ];

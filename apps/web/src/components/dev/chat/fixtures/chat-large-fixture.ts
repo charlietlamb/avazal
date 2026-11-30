@@ -154,7 +154,7 @@ export const refetchedRows = (page: SidebarPage): SidebarPage => ({
       ...row.conversation,
       latestMessageAt:
         row.conversation.latestMessageAt &&
-        new Date(row.conversation.latestMessageAt),
+        new Date(row.conversation.latestMessageAt.getTime() + 1),
     },
   })),
 });
