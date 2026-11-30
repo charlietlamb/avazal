@@ -7,6 +7,7 @@ import {
   HttpServerResponse,
 } from "@effect/platform";
 import { Cause, Effect, Option, Random, Schema } from "effect";
+import { isTransientFailure } from "./transient-failure";
 
 const TRACE_ID_BYTES = 16;
 
@@ -32,14 +33,19 @@ const serverErrorBody = (traceId: string) =>
 const unexpected = (cause: Cause.Cause<unknown>, traceId: string) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
-    yield* Effect.logError("http request failed", cause).pipe(
+    const transient = isTransientFailure(cause);
+    yield* (
+      transient
+        ? Effect.logWarning("http request unavailable", cause)
+        : Effect.logError("http request failed", cause)
+    ).pipe(
       Effect.annotateLogs({
         method: request.method,
         url: redactUrl(request.url),
       })
     );
     return yield* HttpServerResponse.json(serverErrorBody(traceId), {
-      status: 500,
+      status: transient ? 503 : 500,
     });
   }).pipe(Effect.orDie);
 

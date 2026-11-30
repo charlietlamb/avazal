@@ -1,24 +1,34 @@
 import { describe, expect, test } from "bun:test";
+import type { AuthInstance } from "@avazal/auth";
 import { Effect } from "effect";
 import { makeMemoryGate } from "../../src/http/memory-gate";
+import { withRetryAfter } from "../../src/http/retry-after";
+import { route } from "../../src/routes";
 
 const MB = 1024 * 1024;
 
-const gate = (readings: number[]) =>
+const unreachable = () => {
+  throw new Error("health must not reach auth, the API or deep checks");
+};
+
+const gate = (
+  readings: number[],
+  serve: (request: Request) => Promise<Response> = () =>
+    Promise.resolve(new Response("ok"))
+) =>
   Effect.runSync(
     Effect.gen(function* () {
       let collections = 0;
       let rss = 0;
       const { guard, sample, drainShed } = yield* makeMemoryGate({
         shedBytes: 850 * MB,
-        retryAfterSeconds: 5,
         rssBytes: () => rss,
         collect: () => {
           collections += 1;
           rss = readings.shift() ?? rss;
         },
       });
-      const fetch = guard(() => Promise.resolve(new Response("ok")));
+      const fetch = withRetryAfter(guard(serve));
       const at = (mb: number) => {
         rss = mb * MB;
         Effect.runSync(sample);
@@ -65,6 +75,26 @@ describe("memory gate", () => {
     expect(
       (await fetch(new Request("http://localhost/v1/chat/sidebar"))).status
     ).toBe(200);
+  });
+
+  test("/v1/health answers 200 from the router without auth while other requests shed", async () => {
+    const { fetch, at } = gate([900 * MB], async (request) =>
+      route(
+        request,
+        new Proxy({} as AuthInstance, { get: unreachable }),
+        unreachable,
+        {},
+        unreachable,
+        unreachable
+      )
+    );
+    at(900);
+    const health = await fetch(new Request("http://localhost/v1/health"));
+    expect(health.status).toBe(200);
+    expect(await health.json()).toEqual({ ok: true });
+    const shed = await fetch(new Request("http://localhost/v1/work/items/1"));
+    expect(shed.status).toBe(503);
+    expect(shed.headers.get("retry-after")).toBe("5");
   });
 
   test("counts shed requests, not health checks, and resets on drain", async () => {

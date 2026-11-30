@@ -13,14 +13,12 @@ import { json } from "./json";
 const BYTES_PER_MB = 1024 * 1024;
 const SAMPLE_EVERY = Duration.seconds(1);
 const COLLECT_EVERY = Duration.seconds(10);
-const RETRY_AFTER_SECONDS = 5;
 const ALWAYS_SERVED = new Set(["/healthz", "/healthz/deep", "/v1/health"]);
 
 type Fetch = (request: Request) => Promise<Response>;
 
 export interface MemoryGateOptions {
   readonly collect: () => void;
-  readonly retryAfterSeconds: number;
   readonly rssBytes: () => number;
   readonly shedBytes: number;
 }
@@ -29,7 +27,6 @@ const toMb = (bytes: number) => Math.round(bytes / BYTES_PER_MB);
 
 export const makeMemoryGate = ({
   collect,
-  retryAfterSeconds,
   rssBytes,
   shedBytes,
 }: MemoryGateOptions) =>
@@ -82,10 +79,7 @@ export const makeMemoryGate = ({
       return json(
         ErrorResponseSchema,
         { error: "Server busy" },
-        {
-          status: 503,
-          headers: { "retry-after": String(retryAfterSeconds) },
-        }
+        { status: 503 }
       );
     };
 
@@ -122,7 +116,6 @@ export const MemoryGateLive = Layer.scoped(
   Effect.gen(function* () {
     const { guard, sample, drainShed } = yield* makeMemoryGate({
       shedBytes: (yield* shedMb) * BYTES_PER_MB,
-      retryAfterSeconds: RETRY_AFTER_SECONDS,
       rssBytes: () => process.memoryUsage.rss(),
       collect: () => Bun.gc(true),
     });
