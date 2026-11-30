@@ -138,6 +138,7 @@ export type DesktopInvoke = {
 
 export const DesktopRead = {
   deviceCacheKey: Schema.String,
+  resumedUpdate: Schema.Boolean,
 } as const;
 export type DesktopRead = {
   readonly [K in keyof typeof DesktopRead]: (typeof DesktopRead)[K]["Type"];
