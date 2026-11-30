@@ -8,10 +8,15 @@ import type { SharedHost, SharedPlace } from "../repositories/shared-places";
 const TOP_ITEMS = 3;
 const OBJECT_PATH = /^\/o\/([^/]+)\/?$/;
 
+type UnfurlTarget = Exclude<SharedTarget, { readonly _tag: "Canvas" }>;
+
+const isUnfurlTarget = (target: SharedTarget): target is UnfurlTarget =>
+  target._tag !== "Canvas";
+
 export const targetOf = (url: string) =>
   Option.fromNullable(
     URL.canParse(url) ? OBJECT_PATH.exec(new URL(url).pathname)?.[1] : undefined
-  ).pipe(Option.flatMap(sharedTarget));
+  ).pipe(Option.flatMap(sharedTarget), Option.filter(isUnfurlTarget));
 
 const ownerOf = (row: TaskRow, members: readonly Member[]) => {
   const owner = members.find(
@@ -26,7 +31,7 @@ const lineOf = (row: TaskRow, members: readonly Member[]): UnfurlLine => ({
 });
 
 export const contentOf = (
-  target: SharedTarget,
+  target: UnfurlTarget,
   place: SharedPlace,
   host: SharedHost,
   rows: readonly TaskRow[],

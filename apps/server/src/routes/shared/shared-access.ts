@@ -47,6 +47,12 @@ const sourceOf = (place: SharedPlace): SharedCard["source"] => {
   return place.hosts.length === 0 ? undefined : { _tag: "Private" };
 };
 
+const KIND = {
+  List: "list",
+  Item: "item",
+  Canvas: "doc",
+} as const satisfies Record<SharedTarget["_tag"], SharedCard["kind"]>;
+
 export const cardOf = (
   state: SharedCard["state"],
   target: SharedTarget,
@@ -55,7 +61,7 @@ export const cardOf = (
   const source = sourceOf(place);
   return {
     state,
-    kind: target._tag === "List" ? "list" : "item",
+    kind: KIND[target._tag],
     workspaceName: place.workspaceName,
     ...Option.match(place.sharerName, {
       onNone: () => ({}),

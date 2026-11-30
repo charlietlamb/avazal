@@ -16,7 +16,10 @@ const MALFORMED = [
   " lst_F0LIST",
   "lst_F0LIST\n",
   "LST_F0LIST",
-  "doc_F0LIST",
+  "doc_",
+  "doc_F0canvas",
+  "doc_F0CANVAS/x",
+  "doc_F0CANVAS.Rec0ITEM",
   "arun_F0LIST",
   "lst_F0LIST%2F",
 ];
@@ -53,11 +56,16 @@ describe("SharedCard", () => {
 });
 
 describe("sharedTarget", () => {
-  test("reads a list id and an item id", () => {
+  test("reads a list id, an item id and a canvas id", () => {
     const read = (id: string): unknown => Option.getOrNull(sharedTarget(id));
-    expect([read("lst_F0LIST"), read("tsk_F0LIST.Rec0ITEM")]).toEqual([
+    expect([
+      read("lst_F0LIST"),
+      read("tsk_F0LIST.Rec0ITEM"),
+      read("doc_F0CANVAS"),
+    ]).toEqual([
       { _tag: "List", fileId: "F0LIST" },
       { _tag: "Item", fileId: "F0LIST", itemId: "Rec0ITEM" },
+      { _tag: "Canvas", fileId: "F0CANVAS" },
     ]);
   });
 

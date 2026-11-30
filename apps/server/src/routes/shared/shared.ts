@@ -77,9 +77,9 @@ export const SharedApiLive = HttpApiBuilder.group(
       const hints = yield* ChatHints;
       const signedIn = yield* makeSignedIn;
       return handlers
-        .handle("resolve", ({ path }) =>
+        .handle("resolve", ({ path, urlParams }) =>
           Effect.flatMap(CurrentVisitor, (found) =>
-            objects.resolve(found, path.id)
+            objects.resolve(found, path.id, urlParams.link)
           ).pipe(Effect.withSpan("SharedApi.resolve"))
         )
         .handle("events", ({ path }) =>
