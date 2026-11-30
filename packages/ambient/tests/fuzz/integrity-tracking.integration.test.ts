@@ -140,18 +140,21 @@ liveScope(TrackingTestLive, 120_000)("tracking integrity", (it) => {
       })
   );
 
-  it.failing("CC-02: claiming an ask that was already marked done reopens it, and a reopened ask has no close time", () =>
-    Effect.gen(function* () {
-      const tracking = yield* Tracking;
-      const verbs = yield* TrackingVerbs;
-      const { owner, maya, ask } = yield* round(0);
-      yield* verbs.watch(owner, ask);
-      yield* verbs.done(owner, ask);
-      yield* tracking.claim(maya, ask, { signal: true });
-      const [row] = yield* rowOf(ask);
-      expect(row?.state).toBe("claimed");
-      expect(row?.closedAt).toBeNull();
-    }));
+  it.effect(
+    "CC-02: claiming an ask that was already marked done reopens it, and a reopened ask has no close time",
+    () =>
+      Effect.gen(function* () {
+        const tracking = yield* Tracking;
+        const verbs = yield* TrackingVerbs;
+        const { owner, maya, ask } = yield* round(0);
+        yield* verbs.watch(owner, ask);
+        yield* verbs.done(owner, ask);
+        yield* tracking.claim(maya, ask, { signal: true });
+        const [row] = yield* rowOf(ask);
+        expect(row?.state).toBe("claimed");
+        expect(row?.closedAt).toBeNull();
+      })
+  );
 
   it.effect(
     "CC-03: shipped and told at the same instant leave a shipped ask, told or not, with a ship time",
@@ -180,28 +183,34 @@ liveScope(TrackingTestLive, 120_000)("tracking integrity", (it) => {
       })
   );
 
-  it.failing("CC-03: told on an ask that never shipped does not mark it told", () =>
-    Effect.gen(function* () {
-      const tracking = yield* Tracking;
-      const { owner, ask } = yield* round(0);
-      yield* tracking.claim(owner, ask, { signal: false });
-      const view = yield* tracking.told(ask, "draft-1");
-      expect(view.stage).toBe("claimed");
-      const [row] = yield* rowOf(ask);
-      expect(row?.toldAt).toBeNull();
-    }));
+  it.effect(
+    "CC-03: told on an ask that never shipped does not mark it told",
+    () =>
+      Effect.gen(function* () {
+        const tracking = yield* Tracking;
+        const { owner, ask } = yield* round(0);
+        yield* tracking.claim(owner, ask, { signal: false });
+        const view = yield* tracking.told(ask, "draft-1");
+        expect(view.stage).toBe("claimed");
+        const [row] = yield* rowOf(ask);
+        expect(row?.toldAt).toBeNull();
+      })
+  );
 
-  it.failing("QF-04: a Home refresh whose enqueue fails is neither silently lost nor hidden from the verb that caused it", () =>
-    Effect.gen(function* () {
-      const tracking = yield* Tracking;
-      const { owner, ask } = yield* round(0);
-      queue.crashNext = true;
-      const exit = yield* Effect.exit(
-        tracking.claim(owner, ask, { signal: false })
-      );
-      expect(Exit.isFailure(exit) || refreshes().length === 1).toBe(true);
-      expect(Option.isSome(Option.fromNullable((yield* rowOf(ask))[0]))).toBe(
-        true
-      );
-    }));
+  it.effect(
+    "QF-04: a Home refresh whose enqueue fails is neither silently lost nor hidden from the verb that caused it",
+    () =>
+      Effect.gen(function* () {
+        const tracking = yield* Tracking;
+        const { owner, ask } = yield* round(0);
+        queue.crashNext = true;
+        const exit = yield* Effect.exit(
+          tracking.claim(owner, ask, { signal: false })
+        );
+        expect(Exit.isFailure(exit) || refreshes().length === 1).toBe(true);
+        expect(Option.isSome(Option.fromNullable((yield* rowOf(ask))[0]))).toBe(
+          true
+        );
+      })
+  );
 });

@@ -10,6 +10,7 @@ import { AgentRunId } from "../agents/runs/ids";
 import { ChatRejected } from "../chat/api/chat";
 import { ConversationKind } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
+import { IdText } from "../ids/prefixed-id";
 import { Member, UserId } from "../principal";
 import { Task, TaskCreate, TaskSource, TaskValueUpdate } from "../tasks/tasks";
 
@@ -145,7 +146,7 @@ export class PrincipalAuthentication extends HttpApiMiddleware.Tag<PrincipalAuth
   { provides: CurrentVisitor }
 ) {}
 
-const ObjectPath = Schema.Struct({ id: Schema.String });
+const ObjectPath = Schema.Struct({ id: IdText });
 const ListPath = Schema.Struct({ fileId: ExternalId });
 const ItemPath = Schema.Struct({ ...ListPath.fields, itemId: ExternalId });
 

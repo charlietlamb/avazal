@@ -1,4 +1,5 @@
 import { Database } from "@avazal/db/client";
+import { retryEnqueue } from "@avazal/jobs/retry-enqueue";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
 import type { Member } from "@avazal/schema/principal";
@@ -115,7 +116,9 @@ export const LabelArrivalsLive = Layer.effect(
         );
 
     const refreshed = (jobs: readonly AmbientJob[]) =>
-      jobs.length === 0 ? Effect.void : Effect.orDie(queue.enqueue(jobs));
+      jobs.length === 0
+        ? Effect.void
+        : retryEnqueue("home refresh", () => queue.enqueue(jobs));
 
     const labelled = (arrival: LabelArrival) =>
       Effect.gen(function* () {

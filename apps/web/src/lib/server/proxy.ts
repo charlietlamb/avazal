@@ -31,6 +31,8 @@ async function forward(request: Request, pathname: string) {
   headers.set("accept-encoding", "identity");
   headers.set("x-forwarded-host", request.headers.get("host") ?? incoming.host);
   headers.delete("host");
+  headers.delete("content-length");
+  headers.delete("transfer-encoding");
 
   const body = METHODS_WITHOUT_BODY.has(request.method.toUpperCase())
     ? undefined
