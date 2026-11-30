@@ -34,6 +34,7 @@ const ID_PREFIXES = [
   "aart",
   "awfl",
   "trg",
+  "tskp",
   "blnk",
   "arcp",
   "grt",

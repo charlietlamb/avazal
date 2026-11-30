@@ -271,6 +271,7 @@ const runFor = (member: Member, triggerId?: TriggerId) =>
     const created = yield* triggerId === undefined
       ? store.create(run)
       : store.createWithin(run, {
+          cause: "message",
           limit: 100,
           since: new Date(0),
           triggerId,

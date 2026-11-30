@@ -1,3 +1,4 @@
+import { TriggerTry } from "@avazal/ambient/services/dispatch/trigger-try";
 import { PastMatches } from "@avazal/ambient/services/past-matches";
 import { Triggers } from "@avazal/ambient/services/triggers";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
@@ -12,6 +13,7 @@ export const TriggersApiLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const triggers = yield* Triggers;
       const pastMatches = yield* PastMatches;
+      const tries = yield* TriggerTry;
 
       return handlers
         .handle("list", () =>
@@ -63,6 +65,21 @@ export const TriggersApiLive = HttpApiBuilder.group(
           Effect.flatMap(CurrentMember, triggers.runs).pipe(
             Effect.withSpan("TriggersApi.runs")
           )
+        )
+        .handle("skips", () =>
+          Effect.flatMap(CurrentMember, triggers.skips).pipe(
+            Effect.withSpan("TriggersApi.skips")
+          )
+        )
+        .handle("runNow", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            tries.runNow(member, path.triggerId)
+          ).pipe(Effect.withSpan("TriggersApi.runNow"))
+        )
+        .handle("retry", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            tries.retry(member, path.runId)
+          ).pipe(Effect.withSpan("TriggersApi.retry"))
         );
     })
 );

@@ -5,6 +5,7 @@ import {
   MessageType,
 } from "@avazal/schema/ambient/classification";
 import { LinkBasis, LinkKind } from "@avazal/schema/ambient/links";
+import { SkipReason } from "@avazal/schema/ambient/triggers/skip";
 import { sql } from "drizzle-orm";
 import {
   foreignKey,
@@ -108,6 +109,31 @@ export const triggerMatch = pgTable(
       table.messageSource,
       MessageSource.literals
     ),
+  ]
+);
+
+export const triggerSkip = pgTable(
+  "trigger_skips",
+  {
+    id: text("id").primaryKey(),
+    organizationId: organizationId(),
+    triggerId: text("trigger_id").notNull(),
+    reason: text("reason").notNull(),
+    fired: jsonb("fired").$type<unknown>().notNull(),
+    at: instant("at").notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "trigger_skips_trigger_fk",
+      columns: [table.triggerId],
+      foreignColumns: [trigger.id],
+    }).onDelete("cascade"),
+    index("trigger_skips_trigger_idx").on(
+      table.organizationId,
+      table.triggerId,
+      table.at.desc()
+    ),
+    oneOf("trigger_skips_reason_check", table.reason, SkipReason.literals),
   ]
 );
 

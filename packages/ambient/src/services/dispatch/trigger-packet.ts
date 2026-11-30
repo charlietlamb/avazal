@@ -19,6 +19,8 @@ import { Array as Arr } from "effect";
 const READ_ONLY_NOTE =
   "This run was started by a trigger. Read only: open pull requests as drafts, draft replies instead of sending them, and ask before anything that reaches people.";
 
+const EXCERPT_MAX = 280;
+
 const nameIn = (page: ThreadPage) => (message: ChatMessage) => {
   const { author } = message;
   if (author._tag === "App") {
@@ -99,6 +101,7 @@ export const triggerDraft = (
       messageId: message.id,
       author: message.author,
       label: `${trigger.name} · ${nameOf(message)}'s thread`,
+      excerpt: messageQuote(message).slice(0, EXCERPT_MAX),
     },
     bound: false,
   };

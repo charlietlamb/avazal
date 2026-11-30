@@ -2,12 +2,18 @@ import { describe, expect, test } from "bun:test";
 import {
   type Envelope,
   nextRunState,
+  type RunEvent,
   RunState,
 } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { assertProperty } from "@avazal/testing/property/runs";
 import { Array as Arr, FastCheck, Option } from "effect";
-import { outcomeOf, settledOutcomes } from "./run-outcomes";
+import {
+  NO_REASON,
+  outcomeOf,
+  runOutcomeOf,
+  settledOutcomes,
+} from "./run-outcomes";
 
 const RUN_ID = AgentRunId.make("arun_outcomes");
 
@@ -88,5 +94,86 @@ describe("settledOutcomes", () => {
         }
       )
     );
+  });
+});
+
+describe("runOutcomeOf", () => {
+  const reported = (
+    status: "done" | "failed",
+    summary: string,
+    outcomes: Extract<RunEvent, { _tag: "Reported" }>["outcomes"] = []
+  ): RunEvent => ({
+    _tag: "Reported",
+    summary,
+    status,
+    outcomes,
+    source: "agent",
+  });
+
+  test("a finished run keeps its report as the one-line outcome", () => {
+    expect(
+      runOutcomeOf([
+        { _tag: "StateChanged", state: "working" },
+        reported("done", "Drafted a reply in #support"),
+        { _tag: "StateChanged", state: "done" },
+      ])
+    ).toEqual({
+      summary: "Drafted a reply in #support",
+      failure: null,
+      outputs: [],
+    });
+  });
+
+  test("the last report decides the output links", () => {
+    const pr = { label: "Fix login", url: "https://github.com/a/b/pull/1" };
+    expect(
+      runOutcomeOf([
+        reported("done", "Opened a draft", [{ label: "Draft" }]),
+        reported("done", "Opened a pull request", [pr]),
+        { _tag: "StateChanged", state: "done" },
+      ]).outputs
+    ).toEqual([pr]);
+  });
+
+  test("a failed run names the state's reason and the failed step", () => {
+    expect(
+      runOutcomeOf([
+        { _tag: "StepStarted", stepId: "s", kind: "tool", title: "Post" },
+        {
+          _tag: "StepFinished",
+          stepId: "s",
+          outcome: "failed",
+          summary: "not_in_channel",
+        },
+        {
+          _tag: "StateChanged",
+          state: "failed",
+          detail: "Couldn't post in #eng",
+        },
+      ])
+    ).toEqual({
+      summary: null,
+      failure: { reason: "Couldn't post in #eng", detail: "not_in_channel" },
+      outputs: [],
+    });
+  });
+
+  test("a failed report stands in for a missing state reason", () => {
+    expect(
+      runOutcomeOf([
+        reported("failed", "Linear rejected the key"),
+        { _tag: "StateChanged", state: "failed" },
+      ])
+    ).toEqual({
+      summary: "Linear rejected the key",
+      failure: { reason: "Linear rejected the key", detail: null },
+      outputs: [],
+    });
+  });
+
+  test("a failure with nothing said still has a reason", () => {
+    expect(
+      runOutcomeOf([{ _tag: "StateChanged", state: "failed" }]).failure
+    ).toEqual({ reason: NO_REASON, detail: null });
   });
 });

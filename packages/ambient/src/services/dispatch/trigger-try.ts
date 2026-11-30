@@ -1,10 +1,15 @@
+import type { RunRow } from "@avazal/agents/repositories/run-rows";
 import { RunStore } from "@avazal/agents/repositories/run-store";
+import { RunNotFound } from "@avazal/schema/agents/runs/errors";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import {
   AgentUnavailable,
   TriggerNotFound,
 } from "@avazal/schema/ambient/triggers/errors";
-import type { AdmitRefusal } from "@avazal/schema/ambient/triggers/fired";
+import type {
+  AdmitRefusal,
+  Fired,
+} from "@avazal/schema/ambient/triggers/fired";
 import { previousSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
@@ -13,14 +18,22 @@ import type { TriggerRunStarted } from "@avazal/schema/public/triggers";
 import { HttpApiError } from "@effect/platform";
 import { Clock, Context, Effect, Either, Layer, Option } from "effect";
 import { scheduleZone } from "../../domain/triggers/schedule";
-import { TriggerStore } from "../../repositories/trigger-store";
+import {
+  type StoredTrigger,
+  TriggerStore,
+} from "../../repositories/trigger-store";
 import { requireWrite, Triggers } from "../triggers";
 import { tryDraft } from "./trigger-packet";
 import { type LaunchError, TriggerRuns } from "./trigger-runs";
+import { startOf } from "./trigger-starts";
 
 type TryError = TriggerNotFound | AgentUnavailable | HttpApiError.Forbidden;
 
 export interface TriggerTryShape {
+  readonly retry: (
+    member: Member,
+    runId: AgentRunId
+  ) => Effect.Effect<TriggerRunStarted, TryError | RunNotFound>;
   readonly runNow: (
     member: Member,
     id: TriggerId
@@ -55,6 +68,16 @@ const launchFailedAs = (error: LaunchError): TryError =>
     ? unavailable()
     : new HttpApiError.Forbidden();
 
+const firedBy = ({ source, createdAt }: RunRow): Fired =>
+  source._tag === "ChatThread"
+    ? {
+        _tag: "Matched",
+        conversationId: source.conversationId,
+        messageId: source.messageId ?? source.threadRootId,
+        threadId: source.threadRootId,
+      }
+    : { _tag: "Due", slot: createdAt };
+
 export const TriggerTryLive = Layer.effect(
   TriggerTry,
   Effect.gen(function* () {
@@ -72,20 +95,28 @@ export const TriggerTryLive = Layer.effect(
           );
     };
 
-    const runNow = Effect.fn("TriggerTry.runNow")(function* (
+    const outsideTriggerRuns = (member: Member) =>
+      Effect.flatMap(insideTriggerRun(member), (inside) =>
+        inside ? Effect.fail(new HttpApiError.Forbidden()) : Effect.void
+      );
+
+    const writable = Effect.fn("TriggerTry.writable")(function* (
       member: Member,
       id: TriggerId
     ) {
-      if (yield* insideTriggerRun(member)) {
-        return yield* new HttpApiError.Forbidden();
-      }
       const visible = yield* triggers.get(member, id);
       yield* requireWrite(member, visible.scope, visible.ownerId);
       const found = yield* store.load(id);
       if (Option.isNone(found)) {
         return yield* refusedAs({ _tag: "Gone" });
       }
-      const stored = found.value;
+      return found.value;
+    });
+
+    const startNow = Effect.fn("TriggerTry.startNow")(function* (
+      stored: StoredTrigger,
+      cause: "manual" | "retry"
+    ) {
       const now = new Date(yield* Clock.currentTimeMillis);
       const decision = yield* runs.admit(stored, { _tag: "Due", slot: now });
       if (Either.isLeft(decision)) {
@@ -107,6 +138,7 @@ export const TriggerTryLive = Layer.effect(
           : now;
       const run = yield* runs
         .launch(trigger, owner, stored.ownerTimeZone, {
+          cause,
           draft: tryDraft(trigger, agent, { since, until: now }),
           fire: { source: null },
           runId: yield* makeBrandedId(AgentRunId, "arun"),
@@ -116,7 +148,62 @@ export const TriggerTryLive = Layer.effect(
       return { runId: run.id };
     });
 
+    const runNow = Effect.fn("TriggerTry.runNow")(function* (
+      member: Member,
+      id: TriggerId
+    ) {
+      yield* outsideTriggerRuns(member);
+      return yield* startNow(yield* writable(member, id), "manual");
+    });
+
+    const retry = Effect.fn("TriggerTry.retry")(function* (
+      member: Member,
+      runId: AgentRunId
+    ) {
+      yield* outsideTriggerRuns(member);
+      const found = yield* runStore.row(runId);
+      if (
+        Option.isNone(found) ||
+        found.value.organizationId !== member.organizationId ||
+        found.value.triggerId === null
+      ) {
+        return yield* new RunNotFound({ message: "No run with that id." });
+      }
+      const original = found.value;
+      const stored = yield* writable(member, original.triggerId as TriggerId);
+      if (original.triggerCause === "manual") {
+        return yield* startNow(stored, "retry");
+      }
+      const fired = firedBy(original);
+      const decision = yield* runs.admit(stored, fired);
+      if (Either.isLeft(decision)) {
+        return yield* refusedAs(decision.left);
+      }
+      const start = yield* startOf(
+        stored,
+        fired,
+        decision.right,
+        yield* makeBrandedId(AgentRunId, "arun")
+      );
+      if (Option.isNone(start)) {
+        return yield* new RunNotFound({
+          message: "That run can't be retried.",
+        });
+      }
+      const run = yield* runs
+        .launch(
+          stored.trigger,
+          decision.right.member,
+          stored.ownerTimeZone,
+          start.value
+        )
+        .pipe(Effect.mapError(launchFailedAs));
+      return { runId: run.id };
+    });
+
     return TriggerTry.of({
+      retry: (member, runId) =>
+        retry(member, runId).pipe(Effect.annotateLogs({ runId })),
       runNow: (member, id) =>
         runNow(member, id).pipe(Effect.annotateLogs({ triggerId: id })),
     });

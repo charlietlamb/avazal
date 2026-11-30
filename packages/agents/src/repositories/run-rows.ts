@@ -10,17 +10,25 @@ import type {
   AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
-import type { RunSource, RunView } from "@avazal/schema/agents/runs/run";
+import {
+  RouteDelivery,
+  type RunOutcome,
+  type RunReport,
+  type RunSource,
+  type RunView,
+  type TriggerCause,
+} from "@avazal/schema/agents/runs/run";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Option, Schema } from "effect";
 import { ThreadReply } from "../ports/run-replies";
 
 export type RunRow = Omit<
   typeof agentRun.$inferSelect,
-  "title" | "source" | "routesQueuedAt"
+  "title" | "source" | "outcome" | "routesQueuedAt"
 > & {
   readonly title: string;
   readonly source: RunSource;
+  readonly outcome: RunOutcome | null;
 };
 
 export const viewColumns = {
@@ -30,6 +38,7 @@ export const viewColumns = {
   connectionId: agentRun.connectionId,
   access: agentRun.access,
   triggerId: agentRun.triggerId,
+  triggerCause: agentRun.triggerCause,
   harness: agentRun.harness,
   title: agentRun.title,
   target: agentRun.target,
@@ -38,6 +47,8 @@ export const viewColumns = {
   source: agentRun.source,
   bound: agentRun.bound,
   reply: agentRun.reply,
+  outcome: agentRun.outcome,
+  deliveries: agentRun.deliveries,
   lastSeq: agentRun.lastSeq,
   createdAt: agentRun.createdAt,
   updatedAt: agentRun.updatedAt,
@@ -59,6 +70,26 @@ const decodeAccess = Schema.decodeUnknownSync(RunAccess);
 const decodeState = Schema.decodeUnknownSync(RunState);
 const decodeTarget = Schema.decodeUnknownOption(Target);
 const decodeReply = Schema.decodeUnknownOption(ThreadReply);
+const decodeDeliveries = Schema.decodeUnknownOption(
+  Schema.Array(RouteDelivery)
+);
+
+const reportOf = ({
+  outcome,
+  deliveries,
+}: Pick<RunViewRow, "outcome" | "deliveries">): {
+  readonly report?: RunReport;
+} =>
+  outcome === null && deliveries === null
+    ? {}
+    : {
+        report: {
+          summary: outcome?.summary ?? null,
+          failure: outcome?.failure ?? null,
+          outputs: outcome?.outputs ?? [],
+          deliveries: Option.getOrElse(decodeDeliveries(deliveries), () => []),
+        },
+      };
 
 export const harnessOf = (row: Pick<RunRow, "harness">) =>
   decodeHarness(row.harness);
@@ -82,6 +113,10 @@ export const viewOf = (row: RunViewRow): RunView => ({
   bound: row.bound,
   requesterId: row.requesterUserId,
   ...(row.triggerId === null ? {} : { triggerId: row.triggerId as TriggerId }),
+  ...(row.triggerCause === null
+    ? {}
+    : { cause: row.triggerCause as TriggerCause }),
+  ...reportOf(row),
   lastSeq: row.lastSeq,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,

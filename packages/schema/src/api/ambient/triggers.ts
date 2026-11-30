@@ -5,11 +5,16 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
+import { RunNotFound } from "../../agents/runs/errors";
+import { AgentRunId } from "../../agents/runs/ids";
 import { AgentPick, RunView } from "../../agents/runs/run";
 import {
   PAST_MATCHES_PATH,
   TRIGGER_DESCRIBE_PATH,
+  TRIGGER_RETRY_PATH,
+  TRIGGER_RUN_NOW_PATH,
   TRIGGER_RUNS_PATH,
+  TRIGGER_SKIPS_PATH,
   TRIGGERS_PATH,
 } from "../../ambient/triggers/api";
 import { DescribeInput, DescribeReply } from "../../ambient/triggers/describe";
@@ -24,6 +29,7 @@ import {
   PastMatchesQuery,
   TriggerMiss,
 } from "../../ambient/triggers/past-match";
+import { TriggerSkip } from "../../ambient/triggers/skip";
 import {
   Trigger,
   TriggerDraft,
@@ -31,9 +37,11 @@ import {
 } from "../../ambient/triggers/trigger";
 import { TriggerId } from "../../ambient/triggers/trigger-id";
 import { RateLimited } from "../../errors";
+import { TriggerRunStarted } from "../../public/triggers";
 import { FeatureAccess } from "../workspace-features";
 
 const TriggerPath = Schema.Struct({ triggerId: TriggerId });
+const RunPath = Schema.Struct({ runId: AgentRunId });
 
 export class TriggersApi extends HttpApiGroup.make("triggers")
   .add(
@@ -108,5 +116,27 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
     HttpApiEndpoint.get("runs", TRIGGER_RUNS_PATH).addSuccess(
       Schema.Array(RunView)
     )
+  )
+  .add(
+    HttpApiEndpoint.get("skips", TRIGGER_SKIPS_PATH).addSuccess(
+      Schema.Array(TriggerSkip)
+    )
+  )
+  .add(
+    HttpApiEndpoint.post("runNow", TRIGGER_RUN_NOW_PATH)
+      .setPath(TriggerPath)
+      .addSuccess(TriggerRunStarted)
+      .addError(TriggerNotFound)
+      .addError(AgentUnavailable)
+      .addError(HttpApiError.Forbidden)
+  )
+  .add(
+    HttpApiEndpoint.post("retry", TRIGGER_RETRY_PATH)
+      .setPath(RunPath)
+      .addSuccess(TriggerRunStarted)
+      .addError(RunNotFound)
+      .addError(TriggerNotFound)
+      .addError(AgentUnavailable)
+      .addError(HttpApiError.Forbidden)
   )
   .middleware(FeatureAccess("triggers")) {}

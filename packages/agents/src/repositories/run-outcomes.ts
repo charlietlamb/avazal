@@ -1,8 +1,10 @@
 import {
   type Envelope,
   nextRunState,
+  type RunEvent,
   type RunState,
 } from "@avazal/schema/agents/runs/events";
+import type { RunOutcome } from "@avazal/schema/agents/runs/run";
 import type { RunNoticeOutcome } from "@avazal/schema/ambient/effects";
 import { Array as Arr, Option } from "effect";
 
@@ -20,6 +22,52 @@ const OUTCOMES: Readonly<Partial<Record<RunState, RunNoticeOutcome>>> = {
 
 export const outcomeOf = (state: RunState) =>
   Option.fromNullable(OUTCOMES[state]);
+
+type EventOf<T extends RunEvent["_tag"]> = Extract<
+  RunEvent,
+  { readonly _tag: T }
+>;
+
+const lastOf = <T extends RunEvent["_tag"]>(
+  events: readonly RunEvent[],
+  tag: T,
+  keep: (event: EventOf<T>) => boolean
+) =>
+  events.findLast(
+    (event): event is EventOf<T> =>
+      event._tag === tag && keep(event as EventOf<T>)
+  );
+
+export const NO_REASON = "The agent stopped without saying why.";
+
+export const runOutcomeOf = (events: readonly RunEvent[]): RunOutcome => {
+  const report = lastOf(events, "Reported", () => true);
+  const failed = lastOf(
+    events,
+    "StateChanged",
+    ({ state }) => state === "failed"
+  );
+  const step = lastOf(
+    events,
+    "StepFinished",
+    ({ outcome }) => outcome === "failed"
+  );
+  const reportFailed = report?.status === "failed";
+  return {
+    summary: report?.summary || null,
+    outputs: report?.outcomes ?? [],
+    failure:
+      failed === undefined && !reportFailed
+        ? null
+        : {
+            reason:
+              failed?.detail ||
+              (reportFailed ? report.summary : "") ||
+              NO_REASON,
+            detail: step?.summary || step?.title || null,
+          },
+  };
+};
 
 export const settledOutcomes = (
   previous: RunState,

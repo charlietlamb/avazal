@@ -1,5 +1,12 @@
+import {
+  Connections,
+  ConnectionsLive,
+} from "@avazal/agents/repositories/connections";
+import { HarnessesLive } from "@avazal/agents/services/harnesses";
+import type { Member } from "@avazal/schema/principal";
 import { signUp } from "@avazal/testing/auth-session";
-import { Effect, Option, Schema } from "effect";
+import { FetchHttpClient } from "@effect/platform";
+import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
 import { makeFetch } from "../../src/app";
 import { apiClient } from "../api-client";
 import { withhold } from "../test-billing";
@@ -14,6 +21,28 @@ const decodeCreated = Schema.decodeUnknownSync(
 );
 
 const ALL_SCOPES = ["chat:read", "chat:write"] as const;
+
+const ScriptedKeysLive = ConnectionsLive.pipe(
+  Layer.provide(
+    HarnessesLive.pipe(
+      Layer.provide(
+        Layer.setConfigProvider(
+          ConfigProvider.fromJson({ AGENTS_SCRIPTED_HARNESS: true })
+        )
+      )
+    )
+  ),
+  Layer.provide(FetchHttpClient.layer)
+);
+
+export const scriptedKey = (owner: Member) =>
+  Effect.flatMap(Connections, (keys) =>
+    keys.connect(owner, {
+      _tag: "PasteKey",
+      key: "fake_secret_value_123",
+      shared: true,
+    })
+  ).pipe(Effect.orDie, Effect.provide(ScriptedKeysLive));
 
 export const bearerCall = (secret: string) =>
   Effect.map(

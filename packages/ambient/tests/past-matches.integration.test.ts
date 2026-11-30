@@ -387,7 +387,12 @@ it.live(PastMatchesTestLive, 60_000)("past matches", (it) => {
               bound: false,
               cursor: null,
             },
-            { limit: 20, since: new Date(0), triggerId: trigger.id }
+            {
+              cause: "message",
+              limit: 20,
+              since: new Date(0),
+              triggerId: trigger.id,
+            }
           );
         }
         const triggers = yield* Triggers;

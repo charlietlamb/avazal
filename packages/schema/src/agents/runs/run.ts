@@ -4,7 +4,7 @@ import { ConversationId, ExternalId } from "../../chat/ids";
 import { MessageAuthor } from "../../chat/messages/message";
 import { ObjectId } from "../../refs/object-id";
 import { RunAccess } from "../connections/access";
-import { RunState } from "./events";
+import { Outcome, RunState } from "./events";
 import { Delivery, HarnessId, Target } from "./harness";
 import { AgentConnectionId, AgentRunId } from "./ids";
 import { RunImage } from "./image";
@@ -18,10 +18,46 @@ export const RunSource = Schema.Union(
     agentMemberId: Schema.optional(ExternalId),
     author: Schema.optional(MessageAuthor),
     label: Schema.String,
+    excerpt: Schema.optional(Schema.String),
   }),
   Schema.TaggedStruct("Object", { id: ObjectId, label: Schema.String })
 );
 export type RunSource = typeof RunSource.Type;
+
+export const RunFailure = Schema.Struct({
+  reason: Schema.String,
+  detail: Schema.NullOr(Schema.String),
+});
+export type RunFailure = typeof RunFailure.Type;
+
+export const RunOutcome = Schema.Struct({
+  summary: Schema.NullOr(Schema.String),
+  failure: Schema.NullOr(RunFailure),
+  outputs: Schema.Array(Outcome),
+});
+export type RunOutcome = typeof RunOutcome.Type;
+
+export const RouteDelivery = Schema.Struct({
+  route: Schema.Literal("Thread", "Channel", "List"),
+  ok: Schema.Boolean,
+  reason: Schema.NullOr(Schema.String),
+  at: Schema.Date,
+});
+export type RouteDelivery = typeof RouteDelivery.Type;
+
+export const RunReport = Schema.Struct({
+  ...RunOutcome.fields,
+  deliveries: Schema.Array(RouteDelivery),
+});
+export type RunReport = typeof RunReport.Type;
+
+export const TriggerCause = Schema.Literal(
+  "message",
+  "schedule",
+  "manual",
+  "retry"
+);
+export type TriggerCause = typeof TriggerCause.Type;
 
 export const RunView = Schema.Struct({
   id: AgentRunId,
@@ -37,6 +73,8 @@ export const RunView = Schema.Struct({
   bound: Schema.Boolean,
   requesterId: Schema.String,
   triggerId: Schema.optional(TriggerId),
+  cause: Schema.optional(TriggerCause),
+  report: Schema.optional(RunReport),
   lastSeq: Schema.Int,
   createdAt: Schema.Date,
   updatedAt: Schema.Date,

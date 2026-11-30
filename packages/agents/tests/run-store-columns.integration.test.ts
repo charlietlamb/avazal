@@ -81,7 +81,12 @@ const seed = (owner: Member) =>
           bound: index % 2 === 0,
           cursor: `cursor_${index}`,
         },
-        { limit: RUNS, since: new Date(0), triggerId: triggerOf(owner) }
+        {
+          cause: "message",
+          limit: RUNS,
+          since: new Date(0),
+          triggerId: triggerOf(owner),
+        }
       );
       yield* store.append(
         { id, organizationId: owner.organizationId },

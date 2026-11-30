@@ -112,7 +112,7 @@ const startRun = (
     };
     yield* store.createWithin(
       run,
-      { limit: 5, since: new Date(0), triggerId },
+      { cause: "message", limit: 5, since: new Date(0), triggerId },
       approvals
     );
     return run.id;
