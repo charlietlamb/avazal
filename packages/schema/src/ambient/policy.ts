@@ -39,6 +39,8 @@ export type TriggerSensitivity = typeof TriggerSensitivity.Type;
 
 export const DEFAULT_SENSITIVITY: TriggerSensitivity = "standard";
 
+export const NEAR_MISS_FLOOR = 0.6;
+
 const LevelBar = Probability.pipe(Schema.greaterThan(0.5));
 
 export const SensitivityLevel = Schema.Struct({

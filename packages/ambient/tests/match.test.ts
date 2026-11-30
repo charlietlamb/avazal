@@ -7,6 +7,7 @@ import type {
 } from "@avazal/schema/ambient/classification";
 import {
   DEFAULT_AMBIENT_POLICY,
+  NEAR_MISS_FLOOR,
   TRIGGER_SENSITIVITY,
   TriggerSensitivity,
 } from "@avazal/schema/ambient/policy";
@@ -21,6 +22,7 @@ import {
   firedAt,
   matchLabel,
   matchTrigger,
+  nearMisses,
   prefilter,
   type TriggerSubject,
 } from "../src/domain/triggers/match";
@@ -353,5 +355,46 @@ describe("sensitivity levels", () => {
     expect(
       firedAt(makeTrigger([is("where", "chcv_support")]), label, scores)
     ).toEqual({ sensitivity: "standard", typeP: null, aboutP: null });
+  });
+
+  const missesAt = (
+    sensitivity: Trigger["sensitivity"],
+    bug: number,
+    when: readonly [TriggerCondition, ...TriggerCondition[]] = [
+      is("type", "bug"),
+    ]
+  ) =>
+    nearMisses(
+      [makeTrigger(when, { sensitivity })],
+      label,
+      { messageType: { bug: Probability.make(bug) }, about: {} },
+      facts
+    );
+
+  test("a strict trigger just under its bar is a near miss that names the level it would fire at", () => {
+    const bug = between(standard.type.bug, strict.type.bug);
+    expect(missesAt("strict", bug)).toEqual([
+      expect.objectContaining({
+        wouldFireAt: "standard",
+        score: { sensitivity: "strict", typeP: bug, aboutP: null },
+      }),
+    ]);
+    expect(
+      missesAt("strict", between(NEAR_MISS_FLOOR, relaxed.type.bug))
+    ).toEqual([expect.objectContaining({ wouldFireAt: null })]);
+  });
+
+  test("a match, a score under the floor, a failed deterministic condition or nothing judged is no near miss", () => {
+    expect(missesAt("relaxed", strict.type.bug)).toEqual([]);
+    expect(missesAt("strict", between(0, NEAR_MISS_FLOOR))).toEqual([]);
+    expect(
+      missesAt("strict", standard.type.bug, [
+        is("type", "bug"),
+        is("where", "chcv_elsewhere"),
+      ])
+    ).toEqual([]);
+    expect(missesAt("strict", 0.9, [is("where", "chcv_elsewhere")])).toEqual(
+      []
+    );
   });
 });

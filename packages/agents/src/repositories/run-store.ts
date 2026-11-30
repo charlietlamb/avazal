@@ -14,6 +14,7 @@ import {
   type TriggerCause,
 } from "@avazal/schema/agents/runs/run";
 import { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
+import type { RunMatch } from "@avazal/schema/ambient/triggers/fired";
 import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { ConversationId } from "@avazal/schema/chat/ids";
@@ -94,6 +95,7 @@ export type NewRun = Omit<
   | "outcome"
   | "deliveries"
   | "triggerCause"
+  | "match"
 >;
 
 export interface StartSnapshot extends RunApprovals {
@@ -110,13 +112,16 @@ export interface RunThread {
 
 export interface RunQuota {
   readonly cause: TriggerCause;
+  readonly hourly?: { readonly limit: number; readonly since: Date };
   readonly limit: number;
+  readonly match?: RunMatch;
   readonly overlap?: boolean;
   readonly since: Date;
   readonly triggerId: TriggerId;
 }
 
 export class DailyRunLimit extends Data.TaggedError("DailyRunLimit") {}
+export class HourlyRunLimit extends Data.TaggedError("HourlyRunLimit") {}
 
 export interface RunStoreShape {
   readonly append: (
@@ -138,7 +143,10 @@ export interface RunStoreShape {
     run: NewRun,
     quota: RunQuota,
     approvals?: StartSnapshot
-  ) => Effect.Effect<Option.Option<RunRow>, DailyRunLimit | RunOverlap>;
+  ) => Effect.Effect<
+    Option.Option<RunRow>,
+    DailyRunLimit | HourlyRunLimit | RunOverlap
+  >;
   readonly events: (
     organizationId: string,
     runId: string,
@@ -259,7 +267,7 @@ export const RunStoreLive = Layer.effect(
 
     const prepare = Effect.fn("RunStore.prepare")(function* (
       run: NewRun,
-      origin: Pick<RunQuota, "cause" | "triggerId"> | null,
+      origin: Pick<RunQuota, "cause" | "match" | "triggerId"> | null,
       approvals: StartSnapshot | null
     ) {
       const at = yield* now;
@@ -272,6 +280,7 @@ export const RunStoreLive = Layer.effect(
         reply: null,
         triggerId: origin?.triggerId ?? null,
         triggerCause: origin?.cause ?? null,
+        match: origin?.match ?? null,
         preapproved: approvals?.preapproved ?? null,
         places: approvals?.places ?? null,
         reads: approvals?.reads ?? null,
@@ -329,6 +338,40 @@ export const RunStoreLive = Layer.effect(
       return active !== undefined;
     };
 
+    const runsSince = async (
+      tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+      run: NewRun,
+      quota: RunQuota,
+      since: Date
+    ) => {
+      const [found] = await tx
+        .select({ total: count() })
+        .from(agentRun)
+        .where(
+          and(
+            eq(agentRun.organizationId, run.organizationId),
+            eq(agentRun.triggerId, quota.triggerId),
+            gte(agentRun.createdAt, since)
+          )
+        );
+      return found?.total ?? 0;
+    };
+
+    const capped = async (
+      tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+      run: NewRun,
+      quota: RunQuota
+    ) => {
+      if ((await runsSince(tx, run, quota, quota.since)) >= quota.limit) {
+        return "full" as const;
+      }
+      const { hourly } = quota;
+      return hourly !== undefined &&
+        (await runsSince(tx, run, quota, hourly.since)) >= hourly.limit
+        ? ("hourly" as const)
+        : undefined;
+    };
+
     const createWithin = Effect.fn("RunStore.createWithin")(function* (
       run: NewRun,
       quota: RunQuota,
@@ -356,18 +399,9 @@ export const RunStoreLive = Layer.effect(
           ) {
             return "overlap" as const;
           }
-          const [today] = await tx
-            .select({ total: count() })
-            .from(agentRun)
-            .where(
-              and(
-                eq(agentRun.organizationId, run.organizationId),
-                eq(agentRun.triggerId, quota.triggerId),
-                gte(agentRun.createdAt, quota.since)
-              )
-            );
-          if ((today?.total ?? 0) >= quota.limit) {
-            return "full" as const;
+          const refused = await capped(tx, run, quota);
+          if (refused !== undefined) {
+            return refused;
           }
           await tx.insert(agentRun).values(sealedRow);
           return "created" as const;
@@ -375,6 +409,9 @@ export const RunStoreLive = Layer.effect(
       );
       if (outcome === "full") {
         return yield* new DailyRunLimit();
+      }
+      if (outcome === "hourly") {
+        return yield* new HourlyRunLimit();
       }
       if (outcome === "overlap") {
         return yield* new RunOverlap({

@@ -32,6 +32,7 @@ import type {
   AgentConnectionId,
   AgentRunId,
 } from "@avazal/schema/agents/runs/ids";
+import { Probability } from "@avazal/schema/ai/probability";
 import { AmbientEffect } from "@avazal/schema/ambient/effects";
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
 import {
@@ -594,7 +595,8 @@ const routed = (slug: string) =>
 const routedTrigger = (
   admin: Member,
   key: AgentConnectionId,
-  routes: Trigger["routes"]
+  routes: Trigger["routes"],
+  sensitivity?: Trigger["sensitivity"]
 ) =>
   Effect.flatMap(Triggers, (triggers) =>
     triggers.create(admin, {
@@ -607,8 +609,36 @@ const routedTrigger = (
       agent: { _tag: "Connected", connectionId: key, targetId: "demo" },
       prompt: "Find the cause and open a draft PR.",
       routes,
+      ...(sensitivity === undefined ? {} : { sensitivity }),
     })
   );
+
+const judged = (
+  admin: Member,
+  conversationId: ConversationId,
+  id: string,
+  bug: number
+) =>
+  Effect.gen(function* () {
+    post(id);
+    const labels = yield* AmbientLabels;
+    const facts: TriggerFacts = {
+      where: [{ id: conversationId, label: "support" }],
+      from: [],
+    };
+    yield* labels.record({
+      organizationId: admin.organizationId,
+      label: label({
+        message: { source: "chat", conversationId, id },
+        type: bug >= 0.6 ? "bug" : "other",
+      }),
+      threadId: null,
+      answers: { messageType: { bug: Probability.make(bug) }, about: {} },
+      candidates: yield* labels.candidates(admin.organizationId, facts),
+      facts,
+    });
+    yield* deliver;
+  });
 
 const due = (target: Trigger, slot: Date) =>
   Effect.flatMap(TriggerDispatch, (dispatch) =>
@@ -1252,6 +1282,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
             conversationId: SUPPORT,
             messageId: ExternalId.make("dsp-skip-cap-4"),
           },
+          wouldFireAt: null,
           at: expect.any(Date),
         },
       ]);
@@ -1354,6 +1385,77 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
           scheduleRunId(admin.organizationId, target.id, next),
         ]);
         expect(yield* pauseOf(target)).toBeNull();
+      })
+  );
+
+  it.effect(
+    "a strict trigger skips a message a relaxed one fires on, and the skip says which level would have",
+    () =>
+      Effect.gen(function* () {
+        const { admin, key, places } = yield* routed("sens-skip");
+        const draft: Trigger["routes"] = [{ _tag: "Thread", mode: "draft" }];
+        const strict = yield* routedTrigger(admin, key, draft, "strict");
+        const relaxed = yield* routedTrigger(admin, key, draft, "relaxed");
+        yield* judged(admin, places.support, "sens-skip-1", 0.85);
+        expect(yield* runsOf(strict)).toEqual([]);
+        expect(yield* runsOf(relaxed)).toHaveLength(1);
+        const [skip, ...rest] = yield* skipsOf(admin);
+        expect(rest).toEqual([]);
+        expect(skip).toMatchObject({
+          triggerId: strict.id,
+          reason: "below_sensitivity",
+          wouldFireAt: "relaxed",
+          fired: { _tag: "Matched", score: { sensitivity: "strict" } },
+        });
+        const [view] = yield* viewsOf(admin, relaxed);
+        expect(view?.match).toMatchObject({
+          sensitivity: "relaxed",
+          typeP: expect.closeTo(0.85),
+          aboutP: null,
+          drafted: false,
+        });
+      })
+  );
+
+  it.effect("a message under the near-miss floor records nothing", () =>
+    Effect.gen(function* () {
+      const { admin, key, places } = yield* routed("sens-floor");
+      const strict = yield* routedTrigger(
+        admin,
+        key,
+        [{ _tag: "Thread", mode: "draft" }],
+        "strict"
+      );
+      yield* judged(admin, places.support, "sens-floor-1", 0.55);
+      expect(yield* runsOf(strict)).toEqual([]);
+      expect(yield* skipsOf(admin)).toEqual([]);
+    })
+  );
+
+  it.effect(
+    "a relaxed match never posts: its post routes become drafts and the run says so",
+    () =>
+      Effect.gen(function* () {
+        const { admin, key, places } = yield* routed("sens-draft");
+        const posts: Trigger["routes"] = [
+          { _tag: "Thread", mode: "post" },
+          { _tag: "Channel", conversationId: places.eng, mode: "post" },
+        ];
+        const standard = yield* routedTrigger(admin, key, posts, "standard");
+        const relaxed = yield* routedTrigger(admin, key, posts, "relaxed");
+        yield* judged(admin, places.support, "sens-draft-1", 0.95);
+        const [posting] = yield* runsOf(standard);
+        const [drafting] = yield* runsOf(relaxed);
+        expect(posting).toMatchObject({
+          preapproved: ["messages_send"],
+          places: [{ conversationId: places.eng }],
+          match: { sensitivity: "standard", drafted: false },
+        });
+        expect(drafting).toMatchObject({
+          preapproved: [],
+          places: [],
+          match: { sensitivity: "relaxed", drafted: true },
+        });
       })
   );
 

@@ -52,6 +52,7 @@ const run: RunRow = {
   routes: null,
   outcome: null,
   deliveries: null,
+  match: null,
   leaseOwner: null,
   leaseUntil: null,
   createdAt: new Date(0),

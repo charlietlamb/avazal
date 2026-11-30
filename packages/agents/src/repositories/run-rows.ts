@@ -18,6 +18,7 @@ import {
   type RunView,
   type TriggerCause,
 } from "@avazal/schema/agents/runs/run";
+import { RunMatch } from "@avazal/schema/ambient/triggers/fired";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Option, Schema } from "effect";
 import { ThreadReply } from "../ports/run-replies";
@@ -49,6 +50,7 @@ export const viewColumns = {
   reply: agentRun.reply,
   outcome: agentRun.outcome,
   deliveries: agentRun.deliveries,
+  match: agentRun.match,
   lastSeq: agentRun.lastSeq,
   createdAt: agentRun.createdAt,
   updatedAt: agentRun.updatedAt,
@@ -70,6 +72,7 @@ const decodeAccess = Schema.decodeUnknownSync(RunAccess);
 const decodeState = Schema.decodeUnknownSync(RunState);
 const decodeTarget = Schema.decodeUnknownOption(Target);
 const decodeReply = Schema.decodeUnknownOption(ThreadReply);
+const decodeMatch = Schema.decodeUnknownOption(RunMatch);
 const decodeDeliveries = Schema.decodeUnknownOption(
   Schema.Array(RouteDelivery)
 );
@@ -116,6 +119,10 @@ export const viewOf = (row: RunViewRow): RunView => ({
   ...(row.triggerCause === null
     ? {}
     : { cause: row.triggerCause as TriggerCause }),
+  ...Option.match(decodeMatch(row.match), {
+    onNone: () => ({}),
+    onSome: (match) => ({ match }),
+  }),
   ...reportOf(row),
   lastSeq: row.lastSeq,
   createdAt: row.createdAt,

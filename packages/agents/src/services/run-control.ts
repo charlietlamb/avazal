@@ -39,6 +39,7 @@ import {
 } from "../repositories/run-rows";
 import {
   type DailyRunLimit,
+  type HourlyRunLimit,
   type NewRun,
   type RunQuota,
   RunStore,
@@ -87,7 +88,11 @@ export interface RunControlShape {
     origin: RunOrigin
   ) => Effect.Effect<
     RunView,
-    ConnectionNotFound | AgentRejected | DailyRunLimit | RunOverlap
+    | ConnectionNotFound
+    | AgentRejected
+    | DailyRunLimit
+    | HourlyRunLimit
+    | RunOverlap
   >;
 }
 

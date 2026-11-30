@@ -182,6 +182,12 @@ const finishedRun = (member: Member, triggerId: string) =>
     return { job, age };
   });
 
+const STANDARD_BUG = {
+  sensitivity: "standard",
+  typeP: 0.9,
+  aboutP: null,
+} as const;
+
 liveScope(BacklogTestLive, 90_000)(
   "the trigger tick recovers lost jobs",
   (it) => {
@@ -207,6 +213,7 @@ liveScope(BacklogTestLive, 90_000)(
               _tag: "Matched",
               conversationId: "chcv_backlog",
               messageId: "1.000201",
+              score: STANDARD_BUG,
             },
           });
           expect(yield* sweptFor(target.id)).toEqual([
@@ -272,6 +279,7 @@ liveScope(BacklogTestLive, 90_000)(
                 _tag: "Matched",
                 conversationId: "chcv_backlog",
                 messageId: "1.000203",
+                score: STANDARD_BUG,
               },
             }),
           ]);

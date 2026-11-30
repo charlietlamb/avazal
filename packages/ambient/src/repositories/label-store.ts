@@ -10,10 +10,10 @@ import {
   MessageSource,
   MessageType,
 } from "@avazal/schema/ambient/classification";
+import type { FiredAt } from "@avazal/schema/ambient/triggers/fired";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { and, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
-import type { FiredAt } from "../domain/triggers/match";
 import { LabelTexts } from "./label-texts";
 
 export interface StoredLabel extends Classification {

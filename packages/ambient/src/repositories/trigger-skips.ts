@@ -1,5 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { triggerSkip } from "@avazal/db/schema";
+import type { TriggerSensitivity } from "@avazal/schema/ambient/policy";
 import type { Fired } from "@avazal/schema/ambient/triggers/fired";
 import {
   type SkipReason,
@@ -24,7 +25,8 @@ export interface TriggerSkipsShape {
     organizationId: string,
     triggerId: TriggerId,
     reason: SkipReason,
-    fired: Fired
+    fired: Fired,
+    wouldFireAt?: TriggerSensitivity | null
   ) => Effect.Effect<void>;
 }
 
@@ -37,7 +39,7 @@ export const TriggerSkipsLive = Layer.effect(
   TriggerSkips,
   Effect.map(Database, (db) =>
     TriggerSkips.of({
-      record: (organizationId, triggerId, reason, fired) =>
+      record: (organizationId, triggerId, reason, fired, wouldFireAt = null) =>
         Effect.all({ id: makeId("tskp"), ms: Clock.currentTimeMillis }).pipe(
           Effect.flatMap(({ id, ms }) =>
             Effect.promise(() =>
@@ -47,6 +49,7 @@ export const TriggerSkipsLive = Layer.effect(
                 triggerId,
                 reason,
                 fired: encodeFired(fired),
+                wouldFireAt,
                 at: new Date(ms),
               })
             )
@@ -65,6 +68,7 @@ export const TriggerSkipsLive = Layer.effect(
                   triggerId: triggerSkip.triggerId,
                   reason: triggerSkip.reason,
                   fired: triggerSkip.fired,
+                  wouldFireAt: triggerSkip.wouldFireAt,
                   at: triggerSkip.at,
                 })
                 .from(triggerSkip)

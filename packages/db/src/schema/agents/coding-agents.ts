@@ -212,6 +212,7 @@ export const agentRun = pgTable(
     routesQueuedAt: instant("routes_queued_at"),
     outcome: sealed("outcome"),
     deliveries: jsonb("deliveries").$type<unknown>(),
+    match: jsonb("match").$type<unknown>(),
     leaseOwner: text("lease_owner"),
     leaseUntil: instant("lease_until"),
     createdAt: instant("created_at").notNull(),

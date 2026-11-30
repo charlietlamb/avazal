@@ -55,7 +55,10 @@ interface MatchKey {
 }
 
 interface FireRow extends MatchKey {
+  readonly aboutP: number | null;
+  readonly sensitivity: string | null;
   readonly threadId: string | null;
+  readonly typeP: number | null;
 }
 
 interface RouteRow {
@@ -71,7 +74,14 @@ const FINISHED = RunState.literals.filter((state) =>
 const decodeFire = Schema.decodeUnknownOption(FireTrigger);
 const decodeRoute = Schema.decodeUnknownOption(RouteRun);
 
-const fireOf = ({ triggerId, threadId, ...matched }: FireRow) =>
+const fireOf = ({
+  triggerId,
+  threadId,
+  sensitivity,
+  typeP,
+  aboutP,
+  ...matched
+}: FireRow) =>
   decodeFire({
     _tag: "FireTrigger",
     triggerId,
@@ -79,6 +89,9 @@ const fireOf = ({ triggerId, threadId, ...matched }: FireRow) =>
       _tag: "Matched",
       ...matched,
       ...(threadId === null ? {} : { threadId }),
+      ...(sensitivity === null
+        ? {}
+        : { score: { sensitivity, typeP, aboutP } }),
     },
   }).pipe(
     Option.filter((job): job is MatchedFire => job.fired._tag === "Matched")
@@ -179,6 +192,9 @@ export const TriggerBacklogStoreLive = Layer.effect(
             conversationId: triggerMatch.conversationId,
             messageId: triggerMatch.messageId,
             threadId: triggerMatch.threadId,
+            sensitivity: triggerMatch.sensitivity,
+            typeP: triggerMatch.typeP,
+            aboutP: triggerMatch.aboutP,
           })
           .from(triggerMatch)
           .where(

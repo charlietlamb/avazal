@@ -6,10 +6,12 @@ import {
   type Priority,
 } from "@avazal/schema/ambient/classification";
 import {
+  NEAR_MISS_FLOOR,
   type SensitivityLevel,
   TRIGGER_SENSITIVITY,
-  type TriggerSensitivity,
+  TriggerSensitivity,
 } from "@avazal/schema/ambient/policy";
+import type { FiredAt } from "@avazal/schema/ambient/triggers/fired";
 import {
   conditionsOf,
   isPrivatePlace,
@@ -33,12 +35,6 @@ export type TriggerFacts = Pick<TriggerSubject, "where" | "from">;
 export interface TriggerScores {
   readonly about?: Probability;
   readonly messageType: LabelAnswers["messageType"];
-}
-
-export interface FiredAt {
-  readonly aboutP: Probability | null;
-  readonly sensitivity: TriggerSensitivity;
-  readonly typeP: Probability | null;
 }
 
 const holds =
@@ -151,13 +147,18 @@ const judge =
       : undefined;
   };
 
-export const matchesWhen = (
+const clears = (ai: Judged) => ai.p >= ai.bar;
+
+const isJudged = ({ fieldId, op }: TriggerCondition) =>
+  fieldId === "type" || (fieldId === "about" && op._tag === "Contains");
+
+const passes = (
   when: readonly TriggerCondition[],
-  label: Pick<LabelFacts, "source">,
   scores: TriggerScores,
   facts: TriggerFacts,
   sensitivity: TriggerSensitivity,
-  priority?: Priority
+  priority: Priority | undefined,
+  enough: (ai: Judged) => boolean
 ) => {
   const judged = judge(scores, TRIGGER_SENSITIVITY[sensitivity]);
   const known = holds({
@@ -166,14 +167,22 @@ export const matchesWhen = (
     label: [],
     about: [],
   });
-  return (
-    label.source !== "fallback" &&
-    when.every((condition) => {
-      const ai = judged(condition);
-      return ai === undefined ? known(condition) : ai.p >= ai.bar;
-    })
-  );
+  return when.every((condition) => {
+    const ai = judged(condition);
+    return ai === undefined ? known(condition) : enough(ai);
+  });
 };
+
+export const matchesWhen = (
+  when: readonly TriggerCondition[],
+  label: Pick<LabelFacts, "source">,
+  scores: TriggerScores,
+  facts: TriggerFacts,
+  sensitivity: TriggerSensitivity,
+  priority?: Priority
+) =>
+  label.source !== "fallback" &&
+  passes(when, scores, facts, sensitivity, priority, clears);
 
 export const matchLabel = (
   triggers: readonly Trigger[],
@@ -222,3 +231,50 @@ export const firedAt = (
     aboutP: lowest("about"),
   };
 };
+
+export interface NearMiss {
+  readonly score: FiredAt;
+  readonly trigger: Trigger;
+  readonly wouldFireAt: TriggerSensitivity | null;
+}
+
+export const nearMisses = (
+  triggers: readonly Trigger[],
+  label: LabelFacts,
+  answers: LabelAnswers | undefined,
+  facts: TriggerFacts,
+  priorityOf: PriorityOf = unknownPriority
+): readonly NearMiss[] =>
+  label.source === "fallback"
+    ? []
+    : triggers.flatMap((trigger) => {
+        const when = conditionsOf(trigger.when);
+        const scores = scoresOf(label, answers, trigger.id);
+        const holdsAt = (
+          level: TriggerSensitivity,
+          enough: (ai: Judged) => boolean
+        ) =>
+          passes(
+            when,
+            scores,
+            facts,
+            level,
+            priorityOf(trigger.ownerId),
+            enough
+          );
+        const firesAt = (level: TriggerSensitivity) => holdsAt(level, clears);
+        const close =
+          reaches(trigger, facts) &&
+          when.some(isJudged) &&
+          !firesAt(trigger.sensitivity) &&
+          holdsAt(trigger.sensitivity, ({ p }) => p >= NEAR_MISS_FLOOR);
+        return close
+          ? [
+              {
+                trigger,
+                score: firedAt(trigger, label, answers),
+                wouldFireAt: TriggerSensitivity.literals.find(firesAt) ?? null,
+              },
+            ]
+          : [];
+      });

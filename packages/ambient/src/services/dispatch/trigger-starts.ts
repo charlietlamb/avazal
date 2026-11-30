@@ -22,6 +22,7 @@ const matchedStart = (
       cause: "message",
       draft: triggerDraft(trigger, agent, page, message),
       fire: { source: fired.conversationId, threadRootId },
+      ...(fired.score === undefined ? {} : { score: fired.score }),
       runId: triggerRunId(
         member.organizationId,
         trigger.id,

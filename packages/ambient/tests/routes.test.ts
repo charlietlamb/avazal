@@ -19,7 +19,9 @@ import { Schema } from "effect";
 import {
   approvalsFor,
   type Downgrade,
+  draftedRoutes,
   type EffectiveRoute,
+  hasPost,
   listRowTitle,
   placesNamed,
   type RouteSnapshot,
@@ -1011,5 +1013,48 @@ describe("runApprovalsOf", () => {
         { source: null }
       )
     ).toEqual([cid("triage"), cid("eng"), cid("tasks")]);
+  });
+});
+
+describe("draftedRoutes", () => {
+  const routes: readonly ReportRoute[] = [
+    { _tag: "Thread", mode: "post" },
+    {
+      _tag: "Channel",
+      conversationId: toConversationId("chcv_eng"),
+      mode: "post",
+    },
+    {
+      _tag: "Channel",
+      conversationId: toConversationId("chcv_ops"),
+      mode: "draft",
+    },
+    {
+      _tag: "List",
+      conversationId: toConversationId("chcv_tasks"),
+      listId: toExternalId("L1"),
+    },
+  ];
+
+  test("turns every post into a draft and leaves drafts and lists alone", () => {
+    expect(draftedRoutes(routes)).toEqual([
+      { _tag: "Thread", mode: "draft" },
+      {
+        _tag: "Channel",
+        conversationId: toConversationId("chcv_eng"),
+        mode: "draft",
+      },
+      {
+        _tag: "Channel",
+        conversationId: toConversationId("chcv_ops"),
+        mode: "draft",
+      },
+      routes[3],
+    ]);
+  });
+
+  test("knows when there is anything to turn", () => {
+    expect(hasPost(routes)).toBe(true);
+    expect(hasPost(draftedRoutes(routes))).toBe(false);
   });
 });
