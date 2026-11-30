@@ -1,0 +1,162 @@
+services ready postgres=postgres://postgres:postgres@127.0.0.1:35483/postgres aws=http://127.0.0.1:42951
+bun test v1.3.14 (0d9b296a)
+
+apps/server/tests/documents/document-list-credentials.integration.test.ts:
+timestamp=2026-11-30T14:30:44.915Z level=INFO fiber=#273 message="outbox worker polling"
+timestamp=2026-11-30T14:30:44.920Z level=INFO fiber=#272 message="worker polling"
+timestamp=2026-11-30T14:30:45.571Z level=INFO fiber=#540 message="chat search seed finished" job=ChatBackfill accountId=chac_rjrym3r420rgqk7s2n01 workspaceId=chws_6jey5cs23kj6heydy22w calls=1 groupId=chat:chws_6jey5cs23kj6heydy22w:search group=chat:chws_6jey5cs23kj6heydy22w:search conversations=1
+timestamp=2026-11-30T14:30:45.675Z level=INFO fiber=#559 message="chat search seed finished" job=ChatBackfill accountId=chac_rjrym3r420rgqk7s2n01 workspaceId=chws_6jey5cs23kj6heydy22w calls=1 groupId=chat:chws_6jey5cs23kj6heydy22w:search group=chat:chws_6jey5cs23kj6heydy22w:search conversations=1
+timestamp=2026-11-30T14:30:45.959Z level=INFO fiber=#817 message="session organization healed" traceId=942293eea743705f61458aa3cc366905 organizationId=tWVTRDTk41SKIfSpCxoCHDxzQvCozETg previous=null userId=rime9JvFZZ34CYDKpnjVOLp1TPCA4KVm
+timestamp=2026-11-30T14:30:46.106Z level=INFO fiber=#880 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_6jey5cs23kj6heydy22w groupId=chat:chws_6jey5cs23kj6heydy22w:history group=chat:chws_6jey5cs23kj6heydy22w:history
+timestamp=2026-11-30T14:30:46.149Z level=INFO fiber=#896 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_6jey5cs23kj6heydy22w groupId=chat:chws_6jey5cs23kj6heydy22w:history group=chat:chws_6jey5cs23kj6heydy22w:history
+48 |                 .where(eq(documentAccessConfirmation.remoteObjectId, f.fileId))
+49 |             );
+50 |             const rechecked = yield* call("/v1/documents");
+51 |             expect(rejectedChecks).toBe(1);
+52 |             expect(rechecked.status).toBe(200);
+53 |             expect(rechecked.body.nodes).toEqual(
+     ^
+(FiberFailure) Error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "id": "doc_76xmm151qk8qrwcb899c",
++     "kind": "file",
++     "name": "Canvas list-source-denied",
++     "parentId": null,
++     "revisionId": "drev_af1b1n3x3hz1z9mt94xt",
++     "source": {
++       "channel": {
++         "kind": "channel",
++         "name": "general",
++       },
++       "conversationId": "chcv_nhw320qfyp7kfypevtsh",
++       "provider": "slack",
++     },
++     "updatedAt": "2026-11-30T14:30:46.130Z",
++     "version": 0,
++   },
++ ]
+
+- Expected  - 1
++ Received  + 19
+
+ effect/Runtime/FiberFailure: Symbol(effect/Runtime/FiberFailure),
+ effect/Runtime/FiberFailure/Cause: {
+  _tag: "Die",
+  defect: 48 |                 .where(eq(documentAccessConfirmation.remoteObjectId, f.fileId))
+49 |             );
+50 |             const rechecked = yield* call("/v1/documents");
+51 |             expect(rejectedChecks).toBe(1);
+52 |             expect(rechecked.status).toBe(200);
+53 |             expect(rechecked.body.nodes).toEqual(
+     ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "id": "doc_76xmm151qk8qrwcb899c",
++     "kind": "file",
++     "name": "Canvas list-source-denied",
++     "parentId": null,
++     "revisionId": "drev_af1b1n3x3hz1z9mt94xt",
++     "source": {
++       "channel": {
++         "kind": "channel",
++         "name": "general",
++       },
++       "conversationId": "chcv_nhw320qfyp7kfypevtsh",
++       "provider": "slack",
++     },
++     "updatedAt": "2026-11-30T14:30:46.130Z",
++     "version": 0,
++   },
++ ]
+
+- Expected  - 1
++ Received  + 19
+
+      at toEqual (unknown:1:1)
+      at /tmp/hoplite/workspace/apps/server/tests/documents/document-list-credentials.integration.test.ts:53:42
+      at effect_internal_function (/tmp/hoplite/workspace/node_modules/.bun/effect@3.22.3/node_modules/effect/dist/esm/Utils.js:339:14)
+      at Iterator (/tmp/hoplite/workspace/node_modules/.bun/effect@3.22.3/node_modules/effect/dist/esm/internal/fiberRuntime.js:136:1)
+      at runLoop (/tmp/hoplite/workspace/node_modules/.bun/effect@3.22.3/node_modules/effect/dist/esm/internal/fiberRuntime.js:1586:11)
+      at evaluateEffect (/tmp/hoplite/workspace/node_modules/.bun/effect@3.22.3/node_modules/effect/dist/esm/internal/fiberRuntime.js:1080:15)
+      at evaluateMessageWhileSuspended (/tmp/hoplite/workspace/node_modules/.bun/effect@3.22.3/node_modules/effect/dist/esm/internal/fiberRuntime.js:1047:12)
+      at drainQueueOnCurrentThread (/tmp/hoplite/workspace/node_modules/.bun/effect@3.22.3/node_modules/effect/dist/esm/internal/fiberRuntime.js:748:39)
+      at run (/tmp/hoplite/workspace/node_modules/.bun/effect@3.22.3/node_modules/effect/dist/esm/internal/fiberRuntime.js:1626:41)
+      at starveInternal (/tmp/hoplite/workspace/node_modules/.bun/effect@3.22.3/node_modules/effect/dist/esm/Scheduler.js:36:10)
+      at processTicksAndRejections (native:7:39)
+,
+  [Symbol(effect/Cause)]: [Object ...],
+  [Symbol(effect/Hash)]: [Function],
+  [Symbol(effect/Equal)]: [Function],
+  pipe: [Function: pipe],
+  toJSON: [Function: toJSON],
+  toString: [Function: toString],
+  [Symbol(nodejs.util.inspect.custom)]: [Function],
+},
+
+      at toEqual (unknown:1:1)
+      at /tmp/hoplite/workspace/apps/server/tests/documents/document-list-credentials.integration.test.ts:53:42
+(fail) document listing credentials > applies a denied source recheck to the same stale listing [1532.42ms]
+timestamp=2026-11-30T14:30:46.844Z level=INFO fiber=#1506 message="chat search seed finished" job=ChatBackfill accountId=chac_zg6ww3m28yrmpdkswdmy workspaceId=chws_nghcbejpaahxes09ve0r calls=1 groupId=chat:chws_nghcbejpaahxes09ve0r:search group=chat:chws_nghcbejpaahxes09ve0r:search conversations=1
+timestamp=2026-11-30T14:30:47.036Z level=INFO fiber=#1621 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_nghcbejpaahxes09ve0r groupId=chat:chws_nghcbejpaahxes09ve0r:history group=chat:chws_nghcbejpaahxes09ve0r:history
+timestamp=2026-11-30T14:30:48.579Z level=INFO fiber=#1734 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_nghcbejpaahxes09ve0r groupId=chat:chws_nghcbejpaahxes09ve0r:history group=chat:chws_nghcbejpaahxes09ve0r:history
+timestamp=2026-11-30T14:30:49.241Z level=INFO fiber=#1894 message="session organization healed" traceId=bd0f98ab2327849c8daafa3c1816f886 organizationId=75nWZGPZVcD1WciVTY9VHxO8f6teVb2K previous=null userId=31qemNLrkgSX0NVNVmY3rJcqrkFdneFo
+(pass) document listing credentials > applies a busy source recheck to the same stale listing [3012.96ms]
+timestamp=2026-11-30T14:30:51.502Z level=INFO fiber=#2543 message="chat search seed finished" job=ChatBackfill accountId=chac_atj9h2wsez1pcghj1tw5 workspaceId=chws_at9fsgqydb0rfvbscvsy calls=1 groupId=chat:chws_at9fsgqydb0rfvbscvsy:search group=chat:chws_at9fsgqydb0rfvbscvsy:search conversations=1
+timestamp=2026-11-30T14:30:51.650Z level=INFO fiber=#2661 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_at9fsgqydb0rfvbscvsy groupId=chat:chws_at9fsgqydb0rfvbscvsy:history group=chat:chws_at9fsgqydb0rfvbscvsy:history
+timestamp=2026-11-30T14:30:54.479Z level=INFO fiber=#2775 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_at9fsgqydb0rfvbscvsy groupId=chat:chws_at9fsgqydb0rfvbscvsy:history group=chat:chws_at9fsgqydb0rfvbscvsy:history
+timestamp=2026-11-30T14:30:54.708Z level=INFO fiber=#2934 message="session organization healed" traceId=7cf5c1121fe5d94f1b92f50f580c3408 organizationId=jLOnDPCXpvFb3ioevmgQpgm85wioOiiL previous=null userId=XDHbzL0cnsC4B0CW0vSJzmzxtghLRUKC
+(pass) document listing credentials > checks revoked credentials before listing a fresh confirmed document [5668.26ms]
+timestamp=2026-11-30T14:30:57.512Z level=INFO fiber=#3601 message="chat search seed finished" job=ChatBackfill accountId=chac_mmshxevsv6d8knb0x1ba workspaceId=chws_fz9tbmrwwez7eh3eyj8y calls=1 groupId=chat:chws_fz9tbmrwwez7eh3eyj8y:search group=chat:chws_fz9tbmrwwez7eh3eyj8y:search conversations=1
+timestamp=2026-11-30T14:30:57.767Z level=INFO fiber=#3820 message="session organization healed" traceId=043793f96cbfb98f7e656bac4317f913 organizationId=bAYdS84OdQVSK7ObhkwQOemNPhaKj9uf previous=null userId=IedbTQf8m8nn1hVnfmKucUR2vY7WTR0U
+(pass) document listing credentials > checks busy credentials before listing a fresh confirmed document [3005.08ms]
+
+packages/chat-sync/tests/search/provider-message-search.test.ts:
+(pass) returns accessible unimported references without local membership or local search [1.24ms]
+(pass) empty and single-character input never calls Slack [0.31ms]
+(pass) passes bounded pagination and never claims another page beyond the bound [0.24ms]
+(pass) provider errors never disguise a cached subset as all-channel results [0.73ms]
+
+packages/chat-sync/tests/search/provider-message-members.test.ts:
+(pass) hydrates a previously unseen author in search and saved-reference reads [1.56ms]
+(pass) deduplicates authors, ignores anonymous matches and hydrates only the bounded page with eight concurrent lookups [9.36ms]
+(pass) author lookup failure keeps authorized messages and omits unavailable profiles: %s [0.75ms]
+(pass) author lookup failure keeps authorized messages and omits unavailable profiles: %s [0.46ms]
+(pass) author lookup failure keeps authorized messages and omits unavailable profiles: %s [0.44ms]
+(pass) revoked credentials during author hydration fail closed for search and saved-reference reads [0.83ms]
+(pass) empty search and missing-message responses never request author profiles [0.27ms]
+(pass) remote message schema accepts older responses without author hydration [0.08ms]
+(pass) search and reference schemas retain app authors and structured content [0.66ms]
+
+packages/chat-sync/tests/search/chat-search-mode.test.ts:
+(pass) authoritative mode bypasses even a full cached page [1.82ms]
+(pass) unauthorized workspace fails before provider or local search [0.93ms]
+(pass) an inaccessible conversation filter fails closed instead of broadening search [0.91ms]
+(pass) a conversation from another workspace fails closed [0.85ms]
+(pass) remote reference read validates workspace ownership before provider access [0.97ms]
+
+packages/slack/tests/search.test.ts:
+(pass) slackSearchQuery > plain terms pass through trimmed [0.10ms]
+(pass) slackSearchQuery > filters become Slack modifiers [0.07ms]
+(pass) slackSearchQuery > a filter alone is still a query [0.01ms]
+(pass) searchMatch > maps a match and reads the thread root from the permalink [0.91ms]
+(pass) searchMatch > keeps channel names and permalinks for unimported result references [0.16ms]
+(pass) searchMatch > reads the actual thread root from a reply response without a permalink hint [0.14ms]
+(pass) searchMatch > preserves app profile author metadata [0.29ms]
+(pass) searchMatch > preserves persona overrides author metadata [0.14ms]
+(pass) searchMatch > preserves structured rich blocks when fallback text is empty [0.27ms]
+(pass) searchMatch > retains mrkdwn fallback when unrelated message fields are malformed [0.26ms]
+(pass) searchMatch > drops matches without a usable ts [0.04ms]
+
+1 tests failed:
+(fail) document listing credentials > applies a denied source recheck to the same stale listing [1532.42ms]
+
+ 32 pass
+ 1 fail
+ 118 expect() calls
+Ran 33 tests across 5 files. [17.34s]

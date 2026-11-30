@@ -1,0 +1,10 @@
+Merge made by the 'ort' strategy.
+ .../e2e/design-specs/todo-group-handoff.spec.ts    | 107 +++++++++++++++++++++
+ apps/web/e2e/todo-sheet.config.ts                  |   1 +
+ .../components/dev/todo-sheet/todo-sheet-items.ts  |  25 +++++
+ .../components/dev/todo-sheet/todo-sheet-scenes.ts |  10 +-
+ .../ui/src/components/tables/data-table.test.tsx   |  19 ++++
+ packages/ui/src/components/tables/data-table.tsx   |  29 +++++-
+ packages/ui/src/styles/theme.css                   |  22 +++++
+ 7 files changed, 207 insertions(+), 6 deletions(-)
+ create mode 100644 apps/web/e2e/design-specs/todo-group-handoff.spec.ts
