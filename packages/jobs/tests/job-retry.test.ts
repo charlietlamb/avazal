@@ -72,11 +72,19 @@ test("a defect backs off like any other failure", async () => {
   expect(await retryAfter(1, Effect.die(new Error("bug")))).toBe(15);
 });
 
-test("a body that can never decode is released at once so it dead-letters", async () => {
-  const decode = Schema.decodeUnknown(Schema.Struct({ id: Schema.Number }));
-  expect(
-    await retryAfter(1, Effect.as(decode({ id: "x" }), Outcome.Done()))
-  ).toBe(0);
+const unknownTag = Effect.as(
+  Schema.decodeUnknown(Schema.parseJson(Schema.TaggedStruct("Known", {})))(
+    JSON.stringify({ _tag: "AddedByANewerDeploy" })
+  ),
+  Outcome.Done()
+);
+
+test.each([
+  [1, 15],
+  [2, 60],
+  [5, 0],
+])("a body that does not decode on receive %i is released after %i seconds", async (receiveCount, seconds) => {
+  expect(await retryAfter(receiveCount, unknownTag)).toBe(seconds);
 });
 
 test("the heartbeat renews the full visibility every third of it", async () => {

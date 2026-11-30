@@ -9,8 +9,7 @@ import {
   makeJobQueue,
   Outcome,
 } from "../src/job-queue";
-import { DEFAULT_RETRY_DELAYS_SECONDS } from "../src/job-queue-config";
-import { TestJobQueue, testJobQueueConfig } from "../src/test-job-queue";
+import { TestJobQueue } from "../src/test-job-queue";
 
 const QueueLive = TestJobQueue;
 
@@ -194,38 +193,38 @@ it.live(QueueLive)("JobQueueSqs over LocalStack", (it) => {
   );
 
   it.effect(
-    "dead-letters a body that never decodes within seconds despite the backoff",
+    "releases a body with an unknown tag after the retry delay until it dead-letters",
     () =>
       Effect.gen(function* () {
-        const testQueue = yield* TestQueue;
-        const deadLetters = deadLetterCount(testQueue);
+        const queue = yield* JobQueue;
+        const deadLetters = deadLetterCount(yield* TestQueue);
         const before = yield* deadLetters;
-        const queue = yield* makeJobQueue(testQueue.client, {
-          ...testJobQueueConfig(testQueue),
-          retryDelaysSeconds: DEFAULT_RETRY_DELAYS_SECONDS,
-        });
         const decode = Schema.decodeUnknown(
-          Schema.parseJson(Schema.Struct({ id: Schema.Number }))
+          Schema.parseJson(Schema.TaggedStruct("Known", {}))
         );
-        let receives = 0;
-        const startedAt = Date.now();
+        const received: { at: number; receiveCount: number }[] = [];
 
-        yield* send("undecodable", "never-decodes");
+        yield* send("unknown-tag", JSON.stringify({ _tag: "TrackRun" }));
         yield* Effect.forkScoped(
           queue.consume((delivery) =>
             Effect.suspend(() => {
-              receives += 1;
+              received.push({
+                at: Date.now(),
+                receiveCount: delivery.receiveCount,
+              });
               return Effect.as(decode(delivery.body), Outcome.Done());
             })
           )
         );
         yield* until(
           Effect.map(deadLetters, (count) => count === before + 1),
-          15_000
+          25_000
         );
 
-        expect([4, 5]).toContain(receives);
-        expect(Date.now() - startedAt).toBeLessThan(15_000);
+        expect(received.at(-1)?.receiveCount).toBe(5);
+        for (const [index, { at }] of received.slice(1).entries()) {
+          expect(at - (received[index]?.at ?? 0)).toBeGreaterThanOrEqual(900);
+        }
       }).pipe(Effect.scoped)
   );
 

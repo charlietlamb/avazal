@@ -70,7 +70,8 @@ test("a job that fails to decode logs the error tag, not the payload", async () 
 const logsFrom = (
   body: string,
   handle: () => Effect.Effect<Outcome, unknown>,
-  until: string
+  until: string,
+  receiveCount = 1
 ) =>
   Effect.gen(function* () {
     const lines: string[] = [];
@@ -87,7 +88,13 @@ const logsFrom = (
       if (command instanceof ReceiveMessageCommand && !delivered) {
         delivered = true;
         return Promise.resolve({
-          Messages: [{ ...canaryMessage, Body: body }],
+          Messages: [
+            {
+              ...canaryMessage,
+              Body: body,
+              Attributes: { ApproximateReceiveCount: String(receiveCount) },
+            },
+          ],
         });
       }
       return Promise.resolve({ Messages: [] });
@@ -131,4 +138,36 @@ test("logs written while handling a job carry its job tag", async () => {
   );
   expect(logged).toContain("job=ChatHistoryStep");
   expect(logged).not.toContain("canary");
+});
+
+const unknownTag = () =>
+  Effect.as(
+    Schema.decodeUnknown(Schema.parseJson(Schema.TaggedStruct("Known", {})))(
+      JSON.stringify({ _tag: "TrackRun" })
+    ),
+    Outcome.Done()
+  );
+
+test("an undecodable job warns with its tag and receive count while it retries", async () => {
+  const logged = await logsFrom(
+    JSON.stringify({ _tag: "TrackRun" }),
+    unknownTag,
+    "job failed"
+  );
+  expect(logged).toContain("level=WARN");
+  expect(logged).toContain("job=TrackRun");
+  expect(logged).toContain("receiveCount=1");
+  expect(logged).toContain("retryInSeconds=15");
+});
+
+test("an undecodable job logs an error on the receive that dead-letters it", async () => {
+  const logged = await logsFrom(
+    JSON.stringify({ _tag: "TrackRun" }),
+    unknownTag,
+    "dead-lettering",
+    5
+  );
+  expect(logged).toContain("level=ERROR");
+  expect(logged).toContain("job=TrackRun");
+  expect(logged).toContain("receiveCount=5");
 });
