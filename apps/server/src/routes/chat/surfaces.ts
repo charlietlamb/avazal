@@ -283,6 +283,19 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
             Effect.annotateLogs(path)
           )
         )
+        .handle("deleteTask", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            surfaces.deleteTask(
+              member,
+              path.conversationId,
+              path.fileId,
+              path.itemId
+            )
+          ).pipe(
+            answered("ChatSurfacesApi.deleteTask"),
+            Effect.annotateLogs(path)
+          )
+        )
         .handle("attachTaskFiles", ({ path, payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
             surfaces

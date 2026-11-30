@@ -103,6 +103,10 @@ export const enclosing = (
   return null;
 };
 
+const blank = (range: Range) =>
+  range.toString().replaceAll(ZERO_WIDTH_SPACE, "") === "" &&
+  range.cloneContents().querySelector(`[${TOKEN_ATTRIBUTE}]`) === null;
+
 export const startsElement = (element: Element, selection: Selection) => {
   if (!selection.isCollapsed || selection.anchorNode === null) {
     return false;
@@ -110,10 +114,17 @@ export const startsElement = (element: Element, selection: Selection) => {
   const range = element.ownerDocument.createRange();
   range.setStart(element, 0);
   range.setEnd(selection.anchorNode, selection.anchorOffset);
-  return (
-    range.toString().replaceAll(ZERO_WIDTH_SPACE, "") === "" &&
-    range.cloneContents().querySelector(`[${TOKEN_ATTRIBUTE}]`) === null
-  );
+  return blank(range);
+};
+
+export const endsElement = (element: Element, selection: Selection) => {
+  if (!selection.isCollapsed || selection.anchorNode === null) {
+    return false;
+  }
+  const range = element.ownerDocument.createRange();
+  range.setStart(selection.anchorNode, selection.anchorOffset);
+  range.setEnd(element, element.childNodes.length);
+  return blank(range);
 };
 
 const collapseAfter = (selection: Selection, node: Text) => {

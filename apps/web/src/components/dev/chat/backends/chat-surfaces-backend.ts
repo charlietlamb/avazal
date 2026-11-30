@@ -319,6 +319,13 @@ export const fixtureSurfacesBackend = (
         tasks = { ...tasks, tasks: [...tasks.tasks, task] };
         return task;
       }),
+    deleteTask: (_conversationId, _fileId, itemId) =>
+      reply(() => {
+        tasks = {
+          ...tasks,
+          tasks: tasks.tasks.filter((entry) => entry.id !== itemId),
+        };
+      }),
     attachTaskFiles: (_conversationId, _fileId, itemId, attach) =>
       reply(() => {
         const current = tasks.tasks.find((entry) => entry.id === itemId);

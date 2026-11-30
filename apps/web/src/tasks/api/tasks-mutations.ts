@@ -10,6 +10,7 @@ import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { taskDeleteMutation } from "@/tasks/api/task-delete-mutation";
 import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
 import { useQuietMutation } from "@/tasks/api/use-quiet-mutation";
 import { sameValue } from "@/tasks/cells/value-input";
@@ -195,6 +196,11 @@ export function useTaskMutations(key: TaskSourceKey) {
       })
     )
   );
+  const remove = useQuietMutation(
+    taskDeleteMutation(queryClient, key, (itemId) =>
+      backend.deleteTask(key.conversationId, key.fileId, itemId)
+    )
+  );
   const attach = useQuietMutation({
     meta: INLINE_ERRORS,
     mutationFn: ({ itemId, ...files }: AttachVars) =>
@@ -203,6 +209,7 @@ export function useTaskMutations(key: TaskSourceKey) {
       taskSourceCache(queryClient, key).patch(replaceTask(saved.id, saved)),
   });
   return {
+    remove: remove.mutateAsync,
     attachFiles: (vars: AttachVars) => attach.mutateAsync(vars),
     setValue: (vars: ValueVars) => setValue.mutate(vars),
     create: (values: Values) => {

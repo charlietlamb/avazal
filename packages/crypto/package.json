@@ -14,6 +14,7 @@
     "./rotation/restore-drill": "./src/rotation/restore-drill.ts",
     "./scopes/scope": "./src/scopes/scope.ts",
     "./sealing/cipher": "./src/sealing/cipher.ts",
+    "./sealing/in-slices": "./src/sealing/in-slices.ts",
     "./sealing/sealed-registry": "./src/sealing/sealed-registry.ts",
     "./sealing/sealed-table": "./src/sealing/sealed-table.ts",
     "./sealing/sealed-tables": "./src/sealing/sealed-tables.ts"
