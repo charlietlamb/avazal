@@ -38,6 +38,7 @@ export function TasksToolbar({
           <TableToolbar.Action
             data-design="todo-new-item"
             onClick={() => setAdding({})}
+            variant="brand"
           >
             New item
           </TableToolbar.Action>
