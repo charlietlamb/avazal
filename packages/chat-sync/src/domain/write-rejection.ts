@@ -29,13 +29,17 @@ export const writeRejection = (
     case "RateLimited":
       return new Rejected({
         reason: `${label} is busy. Try again in ${Math.ceil(Duration.toSeconds(error.retryAfter))}s`,
+        retryAfterSeconds: Duration.toSeconds(error.retryAfter),
       });
     case "Transient":
       return new Rejected({ reason: `${label} did not respond` });
     case "ProviderUnavailable":
       return new Rejected({ reason: `${label} is not available` });
     case "NotVisible":
-      return new Rejected({ reason: `${label} can no longer see this` });
+      return new Rejected({
+        reason: `${label} can no longer see this`,
+        code: "not_visible",
+      });
     case "OutcomeUnknown":
       return new Rejected({
         reason: `${label} did not confirm this. Check before trying again`,
