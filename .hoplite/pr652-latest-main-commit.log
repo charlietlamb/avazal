@@ -1,0 +1,19 @@
+Merge made by the 'ort' strategy.
+ .../specs/48-chat-scroll-up-from-bottom.spec.ts    |  23 +++-
+ apps/web/e2e/specs/72-agent-identities.spec.ts     |  47 ++++++++
+ apps/web/scripts/perf/actions.ts                   | 134 ++++++++++++++++++---
+ apps/web/scripts/perf/chat-bench.ts                |  12 ++
+ apps/web/scripts/perf/media-load-report.ts         |  13 +-
+ .../chat/search/filters/picker-filter.tsx          |   2 +-
+ apps/web/src/components/pickers/picker-list.tsx    |  11 +-
+ .../settings/agents/identities/audience-field.tsx  |  50 ++++----
+ .../settings/agents/identities/can-field.tsx       |  34 +-----
+ .../agents/identities/channel-checklist.tsx        |  47 --------
+ .../settings/agents/identities/channel-picker.tsx  | 104 ++++++++++++++++
+ .../settings/agents/identities/in-field.tsx        |  91 +++++++-------
+ .../components/settings/api-keys/scope-picker.tsx  |  16 ++-
+ .../components/settings/slack/home-channel-row.tsx |   3 +-
+ apps/web/src/settings/agents/identity-view.ts      |  11 --
+ 15 files changed, 397 insertions(+), 201 deletions(-)
+ delete mode 100644 apps/web/src/components/settings/agents/identities/channel-checklist.tsx
+ create mode 100644 apps/web/src/components/settings/agents/identities/channel-picker.tsx
