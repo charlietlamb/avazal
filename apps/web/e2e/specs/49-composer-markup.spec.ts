@@ -61,6 +61,46 @@ test("typed fences and quotes start a block in an empty composer", async ({
   await expect(input.locator("blockquote")).toHaveText("worth a look");
 });
 
+test("typed fence opens a Slack-style code block", async ({
+  page,
+}, testInfo) => {
+  const input = await openChannel(page, "customers");
+  const placeholder = input
+    .locator("..")
+    .getByText("Message #customers", { exact: true });
+  await input.click();
+  await expect(placeholder).toBeVisible();
+  await page.keyboard.type("```");
+  const block = input.locator("pre");
+  await expect(block).toBeVisible();
+  await expect(placeholder).toBeHidden();
+  await page.screenshot({ path: testInfo.outputPath("empty-code-block.png") });
+
+  await page.keyboard.press("Backspace");
+  await expect(block).toHaveCount(0);
+  await expect(placeholder).toBeVisible();
+
+  await page.keyboard.type("```const a = 1");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("const b = 2");
+  await expect(block).toHaveText("const a = 1\nconst b = 2", {
+    useInnerText: true,
+  });
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.type("after the block");
+  await expect(block).toHaveText("const a = 1\nconst b = 2", {
+    useInnerText: true,
+  });
+  await expect(input).toContainText("after the block");
+  await page.screenshot({ path: testInfo.outputPath("typed-code-block.png") });
+
+  await block.click();
+  await page.keyboard.press("Shift+Enter");
+  const sent = message(page, "after the block");
+  await expect(sent.locator("pre")).toContainText("const b = 2");
+  await expect(input.locator("pre")).toHaveCount(0);
+});
+
 test("pasted markdown lands formatted and sends formatted", async ({
   page,
 }, testInfo) => {

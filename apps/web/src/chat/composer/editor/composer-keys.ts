@@ -19,6 +19,9 @@ export interface KeyContext {
   readonly attachable: boolean;
   readonly blank: boolean;
   readonly cancellable: boolean;
+  readonly codeEnd: boolean;
+  readonly codeStart: boolean;
+  readonly inCode: boolean;
   readonly inList: boolean;
   readonly itemStart: boolean;
   readonly mac: boolean;
@@ -44,6 +47,7 @@ export type KeyIntent =
   | { readonly kind: "snippet" }
   | { readonly kind: "send" }
   | { readonly kind: "newline" }
+  | { readonly kind: "exitCode" }
   | { readonly kind: "editLast" };
 
 const SUGGESTION_KEYS: Readonly<Record<string, KeyIntent>> = {
@@ -121,6 +125,23 @@ const overlayIntent = (event: ComposerKey, context: KeyContext) => {
   return context.suggesting ? SUGGESTION_KEYS[event.key] : undefined;
 };
 
+const EXIT_CODE_KEYS = new Set(["ArrowDown", "ArrowRight"]);
+
+const plain = (event: ComposerKey) =>
+  !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey);
+
+const enterIntent = (event: ComposerKey, context: KeyContext): KeyIntent => {
+  const send = context.inCode ? event.shiftKey : !event.shiftKey;
+  return send ? { kind: "send" } : { kind: "newline" };
+};
+
+const backspaceIntent = (context: KeyContext): KeyIntent | null => {
+  if (context.itemStart) {
+    return { kind: "format", command: "outdent" };
+  }
+  return context.codeStart ? { kind: "format", command: "codeBlock" } : null;
+};
+
 export const composerKey = (
   event: ComposerKey,
   context: KeyContext
@@ -139,10 +160,13 @@ export const composerKey = (
     return modIntent(event, context);
   }
   if (event.key === "Enter") {
-    return event.shiftKey ? { kind: "newline" } : { kind: "send" };
+    return enterIntent(event, context);
   }
-  if (event.key === "Backspace" && context.itemStart && !event.shiftKey) {
-    return { kind: "format", command: "outdent" };
+  if (event.key === "Backspace" && !event.shiftKey) {
+    return backspaceIntent(context);
+  }
+  if (EXIT_CODE_KEYS.has(event.key) && context.codeEnd && plain(event)) {
+    return { kind: "exitCode" };
   }
   return event.key === "ArrowUp" && context.blank && context.withEditLast
     ? { kind: "editLast" }

@@ -30,7 +30,11 @@ import {
   uploadsFailed,
   uploadsInFlight,
 } from "@/chat/composer/editor/composer-state";
-import { enclosing, startsElement } from "@/chat/composer/editor/editor-dom";
+import {
+  enclosing,
+  endsElement,
+  startsElement,
+} from "@/chat/composer/editor/editor-dom";
 import { useComposerEditor } from "@/chat/composer/editor/use-composer-editor";
 import {
   lapsedMention,
@@ -239,6 +243,9 @@ export function useComposerEngine({
       case "newline":
         editor.newline();
         return;
+      case "exitCode":
+        editor.exitCode();
+        return;
       case "editLast":
         onEditLast?.();
         return;
@@ -251,15 +258,21 @@ export function useComposerEngine({
     if (event.nativeEvent.isComposing) {
       return;
     }
-    const selection = event.currentTarget.ownerDocument.getSelection();
-    const item = enclosing(event.currentTarget, selection?.anchorNode ?? null, [
-      "LI",
-    ]);
+    const root = event.currentTarget;
+    const selection = root.ownerDocument.getSelection();
+    const anchor = selection?.anchorNode ?? null;
+    const item = enclosing(root, anchor, ["LI"]);
+    const code = enclosing(root, anchor, ["PRE"]);
     const intent = composerKey(event, {
       agent: agent?.keys ?? "off",
       blank: state.empty && attachments.length === 0,
       cancellable: onCancel !== undefined,
       attachable: attach,
+      codeEnd:
+        code !== null && selection !== null && endsElement(root, selection),
+      codeStart:
+        code !== null && selection !== null && startsElement(code, selection),
+      inCode: code !== null,
       mac,
       inList: item !== null,
       itemStart:
