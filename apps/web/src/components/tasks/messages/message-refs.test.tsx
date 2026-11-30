@@ -23,7 +23,10 @@ import {
   TODO_SHEET_TODAY,
 } from "@/components/dev/todo-sheet/todo-sheet-fixture";
 import { MessagePreviewBody } from "@/components/tasks/messages/message-preview-body";
-import { MessagePill } from "@/components/tasks/messages/message-refs";
+import {
+  ChannelPill,
+  MessagePill,
+} from "@/components/tasks/messages/message-refs";
 import {
   MessagePreviewSourceContext,
   useMessagePreviewSource,
@@ -48,7 +51,8 @@ const message = taskComment(channel.id, id, "U0CHARLIE", TODO_SHEET_TODAY, {
 const render = (
   conversation: Conversation | undefined,
   source?: ChatMessage,
-  known: ChatMessage | null = null
+  known: ChatMessage | null = null,
+  Pill = MessagePill
 ) => {
   const client = new QueryClient();
   const directory = {
@@ -72,7 +76,7 @@ const render = (
     <QueryClientProvider client={client}>
       <ChatDirectoryContext value={directory}>
         <MessagePreviewSourceContext value={known}>
-          <MessagePill done={false} refValue={ref} />
+          <Pill done={false} refValue={ref} />
           <Preview refValue={ref} />
         </MessagePreviewSourceContext>
       </ChatDirectoryContext>
@@ -95,6 +99,16 @@ test("cached source messages label the chip with author in channel without a req
   expect(html).toContain('aria-label="Charlie Lamb in #team"');
   expect(html).toContain("any new avazal features ppl want");
   expect(html).toContain("dateTime=");
+});
+
+test("the table channel pill names only the source channel while the preview keeps the message", () => {
+  const html = render(channel, message, null, ChannelPill);
+  expect(html).toContain('aria-label="#team"');
+  expect(html).not.toContain("Charlie Lamb in");
+  expect(html).toContain("any new avazal features ppl want");
+  expect(render(undefined, undefined, null, ChannelPill)).toContain(
+    'aria-label="Message"'
+  );
 });
 
 test("uncached and unavailable messages keep a useful fallback without loading every row", () => {
