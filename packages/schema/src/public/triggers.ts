@@ -11,6 +11,7 @@ import {
 import { Trigger, TriggerDraft } from "../ambient/triggers/trigger";
 import { TriggerId } from "../ambient/triggers/trigger-id";
 import { RateLimited } from "../errors";
+import { FeatureOff } from "../workspace-features";
 import { AgentAuthentication } from "./agent-authentication";
 import { rpc, rpcList } from "./rpc";
 
@@ -154,4 +155,5 @@ export class PublicTriggersApi extends HttpApiGroup.make("triggers")
       .addError(AgentUnavailable)
       .addError(HttpApiError.Forbidden)
   )
+  .addError(FeatureOff)
   .middleware(AgentAuthentication) {}

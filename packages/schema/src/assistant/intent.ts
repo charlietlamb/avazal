@@ -49,12 +49,7 @@ export const withAskRef = (
   });
 };
 
-export const ModalKind = Schema.Literal(
-  "shortcut",
-  "edit_draft",
-  "pick_agent",
-  "settings"
-);
+export const ModalKind = Schema.Literal("shortcut", "edit_draft", "pick_agent");
 export type ModalKind = typeof ModalKind.Type;
 
 export const AssistantIntent = Schema.Union(

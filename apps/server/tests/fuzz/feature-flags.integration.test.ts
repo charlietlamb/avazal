@@ -209,7 +209,7 @@ describe("public triggers api with triggers off", () => {
   beforeAll(() => runtime.runtime(), 120_000);
   afterAll(() => runtime.dispose(), 120_000);
 
-  test.failing(
+  test(
     "FF-02: assistant only, the public triggers api is 403 FeatureOff like the dashboard routes",
     () =>
       runtime.runPromise(
