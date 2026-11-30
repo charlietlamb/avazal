@@ -1,0 +1,12 @@
+timestamp=2026-11-30T11:14:04.027Z level=WARN fiber=#31 message="dev sandbox enabled"
+timestamp=2026-11-30T11:14:04.033Z level=WARN fiber=#18 message="Context.dev is not configured, workspaces are not branded"
+timestamp=2026-11-30T11:14:04.036Z level=WARN fiber=#47 message="Autumn is not configured, usage is not tracked"
+2026-11-30T11:14:04.066Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+timestamp=2026-11-30T11:14:04.254Z level=INFO fiber=#278 message="ai worker polling"
+timestamp=2026-11-30T11:14:04.254Z level=INFO fiber=#279 message="outbox worker polling"
+timestamp=2026-11-30T11:14:04.255Z level=INFO fiber=#281 message="gmail pull subscriber disabled"
+timestamp=2026-11-30T11:14:04.265Z level=INFO fiber=#277 message="worker polling"
+timestamp=2026-11-30T11:14:04.419Z level=INFO fiber=#257 message="server listening on http://127.0.0.1:35963"
+timestamp=2026-11-30T11:14:22.393Z level=INFO fiber=#420 message="test org seeded" accountId=macc_cs7t13gr2fa9jh2qfhfw organizationId=org_h8n19caqwqk403yb3bp2 threads=50
+timestamp=2026-11-30T11:15:04.972Z level=INFO fiber=#272 message="runtime stats" busiestRoutes="GET /v1/chat/conversations/:id/messages/1793700000.000030/replies=8, GET /v1/chat/workspaces=5, GET /v1/mail/threads=5, GET /v1/chat/sidebar=5, GET /v1/chat/workspaces/:id/canvases=5, GET /api/auth/get-session=2, GET /v1/contacts=2, GET /v1/change-requests/access=2" lagP99Ms=38 lagMaxMs=40 requests=56 rssMb=575 cpuPercent=23 shedRequests=0
+timestamp=2026-11-30T11:16:02.554Z level=INFO fiber=#3267 message="server stopped"
