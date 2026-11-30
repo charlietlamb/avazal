@@ -76,6 +76,15 @@ const HttpApiDecodeError = Schema.TaggedStruct("HttpApiDecodeError", {
 
 const decodeKnown = Schema.decodeUnknownOption(
   Schema.Union(
+    Schema.TaggedStruct("Unauthorized", {
+      message: Schema.optional(Schema.String),
+    }),
+    Schema.TaggedStruct("Forbidden", {
+      message: Schema.optional(Schema.String),
+    }),
+    Schema.TaggedStruct("NotFound", {
+      message: Schema.optional(Schema.String),
+    }),
     NoOrganization,
     AccessPending,
     FeatureOff,
@@ -119,8 +128,29 @@ const fromKnown = (body: KnownBody, received: Received): AppError => {
       };
     case "InvalidRecipients":
       return { _tag: "InvalidRecipients", ...received, invalid: body.invalid };
-    case "ChatRejected":
-      return { _tag: "ChatRejected", ...received, message: body.reason };
+    case "ChatRejected": {
+      const context = { ...received, message: body.reason };
+      if (body.reconnect) {
+        return { _tag: "ReconnectRequired", ...context };
+      }
+      if (
+        body.code === "not_visible" ||
+        body.reason === "Slack can no longer see this"
+      ) {
+        return { _tag: "Forbidden", ...context };
+      }
+      if (
+        body.code === "rate_limited" ||
+        body.retryAfterSeconds !== undefined
+      ) {
+        return {
+          _tag: "RateLimited",
+          ...context,
+          retryAfterSeconds: body.retryAfterSeconds ?? null,
+        };
+      }
+      return { _tag: "ChatRejected", ...context };
+    }
     default:
       return { _tag: body._tag, ...received };
   }
@@ -143,6 +173,21 @@ const fromBody = (body: unknown, traceId: string | null) =>
   });
 
 const AUTH_STATUSES: ReadonlySet<number> = new Set([401, 403, 404]);
+
+const SLACK_ACCESS: Readonly<
+  Record<string, "Forbidden" | "ReconnectRequired">
+> = {
+  "Sign in to Slack in the desktop app": "ReconnectRequired",
+  "Slack said invalid_auth": "ReconnectRequired",
+  "Slack said token_revoked": "ReconnectRequired",
+  "Slack said account_inactive": "ReconnectRequired",
+  "Slack said not_authed": "ReconnectRequired",
+  "Slack said not_visible": "Forbidden",
+  "Slack said missing_scope": "Forbidden",
+  "Slack couldn't find this channel": "Forbidden",
+  "Join the channel first": "Forbidden",
+  "Your workspace only lets admins do this": "Forbidden",
+};
 
 const FETCH_FAILED = /fetch|network|load failed/i;
 
@@ -170,7 +215,11 @@ export const toAppError = (error: unknown): AppError => {
   }
   const slack = slackFailureLine(error);
   if (slack !== null) {
-    return { _tag: "ChatRejected", message: slack, traceId: null };
+    return {
+      _tag: SLACK_ACCESS[slack] ?? "ChatRejected",
+      message: slack,
+      traceId: null,
+    };
   }
   if (error instanceof DOMException && error.name === "TimeoutError") {
     return { _tag: "Network", message: error.message, traceId: null };
