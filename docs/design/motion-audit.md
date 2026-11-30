@@ -288,6 +288,46 @@ Each strip shows every other 60fps frame, before on the left and after on the ri
 
 Not measured here: the desktop Electron build and real-speed frame pacing on a display. The cloud session scripts were not used; everything ran on the hermetic e2e stack in headless Chromium.
 
+## Round 5: spring slide, no flash
+
+Charlie's recordings from 2026-11-29 and 2026-11-30 (dark, a Todo item opened and closed on #971) still read as jarring. Six variants (A–F) were recorded side by side and Charlie picked **D, spring slide**.
+
+What read as jarring on #971:
+
+- **A colour flash.** For two or three frames the card held two half-opacity copies of its content, both blurred, so the dark backdrop showed through: text doubled, the blue New item button and the coloured chips ghosted twice, then the new layout popped in at full contrast. Mean card luminance dipped 5.6–12.7/255 in dark (thread, sidebar open, Todo item); light mode had no measurable dip.
+- **The pane slid the full width beside a split.** Its slide always started at 100% of its own width, while the card's edge beside it moved only as far as the pane's column, so a gap opened at the seam (139px when a thread closed beside a split).
+
+What changed:
+
+- `--ease-layout` is a `linear()` spring with no overshoot. `layout-open` is 300ms and `layout-close` 240ms; the edge stops moving about 233ms and 200ms in.
+- The card shows its final layout from frame 1. The old snapshot is hidden and the new one is not animated, so nothing crossfades, dims or blurs: only the edge moves. `--blur-layout` and the `layout-in` / `layout-out` keyframes are gone.
+- `animateLayout` measures how far the card's edge travels when a docked pane opens or closes and sets `--dock-travel`, so the pane slides exactly that far and stays one seam with the card, beside a split too.
+- Reduced motion fades the new layout in over the old one, which stays opaque, over half the duration with no movement, so it never dims either. Only a pane that leaves fades out. Keyboard changes stay instant.
+- A docked pane that replaces another without moving the card's edge slides its full width, as before.
+
+Measured in headless Chromium (1440×900), seeking every view-transition animation one 60fps frame at a time:
+
+| Flow | Travel | Largest step open / close | Moving open / close | Deepest luminance dip, dark: #971 → D |
+|---|---|---|---|---|
+| Todo item | 476px | 14.2% / 17.4% | 233 / 200ms | 5.6 / 6.6 → 0.2 / 0.0 |
+| Thread | 476px | 14.2% / 17.4% | 233 / 200ms | 11.1 / 12.7 → 1.7 / 0.0 |
+| Thread beside a split | 196px | 14.2% / 17.4% | 233 / 200ms | — |
+| Split | 476px | 14.2% / 17.4% | 233 / 200ms | — |
+| Sidebar | 293px | 14.2% / 17.4% | 233 / 200ms | 9.1 / 0.0 → 0.0 / 0.0 |
+
+"The main card never dims or flashes while a plane moves" in `50-split-panes.spec.ts` screenshots the card every frame for thread, sidebar and Todo item open and close, in light and dark, and fails when the mean luminance drops more than 1% (2.55/255) below both endpoints. On #971 it fails five of the six dark flows. "Every plane springs open and closed on its final layout as one seam" now includes a thread beside a split, which fails at 139px on the full-width slide.
+
+Each strip is the Todo item every other 60fps frame from the click, zoomed on the card's right half: #971 on top, D below.
+
+| | Open | Close |
+|---|---|---|
+| Dark | ![Open, dark](motion-audit/flash-todo-open-dark.jpg) | ![Close, dark](motion-audit/flash-todo-close-dark.jpg) |
+| Light | ![Open, light](motion-audit/flash-todo-open-light.jpg) | ![Close, light](motion-audit/flash-todo-close-light.jpg) |
+
+Worst-case content (break-ui): a 140-character Todo title, an empty Todo item, a long thread, a 1100px window and three columns, in light and dark. Titles truncate and wrap as at rest, the empty item keeps its layout, and the narrow window shows one pane at a time with no motion artefacts. One case remains: opening a thread with three columns reuses the third column for the thread and moves it beside the conversation, so the card visibly travels across, as it does when panes are reordered.
+
+Not measured here: the desktop Electron build and frame pacing on a real display.
+
 ## Remaining cleanup
 
 1. **Rebuild the desktop app** (`/update-local`). Charlie's recordings show the build from before the motion work.

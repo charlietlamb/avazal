@@ -274,8 +274,29 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-layout: cubic-bezier(0.4, 0.55, 0.5, 1);
-  --blur-layout: 2px;
+  --ease-layout: linear(
+    0,
+    0.049 5%,
+    0.157 10%,
+    0.285 15%,
+    0.411 20%,
+    0.526 25%,
+    0.625 30%,
+    0.707 35%,
+    0.775 40%,
+    0.828 45%,
+    0.87 50%,
+    0.903 55%,
+    0.929 60%,
+    0.948 65%,
+    0.963 70%,
+    0.974 75%,
+    0.983 80%,
+    0.989 85%,
+    0.994 90%,
+    0.997 95%,
+    1
+  );
   --default-transition-timing-function: ease;
   --default-transition-duration: var(--transition-duration-hover);
 
@@ -291,8 +312,8 @@
   --transition-duration-sheet: 300ms;
   --transition-duration-sheet-exit: 200ms;
 
-  --transition-duration-layout-open: 260ms;
-  --transition-duration-layout-close: 200ms;
+  --transition-duration-layout-open: 300ms;
+  --transition-duration-layout-close: 240ms;
 
   --transition-duration-tick: 250ms;
   --transition-duration-linger: 1200ms;
