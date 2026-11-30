@@ -9,7 +9,7 @@ const gate = (readings: number[]) =>
     Effect.gen(function* () {
       let collections = 0;
       let rss = 0;
-      const { guard, sample } = yield* makeMemoryGate({
+      const { guard, sample, drainShed } = yield* makeMemoryGate({
         shedBytes: 850 * MB,
         retryAfterSeconds: 5,
         rssBytes: () => rss,
@@ -23,7 +23,12 @@ const gate = (readings: number[]) =>
         rss = mb * MB;
         Effect.runSync(sample);
       };
-      return { fetch, at, collections: () => collections };
+      return {
+        fetch,
+        at,
+        collections: () => collections,
+        shed: () => Effect.runSync(drainShed),
+      };
     })
   );
 
@@ -60,5 +65,15 @@ describe("memory gate", () => {
     expect(
       (await fetch(new Request("http://localhost/v1/chat/sidebar"))).status
     ).toBe(200);
+  });
+
+  test("counts shed requests, not health checks, and resets on drain", async () => {
+    const { fetch, at, shed } = gate([900 * MB]);
+    at(900);
+    await fetch(new Request("http://localhost/v1/chat/sidebar"));
+    await fetch(new Request("http://localhost/v1/notices/events"));
+    await fetch(new Request("http://localhost/healthz"));
+    expect(shed()).toBe(2);
+    expect(shed()).toBe(0);
   });
 });

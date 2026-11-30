@@ -1,4 +1,5 @@
 import { Clock, Duration, Effect, Layer } from "effect";
+import { MemoryGate } from "../http/memory-gate";
 import { busiestRoutes, RouteTally } from "./route-tally";
 
 const BUSIEST_ROUTES = 8;
@@ -50,6 +51,7 @@ const report = Effect.gen(function* () {
   const wallMs = (yield* Clock.currentTimeMillis) - start;
   const rssBytes = yield* Effect.sync(() => process.memoryUsage().rss);
   const routes = yield* (yield* RouteTally).drain;
+  const shedRequests = yield* (yield* MemoryGate).drainShed;
   yield* Effect.logInfo("runtime stats").pipe(
     Effect.annotateLogs({
       ...runtimeStats({
@@ -60,6 +62,7 @@ const report = Effect.gen(function* () {
       }),
       requests: [...routes.values()].reduce((sum, count) => sum + count, 0),
       busiestRoutes: busiestRoutes(routes, BUSIEST_ROUTES),
+      shedRequests,
     })
   );
 });

@@ -10,7 +10,7 @@ import { DevSandbox } from "./dev/dev-sandbox";
 import { compress } from "./http/compression";
 import { unhandledResponse } from "./http/error-envelope";
 import { revalidate } from "./http/etag";
-import { startMemoryGate } from "./http/memory-gate";
+import { MemoryGate, MemoryGateLive } from "./http/memory-gate";
 import { AppLive } from "./layers/app";
 import { ObservabilityLive } from "./observability/observability";
 import { RouteTally, RouteTallyLive } from "./observability/route-tally";
@@ -70,7 +70,7 @@ const HttpServerLive = Layer.scoped(
   Effect.gen(function* () {
     const config = yield* ServerConfig;
     const tally = yield* RouteTally;
-    const guard = yield* startMemoryGate;
+    const { guard } = yield* MemoryGate;
     const fetch = guard(yield* makeFetch);
     const runtime = yield* Effect.runtime<never>();
     const server = yield* Effect.acquireRelease(
@@ -109,7 +109,7 @@ export const main = Layer.launch(
     RunWatcherLive,
     DeviceExpiryLive,
     RuntimeStatsLive
-  ).pipe(Layer.provide(RouteTallyLive))
+  ).pipe(Layer.provide(Layer.merge(RouteTallyLive, MemoryGateLive)))
 ).pipe(
   Effect.provide(AppLive),
   Effect.scoped,
