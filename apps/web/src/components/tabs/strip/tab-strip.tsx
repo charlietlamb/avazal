@@ -14,6 +14,8 @@ import { StripTab } from "@/components/tabs/strip/strip-tab";
 import { TabOverflowMenu } from "@/components/tabs/strip/tab-overflow-menu";
 import { useNewTabSlide } from "@/components/tabs/strip/use-new-tab-slide";
 import { useTabView } from "@/components/tabs/tab-view";
+import { tabDigitOf } from "@/lib/input/tab-keys";
+import { useCommandHeld } from "@/lib/input/use-command-held";
 import { useIncomingTab } from "@/panes/drag/pane-drag";
 import {
   shownRange,
@@ -60,6 +62,7 @@ export function TabStrip({
 }) {
   const { activeId, blank, tabs } = useActiveTab(section, pageId);
   const viewOf = useTabView();
+  const commandHeld = useCommandHeld();
   const strip = useRef<HTMLElement>(null);
   const [frozen, setFrozen] = useState<number | null>(null);
   const reserved = extra === null ? 0 : TAB_MIN_WIDTH + TAB_GAP;
@@ -130,7 +133,9 @@ export function TabStrip({
               >
                 <StripTab
                   active={tab.id === activeId}
+                  digit={tabDigitOf(index, tabs.length)}
                   hidden={index < start || index >= end}
+                  hinting={commandHeld}
                   onClose={(event) => closeFromTab(tab.id, event)}
                   style={cramped ? CRAMPED : frozenStyle}
                   tabId={tab.id}
