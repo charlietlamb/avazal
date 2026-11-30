@@ -6,7 +6,7 @@ The pull-request icon in the tab bar sends a teammate's request to `POST /v1/cha
 
 1. In Hoplite, create a project **Avazal change requests** bound to `charlietlamb/avazal`. Keep it separate from the main Avazal project and give it no environment variables: teammates' words drive these threads, and the main project carries `INFISICAL_E2E_*`, which can read staging and production. The thread uses only the hermetic tiers of `.agents/skills/cloud-e2e`.
 2. In that project, leave automatic PR fixes on if you want the review loop to address CI and review comments; it never merges.
-3. Under **Settings → Service accounts**, create `avazal-change-requests` with **Threads: Write** and nothing else. Don't grant `actAsMember`, so Hoplite authors the commits and PRs and no member's personal instructions apply. Copy its `hop_svc_…` key; it is shown once.
+3. Under **Settings → Organization → API keys → Service accounts**, create `avazal-change-requests` restricted to the project from step 1, with **Threads: Write** and every other scope **None**. Its runs bill Hoplite credits, not a member's Claude subscription, so the organization needs credits, and the key expires after 90 days (rotation overlaps for 24 hours). Don't grant `actAsMember`, so Hoplite authors the commits and PRs and no member's personal instructions apply. Copy its `hop_svc_…` key; it is shown once.
 4. Store the values in Infisical under `/agents` (`dev`, `staging` and `prod`), and in SSM Parameter Store as the `SecureString` `/avazal/server/core/<NAME>` (the next deploy attaches it to the App Runner service):
    - `HOPLITE_CHANGE_REQUESTS_KEY`: the service-account key.
    - `HOPLITE_CHANGE_REQUESTS_PROJECT_ID`: the id of the project from step 1 (`proj_29fa6b6f4dd84cc9898bbf6ef7075ed5`).
