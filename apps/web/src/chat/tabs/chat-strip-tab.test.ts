@@ -69,7 +69,7 @@ describe("chatStripTab", () => {
       id: "chcv_channel:list:F_todos",
       conversationId: "chcv_channel",
       panel: "list:F_todos",
-      title: "team · Todos",
+      title: "Todos",
     });
   });
 
