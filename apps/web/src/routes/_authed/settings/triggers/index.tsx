@@ -3,6 +3,7 @@ import { credentialsQuery } from "@/agents/agents-queries";
 import { TriggersSection } from "@/components/triggers/triggers-section";
 import { queryClient } from "@/query-client";
 import { triggersQuery } from "@/triggers/triggers-queries";
+import { workspaceFeaturesQuery } from "@/workspace-features/workspace-features-queries";
 
 interface TriggersSearch {
   readonly describe?: string;
@@ -16,7 +17,8 @@ export const Route = createFileRoute("/_authed/settings/triggers/")({
         : undefined,
   }),
   loader: ({ context }) =>
-    context.session === "signedIn"
+    context.session === "signedIn" &&
+    queryClient.getQueryData(workspaceFeaturesQuery.queryKey)?.triggers
       ? Promise.all([
           queryClient.ensureQueryData(triggersQuery()),
           queryClient.ensureQueryData(credentialsQuery()),

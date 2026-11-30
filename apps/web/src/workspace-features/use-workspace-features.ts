@@ -1,5 +1,6 @@
 import {
   FEATURES_OFF,
+  FEATURES_ON,
   type WorkspaceFeatures,
 } from "@avazal/schema/workspace-features";
 import { useQuery } from "@tanstack/react-query";
@@ -28,3 +29,9 @@ export const appShown = (features: FeatureSwitches, app: string) => {
 
 export const useWorkspaceFeatures = (): FeatureSwitches =>
   featureSwitches(useQuery(workspaceFeaturesQuery).data ?? FEATURES_OFF);
+
+export const useFeatureLayout = () => {
+  const { data, isPending } = useQuery(workspaceFeaturesQuery);
+  const fallback = isPending ? FEATURES_ON : FEATURES_OFF;
+  return { features: featureSwitches(data ?? fallback), loading: isPending };
+};
