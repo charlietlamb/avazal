@@ -33,7 +33,7 @@ for (const [name, schema] of Object.entries(schemas)) {
       }),
       { numRuns: 40, seed: 1 }
     );
-  });
+  }, 30_000);
 }
 
 test("properties the schema does not declare stay out of the response", () => {

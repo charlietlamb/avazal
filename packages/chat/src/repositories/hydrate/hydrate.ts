@@ -1,3 +1,4 @@
+import { inSlices } from "@avazal/crypto/sealing/in-slices";
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { chatConversation, chatMember, chatMessage } from "@avazal/db/schema";
 import type { Member } from "@avazal/schema/chat/chat";
@@ -155,40 +156,42 @@ export const hydrateMessages = (
       ],
       { concurrency: "unbounded" }
     );
-    return opened.map((row): ChatMessage => {
-      const fields = messageFieldsFromRow(row);
-      const key = messageKey(row.conversationId, row.externalId);
-      const broadcastRoot = broadcastRootOf(row);
-      return {
-        conversationId: toConversationId(row.conversationId),
-        ...fields,
-        attachments: withShareReplyCounts(
-          row.workspaceId,
-          fields.attachments,
-          replyCounts
-        ),
-        thread:
-          fields.thread === null
-            ? null
-            : {
-                ...fields.thread,
-                following: following.has(
-                  messageKey(row.conversationId, fields.thread.rootId)
-                ),
-                rootPreview:
-                  broadcastRoot === null
-                    ? null
-                    : (rootPreviews.get(
-                        messageKey(row.conversationId, broadcastRoot)
-                      ) ?? null),
-                replyApps: replyApps.get(key) ?? [],
-              },
-        files: files.get(key) ?? [],
-        reactions: reactions.get(key) ?? [],
-        pinned: row.isPinned,
-        deletedAt: row.deletedAt,
-      };
-    });
+    return yield* inSlices(opened, (slice) =>
+      slice.map((row): ChatMessage => {
+        const fields = messageFieldsFromRow(row);
+        const key = messageKey(row.conversationId, row.externalId);
+        const broadcastRoot = broadcastRootOf(row);
+        return {
+          conversationId: toConversationId(row.conversationId),
+          ...fields,
+          attachments: withShareReplyCounts(
+            row.workspaceId,
+            fields.attachments,
+            replyCounts
+          ),
+          thread:
+            fields.thread === null
+              ? null
+              : {
+                  ...fields.thread,
+                  following: following.has(
+                    messageKey(row.conversationId, fields.thread.rootId)
+                  ),
+                  rootPreview:
+                    broadcastRoot === null
+                      ? null
+                      : (rootPreviews.get(
+                          messageKey(row.conversationId, broadcastRoot)
+                        ) ?? null),
+                  replyApps: replyApps.get(key) ?? [],
+                },
+          files: files.get(key) ?? [],
+          reactions: reactions.get(key) ?? [],
+          pinned: row.isPinned,
+          deletedAt: row.deletedAt,
+        };
+      })
+    );
   });
 
 export const referencedMembers = (message: ChatMessage): readonly string[] => [
