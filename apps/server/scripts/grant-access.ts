@@ -24,7 +24,8 @@ const apply = args.includes("--apply");
 const approveAt = args.indexOf(APPROVE_FLAG);
 const requestId = approveAt === -1 ? undefined : args[approveAt + 1];
 const matches = args.filter(
-  (arg, index) => !arg.startsWith("--") && index !== approveAt + 1
+  (arg, index) =>
+    !arg.startsWith("--") && (approveAt === -1 || index !== approveAt + 1)
 );
 const entitlements = Schema.decodeUnknownSync(Schema.Array(Entitlement))(
   args
