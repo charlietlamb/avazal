@@ -1,0 +1,140 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker.spec.ts" --output "/tmp/hoplite/workspace/.hoplite/pr652-author-results"
+NOTICE:  database "e2e_24760" does not exist, skipping
+stack ready web=http://127.0.0.1:37569 server=http://127.0.0.1:42617 db=e2e_24760
+
+Running 12 tests using 1 worker
+
+  ✓   1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:42:1 › searches across channels and persists an unimported message reference (20.1s)
+MESSAGE PICKER slack=250ms cold=822ms warm=283ms coldRequests=1
+  ✓   2 apps/web/e2e/specs/45-todo-message-picker.spec.ts:112:1 › debounces, reuses cached results and supports keyboard selection and paste (10.0s)
+  ✓   3 apps/web/e2e/specs/45-todo-message-picker.spec.ts:181:1 › ignores stale results and allows genuine retry after a search failure (7.6s)
+  ✓   4 apps/web/e2e/specs/45-todo-message-picker.spec.ts:219:1 › resolves an unimported message in a known channel and exits an untouched editor (11.1s)
+  ✓   5 apps/web/e2e/specs/45-todo-message-picker.spec.ts:271:1 › persists a pasted bare reply permalink and resolves the reply after reload (9.6s)
+  ✓   6 apps/web/e2e/specs/45-todo-message-picker.spec.ts:327:1 › rapid typing waits 180ms and a distinguishable late response cannot replace current options (6.2s)
+  ✓   7 apps/web/e2e/specs/45-todo-message-picker.spec.ts:428:1 › offline authorization hides warmed detail and hover previews until revalidated (7.3s)
+  ✓   8 apps/web/e2e/specs/45-todo-message-picker.spec.ts:475:1 › revoked private access rejects cached selection and hides a warmed imported reference (8.5s)
+  ✓   9 apps/web/e2e/specs/45-todo-message-picker.spec.ts:653:1 › search and saved preview show an author absent from the loaded directory (12.3s)
+  ✓  10 apps/web/e2e/specs/45-todo-message-picker.spec.ts:703:1 › keeps focus during validation and lets an inline rejection retry (21.2s)
+  ✘  11 apps/web/e2e/specs/45-todo-message-picker.spec.ts:775:1 › keeps a new-item draft mounted when delayed list members arrive (10.8s)
+  -  12 apps/web/e2e/specs/45-todo-message-picker.spec.ts:863:1 › authorized app references retain persona and rich formatting in detail and hover
+
+
+  1) apps/web/e2e/specs/45-todo-message-picker.spec.ts:775:1 › keeps a new-item draft mounted when delayed list members arrive 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-design="todo-row"]').first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('[data-design="todo-row"]').first() with timeout 10000ms
+      - waiting for locator('[data-design="todo-row"]').first()
+
+
+      792 |   });
+      793 |   await page.goto(listUrl());
+    > 794 |   await expect(page.locator('[data-design="todo-row"]').first()).toBeVisible();
+          |                                                                  ^
+      795 |   await page.getByRole("button", { name: "New item" }).first().click();
+      796 |   const dialog = page.locator('[data-design="todo-new-item-dialog"]');
+      797 |   const title = dialog.getByRole("textbox", {
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/45-todo-message-picker.spec.ts:794:66
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    .hoplite/pr652-author-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: .hoplite/pr652-author-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/error-context.md
+
+    Error Context: .hoplite/pr652-author-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    .hoplite/pr652-author-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/trace.zip
+    Usage:
+
+        npx playwright show-trace .hoplite/pr652-author-results/45-todo-message-picker-kee-59d12-delayed-list-members-arrive/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    apps/web/e2e/specs/45-todo-message-picker.spec.ts:775:1 › keeps a new-item draft mounted when delayed list members arrive 
+  1 did not run
+  10 passed (2.4m)
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[21:10:17.061] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_ypyym560mb4wgaza98fk
+  organizationId: org_wg7ywy147myt538x68jn
+seeded chat canonical for charlie@avazal.test: workspace chws_ypyym560mb4wgaza98fk, 149 board changes in 286ms
+--- gmail.log
+fake gmail http://127.0.0.1:42089 control=35629
+--- slack.log
+fake slack http://127.0.0.1:3091 control=3092
+--- github.log
+--- server.log
+timestamp=2026-11-29T21:10:19.205Z level=WARN fiber=#31 message="dev sandbox enabled"
+timestamp=2026-11-29T21:10:19.212Z level=WARN fiber=#18 message="Context.dev is not configured, workspaces are not branded"
+timestamp=2026-11-29T21:10:19.216Z level=WARN fiber=#47 message="Autumn is not configured, usage is not tracked"
+2026-11-29T21:10:19.271Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+timestamp=2026-11-29T21:10:19.457Z level=INFO fiber=#270 message="ai worker polling"
+timestamp=2026-11-29T21:10:19.457Z level=INFO fiber=#271 message="outbox worker polling"
+timestamp=2026-11-29T21:10:19.459Z level=INFO fiber=#273 message="gmail pull subscriber disabled"
+timestamp=2026-11-29T21:10:19.468Z level=INFO fiber=#269 message="worker polling"
+timestamp=2026-11-29T21:10:19.616Z level=INFO fiber=#249 message="server listening on http://127.0.0.1:42617"
+timestamp=2026-11-29T21:10:28.850Z level=INFO fiber=#407 message="test org seeded" accountId=macc_1qrkd4sw4jzdt9mr2kn4 organizationId=org_wg7ywy147myt538x68jn threads=50
+timestamp=2026-11-29T21:10:45.577Z level=INFO fiber=#3265 message="chat import mode set" mode=all traceId=bd11f3c0603aa47b5538b4651845397d workspaceId=chws_gtm96jxwr1270ya2yyy8
+timestamp=2026-11-29T21:10:45.718Z level=INFO fiber=#3286 message="chat search seed finished" job=ChatBackfill accountId=chac_wv3vb856twb4n0z7eska workspaceId=chws_gtm96jxwr1270ya2yyy8 calls=0 groupId=chat:chws_gtm96jxwr1270ya2yyy8:search group=chat:chws_gtm96jxwr1270ya2yyy8:search conversations=0
+timestamp=2026-11-29T21:10:45.819Z level=INFO fiber=#3317 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_gtm96jxwr1270ya2yyy8 groupId=chat:chws_gtm96jxwr1270ya2yyy8:history group=chat:chws_gtm96jxwr1270ya2yyy8:history
+timestamp=2026-11-29T21:10:47.404Z level=INFO fiber=#3554 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_gtm96jxwr1270ya2yyy8 groupId=chat:chws_gtm96jxwr1270ya2yyy8:history group=chat:chws_gtm96jxwr1270ya2yyy8:history
+timestamp=2026-11-29T21:11:06.327Z level=WARN fiber=#4832 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=16d07a26af80d45d952598feff218199 fileId=F0LIST000015 itemId=Rec0000024
+timestamp=2026-11-29T21:11:20.322Z level=INFO fiber=#264 message="runtime stats" lagP99Ms=33 lagMaxMs=55 rssMb=609 cpuPercent=29
+timestamp=2026-11-29T21:11:34.977Z level=WARN fiber=#7109 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=4201592b9f80930bfde818d785462cc5 fileId=F0LIST000015 itemId=Rec0000027
+timestamp=2026-11-29T21:11:35.189Z level=WARN fiber=#7161 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=46d3b985c1b02d8a846aff63bfb9d2bc fileId=F0LIST000015 itemId=Rec0000027
+timestamp=2026-11-29T21:11:44.585Z level=WARN fiber=#8316 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=29344183d1764081ebfbd0da2876f0ad fileId=F0LIST000015 itemId=Rec0000028
+timestamp=2026-11-29T21:11:44.765Z level=WARN fiber=#8376 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=65d5c80716f8ef864807463cd1c8b848 fileId=F0LIST000015 itemId=Rec0000028
+timestamp=2026-11-29T21:11:56.082Z level=WARN fiber=#9599 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=b1829939ea675ff363ca8ef08e35a834 fileId=F0LIST000015 itemId=Rec0000024
+timestamp=2026-11-29T21:11:57.090Z level=WARN fiber=#9713 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=9d62397dbff14a1ededba841fd38640a fileId=F0LIST000015 itemId=Rec0000016
+timestamp=2026-11-29T21:11:58.004Z level=WARN fiber=#9734 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=f72d840d8526b4a064fb0c473d0c4e17 fileId=F0LIST000015 itemId=Rec0000024
+timestamp=2026-11-29T21:11:58.689Z level=INFO fiber=#9846 message="chat import mode set" mode=all traceId=9cacc0e8192e336240c671b36e377d55 workspaceId=chws_gtm96jxwr1270ya2yyy8
+timestamp=2026-11-29T21:11:58.791Z level=INFO fiber=#9929 message="chat history backfill finished" job=ChatHistoryStep workspaceId=chws_gtm96jxwr1270ya2yyy8 groupId=chat:chws_gtm96jxwr1270ya2yyy8:history group=chat:chws_gtm96jxwr1270ya2yyy8:history
+timestamp=2026-11-29T21:12:04.691Z level=WARN fiber=#10591 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=8b11f4c402fd67f0278325ef1ab40de4 fileId=F0LIST000015 itemId=Rec0000030
+timestamp=2026-11-29T21:12:04.901Z level=WARN fiber=#10649 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=30cc0344b424e8b8c7d351d90997b4bd fileId=F0LIST000015 itemId=Rec0000030
+timestamp=2026-11-29T21:12:05.920Z level=WARN fiber=#10737 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=98f6ecf0560d60cb8fc5e54cf43798b4 fileId=F0LIST000015 itemId=Rec0000016
+timestamp=2026-11-29T21:12:06.763Z level=WARN fiber=#10793 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=865fc969b6be5e37346dcdbdbd233b6e fileId=F0LIST000015 itemId=Rec0000030
+timestamp=2026-11-29T21:12:10.561Z level=INFO fiber=#10980 message="chat memberships the provider no longer lists left" job=ChatSyncMemberships accountId=chac_wv3vb856twb4n0z7eska workspaceId=chws_gtm96jxwr1270ya2yyy8 groupId=chat:chws_gtm96jxwr1270ya2yyy8:sync group=chat:chws_gtm96jxwr1270ya2yyy8:sync left=1
+timestamp=2026-11-29T21:12:12.742Z level=WARN fiber=#11511 message="job failed" job=ClassifyChat failure=JevError groupId=f45b3d27-ec37-4d3a-842d-6e36cc643aea
+timestamp=2026-11-29T21:12:12.803Z level=INFO fiber=#11503 message="members resolved" job=ChatResolveMembers workspaceId=chws_gtm96jxwr1270ya2yyy8 requested=1 groupId=chat:chws_gtm96jxwr1270ya2yyy8:resolve group=chat:chws_gtm96jxwr1270ya2yyy8:resolve
+timestamp=2026-11-29T21:12:19.053Z level=WARN fiber=#12159 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=b3a8a2798a594b662383f3fb7f420944 fileId=F0LIST000015 itemId=Rec0000035
+timestamp=2026-11-29T21:12:20.837Z level=INFO fiber=#264 message="runtime stats" lagP99Ms=27 lagMaxMs=28 rssMb=615 cpuPercent=42
+timestamp=2026-11-29T21:12:39.881Z level=WARN fiber=#13550 message="chat request rejected" reason="Slack did not respond" conversationId=chcv_4v9ncf3ftejxz4w82txv span=ChatSurfacesApi.taskComments traceId=6a18e501281104a9e06dc043018b8ddb fileId=F0LIST000015 itemId=Rec0000016
+timestamp=2026-11-29T21:12:51.640Z level=INFO fiber=#14235 message="scope keys destroyed" keys=1 accountId=chac_wv3vb856twb4n0z7eska traceId=dc5061749102f4f8cd048ec6d79050c2 scope=chat:chws_gtm96jxwr1270ya2yyy8
+timestamp=2026-11-29T21:12:51.640Z level=INFO fiber=#14235 message="chat data deleted" memberships=3 activityDone=0 accountId=chac_wv3vb856twb4n0z7eska traceId=dc5061749102f4f8cd048ec6d79050c2 later=0 threadStates=0 drafts=0 workspaces=1 accounts=1 conversations=4
+timestamp=2026-11-29T21:12:51.663Z level=ERROR fiber=#14235 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_wv3vb856twb4n0z7eska traceId=dc5061749102f4f8cd048ec6d79050c2
+--- web.log
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+  VITE v8.3.8  ready in 817 ms
+
+  ➜  Local:   http://127.0.0.1:37569/
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+error: script "test:e2e" exited with code 1
