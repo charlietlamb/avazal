@@ -2,10 +2,12 @@ import type { DocumentId } from "@avazal/schema/documents/documents";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { taskItemParam } from "@/chat/surfaces/task-item";
+import { useOpenItemOnClick } from "@/panes/use-open-item";
 import { documentWorkItemsQuery } from "@/tasks/api/work-documents";
 
 export function DocumentRelatedTodos({ id }: { readonly id: DocumentId }) {
   const links = useQuery(documentWorkItemsQuery(id));
+  const openInPane = useOpenItemOnClick();
   if (links.isError || !links.data?.length) {
     return null;
   }
@@ -28,6 +30,12 @@ export function DocumentRelatedTodos({ id }: { readonly id: DocumentId }) {
             <li key={workId}>
               <Link
                 className="text-ink-body text-label hover:underline"
+                onClick={openInPane({
+                  conversationId,
+                  fileId: listId,
+                  itemId: rowId,
+                  workspace: workspaceId,
+                })}
                 search={{
                   workspace: workspaceId,
                   conversation: conversationId,
