@@ -53,8 +53,6 @@ status() {
   [[ -f "$state/restart" ]] && echo "restart pending: Avazal was in front"
   [[ -f "$state/failed-build" ]] && echo "build failed at: $(cut -c1-9 "$state/failed-build")"
   [[ -f "$state/failed-deploy" ]] && echo "deploy failed at: $(cut -c1-9 "$state/failed-deploy")"
-  [[ -s $web_deploy_hook ]] && echo "web deployed:    $(cut -c1-9 "$state/web-deployed" 2>/dev/null || echo none)"
-  [[ -f "$state/failed-web" ]] && echo "web failed at:   $(cut -c1-9 "$state/failed-web")"
   [[ -f "$state/deploy-note" ]] && echo "deploy:          $(cat "$state/deploy-note")"
   [[ -d "$tick_lock" ]] && echo "running now:     pid $(cat "$tick_lock/pid" 2>/dev/null)"
   echo "--- last log lines"
@@ -67,12 +65,12 @@ run() {
 }
 
 retry() {
-  rm -f "$state/failed-build" "$state/failed-deploy" "$state/failed-web"
+  rm -f "$state/failed-build" "$state/failed-deploy"
   run
 }
 
 deploy() {
-  rm -f "$state/failed-deploy" "$state/failed-web"
+  rm -f "$state/failed-deploy"
   MAIN_WATCH_FORCE=1 run
 }
 

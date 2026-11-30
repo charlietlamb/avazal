@@ -71,13 +71,9 @@ It never applies without `DRY_RUN=0` and at least one item name. Each item check
 
 ## 6. Vercel build volume
 
-Vercel bills builds per CPU minute, so a 30 vCPU Turbo machine (the default for new Pro projects) costs $0.105 a build minute against $0.014 on Standard. November had about 2,030 builds of about 50 seconds each: 877 production builds from main and 1,156 previews. The repository now skips previews on `charlie/`, `claude/`, `devin/` and `hoplite/` branches (`apps/web/vercel.json`) and builds only when files the web build imports change (`scripts/workspace-paths/list.mjs web`).
+Vercel bills builds per CPU minute, so a 30 vCPU Turbo machine (the default for new Pro projects) costs $0.105 a build minute against $0.014 on Standard. November had about 2,030 builds of about 50 seconds each: 877 production builds from main and 1,156 previews.
 
-Batch production deploys behind the quiet window the server already uses (replay of November: 792 → 321 builds). Do the steps in this order so web always has a deploy path:
-
-1. Vercel → `avazal` project → Settings → Git → Deploy Hooks: name `main-watch`, branch `main`, Create Hook. Copy the URL.
-2. On the Mac that runs the watcher: `pbpaste > ~/Library/Caches/Avazal/main-watch/vercel-deploy-hook && chmod 600 ~/Library/Caches/Avazal/main-watch/vercel-deploy-hook`, then `bun main:watch run` and check that `bun main:watch status` shows `web deployed:` and that the deployment appears in Vercel.
-3. Stop git pushes to main from deploying: add `"main": false` to `git.deploymentEnabled` in `apps/web/vercel.json` and merge it. Undo by removing that line. While it is in place the hook file is web's only deploy path, so don't delete it.
+Vercel now builds only when the `version` in `apps/web/package.json` changes (`scripts/vercel/ignore-build.sh`), on main and on preview branches alike; every other push is cancelled before the build starts. `charlie/`, `claude/`, `devin/` and `hoplite/` branches don't deploy at all (`apps/web/vercel.json`). To ship web, run `bun web:release` (bumps the patch version) and merge that commit to main. To redeploy without a bump, use Redeploy on the latest production deployment in Vercel and untick "Use project's Ignore Build Step".
 
 Dashboard settings, in Vercel unless noted:
 
@@ -86,5 +82,4 @@ Dashboard settings, in Vercel unless noted:
 | Build machine | `avazal` → Settings → Build and Deployment → Build Machine | Standard (or Elastic) instead of Turbo; builds take longer but cost about a seventh per minute | most of the build line, ~$40–60 at November's volume |
 | Concurrent builds | `avazal` → Settings → Build and Deployment → On-Demand Concurrent Builds | Run up to one build per branch: a newer push skips queued older ones | a few builds; pushes to main are rarely within a build's length |
 | Spend Management | Team → Settings → Billing → Spend Management | Set a monthly budget (e.g. $40) with alerts at 50/75/100%; leave "pause production deployments" off so the site stays up | caps surprises |
-| All previews (optional) | `apps/web/vercel.json` | `"git": { "deploymentEnabled": { "main": true, "**": false } }` turns off every preview | about 500 builds (~$40 on Turbo); previews are the only automated build check while Actions is blocked |
 | Usage check | Team → Usage | Confirm Build CPU Minutes is the main line and Fast Origin Transfer and Edge Requests stay inside the included 10 GB and 10M | — |

@@ -188,22 +188,6 @@ deploy_server() {
   fi
 }
 
-deploy_web() {
-  local deployed
-  deployed="$(cat "$state/web-deployed" 2>/dev/null)"
-  if [[ ! -s $web_deploy_hook || $deployed == "$target" ]] ||
-    failed_on web || ! deploy_due web "$deployed"; then
-    return
-  fi
-  if curl -fsS --max-time 30 -X POST "$(cat "$web_deploy_hook")" >/dev/null; then
-    echo "$target" >"$state/web-deployed"
-    rm -f "$state/web-pending"
-    log "asked Vercel to deploy web at ${target:0:8}"
-  else
-    mark_failed web
-  fi
-}
-
 restart_app() {
   if [[ ! -f "$state/restart" ]]; then
     return
@@ -233,7 +217,6 @@ main() {
   sync_checkout
   cd "$checkout"
   build_app
-  deploy_web
   deploy_server
   restart_app
 }
