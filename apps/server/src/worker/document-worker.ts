@@ -3,10 +3,12 @@ import { DocumentSync } from "@avazal/documents/sync/document-sync";
 import { DocumentWake } from "@avazal/documents/sync/document-wake";
 import { Config, Duration, Effect, Layer, Option, Schedule } from "effect";
 import { keepRunning } from "./keep-running";
+import { workerWarmUp } from "./warm-up";
 
 const MIN_PASS_GAP = Duration.seconds(2);
 const FAILED_PASS_RETRY = Duration.seconds(30);
 const REVISION_SWEEP_EVERY = Duration.days(1);
+const REVISION_SWEEP_FIRST_AFTER = Duration.minutes(15);
 
 const duePass = <E, R>(
   message: string,
@@ -31,23 +33,25 @@ export const DocumentWorkerLive = Layer.scopedDiscard(
     }
     const documents = yield* DocumentSync;
     const wake = yield* DocumentWake;
+    const warmUp = yield* workerWarmUp;
     const sweep = documents
       .sweepRevisions()
       .pipe(
         keepRunning("document revision sweep failed"),
-        Effect.repeat(Schedule.spaced(REVISION_SWEEP_EVERY))
+        Effect.repeat(Schedule.spaced(REVISION_SWEEP_EVERY)),
+        Effect.delay(REVISION_SWEEP_FIRST_AFTER)
       );
     yield* Effect.forkScoped(
       runWhenDue(
         wake.operations,
         duePass("document operation recovery failed", documents.recover())
-      )
+      ).pipe(Effect.delay(warmUp))
     );
     yield* Effect.forkScoped(
       runWhenDue(
         wake.refresh,
         duePass("document refresh failed", documents.refreshAll())
-      )
+      ).pipe(Effect.delay(warmUp))
     );
     yield* Effect.forkScoped(sweep);
   })
