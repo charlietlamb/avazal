@@ -45,9 +45,22 @@ export function useCommentOnTask(
   const { me, now } = useChatDirectory();
   const notice = failureNotice(service);
   const queryKey = taskCommentsKey(key, itemId);
+  const readable = () =>
+    queryClient.getQueryState(queryKey)?.status === "success";
+  const assertReadable = () => {
+    if (!readable()) {
+      throw (
+        queryClient.getQueryState(queryKey)?.error ??
+        new Error("Comments are unavailable")
+      );
+    }
+  };
   const patch = (
     update: (messages: readonly ChatMessage[]) => readonly ChatMessage[]
-  ) =>
+  ) => {
+    if (!readable()) {
+      return;
+    }
     queryClient.setQueryData<InfiniteData<TaskComments>>(
       queryKey,
       (comments) =>
@@ -58,10 +71,12 @@ export function useCommentOnTask(
           ),
         }
     );
+  };
 
   const mutation = useMutation({
     meta: INLINE_ERRORS,
     mutationFn: async (vars: CommentVars): Promise<ChatMessage | null> => {
+      assertReadable();
       const sent =
         key.workspaceId !== null &&
         (await backend.commentThroughDesktop(
@@ -72,21 +87,28 @@ export function useCommentOnTask(
           vars.attempt.clientMessageId,
           vars.attempt.retry
         ));
-      return sent
-        ? null
-        : backend.commentOnTask(
-            key.conversationId,
-            key.fileId,
-            itemId,
-            vars.content,
-            vars.attempt
-          );
+      if (sent) {
+        return null;
+      }
+      assertReadable();
+      return backend.commentOnTask(
+        key.conversationId,
+        key.fileId,
+        itemId,
+        vars.content,
+        vars.attempt
+      );
     },
     onMutate: async (vars) => {
+      assertReadable();
       await snapshotOf<InfiniteData<TaskComments>>(queryClient, queryKey);
+      assertReadable();
       patch((messages) => [...messages, vars.draft]);
     },
     onSuccess: (saved, vars) => {
+      if (!readable()) {
+        return;
+      }
       if (saved === null) {
         patch((messages) =>
           messages.filter((message) => message.id !== vars.draft.id)
@@ -106,6 +128,9 @@ export function useCommentOnTask(
       });
     },
     onError: async (error, vars) => {
+      if (!readable()) {
+        return;
+      }
       patch((messages) =>
         messages.filter((message) => message.id !== vars.draft.id)
       );
@@ -120,8 +145,11 @@ export function useCommentOnTask(
   return (
     content: RichText,
     attempt: TaskCommentAttempt
-  ): Promise<TaskCommentOutcome> =>
-    mutation
+  ): Promise<TaskCommentOutcome> => {
+    if (!readable()) {
+      return Promise.resolve("rejected");
+    }
+    return mutation
       .mutateAsync({
         attempt,
         content,
@@ -163,4 +191,5 @@ export function useCommentOnTask(
           return outcome;
         }
       );
+  };
 }

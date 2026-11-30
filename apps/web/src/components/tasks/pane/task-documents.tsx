@@ -16,6 +16,7 @@ import { useTasks } from "@/components/tasks/tasks-context";
 import { documentsQuery } from "@/documents/api/documents-queries";
 import { fileTrail } from "@/documents/files/file-tree";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { useReadRecovery } from "@/lib/network/use-read-recovery";
 import { workDetailQuery } from "@/tasks/api/work-detail";
 import {
   documentWorkItemsQuery,
@@ -37,21 +38,34 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
   const client = useQueryClient();
   const options = workDetailQuery(id, conversation.id);
   const links = useQuery({ ...options, select: (item) => item.documents });
-  const visible = links.isError ? [] : (links.data ?? []);
+  const recovery = useReadRecovery(links);
+  const readable = links.isSuccess && !recovery.accessLost;
+  const visible = recovery.accessLost ? [] : (links.data ?? []);
   const library = useQuery(documentsQuery());
-  const refresh = (documentId: DocumentId) =>
-    Promise.all([
+  const libraryRecovery = useReadRecovery(library);
+  const refresh = (documentId: DocumentId) => {
+    if (client.getQueryState(options.queryKey)?.status === "error") {
+      return;
+    }
+    return Promise.all([
       client.invalidateQueries({ queryKey: options.queryKey }),
       client.invalidateQueries({
         queryKey: documentWorkItemsQuery(documentId).queryKey,
       }),
     ]);
+  };
   const add = useMutation({
     mutationFn: async (target: LinkTarget) => {
+      if (client.getQueryState(options.queryKey)?.status !== "success") {
+        throw new Error("Reload linked documents before making changes.");
+      }
       const documentId =
         "id" in target
           ? target.id
           : await resolveDocumentLink(client, target.url);
+      if (client.getQueryState(options.queryKey)?.status !== "success") {
+        throw new Error("Reload linked documents before making changes.");
+      }
       const link = await linkWorkDocument(id, conversation.id, documentId);
       await refresh(documentId);
       return link;
@@ -59,23 +73,42 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
     meta: INLINE_ERRORS,
   });
   const remove = useMutation({
-    mutationFn: (documentId: DocumentId) =>
-      unlinkWorkDocument(id, conversation.id, documentId),
+    mutationFn: (documentId: DocumentId) => {
+      if (client.getQueryState(options.queryKey)?.status !== "success") {
+        throw new Error("Reload linked documents before making changes.");
+      }
+      return unlinkWorkDocument(id, conversation.id, documentId);
+    },
     onSuccess: (_, documentId) => refresh(documentId),
     meta: INLINE_ERRORS,
   });
-  const empty = !(links.isError || remove.isError || visible.length > 0);
+  const empty = !(
+    links.isError ||
+    library.isError ||
+    remove.isError ||
+    visible.length > 0
+  );
+  let action = <PaneAction disabled>Link document</PaneAction>;
+  if (links.isError) {
+    action = (
+      <PaneAction disabled={recovery.retryDisabled} onClick={recovery.retry}>
+        {recovery.retryLabel}
+      </PaneAction>
+    );
+  } else if (readable) {
+    action = (
+      <TaskDocumentPicker
+        busy={add.isPending}
+        failed={add.isError}
+        linked={new Set(visible.map(documentIdOf))}
+        onDocument={(documentId) => add.mutate({ id: documentId })}
+        onUrl={(url) => add.mutateAsync({ url })}
+      />
+    );
+  }
   return (
     <PaneSection
-      action={
-        <TaskDocumentPicker
-          busy={add.isPending}
-          failed={add.isError}
-          linked={new Set(visible.map(documentIdOf))}
-          onDocument={(documentId) => add.mutate({ id: documentId })}
-          onUrl={(url) => add.mutateAsync({ url })}
-        />
-      }
+      action={action}
       count={visible.length === 0 ? null : visible.length}
       label="Documents"
     >
@@ -85,6 +118,19 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
             <p className={PANE_NOTE} role="status">
               Couldn’t load linked documents.
             </p>
+          )}
+          {library.isError && !recovery.accessLost && (
+            <div className="flex items-center gap-2">
+              <p className={PANE_NOTE} role="status">
+                Couldn’t load document locations.
+              </p>
+              <PaneAction
+                disabled={libraryRecovery.retryDisabled}
+                onClick={libraryRecovery.retry}
+              >
+                {libraryRecovery.retryLabel}
+              </PaneAction>
+            </div>
           )}
           {remove.isError && (
             <p className={PANE_NOTE} role="alert">
@@ -124,7 +170,7 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
                   <IconButton
                     aria-label={`Remove link to ${entry.node.name}`}
                     className="opacity-0 focus-visible:opacity-100 group-hover/doc:opacity-100"
-                    disabled={remove.isPending}
+                    disabled={!readable || remove.isPending}
                     onClick={() => remove.mutate(entry.node.id)}
                   >
                     <XIcon />

@@ -21,6 +21,7 @@ import { TaskMergeRule } from "@/components/tasks/pane/task-merge-rule";
 import { useTasksSelect } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { hasStatus } from "@/lib/network/api";
+import { useReadRecovery } from "@/lib/network/use-read-recovery";
 import { tasksKey } from "@/tasks/api/tasks-queries";
 import { workDetailQuery } from "@/tasks/api/work-detail";
 import {
@@ -145,10 +146,15 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
     ...query,
     select: ({ development, automation }) => ({ development, automation }),
   });
-  const link = read.data?.development;
-  const rule = read.data?.automation;
+  const recovery = useReadRecovery(read);
+  const readable = read.isSuccess && !recovery.accessLost;
+  const link = recovery.accessLost ? undefined : read.data?.development;
+  const rule = recovery.accessLost ? undefined : read.data?.automation;
   const development = isVerifiedDevelopment(link) ? link : null;
   const publish = (value: WorkDevelopment | null) => {
+    if (client.getQueryState(query.queryKey)?.status === "error") {
+      return;
+    }
     client.setQueryData(
       query.queryKey,
       (item) => item && { ...item, development: value }
@@ -164,6 +170,9 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
   const mutation = useMutation({
     meta: INLINE_ERRORS,
     mutationFn: (change: Change) => {
+      if (client.getQueryState(query.queryKey)?.status !== "success") {
+        throw new Error("Reload development before making changes.");
+      }
       switch (change.kind) {
         case "link":
           return linkWorkDevelopment(
@@ -190,18 +199,35 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
       }
     },
     onSuccess: publish,
-    onError: () => client.invalidateQueries({ queryKey: query.queryKey }),
+    onError: () => {
+      if (client.getQueryState(query.queryKey)?.status !== "error") {
+        return client.invalidateQueries({ queryKey: query.queryKey });
+      }
+    },
   });
   const choices =
     development && canChoosePull(development) ? openPulls(development) : [];
   return (
     <PaneSection
       action={
-        <DevelopmentActions
-          busy={read.isPending || mutation.isPending}
-          link={link}
-          onChange={(change) => mutation.mutate(change)}
-        />
+        read.isError ? (
+          <PaneAction
+            disabled={recovery.retryDisabled}
+            onClick={recovery.retry}
+          >
+            {recovery.retryLabel}
+          </PaneAction>
+        ) : (
+          <DevelopmentActions
+            busy={!readable || mutation.isPending}
+            link={link}
+            onChange={(change) => {
+              if (readable) {
+                mutation.mutate(change);
+              }
+            }}
+          />
+        )
       }
       label="GitHub"
     >
@@ -212,7 +238,7 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
       {development && <SelectedPull development={development} />}
       {development && choices.length > 0 && (
         <PullChoices
-          disabled={mutation.isPending}
+          disabled={!readable || mutation.isPending}
           onChoose={(pull) =>
             mutation.mutate({
               kind: "choose",
@@ -230,14 +256,17 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
             : "Couldn’t load the development link. Try again."}
         </p>
       ) : null}
-      <TaskMergeRule
-        detailFor={(enabled) => mergeDetail(enabled, link)}
-        work={
-          rule && rule.revision >= work.mergeRule.revision
-            ? { ...work, mergeRule: rule }
-            : work
-        }
-      />
+      {!recovery.accessLost && (
+        <TaskMergeRule
+          detailFor={(enabled) => mergeDetail(enabled, link)}
+          disabled={!readable}
+          work={
+            rule && rule.revision >= work.mergeRule.revision
+              ? { ...work, mergeRule: rule }
+              : work
+          }
+        />
+      )}
     </PaneSection>
   );
 }
