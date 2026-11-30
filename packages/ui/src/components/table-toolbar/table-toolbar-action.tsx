@@ -1,5 +1,11 @@
 import { Button } from "@avazal/ui/components/buttons/button";
-import { KbdChord } from "@avazal/ui/components/kbd";
+import { Kbd } from "@avazal/ui/components/kbd";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@avazal/ui/components/overlays/tooltip";
+import { PlusGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { useShortcutClick } from "@avazal/ui/hooks/keyboard/use-shortcut-click";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
@@ -14,19 +20,26 @@ export function TableToolbarAction({
 }) {
   const ref = useShortcutClick<HTMLButtonElement>(shortcut, {});
   return (
-    <>
-      <span aria-hidden className="mx-1.5 h-4 w-px shrink-0 bg-border" />
-      <Button
-        aria-keyshortcuts={shortcut.toUpperCase()}
-        className={cn("gap-2 pr-1.5 pl-2.5 shadow-action", className)}
-        ref={ref}
-        size="mail"
-        variant="brand"
-        {...props}
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            aria-keyshortcuts={shortcut.toUpperCase()}
+            className={cn("ml-2.5 pr-2.5", className)}
+            ref={ref}
+            size="toolbar"
+            variant="tint"
+            {...props}
+          />
+        }
       >
+        <PlusGlyph />
         {children}
-        <KbdChord aria-hidden keys={shortcut} variant="brand-tile" />
-      </Button>
-    </>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">
+        {children}
+        <Kbd>{shortcut.toUpperCase()}</Kbd>
+      </TooltipContent>
+    </Tooltip>
   );
 }

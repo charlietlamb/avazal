@@ -21,9 +21,13 @@ const listPath = (fileId: ExternalId) =>
   `/v1/shared/lists/${encodeURIComponent(fileId)}`;
 
 export const fetchShared = (id: string, signal?: AbortSignal) =>
-  requestJson(SharedResolution, `/v1/shared/${encodeURIComponent(id)}`, {
-    signal,
-  });
+  requestJson(
+    SharedResolution,
+    `/v1/shared/objects/${encodeURIComponent(id)}`,
+    {
+      signal,
+    }
+  );
 
 export const fetchSharedTasks = (fileId: ExternalId, signal?: AbortSignal) =>
   requestJson(TaskSource, `${listPath(fileId)}/tasks`, { signal });

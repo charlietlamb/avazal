@@ -1,3 +1,4 @@
+import { scopedLines } from "@avazal/ui/lib/text/code-scopes";
 import hljs from "highlight.js/lib/core";
 import bash from "highlight.js/lib/languages/bash";
 import c from "highlight.js/lib/languages/c";
@@ -11,6 +12,7 @@ import javascript from "highlight.js/lib/languages/javascript";
 import json from "highlight.js/lib/languages/json";
 import kotlin from "highlight.js/lib/languages/kotlin";
 import php from "highlight.js/lib/languages/php";
+import plaintext from "highlight.js/lib/languages/plaintext";
 import python from "highlight.js/lib/languages/python";
 import ruby from "highlight.js/lib/languages/ruby";
 import rust from "highlight.js/lib/languages/rust";
@@ -33,6 +35,7 @@ const LANGUAGES = {
   json,
   kotlin,
   php,
+  plaintext,
   python,
   ruby,
   rust,
@@ -55,11 +58,13 @@ const looksLikeCode = (code: string) => {
   return characters > 0 && symbols / characters >= MIN_SYMBOL_SHARE;
 };
 
-const HIGHLIGHTS_NAME: Readonly<Record<string, string>> = { xml: "html" };
-
 for (const [name, language] of Object.entries(LANGUAGES)) {
   hljs.registerLanguage(name, language);
 }
+hljs.registerAliases("plain", { languageName: "plaintext" });
+
+export const isSupportedLanguage = (name: string) =>
+  hljs.getLanguage(name) !== undefined;
 
 export const detectLanguage = (code: string): string | null => {
   if (!looksLikeCode(code)) {
@@ -69,5 +74,8 @@ export const detectLanguage = (code: string): string | null => {
   if (language === undefined || relevance < MIN_RELEVANCE) {
     return null;
   }
-  return HIGHLIGHTS_NAME[language] ?? language;
+  return language;
 };
+
+export const codeToLines = (code: string, language: string) =>
+  scopedLines(hljs.highlight(code, { language, ignoreIllegals: true }).value);

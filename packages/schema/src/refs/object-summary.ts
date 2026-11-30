@@ -1,4 +1,9 @@
 import { Schema } from "effect";
+import {
+  ArtifactId,
+  ArtifactItem,
+  ArtifactKind,
+} from "../agents/runs/artifacts";
 import { RunState } from "../agents/runs/events";
 import { HarnessId } from "../agents/runs/harness";
 import { AgentRunId } from "../agents/runs/ids";
@@ -53,6 +58,9 @@ export const ObjectSummary = Schema.Union(
     conversationId: Schema.NullOr(ConversationId),
     fileId: ExternalId,
     item: Schema.NullOr(ExternalId),
+    itemTitle: Schema.optional(Schema.String),
+    itemDone: Schema.optional(Schema.Boolean),
+    editedAt: Schema.optional(Schema.Date),
   }),
   Schema.TaggedStruct("File", {
     ...Base,
@@ -61,6 +69,7 @@ export const ObjectSummary = Schema.Union(
     fileId: ExternalId,
     kind: Schema.Literal("canvas", "file"),
     messageId: Schema.NullOr(ExternalId),
+    editedAt: Schema.optional(Schema.Date),
   }),
   Schema.TaggedStruct("Person", {
     ...Base,
@@ -78,6 +87,18 @@ export const ObjectSummary = Schema.Union(
     step: Schema.NullOr(Schema.String),
     startedAt: Schema.Date,
     updatedAt: Schema.Date,
+  }),
+  Schema.TaggedStruct("Artifact", {
+    ...Base,
+    id: ArtifactId,
+    kind: ArtifactKind,
+    workspaceId: Schema.String,
+    workspaceName: Schema.String,
+    runId: AgentRunId,
+    harness: HarnessId,
+    source: Schema.NullOr(Schema.String),
+    items: Schema.Array(ArtifactItem),
+    createdAt: Schema.Date,
   }),
   Schema.TaggedStruct("LinearIssue", {
     ...Base,

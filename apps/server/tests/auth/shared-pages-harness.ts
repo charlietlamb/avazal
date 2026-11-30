@@ -159,7 +159,8 @@ export const sharedWorkspace = (slug: string) =>
 
 export type Setup = Effect.Effect.Success<ReturnType<typeof sharedWorkspace>>;
 
-export const resolve = (call: ApiCall, id: string) => call(`/v1/shared/${id}`);
+export const resolve = (call: ApiCall, id: string) =>
+  call(`/v1/shared/objects/${id}`);
 
 export const ingested = (
   workspaceId: ChatWorkspaceId,

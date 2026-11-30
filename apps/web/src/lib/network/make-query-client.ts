@@ -21,6 +21,7 @@ const HEALTH_PATH = "/v1/health";
 notifyManager.setScheduler(queueMicrotask);
 
 export interface QueryErrorRule {
+  readonly featureOff?: (client: QueryClient) => boolean;
   readonly notFound?: (queryKey: QueryKey, client: QueryClient) => boolean;
   readonly unconfirmed?: (error: unknown) => string | null;
 }
@@ -86,6 +87,12 @@ export const makeQueryClient = ({
         if (
           appError._tag === "NotFound" &&
           rules.some((rule) => rule.notFound?.(query.queryKey, client))
+        ) {
+          return;
+        }
+        if (
+          appError._tag === "FeatureOff" &&
+          rules.some((rule) => rule.featureOff?.(client))
         ) {
           return;
         }

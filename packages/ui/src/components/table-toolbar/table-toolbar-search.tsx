@@ -3,7 +3,7 @@ import {
   ChipCloseGlyph,
   ToolSearchGlyph,
 } from "@avazal/ui/components/table-toolbar/sheet-icons";
-import { TOOL } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
+import { TOOL_ICON } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
 import {
   useDesign,
   useTableToolbar,
@@ -53,7 +53,7 @@ export function TableToolbarSearch({ label }: { readonly label: string }) {
       ) : null}
       <button
         aria-label={shown ? "Focus search" : `Search ${label}`}
-        className={TOOL}
+        className={TOOL_ICON}
         data-design={tool}
         onClick={() => {
           setOpen(true);
