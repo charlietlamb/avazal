@@ -77,7 +77,7 @@ export const LinkUnfurlsLive = Layer.effect(
         if (Option.isNone(target) || Option.isNone(posting) || !user) {
           return genericUnfurl(link.url);
         }
-        const place = (yield* places.places(target.value.fileId)).find(
+        const place = (yield* places.places(target.value.fileId, "list")).find(
           ({ organizationId, workspaceId }) =>
             organizationId === job.organizationId &&
             workspaceId === job.workspaceId

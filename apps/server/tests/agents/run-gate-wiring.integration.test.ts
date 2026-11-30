@@ -6,7 +6,7 @@ import {
 } from "@avazal/auth/agents/agent-credentials";
 import { Membership, MembershipLive } from "@avazal/auth/membership/membership";
 import { Database } from "@avazal/db/client";
-import { agentConnection, agentRun, trigger } from "@avazal/db/schema";
+import { agentConnection, agentRun, member, trigger } from "@avazal/db/schema";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
@@ -233,6 +233,8 @@ const task = (conversationId: ConversationId) => ({
   title: "Export hangs",
 });
 
+const reported = { summary: "Filed it", status: "done", outcomes: [] };
+
 it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
   it.effect(
     "a trigger run may read, draft and report, and is refused writes",
@@ -411,15 +413,76 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
     }).pipe(Effect.scoped)
   );
 
-  it.effect("a personal key with a run header gets OutsideRun", () =>
+  it.effect("the requester's own key acts for their live run, gated", () =>
     Effect.gen(function* () {
       const { design, rpc, personal, triggerRun } = yield* setup("gate-own");
-      const draft = yield* rpc(
-        "/v1/messages.draft",
-        { "x-api-key": personal, [RUN_HEADER]: triggerRun },
-        { conversationId: design, text: "Here is a fix" }
+      const own = (path: string, body: unknown) =>
+        rpc(path, { "x-api-key": personal, [RUN_HEADER]: triggerRun }, body);
+      const draft = yield* own("/v1/messages.draft", {
+        conversationId: design,
+        text: "Here is a fix",
+      });
+      const tasks = yield* own("/v1/tasks.create", task(design));
+      const report = yield* own("/v1/runs.report", reported);
+      expect(draft.status).toBe(200);
+      expect([tasks.status, tasks.body._tag]).toEqual([403, "ToolNotGranted"]);
+      expect(report.status).toBe(200);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "an own key can't act for someone else's or another org's run",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const { owner, design, rpc, personal } = yield* setup("gate-theirs");
+        const stranger = yield* setup("gate-stranger");
+        yield* Effect.promise(() =>
+          db.insert(member).values({
+            id: "member_gate-theirs_teammate",
+            organizationId: owner.organizationId,
+            userId: stranger.owner.userId,
+            role: "member",
+            createdAt: new Date(),
+          })
+        );
+        const teammate = yield* runIn(
+          { ...owner, userId: stranger.owner.userId },
+          design,
+          "arun_gate-theirs_teammate"
+        );
+        const reportFor = (runId: string) =>
+          rpc(
+            "/v1/runs.report",
+            { "x-api-key": personal, [RUN_HEADER]: runId },
+            reported
+          );
+        const theirs = yield* reportFor(teammate);
+        const elsewhere = yield* reportFor(stranger.personRun);
+        expect([theirs.status, theirs.body._tag]).toEqual([403, "OutsideRun"]);
+        expect([elsewhere.status, elsewhere.body._tag]).toEqual([
+          403,
+          "OutsideRun",
+        ]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect("an own key can't act for a run that has ended", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const { rpc, personal, personRun } = yield* setup("gate-own-ended");
+      yield* Effect.promise(() =>
+        db
+          .update(agentRun)
+          .set({ state: "done" })
+          .where(eq(agentRun.id, personRun))
       );
-      expect([draft.status, draft.body._tag]).toEqual([403, "OutsideRun"]);
+      const report = yield* rpc(
+        "/v1/runs.report",
+        { "x-api-key": personal, [RUN_HEADER]: personRun },
+        reported
+      );
+      expect([report.status, report.body._tag]).toEqual([403, "OutsideRun"]);
     }).pipe(Effect.scoped)
   );
 

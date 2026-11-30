@@ -9,7 +9,7 @@ import { Membership } from "@avazal/auth/membership/membership";
 import { Billing } from "@avazal/billing/ports/billing";
 import { grants } from "@avazal/schema/agents/agent-scopes";
 import { isFinal, ToolInput } from "@avazal/schema/agents/runs/events";
-import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { AccessPending } from "@avazal/schema/errors";
 import type { Agent, Member } from "@avazal/schema/principal";
 import {
@@ -48,21 +48,33 @@ const unauthorized = () =>
 
 const outsideRun = () =>
   new OutsideRun({
-    message: `Only the key minted for a run can act for it, so the run in ${RUN_HEADER} can't be used with this key.`,
+    message: `The run in ${RUN_HEADER} isn't a live run this key can act for. Use the key minted for the run, or your own key for a run you started.`,
   });
 
 const decodeInput = Schema.decodeUnknown(Schema.parseJson(ToolInput));
 
-const boundRun = (verified: VerifiedKey, header: Option.Option<string>) =>
+const decodeRunId = Schema.decodeUnknown(AgentRunId);
+
+interface RunClaim {
+  readonly gone: () => KeyRequired | OutsideRun;
+  readonly runId: AgentRunId;
+}
+
+const claimedRun = (verified: VerifiedKey, header: Option.Option<string>) =>
   Option.match(verified.runId, {
     onNone: () =>
-      Option.isSome(header)
-        ? Effect.fail(outsideRun())
-        : Effect.succeed(Option.none<AgentRunId>()),
+      Effect.transposeMapOption(header, (named) =>
+        decodeRunId(named).pipe(
+          Effect.mapBoth({
+            onFailure: outsideRun,
+            onSuccess: (runId): RunClaim => ({ runId, gone: outsideRun }),
+          })
+        )
+      ),
     onSome: (runId) =>
       Option.exists(header, (named) => named !== runId)
         ? Effect.fail(outsideRun())
-        : Effect.succeed(Option.some(runId)),
+        : Effect.succeedSome<RunClaim>({ runId, gone: unauthorized }),
   });
 
 export const AgentAuthenticationLive = Layer.effect(
@@ -75,13 +87,13 @@ export const AgentAuthenticationLive = Layer.effect(
     const runs = yield* RunStore;
     const gate = yield* RunGate;
 
-    const grantOf = (member: Member, runId: AgentRunId) =>
+    const grantOf = (member: Member, claim: RunClaim) =>
       runs
-        .find(member, runId)
+        .find(member, claim.runId)
         .pipe(
           Effect.map(Option.filter((row) => !isFinal(stateOf(row)))),
           Effect.flatten,
-          Effect.mapBoth({ onFailure: unauthorized, onSuccess: grantFor })
+          Effect.mapBoth({ onFailure: claim.gone, onSuccess: grantFor })
         );
 
     const refine = (member: Member, agent: Agent) =>
@@ -101,12 +113,12 @@ export const AgentAuthenticationLive = Layer.effect(
       const member = yield* membership
         .lookup(verified.userId, verified.organizationId)
         .pipe(Effect.flatten, Effect.mapError(unauthorized));
-      const runId = yield* boundRun(
+      const claim = yield* claimedRun(
         verified,
         Option.fromNullable(request.headers[RUN_HEADER]?.trim() || undefined)
       );
-      const run = yield* Effect.transposeMapOption(runId, (id) =>
-        grantOf(member, id)
+      const run = yield* Effect.transposeMapOption(claim, (found) =>
+        grantOf(member, found)
       );
       const agent = yield* refine(member, verified.agent).pipe(
         Effect.flatten,

@@ -22,11 +22,13 @@ import { AmbientQueueLive } from "../assistant/ambient-jobs";
 import { RunGateLive } from "../public/run-gate";
 import { RunToolsLive } from "../public/run-tools";
 import { AmbientNoticesServerLive } from "./ambient-notices";
+import { TriggerBacklogServerLive } from "./trigger-backlog";
 
 export const AmbientLive = Layer.mergeAll(
   AmbientQueueLive,
   TriggersLive,
-  PastMatchesLive.pipe(Layer.provide(PastMatchStoreLive))
+  PastMatchesLive.pipe(Layer.provide(PastMatchStoreLive)),
+  TriggerBacklogServerLive
 ).pipe(
   Layer.provideMerge(AmbientNoticesServerLive),
   Layer.provideMerge(TriggerStoreLive)
