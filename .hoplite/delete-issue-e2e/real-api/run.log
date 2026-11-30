@@ -1,0 +1,214 @@
+$ bash apps/web/e2e/run.sh "42-todo-sheet-slack.spec.ts" "42-todo-sheet.spec.ts" "47-todo-status-picker.spec.ts" "48-todo-delete.spec.ts"
+NOTICE:  database "e2e_21881" does not exist, skipping
+stack ready web=http://127.0.0.1:36265 server=http://127.0.0.1:36849 db=e2e_21881
+
+Running 65 tests using 1 worker
+
+item painted 133ms after click
+  ✓   1 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:219:1 › an item's title and chips paint from the list without waiting on the network (8.7s)
+  ✓   2 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the list row persists and closes the matching split pane (15.3s)
+  ✓   3 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:305:3 › Delete issue from the split detail persists and closes the matching split pane (15.6s)
+  ✓   4 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:395:1 › an item opens in its own split pane beside the table, steps and closes (8.2s)
+  ✓   5 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:435:1 › links a library document to a Slack todo and shows an authorized backlink (9.5s)
+  ✓   6 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:478:1 › a document backlink uses another authorized channel for the same Slack list (1.3s)
+  ✓   7 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:544:1 › the merge preference survives reloading a Slack todo without changing its completion (12.7s)
+TODO READ COUNTS {"opened":["/v1/chat/conversations/chcv_19dnarwve6gsj7t5ez5s/lists/F0LAUNCHLIST/view","/v1/chat/conversations/chcv_19dnarwve6gsj7t5ez5s/lists/F0LAUNCHLIST/view","/v1/chat/conversations/chcv_19dnarwve6gsj7t5ez5s/lists/F0LAUNCHLIST/view","/v1/chat/conversations/chcv_87h0rn9asgx8sdbn0gyk","/v1/chat/conversations/chcv_87h0rn9asgx8sdbn0gyk/bookmarks","/v1/chat/conversations/chcv_87h0rn9asgx8sdbn0gyk/members","/v1/calendar/events","/v1/calendar/events","/v1/chat/conversations/chcv_x9cew032088sjf73k543/lists/F0LIST000017/items/Rec0000018/comments","/v1/work/items/1ee51fa4-202b-4499-ba1c-efb18b1ffb28","/v1/chat/conversations/chcv_x9cew032088sjf73k543/messages/1795440500.374000/replies","/v1/work/items/1ee51fa4-202b-4499-ba1c-efb18b1ffb28","/v1/chat/conversations/chcv_x9cew032088sjf73k543/lists/F0LIST000017/items/Rec0000018/comments","/v1/chat/conversations/chcv_vcmzxbq99xxtc98y405a","/v1/chat/conversations/chcv_vcmzxbq99xxtc98y405a/bookmarks","/v1/chat/conversations/chcv_vcmzxbq99xxtc98y405a/members","/v1/chat/conversations/chcv_8c5bn0ecewbcdnv3x3d8","/v1/chat/conversations/chcv_8c5bn0ecewbcdnv3x3d8/bookmarks","/v1/chat/conversations/chcv_8c5bn0ecewbcdnv3x3d8/members","/v1/chat/workspaces/chws_932eppt4082h2ctm0waz/usergroups","/v1/chat/workspaces/chws_932eppt4082h2ctm0waz/members","/v1/chat/conversations/chcv_eh684df4sa0btwks1e34","/v1/chat/conversations/chcv_eh684df4sa0btwks1e34/bookmarks","/v1/chat/conversations/chcv_eh684df4sa0btwks1e34/members","/v1/chat/conversations/chcv_a1dnak0rnstg0afvnhjn","/v1/chat/conversations/chcv_a1dnak0rnstg0afvnhjn/bookmarks","/v1/chat/conversations/chcv_a1dnak0rnstg0afvnhjn/members"],"completion":["/v1/chat/conversations/chcv_17x4fjr19vf8kzqxtspc","/v1/chat/conversations/chcv_17x4fjr19vf8kzqxtspc/bookmarks","/v1/chat/conversations/chcv_17x4fjr19vf8kzqxtspc/members","/v1/chat/conversations/chcv_a6mcyf3mf3c33sja9s77","/v1/chat/conversations/chcv_a6mcyf3mf3c33sja9s77/bookmarks","/v1/chat/conversations/chcv_a6mcyf3mf3c33sja9s77/members","/v1/chat/conversations/chcv_mwdsy7833d48n5rfkz0r","/v1/chat/conversations/chcv_mwdsy7833d48n5rfkz0r/bookmarks","/v1/chat/conversations/chcv_mwdsy7833d48n5rfkz0r/members","/v1/work/items/1ee51fa4-202b-4499-ba1c-efb18b1ffb28","/v1/chat/conversations/chcv_bxrrgge9bnsp74jd0659","/v1/chat/conversations/chcv_bxrrgge9bnsp74jd0659/bookmarks","/v1/chat/conversations/chcv_bxrrgge9bnsp74jd0659/members","/v1/chat/conversations/chcv_mvq08k8tcy61ep90qqpb","/v1/chat/conversations/chcv_mvq08k8tcy61ep90qqpb/bookmarks","/v1/chat/conversations/chcv_mvq08k8tcy61ep90qqpb/members","/v1/chat/conversations/chcv_x9cew032088sjf73k543/lists/F0LIST000017","/v1/chat/conversations/chcv_drmw79x0extmfp733whs","/v1/chat/conversations/chcv_drmw79x0extmfp733whs/bookmarks","/v1/chat/conversations/chcv_drmw79x0extmfp733whs/members","/v1/chat/conversations/chcv_x9cew032088sjf73k543/messages","/v1/chat/conversations/chcv_x9cew032088sjf73k543/lists/F0LIST000017","/v1/documents","/v1/chat/conversations/chcv_x9cew032088sjf73k543/lists/F0LIST000017/items/Rec0000018/comments","/v1/chat/conversations/chcv_waen9ds2cfcvh0k0fnpw","/v1/chat/conversations/chcv_waen9ds2cfcvh0k0fnpw/bookmarks","/v1/chat/conversations/chcv_waen9ds2cfcvh0k0fnpw/members","/v1/chat/conversations/chcv_eba2fvy93k7zb48pkps8","/v1/chat/conversations/chcv_eba2fvy93k7zb48pkps8/bookmarks","/v1/chat/conversations/chcv_eba2fvy93k7zb48pkps8/members","/v1/chat/conversations/chcv_2ya93k8854ddhegk949h","/v1/chat/conversations/chcv_2ya93k8854ddhegk949h/bookmarks","/v1/chat/conversations/chcv_2ya93k8854ddhegk949h/members","/v1/chat/conversations/chcv_gfqnbpm44kkahqcvnhas","/v1/chat/conversations/chcv_gfqnbpm44kkahqcvnhas/bookmarks","/v1/chat/conversations/chcv_gfqnbpm44kkahqcvnhas/members","/v1/chat/conversations/chcv_md0c3ws9dq9cxxrv3sdn","/v1/chat/conversations/chcv_md0c3ws9dq9cxxrv3sdn/bookmarks","/v1/chat/conversations/chcv_md0c3ws9dq9cxxrv3sdn/members","/v1/chat/conversations/chcv_gq3sj7p5jbjk2y9bx7cp","/v1/chat/conversations/chcv_gq3sj7p5jbjk2y9bx7cp/bookmarks","/v1/chat/conversations/chcv_gq3sj7p5jbjk2y9bx7cp/members","/v1/chat/conversations/chcv_00dy7akdet16psddfnt3","/v1/chat/conversations/chcv_00dy7akdet16psddfnt3/bookmarks","/v1/chat/conversations/chcv_00dy7akdet16psddfnt3/members","/v1/chat/conversations/chcv_gtbqe7ac8k1astqy5q7z","/v1/chat/conversations/chcv_gtbqe7ac8k1astqy5q7z/bookmarks","/v1/chat/conversations/chcv_gtbqe7ac8k1astqy5q7z/members","/v1/chat/conversations/chcv_dhkpt9pxcwz8eegx3k8m","/v1/chat/conversations/chcv_dhkpt9pxcwz8eegx3k8m/bookmarks","/v1/chat/conversations/chcv_dhkpt9pxcwz8eegx3k8m/members","/v1/chat/conversations/chcv_n466f8de5npmq99psxah","/v1/chat/conversations/chcv_n466f8de5npmq99psxah/bookmarks","/v1/chat/conversations/chcv_n466f8de5npmq99psxah/members","/v1/chat/conversations/chcv_y00tp1shhnd59zxyncfv","/v1/chat/conversations/chcv_y00tp1shhnd59zxyncfv/bookmarks","/v1/chat/conversations/chcv_y00tp1shhnd59zxyncfv/members","/v1/chat/conversations/chcv_qpgtg3kq49q34t2pmyrd","/v1/chat/conversations/chcv_qpgtg3kq49q34t2pmyrd/bookmarks","/v1/chat/conversations/chcv_qpgtg3kq49q34t2pmyrd/members","/v1/chat/conversations/chcv_tn8ftjmsm187xdtyhj3s","/v1/chat/conversations/chcv_tn8ftjmsm187xdtyhj3s/bookmarks","/v1/chat/conversations/chcv_tn8ftjmsm187xdtyhj3s/members","/v1/chat/conversations/chcv_qvpq4xwdqych4brp6z5h","/v1/chat/conversations/chcv_qvpq4xwdqych4brp6z5h/bookmarks","/v1/chat/conversations/chcv_qvpq4xwdqych4brp6z5h/members","/v1/chat/conversations/chcv_95vk8zs3qrq3751zfds2","/v1/chat/conversations/chcv_95vk8zs3qrq3751zfds2/bookmarks","/v1/chat/conversations/chcv_95vk8zs3qrq3751zfds2/members","/v1/chat/conversations/chcv_vr0f85rw205r5j3ftxhx","/v1/chat/conversations/chcv_vr0f85rw205r5j3ftxhx/bookmarks","/v1/chat/conversations/chcv_vr0f85rw205r5j3ftxhx/members","/v1/chat/conversations/chcv_4ttvcs5mvps747h5r4y2","/v1/chat/conversations/chcv_4ttvcs5mvps747h5r4y2/bookmarks","/v1/chat/conversations/chcv_4ttvcs5mvps747h5r4y2/members","/v1/chat/workspaces/chws_932eppt4082h2ctm0waz/canvases","/v1/chat/conversations/chcv_tqx3djcrapjt8xpbff4p","/v1/chat/conversations/chcv_tqx3djcrapjt8xpbff4p/bookmarks","/v1/chat/conversations/chcv_tqx3djcrapjt8xpbff4p/members","/v1/chat/conversations/chcv_5tachs6g1smqcy4xp57p","/v1/chat/conversations/chcv_5tachs6g1smqcy4xp57p/bookmarks","/v1/chat/conversations/chcv_5tachs6g1smqcy4xp57p/members","/v1/chat/workspaces/chws_3a692hvz4a74b6q1tkzp/canvases"],"lists":2,"views":0,"details":1}
+  ✓   8 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:595:1 › completion reconciles without duplicate list or view reads (10.2s)
+  ✓   9 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:660:1 › completes a Slack todo and undoes it after read-back (12.2s)
+  ✓  10 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:726:1 › links verified development, explicitly chooses a PR, and shows the compact chip (53.3s)
+  -  11 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:897:1 › a signed GitHub merge completes the linked Slack todo and Undo reopens it
+  ✓  12 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:953:1 › the browser pane shows the source and pages and posts Slack comments (7.3s)
+  ✓  13 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1043:1 › a failed background comment refresh retains comments and recovers only after manual retry (8.3s)
+  ✓  14 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1106:1 › rows follow Slack position and columns follow each view (8.9s)
+  ✘  15 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1146:1 › F filters through three-part chips and ⇧D shows or hides properties (15.6s)
+  -  16 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1192:1 › Display switches to the List layout and groups by due window
+  -  17 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1228:1 › an in-place rename writes the title to Slack
+  -  18 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1246:1 › New item creates the title, due date and message in one Slack write
+  -  19 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1293:1 › New item takes a typed date and Create more keeps the dialog for the next
+  -  20 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1363:1 › the pane edits Context in the message edit card
+  -  21 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1420:1 › Create item on a message prefills its text and link
+  -  22 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1463:1 › an item whose document link fails still saves and opens to fix the link
+  -  23 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1503:3 › New item survives fuzz seed 1
+  -  24 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1503:3 › New item survives fuzz seed 2
+  -  25 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1503:3 › New item survives fuzz seed 3
+  -  26 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1519:1 › completing writes the done column, Undo writes it back
+  -  27 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1541:1 › Go to message opens the message and Back to Todo returns to the row
+  -  28 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1599:1 › Go to message opens a message far above the latest window in view, without shifting
+  -  29 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1635:1 › Go to message opens the thread of a reply linked without its thread
+  -  30 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1662:1 › in a browser a message Avazal never imported stays on the sheet and offers Slack, without shifting
+  -  31 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1697:1 › the pane shows the linked message as a card that opens it
+  -  32 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1754:1 › a shared item opens its pane at once and its message chip opens the message
+  -  33 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1820:1 › retrying a comment with a lost response reuses the Slack reply
+  -  34 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1945:1 › an uncertain comment can post against a cold server cache
+  -  35 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1993:1 › a legacy desktop comment page does not replace the browser's paginated page
+  -  36 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:2113:1 › inside the desktop app the pane reads and posts comments through its Slack session
+  -  37 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:2163:1 › inside the desktop app filters and sorts save into Slack views, both ways
+  -  38 apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:2225:1 › a teammate's edit in Slack appears in the open list without a reload
+  ✓  39 apps/web/e2e/specs/42-todo-sheet.spec.ts:51:3 › todo sheet v2 › the merge switch saves before GitHub or a branch is linked (7.9s)
+  ✓  40 apps/web/e2e/specs/42-todo-sheet.spec.ts:70:3 › todo sheet v2 › rows follow Slack position while the API returns them reversed (4.0s)
+  ✓  41 apps/web/e2e/specs/42-todo-sheet.spec.ts:81:3 › todo sheet v2 › views switch between Open, Completed and All items (4.1s)
+  ✓  42 apps/web/e2e/specs/42-todo-sheet.spec.ts:96:3 › todo sheet v2 › a custom Slack view applies its viewer and date filters (4.1s)
+  ✓  43 apps/web/e2e/specs/42-todo-sheet.spec.ts:109:3 › todo sheet v2 › a text cell saves on Enter, cancels on Escape and saves on blur (4.4s)
+  ✓  44 apps/web/e2e/specs/42-todo-sheet.spec.ts:130:3 › todo sheet v2 › Tab saves the title and moves to the next cell (4.3s)
+  ✓  45 apps/web/e2e/specs/42-todo-sheet.spec.ts:143:3 › todo sheet v2 › a title cleared and saved reads Untitled (4.2s)
+  ✓  46 apps/web/e2e/specs/42-todo-sheet.spec.ts:155:3 › todo sheet v2 › a failed save puts the value back and offers Retry (4.3s)
+  ✓  47 apps/web/e2e/specs/42-todo-sheet.spec.ts:166:3 › todo sheet v2 › an invalid message link keeps the cell open and says why (4.1s)
+  ✓  48 apps/web/e2e/specs/42-todo-sheet.spec.ts:181:3 › todo sheet v2 › completing holds the row in Open, Undo brings it back (4.3s)
+  ✓  49 apps/web/e2e/specs/42-todo-sheet.spec.ts:197:3 › todo sheet v2 › the row menu copies both links (4.2s)
+  ✓  50 apps/web/e2e/specs/42-todo-sheet.spec.ts:216:3 › todo sheet v2 › keyboard: arrows move, Enter opens, E completes, R renames, ⌘C copies (4.5s)
+  ✓  51 apps/web/e2e/specs/42-todo-sheet.spec.ts:252:3 › todo sheet v2 › the pane menu renames in the pane (4.3s)
+  ✓  52 apps/web/e2e/specs/42-todo-sheet.spec.ts:264:3 › todo sheet v2 › pane text edits in place: same spot, wraps, keeps its lines (4.3s)
+  ✓  53 apps/web/e2e/specs/42-todo-sheet.spec.ts:307:3 › todo sheet v2 › the pane shows the linked message as a card (3.9s)
+  ✓  54 apps/web/e2e/specs/47-todo-status-picker.spec.ts:8:3 › status picker keyboard, selection, clear and focus in light (4.9s)
+  ✓  55 apps/web/e2e/specs/47-todo-status-picker.spec.ts:8:3 › status picker keyboard, selection, clear and focus in dark (4.8s)
+  ✓  56 apps/web/e2e/specs/48-todo-delete.spec.ts:44:5 › delete issue in light › confirmation cancels with Cancel and Escape, then deletes and focuses the next row (6.0s)
+  ✓  57 apps/web/e2e/specs/48-todo-delete.spec.ts:87:5 › delete issue in light › a rejected delete keeps the issue and dialog available (4.7s)
+  ✓  58 apps/web/e2e/specs/48-todo-delete.spec.ts:108:5 › delete issue in light › deleting the last issue focuses New item (5.0s)
+  ✓  59 apps/web/e2e/specs/48-todo-delete.spec.ts:118:5 › delete issue in light › the separate chat detail pane hosts confirmation and closes after deletion (8.7s)
+  ✓  60 apps/web/e2e/specs/48-todo-delete.spec.ts:148:5 › delete issue in light › read-only issues have no delete action in the row or detail menu (4.3s)
+  ✓  61 apps/web/e2e/specs/48-todo-delete.spec.ts:44:5 › delete issue in dark › confirmation cancels with Cancel and Escape, then deletes and focuses the next row (6.0s)
+  ✓  62 apps/web/e2e/specs/48-todo-delete.spec.ts:87:5 › delete issue in dark › a rejected delete keeps the issue and dialog available (4.8s)
+  ✓  63 apps/web/e2e/specs/48-todo-delete.spec.ts:108:5 › delete issue in dark › deleting the last issue focuses New item (5.0s)
+  ✓  64 apps/web/e2e/specs/48-todo-delete.spec.ts:118:5 › delete issue in dark › the separate chat detail pane hosts confirmation and closes after deletion (6.0s)
+  ✓  65 apps/web/e2e/specs/48-todo-delete.spec.ts:148:5 › delete issue in dark › read-only issues have no delete action in the row or detail menu (4.1s)
+
+
+  1) apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1146:1 › F filters through three-part chips and ⇧D shows or hides properties 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator: getByRole('textbox', { name: 'Filter…' })
+    Expected: focused
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeFocused" getByRole('textbox', { name: 'Filter…' }) with timeout 10000ms
+      - waiting for getByRole('textbox', { name: 'Filter…' })
+
+
+      1150 |   await page.keyboard.press("f");
+      1151 |   const search = page.getByRole("textbox", { name: "Filter…" });
+    > 1152 |   await expect(search).toBeFocused();
+           |                        ^
+      1153 |   await page.keyboard.type("zzz");
+      1154 |   await expect(page.getByText("No matching fields or values")).toBeVisible();
+      1155 |   await search.fill("due");
+        at /tmp/hoplite/workspace/apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1152:24
+
+    Error Context: apps/web/test-results/42-todo-sheet-slack-F-filt-7f99f-D-shows-or-hides-properties/error-context.md
+
+    Error Context: apps/web/test-results/42-todo-sheet-slack-F-filt-7f99f-D-shows-or-hides-properties/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    apps/web/test-results/42-todo-sheet-slack-F-filt-7f99f-D-shows-or-hides-properties/trace.zip
+    Usage:
+
+        npx playwright show-trace apps/web/test-results/42-todo-sheet-slack-F-filt-7f99f-D-shows-or-hides-properties/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    apps/web/e2e/specs/42-todo-sheet-slack.spec.ts:1146:1 › F filters through three-part chips and ⇧D shows or hides properties 
+  1 skipped
+  23 did not run
+  40 passed (5.7m)
+--- migrate.log
+$ bun --cwd packages/db db:migrate
+$ drizzle-kit migrate --config drizzle.config.ts
+Reading config file '/tmp/hoplite/workspace/packages/db/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...[2K[1G[⢿] applying migrations...[2K[1G[⣻] applying migrations...[2K[1G[✓] migrations applied successfully!--- seed-chat.log
+[13:27:39.380] INFO (#1): chat seeded
+  mode: canonical
+  workspaceId: chws_p5jkn0t4ve97zgszvnft
+  organizationId: org_818xz2sh0b6vb6ar8ye8
+seeded chat canonical for charlie@avazal.test: workspace chws_p5jkn0t4ve97zgszvnft, 148 board changes in 747ms
+--- gmail.log
+fake gmail http://127.0.0.1:42575 control=35133
+--- slack.log
+fake slack http://127.0.0.1:56765 control=56766
+--- github.log
+--- server.log
+  lagP99Ms: 11
+  lagMaxMs: 11
+  rssMb: 602
+  cpuPercent: 39
+timestamp=2026-11-23T13:30:44.618Z level=INFO fiber=#248 message="runtime stats" lagP99Ms=11 lagMaxMs=11 rssMb=602 cpuPercent=39
+[13:31:28.351] INFO (#46675): scope keys destroyed
+  keys: 1
+  accountId: chac_te56605hmg78rc2y11pt
+  traceId: 731355b39e427757533a2390da6c3618
+  scope: chat:chws_932eppt4082h2ctm0waz
+timestamp=2026-11-23T13:31:28.351Z level=INFO fiber=#46675 message="scope keys destroyed" keys=1 accountId=chac_te56605hmg78rc2y11pt traceId=731355b39e427757533a2390da6c3618 scope=chat:chws_932eppt4082h2ctm0waz
+[13:31:28.351] INFO (#46675): chat data deleted
+  memberships: 36
+  activityDone: 0
+  accountId: chac_te56605hmg78rc2y11pt
+  traceId: 731355b39e427757533a2390da6c3618
+  later: 0
+  threadStates: 1
+  drafts: 0
+  workspaces: 1
+  accounts: 1
+  conversations: 36
+timestamp=2026-11-23T13:31:28.351Z level=INFO fiber=#46675 message="chat data deleted" memberships=36 activityDone=0 accountId=chac_te56605hmg78rc2y11pt traceId=731355b39e427757533a2390da6c3618 later=0 threadStates=1 drafts=0 workspaces=1 accounts=1 conversations=36
+[13:31:28.365] ERROR (#46675): chat auth account not unlinked
+  reason: APIError: You can't unlink your last account
+  accountId: chac_te56605hmg78rc2y11pt
+  traceId: 731355b39e427757533a2390da6c3618
+timestamp=2026-11-23T13:31:28.365Z level=ERROR fiber=#46675 message="chat auth account not unlinked" reason="APIError: You can't unlink your last account" accountId=chac_te56605hmg78rc2y11pt traceId=731355b39e427757533a2390da6c3618
+[13:31:44.915] INFO (#248): runtime stats
+  lagP99Ms: 9
+  lagMaxMs: 10
+  rssMb: 595
+  cpuPercent: 44
+timestamp=2026-11-23T13:31:44.915Z level=INFO fiber=#248 message="runtime stats" lagP99Ms=9 lagMaxMs=10 rssMb=595 cpuPercent=44
+[13:32:45.261] INFO (#248): runtime stats
+  lagP99Ms: 9
+  lagMaxMs: 16
+  rssMb: 608
+  cpuPercent: 29
+timestamp=2026-11-23T13:32:45.261Z level=INFO fiber=#248 message="runtime stats" lagP99Ms=9 lagMaxMs=16 rssMb=608 cpuPercent=29
+--- web.log
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+[Error: aborted] { code: 'ECONNRESET' }
+1:32:53 PM [vite] (client) hmr update /src/styles/globals.css
+1:32:53 PM [vite] (ssr) hmr update /src/styles/globals.css
+Error in renderToReadableStream: ReferenceError: localStorage is not defined
+    at Do (/tmp/hoplite/workspace/node_modules/.bun/react-resizable-panels@4.15.0+bf16f8eded5e12ee/node_modules/react-resizable-panels/dist/react-resizable-panels.cjs:1:61263)
+    at AppSidebarProvider (/tmp/hoplite/workspace/apps/web/src/components/shell/app-sidebar-provider.tsx:56:46)
+    at Object.react_stack_bottom_frame (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:10288:18)
+    at renderWithHooks (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:5298:19)
+    at renderElement (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:5733:23)
+    at retryNode (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6664:31)
+    at renderNodeDestructive (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6614:11)
+    at renderNode (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:7152:18)
+    at renderChildrenArray (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6921:11)
+    at retryNode (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6688:13) { componentStack: [Getter] }
+Error in renderToReadableStream: ReferenceError: localStorage is not defined
+    at Do (/tmp/hoplite/workspace/node_modules/.bun/react-resizable-panels@4.15.0+bf16f8eded5e12ee/node_modules/react-resizable-panels/dist/react-resizable-panels.cjs:1:61263)
+    at AppSidebarProvider (/tmp/hoplite/workspace/apps/web/src/components/shell/app-sidebar-provider.tsx:56:46)
+    at Object.react_stack_bottom_frame (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:10288:18)
+    at renderWithHooks (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:5298:19)
+    at renderElement (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:5733:23)
+    at retryNode (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6664:31)
+    at renderNodeDestructive (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6614:11)
+    at renderNode (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:7152:18)
+    at renderChildrenArray (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6921:11)
+    at retryNode (/tmp/hoplite/workspace/node_modules/.bun/react-dom@19.2.4+b1ab299f0a400331/node_modules/react-dom/cjs/react-dom-server.node.development.js:6688:13) { componentStack: [Getter] }
+error: script "test:e2e" exited with code 1
