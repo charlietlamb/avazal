@@ -9,8 +9,8 @@ import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import { seedOrganization } from "@avazal/testing/fixtures";
-import { eq } from "drizzle-orm";
-import { Effect, Exit, Layer, Option, Schema } from "effect";
+import { and, eq, isNull } from "drizzle-orm";
+import { Array as Arr, Effect, Exit, Layer, Option, Schema } from "effect";
 import {
   ambientDedupOf,
   ambientGroupOf,
@@ -22,6 +22,7 @@ import { TriggerBacklogStoreLive } from "../../src/repositories/trigger-backlog"
 import { TriggerStore } from "../../src/repositories/trigger-store";
 import { AmbientLabels, AmbientLabelsLive } from "../../src/services/labels";
 import {
+  REQUEUE_CHUNK,
   TriggerBacklog,
   TriggerBacklogLive,
 } from "../../src/services/trigger-backlog";
@@ -136,7 +137,7 @@ const matchIn = (slug: string, messageId: string) =>
         .set({ createdAt: AGED })
         .where(eq(triggerMatch.triggerId, target.id))
     );
-    return { target, record, age };
+    return { owner, target, record, age };
   });
 
 const finishedRun = (member: Member, triggerId: string) =>
@@ -232,6 +233,62 @@ liveScope(BacklogTestLive, 90_000)(
         yield* age;
         expect(yield* sweptFor(target.id)).toEqual([]);
       })
+    );
+
+    it.effect(
+      "a full chunk of matches that can never be sent is settled, so a lost match behind it is still re-queued",
+      () =>
+        Effect.gen(function* () {
+          yield* resetFakes;
+          const { owner, target, record, age } = yield* matchIn(
+            "bl-match-unsendable",
+            "1.000203"
+          );
+          queue.down = true;
+          expect(Exit.isFailure(yield* Effect.exit(record))).toBe(true);
+          queue.down = false;
+          yield* age;
+          yield* exec((db) =>
+            db.insert(triggerMatch).values(
+              Arr.makeBy(REQUEUE_CHUNK, (n) => ({
+                triggerId: target.id,
+                messageSource: "chat",
+                conversationId: `legacy-${n}`,
+                messageId: `9.${n}`,
+                organizationId: owner.organizationId,
+                createdAt: new Date(AGED.getTime() - 60_000),
+              }))
+            )
+          );
+
+          const swept = [
+            ...(yield* sweptFor(target.id)),
+            ...(yield* sweptFor(target.id)),
+          ];
+          expect(swept.map(({ job }) => job)).toEqual([
+            Schema.decodeSync(FireTrigger)({
+              _tag: "FireTrigger",
+              triggerId: target.id,
+              fired: {
+                _tag: "Matched",
+                conversationId: "chcv_backlog",
+                messageId: "1.000203",
+              },
+            }),
+          ]);
+          const unsettled = yield* exec((db) =>
+            db
+              .select({ messageId: triggerMatch.messageId })
+              .from(triggerMatch)
+              .where(
+                and(
+                  eq(triggerMatch.triggerId, target.id),
+                  isNull(triggerMatch.queuedAt)
+                )
+              )
+          );
+          expect(unsettled).toEqual([]);
+        })
     );
 
     it.effect(
