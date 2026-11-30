@@ -9,7 +9,7 @@ import type {
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { OrganizationId, RunGrant } from "@avazal/schema/principal";
-import { PERSON_TOOLS, TRIGGER_TOOLS } from "@avazal/schema/public/catalog";
+import { personTools, triggerTools } from "@avazal/schema/public/catalog";
 import { Effect, Layer, Schema } from "effect";
 import {
   grantFor,
@@ -28,9 +28,9 @@ const grantOf = (tools: readonly string[]): RunGrant => ({
   tools,
 });
 
-const hosted = grantOf(PERSON_TOOLS);
+const hosted = grantOf(personTools());
 
-const trigger = grantOf(TRIGGER_TOOLS);
+const trigger = grantOf(triggerTools());
 
 const send = { conversationId: CONVERSATION, text: "Fixed" };
 
@@ -359,7 +359,7 @@ describe("RunGate", () => {
       runId: "arun_old",
       organizationId: "org_gate",
       place: { conversationId: CONVERSATION },
-      tools: TRIGGER_TOOLS,
+      tools: triggerTools(),
     });
     expect(legacy).not.toHaveProperty("reads");
     const { call, invoked } = harness();
@@ -383,7 +383,7 @@ describe("RunGate", () => {
       runId: "arun_new",
       organizationId: "org_gate",
       place: { conversationId: CONVERSATION },
-      tools: TRIGGER_TOOLS,
+      tools: triggerTools(),
       places: [{ conversationId: CONVERSATION }],
       reads: [CONVERSATION],
     };

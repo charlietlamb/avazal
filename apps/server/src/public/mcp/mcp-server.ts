@@ -1,7 +1,7 @@
 import { type AgentScope, grants } from "@avazal/schema/agents/agent-scopes";
 import { FileNode } from "@avazal/schema/documents/documents";
 import {
-  AGENT_OPERATIONS,
+  agentOperations,
   type PublicOperation,
 } from "@avazal/schema/public/catalog";
 import type { Me } from "@avazal/schema/public/me";
@@ -104,7 +104,7 @@ const rpcFailure = async (response: Response) =>
 const decodeDocumentPage = Schema.decodeUnknownPromise(Page(FileNode));
 
 export const agentTools = (scopes: readonly AgentScope[]) =>
-  AGENT_OPERATIONS.filter(
+  agentOperations().filter(
     ({ scope }) => scope === null || grants(scopes, scope)
   );
 

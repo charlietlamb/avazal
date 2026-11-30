@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import {
-  AGENT_OPERATIONS,
-  PERSON_TOOLS,
-  PUBLIC_OPERATIONS,
-  TRIGGER_TOOLS,
+  agentOperations,
+  personTools,
+  publicOperations,
+  triggerTools,
 } from "@avazal/schema/public/catalog";
 
-const ASK_FIRST = PUBLIC_OPERATIONS.filter(({ askFirst }) => askFirst);
+const ASK_FIRST = publicOperations().filter(({ askFirst }) => askFirst);
 
 const namesOf = (operations: readonly { readonly name: string }[]) =>
   operations.map(({ name }) => name);
@@ -25,16 +25,16 @@ describe("askFirst catalog", () => {
     );
   });
 
-  test("AK-14: PERSON_TOOLS is read plus inApp from the catalog, whatever askFirst says", () => {
-    const withoutAskFirst = AGENT_OPERATIONS.map((operation) => ({
+  test("AK-14: personTools is read plus inApp from the catalog, whatever askFirst says", () => {
+    const withoutAskFirst = agentOperations().map((operation) => ({
       ...operation,
       askFirst: false,
     }));
     const byRisk = withoutAskFirst
       .filter(({ risk }) => risk === "read" || risk === "inApp")
       .map(({ name }) => name);
-    expect(PERSON_TOOLS.toSorted()).toEqual(byRisk.toSorted());
-    const flipped = AGENT_OPERATIONS.map((operation) => ({
+    expect(personTools().toSorted()).toEqual(byRisk.toSorted());
+    const flipped = agentOperations().map((operation) => ({
       ...operation,
       askFirst: !operation.askFirst,
     }));
@@ -43,31 +43,33 @@ describe("askFirst catalog", () => {
         .filter(({ risk }) => risk === "read" || risk === "inApp")
         .map(({ name }) => name)
         .toSorted()
-    ).toEqual(PERSON_TOOLS.toSorted());
+    ).toEqual(personTools().toSorted());
   });
 
-  test("AK-14: every inApp askFirst tool stays in PERSON_TOOLS and the outward one stays out", () => {
+  test("AK-14: every inApp askFirst tool stays in personTools and the outward one stays out", () => {
     const inApp = ASK_FIRST.filter(({ risk }) => risk === "inApp");
     expect(namesOf(inApp).length).toBeGreaterThan(0);
     for (const name of namesOf(inApp)) {
-      expect(PERSON_TOOLS).toContain(name);
+      expect(personTools()).toContain(name);
     }
     for (const { name } of ASK_FIRST.filter(({ risk }) => risk === "outward")) {
-      expect(PERSON_TOOLS).not.toContain(name);
+      expect(personTools()).not.toContain(name);
     }
   });
 
   test("AK-14: no trigger run gets an askFirst tool", () => {
     for (const { name } of ASK_FIRST) {
-      expect(TRIGGER_TOOLS).not.toContain(name);
+      expect(triggerTools()).not.toContain(name);
     }
   });
 
-  test("AK-14: a person-only operation never lands in PERSON_TOOLS", () => {
-    const personOnly = PUBLIC_OPERATIONS.filter(({ personOnly: only }) => only);
+  test("AK-14: a person-only operation never lands in personTools", () => {
+    const personOnly = publicOperations().filter(
+      ({ personOnly: only }) => only
+    );
     expect(personOnly.length).toBeGreaterThan(0);
     for (const { name } of personOnly) {
-      expect(PERSON_TOOLS).not.toContain(name);
+      expect(personTools()).not.toContain(name);
     }
   });
 });

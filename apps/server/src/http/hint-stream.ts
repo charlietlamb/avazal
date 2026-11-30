@@ -3,10 +3,21 @@ import { Membership } from "@avazal/auth/membership/membership";
 import { ErrorResponseSchema } from "@avazal/schema/api/api";
 import type { Member } from "@avazal/schema/principal";
 import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
-import { Chunk, Effect, Option, Schema, Stream } from "effect";
+import {
+  Cache,
+  Chunk,
+  Context,
+  Data,
+  Effect,
+  Layer,
+  Option,
+  Schema,
+  Stream,
+} from "effect";
 
 const KEEPALIVE = "5 seconds";
 const SESSION_TTL = "25 seconds";
+const SESSION_CAPACITY = 10_000;
 const COALESCE_WINDOW = "250 millis";
 const COALESCE_LIMIT = 1024;
 const RECONNECT_MS = 3000;
@@ -103,35 +114,73 @@ export const sseResponse = <E>(
 
 const stateOf = (ok: boolean): SessionState => (ok ? "valid" : "invalid");
 
-export const sessionCheck = (member: Member) =>
+interface SessionKey {
+  readonly authorization: string;
+  readonly cookie: string;
+  readonly organizationId: Member["organizationId"];
+  readonly userId: Member["userId"];
+}
+
+export class SseSessions extends Context.Tag("@avazal/server/SseSessions")<
+  SseSessions,
+  Cache.Cache<SessionKey, SessionState>
+>() {}
+
+export const SseSessionsLive = Layer.effect(
+  SseSessions,
   Effect.gen(function* () {
     const auth = yield* Auth;
     const membership = yield* Membership;
-    const headers = new Headers(
-      (yield* HttpServerRequest.HttpServerRequest).headers
-    );
-    const sameSession = Effect.map(
-      Effect.tryPromise(() =>
-        auth.api.getSession({ headers, query: { disableCookieCache: true } })
-      ),
-      (current) =>
-        stateOf(
-          current?.user.id === member.userId &&
-            current.session.activeOrganizationId === member.organizationId
+    const check = ({
+      authorization,
+      cookie,
+      organizationId,
+      userId,
+    }: SessionKey) => {
+      const headers = new Headers({ authorization, cookie });
+      const sameSession = Effect.map(
+        Effect.tryPromise(() =>
+          auth.api.getSession({ headers, query: { disableCookieCache: true } })
+        ),
+        (current) =>
+          stateOf(
+            current?.user.id === userId &&
+              current.session.activeOrganizationId === organizationId
+          )
+      );
+      const stillMember = Effect.map(
+        membership.lookup(userId, organizationId),
+        (found) => stateOf(Option.isSome(found))
+      );
+      return Effect.flatMap(sameSession, (state) =>
+        state === "valid" ? stillMember : Effect.succeed(state)
+      ).pipe(
+        Effect.catchAllCause((cause) =>
+          Effect.as(
+            Effect.logWarning("sse session check failed", cause),
+            "unavailable" as const
+          )
         )
-    );
-    const stillMember = Effect.map(
-      membership.lookup(member.userId, member.organizationId),
-      (found) => stateOf(Option.isSome(found))
-    );
-    return Effect.flatMap(sameSession, (state) =>
-      state === "valid" ? stillMember : Effect.succeed(state)
-    ).pipe(
-      Effect.catchAllCause((cause) =>
-        Effect.as(
-          Effect.logWarning("sse session check failed", cause),
-          "unavailable" as const
-        )
-      )
+      );
+    };
+    return yield* Cache.make({
+      capacity: SESSION_CAPACITY,
+      timeToLive: SESSION_TTL,
+      lookup: check,
+    });
+  })
+);
+
+export const sessionCheck = ({ organizationId, userId }: Member) =>
+  Effect.gen(function* () {
+    const sessions = yield* SseSessions;
+    const { headers } = yield* HttpServerRequest.HttpServerRequest;
+    return sessions.get(
+      Data.struct({
+        authorization: headers.authorization ?? "",
+        cookie: headers.cookie ?? "",
+        organizationId,
+        userId,
+      })
     );
   });

@@ -5,10 +5,10 @@ import {
 } from "@avazal/schema/agents/agent-scopes";
 import {
   operationsAt,
-  PERSON_TOOLS,
-  PUBLIC_OPERATIONS,
-  REQUIRED_SCOPES,
-  TRIGGER_TOOLS,
+  personTools,
+  publicOperations,
+  requiredScopes,
+  triggerTools,
 } from "@avazal/schema/public/catalog";
 import { agentTools } from "../../src/public/mcp/mcp-server";
 
@@ -17,12 +17,12 @@ const RPC_PATH = /^\/v1\/[a-z]+\.[a-z_]+$/;
 
 describe("public api", () => {
   test("every operation is an rpc path that declares its scope", () => {
-    const unscoped = [...REQUIRED_SCOPES]
+    const unscoped = [...requiredScopes()]
       .filter(([, scope]) => scope === null)
       .map(([path]) => path);
 
-    expect(REQUIRED_SCOPES.size).toBeGreaterThan(30);
-    for (const [path, scope] of REQUIRED_SCOPES) {
+    expect(requiredScopes().size).toBeGreaterThan(30);
+    for (const [path, scope] of requiredScopes()) {
       expect(path).toMatch(RPC_PATH);
       if (scope !== null) {
         expect(AGENT_SCOPES).toContain(scope);
@@ -47,7 +47,7 @@ describe("public api", () => {
       "respond",
       "edit",
     ];
-    for (const [path, scope] of REQUIRED_SCOPES) {
+    for (const [path, scope] of requiredScopes()) {
       const action = path.split(".")[1] ?? "";
       if (writes.includes(action)) {
         expect(scope?.endsWith(":read")).toBe(false);
@@ -56,10 +56,12 @@ describe("public api", () => {
   });
 
   test("mcp exposes one tool per operation with an object input schema", () => {
-    expect(PUBLIC_OPERATIONS.map((tool) => tool.path).sort()).toEqual(
-      [...REQUIRED_SCOPES.keys()].sort()
-    );
-    for (const tool of PUBLIC_OPERATIONS) {
+    expect(
+      publicOperations()
+        .map((tool) => tool.path)
+        .sort()
+    ).toEqual([...requiredScopes().keys()].sort());
+    for (const tool of publicOperations()) {
       expect(tool.name).toMatch(TOOL_NAME);
       expect(tool.description.length).toBeGreaterThan(10);
       expect(tool.inputSchema.type).toBe("object");
@@ -76,9 +78,9 @@ describe("public api", () => {
       expect(names(scopes)).not.toContain("asks_decide");
       expect(names(scopes)).toContain("me_get");
     }
-    expect(PERSON_TOOLS).not.toContain("asks_decide");
-    expect(TRIGGER_TOOLS).not.toContain("asks_decide");
-    expect(PERSON_TOOLS).toContain("runs_ask");
+    expect(personTools()).not.toContain("asks_decide");
+    expect(triggerTools()).not.toContain("asks_decide");
+    expect(personTools()).toContain("runs_ask");
   });
 });
 

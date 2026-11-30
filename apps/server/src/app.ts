@@ -8,7 +8,9 @@ import { GrantFollowUpsLive } from "./adapters/grant-follow-ups";
 import { AssistantCallsLive } from "./assistant/run-assistant-call";
 import { ServerConfig } from "./config";
 import { DevSandbox } from "./dev/dev-sandbox";
+import { Admission, AdmissionLive } from "./http/admission";
 import { compress } from "./http/compression";
+import { makeDrain } from "./http/drain";
 import { unhandledResponse } from "./http/error-envelope";
 import { revalidate } from "./http/etag";
 import { MemoryGate, MemoryGateLive } from "./http/memory-gate";
@@ -20,9 +22,7 @@ import { RuntimeStatsLive } from "./observability/runtime-stats";
 import { type DevRoutes, route } from "./routes";
 import { makeApiHandler } from "./routes/api";
 import { makeConsentErrorUrlOf } from "./routes/auth/consent-error-url";
-import { makeDemoRoutes } from "./routes/dev/demo";
 import { onlyFromLoopback } from "./routes/dev/loopback-guard";
-import { DEV_SIGN_IN_PATH, makeDevSignIn } from "./routes/dev/sign-in";
 import { makeDeepHealth } from "./routes/health/deep";
 import { DocumentWorkerLive } from "./worker/document-worker";
 import { WorkerLive } from "./worker/worker-live";
@@ -34,15 +34,21 @@ export class HttpServer extends Context.Tag("@avazal/server/HttpServer")<
 
 const IDLE_TIMEOUT_SECONDS = 120;
 
-const makeDevRoutes = Effect.gen(function* () {
-  const routes: DevRoutes = (yield* DevSandbox).enabled
-    ? {
-        [`POST ${DEV_SIGN_IN_PATH}`]: yield* makeDevSignIn,
-        ...(yield* makeDemoRoutes),
-      }
-    : {};
+const loadDevRoutes = Effect.gen(function* () {
+  const [{ DEV_SIGN_IN_PATH, makeDevSignIn }, { makeDemoRoutes }] =
+    yield* Effect.promise(() =>
+      Promise.all([import("./routes/dev/sign-in"), import("./routes/dev/demo")])
+    );
+  const routes: DevRoutes = {
+    [`POST ${DEV_SIGN_IN_PATH}`]: yield* makeDevSignIn,
+    ...(yield* makeDemoRoutes),
+  };
   return Record.map(routes, onlyFromLoopback);
 });
+
+const makeDevRoutes = Effect.flatMap(DevSandbox, ({ enabled }) =>
+  enabled ? loadDevRoutes : Effect.succeed<DevRoutes>({})
+);
 
 export const makeFetch = Effect.gen(function* () {
   const auth = yield* Auth;
@@ -73,7 +79,9 @@ const HttpServerLive = Layer.scoped(
     const config = yield* ServerConfig;
     const tally = yield* RouteTally;
     const { guard } = yield* MemoryGate;
-    const fetch = withRetryAfter(guard(yield* makeFetch));
+    const { admit } = yield* Admission;
+    const { track, drain } = makeDrain();
+    const fetch = track(withRetryAfter(guard(admit(yield* makeFetch))));
     const runtime = yield* Effect.runtime<never>();
     const server = yield* Effect.acquireRelease(
       Effect.sync(() =>
@@ -88,10 +96,7 @@ const HttpServerLive = Layer.scoped(
           idleTimeout: IDLE_TIMEOUT_SECONDS,
         })
       ),
-      (server) =>
-        Effect.promise(() => server.stop(true)).pipe(
-          Effect.zipRight(Effect.logInfo("server stopped"))
-        )
+      drain
     );
 
     yield* Effect.logInfo(
@@ -111,7 +116,9 @@ export const main = Layer.launch(
     RunWatcherLive,
     DeviceExpiryLive,
     RuntimeStatsLive
-  ).pipe(Layer.provide(Layer.merge(RouteTallyLive, MemoryGateLive)))
+  ).pipe(
+    Layer.provide(Layer.mergeAll(RouteTallyLive, MemoryGateLive, AdmissionLive))
+  )
 ).pipe(
   Effect.provide(AppLive),
   Effect.scoped,

@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import { AGENT_SCOPES } from "@avazal/schema/agents/agent-scopes";
 import {
-  AGENT_OPERATIONS,
-  PUBLIC_OPERATIONS,
+  agentOperations,
+  publicOperations,
 } from "@avazal/schema/public/catalog";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
@@ -72,21 +72,23 @@ it.live(ApiHarness, 90_000)("mcp askFirst hints", (it) => {
         const hints = new Map(
           tools.map(({ name, annotations }) => [name, annotations])
         );
-        const askFirst = AGENT_OPERATIONS.filter(({ askFirst: ask }) => ask);
+        const askFirst = agentOperations().filter(({ askFirst: ask }) => ask);
 
         expect(askFirst.length).toBeGreaterThanOrEqual(6);
         expect(tools.map(({ name }) => name).toSorted()).toEqual(
-          AGENT_OPERATIONS.map(({ name }) => name).toSorted()
+          agentOperations()
+            .map(({ name }) => name)
+            .toSorted()
         );
         for (const operation of askFirst) {
           expect(hints.get(operation.name)?.destructiveHint).toBe(true);
         }
-        for (const operation of AGENT_OPERATIONS.filter(
+        for (const operation of agentOperations().filter(
           ({ askFirst: ask, risk }) => !ask && risk !== "outward"
         )) {
           expect(hints.get(operation.name)?.destructiveHint).toBe(false);
         }
-        for (const operation of AGENT_OPERATIONS.filter(
+        for (const operation of agentOperations().filter(
           ({ risk }) => risk === "outward"
         )) {
           expect(hints.get(operation.name)?.destructiveHint).toBe(true);
@@ -100,7 +102,7 @@ it.live(ApiHarness, 90_000)("mcp askFirst hints", (it) => {
       Effect.gen(function* () {
         const tools = yield* listTools("ak12-read@fuzz.test", ["chat:read"]);
         const names = new Set(tools.map(({ name }) => name));
-        const hidden = PUBLIC_OPERATIONS.filter(
+        const hidden = publicOperations().filter(
           ({ askFirst, scope }) => askFirst && scope === "chat:write"
         );
 
@@ -110,7 +112,7 @@ it.live(ApiHarness, 90_000)("mcp askFirst hints", (it) => {
         }
         expect(names.has("owed_list")).toBe(true);
         const scopeOf = new Map(
-          PUBLIC_OPERATIONS.map(({ name, scope }) => [name, scope])
+          publicOperations().map(({ name, scope }) => [name, scope])
         );
         expect(
           tools.filter(({ name }) => scopeOf.get(name) === "chat:write")

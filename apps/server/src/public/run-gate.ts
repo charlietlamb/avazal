@@ -20,9 +20,9 @@ import {
 } from "@avazal/schema/public/agent-authentication";
 import {
   operationNamed,
-  PERSON_TOOLS,
   type PublicOperation,
-  TRIGGER_TOOLS,
+  personTools,
+  triggerTools,
 } from "@avazal/schema/public/catalog";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
@@ -82,7 +82,7 @@ export const grantFor = (
           threadRootId: row.source.threadRootId,
         }
       : {},
-  tools: row.triggerId === null ? PERSON_TOOLS : TRIGGER_TOOLS,
+  tools: row.triggerId === null ? personTools() : triggerTools(),
   ...Option.getOrElse(
     decodeApprovals({
       preapproved: row.preapproved,

@@ -5,14 +5,14 @@ import {
   type HttpRouter,
   HttpServer,
 } from "@effect/platform";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Runtime, Scope } from "effect";
 import { SlackLinksLive } from "../agents/slack-links";
 import { errorEnvelope } from "../http/error-envelope";
 import { makeHeavyGate } from "../http/heavy-gate";
+import { SseSessionsLive } from "../http/hint-stream";
 import { serverTiming } from "../http/server-timing";
 import { makeStreamThrottle } from "../http/stream-throttle";
-import { makeMcpHandler } from "../public/mcp/mcp-handler";
-import { makePublicApp } from "../public/public-api";
+import type { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 import { AccessApiLive } from "./access/access";
 import {
@@ -154,12 +154,16 @@ const ApiLive = Layer.mergeAll(
         PrincipalAuthenticationLive
       )
     ),
-    Layer.provide(WorkspaceFeaturesLive)
+    Layer.provide(Layer.merge(WorkspaceFeaturesLive, SseSessionsLive))
   ),
   HttpServer.layerContext,
   HttpApiBuilder.Router.Live,
   HttpApiBuilder.Middleware.layer
 );
+
+type PublicAppServices = Effect.Effect.Context<
+  ReturnType<typeof makePublicApp>
+>;
 
 const isPublicPath = (pathname: string) => PUBLIC_PATH.test(pathname);
 
@@ -182,8 +186,28 @@ export const makeDashboardApp = Effect.gen(function* () {
 
 export const makeApiHandler = Effect.gen(function* () {
   const dashboard = yield* makeDashboardApp;
-  const publicApi = yield* makePublicApp(dashboard.app);
-  const mcp = makeMcpHandler(publicApi);
+  const scope = yield* Effect.scope;
+  const runtime = yield* Effect.runtime<PublicAppServices>();
+  const publicApps = yield* Effect.cached(
+    Effect.promise(() =>
+      Promise.all([
+        import("../public/public-api"),
+        import("../public/mcp/mcp-handler"),
+      ])
+    ).pipe(
+      Effect.flatMap(([{ makePublicApp }, { makeMcpHandler }]) =>
+        Effect.map(makePublicApp(dashboard.app), (publicApi) => ({
+          publicApi,
+          mcp: makeMcpHandler(publicApi),
+        }))
+      ),
+      Scope.extend(scope)
+    )
+  );
+  const loadPublicApps = () => Runtime.runPromise(runtime, publicApps);
+  const publicApi = async (request: Request) =>
+    (await loadPublicApps()).publicApi(request);
+  const mcp = async (request: Request) => (await loadPublicApps()).mcp(request);
   return (request: Request) => {
     const { pathname } = new URL(request.url);
     if (pathname === MCP_PATH) {
