@@ -1,9 +1,10 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { ambientLabel, triggerMatch } from "@avazal/db/schema";
-import { Probability } from "@avazal/schema/ai/probability";
+import type { Probability } from "@avazal/schema/ai/probability";
 import {
   type Classification,
+  LabelAnswers,
   LabelSource,
   type MessageRef,
   MessageSource,
@@ -12,20 +13,17 @@ import {
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { and, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
+import type { FiredAt } from "../domain/triggers/match";
 import { LabelTexts } from "./label-texts";
-
-export const LabelAnswers = Schema.Struct({
-  messageType: Schema.partial(
-    Schema.Record({ key: MessageType, value: Probability })
-  ),
-  about: Schema.Record({ key: Schema.String, value: Probability }),
-});
-export type LabelAnswers = typeof LabelAnswers.Type;
 
 export interface StoredLabel extends Classification {
   readonly at: Date;
   readonly matched: readonly TriggerId[];
   readonly threadId: string | null;
+}
+
+export interface Fired extends FiredAt {
+  readonly triggerId: TriggerId;
 }
 
 export interface LabelStored {
@@ -47,7 +45,7 @@ export interface LabelStoreShape {
     organizationId: string,
     ref: MessageRef,
     threadId: string | null,
-    triggerIds: readonly TriggerId[],
+    fired: readonly Fired[],
     at: Date
   ) => Effect.Effect<readonly TriggerId[]>;
   readonly of: (
@@ -204,17 +202,17 @@ export const LabelStoreLive = Layer.effect(
       organizationId: string,
       ref: MessageRef,
       threadId: string | null,
-      triggerIds: readonly TriggerId[],
+      fired: readonly Fired[],
       at: Date
     ) =>
-      triggerIds.length === 0
+      fired.length === 0
         ? Effect.succeed([])
         : Effect.promise(() =>
             db
               .insert(triggerMatch)
               .values(
-                triggerIds.map((triggerId) => ({
-                  triggerId,
+                fired.map((match) => ({
+                  ...match,
                   messageSource: ref.source,
                   conversationId: ref.conversationId,
                   messageId: ref.id,
@@ -227,8 +225,10 @@ export const LabelStoreLive = Layer.effect(
               .returning({ triggerId: triggerMatch.triggerId })
           ).pipe(
             Effect.map((rows) =>
-              triggerIds.filter((id) =>
-                rows.some((row) => row.triggerId === id)
+              fired.flatMap(({ triggerId }) =>
+                rows.some((row) => row.triggerId === triggerId)
+                  ? [triggerId]
+                  : []
               )
             ),
             Effect.withSpan("LabelStore.match")

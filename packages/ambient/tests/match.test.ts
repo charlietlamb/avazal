@@ -1,8 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { Probability } from "@avazal/schema/ai/probability";
-import type { Classification } from "@avazal/schema/ambient/classification";
-import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
+import type {
+  Classification,
+  LabelAnswers,
+} from "@avazal/schema/ambient/classification";
+import {
+  DEFAULT_AMBIENT_POLICY,
+  TRIGGER_SENSITIVITY,
+  TriggerSensitivity,
+} from "@avazal/schema/ambient/policy";
 import type {
   Trigger,
   TriggerCondition,
@@ -11,6 +18,7 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { chatFacts, MAIL_FACTS } from "../src/domain/triggers/facts";
 import {
   aboutTopics,
+  firedAt,
   matchLabel,
   matchTrigger,
   prefilter,
@@ -51,6 +59,7 @@ const makeTrigger = (
   enabled: true,
   paused: null,
   lastRunAt: null,
+  sensitivity: "standard",
   suggested: false,
   ...overrides,
 });
@@ -156,6 +165,11 @@ describe("matchLabel", () => {
     { memberId: "U_priya", groupIds: ["S_eng"], orgId: null }
   );
 
+  const answers: LabelAnswers = {
+    messageType: { bug: Probability.make(0.99) },
+    about: { trg_test: Probability.make(0.99) },
+  };
+
   test.each([
     ["type", is("type", "bug"), true],
     ["type miss", is("type", "question"), false],
@@ -166,17 +180,23 @@ describe("matchLabel", () => {
     ["person miss", is("from", "member:U_sam"), false],
     ["direct messages", is("where", "@dms"), false],
     ["answered about", about("checkout"), true],
-    ["unanswered about", about("billing"), false],
   ] as const)("%s", (_name, condition, expected) => {
     const trigger = makeTrigger([condition]);
-    expect(matchLabel([trigger], label(), ["checkout"], facts)).toEqual(
+    expect(matchLabel([trigger], label(), answers, facts)).toEqual(
       expected ? [trigger] : []
     );
   });
 
+  test("an about condition without a stored score never matches", () => {
+    const trigger = makeTrigger([about("billing")]);
+    expect(
+      matchLabel([trigger], label(), { ...answers, about: {} }, facts)
+    ).toEqual([]);
+  });
+
   test("a disabled trigger never matches", () => {
     const trigger = makeTrigger([is("type", "bug")], { enabled: false });
-    expect(matchLabel([trigger], label(), [], facts)).toEqual([]);
+    expect(matchLabel([trigger], label(), undefined, facts)).toEqual([]);
   });
 
   test("a fallback label matches nothing, not even a where-only trigger", () => {
@@ -192,7 +212,7 @@ describe("matchLabel", () => {
           typeP: Probability.make(0),
           source: "fallback",
         }),
-        [],
+        undefined,
         facts
       )
     ).toEqual([]);
@@ -210,13 +230,128 @@ describe("matchLabel", () => {
     const team = makeTrigger(when);
     const personal = makeTrigger(when, { scope: "personal" });
     expect(prefilter([team, personal], dm)).toEqual([personal]);
-    expect(matchLabel([team, personal], label(), [], dm)).toEqual([personal]);
+    expect(matchLabel([team, personal], label(), undefined, dm)).toEqual([
+      personal,
+    ]);
   });
 
   test("email is its own place", () => {
     const trigger = makeTrigger([is("where", "@email")], { scope: "personal" });
     expect(
-      matchLabel([trigger], label({ type: "question" }), [], MAIL_FACTS)
+      matchLabel([trigger], label({ type: "question" }), undefined, MAIL_FACTS)
     ).toEqual([trigger]);
+  });
+});
+
+describe("sensitivity levels", () => {
+  const facts = chatFacts(
+    { conversationId: "chcv_support", direct: false, shared: false },
+    { memberId: "U_priya", groupIds: [], orgId: null }
+  );
+  const label: Classification = {
+    message: { source: "chat", conversationId: "chcv_support", id: "1.0" },
+    type: "other",
+    typeP: Probability.make(0.5),
+    source: "jev",
+    policyVersion: DEFAULT_AMBIENT_POLICY.version,
+  };
+  const between = (low: number, high: number) =>
+    Probability.make((low + high) / 2);
+  const { strict, standard, relaxed } = TRIGGER_SENSITIVITY;
+  const levels = TriggerSensitivity.literals;
+  const matchingLevels = (
+    when: readonly [TriggerCondition, ...TriggerCondition[]],
+    scores: LabelAnswers
+  ) =>
+    levels.filter(
+      (sensitivity) =>
+        matchLabel([makeTrigger(when, { sensitivity })], label, scores, facts)
+          .length === 1
+    );
+
+  test.each([
+    [
+      "between standard and strict",
+      between(standard.type.bug, strict.type.bug),
+      ["standard", "relaxed"],
+    ],
+    [
+      "between relaxed and standard",
+      between(relaxed.type.bug, standard.type.bug),
+      ["relaxed"],
+    ],
+    ["below relaxed", between(0, relaxed.type.bug), []],
+    ["at strict", strict.type.bug, ["strict", "standard", "relaxed"]],
+  ] as const)("a bug scoring %s matches only the looser levels", (_name, bug, expected) => {
+    expect(
+      matchingLevels([is("type", "bug")], { messageType: { bug }, about: {} })
+    ).toEqual([...expected]);
+  });
+
+  test.each([
+    [
+      "between standard and strict",
+      between(standard.about, strict.about),
+      ["standard", "relaxed"],
+    ],
+    [
+      "between relaxed and standard",
+      between(relaxed.about, standard.about),
+      ["relaxed"],
+    ],
+    ["below relaxed", between(0, relaxed.about), []],
+  ] as const)("an about topic scoring %s matches only the looser levels", (_name, score, expected) => {
+    expect(
+      matchingLevels([about("billing")], {
+        messageType: {},
+        about: { trg_test: score },
+      })
+    ).toEqual([...expected]);
+  });
+
+  test("the stored probabilities decide, not the globally collapsed label", () => {
+    const scores = {
+      messageType: { bug: between(standard.type.bug, strict.type.bug) },
+      about: {},
+    };
+    expect(matchingLevels([is("type", "bug")], scores).length).toBeGreaterThan(
+      0
+    );
+    expect(matchingLevels([is("type", "other")], scores)).toEqual([]);
+  });
+
+  test("a deterministic-only trigger matches at every level whatever the scores", () => {
+    expect(
+      matchingLevels([is("where", "chcv_support")], {
+        messageType: {},
+        about: {},
+      })
+    ).toEqual([...levels]);
+  });
+
+  test("firedAt records the level and the scores the match relied on", () => {
+    const scores: LabelAnswers = {
+      messageType: {
+        bug: Probability.make(0.96),
+        question: Probability.make(0.03),
+      },
+      about: { trg_test: Probability.make(0.97) },
+    };
+    expect(
+      firedAt(
+        makeTrigger([is("type", "bug"), about("billing")], {
+          sensitivity: "relaxed",
+        }),
+        label,
+        scores
+      )
+    ).toEqual({
+      sensitivity: "relaxed",
+      typeP: Probability.make(0.96),
+      aboutP: Probability.make(0.97),
+    });
+    expect(
+      firedAt(makeTrigger([is("where", "chcv_support")]), label, scores)
+    ).toEqual({ sensitivity: "standard", typeP: null, aboutP: null });
   });
 });

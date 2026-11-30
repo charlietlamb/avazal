@@ -56,6 +56,11 @@ export const TriggersApiLive = HttpApiBuilder.group(
             pastMatches.list(member, payload)
           ).pipe(Effect.withSpan("TriggersApi.matches"))
         )
+        .handle("matchLevels", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            pastMatches.levels(member, payload)
+          ).pipe(Effect.withSpan("TriggersApi.matchLevels"))
+        )
         .handle("miss", ({ path, payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
             pastMatches.miss(member, path.triggerId, payload.message)

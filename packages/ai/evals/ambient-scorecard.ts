@@ -1,5 +1,6 @@
 import type {
   Classification,
+  LabelAnswers,
   MessageType,
 } from "@avazal/schema/ambient/classification";
 import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
@@ -8,6 +9,7 @@ import type { Timed } from "./perf";
 import { type Bar, percent, ratio } from "./suite";
 
 export interface AmbientResult extends Timed {
+  readonly answers?: LabelAnswers;
   readonly calledJev: boolean;
   readonly case: AmbientCase;
   readonly label: Classification;

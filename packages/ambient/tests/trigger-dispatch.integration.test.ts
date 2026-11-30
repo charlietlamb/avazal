@@ -25,6 +25,7 @@ import {
   chatWorkspace,
   member,
   trigger,
+  triggerMatch,
   triggerSkip,
 } from "@avazal/db/schema";
 import type {
@@ -776,7 +777,6 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
               type,
             }),
             threadId: null,
-            about: [],
             candidates,
             facts: CHANNEL_FACTS,
           });
@@ -786,6 +786,21 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         const bug = post("dsp-legacy-bug");
         const matched = yield* labelled(bug.id, "bug");
         expect(matched.map(({ id }) => id)).toEqual([target.id]);
+        const fired = yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db
+              .select({
+                sensitivity: triggerMatch.sensitivity,
+                typeP: triggerMatch.typeP,
+                aboutP: triggerMatch.aboutP,
+              })
+              .from(triggerMatch)
+              .where(eq(triggerMatch.triggerId, target.id))
+          )
+        );
+        expect(fired).toEqual([
+          { sensitivity: "standard", typeP: expect.closeTo(0.9), aboutP: null },
+        ]);
         yield* deliver;
         const [run, ...rest] = yield* runsOf(target);
         expect(rest).toEqual([]);
@@ -815,7 +830,6 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
             type: "bug",
           }),
           threadId: null,
-          about: [],
           candidates,
           facts: CHANNEL_FACTS,
         });

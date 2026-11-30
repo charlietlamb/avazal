@@ -15,8 +15,10 @@ import {
   chatWorkspace,
   triggerMatch,
 } from "@avazal/db/schema";
+import type { Probability } from "@avazal/schema/ai/probability";
 import {
   type Classification,
+  LabelAnswers,
   LabelSource,
   type MessageRef,
   MessageType,
@@ -36,7 +38,7 @@ import {
   isNull,
   notExists,
 } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import {
   authorMemberId,
   chatFacts,
@@ -45,8 +47,9 @@ import {
 import type { TriggerFacts } from "../domain/triggers/match";
 
 export interface LabelledMessage {
+  readonly answers?: LabelAnswers;
   readonly facts: TriggerFacts;
-  readonly label: Pick<Classification, "type" | "source">;
+  readonly label: Pick<Classification, "type" | "typeP" | "source">;
   readonly match: PastMatch;
 }
 
@@ -75,6 +78,7 @@ export class PastMatchStore extends Context.Tag(
 
 const decodeType = Schema.decodeUnknownSync(MessageType);
 const decodeSource = Schema.decodeUnknownSync(LabelSource);
+const decodeAnswers = Schema.decodeUnknownOption(LabelAnswers);
 
 const sameMessage = (table: typeof triggerMatch | typeof ambientFeedback) =>
   and(
@@ -127,6 +131,8 @@ export const PastMatchStoreLive = Layer.effect(
           .select({
             type: ambientLabel.type,
             source: ambientLabel.source,
+            typeP: ambientLabel.typeP,
+            answers: ambientLabel.answers,
             at: ambientLabel.createdAt,
             conversationId: chatMessage.conversationId,
             externalId: chatMessage.externalId,
@@ -237,8 +243,10 @@ export const PastMatchStoreLive = Layer.effect(
           },
           label: {
             type: decodeType(row.type),
+            typeP: row.typeP as Probability,
             source: decodeSource(row.source),
           },
+          answers: Option.getOrUndefined(decodeAnswers(row.answers)),
           facts: chatFacts(
             {
               conversationId: row.conversationId,

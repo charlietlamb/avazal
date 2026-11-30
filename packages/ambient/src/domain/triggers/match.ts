@@ -1,7 +1,15 @@
-import type {
-  Classification,
-  Priority,
+import { Probability } from "@avazal/schema/ai/probability";
+import {
+  type Classification,
+  type LabelAnswers,
+  MessageType,
+  type Priority,
 } from "@avazal/schema/ambient/classification";
+import {
+  type SensitivityLevel,
+  TRIGGER_SENSITIVITY,
+  type TriggerSensitivity,
+} from "@avazal/schema/ambient/policy";
 import {
   conditionsOf,
   isPrivatePlace,
@@ -9,18 +17,29 @@ import {
   type TriggerCondition,
   type TriggerField,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { isBlankText } from "@avazal/schema/filters/filter";
+import { type FilterOp, isBlankText } from "@avazal/schema/filters/filter";
 import {
   type FilterKey,
   matchesFilter,
 } from "@avazal/schema/filters/matches-filter";
-import { Array as Arr } from "effect";
+import { Array as Arr, Number as Num } from "effect";
 
 export type TriggerSubject = {
   readonly [Field in TriggerField]: readonly FilterKey[];
 };
 
 export type TriggerFacts = Pick<TriggerSubject, "where" | "from">;
+
+export interface TriggerScores {
+  readonly about?: Probability;
+  readonly messageType: LabelAnswers["messageType"];
+}
+
+export interface FiredAt {
+  readonly aboutP: Probability | null;
+  readonly sensitivity: TriggerSensitivity;
+  readonly typeP: Probability | null;
+}
 
 const holds =
   (subject: Partial<TriggerSubject>) =>
@@ -55,19 +74,22 @@ export const prefilter = (
 export const matchTrigger = (trigger: Trigger, subject: TriggerSubject) =>
   reaches(trigger, subject) && conditionsOf(trigger.when).every(holds(subject));
 
-export const aboutOf = (trigger: Trigger): readonly string[] =>
-  conditionsOf(trigger.when).flatMap(({ fieldId, op }) =>
+export const topicsOf = (when: readonly TriggerCondition[]) =>
+  when.flatMap(({ fieldId, op }) =>
     fieldId === "about" && op._tag === "Contains" && !isBlankText(op)
       ? [op.text.trim()]
       : []
   );
+
+export const aboutOf = (trigger: Trigger): readonly string[] =>
+  topicsOf(conditionsOf(trigger.when));
 
 export const aboutTopics = (
   triggers: readonly Trigger[],
   max: number
 ): readonly string[] => Arr.dedupe(triggers.flatMap(aboutOf)).slice(0, max);
 
-type LabelFacts = Pick<Classification, "type" | "source">;
+type LabelFacts = Pick<Classification, "type" | "typeP" | "source">;
 
 type PriorityOf = (ownerId: string) => Priority | undefined;
 
@@ -76,33 +98,87 @@ const unknownPriority: PriorityOf = () => undefined;
 export const readsPriority = (trigger: Trigger) =>
   conditionsOf(trigger.when).some(({ fieldId }) => fieldId === "priority");
 
-export const subjectOf = (
+export const scoresOf = (
   label: LabelFacts,
-  about: readonly string[],
-  facts: TriggerFacts,
-  priority?: Priority
-): TriggerSubject => ({
-  ...facts,
-  type: [keyOf(label.type)],
-  priority: priority === undefined ? [] : [keyOf(priority)],
-  label: [],
-  about: about.map(keyOf),
+  answers: LabelAnswers | undefined,
+  aboutId?: string
+): TriggerScores => ({
+  messageType: answers?.messageType ?? { [label.type]: label.typeP },
+  about: aboutId === undefined ? undefined : answers?.about[aboutId],
 });
+
+interface Judged {
+  readonly bar: number;
+  readonly field: "type" | "about";
+  readonly p: number;
+}
+
+const typesFor = (op: FilterOp) =>
+  MessageType.literals.filter((type) => matchesFilter(op, [keyOf(type)]));
+
+const typeJudged = (
+  op: FilterOp,
+  scores: TriggerScores,
+  level: SensitivityLevel
+): Judged => {
+  const types = typesFor(op);
+  const mass = (some: readonly MessageType[]) =>
+    Num.sumAll(some.map((type) => scores.messageType[type] ?? 0));
+  return {
+    field: "type",
+    p: Num.clamp(
+      Math.min(
+        mass(types),
+        1 - mass(MessageType.literals.filter((type) => !types.includes(type)))
+      ),
+      { minimum: 0, maximum: 1 }
+    ),
+    bar: Arr.match(types, {
+      onEmpty: () => Number.POSITIVE_INFINITY,
+      onNonEmpty: (some) => Math.max(...some.map((type) => level.type[type])),
+    }),
+  };
+};
+
+const judge =
+  (scores: TriggerScores, level: SensitivityLevel) =>
+  ({ fieldId, op }: TriggerCondition): Judged | undefined => {
+    if (fieldId === "type") {
+      return typeJudged(op, scores, level);
+    }
+    return fieldId === "about" && op._tag === "Contains"
+      ? { field: "about", p: scores.about ?? 0, bar: level.about }
+      : undefined;
+  };
 
 export const matchesWhen = (
   when: readonly TriggerCondition[],
-  label: LabelFacts,
-  about: readonly string[],
+  label: Pick<LabelFacts, "source">,
+  scores: TriggerScores,
   facts: TriggerFacts,
+  sensitivity: TriggerSensitivity,
   priority?: Priority
-) =>
-  label.source !== "fallback" &&
-  when.every(holds(subjectOf(label, about, facts, priority)));
+) => {
+  const judged = judge(scores, TRIGGER_SENSITIVITY[sensitivity]);
+  const known = holds({
+    ...facts,
+    priority: priority === undefined ? [] : [keyOf(priority)],
+    label: [],
+    about: [],
+  });
+  return (
+    label.source !== "fallback" &&
+    when.every((condition) => {
+      const ai = judged(condition);
+      return ai === undefined ? known(condition) : ai.p >= ai.bar;
+    })
+  );
+};
 
 export const matchLabel = (
   triggers: readonly Trigger[],
-  label: Classification,
-  about: readonly string[],
+  label: LabelFacts,
+  answers: LabelAnswers | undefined,
   facts: TriggerFacts,
   priorityOf: PriorityOf = unknownPriority
 ): readonly Trigger[] =>
@@ -112,8 +188,37 @@ export const matchLabel = (
       matchesWhen(
         conditionsOf(trigger.when),
         label,
-        about,
+        scoresOf(label, answers, trigger.id),
         facts,
+        trigger.sensitivity,
         priorityOf(trigger.ownerId)
       )
   );
+
+export const firedAt = (
+  trigger: Trigger,
+  label: LabelFacts,
+  answers: LabelAnswers | undefined
+): FiredAt => {
+  const judged = judge(
+    scoresOf(label, answers, trigger.id),
+    TRIGGER_SENSITIVITY[trigger.sensitivity]
+  );
+  const scored = conditionsOf(trigger.when).flatMap(
+    (condition) => judged(condition) ?? []
+  );
+  const lowest = (field: Judged["field"]) =>
+    Arr.match(
+      scored.filter((found) => found.field === field),
+      {
+        onEmpty: () => null,
+        onNonEmpty: (some) =>
+          Probability.make(Math.min(...some.map(({ p }) => p))),
+      }
+    );
+  return {
+    sensitivity: trigger.sensitivity,
+    typeP: lowest("type"),
+    aboutP: lowest("about"),
+  };
+};

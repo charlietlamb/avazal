@@ -43,6 +43,7 @@ const stored = (when: TriggerWhen): Trigger => ({
   enabled: true,
   id: Schema.decodeSync(TriggerId)("trg_weekly"),
   lastRunAt: null,
+  sensitivity: "standard",
   suggested: false,
   name: "Weekly bugs",
   ownerId: "user_owner",

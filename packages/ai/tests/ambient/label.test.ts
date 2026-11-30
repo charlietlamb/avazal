@@ -75,6 +75,7 @@ describe("decided labels", () => {
     enabled: true,
     paused: null,
     lastRunAt: null,
+    sensitivity: "standard",
     suggested: false,
   });
 
@@ -89,11 +90,10 @@ describe("decided labels", () => {
     ],
   };
 
-  test("keeps every answer, keyed by trigger, and gates type and topics by the policy", () => {
+  test("keeps every answer, keyed by trigger, and gates the label type by the policy", () => {
     const decided = decidedLabel(ref, decision, candidates);
     expect(decided.label.type).toBe("other");
     expect(decided.label.typeP).toBe(p(0.55));
-    expect(decided.about).toEqual(["checkout"]);
     expect(decided.answers).toEqual({
       messageType: decision.answers.message_type.probabilities,
       about: { trg_one: p(0.81), trg_two: p(0.4) },

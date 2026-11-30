@@ -45,6 +45,14 @@ export const Classification = Schema.Struct({
 });
 export type Classification = typeof Classification.Type;
 
+export const LabelAnswers = Schema.Struct({
+  messageType: Schema.partial(
+    Schema.Record({ key: MessageType, value: Probability })
+  ),
+  about: Schema.Record({ key: Schema.String, value: Probability }),
+});
+export type LabelAnswers = typeof LabelAnswers.Type;
+
 export const FeedbackKind = Schema.Literal(
   "corrected",
   "undone",

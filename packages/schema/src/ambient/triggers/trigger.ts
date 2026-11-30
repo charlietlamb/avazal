@@ -4,6 +4,7 @@ import { Weekday } from "../../calendar/scheduling";
 import { ConversationId, ExternalId } from "../../chat/ids";
 import { ClockTime } from "../../chat/messages/saved";
 import { Filter, isBlankText } from "../../filters/filter";
+import { TriggerSensitivity } from "../policy";
 import { TriggerId } from "./trigger-id";
 
 export const TriggerScope = Schema.Literal("team", "personal");
@@ -133,6 +134,7 @@ const TriggerFields = Schema.Struct({
   agent: TriggerAgent,
   prompt: Schema.Trim.pipe(Schema.minLength(1), Schema.maxLength(2000)),
   routes: Schema.optional(Schema.Array(ReportRoute)),
+  sensitivity: Schema.optional(TriggerSensitivity),
 });
 
 export const TriggerDraft = TriggerFields.pipe(
@@ -160,6 +162,7 @@ export type TriggerDraft = typeof TriggerDraft.Type;
 export const Trigger = Schema.Struct({
   ...TriggerFields.fields,
   routes: Schema.Array(ReportRoute),
+  sensitivity: TriggerSensitivity,
   id: TriggerId,
   ownerId: Schema.String,
   agent: Schema.NullOr(TriggerAgent),

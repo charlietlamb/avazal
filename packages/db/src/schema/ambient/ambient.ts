@@ -5,6 +5,7 @@ import {
   MessageType,
 } from "@avazal/schema/ambient/classification";
 import { LinkBasis, LinkKind } from "@avazal/schema/ambient/links";
+import { TriggerSensitivity } from "@avazal/schema/ambient/policy";
 import { SkipReason } from "@avazal/schema/ambient/triggers/skip";
 import { sql } from "drizzle-orm";
 import {
@@ -78,6 +79,9 @@ export const triggerMatch = pgTable(
     messageId: text("message_id").notNull(),
     organizationId: organizationId(),
     threadId: text("thread_id"),
+    sensitivity: text("sensitivity"),
+    typeP: real("type_p"),
+    aboutP: real("about_p"),
     createdAt: instant("created_at").notNull(),
     queuedAt: instant("queued_at"),
   },
@@ -108,6 +112,11 @@ export const triggerMatch = pgTable(
       "trigger_matches_message_source_check",
       table.messageSource,
       MessageSource.literals
+    ),
+    oneOf(
+      "trigger_matches_sensitivity_check",
+      table.sensitivity,
+      TriggerSensitivity.literals
     ),
   ]
 );

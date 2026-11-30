@@ -10,6 +10,9 @@ const AmbientExpectation = Schema.Struct({
   type: Schema.optional(MessageType),
   asksAction: Schema.optional(Schema.Boolean),
   incident: Schema.optional(Schema.Boolean),
+  about: Schema.optional(
+    Schema.Record({ key: Schema.String, value: Schema.Boolean })
+  ),
 });
 
 export const AmbientCase = Schema.Struct({

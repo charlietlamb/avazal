@@ -96,6 +96,7 @@ const triggerOf = (
   enabled: true,
   paused: null,
   lastRunAt: null,
+  sensitivity: "standard",
   suggested: false,
   ...overrides,
 });
