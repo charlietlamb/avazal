@@ -1,0 +1,79 @@
+$ turbo run typecheck typecheck:scripts --concurrency=4
+• turbo 2.9.16
+
+   • Packages in scope: //, @avazal/agents, @avazal/ai, @avazal/ambient, @avazal/auth, @avazal/billing, @avazal/calendar, @avazal/chat, @avazal/chat-sync, @avazal/cli, @avazal/config, @avazal/contacts, @avazal/contract, @avazal/crypto, @avazal/db, @avazal/desktop, @avazal/docs, @avazal/documents, @avazal/email, @avazal/fakes, @avazal/fixtures, @avazal/gmail, @avazal/google-sync, @avazal/jobs, @avazal/linear, @avazal/mail, @avazal/scheduling, @avazal/schema, @avazal/server, @avazal/slack, @avazal/testing, @avazal/ui, @avazal/web
+   • Running typecheck, typecheck:scripts in 33 packages
+   • Remote caching disabled
+
+//:typecheck:scripts: cache miss, executing 9b525fe28bfd6a7e
+@avazal/schema:typecheck: cache miss, executing 95c75b31ba2978fb
+@avazal/config:typecheck: cache hit, replaying logs 706b2991b7e90b1c
+@avazal/ui:typecheck: cache miss, executing 57cfc9655f33b856
+@avazal/config:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/cli:typecheck: cache miss, executing 5c84ef047cae599d
+//:typecheck:scripts: $ tsc -p tsconfig.scripts.json
+@avazal/schema:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/ui:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/cli:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/fixtures:typecheck: cache miss, executing 9b1bb53ad8abec89
+@avazal/fixtures:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/billing:typecheck: cache miss, executing f1545ef4881d1261
+@avazal/billing:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/email:typecheck: cache miss, executing 34c267188d7d64cc
+@avazal/email:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/db:typecheck: cache miss, executing 42b46263b19c1dd9
+@avazal/db:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/testing:typecheck: cache miss, executing df08d2517a710031
+@avazal/testing:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/google-sync:typecheck: cache miss, executing bc52608bd5ea193a
+@avazal/google-sync:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/crypto:typecheck: cache miss, executing 419341e0eb8385ff
+@avazal/crypto:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/chat:typecheck: cache miss, executing fd04ef5588c56f93
+@avazal/chat:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/agents:typecheck: cache miss, executing 33eb3048e6518d33
+@avazal/agents:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/jobs:typecheck: cache miss, executing 68e451ff35f33a26
+@avazal/jobs:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/slack:typecheck: cache miss, executing a7b21351462101d5
+@avazal/slack:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/fakes:typecheck: cache miss, executing df4ea71969072b9c
+@avazal/fakes:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/desktop:typecheck: cache miss, executing 023d5c2bb311887d
+@avazal/desktop:typecheck: $ tsc --noEmit --checkers 1
+@avazal/auth:typecheck: cache miss, executing 6c4dfd950d15e063
+@avazal/auth:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/linear:typecheck: cache miss, executing 58e47f32c00375fc
+@avazal/linear:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/mail:typecheck: cache miss, executing b0f320756dadd304
+@avazal/mail:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/documents:typecheck: cache miss, executing ee369cad6f049b13
+@avazal/documents:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/chat-sync:typecheck: cache miss, executing ca28ed985faeda58
+@avazal/chat-sync:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/calendar:typecheck: cache miss, executing a249b6897d4055ff
+@avazal/calendar:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/gmail:typecheck: cache miss, executing 6c7e63d069c5b0ef
+@avazal/gmail:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/ambient:typecheck: cache miss, executing d54662b675040324
+@avazal/ambient:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/contacts:typecheck: cache miss, executing 352ed9d8116751c5
+@avazal/contacts:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/contract:typecheck: cache miss, executing 1d47ad799df1a0a1
+@avazal/contract:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/scheduling:typecheck: cache miss, executing afaedbe1bc3badac
+@avazal/scheduling:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/web:typecheck: cache miss, executing d2142f890c0ff2e1
+@avazal/web:typecheck: $ bun scripts/generate-routes.ts && tsc --noEmit --checkers 1
+@avazal/web:typecheck: (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+@avazal/web:typecheck:   - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+@avazal/web:typecheck: Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+@avazal/ai:typecheck: cache miss, executing e04e5ce8a0a9297e
+@avazal/ai:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+@avazal/server:typecheck: cache miss, executing 13a5d439ef461472
+@avazal/server:typecheck: $ tsc --project tsconfig.json --noEmit --checkers 1
+
+ Tasks:    32 successful, 32 total
+Cached:    1 cached, 32 total
+  Time:    25.22s 
+

@@ -1,0 +1,11 @@
+$ bash apps/web/e2e/run.sh "73-viewables.spec.ts" "--output=/tmp/hoplite/workspace/.hoplite/conflict667-viewables-results"
+NOTICE:  database "e2e_10921" does not exist, skipping
+stack ready web=http://127.0.0.1:33089 server=http://127.0.0.1:34967 db=e2e_10921
+
+Running 13 tests using 1 worker
+
+  ✓   1 apps/web/e2e/specs/73-viewables.spec.ts:182:3 › a canvas link unfurls as a card that opens the canvas in the side panel · dark (7.8s)
+  ✓   2 apps/web/e2e/specs/73-viewables.spec.ts:182:3 › a canvas link unfurls as a card that opens the canvas in the side panel · light (5.1s)
+  ✓   3 apps/web/e2e/specs/73-viewables.spec.ts:215:3 › a to-do card opens the to-do in the same side panel frame · dark (5.1s)
+  ✓   4 apps/web/e2e/specs/73-viewables.spec.ts:215:3 › a to-do card opens the to-do in the same side panel frame · light (5.1s)
+  ✓   5 apps/web/e2e/specs/73-viewables.spec.ts:239:1 › ⌘-click on a card opens the web link in a new tab (4.7s)

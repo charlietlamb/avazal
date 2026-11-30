@@ -1,0 +1,31 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"linux","wallTime":1796037430311,"monotonicTime":10735.567,"sdkLanguage":"javascript","title":"73-viewables.spec.ts:182 › a canvas link unfurls as a card that opens the canvas in the side panel · dark"}
+{"type":"before","callId":"plqi@42","startTime":10881.615,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"plqi@42","time":10885.67,"message":"→ GET http://127.0.0.1:33089/v1/chat/workspaces"}
+{"type":"log","callId":"plqi@42","time":10885.685,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"plqi@42","time":10885.691,"message":"  accept: */*"}
+{"type":"log","callId":"plqi@42","time":10885.702,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"plqi@42","time":10885.706,"message":"  cookie: avazal.session_token=EJVGXXouh6wskSImHfKumuqxDMPlJINx.424k8jJP1Via6kzvt9JsreX8fXGafsZC%2BUWguLxwpqQ%3D; avazal.session_token_multi-ejvgxxouh6wsksimhfkumuqxdmpljinx=EJVGXXouh6wskSImHfKumuqxDMPlJINx.424k8jJP1Via6kzvt9JsreX8fXGafsZC%2BUWguLxwpqQ%3D"}
+{"type":"log","callId":"plqi@42","time":10903.06,"message":"← 401 Unauthorized"}
+{"type":"log","callId":"plqi@42","time":10903.074,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"plqi@42","time":10903.081,"message":"  content-length: 0"}
+{"type":"log","callId":"plqi@42","time":10903.091,"message":"  date: Mon, 30 Nov 2026 11:17:09 GMT"}
+{"type":"log","callId":"plqi@42","time":10903.098,"message":"  server-timing: app;dur=2.6, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"plqi@42","time":10903.102,"message":"  x-trace-id: 12d9a01ff8ee3daf3a26f2bf76f88c43"}
+{"type":"log","callId":"plqi@42","time":10903.105,"message":"  connection: keep-alive"}
+{"type":"log","callId":"plqi@42","time":10903.108,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"plqi@42","endTime":10903.297,"result":{"response":{"url":"http://127.0.0.1:33089/v1/chat/workspaces","status":401,"statusText":"Unauthorized","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"0"},{"name":"date","value":"Mon, 30 Nov 2026 11:17:09 GMT"},{"name":"server-timing","value":"app;dur=2.6, slack;dur=0;desc=\"0 calls\""},{"name":"x-trace-id","value":"12d9a01ff8ee3daf3a26f2bf76f88c43"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":33089},"timing":{"startTime":1796037430459,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":0,"secureConnectionStart":-1,"connectEnd":3.1630000000004657,"requestStart":3.1630000000004657,"responseStart":17.238000000001193},"responseEndTiming":18.59900000000016,"fetchUid":"21a8befaa639921bf48f28295e7e20ec"}}}
+{"type":"before","callId":"plqi@45","startTime":10907.497,"class":"APIRequestContext","method":"fetch","params":{"url":"/v1/chat/workspaces","method":"GET"}}
+{"type":"log","callId":"plqi@45","time":10910.808,"message":"→ GET http://127.0.0.1:33089/v1/chat/workspaces"}
+{"type":"log","callId":"plqi@45","time":10910.821,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"}
+{"type":"log","callId":"plqi@45","time":10910.825,"message":"  accept: */*"}
+{"type":"log","callId":"plqi@45","time":10910.828,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"plqi@45","time":10910.831,"message":"  cookie: avazal.session_token=EJVGXXouh6wskSImHfKumuqxDMPlJINx.424k8jJP1Via6kzvt9JsreX8fXGafsZC%2BUWguLxwpqQ%3D; avazal.session_token_multi-ejvgxxouh6wsksimhfkumuqxdmpljinx=EJVGXXouh6wskSImHfKumuqxDMPlJINx.424k8jJP1Via6kzvt9JsreX8fXGafsZC%2BUWguLxwpqQ%3D"}
+{"type":"log","callId":"plqi@45","time":10924.927,"message":"← 401 Unauthorized"}
+{"type":"log","callId":"plqi@45","time":10924.935,"message":"  vary: sec-fetch-dest, accept"}
+{"type":"log","callId":"plqi@45","time":10924.939,"message":"  content-length: 0"}
+{"type":"log","callId":"plqi@45","time":10924.941,"message":"  date: Mon, 30 Nov 2026 11:17:09 GMT"}
+{"type":"log","callId":"plqi@45","time":10924.943,"message":"  server-timing: app;dur=2.4, slack;dur=0;desc=\"0 calls\""}
+{"type":"log","callId":"plqi@45","time":10924.946,"message":"  x-trace-id: 57fc132db87e76de184a536165a4d870"}
+{"type":"log","callId":"plqi@45","time":10924.948,"message":"  connection: keep-alive"}
+{"type":"log","callId":"plqi@45","time":10924.95,"message":"  keep-alive: timeout=5"}
+{"type":"after","callId":"plqi@45","endTime":10925.024,"result":{"response":{"url":"http://127.0.0.1:33089/v1/chat/workspaces","status":401,"statusText":"Unauthorized","headers":[{"name":"vary","value":"sec-fetch-dest, accept"},{"name":"content-length","value":"0"},{"name":"date","value":"Mon, 30 Nov 2026 11:17:09 GMT"},{"name":"server-timing","value":"app;dur=2.4, slack;dur=0;desc=\"0 calls\""},{"name":"x-trace-id","value":"57fc132db87e76de184a536165a4d870"},{"name":"Connection","value":"keep-alive"},{"name":"Keep-Alive","value":"timeout=5"}],"serverAddr":{"ipAddress":"127.0.0.1","port":33089},"timing":{"startTime":1796037430485,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":-1,"secureConnectionStart":-1,"connectEnd":-1,"requestStart":1.092000000000553,"responseStart":14.67699999999968},"responseEndTiming":14.845000000001164,"fetchUid":"8c34193e65cb2348d0af9939eaa2bab6"}}}
