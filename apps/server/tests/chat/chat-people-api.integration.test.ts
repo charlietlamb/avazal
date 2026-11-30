@@ -115,6 +115,7 @@ it.live(ChatApiHarness, 180_000)(
             body: {
               _tag: "ChatRejected",
               reason: "Everyone stays in the general channel",
+              code: "cant_leave_general",
             },
           });
         }).pipe(Effect.scoped)
@@ -148,6 +149,7 @@ it.live(ChatApiHarness, 180_000)(
         expect(taken.body).toEqual({
           _tag: "ChatRejected",
           reason: "That name is already taken",
+          code: "name_taken",
         });
         const badName = yield* call(
           `/v1/chat/workspaces/${workspaceId}/conversations`,
