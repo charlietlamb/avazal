@@ -197,6 +197,8 @@
   --shadow-dialog: inset 0 0 0 1px var(--border), var(--dialog-drop);
   --shadow-rule: inset 0 calc(var(--line-width) * -1) 0 var(--divider-subtle);
   --shadow-head-rule: inset 0 calc(var(--line-width) * -1) 0 var(--divider);
+  --shadow-stuck:
+    0 var(--line-width) 0 var(--divider), 0 6px 12px -6px rgb(0 0 0 / 28%);
   --shadow-lane: inset var(--line-width) 0 0 var(--divider-subtle);
   --shadow-frame: inset 0 0 0 var(--line-width) var(--divider);
   --shadow-popup: inset 0 1px 0 0 rgb(255 255 255 / 6%), var(--shadow-popover);
@@ -382,6 +384,26 @@
   &[aria-pressed="true"] {
     --event-lift: 10%;
   }
+}
+
+@custom-variant stuck {
+  @container scroll-state(stuck: top) {
+    @slot;
+  }
+}
+
+@keyframes group-handoff {
+  to {
+    opacity: 0;
+  }
+}
+
+@utility group-handoff {
+  container-type: scroll-state;
+  animation: group-handoff linear both;
+  animation-timeline: --group;
+  animation-range: exit-crossing calc(100% - var(--group-top) - --spacing(8))
+    exit-crossing calc(100% - var(--group-top) - --spacing(4));
 }
 
 @keyframes agent-shimmer {
