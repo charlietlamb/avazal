@@ -28,25 +28,44 @@ import type { ChatChangeOf } from "../../domain/changes";
 import { joinedMembership } from "../members/membership";
 import { ChatConversations } from "../sealing/sealed-tables";
 import { type ApplyContext, accountsOf } from "./apply-context";
+import {
+  membershipKey,
+  type StoredMembership,
+  takeStored,
+} from "./stored-rows";
 
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value) ?? "null");
+
+const storedConversation = async (
+  context: ApplyContext,
+  conversationId: ConversationId
+): Promise<Record<string, unknown> | undefined> => {
+  const prefetched = takeStored(context.stored.conversations, conversationId);
+  if (prefetched !== undefined) {
+    return prefetched;
+  }
+  const [stored] = await context.tx
+    .select()
+    .from(chatConversation)
+    .where(eq(chatConversation.id, conversationId));
+  if (stored === undefined) {
+    return;
+  }
+  const [opened] = await context.run(
+    context.sealed.open(ChatConversations, [stored])
+  );
+  return { ...opened };
+};
 
 const unchanged = async (
   context: ApplyContext,
   conversationId: ConversationId,
   incoming: Record<string, unknown>
 ) => {
-  const [stored] = await context.tx
-    .select()
-    .from(chatConversation)
-    .where(eq(chatConversation.id, conversationId));
-  if (stored === undefined) {
+  const current = await storedConversation(context, conversationId);
+  if (current === undefined) {
     return false;
   }
-  const [opened] = await context.run(
-    context.sealed.open(ChatConversations, [stored])
-  );
-  const current: Record<string, unknown> = { ...opened };
   return Object.entries(incoming).every(([key, value]) =>
     isDeepStrictEqual(plain(current[key]), plain(value))
   );
@@ -220,6 +239,7 @@ const dropIfOrphaned = async (
   if (active !== undefined) {
     return;
   }
+  context.stored.conversations.delete(conversationId);
   await context.tx
     .delete(chatConversation)
     .where(eq(chatConversation.id, conversationId));
@@ -230,6 +250,15 @@ const flagsOf = (change: ChatChangeOf<"MembershipSet">) => ({
   ...(change.muted === undefined ? {} : { muted: change.muted }),
   ...(change.closed === undefined ? {} : { closed: change.closed }),
 });
+
+const isStale = (
+  stored: StoredMembership,
+  change: ChatChangeOf<"MembershipSet">
+) =>
+  stored.leftAt !== null ||
+  stored.preview ||
+  (change.muted !== undefined && stored.muted !== change.muted) ||
+  (change.closed !== undefined && stored.closed !== change.closed);
 
 const join = async (
   context: ApplyContext,
@@ -248,6 +277,13 @@ const join = async (
       : ne(chatMembership.closed, change.closed)
   );
   for (const accountId of accountsOf(context, change.memberId)) {
+    const stored = takeStored(
+      context.stored.memberships,
+      membershipKey(accountId, conversationId)
+    );
+    if (stored !== undefined && !isStale(stored, change)) {
+      continue;
+    }
     const changed = await context.tx
       .insert(chatMembership)
       .values({
@@ -277,6 +313,9 @@ const leave = async (
   const accountIds = accountsOf(context, change.memberId);
   if (accountIds.length === 0) {
     return;
+  }
+  for (const accountId of accountIds) {
+    context.stored.memberships.delete(membershipKey(accountId, conversationId));
   }
   const left = await context.tx
     .update(chatMembership)

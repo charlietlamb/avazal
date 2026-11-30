@@ -6,6 +6,7 @@ import { KeyDestroyed } from "../errors";
 import { Keyring } from "../keys/keyring";
 import type { KeyScope } from "../scopes/scope";
 import type { ScopeKeys } from "../scopes/scope-keys";
+import { inSlices } from "./in-slices";
 import { openRow, sealRow } from "./sealed-row";
 import {
   type CellSchemas,
@@ -130,8 +131,8 @@ const makeSealedTables = Effect.gen(function* () {
     const scoped = rows.map((row) => [row, spec.scopeOf(row)] as const);
     return keysFor(scoped.map(([, scope]) => scope)).pipe(
       Effect.flatMap((loaded) =>
-        Effect.sync(() =>
-          scoped.flatMap(([row, scope]) => {
+        inSlices(scoped, (slice) =>
+          slice.flatMap(([row, scope]) => {
             const keys = loaded.get(scope);
             if (keys === undefined || keys instanceof KeyDestroyed) {
               return [];

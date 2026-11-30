@@ -642,6 +642,53 @@ it.layer(Live)("chat store", (it) => {
     })
   );
 
+  it.effect("a resynced membership page writes only what changed", () =>
+    Effect.gen(function* () {
+      const { owner, workspaceId, apply } = yield* setUp("rejoin");
+      const feed = yield* ChatEvents;
+      const page: readonly ChatChange[] = [
+        channel(CHANNEL, "eng"),
+        {
+          _tag: "MembershipSet",
+          conversationId: CHANNEL,
+          memberId: ME,
+          state: "joined",
+          at: new Date(0),
+          muted: true,
+        },
+        channel(SECRET, "secret"),
+        joined(SECRET),
+      ];
+      const start = Option.getOrThrow(yield* feed.list(owner, workspaceId, 0));
+      yield* apply(page);
+      const first = Option.getOrThrow(
+        yield* feed.list(owner, workspaceId, start.through)
+      );
+      expect(
+        first.events.map((stored) => stored.event._tag).toSorted()
+      ).toEqual([
+        "conversation.changed",
+        "membership.changed",
+        "membership.changed",
+      ]);
+      yield* apply(page);
+      const again = Option.getOrThrow(
+        yield* feed.list(owner, workspaceId, first.through)
+      );
+      expect(again).toEqual({ events: [], through: first.through });
+      const db = yield* Database;
+      const muted = yield* Effect.promise(() =>
+        db.execute<{ external_id: string; muted: boolean }>(
+          sql`SELECT c.external_id, m.muted FROM chat_memberships m JOIN chat_conversations c ON c.id = m.conversation_id WHERE c.workspace_id = ${workspaceId} ORDER BY c.external_id`
+        )
+      );
+      expect(muted.rows).toEqual([
+        { external_id: CHANNEL, muted: true },
+        { external_id: SECRET, muted: false },
+      ]);
+    })
+  );
+
   it.effect("leaving the last membership removes the conversation", () =>
     Effect.gen(function* () {
       const { workspaceId, apply } = yield* setUp("leave");

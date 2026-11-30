@@ -13,6 +13,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Effect } from "effect";
 import { type ChatChange, conversationRefs } from "../../domain/changes";
 import type { Tx } from "../db/tx";
+import type { StoredRows } from "./stored-rows";
 
 export interface ApplyAccount {
   readonly id: ChatAccountId;
@@ -28,6 +29,7 @@ export interface ApplyContext {
   readonly organizationId: string;
   readonly run: <A>(effect: Effect.Effect<A>) => Promise<A>;
   readonly sealed: typeof SealedTables.Service;
+  readonly stored: StoredRows;
   readonly tx: Tx;
   readonly workspaceId: ChatWorkspaceId;
 }

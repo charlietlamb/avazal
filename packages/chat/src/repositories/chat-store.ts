@@ -25,6 +25,7 @@ import {
 import { lockConversations, organizationOf } from "./apply/apply-locks";
 import { markLiveMessages } from "./apply/apply-messages-live";
 import { planSteps, runStep } from "./apply/apply-steps";
+import { loadStoredRows } from "./apply/stored-rows";
 import { type ChatDelivery, claimDelivery } from "./chat-deliveries";
 import { appendChatEvents } from "./chat-events";
 import type { Tx } from "./db/tx";
@@ -86,23 +87,26 @@ export const ChatStoreLive = Layer.effect(
       changes: readonly ChatChange[],
       options: ApplyOptions,
       scope: Pick<ApplyContext, "emit" | "now" | "organizationId">
-    ): Promise<ApplyContext> => ({
-      ...scope,
-      tx,
-      workspaceId,
-      run,
-      sealed,
-      conversations: await loadConversations(
+    ): Promise<ApplyContext> => {
+      const context = {
+        ...scope,
         tx,
         workspaceId,
-        changes,
-        options.conversations
-      ),
-      accountsByMember: accountsByMember(
-        options.accounts ?? (await loadAccounts(tx, workspaceId))
-      ),
-      freshMessages: new Set(),
-    });
+        run,
+        sealed,
+        conversations: await loadConversations(
+          tx,
+          workspaceId,
+          changes,
+          options.conversations
+        ),
+        accountsByMember: accountsByMember(
+          options.accounts ?? (await loadAccounts(tx, workspaceId))
+        ),
+        freshMessages: new Set<string>(),
+      };
+      return { ...context, stored: await loadStoredRows(context, changes) };
+    };
 
     const transact = (
       workspaceId: ChatWorkspaceId,
