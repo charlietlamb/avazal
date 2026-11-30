@@ -274,38 +274,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-layout: cubic-bezier(0.4, 0.55, 0.5, 1);
-  --blur-layout: 2px;
-  --default-transition-timing-function: ease;
-  --default-transition-duration: var(--transition-duration-hover);
-
-  --transition-duration-instant: 1ms;
-  --transition-duration-exit: 100ms;
-  --transition-duration-control: 120ms;
-  --transition-duration-tooltip: 125ms;
-  --transition-duration-hover: 150ms;
-  --transition-duration-enter: 150ms;
-  --transition-duration-reveal: 200ms;
-  --transition-duration-modal: 200ms;
-  --transition-duration-modal-exit: 150ms;
-  --transition-duration-sheet: 300ms;
-  --transition-duration-sheet-exit: 200ms;
-
-  --transition-duration-layout-open: 260ms;
-  --transition-duration-layout-close: 200ms;
-
-  --transition-duration-tick: 250ms;
-  --transition-duration-linger: 1200ms;
-  --transition-duration-typing: 1200ms;
-  --transition-duration-shimmer: 2s;
-  --typing-dot-stagger: 160ms;
-  --typing-delay: 300ms;
-  --send-grace: 1s;
-  --send-grace-files: 4s;
-}
-
-html {
-  --ease-plane-spring: linear(
+  --ease-layout: linear(
     0,
     0.049 5%,
     0.157 10%,
@@ -328,18 +297,32 @@ html {
     0.997 95%,
     1
   );
-  --plane-nudge: 20px;
-  --plane-glide: 64px;
-  --plane-b-open: 180ms;
-  --plane-b-close: 120ms;
-  --plane-c-open: 200ms;
-  --plane-c-close: 150ms;
-  --plane-d-open: 300ms;
-  --plane-d-close: 240ms;
-  --plane-e-open: 280ms;
-  --plane-e-close: 220ms;
-  --plane-f-open: 260ms;
-  --plane-f-close: 200ms;
+  --default-transition-timing-function: ease;
+  --default-transition-duration: var(--transition-duration-hover);
+
+  --transition-duration-instant: 1ms;
+  --transition-duration-exit: 100ms;
+  --transition-duration-control: 120ms;
+  --transition-duration-tooltip: 125ms;
+  --transition-duration-hover: 150ms;
+  --transition-duration-enter: 150ms;
+  --transition-duration-reveal: 200ms;
+  --transition-duration-modal: 200ms;
+  --transition-duration-modal-exit: 150ms;
+  --transition-duration-sheet: 300ms;
+  --transition-duration-sheet-exit: 200ms;
+
+  --transition-duration-layout-open: 300ms;
+  --transition-duration-layout-close: 240ms;
+
+  --transition-duration-tick: 250ms;
+  --transition-duration-linger: 1200ms;
+  --transition-duration-typing: 1200ms;
+  --transition-duration-shimmer: 2s;
+  --typing-dot-stagger: 160ms;
+  --typing-delay: 300ms;
+  --send-grace: 1s;
+  --send-grace-files: 4s;
 }
 
 @utility layout-end {

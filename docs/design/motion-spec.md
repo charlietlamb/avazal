@@ -30,9 +30,9 @@ The `--transition-duration-*` names map straight to Tailwind (`duration-enter`, 
 | Reveals: disclosure height, image fade, skeleton swap, new-tab slide | `reveal` | 200ms | `--ease-out` |
 | Dialog in / out | `modal` / `modal-exit` | 200ms / 150ms | `--ease-out` |
 | Sheet in / out | `sheet` / `sheet-exit` | 300ms / 200ms | `--ease-sheet` |
-| Any plane opens: sidebar, split, docked pane, drop, even-out | `layout-open` | 260ms | `--ease-layout` |
-| Any plane closes: sidebar, closing a split or docked pane | `layout-close` | 200ms | `--ease-layout` |
-| Content swap inside a resized card, layout parts fading in or out | half of `layout-open` / `layout-close` | 130ms / 100ms | `--ease-layout`, with `--blur-layout` (2px) |
+| Any plane opens: sidebar, split, docked pane, drop, even-out | `layout-open` | 300ms | `--ease-layout` |
+| Any plane closes: sidebar, closing a split or docked pane | `layout-close` | 240ms | `--ease-layout` |
+| Reduced motion: a layout change fading in place | half of `layout-open` / `layout-close` | 150ms / 120ms | `--ease-layout`, opacity only |
 | Media scrub glide | `tick` | 250ms | `linear` |
 | Dither backdrop fade | `backdrop` | 700ms | `--ease-out` |
 | Collaborator edit marks | `linger` | 1200ms | `--ease-out` |
@@ -44,7 +44,7 @@ The `--transition-duration-*` names map straight to Tailwind (`duration-enter`, 
 | Curve | Value | Use |
 |---|---|---|
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Everything that enters, exits or responds |
-| `--ease-layout` | `cubic-bezier(0.4, 0.55, 0.5, 1)` | Every plane that opens, closes or resizes. Gentle in, long settle: no 60fps frame moves more than 15% of the travel |
+| `--ease-layout` | `linear()` spring with no overshoot (21 stops, `theme.css`) | Every plane that opens, closes or resizes. A critically damped spring: no 60fps frame moves more than 15% of the travel on open or 18% on close, and the edge settles in about 233ms open and 200ms close |
 | `--ease-sheet` | `cubic-bezier(0.32, 0.72, 0, 1)` | Sheets and the new-tab search lift |
 | `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Something already on screen moving to a new place |
 
@@ -57,11 +57,11 @@ The shell is made of planes. One user action moves one plane as the lead. Every 
 | Plane | Open | Close | Holds still |
 |---|---|---|---|
 | Sidebar | Slides in from the left edge while the main card narrows with it | Slides out to the left while the main card widens | The rail and the tab bar's position |
-| Main card | Never enters or exits. It only changes shape with the sidebar, docked panes and splits. Its old and new content crossfade over the first half of the move with up to `--blur-layout`, so the new layout never pops in a still-wide box | Same | Right-edge controls (`layout-end`) and the reading column (`layout-centre`) ride the edge they belong to and crossfade in place, landing with it |
-| Docked pane: Todo item, thread, canvas comments, agent run | Slides in from the right edge, the card's edge following on the same curve as one seam | Slides back out to the right, above the card, as the card's edge follows | The conversation beside it narrows in the same move |
+| Main card | Never enters or exits. It only changes shape with the sidebar, docked panes and splits. It shows its final layout from frame 1, pinned left-top and clipped by the moving edge. Nothing crossfades, dims or blurs: the card's surface and colours hold steady and only its edge moves | Same | Right-edge controls (`layout-end`) and the reading column (`layout-centre`) ride the edge they belong to and land with it |
+| Docked pane: Todo item, thread, canvas comments, agent run | Slides in from where the card's edge lands (beside a split too), the card's edge following on the same curve as one seam | Slides back out the way it came, above the card, as the card's edge follows | The conversation beside it narrows in the same move |
 | Split pane | The new pane scales from 0.97 and fades in while its neighbours resize | The leaving pane scales to 0.97 and fades above its neighbours while they fill the gap | The focused edge colour switches in one frame |
 | Resting card dim | The `pane-rest` layer fades in over a card that loses focus, `enter` | It fades out over the card that gains focus, `exit`. ⌥⌘← / ⌥⌘→ keep this fade: it is opacity only and never delays input | Everything inside the cards |
-| Dropped pane | The drop zone crossfades into the new card with the content swap | — | Everything else in the grid |
+| Dropped pane | The new card takes the drop zone's place and settles with its neighbours | — | Everything else in the grid |
 | Popover, menu, select, preview card | Grows from its trigger (`--transform-origin`), scale 0.97 + fade, `enter` | Reverse, `exit` | The page underneath. Popups are overlays and never push layout |
 | Tooltip | Same as a popover, `tooltip`. Instant when another tooltip was just open (`data-instant`) | `tooltip` | — |
 | Dialog | Scales from 0.97 at the centre over a fading backdrop, `modal` | `modal-exit` | — |
@@ -77,7 +77,7 @@ The quiet line above the composer (`composer-spec.md`, Typing line) is ambient. 
 
 ## Reduced motion and keyboard
 
-- Under `prefers-reduced-motion: reduce`, movement goes and opacity stays. `ENTER_MOTION` drops its translate and scale, popups drop their scale, `animateLayout` fades the new layout in place with no movement or blur, and loops (shimmer, typing, spinners) stop or hold still. CSS utilities that must still fire `transitionend` use `instant`.
+- Under `prefers-reduced-motion: reduce`, movement goes and opacity stays. `ENTER_MOTION` drops its translate and scale, popups drop their scale, `animateLayout` fades the new layout in over the old one, which stays opaque so the card never dims, with no movement, and loops (shimmer, typing, spinners) stop or hold still. CSS utilities that must still fire `transitionend` use `instant`.
 - Keyboard-initiated actions never animate, including pane commands, tab and conversation switches, the palette and agent-mode toggles. `animateLayout` applies the update in one frame whenever the last input was a key, so a Todo item, thread or pane opened or closed from the keyboard is instant. Base UI's keyboard-opened menus keep the `enter` fade but appear where they are, with no travel.
 - Motion never blocks input. Everything is clickable as soon as it is visible, and every transition retargets from its current state when it is interrupted.
 

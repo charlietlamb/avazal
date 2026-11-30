@@ -426,27 +426,19 @@ html[data-pane-dragging] * {
 
 @keyframes pane-slide-in {
   from {
-    transform: translateX(100%);
+    transform: translateX(var(--dock-travel, 100%));
   }
 }
 
 @keyframes pane-slide-out {
   to {
-    transform: translateX(100%);
+    transform: translateX(var(--dock-travel, 100%));
   }
 }
 
-@keyframes layout-in {
+@keyframes fade-in {
   from {
     opacity: 0;
-    filter: blur(var(--layout-blur));
-  }
-}
-
-@keyframes layout-out {
-  to {
-    opacity: 0;
-    filter: blur(var(--layout-blur));
   }
 }
 
@@ -521,7 +513,7 @@ html[data-layout-motion] [data-pane-card] {
 
 html[data-layout-motion] [data-slot="sidebar-container"] {
   view-transition-name: sidebar;
-  view-transition-class: shell sidebar;
+  view-transition-class: shell;
 }
 
 html[data-layout-motion] [data-design="tab-bar"] {
@@ -538,8 +530,6 @@ html[data-layout-motion] [data-pane-card="main"] [data-composer-card] {
 
 html[data-layout-motion] {
   --layout-duration: var(--transition-duration-layout-open);
-  --layout-blur: var(--blur-layout);
-  --layout-ease: var(--ease-layout);
 }
 
 html[data-layout-closing] {
@@ -548,7 +538,7 @@ html[data-layout-closing] {
 
 html[data-layout-motion]::view-transition-group(*) {
   animation-duration: var(--layout-duration);
-  animation-timing-function: var(--layout-ease);
+  animation-timing-function: var(--ease-layout);
 }
 
 html[data-layout-motion]::view-transition-group(.pane) {
@@ -578,11 +568,11 @@ html[data-layout-motion]::view-transition-new(*) {
   height: 100%;
   object-fit: none;
   object-position: left top;
-  animation: layout-in calc(var(--layout-duration) / 2) var(--ease-layout) both;
+  animation: none;
 }
 
 html[data-layout-motion]::view-transition-old(*) {
-  animation-name: layout-out;
+  opacity: 0;
 }
 
 html[data-layout-motion]::view-transition-old(.layout-centre),
@@ -611,11 +601,8 @@ html[data-layout-motion]::view-transition-new(.pane-focused) {
 
 html[data-layout-motion]::view-transition-new(.pane):only-child,
 html[data-layout-motion]::view-transition-old(.pane):only-child {
-  animation-duration: var(--layout-duration);
-}
-
-html[data-layout-motion]::view-transition-new(.pane):only-child {
-  animation-name: pane-enter;
+  opacity: 1;
+  animation: pane-enter var(--layout-duration) var(--ease-layout) both;
 }
 
 html[data-layout-motion]::view-transition-old(.pane):only-child {
@@ -635,221 +622,39 @@ html[data-layout-motion]::view-transition-group(root) {
   animation: none;
 }
 
-html[data-layout-motion]::view-transition-old(.shell),
-html[data-layout-motion]::view-transition-new(.shell),
-html[data-layout-motion]::view-transition-old(root),
-html[data-layout-motion]::view-transition-new(root) {
-  animation: none;
-}
-
-html[data-layout-motion]::view-transition-old(.shell),
-html[data-layout-motion]::view-transition-old(root) {
-  opacity: 0;
-}
-
-@keyframes plane-in {
-  from {
-    opacity: 0;
-    transform: translateX(var(--plane-shift));
-  }
-}
-
-@keyframes plane-out {
-  to {
-    opacity: 0;
-    transform: translateX(var(--plane-shift));
-  }
-}
-
-@keyframes plane-hold-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes plane-hold-out {
-  to {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html[data-layout-motion][data-plane-motion="b"] {
-    --layout-duration: var(--plane-b-open);
-    --layout-ease: steps(1, jump-start);
-    --plane-ease: var(--ease-out);
-    --plane-shift: var(--plane-nudge);
-  }
-
-  html[data-layout-closing][data-plane-motion="b"] {
-    --layout-duration: var(--plane-b-close);
-  }
-
-  html[data-layout-motion][data-plane-motion="c"] {
-    --layout-duration: var(--plane-c-open);
-    --layout-ease: var(--ease-out);
-    --plane-ease: var(--ease-out);
-    --plane-shift: var(--plane-nudge);
-  }
-
-  html[data-layout-closing][data-plane-motion="c"] {
-    --layout-duration: var(--plane-c-close);
-  }
-
-  html[data-layout-motion][data-plane-motion="d"] {
-    --layout-duration: var(--plane-d-open);
-    --layout-ease: var(--ease-plane-spring);
-    --plane-ease: var(--ease-plane-spring);
-  }
-
-  html[data-layout-closing][data-plane-motion="d"] {
-    --layout-duration: var(--plane-d-close);
-  }
-
-  html[data-layout-motion][data-plane-motion="e"] {
-    --layout-duration: var(--plane-e-open);
-    --layout-ease: steps(1, jump-end);
-    --plane-ease: var(--ease-plane-spring);
-  }
-
-  html[data-layout-closing][data-plane-motion="e"] {
-    --layout-duration: var(--plane-e-close);
-    --layout-ease: steps(1, jump-start);
-  }
-
-  html[data-layout-motion][data-plane-motion="f"] {
-    --layout-duration: var(--plane-f-open);
-    --layout-ease: var(--ease-plane-spring);
-    --plane-ease: var(--ease-plane-spring);
-    --plane-shift: var(--plane-glide);
-  }
-
-  html[data-layout-closing][data-plane-motion="f"] {
-    --layout-duration: var(--plane-f-close);
-  }
-
-  html[data-layout-motion]:is(
-    [data-plane-motion="b"],
-    [data-plane-motion="c"],
-    [data-plane-motion="d"],
-    [data-plane-motion="f"]
-  )::view-transition-old(*) {
-    opacity: 0;
-    animation: none;
-  }
-
-  html[data-layout-motion]:is(
-    [data-plane-motion="b"],
-    [data-plane-motion="c"],
-    [data-plane-motion="d"],
-    [data-plane-motion="f"]
-  )::view-transition-new(*) {
-    animation: none;
-  }
-
-  html[data-layout-motion][data-plane-motion="e"]::view-transition-old(*) {
-    opacity: 1;
-    animation: plane-hold-out var(--layout-duration) var(--layout-ease) both;
-  }
-
-  html[data-layout-motion][data-plane-motion="e"]::view-transition-new(*) {
-    animation: plane-hold-in var(--layout-duration) var(--layout-ease) both;
-  }
-
-  html[data-layout-motion]:not([data-plane-motion="a"])::view-transition-new(
-    .pane
-  ):only-child {
-    animation: pane-enter var(--layout-duration) var(--plane-ease) both;
-  }
-
-  html[data-layout-motion]:not([data-plane-motion="a"])::view-transition-old(
-    .pane
-  ):only-child {
-    opacity: 1;
-    animation: pane-exit var(--layout-duration) var(--plane-ease) both;
-  }
-
-  html[data-layout-motion]:is(
-    [data-plane-motion="b"],
-    [data-plane-motion="c"],
-    [data-plane-motion="f"]
-  )::view-transition-new(.pane-docked):only-child {
-    animation-name: plane-in;
-  }
-
-  html[data-layout-motion]:is(
-    [data-plane-motion="b"],
-    [data-plane-motion="c"]
-  )::view-transition-old(.pane-docked):only-child {
-    animation-name: plane-out;
-  }
-
-  html[data-layout-motion]:is(
-    [data-plane-motion="d"],
-    [data-plane-motion="e"]
-  )::view-transition-new(.pane-docked):only-child {
-    animation-name: pane-slide-in;
-  }
-
-  html[data-layout-motion]:is(
-    [data-plane-motion="d"],
-    [data-plane-motion="e"],
-    [data-plane-motion="f"]
-  )::view-transition-old(.pane-docked):only-child {
-    animation-name: pane-slide-out;
-  }
-
-  html[data-layout-sidebar]:is(
-    [data-plane-motion="b"],
-    [data-plane-motion="c"]
-  )::view-transition-group(.sidebar) {
-    animation-timing-function: steps(1, jump-start);
-  }
-
-  html[data-layout-sidebar][data-layout-closing]:is(
-    [data-plane-motion="b"],
-    [data-plane-motion="c"]
-  )::view-transition-group(.sidebar) {
-    animation-timing-function: steps(1, jump-end);
-  }
-
-  html[data-layout-sidebar]:is(
-    [data-plane-motion="b"],
-    [data-plane-motion="c"]
-  )::view-transition-new(.sidebar) {
-    --plane-shift: calc(-1 * var(--plane-nudge));
-    animation: plane-in var(--layout-duration) var(--plane-ease) both;
-  }
-
-  html[data-layout-sidebar][data-layout-closing]:is(
-    [data-plane-motion="b"],
-    [data-plane-motion="c"]
-  )::view-transition-new(.sidebar) {
-    animation-name: plane-out;
-  }
-
-  html[data-layout-sidebar][data-plane-motion="e"]::view-transition-group(
-    .sidebar
-  ) {
-    z-index: 2;
-    animation-timing-function: var(--plane-ease);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  html[data-layout-motion] {
-    --layout-blur: 0;
-  }
-
   html[data-layout-motion]::view-transition-group(*) {
     animation: none;
   }
 
+  html[data-layout-motion]::view-transition-old(*) {
+    opacity: 1;
+  }
+
+  html[data-layout-motion]::view-transition-new(*),
   html[data-layout-motion]::view-transition-new(.pane):only-child {
-    animation-name: layout-in;
+    animation: fade-in calc(var(--layout-duration) / 2) var(--ease-layout) both;
   }
 
   html[data-layout-motion]::view-transition-old(.pane):only-child {
-    animation-name: layout-out;
+    animation: fade-out calc(var(--layout-duration) / 2) var(--ease-layout) both;
+  }
+
+  html[data-layout-motion]:not([data-layout-closing])::view-transition-group(
+    .pane
+  ) {
+    background: var(--color-panel);
+  }
+
+  html[data-layout-motion]::view-transition-old(.shell),
+  html[data-layout-motion]::view-transition-new(.shell),
+  html[data-layout-motion]::view-transition-old(root),
+  html[data-layout-motion]::view-transition-new(root) {
+    animation: none;
+  }
+
+  html[data-layout-motion]::view-transition-old(.shell),
+  html[data-layout-motion]::view-transition-old(root) {
+    opacity: 0;
   }
 }
