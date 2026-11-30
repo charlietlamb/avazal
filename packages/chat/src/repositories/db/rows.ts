@@ -88,8 +88,22 @@ type OpenedWorkspace = Opened<typeof ChatWorkspaces.cells, WorkspaceRow>;
 const validateWorkspace = Schema.validateSync(Workspace);
 const decodeHistoryDays = Schema.decodeUnknownSync(StoredHistoryDays);
 const validateConversation = Schema.validateSync(Conversation);
-const validateMember = Schema.validateSync(Member);
-const validateFields = Schema.validateSync(MessageFields);
+const validateUnsealedMember = Schema.validateSync(
+  Member.omit(
+    "name",
+    "displayName",
+    "title",
+    "email",
+    "avatarUrl",
+    "avatarImages",
+    "pronouns",
+    "fields",
+    "status"
+  )
+);
+const validateUnsealedFields = Schema.validateSync(
+  MessageFields.omit("system", "content", "attachments")
+);
 const validateFile = Schema.validateSync(ChatFile);
 
 export const capabilitiesOf = (row: { readonly provider: ChatProviderId }) =>
@@ -128,26 +142,27 @@ export const conversationFromRow = (row: OpenedConversation): Conversation =>
     latestMessageAt: row.latestMessageAt,
   });
 
-export const memberFromRow = (row: OpenedMember): Member =>
-  validateMember({
+export const memberFromRow = (row: OpenedMember): Member => ({
+  ...validateUnsealedMember({
     workspaceId: row.workspaceId,
     externalId: row.externalId,
     orgExternalId: row.orgExternalId,
     kind: row.kind,
-    name: row.name,
-    displayName: row.displayName,
-    title: row.title,
-    email: row.email,
-    avatarUrl: row.avatarUrl,
-    avatarImages: row.avatarImages ?? [],
-    pronouns: row.pronouns,
-    fields: row.fields,
     timeZone: row.timeZone,
-    status: row.status,
     deleted: row.isDeleted,
     guest: row.isGuest,
     admin: row.isAdmin,
-  });
+  }),
+  name: row.name,
+  displayName: row.displayName,
+  title: row.title,
+  email: row.email,
+  avatarUrl: row.avatarUrl,
+  avatarImages: row.avatarImages ?? [],
+  pronouns: row.pronouns,
+  fields: row.fields,
+  status: row.status,
+});
 
 export const fileFromRow = (row: OpenedFile): ChatFile =>
   validateFile({
@@ -178,15 +193,12 @@ const authorOf = (row: OpenedMessage) => {
   return { _tag: "Member" as const, memberId: row.authorExternalId };
 };
 
-export const messageFieldsFromRow = (row: OpenedMessage): MessageFields =>
-  validateFields({
+export const messageFieldsFromRow = (row: OpenedMessage): MessageFields => ({
+  ...validateUnsealedFields({
     id: row.externalId,
     sentAt: row.sentAt,
     author: authorOf(row),
     kind: row.kind,
-    system: row.system,
-    content: row.content,
-    attachments: row.attachments,
     thread:
       row.threadRootId === null
         ? null
@@ -200,4 +212,8 @@ export const messageFieldsFromRow = (row: OpenedMessage): MessageFields =>
           },
     editedAt: row.editedAt,
     restricted: row.restricted,
-  });
+  }),
+  system: row.system,
+  content: row.content,
+  attachments: row.attachments,
+});
