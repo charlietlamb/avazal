@@ -57,6 +57,7 @@ function NativeComments({
       {painted && !thread.unavailable && (
         <TaskCommentComposer
           conversation={conversation}
+          disabled={!thread.canWrite}
           key={task.id}
           onPost={thread.post}
         />
