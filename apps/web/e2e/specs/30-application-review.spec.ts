@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { CHAT_STATE, prepareChat } from "../chat";
+import { expectLoaded, shellOf } from "../loaded";
 
 const UNSAFE_FILENAME = /[^a-z0-9]+/gi;
 const screens = [
@@ -50,14 +51,7 @@ for (const theme of ["light", "dark"] as const) {
         theme
       );
       await page.goto(path);
-      await expect(
-        page.locator(
-          path.startsWith("/settings")
-            ? 'nav[aria-label="Settings"]'
-            : '[data-design="tab-bar"]'
-        )
-      ).toBeVisible();
-      await page.waitForLoadState("networkidle");
+      await expectLoaded(page, shellOf(page, path));
       await page.evaluate(() => document.fonts.ready);
       await expect(page.locator("[data-skeleton]")).toHaveCount(0);
       await expect(page.locator("html")).toHaveClass(new RegExp(theme));
