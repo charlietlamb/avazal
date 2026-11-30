@@ -1,6 +1,11 @@
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { ResolvedRefs } from "@avazal/schema/refs/refs-api";
-import { SharedCard, SharedObject } from "@avazal/schema/shared/api";
+import {
+  SharedCard,
+  SharedObject,
+  SharedRole,
+  SharedRun,
+} from "@avazal/schema/shared/api";
 import {
   Task,
   TaskCreate,
@@ -10,9 +15,115 @@ import {
 import { Schema } from "effect";
 import { jsonBody, requestJson } from "@/lib/network/api";
 
-const SharedResolution = Schema.Union(SharedObject, SharedCard);
+export const SharedViewer = Schema.Union(
+  ...SharedRole.members,
+  Schema.TaggedStruct("Link", {})
+);
+export type SharedViewer = typeof SharedViewer.Type;
+
+const SharedAccess = Schema.Struct({
+  viewer: SharedViewer,
+  linkSharedBy: Schema.optional(Schema.String),
+});
+
+const [SharedList, SharedItem] = SharedObject.members;
+
+const SharedPlace = SharedList.omit("_tag", "fileId", "title", "viewer");
+
+const DocBlock = Schema.Union(
+  Schema.TaggedStruct("Paragraph", { text: Schema.String }),
+  Schema.TaggedStruct("Heading", { text: Schema.String }),
+  Schema.TaggedStruct("Check", { text: Schema.String, checked: Schema.Boolean })
+);
+export type DocBlock = typeof DocBlock.Type;
+
+const SharedDoc = Schema.TaggedStruct("Doc", {
+  ...SharedPlace.fields,
+  title: Schema.String,
+  authorName: Schema.String,
+  editedAt: Schema.DateFromString,
+  blocks: Schema.Array(DocBlock),
+});
+
+const AccessibleObject = Schema.Union(
+  Schema.extend(SharedList.omit("viewer"), SharedAccess),
+  Schema.extend(SharedItem.omit("viewer"), SharedAccess),
+  Schema.extend(SharedDoc, SharedAccess),
+  Schema.extend(SharedRun.omit("viewer"), SharedAccess)
+);
+export type AccessibleObject = typeof AccessibleObject.Type;
+export type PlacedObject = Exclude<AccessibleObject, { _tag: "Run" }>;
+export type ListObject = Extract<AccessibleObject, { _tag: "List" | "Item" }>;
+export type ReadObject = Extract<AccessibleObject, { _tag: "Doc" | "Run" }>;
+export type SharedDocObject = Extract<ReadObject, { _tag: "Doc" }>;
+export type SharedRunObject = Extract<ReadObject, { _tag: "Run" }>;
+
+export const isReadObject = (object: AccessibleObject): object is ReadObject =>
+  object._tag === "Doc" || object._tag === "Run";
+
+const SharedResolution = Schema.Union(AccessibleObject, SharedCard);
+export type SharedResolution = typeof SharedResolution.Type;
 
 export const isSharedCard = Schema.is(SharedCard);
+
+export const PresenceViewer = Schema.Struct({
+  name: Schema.String,
+  image: Schema.NullOr(Schema.String),
+});
+export type PresenceViewer = typeof PresenceViewer.Type;
+
+const PresenceEvent = Schema.parseJson(
+  Schema.Struct({ viewers: Schema.Array(PresenceViewer) })
+);
+
+export type SharedStreamEvent =
+  | { readonly _tag: "Changed" }
+  | { readonly _tag: "Presence"; readonly viewers: readonly PresenceViewer[] };
+
+export const parseStreamEvent = (
+  type: string,
+  data: string
+): SharedStreamEvent | null => {
+  if (type === "file.changed") {
+    return { _tag: "Changed" };
+  }
+  if (type !== "presence") {
+    return null;
+  }
+  const presence = Schema.decodeUnknownOption(PresenceEvent)(data);
+  return presence._tag === "Some"
+    ? { _tag: "Presence", viewers: presence.value.viewers }
+    : null;
+};
+
+const STREAM_EVENTS = ["file.changed", "presence"] as const;
+
+export const openSharedStream = (
+  id: string,
+  handlers: {
+    readonly onClosed: () => void;
+    readonly onEvent: (event: SharedStreamEvent) => void;
+  }
+) => {
+  const source = new EventSource(
+    `/v1/shared/${encodeURIComponent(id)}/events`,
+    { withCredentials: true }
+  );
+  for (const type of STREAM_EVENTS) {
+    source.addEventListener(type, (message) => {
+      const event = parseStreamEvent(type, String(message.data));
+      if (event !== null) {
+        handlers.onEvent(event);
+      }
+    });
+  }
+  source.addEventListener("error", () => {
+    if (source.readyState === EventSource.CLOSED) {
+      handlers.onClosed();
+    }
+  });
+  return () => source.close();
+};
 
 const encodeCreate = Schema.encodeSync(TaskCreate);
 const encodeUpdate = Schema.encodeSync(TaskValueUpdate);
@@ -21,9 +132,13 @@ const listPath = (fileId: ExternalId) =>
   `/v1/shared/lists/${encodeURIComponent(fileId)}`;
 
 export const fetchShared = (id: string, signal?: AbortSignal) =>
-  requestJson(SharedResolution, `/v1/shared/${encodeURIComponent(id)}`, {
-    signal,
-  });
+  requestJson(
+    SharedResolution,
+    `/v1/shared/objects/${encodeURIComponent(id)}`,
+    {
+      signal,
+    }
+  );
 
 export const fetchSharedTasks = (fileId: ExternalId, signal?: AbortSignal) =>
   requestJson(TaskSource, `${listPath(fileId)}/tasks`, { signal });

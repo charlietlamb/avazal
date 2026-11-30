@@ -1,9 +1,10 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
+import { Authentication } from "../api/authentication";
 import { ConversationKind } from "../chat/chat";
 import { ConversationId } from "../chat/ids";
 import { RateLimited } from "../errors";
-import { Authentication, UserId } from "../principal";
+import { UserId } from "../principal";
 import { GrantId } from "./ids";
 import { Level } from "./level";
 import { Grantee, ShareableRef } from "./object-ref";

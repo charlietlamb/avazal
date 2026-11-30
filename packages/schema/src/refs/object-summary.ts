@@ -1,4 +1,9 @@
 import { Schema } from "effect";
+import {
+  ArtifactId,
+  ArtifactItem,
+  ArtifactKind,
+} from "../agents/runs/artifacts";
 import { RunState } from "../agents/runs/events";
 import { HarnessId } from "../agents/runs/harness";
 import { AgentRunId } from "../agents/runs/ids";
@@ -7,14 +12,15 @@ import { EventTime } from "../calendar/calendar";
 import { ConversationKind } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
 import { DocumentId } from "../documents/documents";
+import { PrefixedText } from "../ids/prefixed-id";
 import { LinearPriority, LinearState } from "../linear/linear";
 import { FileProvider } from "./object-ref";
 
 const Base = { url: Schema.String, title: Schema.String };
 
-export const MailThreadId = Schema.TemplateLiteral("mthr_", Schema.String);
-export const CalendarEventId = Schema.TemplateLiteral("cevt_", Schema.String);
-export const LinearIssueId = Schema.TemplateLiteral("lin_", Schema.String);
+export const MailThreadId = PrefixedText("mthr_");
+export const CalendarEventId = PrefixedText("cevt_");
+export const LinearIssueId = PrefixedText("lin_");
 
 export const DocumentSource = Schema.Literal(
   "avazal",
@@ -53,6 +59,9 @@ export const ObjectSummary = Schema.Union(
     conversationId: Schema.NullOr(ConversationId),
     fileId: ExternalId,
     item: Schema.NullOr(ExternalId),
+    itemTitle: Schema.optional(Schema.String),
+    itemDone: Schema.optional(Schema.Boolean),
+    editedAt: Schema.optional(Schema.Date),
   }),
   Schema.TaggedStruct("File", {
     ...Base,
@@ -61,6 +70,7 @@ export const ObjectSummary = Schema.Union(
     fileId: ExternalId,
     kind: Schema.Literal("canvas", "file"),
     messageId: Schema.NullOr(ExternalId),
+    editedAt: Schema.optional(Schema.Date),
   }),
   Schema.TaggedStruct("Person", {
     ...Base,
@@ -78,6 +88,18 @@ export const ObjectSummary = Schema.Union(
     step: Schema.NullOr(Schema.String),
     startedAt: Schema.Date,
     updatedAt: Schema.Date,
+  }),
+  Schema.TaggedStruct("Artifact", {
+    ...Base,
+    id: ArtifactId,
+    kind: ArtifactKind,
+    workspaceId: Schema.String,
+    workspaceName: Schema.String,
+    runId: AgentRunId,
+    harness: HarnessId,
+    source: Schema.NullOr(Schema.String),
+    items: Schema.Array(ArtifactItem),
+    createdAt: Schema.Date,
   }),
   Schema.TaggedStruct("LinearIssue", {
     ...Base,

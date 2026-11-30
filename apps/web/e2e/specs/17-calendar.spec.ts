@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { scopesFor } from "@avazal/schema/providers/capability";
 import { expect, type Page, test } from "@playwright/test";
 import {
@@ -8,7 +7,7 @@ import {
   shiftReport,
   takeShifts,
 } from "../layout-shift";
-import { gmailControl, threadRow } from "../support";
+import { gmailControl, sweep, threadRow } from "../support";
 
 const calendarToggle = (page: Page, name: string) =>
   page.locator("[data-design=calendar-toggle]").filter({ hasText: name });
@@ -121,28 +120,6 @@ const timed = (
     end: { dateTime: wallTime(date, end, timeZone) },
     ...extra,
   }) as Promise<{ readonly id: string }>;
-
-const sweep = () =>
-  execFileSync(
-    "aws",
-    [
-      "--endpoint-url",
-      process.env.AWS_ENDPOINT_URL_SQS ?? "",
-      "--region",
-      "us-east-2",
-      "sqs",
-      "send-message",
-      "--queue-url",
-      process.env.MAIL_QUEUE_URL ?? "",
-      "--message-body",
-      '{"_tag":"SweepStale"}',
-      "--message-group-id",
-      "schedule",
-      "--message-deduplication-id",
-      `sweep-${Date.now()}`,
-    ],
-    { stdio: "ignore" }
-  );
 
 const block = (page: Page, title: string) =>
   page.locator(`[data-week-view] [data-event="${title}"]`);

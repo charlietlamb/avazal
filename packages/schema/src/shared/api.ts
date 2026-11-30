@@ -10,6 +10,7 @@ import { AgentRunId } from "../agents/runs/ids";
 import { ChatRejected } from "../chat/api/chat";
 import { ConversationKind } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
+import { IdText } from "../ids/prefixed-id";
 import { Member, UserId } from "../principal";
 import { Task, TaskCreate, TaskSource, TaskValueUpdate } from "../tasks/tasks";
 
@@ -120,18 +121,18 @@ export class PrincipalAuthentication extends HttpApiMiddleware.Tag<PrincipalAuth
   { provides: CurrentVisitor }
 ) {}
 
-const ObjectPath = Schema.Struct({ id: Schema.String });
+const ObjectPath = Schema.Struct({ id: IdText });
 const ListPath = Schema.Struct({ fileId: ExternalId });
 const ItemPath = Schema.Struct({ ...ListPath.fields, itemId: ExternalId });
 
 export class SharedApi extends HttpApiGroup.make("shared")
   .add(
-    HttpApiEndpoint.get("resolve", "/v1/shared/:id")
+    HttpApiEndpoint.get("resolve", "/v1/shared/objects/:id")
       .setPath(ObjectPath)
       .addSuccess(Schema.Union(SharedObject, SharedRun, SharedCard))
   )
   .add(
-    HttpApiEndpoint.get("events", "/v1/shared/:id/events")
+    HttpApiEndpoint.get("events", "/v1/shared/objects/:id/events")
       .setPath(ObjectPath)
       .addError(HttpApiError.NotFound)
   )

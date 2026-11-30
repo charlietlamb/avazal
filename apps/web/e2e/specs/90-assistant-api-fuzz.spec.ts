@@ -366,7 +366,7 @@ const resolveShared: Action = async (fuzz) => {
   const id = fuzz.rng.pick(pathSafe([...FORGED, ...HOSTILE]));
   const outcome = await call(fuzz, {
     method: "GET",
-    path: `/v1/shared/${encode(id)}`,
+    path: `/v1/shared/objects/${encode(id)}`,
   });
   if (outcome.status === 200) {
     const body: { state?: string } = JSON.parse(outcome.text);
@@ -533,16 +533,9 @@ for (const seed of SEEDS) {
   });
 }
 
-const NUL_REACHES_POSTGRES =
-  "the path id reaches Postgres with a NUL byte (22021 invalid byte sequence) and surfaces as a 500";
-
-const NUL_PATHS: readonly (Call & { readonly defect?: string })[] = [
-  { method: "GET", path: "/v1/shared/%00nul", defect: NUL_REACHES_POSTGRES },
-  {
-    method: "GET",
-    path: "/v1/shared/lists/%00nul/tasks",
-    defect: NUL_REACHES_POSTGRES,
-  },
+const NUL_PATHS: readonly Call[] = [
+  { method: "GET", path: "/v1/shared/objects/%00nul" },
+  { method: "GET", path: "/v1/shared/lists/%00nul/tasks" },
   {
     method: "POST",
     path: "/v1/shared/lists/%00nul/items",
@@ -552,27 +545,20 @@ const NUL_PATHS: readonly (Call & { readonly defect?: string })[] = [
     method: "PUT",
     path: "/v1/triggers/trg_%00/enabled",
     body: { enabled: true },
-    defect: NUL_REACHES_POSTGRES,
   },
-  {
-    method: "DELETE",
-    path: "/v1/triggers/trg_%00",
-    defect: NUL_REACHES_POSTGRES,
-  },
+  { method: "DELETE", path: "/v1/triggers/trg_%00" },
   {
     method: "PATCH",
     path: "/v1/assistant/owed/chcv_00000000000000000000/%00nul",
     body: { mark: "done" },
-    defect: NUL_REACHES_POSTGRES,
   },
   { method: "GET", path: "/v1/assistant/tracking?conversationId=%00nul" },
 ];
 
-for (const { defect, ...entry } of NUL_PATHS) {
+for (const entry of NUL_PATHS) {
   test(`a NUL byte in ${entry.method} ${entry.path} is refused, never a 5xx`, async ({
     page,
   }) => {
-    test.fail(defect !== undefined, defect);
     await page.goto("/settings/triggers");
     const fuzz: Fuzz = {
       connectionId: "",
@@ -599,7 +585,9 @@ const pipelined = (
     let received = "";
     const socket = connect(Number(port), hostname, () => {
       socket.write(
-        `${head(first.path)}Content-Type: application/json\r\nContent-Length: ${Buffer.byteLength(first.body)}\r\n\r\n${first.body}`
+        first.body === ""
+          ? `${head(first.path)}\r\n`
+          : `${head(first.path)}Content-Type: application/json\r\nContent-Length: ${Buffer.byteLength(first.body)}\r\n\r\n${first.body}`
       );
       setTimeout(() => socket.write(`${head("/v1/triggers")}\r\n`), 300);
     });
@@ -621,14 +609,15 @@ test("proxy: a GET carrying a body never breaks the next request on its connecti
   baseURL,
 }) => {
   test.fail(
-    true,
-    "apps/web/src/lib/server/proxy.ts drops GET bodies but forwards Content-Length, desyncing the upstream connection; proxy.ts is identical on main"
+    process.env.E2E_WEB_MODE !== "production",
+    "vite dev only: nitro's dev bridge loses the next pipelined request after a GET body (400 or hang); the API answers both directly and the production build passes"
   );
   await page.goto("/");
   const cookie = (await page.context().cookies())
     .map(({ name, value }) => `${name}=${value}`)
     .join("; ");
   for (const body of [
+    "",
     JSON.stringify({ title: "x" }),
     JSON.stringify({ title: "y".repeat(2001) }),
   ]) {

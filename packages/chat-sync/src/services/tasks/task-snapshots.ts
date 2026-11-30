@@ -4,12 +4,18 @@ import {
   taskChanges,
   taskRowOf,
 } from "@avazal/chat/domain/tasks/task-changes";
+import type { TaskContent } from "@avazal/chat/ports/chat-provider-types";
 import { inBackground } from "@avazal/chat/ports/read-priority";
-import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
+import type {
+  ChatAccountId,
+  ChatWorkspaceId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
 import { Clock, Effect, Option } from "effect";
 import { taskSnapshotRows } from "../../repositories/task-snapshot-rows";
 import { ChatJobs } from "../chat-jobs";
 import { ProviderAccess } from "../connections/provider-access";
+import { ListReads } from "../surfaces/list-reads";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "../sync-store";
 
 const listIds = (changes: readonly ChatChange[]) => [
@@ -22,13 +28,19 @@ const listIds = (changes: readonly ChatChange[]) => [
   ),
 ];
 
+interface ReadList {
+  readonly accountId: ChatAccountId;
+  readonly content: TaskContent;
+}
+
 export const taskSnapshots = Effect.gen(function* () {
   const store = yield* taskSnapshotRows;
   const access = yield* ProviderAccess;
   const sync = yield* SyncStore;
   const jobs = yield* ChatJobs;
+  const lists = yield* Effect.serviceOption(ListReads);
 
-  const readRows = (
+  const readList = (
     workspace: SyncWorkspace,
     accounts: readonly SyncAccount[],
     fileId: ExternalId
@@ -50,14 +62,30 @@ export const taskSnapshots = Effect.gen(function* () {
             )
           );
         if (Option.isSome(content)) {
-          return Option.some(
-            content.value.tasks.map(
-              (task): TaskRow => taskRowOf(task, content.value.fields)
-            )
-          );
+          return Option.some<ReadList>({
+            accountId: account.id,
+            content: content.value,
+          });
         }
       }
-      return Option.none<readonly TaskRow[]>();
+      return Option.none<ReadList>();
+    });
+
+  const forgetList = (fileId: ExternalId) =>
+    Option.match(lists, {
+      onNone: () => Effect.void,
+      onSome: (reads) => Effect.asVoid(reads.forget(fileId)),
+    });
+
+  const seedList = (
+    fileId: ExternalId,
+    read: ReadList,
+    editorId: ExternalId | undefined
+  ) =>
+    Option.match(lists, {
+      onNone: () => Effect.void,
+      onSome: (reads) =>
+        reads.seed(read.accountId, fileId, read.content, editorId),
     });
 
   const replace = (
@@ -72,25 +100,24 @@ export const taskSnapshots = Effect.gen(function* () {
         workspaceId: workspace.id,
       };
       if (!(yield* store.isList(scope, fileId))) {
-        return;
+        return yield* forgetList(fileId);
       }
-      const rows = yield* readRows(workspace, accounts, fileId);
-      if (Option.isNone(rows)) {
-        return;
+      const read = yield* readList(workspace, accounts, fileId);
+      if (Option.isNone(read)) {
+        return yield* forgetList(fileId);
       }
+      const { content } = read.value;
+      const rows = content.tasks.map(
+        (task): TaskRow => taskRowOf(task, content.fields)
+      );
+      yield* seedList(fileId, read.value, editorId);
       const before = yield* store.load(scope, fileId);
       const events =
         before.length === 0
           ? []
-          : taskChanges(fileId, before, rows.value, editorId ?? null);
+          : taskChanges(fileId, before, rows, editorId ?? null);
       const now = new Date(yield* Clock.currentTimeMillis);
-      yield* store.replace(
-        scope,
-        fileId,
-        { before, after: rows.value },
-        events,
-        now
-      );
+      yield* store.replace(scope, fileId, { before, after: rows }, events, now);
     }).pipe(Effect.annotateLogs({ fileId }));
 
   const refresh = (
@@ -101,7 +128,10 @@ export const taskSnapshots = Effect.gen(function* () {
   ) =>
     replace(workspace, accounts, fileId, editorId).pipe(
       Effect.catchAllCause((cause) =>
-        Effect.logWarning("task snapshot not updated", cause)
+        Effect.zipRight(
+          forgetList(fileId),
+          Effect.logWarning("task snapshot not updated", cause)
+        )
       ),
       Effect.withSpan("TaskSnapshots.refresh")
     );

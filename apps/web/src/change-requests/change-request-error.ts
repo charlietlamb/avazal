@@ -2,10 +2,10 @@ import { toAppError } from "@/errors/app-error";
 
 const SECONDS_PER_MINUTE = 60;
 
-export const changeRequestErrorText = (error: unknown) => {
+export const changeRequestErrorReason = (error: unknown) => {
   const appError = toAppError(error);
   if (appError._tag !== "RateLimited") {
-    return "Couldn't start your request. Try again in a moment.";
+    return "Try again in a moment.";
   }
   const minutes = Math.max(
     1,

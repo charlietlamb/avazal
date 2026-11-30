@@ -23,6 +23,8 @@ import {
 } from "@phosphor-icons/react";
 import { localDateFromKey } from "@/calendar/layout/calendar-layout";
 import { displaySubject } from "@/mail/threads/thread-row-text";
+import { artifactMeta } from "@/viewables/artifacts/artifact-meta";
+import { VIEWABLE_KINDS } from "@/viewables/viewable-kinds";
 
 type Tag = ObjectSummary["_tag"];
 
@@ -103,6 +105,12 @@ const OBJECT_KINDS: { readonly [T in Tag]: ObjectKind<T> } = {
     icon: () => RobotIcon,
     label: ({ title }) => title,
     detail: () => null,
+  },
+  Artifact: {
+    noun: "Artifact",
+    icon: ({ kind }) => VIEWABLE_KINDS[kind].icon,
+    label: ({ title }) => title,
+    detail: ({ kind, items }) => artifactMeta(kind, items),
   },
   LinearIssue: {
     noun: "Issue",

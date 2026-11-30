@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { HttpApiSchema } from "@effect/platform";
 import { SchemaAST } from "effect";
-import { FeatureAccess } from "../workspace-features";
+import { FeatureAccess } from "../api/workspace-features";
 import { AssistantApi } from "./api";
 import { TrackingNotFound, TrackingView } from "./tracking";
 

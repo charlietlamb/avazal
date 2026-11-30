@@ -170,7 +170,7 @@ describe("queue failures keep the work", () => {
     ]);
   });
 
-  test.failing("QF-08: a settled run whose tracking enqueue fails once is still tracked afterwards, not dropped with a warning", async () => {
+  test("QF-08: a settled run whose tracking enqueue fails once is still tracked afterwards, not dropped with a warning", async () => {
     failures = 1;
     await Effect.runPromise(settle);
     expect(sent.flat().map(({ _tag }) => _tag)).toEqual(["TrackRun"]);

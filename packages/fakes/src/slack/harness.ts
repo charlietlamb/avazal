@@ -1,4 +1,5 @@
 import { takeFirst } from "../server/failure-queue";
+import { type Chaos, makeChaos } from "./chaos/chaos";
 import type { Envelope } from "./http/events";
 import type { Params } from "./http/params";
 import {
@@ -36,6 +37,7 @@ interface HistoryThrottle {
 
 export interface Harness {
   readonly cdn: CdnFaults;
+  readonly chaos: Chaos;
   readonly emitted: Envelope[];
   readonly failures: Failure[];
   fileLatencyMs: number;
@@ -61,6 +63,7 @@ const ANY_METHOD = "*";
 
 export const makeHarness = (): Harness => ({
   cdn: makeCdnFaults(),
+  chaos: makeChaos(),
   emitted: [],
   failures: [],
   fileLatencyMs: 0,

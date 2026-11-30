@@ -2,8 +2,9 @@ import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { AssistantIntent } from "@avazal/schema/assistant/intent";
 import type { ModalBlock, SlackOption } from "@avazal/schema/slack/blocks";
 import type { ModalView } from "@avazal/schema/slack/views";
-import { Schema } from "effect";
-import { mrkdwn, plain } from "./text";
+import { DateTime, Schema } from "effect";
+import { clip, escaped, markup, mrkdwn, plain } from "./text";
+import { shortDateOf } from "./times";
 
 export const ShortcutChoice = Schema.Literal(
   "claim",
@@ -174,6 +175,71 @@ export const pickAgentModal = (input: {
     ref: input.ref,
   }),
   blocks: [...input.header, ...agentInput(input.agents)],
+});
+
+export interface EditDraftInput {
+  readonly ask: MessageRef;
+  readonly author: string;
+  readonly channel: string;
+  readonly draftId: string;
+  readonly fixedBy: string;
+  readonly quote: string;
+  readonly reply: string;
+  readonly workspace: string | undefined;
+}
+
+const REPLY_MAX = 3000;
+
+const askedAt = (ts: string) => {
+  const unix = seconds(ts);
+  return `<!date^${unix}^{date_short_pretty}|${shortDateOf(DateTime.unsafeMake(Number(unix) * 1000))}>`;
+};
+
+export const editDraftModal = (input: EditDraftInput): ModalView => ({
+  type: "modal",
+  callback_id: "edit_draft",
+  title: plain("Edit reply", 24),
+  submit: plain("Send", 24),
+  close: plain("Cancel", 24),
+  private_metadata: encodeIntent({
+    _tag: "OpenModal",
+    kind: "edit_draft",
+    ref: input.ask,
+    draftId: input.draftId,
+  }),
+  blocks: [
+    {
+      type: "context",
+      block_id: "ask-meta",
+      elements: [
+        markup(
+          `${escaped(input.author)}${input.workspace === undefined ? "" : ` at ${escaped(input.workspace)}`} in <#${escaped(input.channel)}> · ${askedAt(input.ask.id)}`,
+          3000
+        ),
+      ],
+    },
+    {
+      type: "section",
+      block_id: "ask-quote",
+      text: mrkdwn(`“${input.quote}”`, 3000),
+    },
+    {
+      type: "input",
+      block_id: "reply",
+      label: plain("Your reply", 2000),
+      hint: plain(
+        `Posts as you in the thread. Fixed by ${input.fixedBy}.`,
+        2000
+      ),
+      element: {
+        type: "plain_text_input",
+        action_id: "reply",
+        multiline: true,
+        max_length: REPLY_MAX,
+        initial_value: clip(input.reply, REPLY_MAX),
+      },
+    },
+  ],
 });
 
 export const shortcutModal = (input: {

@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { serveIdentities } from "../identities";
 import { FULL_MOTION, REDUCED_MOTION } from "../motion";
 
 const SLOW = 0.1;
@@ -88,6 +89,32 @@ test.describe("full motion", () => {
     await frame(page, "close-mid");
     await expect(popup).not.toBeAttached({ timeout: 10_000 });
     await frame(page, "close-end");
+  });
+
+  test("a dialog opened from local state keeps its content through its exit and reopens from where it is", async ({
+    page,
+  }) => {
+    await serveIdentities(page, {});
+    await page.goto("/settings/agents");
+    const create = page.getByRole("button", { name: "New identity" });
+    await expect(create).toBeVisible({ timeout: 60_000 });
+    await slowDown(page);
+    await create.click();
+    const popup = page.locator(POPUP);
+    await expect(popup).toHaveCSS("opacity", "1", { timeout: 10_000 });
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.waitForTimeout(MID_EXIT_MS);
+    await expect(popup).toHaveAttribute("data-ending-style", "");
+    await expect(popup).toContainText("New identity");
+    await frame(page, "settings-close-mid");
+    await create.click();
+    await expect(popup).toHaveCount(1);
+    await expect(popup).not.toHaveAttribute("data-ending-style");
+    expect(
+      Number(await popup.evaluate((node) => getComputedStyle(node).opacity))
+    ).toBeGreaterThan(0);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(popup).not.toBeAttached({ timeout: 10_000 });
   });
 
   test("a nested dialog dims its parent and the parent returns when it closes", async ({

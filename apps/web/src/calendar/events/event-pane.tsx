@@ -2,6 +2,7 @@ import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { eventTarget } from "@/access/share-targets";
 import {
   eventDetailQuery,
   listedEventDetail,
@@ -14,6 +15,7 @@ import {
 } from "@/calendar/events/event-details";
 import { EventGuests } from "@/calendar/events/event-guests";
 import { EventThreadCard } from "@/calendar/events/event-thread-card";
+import { ShareAccess } from "@/components/access/share/share-access";
 import { CloseIcon } from "@/components/icons/app-icons";
 
 export function EventPane({
@@ -33,6 +35,10 @@ export function EventPane({
     placeholderData: () => listedEventDetail(queryClient, eventId),
   });
   const detail = query.data;
+  const shareTarget =
+    detail === undefined
+      ? null
+      : eventTarget(detail, eventWhen(detail, timeZone));
   return (
     <SidePane aria-label="Event details" data-event-pane>
       <SidePane.Header size="pane">
@@ -80,6 +86,11 @@ export function EventPane({
               {eventWhen(detail, timeZone)}
             </p>
           </header>
+          {shareTarget === null ? null : (
+            <div className="-my-2.5">
+              <ShareAccess target={shareTarget} />
+            </div>
+          )}
           <EventActions detail={detail} />
           <EventGuests attendees={detail.attendees} />
           {detail.thread === null ? null : (

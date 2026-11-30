@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { withoutControl } from "../ids/prefixed-id";
 
 const OBJECT_PREFIXES = [
   "mthr",
@@ -6,6 +7,7 @@ const OBJECT_PREFIXES = [
   "doc",
   "chcv",
   "arun",
+  "aart",
   "lin",
   "lst",
   "tsk",
@@ -18,7 +20,7 @@ export const ObjectId = Schema.TemplateLiteral(
   ObjectPrefix,
   "_",
   Schema.String
-);
+).pipe(withoutControl);
 export type ObjectId = typeof ObjectId.Type;
 
 export const isObjectId = Schema.is(ObjectId);
