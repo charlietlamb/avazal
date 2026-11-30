@@ -1,0 +1,10 @@
+$ bash apps/web/e2e/run.sh "45-todo-message-picker.spec.ts" --grep "keeps a new-item draft|authorized app references" --output "/tmp/hoplite/workspace/.hoplite/pr652-final-results"
+NOTICE:  database "pr652_final" does not exist, skipping
+stack ready web=http://127.0.0.1:40197 server=http://127.0.0.1:39925 db=pr652_final
+
+Running 2 tests using 1 worker
+
+  -  1 apps/web/e2e/specs/45-todo-message-picker.spec.ts:775:1 › keeps a new-item draft mounted when delayed list members arrive
+  -  2 apps/web/e2e/specs/45-todo-message-picker.spec.ts:863:1 › authorized app references retain persona and rich formatting in detail and hover
+
+  2 skipped

@@ -1,0 +1,53 @@
+{
+  "cookies": [
+    {
+      "name": "avazal.session_token",
+      "value": "Fmw2K5ddfRAo2oAF0PJNVNQvAw5W7qJU.pO%2F5frCO0m9wHc%2BaWFgi9NYEXLez95dwpMHX69%2F4ohA%3D",
+      "domain": "127.0.0.1",
+      "path": "/",
+      "expires": 1796591977.551,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "avazal.session_data",
+      "value": "eyJzZXNzaW9uIjp7InNlc3Npb24iOnsiZXhwaXJlc0F0IjoiMjAyNi0xMi0wNlQyMToxOTozNy41NDZaIiwidG9rZW4iOiJGbXcySzVkZGZSQW8yb0FGMFBKTlZOUXZBdzVXN3FKVSIsImNyZWF0ZWRBdCI6IjIwMjYtMTEtMjlUMjE6MTk6MzcuNTQ2WiIsInVwZGF0ZWRBdCI6IjIwMjYtMTEtMjlUMjE6MTk6MzcuNTQ2WiIsImlwQWRkcmVzcyI6IiIsInVzZXJBZ2VudCI6Ik1vemlsbGEvNS4wIChXaW5kb3dzIE5UIDEwLjA7IFdpbjY0OyB4NjQpIEFwcGxlV2ViS2l0LzUzNy4zNiAoS0hUTUwsIGxpa2UgR2Vja28pIENocm9tZS8xNTYuMC44MDc4LjQgU2FmYXJpLzUzNy4zNiIsInVzZXJJZCI6InVzcl9zM2ExYWpzcTVzamh2ZGQycGp5MyIsImFjdGl2ZU9yZ2FuaXphdGlvbklkIjoib3JnX2g2bXhrcGZhejRkYjY0eHhjcWQxIiwiaWQiOiJpWmRZdUR3WE5uZ3I2OGpieTMwU2NsZVdjSEI5VktHbSJ9LCJ1c2VyIjp7Im5hbWUiOiJDaGFybGllIExhbWIiLCJlbWFpbCI6ImNoYXJsaWVAYXZhemFsLnRlc3QiLCJlbWFpbFZlcmlmaWVkIjp0cnVlLCJpbWFnZSI6bnVsbCwiY3JlYXRlZEF0IjoiMjAyNi0xMS0yOVQyMToxOToxNS42MTJaIiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yOVQyMToxOToxNS42MTJaIiwiaWQiOiJ1c3JfczNhMWFqc3E1c2podmRkMnBqeTMifSwidXBkYXRlZEF0IjoxNzk1OTg3MTc3NTQ4LCJ2ZXJzaW9uIjoiMSJ9LCJleHBpcmVzQXQiOjE3OTU5ODcyMzc1NDgsInNpZ25hdHVyZSI6ImtRUzZJMzQ4SDBEN2t5RldESG03eVZDQjV1bUVtZW9SSlZFQk0ydkx1VGsifQ",
+      "domain": "127.0.0.1",
+      "path": "/",
+      "expires": 1795987237.551,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "avazal.session_token_multi-fmw2k5ddfrao2oaf0pjnvnqvaw5w7qju",
+      "value": "Fmw2K5ddfRAo2oAF0PJNVNQvAw5W7qJU.pO%2F5frCO0m9wHc%2BaWFgi9NYEXLez95dwpMHX69%2F4ohA%3D",
+      "domain": "127.0.0.1",
+      "path": "/",
+      "expires": 1796591980.58427,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": [
+    {
+      "origin": "http://127.0.0.1:38463",
+      "localStorage": [
+        {
+          "name": "avazal:panes:v2",
+          "value": "{\"tab\":\"home:mail\",\"layouts\":{}}"
+        },
+        {
+          "name": "avazal:recent-places:v1",
+          "value": "[{\"id\":\"home:mail\",\"kind\":\"home\"}]"
+        },
+        {
+          "name": "avazal:tabs:v1",
+          "value": "[{\"id\":\"home:mail\",\"kind\":\"home\"}]"
+        }
+      ]
+    }
+  ]
+}
