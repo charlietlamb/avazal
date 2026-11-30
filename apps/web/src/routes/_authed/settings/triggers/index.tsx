@@ -16,16 +16,28 @@ export const Route = createFileRoute("/_authed/settings/triggers/")({
         ? search.describe
         : undefined,
   }),
-  loader: ({ context }) =>
-    context.session === "signedIn" &&
-    queryClient.getQueryData(workspaceFeaturesQuery.queryKey)?.triggers
-      ? Promise.all([
-          queryClient.ensureQueryData(triggersQuery()),
-          queryClient.ensureQueryData(credentialsQuery()),
-        ]).catch(() => undefined)
-      : undefined,
+  loader: ({ context }) => {
+    if (context.session !== "signedIn") {
+      return;
+    }
+    const features = queryClient.getQueryData(workspaceFeaturesQuery.queryKey);
+    if (features) {
+      return features.triggers ? prefetchTriggers() : undefined;
+    }
+    queryClient
+      .ensureQueryData(workspaceFeaturesQuery)
+      .then((loaded) => (loaded.triggers ? prefetchTriggers() : undefined))
+      .catch(() => undefined);
+  },
   component: TriggersRoute,
 });
+
+function prefetchTriggers() {
+  return Promise.all([
+    queryClient.ensureQueryData(triggersQuery()),
+    queryClient.ensureQueryData(credentialsQuery()),
+  ]).catch(() => undefined);
+}
 
 function TriggersRoute() {
   const { describe } = Route.useSearch();
