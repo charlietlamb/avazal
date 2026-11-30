@@ -11,7 +11,8 @@ import { type Fetch, isAlwaysServed, serverBusy } from "./server-busy";
 
 const BYTES_PER_MB = 1024 * 1024;
 const SAMPLE_EVERY = Duration.seconds(1);
-const COLLECT_EVERY = Duration.seconds(10);
+const COLLECT_FIRST = Duration.toMillis("10 seconds");
+const COLLECT_AT_MOST = Duration.toMillis("5 minutes");
 
 export interface MemoryGateOptions {
   readonly collect: () => void;
@@ -31,20 +32,26 @@ export const makeMemoryGate = ({
     let shedInEpisode = 0;
     let shedSinceDrain = 0;
     let collectedAt = Number.NEGATIVE_INFINITY;
+    let collectEvery = COLLECT_FIRST;
 
     const collectIfDue = (now: number) => {
-      if (now - collectedAt < Duration.toMillis(COLLECT_EVERY)) {
+      if (rssBytes() < shedBytes) {
+        collectEvery = COLLECT_FIRST;
+        return;
+      }
+      if (now - collectedAt < collectEvery) {
         return;
       }
       collectedAt = now;
       collect();
+      if (rssBytes() >= shedBytes) {
+        collectEvery = Math.min(collectEvery * 2, COLLECT_AT_MOST);
+      }
     };
 
     const sample = Effect.gen(function* () {
       const now = yield* Clock.currentTimeMillis;
-      if (rssBytes() >= shedBytes) {
-        collectIfDue(now);
-      }
+      collectIfDue(now);
       const rss = rssBytes();
       const over = rss >= shedBytes;
       if (over === (shedSince !== null)) {

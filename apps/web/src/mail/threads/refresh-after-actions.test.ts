@@ -7,6 +7,8 @@ import {
 import { THREAD_ACTION_KEY } from "@/mail/data/mail-queries";
 import { mailRefresher } from "@/mail/threads/refresh-after-actions";
 
+const AFTER_FETCH = Number.POSITIVE_INFINITY;
+
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const harness = async () => {
@@ -48,7 +50,7 @@ const harness = async () => {
 
 test("a hint with no thread action in flight refetches mail at once", async () => {
   const { client, fetches, unsubscribe } = await harness();
-  mailRefresher(client).refresh();
+  mailRefresher(client).refresh(AFTER_FETCH);
   await settle();
   expect(fetches()).toBe(2);
   unsubscribe();
@@ -58,8 +60,8 @@ test("a hint during a thread action refetches once the action settles", async ()
   const { client, fetches, act, finish, unsubscribe } = await harness();
   const refresher = mailRefresher(client);
   await act();
-  refresher.refresh();
-  refresher.refresh();
+  refresher.refresh(AFTER_FETCH);
+  refresher.refresh(AFTER_FETCH);
   await settle();
   expect(fetches()).toBe(1);
   await finish();
