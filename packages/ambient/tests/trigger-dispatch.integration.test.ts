@@ -69,6 +69,7 @@ import {
 import { AmbientQueue } from "../src/ports/ambient-queue";
 import { LabelStoreLive } from "../src/repositories/label-store";
 import { ReceiptStoreLive } from "../src/repositories/receipt-store";
+import { TriggerBacklogStoreLive } from "../src/repositories/trigger-backlog";
 import {
   TriggerStore,
   TriggerStoreLive,
@@ -294,7 +295,9 @@ const DispatchTestLive = Layer.mergeAll(
     Layer.provide(TriggerRunsLive),
     Layer.provide(TriggerPausesLive)
   ),
-  AmbientLabelsLive.pipe(Layer.provide(LabelStoreLive))
+  AmbientLabelsLive.pipe(
+    Layer.provide(Layer.merge(LabelStoreLive, TriggerBacklogStoreLive))
+  )
 ).pipe(
   Layer.provideMerge(TriggersLive.pipe(Layer.provide(RecordedDescribeLive))),
   Layer.provideMerge(FakeBilling),

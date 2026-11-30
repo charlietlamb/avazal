@@ -3,6 +3,7 @@ import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { Context, Effect, Layer, Logger } from "effect";
+import { TriggerBacklogStoreLive } from "../src/repositories/trigger-backlog";
 import {
   TriggerStore,
   TriggerStoreLive,
@@ -15,7 +16,7 @@ import { owedTestLayer } from "./assistant/owed-test-layer";
 import { label } from "./label-fixture";
 
 const live = AmbientLabelsLive.pipe(
-  Layer.provideMerge(TriggerStoreLive),
+  Layer.provideMerge(Layer.merge(TriggerStoreLive, TriggerBacklogStoreLive)),
   Layer.provide(Layer.succeed(Billing, billingOff("tests"))),
   Layer.provideMerge(LabelArrivalsLive),
   Layer.provideMerge(owedTestLayer(50, [["AMBIENT_URGENT_LIVE", "true"]]))

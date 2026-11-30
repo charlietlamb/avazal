@@ -1,4 +1,5 @@
 import { LabelStoreLive } from "@avazal/ambient/repositories/label-store";
+import { TriggerBacklogStoreLive } from "@avazal/ambient/repositories/trigger-backlog";
 import { TriggerStoreLive } from "@avazal/ambient/repositories/trigger-store";
 import { AmbientLabelsLive } from "@avazal/ambient/services/labels";
 import { Layer } from "effect";
@@ -12,5 +13,7 @@ export const AmbientAiLive = Layer.mergeAll(
 ).pipe(
   Layer.provide(ChatArrivalsLive),
   Layer.provideMerge(AmbientLabelsLive),
-  Layer.provide(Layer.mergeAll(LabelStoreLive, TriggerStoreLive))
+  Layer.provide(
+    Layer.mergeAll(LabelStoreLive, TriggerBacklogStoreLive, TriggerStoreLive)
+  )
 );

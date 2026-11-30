@@ -3,6 +3,8 @@ import { RunSettled, type Settled } from "@avazal/agents/ports/run-settled";
 import type { RunRow } from "@avazal/agents/repositories/run-rows";
 import { type AmbientJob, RouteRun } from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
+import { TriggerBacklogStore } from "@avazal/ambient/repositories/trigger-backlog";
+import { TriggerBacklogLive } from "@avazal/ambient/services/trigger-backlog";
 import { JobQueueError } from "@avazal/jobs";
 import { Effect, Exit, Layer, Logger, Schema } from "effect";
 import {
@@ -12,6 +14,17 @@ import {
   RunSettledLive,
   TrackingOnSettled,
 } from "../../src/agents/run-settled";
+
+const routesOver = (queue: Layer.Layer<AmbientQueue>) =>
+  RoutesOnSettledLive.pipe(
+    Layer.provide(TriggerBacklogLive),
+    Layer.provide(
+      Layer.merge(
+        queue,
+        Layer.mock(TriggerBacklogStore, { queued: () => Effect.void })
+      )
+    )
+  );
 
 const run: RunRow = {
   id: "arun_settled",
@@ -117,7 +130,7 @@ describe("RunSettledLive", () => {
     });
     const routes = Effect.flatMap(RoutesOnSettled, (observer) =>
       observer.settled({ ...settled, run: { ...run, triggerId: "trg_a" } })
-    ).pipe(Effect.provide(RoutesOnSettledLive.pipe(Layer.provide(refusing))));
+    ).pipe(Effect.provide(routesOver(refusing)));
     const failures = await loggedBy(
       settleWith(record("tracking"), record("requester-notice"), routes)
     );
@@ -160,7 +173,7 @@ const routedBy = (input: Settled, failures = 0) =>
     });
     yield* Effect.flatMap(RoutesOnSettled, (observer) =>
       observer.settled(input)
-    ).pipe(Effect.provide(RoutesOnSettledLive.pipe(Layer.provide(recording))));
+    ).pipe(Effect.provide(routesOver(recording)));
     return jobs;
   });
 
