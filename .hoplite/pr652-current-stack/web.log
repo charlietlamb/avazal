@@ -1,0 +1,175 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/compiler-cache" without a file extension (vite.config.ts:12:31). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+9:58:04 PM [vite] (client) Re-optimizing dependencies because lockfile has changed
+
+  VITE v8.3.8  ready in 1632 ms
+
+  ➜  Local:   http://127.0.0.1:36011/
+9:58:06 PM [vite] (client) [optimizer] scanning dependencies...
+9:58:07 PM [vite] (client) [optimizer] bundling dependencies...
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) page reload src/chat/api/directory-api.ts
+9:59:08 PM [vite] (ssr) page reload src/chat/api/directory-api.ts
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/routes/_authed/chat.tsx, /src/components/chat/threads/thread-summary-bar.tsx, /src/components/chat/shell/chat-screen.tsx, /src/components/tasks/new-item/list-crumb.tsx, /src/components/chat/tabs/conversation/conversation-tab-switcher.tsx, /src/components/chat/tabs/conversation/conversation-tabs-bar.tsx, /src/documents/document/document-reader.tsx, /src/documents/editor/rich-editor-surface.tsx, /src/components/chat/surfaces/file-image.tsx and 20 more
+9:59:08 PM [vite] (ssr) page reload src/chat/surfaces/surfaces-backend.ts
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/routes/_authed/o/$id.tsx, /src/routes/dev/chat.tsx, /src/routes/_authed/chat.tsx, /src/routes/_authed.tsx?tsr-split=component, /src/components/mail/message/content/plain-text.tsx, /src/components/mail/message/content/email-frame.tsx, /src/documents/document/document-reader.tsx, /src/documents/editor/rich-editor-surface.tsx, /src/objects/object-pill.tsx, /src/components/shell/command-menu/app-command-menu.tsx, /src/panes/frame/pane-header.tsx and 20 more
+9:59:08 PM [vite] (ssr) page reload src/chat/surfaces/task-item.ts
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/chat/message/layout/message-payload.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/chat/message/run-card/run-card-link.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/chat/message/run-card/run-card-settled.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/chat/message/run-card/run-card.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/chat/surfaces/with-members.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/menus/task-menu.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/messages/message-card.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/messages/message-cell.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/messages/message-preview.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/new-item/new-item-dialog.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/pane/task-item-pane.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/pane/task-pane-title.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/new-item/new-item-dialog.tsx, /src/components/tasks/pane/task-item-pane.tsx, /src/components/tasks/tasks-tab.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/tasks-context.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/tasks-tab.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/new-item/new-item-dialog.tsx, /src/components/tasks/pane/task-item-pane.tsx, /src/components/tasks/tasks-tab.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) page reload src/lib/network/api.ts
+9:59:08 PM [vite] (ssr) page reload src/lib/network/api.ts
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/shell/command-menu/app-command-menu.tsx, /src/components/mail/compose/compose-body.tsx, /src/components/mail/drafts/draft-card.tsx, /src/components/agents/new-run/new-run-prompt.tsx, /src/documents/editor/rich-editor-surface.tsx, /src/components/chat/composer/suggestions/object-suggestion.tsx, /src/components/chat/composer/forward/forward-composer-provider.tsx, /src/components/chat/composer/variants/conversation-composer-provider.tsx and 4 more
+9:59:08 PM [vite] (ssr) page reload src/objects/object-kinds.tsx
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/objects/object-pill.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/routes/_authed/chat.tsx, /src/components/chat/threads/thread-summary-bar.tsx, /src/components/chat/shell/chat-screen.tsx, /src/components/tasks/new-item/list-crumb.tsx, /src/components/chat/tabs/conversation/conversation-tab-switcher.tsx, /src/components/chat/tabs/conversation/conversation-tabs-bar.tsx, /src/documents/document/document-reader.tsx, /src/documents/editor/rich-editor-surface.tsx, /src/components/chat/surfaces/file-image.tsx and 20 more
+9:59:08 PM [vite] (ssr) page reload src/tasks/api/tasks-api.ts
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/new-item/new-item-dialog.tsx, /src/components/tasks/pane/task-item-pane.tsx, /src/components/tasks/tasks-tab.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/viewable-link.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/viewable-card.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/viewable-link.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/viewable-tile.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/objects/object-pill.tsx, /src/viewables/viewable-card.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) page reload /tmp/hoplite/workspace/packages/schema/src/agents/runs/events.ts
+9:59:08 PM [vite] (ssr) page reload /tmp/hoplite/workspace/packages/schema/src/agents/runs/events.ts
+9:59:08 PM [vite] (client) hmr update /src/routes/_authed/agents.tsx, /src/routes/_authed.tsx?tsr-split=component, /src/components/agents/new-run/new-run-dialog.tsx, /src/components/chat/stream/outbox/outbox-reconnect.tsx, /src/components/chat/stream/outbox/outbox-message.tsx, /src/components/chat/composer/variants/conversation-composer-provider.tsx, /src/components/agents/new-run/new-run-prompt.tsx, /src/components/chat/composer/forward/forward-composer-provider.tsx and 12 more
+9:59:08 PM [vite] (ssr) page reload /tmp/hoplite/workspace/packages/schema/src/agents/runs/fold.ts
+9:59:08 PM [vite] (client) hmr update /src/routes/_authed/agents.tsx, /src/routes/_authed.tsx?tsr-split=component, /src/components/agents/new-run/new-run-dialog.tsx, /src/components/chat/stream/outbox/outbox-reconnect.tsx, /src/components/chat/stream/outbox/outbox-message.tsx, /src/components/chat/composer/variants/conversation-composer-provider.tsx, /src/components/agents/new-run/new-run-prompt.tsx, /src/components/chat/composer/forward/forward-composer-provider.tsx and 12 more
+9:59:08 PM [vite] (ssr) page reload /tmp/hoplite/workspace/packages/schema/src/agents/runs/transcript.ts
+9:59:08 PM [vite] (client) page reload /tmp/hoplite/workspace/packages/schema/src/chat/api/search.ts
+9:59:08 PM [vite] (ssr) page reload /tmp/hoplite/workspace/packages/schema/src/chat/api/search.ts
+9:59:08 PM [vite] (client) page reload /tmp/hoplite/workspace/packages/schema/src/chat/messages/message.ts
+9:59:08 PM [vite] (ssr) page reload /tmp/hoplite/workspace/packages/schema/src/chat/messages/message.ts
+9:59:08 PM [vite] (client) page reload /tmp/hoplite/workspace/packages/schema/src/refs/object-id.ts
+9:59:08 PM [vite] (ssr) page reload /tmp/hoplite/workspace/packages/schema/src/refs/object-id.ts
+9:59:08 PM [vite] (client) page reload /tmp/hoplite/workspace/packages/schema/src/refs/object-summary.ts
+9:59:08 PM [vite] (ssr) page reload /tmp/hoplite/workspace/packages/schema/src/refs/object-summary.ts
+9:59:08 PM [vite] (client) page reload /tmp/hoplite/workspace/packages/schema/src/refs/parsers/avazal.ts
+9:59:08 PM [vite] (ssr) page reload /tmp/hoplite/workspace/packages/schema/src/refs/parsers/avazal.ts
+9:59:08 PM [vite] (client) page reload /tmp/hoplite/workspace/packages/schema/src/refs/viewable.ts
+9:59:08 PM [vite] (ssr) page reload /tmp/hoplite/workspace/packages/schema/src/refs/viewable.ts
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/messages/message-search-picker.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) page reload src/components/tasks/messages/message-search-query.ts
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/messages/message-search-ref-card.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) page reload src/components/tasks/messages/message-search-ref-query.ts
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/messages/message-search-result.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) page reload src/components/tasks/messages/message-search-state.ts
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/messages/message-search-status.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/tasks/messages/remote-message-preview-body.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/artifacts/artifact-body.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/artifacts/artifact-file.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/artifacts/artifact-images.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/shell/command-menu/app-command-menu.tsx, /src/components/mail/compose/compose-body.tsx, /src/components/mail/drafts/draft-card.tsx, /src/components/agents/new-run/new-run-prompt.tsx, /src/documents/editor/rich-editor-surface.tsx, /src/components/chat/composer/suggestions/object-suggestion.tsx, /src/components/chat/composer/forward/forward-composer-provider.tsx, /src/components/chat/composer/variants/conversation-composer-provider.tsx and 6 more
+9:59:08 PM [vite] (ssr) page reload src/viewables/artifacts/artifact-meta.ts
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/artifacts/artifact-page.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/artifacts/artifact-report.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/artifacts/artifact-report.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/artifacts/artifact-toolbar.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/artifacts/artifact-unavailable.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/artifacts/download-link.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/viewables/artifacts/run-artifacts.tsx
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) page reload src/viewables/artifacts/sandboxed-html.ts
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css, /src/components/shell/command-menu/app-command-menu.tsx, /src/components/mail/compose/compose-body.tsx, /src/components/mail/drafts/draft-card.tsx, /src/components/agents/new-run/new-run-prompt.tsx, /src/documents/editor/rich-editor-surface.tsx, /src/components/chat/composer/suggestions/object-suggestion.tsx, /src/components/chat/composer/forward/forward-composer-provider.tsx, /src/components/chat/composer/variants/conversation-composer-provider.tsx and 6 more
+9:59:08 PM [vite] (ssr) page reload src/viewables/viewable-kinds.ts
+9:59:08 PM [vite] (client) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (ssr) hmr update /src/styles/globals.css
+9:59:08 PM [vite] (client) page reload /tmp/hoplite/workspace/packages/schema/src/agents/runs/artifacts.ts
+9:59:08 PM [vite] (ssr) page reload /tmp/hoplite/workspace/packages/schema/src/agents/runs/artifacts.ts
+9:59:08 PM [vite] (client) page reload /tmp/hoplite/workspace/packages/schema/src/api/agents/artifacts.ts
