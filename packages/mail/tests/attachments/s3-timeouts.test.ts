@@ -14,7 +14,9 @@ import {
 import { s3Backend } from "../../src/services/attachments/s3-attachment-store";
 
 const hung = Bun.serve({ port: 0, fetch: () => new Promise(() => undefined) });
-afterAll(() => hung.stop(true));
+afterAll(() => {
+  hung.stop(true);
+});
 
 const client = new S3Client({
   ...Effect.runSync(

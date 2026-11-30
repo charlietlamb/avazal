@@ -8,6 +8,7 @@ import {
   matchSpan,
   rankBy,
 } from "./match";
+import { growth, LINEAR_GROWTH } from "./testing/growth";
 
 describe("matchesWords", () => {
   test("matches when every search word appears in any order", () => {
@@ -100,28 +101,50 @@ describe("rankBy", () => {
 
   test("ranks a long query against many repeated words without backtracking blowup", () => {
     const label = Array.from({ length: 60 }, () => "aaa").join(" ");
-    const started = performance.now();
     expect(labelRank(label, `${"a".repeat(120)}b`)).toBe(MatchTier.none);
     expect(labelRank(label, "a".repeat(120))).toBe(MatchTier.initials);
-    expect(performance.now() - started).toBeLessThan(500);
+    expect(
+      growth((scale) => {
+        const query = "a".repeat(12 * scale);
+        return () => {
+          for (let round = 0; round < 20; round += 1) {
+            labelRank(label, `${query}b`);
+          }
+        };
+      })
+    ).toBeLessThan(LINEAR_GROWTH);
   });
 
-  test("ranks a 10k-member directory per keystroke within a frame", () => {
-    const labels = Array.from(
-      { length: 10_000 },
-      (_, index) => `Person${index} Tester${index % 97}`
-    );
-    const queries = "person99"
+  test("ranks a directory per keystroke in linear time, labelling each member once", () => {
+    const directory = (size: number) =>
+      Array.from(
+        { length: size },
+        (_, index) => `Person${index} Tester${index % 97}`
+      );
+    const keystrokes = "person99"
       .split("")
       .map((_, end, all) => all.slice(0, end + 1).join(""));
-    rankBy(labels, (label) => label, "p");
-    const started = performance.now();
-    for (const query of [...queries, ...queries.slice(-2)]) {
-      rankBy(labels, (label) => label, query);
-    }
-    expect(performance.now() - started).toBeLessThan(80);
-    expect(rankBy(labels, (label) => label, "person99")[0]).toBe(
-      "Person99 Tester2"
+    expect(
+      growth((scale) => {
+        const labels = directory(1000 * scale);
+        return () => {
+          for (const query of keystrokes) {
+            rankBy(labels, (label) => label, query);
+          }
+        };
+      })
+    ).toBeLessThan(LINEAR_GROWTH);
+    const labels = directory(10_000);
+    let labelled = 0;
+    const ranked = rankBy(
+      labels,
+      (label) => {
+        labelled += 1;
+        return label;
+      },
+      "person99"
     );
+    expect(labelled).toBe(labels.length);
+    expect(ranked[0]).toBe("Person99 Tester2");
   });
 });
