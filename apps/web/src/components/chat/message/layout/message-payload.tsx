@@ -132,7 +132,7 @@ export function MessagePayload({
       {showContent ? (
         <>
           <LinkScreenshots attachments={attachments} content={content} />
-          <ViewableCards content={content} />
+          <ViewableCards attachments={attachments} content={content} />
         </>
       ) : null}
       <MessageMedia message={own} />
