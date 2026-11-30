@@ -185,7 +185,9 @@ it.live(ChatApiHarness, 240_000)("shared canvas snapshots", (it) => {
           setup,
           Effect.all({
             guest: resolve(partner.call, docId(setup.canvas)),
-            link: anonymous(`/v1/shared/${docId(setup.canvas)}?link=sc01link`),
+            link: anonymous(
+              `/v1/shared/objects/${docId(setup.canvas)}?link=sc01link`
+            ),
           })
         );
 
@@ -316,7 +318,7 @@ it.live(ChatApiHarness, 240_000)("shared canvas snapshots", (it) => {
         const { service } = yield* snapshots;
         yield* service.refresh(setup.workspaceId, setup.canvas);
         const anonymous = yield* signedOut;
-        const path = `/v1/shared/${docId(setup.canvas)}`;
+        const path = `/v1/shared/objects/${docId(setup.canvas)}`;
         expect((yield* storedSnapshot(setup))[0]?.html).not.toBeNull();
 
         const wrong = yield* anonymous(`${path}?link=sc04guess`);
@@ -343,7 +345,7 @@ it.live(ChatApiHarness, 240_000)("shared canvas snapshots", (it) => {
         const { service, sent } = yield* snapshots;
         yield* service.refresh(setup.workspaceId, setup.canvas);
         const anonymous = yield* signedOut;
-        const path = `/v1/shared/${docId(setup.canvas)}?link=sc05link`;
+        const path = `/v1/shared/objects/${docId(setup.canvas)}?link=sc05link`;
         const stale = yield* anonymous(path);
 
         const file = yield* setup.fake.file(setup.canvas);
@@ -407,7 +409,7 @@ it.live(ChatApiHarness, 240_000)("shared canvas snapshots", (it) => {
         const { service } = yield* snapshots;
         yield* service.refresh(theirs.workspaceId, theirs.canvas);
         const anonymous = yield* signedOut;
-        const path = `/v1/shared/${docId(ours.canvas)}`;
+        const path = `/v1/shared/objects/${docId(ours.canvas)}`;
 
         const asTheirs = yield* anonymous(`${path}?link=sc07theirs`);
         const asOurs = yield* anonymous(`${path}?link=sc07ours`);
