@@ -76,7 +76,8 @@ describe("SlackFake OpenID", () => {
           .update(`${header}.${claims}`)
           .verify(
             createPublicKey({ key: keys[0], format: "jwk" }),
-            Buffer.from(signature ?? "", "base64url")
+            signature ?? "",
+            "base64url"
           );
         const userInfo = yield* call(
           "openid.connect.userInfo",
