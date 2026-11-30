@@ -29,6 +29,7 @@ export const writeRejection = (
     case "RateLimited":
       return new Rejected({
         reason: `${label} is busy. Try again in ${Math.ceil(Duration.toSeconds(error.retryAfter))}s`,
+        retryAfterSeconds: Duration.toSeconds(error.retryAfter),
       });
     case "Transient":
       return new Rejected({ reason: `${label} did not respond` });

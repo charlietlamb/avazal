@@ -14,6 +14,7 @@ export class Rejected extends Schema.TaggedError<Rejected>()("Rejected", {
   outcome: Schema.optional(ChatWriteOutcome),
   reconciliationId: Schema.optional(OperationId),
   reconnect: Schema.optional(Schema.Boolean),
+  retryAfterSeconds: Schema.optional(Schema.NonNegative),
   recovery: Schema.optional(ConnectRecovery),
   code: Schema.optional(Schema.String),
 }) {}

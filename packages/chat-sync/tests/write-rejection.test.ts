@@ -1,7 +1,11 @@
 import { expect, test } from "bun:test";
 import { OutcomeUnknown, Rejected } from "@avazal/chat/domain/errors";
-import { AuthRevoked, Transient } from "@avazal/schema/providers/errors";
-import { Effect, Exit } from "effect";
+import {
+  AuthRevoked,
+  RateLimited,
+  Transient,
+} from "@avazal/schema/providers/errors";
+import { Duration, Effect, Exit, Schema } from "effect";
 import {
   deliveredButStale,
   writeRejection,
@@ -25,6 +29,19 @@ test("a revoked token asks for a reconnect", () => {
     true,
     undefined,
   ]);
+  expect(rejection.retryAfterSeconds).toBeUndefined();
+});
+
+test("a provider rate limit retains its structured wait", () => {
+  const rejection = writeRejection(
+    "Slack",
+    new RateLimited({ retryAfter: Duration.seconds(60) })
+  );
+  expect(Schema.encodeSync(Rejected)(rejection)).toEqual({
+    _tag: "Rejected",
+    reason: "Slack is busy. Try again in 60s",
+    retryAfterSeconds: 60,
+  });
 });
 
 test("a transient failure and provider rejections stay plain", () => {
