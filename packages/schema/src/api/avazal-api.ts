@@ -1,55 +1,58 @@
 import { HttpApi } from "@effect/platform";
+import { AccessApi } from "../access/api";
 import { AccessRequestsApi } from "../access/requests";
-import { AgentKeysApi } from "../agents/agent-keys";
-import { AgentConnectionsApi } from "../agents/connections/connections-api";
-import { AgentDevicesApi } from "../agents/devices/devices-api";
-import { AgentIdentitiesApi, AgentPicturesApi } from "../agents/identity-api";
-import { AgentDecisionsApi } from "../agents/runs/decisions-api";
-import { AgentRunsApi } from "../agents/runs/runs-api";
-import { AmbientApi } from "../ambient/api";
-import { TriggersApi } from "../ambient/triggers/api";
 import { AssistantApi } from "../assistant/api";
-import { BillingApi } from "../billing";
-import { CalendarApi } from "../calendar/api";
-import { SchedulingApi } from "../calendar/scheduling";
-import { ChangeRequestsApi } from "../change-requests";
-import { ChatChannelsApi } from "../chat/api/channels";
-import { ChatEventsApi } from "../chat/api/events";
-import { ChatPeopleApi } from "../chat/api/people";
-import { ChatReadApi } from "../chat/api/read";
-import { RealtimeApi } from "../chat/api/realtime";
-import { ChatSearchApi } from "../chat/api/search";
-import { ChatSavedApi, ChatSurfacesApi } from "../chat/api/surfaces";
-import { ChatWebhooksApi, GithubWebhooksApi } from "../chat/api/webhooks";
-import { ChatWorkspacesApi } from "../chat/api/workspaces";
-import { ChatWriteApi } from "../chat/api/write";
-import { NoticesApi } from "../chat/notices/notice";
-import { ContactsApi } from "../contacts/api";
-import { DocumentsApi } from "../documents/api";
+import { SharedApi, SharedListsApi } from "../shared/api";
+import { AgentArtifactsApi } from "./agents/artifacts";
+import { AgentConnectionsApi } from "./agents/connections";
+import { AgentDecisionsApi } from "./agents/decisions";
+import { AgentDevicesApi } from "./agents/devices";
+import { AgentIdentitiesApi, AgentPicturesApi } from "./agents/identities";
+import { AgentKeysApi } from "./agents/keys";
+import { AgentRunsApi } from "./agents/runs";
+import { AmbientApi } from "./ambient/ambient";
+import { TriggersApi } from "./ambient/triggers";
+import { BillingApi } from "./billing";
+import { CalendarApi } from "./calendar/calendar";
+import { SchedulingApi } from "./calendar/scheduling";
+import { ChangeRequestsApi } from "./change-requests";
+import { ChatChannelsApi } from "./chat/channels";
+import { ChatEventsApi } from "./chat/events";
+import { NoticesApi } from "./chat/notices";
+import { ChatPeopleApi } from "./chat/people";
+import { ChatReadApi } from "./chat/read";
+import { RealtimeApi } from "./chat/realtime";
+import { ChatSearchApi } from "./chat/search";
+import { ChatSavedApi, ChatSurfacesApi } from "./chat/surfaces";
+import { ChatWebhooksApi, GithubWebhooksApi } from "./chat/webhooks";
+import { ChatWorkspacesApi } from "./chat/workspaces";
+import { ChatWriteApi } from "./chat/write";
+import { ContactsApi } from "./contacts";
+import { DocumentsApi } from "./documents";
 import {
   LinearApi,
   LinearConnectionApi,
   LinearTasksApi,
   LinearWebhooksApi,
-} from "../linear/linear-api";
-import { AttachmentsApi } from "../mail/api/attachments";
-import { ComposeApi } from "../mail/api/compose";
-import { DraftsApi } from "../mail/api/drafts";
-import { MailEventsApi } from "../mail/api/events";
-import { ImagesApi } from "../mail/api/images";
-import { InboxApi } from "../mail/api/inbox";
-import { LinkTitlesApi } from "../mail/api/link-titles";
-import { OutboxApi } from "../mail/api/outbox";
-import { WebhooksApi } from "../mail/api/webhooks";
-import { MailSettingsApi } from "../mail/settings";
-import { OrganizationApi } from "../organization";
-import { RefsApi } from "../refs/refs-api";
-import { SharedApi, SharedListsApi } from "../shared/api";
-import { GithubWorkApi, WorkApi } from "../tasks/work-api";
-import { WorkDevelopmentApi } from "../tasks/work-development";
-import { WorkDocumentsApi } from "../tasks/work-documents";
-import { WorkspaceFeaturesApi } from "../workspace-features";
+} from "./linear";
+import { AttachmentsApi } from "./mail/attachments";
+import { ComposeApi } from "./mail/compose";
+import { DraftsApi } from "./mail/drafts";
+import { MailEventsApi } from "./mail/events";
+import { ImagesApi } from "./mail/images";
+import { InboxApi } from "./mail/inbox";
+import { LinkTitlesApi } from "./mail/link-titles";
+import { OutboxApi } from "./mail/outbox";
+import { MailSettingsApi } from "./mail/settings";
+import { WebhooksApi } from "./mail/webhooks";
 import { OpenGraphApi } from "./open-graph";
+import { OrganizationApi } from "./organization";
+import { RefsApi } from "./refs";
+import { WorkDevelopmentApi } from "./tasks/development";
+import { WorkDocumentsApi } from "./tasks/documents";
+import { GithubWorkApi, WorkApi } from "./tasks/work";
+import { SharedViewablesApi, ViewableSharesApi } from "./viewables";
+import { WorkspaceFeaturesApi } from "./workspace-features";
 
 export class AvazalApi extends HttpApi.make("avazal")
   .add(DocumentsApi)
@@ -69,11 +72,15 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AgentConnectionsApi)
   .add(AgentDevicesApi)
   .add(AgentRunsApi)
+  .add(AgentArtifactsApi)
+  .add(ViewableSharesApi)
+  .add(SharedViewablesApi)
   .add(AgentDecisionsApi)
   .add(TriggersApi)
   .add(AmbientApi)
   .add(AssistantApi)
   .add(AccessRequestsApi)
+  .add(AccessApi)
   .add(SharedApi)
   .add(SharedListsApi)
   .add(BillingApi)

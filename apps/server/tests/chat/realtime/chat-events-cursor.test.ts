@@ -12,7 +12,7 @@ import {
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Option } from "effect";
 import fc from "fast-check";
-import { changedFrames } from "../../../src/routes/chat/events";
+import { sharedChangedFrames } from "../../../src/routes/chat/events";
 
 const SEED = 20_261_129;
 const RUNS = 200;
@@ -82,9 +82,12 @@ it.effect(
           log.append(history);
           const connectedAt = log.head();
           const changed = Effect.runSync(
-            changedFrames(member, log.events, {
-              arrived: () => Effect.succeed(Option.none()),
-            })
+            Effect.flatMap(
+              sharedChangedFrames(log.events, {
+                arrived: () => Effect.succeed(Option.none()),
+              }),
+              (forSession) => forSession(member)
+            )
           );
           const frames: ChatChangedFrame[] = [];
           for (const next of [...steps, { deliver: true }]) {

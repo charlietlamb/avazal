@@ -796,50 +796,71 @@
     {
       "idx": 113,
       "version": "7",
-      "when": 1795982963129,
-      "tag": "0113_brain",
+      "when": 1795983864278,
+      "tag": "0113_agent_artifacts",
       "breakpoints": true
     },
     {
       "idx": 114,
       "version": "7",
-      "when": 1795982964549,
-      "tag": "0114_chat_file_tasks_synced_at",
+      "when": 1795989392792,
+      "tag": "0114_viewable_shares",
       "breakpoints": true
     },
     {
       "idx": 115,
       "version": "7",
-      "when": 1795982974907,
-      "tag": "0115_agent_run_routes",
+      "when": 1795991619775,
+      "tag": "0115_brain",
       "breakpoints": true
     },
     {
       "idx": 116,
       "version": "7",
-      "when": 1795982976483,
-      "tag": "0116_tenant_keys",
+      "when": 1795991621658,
+      "tag": "0116_chat_file_tasks_synced_at",
       "breakpoints": true
     },
     {
       "idx": 117,
       "version": "7",
-      "when": 1795982985137,
-      "tag": "0117_access_grants",
+      "when": 1795991623567,
+      "tag": "0117_agent_run_routes",
       "breakpoints": true
     },
     {
       "idx": 118,
       "version": "7",
-      "when": 1795983082664,
-      "tag": "0118_link_chat_grants",
+      "when": 1795991625494,
+      "tag": "0118_tenant_keys",
       "breakpoints": true
     },
     {
       "idx": 119,
       "version": "7",
-      "when": 1795988578292,
-      "tag": "0119_reaction_removals",
+      "when": 1795991627446,
+      "tag": "0119_access_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1795991629398,
+      "tag": "0120_link_chat_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1795991631339,
+      "tag": "0121_chat_file_canvas",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1796030923386,
+      "tag": "0122_reaction_removals",
       "breakpoints": true
     }
   ]

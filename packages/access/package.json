@@ -9,7 +9,9 @@
     "./domain/errors": "./src/domain/errors.ts",
     "./domain/jobs": "./src/domain/jobs.ts",
     "./grant-levels": "./src/grant-levels.ts",
-    "./policy": "./src/policy.ts"
+    "./grants": "./src/grants.ts",
+    "./policy": "./src/policy.ts",
+    "./repositories/grant-row": "./src/repositories/grant-row.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",

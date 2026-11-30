@@ -164,6 +164,7 @@ describe("message events", () => {
         imageSize: null,
         preview: null,
         durationMs: null,
+        editedAt: null,
         access: "check",
         deletedAt: null,
       },

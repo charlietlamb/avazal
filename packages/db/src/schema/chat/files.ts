@@ -30,8 +30,13 @@ export const chatFile = pgTable(
     height: integer("height"),
     durationMs: integer("duration_ms"),
     access: text("access").notNull().default("ok"),
+    editedAt: instant("edited_at"),
     deletedAt: instant("deleted_at"),
     tasksSyncedAt: instant("tasks_synced_at"),
+    canvasHtml: sealed("canvas_html"),
+    canvasEditedAt: instant("canvas_edited_at"),
+    canvasEditedBy: text("canvas_edited_by"),
+    canvasSyncedAt: instant("canvas_synced_at"),
     searchTerms: searchTerms(),
   },
   (table) => [

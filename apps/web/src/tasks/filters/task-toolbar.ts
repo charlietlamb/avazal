@@ -8,7 +8,8 @@ import {
 export const taskToolbar = (
   { edit, nameOf, source, today, view }: TasksContextValue,
   search: string,
-  setSearch: (search: string) => void
+  setSearch: (search: string) => void,
+  me: string | null
 ): TableToolbarContextValue => ({
   actions: {
     setFilters: (filters) => edit((current) => ({ ...current, filters })),
@@ -17,7 +18,7 @@ export const taskToolbar = (
   meta: {
     dates: taskDates(today),
     design: "todo",
-    fields: taskFilterFields(source, nameOf),
+    fields: taskFilterFields(source, nameOf, me, view.filters),
   },
   state: { filters: view.filters, search },
 });

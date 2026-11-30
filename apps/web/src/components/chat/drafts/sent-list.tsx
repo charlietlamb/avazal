@@ -1,5 +1,4 @@
-import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
-import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import { displayText } from "@avazal/schema/chat/messages/emoji-text";
 import type { MessageList } from "@avazal/schema/chat/surfaces";
 import { List } from "@avazal/ui/components/list/list";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
@@ -52,7 +51,7 @@ export function SentList({ page }: { readonly page: MessageList }) {
                   }
                 />
               }
-              text={shortcodeText(plainText(message.content))}
+              text={displayText(message.content)}
               time={clock12(message.sentAt)}
             />
           ))}

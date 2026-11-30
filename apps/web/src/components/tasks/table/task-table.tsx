@@ -166,7 +166,7 @@ export function TaskTable({
         actionsClassName="w-10 justify-center [&>span]:justify-center"
         actionsReveal="always"
         body={body}
-        className="min-h-0 overflow-y-auto [scrollbar-width:none]"
+        className="min-h-0 overflow-y-auto [scrollbar-width:none] [&_tr]:transition-[background-color,box-shadow] [&_tr]:duration-control [&_tr]:ease-out"
         columns={list ? listColumns : tableColumns}
         frameClassName={cn("shrink", content === "table" && "min-h-0")}
         frameDesign={TODO_SCROLLER}

@@ -1,3 +1,4 @@
+import { ArtifactObjects } from "@avazal/agents/repositories/artifact-content";
 import { AgentsSealedTables } from "@avazal/agents/repositories/sealed-rows";
 import { AiSealedTables } from "@avazal/ai/repositories/sealing/sealed-registry";
 import { AmbientSealedTables } from "@avazal/ambient/repositories/sealed-rows";
@@ -29,5 +30,5 @@ export const SealedTablesRegistry = sealedRegistry(
     ...AmbientSealedTables,
     ...LinearSealedTables,
   ],
-  [...MailSealedBlobs, ...DocumentSealedBlobs]
+  [...MailSealedBlobs, ...DocumentSealedBlobs, ArtifactObjects]
 );

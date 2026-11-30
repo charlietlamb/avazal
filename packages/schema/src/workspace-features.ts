@@ -1,13 +1,5 @@
-import {
-  HttpApiEndpoint,
-  HttpApiError,
-  HttpApiGroup,
-  HttpApiMiddleware,
-  HttpApiSchema,
-} from "@effect/platform";
+import { HttpApiSchema } from "@effect/platform";
 import { Array as Arr, Record, Schema } from "effect";
-import { AccessPending, NoOrganization } from "./errors";
-import { Authentication, CurrentMember } from "./principal";
 
 export const WorkspaceFeature = Schema.Literal(
   "gmail",
@@ -39,44 +31,3 @@ export class FeatureOff extends Schema.TaggedError<FeatureOff>()(
   },
   HttpApiSchema.annotations({ status: 403 })
 ) {}
-
-const FeatureAccessFailure = Schema.Union(
-  HttpApiError.Unauthorized,
-  NoOrganization,
-  AccessPending,
-  FeatureOff
-);
-
-const featureAccess = {
-  failure: FeatureAccessFailure,
-  provides: CurrentMember,
-} as const;
-
-export interface FeatureAccessService {
-  readonly [HttpApiMiddleware.TypeId]: {
-    readonly provides: CurrentMember;
-    readonly failure: typeof FeatureAccessFailure.Type;
-    readonly failureContext: never;
-  };
-}
-
-const accessTag = (feature: WorkspaceFeature) =>
-  HttpApiMiddleware.Tag<FeatureAccessService>()(
-    `FeatureAccess/${feature}`,
-    featureAccess
-  );
-
-export type FeatureAccessTag = ReturnType<typeof accessTag>;
-
-const FEATURE_ACCESS = Record.map(FEATURES_OFF, (_, feature) =>
-  accessTag(feature)
-);
-
-export const FeatureAccess = (feature: WorkspaceFeature): FeatureAccessTag =>
-  FEATURE_ACCESS[feature];
-
-export class WorkspaceFeaturesApi extends HttpApiGroup.make("workspaceFeatures")
-  .add(
-    HttpApiEndpoint.get("current", "/v1/features").addSuccess(WorkspaceFeatures)
-  )
-  .middleware(Authentication) {}

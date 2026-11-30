@@ -11,5 +11,5 @@
   "0066_cleanup": "Applied before deploys checked migration order.",
   "0076_drop_holds_and_maintenance_runs": "Applied before deploys checked migration order.",
   "0107_agent_connections": "Applied before deploys checked migration order.",
-  "0118_link_chat_grants": "Only redefines access_grants, which 0117 creates and no deployed revision reads."
+  "0120_link_chat_grants": "Only redefines access_grants, which 0119 creates and no deployed revision reads."
 }

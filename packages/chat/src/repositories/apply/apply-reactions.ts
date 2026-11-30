@@ -6,6 +6,7 @@ import {
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { and, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import type { ChatChangeOf } from "../../domain/changes";
+import { messageKey } from "../../domain/messages/message-key";
 import type { ApplyContext } from "./apply-context";
 
 interface ReactionRow {
@@ -46,10 +47,14 @@ const insertReactions = async (
   messageId: ExternalId,
   reactions: readonly ReactionRow[]
 ) => {
-  const message = await liveAuthor(context, conversationId, messageId);
-  if (message === undefined || reactions.length === 0) {
+  if (reactions.length === 0) {
     return;
   }
+  const message = await liveAuthor(context, conversationId, messageId);
+  if (message === undefined) {
+    return;
+  }
+  context.freshMessages.delete(messageKey(conversationId, messageId));
   await context.tx
     .insert(chatReaction)
     .values(
@@ -214,6 +219,18 @@ export const replaceReactions = async (
         ...(reaction.url === undefined ? {} : { url: reaction.url }),
       }))
   );
+  if (context.freshMessages.has(messageKey(conversationId, change.messageId))) {
+    if (incoming.length > 0) {
+      await insertReactions(
+        context,
+        conversationId,
+        change.messageId,
+        incoming
+      );
+      emitChanged(context, conversationId, change.messageId);
+    }
+    return;
+  }
   const forMessage = and(
     eq(chatReaction.conversationId, conversationId),
     eq(chatReaction.messageId, change.messageId)

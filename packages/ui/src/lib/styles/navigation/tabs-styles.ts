@@ -1,4 +1,6 @@
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { cn } from "@avazal/ui/lib/utils";
 import { createContext } from "react";
 
 export interface TabsLook {
@@ -63,8 +65,11 @@ export const TABS_LOOK = {
   toolbar: {
     md: {
       list: "flex items-center gap-0.5",
-      tab: "flex h-6.5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2.25 font-medium text-label leading-4 outline-none hover:text-ink-secondary focus-visible:inset-ring focus-visible:inset-ring-ink-muted",
-      active: "bg-chip text-ink",
+      tab: cn(
+        buttonVariants({ variant: "ghost", size: "toolbar" }),
+        "px-2.5 hover:text-ink-secondary"
+      ),
+      active: "bg-chip text-ink hover:bg-chip hover:text-ink",
       idle: "text-ink-muted",
       count: {
         active: `${TOOLBAR_COUNT} text-ink-subtle`,

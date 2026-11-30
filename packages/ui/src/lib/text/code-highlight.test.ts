@@ -1,10 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import {
-  codeTone,
   highlightCode,
   loadHighlighter,
   plainLines,
 } from "@avazal/ui/lib/text/code-highlight";
+import {
+  codeTone,
+  scopedLines,
+  scopeOf,
+} from "@avazal/ui/lib/text/code-scopes";
 
 const SOURCE = [
   "// Retry transient failures",
@@ -44,14 +48,29 @@ const toneOf = (lines: ReturnType<typeof highlightCode>, text: string) =>
 
 describe("code highlighting", () => {
   test("maps highlighter scopes onto the code tokens", () => {
-    expect(codeTone("var(--hls-keyword-declaration)")).toBe("keyword");
-    expect(codeTone("var(--hls-function-method)")).toBe("function");
-    expect(codeTone("var(--hls-type-builtin)")).toBe("type");
-    expect(codeTone("var(--hls-string)")).toBe("string");
-    expect(codeTone("var(--hls-number)")).toBe("number");
-    expect(codeTone("var(--hls-comment-doc)")).toBe("comment");
-    expect(codeTone("var(--hls-punctuation-bracket)")).toBe("plain");
-    expect(codeTone(undefined)).toBe("plain");
+    expect(codeTone(scopeOf("hljs-keyword"))).toBe("keyword");
+    expect(codeTone(scopeOf("hljs-title function_"))).toBe("function");
+    expect(codeTone(scopeOf("hljs-title class_"))).toBe("type");
+    expect(codeTone(scopeOf("hljs-built_in"))).toBe("type");
+    expect(codeTone(scopeOf("hljs-string"))).toBe("string");
+    expect(codeTone(scopeOf("hljs-number"))).toBe("number");
+    expect(codeTone(scopeOf("hljs-comment"))).toBe("comment");
+    expect(codeTone(scopeOf("hljs-subst"))).toBe("plain");
+    expect(codeTone(scopeOf("hljs-punctuation"))).toBeUndefined();
+  });
+
+  test("keeps nested scopes, escaped text and line breaks", () => {
+    expect(
+      scopedLines(
+        '<span class="hljs-string">&quot;a <span class="hljs-subst">#{b}</span>\nc&amp;d&quot;</span>'
+      )
+    ).toEqual([
+      [
+        { text: '"a ', tone: "string" },
+        { text: "#{b}", tone: "plain" },
+      ],
+      [{ text: 'c&d"', tone: "string" }],
+    ]);
   });
 
   test("colours TypeScript and keeps every character of every line", async () => {

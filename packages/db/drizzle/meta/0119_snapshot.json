@@ -1,6 +1,6 @@
 {
-  "id": "06a3bdaa-8540-4297-967b-c5e5456a9054",
-  "prevId": "32f9dc56-4541-4c21-b646-8857c064b4ce",
+  "id": "df15eebe-6db6-4289-8c4b-e4d879072b2c",
+  "prevId": "4a4c4139-a7a6-48f6-a5d6-07875ba8c40d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -180,30 +180,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "document_id": {
-          "name": "document_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "chat_workspace_id": {
-          "name": "chat_workspace_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "chat_file_id": {
-          "name": "chat_file_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "chat_item_id": {
-          "name": "chat_item_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "grantee_user_id": {
           "name": "grantee_user_id",
           "type": "text",
@@ -216,19 +192,13 @@
           "primaryKey": false,
           "notNull": false
         },
-        "link_token_hash": {
-          "name": "link_token_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "object_id": {
           "name": "object_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "generated": {
-            "as": "coalesce(mail_thread_id, contact_id, calendar_event_id, document_id, chat_workspace_id || ':' || chat_file_id || coalesce('.' || chat_item_id, ''))",
+            "as": "coalesce(mail_thread_id, contact_id, calendar_event_id)",
             "type": "stored"
           }
         },
@@ -238,7 +208,7 @@
           "primaryKey": false,
           "notNull": true,
           "generated": {
-            "as": "coalesce(grantee_user_id, grantee_conversation_id, link_token_hash, '')",
+            "as": "coalesce(grantee_user_id, grantee_conversation_id, '')",
             "type": "stored"
           }
         },
@@ -286,31 +256,9 @@
         }
       },
       "indexes": {
-        "access_grants_link_idx": {
-          "name": "access_grants_link_idx",
-          "columns": [
-            {
-              "expression": "link_token_hash",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"access_grants\".\"revoked_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "access_grants_live_idx": {
           "name": "access_grants_live_idx",
           "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
             {
               "expression": "object_id",
               "isExpression": false,
@@ -448,38 +396,6 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "access_grants_document_fk": {
-          "name": "access_grants_document_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "file_nodes",
-          "columnsFrom": [
-            "document_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "access_grants_chat_file_fk": {
-          "name": "access_grants_chat_file_fk",
-          "tableFrom": "access_grants",
-          "tableTo": "chat_files",
-          "columnsFrom": [
-            "chat_workspace_id",
-            "chat_file_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "workspace_id",
-            "external_id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "access_grants_conversation_fk": {
           "name": "access_grants_conversation_fk",
           "tableFrom": "access_grants",
@@ -502,19 +418,11 @@
       "checkConstraints": {
         "access_grants_one_object": {
           "name": "access_grants_one_object",
-          "value": "num_nonnulls(\"access_grants\".\"mail_thread_id\", \"access_grants\".\"contact_id\", \"access_grants\".\"calendar_event_id\", \"access_grants\".\"document_id\", \"access_grants\".\"chat_file_id\") = 1"
-        },
-        "access_grants_chat_file": {
-          "name": "access_grants_chat_file",
-          "value": "(\"access_grants\".\"chat_file_id\" is null) = (\"access_grants\".\"chat_workspace_id\" is null) and (\"access_grants\".\"chat_item_id\" is null or \"access_grants\".\"chat_file_id\" is not null)"
+          "value": "num_nonnulls(\"access_grants\".\"mail_thread_id\", \"access_grants\".\"contact_id\", \"access_grants\".\"calendar_event_id\") = 1"
         },
         "access_grants_one_grantee": {
           "name": "access_grants_one_grantee",
-          "value": "num_nonnulls(\"access_grants\".\"grantee_user_id\", \"access_grants\".\"grantee_conversation_id\", \"access_grants\".\"link_token_hash\") <= 1"
-        },
-        "access_grants_link_view": {
-          "name": "access_grants_link_view",
-          "value": "\"access_grants\".\"link_token_hash\" is null or \"access_grants\".\"level\" = 'view'"
+          "value": "num_nonnulls(\"access_grants\".\"grantee_user_id\", \"access_grants\".\"grantee_conversation_id\") <= 1"
         },
         "access_grants_level_check": {
           "name": "access_grants_level_check",
@@ -699,6 +607,114 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agent_artifacts": {
+      "name": "agent_artifacts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "thread_root_id": {
+          "name": "thread_root_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "items": {
+          "name": "items",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "agent_artifacts_run_idx": {
+          "name": "agent_artifacts_run_idx",
+          "columns": [
+            {
+              "expression": "run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agent_artifacts_run_id_agent_runs_id_fk": {
+          "name": "agent_artifacts_run_id_agent_runs_id_fk",
+          "tableFrom": "agent_artifacts",
+          "tableTo": "agent_runs",
+          "columnsFrom": [
+            "run_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "agent_artifacts_kind_check": {
+          "name": "agent_artifacts_kind_check",
+          "value": "\"agent_artifacts\".\"kind\" in ('page', 'images', 'report', 'file')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.agent_asks": {
@@ -5799,6 +5815,12 @@
           "notNull": true,
           "default": "'ok'"
         },
+        "edited_at": {
+          "name": "edited_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
@@ -5862,17 +5884,7 @@
           ]
         }
       },
-      "uniqueConstraints": {
-        "chat_files_tenant_key": {
-          "name": "chat_files_tenant_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "workspace_id",
-            "external_id",
-            "organization_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "chat_files_mode_check": {
@@ -7211,96 +7223,6 @@
             "provider",
             "workspace_external_id",
             "bucket"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.chat_reaction_removals": {
-      "name": "chat_reaction_removals",
-      "schema": "",
-      "columns": {
-        "conversation_id": {
-          "name": "conversation_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "message_id": {
-          "name": "message_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "emoji": {
-          "name": "emoji",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "member_external_id": {
-          "name": "member_external_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "chat_reaction_removals_message_fk": {
-          "name": "chat_reaction_removals_message_fk",
-          "tableFrom": "chat_reaction_removals",
-          "tableTo": "chat_messages",
-          "columnsFrom": [
-            "conversation_id",
-            "message_id"
-          ],
-          "columnsTo": [
-            "conversation_id",
-            "external_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "chat_reaction_removals_conversation_fk": {
-          "name": "chat_reaction_removals_conversation_fk",
-          "tableFrom": "chat_reaction_removals",
-          "tableTo": "chat_conversations",
-          "columnsFrom": [
-            "conversation_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "chat_reaction_removals_conversation_id_message_id_emoji_member_external_id_pk": {
-          "name": "chat_reaction_removals_conversation_id_message_id_emoji_member_external_id_pk",
-          "columns": [
-            "conversation_id",
-            "message_id",
-            "emoji",
-            "member_external_id"
           ]
         }
       },
@@ -12842,6 +12764,85 @@
           "tableTo": "user",
           "columnsFrom": [
             "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.viewable_shares": {
+      "name": "viewable_shares",
+      "schema": "",
+      "columns": {
+        "token": {
+          "name": "token",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "viewable_id": {
+          "name": "viewable_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled_by": {
+          "name": "enabled_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled_at": {
+          "name": "enabled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "viewable_shares_viewable_idx": {
+          "name": "viewable_shares_viewable_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "viewable_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "viewable_shares_enabled_by_user_id_fk": {
+          "name": "viewable_shares_enabled_by_user_id_fk",
+          "tableFrom": "viewable_shares",
+          "tableTo": "user",
+          "columnsFrom": [
+            "enabled_by"
           ],
           "columnsTo": [
             "id"

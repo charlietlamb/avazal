@@ -1,5 +1,4 @@
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -92,7 +91,7 @@ export function AgentsScreen({
               />
             </div>
           </Sidebar>
-          <AppPanel bar={<AgentsTabBar />} overlay={<PanelToaster />}>
+          <AppPanel bar={<AgentsTabBar />}>
             {selectedId === null ? (
               home
             ) : (

@@ -2,6 +2,7 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { useQuery } from "@tanstack/react-query";
 import { fetchPermalink } from "@/chat/api/provider-link-api";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { MessagePreviewSourceContext } from "@/components/tasks/messages/use-message-preview-source";
 import { NewItemDialog } from "@/components/tasks/new-item/new-item-dialog";
 import { useStore } from "@/lib/storage/external-store";
 import {
@@ -42,16 +43,18 @@ export function MessageItemDialog({
     return null;
   }
   return (
-    <NewItemDialog
-      list={list}
-      onClose={onClose}
-      prefill={{
-        title: messageTitle(message.content),
-        message:
-          typeof link.data === "string"
-            ? { kind: "message", url: link.data, label: null }
-            : null,
-      }}
-    />
+    <MessagePreviewSourceContext value={message}>
+      <NewItemDialog
+        list={list}
+        onClose={onClose}
+        prefill={{
+          title: messageTitle(message.content),
+          message:
+            typeof link.data === "string"
+              ? { kind: "message", url: link.data, label: null }
+              : null,
+        }}
+      />
+    </MessagePreviewSourceContext>
   );
 }

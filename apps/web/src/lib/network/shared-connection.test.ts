@@ -37,6 +37,25 @@ describe("shared connection", () => {
     other();
     expect(closed).toBe(3);
   });
+
+  test("a lingering connection survives a quick switch and closes when the linger ends", async () => {
+    let opened = 0;
+    let closed = 0;
+    const connect = () => {
+      opened += 1;
+      return () => {
+        closed += 1;
+      };
+    };
+    shareConnection("linger", connect, 5)();
+    expect(closed).toBe(0);
+    const back = shareConnection("linger", connect, 5);
+    await Bun.sleep(10);
+    expect([opened, closed]).toEqual([1, 0]);
+    back();
+    await Bun.sleep(10);
+    expect([opened, closed]).toEqual([1, 1]);
+  });
 });
 
 const workspaceId = ChatWorkspaceId.make("chws_shared_refresh");
@@ -46,7 +65,7 @@ function ChatSubscription() {
   return null;
 }
 
-test("chat subscriptions share initial and focus reads until the last release", async () => {
+test("chat subscriptions share one stream across view switches and leave reads to the event log", async () => {
   const window = new Window();
   let opened = 0;
   let closed = 0;
@@ -113,25 +132,17 @@ test("chat subscriptions share initial and focus reads until the last release", 
     });
   try {
     await render(["main"]);
-    expect(requests).toEqual({ sidebar: 1, threads: 1 });
     await render(["main", "split"]);
-    expect(opened).toBe(1);
-    expect(requests).toEqual({ sidebar: 1, threads: 1 });
     await focus();
-    expect(requests).toEqual({ sidebar: 2, threads: 2 });
-    await render(["split"]);
-    expect(closed).toBe(0);
-    await focus();
-    expect(requests).toEqual({ sidebar: 3, threads: 3 });
     await render([]);
-    expect(closed).toBe(1);
     await focus();
-    expect(requests).toEqual({ sidebar: 3, threads: 3 });
-    await render(["reopened", "split"]);
-    expect(opened).toBe(2);
-    expect(requests).toEqual({ sidebar: 4, threads: 4 });
+    await render(["back"]);
     await focus();
-    expect(requests).toEqual({ sidebar: 5, threads: 5 });
+    expect({ opened, closed, requests }).toEqual({
+      opened: 1,
+      closed: 0,
+      requests: { sidebar: 0, threads: 0 },
+    });
   } finally {
     await act(() => root.unmount());
     for (const unsubscribe of observers) {
@@ -148,5 +159,4 @@ test("chat subscriptions share initial and focus reads until the last release", 
     }
     await window.happyDOM.abort();
   }
-  expect(closed).toBe(2);
 });
