@@ -32,6 +32,7 @@ import {
 } from "drizzle-orm";
 import {
   Array as Arr,
+  Chunk,
   Clock,
   Context,
   Data,
@@ -39,6 +40,7 @@ import {
   Effect,
   Layer,
   Option,
+  Stream,
 } from "effect";
 import type { ThreadReply } from "../ports/run-replies";
 import { RunWake } from "../services/run-wake";
@@ -164,7 +166,14 @@ export class RunStore extends Context.Tag("@avazal/agents/RunStore")<
 >() {}
 
 const MAX_LIST = 200;
+const EVENT_PAGE = 500;
 const START_GRACE = Duration.minutes(2);
+
+const threadColumns = {
+  id: agentRun.id,
+  organizationId: agentRun.organizationId,
+  source: agentRun.source,
+};
 
 export const RunStoreLive = Layer.effect(
   RunStore,
@@ -396,7 +405,7 @@ export const RunStoreLive = Layer.effect(
       );
     });
 
-    const events = (organizationId: string, runId: string, after: number) =>
+    const eventPage = (organizationId: string, runId: string, after: number) =>
       Effect.promise(() =>
         db
           .select(eventColumns)
@@ -409,6 +418,7 @@ export const RunStoreLive = Layer.effect(
             )
           )
           .orderBy(asc(agentRunEvent.seq))
+          .limit(EVENT_PAGE)
       ).pipe(
         Effect.flatMap((found) => sealed.open(SealedRunEvents, found)),
         Effect.map(
@@ -420,7 +430,20 @@ export const RunStoreLive = Layer.effect(
               event: event.event,
             })
           )
-        ),
+        )
+      );
+
+    const events = (organizationId: string, runId: string, after: number) =>
+      Stream.paginateChunkEffect(after, (from) =>
+        Effect.map(eventPage(organizationId, runId, from), (page) => [
+          Chunk.unsafeFromArray(page),
+          page.length < EVENT_PAGE
+            ? Option.none()
+            : Option.fromNullable(page.at(-1)?.seq),
+        ])
+      ).pipe(
+        Stream.runCollect,
+        Effect.map(Chunk.toReadonlyArray),
         Effect.withSpan("RunStore.events")
       );
 
@@ -549,21 +572,26 @@ export const RunStoreLive = Layer.effect(
       row: (runId) =>
         one(eq(agentRun.id, runId)).pipe(Effect.withSpan("RunStore.row")),
       inThread: (thread) =>
-        rows(
+        read(
+          threadColumns,
           and(
             eq(agentRun.organizationId, thread.organizationId),
             eq(agentRun.requesterUserId, thread.userId),
             eq(agentRun.connectionId, thread.connectionId)
           )
         ).pipe(
-          Effect.map((found) =>
-            Arr.findFirst(found, (row) => {
-              const { source } = viewOf(row);
-              return (
+          Effect.map(
+            Arr.findFirst(
+              ({ source }) =>
                 source._tag === "ChatThread" &&
                 source.conversationId === thread.conversationId &&
                 source.threadRootId === thread.threadRootId
-              );
+            )
+          ),
+          Effect.flatMap(
+            Option.match({
+              onNone: () => Effect.succeedNone,
+              onSome: ({ id }) => one(eq(agentRun.id, id)),
             })
           ),
           Effect.withSpan("RunStore.inThread")

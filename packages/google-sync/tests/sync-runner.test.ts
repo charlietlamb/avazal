@@ -9,7 +9,11 @@ import {
   TOKEN_REFRESH_FAILED,
   tokenVerdict,
 } from "../src/domain/sync-resource";
-import { SyncRunner, SyncRunnerLive } from "../src/services/sync-runner";
+import {
+  SYNC_PAGES_PER_RUN,
+  SyncRunner,
+  SyncRunnerLive,
+} from "../src/services/sync-runner";
 
 class Expired extends Data.TaggedError("Expired") {}
 
@@ -199,6 +203,45 @@ run("SyncRunner", (test) => {
           ["a", "d", "e", "f", "g", "h"],
           5,
         ]);
+      })
+  );
+
+  test.effect(
+    "a long incremental sync stops at the page cap and resumes from its cursor",
+    () =>
+      Effect.gen(function* () {
+        const w = world(["a"]);
+        const runner = yield* SyncRunner;
+        yield* runner.syncNow(memoryResource(w), "push");
+        const changes = Array.from(
+          { length: PAGE * SYNC_PAGES_PER_RUN + 3 },
+          (_, index) => `c${index}`
+        );
+        w.log.push(...changes);
+        yield* runner.syncNow(memoryResource(w), "push");
+        expect(w.local).toEqual([
+          "a",
+          ...changes.slice(0, PAGE * SYNC_PAGES_PER_RUN),
+        ]);
+        expect(w.cursor).toBe(PAGE * SYNC_PAGES_PER_RUN);
+        yield* runner.syncNow(memoryResource(w), "push");
+        expect(w.local).toEqual(["a", ...changes]);
+        expect(w.cursor).toBe(changes.length);
+      })
+  );
+
+  test.effect(
+    "a sync whose pages carry no cursor runs past the page cap to the end",
+    () =>
+      Effect.gen(function* () {
+        const remote = Array.from(
+          { length: PAGE * SYNC_PAGES_PER_RUN + 3 },
+          (_, index) => `r${index}`
+        );
+        const w = world(remote);
+        yield* (yield* SyncRunner).syncNow(memoryResource(w), "push");
+        expect(w.local).toEqual(remote);
+        expect(yield* stateOf(w)).toEqual(Option.some("Live"));
       })
   );
 

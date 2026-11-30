@@ -54,7 +54,9 @@ it.live(Harness, 60_000)("ready sweep", (it) => {
           bodyFetched: false,
         });
 
-        const swept = yield* (yield* ReadyMessages).sweep();
+        const ready = yield* ReadyMessages;
+        const swept = yield* ready.sweep();
+        expect(yield* ready.sweep()).toBe(0);
         const jobs = yield* drainLane("backfill");
         for (const job of jobs) {
           if (job._tag === "Classify") {

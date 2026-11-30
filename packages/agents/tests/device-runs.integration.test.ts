@@ -6,7 +6,7 @@ import { AgentDeviceId } from "@avazal/schema/agents/runs/ids";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Chunk, Effect, Option, Stream } from "effect";
+import { Chunk, Clock, Effect, Fiber, Option, Stream } from "effect";
 import { Connections } from "../src/repositories/connections";
 import { Devices } from "../src/repositories/devices";
 import { RunStore } from "../src/repositories/run-store";
@@ -95,6 +95,33 @@ it.live(AgentsTestLive)("device runs", (it) => {
           { _tag: "StateChanged", state: "done" },
         ]);
         expect(yield* stateOf(run.id)).toBe("done");
+      })
+  );
+
+  it.effect(
+    "a run started while the desktop is connected reaches it at once",
+    () =>
+      Effect.gen(function* () {
+        const { alice } = yield* tenancy("device-prompt");
+        const { deviceId, connection } = yield* linkedDevice(
+          alice,
+          "prompt",
+          "claude"
+        );
+        const waiting = yield* Effect.fork(claimOne(alice, deviceId));
+        yield* Effect.sleep("500 millis");
+        const started = yield* Clock.currentTimeMillis;
+        const run = yield* startRun(alice, connection.id);
+        const [command] = yield* Fiber.join(waiting).pipe(
+          Effect.timeoutFail({
+            duration: "5 seconds",
+            onTimeout: () => new Error("command waited for the fallback poll"),
+          }),
+          Effect.orDie
+        );
+        const waited = (yield* Clock.currentTimeMillis) - started;
+        expect(command?.runId).toBe(run.id);
+        expect(waited).toBeLessThan(2000);
       })
   );
 
