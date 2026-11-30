@@ -1,12 +1,13 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { useQuery } from "@tanstack/react-query";
 import { LandingMark } from "@/components/landing/landing-mark";
-import { isSharedCard } from "@/components/shared/shared-api";
+import { isReadObject, isSharedCard } from "@/components/shared/shared-api";
 import { SharedCardFrame } from "@/components/shared/shared-card-frame";
 import { SharedCardView } from "@/components/shared/shared-card-view";
 import { SharedObjectPage } from "@/components/shared/shared-object-page";
 import { SharedPageSkeleton } from "@/components/shared/shared-page-skeleton";
 import { sharedQuery } from "@/components/shared/shared-queries";
+import { SharedReadPage } from "@/components/shared/shared-read-page";
 
 export function SharedPage({ id }: { readonly id: string }) {
   const shared = useQuery(sharedQuery(id));
@@ -37,5 +38,8 @@ export function SharedPage({ id }: { readonly id: string }) {
   if (isSharedCard(shared.data)) {
     return <SharedCardView card={shared.data} id={id} />;
   }
-  return <SharedObjectPage object={shared.data} />;
+  if (isReadObject(shared.data)) {
+    return <SharedReadPage id={id} object={shared.data} />;
+  }
+  return <SharedObjectPage id={id} object={shared.data} />;
 }

@@ -1,4 +1,7 @@
-import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  TRIGGER_NAME_MAX,
+  type TriggerScope,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
@@ -78,15 +81,26 @@ export function TriggerEditor({
                 Name
               </label>
               <input
+                aria-describedby="trigger-name-cap"
                 autoFocus={id === null}
                 className={FIELD_INPUT}
                 id="trigger-name"
+                maxLength={TRIGGER_NAME_MAX}
                 onChange={(event) =>
                   field.handleChange(event.currentTarget.value)
                 }
                 placeholder="Name this trigger"
                 value={field.state.value}
               />
+              <span
+                className={cn(
+                  "shrink-0 text-ink-faint text-xs leading-4",
+                  field.state.value.length < TRIGGER_NAME_MAX && "invisible"
+                )}
+                id="trigger-name-cap"
+              >
+                {TRIGGER_NAME_MAX} characters max
+              </span>
             </ComposeField>
           )}
         </form.Field>

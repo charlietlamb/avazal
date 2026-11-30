@@ -7,6 +7,8 @@ import { SidePanel } from "@avazal/ui/components/side-panel/side-panel";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { contactTarget } from "@/access/share-targets";
+import { ShareAccess } from "@/components/access/share/share-access";
 import { MailLink } from "@/components/mail/shell/mail-link";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { contactFacts, contactRole } from "@/contacts/contact-facts";
@@ -91,6 +93,9 @@ function ContactCardBody({
               {contact.email}
             </p>
           </div>
+        </div>
+        <div className="-my-2">
+          <ShareAccess target={contactTarget({ ...contact, id: contactId })} />
         </div>
         <ul className="flex flex-col gap-1.5 text-ink-body text-label leading-4">
           {contactFacts(contact, now).map((fact) => (

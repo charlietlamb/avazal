@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import {
   assertAsyncProperty,
@@ -24,6 +25,7 @@ import {
   CLICK_TS,
   callValue,
   interactionsWith,
+  type Options,
   signed,
   TEAM,
 } from "./slack-interactions-support";
@@ -65,7 +67,7 @@ const describeClick = (
 });
 const MARK_DONE = callValue("owed_mark", { mark: "done" });
 
-const receive = (payload: unknown, options = {}) =>
+const receive = (payload: unknown, options: Options = {}) =>
   Effect.gen(function* () {
     const harness = yield* interactionsWith(options);
     const request = yield* signed(payload);
@@ -471,6 +473,54 @@ describe("AssistantIntents", () => {
       ref: { conversationId: "chcv_support", id: "1.000001" },
     });
   });
+
+  it.effect(
+    "BD-035 Edit on a draft opens the reply modal prefilled for its owner, and nothing for anyone else",
+    () =>
+      Effect.gen(function* () {
+        const ask = {
+          source: "chat" as const,
+          conversationId: toConversationId("chcv_support"),
+          id: toExternalId("1764147060.000700"),
+        };
+        const edit = {
+          owner: ALICE_MEMBER,
+          edit: {
+            ask,
+            author: "Lena Fischer",
+            workspace: "Mintlify",
+            channel: "C0SUPPORT",
+            draftId: "chdr_csv_export",
+            fixedBy: "PR #1284",
+            quote: "Can someone look today?",
+            reply: "Fixed and rolling out now.",
+          },
+        };
+        const click = (user: string) =>
+          blockAction(
+            {
+              blockId: "draft-actions",
+              value: JSON.stringify({
+                _tag: "OpenModal",
+                kind: "edit_draft",
+                ref: ask,
+                draftId: "chdr_csv_export",
+              }),
+            },
+            user
+          );
+        const mine = yield* receive(click(ALICE), { edit });
+        const [modal, ...more] = yield* Ref.get(mine.modals);
+        expect(more).toEqual([]);
+        expect(modal?.callback_id).toBe("edit_draft");
+        expect(modal?.blocks.at(-1)).toMatchObject({
+          block_id: "reply",
+          element: { initial_value: "Fixed and rolling out now." },
+        });
+        const theirs = yield* receive(click(BOB), { edit });
+        expect(yield* Ref.get(theirs.modals)).toEqual([]);
+      })
+  );
 
   it.effect("RX-14 a closed modal is acknowledged and queues nothing", () =>
     Effect.gen(function* () {

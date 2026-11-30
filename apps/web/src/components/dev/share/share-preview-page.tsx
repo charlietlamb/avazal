@@ -1,8 +1,7 @@
 import type { ShareableRef } from "@avazal/schema/access/object-ref";
 import { useState } from "react";
 import { ShareBackendContext, useShareBackend } from "@/access/share-api";
-import { ShareAccessLine } from "@/components/access/share/share-access-line";
-import { ShareDialog } from "@/components/access/share/share-dialog";
+import { ShareAccess } from "@/components/access/share/share-access";
 import { SHARE_STATES, type ShareFixture } from "@/components/dev/dev-states";
 import { PreviewStateNav } from "@/components/dev/preview-state-nav";
 import { createShareFixtureBackend } from "@/components/dev/share/share-fixture-backend";
@@ -17,28 +16,15 @@ const PREVIEW = {
 };
 
 function SharePreview({ shareRef }: { readonly shareRef: ShareableRef }) {
-  const [open, setOpen] = useState(true);
   return (
-    <>
-      <main className="flex min-h-dvh justify-center bg-background p-10">
-        <div className="flex w-110 flex-col gap-3">
-          <p className="text-ink-faint text-xs">Thread side panel</p>
-          <div className="rounded-panel bg-panel px-4 py-2 ring-1 ring-border-subtle ring-inset">
-            <ShareAccessLine
-              onShare={() => setOpen(true)}
-              shareRef={shareRef}
-            />
-          </div>
+    <main className="flex min-h-dvh justify-center bg-background p-10">
+      <div className="flex w-110 flex-col gap-3">
+        <p className="text-ink-faint text-xs">Thread side panel</p>
+        <div className="rounded-panel bg-panel px-4 py-2 ring-1 ring-border-subtle ring-inset">
+          <ShareAccess initialOpen target={{ preview: PREVIEW, shareRef }} />
         </div>
-      </main>
-      {open ? (
-        <ShareDialog
-          onClose={() => setOpen(false)}
-          preview={PREVIEW}
-          shareRef={shareRef}
-        />
-      ) : null}
-    </>
+      </div>
+    </main>
   );
 }
 
