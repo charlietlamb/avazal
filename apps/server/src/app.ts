@@ -9,6 +9,7 @@ import { ServerConfig } from "./config";
 import { DevSandbox } from "./dev/dev-sandbox";
 import { Admission, AdmissionLive } from "./http/admission";
 import { compress } from "./http/compression";
+import { makeDrain } from "./http/drain";
 import { unhandledResponse } from "./http/error-envelope";
 import { revalidate } from "./http/etag";
 import { MemoryGate, MemoryGateLive } from "./http/memory-gate";
@@ -78,7 +79,8 @@ const HttpServerLive = Layer.scoped(
     const tally = yield* RouteTally;
     const { guard } = yield* MemoryGate;
     const { admit } = yield* Admission;
-    const fetch = withRetryAfter(guard(admit(yield* makeFetch)));
+    const { track, drain } = makeDrain();
+    const fetch = track(withRetryAfter(guard(admit(yield* makeFetch))));
     const runtime = yield* Effect.runtime<never>();
     const server = yield* Effect.acquireRelease(
       Effect.sync(() =>
@@ -93,10 +95,7 @@ const HttpServerLive = Layer.scoped(
           idleTimeout: IDLE_TIMEOUT_SECONDS,
         })
       ),
-      (server) =>
-        Effect.promise(() => server.stop(true)).pipe(
-          Effect.zipRight(Effect.logInfo("server stopped"))
-        )
+      drain
     );
 
     yield* Effect.logInfo(
