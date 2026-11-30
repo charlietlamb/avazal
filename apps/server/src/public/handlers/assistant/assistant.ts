@@ -1,11 +1,8 @@
-import { CurrentMember } from "@avazal/schema/principal";
 import { PublicApi } from "@avazal/schema/public/public-api";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Layer } from "effect";
-import {
-  WorkspaceFeatures,
-  WorkspaceFeaturesLive,
-} from "../../../workspace-features/workspace-features";
+import { makeFeatureGate } from "../../../workspace-features/feature-gate";
+import { WorkspaceFeaturesLive } from "../../../workspace-features/workspace-features";
 import { trackingSend } from "./drafts";
 import { owedList, owedMark } from "./owed";
 import { settingsUpdate } from "./settings";
@@ -16,11 +13,7 @@ export const PublicAssistantLive = HttpApiBuilder.group(
   "assistant",
   (handlers) =>
     Effect.gen(function* () {
-      const features = yield* WorkspaceFeatures;
-      const gated = <A, E, R>(handler: Effect.Effect<A, E, R>) =>
-        Effect.flatMap(CurrentMember, ({ organizationId }) =>
-          features.require(organizationId, "assistant")
-        ).pipe(Effect.zipRight(handler));
+      const gated = yield* makeFeatureGate("assistant");
       return handlers
         .handle("list", ({ payload }) => gated(owedList(payload)))
         .handle("mark", ({ payload }) => gated(owedMark(payload)))

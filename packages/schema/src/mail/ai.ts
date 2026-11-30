@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Probability } from "../ai/probability";
+import { PrefixedId } from "../ids/prefixed-id";
 import { Attachment, ReceivedAttachment } from "./content/attachment";
 import { HeldReason, OutboxId, OutboxStatus } from "./sending/outbox";
 import {
@@ -38,9 +39,7 @@ export class Classification extends Schema.Class<Classification>(
   needsReply: Schema.NullOr(Probability),
 }) {}
 
-export const DraftId = Schema.TemplateLiteral("mdrf_", Schema.String).pipe(
-  Schema.brand("DraftId")
-);
+export const DraftId = PrefixedId("mdrf_", "DraftId");
 export type DraftId = typeof DraftId.Type;
 
 export const Gap = Schema.Struct({
@@ -265,10 +264,7 @@ export type ThreadDetail = typeof ThreadDetail.Type;
 export const Folder = Schema.Literal("drafts");
 export type Folder = typeof Folder.Type;
 
-export const ComposeDraftId = Schema.TemplateLiteral(
-  "mcmp_",
-  Schema.String
-).pipe(Schema.brand("ComposeDraftId"));
+export const ComposeDraftId = PrefixedId("mcmp_", "ComposeDraftId");
 export type ComposeDraftId = typeof ComposeDraftId.Type;
 
 export const ComposeFields = Schema.Struct({

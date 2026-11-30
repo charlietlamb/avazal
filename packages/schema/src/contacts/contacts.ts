@@ -1,8 +1,7 @@
 import { Schema } from "effect";
+import { PrefixedId } from "../ids/prefixed-id";
 
-export const ContactId = Schema.TemplateLiteral("cnt_", Schema.String).pipe(
-  Schema.brand("ContactId")
-);
+export const ContactId = PrefixedId("cnt_", "ContactId");
 export type ContactId = typeof ContactId.Type;
 
 export const Strength = Schema.Literal("strong", "good", "weak", "none");
