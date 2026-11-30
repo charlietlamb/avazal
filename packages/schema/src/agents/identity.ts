@@ -2,13 +2,12 @@ import { Schema } from "effect";
 import { ConversationId } from "../chat/ids";
 import { profilePhotoDimensions } from "../chat/profile-photo";
 import { randomCrockford } from "../ids/make-id";
+import { PrefixedId } from "../ids/prefixed-id";
 import { AgentScopes } from "./agent-scopes";
 import { HarnessId } from "./runs/harness";
 import { AgentConnectionId } from "./runs/ids";
 
-export const AgentIdentityId = Schema.TemplateLiteral("agid_", Schema.String)
-  .pipe(Schema.brand("AgentIdentityId"))
-  .annotations({ identifier: "AgentIdentityId" });
+export const AgentIdentityId = PrefixedId("agid_", "AgentIdentityId");
 export type AgentIdentityId = typeof AgentIdentityId.Type;
 
 export const HANDLE_PATTERN = /^[a-z][a-z0-9-]{0,23}$/;

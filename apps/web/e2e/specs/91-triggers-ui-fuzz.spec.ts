@@ -220,10 +220,6 @@ test("a 200 character name never saves and never breaks the editor", async ({
 test("a 200 character name is clipped or explained, not silently refused", async ({
   page,
 }) => {
-  test.fail(
-    true,
-    "the Name input has no maxLength and Save just goes disabled with no message (trigger-editor.tsx)"
-  );
   const editor = await fillNewTrigger(page, TWO_HUNDRED);
   const typed = await editor.getByLabel("Name").inputValue();
   const save = editor.getByRole("button", { name: "Save" });
@@ -344,10 +340,6 @@ for (const theme of ["light", "dark"] as const) {
 test("a table of plain names loads with zero layout shift", async ({
   page,
 }) => {
-  test.fail(
-    true,
-    "table load shifts the Scope pill and Agent column when team and agent data resolve"
-  );
   await seed(page, plainNames(Object.keys(HOSTILE_NAMES).length + 1));
   const shifts = await loadShifts(page, plainNames(1)[0] ?? NORMAL);
   expect(

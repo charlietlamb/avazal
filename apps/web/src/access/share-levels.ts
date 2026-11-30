@@ -1,5 +1,10 @@
-import type { Level } from "@avazal/schema/access/level";
+import {
+  actionLevel,
+  type Level,
+  LevelOrder,
+} from "@avazal/schema/access/level";
 import type { ShareableRef } from "@avazal/schema/access/object-ref";
+import { Array as Arr } from "effect";
 
 interface LevelCopy {
   readonly detail: string;
@@ -12,12 +17,6 @@ const NOUN: Readonly<Record<ShareableRef["_tag"], string>> = {
   CalendarEvent: "event",
 };
 
-const LEVELS: Readonly<Record<ShareableRef["_tag"], readonly Level[]>> = {
-  MailThread: ["view", "reply", "manage"],
-  Contact: ["view", "manage"],
-  CalendarEvent: ["view", "manage"],
-};
-
 const SHARED_AS: Readonly<Record<ShareableRef["_tag"], string>> = {
   MailThread: "an email thread",
   Contact: "a contact",
@@ -28,7 +27,8 @@ export const nounOf = (ref: ShareableRef) => NOUN[ref._tag];
 
 export const sharedAs = (ref: ShareableRef) => SHARED_AS[ref._tag];
 
-export const levelsOf = (ref: ShareableRef) => LEVELS[ref._tag];
+export const levelsOf = (ref: ShareableRef): readonly Level[] =>
+  Arr.sort(Arr.dedupe(Object.values(actionLevel[ref._tag])), LevelOrder);
 
 export const levelCopy = (ref: ShareableRef, level: Level): LevelCopy => {
   switch (level) {

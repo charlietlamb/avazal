@@ -2,15 +2,14 @@ import { HttpApiSchema } from "@effect/platform";
 import { Effect, ParseResult, Schema } from "effect";
 import { AgentRunId } from "../agents/runs/ids";
 import { ConversationId, ExternalId } from "../chat/ids";
+import { PrefixedId } from "../ids/prefixed-id";
 import { MemberId } from "../principal";
 import { ObjectRef } from "../refs/object-ref";
 import { LinkId } from "./links";
 import { PauseReason } from "./triggers/trigger";
 import { TriggerId } from "./triggers/trigger-id";
 
-export const ReceiptId = Schema.TemplateLiteral("arcp_", Schema.String)
-  .pipe(Schema.brand("ReceiptId"))
-  .annotations({ identifier: "ReceiptId" });
+export const ReceiptId = PrefixedId("arcp_", "ReceiptId");
 export type ReceiptId = typeof ReceiptId.Type;
 
 export const AgentNoticeTemplate = Schema.Literal(

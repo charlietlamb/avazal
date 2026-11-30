@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { GENERIC_SHARE_TITLE } from "@avazal/schema/api/open-graph";
+import { isObjectId } from "@avazal/schema/refs/object-id";
 import { assertProperty } from "@avazal/testing/property/runs";
 import { hostileText } from "@avazal/testing/property/strings";
 import { FastCheck } from "effect";
@@ -30,14 +31,16 @@ describe("openGraphPage", () => {
   });
 
   test("no id can add a tag, break out of an attribute, or change the title", () => {
-    const expected = shape(openGraphPage("lst_F0LIST"));
+    const linked = shape(openGraphPage("lst_F0LIST"));
+    const unlinked = shape(openGraphPage("nope"));
     assertProperty(
       FastCheck.property(
         FastCheck.constantFrom("lst_", "tsk_", "chcv_", "doc_"),
         hostileText(),
         (prefix, text) => {
-          const page = openGraphPage(`${prefix}${text}`);
-          expect(shape(page)).toEqual(expected);
+          const id = `${prefix}${text}`;
+          const page = openGraphPage(id);
+          expect(shape(page)).toEqual(isObjectId(id) ? linked : unlinked);
           expect(count(page, GENERIC_SHARE_TITLE)).toBe(3);
         }
       )
