@@ -5,6 +5,20 @@ description: Avazal's motion system. Use before adding or changing any transitio
 
 # Motion
 
+## Workflow
+
+Every UI animation follows Emil Kowalski's workflow ([aiforui.dev/build-something-new](https://aiforui.dev/build-something-new)), in this order:
+
+1. **Prototype** (`prototype`) when the direction is open: build several genuinely different versions behind a switcher, record each at real speed and slow motion, and let Charlie pick. Skip it only when the design is already decided.
+2. **Animate** (`animate`) the chosen version: whether to animate at all, then the tool, properties, curve and duration.
+3. **Break it** (`break-ui`) with worst-case data and fix what breaks.
+4. **Review** (`review-animations`) the motion that will ship. A Block means fix it and review again. Only an Approve opens the pull request.
+5. **Learn taste** (`learn-taste`): turn Charlie's corrections into rules, with their reasons, in `DESIGN.md`, this skill or `docs/design/motion-spec.md`, once Charlie approves them.
+
+Every motion pull request includes real-speed recordings.
+
+## System
+
 Read `docs/design/motion-spec.md` first. It holds the frequency tiers, the token table, how the planes (sidebar, main card, panes, popovers, sheets) move against each other, and which primitive to use.
 
 - **No raw durations or curves.** Use the tokens in `packages/ui/src/styles/theme.css` (`duration-enter`, `duration-exit`, `duration-reveal`, `var(--transition-duration-*)`, `ease-out`, `ease-sheet`). `duration-150`, `200ms`, `ease-[…]` and `cubic-bezier(…)` fail `packages/ui/src/styles/motion-tokens.test.ts`. A new role gets a new token and a spec row, not a literal.
