@@ -9,6 +9,7 @@ export default defineConfig({
     "todo-sheet-parity.spec.ts",
     "todo-context-fuzz.spec.ts",
     "todo-pane-hover-fuzz.spec.ts",
+    "todo-group-handoff.spec.ts",
   ],
   outputDir: "../test-results/todo-sheet/playwright",
   fullyParallel: false,
