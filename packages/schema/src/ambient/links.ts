@@ -1,11 +1,10 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { Probability } from "../ai/probability";
+import { PrefixedId } from "../ids/prefixed-id";
 import { ObjectRef } from "../refs/object-ref";
 
-export const LinkId = Schema.TemplateLiteral("blnk_", Schema.String)
-  .pipe(Schema.brand("LinkId"))
-  .annotations({ identifier: "LinkId" });
+export const LinkId = PrefixedId("blnk_", "LinkId");
 export type LinkId = typeof LinkId.Type;
 
 export const LinkKind = Schema.Literal(
