@@ -212,10 +212,15 @@ describe("SlackBridge personal requests", () => {
     const { run, syncs } = setup();
     expect(
       await run(savedChange({ _tag: "Move", state: "completed" }))
-    ).toEqual({ _tag: "NotDone", reason: "saved_not_found" });
+    ).toEqual({
+      _tag: "NotDone",
+      reason: "saved_not_found",
+      method: "saved.update",
+    });
     expect(await run(savedChange({ _tag: "Remind", at: null }))).toEqual({
       _tag: "NotDone",
       reason: "saved_not_found",
+      method: "saved.update",
     });
     expect(syncs()).toBe(0);
   });

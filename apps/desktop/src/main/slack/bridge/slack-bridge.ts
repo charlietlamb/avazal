@@ -81,7 +81,11 @@ export const SlackBridgeLive = Layer.scoped(
         ),
         Effect.tapBoth({
           onFailure: (failure) =>
-            Effect.annotateCurrentSpan({ outcome: failure._tag }),
+            Effect.annotateCurrentSpan({
+              outcome: failure._tag,
+              reason: failure.reason,
+              method: failure.method,
+            }),
           onSuccess: () => Effect.annotateCurrentSpan({ outcome: "Done" }),
         }),
         Effect.withSpan("SlackBridge.execute", {

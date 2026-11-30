@@ -21,7 +21,7 @@ import { FeatureOff } from "@avazal/schema/workspace-features";
 import { Option, Schema } from "effect";
 import { fromStatus, type Received } from "@/errors/app-error-status";
 import { AuthRequestError } from "@/lib/auth/auth-result";
-import { slackFailureLine } from "@/lib/desktop/ask-slack";
+import { SlackRequestFailed } from "@/lib/desktop/ask-slack";
 import { ApiError } from "@/lib/network/api";
 
 const Context = {
@@ -177,16 +177,16 @@ const AUTH_STATUSES: ReadonlySet<number> = new Set([401, 403, 404]);
 const SLACK_ACCESS: Readonly<
   Record<string, "Forbidden" | "ReconnectRequired">
 > = {
-  "Sign in to Slack in the desktop app": "ReconnectRequired",
-  "Slack said invalid_auth": "ReconnectRequired",
-  "Slack said token_revoked": "ReconnectRequired",
-  "Slack said account_inactive": "ReconnectRequired",
-  "Slack said not_authed": "ReconnectRequired",
-  "Slack said not_visible": "Forbidden",
-  "Slack said missing_scope": "Forbidden",
-  "Slack couldn't find this channel": "Forbidden",
-  "Join the channel first": "Forbidden",
-  "Your workspace only lets admins do this": "Forbidden",
+  "no Slack session": "ReconnectRequired",
+  invalid_auth: "ReconnectRequired",
+  token_revoked: "ReconnectRequired",
+  account_inactive: "ReconnectRequired",
+  not_authed: "ReconnectRequired",
+  not_visible: "Forbidden",
+  missing_scope: "Forbidden",
+  channel_not_found: "Forbidden",
+  not_in_channel: "Forbidden",
+  restricted_action: "Forbidden",
 };
 
 const FETCH_FAILED = /fetch|network|load failed/i;
@@ -213,11 +213,10 @@ export const toAppError = (error: unknown): AppError => {
   if (error instanceof AuthRequestError) {
     return fromStatus(error.status, { message: error.message, traceId: null });
   }
-  const slack = slackFailureLine(error);
-  if (slack !== null) {
+  if (error instanceof SlackRequestFailed) {
     return {
-      _tag: SLACK_ACCESS[slack] ?? "ChatRejected",
-      message: slack,
+      _tag: SLACK_ACCESS[error.failure.reason] ?? "ChatRejected",
+      message: error.message,
       traceId: null,
     };
   }

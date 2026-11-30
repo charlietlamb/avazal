@@ -26,6 +26,7 @@
     "./mapping/history/from-history": "./src/mapping/history/from-history.ts",
     "./mapping/history/imported-history": "./src/mapping/history/imported-history.ts",
     "./mapping/interactions/*": "./src/mapping/interactions/*.ts",
+    "./mapping/lists/list-record-archive": "./src/mapping/lists/list-record-archive.ts",
     "./mapping/lists/list-view-writes": "./src/mapping/lists/list-view-writes.ts",
     "./provider/reads/task-comment-page": "./src/provider/reads/task-comment-page.ts",
     "./mapping/messages/app-actions": "./src/mapping/messages/app-actions.ts",

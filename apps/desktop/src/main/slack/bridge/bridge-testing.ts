@@ -27,8 +27,11 @@ export type SlackRequestInput = typeof SlackRequest.Encoded;
 
 type BridgeOutcome =
   | { readonly _tag: "Done"; readonly value?: unknown }
-  | { readonly _tag: "NotDone"; readonly reason: string }
-  | { readonly _tag: "Unknown"; readonly reason: string };
+  | {
+      readonly _tag: "NotDone" | "Unknown";
+      readonly reason: string;
+      readonly method?: string;
+    };
 
 const outcomeOf = (exit: Exit.Exit<unknown, SlackFailure>): BridgeOutcome =>
   Exit.match(exit, {
@@ -37,9 +40,11 @@ const outcomeOf = (exit: Exit.Exit<unknown, SlackFailure>): BridgeOutcome =>
       const failure = Option.getOrThrowWith(Cause.failureOption(cause), () =>
         Cause.squash(cause)
       );
-      return failure._tag === "SlackNotDone"
-        ? { _tag: "NotDone", reason: failure.reason }
-        : { _tag: "Unknown", reason: failure.reason };
+      return {
+        _tag: failure._tag === "SlackNotDone" ? "NotDone" : "Unknown",
+        reason: failure.reason,
+        ...(failure.method === undefined ? {} : { method: failure.method }),
+      };
     },
   });
 

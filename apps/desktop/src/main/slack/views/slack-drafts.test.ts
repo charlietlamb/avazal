@@ -254,6 +254,7 @@ describe("slack draft writes", () => {
     expect(await write(null, text("x"), "chws_1", "C9")).toEqual({
       _tag: "NotDone",
       reason: "invalid_channel",
+      method: "drafts.create",
     });
     expect(live()).toEqual([]);
   });

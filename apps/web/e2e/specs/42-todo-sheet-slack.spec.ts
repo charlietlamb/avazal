@@ -2,6 +2,10 @@ import { pullUrl, REPOSITORY } from "@avazal/fixtures/story";
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
+import {
+  LIST_RECORD_ARCHIVE,
+  listRecordArchiveParams,
+} from "@avazal/slack/mapping/lists/list-record-archive";
 import { slackViewParams } from "@avazal/slack/mapping/lists/list-view-writes";
 import { expect, type Page, test } from "@playwright/test";
 import { CHAT_STATE, prepareChat } from "../chat";
@@ -2602,10 +2606,12 @@ const desktopThroughFake = async (
       if (input._tag === "SetListItemArchived") {
         const set = await slackApi(
           token,
-          input.archived === true
-            ? "lists.records.archive"
-            : "lists.records.restore",
-          { list_id: String(input.fileId), id: String(input.itemId) }
+          LIST_RECORD_ARCHIVE,
+          listRecordArchiveParams(
+            String(input.fileId),
+            String(input.itemId),
+            input.archived === true
+          )
         );
         return set.ok === true
           ? succeeded(undefined)

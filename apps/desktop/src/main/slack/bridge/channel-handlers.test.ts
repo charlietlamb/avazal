@@ -88,7 +88,11 @@ describe("channel details through the session", () => {
         _tag: "ConvertToPrivate",
         ...target,
       })
-    ).toEqual({ _tag: "NotDone", reason: "restricted_action" });
+    ).toEqual({
+      _tag: "NotDone",
+      reason: "restricted_action",
+      method: "conversations.convertToPrivate",
+    });
   });
 
   test("says why when this device has no Slack session", async () => {
