@@ -1,4 +1,5 @@
 import type { MessagePage, SidebarPage } from "@avazal/schema/chat/api/read";
+import type { MessageHit } from "@avazal/schema/chat/api/search";
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type {
   ChatWorkspaceId,
@@ -11,13 +12,16 @@ import { chatKeys } from "@/chat/data/chat-keys";
 
 export interface CachedChat {
   readonly members?: readonly Member[];
-  readonly messages?: readonly ChatMessage[];
+  readonly messages?: readonly (ChatMessage | MessageHit)[];
   readonly replies?: readonly ChatMessage[];
   readonly root?: ChatMessage;
 }
 
+const messageOf = (entry: ChatMessage | MessageHit) =>
+  "message" in entry ? entry.message : entry;
+
 export const cachedMessages = (data: CachedChat | undefined) => [
-  ...(data?.messages ?? []),
+  ...(data?.messages ?? []).map(messageOf),
   ...(data?.root === undefined ? [] : [data.root]),
   ...(data?.replies ?? []),
 ];

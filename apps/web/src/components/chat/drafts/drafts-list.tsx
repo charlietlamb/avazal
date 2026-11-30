@@ -1,5 +1,4 @@
-import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
-import { plainText } from "@avazal/schema/chat/messages/rich-text";
+import { displayText } from "@avazal/schema/chat/messages/emoji-text";
 import type { ChatDraft } from "@avazal/schema/chat/messages/saved";
 import { List } from "@avazal/ui/components/list/list";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
@@ -60,7 +59,7 @@ export function DraftsList({
               render={<ChatLink to={draftView(draft)} />}
             />
           }
-          text={shortcodeText(plainText(draft.content))}
+          text={displayText(draft.content)}
           time={draftAge(draft.updatedAt, now, timeZone)}
         />
       ))}

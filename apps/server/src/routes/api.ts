@@ -6,6 +6,7 @@ import {
   HttpServer,
 } from "@effect/platform";
 import { Effect, Layer } from "effect";
+import { SlackLinksLive } from "../agents/slack-links";
 import { errorEnvelope } from "../http/error-envelope";
 import { makeHeavyGate } from "../http/heavy-gate";
 import { serverTiming } from "../http/server-timing";
@@ -17,6 +18,7 @@ import {
   AccessRequestsApiLive,
   PendingAuthenticationLive,
 } from "./access-requests";
+import { AgentArtifactsApiLive } from "./agents/artifacts";
 import { AgentConnectionsApiLive } from "./agents/connections";
 import { AgentDecisionsApiLive } from "./agents/decisions";
 import { AgentDevicesApiLive } from "./agents/devices";
@@ -67,6 +69,7 @@ import {
   SharedApiLive,
   SharedListsApiLive,
 } from "./shared/shared";
+import { ViewablesApiLive } from "./viewables";
 import { GithubWebhooksApiLive } from "./webhooks/github";
 import { WebhooksApiLive } from "./webhooks/google";
 import { LinearWebhooksApiLive } from "./webhooks/linear";
@@ -96,6 +99,8 @@ const GroupsLive = Layer.mergeAll(
   AgentConnectionsApiLive,
   AgentDevicesApiLive,
   AgentRunsApiLive,
+  AgentArtifactsApiLive,
+  ViewablesApiLive,
   AgentDecisionsApiLive,
   TriggersApiLive,
   AmbientApiLive,
@@ -130,7 +135,7 @@ const GroupsLive = Layer.mergeAll(
   NoticesApiLive,
   ChatWriteApiLive,
   RealtimeApiLive,
-  ChatWebhooksApiLive,
+  ChatWebhooksApiLive.pipe(Layer.provide(SlackLinksLive)),
   GithubWebhooksApiLive,
   LinearWebhooksApiLive,
   WebhooksApiLive,

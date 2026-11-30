@@ -194,7 +194,7 @@ export const BackfillStoreLive = Layer.effect(
         .orderBy(
           asc(pool.unreadRank),
           asc(pool.kindRank),
-          sql`${pool.latestMessageAt} desc nulls last`
+          sql`${pool.latestMessageAt} desc nulls first`
         )
         .limit(1);
       if (fresh !== undefined) {

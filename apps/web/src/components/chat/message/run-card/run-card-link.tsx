@@ -3,16 +3,18 @@ import type { RunView } from "@avazal/schema/agents/runs/run";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { ago } from "@avazal/ui/lib/time/time-label";
 import { CircleNotchIcon } from "@phosphor-icons/react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { useNow } from "@/agents/use-now";
 import { RunCardFrame } from "@/components/chat/message/run-card/run-card-frame";
 
 export function RunCardLink({
   badge,
+  children,
   ref,
   run,
 }: {
   readonly badge: string;
+  readonly children: ReactNode;
   readonly ref: Ref<HTMLDivElement>;
   readonly run: RunView;
 }) {
@@ -54,6 +56,7 @@ export function RunCardLink({
           </p>
         </div>
       </div>
+      {children}
     </RunCardFrame>
   );
 }

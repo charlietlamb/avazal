@@ -14,13 +14,13 @@ export interface PickerOption<Id extends string> {
 export function PickerList<Id extends string>({
   onPick,
   options,
+  picked,
   placeholder,
-  value,
 }: {
   readonly onPick: (id: Id) => void;
   readonly options: readonly PickerOption<Id>[];
+  readonly picked: readonly Id[];
   readonly placeholder: string;
-  readonly value: Id | null;
 }) {
   const [needle, setNeedle] = useState("");
   const shown = options
@@ -55,7 +55,7 @@ export function PickerList<Id extends string>({
             <button
               className={cn(
                 "flex h-7.5 w-full shrink-0 items-center gap-2 rounded-item px-2 text-left font-medium text-ink-secondary text-label leading-4 outline-none hover:bg-chip hover:text-ink focus-visible:bg-chip focus-visible:text-ink",
-                option.id === value && "bg-chip text-ink"
+                picked.includes(option.id) && "bg-chip text-ink"
               )}
               key={option.id}
               onClick={() => onPick(option.id)}
@@ -65,10 +65,11 @@ export function PickerList<Id extends string>({
                 {option.leading}
               </span>
               <span className="min-w-0 flex-1 truncate">{option.label}</span>
-              {option.id === value ? (
+              {picked.includes(option.id) ? (
                 <CheckIcon className="size-3.5 shrink-0 text-icon" />
               ) : null}
-              {option.note === undefined || option.id === value ? null : (
+              {option.note === undefined ||
+              picked.includes(option.id) ? null : (
                 <span className="shrink-0 font-normal text-2xs text-ink-subtle leading-3.5">
                   {option.note}
                 </span>

@@ -1,5 +1,4 @@
 import type { DocumentId, FileNode } from "@avazal/schema/documents/documents";
-import { PanelToaster } from "@avazal/ui/components/toast/sonner";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import type { ReactNode } from "react";
 import { MailUiProvider } from "@/components/mail/shell/mail-ui-provider";
@@ -52,12 +51,7 @@ export function FilesScreen({
               />
             </div>
           </Sidebar>
-          <AppPanel
-            bar={<FilesTabBar activeId={tab} />}
-            overlay={<PanelToaster />}
-          >
-            {children}
-          </AppPanel>
+          <AppPanel bar={<FilesTabBar activeId={tab} />}>{children}</AppPanel>
         </AppSidebarProvider>
       </SettingsCommands>
     </MailUiProvider>

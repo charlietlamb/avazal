@@ -20,6 +20,7 @@ import { PaneSection } from "@/components/agents/pane/pane-section";
 import { SlackBinding } from "@/components/agents/pane/slack-binding";
 import { openExternal } from "@/components/agents/run-menu";
 import { RunStatus } from "@/components/agents/run-status";
+import { RunArtifacts } from "@/viewables/artifacts/run-artifacts";
 
 export function RunPane({
   credential,
@@ -80,6 +81,11 @@ export function RunPane({
             part={latestPart(transcript, "PullRequest")}
           />
         </PaneSection>
+        {transcript.artifacts.length === 0 ? null : (
+          <PaneSection meta={transcript.artifacts.length} title="Outputs">
+            <RunArtifacts artifacts={transcript.artifacts} />
+          </PaneSection>
+        )}
         {steps.length === 0 ? null : (
           <PaneSection meta={steps.length} title="Steps">
             <p className="text-ink-muted text-label first-letter:uppercase">

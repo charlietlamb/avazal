@@ -4,7 +4,7 @@ import { Cause, Duration, Effect, Option } from "effect";
 import { ingestPayloads } from "../../repositories/ingest-payload";
 import { ChatJobs } from "../chat-jobs";
 import { ProviderAccess, type SyncError } from "../connections/provider-access";
-import { SyncStore } from "../sync-store";
+import { SyncStore, type SyncWorkspace } from "../sync-store";
 
 export interface Received {
   readonly applied: number;
@@ -30,13 +30,14 @@ export const ingestDecoder = Effect.map(
     )
 );
 
-export const ingestReceiver = (
-  process: (
-    workspaceId: ChatWorkspaceId,
-    provider: ChatProviderId,
-    payload: string
-  ) => Effect.Effect<void, SyncError>
-) =>
+export type ProcessDelivery = (
+  workspace: SyncWorkspace,
+  provider: ChatProviderId,
+  payload: string,
+  deliveryId?: string
+) => Effect.Effect<boolean, SyncError>;
+
+export const ingestReceiver = (process: ProcessDelivery) =>
   Effect.gen(function* () {
     const store = yield* SyncStore;
     const access = yield* ProviderAccess;
@@ -71,26 +72,54 @@ export const ingestReceiver = (
         )
       );
 
-    const applyNow = (
+    const queue = (
       provider: ChatProviderId,
       workspaceId: ChatWorkspaceId,
       deliveryId: string,
       rawBody: string
+    ) => {
+      const delivery = { provider, deliveryId };
+      return Effect.flatMap(
+        store.recordDelivery(workspaceId, delivery),
+        (claimed) =>
+          claimed
+            ? enqueue(provider, workspaceId, deliveryId, rawBody).pipe(
+                Effect.onError(() =>
+                  store
+                    .forgetDelivery(workspaceId, delivery)
+                    .pipe(
+                      Effect.zipRight(
+                        Effect.logWarning(
+                          "chat delivery not delivered, released for retry"
+                        )
+                      )
+                    )
+                )
+              )
+            : Effect.succeed<Delivered>("dropped")
+      );
+    };
+
+    const applyNow = (
+      provider: ChatProviderId,
+      workspace: SyncWorkspace,
+      deliveryId: string,
+      rawBody: string
     ) =>
-      process(workspaceId, provider, rawBody).pipe(
+      process(workspace, provider, rawBody, deliveryId).pipe(
         Effect.timeout(LIVE_APPLY_TIMEOUT),
-        Effect.as<Delivered>("applied"),
+        Effect.map((applied): Delivered => (applied ? "applied" : "dropped")),
         Effect.withSpan("ChatIngest.applyNow"),
         Effect.catchAllCause((cause) =>
           Cause.isInterruptedOnly(cause)
             ? Effect.interrupt
             : Effect.logInfo("chat delivery not applied live, queued").pipe(
                 Effect.annotateLogs({
-                  workspaceId,
+                  workspaceId: workspace.id,
                   cause: Cause.pretty(cause),
                 }),
                 Effect.zipRight(
-                  enqueue(provider, workspaceId, deliveryId, rawBody)
+                  queue(provider, workspace.id, deliveryId, rawBody)
                 )
               )
         )
@@ -103,32 +132,19 @@ export const ingestReceiver = (
       rawBody: string
     ) =>
       Effect.gen(function* () {
-        const workspaceIds = yield* store.workspacesFor(
+        const workspaces = yield* store.workspacesFor(
           provider,
           workspaceExternalId
         );
-        const outcomes = yield* Effect.forEach(workspaceIds, (workspaceId) =>
-          applyNow(provider, workspaceId, deliveryId, rawBody)
+        const outcomes = yield* Effect.forEach(workspaces, (workspace) =>
+          applyNow(provider, workspace, deliveryId, rawBody)
         );
         return {
           challenge: Option.none(),
           applied: outcomes.filter((outcome) => outcome === "applied").length,
           enqueued: outcomes.filter((outcome) => outcome === "enqueued").length,
         } satisfies Received;
-      }).pipe(
-        Effect.onError(() =>
-          store
-            .forgetDelivery(provider, deliveryId)
-            .pipe(
-              Effect.zipRight(
-                Effect.logWarning(
-                  "chat delivery not delivered, released for retry"
-                )
-              )
-            )
-        ),
-        Effect.annotateLogs({ deliveryId })
-      );
+      }).pipe(Effect.annotateLogs({ deliveryId }));
 
     const receive = (
       provider: ChatProviderId,
@@ -146,10 +162,6 @@ export const ingestReceiver = (
         const { challenge, deliveryId, workspaceExternalId } = decoded.value;
         if (challenge !== undefined) {
           return { ...NOTHING_RECEIVED, challenge: Option.some(challenge) };
-        }
-        if (!(yield* store.recordDelivery(provider, deliveryId))) {
-          yield* Effect.logInfo("chat delivery duplicate dropped");
-          return NOTHING_RECEIVED;
         }
         return yield* deliver(
           provider,

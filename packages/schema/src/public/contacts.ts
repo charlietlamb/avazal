@@ -1,6 +1,7 @@
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { ContactSearchParams, ContactsApi } from "../contacts/api";
+import { ContactsApi } from "../api/contacts";
+import { ContactSearchParams } from "../contacts/api";
 import {
   ContactId,
   ContactPatch,

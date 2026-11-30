@@ -1,8 +1,5 @@
-import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { ServerUnreachable } from "../errors";
 import { ViewerTimeZone } from "../time/time-zone";
-import { FeatureAccess } from "../workspace-features";
 import {
   Attendee,
   Availability,
@@ -79,8 +76,6 @@ export const CalendarEventDetail = Schema.Struct({
 });
 export type CalendarEventDetail = typeof CalendarEventDetail.Type;
 
-const EventPath = Schema.Struct({ eventId: Schema.String });
-
 export const EventResponseChange = Schema.Struct({ response: EventResponse });
 export type EventResponseChange = typeof EventResponseChange.Type;
 
@@ -88,39 +83,3 @@ export const CalendarSelection = Schema.Struct({
   calendarIds: Schema.Array(Schema.String),
 });
 export type CalendarSelection = typeof CalendarSelection.Type;
-
-export class CalendarApi extends HttpApiGroup.make("calendar")
-  .add(
-    HttpApiEndpoint.get("listEvents", "/v1/calendar/events")
-      .setUrlParams(CalendarRange)
-      .addSuccess(Schema.Array(CalendarEventView))
-  )
-  .add(
-    HttpApiEndpoint.get("eventDetail", "/v1/calendar/events/:eventId")
-      .setPath(EventPath)
-      .addSuccess(CalendarEventDetail)
-      .addError(HttpApiError.NotFound)
-  )
-  .add(
-    HttpApiEndpoint.put(
-      "respondToEvent",
-      "/v1/calendar/events/:eventId/response"
-    )
-      .setPath(EventPath)
-      .setPayload(EventResponseChange)
-      .addSuccess(Schema.Void)
-      .addError(HttpApiError.NotFound)
-      .addError(ServerUnreachable)
-  )
-  .add(
-    HttpApiEndpoint.get("listCalendars", "/v1/calendar/calendars").addSuccess(
-      Schema.Array(CalendarView)
-    )
-  )
-  .add(
-    HttpApiEndpoint.put("selectCalendars", "/v1/calendar/calendars/selection")
-      .setPayload(CalendarSelection)
-      .addSuccess(Schema.Array(CalendarView))
-      .addError(ServerUnreachable)
-  )
-  .middleware(FeatureAccess("calendar")) {}
