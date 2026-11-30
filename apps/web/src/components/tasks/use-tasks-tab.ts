@@ -84,7 +84,11 @@ export function useTasksTab(
   const [ui, setUi] = useState(INITIAL_UI);
   const patchUi = (patch: Partial<TabUi>) =>
     setUi((current) => ({ ...current, ...patch }));
-  const { follow, paneOf, select, selected } = useTaskSelection(fileId, pinned);
+  const { follow, paneOf, select, selected } = useTaskSelection(
+    conversation.id,
+    fileId,
+    pinned
+  );
 
   const source = tasks.data ?? placeholderSource(conversation, fileId);
   const viewTab = useViewTab({

@@ -61,6 +61,7 @@ const ASSIGNED = /Assigned to me/;
 const OPEN_WORK = /Open work/;
 const MESSAGE_PARAM = /message=/;
 const ITEM_PARAM = /item=/;
+const SPLIT_CARD = '[data-pane-card]:not([data-pane-card="main"])';
 const BIG_TITLE = "Backlog item";
 const BIG_PICK = `${BIG_TITLE} 7`;
 const PINNED_TEXT = "The parity run is booked for Friday";
@@ -491,11 +492,20 @@ test("links a library document to a Slack todo and shows an authorized backlink"
   await expect(linked).toBeVisible();
   await linked.click();
   await expect(page).toHaveURL(new RegExp(`/files\\?document=${document.id}`));
+  const related = page
+    .getByRole("region", { name: "Related todos" })
+    .getByRole("link", { name: "Book the parity run" });
+  await expect(related).toBeVisible();
+  await related.click();
+  const split = page.locator(SPLIT_CARD);
   await expect(
-    page
-      .getByRole("region", { name: "Related todos" })
-      .getByRole("link", { name: "Book the parity run" })
-  ).toBeVisible();
+    split
+      .getByRole("complementary", { name: "Item details" })
+      .locator('[data-design="todo-pane-title"]')
+  ).toContainText("Book the parity run");
+  await expect(page).toHaveURL(new RegExp(`/files\\?document=${document.id}`));
+  await split.getByRole("button", { name: "Close pane" }).click();
+  await expect(split).toHaveCount(0);
   await page
     .locator(`[data-tab-link][href*="conversation=${generalId}"]`)
     .first()
@@ -1417,6 +1427,29 @@ test("New item creates the title, due date and message in one Slack write", asyn
   await expect(title).toHaveValue("");
 });
 
+test("Enter in the New item assignee search picks the highlighted person", async ({
+  page,
+}) => {
+  await openList(page, launch.id);
+  await page.locator('[data-design="todo-new-item"]').click();
+  const dialog = page.getByRole("dialog", { name: "New item" });
+  await dialog
+    .getByRole("textbox", { name: "Item title" })
+    .fill("Pick by Enter");
+  await dialog.getByRole("button", { name: "Assignee" }).click();
+  const search = page.getByRole("textbox", { name: "Find a person" });
+  await search.fill("bob");
+  await search.press("Enter");
+  await expect(dialog).toContainText("Bob Baker");
+  await expect(search).toHaveValue("");
+  await page.screenshot({
+    path: test.info().outputPath("new-item-assignee-enter.png"),
+  });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await expect(row(page, "Pick by Enter")).toHaveCount(0);
+});
+
 test("New item takes a typed date and Create more keeps the dialog for the next", async ({
   page,
 }, info) => {
@@ -2074,14 +2107,18 @@ test("the pane shows the linked message as a card that opens it", async ({
 });
 
 const SLOW_LIST_MS = 4000;
-const SHIP_THE_SHEET = /Ship the sheet/;
+
+const itemUrl = (itemId: string) =>
+  `https://fake.slack.com/lists/T0FAKE/${list.id}?record_id=${itemId}`;
+const OF_2 = /\d of 2/;
+const SHARED_CARD = /Ship the sheet.*Item in Todo/;
 
 const shareItem = async (itemId: string) => {
   const cells = (await cellsOf(itemId)) ?? {};
-  const url = `https://fake.slack.com/lists/T0FAKE/${list.id}?record_id=${itemId}`;
+  const url = itemUrl(itemId);
   return slackControl<Posted>("/post", {
     channel: SLACK.general,
-    text: "One for you",
+    text: `One for you ${url}`,
     user: SLACK.bob,
     extra: {
       attachments: [
@@ -2107,14 +2144,14 @@ const shareItem = async (itemId: string) => {
   });
 };
 
-test("a shared item opens its pane at once and its message chip opens the message", async ({
+test("a shared item and its chip open the item in a split pane, and its message chip opens the message", async ({
   page,
 }) => {
   const [itemId = ""] = list.itemIds;
   const shared = await shareItem(itemId);
   await page.route(`**/lists/${list.id}`, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, SLOW_LIST_MS));
-    await route.continue();
+    await route.continue().catch(() => undefined);
   });
   await page.goto(
     `/chat?workspace=${workspaceId}&conversation=${generalId}&message=${shared.ts}`
@@ -2127,9 +2164,11 @@ test("a shared item opens its pane at once and its message chip opens the messag
     timeout: SYNC_TIMEOUT_MS,
   });
   await page.screenshot({ path: test.info().outputPath("shared-card.png") });
+  const split = page.locator(SPLIT_CARD);
+  const pane = split.getByRole("complementary", { name: "Item details" });
+  const header = pane.locator('[data-design="todo-pane-header"]');
   const opened = Date.now();
-  await card.getByRole("link", { name: SHIP_THE_SHEET }).click();
-  const pane = page.getByRole("complementary", { name: "Item details" });
+  await card.getByRole("link", { name: SHARED_CARD }).click();
   await expect(pane.locator('[data-design="todo-pane-title"]')).toContainText(
     "Ship the sheet",
     { timeout: SLOW_LIST_MS / 4 }
@@ -2142,8 +2181,29 @@ test("a shared item opens its pane at once and its message chip opens the messag
     type: "pane ready ms",
     description: String(Date.now() - opened),
   });
+  await expect(split).toHaveCount(1);
+  await expect(
+    page
+      .locator('[data-pane-card="main"]')
+      .getByRole("complementary", { name: "Item details" })
+  ).toHaveCount(0);
+  await expect(page).not.toHaveURL(ITEM_PARAM);
   await page.screenshot({ path: test.info().outputPath("shared-pane.png") });
+  await expect(header).toContainText(OF_2, { timeout: SYNC_TIMEOUT_MS });
   await page.unroute(`**/lists/${list.id}`);
+  await header.getByRole("button", { name: "Close pane" }).click();
+  await expect(split).toHaveCount(0);
+
+  await card.locator(`a[title="${itemUrl(itemId)}"]`).click();
+  await expect(pane.locator('[data-design="todo-pane-title"]')).toContainText(
+    "Ship the sheet"
+  );
+  await expect(split).toHaveCount(1);
+  await expect(page).not.toHaveURL(ITEM_PARAM);
+  await expect(header).toContainText(OF_2);
+  await page.screenshot({ path: test.info().outputPath("chip-pane.png") });
+  await header.getByRole("button", { name: "Close pane" }).click();
+  await expect(split).toHaveCount(0);
   await card.locator('button:has([data-design="todo-ref"])').click();
   await expect(page).toHaveURL(
     new RegExp(`message=(%22)?${message.ts.replace(".", "\\.")}`)
@@ -2393,12 +2453,19 @@ const refused = (reason: string) => ({
 });
 
 /* Stands in for the desktop app's bridge: its Slack session is the fake, reached from the test process. */
-const desktopThroughFake = async (page: Page, asked: DesktopAsk[]) => {
+const desktopThroughFake = async (
+  page: Page,
+  asked: DesktopAsk[],
+  refusing: ReadonlySet<string> = new Set()
+) => {
   const token = await slackControl<string>("/token", { user: SLACK.alice });
   await page.exposeFunction(
     "e2eDesktopCall",
     async (_channel: string, input: Readonly<Record<string, unknown>>) => {
       asked.push({ channel: String(input._tag), input });
+      if (refusing.has(String(input._tag))) {
+        return refused("invalid_arguments");
+      }
       if (input._tag === "WriteListView") {
         const write = input as unknown as SlackListViewWrite;
         const params = {
@@ -2553,6 +2620,38 @@ test("inside the desktop app archiving an item archives it in Slack and restorin
   await page.reload();
   await expect(row(page, title)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   await expect(page.getByRole("tab", { name: ARCHIVED })).toHaveCount(0);
+});
+
+test("inside the desktop app an item still archives when Slack refuses, and says why", async ({
+  page,
+}) => {
+  await desktopThroughFake(page, [], new Set(["SetListItemArchived"]));
+  await openList(page);
+  const title = "Book the parity run";
+  const target = row(page, title);
+  await target.hover();
+  await target.getByRole("button", { name: "Item actions" }).click();
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await expect(target).toHaveCount(0);
+  await expect(
+    page.getByText(
+      "Archived here, but not in Slack: Slack said invalid_arguments"
+    )
+  ).toBeVisible();
+  await expect(page.getByText("Couldn't archive the item")).toHaveCount(0);
+  expect(await archivedInSlack()).toEqual([]);
+  await page.reload();
+  await page.getByRole("tab", { name: ARCHIVED_1 }).click();
+  await expect(target).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await target.locator('[data-design="todo-title"] button[data-cell]').focus();
+  await page.keyboard.press("a");
+  await expect(
+    page.getByText(
+      "Restored here, but not in Slack: Slack said invalid_arguments"
+    )
+  ).toBeVisible();
+  await page.reload();
+  await expect(row(page, title)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
 });
 
 interface FakeView {

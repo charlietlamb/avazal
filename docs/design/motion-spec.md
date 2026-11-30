@@ -10,7 +10,7 @@ How often an action happens decides whether it animates at all.
 |---|---|---|
 | Keyboard or 100+ times a day | ⌘K palette, tab and conversation switches, keyboard pane commands, row hover and selection, toggling agent mode | None. The state changes in the same frame. |
 | Pointer feedback | Hover, press, focus, colour and ring changes | `hover` (150ms) on colour, shadow and opacity only. Buttons use `control` (120ms) and never scale on press; they share the one `FOCUS_RING` (Paper "Avazal 2", "Todo · toolbar · round 4"). |
-| Occasional, pointer-triggered | Menus, popovers, tooltips, the sidebar, opening and closing panes, sheets, dialogs | Short motion from the token table, always `--ease-out`, `--ease-sheet` for anything that comes from a screen edge |
+| Occasional, pointer-triggered | Menus, popovers, tooltips, the sidebar, opening and closing panes, sheets, dialogs | Short motion from the token table: `--ease-out` for popups, `--ease-layout` for every plane, `--ease-sheet` for sheets |
 | Rare and ambient | Dither backdrop, collaborator marks lingering, shimmer, typing dots | Long tokens (`backdrop`, `linger`, `shimmer`, `typing`). These run only while nothing is waiting on them. |
 
 Nothing ever uses `ease-in`, `transition: all`, a bounce, or a stagger on high-frequency UI.
@@ -22,7 +22,7 @@ The `--transition-duration-*` names map straight to Tailwind (`duration-enter`, 
 | Role | Token | Value | Curve |
 |---|---|---|---|
 | Reduced-motion stand-in | `instant` | 1ms | — |
-| Press release, popup and menu exit, fade-out of a layout part | `exit` | 100ms | `--ease-out` |
+| Press release, popup and menu exit | `exit` | 100ms | `--ease-out` |
 | Button hover and press fill, colour and focus ring | `control` | 120ms | `--ease-out` |
 | Tooltip in and out | `tooltip` | 125ms | `--ease-out` |
 | Hover, focus, colour (the Tailwind default) | `hover` | 150ms | `ease` |
@@ -30,9 +30,9 @@ The `--transition-duration-*` names map straight to Tailwind (`duration-enter`, 
 | Reveals: disclosure height, image fade, skeleton swap, new-tab slide | `reveal` | 200ms | `--ease-out` |
 | Dialog in / out | `modal` / `modal-exit` | 200ms / 150ms | `--ease-out` |
 | Sheet in / out | `sheet` / `sheet-exit` | 300ms / 200ms | `--ease-sheet` |
-| Layout open: sidebar, split, thread pane in the grid | `layout-open` | 200ms | `--ease-out` |
-| Layout close: sidebar, closing a pane | `layout-close` | 150ms | `--ease-out` |
-| Docked thread pane in / out | `dock-open` / `dock-close` | 280ms / 200ms | `--ease-sheet` |
+| Any plane opens: sidebar, split, docked pane, drop, even-out | `layout-open` | 300ms | `--ease-layout` |
+| Any plane closes: sidebar, closing a split or docked pane | `layout-close` | 240ms | `--ease-layout` |
+| Reduced motion: a layout change fading in place | half of `layout-open` / `layout-close` | 150ms / 120ms | `--ease-layout`, opacity only |
 | Media scrub glide | `tick` | 250ms | `linear` |
 | Dither backdrop fade | `backdrop` | 700ms | `--ease-out` |
 | Collaborator edit marks | `linger` | 1200ms | `--ease-out` |
@@ -44,23 +44,24 @@ The `--transition-duration-*` names map straight to Tailwind (`duration-enter`, 
 | Curve | Value | Use |
 |---|---|---|
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Everything that enters, exits or responds |
-| `--ease-sheet` | `cubic-bezier(0.32, 0.72, 0, 1)` | Anything that comes from a screen edge: sheets, docked panes, the new-tab search lift |
+| `--ease-layout` | `linear()` spring with no overshoot (21 stops, `theme.css`) | Every plane that opens, closes or resizes. A critically damped spring: no 60fps frame moves more than 15% of the travel on open or 18% on close, and the edge settles in about 233ms open and 200ms close |
+| `--ease-sheet` | `cubic-bezier(0.32, 0.72, 0, 1)` | Sheets and the new-tab search lift |
 | `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Something already on screen moving to a new place |
 
 Close is always faster than open, so leaving never holds the user up.
 
 ## Planes
 
-The shell is made of planes. One user action moves one plane as the lead. Every other plane either moves with it as part of the same view transition (`animateLayout`) or holds still.
+The shell is made of planes. One user action moves one plane as the lead. Every other plane either moves with it as part of the same view transition (`animateLayout`) or holds still. Every plane runs on one clock: `layout-open` when nothing closes, `layout-close` when a pane or the sidebar goes away, always on `--ease-layout`. There are no per-surface paces.
 
 | Plane | Open | Close | Holds still |
 |---|---|---|---|
-| Sidebar | Slides in from the left edge while the main card narrows with it, `layout-open` | Slides out to the left while the main card widens, `layout-close` | The rail and the tab bar's position; the content inside the main card is cropped, never re-laid out mid-move |
-| Main card | Never enters or exits. It only changes shape with the sidebar and with splits | — | Its content. Right-edge controls (`layout-end`) and the reading column (`layout-centre`) fade out in `exit` and back in during the second half of the move, so they are never seen stretched or cropped |
-| Thread pane, docked | Slides in from the right edge, `dock-open`, `--ease-sheet` | Slides back out to the right, `dock-close` | The conversation beside it narrows in the same move |
-| Split pane | The new pane scales from 0.97 and fades in while its neighbours resize, `layout-open` | The leaving pane scales to 0.97 and fades below its neighbours, `layout-close`, while they fill the gap in the same move | The focused edge colour switches in one frame |
+| Sidebar | Slides in from the left edge while the main card narrows with it | Slides out to the left while the main card widens | The rail and the tab bar's position |
+| Main card | Never enters or exits. It only changes shape with the sidebar, docked panes and splits. It shows its final layout from frame 1, pinned left-top and clipped by the moving edge. Nothing crossfades, dims or blurs: the card's surface and colours hold steady and only its edge moves | Same | Right-edge controls (`layout-end`) and the reading column (`layout-centre`) ride the edge they belong to and land with it |
+| Docked pane: Todo item, thread, canvas comments, agent run | Slides in from where the card's edge lands (beside a split too), the card's edge following on the same curve as one seam | Slides back out the way it came, above the card, as the card's edge follows | The conversation beside it narrows in the same move |
+| Split pane | The new pane scales from 0.97 and fades in while its neighbours resize | The leaving pane scales to 0.97 and fades above its neighbours while they fill the gap | The focused edge colour switches in one frame |
 | Resting card dim | The `pane-rest` layer fades in over a card that loses focus, `enter` | It fades out over the card that gains focus, `exit`. ⌥⌘← / ⌥⌘→ keep this fade: it is opacity only and never delays input | Everything inside the cards |
-| Dropped pane | The drop zone crossfades into the new card: `exit` out, `enter` in | — | Everything else in the grid |
+| Dropped pane | The new card takes the drop zone's place and settles with its neighbours | — | Everything else in the grid |
 | Popover, menu, select, preview card | Grows from its trigger (`--transform-origin`), scale 0.97 + fade, `enter` | Reverse, `exit` | The page underneath. Popups are overlays and never push layout |
 | Tooltip | Same as a popover, `tooltip`. Instant when another tooltip was just open (`data-instant`) | `tooltip` | — |
 | Dialog | Scales from 0.97 at the centre over a fading backdrop, `modal` | `modal-exit` | — |
@@ -76,8 +77,8 @@ The quiet line above the composer (`composer-spec.md`, Typing line) is ambient. 
 
 ## Reduced motion and keyboard
 
-- Under `prefers-reduced-motion: reduce`, movement goes and opacity stays. `ENTER_MOTION` drops its translate and scale, popups drop their scale, `animateLayout` applies the update in one frame, and loops (shimmer, typing, spinners) stop or hold still. CSS utilities that must still fire `transitionend` use `instant`.
-- Keyboard-initiated actions never animate, including pane commands, tab and conversation switches, the palette and agent-mode toggles. Base UI's keyboard-opened menus keep the `enter` fade but appear where they are, with no travel.
+- Under `prefers-reduced-motion: reduce`, movement goes and opacity stays. `ENTER_MOTION` drops its translate and scale, popups drop their scale, `animateLayout` fades the new layout in over the old one, which stays opaque so the card never dims, with no movement, and loops (shimmer, typing, spinners) stop or hold still. CSS utilities that must still fire `transitionend` use `instant`.
+- Keyboard-initiated actions never animate, including pane commands, tab and conversation switches, the palette and agent-mode toggles. `animateLayout` applies the update in one frame whenever the last input was a key, so a Todo item, thread or pane opened or closed from the keyboard is instant. Base UI's keyboard-opened menus keep the `enter` fade but appear where they are, with no travel.
 - Motion never blocks input. Everything is clickable as soon as it is visible, and every transition retargets from its current state when it is interrupted.
 
 ## Which primitive
@@ -87,7 +88,7 @@ The quiet line above the composer (`composer-spec.md`, Typing line) is ambient. 
 | Something mounts in place (a badge, a status line, a results panel, an incoming tab) | `ENTER_MOTION`, plus a `starting:` offset such as `starting:-translate-y-1` or `starting:scale-96` when it should come from somewhere | `packages/ui/src/lib/motion.ts` |
 | A Base UI popup: menu, popover, select, preview card, dialog | `POPUP_MOTION`, or `MODAL` and `OVERLAY` for dialogs | `packages/ui/src/lib/popup.ts` |
 | A dialog opened from app state (a store flag, a URL param, a selected message) | `DialogPresence` around the dialog, so it mounts closed-to-open and stays mounted through its exit. Never render a dialog behind `cond ? <Dialog /> : null` or change its `key` on close: both unmount it before the exit plays. Reset a form with a `key` inside the presence callback | `packages/ui/src/components/ui/dialog/dialog-presence.tsx` |
-| The layout changes: the sidebar toggles, a pane opens, closes, splits, docks or is dropped | `animateLayout(update, { leaving })` | `apps/web/src/panes/pane-motion.ts` |
+| The layout changes: the sidebar toggles, a pane opens, closes, splits, docks or is dropped | `animateLayout(update)` | `apps/web/src/panes/pane-motion.ts` |
 | A control inside a plane that moves with the layout | `layout-end` (right-aligned) or `layout-centre` (centred reading column) | `packages/ui/src/styles/theme.css` |
 | A WAAPI animation from JS | `motionTiming("enter" \| "exit" \| "reveal")` | `packages/ui/src/lib/motion.ts` |
 | Hover and colour feedback | Plain `transition-colors` / `transition-opacity` with no duration: the default is `hover` | — |

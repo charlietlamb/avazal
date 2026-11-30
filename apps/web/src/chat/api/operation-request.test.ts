@@ -37,7 +37,7 @@ test("lost responses reuse the durable request ID across callers; confirmed new 
   const fetch = spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
       (url: RequestInfo | URL, init?: RequestInit) => {
-        if (url === "/api/auth/get-session") {
+        if (url === "/api/auth/get-session" || url === "/v1/health") {
           return Promise.resolve(Response.json({ user: { id: "actor-1" } }));
         }
         ids.push(new Headers(init?.headers).get("x-avazal-operation-id"));
@@ -113,7 +113,7 @@ test("late rejected receipt clears the blocked intent and permits a corrected re
   const fetch = spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
       (url: RequestInfo | URL, init?: RequestInit) => {
-        if (url === "/api/auth/get-session") {
+        if (url === "/api/auth/get-session" || url === "/v1/health") {
           return Promise.resolve(Response.json({ user: { id: "actor-1" } }));
         }
         if (String(url).includes("/operations/")) {
@@ -174,7 +174,7 @@ test("a late duplicate response cannot erase the next intent's durable receipt",
   const fetch = spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
       (url: RequestInfo | URL, init?: RequestInit) => {
-        if (url === "/api/auth/get-session") {
+        if (url === "/api/auth/get-session" || url === "/v1/health") {
           return Promise.resolve(Response.json({ user: { id: "actor-1" } }));
         }
         return new Promise<Response>((resolve, reject) => {
@@ -244,7 +244,7 @@ test("a stored id past retention is replaced; a current stored id is reused", as
   const fetch = spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
       (url: RequestInfo | URL, init?: RequestInit) => {
-        if (url === "/api/auth/get-session") {
+        if (url === "/api/auth/get-session" || url === "/v1/health") {
           return Promise.resolve(Response.json({ user: { id: "actor-1" } }));
         }
         ids.push(new Headers(init?.headers).get("x-avazal-operation-id"));

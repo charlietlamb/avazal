@@ -10,7 +10,6 @@ import {
   withKeys,
   withoutConflict,
 } from "@/keyboard/keybindings";
-import { useKeyboardSettings } from "@/keyboard/keyboard-store";
 import type { ShortcutId } from "@/keyboard/shortcuts";
 
 export interface KeyTarget {
@@ -40,7 +39,6 @@ const IDLE: KeyEdit = { kind: "idle" };
 export function useKeyboardEditor() {
   const { loaded, preferences, set } = useChatPreferences();
   const overrides = preferences.keybindings;
-  const { spaces } = useKeyboardSettings();
   const [edit, setEdit] = useState<KeyEdit>(IDLE);
 
   const save = (keybindings: Keybindings) => {
@@ -52,12 +50,7 @@ export function useKeyboardEditor() {
     withKeys(
       from,
       target.id,
-      keysAfter(
-        configuredKeysOf(target.id, from, spaces),
-        keys,
-        target.replacing
-      ),
-      spaces
+      keysAfter(configuredKeysOf(target.id, from), keys, target.replacing)
     );
 
   const record = (keys: string) => {
@@ -70,7 +63,7 @@ export function useKeyboardEditor() {
       setEdit({ ...edit, refused: { keys, reason } });
       return;
     }
-    const other = conflictOf(target.id, keys, overrides, spaces);
+    const other = conflictOf(target.id, keys, overrides);
     if (other === null) {
       save(apply(overrides, target, keys));
     } else {
@@ -83,7 +76,6 @@ export function useKeyboardEditor() {
       edit,
       loaded,
       overrides,
-      spaces,
     },
     actions: {
       cancel: () => setEdit(IDLE),
@@ -93,17 +85,14 @@ export function useKeyboardEditor() {
           withKeys(
             overrides,
             id,
-            configuredKeysOf(id, overrides, spaces).filter(
-              (taken) => taken !== keys
-            ),
-            spaces
+            configuredKeysOf(id, overrides).filter((taken) => taken !== keys)
           )
         ),
       replace: () => {
         if (edit.kind === "conflict") {
           save(
             apply(
-              withoutConflict(overrides, edit.other, edit.keys, spaces),
+              withoutConflict(overrides, edit.other, edit.keys),
               edit.target,
               edit.keys
             )
@@ -111,7 +100,7 @@ export function useKeyboardEditor() {
         }
       },
       reset: (id: ShortcutId) =>
-        save(withKeys(overrides, id, defaultKeysOf(id, spaces), spaces)),
+        save(withKeys(overrides, id, defaultKeysOf(id))),
       resetAll: () => save({}),
       start: (target: KeyTarget) =>
         setEdit({ kind: "recording", target, refused: null }),

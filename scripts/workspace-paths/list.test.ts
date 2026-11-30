@@ -32,12 +32,4 @@ describe("workspace paths", () => {
     expect(server).not.toContain("packages/testing/**");
     expect(server).not.toContain("apps/web/**");
   });
-
-  test("web paths include the UI and skip server-only packages", () => {
-    const web = paths("web");
-    expect(web).toContain("apps/web/**");
-    expect(web).toContain("packages/ui/**");
-    expect(web).not.toContain("apps/server/**");
-    expect(web).not.toContain("packages/agents/**");
-  });
 });

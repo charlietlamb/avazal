@@ -242,6 +242,92 @@ The column's left edge sits at 329 on every after frame, open and close. Before,
 
 Not measured here: the desktop build on WebKit-free Electron, and real-speed frame pacing. This sandbox's headless Chromium delivers only a few `requestAnimationFrame` ticks per transition, so the per-frame numbers come from seeking the paused animations instead.
 
+## Round 4: one clock for every plane
+
+Charlie's recording from 2026-11-29 (120fps, a Todo item opened and closed beside `#team`) still read as aggressive. Every plane now runs through the one `animateLayout` path on one curve and two durations. The per-surface paces (`data-layout-pace`, `dock-open`, `dock-close`, the `leaving` option) are gone.
+
+What read as aggressive:
+
+- **Open lunged.** A docked open ran 280ms on `--ease-sheet`, which covers a quarter of the pane's travel in the first 60fps frame. The sidebar's 200ms `--ease-out` was worse: 34% in the first frame.
+- **Close was a wipe, not an exit.** The leaving pane sat at `z-index: -1`, and the card's edge reached 80–90% of its growth within ~30ms, covering the pane instead of letting it leave the way it came.
+- **The content flipped in frame 1.** `::view-transition-old(*)` was hidden, so the card showed its new layout (breadcrumb instead of tabs, fewer columns) inside a box that was still wide, and the wide layout cropped on close.
+- **Header controls arrived late.** `layout-end` parts faded in after half the move, about 170ms in, after the edge already looked landed.
+- **Agent runs skipped the path.** `useRunLinkClick` opened its pane without `animateLayout`, so it popped in.
+
+What changed:
+
+- `--ease-layout: cubic-bezier(0.4, 0.55, 0.5, 1)` drives every plane group. `layout-open` is 260ms and `layout-close` 200ms. `animateLayout` marks a change as closing when a pane or the sidebar goes away.
+- The leaving pane's group sits above its neighbours and slides out the way it came, while the card's edge follows on the same clock.
+- Old and new snapshots of a resized card crossfade over the first half of the move with up to `--blur-layout` (2px). `layout-end` and `layout-centre` parts ride their card's edge and crossfade in place, so they land with it.
+- `animateLayout` applies the update in one frame when the last input was a key, for every caller. Reduced motion keeps the crossfade without movement or blur.
+
+Measured in headless Chromium (1440×900) by pausing every view-transition animation and seeking it one 60fps frame at a time. "Largest step" is the biggest single-frame move of the leading edge as a share of its travel. "Moving" is how long the edge keeps moving at least 1% a frame.
+
+| Surface | Travel | Before open | After open | Before close | After close | Close moving, before → after |
+|---|---|---|---|---|---|---|
+| Todo item | 476px | 24.0% | 10.4% | 31.1% | 13.5% | 133 → 183ms |
+| Thread | 476px | 24.0% | 10.4% | 31.1% | 13.5% | 133 → 183ms |
+| Canvas comments | 476px | 24.0% | 10.4% | 31.1% | 13.5% | 133 → 183ms |
+| Agent run | 476px | instant | 10.4% | 31.1% | 13.5% | 133 → 183ms |
+| Split | 476px | 33.8% | 10.4% | 33.8% | 13.5% | 117 → 183ms |
+| Sidebar | 293px | 33.8% | 10.4% | 43.6% | 13.5% | 100 → 183ms |
+
+On every close the leaving pane is now above the card (it was below), and the card's old content is still 75–81% visible on frame 1 instead of 0%.
+
+"Every plane opens and closes as one gentle seam, frame by frame" in `50-split-panes.spec.ts` asserts the largest step (≤15%), the visible close (≥150ms), the leaving pane on top and visible, the seam between pane and card, and the old content on frame 1, for thread, split and sidebar. On the old code it fails all six flows: 24.0–43.6% steps, leaving pane underneath, old content 0 on frame 1. "A thread opened and closed from the keyboard changes in one frame" fails on the old code too, because both changes played a view transition.
+
+Each strip shows every other 60fps frame, before on the left and after on the right, open then close.
+
+| | Light | Dark |
+|---|---|---|
+| Todo item | ![Todo item light](motion-audit/planes-todo-item-light.jpg) | ![Todo item dark](motion-audit/planes-todo-item-dark.jpg) |
+| Thread | ![Thread light](motion-audit/planes-thread-light.jpg) | ![Thread dark](motion-audit/planes-thread-dark.jpg) |
+| Canvas comments | ![Comments light](motion-audit/planes-comments-light.jpg) | ![Comments dark](motion-audit/planes-comments-dark.jpg) |
+| Agent run | ![Agent run light](motion-audit/planes-agent-run-light.jpg) | ![Agent run dark](motion-audit/planes-agent-run-dark.jpg) |
+| Sidebar | ![Sidebar light](motion-audit/planes-sidebar-light.jpg) | ![Sidebar dark](motion-audit/planes-sidebar-dark.jpg) |
+
+Not measured here: the desktop Electron build and real-speed frame pacing on a display. The cloud session scripts were not used; everything ran on the hermetic e2e stack in headless Chromium.
+
+## Round 5: spring slide, no flash
+
+Charlie's recordings from 2026-11-29 and 2026-11-30 (dark, a Todo item opened and closed on #971) still read as jarring. Six variants (A–F) were recorded side by side and Charlie picked **D, spring slide**.
+
+What read as jarring on #971:
+
+- **A colour flash.** For two or three frames the card held two half-opacity copies of its content, both blurred, so the dark backdrop showed through: text doubled, the blue New item button and the coloured chips ghosted twice, then the new layout popped in at full contrast. Mean card luminance dipped 5.6–12.7/255 in dark (thread, sidebar open, Todo item); light mode had no measurable dip.
+- **The pane slid the full width beside a split.** Its slide always started at 100% of its own width, while the card's edge beside it moved only as far as the pane's column, so a gap opened at the seam (139px when a thread closed beside a split).
+
+What changed:
+
+- `--ease-layout` is a `linear()` spring with no overshoot. `layout-open` is 300ms and `layout-close` 240ms; the edge stops moving about 233ms and 200ms in.
+- The card shows its final layout from frame 1. The old snapshot is hidden and the new one is not animated, so nothing crossfades, dims or blurs: only the edge moves. `--blur-layout` and the `layout-in` / `layout-out` keyframes are gone.
+- `animateLayout` measures how far the card's edge travels when a docked pane opens or closes and sets `--dock-travel`, so the pane slides exactly that far and stays one seam with the card, beside a split too.
+- Reduced motion fades the new layout in over the old one, which stays opaque, over half the duration with no movement, so it never dims either. Only a pane that leaves fades out. Keyboard changes stay instant.
+- A docked pane that replaces another without moving the card's edge slides its full width, as before.
+
+Measured in headless Chromium (1440×900), seeking every view-transition animation one 60fps frame at a time:
+
+| Flow | Travel | Largest step open / close | Moving open / close | Deepest luminance dip, dark: #971 → D |
+|---|---|---|---|---|
+| Todo item | 476px | 14.2% / 17.4% | 233 / 200ms | 5.6 / 6.6 → 0.2 / 0.0 |
+| Thread | 476px | 14.2% / 17.4% | 233 / 200ms | 11.1 / 12.7 → 1.7 / 0.0 |
+| Thread beside a split | 196px | 14.2% / 17.4% | 233 / 200ms | — |
+| Split | 476px | 14.2% / 17.4% | 233 / 200ms | — |
+| Sidebar | 293px | 14.2% / 17.4% | 233 / 200ms | 9.1 / 0.0 → 0.0 / 0.0 |
+
+"The main card never dims or flashes while a plane moves" in `50-split-panes.spec.ts` screenshots the card every frame for thread, sidebar and Todo item open and close, in light and dark, and fails when the mean luminance drops more than 1% (2.55/255) below both endpoints. On #971 it fails five of the six dark flows. "Every plane springs open and closed on its final layout as one seam" now includes a thread beside a split, which fails at 139px on the full-width slide.
+
+Each strip is the Todo item every other 60fps frame from the click, zoomed on the card's right half: #971 on top, D below.
+
+| | Open | Close |
+|---|---|---|
+| Dark | ![Open, dark](motion-audit/flash-todo-open-dark.jpg) | ![Close, dark](motion-audit/flash-todo-close-dark.jpg) |
+| Light | ![Open, light](motion-audit/flash-todo-open-light.jpg) | ![Close, light](motion-audit/flash-todo-close-light.jpg) |
+
+Worst-case content (break-ui): a 140-character Todo title, an empty Todo item, a long thread, a 1100px window and three columns, in light and dark. Titles truncate and wrap as at rest, the empty item keeps its layout, and the narrow window shows one pane at a time with no motion artefacts. One case remains: opening a thread with three columns reuses the third column for the thread and moves it beside the conversation, so the card visibly travels across, as it does when panes are reordered.
+
+Not measured here: the desktop Electron build and frame pacing on a real display.
+
 ## Remaining cleanup
 
 1. **Rebuild the desktop app** (`/update-local`). Charlie's recordings show the build from before the motion work.

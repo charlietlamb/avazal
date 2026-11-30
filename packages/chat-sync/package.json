@@ -13,6 +13,7 @@
     "./services/chat-me": "./src/services/chat-me.ts",
     "./services/chat-search": "./src/services/chat-search.ts",
     "./services/chat-sync": "./src/services/chat-sync.ts",
+    "./services/reply-schedule": "./src/services/reply-schedule.ts",
     "./services/connections/account-control": "./src/services/connections/account-control.ts",
     "./services/connections/bot-token": "./src/services/connections/bot-token.ts",
     "./services/connections/chat-connect-invites": "./src/services/connections/chat-connect-invites.ts",

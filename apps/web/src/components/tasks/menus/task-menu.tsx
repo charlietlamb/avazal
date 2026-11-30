@@ -13,7 +13,7 @@ import {
   MoreGlyph,
 } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
 import { TaskCheckbox } from "@/components/tasks/cells/task-checkbox";
 import { TaskMenuItem } from "@/components/tasks/menus/task-menu-item";
 import { useMessageJump } from "@/components/tasks/messages/use-message-jump";
@@ -25,13 +25,25 @@ import { isArchived } from "@/tasks/views/list-views";
 
 export function TaskMenu({
   allowSlackFallback = true,
+  anchor,
   children,
   className,
+  finalFocus,
+  open,
+  onOpenChange,
   onRename,
   task,
+  triggerRef,
 }: {
   readonly allowSlackFallback?: boolean;
+  readonly anchor?: ComponentProps<typeof DropdownMenuContent>["anchor"];
   readonly children?: ReactNode;
+  readonly finalFocus?: ComponentProps<
+    typeof DropdownMenuContent
+  >["finalFocus"];
+  readonly open?: boolean;
+  readonly onOpenChange?: (open: boolean) => void;
+  readonly triggerRef?: Ref<HTMLButtonElement>;
   readonly className?: string;
   readonly onRename: () => void;
   readonly task: Task;
@@ -48,7 +60,7 @@ export function TaskMenu({
   const done = isTaskDone(task, doneField);
   const title = fieldWithRole(fields, "title");
   return (
-    <DropdownMenu modal={false}>
+    <DropdownMenu modal={false} onOpenChange={onOpenChange} open={open}>
       <DropdownMenuTrigger
         aria-label="Item actions"
         className={cn(
@@ -56,10 +68,18 @@ export function TaskMenu({
           className
         )}
         data-design="todo-actions"
+        ref={triggerRef}
       >
         <MoreGlyph />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-58" data-design="todo-menu">
+      <DropdownMenuContent
+        align={anchor === undefined ? "end" : "start"}
+        anchor={anchor}
+        className="w-58"
+        data-design="todo-menu"
+        finalFocus={finalFocus}
+        sideOffset={anchor === undefined ? 4 : 0}
+      >
         {children}
         {message === null ? null : (
           <TaskMenuItem

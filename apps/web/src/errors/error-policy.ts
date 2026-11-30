@@ -15,6 +15,10 @@ export const INLINE_ERRORS = {
   inlineErrors: true,
 } as const satisfies ErrorMeta;
 
+export const MISSING_INLINE = {
+  inlineErrors: ["NotFound"],
+} as const satisfies ErrorMeta;
+
 export const handledInline = (meta: ErrorMeta | undefined, error: AppError) => {
   const inline = meta?.inlineErrors;
   return inline === true || (inline?.includes(error._tag) ?? false);
@@ -28,10 +32,20 @@ const RETRYABLE: ReadonlySet<AppErrorTag> = new Set([
   "Unknown",
 ]);
 
+const UNREACHABLE: ReadonlySet<AppErrorTag> = new Set([
+  "Network",
+  "ServerUnreachable",
+]);
+
 const MAX_QUERY_RETRIES = 3;
+
+export const isUnreachable = (error: AppError) => UNREACHABLE.has(error._tag);
 
 export const isTimedOut = (error: unknown) =>
   error instanceof DOMException && error.name === "TimeoutError";
+
+export const isAborted = (error: unknown) =>
+  error instanceof DOMException && error.name === "AbortError";
 
 export const shouldRetryQuery = (failures: number, error: AppError) =>
   failures < MAX_QUERY_RETRIES && RETRYABLE.has(error._tag);

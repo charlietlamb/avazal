@@ -9,7 +9,7 @@ References: Superhuman (single letters, G sequences, `?` sheet, the command menu
 | Rule | Value |
 |---|---|
 | Kinds of key | Chord (`⌘K`, `⇧⌘]`), single key (`E`, `J`, `?`), sequence (`G` then `I`, two steps, one second apart). A command can have several keys. |
-| Modifiers | `mod` is ⌘ on a Mac and Ctrl elsewhere. On a Mac Ctrl is its own key (`ctrl+tab`, `ctrl+1–9` pick tabs) and never stands in for ⌘. Option chords and brackets read the physical key (`event.code`), so ⌥⌘W works on every layout. |
+| Modifiers | `mod` is ⌘ on a Mac and Ctrl elsewhere. On a Mac Ctrl is its own key (`ctrl+tab`) and never stands in for ⌘. Option chords and brackets read the physical key (`event.code`), so ⌥⌘W works on every layout. |
 | Who gets the key | Open menu or dialog first, then the focused pane's space (Mail, Slack, Calendar…), then General and Navigation. Inside a space the first command whose condition holds wins. All handlers of one key press share the pending sequence, so a space's `M` never takes the second key of `G M`. |
 | While typing | In a field only chords with ⌘, ⌥ or ⌃, Esc and Tab reach commands. Enter and Space on a focused button press the button. |
 | Moving focus | `F6` / `⇧F6` cycle sidebar, main view and each side pane. In lists `J`/`K` or arrows move, Enter opens, Esc goes back a level. |
@@ -20,7 +20,7 @@ References: Superhuman (single letters, G sequences, `?` sheet, the command menu
 | Section | Command | Keys |
 |---|---|---|
 | General | Command menu · Keyboard shortcuts · Toggle sidebar · Settings · Toggle theme · Jump to the message box · Request a change | `⌘K` · `?` · `⌘B` · `⌘,` · `⇧T` · `⌘I` · `⌘E` |
-| Navigation | Go to Slack, Calendar, Email, Files, Agents | `G C`, `G L`, `G M`, `G F`, `G A`; desktop also `⌘1–5` |
+| Navigation | Go to Slack, Calendar, Email, Files, Agents | `G C`, `G L`, `G M`, `G F`, `G A` |
 | Navigation | Focus next / previous area · Back · Forward | `F6` · `⇧F6` · `⌘[` · `⌘]` (Back and Forward desktop) |
 | Tabs and panes | New, close, reopen, close others · next, previous tab · next, previous pane, zoom pane | `⌘T`, `⌘W`, `⇧⌘T`, `⌥⌘W` · `⇧⌘]` or `⌃Tab`, `⇧⌘[` or `⌃⇧Tab` · `⌥⌘→`, `⌥⌘←`, `⇧⌘↩` |
 | Mail | Thread list, actions, compose, `G I/W/U/O/D/S` views | Unchanged from the Mail keymap (`J K ↩ H L E ⇧I ⇧U R F C ⌘↩ S ⌘⌫ Z ⌘\`) |

@@ -16,6 +16,7 @@ export function PickerSearch({
   glyph = <SearchGlyph height={13} width={13} />,
   label,
   onChange,
+  onSubmit,
   value,
 }: {
   readonly children?: ReactNode;
@@ -23,6 +24,7 @@ export function PickerSearch({
   readonly glyph?: ReactNode;
   readonly label: string;
   readonly onChange: (value: string) => void;
+  readonly onSubmit?: () => void;
   readonly value: string;
 }) {
   return (
@@ -36,6 +38,10 @@ export function PickerSearch({
           if (event.key === "ArrowDown") {
             event.preventDefault();
             focusFirstItem(event.currentTarget);
+          }
+          if (event.key === "Enter" && onSubmit !== undefined) {
+            event.preventDefault();
+            onSubmit();
           }
           if (!PASS_THROUGH.has(event.key)) {
             event.stopPropagation();

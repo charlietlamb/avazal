@@ -9,6 +9,7 @@ import { Window } from "happy-dom";
 import type { ChatSearchInput } from "@/chat/view/chat-view";
 import {
   chatSearchOf,
+  itemTargetOf,
   openObjectOnClick,
 } from "@/objects/use-open-object-link";
 
@@ -130,6 +131,26 @@ describe("chatSearchOf", () => {
         item: null,
       })
     ).toBeNull();
+  });
+
+  test("a list item in a conversation targets the item pane; lists and unshared items do not", () => {
+    const list = {
+      _tag: "List",
+      url: "https://app.slack.com/lists/T1/F0ROADMAP",
+      title: "Roadmap",
+      workspaceId: workspace,
+      conversationId: conversation,
+      fileId,
+      item: ExternalId.make("Rec0ONE"),
+    } as const;
+    expect(itemTargetOf(list)).toEqual({
+      conversationId: conversation,
+      fileId,
+      itemId: ExternalId.make("Rec0ONE"),
+      workspace,
+    });
+    expect(itemTargetOf({ ...list, item: null })).toBeNull();
+    expect(itemTargetOf({ ...list, conversationId: null })).toBeNull();
   });
 
   test("a profile opens over the current conversation in the same workspace", () => {

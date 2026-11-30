@@ -1,6 +1,7 @@
-const BASE_DELAY_MS = 1000;
-const MAX_DELAY_MS = 30_000;
-const CLOSED = 2;
+import { backoffDelay } from "@avazal/schema/http/backoff";
+import { connectivity } from "@/lib/network/connectivity";
+
+const STABLE_MS = 30_000;
 
 export interface EventStreamSource {
   addEventListener: (
@@ -19,48 +20,68 @@ export interface StreamPresence {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-interface EventStreamOptions<Timer> {
-  readonly clearTimer: (timer: Timer) => void;
+interface StreamClock {
+  readonly clearTimer: (timer: unknown) => void;
+  readonly now: () => number;
+  readonly random: () => number;
+  readonly setTimer: (run: () => void, delay: number) => unknown;
+}
+
+const BROWSER_CLOCK: StreamClock = {
+  clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
+  now: Date.now,
+  random: Math.random,
+  setTimer: (run, delay) => setTimeout(run, delay),
+};
+
+interface EventStreamOptions {
+  readonly clock?: StreamClock;
   readonly create: () => EventStreamSource;
   readonly listeners: Readonly<Record<string, (data: unknown) => void>>;
   readonly onLost?: () => void;
   readonly onMessage: (data: unknown) => void;
   readonly onOpen: () => void;
   readonly presence?: StreamPresence;
-  readonly random: () => number;
-  readonly setTimer: (run: () => void, delay: number) => Timer;
 }
 
-export const reconnectDelay = (attempt: number, random: number) =>
-  Math.min(MAX_DELAY_MS, BASE_DELAY_MS * 2 ** attempt) * (0.5 + random / 2);
-
-export const connectEventStream = <Timer>({
-  clearTimer,
+export const connectEventStream = ({
+  clock = BROWSER_CLOCK,
   create,
   listeners,
   onLost,
   onMessage,
   onOpen,
   presence,
-  random,
-  setTimer,
-}: EventStreamOptions<Timer>) => {
+}: EventStreamOptions) => {
   let attempt = 0;
-  let timer: Timer | undefined;
+  let openedAt: number | undefined;
+  let timer: unknown;
   let disposed = false;
   let source: EventStreamSource | undefined;
 
   const present = () => presence?.present() ?? true;
 
-  const stop = () => {
+  const clearPending = () => {
     if (timer !== undefined) {
-      clearTimer(timer);
+      clock.clearTimer(timer);
       timer = undefined;
     }
+  };
+
+  const drop = (dropped: EventStreamSource) => {
+    onLost?.();
+    dropped.close();
+    source = undefined;
+    if (openedAt !== undefined && clock.now() - openedAt >= STABLE_MS) {
+      attempt = 0;
+    }
+    openedAt = undefined;
+  };
+
+  const stop = () => {
+    clearPending();
     if (source !== undefined) {
-      onLost?.();
-      source.close();
-      source = undefined;
+      drop(source);
     }
   };
 
@@ -72,7 +93,8 @@ export const connectEventStream = <Timer>({
     const opened = create();
     source = opened;
     opened.onopen = () => {
-      attempt = 0;
+      openedAt = clock.now();
+      connectivity.reached();
       onOpen();
     };
     opened.onmessage = (message) => onMessage(message.data);
@@ -80,16 +102,11 @@ export const connectEventStream = <Timer>({
       opened.addEventListener(type, (event) => listener(event.data));
     }
     opened.onerror = () => {
-      if (disposed) {
+      if (disposed || source !== opened) {
         return;
       }
-      onLost?.();
-      if (opened.readyState !== CLOSED) {
-        return;
-      }
-      opened.close();
-      source = undefined;
-      timer = setTimer(open, reconnectDelay(attempt, random()));
+      drop(opened);
+      timer = clock.setTimer(open, backoffDelay(attempt, clock.random()));
       attempt += 1;
     };
   };
@@ -98,7 +115,6 @@ export const connectEventStream = <Timer>({
     if (!present()) {
       stop();
     } else if (source === undefined && timer === undefined) {
-      attempt = 0;
       open();
     }
   });

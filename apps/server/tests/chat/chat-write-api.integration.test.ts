@@ -767,6 +767,7 @@ it.live(ChatApiHarness, 180_000)("chat write api", (it) => {
           body: {
             _tag: "ChatRejected",
             reason: "Your Slack workspace doesn't allow this",
+            code: "restricted_action",
           },
         });
         const stranger = yield* connectSlack("chat-stranger");

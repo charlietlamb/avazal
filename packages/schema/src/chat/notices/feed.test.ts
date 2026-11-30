@@ -133,6 +133,64 @@ describe("noticeFeed", () => {
     });
   });
 
+  test("a stream that keeps opening and closing backs off instead of looping", async () => {
+    const program = Effect.gen(function* () {
+      const server = scripted([]);
+      const closing = (lastEventId: string | null) => {
+        server.asked.push(lastEventId);
+        return Promise.resolve(
+          respond([": connected\nretry: 3000\n\n"], false)
+        );
+      };
+      const feed = yield* noticeFeed({
+        connect: closing,
+        wake: Stream.never,
+      }).pipe(Stream.runDrain, Effect.fork);
+      for (let tick = 0; tick < 100; tick += 1) {
+        yield* Effect.promise(() => new Promise((done) => setTimeout(done, 0)));
+        yield* TestClock.adjust("100 millis");
+      }
+      yield* Fiber.interrupt(feed);
+      return server.asked.length;
+    }).pipe(Effect.provide(TestContext.TestContext));
+    expect(await Effect.runPromise(program)).toBeLessThanOrEqual(5);
+  });
+
+  test("a shed or rate-limited stream waits out Retry-After before reconnecting", async () => {
+    const shed = (status: number, seconds: number) => () =>
+      new Response(null, {
+        status,
+        headers: { "retry-after": String(seconds) },
+      });
+    const program = Effect.gen(function* () {
+      const server = scripted([shed(429, 10), shed(503, 5)]);
+      const feed = yield* noticeFeed({
+        connect: server.connect,
+        wake: Stream.never,
+      }).pipe(Stream.runDrain, Effect.fork);
+      const reconnectsAfter = (seconds: number) =>
+        Effect.gen(function* () {
+          yield* Effect.promise(
+            () => new Promise((done) => setTimeout(done, 0))
+          );
+          yield* TestClock.adjust(`${seconds} seconds`);
+          yield* Effect.promise(
+            () => new Promise((done) => setTimeout(done, 0))
+          );
+          return server.asked.length;
+        });
+      const counts = [
+        yield* reconnectsAfter(9),
+        yield* reconnectsAfter(1),
+        yield* reconnectsAfter(4),
+        yield* reconnectsAfter(1),
+      ];
+      yield* Fiber.interrupt(feed);
+      return counts;
+    }).pipe(Effect.provide(TestContext.TestContext));
+    expect(await Effect.runPromise(program)).toEqual([1, 2, 2, 3]);
+  });
+
   test("a silent connection is dropped and reopened", async () => {
     const program = Effect.gen(function* () {
       const server = scripted([() => respond([]), () => respond([frame("a")])]);

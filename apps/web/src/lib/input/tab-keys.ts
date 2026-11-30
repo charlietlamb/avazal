@@ -1,4 +1,4 @@
-import type { KeyInput } from "@avazal/ui/lib/keyboard/key-chord";
+import { type KeyInput, keyToken } from "@avazal/ui/lib/keyboard/key-chord";
 import type { ShortcutId } from "@/keyboard/shortcuts";
 
 export type TabKeyAction =
@@ -23,19 +23,29 @@ export const TAB_COMMANDS = {
 
 export type TabCommandId = keyof typeof TAB_COMMANDS;
 
+const TAB_DIGIT = /^mod\+([1-9])$/;
+
 const LAST_TAB_DIGIT = 9;
 
-export const tabSelectOf = (input: KeyInput): TabKeyAction | null => {
-  if (!input.ctrlKey || input.metaKey || input.altKey || input.shiftKey) {
+export const tabSelectOf = (
+  input: KeyInput,
+  apple?: boolean
+): TabKeyAction | null => {
+  const match = TAB_DIGIT.exec(keyToken(input, apple));
+  if (match === null) {
     return null;
   }
-  const digit = Number.parseInt(input.key, 10);
-  if (Number.isNaN(digit) || digit < 1) {
-    return null;
-  }
+  const digit = Number(match[1]);
   return digit === LAST_TAB_DIGIT
     ? { kind: "select", index: "last" }
     : { kind: "select", index: digit - 1 };
+};
+
+export const tabDigitOf = (index: number, count: number) => {
+  if (index < LAST_TAB_DIGIT - 1) {
+    return index + 1;
+  }
+  return index === count - 1 ? LAST_TAB_DIGIT : null;
 };
 
 export const runsOnWeb = (action: TabKeyAction) =>

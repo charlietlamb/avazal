@@ -114,7 +114,7 @@ export const SharedApiLive = HttpApiBuilder.group(
                   sharedEventStream(objects, seen, signals, stillVisible)
               )
             );
-            return sseResponse(body);
+            return yield* sseResponse(body, Effect.succeed("valid"));
           }).pipe(
             Effect.withSpan("SharedApi.events"),
             Effect.annotateLogs(path)
