@@ -1,7 +1,7 @@
 import { Database } from "@avazal/db/client";
 import { documentRevision, organization } from "@avazal/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
-import { Chunk, Effect } from "effect";
+import { Chunk, Effect, Stream } from "effect";
 import {
   DocumentContentStore,
   revisionIdOfKey,
@@ -32,9 +32,8 @@ export const revisionSweep = Effect.gen(function* () {
         ),
       { concurrency: 1 }
     ).pipe(Effect.map((pages) => new Set(pages.flat().map((row) => row.id))));
-  const sweepOrganization = (organizationId: string, before: Date) =>
+  const sweepPage = (organizationId: string, keys: readonly string[]) =>
     Effect.gen(function* () {
-      const keys = yield* content.revisionKeys(organizationId, before);
       const stored = yield* storedIds(
         organizationId,
         keys.flatMap((key) => revisionIdOfKey(key) ?? [])
@@ -48,6 +47,11 @@ export const revisionSweep = Effect.gen(function* () {
       });
       return orphans.length;
     });
+  const sweepOrganization = (organizationId: string, before: Date) =>
+    content.revisionKeys(organizationId, before).pipe(
+      Stream.mapEffect((keys) => sweepPage(organizationId, keys)),
+      Stream.runFold(0, (sum, removed) => sum + removed)
+    );
   return (before: Date) =>
     Effect.gen(function* () {
       const organizations = yield* databaseCall(() =>
