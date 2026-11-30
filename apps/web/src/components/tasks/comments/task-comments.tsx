@@ -54,12 +54,15 @@ function NativeComments({
           />
         </PaneSection>
       </PaneBody>
-      {painted && !thread.unavailable && (
-        <TaskCommentComposer
-          conversation={conversation}
-          key={task.id}
-          onPost={thread.post}
-        />
+      {painted && (
+        <div className="shrink-0" hidden={thread.unavailable}>
+          <TaskCommentComposer
+            conversation={conversation}
+            disabled={thread.unavailable || !thread.canWrite}
+            key={task.id}
+            onPost={thread.post}
+          />
+        </div>
       )}
     </>
   );

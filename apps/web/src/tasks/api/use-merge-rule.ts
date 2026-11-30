@@ -22,25 +22,40 @@ export function useMergeRule(work: WorkItem) {
     }: {
       readonly id: WorkItem["id"];
       readonly enabled: boolean;
-    }) =>
-      backend.setMergeRule(id, { conversationId: ref.conversationId, enabled }),
+    }) => {
+      if (
+        queryClient.getQueryState(
+          workDetailQuery(id, ref.conversationId).queryKey
+        )?.status !== "success" ||
+        queryClient.getQueryState(queryKey)?.status === "error"
+      ) {
+        throw new Error("Reload the todo before changing its merge rule.");
+      }
+      return backend.setMergeRule(id, {
+        conversationId: ref.conversationId,
+        enabled,
+      });
+    },
     onSuccess: (mergeRule, { id }) => {
       const update = (task: Task) =>
         task.work?.id === id &&
         task.work.mergeRule.revision <= mergeRule.revision
           ? { ...task, work: { ...task.work, mergeRule } }
           : task;
-      queryClient.setQueryData<TaskSource>(
-        queryKey,
-        (source) => source && { ...source, tasks: source.tasks.map(update) }
-      );
-      queryClient.setQueryData(
-        workDetailQuery(id, ref.conversationId).queryKey,
-        (detail) =>
+      if (queryClient.getQueryState(queryKey)?.status !== "error") {
+        queryClient.setQueryData<TaskSource>(
+          queryKey,
+          (source) => source && { ...source, tasks: source.tasks.map(update) }
+        );
+      }
+      const detailKey = workDetailQuery(id, ref.conversationId).queryKey;
+      if (queryClient.getQueryState(detailKey)?.status !== "error") {
+        queryClient.setQueryData(detailKey, (detail) =>
           detail && detail.automation.revision <= mergeRule.revision
             ? { ...detail, automation: mergeRule, task: update(detail.task) }
             : detail
-      );
+        );
+      }
     },
     scope: { id: work.id },
   });
