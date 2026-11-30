@@ -10,7 +10,7 @@ import { ServerConfig } from "./config";
 import { DevSandbox } from "./dev/dev-sandbox";
 import { Admission, AdmissionLive } from "./http/admission";
 import { compress } from "./http/compression";
-import { makeDrain } from "./http/drain";
+import { makeDrain, Shutdown } from "./http/drain";
 import { unhandledResponse } from "./http/error-envelope";
 import { revalidate } from "./http/etag";
 import { MemoryGate, MemoryGateLive } from "./http/memory-gate";
@@ -80,8 +80,14 @@ const HttpServerLive = Layer.scoped(
     const tally = yield* RouteTally;
     const { guard } = yield* MemoryGate;
     const { admit } = yield* Admission;
-    const { track, drain } = makeDrain();
-    const fetch = track(withRetryAfter(guard(admit(yield* makeFetch))));
+    const { track, drain, shutdown } = yield* makeDrain();
+    const fetch = track(
+      withRetryAfter(
+        guard(
+          admit(yield* Effect.provideService(makeFetch, Shutdown, shutdown))
+        )
+      )
+    );
     const runtime = yield* Effect.runtime<never>();
     const server = yield* Effect.acquireRelease(
       Effect.sync(() =>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AuthInstance } from "@avazal/auth";
-import { Effect } from "effect";
+import { Effect, TestClock, TestContext } from "effect";
 import { makeMemoryGate } from "../../src/http/memory-gate";
 import { withRetryAfter } from "../../src/http/retry-after";
 import { route } from "../../src/routes";
@@ -95,6 +95,38 @@ describe("memory gate", () => {
     const shed = await fetch(new Request("http://localhost/v1/work/items/1"));
     expect(shed.status).toBe(503);
     expect(shed.headers.get("retry-after")).toBe("5");
+  });
+
+  test("backs off forced collections that leave memory over the limit, and resets once under", async () => {
+    let rss = 900 * MB;
+    const collectedAt: number[] = [];
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const { sample } = yield* makeMemoryGate({
+          shedBytes: 850 * MB,
+          rssBytes: () => rss,
+          collect: () => {
+            collectedAt.push(collectedAt.length);
+          },
+        });
+        const seconds: number[] = [];
+        for (let second = 0; second < 200; second += 1) {
+          if (second === 150) {
+            rss = 700 * MB;
+          }
+          if (second === 151) {
+            rss = 900 * MB;
+          }
+          const before = collectedAt.length;
+          yield* sample;
+          if (collectedAt.length > before) {
+            seconds.push(second);
+          }
+          yield* TestClock.adjust("1 second");
+        }
+        expect(seconds).toEqual([0, 20, 60, 140, 151, 171]);
+      }).pipe(Effect.provide(TestContext.TestContext))
+    );
   });
 
   test("counts shed requests, not health checks, and resets on drain", async () => {

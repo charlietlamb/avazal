@@ -14,6 +14,7 @@ import {
   Schema,
   Stream,
 } from "effect";
+import { Shutdown } from "./drain";
 
 const KEEPALIVE = "5 seconds";
 const SESSION_TTL = "25 seconds";
@@ -103,14 +104,21 @@ export const sseResponse = <E>(
   body: Stream.Stream<string, E>,
   sessionState: Effect.Effect<SessionState>
 ) =>
-  Effect.map(sessionState, (state) =>
-    state === "valid"
-      ? HttpServerResponse.stream(body.pipe(Stream.encodeText), {
-          contentType: "text/event-stream",
-          headers: { "cache-control": "no-cache", "x-accel-buffering": "no" },
-        })
-      : REFUSED[state]
-  );
+  Effect.gen(function* () {
+    const state = yield* sessionState;
+    if (state !== "valid") {
+      return REFUSED[state];
+    }
+    const shutdown = yield* Effect.serviceOption(Shutdown);
+    const live = Option.match(shutdown, {
+      onNone: () => body,
+      onSome: (signal) => Stream.interruptWhenDeferred(body, signal),
+    });
+    return HttpServerResponse.stream(live.pipe(Stream.encodeText), {
+      contentType: "text/event-stream",
+      headers: { "cache-control": "no-cache", "x-accel-buffering": "no" },
+    });
+  });
 
 const stateOf = (ok: boolean): SessionState => (ok ? "valid" : "invalid");
 
