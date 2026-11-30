@@ -27,7 +27,7 @@ export function ConversationTabsBar({
   readonly panel: ConversationPanel;
 }) {
   const tabs = useConversationTabs(conversation);
-  const { editable, nodes } = useConversationBookmarks(conversation);
+  const { editable, nodes, settled } = useConversationBookmarks(conversation);
   const bookmarksShown = panel.kind !== "canvas" && nodes.length > 0;
   const active = panelKey(panel);
   const measured = useTabFit(
@@ -43,7 +43,7 @@ export function ConversationTabsBar({
         aria-label="Conversation tabs"
         className={cn(
           "min-w-0 flex-1 overflow-hidden pr-1 pl-4",
-          !measured.fitted && "invisible"
+          !(measured.fitted && settled) && "invisible"
         )}
         data-pane-links=""
         ref={measured.nav}

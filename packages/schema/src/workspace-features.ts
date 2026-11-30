@@ -15,11 +15,16 @@ export const WorkspaceFeatures = Schema.Record({
 });
 export type WorkspaceFeatures = typeof WorkspaceFeatures.Type;
 
-export const FEATURES_OFF = Schema.decodeUnknownSync(WorkspaceFeatures)(
-  Record.fromEntries(
-    Arr.map(WorkspaceFeature.literals, (feature) => [feature, false] as const)
-  )
-);
+const allFeatures = (on: boolean) =>
+  Schema.decodeUnknownSync(WorkspaceFeatures)(
+    Record.fromEntries(
+      Arr.map(WorkspaceFeature.literals, (feature) => [feature, on] as const)
+    )
+  );
+
+export const FEATURES_OFF = allFeatures(false);
+
+export const FEATURES_ON = allFeatures(true);
 
 export class FeatureOff extends Schema.TaggedError<FeatureOff>()(
   "FeatureOff",
