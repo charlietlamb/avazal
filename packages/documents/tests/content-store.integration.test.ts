@@ -50,7 +50,7 @@ test(
           );
           const missing = yield* store.get("missing").pipe(Effect.either);
           expect(Either.isLeft(missing) && missing.left._tag).toBe(
-            "DocumentStorageFailed"
+            "DocumentNotFound"
           );
         })
       ).pipe(Effect.provide(CryptoMemoryLive))
