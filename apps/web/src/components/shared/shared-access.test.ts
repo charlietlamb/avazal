@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { SharedRole } from "@avazal/schema/shared/api";
 import { Schema } from "effect";
 import {
   canEdit,
@@ -6,10 +7,10 @@ import {
   partnerOf,
   readOnlySource,
 } from "@/components/shared/shared-access";
-import { parseStreamEvent, SharedViewer } from "@/components/shared/shared-api";
+import { parseStreamEvent } from "@/components/shared/shared-api";
 import { placeholderSource } from "@/components/tasks/placeholder-source";
 
-const decodeViewer = Schema.decodeUnknownSync(SharedViewer);
+const decodeViewer = Schema.decodeUnknownSync(SharedRole);
 
 describe("shared viewer", () => {
   it("decodes each viewer kind", () => {

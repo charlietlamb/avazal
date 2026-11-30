@@ -6,10 +6,18 @@ export interface CardCopy {
   readonly title: string;
 }
 
-const nounOf = (card: SharedCard) => (card.kind === "item" ? "item" : "list");
+const NOUNS = { list: "list", item: "item", run: "run", doc: "doc" } as const;
 
-const sharedThing = (card: SharedCard) =>
-  card.kind === "item" ? "a todo" : "a todo list";
+const THINGS = {
+  list: "a todo list",
+  item: "a todo",
+  run: "an agent run",
+  doc: "a doc",
+} as const;
+
+const nounOf = (card: SharedCard) => NOUNS[card.kind ?? "list"];
+
+const sharedThing = (card: SharedCard) => THINGS[card.kind ?? "list"];
 
 const placeOf = (card: SharedCard) => {
   if (card.source === undefined) {
@@ -44,6 +52,11 @@ export const cardCopy = (card: SharedCard): CardCopy => {
           sharer === undefined
             ? `This ${noun} was shared with you${atWorkspace(card)}.`
             : `${sharer}${atWorkspace(card)} shared this ${noun} with you.`,
+      };
+    case "pending":
+      return {
+        title: `This ${noun} is being prepared`,
+        body: `${sharer ?? "Someone"} shared ${sharedThing(card)}${placeOf(card)}${atWorkspace(card)}. Avazal is copying it from Slack, and it opens here as soon as it's ready.`,
       };
     default:
       return {

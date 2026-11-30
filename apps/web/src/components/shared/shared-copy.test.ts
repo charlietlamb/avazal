@@ -56,6 +56,20 @@ describe("cardCopy", () => {
     );
   });
 
+  it("a canvas without a snapshot yet says it is being prepared", () => {
+    expect(
+      cardCopy({
+        state: "pending",
+        kind: "doc",
+        source: { _tag: "Channel", name: "support" },
+        ...AUTUMN,
+      })
+    ).toEqual({
+      title: "This doc is being prepared",
+      body: "Charlie Lamb shared a doc from #support at Autumn. Avazal is copying it from Slack, and it opens here as soon as it's ready.",
+    });
+  });
+
   it("SP-08: a deleted object says the link no longer works", () => {
     expect(cardCopy({ state: "gone", ...AUTUMN })).toEqual({
       title: "This link no longer works",

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { linkAction, opensInPlace } from "@/components/shared/shared-access";
 import type {
-  AccessibleObject,
+  SharedDocObject,
   SharedRunObject,
 } from "@/components/shared/shared-api";
 import { groupBlocks } from "@/components/shared/shared-doc-groups";
+import { docMeta } from "@/components/shared/shared-doc-meta";
 import { appLinkOf } from "@/components/shared/shared-links";
 import { isSettled, runMeta } from "@/components/shared/shared-run-meta";
 
@@ -37,8 +38,30 @@ const doc = {
   title: "Mintlify rollout plan",
   authorName: "Charlie Lamb",
   editedAt: new Date("2026-11-29T10:00:00Z"),
+  snapshotAt: new Date("2026-11-29T11:00:00Z"),
   blocks: [],
-} as unknown as AccessibleObject;
+} as unknown as SharedDocObject;
+
+describe("docMeta", () => {
+  const now = new Date("2026-11-29T12:00:00Z");
+
+  it("names the author, the last edit and the snapshot a link visitor reads", () => {
+    const meta = docMeta(doc, now);
+    expect(meta.slice(0, 2)).toEqual(["Charlie Lamb", "Edited 2 hours ago"]);
+    expect(meta[2]).toStartWith("Snapshot from ");
+  });
+
+  it("drops the edit when Slack never stamped one", () => {
+    expect(docMeta({ ...doc, editedAt: null }, now)).toHaveLength(2);
+  });
+
+  it("shows members no snapshot label, since they read the live canvas", () => {
+    expect(docMeta({ ...doc, viewer: { _tag: "Member" } }, now)).toEqual([
+      "Charlie Lamb",
+      "Edited 2 hours ago",
+    ]);
+  });
+});
 
 describe("groupBlocks", () => {
   it("keeps prose together and gathers consecutive checks into one list", () => {
