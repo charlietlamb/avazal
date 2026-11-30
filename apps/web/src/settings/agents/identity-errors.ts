@@ -4,7 +4,7 @@ import {
   nameLooksTaken,
 } from "@avazal/schema/agents/identity";
 
-export const firstName = (name: string) => name.trim().split(" ")[0] ?? name;
+const firstName = (name: string) => name.trim().split(" ")[0] ?? name;
 
 export const handleTaken = (handle: string, workspace: string) =>
   `@${handle} is taken in ${workspace}. Try @${handle}-bot.`;

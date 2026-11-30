@@ -15,7 +15,7 @@ import {
   toExternalId,
 } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { liveAccount } from "../../access/chat-conversation-policy";
 import type { ConversationRow, WorkspaceRow } from "./rows";
 import type { Db } from "./tx";
@@ -67,12 +67,15 @@ export const viewerIn = async (
   );
 };
 
-export const viewerOf = async (
+export const viewersOf = async (
   db: Db,
   session: Session,
-  conversationId: ConversationId
-): Promise<ConversationViewer | undefined> => {
-  const [row] = await db
+  conversationIds: readonly ConversationId[]
+): Promise<ReadonlyMap<string, ConversationViewer>> => {
+  if (conversationIds.length === 0) {
+    return new Map();
+  }
+  const rows = await db
     .select({
       accountId: chatAccount.id,
       scope: chatAccount.scope,
@@ -92,20 +95,29 @@ export const viewerOf = async (
     .innerJoin(chatWorkspace, eq(chatWorkspace.id, chatAccount.workspaceId))
     .where(
       and(
-        eq(chatMembership.conversationId, conversationId),
+        inArray(chatMembership.conversationId, [...conversationIds]),
         isNull(chatMembership.leftAt),
         ownedBy(session)
       )
-    )
-    .limit(1);
-  return (
-    row && {
-      ...row,
-      accountId: toAccountId(row.accountId),
-      memberId: toExternalId(row.memberId),
-    }
+    );
+  return new Map(
+    rows.toReversed().map((row) => [
+      row.conversation.id,
+      {
+        ...row,
+        accountId: toAccountId(row.accountId),
+        memberId: toExternalId(row.memberId),
+      },
+    ])
   );
 };
+
+export const viewerOf = async (
+  db: Db,
+  session: Session,
+  conversationId: ConversationId
+): Promise<ConversationViewer | undefined> =>
+  (await viewersOf(db, session, [conversationId])).get(conversationId);
 
 export const viewerOfExternal = async (
   db: Db,

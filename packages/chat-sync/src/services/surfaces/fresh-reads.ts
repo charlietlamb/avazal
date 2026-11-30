@@ -1,4 +1,4 @@
-import type { ExternalId } from "@avazal/schema/chat/ids";
+import type { ChatAccountId, ExternalId } from "@avazal/schema/chat/ids";
 import { Cache, Clock, Duration, Effect, Ref } from "effect";
 import { type FetchKey, sharedGet } from "./fetch-key";
 
@@ -12,8 +12,8 @@ interface Entry<A> {
   readonly value: A;
 }
 
-const idOf = (key: FetchKey<unknown, unknown>) =>
-  `${key.accountId}:${key.fileId}`;
+const idOf = (accountId: ChatAccountId, fileId: ExternalId) =>
+  `${accountId}:${fileId}`;
 
 export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
   Effect.gen(function* () {
@@ -29,7 +29,7 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
     const echoes = yield* Ref.make(
       new Map<
         ExternalId,
-        { readonly at: number; readonly editor: ExternalId }
+        { readonly at: number; readonly editor: ExternalId | undefined }
       >()
     );
 
@@ -53,7 +53,7 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
 
     const read = (key: FetchKey<A, E>, fresh = false) =>
       Effect.gen(function* () {
-        const id = idOf(key);
+        const id = idOf(key.accountId, key.fileId);
         const cached = (yield* Ref.get(entries)).get(id);
         const echo = (yield* Ref.get(echoes)).get(key.fileId);
         const now = yield* Clock.currentTimeMillis;
@@ -145,5 +145,22 @@ export const makeFreshReads = <A, E>(ttl: Duration.DurationInput) =>
       Ref.set(echoes, new Map()),
     ]);
 
-    return { changed, forget, forgetAll, patch, read };
+    const seed = (
+      accountId: ChatAccountId,
+      fileId: ExternalId,
+      value: A,
+      editor: ExternalId | undefined
+    ) =>
+      Effect.gen(function* () {
+        yield* forget(fileId);
+        const at = yield* Clock.currentTimeMillis;
+        yield* Ref.update(entries, (all) =>
+          live(all, at).set(idOf(accountId, fileId), { at, fileId, value })
+        );
+        yield* Ref.update(echoes, (all) =>
+          new Map(all).set(fileId, { at, editor })
+        );
+      });
+
+    return { changed, forget, forgetAll, patch, read, seed };
   });

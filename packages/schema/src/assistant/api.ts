@@ -1,7 +1,7 @@
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { ChatMessageRef } from "../ambient/effects";
-import { FeatureAccess } from "../workspace-features";
+import { FeatureAccess } from "../api/workspace-features";
 import { OwedNotFound } from "./errors";
 import { OwedCursor, OwedGroup, OwedMark, OwedPage } from "./owed";
 import { TrackingNotFound, TrackingQuery, TrackingView } from "./tracking";

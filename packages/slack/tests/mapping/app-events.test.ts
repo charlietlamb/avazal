@@ -47,6 +47,7 @@ describe("Slack app events", () => {
         _tag: "LinksShared",
         workspaceExternalId: team,
         channel: ExternalId.make("C1"),
+        user: ExternalId.make("U1"),
         messageTs: ExternalId.make("1.2"),
         unfurlId: "UF1",
         source: "conversations_history",
@@ -62,6 +63,54 @@ describe("Slack app events", () => {
     expect(
       appEventsOf(
         linkShared([{ domain: "example.com", url: "https://example.com" }]),
+        team
+      )
+    ).toEqual([]);
+  });
+
+  test("a member's words in an im become DirectMessaged", () => {
+    expect(
+      appEventsOf(
+        {
+          type: "message",
+          channel: "D1",
+          channel_type: "im",
+          user: "U1",
+          ts: "1.3",
+          text: "When a bug comes in, draft a reply",
+        },
+        team
+      )
+    ).toEqual([
+      {
+        _tag: "DirectMessaged",
+        workspaceExternalId: team,
+        userExternalId: ExternalId.make("U1"),
+        channel: ExternalId.make("D1"),
+        ts: ExternalId.make("1.3"),
+        text: "When a bug comes in, draft a reply",
+      },
+    ]);
+  });
+
+  test.each([
+    ["a channel message", { channel_type: "channel" }],
+    ["a bot's message", { bot_id: "B1" }],
+    ["an edit", { subtype: "message_changed" }],
+    ["a thread reply", { thread_ts: "1.1" }],
+    ["blank words", { text: "   " }],
+  ])("%s announces nothing", (_, change) => {
+    expect(
+      appEventsOf(
+        {
+          type: "message",
+          channel: "D1",
+          channel_type: "im",
+          user: "U1",
+          ts: "1.3",
+          text: "a rule",
+          ...change,
+        },
         team
       )
     ).toEqual([]);

@@ -1,3 +1,4 @@
+import type { Block } from "@avazal/schema/slack/blocks";
 import { Array as Arr } from "effect";
 
 const ELLIPSIS = "…";
@@ -9,7 +10,8 @@ const ESCAPES: Readonly<Record<string, string>> = {
   ">": "&gt;",
 };
 
-const escapeGrapheme = (segment: string) => ESCAPES[segment] ?? segment;
+const escapeGrapheme = (segment: string) =>
+  segment.replace(/[&<>]/g, (character) => ESCAPES[character] ?? character);
 
 const clipPieces = (pieces: readonly string[], max: number) => {
   const totals = Arr.scan(pieces, 0, (total, piece) => total + piece.length);
@@ -29,6 +31,17 @@ export const clip = (value: string, max: number) =>
 
 export const escapedClip = (value: string, max: number) =>
   clipPieces(segmentsOf(value).map(escapeGrapheme), max);
+
+export const encodedClip = (value: string, max: number) => {
+  const pieces = segmentsOf(value).map(encodeURIComponent);
+  const totals = Arr.scan(pieces, 0, (total, piece) => total + piece.length);
+  return pieces
+    .slice(
+      0,
+      totals.findLastIndex((total) => total <= max)
+    )
+    .join("");
+};
 
 export const escaped = (value: string) =>
   segmentsOf(value).map(escapeGrapheme).join("");
@@ -60,4 +73,20 @@ export const plain = (value: string, max: number) => ({
 export const mrkdwn = (value: string, max: number) => ({
   type: "mrkdwn" as const,
   text: escapedClip(value.trim() === "" ? " " : value, max),
+});
+
+const NAME_MAX = 80;
+
+export const name = (value: string) => escapedClip(value.trim(), NAME_MAX);
+
+export const section = (blockId: string, text: string) => ({
+  type: "section" as const,
+  block_id: blockId,
+  text: markup(text, 3000),
+});
+
+export const note = (blockId: string, ...lines: readonly string[]): Block => ({
+  type: "context",
+  block_id: blockId,
+  elements: lines.map((line) => markup(line, 2000)),
 });

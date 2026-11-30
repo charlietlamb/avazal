@@ -1,5 +1,15 @@
 import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
+import { cn } from "@avazal/ui/lib/utils";
+import {
+  AddressBookIcon,
+  CalendarBlankIcon,
+  ChatsCircleIcon,
+  EnvelopeSimpleIcon,
+  FileTextIcon,
+  type Icon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react";
 import {
   levelOf,
   SCOPE_AREAS,
@@ -10,35 +20,50 @@ import {
   useWorkspaceFeatures,
 } from "@/workspace-features/use-workspace-features";
 
+const AREA_ICONS: Readonly<Record<string, Icon>> = {
+  mail: EnvelopeSimpleIcon,
+  chat: ChatsCircleIcon,
+  calendar: CalendarBlankIcon,
+  documents: FileTextIcon,
+  contacts: AddressBookIcon,
+  search: MagnifyingGlassIcon,
+};
+
 export function ScopePicker({
+  legend = "Permissions",
+  legendHidden = false,
   onChange,
   value,
 }: {
+  readonly legend?: string;
+  readonly legendHidden?: boolean;
   readonly onChange: (scopes: AgentScope[]) => void;
   readonly value: readonly AgentScope[];
 }) {
   const features = useWorkspaceFeatures();
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 font-medium text-[13px] text-ink">
-        Permissions
+    <fieldset className="flex min-w-0 flex-col gap-2">
+      <legend
+        className={cn(
+          "mb-2 font-medium text-[13px] text-ink",
+          legendHidden && "sr-only"
+        )}
+      >
+        {legend}
       </legend>
       <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle">
         {SCOPE_AREAS.filter((area) => appShown(features, area.area)).map(
           (area) => {
             const current = levelOf(area, value);
+            const AreaIcon = AREA_ICONS[area.area] ?? MagnifyingGlassIcon;
             return (
               <div
-                className="flex items-center justify-between gap-4 px-3 py-2.5"
+                className="flex h-11 items-center gap-3 px-3"
                 key={area.area}
               >
-                <span className="flex min-w-0 flex-col">
-                  <span className="font-medium text-[13px] text-ink">
-                    {area.label}
-                  </span>
-                  <span className="truncate text-[12px] text-ink-muted">
-                    {area.description}
-                  </span>
+                <span className="flex w-28 shrink-0 items-center gap-2 font-medium text-[13px] text-ink">
+                  <AreaIcon className="size-4 shrink-0 text-ink-faint" />
+                  {area.label}
                 </span>
                 <Tabs
                   aria-label={`${area.label} access`}
@@ -48,6 +73,7 @@ export function ScopePicker({
                   {area.levels.map((level) => (
                     <Tabs.Tab
                       active={level === current}
+                      className="w-14 justify-center px-0"
                       key={level.label}
                       onClick={() => onChange(withLevel(value, area, level))}
                     >

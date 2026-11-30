@@ -47,6 +47,7 @@ export function HomeChannelRow() {
       : channels.find(
           (channel) => channelKey(channel.name) === channelKey(value)
         );
+  const pickedId = value === null ? FIRST : saved?.id;
   const options = [
     FIRST_OPTION,
     ...channels.map(
@@ -100,8 +101,8 @@ export function HomeChannelRow() {
             <PickerList
               onPick={pick}
               options={options}
+              picked={pickedId === undefined ? [] : [pickedId]}
               placeholder="Find a channel"
-              value={value === null ? FIRST : (saved?.id ?? null)}
             />
           </PopoverContent>
         </Popover>

@@ -94,7 +94,7 @@ Every write goes to Slack first (`slack-surface.md`). A viewer who signed in wit
 2. **The viewer doesn't:** at the first edit, ask once: "Let Avazal edit Slack lists as you." This is an incremental OAuth for `lists:read` and `lists:write` only. Then retry the edit. For someone in a partner org, this installs the Avazal app in their workspace, which may need their admin's approval. That counts as a cross-company install, and it's tracked as one.
 3. **Comments** follow the same path. `CommentsAccess` of `link` falls back to opening the item in Slack.
 
-4. **Guests (S9b):** a Slack Connect partner or a Slack guest account reads the synced snapshot of lists in channels on their roster, and an edit answers `LISTS_CONSENT`. No guest write reaches Slack yet. A partner's consent installs Avazal in *their* workspace, and routing that token to a list in our Connect channel is S9b-2 (L1c), matched on Slack user id plus team like sign-in. Slack guest accounts stay read-only, and `slackProvider` still revokes their sign-in token, because a guest account has no workspace token of its own to write with.
+4. **Guests (S9b):** a Slack Connect partner or a Slack guest account reads the synced snapshot of lists in channels on their roster, and an edit answers `LISTS_CONSENT`. A partner's consent installs Avazal in *their* workspace (S9b-2). Once their own account there is active, their edits go to Slack with that token through their workspace's copy of the Connect channel. The install must belong to the team our workspace records for that partner (Slack user id plus team, like sign-in). The token is always the partner's own, and the write never uses the bot token. A revoked account goes back to `LISTS_CONSENT`. Slack guest accounts stay read-only, and `slackProvider` still revokes their sign-in token, because a guest account has no workspace token of its own to write with.
 
 Not chosen: writing with the bot token under the viewer's name. It would attribute the edit to Avazal rather than the person, and Slack's list API may need the bot in the channel (to verify).
 
@@ -110,7 +110,7 @@ Not chosen: writing with the bot token under the viewer's name. It would attribu
 
 `/v1/chat/events` is scoped to a member's whole account. Shared pages get a stream scoped to one object.
 
-- The stream's audience is `access.md`'s `SharedChanged` signal, so a revoke or a channel leave ends it with the same cached audience as every other stream. `GET /v1/shared/:id/events` sends `file.changed` for that list or canvas only, plus, from P3, `presence` (who's viewing, kept in memory with a 30-second heartbeat).
+- The stream's audience is `access.md`'s `SharedChanged` signal, so a revoke or a channel leave ends it with the same cached audience as every other stream. `GET /v1/shared/objects/:id/events` sends `file.changed` for that list or canvas only, plus, from P3, `presence` (who's viewing, kept in memory with a 30-second heartbeat).
 - Members already on `/v1/chat/events` still get the same invalidations. The new stream doesn't replace it.
 
 ## Slack unfurls
@@ -135,8 +135,8 @@ Not chosen: writing with the bot token under the viewer's name. It would attribu
 
 | Route | Owner |
 |---|---|
-| The group, `PrincipalAuthentication`, `GET /v1/shared/:id` (resolve the object and the viewer's level, or return the redacted card), `POST /v1/shared/:id/reply`, attachment downloads | AI A3.2 (mail threads first). SP extends the resolve to `lst`, `tsk` and `doc`, adding the frame data (breadcrumb, sharer). |
-| `GET /v1/shared/:id/events` (object-scoped SSE) | SP, new |
+| The group, `PrincipalAuthentication`, `GET /v1/shared/objects/:id` (resolve the object and the viewer's level, or return the redacted card), `POST /v1/shared/objects/:id/reply`, attachment downloads | AI A3.2 (mail threads first). SP extends the resolve to `lst`, `tsk` and `doc`, adding the frame data (breadcrumb, sharer). |
+| `GET /v1/shared/objects/:id/events` (object-scoped SSE) | SP, new |
 | List and item routes under `/v1/shared/lists/:fileId/...` (`tasks`, `items`, `items/:itemId`, comments, `view`): the same handlers as `chatSurfaces`, mounted for `Member` and `Guest` | SP, new |
 | Creating and revoking a link or a channel grant | AI A2.2's `AccessApi`; SP only calls it |
 

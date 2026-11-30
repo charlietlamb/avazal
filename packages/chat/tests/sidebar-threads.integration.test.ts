@@ -363,6 +363,39 @@ it.layer(ChatTestLive)("sidebar badge counts", (it) => {
   );
 
   it.effect(
+    "threads with the same latest reply keep one order across calls and pages",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* setUpWorkspace("threads_stable_order");
+        const channels = [x("C0TIEA"), x("C0TIEB"), x("C0TIEC")];
+        yield* setup.apply(
+          channels.flatMap((channel) => [
+            conversation(channel),
+            joined(channel),
+            upsert(message("7000", "root"), channel),
+            upsert(message("7001", "reply", inThread("7000")), channel),
+            { ...follow("7000"), conversationId: channel },
+          ])
+        );
+        const reads = yield* ChatReads;
+        const read = (limit: number) =>
+          Effect.map(
+            reads.threads(setup.owner, setup.workspaceId, limit),
+            Option.getOrThrow
+          );
+        const full = yield* read(30);
+        const order = full.threads.map((thread) => thread.root.conversationId);
+        expect(order).toEqual(order.toSorted().toReversed());
+        expect(yield* read(30)).toEqual(full);
+        const first = yield* read(1);
+        const second = yield* read(2);
+        expect(first.hasMore).toBe(true);
+        expect(first.threads).toEqual(full.threads.slice(0, 1));
+        expect(second.threads).toEqual(full.threads.slice(0, 2));
+      })
+  );
+
+  it.effect(
     "activity returns full messages for the newest hits across sources",
     () =>
       Effect.gen(function* () {

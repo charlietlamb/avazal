@@ -27,6 +27,7 @@ import {
 } from "effect";
 import { owedGroup } from "../../domain/assistant/owed";
 import { messageObject } from "../../domain/links/message-object";
+import { AmbientQueue } from "../../ports/ambient-queue";
 import {
   ambientChanged,
   chatKey,
@@ -39,6 +40,7 @@ import {
 import { LinkStore } from "../../repositories/link-store";
 import { AmbientEffects } from "../ambient-effects";
 import { AmbientState } from "../ambient-state";
+import { refreshHomesAfterWrite } from "./home-refresh";
 import {
   addCounts,
   claimOf,
@@ -84,6 +86,7 @@ export const OwedLive = Layer.effect(
     const effects = yield* AmbientEffects;
     const done = yield* ChatActivityDone;
     const limit = yield* Paging;
+    const queue = yield* AmbientQueue;
 
     const answeredOf = (organizationId: string, refs: readonly MessageRef[]) =>
       Effect.map(links.touching(organizationId, refs.map(keyOf)), (found) => {
@@ -267,6 +270,9 @@ export const OwedLive = Layer.effect(
           viewer.organizationId,
           place.value.workspaceId,
           ref
+        );
+        yield* refreshHomesAfterWrite([viewer.userId]).pipe(
+          Effect.provideService(AmbientQueue, queue)
         );
       }).pipe(
         Effect.withSpan("Owed.mark", {

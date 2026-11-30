@@ -1,10 +1,14 @@
+import { useLeaving } from "@avazal/ui/hooks/use-leaving";
 import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
+import type { ActivityGroup as Group } from "@/chat/activity/activity-groups";
 import { openKey } from "@/chat/activity/activity-open";
 import type { ActivityList as List } from "@/chat/activity/use-activity-list";
 import type { ShownActivityTab } from "@/chat/view/chat-view";
 import { ActivityGroup } from "@/components/chat/activity/list/activity-group";
 import { useRevealActive } from "@/components/chat/activity/list/use-reveal-active";
+
+const groupKey = (group: Group) => group.kind;
 
 export function ActivityList({
   className,
@@ -16,6 +20,7 @@ export function ActivityList({
   readonly tab: ShownActivityTab;
 }) {
   const ref = useRef<HTMLElement>(null);
+  const groups = useLeaving(list.groups, groupKey);
   useRevealActive(ref, openKey(list.open));
   return (
     <nav
@@ -26,11 +31,13 @@ export function ActivityList({
       )}
       ref={ref}
     >
-      {list.groups.map((group) => (
+      {groups.items.map((group) => (
         <ActivityGroup
           folded={list.folded.has(group.kind)}
           group={group}
           key={group.kind}
+          leaving={groups.leaving(group.kind)}
+          onLeft={groups.left}
           onToggle={() => list.toggle(group.kind)}
           open={list.open}
           tab={tab}

@@ -23,6 +23,7 @@ export const SealedIdentities = sealedTable(agentIdentity, {
 type Row = Omit<typeof agentIdentity.$inferSelect, "instructions" | "photo"> & {
   readonly instructions: string | null;
   readonly transferredFromName: string | null;
+  readonly uploaded: boolean;
 };
 
 const StoredTransfer = Schema.Struct({
@@ -46,6 +47,7 @@ export const toIdentity = (row: Row): AgentIdentity => ({
   name: row.name,
   handle: row.handle,
   picture: row.picture,
+  uploaded: row.uploaded,
   instructions: row.instructions ?? "",
   permissions: row.permissions.filter(isScope) as AgentIdentity["permissions"],
   reach: Option.getOrElse(

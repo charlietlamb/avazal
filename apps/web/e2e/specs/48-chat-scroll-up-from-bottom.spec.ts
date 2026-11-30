@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   CHAT_STATE,
   message,
@@ -32,6 +32,25 @@ test.beforeAll(async ({ browser }) => {
   });
 });
 
+const readThrough = async (page: Page, name: string) => {
+  const href = await sidebarLink(page, name).getAttribute("href");
+  const conversationId = new URL(href ?? "/", page.url()).searchParams.get(
+    "conversation"
+  );
+  const response = await page.request.get(
+    `/v1/chat/conversations/${conversationId}/messages`
+  );
+  const { messages }: { messages: readonly { id: string }[] } =
+    await response.json();
+  const [newest] = messages
+    .map((entry) => entry.id)
+    .sort((a, b) => Number(b) - Number(a));
+  const read = await page.request.post("/v1/realtime/read", {
+    data: { conversationId, messageId: newest },
+  });
+  expect(read.ok(), "the seeded backlog is marked read").toBe(true);
+};
+
 const bottomGap = (scroller: Locator) =>
   scroller.evaluate((element) =>
     Math.round(element.scrollHeight - element.scrollTop - element.clientHeight)
@@ -42,6 +61,8 @@ test("a row resizing while the reader scrolls up from the bottom leaves them whe
   page,
 }) => {
   await openChat(page);
+  await readThrough(page, CHANNEL);
+  await page.reload();
   await sidebarLink(page, CHANNEL).click();
   await expect(message(page, NEWEST)).toBeInViewport();
   const scroller = page.locator(".overflow-y-auto:has([data-index])").first();

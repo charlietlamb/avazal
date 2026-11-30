@@ -2,6 +2,7 @@ import type { ChatChangeOf } from "@avazal/chat/domain/changes";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatFile, FileMode } from "@avazal/schema/chat/messages/message";
 import type { SlackFile } from "../../schemas/messages/file";
+import { epochSecondsToDate } from "../ts";
 import { tinyThumbJpeg } from "./tiny-thumb";
 
 const MODES: Readonly<Record<string, FileMode>> = {
@@ -44,6 +45,10 @@ const chatFile = (id: ExternalId, file: SlackFile, seenAt: Date): ChatFile => ({
   durationMs: isCount(file.duration_ms) ? file.duration_ms : null,
   access: file.file_access === "check_file_info" ? "check" : "ok",
   deletedAt: file.mode === "tombstone" ? seenAt : null,
+  editedAt:
+    file.updated === undefined || file.updated <= 0
+      ? null
+      : epochSecondsToDate(file.updated),
 });
 
 export const fileUpserted = (

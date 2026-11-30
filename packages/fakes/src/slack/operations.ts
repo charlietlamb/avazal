@@ -1,5 +1,6 @@
 import { BOT_SCOPES } from "@avazal/slack/auth/scopes";
 import { Clock, Duration, Effect } from "effect";
+import { configureChaos } from "./chaos/chaos";
 import type { FakeState } from "./fake-state";
 import { unlistedThrottle } from "./harness";
 import { buildEnvelope, emitEvent, sendEnvelope } from "./http/events";
@@ -18,6 +19,7 @@ import { changeReaction } from "./messages/reactions";
 import type { FakePosted, SlackFakeOperations } from "./operations-shape";
 import { answerMentions } from "./workspace/agents";
 import { botEvents } from "./workspace/bot-events";
+import { generateWorkspace } from "./workspace/generate";
 import {
   changeMembership,
   changeSharing,
@@ -141,7 +143,17 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       configure(() => {
         state.harness.failures.length = 0;
         state.harness.limits.clear();
+        configureChaos(state.harness.chaos, {});
       }),
+    setChaos: (chaos) =>
+      configure(() => configureChaos(state.harness.chaos, chaos)),
+    chaos: () =>
+      Effect.sync(() => ({
+        config: state.harness.chaos.config,
+        stats: { ...state.harness.chaos.stats },
+      })),
+    generateWorkspace: (input) =>
+      at((now) => generateWorkspace(workspace, now, input)),
     failNext: (method, status) =>
       configure(() => state.harness.failures.push({ method, status })),
     refuseNext: (method, error) =>
