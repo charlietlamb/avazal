@@ -6,6 +6,7 @@ import {
 } from "@avazal/schema/agents/connections/access";
 import { RunState } from "@avazal/schema/agents/runs/events";
 import { HarnessId } from "@avazal/schema/agents/runs/harness";
+import { TriggerCause } from "@avazal/schema/agents/runs/run";
 import {
   PauseReason,
   TriggerScope,
@@ -181,6 +182,7 @@ export const agentRun = pgTable(
     connectionId: text("connection_id"),
     access: text("access").notNull(),
     triggerId: text("trigger_id"),
+    triggerCause: text("trigger_cause"),
     harness: text("harness").notNull(),
     title: sealed("title").notNull(),
     target: jsonb("target").$type<unknown>(),
@@ -198,6 +200,8 @@ export const agentRun = pgTable(
     reads: jsonb("reads").$type<unknown>(),
     routes: jsonb("routes").$type<unknown>(),
     routesQueuedAt: instant("routes_queued_at"),
+    outcome: sealed("outcome"),
+    deliveries: jsonb("deliveries").$type<unknown>(),
     leaseOwner: text("lease_owner"),
     leaseUntil: instant("lease_until"),
     createdAt: instant("created_at").notNull(),
@@ -224,6 +228,11 @@ export const agentRun = pgTable(
       ),
     oneOf("agent_runs_harness_check", table.harness, HarnessId.literals),
     oneOf("agent_runs_access_check", table.access, RunAccess.literals),
+    oneOf(
+      "agent_runs_trigger_cause_check",
+      table.triggerCause,
+      TriggerCause.literals
+    ),
     oneOf("agent_runs_state_check", table.state, RunState.literals),
     sameTenant(
       "agent_runs_member_fk",

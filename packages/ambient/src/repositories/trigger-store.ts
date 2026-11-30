@@ -133,6 +133,7 @@ export class TriggerStore extends Context.Tag("@avazal/ambient/TriggerStore")<
 
 export interface StoredTrigger {
   readonly enabledAt: Date | null;
+  readonly organizationId: string;
   readonly owner: Option.Option<Member>;
   readonly ownerTimeZone: string | null;
   readonly trigger: Trigger;
@@ -293,6 +294,7 @@ export const TriggerStoreLive = Layer.effect(
               trigger: viewOf(row, at),
               owner: ownerOf(row),
               enabledAt: row.enabledAt,
+              organizationId: row.organizationId,
               ownerTimeZone: row.ownerTimeZone,
             })
           )

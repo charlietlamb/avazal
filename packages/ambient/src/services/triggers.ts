@@ -13,6 +13,7 @@ import {
   TriggerLimit,
   TriggerNotFound,
 } from "@avazal/schema/ambient/triggers/errors";
+import type { TriggerSkip } from "@avazal/schema/ambient/triggers/skip";
 import {
   pickOf,
   type Trigger,
@@ -31,6 +32,7 @@ import {
   TriggerRosters,
   TriggerRostersLive,
 } from "../repositories/trigger-rosters";
+import { TriggerSkips, TriggerSkipsLive } from "../repositories/trigger-skips";
 import { TriggerStore } from "../repositories/trigger-store";
 import { DescribeRateLimit } from "./describe-rate-limit";
 import { TriggerNotices, TriggerNoticesLive } from "./trigger-notices";
@@ -71,6 +73,7 @@ export interface TriggersShape {
     id: TriggerId
   ) => Effect.Effect<void, TriggerNotFound | Forbidden>;
   readonly runs: (member: Member) => Effect.Effect<readonly RunView[]>;
+  readonly skips: (member: Member) => Effect.Effect<readonly TriggerSkip[]>;
   readonly toggle: (
     member: Member,
     id: TriggerId,
@@ -149,6 +152,7 @@ export const TriggersLive = Layer.effect(
     const store = yield* TriggerStore;
     const keys = yield* Connections;
     const runStore = yield* RunStore;
+    const skips = yield* TriggerSkips;
     const limit = yield* TriggersPerOrg;
     const notices = yield* TriggerNotices;
     const describer = yield* TriggerDescriber;
@@ -344,6 +348,16 @@ export const TriggersLive = Layer.effect(
           ),
           Effect.withSpan("Triggers.runs")
         ),
+      skips: (member) =>
+        store.list(member).pipe(
+          Effect.flatMap((visible) =>
+            skips.list(
+              member.organizationId,
+              visible.map(({ id }) => id)
+            )
+          ),
+          Effect.withSpan("Triggers.skips")
+        ),
       update: (member, id, draft) =>
         update(member, id, draft).pipe(Effect.annotateLogs({ triggerId: id })),
       toggle: (member, id, enabled) =>
@@ -358,4 +372,6 @@ export const TriggersLive = Layer.effect(
         remove(member, id).pipe(Effect.annotateLogs({ triggerId: id })),
     });
   })
-).pipe(Layer.provide([TriggerNoticesLive, TriggerRostersLive]));
+).pipe(
+  Layer.provide([TriggerNoticesLive, TriggerRostersLive, TriggerSkipsLive])
+);

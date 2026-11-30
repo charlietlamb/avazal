@@ -8,7 +8,11 @@ import type {
   ConnectionNotFound,
 } from "@avazal/schema/agents/runs/errors";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import type { RunDraft, RunView } from "@avazal/schema/agents/runs/run";
+import type {
+  RunDraft,
+  RunView,
+  TriggerCause,
+} from "@avazal/schema/agents/runs/run";
 import type { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import type {
   AdmitRefusal,
@@ -42,6 +46,7 @@ const TriggerDailyRuns = Config.integer("TRIGGER_DAILY_RUNS").pipe(
 );
 
 export interface TriggerStart {
+  readonly cause: TriggerCause;
   readonly draft: RunDraft;
   readonly fire: ThreadFire;
   readonly overlap: boolean;
@@ -161,7 +166,7 @@ export const TriggerRunsLive = Layer.effect(
       trigger: Trigger,
       member: Member,
       timeZone: string | null,
-      { draft, fire, runId, overlap }: TriggerStart
+      { cause, draft, fire, runId, overlap }: TriggerStart
     ) =>
       Effect.gen(function* () {
         const day = dayWindow(
@@ -178,6 +183,7 @@ export const TriggerRunsLive = Layer.effect(
             approvals: runApprovalsOf(trigger, fire, known),
             runId,
             quota: {
+              cause,
               limit: dailyRuns,
               overlap,
               since: day.since,

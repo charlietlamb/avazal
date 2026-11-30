@@ -6,6 +6,7 @@ import { ChatDrafts } from "@avazal/chat/repositories/messages/chat-drafts";
 import { Database } from "@avazal/db/client";
 import { foldAll } from "@avazal/schema/agents/runs/fold";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type { RouteDelivery } from "@avazal/schema/agents/runs/run";
 import { emptyTranscript } from "@avazal/schema/agents/runs/transcript";
 import {
   type ChatMessageRef,
@@ -22,9 +23,18 @@ import {
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import type { Member } from "@avazal/schema/principal";
 import type { ObjectRef } from "@avazal/schema/refs/object-ref";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import {
+  Array as Arr,
+  Clock,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Schema,
+} from "effect";
 import type { RouteRun } from "../../domain/jobs";
 import {
+  type Downgrade,
   type EffectiveRoute,
   listRowTitle,
   type RouteSnapshot,
@@ -74,6 +84,33 @@ const sourceOf = (run: RunRow): ChatMessageRef | undefined =>
 
 const skipped = (message: string, reason: string) =>
   Effect.logInfo(message).pipe(Effect.annotateLogs({ reason }));
+
+const DROPPED: Readonly<Record<Downgrade["_tag"], string>> = {
+  HiddenRead: "The run read a channel that this destination can't see.",
+  UnknownPlace: "Avazal doesn't know that channel yet.",
+  SharedNeedsAvazal: "Shared channels need the Avazal agent to post.",
+  SharedList: "Lists in shared channels can't be written to.",
+  NoThread: "There was no thread to reply in.",
+};
+
+const recorded = (route: RouteDelivery["route"], reason: string | null) =>
+  Effect.map(Clock.currentTimeMillis, (ms) =>
+    Option.some<RouteDelivery>({
+      route,
+      ok: reason === null,
+      reason,
+      at: new Date(ms),
+    })
+  );
+
+const missed = (route: RouteDelivery["route"], reason: string) =>
+  skipped("route skipped", reason).pipe(
+    Effect.annotateLogs({ route }),
+    Effect.zipRight(recorded(route, reason))
+  );
+
+const placed = (route: RouteDelivery["route"]) =>
+  Effect.flatMap(() => recorded(route, null));
 
 export const TriggerRoutesLive = Layer.effect(
   TriggerRoutes,
@@ -159,11 +196,10 @@ export const TriggerRoutesLive = Layer.effect(
           offered(owner, triggerId, conversationId, report)
         )
         .pipe(
+          placed("Channel"),
           Effect.catchTags({
-            EffectRejected: ({ message }) =>
-              skipped("channel draft skipped", message),
-            BudgetExceeded: ({ message }) =>
-              skipped("channel draft skipped", message),
+            EffectRejected: ({ message }) => missed("Channel", message),
+            BudgetExceeded: ({ message }) => missed("Channel", message),
             JobQueueError: Effect.die,
           }),
           Effect.annotateLogs({ conversationId })
@@ -191,8 +227,9 @@ export const TriggerRoutesLive = Layer.effect(
           }
         )
         .pipe(
+          placed("List"),
           Effect.catchTag("EffectRejected", ({ message }) =>
-            skipped("list row skipped", message)
+            missed("List", message)
           ),
           Effect.annotateLogs({ conversationId, listId })
         );
@@ -202,10 +239,10 @@ export const TriggerRoutesLive = Layer.effect(
       Effect.forEach(
         routes.filter(({ effect }) => effect === "dropped"),
         ({ route, reason }) =>
-          skipped("route skipped", reason?._tag ?? "dropped").pipe(
-            Effect.annotateLogs({ route: route._tag })
-          ),
-        { discard: true }
+          missed(
+            route._tag,
+            reason === null ? "This route was dropped." : DROPPED[reason._tag]
+          )
       );
 
     const deliver = (
@@ -220,8 +257,8 @@ export const TriggerRoutesLive = Layer.effect(
           snapshot,
           yield* rosters.load(run.organizationId, snapshotPlaces(snapshot))
         );
-        yield* dropped(effective);
-        yield* Effect.forEach(
+        const skippedRoutes = yield* dropped(effective);
+        const attempted = yield* Effect.forEach(
           routesFor(effective, report),
           (route) => {
             switch (route._tag) {
@@ -230,10 +267,13 @@ export const TriggerRoutesLive = Layer.effect(
               case "List":
                 return listRow(owner, run, route, report);
               default:
-                return Effect.void;
+                return Effect.succeedNone;
             }
-          },
-          { discard: true }
+          }
+        );
+        yield* runs.recordDeliveries(
+          run.id,
+          Arr.getSomes([...skippedRoutes, ...attempted])
         );
       });
 

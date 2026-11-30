@@ -36,6 +36,13 @@ const TRIGGER_ROUTES = [
   { method: "POST", path: "/v1/triggers/matches", body: {} },
   { method: "POST", path: `${FORGED_TRIGGER}/misses`, body: {} },
   { method: "GET", path: "/v1/triggers/runs", body: undefined },
+  { method: "GET", path: "/v1/triggers/skips", body: undefined },
+  { method: "POST", path: `${FORGED_TRIGGER}/run`, body: undefined },
+  {
+    method: "POST",
+    path: "/v1/triggers/runs/arun_forged/retry",
+    body: undefined,
+  },
 ] as const;
 
 interface Route {

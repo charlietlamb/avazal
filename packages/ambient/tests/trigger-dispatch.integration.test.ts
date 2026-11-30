@@ -4,7 +4,7 @@ import {
   Connections,
   ConnectionsLive,
 } from "@avazal/agents/repositories/connections";
-import { RunStoreLive } from "@avazal/agents/repositories/run-store";
+import { RunStore, RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunControlLive } from "@avazal/agents/services/run-control";
 import { scheduleRunId } from "@avazal/agents/services/run-ids";
@@ -25,6 +25,7 @@ import {
   chatWorkspace,
   member,
   trigger,
+  triggerSkip,
 } from "@avazal/db/schema";
 import type {
   AgentConnectionId,
@@ -96,6 +97,7 @@ import { label } from "./label-fixture";
 import { RecordedDescribeLive } from "./support/recorded-describer";
 import { StoredNoticesLive } from "./support/stored-notices";
 
+const SKIP_ID = /^tskp_/;
 const SUPPORT = ConversationId.make("chcv_support");
 const CHANNEL_FACTS: TriggerFacts = {
   where: [{ id: SUPPORT, label: "support" }],
@@ -406,6 +408,28 @@ const runsOf = (target: Trigger) =>
     Effect.promise(() =>
       db.select().from(agentRun).where(eq(agentRun.triggerId, target.id))
     )
+  );
+
+const viewsOf = (owner: Member, target: Trigger) =>
+  Effect.flatMap(RunStore, (runs) =>
+    runs.listForTriggers(owner.organizationId, [target.id])
+  );
+
+const skipsOf = (owner: Member) =>
+  Effect.flatMap(Triggers, (triggers) => triggers.skips(owner));
+
+const skipReasonsOf = (target: Trigger) =>
+  Effect.map(
+    Effect.flatMap(Database, (db) =>
+      Effect.promise(() =>
+        db
+          .select({ reason: triggerSkip.reason })
+          .from(triggerSkip)
+          .where(eq(triggerSkip.triggerId, target.id))
+          .orderBy(asc(triggerSkip.at))
+      )
+    ),
+    (rows) => rows.map(({ reason }) => reason)
   );
 
 const stored = (target: Trigger) =>
@@ -1174,6 +1198,95 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
     })
   );
 
+  it.effect("a match records its cause and the message it came from", () =>
+    Effect.gen(function* () {
+      const { admin, trigger: target } = yield* setup("dsp-cause");
+      yield* match(target, post("dsp-cause-1"));
+      const [view, ...rest] = yield* viewsOf(admin, target);
+      expect(rest).toEqual([]);
+      expect(view?.cause).toBe("message");
+      expect(view?.source).toMatchObject({
+        _tag: "ChatThread",
+        excerpt: "Checkout fails on dsp-cause-1",
+      });
+    })
+  );
+
+  it.effect("a due slot records the schedule as its cause", () =>
+    Effect.gen(function* () {
+      const { admin, trigger: target } = yield* scheduled("dsp-cause-due");
+      yield* due(target, SLOT);
+      expect((yield* viewsOf(admin, target)).map(({ cause }) => cause)).toEqual(
+        ["schedule"]
+      );
+    })
+  );
+
+  it.effect("a fire past the daily cap is recorded as a skip, once", () =>
+    Effect.gen(function* () {
+      const { admin, trigger: target } = yield* setup("dsp-skip-cap");
+      for (const index of [1, 2, 3, 4, 5]) {
+        yield* match(target, post(`dsp-skip-cap-${index}`));
+      }
+      expect(yield* skipsOf(admin)).toEqual([
+        {
+          id: expect.stringMatching(SKIP_ID),
+          triggerId: target.id,
+          reason: "daily_limit",
+          fired: {
+            _tag: "Matched",
+            conversationId: SUPPORT,
+            messageId: ExternalId.make("dsp-skip-cap-4"),
+          },
+          at: expect.any(Date),
+        },
+      ]);
+    })
+  );
+
+  it.effect(
+    "a fire refused for a broken key or a demoted owner is recorded",
+    () =>
+      Effect.gen(function* () {
+        const broken = yield* setup("dsp-skip-key");
+        yield* breakKey(broken.key);
+        yield* match(broken.trigger, post("dsp-skip-key-1"));
+        expect(yield* skipReasonsOf(broken.trigger)).toEqual(["key_broken"]);
+
+        const demoted = yield* setup("dsp-skip-admin");
+        yield* demote(demoted.admin);
+        yield* match(demoted.trigger, post("dsp-skip-admin-1"));
+        expect(yield* skipReasonsOf(demoted.trigger)).toEqual(["not_admin"]);
+      })
+  );
+
+  it.effect("a fire for a trigger that is off or too old records nothing", () =>
+    Effect.gen(function* () {
+      const { admin, trigger: target } = yield* setup("dsp-skip-off");
+      yield* match(
+        target,
+        post("dsp-skip-off-old", "dsp-skip-off-old", new Date(0))
+      );
+      yield* Effect.flatMap(Triggers, (triggers) =>
+        triggers.toggle(admin, target.id, false)
+      );
+      yield* match(target, post("dsp-skip-off-1"));
+      expect(yield* skipReasonsOf(target)).toEqual([]);
+    })
+  );
+
+  it.effect(
+    "a slot refused while a run is open is recorded as an overlap",
+    () =>
+      Effect.gen(function* () {
+        const { trigger: target } = yield* scheduled("dsp-skip-overlap");
+        yield* due(target, SLOT);
+        yield* setRuns(target, { state: "working", createdAt: new Date() });
+        yield* due(target, nextDay(SLOT));
+        expect(yield* skipReasonsOf(target)).toEqual(["overlap"]);
+      })
+  );
+
   it.effect("a due slot starts one run whose id is the slot", () =>
     Effect.gen(function* () {
       const { admin, trigger: target } = yield* scheduled("dsp-due");
@@ -1362,6 +1475,11 @@ const tryNow = (caller: Member, target: Trigger) =>
     Effect.flatMap(TriggerTry, (tries) => tries.runNow(caller, target.id))
   );
 
+const tryRetry = (caller: Member, runId: AgentRunId) =>
+  Effect.either(
+    Effect.flatMap(TriggerTry, (tries) => tries.retry(caller, runId))
+  );
+
 const tagOf = <A>(result: Either.Either<A, { readonly _tag: string }>) =>
   Either.match(result, { onLeft: ({ _tag }) => _tag, onRight: () => "Ran" });
 
@@ -1519,6 +1637,83 @@ it.live(DispatchTestLive)("trigger run now", (it) => {
       expect(tagOf(yield* tryNow(other, target))).toBe("TriggerNotFound");
       expect(yield* runsOf(target)).toEqual([]);
     })
+  );
+
+  it.effect("a run now records manual as its cause", () =>
+    Effect.gen(function* () {
+      const { admin, trigger: target } = yield* setup("try-cause");
+      Either.getOrThrow(yield* tryNow(admin, target));
+      const [manual] = yield* viewsOf(admin, target);
+      expect(manual?.cause).toBe("manual");
+      const retried = Either.getOrThrow(
+        yield* tryRetry(admin, manual?.id as AgentRunId)
+      );
+      expect(
+        (yield* viewsOf(admin, target)).find(({ id }) => id === retried.runId)
+          ?.cause
+      ).toBe("retry");
+    })
+  );
+
+  it.effect(
+    "a retry starts a fresh run for the same fire and says it is a retry",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("try-retry");
+        yield* match(target, post("try-retry-1"));
+        const [first] = yield* runsOf(target);
+        const retried = Either.getOrThrow(
+          yield* tryRetry(admin, first?.id as AgentRunId)
+        );
+        expect(retried.runId).not.toBe(first?.id);
+        const views = yield* viewsOf(admin, target);
+        expect(views.map(({ cause }) => cause).toSorted()).toEqual([
+          "message",
+          "retry",
+        ]);
+        expect(views.find(({ id }) => id === retried.runId)?.source).toEqual(
+          views.find(({ id }) => id === first?.id)?.source
+        );
+      })
+  );
+
+  it.effect("a retry of a scheduled run reruns the same slot", () =>
+    Effect.gen(function* () {
+      const { admin, trigger: target } = yield* scheduled("try-retry-due");
+      yield* due(target, SLOT);
+      const [first] = yield* runsOf(target);
+      const retried = Either.getOrThrow(
+        yield* tryRetry(admin, first?.id as AgentRunId)
+      );
+      expect(retried.runId).not.toBe(first?.id);
+      expect(
+        (yield* viewsOf(admin, target)).find(({ id }) => id === retried.runId)
+          ?.cause
+      ).toBe("retry");
+    })
+  );
+
+  it.effect(
+    "a retry is refused for strangers, plain runs and trigger runs",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("try-retry-guard");
+        yield* match(target, post("try-retry-guard-1"));
+        const [first] = yield* runsOf(target);
+        const runId = first?.id as AgentRunId;
+        const outsider = yield* seedOrganization("try-retry-guard-out");
+        const teammate = yield* seedMember(admin.organizationId, "try-retry-b");
+        expect(tagOf(yield* tryRetry(outsider, runId))).toBe("RunNotFound");
+        expect(tagOf(yield* tryRetry(teammate, runId))).toBe("Forbidden");
+        expect(tagOf(yield* tryRetry(asAgent(admin, runId), runId))).toBe(
+          "Forbidden"
+        );
+        expect(
+          tagOf(yield* tryRetry(admin, "arun_missing" as AgentRunId))
+        ).toBe("RunNotFound");
+        yield* setRuns(target, { triggerId: null });
+        expect(tagOf(yield* tryRetry(admin, runId))).toBe("RunNotFound");
+      })
   );
 
   const CROSS_ORG: readonly {

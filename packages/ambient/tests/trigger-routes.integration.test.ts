@@ -20,6 +20,7 @@ import type {
   ReportRoute,
   TriggerDraft,
 } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import type {
   ChatWorkspaceId,
@@ -283,7 +284,12 @@ const start = (
           bound: false,
           cursor: null,
         },
-        { limit: 50, since: new Date(0), triggerId: trigger.id },
+        {
+          cause: "message",
+          limit: 50,
+          since: new Date(0),
+          triggerId: trigger.id,
+        },
         snapshot === "routes" ? approvals : undefined
       )
     ).pipe(Effect.orDie, Effect.map(Option.getOrThrow));
@@ -380,6 +386,25 @@ const share = (conversationId: ConversationId) =>
       .where(eq(chatConversation.id, conversationId))
   );
 
+const deliveriesOf = (
+  { owner }: World,
+  trigger: { readonly id: TriggerId },
+  runId: string
+) =>
+  Effect.flatMap(RunStore, (store) =>
+    Effect.map(
+      store.listForTriggers(owner.organizationId, [trigger.id]),
+      (views) =>
+        views
+          .find(({ id }) => id === runId)
+          ?.report?.deliveries.map(({ route, ok, reason }) => ({
+            route,
+            ok,
+            reason,
+          }))
+    )
+  );
+
 const nothingFrom = (target: World, runId: string) =>
   Effect.gen(function* () {
     expect(yield* receiptsOf(runId)).toEqual([]);
@@ -450,6 +475,62 @@ it.live(RoutesTestLive, 60_000)("trigger routes on settle", (it) => {
         expect(links[0]?.from).toContain(target.source);
         expect(links[0]?.from).toContain(ROOT);
         expect(links[0]?.from).not.toContain(target.rooms.tasks);
+      })
+  );
+
+  it.effect("each route that took the report is recorded as delivered", () =>
+    Effect.gen(function* () {
+      const target = yield* world("rt-delivered");
+      const { run, trigger } = yield* start(
+        target,
+        onMessage(draftTo(target.rooms.eng), listIn(target.rooms.tasks))
+      );
+      expect(yield* deliveriesOf(target, trigger, run.id)).toBeUndefined();
+      yield* report(run, "Checkout fails on retry");
+      yield* settle(run);
+      expect(yield* deliveriesOf(target, trigger, run.id)).toEqual([
+        { route: "Channel", ok: true, reason: null },
+        { route: "List", ok: true, reason: null },
+      ]);
+    })
+  );
+
+  it.effect(
+    "a route that was dropped or turned down is recorded with its reason",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-undelivered");
+        const { run, trigger } = yield* start(
+          target,
+          onSchedule(
+            [target.rooms.leads],
+            listIn(target.rooms.tasks),
+            draftTo(target.rooms.eng)
+          )
+        );
+        yield* (yield* ChatStore).apply(target.workspaceId, [
+          {
+            _tag: "ConversationMemberSet",
+            conversationId: x("C0TASKS"),
+            memberId: OUTSIDER,
+            present: true,
+          },
+          joined(x("C0ENG"), OWNER, "left"),
+        ]);
+        yield* report(run, "Morning digest");
+        yield* settle(run);
+        expect(yield* deliveriesOf(target, trigger, run.id)).toEqual([
+          {
+            route: "List",
+            ok: false,
+            reason: "The run read a channel that this destination can't see.",
+          },
+          {
+            route: "Channel",
+            ok: false,
+            reason: "The owner isn't in that channel.",
+          },
+        ]);
       })
   );
 

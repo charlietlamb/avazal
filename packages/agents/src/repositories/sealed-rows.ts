@@ -17,7 +17,7 @@ import { DeviceCommandPayload } from "@avazal/schema/agents/devices/device-comma
 import { ArtifactItem } from "@avazal/schema/agents/runs/artifacts";
 import { AskAnswer } from "@avazal/schema/agents/runs/decisions-api";
 import { AskAction, RunEvent } from "@avazal/schema/agents/runs/events";
-import { RunSource } from "@avazal/schema/agents/runs/run";
+import { RunOutcome, RunSource } from "@avazal/schema/agents/runs/run";
 import { AskInput } from "@avazal/schema/public/runs";
 import { Schema } from "effect";
 
@@ -43,7 +43,11 @@ export const SealedOAuthStates = sealedTable(agentOAuthState, {
 export const SealedRuns = sealedTable(agentRun, {
   scope: ["organizationId", orgScope],
   rowId: ["id"],
-  cells: { title: Schema.String, source: RunSource },
+  cells: {
+    title: Schema.String,
+    source: RunSource,
+    outcome: Schema.NullOr(RunOutcome),
+  },
 });
 
 export const SealedRunEvents = sealedTable(agentRunEvent, {
