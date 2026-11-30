@@ -13,6 +13,9 @@ import {
 import { chatKeys } from "@/chat/data/chat-keys";
 import { invalidateChat } from "@/chat/data/invalidate-chat";
 import { type ReadVars, readMutation } from "@/chat/messages/read-mutation";
+import type { AppErrorTag } from "@/errors/app-error";
+import { ApiError } from "@/lib/network/api";
+import { makeQueryClient } from "@/lib/network/make-query-client";
 
 const workspaceId = ChatWorkspaceId.make("chws_read");
 const conversationId = ConversationId.make("chcv_read");
@@ -190,4 +193,35 @@ test("explicit mark unread still patches at once and rolls back a failed write",
   messages[0]?.resolve(page("1"));
   sidebars[0]?.resolve(sidebar(1));
   await pending;
+});
+
+test("a read of a message the server no longer has shows no toast", async () => {
+  const toasts: AppErrorTag[] = [];
+  const client = makeQueryClient({
+    rules: [],
+    toasts: {
+      appError: (error) => toasts.push(error._tag),
+      present: () => undefined,
+    },
+  });
+  const failed = (status: number) =>
+    new MutationObserver(
+      client,
+      readMutation(client, workspaceId, () =>
+        Promise.reject(new ApiError("/v1/realtime/read", status))
+      )
+    )
+      .mutate({
+        body: {
+          conversationId,
+          messageId: ExternalId.make("9"),
+          unread: false,
+        },
+        cursor: null,
+        unread: 0,
+      })
+      .catch(() => undefined);
+  await failed(404);
+  await failed(500);
+  expect(toasts).toEqual(["ServerError"]);
 });
