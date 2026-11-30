@@ -1,5 +1,9 @@
 import { SlackNotDone } from "@avazal/schema/desktop/slack/slack-failure";
 import type { WriteListView } from "@avazal/schema/desktop/slack/slack-list-requests";
+import {
+  LIST_RECORD_ARCHIVE,
+  listRecordArchiveParams,
+} from "@avazal/slack/mapping/lists/list-record-archive";
 import { slackViewParams } from "@avazal/slack/mapping/lists/list-view-writes";
 import {
   commentChannel,
@@ -42,12 +46,8 @@ export const listHandlers: SlackHandlers<
     run: (teamId, { archived, fileId, itemId }) =>
       callSlack(
         teamId,
-        archived ? "lists.records.archive" : "lists.records.restore",
-        {
-          list_id: fileId,
-          id: itemId,
-          record_ids: JSON.stringify([itemId]),
-        },
+        LIST_RECORD_ARCHIVE,
+        listRecordArchiveParams(fileId, itemId, archived),
         Acknowledged
       ).pipe(
         Effect.zipRight(isArchivedInSlack(teamId, fileId, itemId)),

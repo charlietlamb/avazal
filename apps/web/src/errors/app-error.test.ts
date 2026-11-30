@@ -78,6 +78,36 @@ describe("toAppError", () => {
     }
   });
 
+  test("a desktop refusal names the Slack method that refused", async () => {
+    const request = new ReadAgentMembers({ workspaceId: "chws_1" });
+    const encode = Schema.encodeSync(Schema.exitSchema(resultOf(request)));
+    for (const [reason, tag, message] of [
+      [
+        "invalid_arguments",
+        "ChatRejected",
+        "Slack said invalid_arguments to lists.records.archive",
+      ],
+      [
+        "not_visible",
+        "Forbidden",
+        "Slack said not_visible to lists.records.archive",
+      ],
+    ] as const) {
+      const error = await askSlack(
+        () =>
+          Promise.resolve(
+            encode(
+              Exit.fail(
+                new SlackNotDone({ reason, method: "lists.records.archive" })
+              )
+            )
+          ),
+        request
+      ).catch((cause: unknown) => cause);
+      expect(toAppError(error)).toEqual({ _tag: tag, message, traceId: null });
+    }
+  });
+
   test("desktop auth and access refusals are distinct from transport unavailability", async () => {
     const request = new ReadAgentMembers({ workspaceId: "chws_1" });
     const encode = Schema.encodeSync(Schema.exitSchema(resultOf(request)));

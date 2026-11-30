@@ -199,6 +199,7 @@ describe("SlackBridge SendMessage", () => {
     expect(await send(request)).toEqual({
       _tag: "NotDone",
       reason: "not_in_channel",
+      method: "chat.postMessage",
     });
     expect(slack.posts.length).toBe(0);
   });

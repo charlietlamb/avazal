@@ -20,6 +20,17 @@
 
 ## Further verified contracts
 
+### Archiving list records (client bundle, 30 November 2026)
+
+Read from Slack's own web client, not captured from a live request: `https://a.slack-edge.com/bv1-13/modern.vendor.7640da6dddb37d95.min.js`, loaded by `https://app.slack.com/client`.
+
+- The only archive method is `lists.records.archive` (`listsRecordsArchiveFetcher`). The bundle has no `lists.records.restore` or `unarchive` method.
+- Archive calls it with `{listId, ids, reason: "archive-records"}`. Unarchive and undo call the same method with `restore: true` (`reason: "unarchive-records"` or `"update-record-archive-state"`). The confirmation dialog says items "can be unarchived".
+- Generated fetchers snake_case their keys (`snakeCaseDeep`) and move `reason` into `_x_reason`. The form encoder appends a string array as is, so `FormData` joins it with commas, and `true` becomes `"true"`. On the wire: `list_id=F…`, `ids=Rec…[,Rec…]`, and `restore=true` only to unarchive.
+- Avazal previously sent `id` and `record_ids=["Rec…"]`, with no `ids`, and called `lists.records.restore` to unarchive. Slack refused that with `invalid_arguments`.
+- The public API has no archive write. `slackLists.items.list` documents `archived` (boolean) and `limit` (default and maximum 5000), so `archived=true&limit=5000` reads the archive: <https://docs.slack.dev/reference/methods/slackLists.items.list>.
+- Not yet observed against real Slack: whether the session token accepts `slackLists.items.list`, and the exact error codes. Refusals now name the method, for example "Slack said invalid_arguments to lists.records.archive".
+
 ### Saved items and To-dos
 
 This client exposes To-dos at `/to-dos`, with tab ID `later`, and a separate Saved sidebar entry. Do not assume the old Later screen or one shared saved/completed boolean.

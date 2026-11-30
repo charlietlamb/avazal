@@ -23,21 +23,24 @@ const SLACK_REASONS: Readonly<Record<string, string>> = {
 const SLACK_CODE = /^[a-z_]+$/;
 
 /* Slack's refusals arrive as error codes; known ones read as plain language, other codes are named, prose passes through. */
-const lineOf = (reason: string) => {
+const lineOf = ({ reason, method }: SlackFailure) => {
   const known = SLACK_REASONS[reason];
   if (known !== undefined) {
     return known;
   }
-  return SLACK_CODE.test(reason)
+  if (!SLACK_CODE.test(reason)) {
+    return `${reason.charAt(0).toUpperCase()}${reason.slice(1)}`;
+  }
+  return method === undefined
     ? `Slack said ${reason}`
-    : `${reason.charAt(0).toUpperCase()}${reason.slice(1)}`;
+    : `Slack said ${reason} to ${method}`;
 };
 
-class SlackRequestFailed extends Error {
+export class SlackRequestFailed extends Error {
   readonly failure: SlackFailure;
 
   constructor(failure: SlackFailure) {
-    super(lineOf(failure.reason));
+    super(lineOf(failure));
     this.failure = failure;
   }
 }

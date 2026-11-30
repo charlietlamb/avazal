@@ -79,7 +79,11 @@ describe("SlackBridge WriteListView", () => {
         ...write,
         target: { _tag: "Update", viewId: "nope" },
       })
-    ).toEqual({ _tag: "NotDone", reason: "invalid_view" });
+    ).toEqual({
+      _tag: "NotDone",
+      reason: "invalid_view",
+      method: "lists.views.update",
+    });
     const signedOut = setup({ signedOut: true });
     expect(await signedOut.save(write)).toEqual({
       _tag: "NotDone",

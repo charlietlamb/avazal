@@ -1,4 +1,5 @@
 import {
+  flagParam,
   isRecord,
   jsonParam,
   pageOf,
@@ -79,16 +80,17 @@ const listFor = (
   return listOf(state.workspace, requiredParam(params, "list_id"));
 };
 
-const setRecordArchived = (
-  state: MethodContext["state"],
-  params: MethodContext["params"],
-  archived: boolean
-) => {
-  const item = listFor(state, params).items.get(requiredParam(params, "id"));
-  if (item === undefined) {
-    throw new SlackError({ code: "row_not_found" });
+const archiveRecords = ({ state, params }: MethodContext) => {
+  const list = listFor(state, params);
+  const ids = requiredParam(params, "ids").split(",");
+  const items = ids.flatMap((id) => list.items.get(id) ?? []);
+  if (items.length !== ids.length) {
+    throw new SlackError({ code: "record_not_found" });
   }
-  item.archived = archived;
+  const archived = !flagParam(params, "restore");
+  for (const item of items) {
+    item.archived = archived;
+  }
   return {};
 };
 
@@ -290,12 +292,7 @@ export const surfacesMethods: MethodFamily = {
       response_metadata: page.response_metadata,
     };
   }),
-  "lists.records.archive": userMethod(({ state, params }) =>
-    setRecordArchived(state, params, true)
-  ),
-  "lists.records.restore": userMethod(({ state, params }) =>
-    setRecordArchived(state, params, false)
-  ),
+  "lists.records.archive": userMethod(archiveRecords),
   "slackLists.items.info": userMethod(({ state, params }) => {
     const list = listFor(state, params);
     const item = list.items.get(requiredParam(params, "id"));

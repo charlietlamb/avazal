@@ -456,12 +456,17 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     "chat.postMessage": (params) => postMessage(params),
     "conversations.history": (params) => history(params),
     "conversations.replies": (params) => replies(params),
-    "lists.records.archive": (params) => {
-      archivedRecords.add(`${params.list_id}:${params.id}`);
-      return ok({});
-    },
-    "lists.records.restore": (params) => {
-      archivedRecords.delete(`${params.list_id}:${params.id}`);
+    "lists.records.archive": ({ list_id, ids, restore }) => {
+      if (!(list_id && ids)) {
+        return slackError("invalid_arguments");
+      }
+      for (const key of ids.split(",").map((id) => `${list_id}:${id}`)) {
+        if (restore === "true") {
+          archivedRecords.delete(key);
+        } else {
+          archivedRecords.add(key);
+        }
+      }
       return ok({});
     },
     "slackLists.items.list": (params) =>
