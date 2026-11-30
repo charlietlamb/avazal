@@ -14,6 +14,7 @@ import { MessagesMenu } from "@/components/tasks/menus/messages-menu";
 import { MessageCard } from "@/components/tasks/messages/message-card";
 import { MessagePreview } from "@/components/tasks/messages/message-preview";
 import { ChannelPill, MORE } from "@/components/tasks/messages/message-refs";
+import { MessageSearchPicker } from "@/components/tasks/messages/message-search-picker";
 import { useOpenRef } from "@/components/tasks/messages/use-message-jump";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { showTodoToast } from "@/components/tasks/todo-toast";
@@ -56,6 +57,21 @@ export function MessageCell({
   const cell = cellKey(task.id, field.id);
   const refs = value._tag === "Refs" ? value.refs : [];
   const [first, ...rest] = refs;
+  if (active && field.type._tag === "Ref" && field.type.accepts === "message") {
+    return (
+      <span className={cn(look.lane, EDITING)} data-design={design}>
+        <MessageSearchPicker
+          autoFocus
+          onBlur={() => setEditing(null)}
+          onCancel={() => setEditing(null)}
+          onSelect={(ref) => {
+            save(task.id, field.id, { _tag: "Refs", refs: [ref] });
+            setEditing(null);
+          }}
+        />
+      </span>
+    );
+  }
   if (active) {
     return (
       <span

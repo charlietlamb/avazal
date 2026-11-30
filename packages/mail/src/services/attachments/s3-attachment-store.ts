@@ -9,7 +9,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
-import { Config, Effect, Layer, Option } from "effect";
+import { Config, Duration, Effect, Layer, Option } from "effect";
 import { AttachmentMissing } from "../../domain/attachment";
 import { sealedStorage } from "../../repositories/sealing/sealed-objects";
 import {
@@ -24,22 +24,27 @@ const AttachmentsConfig = Config.all({
 });
 
 const PLAIN_SIZE = "plain-size";
+const S3_TIMEOUT = Duration.seconds(30);
 
 const isMissing = (error: unknown) =>
   error instanceof NoSuchKey || error instanceof NotFound;
 
-const s3 = <A>(run: () => Promise<A>) =>
-  Effect.tryPromise({ try: run, catch: (cause) => cause });
+const s3 = <A>(run: (abortSignal: AbortSignal) => Promise<A>) =>
+  Effect.tryPromise({ try: run, catch: (cause) => cause }).pipe(
+    Effect.timeout(S3_TIMEOUT)
+  );
 
 const missingAs = (key: AttachmentKey) => (cause: unknown) =>
   isMissing(cause)
     ? Effect.fail(new AttachmentMissing({ key }))
     : Effect.die(cause);
 
-const s3Backend = (client: S3Client, bucket: string): ObjectBackend => ({
+export const s3Backend = (client: S3Client, bucket: string): ObjectBackend => ({
   head: (key) =>
-    s3(() =>
-      client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }))
+    s3((abortSignal) =>
+      client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }), {
+        abortSignal,
+      })
     ).pipe(
       Effect.map((found) =>
         Option.some({
@@ -54,14 +59,15 @@ const s3Backend = (client: S3Client, bucket: string): ObjectBackend => ({
       )
     ),
   get: (key) =>
-    s3(async () => {
+    s3(async (abortSignal) => {
       const found = await client.send(
-        new GetObjectCommand({ Bucket: bucket, Key: key })
+        new GetObjectCommand({ Bucket: bucket, Key: key }),
+        { abortSignal }
       );
       return (await found.Body?.transformToByteArray()) ?? new Uint8Array();
     }).pipe(Effect.catchAll(missingAs(key))),
   put: (key, object) =>
-    s3(() =>
+    s3((abortSignal) =>
       client.send(
         new PutObjectCommand({
           Bucket: bucket,
@@ -69,12 +75,15 @@ const s3Backend = (client: S3Client, bucket: string): ObjectBackend => ({
           Body: object.bytes,
           ContentType: object.contentType,
           Metadata: { [PLAIN_SIZE]: String(object.size) },
-        })
+        }),
+        { abortSignal }
       )
     ).pipe(Effect.asVoid, Effect.orDie),
   delete: (key) =>
-    s3(() =>
-      client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }))
+    s3((abortSignal) =>
+      client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }), {
+        abortSignal,
+      })
     ).pipe(Effect.asVoid, Effect.orDie),
 });
 

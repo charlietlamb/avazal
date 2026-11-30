@@ -1,17 +1,32 @@
 import { expect } from "bun:test";
-import { TestQueue } from "@avazal/testing/aws/test-queue";
+import { TestQueue, type TestQueueShape } from "@avazal/testing/aws/test-queue";
 import { it } from "@avazal/testing/effect-test";
 import { GetQueueAttributesCommand } from "@aws-sdk/client-sqs";
-import { Cause, Clock, Duration, Effect, Logger } from "effect";
+import { Cause, Clock, Duration, Effect, Logger, Schema } from "effect";
 import {
   type Delivery,
   JobQueue,
   makeJobQueue,
   Outcome,
 } from "../src/job-queue";
-import { TestJobQueue } from "../src/test-job-queue";
+import { DEFAULT_RETRY_DELAYS_SECONDS } from "../src/job-queue-config";
+import { TestJobQueue, testJobQueueConfig } from "../src/test-job-queue";
 
 const QueueLive = TestJobQueue;
+
+const deadLetterCount = ({ client, deadLetterQueueUrl }: TestQueueShape) =>
+  Effect.promise(() =>
+    client.send(
+      new GetQueueAttributesCommand({
+        QueueUrl: deadLetterQueueUrl,
+        AttributeNames: ["ApproximateNumberOfMessages"],
+      })
+    )
+  ).pipe(
+    Effect.map((output) =>
+      Number(output.Attributes?.ApproximateNumberOfMessages ?? 0)
+    )
+  );
 
 const until = (check: Effect.Effect<boolean>, timeoutMillis = 15_000) =>
   Effect.gen(function* () {
@@ -159,25 +174,13 @@ it.live(QueueLive)("JobQueueSqs over LocalStack", (it) => {
   it.effect("moves a message that keeps failing to the dead-letter queue", () =>
     Effect.gen(function* () {
       const queue = yield* JobQueue;
-      const { client, deadLetterQueueUrl } = yield* TestQueue;
+      const deadLetters = deadLetterCount(yield* TestQueue);
       let receives = 0;
       const handle = () =>
         Effect.suspend(() => {
           receives += 1;
           return Effect.fail("poison");
         });
-      const deadLetters = Effect.promise(() =>
-        client.send(
-          new GetQueueAttributesCommand({
-            QueueUrl: deadLetterQueueUrl,
-            AttributeNames: ["ApproximateNumberOfMessages"],
-          })
-        )
-      ).pipe(
-        Effect.map((output) =>
-          Number(output.Attributes?.ApproximateNumberOfMessages ?? 0)
-        )
-      );
 
       yield* send("poison", "p1");
       yield* Effect.forkScoped(queue.consume(handle));
@@ -188,6 +191,42 @@ it.live(QueueLive)("JobQueueSqs over LocalStack", (it) => {
 
       expect([4, 5]).toContain(receives);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "dead-letters a body that never decodes within seconds despite the backoff",
+    () =>
+      Effect.gen(function* () {
+        const testQueue = yield* TestQueue;
+        const deadLetters = deadLetterCount(testQueue);
+        const before = yield* deadLetters;
+        const queue = yield* makeJobQueue(testQueue.client, {
+          ...testJobQueueConfig(testQueue),
+          retryDelaysSeconds: DEFAULT_RETRY_DELAYS_SECONDS,
+        });
+        const decode = Schema.decodeUnknown(
+          Schema.parseJson(Schema.Struct({ id: Schema.Number }))
+        );
+        let receives = 0;
+        const startedAt = Date.now();
+
+        yield* send("undecodable", "never-decodes");
+        yield* Effect.forkScoped(
+          queue.consume((delivery) =>
+            Effect.suspend(() => {
+              receives += 1;
+              return Effect.as(decode(delivery.body), Outcome.Done());
+            })
+          )
+        );
+        yield* until(
+          Effect.map(deadLetters, (count) => count === before + 1),
+          15_000
+        );
+
+        expect([4, 5]).toContain(receives);
+        expect(Date.now() - startedAt).toBeLessThan(15_000);
+      }).pipe(Effect.scoped)
   );
 
   it.effect("a queue that does not exist fails with the SQS cause", () =>

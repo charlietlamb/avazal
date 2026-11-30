@@ -1,12 +1,18 @@
 import { Config } from "effect";
 
 export const DEFAULT_JOB_TIMEOUT_SECONDS = 600;
+export const DEFAULT_MAX_RECEIVES = 5;
+export const DEFAULT_RETRY_DELAYS_SECONDS: readonly number[] = [
+  15, 60, 240, 900,
+];
 
 export interface JobQueueConfigShape {
   readonly batchSize: number;
   readonly concurrency: number;
   readonly jobTimeoutSeconds?: number;
+  readonly maxReceives?: number;
   readonly queueUrl: string;
+  readonly retryDelaysSeconds?: readonly number[];
   readonly visibilityTimeoutSeconds: number;
   readonly waitTimeSeconds: number;
 }

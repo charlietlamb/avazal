@@ -28,7 +28,6 @@ const RETRYABLE: ReadonlySet<AppErrorTag> = new Set([
   "Network",
   "ServerUnreachable",
   "ServerError",
-  "RateLimited",
   "Unknown",
 ]);
 

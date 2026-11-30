@@ -1,5 +1,6 @@
+import { busyRetryAfterSeconds } from "@avazal/schema/chat/api/chat";
 import { TRACE_ID_HEADER } from "@avazal/schema/errors";
-import { retryAfterMs } from "@avazal/schema/http/backoff";
+import { MAX_DELAY_MS, requestedWaitMs } from "@avazal/schema/http/backoff";
 import { Data, Option, Schema } from "effect";
 import { fetchRead } from "@/lib/desktop/desktop-read";
 import {
@@ -35,13 +36,15 @@ const errorBody = (response: Response): Promise<unknown> =>
 
 const READ_TIMEOUT_MS = 30_000;
 const BUSY_RETRIES = 2;
+const TOO_MANY_REQUESTS = 429;
+const REJECTED = 422;
 
 const isRead = (init?: RequestInit) =>
   (init?.method ?? "GET").toUpperCase() === "GET";
 
 const withReadTimeout = (init?: RequestInit): RequestInit => ({
   ...init,
-  cache: "no-cache",
+  cache: init?.cache ?? "no-cache",
   signal: AbortSignal.any([
     ...(init?.signal ? [init.signal] : []),
     AbortSignal.timeout(READ_TIMEOUT_MS),
@@ -51,23 +54,66 @@ const withReadTimeout = (init?: RequestInit): RequestInit => ({
 const send = (path: string, init?: RequestInit) =>
   isRead(init) ? fetchRead(path, withReadTimeout(init)) : fetch(path, init);
 
+const cooldowns = new Map<
+  string,
+  { readonly response: Response; readonly until: number }
+>();
+
+const busyForMs = async (response: Response) => {
+  if (response.status === TOO_MANY_REQUESTS) {
+    return requestedWaitMs(response);
+  }
+  if (response.status !== REJECTED) {
+    return null;
+  }
+  const seconds = busyRetryAfterSeconds(await errorBody(response.clone()));
+  return Option.isSome(seconds) ? seconds.value * 1000 : null;
+};
+
+const holdIfBusy = async (path: string, response: Response) => {
+  const wait = await busyForMs(response);
+  if (wait === null) {
+    cooldowns.delete(path);
+    return;
+  }
+  cooldowns.set(path, {
+    response: response.clone(),
+    until: Date.now() + wait,
+  });
+};
+
+const cooling = (path: string, init?: RequestInit) => {
+  const held = isRead(init) ? cooldowns.get(path) : undefined;
+  return held !== undefined && held.until > Date.now()
+    ? held.response.clone()
+    : null;
+};
+
 const sendPatiently = async (
   path: string,
   init?: RequestInit,
   retries = BUSY_RETRIES
 ): Promise<Response> => {
   const response = await send(path, init);
-  const delay = retries > 0 ? retryAfterMs(response) : null;
-  if (delay === null) {
+  if (isRead(init)) {
+    await holdIfBusy(path, response);
+  }
+  const wait = requestedWaitMs(response);
+  if (retries === 0 || wait === null || wait > MAX_DELAY_MS) {
     return response;
   }
-  await new Promise((done) => setTimeout(done, delay));
+  await new Promise((done) => setTimeout(done, wait));
   init?.signal?.throwIfAborted();
   return sendPatiently(path, init, retries - 1);
 };
 
+const sendUnlessCooling = (path: string, init?: RequestInit) => {
+  const held = cooling(path, init);
+  return held === null ? sendPatiently(path, init) : Promise.resolve(held);
+};
+
 const observed = (path: string, init?: RequestInit) =>
-  sendPatiently(path, init).then(
+  sendUnlessCooling(path, init).then(
     (response) => {
       if (isUnreachableStatus(response.status)) {
         connectivity.failed();

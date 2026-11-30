@@ -39,6 +39,31 @@ describe("withRetryAfter", () => {
     expect(await response.text()).toBe("down");
   });
 
+  test("answers a busy Slack budget with 429 and its Retry-After", async () => {
+    const body = {
+      _tag: "ChatRejected",
+      reason: "Slack is busy. Try again in 42s",
+      retryAfterSeconds: 41.3,
+    };
+    const response = await serve(Response.json(body, { status: 422 }));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("42");
+    expect(await response.json()).toEqual(body);
+  });
+
+  test("keeps real rejections as 422 without Retry-After", async () => {
+    for (const body of [
+      { _tag: "ChatRejected", reason: "Slack can no longer see this" },
+      { _tag: "ChatRejected", reason: "Reconnect Slack", reconnect: true },
+      { _tag: "DocumentRejected", retryAfterSeconds: 10 },
+    ]) {
+      const response = await serve(Response.json(body, { status: 422 }));
+      expect(response.status).toBe(422);
+      expect(response.headers.get("retry-after")).toBeNull();
+      expect(await response.json()).toEqual(body);
+    }
+  });
+
   test("leaves other statuses alone", async () => {
     for (const status of [200, 401, 403, 404, 500]) {
       const response = await serve(new Response(null, { status }));

@@ -1,5 +1,5 @@
 import { HttpApiSchema } from "@effect/platform";
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import { ConnectRecovery } from "../connections/connect";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
 import { OperationId } from "../operations/operation-result";
@@ -22,6 +22,13 @@ export class ChatRejected extends Schema.TaggedError<ChatRejected>()(
   },
   HttpApiSchema.annotations({ status: 422 })
 ) {}
+
+const decodeRejected = Schema.decodeUnknownOption(ChatRejected);
+
+export const busyRetryAfterSeconds = (body: unknown) =>
+  Option.flatMap(decodeRejected(body), (rejected) =>
+    Option.fromNullable(rejected.retryAfterSeconds)
+  );
 
 export const WorkspaceQuery = Schema.Struct({ workspaceId: ChatWorkspaceId });
 

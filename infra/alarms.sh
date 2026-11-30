@@ -10,6 +10,9 @@ UPTIME_HOST="${UPTIME_HOST:-api.avazal.com}"
 UPTIME_PATH="${UPTIME_PATH:-/healthz/deep}"
 UPTIME_REGION=us-east-1
 UPTIME_CHECKERS='["us-east-1", "us-west-2", "eu-west-1"]'
+QUEUE="${QUEUE:-mail-sync.fifo}"
+QUEUE_MAX_AGE="${QUEUE_MAX_AGE:-1800}"
+DLQS="${DLQS:-mail-sync-dlq.fifo mail-ai-dlq mail-ai-backfill-dlq mail-outbox-dlq}"
 DRY_RUN="${DRY_RUN:-0}"
 
 aws_() {
@@ -73,11 +76,16 @@ app_runner_metric() {
   }'
 }
 
-ensure_service_alarms() {
-  local topic="$1" service_id dimensions
-  service_id="$(aws_ apprunner list-services \
+service_id() {
+  local id
+  id="$(aws_ apprunner list-services \
     --query "ServiceSummaryList[?ServiceName=='$APP'].ServiceId | [0]" --output text)"
-  [ -n "$service_id" ] && [ "$service_id" != None ] || { log "App Runner service $APP not found"; exit 1; }
+  [ -n "$id" ] && [ "$id" != None ] || { log "App Runner service $APP not found"; exit 1; }
+  echo "$id"
+}
+
+ensure_service_alarms() {
+  local topic="$1" service_id="$2" dimensions
   dimensions=(--namespace AWS/AppRunner --dimensions "Name=ServiceName,Value=$APP" "Name=ServiceID,Value=$service_id")
 
   alarm "$REGION" "$topic" "${APP}-5xx-count" "25+ 5xx responses in 5 minutes" "${dimensions[@]}" \
@@ -98,6 +106,33 @@ ensure_service_alarms() {
   alarm "$REGION" "$topic" "${APP}-cpu-high" "CPU above 90% for 15 minutes" "${dimensions[@]}" \
     --metric-name CPUUtilization --statistic Average --period 300 --evaluation-periods 3 \
     --threshold 90 --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching
+}
+
+ensure_crash_alarm() {
+  local topic="$1" service_id="$2" group filter="${APP}-container-exits"
+  group="/aws/apprunner/${APP}/${service_id}/service"
+  change "$REGION" logs put-metric-filter --log-group-name "$group" --filter-name "$filter" \
+    --filter-pattern '"Container exit code"' \
+    --metric-transformations "metricName=ContainerExits,metricNamespace=Avazal/${APP},metricValue=1,defaultValue=0" >/dev/null
+  log "metric filter $filter on $group"
+  alarm "$REGION" "$topic" "${APP}-container-exit" "The server process exited (OOM kill 137 or crash); see $group" \
+    --namespace "Avazal/${APP}" --metric-name ContainerExits --statistic Sum --period 300 --evaluation-periods 1 \
+    --threshold 1 --comparison-operator GreaterThanOrEqualToThreshold --treat-missing-data notBreaching
+}
+
+ensure_queue_alarms() {
+  local topic="$1" dlq
+  for dlq in $DLQS; do
+    alarm "$REGION" "$topic" "${APP}-dlq-${dlq%.fifo}" "Dead jobs in $dlq: bash infra/redrive-dlq.sh inspect $dlq" \
+      --namespace AWS/SQS --dimensions "Name=QueueName,Value=$dlq" \
+      --metric-name ApproximateNumberOfMessagesVisible --statistic Maximum --period 300 --evaluation-periods 1 \
+      --threshold 0 --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching
+  done
+  alarm "$REGION" "$topic" "${APP}-${QUEUE%.fifo}-backlog" \
+    "Oldest $QUEUE message older than $((QUEUE_MAX_AGE / 60)) minutes for 15 minutes" \
+    --namespace AWS/SQS --dimensions "Name=QueueName,Value=$QUEUE" \
+    --metric-name ApproximateAgeOfOldestMessage --statistic Maximum --period 300 --evaluation-periods 3 \
+    --threshold "$QUEUE_MAX_AGE" --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching
 }
 
 ensure_uptime_check() {
@@ -122,7 +157,12 @@ ensure_uptime_check() {
 }
 
 main() {
-  ensure_service_alarms "$(ensure_topic "$REGION")"
+  local topic service
+  topic="$(ensure_topic "$REGION")"
+  service="$(service_id)"
+  ensure_service_alarms "$topic" "$service"
+  ensure_crash_alarm "$topic" "$service"
+  ensure_queue_alarms "$topic"
   if [ "$UPTIME_CHECK" = 1 ]; then
     ensure_uptime_check
   else

@@ -8,10 +8,19 @@ import {
   HttpClient,
   HttpClientRequest,
 } from "@effect/platform";
-import { Config, Context, Effect, Layer, Option, Schema } from "effect";
+import {
+  Config,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Schema,
+} from "effect";
 import type { DraftPrompt } from "../../domain/prompts/prompt";
 
 const DEFAULT_DRAFT_MODEL = "claude-haiku-5-5";
+const DRAFT_TIMEOUT = Duration.seconds(60);
 
 export class DraftMalformed extends Schema.TaggedError<DraftMalformed>()(
   "DraftMalformed",
@@ -146,6 +155,13 @@ const makeDraftModel = Effect.gen(function* () {
                 reason: `${error._tag}: ${error.message}`,
               })
       ),
+      Effect.timeoutFail({
+        duration: DRAFT_TIMEOUT,
+        onTimeout: () =>
+          new DraftModelFailed({
+            reason: `timed out after ${Duration.format(DRAFT_TIMEOUT)}`,
+          }),
+      }),
       Effect.annotateLogs({ model: using.model })
     );
 

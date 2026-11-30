@@ -11,6 +11,7 @@ import {
 } from "@effect/platform";
 import {
   Cache,
+  Clock,
   Data,
   Duration,
   Effect,
@@ -66,9 +67,12 @@ const USAGE_RANGE = "30d";
 
 const ACCESS_STATUSES: ReadonlySet<string> = new Set(["active", "trialing"]);
 const ACCESS_CACHE_CAPACITY = 10_000;
-const GRANTED_TTL = Duration.minutes(5);
+const GRANT_REVALIDATE_AFTER = Duration.minutes(5);
+const GRANTED_TTL = Duration.hours(1);
 const PENDING_TTL = Duration.seconds(15);
+const FAILED_TTL = Duration.seconds(30);
 const ENTITLEMENT_TTL = Duration.minutes(1);
+const AUTUMN_TIMEOUT = Duration.millis(2500);
 
 const TRACK_RETRY = Schedule.exponential("200 millis").pipe(
   Schedule.compose(Schedule.recurs(2))
@@ -100,7 +104,7 @@ const outlivingCaller = <A, E>(lookup: Effect.Effect<A, E>) =>
 
 const accessTtl = (exit: Exit.Exit<boolean, unknown>) => {
   if (Exit.isFailure(exit)) {
-    return Duration.zero;
+    return FAILED_TTL;
   }
   return exit.value ? GRANTED_TTL : PENDING_TTL;
 };
@@ -121,40 +125,50 @@ export const AutumnBillingLive = Layer.effect(
       config.secretKey.value
     );
 
-    const getOrCreate = (customer: BillingCustomer) =>
-      HttpClientRequest.post("/v1/customers").pipe(
-        HttpClientRequest.bodyJson({
-          id: customer.id,
-          name: customer.name,
-          email: customer.email,
-        }),
+    const post = <A, E>(
+      path: string,
+      body: unknown,
+      read: (
+        response: HttpClientResponse.HttpClientResponse
+      ) => Effect.Effect<A, E>
+    ) =>
+      HttpClientRequest.post(path).pipe(
+        HttpClientRequest.bodyJson(body),
         Effect.flatMap(http.execute),
-        Effect.flatMap(HttpClientResponse.schemaBodyJson(AutumnCustomer)),
-        Effect.scoped
+        Effect.flatMap(read),
+        Effect.scoped,
+        Effect.timeout(AUTUMN_TIMEOUT)
+      );
+
+    const getOrCreate = (customer: BillingCustomer) =>
+      post(
+        "/v1/customers",
+        { id: customer.id, name: customer.name, email: customer.email },
+        HttpClientResponse.schemaBodyJson(AutumnCustomer)
       );
 
     const totals = (customer: BillingCustomer) =>
-      HttpClientRequest.post("/v1/events.aggregate").pipe(
-        HttpClientRequest.bodyJson({
+      post(
+        "/v1/events.aggregate",
+        {
           customer_id: customer.id,
           feature_id: USAGE_FEATURES,
           range: USAGE_RANGE,
-        }),
-        Effect.flatMap(http.execute),
-        Effect.flatMap(HttpClientResponse.schemaBodyJson(AutumnTotals)),
-        Effect.scoped
+        },
+        HttpClientResponse.schemaBodyJson(AutumnTotals)
       );
 
     const track = (customer: BillingCustomer, feature: UsageFeature) =>
-      HttpClientRequest.post("/v1/track").pipe(
-        HttpClientRequest.bodyJson({
+      post(
+        "/v1/track",
+        {
           customer_id: customer.id,
           customer_data: customer.name ? { name: customer.name } : undefined,
           feature_id: feature,
           value: 1,
-        }),
-        Effect.flatMap(http.execute),
-        Effect.scoped,
+        },
+        () => Effect.void
+      ).pipe(
         Effect.retry(TRACK_RETRY),
         Effect.catchAll((error) =>
           Effect.logWarning("usage not tracked").pipe(
@@ -191,8 +205,28 @@ export const AutumnBillingLive = Layer.effect(
       timeToLive: accessTtl,
     });
 
+    const revalidate = (id: string) =>
+      Effect.all([access.entryStats(id), Clock.currentTimeMillis]).pipe(
+        Effect.flatMap(([stats, now]) =>
+          Option.exists(
+            stats,
+            ({ loadedMillis }) =>
+              now - loadedMillis >= Duration.toMillis(GRANT_REVALIDATE_AFTER)
+          )
+            ? Effect.forkDaemon(
+                access
+                  .refresh(id)
+                  .pipe(Effect.catchAll(() => access.set(id, true)))
+              )
+            : Effect.void
+        )
+      );
+
     const hasAccess = (customer: BillingCustomer) =>
       outlivingCaller(access.get(customer.id)).pipe(
+        Effect.tap((granted) =>
+          granted ? revalidate(customer.id) : Effect.void
+        ),
         Effect.catchAll((error) =>
           Effect.logWarning(
             "access check failed, letting the request through"
@@ -205,16 +239,11 @@ export const AutumnBillingLive = Layer.effect(
     const entitlements = yield* Cache.makeWith({
       capacity: ACCESS_CACHE_CAPACITY,
       lookup: ({ customerId, entitlement }: EntitlementKey) =>
-        HttpClientRequest.post("/v1/check").pipe(
-          HttpClientRequest.bodyJson({
-            customer_id: customerId,
-            feature_id: entitlement,
-          }),
-          Effect.flatMap(http.execute),
-          Effect.flatMap(HttpClientResponse.schemaBodyJson(AutumnCheck)),
-          Effect.scoped,
-          Effect.map(({ allowed }) => allowed)
-        ),
+        post(
+          "/v1/check",
+          { customer_id: customerId, feature_id: entitlement },
+          HttpClientResponse.schemaBodyJson(AutumnCheck)
+        ).pipe(Effect.map(({ allowed }) => allowed)),
       timeToLive: (exit) =>
         Exit.isFailure(exit) ? Duration.zero : ENTITLEMENT_TTL,
     });

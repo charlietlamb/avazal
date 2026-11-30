@@ -327,6 +327,18 @@ test("canvas and list tabs open without a loading state once in the channel", as
   await expectTabsInstant(page);
 });
 
+test("the app tab for a canvas or list is titled with its name alone", async ({
+  page,
+}) => {
+  await page.goto(channelUrl(generalId));
+  for (const name of ["Launch plan", "Launch tracker"]) {
+    await tab(page, name).click({ timeout: SYNC_TIMEOUT_MS });
+    await expect(
+      page.locator("[data-design=chat-tab]:has([aria-current=page])")
+    ).toHaveAttribute("title", name);
+  }
+});
+
 test("canvas and list tabs in a channel not yet visited open without a loading state", async ({
   page,
 }) => {
