@@ -11,7 +11,7 @@ import {
   REPLIES_DEDUPE_WINDOW,
 } from "./chat-jobs";
 
-export const THROTTLED_REPLIES_EVERY = Duration.minutes(1);
+export const THROTTLED_REPLIES_EVERY = Duration.minutes(2);
 export const REPLIES_HORIZON = Duration.minutes(15);
 const SCHEDULE_PROVIDER = "avazal";
 const SCHEDULE_BUCKET = "scheduled:conversations.replies";

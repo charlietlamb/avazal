@@ -13,7 +13,7 @@ import { useCellEdit } from "@/components/tasks/cells/editors/use-cell-edit";
 import { MessagesMenu } from "@/components/tasks/menus/messages-menu";
 import { MessageCard } from "@/components/tasks/messages/message-card";
 import { MessagePreview } from "@/components/tasks/messages/message-preview";
-import { MessagePill, MORE } from "@/components/tasks/messages/message-refs";
+import { ChannelPill, MORE } from "@/components/tasks/messages/message-refs";
 import { MessageSearchPicker } from "@/components/tasks/messages/message-search-picker";
 import { useOpenRef } from "@/components/tasks/messages/use-message-jump";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -140,7 +140,7 @@ export function MessageCell({
       onClick={(event) => open(first, event.metaKey || event.ctrlKey)}
       type="button"
     >
-      <MessagePill done={isTaskDone(task, doneField)} refValue={first} />
+      <ChannelPill done={isTaskDone(task, doneField)} refValue={first} />
     </button>
   );
   const more =
