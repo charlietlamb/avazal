@@ -5,6 +5,7 @@ import {
   stepIndex,
   TAB_COMMANDS,
   type TabCommandId,
+  tabDigitOf,
   tabSelectOf,
 } from "@/lib/input/tab-keys";
 
@@ -94,6 +95,15 @@ describe("tabSelectOf", () => {
       tabSelectOf(press("!", { metaKey: true, shiftKey: true }), true),
       tabSelectOf(press("0", { metaKey: true }), true),
     ]).toEqual([null, null, null]);
+  });
+});
+
+describe("tabDigitOf", () => {
+  test("numbers the first eight tabs and gives 9 to the last", () => {
+    expect(
+      Array.from({ length: 11 }, (_, index) => tabDigitOf(index, 11))
+    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8, null, null, 9]);
+    expect([tabDigitOf(2, 3), tabDigitOf(8, 9)]).toEqual([3, 9]);
   });
 });
 

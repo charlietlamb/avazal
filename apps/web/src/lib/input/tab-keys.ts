@@ -41,6 +41,13 @@ export const tabSelectOf = (
     : { kind: "select", index: digit - 1 };
 };
 
+export const tabDigitOf = (index: number, count: number) => {
+  if (index < LAST_TAB_DIGIT - 1) {
+    return index + 1;
+  }
+  return index === count - 1 ? LAST_TAB_DIGIT : null;
+};
+
 export const runsOnWeb = (action: TabKeyAction) =>
   action.kind === "closeOthers";
 
