@@ -1,6 +1,6 @@
 import { ClassificationSource, Tab } from "@avazal/schema/mail/ai";
 import { pgTable, real, text } from "drizzle-orm/pg-core";
-import { oneOf, organizationId, sameTenant } from "../columns";
+import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { mailMessage } from "./messages";
 
 export const mailClassification = pgTable(
@@ -25,6 +25,22 @@ export const mailClassification = pgTable(
       "mail_classifications_source_check",
       table.source,
       ClassificationSource.literals
+    ),
+  ]
+);
+
+export const mailClassifySweep = pgTable(
+  "mail_classify_sweeps",
+  {
+    messageId: text("message_id").primaryKey(),
+    organizationId: organizationId(),
+    sweptAt: instant("swept_at").notNull(),
+  },
+  (table) => [
+    sameTenant(
+      "mail_classify_sweeps_message_fk",
+      [table.messageId, table.organizationId],
+      [mailMessage.id, mailMessage.organizationId]
     ),
   ]
 );

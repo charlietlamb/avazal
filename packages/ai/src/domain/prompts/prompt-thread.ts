@@ -38,24 +38,27 @@ export const asAttribute = (text: string) => asData(text).replaceAll('"', "'");
 const promptDate = (at: Date) =>
   at.toISOString().slice(0, 16).replace("T", " ");
 
-const renderMessage = (message: PromptMessage, maxChars: number) => {
-  const author = message.fromOwner ? "owner" : "other";
-  const body = truncate(stripQuotedAndSignature(message.text), maxChars);
-  return [
-    `<email from="${asAttribute(message.from)}" author="${author}" date="${promptDate(message.at)} UTC">`,
-    asData(body),
-    "</email>",
-  ].join("\n");
+export const latestBodies = (
+  thread: readonly PromptMessage[],
+  count: number
+) => {
+  const recent = thread.slice(-count);
+  return recent.map((message, index) => ({
+    message,
+    body: truncate(
+      stripQuotedAndSignature(message.text),
+      index === recent.length - 1 ? LATEST_CHARS : EARLIER_CHARS
+    ),
+  }));
 };
 
-export const renderThread = (thread: readonly PromptMessage[]) => {
-  const recent = thread.slice(-THREAD_MESSAGES);
-  return recent
-    .map((message, index) =>
-      renderMessage(
-        message,
-        index === recent.length - 1 ? LATEST_CHARS : EARLIER_CHARS
-      )
+export const renderThread = (thread: readonly PromptMessage[]) =>
+  latestBodies(thread, THREAD_MESSAGES)
+    .map(({ message, body }) =>
+      [
+        `<email from="${asAttribute(message.from)}" author="${message.fromOwner ? "owner" : "other"}" date="${promptDate(message.at)} UTC">`,
+        asData(body),
+        "</email>",
+      ].join("\n")
     )
     .join("\n\n");
-};

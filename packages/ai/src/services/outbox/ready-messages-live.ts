@@ -3,7 +3,7 @@ import {
   type ReadyMessagesShape,
 } from "@avazal/mail/ports/ready-messages";
 import type { MailAccountId, MailMessageId } from "@avazal/schema/mail/events";
-import { Clock, Duration, Effect, Layer, Ref } from "effect";
+import { Clock, Duration, Effect, Layer } from "effect";
 import { CostWindowsConfig, windowStart } from "../../domain/cost-windows";
 import type { AiLane, ClassifyJob } from "../../domain/jobs";
 import { AiStore } from "../../repositories/ai-store";
@@ -33,9 +33,6 @@ export const ReadyMessagesLive = Layer.effect(
     const classifier = yield* Classifier;
     const queue = Layer.succeed(AiQueue, yield* AiQueue);
     const windows = yield* CostWindowsConfig;
-    const swept = yield* Ref.make<ReadonlyMap<MailMessageId, number>>(
-      new Map()
-    );
 
     const settleWithoutModel = (job: ClassifyJob) =>
       classifier.classify(job, "without_model").pipe(
@@ -100,29 +97,19 @@ export const ReadyMessagesLive = Layer.effect(
       sweep: () =>
         Effect.gen(function* () {
           const now = yield* Clock.currentTimeMillis;
-          const ready = yield* store.unclassifiedReady({
-            since: windowStart(now, windows.model),
+          const since = windowStart(now, windows.model);
+          const due = yield* store.unclassifiedReady({
+            since,
             syncedBefore: new Date(now - Duration.toMillis(SWEEP_GRACE)),
+            sweptBefore: new Date(now - Duration.toMillis(REQUEUE_AFTER)),
             limit: SWEEP_LIMIT,
           });
-          const recent = new Map(
-            [...(yield* Ref.get(swept))].filter(
-              ([, at]) => now - at < Duration.toMillis(REQUEUE_AFTER)
-            )
-          );
-          const due = ready.filter(({ messageId }) => !recent.has(messageId));
           yield* enqueueAiJobs(
             due.map((message) =>
               classifyJob(message.accountId, message.messageId, "backfill")
             )
           );
-          yield* Ref.set(
-            swept,
-            new Map([
-              ...recent,
-              ...due.map(({ messageId }) => [messageId, now] as const),
-            ])
-          );
+          yield* store.markSwept(due, new Date(now), since);
           return due.length;
         }).pipe(Effect.provide(queue), Effect.withSpan("ReadyMessages.sweep")),
     });

@@ -1,9 +1,12 @@
 import { expect } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { Database } from "@avazal/db/client";
+import { contact } from "@avazal/db/schema";
 import type { Strength } from "@avazal/schema/contacts/contacts";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
-import { Effect, Layer } from "effect";
+import { eq } from "drizzle-orm";
+import { Effect, Layer, TestClock } from "effect";
 import {
   ContactSearch,
   ContactSearchLive,
@@ -64,6 +67,56 @@ const searchWith = (slug: string, seeds: readonly Seed[]) =>
 
 const ids = (matches: readonly { readonly id: string }[]) =>
   matches.map((match) => match.id);
+
+it.layer(Harness, 60_000)("ContactSearch refresh", (it) => {
+  it.effect(
+    "rechecks every 30 seconds but reloads only when contacts or addresses change",
+    () =>
+      Effect.gen(function* () {
+        const search = yield* searchWith("refresh", [
+          {
+            id: "new",
+            name: "Mara New",
+            addresses: ["new@x.test"],
+            lastEmailedAt: at(9),
+          },
+          { id: "old", name: "Mara Old", addresses: ["old@x.test"] },
+        ]);
+        const first = ids(yield* search("mara"));
+        const db = yield* Database;
+        const [owner] = yield* Effect.promise(() =>
+          db
+            .update(contact)
+            .set({ strength: "strong" })
+            .where(eq(contact.id, "cnt_refresh_old"))
+            .returning({
+              organizationId: contact.organizationId,
+              userId: contact.userId,
+            })
+        );
+        yield* TestClock.adjust("31 seconds");
+        const unchanged = ids(yield* search("mara"));
+        yield* insertContacts([
+          {
+            id: "cnt_refresh_added",
+            organizationId: owner?.organizationId ?? "",
+            userId: owner?.userId ?? "",
+            name: "Mara Added",
+            strength: "weak",
+            lastEmailedAt: at(1),
+            createdAt: at(2),
+            updatedAt: at(2),
+          },
+        ]);
+        yield* TestClock.adjust("31 seconds");
+        expect([first, unchanged, ids(yield* search("mara"))]).toEqual([
+          ["new", "old"],
+          ["new", "old"],
+          ["old", "new"],
+        ]);
+      })
+  );
+});
 
 it.live(Harness, 60_000)("ContactSearch ranking", (it) => {
   it.effect(

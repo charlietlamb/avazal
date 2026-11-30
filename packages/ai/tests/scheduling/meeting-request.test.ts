@@ -65,6 +65,14 @@ describe("extractMeetingRequest", () => {
     expect(prompts[0]?.user).not.toContain("Sunday");
   });
 
+  test("caps a huge email before it reaches the model", async () => {
+    const huge = `Can we meet next week? ${"transcript line ".repeat(100_000)}`;
+    const { prompts } = await run(huge, [extracted]);
+    expect(huge.length).toBeGreaterThan(1_000_000);
+    expect(prompts[0]?.user).toContain("Can we meet next week?");
+    expect(prompts[0]?.user.length).toBeLessThan(4000);
+  });
+
   test("drafts as today below the confidence threshold", async () => {
     const { request } = await run("Shall we catch up sometime?", [
       { ...extracted, confidence: 0.3 },

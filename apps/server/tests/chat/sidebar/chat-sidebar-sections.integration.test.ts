@@ -4,12 +4,14 @@ import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
+  chatEvent,
   chatMembership,
+  chatSidebarImport,
   chatSidebarSection,
   chatSidebarSectionItem,
 } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { ChatApiHarness } from "../chat-read-harness";
 import { connectSlack, SLACK } from "../chat-write-harness";
@@ -351,10 +353,28 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
             ),
             (rows) => rows.map((row) => row.conversationId).toSorted()
           );
+        const written = Effect.promise(async () => ({
+          events: await db.$count(
+            chatEvent,
+            eq(chatEvent.workspaceId, workspaceId)
+          ),
+          versions: [
+            ...(await db
+              .select({ version: sql<string>`${chatMembership}.xmin::text` })
+              .from(chatMembership)),
+            ...(await db
+              .select({ version: sql<string>`${chatSidebarImport}.xmin::text` })
+              .from(chatSidebarImport)),
+          ].map((row) => row.version),
+        }));
         const base = { memberId, lastUpdated: 1, sections: [] };
+        const snapshot = { ...base, muted: [SLACK.general, dm, "C0UNKNOWN"] };
 
-        yield* put({ ...base, muted: [SLACK.general, dm, "C0UNKNOWN"] });
+        yield* put(snapshot);
         const both = yield* mutedRows();
+        const settled = yield* written;
+        yield* put(snapshot);
+        const repeated = yield* written;
         yield* put({ ...base, muted: [dm] });
         const one = yield* mutedRows();
         yield* put(base);
@@ -362,8 +382,9 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
         yield* put({ ...base, muted: [] });
         const none = yield* mutedRows();
 
-        expect({ both, one, untouched, none }).toEqual({
+        expect({ both, repeated, one, untouched, none }).toEqual({
           both: [conversationOf(SLACK.general), conversationOf(dm)].toSorted(),
+          repeated: settled,
           one: [conversationOf(dm)],
           untouched: [conversationOf(dm)],
           none: [],

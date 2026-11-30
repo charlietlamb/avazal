@@ -37,8 +37,10 @@ import {
 } from "./facts/thread-facts";
 import { inboxMailboxes } from "./inbox-mailboxes";
 import {
+  markSwept,
   recentInbound,
   type SweepWindow,
+  type SweptMessage,
   unclassifiedReady,
 } from "./outbox/ready-sweep";
 
@@ -68,6 +70,11 @@ export interface AiStoreShape {
     viewer: Session,
     sortSince: Date
   ) => Effect.Effect<readonly MailboxRow[]>;
+  readonly markSwept: (
+    swept: readonly SweptMessage[],
+    at: Date,
+    expiredBefore: Date
+  ) => Effect.Effect<void>;
   readonly recentInbound: (
     accountId: MailAccountId,
     since: Date
@@ -80,10 +87,11 @@ export interface AiStoreShape {
   readonly threadMessages: (
     threadId: string
   ) => Effect.Effect<readonly StoredMessage[]>;
-  readonly unclassifiedReady: (
-    window: SweepWindow
-  ) => Effect.Effect<
-    readonly { accountId: MailAccountId; messageId: MailMessageId }[]
+  readonly unclassifiedReady: (window: SweepWindow) => Effect.Effect<
+    readonly (SweptMessage & {
+      accountId: MailAccountId;
+      messageId: MailMessageId;
+    })[]
   >;
   readonly writeClassification: (
     write: ClassificationWrite
@@ -192,11 +200,14 @@ export const AiStoreLive = Layer.effect(
         query("unclassifiedReady")(() => unclassifiedReady(db, window)).pipe(
           Effect.map((rows) =>
             rows.map((row) => ({
+              ...row,
               accountId: toMailAccountId(row.accountId),
               messageId: toMailMessageId(row.messageId),
             }))
           )
         ),
+      markSwept: (swept, at, expiredBefore) =>
+        query("markSwept")(() => markSwept(db, swept, at, expiredBefore)),
     });
   })
 );
