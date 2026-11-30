@@ -50,12 +50,19 @@ test("storage failures log the underlying S3 error and status", async () => {
   }
 });
 
-test("a missing object reports NoSuchKey", async () => {
-  const { lines } = await logsOf(
+test("a missing object reports NoSuchKey and reads as not found", async () => {
+  const { lines, results } = await logsOf(
     new FilesError("NotFound", "missing", s3Error("NoSuchKey", 404))
   );
   expect(lines[0]).toContain("s3Error=NoSuchKey");
   expect(lines[0]).toContain("s3Status=404");
+  expect(
+    results.map((result) => Either.isLeft(result) && result.left._tag)
+  ).toEqual([
+    "DocumentNotFound",
+    "DocumentStorageFailed",
+    "DocumentStorageFailed",
+  ]);
 });
 
 test("errors without an S3 response keep the files code only", async () => {

@@ -1,7 +1,10 @@
 import { attachmentsBucket, awsClient } from "@avazal/config";
 import { orgScope } from "@avazal/crypto/scopes/scope";
 import { Cipher } from "@avazal/crypto/sealing/cipher";
-import { DocumentStorageFailed } from "@avazal/schema/documents/documents";
+import {
+  DocumentNotFound,
+  DocumentStorageFailed,
+} from "@avazal/schema/documents/documents";
 import {
   Cause,
   Config,
@@ -25,7 +28,9 @@ export class DocumentContentStore extends Context.Tag(
       key: string,
       markdown: string
     ) => Effect.Effect<void, DocumentStorageFailed>;
-    readonly get: (key: string) => Effect.Effect<string, DocumentStorageFailed>;
+    readonly get: (
+      key: string
+    ) => Effect.Effect<string, DocumentNotFound | DocumentStorageFailed>;
     readonly remove: (key: string) => Effect.Effect<void>;
     readonly revisionKeys: (
       organizationId: string,
@@ -55,6 +60,10 @@ const failed = () =>
   new DocumentStorageFailed({
     reason: "Document content could not be stored or read",
   });
+const missingOrFailed = (cause: unknown) =>
+  cause instanceof FilesError && cause.code === "NotFound"
+    ? new DocumentNotFound()
+    : failed();
 const aad = (key: string) => `document_content:${key}`;
 const s3Failure = Schema.decodeUnknownOption(
   Schema.Struct({
@@ -126,7 +135,7 @@ export const makeDocumentContentStore = (
           Effect.tapErrorCause(
             logFailure("Document content could not be read")
           ),
-          Effect.mapError(failed),
+          Effect.mapError(missingOrFailed),
           Effect.withSpan("DocumentContentStore.get")
         ),
       remove: (key) =>
