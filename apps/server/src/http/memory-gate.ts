@@ -1,5 +1,13 @@
 import { ErrorResponseSchema } from "@avazal/schema/api/api";
-import { Clock, Config, Duration, Effect, Schedule } from "effect";
+import {
+  Clock,
+  Config,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Schedule,
+} from "effect";
 import { json } from "./json";
 
 const BYTES_PER_MB = 1024 * 1024;
@@ -26,7 +34,9 @@ export const makeMemoryGate = ({
   shedBytes,
 }: MemoryGateOptions) =>
   Effect.sync(() => {
-    let shedding = false;
+    let shedSince: number | null = null;
+    let shedInEpisode = 0;
+    let shedSinceDrain = 0;
     let collectedAt = Number.NEGATIVE_INFINITY;
 
     const collectIfDue = (now: number) => {
@@ -44,21 +54,32 @@ export const makeMemoryGate = ({
       }
       const rss = rssBytes();
       const over = rss >= shedBytes;
-      if (over === shedding) {
+      if (over === (shedSince !== null)) {
         return;
       }
-      shedding = over;
-      yield* (
-        over
-          ? Effect.logWarning("memory high, shedding requests")
-          : Effect.logInfo("memory recovered, serving requests")
-      ).pipe(
-        Effect.annotateLogs({ rssMb: toMb(rss), shedMb: toMb(shedBytes) })
+      const annotations = { rssMb: toMb(rss), shedMb: toMb(shedBytes) };
+      if (over) {
+        shedSince = now;
+        shedInEpisode = 0;
+        yield* Effect.logWarning("memory high, shedding requests").pipe(
+          Effect.annotateLogs(annotations)
+        );
+        return;
+      }
+      yield* Effect.logWarning("memory recovered, serving requests").pipe(
+        Effect.annotateLogs({
+          ...annotations,
+          shedRequests: shedInEpisode,
+          shedSeconds: Math.round((now - (shedSince ?? now)) / 1000),
+        })
       );
+      shedSince = null;
     });
 
-    const busy = () =>
-      json(
+    const busy = () => {
+      shedInEpisode += 1;
+      shedSinceDrain += 1;
+      return json(
         ErrorResponseSchema,
         { error: "Server busy" },
         {
@@ -66,28 +87,48 @@ export const makeMemoryGate = ({
           headers: { "retry-after": String(retryAfterSeconds) },
         }
       );
+    };
 
     const guard =
       (fetch: Fetch): Fetch =>
       (request) =>
-        shedding && !ALWAYS_SERVED.has(new URL(request.url).pathname)
+        shedSince !== null && !ALWAYS_SERVED.has(new URL(request.url).pathname)
           ? Promise.resolve(busy())
           : fetch(request);
 
-    return { guard, sample };
+    const drainShed = Effect.sync(() => {
+      const shed = shedSinceDrain;
+      shedSinceDrain = 0;
+      return shed;
+    });
+
+    return { guard, sample, drainShed };
   });
+
+interface MemoryGateShape {
+  readonly drainShed: Effect.Effect<number>;
+  readonly guard: (fetch: Fetch) => Fetch;
+}
+
+export class MemoryGate extends Context.Tag("@avazal/server/MemoryGate")<
+  MemoryGate,
+  MemoryGateShape
+>() {}
 
 const shedMb = Config.integer("MEMORY_SHED_MB").pipe(Config.withDefault(850));
 
-export const startMemoryGate = Effect.gen(function* () {
-  const gate = yield* makeMemoryGate({
-    shedBytes: (yield* shedMb) * BYTES_PER_MB,
-    retryAfterSeconds: RETRY_AFTER_SECONDS,
-    rssBytes: () => process.memoryUsage.rss(),
-    collect: () => Bun.gc(true),
-  });
-  yield* Effect.forkScoped(
-    Effect.repeat(gate.sample, Schedule.spaced(SAMPLE_EVERY))
-  );
-  return gate.guard;
-});
+export const MemoryGateLive = Layer.scoped(
+  MemoryGate,
+  Effect.gen(function* () {
+    const { guard, sample, drainShed } = yield* makeMemoryGate({
+      shedBytes: (yield* shedMb) * BYTES_PER_MB,
+      retryAfterSeconds: RETRY_AFTER_SECONDS,
+      rssBytes: () => process.memoryUsage.rss(),
+      collect: () => Bun.gc(true),
+    });
+    yield* Effect.forkScoped(
+      Effect.repeat(sample, Schedule.spaced(SAMPLE_EVERY))
+    );
+    return MemoryGate.of({ guard, drainShed });
+  })
+);

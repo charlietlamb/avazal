@@ -36,7 +36,7 @@ export const AgentDevicesApiLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const member = yield* CurrentMember;
             const commands = yield* runs.commands(member, path.deviceId);
-            const sessionValid = yield* sessionCheck(member);
+            const sessionState = yield* sessionCheck(member);
             return yield* sseResponse(
               liveStream(
                 commands.pipe(
@@ -45,9 +45,9 @@ export const AgentDevicesApiLive = HttpApiBuilder.group(
                       `id: ${command.id}\nevent: ${DEVICE_COMMAND_EVENT}\ndata: ${encodeDeviceCommand(command)}`
                   )
                 ),
-                sessionValid
+                sessionState
               ),
-              sessionValid
+              sessionState
             );
           }).pipe(
             Effect.withSpan("AgentDevicesApi.commands"),

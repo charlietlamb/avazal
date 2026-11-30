@@ -88,7 +88,7 @@ export const AgentRunsApiLive = HttpApiBuilder.group(
             const member = yield* CurrentMember;
             const { run } = yield* control.snapshot(member, path.runId);
             const request = yield* HttpServerRequest.HttpServerRequest;
-            const sessionValid = yield* sessionCheck(member);
+            const sessionState = yield* sessionCheck(member);
             const after = resumeFrom(
               request.headers[RESUME_HEADER],
               urlParams.after,
@@ -105,11 +105,11 @@ export const AgentRunsApiLive = HttpApiBuilder.group(
                           `id: ${envelope.seq}\nevent: ${RUN_EVENT}\ndata: ${encodeEnvelope(envelope)}`
                       )
                     ),
-                    sessionValid
+                    sessionState
                   )
               )
             );
-            return yield* sseResponse(body, sessionValid);
+            return yield* sseResponse(body, sessionState);
           }).pipe(
             Effect.withSpan("AgentRunsApi.events"),
             Effect.annotateLogs({ runId: path.runId })

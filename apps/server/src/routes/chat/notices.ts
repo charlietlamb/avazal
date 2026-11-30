@@ -24,7 +24,7 @@ export const NoticesApiLive = HttpApiBuilder.group(
         Effect.gen(function* () {
           const member = yield* CurrentMember;
           const request = yield* HttpServerRequest.HttpServerRequest;
-          const sessionValid = yield* sessionCheck(member);
+          const sessionState = yield* sessionCheck(member);
           const resume = decodeNoticeCursor(request.headers[RESUME_HEADER]);
           const body = Stream.unwrapScoped(
             Effect.map(notices.stream(member, resume), (envelopes) =>
@@ -36,11 +36,11 @@ export const NoticesApiLive = HttpApiBuilder.group(
                       : `id: ${frame.cursor}\nevent: ${CURSOR_EVENT}\ndata: {}`
                   )
                 ),
-                sessionValid
+                sessionState
               )
             )
           );
-          return yield* sseResponse(body, sessionValid);
+          return yield* sseResponse(body, sessionState);
         }).pipe(Effect.withSpan("NoticesApi.stream"))
       );
     })
