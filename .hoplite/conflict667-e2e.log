@@ -1,0 +1,37 @@
+$ bash apps/web/e2e/run.sh "48-todo-delete.spec.ts" "49-todo-row-context-menu.spec.ts" "73-viewables.spec.ts" "--output=/tmp/hoplite/workspace/.hoplite/conflict667-e2e-results"
+NOTICE:  database "e2e_23466" does not exist, skipping
+stack ready web=http://127.0.0.1:36931 server=http://127.0.0.1:35963 db=e2e_23466
+
+Running 28 tests using 1 worker
+
+  ✓   1 apps/web/e2e/specs/48-todo-delete.spec.ts:44:5 › delete issue in light › confirmation cancels with Cancel and Escape, then deletes and focuses the next row (15.3s)
+  ✓   2 apps/web/e2e/specs/48-todo-delete.spec.ts:87:5 › delete issue in light › right-click deletion retains cancellation and next-row focus (5.2s)
+  ✓   3 apps/web/e2e/specs/48-todo-delete.spec.ts:114:5 › delete issue in light › a rejected delete keeps the issue and dialog available (4.7s)
+  ✓   4 apps/web/e2e/specs/48-todo-delete.spec.ts:135:5 › delete issue in light › deleting the last issue focuses New item (4.9s)
+  ✓   5 apps/web/e2e/specs/48-todo-delete.spec.ts:145:5 › delete issue in light › the separate chat detail pane hosts confirmation and closes after deletion (7.7s)
+  ✓   6 apps/web/e2e/specs/48-todo-delete.spec.ts:175:5 › delete issue in light › read-only issues have no delete action in the row or detail menu (4.1s)
+  ✓   7 apps/web/e2e/specs/48-todo-delete.spec.ts:44:5 › delete issue in dark › confirmation cancels with Cancel and Escape, then deletes and focuses the next row (6.0s)
+  ✓   8 apps/web/e2e/specs/48-todo-delete.spec.ts:87:5 › delete issue in dark › right-click deletion retains cancellation and next-row focus (5.3s)
+  ✓   9 apps/web/e2e/specs/48-todo-delete.spec.ts:114:5 › delete issue in dark › a rejected delete keeps the issue and dialog available (4.7s)
+  ✓  10 apps/web/e2e/specs/48-todo-delete.spec.ts:135:5 › delete issue in dark › deleting the last issue focuses New item (4.5s)
+  ✓  11 apps/web/e2e/specs/48-todo-delete.spec.ts:145:5 › delete issue in dark › the separate chat detail pane hosts confirmation and closes after deletion (6.6s)
+  ✓  12 apps/web/e2e/specs/48-todo-delete.spec.ts:175:5 › delete issue in dark › read-only issues have no delete action in the row or detail menu (4.1s)
+  ✓  13 apps/web/e2e/specs/49-todo-row-context-menu.spec.ts:7:3 › right-click shares row actions and preserves editing in light (5.7s)
+  ✓  14 apps/web/e2e/specs/49-todo-row-context-menu.spec.ts:7:3 › right-click shares row actions and preserves editing in dark (5.7s)
+  ✓  15 apps/web/e2e/specs/49-todo-row-context-menu.spec.ts:92:1 › right-click retains read-only capability guards (4.6s)
+  -  16 apps/web/e2e/specs/73-viewables.spec.ts:182:3 › a canvas link unfurls as a card that opens the canvas in the side panel · dark
+  -  17 apps/web/e2e/specs/73-viewables.spec.ts:182:3 › a canvas link unfurls as a card that opens the canvas in the side panel · light
+  -  18 apps/web/e2e/specs/73-viewables.spec.ts:215:3 › a to-do card opens the to-do in the same side panel frame · dark
+  -  19 apps/web/e2e/specs/73-viewables.spec.ts:215:3 › a to-do card opens the to-do in the same side panel frame · light
+  -  20 apps/web/e2e/specs/73-viewables.spec.ts:239:1 › ⌘-click on a card opens the web link in a new tab
+  -  21 apps/web/e2e/specs/73-viewables.spec.ts:253:3 › the web link renders the same frame full width for a member · dark
+  -  22 apps/web/e2e/specs/73-viewables.spec.ts:253:3 › the web link renders the same frame full width for a member · light
+  -  23 apps/web/e2e/specs/73-viewables.spec.ts:283:1 › the web link shows nothing of the object to a signed-out visitor
+  -  24 apps/web/e2e/specs/73-viewables.spec.ts:301:1 › the web link is denied to someone outside the workspace
+  -  25 apps/web/e2e/specs/73-viewables.spec.ts:335:3 › a canvas and a to-do publish read-only links that work signed out until turned off · dark
+  -  26 apps/web/e2e/specs/73-viewables.spec.ts:335:3 › a canvas and a to-do publish read-only links that work signed out until turned off · light
+  -  27 apps/web/e2e/specs/73-viewables.spec.ts:390:1 › deleting a pinned to-do closes its viewable pane
+  -  28 apps/web/e2e/specs/73-viewables.spec.ts:435:1 › deleting a standalone to-do returns to its list
+
+  13 skipped
+  15 passed (1.8m)
