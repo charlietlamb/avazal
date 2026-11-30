@@ -538,58 +538,65 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
       }).pipe(Effect.scoped)
   );
 
-  it.effect(
-    "SP-02 a tick on Slack's own column is stored even when the list's fields can't be read after the write",
-    () =>
-      Effect.gen(function* () {
-        const setup = yield* sharedWorkspace("sp02live");
-        const surfaces = yield* ChatSurfaces;
-        let wrote = false;
-        const call = yield* apiClient(setup.session).pipe(
-          Effect.provideService(
-            ChatSurfaces,
-            ChatSurfaces.of({
-              ...surfaces,
-              updateTask: (...args) =>
-                surfaces.updateTask(...args).pipe(
-                  Effect.ensuring(
-                    Effect.sync(() => {
-                      wrote = true;
-                    })
-                  )
-                ),
-              taskFields: (...args) =>
-                wrote
-                  ? Effect.fail(new Rejected({ reason: "rate limited" }))
-                  : surfaces.taskFields(...args),
+  for (const { when, failsAfterWrite } of [
+    { when: "after", failsAfterWrite: true },
+    { when: "before", failsAfterWrite: false },
+  ]) {
+    it.effect(
+      `SP-02 a tick on Slack's own column is stored even when the list's fields can't be read ${when} the write`,
+      () =>
+        Effect.gen(function* () {
+          const setup = yield* sharedWorkspace(`sp02${when}`);
+          const surfaces = yield* ChatSurfaces;
+          let wrote = false;
+          const call = yield* apiClient(setup.session).pipe(
+            Effect.provideService(
+              ChatSurfaces,
+              ChatSurfaces.of({
+                ...surfaces,
+                updateTask: (...args) =>
+                  surfaces.updateTask(...args).pipe(
+                    Effect.ensuring(
+                      Effect.sync(() => {
+                        wrote = true;
+                      })
+                    )
+                  ),
+                taskFields: (...args) =>
+                  Effect.suspend(() =>
+                    wrote === failsAfterWrite
+                      ? Effect.fail(new Rejected({ reason: "rate limited" }))
+                      : surfaces.taskFields(...args)
+                  ),
+              })
+            )
+          );
+          const edit = yield* call(
+            `/v1/shared/lists/${setup.list}/items/${setup.item}`,
+            json("PATCH", {
+              fieldId: "Col1",
+              value: { _tag: "Checkbox", checked: true },
             })
-          )
-        );
-        const edit = yield* call(
-          `/v1/shared/lists/${setup.list}/items/${setup.item}`,
-          json("PATCH", {
-            fieldId: "Col1",
-            value: { _tag: "Checkbox", checked: true },
-          })
-        );
-        const stored = yield* loadTaskRows(
-          setup.db,
-          yield* SealedTables,
-          {
-            organizationId: setup.organizationId,
-            workspaceId: setup.workspaceId,
-          },
-          setup.list
-        );
+          );
+          const stored = yield* loadTaskRows(
+            setup.db,
+            yield* SealedTables,
+            {
+              organizationId: setup.organizationId,
+              workspaceId: setup.workspaceId,
+            },
+            setup.list
+          );
 
-        expect(edit.status).toBe(200);
-        expect(edit.body.values.Col1).toEqual({
-          _tag: "Checkbox",
-          checked: true,
-        });
-        expect(stored).toMatchObject([{ itemId: setup.item, done: true }]);
-      }).pipe(Effect.scoped)
-  );
+          expect(edit.status).toBe(200);
+          expect(edit.body.values.Col1).toEqual({
+            _tag: "Checkbox",
+            checked: true,
+          });
+          expect(stored).toMatchObject([{ itemId: setup.item, done: true }]);
+        }).pipe(Effect.scoped)
+    );
+  }
 
   it.effect(
     "a member with a Slack connection reads the list from Slack as themselves; a denied member's list routes 404",

@@ -146,27 +146,42 @@ export const SharedListsApiLive = HttpApiBuilder.group(
         fileId: ExternalId,
         fieldIds: readonly string[],
         write: (toLive: (fieldId: string) => string) => Effect.Effect<T, E, R>
-      ) =>
-        Effect.flatMap(
-          surfaces.taskFields(writer.session, writer.conversationId, fileId),
-          (fields) => {
-            const { toLive, toSynced } = fieldIds.some(isSyncedField)
-              ? syncedFieldMap(fields)
-              : SAME_FIELDS;
+      ) => {
+        const liveFields = surfaces.taskFields(
+          writer.session,
+          writer.conversationId,
+          fileId
+        );
+        const synced = fieldIds.some(isSyncedField);
+        return Effect.flatMap(
+          synced
+            ? Effect.map(liveFields, Option.some)
+            : Effect.option(liveFields),
+          (read) => {
+            const { toLive, toSynced } = Option.match(read, {
+              onNone: () => SAME_FIELDS,
+              onSome: (fields) =>
+                synced ? syncedFieldMap(fields) : SAME_FIELDS,
+            });
             return write(toLive).pipe(
               Effect.tap((task) =>
-                objects
-                  .storeTask(reach, task, fields)
-                  .pipe(
-                    Effect.catchAllCause((cause) =>
-                      Effect.logWarning("shared list write not stored", cause)
-                    )
+                Option.match(read, {
+                  onNone: () => liveFields,
+                  onSome: Effect.succeed,
+                }).pipe(
+                  Effect.flatMap((fields) =>
+                    objects.storeTask(reach, task, fields)
+                  ),
+                  Effect.catchAllCause((cause) =>
+                    Effect.logError("shared list write not stored", cause)
                   )
+                )
               ),
               Effect.map(toSynced)
             );
           }
         );
+      };
       return handlers
         .handle("tasks", ({ path }) =>
           Effect.gen(function* () {
