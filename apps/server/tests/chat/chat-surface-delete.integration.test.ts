@@ -115,6 +115,7 @@ it.live(ChatApiHarness, 180_000)("chat surface delete api", (it) => {
         body: {
           _tag: "ChatRejected",
           reason: "Your Slack workspace doesn't allow this",
+          code: "restricted_action",
         },
       });
       expect(yield* fake.surfaces.listItem(list.id, itemId)).toBeDefined();
