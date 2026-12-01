@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { firstSync, syncStatus } from "@/mail/data/mailbox-status";
+import {
+  firstSync,
+  importProgress,
+  isReauthRequired,
+  syncStatus,
+} from "@/mail/data/mailbox-status";
 
 const mailbox = (
   status: string,
@@ -87,5 +92,35 @@ describe("firstSync", () => {
     expect(
       firstSync([{ status: "Live", sorting: { sorted: 10, total: 10 } }])
     ).toBe(null);
+  });
+});
+
+describe("importProgress", () => {
+  test("adds up every mailbox that reports progress", () => {
+    expect(
+      importProgress([
+        mailbox("Backfilling", { sorted: 1000, total: 2000 }),
+        mailbox("Live", { sorted: 240, total: 1100 }),
+        mailbox("Live"),
+      ])
+    ).toEqual({ sorted: 1240, total: 3100 });
+  });
+
+  test("has nothing to show before a total is known", () => {
+    expect([
+      importProgress([mailbox("Backfilling")]),
+      importProgress([mailbox("Backfilling", { sorted: 0, total: 0 })]),
+      importProgress([]),
+    ]).toEqual([null, null, null]);
+  });
+});
+
+describe("isReauthRequired", () => {
+  test("only a mailbox that lost access needs reconnecting", () => {
+    expect(
+      ["ReauthRequired", "Live", "Degraded"].map((status) =>
+        isReauthRequired({ status })
+      )
+    ).toEqual([true, false, false]);
   });
 });

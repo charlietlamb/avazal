@@ -1,8 +1,9 @@
-export const gapsNote = (gaps: number) => {
+export const gapsNote = (gaps: number, stale: boolean) => {
   if (gaps === 0) {
     return null;
   }
-  return `${gaps} ${gaps === 1 ? "gap" : "gaps"} to fill`;
+  const count = `${gaps} ${gaps === 1 ? "gap" : "gaps"}`;
+  return stale ? `${count} to fill` : `${count} left · Tab`;
 };
 
 export const draftNote = ({

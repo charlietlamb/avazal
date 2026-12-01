@@ -21,7 +21,7 @@ export function AttachmentChip({
 }) {
   return (
     <li className="flex min-w-0">
-      <FileChip className="pr-1" state={FILE_STATES[chip.state._tag]}>
+      <FileChip className="h-8 pr-1" state={FILE_STATES[chip.state._tag]}>
         <FileChip.Body>
           <FileChip.Icon
             render={<FileIcon className="text-icon" weight="bold" />}
@@ -30,7 +30,16 @@ export function AttachmentChip({
           <AttachmentChipMeta chip={chip} onRetry={onRetry} />
         </FileChip.Body>
         {chip.state._tag === "Uploading" ? (
-          <FileChip.Progress value={chip.state.progress} />
+          <>
+            <span
+              aria-hidden
+              className="absolute inset-x-2 bottom-1 h-0.5 rounded-xs bg-border"
+            />
+            <FileChip.Progress
+              className="inset-x-2 bottom-1 rounded-xs bg-ink"
+              value={chip.state.progress}
+            />
+          </>
         ) : null}
         <FileChip.Remove
           aria-label={`Remove ${chip.filename}`}

@@ -1,4 +1,5 @@
 import type { ThreadMessage } from "@avazal/schema/mail/ai";
+import { AttachmentImages } from "@/components/mail/attachments/attachment-images";
 import { MessageAttachments } from "@/components/mail/attachments/message-attachments";
 import { QuotedText } from "@/components/mail/message/content/quoted-text";
 import { QuotedToggle } from "@/components/mail/message/content/quoted-toggle";
@@ -11,11 +12,13 @@ import type { EmailDocumentState } from "@/mail/email/use-email-document";
 export function MessageContent({
   body,
   message,
-  sending,
+  previous,
+  messageId,
 }: {
   readonly body: EmailDocumentState;
   readonly message: ThreadMessage;
-  readonly sending: boolean;
+  readonly previous: ThreadMessage | null;
+  readonly messageId: string | null;
 }) {
   const parts = splitMessageText(message.text);
   const quote = useMessageQuote({
@@ -23,20 +26,25 @@ export function MessageContent({
     html: message.html !== null,
     quoted: parts.quoted,
   });
+  const quotedShown = quote.shown && quote.text !== null;
   return (
     <div className="flex min-w-0 max-w-170 flex-col pt-0.5">
       <MessageBody body={body} message={message} parts={parts} />
+      <AttachmentImages
+        attachments={message.attachments}
+        messageId={messageId}
+      />
       <MessageExtras>
         <MessageAttachments
           attachments={message.attachments}
-          messageId={sending ? null : message.id}
+          messageId={messageId}
         />
-        {quote.available ? (
+        {quote.available && !quotedShown ? (
           <QuotedToggle onToggle={quote.toggle} shown={quote.shown} />
         ) : null}
       </MessageExtras>
-      {quote.shown && quote.text !== null ? (
-        <QuotedText text={quote.text} />
+      {quotedShown && quote.text !== null ? (
+        <QuotedText from={previous} onHide={quote.toggle} text={quote.text} />
       ) : null}
     </div>
   );

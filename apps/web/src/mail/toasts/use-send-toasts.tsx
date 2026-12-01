@@ -25,7 +25,16 @@ import {
 const UNDO_ERRORS: ErrorMeta = { inlineErrors: ["AlreadySent"] };
 const SEND_NOW_ERRORS: ErrorMeta = { inlineErrors: ["AlreadySent"] };
 
-export function useSendToasts(): UndoSend {
+const inOpenThread = (send: TrackedSend, threadId: string | null) =>
+  send.origin.kind === "reply" && send.origin.threadId === threadId;
+
+const latestUndoable = () =>
+  [...sendTracker.snapshot().values()].findLast(
+    (send) =>
+      send.phase._tag === "Undoable" && send.undoUntil.getTime() > Date.now()
+  );
+
+export function useSendToasts(openThreadId: string | null): UndoSend {
   const navigate = useMailNavigate();
   const reopen = useReopenDraft();
   const shown = useRef(new Map<OutboxId, string>());
@@ -81,7 +90,9 @@ export function useSendToasts(): UndoSend {
     const now = Date.now();
     const timeZone = browserTimeZone();
     for (const send of sends.values()) {
-      const view = sendToastView(send, now, timeZone);
+      const view = inOpenThread(send, openThreadId)
+        ? null
+        : sendToastView(send, now, timeZone);
       const presented = shown.current.get(send.outboxId);
       if (view === null) {
         if (presented !== undefined) {
@@ -123,5 +134,17 @@ export function useSendToasts(): UndoSend {
     []
   );
 
-  return panelUndo;
+  useEffect(() => present(sendTracker.snapshot()), [openThreadId]);
+
+  return {
+    available: () => latestUndoable() !== undefined || panelUndo.available(),
+    run: () => {
+      const send = latestUndoable();
+      if (send) {
+        undoSend(send.outboxId);
+      } else {
+        panelUndo.run();
+      }
+    },
+  };
 }
