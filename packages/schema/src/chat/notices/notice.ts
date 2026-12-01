@@ -37,13 +37,24 @@ export const Notice = Schema.Struct({
 });
 export type Notice = typeof Notice.Type;
 
+export const NoticeRetracted = Schema.TaggedStruct("NoticeRetracted", {
+  id: Schema.String,
+});
+export type NoticeRetracted = typeof NoticeRetracted.Type;
+
+export const NoticeFrame = Schema.Union(Notice, NoticeRetracted);
+export type NoticeFrame = typeof NoticeFrame.Type;
+
+export const isRetraction = (frame: NoticeFrame): frame is NoticeRetracted =>
+  "_tag" in frame;
+
 export const NOTICE_EVENT = "notice";
 
-export const encodeNoticeFrame = (notice: Notice) =>
-  JSON.stringify(Schema.encodeSync(Notice)(notice));
+export const encodeNoticeFrame = (frame: NoticeFrame) =>
+  JSON.stringify(Schema.encodeSync(NoticeFrame)(frame));
 
 export const decodeNoticeFrame = Schema.decodeUnknownOption(
-  Schema.parseJson(Notice)
+  Schema.parseJson(NoticeFrame)
 );
 
 const decodeConversation = Schema.decodeUnknownOption(ConversationId);
@@ -68,7 +79,10 @@ export const isNoticeFor = (notice: Notice, place: NoticePlace | null) =>
     place.threadRootId === notice.place.threadRootId);
 
 export const noticePath = (
-  place: NoticePlace & { readonly workspaceId: string }
+  place: NoticePlace & {
+    readonly messageId?: string;
+    readonly workspaceId: string;
+  }
 ) => {
   const search = new URLSearchParams({
     workspace: place.workspaceId,
@@ -77,10 +91,15 @@ export const noticePath = (
   if (place.threadRootId !== null) {
     search.set("thread", place.threadRootId);
   }
+  if (place.messageId !== undefined) {
+    search.set("message", place.messageId);
+  }
   return `/chat?${search}`;
 };
 
 export type NoticeAction = "skip" | "native" | "inApp";
+
+const DIRECT: ReadonlySet<NoticeReason> = new Set(["dm", "mention"]);
 
 export const noticeAction = (
   notice: Notice,
@@ -101,7 +120,9 @@ export const noticeAction = (
     return "native";
   }
   const inApp =
-    notice.inApp ?? (notice.reason === "reminder" || notice.reason === "agent");
+    (notice.delivery === "native" && DIRECT.has(notice.reason)) ||
+    (notice.inApp ??
+      (notice.reason === "reminder" || notice.reason === "agent"));
   return inApp ? "inApp" : "skip";
 };
 

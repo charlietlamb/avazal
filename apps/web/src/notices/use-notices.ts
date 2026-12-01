@@ -1,12 +1,24 @@
 import { noticeFeed } from "@avazal/schema/chat/notices/feed";
-import type { Notice } from "@avazal/schema/chat/notices/notice";
+import {
+  decodeNoticeFrame,
+  encodeNoticeFrame,
+  type Notice,
+} from "@avazal/schema/chat/notices/notice";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
-import { Effect, Fiber, Stream } from "effect";
+import { Effect, Fiber, Option, Stream } from "effect";
 import { useEffect } from "react";
 import { desktop } from "@/lib/desktop/desktop";
-import { deliverNotice, showInApp } from "@/notices/deliver-notice";
+import {
+  deliverFrame,
+  type NoticeOpener,
+  receiveFrame,
+  showInApp,
+} from "@/notices/deliver-notice";
+import { asLeader } from "@/notices/notice-leader";
+import { useNoticePermissionPrompt } from "@/notices/use-notice-permission-prompt";
 
 const NOTICES_URL = "/v1/notices/events";
+const NOTICE_TABS = "avazal:notices";
 const WAKE_EVENTS = ["online", "focus", "pageshow"] as const;
 
 const browserWake = Stream.async<Event>((emit) => {
@@ -37,6 +49,7 @@ export const opener = (router: AnyRouter, notice: Notice) => () => {
 
 export function useNotices(userId: string | null) {
   const router = useRouter();
+  useNoticePermissionPrompt(userId !== null);
 
   useEffect(() => {
     if (userId === null) {
@@ -47,14 +60,30 @@ export function useNotices(userId: string | null) {
         showInApp(notice, opener(router, notice))
       );
     }
+    const tabs = new BroadcastChannel(NOTICE_TABS);
+    const share = (frame: Parameters<typeof encodeNoticeFrame>[0]) =>
+      tabs.postMessage(encodeNoticeFrame(frame));
+    const open: NoticeOpener = (notice) => () => {
+      share({ _tag: "NoticeRetracted", id: notice.id });
+      opener(router, notice)();
+    };
+    tabs.onmessage = (event: MessageEvent<unknown>) =>
+      Option.map(decodeNoticeFrame(event.data), (frame) =>
+        receiveFrame(frame, open)
+      );
     const fiber = Effect.runFork(
-      noticeFeed({ connect, wake: browserWake }).pipe(
-        Stream.runForEach((notice) =>
-          Effect.sync(() => deliverNotice(notice, opener(router, notice)))
+      asLeader(
+        navigator.locks,
+        NOTICE_TABS,
+        noticeFeed({ connect, wake: browserWake }).pipe(
+          Stream.runForEach((frame) =>
+            Effect.sync(() => deliverFrame(frame, open, share))
+          )
         )
       )
     );
     return () => {
+      tabs.close();
       Effect.runFork(Fiber.interrupt(fiber));
     };
   }, [router, userId]);

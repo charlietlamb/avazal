@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { ExternalId } from "@avazal/schema/chat/ids";
+import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { DEFAULT_CHAT_PREFERENCES } from "@avazal/schema/chat/messages/saved";
 import { noticeSettingsWith } from "@avazal/schema/chat/notices/notice-settings";
 import type { SentNotice } from "../ports/sent-notices";
-import { messagePreview, sentNotice } from "./notice-build";
+import type { NoticeMessage } from "../repositories/notices/notice-messages";
+import { messageNotice, messagePreview, sentNotice } from "./notice-build";
 
 const message = (fields: Partial<ChatMessage>) =>
   ({ attachments: [], files: [], ...fields }) as ChatMessage;
@@ -62,6 +63,73 @@ describe("messagePreview", () => {
       messagePreview(message({ files: [file("a.png"), file("b.png")] }), "")
     ).toBe("2 files");
     expect(messagePreview(message({}), "")).toBe("");
+  });
+});
+
+describe("messageNotice", () => {
+  const conversationId = ConversationId.make("chcv_design");
+  const found = (fields: Partial<ChatMessage>): NoticeMessage =>
+    ({
+      activity: null,
+      author: "Maya",
+      conversation: {} as NoticeMessage["conversation"],
+      place: "#design",
+      preview: "look",
+      facts: {
+        authorId: "U_MAYA",
+        comment: null,
+        conversationId,
+        deleted: false,
+        direct: false,
+        edited: false,
+        followedReply: false,
+        mention: "direct",
+        muted: false,
+        reply: false,
+        text: "look",
+      },
+      message: message({
+        conversationId,
+        id: ExternalId.make("2.2"),
+        sentAt: new Date(0),
+        thread: null,
+        ...fields,
+      }),
+    }) as NoticeMessage;
+  const rules = {
+    dndUntil: null,
+    levels: new Map(),
+    me: "U_ME",
+    now: new Date(0),
+    prefs: DEFAULT_CHAT_PREFERENCES,
+    notices: DEFAULT_CHAT_PREFERENCES.notices,
+    showPreview: true,
+    slackOpen: false,
+  };
+  const linked = (fields: Partial<ChatMessage>) =>
+    Object.fromEntries(
+      new URL(
+        messageNotice("chws_a", found(fields), rules)?.path ?? "",
+        "app://avazal"
+      ).searchParams
+    );
+
+  test("links to the exact message, and a reply opens its thread", () => {
+    expect(linked({})).toEqual({
+      workspace: "chws_a",
+      conversation: conversationId,
+      message: "2.2",
+    });
+    expect(
+      linked({
+        thread: { rootId: ExternalId.make("1.1") } as ChatMessage["thread"],
+      })
+    ).toEqual({
+      workspace: "chws_a",
+      conversation: conversationId,
+      thread: "1.1",
+      message: "2.2",
+    });
   });
 });
 
