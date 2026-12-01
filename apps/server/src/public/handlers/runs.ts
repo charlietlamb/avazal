@@ -5,9 +5,13 @@ import { CurrentMember, type RunGrant } from "@avazal/schema/principal";
 import { OutsideRun } from "@avazal/schema/public/agent-authentication";
 import { PublicApi } from "@avazal/schema/public/public-api";
 import { HttpApiBuilder } from "@effect/platform";
-import { Effect, Option } from "effect";
+import { Effect, Layer, Option } from "effect";
+import { startAsk } from "../../assistant/claim-ask";
+import { makeFeatureGate } from "../../workspace-features/feature-gate";
+import { WorkspaceFeaturesLive } from "../../workspace-features/workspace-features";
+import { askRefOf, trackingOf } from "../automations/ask-ids";
 
-const currentRun = CurrentMember.pipe(
+export const currentRun = CurrentMember.pipe(
   Effect.flatMap((member) => Option.fromNullable(member.agent?.run)),
   Effect.mapError(
     () =>
@@ -18,7 +22,7 @@ const currentRun = CurrentMember.pipe(
   )
 );
 
-const runOf = (grant: RunGrant) => ({
+export const runOf = (grant: RunGrant) => ({
   id: grant.runId,
   organizationId: grant.organizationId,
 });
@@ -30,9 +34,20 @@ export const PublicRunsLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const store = yield* RunStore;
       const asks = yield* Asks;
-      const artifacts = yield* Artifacts;
+      const gated = yield* makeFeatureGate("assistant");
       return handlers
-        .handle("report", ({ payload }) =>
+        .handle("create", ({ payload: { ask, agent } }) =>
+          gated(
+            Effect.gen(function* () {
+              const member = yield* CurrentMember;
+              const ref = yield* askRefOf(ask);
+              return trackingOf(
+                yield* startAsk(member, ref, Option.some(agent))
+              );
+            })
+          ).pipe(Effect.withSpan("PublicRuns.create"))
+        )
+        .handle("update", ({ payload }) =>
           currentRun.pipe(
             Effect.flatMap((grant) =>
               store.append(runOf(grant), [
@@ -43,15 +58,7 @@ export const PublicRunsLive = HttpApiBuilder.group(
               ])
             ),
             Effect.as({}),
-            Effect.withSpan("PublicRuns.report")
-          )
-        )
-        .handle("artifact", ({ payload }) =>
-          currentRun.pipe(
-            Effect.flatMap((grant) => store.row(grant.runId)),
-            Effect.flatMap(Effect.orDie),
-            Effect.flatMap((run) => artifacts.save(run, payload)),
-            Effect.withSpan("PublicRuns.artifact")
+            Effect.withSpan("PublicRuns.update")
           )
         )
         .handle("ask", ({ payload }) =>
@@ -60,6 +67,14 @@ export const PublicRunsLive = HttpApiBuilder.group(
             Effect.map((askId) => ({ status: "pending" as const, askId })),
             Effect.withSpan("PublicRuns.ask")
           )
+        )
+        .handle("answer", ({ payload: { id, ...answer } }) =>
+          personOnly.pipe(
+            Effect.flatMap((member) => asks.decide(member, id, answer)),
+            Effect.as({}),
+            Effect.withSpan("PublicRuns.answer"),
+            Effect.annotateLogs({ askId: id })
+          )
         );
     })
-);
+).pipe(Layer.provide(WorkspaceFeaturesLive));
