@@ -5,13 +5,15 @@ import {
   OpenApi,
 } from "@effect/platform";
 import { Context, Schema } from "effect";
-import type { AgentScope } from "../agents/agent-scopes";
+import { isTargetScope, type ScopeRule } from "../agents/agent-scopes";
+import { ScopeRequired } from "./agent-authentication";
+import { InvalidId, Unsupported } from "./errors";
 import { InvalidCursor, PageRequest, pageFields } from "./page";
 import type { Risk } from "./risk";
 
 export class RequiredScope extends Context.Tag("@avazal/schema/RequiredScope")<
   RequiredScope,
-  AgentScope | null
+  ScopeRule
 >() {}
 
 export class RequiredRisk extends Context.Tag("@avazal/schema/RequiredRisk")<
@@ -22,6 +24,12 @@ export class RequiredRisk extends Context.Tag("@avazal/schema/RequiredRisk")<
 export class AskFirst extends Context.Tag("@avazal/schema/AskFirst")<
   AskFirst,
   boolean
+>() {}
+
+/* The boolean input field that, when true, keeps an outward operation inside Avazal, such as messages.create with draft. */
+export class InAppWhen extends Context.Tag("@avazal/schema/InAppWhen")<
+  InAppWhen,
+  string | null
 >() {}
 
 export class PersonOnly extends Context.Tag("@avazal/schema/PersonOnly")<
@@ -63,62 +71,59 @@ export const endpointOf = <
 interface Docs {
   readonly askFirst?: boolean;
   readonly description?: string;
+  readonly inAppWhen?: string;
   readonly personOnly?: boolean;
   readonly resource?: string;
   readonly risk: Risk;
-  readonly scope: AgentScope | null;
+  readonly scope: ScopeRule;
   readonly summary: string;
 }
 
 const PAGINATION_DOCS =
   "Returns one page of items. Pass nextCursor back as cursor until it is null.";
 
-const describe = (docs: Docs, paginated = false) =>
+const scopeDocs = (scope: ScopeRule) => {
+  if (scope === null) {
+    return "Any valid credential may call this.";
+  }
+  return isTargetScope(scope)
+    ? `Requires the ${scope.access} scope of the target's concept: ${scope.concepts.map((concept) => `\`${concept}:${scope.access}\``).join(", ")}.`
+    : `Requires the \`${scope}\` scope.`;
+};
+
+const describe = (docs: Docs, paginated: boolean) =>
   [
     docs.description,
     paginated ? PAGINATION_DOCS : undefined,
-    docs.scope === null
-      ? "Any valid credential may call this."
-      : `Requires the \`${docs.scope}\` scope.`,
+    scopeDocs(docs.scope),
   ]
     .filter(Boolean)
     .join("\n\n");
 
-export const rpc = <const R extends string, const A extends string>(
+const operation = <const R extends string, const A extends string>(
   resource: R,
   action: A,
-  docs: Docs
+  docs: Docs,
+  paginated: boolean
 ) =>
   Endpoint.post(action, rpcPath(resource, action))
     .annotate(RequiredScope, docs.scope)
     .annotate(RequiredRisk, docs.risk)
     .annotate(AskFirst, docs.askFirst ?? false)
+    .annotate(InAppWhen, docs.inAppWhen ?? null)
     .annotate(PersonOnly, docs.personOnly ?? false)
     .annotate(ResourceKind, docs.resource ?? null)
     .annotate(OpenApi.Summary, docs.summary)
-    .annotate(OpenApi.Description, describe(docs));
+    .annotate(OpenApi.Description, describe(docs, paginated))
+    .addError(InvalidId)
+    .addError(Unsupported)
+    .addError(ScopeRequired);
 
-export const rpcFrom = <
-  const R extends string,
-  const A extends string,
-  S,
-  SI,
-  SR,
-  E,
-  EI,
-  ER,
->(
+export const rpc = <const R extends string, const A extends string>(
   resource: R,
   action: A,
-  from: {
-    readonly successSchema: Schema.Schema<S, SI, SR>;
-    readonly errorSchema: Schema.Schema<E, EI, ER>;
-  },
   docs: Docs
-) =>
-  rpc(resource, action, docs)
-    .addSuccess(from.successSchema)
-    .addError(from.errorSchema);
+) => operation(resource, action, docs, false);
 
 interface ListDocs<
   A,
@@ -140,24 +145,15 @@ export const rpcList = <
   T,
   TI,
   TR,
-  E,
-  EI,
-  ER,
   const F extends Schema.Struct.Fields = NoFields,
   const X extends Schema.Struct.Fields = NoFields,
 >(
   resource: R,
   action: A,
-  from: { readonly errorSchema: Schema.Schema<E, EI, ER> },
   docs: ListDocs<T, TI, TR, F, X>
 ) =>
-  Endpoint.post(action, rpcPath(resource, action))
-    .annotate(RequiredScope, docs.scope)
-    .annotate(RequiredRisk, docs.risk)
-    .annotate(AskFirst, docs.askFirst ?? false)
+  operation(resource, action, docs, true)
     .annotate(Paginated, true)
-    .annotate(OpenApi.Summary, docs.summary)
-    .annotate(OpenApi.Description, describe(docs, true))
     .setPayload(
       Schema.Struct({
         ...(docs.filters ?? ({} as F)),
@@ -167,5 +163,4 @@ export const rpcList = <
     .addSuccess(
       Schema.Struct({ ...(docs.extra ?? ({} as X)), ...pageFields(docs.item) })
     )
-    .addError(from.errorSchema)
     .addError(InvalidCursor);

@@ -74,7 +74,7 @@ it.live(ApiHarness, 90_000)("mcp askFirst hints", (it) => {
         );
         const askFirst = agentOperations().filter(({ askFirst: ask }) => ask);
 
-        expect(askFirst.length).toBeGreaterThanOrEqual(6);
+        expect(askFirst.length).toBeGreaterThanOrEqual(5);
         expect(tools.map(({ name }) => name).toSorted()).toEqual(
           agentOperations()
             .map(({ name }) => name)
@@ -97,25 +97,25 @@ it.live(ApiHarness, 90_000)("mcp askFirst hints", (it) => {
   );
 
   it.effect(
-    "AK-12: a key without chat:write sees none of the askFirst ops, so the hint cannot leak a tool the key lacks",
+    "AK-12: a key without automations:write sees none of the askFirst ops, so the hint cannot leak a tool the key lacks",
     () =>
       Effect.gen(function* () {
-        const tools = yield* listTools("ak12-read@fuzz.test", ["chat:read"]);
+        const tools = yield* listTools("ak12-read@fuzz.test", ["automations:read"]);
         const names = new Set(tools.map(({ name }) => name));
         const hidden = publicOperations().filter(
-          ({ askFirst, scope }) => askFirst && scope === "chat:write"
+          ({ askFirst, scope }) => askFirst && scope === "automations:write"
         );
 
         expect(hidden.length).toBeGreaterThan(0);
         for (const { name } of hidden) {
           expect(names.has(name)).toBe(false);
         }
-        expect(names.has("owed_list")).toBe(true);
+        expect(names.has("asks_list")).toBe(true);
         const scopeOf = new Map(
           publicOperations().map(({ name, scope }) => [name, scope])
         );
         expect(
-          tools.filter(({ name }) => scopeOf.get(name) === "chat:write")
+          tools.filter(({ name }) => scopeOf.get(name) === "automations:write")
         ).toEqual([]);
       }).pipe(Effect.scoped)
   );
