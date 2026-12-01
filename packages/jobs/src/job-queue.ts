@@ -382,9 +382,20 @@ export const makeJobQueue = (
             (group) => settleGroup(group, beats),
             { concurrency: "unbounded", discard: true }
           );
-        }).pipe(Effect.scoped, Effect.uninterruptible);
+        }).pipe(
+          Effect.scoped,
+          Effect.uninterruptible,
+          Effect.withSpan("JobQueue.consume", {
+            attributes: { messages: batch.length },
+          })
+        );
 
-      const poll = receive.pipe(Effect.flatMap(settleBatch), Effect.forever);
+      const poll = receive.pipe(
+        Effect.flatMap((batch) =>
+          batch.length === 0 ? Effect.void : settleBatch(batch)
+        ),
+        Effect.forever
+      );
 
       return Effect.forEach(Arr.range(1, config.concurrency), () => poll, {
         concurrency: "unbounded",
@@ -403,8 +414,7 @@ export const makeJobQueue = (
           Effect.withSpan("JobQueue.sendBatch"),
           Effect.annotateLogs({ envelopes: envelopes.length })
         ),
-      consume: (handle) =>
-        consume(handle).pipe(Effect.withSpan("JobQueue.consume")),
+      consume,
     });
   });
 
