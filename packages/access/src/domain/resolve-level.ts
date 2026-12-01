@@ -9,17 +9,19 @@ import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
 import type { Principal } from "@avazal/schema/principal";
 import { Array as Arr, Option } from "effect";
 
-const scopeLevels: {
-  readonly [K in GuardedKind]: Partial<Readonly<Record<AgentScope, Level>>>;
-} = {
-  MailThread: {
-    "mail:read": "view",
-    "mail:write": "reply",
-    "mail:send": "reply",
-  },
-  ChatConversation: { "chat:read": "view", "chat:write": "reply" },
-  Contact: { "contacts:read": "view", "contacts:write": "manage" },
-  CalendarEvent: { "calendar:read": "view", "calendar:write": "manage" },
+type ScopeLevels = Partial<Readonly<Record<AgentScope, Level>>>;
+
+const MESSAGES: ScopeLevels = {
+  "messages:read": "view",
+  "messages:write": "reply",
+  "messages:send": "reply",
+};
+
+const scopeLevels: { readonly [K in GuardedKind]: ScopeLevels } = {
+  MailThread: MESSAGES,
+  ChatConversation: MESSAGES,
+  Contact: { "people:read": "view", "people:write": "manage" },
+  CalendarEvent: { "events:read": "view", "events:write": "manage" },
 };
 
 const GUEST_CAP: Level = "reply";
