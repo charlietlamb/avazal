@@ -1,48 +1,32 @@
 import { HttpApi, OpenApi } from "@effect/platform";
+import { PublicAccountsApi } from "./accounts";
 import { API_KEY_HEADER, withAgentSecurity } from "./agent-authentication";
-import { PublicAmbientApi } from "./ambient";
+import { PublicArtifactsApi } from "./artifacts";
 import { PublicAsksApi } from "./asks";
-import { PublicAssistantApi } from "./assistant";
-import { PublicAttachmentsApi } from "./attachments";
-import { PublicCalendarsApi, PublicEventsApi } from "./calendar";
-import { PublicChannelsApi } from "./channels";
-import { PublicConversationsApi, PublicWorkspacesApi } from "./chat";
-import { PublicContactsApi } from "./contacts";
+import { PublicCommentsApi } from "./comments";
+import { PublicConversationsApi } from "./conversations";
 import { DOCS_URL } from "./docs";
 import { PublicDocumentsApi } from "./documents";
+import { PublicEmojiApi } from "./emoji";
 import { API_KEY_EXAMPLE, API_PATH, MCP_PATH } from "./endpoints";
-import {
-  PublicBookmarksApi,
-  PublicFilesApi,
-  PublicHuddlesApi,
-  PublicPinsApi,
-} from "./files";
+import { PublicEventsApi } from "./events";
+import { PublicFilesApi } from "./files";
 import { PublicInboxApi } from "./inbox";
-import { PublicLinearApi } from "./linear";
-import { PublicListItemsApi } from "./list-items";
-import { PublicDraftsApi, PublicThreadsApi } from "./mail";
-import { PublicDraftingApi, PublicMailboxesApi } from "./mail-settings";
+import { PublicLinksApi } from "./links";
+import { PublicListsApi } from "./lists";
 import { PublicMeApi } from "./me";
-import { PublicMessageActionsApi } from "./message-actions";
-import { PublicMessageListsApi } from "./message-lists";
 import { PublicMessagesApi } from "./messages";
-import { PublicOutboxApi } from "./outbox";
-import {
-  PublicPeopleApi,
-  PublicProfileApi,
-  PublicUsergroupsApi,
-} from "./people";
+import { PublicNotificationsApi } from "./notifications";
+import { PublicPeopleApi } from "./people";
+import { PublicReactionsApi } from "./reactions";
 import { PublicRunsApi } from "./runs";
-import { PublicActivityApi, PublicLaterApi } from "./saved";
-import { PublicAvailabilityApi, PublicMeetingsApi } from "./scheduling";
-import { PublicRefsApi, PublicSearchApi } from "./search";
+import { PublicSearchApi } from "./search";
+import { PublicSettingsApi } from "./settings";
 import { PublicSharesApi } from "./shares";
-import { PublicCanvasesApi, PublicListsApi } from "./surfaces";
-import { PublicTodosApi } from "./todos";
+import { PublicTasksApi } from "./tasks";
 import { PublicTriggersApi } from "./triggers";
-import { PublicWorkApi } from "./work";
 
-export const PUBLIC_API_DESCRIPTION = `Every operation is \`POST ${API_PATH}/<resource>.<action>\` with a JSON body, so agents and scripts call Avazal the same way.
+export const PUBLIC_API_DESCRIPTION = `Every operation is \`POST ${API_PATH}/<concept>.<verb>\` with a JSON body, so agents and scripts call Avazal the same way. Slack, email, Linear, GitHub and calendars are sources behind Avazal's concepts: a task is a task whether it lives in a Slack List or Linear.
 
 Authenticate with an API key from Settings → API keys, sent as \`${API_KEY_HEADER}: ${API_KEY_EXAMPLE}\` or \`Authorization: Bearer ${API_KEY_EXAMPLE}\`. A key acts as the member who created it, in one organization, and only with the scopes it was given.
 
@@ -52,48 +36,28 @@ Guides, scopes and MCP setup are at ${DOCS_URL}.`;
 
 export class PublicApi extends HttpApi.make("avazal")
   .add(PublicMeApi)
-  .add(PublicInboxApi)
+  .add(PublicAccountsApi)
+  .add(PublicSettingsApi)
   .add(PublicSearchApi)
-  .add(PublicRefsApi)
-  .add(PublicThreadsApi)
-  .add(PublicDraftsApi)
-  .add(PublicOutboxApi)
-  .add(PublicAttachmentsApi)
-  .add(PublicMailboxesApi)
-  .add(PublicDraftingApi)
-  .add(PublicWorkspacesApi)
+  .add(PublicInboxApi)
   .add(PublicConversationsApi)
-  .add(PublicChannelsApi)
   .add(PublicMessagesApi)
-  .add(PublicMessageActionsApi)
-  .add(PublicMessageListsApi)
-  .add(PublicLaterApi)
-  .add(PublicActivityApi)
+  .add(PublicReactionsApi)
+  .add(PublicEmojiApi)
   .add(PublicFilesApi)
-  .add(PublicPinsApi)
-  .add(PublicBookmarksApi)
-  .add(PublicHuddlesApi)
   .add(PublicPeopleApi)
-  .add(PublicUsergroupsApi)
-  .add(PublicProfileApi)
   .add(PublicListsApi)
-  .add(PublicListItemsApi)
-  .add(PublicTodosApi)
-  .add(PublicCanvasesApi)
-  .add(PublicEventsApi)
-  .add(PublicCalendarsApi)
-  .add(PublicAvailabilityApi)
-  .add(PublicMeetingsApi)
-  .add(PublicContactsApi)
-  .add(PublicDocumentsApi)
-  .add(PublicWorkApi)
-  .add(PublicLinearApi)
+  .add(PublicTasksApi)
+  .add(PublicCommentsApi)
+  .add(PublicLinksApi)
   .add(PublicSharesApi)
-  .add(PublicRunsApi)
-  .add(PublicAsksApi)
-  .add(PublicAmbientApi)
-  .add(PublicAssistantApi)
+  .add(PublicDocumentsApi)
+  .add(PublicEventsApi)
+  .add(PublicNotificationsApi)
   .add(PublicTriggersApi)
+  .add(PublicRunsApi)
+  .add(PublicArtifactsApi)
+  .add(PublicAsksApi)
   .annotate(OpenApi.Title, "Avazal API")
   .annotate(OpenApi.Version, "1")
   .annotate(OpenApi.Description, PUBLIC_API_DESCRIPTION)

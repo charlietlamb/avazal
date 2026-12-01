@@ -5,6 +5,7 @@ import { Database } from "@avazal/db/client";
 import { member as memberTable } from "@avazal/db/schema";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import {
+  type AgentNoticeTemplate,
   type AmbientEffect,
   type BudgetExceeded,
   type ChatMessageRef,
@@ -12,14 +13,11 @@ import {
   EffectRejected,
   type ReceiptId,
 } from "@avazal/schema/ambient/effects";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { Member, MemberId, Session } from "@avazal/schema/principal";
-import type {
-  LinkAddInput,
-  NoticeSendInput,
-  ReminderSetInput,
-  TaskCreateInput,
-} from "@avazal/schema/public/ambient";
+import type { LinkAddInput } from "@avazal/schema/public/links";
+import type { TaskCreateInput } from "@avazal/schema/public/tasks";
 import { type ObjectRef, refKey } from "@avazal/schema/refs/object-ref";
 import { fieldWithRole } from "@avazal/schema/tasks/tasks";
 import { and, eq } from "drizzle-orm";
@@ -34,6 +32,17 @@ import { BrainLinks } from "./brain-links";
 import { AmbientNotices } from "./notices/notices";
 
 type Applied = Effect.Effect<StoredReceipt, EffectRejected>;
+
+export interface ReminderSetInput extends ChatMessageRef {
+  readonly at: Date;
+  readonly who?: MemberId;
+}
+
+export interface NoticeSendInput extends ChatMessageRef {
+  readonly template: AgentNoticeTemplate;
+  readonly triggerId?: TriggerId;
+  readonly who: MemberId;
+}
 
 export interface TaskRowInput extends TaskCreateInput {
   readonly source?: ChatMessageRef;

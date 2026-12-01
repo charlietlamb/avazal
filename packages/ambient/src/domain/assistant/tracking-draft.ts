@@ -96,7 +96,7 @@ export const pickerMessage = (
         value: encodeIntent({
           _tag: "Call",
           action: {
-            tool: "tracking_start",
+            tool: "runs_create",
             input: { agent: { connectionId: key.id, targetId: null } },
           },
         }),

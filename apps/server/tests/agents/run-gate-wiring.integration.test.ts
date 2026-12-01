@@ -53,12 +53,21 @@ const post = Effect.map(
     })
 );
 
+const SCOPES = [
+  "messages:read",
+  "messages:write",
+  "tasks:read",
+  "tasks:write",
+  "automations:read",
+  "automations:write",
+];
+
 const seal = (text: string) => new TextEncoder().encode(text);
 
 const ROOT = ExternalId.make("1700000000.000100");
 
 const sendInThread = (design: ConversationId): RunApprovals => ({
-  preapproved: ["messages_send"],
+  preapproved: ["messages_create"],
   places: [{ conversationId: design, threadRootId: ROOT }],
   reads: [design],
 });
@@ -155,7 +164,7 @@ const runKey = (owner: Session, runId: AgentRunId) =>
       .pipe(Effect.flatten, Effect.orDie);
     const created = yield* credentials.create(
       member,
-      { name: "Run key", scopes: ["chat:read", "chat:write"] },
+      { name: "Run key", scopes: SCOPES },
       { runId }
     );
     return created.secret;
@@ -176,7 +185,7 @@ const setup = (
       method: "POST",
       body: JSON.stringify({
         name: "Run agent",
-        scopes: ["chat:read", "chat:write"],
+        scopes: SCOPES,
       }),
     });
     const secret: string = created.body.secret;
@@ -228,9 +237,10 @@ const setup = (
     };
   });
 
-const task = (conversationId: ConversationId) => ({
-  conversationId,
-  listId: "F0BUGS",
+const rootOf = (conversation: ConversationId) => `${conversation}@${ROOT}`;
+
+const task = (conversation: ConversationId) => ({
+  list: `${conversation}/F0BUGS`,
   title: "Export hangs",
 });
 
@@ -244,17 +254,18 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
         const { design, triggerRun, as } = yield* setup("gate-trigger");
         const call = as(triggerRun);
 
-        const send = yield* call("messages_send", {
-          conversationId: design,
-          threadRootId: ROOT,
+        const send = yield* call("messages_create", {
+          conversation: design,
+          thread: rootOf(design),
           text: "Fixed",
         });
         const tasks = yield* call("tasks_create", task(design));
-        const draft = yield* call("messages_draft", {
-          conversationId: design,
+        const draft = yield* call("messages_create", {
+          draft: true,
+          conversation: design,
           text: "Here is a fix",
         });
-        const report = yield* call("runs_report", {
+        const report = yield* call("runs_update", {
           summary: "Drafted a reply",
           status: "done",
           outcomes: [],
@@ -275,8 +286,9 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
     () =>
       Effect.gen(function* () {
         const { triggerRun, as } = yield* setup("gate-place");
-        const draft = yield* as(triggerRun)("messages_draft", {
-          conversationId: "chcv_elsewhere",
+        const draft = yield* as(triggerRun)("messages_create", {
+          draft: true,
+          conversation: "chcv_elsewhere",
           text: "Here is a fix",
         });
         expect([draft.status, draft.body._tag]).toEqual([403, "OutsideRun"]);
@@ -287,10 +299,10 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
     Effect.gen(function* () {
       const { design, as } = yield* setup("gate-unknown");
       const unknown = yield* as("arun_missing")("messages_list", {
-        conversationId: design,
+        conversation: design,
       });
       const malformed = yield* as("not-a-run")("messages_list", {
-        conversationId: design,
+        conversation: design,
       });
       expect([unknown.status, unknown.body._tag]).toEqual([403, "OutsideRun"]);
       expect([malformed.status, malformed.body._tag]).toEqual([
@@ -305,11 +317,12 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
       const { design, personRun, as } = yield* setup("gate-person");
       const call = as(personRun);
       const tasks = yield* call("tasks_create", task(design));
-      const draft = yield* call("messages_draft", {
-        conversationId: design,
+      const draft = yield* call("messages_create", {
+        draft: true,
+        conversation: design,
         text: "Here is a fix",
       });
-      const report = yield* call("runs_report", {
+      const report = yield* call("runs_update", {
         summary: "Filed it",
         status: "done",
         outcomes: [],
@@ -328,11 +341,12 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
       Effect.gen(function* () {
         const { design, as } = yield* setup("gate-none");
         const call = as();
-        const draft = yield* call("messages_draft", {
-          conversationId: design,
+        const draft = yield* call("messages_create", {
+          draft: true,
+          conversation: design,
           text: "Here is a fix",
         });
-        const report = yield* call("runs_report", {
+        const report = yield* call("runs_update", {
           summary: "Nothing",
           status: "done",
           outcomes: [],
@@ -357,13 +371,14 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
           }
         );
 
-      const send = yield* tool("messages_send", {
-        conversationId: design,
-        threadRootId: ROOT,
+      const send = yield* tool("messages_create", {
+        conversation: design,
+        thread: rootOf(design),
         text: "Fixed",
       });
-      const draft = yield* tool("messages_draft", {
-        conversationId: design,
+      const draft = yield* tool("messages_create", {
+        draft: true,
+        conversation: design,
         text: "Here is a fix",
       });
 
@@ -419,12 +434,13 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
       const { design, rpc, personal, triggerRun } = yield* setup("gate-own");
       const own = (path: string, body: unknown) =>
         rpc(path, { "x-api-key": personal, [RUN_HEADER]: triggerRun }, body);
-      const draft = yield* own("/v1/messages.draft", {
-        conversationId: design,
+      const draft = yield* own("/v1/messages.create", {
+        draft: true,
+        conversation: design,
         text: "Here is a fix",
       });
       const tasks = yield* own("/v1/tasks.create", task(design));
-      const report = yield* own("/v1/runs.report", reported);
+      const report = yield* own("/v1/runs.update", reported);
       expect(draft.status).toBe(200);
       expect([tasks.status, tasks.body._tag]).toEqual([403, "ToolNotGranted"]);
       expect(report.status).toBe(200);
@@ -454,7 +470,7 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
         );
         const reportFor = (runId: string) =>
           rpc(
-            "/v1/runs.report",
+            "/v1/runs.update",
             { "x-api-key": personal, [RUN_HEADER]: runId },
             reported
           );
@@ -479,7 +495,7 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
           .where(eq(agentRun.id, personRun))
       );
       const report = yield* rpc(
-        "/v1/runs.report",
+        "/v1/runs.update",
         { "x-api-key": personal, [RUN_HEADER]: personRun },
         reported
       );
@@ -491,9 +507,9 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
     Effect.gen(function* () {
       const { design, rpc, keyFor, triggerRun } = yield* setup("gate-implied");
       const send = yield* rpc(
-        "/v1/messages.send",
+        "/v1/messages.create",
         { "x-api-key": keyFor(triggerRun) },
-        { conversationId: design, threadRootId: ROOT, text: "Fixed" }
+        { conversation: design, thread: rootOf(design), text: "Fixed" }
       );
       expect([send.status, send.body._tag]).toEqual([409, "AskFirst"]);
     }).pipe(Effect.scoped)
@@ -522,7 +538,7 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
           .set({ state: "done" })
           .where(eq(agentRun.id, triggerRun))
       );
-      const list = { conversationId: design };
+      const list = { conversation: design };
       const named = yield* rpc(
         "/v1/messages.list",
         { "x-api-key": keyFor(triggerRun), [RUN_HEADER]: triggerRun },
@@ -568,18 +584,18 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
           sendInThread
         );
         const call = as(triggerRun);
-        const reply = { conversationId: design, text: "Fixed" };
-        const sent = yield* call("messages_send", {
+        const reply = { conversation: design, text: "Fixed" };
+        const sent = yield* call("messages_create", {
           ...reply,
-          threadRootId: ROOT,
+          thread: rootOf(design),
         });
-        const unpinned = yield* call("messages_send", reply);
-        const sibling = yield* call("messages_send", {
+        const unpinned = yield* call("messages_create", reply);
+        const sibling = yield* call("messages_create", {
           ...reply,
-          threadRootId: "1700000000.000200",
+          thread: `${design}@1700000000.000200`,
         });
         const elsewhere = yield* call("messages_list", {
-          conversationId: general,
+          conversation: general,
         });
         expect(["OutsideRun", "AskFirst"]).not.toContain(sent.body?._tag);
         expect([unpinned.status, unpinned.body._tag]).toEqual([
@@ -607,11 +623,11 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
         );
         const call = as(triggerRun);
         const elsewhere = yield* call("messages_list", {
-          conversationId: general,
+          conversation: general,
         });
-        const send = yield* call("messages_send", {
-          conversationId: design,
-          threadRootId: ROOT,
+        const send = yield* call("messages_create", {
+          conversation: design,
+          thread: rootOf(design),
           text: "Fixed",
         });
         expect(elsewhere.status).toBe(200);
