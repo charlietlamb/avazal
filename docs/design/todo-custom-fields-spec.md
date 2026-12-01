@@ -13,7 +13,7 @@ Every board is 1440 × 900, 1600px apart; rows are 1500px apart. Each row has a 
 | 01 · Adding a field | `1F6Z-0` | 2100 | `197B-0` 01.1 Add from the header · `19IM-0` 01.2 Name, views and Slack sync · `18W6-0` 01.3 Field added, only in Avazal · `19U2-0` 01.4 Add from Display · `1EJM-0` 01.2 light |
 | 02 · Where a field shows | `1F70-0` | 3600 | `1C37-0` 02.1 Show in, pick views |
 | 03 · Avazal or Slack | `1F71-0` | 5100 | `1A3K-0` 03.1 The Avazal mark, hovered |
-| 04 · Field settings and Slack sync | `1F72-0` | 6600 | `1ARP-0` 04.1 Field menu · `1B17-0` 04.2 Sync to Slack, confirm · `1BAP-0` 04.3 Copying values · `1BK7-0` 04.4 Some values didn't copy · `1BTP-0` 04.5 Delete field |
+| 04 · Field settings and Slack sync | `1F72-0` | 6600 | `1ARP-0` 04.1 Field menu · `1B17-0` 04.2 Sync to Slack, confirm · `1BAP-0` 04.3 Copying values · `1BK7-0` 04.4 Some values didn't copy · `1BTP-0` 04.5 Delete field · `1FJM-2` 04.6 Change type, not the list owner |
 | 05 · Browser and Linear | `1F73-0` | 8100 | `1CCU-0` 05.1 Browser, no desktop session · `1CMH-0` 05.2 Linear list, stored in Avazal |
 | 06 · Agent | `1F74-0` | 9600 | `18J7-0` 06.1 Agent column, every state · `1AEG-0` 06.2 Item pane · `1D20-0` 06.3 Board by agent state · `1DD0-0` 06.4 List by agent · `1DO0-0` 06.5 Filter by agent · `1E5K-0` 06.1 light · `1ETN-0` 06.2 light |
 | 07 · States | `1FJE-0` | 11100 | `1F9O-0` 07.1 Couldn't add the field |
@@ -33,7 +33,7 @@ Rules every board carries:
 5. **An Avazal field can later sync to Slack** from its menu (04.1 → 04.2). One way, explicit, idempotent: create the Slack column, copy every value, then flip the field to `source`. Until every value is copied, the field stays in Avazal (04.4: "Estimate stays in Avazal until they do"). There is no Slack → Avazal move; to take a field out of Slack, delete the column.
 6. **Linear lists store every added field in Avazal.** Linear has no custom fields. The form shows "Stored · In Avazal" instead of the toggle (05.2).
 7. **Agent is a built-in derived field**, added from the type picker's "From Avazal" group (01.1). Read-only, filterable (Agent, Agent state) and groupable. The assignee stays the accountable person; the agent shows "via <person>" when someone handed it over. Like Linear's delegate beside a human assignee.
-8. **Agent never syncs to Slack in v1.** A derived value would need Avazal to rewrite a Slack cell on every state change (edit noise attributed to the app, rate limits), and a Slack People cell can't be relied on: Slack's people picker excludes bots, and whether user cells accept bot ids is unverified. If Agent ever reaches Slack it is a one-way text mirror, never a People cell. See open question 1.
+8. **Agent never syncs to Slack in v1.** A derived value would need Avazal to rewrite a Slack cell on every state change (edit noise attributed to the app, rate limits), and a Slack People cell can't be relied on: Slack's people picker excludes bots, and whether user cells accept bot ids is unverified. If Agent ever reaches Slack it is a one-way select or text mirror, never a People cell until a live bot-id write passes. See open question 1.
 9. **Field types for Avazal fields**: Text, Number, Select, Multi-select, Person, Date, Checkbox, Link, Email, Rating (01.1). Sync to Slack is offered per type only once that type's live probe passes (Slack contract).
 
 ## Data model
@@ -147,14 +147,16 @@ From `slack-browser-evidence.md`, column writes on an existing list exist only a
 | `lists.columns.update` | `list_id`, `key`, `name?`, `type?`, `options`, `backfill_missing_cells_with_default` | client bundle | rename / edit choices of a Slack field (open question 4) |
 | `lists.columns.delete` | `list_id`, `key` | client bundle | delete a Slack field (open question 4) |
 | `lists.columns.revert` | `list_id`, `id` | client bundle | not used in v1 |
-| `lists.views.update` | `columns[{id, visible}]` | existing code | order, visibility, width |
+| `lists.views.update` | `column={key, position}` or `{key, visible}`, or the full `columns[]` Avazal already sends | `columns[]` live; single `column` code | order, visibility, width |
 
-Default `options` per type (client bundle; only `text` is live-proven): text `{format:"text"}`, number `{precision:0}`, select `{format:"single_select", choices:[{label,value,color}]}`, date `{format:"single", date_format:"default"}`, user/channel `{format:"single_entity", show_member_name:true}`, rating `{emoji:":star:", max:5}`. Sync ships by proof level: text in phase 5; each other type flips on only after its live probe passes.
+Default `options` per type (client bundle; only `text` is live-proven): text `{format:"text"}`, number `{precision:0}`, select `{format:"single_select", choices:[{label,value,color}]}`, date `{format:"single", date_format:"default"}`, user/channel `{format:"single_entity", show_member_name:true}`, rating `{emoji:":star:", max:5}`. Sync ships by proof level, in this order: text (phase 5), then select/multi-select, number, date, checkbox, people. Each type is added to `PROVEN_SLACK_COLUMN_TYPES` only after one live create, schema reread and delete on the disposable list `F0CD6C1JAF4`.
+
+Slack's own rules Avazal mirrors rather than discovers by error: only the list owner can change a column's type, and the primary column's type never changes. For a Slack field, Change type is disabled with Slack's reason ("Only the list owner can change field types", 04.6; "This field type cannot be changed" for the primary column). Without the desktop app, Slack fields are read-only in their settings (cell edits still go through the public API); the menu keeps Rename, Edit field and Delete disabled with the 05.1 reason.
 
 Convert job, step by step, each safe to repeat:
 
-1. Desktop bridge command `CreateListColumn { fileId, viewId, name, type, options }` beside `WriteListView` in `apps/desktop/src/main/slack/bridge/list-handlers.ts`. Before creating, read the schema; if a column with this name and type exists, reuse it.
-2. Read back `list_metadata.schema` (`files.info`) and find the column by name (last match) to get `id`/`key`. Store it in `todo_field.slack_column_id`.
+1. Desktop bridge command `CreateListColumn { fileId, viewId, name, type, options }` beside `WriteListView` in `apps/desktop/src/main/slack/bridge/list-handlers.ts`. Before creating, read the schema and record the existing column keys. Names aren't unique in Slack, so a same-name column is never reused by name alone: reuse only a key already stored in `todo_field.slack_column_id`.
+2. `create` returns the whole list, not the column. Reread `list_metadata.schema` (`files.info`) and take the column whose key wasn't in the step 1 snapshot and whose name and type match; if several match (a concurrent create), take the last, as Slack's client does. Store its key in `todo_field.slack_column_id` before any other step. If create succeeds but the reread fails, record `sync.step = "created_unread"` and retry only the reread; never create again from this state, so a flaky reread can't leave duplicate columns. After three failed rereads the field stays in Avazal and 04.4 shows Retry.
 3. For each Slack view, write visibility from `todo_view_field` with the existing `WriteListView` `columns[]`.
 4. Backfill with `slackLists.items.update` through the existing item update path, in fixed-size chunks. Today `updateTask` sends one cell per call and the repo has no batch limit; the chunk size (100 proposed) is unverified and the contract test probes it before the job relies on it. Record `done/total` and failed row ids in `todo_field.sync`.
 5. When every value is copied, in one transaction: set origin to `source`, delete `todo_field_value` rows and `todo_field`. The next list read returns the Slack column with the same position and visibility.
@@ -163,7 +165,7 @@ Create-with-sync runs steps 1–3 with no backfill. If step 1 fails the field is
 
 Fakes (strict, like #1024): `apps/desktop/src/main/slack/slack-fake.ts` gains `lists.columns.create` that rejects a missing `view_id`, non-JSON or camelCase `options`, an unknown `type` (`invalid_column_type`), and a column past a configured maximum (`over_column_maximum`; Slack's real limit is unverified); returns `{ list }` without an id. The server Slack fake (`packages/fakes/src/slack/methods/surfaces.ts`) today checks only `row_id` and that a value key is present; it gains rejection of unknown column ids, a cell type that doesn't match its column, and more cells than the configured chunk size. `packages/contract/src/slack-lists.contract.test.ts` gains the column create/read-back case, live-gated like the others.
 
-Before enabling Sync for a type, run the evidence doc's probe for it on the disposable list `F0CD6C1JAF4` and add it to `PROVEN_SLACK_COLUMN_TYPES`.
+Fakes also cover: a create whose reread fails (job resumes at reread, no second create), two same-name columns in the schema (the snapshot diff picks the new key), and a type change from a non-owner (`lists.columns.update` rejected; the UI never sends it).
 
 ## Agent signals
 
@@ -182,7 +184,7 @@ State mapping: run `queued`/`working` → working; `needs_input` → needs_you; 
 
 - Anyone who can edit items in the list can add, rename, hide and show Avazal fields, matching Slack and Attio members with full access.
 - Delete and type change: the field's creator or a Slack list owner, because both drop data for everyone. Type change only while the field is empty.
-- Sync to Slack: needs the desktop session; Slack enforces its own owner rule for type changes and surfaces its errors.
+- Sync to Slack and any Slack column settings: need the desktop session. Type change on a Slack field: Slack list owner only, never the primary column; Avazal shows it disabled with Slack's reason (04.6).
 - Agent is read-only for everyone.
 
 ## Migration and backfill
@@ -211,7 +213,7 @@ Additive only. Existing lists get no fields. Every Slack row already gets a `wor
 
 ## Open questions for Charlie
 
-1. Should Agent ever reach Slack? Recommendation: no in v1. Later, an opt-in one-way text mirror written by the Avazal app.
+1. Should Agent ever reach Slack? Recommendation: no in v1. Later, an opt-in one-way select or text mirror written by the Avazal app (safe with what's known); never a People column until bot ids are proven in user cells.
 2. Delete rights: creator or list owner (proposed), or anyone who can edit?
 3. Fields shown in picked views stay hidden in views created later. Confirm, or should new views show every field?
 4. Rename and delete of Slack-origin columns from Avazal (desktop, `lists.columns.update`/`delete`, code-level evidence only): in this work or later?
@@ -226,4 +228,11 @@ Additive only. Existing lists get no fields. Every Slack row already gets a `wor
 - No column reorder UI exists; anchors are stored but only creation sets them.
 - Linear list routes and Linear work items are not built yet (`todo-linear-plan.md`).
 - Light boards exist for 01.2, 06.1 and 06.2 only.
+- Live checks still owed on the disposable list `F0CD6C1JAF4` (from `slack-browser-evidence.md`):
+  1. `lists.columns.create` for select, number, date, checkbox, user, then `files.info`: accepted types, stored `options`, new column `key` vs `id`.
+  2. `lists.columns.update` with only `name`, then with changed `choices`; `lists.columns.delete`; record error codes.
+  3. Whether a new column appears, and is visible, in a second saved view.
+  4. `slackLists.items.update` with `column_id_to_create` on an OAuth token.
+  5. A `user` cell set to a bot user id through `slackLists.items.update`.
+  6. `lists.columns.create` with an OAuth token, expecting `not_allowed_token_type`.
 - States (07): a failed create keeps the form open with "Couldn't add <name>" and Try again (07.1). An empty value is a blank cell. Agent comes in the list response, so it has no loading state of its own; a signal that fails to read is skipped, never shown as an error. Sheet-level empty, loading and error boards are the Todo sheet's existing ones.
