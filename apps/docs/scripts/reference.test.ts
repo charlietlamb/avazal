@@ -9,7 +9,12 @@ import {
   undescribedIds,
 } from "./descriptions";
 import { REGENERATE } from "./markdown";
-import { handWrittenProblems, problemsIn, unknownOperations } from "./mentions";
+import {
+  handWrittenProblems,
+  problemsIn,
+  unguidedOperations,
+  unknownOperations,
+} from "./mentions";
 import { DOCS_ROOT, docsFiles } from "./reference";
 import { specOf } from "./spec";
 
@@ -34,6 +39,10 @@ describe("hand-written docs", () => {
   test("name only real operations and restate no facts from code", async () => {
     const generated = docsFiles().map((file) => file.path);
     expect(await handWrittenProblems(DOCS_ROOT, generated)).toEqual([]);
+  });
+
+  test("every public operation is covered by a guide", async () => {
+    expect(await unguidedOperations(join(DOCS_ROOT, "guides"))).toEqual([]);
   });
 
   test("an unknown tool or operation is reported", () => {
