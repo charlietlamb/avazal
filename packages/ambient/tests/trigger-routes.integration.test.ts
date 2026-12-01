@@ -613,7 +613,7 @@ it.live(RoutesTestLive, 60_000)("trigger routes on settle", (it) => {
             postTo(target.rooms.general)
           )
         );
-        expect(approvals.preapproved).toEqual(["messages_send"]);
+        expect(approvals.preapproved).toEqual(["messages_create"]);
         expect(approvals.routes).toEqual([]);
         yield* report(run, "Posted the fix");
         yield* settle(run);
