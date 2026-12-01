@@ -5,19 +5,13 @@ import {
 } from "@avazal/schema/agents/agent-keys";
 import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
 import type { AgentIdentity } from "@avazal/schema/agents/identity";
+import { DEFAULT_SCOPES } from "@avazal/schema/agents/scope-levels";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { createIdentityKey } from "@/settings/api/agent-identities-api";
 import { createAgentKey, revokeAgentKey } from "@/settings/api/agent-keys-api";
 import { agentKeysQuery } from "@/settings/api/settings-queries";
-import { DEFAULT_SCOPES } from "@/settings/api-keys/agent-scope-options";
-
-export const EXPIRY_OPTIONS = [
-  { value: "30", label: "30 days" },
-  { value: "90", label: "90 days" },
-  { value: "365", label: "1 year" },
-];
 
 const useRefreshKeys = () => {
   const queryClient = useQueryClient();

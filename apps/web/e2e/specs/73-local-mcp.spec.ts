@@ -1,4 +1,5 @@
 import type { LocalMcpStatus } from "@avazal/schema/desktop/desktop";
+import { APP_CLI_PATH as CLI } from "@avazal/schema/desktop/local-mcp";
 import { expect, type Page, test } from "@playwright/test";
 import { identity, serveIdentities, shot } from "../identities";
 import {
@@ -9,7 +10,6 @@ import {
   takeShifts,
 } from "../layout-shift";
 
-const CLI = "/Applications/Avazal.app/Contents/Resources/bin/avazal";
 const CLAUDE = identity("claude");
 
 interface LocalMcpAsk {

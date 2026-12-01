@@ -20,7 +20,11 @@ export const SidebarSectionType = Schema.Literal(
 );
 export type SidebarSectionType = typeof SidebarSectionType.Type;
 
-export const SidebarSectionId = PrefixedId("chss_", "SidebarSectionId");
+export const SidebarSectionId = PrefixedId(
+  "chss_",
+  "SidebarSectionId",
+  "Chat sidebar section"
+);
 export type SidebarSectionId = typeof SidebarSectionId.Type;
 
 export const SidebarSection = Schema.Struct({

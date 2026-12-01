@@ -1,5 +1,8 @@
 import type { Readable, Writable } from "node:stream";
-import { localMcpUrl } from "@avazal/schema/desktop/local-mcp";
+import {
+  APP_CLOSED_MESSAGE,
+  localMcpUrl,
+} from "@avazal/schema/desktop/local-mcp";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
@@ -8,8 +11,6 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { Effect } from "effect";
 
-const CLOSED =
-  "Avazal isn't running. Open the Avazal desktop app and try again.";
 const CLOSED_CODE = -32_000;
 
 interface Relay {
@@ -45,7 +46,7 @@ export const relay = ({ url, client, input, output }: Relay) =>
         stdio.send({
           jsonrpc: "2.0",
           id: message.id,
-          error: { code: CLOSED_CODE, message: CLOSED },
+          error: { code: CLOSED_CODE, message: APP_CLOSED_MESSAGE },
         });
       }
     };

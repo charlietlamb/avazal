@@ -39,7 +39,11 @@ export class Classification extends Schema.Class<Classification>(
   needsReply: Schema.NullOr(Probability),
 }) {}
 
-export const DraftId = PrefixedId("mdrf_", "DraftId");
+export const DraftId = PrefixedId(
+  "mdrf_",
+  "DraftId",
+  "Reply draft on a mail thread"
+);
 export type DraftId = typeof DraftId.Type;
 
 export const Gap = Schema.Struct({
@@ -264,7 +268,11 @@ export type ThreadDetail = typeof ThreadDetail.Type;
 export const Folder = Schema.Literal("drafts");
 export type Folder = typeof Folder.Type;
 
-export const ComposeDraftId = PrefixedId("mcmp_", "ComposeDraftId");
+export const ComposeDraftId = PrefixedId(
+  "mcmp_",
+  "ComposeDraftId",
+  "New-message draft"
+);
 export type ComposeDraftId = typeof ComposeDraftId.Type;
 
 export const ComposeFields = Schema.Struct({

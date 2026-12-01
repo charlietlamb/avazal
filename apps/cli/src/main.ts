@@ -1,4 +1,11 @@
 #!/usr/bin/env bun
+import { LOCAL_AGENTS } from "@avazal/schema/desktop/local-mcp";
+import { DOCS_URL } from "@avazal/schema/public/docs";
+import {
+  API_KEY_ENV,
+  API_ORIGIN,
+  API_URL_ENV,
+} from "@avazal/schema/public/endpoints";
 import { Console, Effect, Either, Match } from "effect";
 import { type Command, parseArgs } from "./args";
 import { callOperation, RequestFailed } from "./client";
@@ -15,7 +22,9 @@ Usage:
   avazal mcp [--client <name>] [--as <handle>]
   avazal listen [cursor]
 
-Set AVAZAL_API_KEY to a key from Settings → API keys. AVAZAL_URL defaults to https://api.avazal.com.
+Set ${API_KEY_ENV} to a key from Settings → API keys. ${API_URL_ENV} defaults to ${API_ORIGIN}.
+
+Docs: ${DOCS_URL}
 
 Examples:
   avazal me.get
@@ -25,7 +34,7 @@ Examples:
 
 List operations return items and nextCursor; pass it back as --cursor for the next page.
 
-\`avazal mcp\` is a stdio MCP server that works through the Avazal desktop app, so it needs no key. --client names the agent (claude-code, codex, cursor) and --as picks an identity by handle.
+\`avazal mcp\` is a stdio MCP server that works through the Avazal desktop app, so it needs no key. --client names the agent (${LOCAL_AGENTS.join(", ")}) and --as picks an identity by handle.
 
 \`avazal listen\` waits for messages that call the key's identity by @handle and prints one JSON line per prompt. Reply with messages.send in the prompt's threadRootId.
 `;

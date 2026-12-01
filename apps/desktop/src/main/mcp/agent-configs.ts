@@ -1,17 +1,22 @@
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import {
+  AGENT_CONFIG_FILES,
+  agentCommand,
   type CliCommand,
+  JSON_ENTRIES,
+  type JsonAgent,
   LOCAL_AGENTS,
   type LocalAgent,
   type LocalAgentState,
-  mcpArgs,
 } from "@avazal/schema/desktop/local-mcp";
+import {
+  CODEX_SECTION,
+  codexConfig,
+  MCP_SERVER_NAME,
+} from "@avazal/schema/public/mcp-config";
 import { Option, Schema } from "effect";
 import { missingFile } from "../media/missing-file";
-
-const SERVER = "avazal";
-const TOML_SECTION = `[mcp_servers.${SERVER}]`;
 
 const JsonRecord = Schema.Record({ key: Schema.String, value: Schema.Unknown });
 const decodeJson = Schema.decodeUnknownSync(Schema.parseJson(JsonRecord));
@@ -47,21 +52,22 @@ interface AgentConfig {
   readonly write: (text: string, command: CliCommand | undefined) => string;
 }
 
-const jsonConfig = (
-  entry: (command: CliCommand) => Record<string, unknown>
-): AgentConfig => ({
-  added: (text) => text !== "" && SERVER in serversOf(decodeJson(text)),
+const jsonConfig = (agent: JsonAgent): AgentConfig => ({
+  added: (text) =>
+    text !== "" && MCP_SERVER_NAME in serversOf(decodeJson(text)),
   write: (text, command) => {
     const config = text === "" ? {} : decodeJson(text);
-    const { [SERVER]: _replaced, ...others } = serversOf(config);
+    const { [MCP_SERVER_NAME]: _replaced, ...others } = serversOf(config);
     const mcpServers =
-      command === undefined ? others : { ...others, [SERVER]: entry(command) };
+      command === undefined
+        ? others
+        : { ...others, [MCP_SERVER_NAME]: JSON_ENTRIES[agent](command) };
     return `${JSON.stringify({ ...config, mcpServers }, null, 2)}\n`;
   },
 });
 
 const inSection = (line: string) =>
-  line === TOML_SECTION || line.startsWith(`[mcp_servers.${SERVER}.`);
+  line === CODEX_SECTION || line.startsWith(`[mcp_servers.${MCP_SERVER_NAME}.`);
 
 const withoutSection = (text: string) => {
   let skipping = false;
@@ -80,54 +86,39 @@ const withoutSection = (text: string) => {
 
 const tomlConfig: AgentConfig = {
   added: (text) =>
-    text.split("\n").some((line) => line.trim() === TOML_SECTION),
+    text.split("\n").some((line) => line.trim() === CODEX_SECTION),
   write: (text, command) => {
     const kept = withoutSection(text);
     if (command === undefined) {
       return kept === "" ? "" : `${kept}\n`;
     }
-    const section = [
-      TOML_SECTION,
-      `command = ${JSON.stringify(command.command)}`,
-      `args = [${command.args.map((arg) => JSON.stringify(arg)).join(", ")}]`,
-    ].join("\n");
-    return `${kept === "" ? "" : `${kept}\n\n`}${section}\n`;
+    return `${kept === "" ? "" : `${kept}\n\n`}${codexConfig(command)}\n`;
   },
 };
 
-const CONFIGS: Record<
-  LocalAgent,
-  { readonly file: (home: string) => string; readonly config: AgentConfig }
-> = {
-  "claude-code": {
-    file: (home) => join(home, ".claude.json"),
-    config: jsonConfig((command) => ({ type: "stdio", ...command, env: {} })),
-  },
-  codex: {
-    file: (home) =>
-      join(process.env.CODEX_HOME ?? join(home, ".codex"), "config.toml"),
-    config: tomlConfig,
-  },
-  cursor: {
-    file: (home) => join(home, ".cursor", "mcp.json"),
-    config: jsonConfig((command) => ({ ...command })),
-  },
+const CONFIGS: Record<LocalAgent, AgentConfig> = {
+  "claude-code": jsonConfig("claude-code"),
+  codex: tomlConfig,
+  cursor: jsonConfig("cursor"),
+};
+
+const fileOf = (agent: LocalAgent, home: string) => {
+  const codexHome = process.env.CODEX_HOME;
+  return agent === "codex" && codexHome !== undefined
+    ? join(codexHome, basename(AGENT_CONFIG_FILES.codex))
+    : join(home, AGENT_CONFIG_FILES[agent]);
 };
 
 const addedIn = (agent: LocalAgent, text: string) => {
   try {
-    return CONFIGS[agent].config.added(text);
+    return CONFIGS[agent].added(text);
   } catch {
     return false;
   }
 };
 
 export const makeAgentConfigs = (cli: CliCommand, home: string) => {
-  const commandFor = (agent: LocalAgent): CliCommand => ({
-    command: cli.command,
-    args: [...cli.args, ...mcpArgs(agent)],
-  });
-  const pathOf = (agent: LocalAgent) => CONFIGS[agent].file(home);
+  const pathOf = (agent: LocalAgent) => fileOf(agent, home);
   return {
     status: () =>
       Promise.all(
@@ -144,7 +135,7 @@ export const makeAgentConfigs = (cli: CliCommand, home: string) => {
       }
       await writeText(
         path,
-        CONFIGS[agent].config.write(text, added ? commandFor(agent) : undefined)
+        CONFIGS[agent].write(text, added ? agentCommand(cli, agent) : undefined)
       );
     },
   };

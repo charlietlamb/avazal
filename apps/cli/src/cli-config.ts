@@ -1,10 +1,13 @@
+import {
+  API_KEY_ENV,
+  API_ORIGIN,
+  API_URL_ENV,
+} from "@avazal/schema/public/endpoints";
 import { Config } from "effect";
 
-const CliUrl = Config.string("AVAZAL_URL").pipe(
-  Config.withDefault("https://api.avazal.com")
-);
+const CliUrl = Config.string(API_URL_ENV).pipe(Config.withDefault(API_ORIGIN));
 
 export const CliConfig = Config.all({
   url: CliUrl,
-  key: Config.redacted("AVAZAL_API_KEY"),
+  key: Config.redacted(API_KEY_ENV),
 });

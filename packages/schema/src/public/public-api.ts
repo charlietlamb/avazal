@@ -1,5 +1,5 @@
 import { HttpApi, OpenApi } from "@effect/platform";
-import { withAgentSecurity } from "./agent-authentication";
+import { API_KEY_HEADER, withAgentSecurity } from "./agent-authentication";
 import { PublicAmbientApi } from "./ambient";
 import { PublicAsksApi } from "./asks";
 import { PublicAssistantApi } from "./assistant";
@@ -8,7 +8,9 @@ import { PublicCalendarsApi, PublicEventsApi } from "./calendar";
 import { PublicChannelsApi } from "./channels";
 import { PublicConversationsApi, PublicWorkspacesApi } from "./chat";
 import { PublicContactsApi } from "./contacts";
+import { DOCS_URL } from "./docs";
 import { PublicDocumentsApi } from "./documents";
+import { API_KEY_EXAMPLE, API_PATH, MCP_PATH } from "./endpoints";
 import {
   PublicBookmarksApi,
   PublicFilesApi,
@@ -40,11 +42,13 @@ import { PublicTodosApi } from "./todos";
 import { PublicTriggersApi } from "./triggers";
 import { PublicWorkApi } from "./work";
 
-export const PUBLIC_API_DESCRIPTION = `Every operation is \`POST /v1/<resource>.<action>\` with a JSON body, so agents and scripts call Avazal the same way.
+export const PUBLIC_API_DESCRIPTION = `Every operation is \`POST ${API_PATH}/<resource>.<action>\` with a JSON body, so agents and scripts call Avazal the same way.
 
-Authenticate with an API key from Settings → API keys, sent as \`x-api-key: avz_…\` or \`Authorization: Bearer avz_…\`. A key acts as the member who created it, in one organization, and only with the scopes it was given.
+Authenticate with an API key from Settings → API keys, sent as \`${API_KEY_HEADER}: ${API_KEY_EXAMPLE}\` or \`Authorization: Bearer ${API_KEY_EXAMPLE}\`. A key acts as the member who created it, in one organization, and only with the scopes it was given.
 
-The MCP server at \`/mcp\` exposes the same operations as tools.`;
+The MCP server at \`${MCP_PATH}\` exposes the same operations as tools.
+
+Guides, scopes and MCP setup are at ${DOCS_URL}.`;
 
 export class PublicApi extends HttpApi.make("avazal")
   .add(PublicMeApi)

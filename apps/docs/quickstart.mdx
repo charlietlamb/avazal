@@ -3,11 +3,23 @@ title: Quickstart
 description: Create an API key, make your first call and connect an MCP client.
 ---
 
+import CliLink from "/snippets/cli-link.mdx";
+import RemoteMcpClients from "/snippets/remote-mcp-clients.mdx";
+import RemoteMcpConfig from "/snippets/remote-mcp-config.mdx";
+import {
+  apiOrigin,
+  keyEnv,
+  keyExpiry,
+  keyPrefix,
+  mcpUrl,
+  urlEnv,
+} from "/snippets/facts.mdx";
+
 <Steps>
   <Step title="Create an API key">
-    In Avazal, open **Settings → API keys** and choose **Create an API key**. Give it a name, pick when it expires (30 days, 90 days or 1 year) and choose what it can do in each area: mail, chat, calendar, documents, contacts and search. New keys start with read access everywhere.
+    In Avazal, open **Settings → API keys** and choose **Create an API key**. Give it a name, pick when it expires ({keyExpiry}) and choose what it can do in each area: mail, chat, calendar, documents, contacts, Linear and search. New keys start with read access everywhere.
 
-    The key starts with `avz_` and is shown once. Copy it somewhere safe. The dialog also shows a ready-made MCP config and a `curl` command for it.
+    The key starts with <code>{keyPrefix}</code> and is shown once. Copy it somewhere safe. The dialog also shows a ready-made MCP config and a `curl` command for it.
   </Step>
   <Step title="Make your first call">
     `me.get` works with any key. It says who the key acts for and which scopes it carries.
@@ -39,26 +51,13 @@ description: Create an API key, make your first call and connect an MCP client.
     ```
   </Step>
   <Step title="Connect an MCP client">
-    Point any MCP client that speaks streamable HTTP at `https://api.avazal.com/mcp` and send the key as a bearer token:
+    Point any MCP client that speaks streamable HTTP at <code>{mcpUrl}</code> and send the key as a bearer token:
 
-    ```json
-    {
-      "mcpServers": {
-        "avazal": {
-          "type": "http",
-          "url": "https://api.avazal.com/mcp",
-          "headers": { "Authorization": "Bearer avz_…" }
-        }
-      }
-    }
-    ```
+    <RemoteMcpConfig />
 
-    With Claude Code you can add it in one command:
+    Claude Code, Codex and Cursor each have their own format:
 
-    ```bash
-    claude mcp add --transport http avazal https://api.avazal.com/mcp \
-      --header "Authorization: Bearer $AVAZAL_API_KEY"
-    ```
+    <RemoteMcpClients />
 
     If you use the Avazal desktop app, you don't need a key for agents on your computer. See [Local MCP](/mcp#local-mcp-through-the-desktop-app).
   </Step>
@@ -68,11 +67,9 @@ description: Create an API key, make your first call and connect an MCP client.
 
 The `avazal` CLI calls any operation by name. It ships inside the Avazal desktop app for macOS; link it onto your `PATH` once:
 
-```bash
-ln -s /Applications/Avazal.app/Contents/Resources/bin/avazal /usr/local/bin/avazal
-```
+<CliLink />
 
-It reads the key from `AVAZAL_API_KEY` and calls `https://api.avazal.com` unless `AVAZAL_URL` says otherwise.
+It reads the key from <code>{keyEnv}</code> and calls <code>{apiOrigin}</code> unless <code>{urlEnv}</code> says otherwise.
 
 ```bash
 export AVAZAL_API_KEY=avz_…

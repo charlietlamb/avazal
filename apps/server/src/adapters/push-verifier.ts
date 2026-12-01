@@ -1,3 +1,4 @@
+import { API_ORIGIN } from "@avazal/schema/public/endpoints";
 import { HttpApiError } from "@effect/platform";
 import { Clock, Config, Context, Effect, Layer } from "effect";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -20,7 +21,7 @@ const pushVerifierConfig = Config.all({
     Config.withDefault("https://www.googleapis.com/oauth2/v3/certs")
   ),
   audience: Config.string("GMAIL_PUSH_AUDIENCE").pipe(
-    Config.withDefault("https://api.avazal.com/webhooks/gmail")
+    Config.withDefault(`${API_ORIGIN}/webhooks/gmail`)
   ),
   serviceAccount: Config.string("GMAIL_PUSH_SERVICE_ACCOUNT").pipe(
     Config.withDefault("gmail-push-invoker@avazal-prod.iam.gserviceaccount.com")

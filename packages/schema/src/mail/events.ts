@@ -3,11 +3,19 @@ import { PrefixedId } from "../ids/prefixed-id";
 import { ThreadAction } from "./ai";
 import { OutboxUpdate } from "./sending/outbox";
 
-export const MailAccountId = PrefixedId("macc_", "MailAccountId");
+export const MailAccountId = PrefixedId(
+  "macc_",
+  "MailAccountId",
+  "Connected mailbox"
+);
 export type MailAccountId = typeof MailAccountId.Type;
 export const toMailAccountId = Schema.decodeUnknownSync(MailAccountId);
 
-export const MailMessageId = PrefixedId("mmsg_", "MailMessageId");
+export const MailMessageId = PrefixedId(
+  "mmsg_",
+  "MailMessageId",
+  "Email message"
+);
 export type MailMessageId = typeof MailMessageId.Type;
 export const toMailMessageId = Schema.decodeUnknownSync(MailMessageId);
 

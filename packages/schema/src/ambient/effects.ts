@@ -9,7 +9,11 @@ import { LinkId } from "./links";
 import { PauseReason } from "./triggers/trigger";
 import { TriggerId } from "./triggers/trigger-id";
 
-export const ReceiptId = PrefixedId("arcp_", "ReceiptId");
+export const ReceiptId = PrefixedId(
+  "arcp_",
+  "ReceiptId",
+  "Record of an action an agent took"
+);
 export type ReceiptId = typeof ReceiptId.Type;
 
 export const AgentNoticeTemplate = Schema.Literal(

@@ -26,6 +26,7 @@ import {
   operationNamed,
   requiredScopes,
 } from "@avazal/schema/public/catalog";
+import { API_KEY_EXAMPLE } from "@avazal/schema/public/endpoints";
 import { HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Schema } from "effect";
 import { INTERNAL_ORIGIN } from "./internal-api";
@@ -42,8 +43,7 @@ const credentialOf = (headers: Readonly<Record<string, string | undefined>>) =>
 
 const unauthorized = () =>
   new KeyRequired({
-    message:
-      "Send a valid Avazal API key as `Authorization: Bearer avz_…` or `x-api-key`. Keys that are revoked, expired or whose member left the organization stop working; create one in Settings → API keys.",
+    message: `Send a valid Avazal API key as \`Authorization: Bearer ${API_KEY_EXAMPLE}\` or \`${API_KEY_HEADER}\`. Keys that are revoked, expired or whose member left the organization stop working; create one in Settings → API keys.`,
   });
 
 const outsideRun = () =>

@@ -1,3 +1,4 @@
+import { API_KEY_ENV } from "@avazal/schema/public/endpoints";
 import { Data, Effect, Redacted } from "effect";
 import { CliConfig } from "./cli-config";
 
@@ -26,8 +27,7 @@ export const callOperation = Effect.fn("cli.call")(function* (
     Effect.orElseFail(
       () =>
         new MissingKey({
-          message:
-            "Set AVAZAL_API_KEY to a key from Settings → API keys in Avazal.",
+          message: `Set ${API_KEY_ENV} to a key from Settings → API keys in Avazal.`,
         })
     )
   );

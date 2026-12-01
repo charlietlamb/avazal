@@ -1,4 +1,5 @@
 import type { CliCommand } from "@avazal/schema/desktop/local-mcp";
+import { mcpServersConfig } from "@avazal/schema/public/mcp-config";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { CodeBlock } from "@avazal/ui/components/code/code-block";
 import {
@@ -8,18 +9,6 @@ import {
 } from "@avazal/ui/components/disclosure";
 import { LocalMcpRow } from "@/components/settings/agents/local-mcp-row";
 import { OtherAgentMark } from "@/components/settings/agents/other-agent-mark";
-
-const stdioConfig = ({ command, args }: CliCommand) =>
-  [
-    "{",
-    '  "mcpServers": {',
-    '    "avazal": {',
-    `      "command": ${JSON.stringify(command)},`,
-    `      "args": ${JSON.stringify(args)}`,
-    "    }",
-    "  }",
-    "}",
-  ].join("\n");
 
 export function OtherAgentsRow({
   cli,
@@ -47,7 +36,7 @@ export function OtherAgentsRow({
       title="Other agents"
     >
       <DisclosurePanel className="basis-full">
-        <CodeBlock code={stdioConfig(cli)} language="json" />
+        <CodeBlock code={mcpServersConfig(cli)} language="json" />
       </DisclosurePanel>
     </LocalMcpRow>
   );

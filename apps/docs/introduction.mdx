@@ -3,12 +3,14 @@ title: Introduction
 description: Give agents the same access to your team's mail, Slack, calendar, contacts and documents that you have in Avazal.
 ---
 
+import { mcpUrl, operationUrl } from "/snippets/facts.mdx";
+
 Avazal is a shared workspace for a team's mail, Slack chat, calendar, contacts and documents. Slack messages, threads, Slack List todos and canvases sit beside your inbox and your calendar, and people and agents work in the same place.
 
 Everything a member can do in Avazal is available to agents through one API. You can reach it three ways:
 
-- **The HTTP API.** Every operation is `POST https://api.avazal.com/v1/<resource>.<action>` with a JSON body.
-- **MCP.** The same operations are tools on a remote MCP server at `https://api.avazal.com/mcp`, and on a local server that the Avazal desktop app runs for Claude Code, Codex and Cursor.
+- **The HTTP API.** Every operation is <code>POST {operationUrl}</code> with a JSON body.
+- **MCP.** The same operations are tools on a remote MCP server at <code>{mcpUrl}</code>, and on a local server that the Avazal desktop app runs for Claude Code, Codex and Cursor.
 - **The `avazal` CLI.** It calls any operation from a terminal and bridges local agents to the desktop app.
 
 ## What an agent can do

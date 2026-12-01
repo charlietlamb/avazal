@@ -5,8 +5,12 @@ import {
   agentOperations,
   type PublicOperation,
 } from "@avazal/schema/public/catalog";
+import { DOCS_URL } from "@avazal/schema/public/docs";
+import { API_PATH } from "@avazal/schema/public/endpoints";
+import { MCP_SERVER_NAME } from "@avazal/schema/public/mcp-config";
 import type { Me } from "@avazal/schema/public/me";
 import { Page } from "@avazal/schema/public/page";
+import { toolHints } from "@avazal/schema/public/risk";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
   CallToolRequestSchema,
@@ -32,17 +36,22 @@ export type Rpc = (path: string, body: unknown) => Promise<Response>;
 
 type McpIdentity = Me["identity"];
 
-const SERVER_INFO = { name: "avazal", title: "Avazal", version: "1.0.0" };
+const SERVER_INFO = {
+  name: MCP_SERVER_NAME,
+  title: "Avazal",
+  version: "1.0.0",
+};
 const JSON_MIME = "application/json";
 const INSTRUCTIONS = [
   "Avazal is a shared workspace for mail, Slack chat (messages, threads, Slack List todos and canvases), calendar, contacts and documents.",
-  "Each tool is one call to the Avazal API (POST /v1/<resource>.<action>) and acts as the member who created the API key, limited to the key's scopes.",
+  `Each tool is one call to the Avazal API (POST ${API_PATH}/<resource>.<action>) and acts as the member who created the API key, limited to the key's scopes.`,
   "Start with search_query to find anything by keyword, or threads_list, conversations_list and documents_list to browse. Ids carry a prefix such as mthr_, chcv_ or doc_.",
   "List tools return items and nextCursor. Pass nextCursor back as cursor for the next page; null means the last page.",
   "When someone pastes a link (a Slack message, thread, List or canvas, or an avazal.com link), call refs_resolve, then read what it points to with the get tool it names.",
   "Records are also readable as resources, for example avazal://threads/{threadId}, avazal://messages/{conversationId}/{messageId} or avazal://documents/{id}.",
   "Tools marked destructive reach people or systems outside Avazal (threads_reply, drafts_send, messages_send) and act immediately; confirm with the user first.",
   "In a run Avazal handed to you, save pages, screenshots, reports and files you make with runs_artifact, finish with runs_report, and call runs_ask with an action before any destructive tool.",
+  `Guides, scopes and every tool are documented at ${DOCS_URL}.`,
 ].join("\n");
 
 const instructionsFor = (identity: McpIdentity) =>
@@ -95,13 +104,7 @@ const describeTool = (tool: PublicOperation) => ({
   ...(tool.outputSchema === undefined
     ? {}
     : { outputSchema: tool.outputSchema }),
-  annotations: {
-    title: tool.title,
-    readOnlyHint: tool.risk === "read",
-    destructiveHint: tool.risk === "outward" || tool.askFirst,
-    idempotentHint: tool.risk === "read",
-    openWorldHint: tool.risk === "outward",
-  },
+  annotations: { title: tool.title, ...toolHints(tool.risk, tool.askFirst) },
 });
 
 const missing = (what: string) =>

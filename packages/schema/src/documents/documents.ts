@@ -4,11 +4,23 @@ import { ConversationKind } from "../chat/chat";
 import { ChatWorkspaceId, ConversationId } from "../chat/ids";
 import { PrefixedId } from "../ids/prefixed-id";
 
-export const DocumentId = PrefixedId("doc_", "DocumentId");
+export const DocumentId = PrefixedId(
+  "doc_",
+  "DocumentId",
+  "Document or folder"
+);
 export type DocumentId = typeof DocumentId.Type;
-export const DocumentRevisionId = PrefixedId("drev_", "DocumentRevisionId");
+export const DocumentRevisionId = PrefixedId(
+  "drev_",
+  "DocumentRevisionId",
+  "Document revision"
+);
 export type DocumentRevisionId = typeof DocumentRevisionId.Type;
-export const DocumentOperationId = PrefixedId("dop_", "DocumentOperationId");
+export const DocumentOperationId = PrefixedId(
+  "dop_",
+  "DocumentOperationId",
+  "Document edit"
+);
 export type DocumentOperationId = typeof DocumentOperationId.Type;
 export const DocumentName = Schema.Trimmed.pipe(
   Schema.minLength(1),
