@@ -19,7 +19,7 @@ const turn = (slackDm: boolean, clickId: string): RunAssistantCall => ({
   actor,
   action: {
     tool: "settings_update",
-    input: { notices: { urgent: { slackDm } } },
+    input: { assistant: { notices: { urgent: { slackDm } } } },
   },
   clickId,
 });

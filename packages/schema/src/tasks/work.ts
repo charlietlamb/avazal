@@ -4,7 +4,7 @@ import { describedId } from "../ids/prefixed-id";
 
 export const WorkItemId = describedId(
   Schema.UUID.pipe(Schema.brand("WorkItemId")),
-  "A Slack List item that Avazal tracks, its work.id. From lists_get or lists_item."
+  "A Slack List item that Avazal tracks, its work.id. From tasks_get."
 );
 export type WorkItemId = typeof WorkItemId.Type;
 

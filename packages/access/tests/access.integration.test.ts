@@ -165,20 +165,23 @@ it.layer(layerWith(FakeGrants))("Access with grants", (test) => {
   test.effect("an agent is capped by its member's level and its scopes", () =>
     Effect.gen(function* () {
       const access = yield* Access;
-      const reader = agentOf("usr_owner", ["mail:read"]);
+      const reader = agentOf("usr_owner", ["messages:read"]);
       expect(
         yield* access.level(reader, { _tag: "MailThread", id: OWN_THREAD })
       ).toEqual(Option.some("view"));
       expect(
         yield* access.level(reader, { _tag: "ChatConversation", id: JOINED })
-      ).toEqual(Option.none());
+      ).toEqual(Option.some("view"));
       const replied = yield* Effect.either(
         access.require(reader, "reply", { _tag: "MailThread", id: OWN_THREAD })
       );
       expect(Either.getLeft(replied).pipe(Option.map((e) => e._tag))).toEqual(
         Option.some("NotPermitted")
       );
-      const peerAgent = agentOf("usr_peer", ["mail:read", "mail:write"]);
+      const peerAgent = agentOf("usr_peer", [
+        "messages:read",
+        "messages:write",
+      ]);
       expect(
         yield* access.level(peerAgent, { _tag: "MailThread", id: OWN_THREAD })
       ).toEqual(Option.some("reply"));
@@ -265,7 +268,7 @@ it.layer(layerWith(FakeGrants))("Access with grants", (test) => {
       expect(yield* visibleThreads(PEER)).toEqual([OWN_THREAD]);
       expect(yield* visibleThreads(memberOf("usr_stranger"))).toEqual([]);
       expect(
-        yield* visibleThreads(agentOf("usr_owner", ["chat:read"]))
+        yield* visibleThreads(agentOf("usr_owner", ["events:read"]))
       ).toEqual([]);
     })
   );

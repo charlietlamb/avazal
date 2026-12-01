@@ -15,7 +15,7 @@ export const readWorkItemSource = (
 ) =>
   Effect.gen(function* () {
     const row = yield* store.find(member.organizationId, id);
-    if (member.agent || row?.sourceProvider !== "slack") {
+    if (row?.sourceProvider !== "slack") {
       return yield* new WriteNotFound();
     }
     const source = yield* surfaces.tasks(

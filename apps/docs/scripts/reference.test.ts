@@ -32,8 +32,8 @@ describe("hand-written docs", () => {
   });
 
   test("an unknown tool or operation is reported", () => {
-    expect(problemsIn("Call `threads_explode`, then `me.get`.")).toEqual([
-      "unknown operation or tool threads_explode",
+    expect(problemsIn("Call `messages_explode`, then `me.get`.")).toEqual([
+      "unknown operation or tool messages_explode",
     ]);
   });
 

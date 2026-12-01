@@ -2,6 +2,6 @@
 
 | Risk | Means | MCP hints | Examples |
 | --- | --- | --- | --- |
-| `read` | Changes nothing | `readOnlyHint`, `idempotentHint` | `me.get`, `inbox.next`, `search.query` |
-| `inApp` | Changes only Avazal, nothing anyone outside sees | None | `threads.update`, `threads.draft_reply`, `threads.save_draft` |
-| `outward` | Reaches people or systems outside Avazal | `destructiveHint`, `openWorldHint` | `threads.reply`, `drafts.send`, `outbox.reschedule` |
+| `read` | Changes nothing | `readOnlyHint`, `idempotentHint` | `me.get`, `accounts.list`, `settings.get` |
+| `inApp` | Changes only Avazal, nothing anyone outside sees | None | `settings.update`, `files.create`, `files.delete` |
+| `outward` | Reaches people or systems outside Avazal | `destructiveHint`, `openWorldHint` | `me.update`, `conversations.create`, `conversations.update` |
