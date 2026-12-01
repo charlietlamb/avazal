@@ -3,7 +3,7 @@ import { Either, Schema } from "effect";
 import { AskBlockRef, withAskRef } from "./intent";
 
 const mark = (input: Record<string, unknown>) => ({
-  tool: "owed_mark",
+  tool: "asks_update",
   input,
 });
 
@@ -31,29 +31,26 @@ describe("AskBlockRef", () => {
 });
 
 describe("withAskRef", () => {
-  test("fills the ref from block_id when the input has neither field", () => {
+  test("fills the ask id from block_id when the input has none", () => {
     expect(
       Either.getOrThrow(withAskRef(mark({ mark: "done" }), BLOCK)).input
     ).toEqual({
       mark: "done",
-      conversationId: "chcv_support",
-      messageId: "1764319260.000100",
+      id: "chcv_support@1764319260.000100",
     });
   });
 
-  test("keeps a complete ref from the value over the block_id", () => {
-    const action = mark({
-      mark: "done",
-      conversationId: "chcv_other",
-      messageId: "1.2",
+  test("fills ask, not id, for runs_create", () => {
+    const action = { tool: "runs_create", input: { agent: "avazal" } };
+    expect(Either.getOrThrow(withAskRef(action, BLOCK)).input).toEqual({
+      agent: "avazal",
+      ask: "chcv_support@1764319260.000100",
     });
+  });
+
+  test("keeps an id from the value over the block_id", () => {
+    const action = mark({ mark: "done", id: "chcv_other@1.2" });
     expect(Either.getOrThrow(withAskRef(action, BLOCK))).toEqual(action);
-  });
-
-  test("rejects a partial ref instead of merging it", () => {
-    expect(withAskRef(mark({ mark: "done", messageId: "9.9" }), BLOCK)).toEqual(
-      Either.left({ _tag: "AskRefRejected", reason: "partial_ref" })
-    );
   });
 
   test("rejects a block_id that is not an ask ref", () => {
