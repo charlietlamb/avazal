@@ -67,13 +67,29 @@ describe("API reference descriptions", () => {
               note: { type: "string", description: "a string" },
             },
           },
+          Target: {
+            anyOf: [
+              {
+                properties: {
+                  tags: {
+                    items: { description: "a string that will be trimmed" },
+                  },
+                  who: { allOf: [{ description: "a non empty string" }] },
+                },
+              },
+            ],
+          },
+          Int: { type: "integer", description: "an integer" },
         },
       },
     };
     expect(undescribedIds(placeholder)).toEqual(["Ref id"]);
     expect(effectDefaultDescriptions(placeholder)).toEqual([
-      "Ref id",
-      "Ref note",
+      "components.schemas.Ref.properties.id: a template literal",
+      "components.schemas.Ref.properties.note: a string",
+      "components.schemas.Target.anyOf.0.properties.tags.items: a string that will be trimmed",
+      "components.schemas.Target.anyOf.0.properties.who.allOf.0: a non empty string",
+      "components.schemas.Int: an integer",
     ]);
   });
 });

@@ -1,7 +1,7 @@
+import { EFFECT_DEFAULT } from "@avazal/schema/public/effect-defaults";
+
 const ID_FIELD = /^ids?$|Ids?$/;
 const CONSTRAINT_ONLY = /^an? /;
-const EFFECT_DEFAULT =
-  /^an? (string|template literal|number|integer|boolean|non empty string|positive number|finite number|Universally Unique Identifier)$/;
 const REF = "#/components/schemas/";
 
 type Node = Readonly<Record<string, unknown>>;
@@ -15,14 +15,11 @@ const childrenOf = (node: Node): readonly Node[] =>
     (Array.isArray(value) ? value : [value]).filter(isNode)
   );
 
-const describedBy = (
-  node: Node,
-  components: Node | undefined
-): string | undefined => {
+const describedBy = (node: Node, components: Node): string | undefined => {
   if (typeof node.description === "string") {
     return node.description;
   }
-  if (components !== undefined && typeof node.$ref === "string") {
+  if (typeof node.$ref === "string") {
     const target = components[node.$ref.replace(REF, "")];
     return isNode(target) ? describedBy(target, components) : undefined;
   }
@@ -38,7 +35,7 @@ const describedBy = (
 
 const fieldsIn = (
   node: Node,
-  refs: Node | undefined,
+  refs: Node,
   where: string,
   failing: FieldTest
 ): readonly string[] => {
@@ -56,12 +53,12 @@ const fieldsIn = (
   ];
 };
 
-const fieldsWhere = (spec: object, followRefs: boolean, failing: FieldTest) => {
+const fieldsWhere = (spec: object, failing: FieldTest) => {
   const { components, paths } = spec as {
     components: { schemas: Node };
     paths: Record<string, Node>;
   };
-  const refs = followRefs ? components.schemas : undefined;
+  const refs = components.schemas;
   const found = [
     ...Object.entries(paths).flatMap(([path, item]) =>
       fieldsIn(item, refs, path, failing)
@@ -76,16 +73,26 @@ const fieldsWhere = (spec: object, followRefs: boolean, failing: FieldTest) => {
 export const undescribedIds = (spec: object) =>
   fieldsWhere(
     spec,
-    true,
     (field, description) =>
       ID_FIELD.test(field) &&
       (description === undefined || CONSTRAINT_ONLY.test(description))
   );
 
-export const effectDefaultDescriptions = (spec: object) =>
-  fieldsWhere(
-    spec,
-    false,
-    (_field, description) =>
-      description !== undefined && EFFECT_DEFAULT.test(description)
-  );
+const defaultsIn = (value: unknown, path: string): readonly string[] => {
+  if (!isNode(value)) {
+    return [];
+  }
+  const own =
+    typeof value.description === "string" &&
+    EFFECT_DEFAULT.test(value.description)
+      ? [`${path}: ${value.description}`]
+      : [];
+  return [
+    ...own,
+    ...Object.entries(value).flatMap(([key, child]) =>
+      defaultsIn(child, path === "" ? key : `${path}.${key}`)
+    ),
+  ];
+};
+
+export const effectDefaultDescriptions = (spec: object) => defaultsIn(spec, "");
