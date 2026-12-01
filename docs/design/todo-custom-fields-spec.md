@@ -381,6 +381,7 @@ Charlie approved the boards on 1 December 2026; the build has started.
 - Only Devin has a known Slack app id; other vendor bots link only through a session link in their reply.
 - Capy runs adopted from Slack carry no captain unless the vendor session says which.
 - No column reorder UI exists; anchors are stored but only creation sets them.
+- The server can't see a Slack list's owner yet, so delete and type change are creator-only through one permission check. List-owner rights arrive with PR 5, which surfaces the Slack list creator (Slack type change is list-owner only). No org owner or admin bypass.
 - Linear list routes and Linear work items are not built yet (`todo-linear-plan.md`); delegate linking waits on them.
 - Light boards exist for 00, 01.1, 01.2, 01.5, 06.1, 06.2 and 06.6. Pending is a dashed grey ring and Stale a grey clock, both neutral like Failed (06.1).
 - States (07): a failed create keeps the form open with "Couldn't add <name>" and Try again (07.1). An empty value is a blank cell. A signal that fails to read is skipped, never shown as an error.

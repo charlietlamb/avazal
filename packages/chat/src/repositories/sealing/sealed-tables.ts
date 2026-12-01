@@ -16,6 +16,8 @@ import {
   chatUsergroup,
   chatWorkspace,
   memberSettings,
+  todoField,
+  todoFieldValue,
 } from "@avazal/db/schema";
 import { ScheduleMessageRequest } from "@avazal/schema/chat/api/write";
 import {
@@ -33,6 +35,7 @@ import { plainText, RichText } from "@avazal/schema/chat/messages/rich-text";
 import { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import { OperationOutcome } from "@avazal/schema/chat/operations/operation-result";
 import { SlackSidebarSnapshot } from "@avazal/schema/chat/sidebar/sections";
+import { FieldType, FieldValueInput } from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
 import { linkTags } from "../../domain/messages/link-tags";
 
@@ -163,6 +166,20 @@ export const TaskViews = sealedTable(chatTaskView, {
   scope: ["organizationId", orgScope],
   rowId: ["userId", "sourceKey"],
   cells: { view: Schema.Unknown },
+});
+
+export const TodoFieldRows = sealedTable(todoField, {
+  scope: ["organizationId", orgScope],
+  rowId: ["id"],
+  cells: {
+    definition: Schema.Struct({ name: Schema.String, type: FieldType }),
+  },
+});
+
+export const TodoFieldValueRows = sealedTable(todoFieldValue, {
+  scope: ["organizationId", orgScope],
+  rowId: ["fieldId", "workItemId"],
+  cells: { value: FieldValueInput },
 });
 
 export const OperationRecord = Schema.Struct({
