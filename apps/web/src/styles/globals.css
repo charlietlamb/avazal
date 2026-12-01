@@ -448,15 +448,23 @@ html[data-pane-dragging] * {
   }
 }
 
+@property --pane-edge {
+  syntax: "*";
+  inherits: false;
+}
+
 [data-pane-card] {
-  --pane-edge: var(--color-border);
   view-transition-class: pane pane-leaving;
 
   &[data-pane-docked] {
     view-transition-class: pane pane-leaving pane-docked;
   }
 
-  &[data-focused] {
+  & > [data-card-surface] {
+    --pane-edge: var(--color-border);
+  }
+
+  &[data-focused] > [data-card-surface] {
     --pane-edge: var(--color-pane-focused);
   }
 }
@@ -464,7 +472,7 @@ html[data-pane-dragging] * {
 [data-pane-split] [data-pane-card] {
   position: relative;
 
-  & > * {
+  & > [data-card-surface] {
     isolation: isolate;
   }
 
@@ -507,7 +515,7 @@ html[data-layout-motion="new"] [data-pane-card] {
   }
 }
 
-html[data-layout-motion] [data-pane-card] {
+html[data-layout-motion] [data-pane-card] > [data-card-surface] {
   --pane-edge: transparent;
 }
 

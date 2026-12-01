@@ -4,8 +4,7 @@ import { validateChatSearch } from "@/chat/search/chat-search";
 import { taskItemParam } from "@/chat/surfaces/task-item";
 import type { ChatSearchInput } from "@/chat/view/chat-view";
 import { isPlainClick } from "@/lib/input/plain-click";
-import { animateLayout } from "@/panes/pane-motion";
-import { hasPaneGrid, itemPaneOpen, openItemPane } from "@/panes/pane-store";
+import { hasPaneGrid, openItemPane } from "@/panes/pane-store";
 import type { ItemLinkTarget } from "@/tasks/links/item-links";
 
 export interface ItemPaneTarget extends ItemLinkTarget {
@@ -31,12 +30,7 @@ export function useOpenItem() {
             item: taskItemParam(target),
           }),
       } as unknown as Parameters<typeof router.buildLocation>[0]);
-      const open = () => openItemPane(href, origin);
-      if (itemPaneOpen()) {
-        open();
-      } else {
-        animateLayout(open);
-      }
+      openItemPane(href, origin).catch(() => undefined);
       return true;
     },
     [router]

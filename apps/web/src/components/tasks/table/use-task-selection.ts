@@ -1,7 +1,8 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { Task, TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { conversationPanel } from "@/chat/search/chat-search-patches";
 import {
   type TaskItem,
@@ -10,10 +11,16 @@ import {
   taskItemSearch,
 } from "@/chat/surfaces/task-item";
 import type { TaskPanePosition } from "@/components/tasks/pane/task-pane";
+import { warmItemPane } from "@/panes/item-pane-preparation";
 import { usePaneId } from "@/panes/pane-context";
 import { panesOf } from "@/panes/pane-layout";
 import { animateLayout } from "@/panes/pane-motion";
-import { closePane, paneLayout, useItemPane } from "@/panes/pane-store";
+import {
+  closePane,
+  hasPaneGrid,
+  paneLayout,
+  useItemPane,
+} from "@/panes/pane-store";
 import { useOpenItem } from "@/panes/use-open-item";
 import { isTaskDone } from "@/tasks/task-done";
 
@@ -38,6 +45,12 @@ export function useTaskSelection(
   const docked =
     paneId !== null && !(panel.kind === "list" && panel.fileId === fileId);
   const selected = opened ?? (docked ? null : idIn(paned));
+  const href = useRouterState({ select: (state) => state.location.href });
+  useEffect(() => {
+    if (!docked && hasPaneGrid()) {
+      return warmItemPane(href);
+    }
+  }, [docked, href]);
   const show = (itemId: ExternalId | null, replace: boolean) =>
     navigate({
       to: ".",

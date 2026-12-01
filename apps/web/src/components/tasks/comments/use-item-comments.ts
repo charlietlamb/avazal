@@ -25,6 +25,7 @@ export function useItemComments(
   });
   const post = useCommentOnTask(key, itemId, service);
   const recovery = useReadRecovery(query, options.queryKey);
+  const failed = query.isError && !query.isFetchNextPageError;
   const pages = recovery.accessLost ? undefined : query.data?.pages;
   const canWrite = enabled && query.isSuccess;
   const postComment: typeof post = (...args) =>
@@ -55,18 +56,18 @@ export function useItemComments(
         }
       : null,
     unavailable: recovery.accessLost,
-    refreshFailed: query.isError,
+    refreshFailed: failed,
     retry: recovery.retry,
     retryDisabled: recovery.retryDisabled,
     retryLabel: recovery.retryLabel,
     canWrite,
     loading: enabled && query.data === undefined && !query.isError,
-    hasMore: !query.isError && query.hasNextPage,
-    continuation: query.isError ? undefined : pages?.at(-1)?.continuation,
+    hasMore: !failed && query.hasNextPage,
+    continuation: failed ? undefined : pages?.at(-1)?.continuation,
     loadingMore: query.isFetchingNextPage,
     loadMoreFailed: query.isFetchNextPageError,
     loadMore: () => {
-      if (!(query.isError || query.isFetching)) {
+      if (!(failed || query.isFetching)) {
         return query.fetchNextPage({ cancelRefetch: false });
       }
     },

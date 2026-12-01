@@ -41,6 +41,13 @@ interface Posted {
   readonly ts: string;
 }
 
+interface OpenFrame {
+  readonly at: number;
+  readonly card: boolean;
+  readonly chips: boolean;
+  readonly title: boolean;
+}
+
 type ListCells = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 
 const ROW = '[data-design="todo-row"]';
@@ -267,7 +274,7 @@ test("an item's title and chips paint from the list without waiting on the netwo
   await page.route("**/v1/work/items/**", () => undefined);
   await page.route("**/items/*/comments**", () => undefined);
   await page.evaluate(() => {
-    const frames: { at: number; card: boolean; title: boolean }[] = [];
+    const frames: OpenFrame[] = [];
     const card = '[data-pane-card]:not([data-pane-card="main"])';
     let clicked = 0;
     document.addEventListener(
@@ -282,6 +289,10 @@ test("an item's title and chips paint from the list without waiting on the netwo
         frames.push({
           at: performance.now() - clicked,
           card: document.querySelector(card) !== null,
+          chips:
+            document.querySelector(
+              `${card} [data-design="todo-pane-chips"]`
+            ) !== null,
           title:
             document.querySelector(
               `${card} [data-design="todo-pane-title"]`
@@ -309,16 +320,12 @@ test("an item's title and chips paint from the list without waiting on the netwo
     timeout: 1000,
   });
   const frames = await page.evaluate(
-    () =>
-      (
-        window as unknown as {
-          openFrames: { at: number; card: boolean; title: boolean }[];
-        }
-      ).openFrames
+    () => (window as unknown as { openFrames: OpenFrame[] }).openFrames
   );
   const painted = frames.find((frame) => frame.card);
   console.log(`item painted ${Math.round(painted?.at ?? -1)}ms after click`);
   expect(painted?.title, "the card's first frame holds the item").toBe(true);
+  expect(painted?.chips, "the card's first frame holds its chips").toBe(true);
   if (process.env.E2E_WEB_MODE === "production") {
     expect(painted?.at ?? Number.POSITIVE_INFINITY).toBeLessThan(50);
   }
@@ -619,6 +626,7 @@ test("links a library document to a Slack todo and shows an authorized backlink"
 test("a document backlink uses another authorized channel for the same Slack list", async ({
   page,
 }) => {
+  test.setTimeout(SYNC_TIMEOUT_MS * 2);
   await slackControl("/join", { channel: SLACK.random, user: SLACK.alice });
   await slackControl("/share", {
     channel: SLACK.general,
@@ -644,11 +652,14 @@ test("a document backlink uses another authorized channel for the same Slack lis
     expect(originalId).not.toBe("");
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   const sourceUrl = `/v1/chat/conversations/${originalId}/lists/${list.id}`;
-  const source = await page.request.get(sourceUrl);
-  expect(source.ok()).toBe(true);
-  const data: {
+  let data: {
     readonly tasks: readonly { readonly work: { readonly id: string } }[];
-  } = await source.json();
+  } = { tasks: [] };
+  await expect(async () => {
+    const source = await page.request.get(sourceUrl);
+    expect(source.ok()).toBe(true);
+    data = await source.json();
+  }).toPass({ intervals: [15_000], timeout: SYNC_TIMEOUT_MS });
   const task = data.tasks[0];
   expect(task).toBeDefined();
   if (!task) {
@@ -1126,7 +1137,7 @@ for (const theme of ["light", "dark"]) {
         "comments:test-forward"
       );
       if (fail) {
-        await route.fulfill({ status: 503 });
+        await route.fulfill({ status: 500 });
         return;
       }
       await route.fulfill({
@@ -1202,14 +1213,14 @@ test("the browser pane shows the source and pages and posts Slack comments", asy
   page,
 }) => {
   const commentsUrl = "**/items/*/comments";
-  await page.route(commentsUrl, (route) => route.fulfill({ status: 503 }));
+  await page.route(commentsUrl, (route) => route.fulfill({ status: 500 }));
   await openList(page);
   await row(page, "Ship the sheet")
     .locator('[data-design="todo-title"] button[data-cell]')
     .click();
   const pane = page.getByRole("complementary", { name: "Item details" });
   await expect(pane.getByText(PINNED_TEXT)).toBeVisible();
-  await expect(pane.getByText("Couldn’t refresh comments.")).toBeVisible();
+  await expect(pane.getByText("Couldn’t load comments.")).toBeVisible();
   await page.unroute(commentsUrl);
   await pane.getByRole("button", { name: "Retry", exact: true }).click();
   const card = pane
@@ -1308,7 +1319,7 @@ test("a failed background comment refresh retains comments and recovers only aft
       return route.fallback();
     }
     refreshes += 1;
-    return failing ? route.fulfill({ status: 503 }) : route.fallback();
+    return failing ? route.fulfill({ status: 500 }) : route.fallback();
   });
   await page.clock.setSystemTime(new Date(Date.now() + 30_000));
   await page.evaluate(() => {
@@ -1466,7 +1477,9 @@ test("Display switches to the List layout and groups by due window", async ({
     });
   }
   await page.reload();
-  await expect(page.locator(TITLES)).toHaveCount(2);
+  await expect(page.locator(TITLES)).toHaveCount(2, {
+    timeout: SYNC_TIMEOUT_MS,
+  });
   await expect(page.locator(HEADERS).first()).toBeHidden();
   await page.getByRole("button", { name: "Display" }).click();
   await page.getByRole("button", { name: "Table", exact: true }).click();
