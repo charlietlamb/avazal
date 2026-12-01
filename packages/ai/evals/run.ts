@@ -11,6 +11,7 @@ import { runSuite } from "./suite";
 import { ambientCases, ambientSuite } from "./suites/ambient";
 import { classifySuite } from "./suites/classify";
 import { DraftsEvalLive, draftsSuite } from "./suites/drafts";
+import { todoMovesSuite } from "./suites/todo-moves";
 import {
   TrackingReplyEvalLive,
   trackingReplySuite,
@@ -22,6 +23,7 @@ const SuiteName = Schema.Literal(
   "ambient",
   "classify",
   "drafts",
+  "todo-moves",
   "tracking-reply",
   "trigger-describe"
 );
@@ -62,6 +64,7 @@ const suites: Readonly<
   ambient: ambient(values.feedback).pipe(Effect.provide(JevEvalLive)),
   classify: runSuite(classifySuite).pipe(Effect.provide(JevEvalLive)),
   drafts: runSuite(draftsSuite).pipe(Effect.provide(DraftsEvalLive)),
+  "todo-moves": runSuite(todoMovesSuite).pipe(Effect.provide(JevEvalLive)),
   "tracking-reply": runSuite(trackingReplySuite).pipe(
     Effect.provide(TrackingReplyEvalLive)
   ),

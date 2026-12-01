@@ -50,6 +50,7 @@
     "eval:classify": "bun evals/run.ts --suite classify",
     "eval:backtest": "bun evals/backtest.ts",
     "eval:drafts": "bun evals/run.ts --suite drafts",
+    "eval:todo-moves": "bun evals/run.ts --suite todo-moves",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts' --path-ignore-patterns='**/*.live.test.ts'",
     "test:live": "bun test tests/anthropic.live.test.ts tests/jev.live.test.ts --timeout 60000"
   },

@@ -10,6 +10,7 @@ import {
 } from "@avazal/schema/agents/runs/run";
 import type { MatchedItem } from "@avazal/schema/ambient/triggers/item-list";
 import {
+  type ItemRoute,
   type ScheduleWhen,
   type Trigger,
   updatesItem,
@@ -17,6 +18,7 @@ import {
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
+import { moveWords } from "@avazal/schema/tasks/task-stance";
 import { Array as Arr } from "effect";
 
 const READ_ONLY_NOTE =
@@ -80,25 +82,36 @@ export const tryDraft = (
     ? scheduleDraft(trigger, trigger.when, agent, window)
     : directDraft(trigger, agent, []);
 
-const itemNote = (
-  trigger: Trigger,
+const ASK_NOTE =
+  "The message could mean more than one of these tasks and it isn't clear which, so don't pick: for each task marked ask first, call runs_ask with the question 'Did this message mean \"<task title>\"?', the task's title as detail and the tasks_update call as action, and only update the tasks the owner approves.";
+
+const itemLine = (
+  route: ItemRoute,
   message: ChatMessage,
-  item: MatchedItem | undefined
-) => {
-  const route = trigger.routes.find(updatesItem);
-  if (route === undefined || item === undefined) {
-    return "";
-  }
-  return [
-    `This message is about the task "${item.title}" (${item.id}).`,
-    `Read it with tasks_get, and its list with lists_get to see the status options. If the message changes where the task stands, call tasks_update with id ${item.id}: set status to the list's option that fits, or done when the list has only a done checkbox. Change nothing else, and no other task.`,
+  { id, title, move, ask }: MatchedItem
+) =>
+  [
+    `The task "${title}" (${id})${ask === true ? ", ask first" : ""}: the message says ${moveWords(move)}. Read it with tasks_get, and its list with lists_get to see the status options. Call tasks_update with id ${id}: set status to the list's option that fits, or done when the list has only a done checkbox. A status that says otherwise is refused.`,
     route.comment === true
-      ? `Then call comments_create with target ${item.id} to say what changed, linking the message: ${objectUrl(message.conversationId, message.id)}`
+      ? `Then call comments_create with target ${id} to say what changed, linking the message: ${objectUrl(message.conversationId, message.id)}`
       : "",
-    "If the message doesn't change its status, leave the task as it is.",
   ]
     .filter((part) => part !== "")
     .join(" ");
+
+const itemNote = (
+  trigger: Trigger,
+  message: ChatMessage,
+  items: readonly MatchedItem[]
+) => {
+  const route = trigger.routes.find(updatesItem);
+  return route === undefined || items.length === 0
+    ? ""
+    : [
+        ...items.map((item) => itemLine(route, message, item)),
+        ...(items.some(({ ask }) => ask === true) ? [ASK_NOTE] : []),
+        "Change nothing else, and no other task. If the message doesn't change a task's status after all, leave it as it is.",
+      ].join("\n");
 };
 
 export const triggerDraft = (
@@ -106,7 +119,7 @@ export const triggerDraft = (
   agent: AgentPick,
   page: ThreadPage,
   message: ChatMessage,
-  item?: MatchedItem
+  items: readonly MatchedItem[] = []
 ): RunDraft => {
   const nameOf = nameIn(page);
   const live = [page.root, ...page.replies].filter(
@@ -115,7 +128,7 @@ export const triggerDraft = (
   const prompt = [
     trigger.prompt,
     READ_ONLY_NOTE,
-    itemNote(trigger, message, item),
+    itemNote(trigger, message, items),
     threadQuote(live, nameOf),
   ]
     .filter((part) => part !== "")

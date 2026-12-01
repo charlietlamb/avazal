@@ -56,6 +56,7 @@ export interface RunFix {
 }
 
 export interface RunEntry {
+  readonly asked: number;
   readonly at: Date;
   readonly cause: TriggerCause;
   readonly changes: readonly ItemChange[];
@@ -127,6 +128,7 @@ export const runEntry = (run: RunView): RunEntry | null => {
   }
   const status = statusOf(run);
   return {
+    asked: (run.match?.items ?? []).filter(({ ask }) => ask === true).length,
     at: run.createdAt,
     cause:
       run.cause ?? (run.source._tag === "ChatThread" ? "message" : "manual"),
@@ -144,6 +146,7 @@ export const runEntry = (run: RunView): RunEntry | null => {
 };
 
 export const skipEntry = (skip: TriggerSkip): RunEntry => ({
+  asked: 0,
   at: skip.at,
   cause: skip.fired._tag === "Due" ? "schedule" : "message",
   changes: [],

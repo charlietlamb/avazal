@@ -1,5 +1,6 @@
 import type { StartSnapshot } from "@avazal/agents/repositories/run-store-shape";
 import { canSee, isShared, type Rosters } from "@avazal/chat/domain/rosters";
+import { itemListKey } from "@avazal/schema/ambient/triggers/item-list";
 import {
   isPlaced,
   placesOf,
@@ -11,10 +12,18 @@ import { ConversationId } from "@avazal/schema/chat/ids";
 import type { PreapprovedTool, RunPlace } from "@avazal/schema/principal";
 import { Body } from "@avazal/schema/public/body";
 import type { TaskFields } from "@avazal/schema/public/tasks";
+import type { ItemMove } from "@avazal/schema/tasks/item-move";
 import { Array as Arr, Option, Schema } from "effect";
 
+interface FiredItem {
+  readonly ask?: true;
+  readonly id: string;
+  readonly list: string;
+  readonly move: ItemMove;
+}
+
 export interface Fire {
-  readonly item?: string;
+  readonly items?: readonly FiredItem[];
   readonly source: string | null;
 }
 
@@ -242,14 +251,21 @@ const preapprovedBy = (
 
 const pinnedPlaces = (
   routes: readonly EffectiveRoute[],
-  item: string | undefined
+  items: readonly FiredItem[] = []
 ): readonly RunPlace[] =>
-  item === undefined
-    ? []
-    : updates(routes).flatMap(({ comment }) => [
-        { task: item, inputs: UPDATE_INPUTS },
-        ...(comment === true ? [{ task: item, inputs: COMMENT_INPUTS }] : []),
-      ]);
+  updates(routes).flatMap((route) =>
+    items
+      .filter(({ list }) => list === itemListKey(route))
+      .flatMap(({ id, move, ask }) => {
+        const asked = ask === true ? { ask } : {};
+        return [
+          { task: id, inputs: UPDATE_INPUTS, move, ...asked },
+          ...(route.comment === true
+            ? [{ task: id, inputs: COMMENT_INPUTS, ...asked }]
+            : []),
+        ];
+      })
+  );
 
 export const approvalsFor = (
   trigger: RoutedTrigger,
@@ -259,7 +275,7 @@ export const approvalsFor = (
   const setting: Setting = {
     agent: trigger.agent,
     declared: declaredReads(trigger.when),
-    hasItem: fire.item !== undefined,
+    hasItem: (fire.items ?? []).length > 0,
     matched: trigger.when._tag === "Message",
     rosters,
     source: fire.source,
@@ -323,7 +339,7 @@ export const runApprovalsOf = (
       ...approvals.routes
         .filter(({ effect }) => effect === "post")
         .flatMap(placeOf(fire)),
-      ...pinnedPlaces(approvals.routes, fire.item),
+      ...pinnedPlaces(approvals.routes, fire.items),
     ],
     reads: confined
       ? Arr.getSomes(approvals.reads.map((read) => conversationIdOf(read)))

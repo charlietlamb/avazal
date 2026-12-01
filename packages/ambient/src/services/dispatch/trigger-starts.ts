@@ -18,15 +18,11 @@ const matchedStart = (
 ): Option.Option<TriggerStart> =>
   Option.map(thread, ({ page, message }) => {
     const threadRootId = message.thread?.rootId ?? message.id;
-    const item = fired.score?.item;
+    const items = fired.score?.items ?? [];
     return {
       cause: "message",
-      draft: triggerDraft(trigger, agent, page, message, item),
-      fire: {
-        source: fired.conversationId,
-        threadRootId,
-        ...(item === undefined ? {} : { item: item.id }),
-      },
+      draft: triggerDraft(trigger, agent, page, message, items),
+      fire: { source: fired.conversationId, threadRootId, items },
       ...(fired.score === undefined ? {} : { score: fired.score }),
       runId: triggerRunId(
         member.organizationId,

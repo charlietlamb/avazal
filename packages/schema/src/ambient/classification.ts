@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Probability } from "../ai/probability";
+import { ItemVerdict } from "./triggers/item-list";
 
 export const Priority = Schema.Literal(
   "urgent",
@@ -55,6 +56,7 @@ export const LabelAnswers = Schema.Struct({
     Schema.Record({ key: MessageType, value: Probability })
   ),
   about: Schema.Record({ key: Schema.String, value: Probability }),
+  items: Schema.optional(Schema.Array(ItemVerdict)),
 });
 export type LabelAnswers = typeof LabelAnswers.Type;
 

@@ -469,6 +469,30 @@ describe("RunGate", () => {
       ).toBe("OutsideRun");
     });
 
+    test("TU-08 a task the message only might mean needs the owner's yes, for that call only", async () => {
+      const OTHER = "chcv_list/F0LIST/Rec2";
+      const contested: RunGrant = {
+        ...updating,
+        places: [
+          { task: TASK, inputs: ["id", "status", "done"], ask: true },
+          { task: OTHER, inputs: ["id", "status", "done"], ask: true },
+        ],
+      };
+      const done = { id: TASK, status: "Done" };
+      const { call, invoked } = harness([
+        { tool: "tasks_update", input: done },
+      ]);
+      expect(
+        await call(contested, "tasks_update", { id: OTHER, status: "Done" })
+      ).toBe("AskFirst");
+      expect(
+        await call(contested, "tasks_update", { id: TASK, title: "x" })
+      ).toBe("OutsideRun");
+      expect(await call(contested, "tasks_update", done)).toBe("ok");
+      expect(await call(contested, "tasks_update", done)).toBe("AskFirst");
+      expect(invoked).toEqual(["tasks_update"]);
+    });
+
     test("TU-05 the run may read the pinned task", async () => {
       const { call } = harness();
       expect(await call(updating, "tasks_get", { id: TASK })).toBe("ok");

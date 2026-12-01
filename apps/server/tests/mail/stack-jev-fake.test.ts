@@ -68,4 +68,47 @@ describe("stack Jev fake", () => {
     expect(outcome.classification.source).toBe("jev");
     expect(outcome.decision?.answers.message_type.choice).toBe("other");
   });
+
+  test("judges each todo deterministically: related, negated, reopened or unrelated", () => {
+    const move = {
+      type: "choice",
+      criteria: Object.fromEntries(
+        ["done", "doing", "blocked", "reopen", "none", "unrelated"].map(
+          (option) => [option, option]
+        )
+      ),
+    };
+    const choices = (text: string) =>
+      Object.values(
+        stackJevReply({
+          model: "e2e",
+          state: {
+            message: { text },
+            todos: [
+              { key: "item_1", title: "Fix the export button", status: "open" },
+              {
+                key: "item_2",
+                title: "Write the parity report",
+                status: "done",
+              },
+            ],
+          },
+          questions: { item_1: move, item_2: move },
+        }).answers
+      ).map((answer) => (answer as { readonly choice: string }).choice);
+
+    expect(choices("Fixed the export button")).toEqual(["done", "unrelated"]);
+    expect(choices("The export button is NOT fixed yet")).toEqual([
+      "none",
+      "unrelated",
+    ]);
+    expect(choices("Write the parity report again, it's stale")).toEqual([
+      "unrelated",
+      "reopen",
+    ]);
+    expect(choices("The parity report write up is in the drive")).toEqual([
+      "unrelated",
+      "none",
+    ]);
+  });
 });

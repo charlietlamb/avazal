@@ -116,6 +116,7 @@
     "bench:availability": "bun --cwd packages/scheduling bench:availability",
     "eval:classify": "bun --cwd packages/ai eval:classify",
     "eval:drafts": "bun --cwd packages/ai eval:drafts",
+    "eval:todo-moves": "bun --cwd packages/ai eval:todo-moves",
     "eval:mcp": "INFISICAL_E2E_PATH=/anthropic bun scripts/cloud/secrets.ts && bash scripts/e2e/with-secrets.sh anthropic -- bash -c 'EVAL_ANTHROPIC_API_KEY=\"$ANTHROPIC_API_KEY\" E2E_SLACK_PORT=\"${E2E_SLACK_PORT:-3091}\" exec bash apps/web/e2e/stack.sh apps/web/node_modules/.bin/playwright test --config apps/web/e2e/evals/playwright.config.ts'",
     "check": "ultracite check",
     "docs:generate": "bun --cwd apps/docs generate",

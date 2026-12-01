@@ -3,9 +3,37 @@ import {
   type JevRequest,
   jevReply,
 } from "@avazal/ai/services/jev/jev-memory";
-import { Record } from "effect";
+import { titleShare } from "@avazal/schema/refs/title-match";
+import type { ItemMove } from "@avazal/schema/tasks/item-move";
+import { Option, Record, Schema } from "effect";
 
 const ASKS = /\?/;
+const ITEM = /^item_\d+$/;
+const SURE = 0.94;
+const RELATED = 0.5;
+
+const CUES: readonly (readonly [RegExp, ItemMove])[] = [
+  [/\bnot\b|n't\b|\bstill\b|\byet\b/i, "none"],
+  [/\bagain\b|\breopen/i, "reopen"],
+  [/\bblock|\bstuck\b|\bwaiting\b|\bon hold\b/i, "blocked"],
+  [/\bin progress\b|\bstarted\b|\bworking on\b|\bunder way\b/i, "doing"],
+];
+
+const StackState = Schema.Struct({
+  message: Schema.Struct({ text: Schema.String }),
+  todos: Schema.optionalWith(
+    Schema.Array(
+      Schema.Struct({
+        key: Schema.String,
+        title: Schema.String,
+        status: Schema.String,
+      })
+    ),
+    { default: () => [] }
+  ),
+});
+
+const decodeState = Schema.decodeUnknownOption(StackState);
 
 const probability = (key: string, asks: boolean) => {
   if (key === "needs_reply") {
@@ -14,9 +42,37 @@ const probability = (key: string, asks: boolean) => {
   return key === "from_person" ? 0.95 : 0.04;
 };
 
+const itemAnswer = (
+  todo: { readonly title: string; readonly status: string } | undefined,
+  text: string
+) => {
+  if (todo === undefined || titleShare(todo.title, text) < RELATED) {
+    return { unrelated: SURE, none: 1 - SURE };
+  }
+  const cued = CUES.find(([cue]) => cue.test(text))?.[1];
+  const move = cued ?? (todo.status === "done" ? "none" : "done");
+  return { [move]: SURE, unrelated: 1 - SURE };
+};
+
 const stackAnswers: JevAnswers = ({ questions, state }) => {
   const asks = ASKS.test(JSON.stringify(state));
-  return Record.map(questions, (_, key) => probability(key, asks));
+  const read = decodeState(state);
+  const text = Option.match(read, {
+    onNone: () => "",
+    onSome: ({ message }) => message.text,
+  });
+  const todos = Option.match(read, {
+    onNone: () => [],
+    onSome: ({ todos: found }) => found,
+  });
+  return Record.map(questions, (_, key) =>
+    ITEM.test(key)
+      ? itemAnswer(
+          todos.find((todo) => todo.key === key),
+          text
+        )
+      : probability(key, asks)
+  );
 };
 
 export const stackJevReply = (request: JevRequest) =>

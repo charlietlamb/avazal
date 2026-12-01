@@ -5,6 +5,7 @@ import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { openPage, timeOf } from "../page";
 import { publicTask, updatesFor, valuesOf } from "../tasks/fields";
+import { keepsJudgedMove } from "../tasks/judged-move";
 import type { TaskHandle, TaskRow, WorkHandle } from "../tasks/model";
 import { listOf, providerFor, providers, taskOf } from "../tasks/provider";
 import { orElseRelayed, relayed } from "../tasks/relay";
@@ -133,6 +134,7 @@ export const PublicTasksLive = HttpApiBuilder.group(
           const { handle } = yield* taskOf(payload.id);
           const row = yield* handle.read;
           const updates = yield* updatesFor(row.list.fields, payload);
+          yield* keepsJudgedMove(row, updates);
           const undo = yield* handle.update(updates);
           yield* updateWork(handle, row, payload);
           const updated = yield* withWork(handle, yield* handle.read);
