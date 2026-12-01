@@ -11,6 +11,7 @@ import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 import { compilerCache } from "./scripts/compiler-cache";
 import { crawlerRewrites } from "./scripts/crawler-rewrite";
+import { previewAuth } from "./scripts/preview-auth";
 
 const desktop = process.env.AVAZAL_TARGET === "desktop";
 const port = Number(process.env.PORT ?? 3005);
@@ -76,6 +77,7 @@ export default defineConfig(({ command }) => ({
   ssr: { noExternal: [WORKSPACE_PACKAGE] },
   ...(readableBuild ? { build: { minify: false } } : {}),
   plugins: [
+    previewAuth(),
     tailwindcss(),
     tanstackStart(desktop ? { spa: { enabled: true } } : {}),
     nitro({

@@ -97,3 +97,45 @@ Built 3 November 2026. A person signs in once per test user with `bun apps/deskt
 - xoxc tokens are not a supported Slack API token type; T3 only repeats what the product does, on test accounts.
 - moto differs from AWS in corners. LocalStack stays usable through `LOCALSTACK_URL`. LocalStack images after 2026.03 need an auth token; 4.9 does not.
 - The service account key is long-lived. Rotate it with `gcloud iam service-accounts keys create` and delete the old key. A cloud OIDC issuer can replace it where one exists.
+
+## On-demand Hoplite preview
+
+Open the thread's Preview panel to start a full-stack copy of its current checkout.
+The committed `.hoplite/settings.json` runs `scripts/cloud/setup.sh --web` for
+bootstrap and `bun run preview` for the managed server on port 3000. Project
+script overrides take precedence; leave them unset to use the repository config.
+The web-only bootstrap skips Electron, xvfb and Namespace tooling; the Hoplite
+image supplies Chromium's system libraries.
+
+The preview owns private Postgres and moto services, migrates and seeds a fresh
+database, and starts the API, workers, web and fake Google, Slack, GitHub and
+Autumn services. The offline guard stays enabled. Real-provider secrets and
+Infisical login are not needed. Only the web port is declared for Preview;
+do not publish database or fake-control ports.
+
+Opening an HTML page automatically signs a fresh browser in as
+`charlie@avazal.test` using the existing dev sign-in endpoint and a normal
+HTTP-only session cookie. Valid sessions are preserved; expired sessions are
+replaced. This is a Vite development-only plugin, explicitly enabled by
+`AVAZAL_PREVIEW=true`, requiring `DEV_SANDBOX=true` and loopback HTTP backend
+and auth origins. It is absent from production builds and does not change
+production authentication. Preview also trusts the exact `http://localhost:<web-port>`
+origin used by Hoplite's proxy; unrelated origins remain rejected. Use only
+behind Hoplite's workspace access controls,
+never as a public deployment. Open the preview in its own tab if the browser
+blocks embedded third-party cookies.
+
+The stack stays in the foreground under Hoplite's managed lifecycle. Stopping
+and starting Preview resets its data; reloads and ordinary edits do not. Logs
+are copied to `.e2e/preview/logs` when it stops. This is an ephemeral feature
+environment, not persistent staging or a real-provider webhook destination.
+
+For automatic sign-in coverage, run:
+
+```bash
+AVAZAL_PREVIEW=true bun run test:e2e 00-preview-auth.spec.ts
+```
+
+Normal E2E runs do not enable preview auth, so explicit sign-in tests retain
+their existing behaviour. For real Slack, contracts and macOS, use the
+separate tiers above rather than disabling isolation in Preview.
