@@ -1,29 +1,30 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "luma",
+  "theme": "mint",
   "name": "Avazal",
   "description": "Avazal is a shared workspace for mail, Slack, calendar, contacts and documents. Agents reach all of it through one API and MCP server.",
   "colors": {
-    "primary": "#1200FF",
-    "light": "#8F89FF",
+    "primary": "#17171A",
+    "light": "#ECECEE",
     "dark": "#1200FF"
   },
   "background": {
     "color": {
-      "light": "#FFFFFF",
-      "dark": "#141415"
+      "light": "#F7F7F8",
+      "dark": "#000000"
     }
   },
   "appearance": {
     "default": "dark"
   },
   "contextual": {
-    "options": ["copy", "view", "chatgpt", "claude"]
+    "options": ["copy", "view", "chatgpt", "claude"],
+    "display": "header"
   },
   "fonts": {
     "heading": {
       "family": "Inter",
-      "weight": 500
+      "weight": 600
     },
     "body": {
       "family": "Inter"
