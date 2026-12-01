@@ -133,6 +133,7 @@
     "test:real-slack": "bash scripts/e2e/with-secrets.sh e2e -- bash apps/desktop/e2e/real-slack/run.sh",
     "test:slack-session": "bash scripts/e2e/with-secrets.sh e2e -- bun apps/desktop/e2e/real-slack/check.ts",
     "test:quarantine": "E2E_QUARANTINE=only bash scripts/e2e/integration.sh",
+    "preview": "bash scripts/cloud/preview.sh",
     "stack": "bash apps/web/e2e/stack.sh bash -c 'echo \"web=$E2E_WEB_URL server=$AUTH_SERVER_URL gmail-control=$E2E_GMAIL_CONTROL_URL\"; sleep infinity'",
     "demo:up": "bash scripts/demo/demo.sh up",
     "demo:reset": "bash scripts/demo/demo.sh reset",
