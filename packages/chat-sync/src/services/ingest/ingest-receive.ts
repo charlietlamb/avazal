@@ -1,5 +1,6 @@
 import type { IngestRequest } from "@avazal/chat/ports/chat-provider-types";
 import type { ChatProviderId, ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { Transient } from "@avazal/schema/providers/errors";
 import { Cause, Duration, Effect, Option } from "effect";
 import { ingestPayloads } from "../../repositories/ingest-payload";
 import { ChatJobs } from "../chat-jobs";
@@ -21,6 +22,13 @@ const NOTHING_RECEIVED: Received = {
 const LIVE_APPLY_TIMEOUT = Duration.seconds(2);
 
 type Delivered = "applied" | "enqueued" | "dropped";
+
+type Deliver = (
+  provider: ChatProviderId,
+  workspace: SyncWorkspace,
+  deliveryId: string,
+  rawBody: string
+) => Effect.Effect<Delivered, Transient | SyncError>;
 
 export const ingestDecoder = Effect.map(
   ProviderAccess,
@@ -96,16 +104,17 @@ export const ingestReceiver = (process: ProcessDelivery) =>
                     )
                 )
               )
-            : Effect.succeed<Delivered>("dropped")
+            : Effect.as(
+                Effect.logInfo("chat delivery duplicate dropped"),
+                "dropped" as const
+              )
       );
     };
 
-    const applyNow = (
-      provider: ChatProviderId,
-      workspace: SyncWorkspace,
-      deliveryId: string,
-      rawBody: string
-    ) =>
+    const queued: Deliver = (provider, workspace, deliveryId, rawBody) =>
+      queue(provider, workspace.id, deliveryId, rawBody);
+
+    const applyNow: Deliver = (provider, workspace, deliveryId, rawBody) =>
       process(workspace, provider, rawBody, deliveryId).pipe(
         Effect.timeout(LIVE_APPLY_TIMEOUT),
         Effect.map((applied): Delivered => (applied ? "applied" : "dropped")),
@@ -126,27 +135,7 @@ export const ingestReceiver = (process: ProcessDelivery) =>
       );
 
     const deliver = (
-      provider: ChatProviderId,
-      workspaceExternalId: string,
-      deliveryId: string,
-      rawBody: string
-    ) =>
-      Effect.gen(function* () {
-        const workspaces = yield* store.workspacesFor(
-          provider,
-          workspaceExternalId
-        );
-        const outcomes = yield* Effect.forEach(workspaces, (workspace) =>
-          applyNow(provider, workspace, deliveryId, rawBody)
-        );
-        return {
-          challenge: Option.none(),
-          applied: outcomes.filter((outcome) => outcome === "applied").length,
-          enqueued: outcomes.filter((outcome) => outcome === "enqueued").length,
-        } satisfies Received;
-      }).pipe(Effect.annotateLogs({ deliveryId }));
-
-    const receive = (
+      via: Deliver,
       provider: ChatProviderId,
       request: IngestRequest,
       options: { readonly trusted: boolean }
@@ -163,18 +152,38 @@ export const ingestReceiver = (process: ProcessDelivery) =>
         if (challenge !== undefined) {
           return { ...NOTHING_RECEIVED, challenge: Option.some(challenge) };
         }
-        return yield* deliver(
+        const workspaces = yield* store.workspacesFor(
           provider,
-          workspaceExternalId,
-          deliveryId,
-          request.rawBody
+          workspaceExternalId
         );
-      }).pipe(Effect.withSpan("ChatIngest.receive"));
+        const outcomes = yield* Effect.forEach(workspaces, (workspace) =>
+          via(provider, workspace, deliveryId, request.rawBody)
+        ).pipe(Effect.annotateLogs({ deliveryId }));
+        return {
+          challenge: Option.none(),
+          applied: outcomes.filter((outcome) => outcome === "applied").length,
+          enqueued: outcomes.filter((outcome) => outcome === "enqueued").length,
+        } satisfies Received;
+      });
+
+    const receive = (
+      provider: ChatProviderId,
+      request: IngestRequest,
+      options: { readonly trusted: boolean }
+    ) =>
+      deliver(applyNow, provider, request, options).pipe(
+        Effect.withSpan("ChatIngest.receive")
+      );
+
+    const accept = (provider: ChatProviderId, request: IngestRequest) =>
+      deliver(queued, provider, request, { trusted: false }).pipe(
+        Effect.withSpan("ChatIngest.accept")
+      );
 
     const verify = (provider: ChatProviderId, request: IngestRequest) =>
       Effect.flatMap(access.provider(provider), (chatProvider) =>
         chatProvider.verify(request)
       ).pipe(Effect.withSpan("ChatIngest.verify"));
 
-    return { receive, verify };
+    return { accept, receive, verify };
   });

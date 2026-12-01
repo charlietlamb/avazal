@@ -2,15 +2,29 @@ import { Context, Effect, Layer, Option, Runtime } from "effect";
 import { type BulkheadOptions, makeBulkhead } from "./bulkhead";
 import { type Fetch, isAlwaysServed, serverBusy } from "./server-busy";
 
-const ADMISSION: BulkheadOptions = {
+const REQUESTS: BulkheadOptions = {
   running: 12,
   queued: 48,
   wait: "5 seconds",
 };
 
-export const makeAdmission = (options: BulkheadOptions = ADMISSION) =>
+const ACKS: BulkheadOptions = {
+  running: 32,
+  queued: 512,
+  wait: "2500 millis",
+};
+
+const ACK_PATHS: ReadonlySet<string> = new Set(["/webhooks/slack/events"]);
+
+export const makeAdmission = (
+  requests: BulkheadOptions = REQUESTS,
+  acks: BulkheadOptions = ACKS
+) =>
   Effect.gen(function* () {
-    const bounded = yield* makeBulkhead(options);
+    const lanes = {
+      requests: yield* makeBulkhead(requests),
+      acks: yield* makeBulkhead(acks),
+    };
     const run = Runtime.runPromise(yield* Effect.runtime<never>());
     let rejected = 0;
 
@@ -19,12 +33,17 @@ export const makeAdmission = (options: BulkheadOptions = ADMISSION) =>
       return serverBusy();
     };
 
+    const laneOf = (request: Request) =>
+      ACK_PATHS.has(new URL(request.url).pathname)
+        ? lanes.acks
+        : lanes.requests;
+
     const admit =
       (fetch: Fetch): Fetch =>
       (request) =>
         isAlwaysServed(request)
           ? fetch(request)
-          : run(bounded(Effect.promise(() => fetch(request)))).then(
+          : run(laneOf(request)(Effect.promise(() => fetch(request)))).then(
               Option.getOrElse(busy)
             );
 

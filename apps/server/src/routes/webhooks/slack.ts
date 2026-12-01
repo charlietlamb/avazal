@@ -42,9 +42,7 @@ export const ChatWebhooksApiLive = HttpApiBuilder.group(
         .handle("slackEvents", () =>
           Effect.gen(function* () {
             const received = yield* ingest
-              .receive(SLACK_PROVIDER_ID, yield* ingestRequest, {
-                trusted: false,
-              })
+              .accept(SLACK_PROVIDER_ID, yield* ingestRequest)
               .pipe(Effect.catchTags(ingestFailures));
             return Option.match(received.challenge, {
               onNone: () => ({}),

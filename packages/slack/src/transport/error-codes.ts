@@ -11,7 +11,10 @@ export const SLACK_NOT_VISIBLE_ERRORS: ReadonlySet<string> = new Set([
   "channel_not_found",
   "file_deleted",
   "file_not_found",
+  "is_archived",
   "message_not_found",
+  "missing_scope",
+  "not_in_channel",
   "not_visible",
   "thread_not_found",
 ]);

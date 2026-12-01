@@ -36,6 +36,7 @@ export interface AdminDeps {
   readonly conversationInfo: (
     conversationId: ExternalId
   ) => Effect.Effect<ChangePage, ChatProviderError | ProviderNotVisible>;
+  readonly lookup: SessionCall<ChatProviderError | ProviderNotVisible>;
   readonly now: Effect.Effect<Date>;
   readonly read: SessionCall<ChatProviderError>;
   readonly self: Effect.Effect<ExternalId, ChatProviderError>;
@@ -95,12 +96,12 @@ const profileJson = (patch: ProfilePatch) =>
   });
 
 export const makeAdmin = (deps: AdminDeps): AdminMethods => {
-  const { read, write, writeVoid, conversationInfo, now, self } = deps;
+  const { lookup, read, write, writeVoid, conversationInfo, now, self } = deps;
 
   const memberIds = (conversationId: ExternalId) =>
     cursorPages((cursor) =>
       Effect.map(
-        read(
+        lookup(
           "conversations.members",
           { channel: conversationId, limit: MEMBER_PAGE, cursor },
           ConversationMembers

@@ -73,21 +73,24 @@ export const makeFetch = Effect.gen(function* () {
     );
 });
 
+export const makeServedFetch = Effect.gen(function* () {
+  const { guard } = yield* MemoryGate;
+  const { admit } = yield* Admission;
+  const { track, drain, shutdown } = yield* makeDrain();
+  const fetch = track(
+    withRetryAfter(
+      guard(admit(yield* Effect.provideService(makeFetch, Shutdown, shutdown)))
+    )
+  );
+  return { fetch, drain };
+});
+
 const HttpServerLive = Layer.scoped(
   HttpServer,
   Effect.gen(function* () {
     const config = yield* ServerConfig;
     const tally = yield* RouteTally;
-    const { guard } = yield* MemoryGate;
-    const { admit } = yield* Admission;
-    const { track, drain, shutdown } = yield* makeDrain();
-    const fetch = track(
-      withRetryAfter(
-        guard(
-          admit(yield* Effect.provideService(makeFetch, Shutdown, shutdown))
-        )
-      )
-    );
+    const { fetch, drain } = yield* makeServedFetch;
     const runtime = yield* Effect.runtime<never>();
     const server = yield* Effect.acquireRelease(
       Effect.sync(() =>

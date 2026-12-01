@@ -14,6 +14,7 @@ import { WorkspaceFeatures } from "../src/workspace-features/workspace-features"
 const failingIngest = Layer.succeed(
   ChatIngest,
   ChatIngest.of({
+    accept: () => Effect.fail(new Transient({ reason: "store down" })),
     fetchReplies: () => Effect.void,
     followUps: () => Effect.void,
     processSealed: () => Effect.void,
