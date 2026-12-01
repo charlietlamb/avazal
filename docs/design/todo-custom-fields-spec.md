@@ -29,11 +29,11 @@ Rules every board carries:
 1. **A field belongs to the list, never to a view.** Everyone with the list sees the same fields. Views decide only visibility and order. Same model as Slack, Linear, Attio list attributes and Notion properties.
 2. **Storage is an attribute of the field: `origin: "source" | "avazal" | "derived"`.** Changed from the proposed `slack | avazal | linear | derived`: the provider is already on `TaskSourceRef`, so naming it again per field allows impossible states (a `linear` field on a Slack list) and makes every future provider touch every switch. `source` = the list's own provider stores it. `avazal` = Avazal stores it on `work_item`. `derived` = computed, read-only (Agent).
 3. **Show in** chooses views at creation. "All views" (default) means visible in every current and future view. Picking views means visible there and hidden in every other and future view. Anyone can change it later from Display (02.1 copy: "Hidden in the other views. Anyone can show it there from Display.").
-4. **Sync to Slack is a choice at creation, desktop app only.** `lists.columns.*` is session-only; the public API can't add a column to an existing list. In the browser, or for an unproven type, the toggle is off and disabled with one reason line (05.1), and the field is created in Avazal.
+4. **Sync to Slack is a choice at creation, desktop app only.** `lists.columns.*` is session-only; the public API can't add a column to an existing list. In the browser, or for an unproven type, the toggle is off and disabled with one reason line (05.1 browser; 01.2 unproven type: "Text fields only, for now"), and the field is created in Avazal.
 5. **An Avazal field can later sync to Slack** from its menu (04.1 → 04.2). One way, explicit, idempotent: create the Slack column, copy every value, then flip the field to `source`. Until every value is copied, the field stays in Avazal (04.4: "Estimate stays in Avazal until they do"). There is no Slack → Avazal move; to take a field out of Slack, delete the column.
 6. **Linear lists store every added field in Avazal.** Linear has no custom fields. The form shows "Stored · In Avazal" instead of the toggle (05.2).
 7. **Agent is a built-in derived field**, added from the type picker's "From Avazal" group (01.1). Read-only, filterable (Agent, Agent state) and groupable. The assignee stays the accountable person; the agent shows "via <person>" when someone handed it over. Like Linear's delegate beside a human assignee.
-8. **Agent never syncs to Slack in v1.** A derived value would need Avazal to rewrite a Slack cell on every state change (edit noise attributed to the app, rate limits), and a Slack People cell holding a bot is unproven. See open question 1.
+8. **Agent never syncs to Slack in v1.** A derived value would need Avazal to rewrite a Slack cell on every state change (edit noise attributed to the app, rate limits), and a Slack People cell can't be relied on: Slack's people picker excludes bots, and whether user cells accept bot ids is unverified. If Agent ever reaches Slack it is a one-way text mirror, never a People cell. See open question 1.
 9. **Field types for Avazal fields**: Text, Number, Select, Multi-select, Person, Date, Checkbox, Link, Email, Rating (01.1). Sync to Slack is offered per type only once that type's live probe passes (Slack contract).
 
 ## Data model
@@ -139,12 +139,22 @@ Guard: a type-level test in `packages/schema` asserting each field-kind table is
 
 ## Slack contract and fakes
 
-From `slack-browser-evidence.md`: `lists.columns.create` takes `list_id`, `view_id`, `name`, `type`, `options` (JSON string, snake-case keys), optional `position`; it returns `{ list }` with no column id. Only `type=text` is proven live.
+From `slack-browser-evidence.md`, column writes on an existing list exist only as session-only web methods; the public `slackLists.*` API has no column writes, so every column write goes through the desktop bridge. Arguments are snake_cased and objects are JSON-stringified.
+
+| Method | Arguments | Proof | Use here |
+|---|---|---|---|
+| `lists.columns.create` | `list_id`, `view_id`, `name`, `type`, `options?`, `position?`; returns `{ list }`, the new column is found in `list_metadata.schema` | live, `text` only (29 Oct) | create-with-sync, convert |
+| `lists.columns.update` | `list_id`, `key`, `name?`, `type?`, `options`, `backfill_missing_cells_with_default` | client bundle | rename / edit choices of a Slack field (open question 4) |
+| `lists.columns.delete` | `list_id`, `key` | client bundle | delete a Slack field (open question 4) |
+| `lists.columns.revert` | `list_id`, `id` | client bundle | not used in v1 |
+| `lists.views.update` | `columns[{id, visible}]` | existing code | order, visibility, width |
+
+Default `options` per type (client bundle; only `text` is live-proven): text `{format:"text"}`, number `{precision:0}`, select `{format:"single_select", choices:[{label,value,color}]}`, date `{format:"single", date_format:"default"}`, user/channel `{format:"single_entity", show_member_name:true}`, rating `{emoji:":star:", max:5}`. Sync ships by proof level: text in phase 5; each other type flips on only after its live probe passes.
 
 Convert job, step by step, each safe to repeat:
 
 1. Desktop bridge command `CreateListColumn { fileId, viewId, name, type, options }` beside `WriteListView` in `apps/desktop/src/main/slack/bridge/list-handlers.ts`. Before creating, read the schema; if a column with this name and type exists, reuse it.
-2. Read back `files.info` and find the column by name (last match) to get `id`/`key`. Store it in `todo_field.slack_column_id`.
+2. Read back `list_metadata.schema` (`files.info`) and find the column by name (last match) to get `id`/`key`. Store it in `todo_field.slack_column_id`.
 3. For each Slack view, write visibility from `todo_view_field` with the existing `WriteListView` `columns[]`.
 4. Backfill with `slackLists.items.update` through the existing item update path, in fixed-size chunks. Today `updateTask` sends one cell per call and the repo has no batch limit; the chunk size (100 proposed) is unverified and the contract test probes it before the job relies on it. Record `done/total` and failed row ids in `todo_field.sync`.
 5. When every value is copied, in one transaction: set origin to `source`, delete `todo_field_value` rows and `todo_field`. The next list read returns the Slack column with the same position and visibility.
@@ -209,7 +219,8 @@ Additive only. Existing lists get no fields. Every Slack row already gets a `wor
 ## Gaps
 
 - Mobbin was not available in this session; references are Linear (delegate beside assignee, agent sessions), Attio (list attributes, access rules) and Slack/Notion (field visibility per view), from current product docs.
-- Only `text` columns are proven live in Slack; every other type's Sync is gated on a probe.
+- Only `text` columns are proven live in Slack; every other type's Sync is gated on a probe. `lists.columns.update`, `delete` and `revert` and the non-text option shapes come from Slack's client bundle only.
+- Slack's people picker excludes bots; whether a user cell accepts a bot id is unverified, so signal 3 (bot in a People cell) only fires when Slack already holds one.
 - The `slackLists.items.update` cell limit per call is unverified; the backfill chunk size waits on the contract probe.
 - Whether a new Slack column appears in other saved views is unverified; step 3 writes every view explicitly.
 - No column reorder UI exists; anchors are stored but only creation sets them.
