@@ -6,11 +6,12 @@ import {
   type Rosters,
 } from "@avazal/chat/domain/rosters";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import type {
-  ReportRoute,
-  Trigger,
-  TriggerAgent,
-  TriggerWhen,
+import {
+  isPlaced,
+  type ReportRoute,
+  type Trigger,
+  type TriggerAgent,
+  type TriggerWhen,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
@@ -195,7 +196,8 @@ const route = FastCheck.oneof(
       conversationId: toConversationId(cid(name)),
       listId: toExternalId("L_prop"),
     })
-  )
+  ),
+  FastCheck.constant<ReportRoute>({ _tag: "Me" })
 );
 
 const messageWhen: TriggerWhen = {
@@ -239,7 +241,7 @@ const specNamed = (entries: readonly Spec[], conversationId: string) =>
   entries.find((_, index) => cid(NAMES[index] ?? MISSING) === conversationId);
 
 const destinationOf = (entry: ReportRoute) =>
-  entry._tag === "Thread" ? null : entry.conversationId;
+  isPlaced(entry) ? entry.conversationId : null;
 
 describe("approvalsFor invariants", () => {
   test("preapproved is messages_create exactly when some effective route is a post", () => {

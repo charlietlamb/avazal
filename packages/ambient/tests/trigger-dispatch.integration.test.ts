@@ -1725,6 +1725,7 @@ it.live(DispatchTestLive)("trigger run now", (it) => {
             .set({
               routes: [
                 { _tag: "Channel", conversationId: SUPPORT, mode: "draft" },
+                { _tag: "Me" },
               ],
             })
             .where(eq(trigger.id, target.id))

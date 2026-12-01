@@ -32,7 +32,7 @@ const TriggerRef = Schema.Struct({
 export const TriggerUpdateInput = Schema.Struct({
   ...TriggerRef.fields,
   draft: Schema.optional(TriggerDraft).annotations({
-    description: "The whole new rule, agent, prompt and routes.",
+    description: "The whole rule, agent, prompt and routes.",
   }),
   enabled: Schema.optional(Schema.Boolean).annotations({
     description: "Turn the trigger on or off.",

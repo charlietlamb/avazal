@@ -3,6 +3,7 @@ import { ChatPreferencesStore } from "@avazal/chat/repositories/chat-preferences
 import { ownedBy, viewerOf } from "@avazal/chat/repositories/db/viewer";
 import { Database } from "@avazal/db/client";
 import { chatAccount, chatWorkspace } from "@avazal/db/schema";
+import type { NoticeTemplate } from "@avazal/schema/ambient/effects";
 import {
   ConversationId,
   toExternalId,
@@ -32,11 +33,19 @@ import {
 import { NoticeBlocks } from "./notice-blocks";
 import { NOTICE_KIND, type NoticeView, NoticeViews } from "./notice-views";
 
+export type DmBlock = "dm_off" | "no_slack";
+
 export class NoticeDelivery extends Context.Tag(
   "@avazal/ambient/NoticeDelivery"
 )<
   NoticeDelivery,
-  { readonly deliver: (job: DeliverNotice) => Effect.Effect<void> }
+  {
+    readonly deliver: (job: DeliverNotice) => Effect.Effect<void>;
+    readonly blocked: (
+      session: Session,
+      template: NoticeTemplate
+    ) => Effect.Effect<Option.Option<DmBlock>>;
+  }
 >() {}
 
 export const AppOrigin = Config.string("AVAZAL_APP_ORIGIN").pipe(
@@ -120,11 +129,11 @@ export const NoticeDeliveryLive = Layer.effect(
           ),
       });
 
-    const wantsDm = (session: Session, view: NoticeView) =>
-      view.template === "welcome"
+    const wantsDm = (session: Session, template: NoticeTemplate) =>
+      template === "welcome"
         ? Effect.succeed(true)
         : Effect.map(preferences.get(session), ({ notices }) =>
-            slackDmOn(notices, NOTICE_KIND[view.template])
+            slackDmOn(notices, NOTICE_KIND[template])
           );
 
     const slackAccount = (session: Session, member: string | null) =>
@@ -224,7 +233,7 @@ export const NoticeDeliveryLive = Layer.effect(
         if (Option.isNone(view)) {
           return yield* skip("nothing to show");
         }
-        if (!(yield* wantsDm(session, view.value))) {
+        if (!(yield* wantsDm(session, view.value.template))) {
           return yield* skip("slack dm off");
         }
         if (Option.isNone(surfaces)) {
@@ -249,6 +258,19 @@ export const NoticeDeliveryLive = Layer.effect(
         Effect.withSpan("NoticeDelivery.deliver")
       );
 
-    return NoticeDelivery.of({ deliver });
+    const blocked = (session: Session, template: NoticeTemplate) =>
+      Effect.gen(function* () {
+        if (!(yield* wantsDm(session, template))) {
+          return Option.some<DmBlock>("dm_off");
+        }
+        const account = Option.isNone(surfaces)
+          ? Option.none()
+          : yield* slackAccount(session, null);
+        return Option.isNone(account)
+          ? Option.some<DmBlock>("no_slack")
+          : Option.none();
+      }).pipe(Effect.withSpan("NoticeDelivery.blocked"));
+
+    return NoticeDelivery.of({ deliver, blocked });
   })
 );

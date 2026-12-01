@@ -86,7 +86,10 @@ const recordingHandlers = (handled: string[]) => {
     Layer.succeed(AssistantHome, { refresh: record("RefreshHome") }),
     Layer.succeed(AssistantCalls, { run: record("RunAssistantCall") }),
     Layer.succeed(ReactionRuns, { run: record("RunReaction") }),
-    Layer.succeed(NoticeDelivery, { deliver: record("DeliverNotice") }),
+    Layer.succeed(NoticeDelivery, {
+      deliver: record("DeliverNotice"),
+      blocked: () => Effect.succeedNone,
+    }),
     Layer.succeed(TriggerDispatch, { fire: record("FireTrigger") }),
     Layer.succeed(TriggerTicker, {
       tick: Effect.as(record("TriggerTick")(), 0),

@@ -22,6 +22,7 @@ import {
 import { itemListOf } from "@avazal/schema/ambient/triggers/item-list";
 import type { TriggerSkip } from "@avazal/schema/ambient/triggers/skip";
 import {
+  isPlaced,
   itemListsOf,
   pickOf,
   type Trigger,
@@ -145,9 +146,7 @@ export const requireWrite = (
     : Effect.fail(new HttpApiError.Forbidden());
 
 const draftPlaces = ({ routes = [], when }: TriggerDraft) => {
-  const placed = routes.flatMap((route) =>
-    route._tag === "Thread" ? [] : [route]
-  );
+  const placed = routes.filter(isPlaced);
   const watched = Arr.getSomes(itemListsOf(when).map(itemListOf)).map(
     ({ conversationId }) => conversationId
   );

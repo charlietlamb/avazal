@@ -7,10 +7,12 @@ import type {
   SharedState,
 } from "@avazal/chat/domain/rosters";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
-import type {
-  ReportRoute,
-  TriggerAgent,
-  TriggerWhen,
+import {
+  isPlaced,
+  placesOf,
+  type ReportRoute,
+  type TriggerAgent,
+  type TriggerWhen,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { assertProperty, propertyTimeout } from "@avazal/testing/property/runs";
@@ -121,7 +123,8 @@ const route: FastCheck.Arbitrary<ReportRoute> = FastCheck.oneof(
       conversationId: toConversationId(cid(name)),
       listId: toExternalId("L_fuzz"),
     })
-  )
+  ),
+  FastCheck.constant<ReportRoute>({ _tag: "Me" })
 );
 
 const messageWhen: TriggerWhen = {
@@ -170,6 +173,7 @@ const RANK: Readonly<Record<EffectiveRoute["effect"], number>> = {
   post: 3,
   list: 3,
   update: 3,
+  dm: 3,
   ask: 2,
   draft: 1,
   dropped: 0,
@@ -203,10 +207,7 @@ describe("fuzz: a shared place is never pre-approved for a connected agent", () 
               const result = approve({ ...input, agent: connected }, entries);
               expect(result.places).not.toContain(sharedName);
               for (const { effect, route: entry } of result.routes) {
-                if (
-                  entry._tag !== "Thread" &&
-                  entry.conversationId === sharedName
-                ) {
+                if (isPlaced(entry) && entry.conversationId === sharedName) {
                   expect(effect).not.toBe("post");
                   expect(effect).not.toBe("list");
                 }
@@ -340,10 +341,10 @@ describe("fuzz: adding a member to a destination can only downgrade", () => {
             expect(is).toHaveLength(was.length);
             for (const [index, now] of is.entries()) {
               const earlier = was[index];
-              const touches =
-                now.route._tag === "Thread"
-                  ? fire.source === target.conversationId
-                  : now.route.conversationId === target.conversationId;
+              const touches = isPlaced(now.route)
+                ? now.route.conversationId === target.conversationId
+                : now.route._tag === "Thread" &&
+                  fire.source === target.conversationId;
               if (earlier !== undefined && touches) {
                 expect(RANK[now.effect]).toBeLessThanOrEqual(
                   RANK[earlier.effect]
@@ -409,9 +410,7 @@ describe("fuzz: places and approvals stay consistent", () => {
             ...(sourceId(input.firing) === null
               ? []
               : [sourceId(input.firing)]),
-            ...input.routes.flatMap((entry) =>
-              entry._tag === "Thread" ? [] : [String(entry.conversationId)]
-            ),
+            ...placesOf(input.routes).map(String),
           ]);
           for (const place of result.places) {
             expect(named.has(place)).toBe(true);
@@ -540,7 +539,7 @@ describe("fuzz: routesFor", () => {
   );
 
   property(
-    "RD-09: only list and draft-channel routes survive, in order, and a blank report keeps none",
+    "RD-09: only list, draft-channel and owner DM routes survive, in order, and a blank report keeps none",
     () => {
       assertProperty(
         FastCheck.property(world, report, (input, text) => {
@@ -558,7 +557,8 @@ describe("fuzz: routesFor", () => {
             expect(source).toBeDefined();
             expect(
               source?.effect === "list" ||
-                (source?.effect === "draft" && entry._tag === "Channel")
+                (source?.effect === "draft" && entry._tag === "Channel") ||
+                (source?.effect === "dm" && entry._tag === "Me")
             ).toBe(true);
           }
           expect(kept).toEqual(

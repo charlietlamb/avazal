@@ -60,6 +60,14 @@ const detailOf = (outcome: RunNoticeOutcome, { parts, reason }: Transcript) => {
   }
 };
 
+export const reportText = (transcript: Transcript | null) => {
+  const summary =
+    transcript === null
+      ? undefined
+      : latest(transcript.parts, "Report")?.summary.trim();
+  return summary === undefined || summary === "" ? null : summary;
+};
+
 export const runNoticePath = (runId: AgentRunId) => `/agents?run=${runId}`;
 
 export const runNoticeText = (

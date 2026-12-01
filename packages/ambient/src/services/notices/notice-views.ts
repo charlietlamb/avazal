@@ -28,6 +28,7 @@ import type { Session } from "@avazal/schema/principal";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option, Schema } from "effect";
 import {
+  reportText,
   runNoticePath,
   runNoticeText,
 } from "../../domain/assistant/run-notice";
@@ -158,17 +159,22 @@ const runShown = (item: Sent, loaded: Loaded): Option.Option<Shown> =>
     const transcript = Arr.isEmptyReadonlyArray(found.events)
       ? null
       : foldAll(emptyTranscript, found.events);
-    return silentTriggerRun(found.row, outcome, transcript)
-      ? Option.none()
-      : Option.some({
-          ...runNoticeText(
-            { harness: harnessOf(found.row), title: found.row.title },
-            outcome,
-            transcript
-          ),
-          path: runNoticePath(runId),
-          place: null,
-        });
+    if (silentTriggerRun(found.row, outcome, transcript)) {
+      return Option.none();
+    }
+    const text = runNoticeText(
+      { harness: harnessOf(found.row), title: found.row.title },
+      outcome,
+      transcript
+    );
+    const routed =
+      item.effect.triggerId === undefined ? null : reportText(transcript);
+    return Option.some({
+      ...text,
+      body: routed ?? text.body,
+      path: runNoticePath(runId),
+      place: null,
+    });
   });
 
 const messageShown = (item: Sent, loaded: Loaded): Option.Option<Shown> =>

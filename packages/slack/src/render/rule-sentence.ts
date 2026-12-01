@@ -158,6 +158,8 @@ const routeOf = (route: ReportRoute, names: RuleNames) => {
         : `drafts a post for ${channelOf(route.conversationId, names)}`;
     case "List":
       return `adds a row to a list in ${channelOf(route.conversationId, names)}`;
+    case "Me":
+      return "DMs you the result";
     default:
       return route satisfies never;
   }

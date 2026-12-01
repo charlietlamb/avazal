@@ -1,8 +1,11 @@
 import type { StartSnapshot } from "@avazal/agents/repositories/run-store-shape";
 import { canSee, isShared, type Rosters } from "@avazal/chat/domain/rosters";
-import type {
+import {
+  isPlaced,
+  placesOf,
+  posts,
   ReportRoute,
-  Trigger,
+  type Trigger,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { ConversationId } from "@avazal/schema/chat/ids";
 import type { PreapprovedTool, RunPlace } from "@avazal/schema/principal";
@@ -27,7 +30,14 @@ export type Downgrade =
   | { readonly _tag: "NoThread" }
   | { readonly _tag: "NoItem" };
 
-type RouteEffect = "post" | "draft" | "ask" | "list" | "update" | "dropped";
+type RouteEffect =
+  | "post"
+  | "draft"
+  | "ask"
+  | "list"
+  | "update"
+  | "dm"
+  | "dropped";
 
 type UpdateInput = keyof typeof TaskFields | "id";
 
@@ -187,6 +197,8 @@ const effectiveRoute = (route: ReportRoute, setting: Setting) => {
       return channelRoute(route, setting);
     case "List":
       return listRoute(route, setting);
+    case "Me":
+      return effective(route, "dm");
     default:
       return route satisfies never;
   }
@@ -206,7 +218,7 @@ const postPlaces = (routes: readonly EffectiveRoute[], source: string | null) =>
 const destinationsOf = (routes: readonly EffectiveRoute[]) =>
   routes.flatMap(({ effect, route }) =>
     (effect === "post" || effect === "list" || effect === "update") &&
-    route._tag !== "Thread"
+    isPlaced(route)
       ? [route.conversationId]
       : []
   );
@@ -273,9 +285,7 @@ export const placesNamed = (trigger: RoutedTrigger, fire: Fire) =>
   unique([
     ...(fire.source === null ? [] : [fire.source]),
     ...declaredReads(trigger.when),
-    ...trigger.routes.flatMap((route) =>
-      route._tag === "Thread" ? [] : [route.conversationId]
-    ),
+    ...placesOf(trigger.routes),
   ]);
 
 const conversationIdOf = Schema.decodeUnknownOption(ConversationId);
@@ -329,6 +339,7 @@ export const runApprovalsOf = (
 const observed = ({ effect, route }: EffectiveRoute) =>
   effect === "list" ||
   effect === "update" ||
+  effect === "dm" ||
   (effect === "draft" && route._tag === "Channel");
 
 export const routesFor = (
@@ -346,9 +357,7 @@ export const snapshotPlaces = ({ reads, routes, source }: RouteSnapshot) =>
   unique([
     ...(source === null ? [] : [source]),
     ...(reads ?? []),
-    ...routes.flatMap((route) =>
-      route._tag === "Thread" ? [] : [route.conversationId]
-    ),
+    ...placesOf(routes),
   ]);
 
 export const settledEffects = (
@@ -390,8 +399,7 @@ export const listRowTitle = (report: string) => {
   ).join("");
 };
 
-const posts = (route: ReportRoute) =>
-  route._tag !== "List" && route.mode === "post";
+export const runRoutes = Schema.decodeUnknownOption(Schema.Array(ReportRoute));
 
 export const hasPost = (routes: readonly ReportRoute[]) => routes.some(posts);
 

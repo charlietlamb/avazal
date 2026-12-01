@@ -77,24 +77,30 @@ const whenWords = (
 
 const routeWords =
   (directory: Directory) =>
-  (route: ReportRoute): DescribedRoute => {
+  (route: ReportRoute): readonly DescribedRoute[] => {
     switch (route._tag) {
       case "Thread":
-        return route;
+        return [route];
       case "Channel":
-        return {
-          _tag: "Channel",
-          channel: channelName(directory, route.conversationId),
-          mode: route.mode,
-        };
+        return [
+          {
+            _tag: "Channel",
+            channel: channelName(directory, route.conversationId),
+            mode: route.mode,
+          },
+        ];
       case "List":
-        return {
-          _tag: "List",
-          channel: channelName(directory, route.conversationId),
-          list: listName(directory, itemListKey(route)),
-          ...(route.action === undefined ? {} : { action: route.action }),
-          ...(route.comment === undefined ? {} : { comment: route.comment }),
-        };
+        return [
+          {
+            _tag: "List",
+            channel: channelName(directory, route.conversationId),
+            list: listName(directory, itemListKey(route)),
+            ...(route.action === undefined ? {} : { action: route.action }),
+            ...(route.comment === undefined ? {} : { comment: route.comment }),
+          },
+        ];
+      case "Me":
+        return [];
       default:
         return route satisfies never;
     }
@@ -110,7 +116,7 @@ export const describeCurrent = (
     when: whenWords(draft, directory),
     ...(agent === undefined ? {} : { agent }),
     prompt: draft.prompt,
-    routes: (draft.routes ?? []).map(routeWords(directory)),
+    routes: (draft.routes ?? []).flatMap(routeWords(directory)),
   };
 };
 

@@ -13,6 +13,7 @@ export const stepKeys = {
   channelDraft: (runId: AgentRunId, conversationId: string) =>
     `run:${runId}:Channel:${conversationId}`,
   listRow: (runId: AgentRunId, listId: string) => `run:${runId}:List:${listId}`,
+  ownerDm: (runId: AgentRunId) => `run:${runId}:Me`,
   welcome: (userId: UserId) => `welcome:${userId}`,
   draft: (trackingKey: string, shipmentKey: string) =>
     `draft:${trackingKey}:${shipmentKey}`,
