@@ -49,6 +49,16 @@ Each is one trigger record. No row needs a special case.
 - **Rule 5 adds a row.** `List` is the one route that isn't a message: it adds the report's first line as a row in a Slack List through the existing `tasks_create`, linked to the source message (below). The owner still gets the run notice.
 - **Rule 7 reads a channel.** A schedule declares the channels it reads, and a post route holds only if everyone who can read #eng can read them (below). Read a shared customer channel instead and it would stay a draft.
 
+## Plain prompt + references (owner decision, 2026-12-01)
+
+The owner's words are the trigger. Avazal never rewrites them into a new name, conditions or prompt.
+
+- **Input.** The create box is a plain-text prompt with inline tokens picked through the composer's suggestions: `#` for channels, DMs (personal only) and lists, `@` for people and agents. Its value is `{ text, refs: [{ kind, id, label, start, end }] }` (`PromptValue`, `packages/schema/src/ambient/triggers/prompt.ts`). A typed `#name` that wasn't picked stays text.
+- **Storage.** `prompt` holds the text exactly as typed; `refs` is a new sealed, nullable column. `name` is the text truncated (`nameFrom`), never model-written. Rows without `refs` are old-style triggers and keep their structured view and behaviour.
+- **Structure.** `triggers_describe` returns structure only: when (message or schedule), watched places and people, every message or "fits your words", agent, routes, and the capabilities it couldn't map (`unsupported`, shown as "Can't email yet"). Refs are passed in and always win over model guesses. The UI shows this quietly under the input; any segment opens the detailed editor.
+- **Matching.** Refs are the cheap prefilter. A `prompt` condition ("fits your words") asks the classifier whether the message fits the owner's own text, at the trigger's sensitivity. An every-message trigger has no such condition and skips the classifier.
+- **Runs.** The agent gets the prompt verbatim plus the message or schedule window, and only the routes the structure shows.
+
 ## The model
 
 A trigger is `name`, `scope` and four fields: `when`, `agent`, `prompt` and `routes`. `routes` is new: today a trigger has only `when: TriggerConditions` and `agent: AgentPick` (`packages/schema/src/ambient/triggers/trigger.ts:48-54`, `packages/db/src/schema/agents/coding-agents.ts:51-70`) and no reply or destination fields, and its reply is the run card in the thread.

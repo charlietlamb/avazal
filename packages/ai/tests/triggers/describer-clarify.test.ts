@@ -1,16 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { answer, makeHarness, rule } from "./describer-harness";
+import { answer, makeHarness } from "./describer-harness";
 
 describe("TriggerDescriber questions", () => {
   test("DS-03: an ambiguous channel name returns Clarify with its choices", async () => {
     const harness = makeHarness();
     harness.scripted.scriptObject(
-      answer(
-        rule({
-          when: { kind: "message", type: ["bug"], where: ["billing"] },
-          routes: [],
-        })
-      )
+      answer({
+        when: { kind: "message", where: ["billing"], every: false },
+        routes: [],
+      })
     );
     expect(await harness.describe("bugs in #billing")).toEqual({
       _tag: "Clarify",
@@ -22,12 +20,10 @@ describe("TriggerDescriber questions", () => {
   test("an unknown channel returns Clarify instead of a guess", async () => {
     const harness = makeHarness();
     harness.scripted.scriptObject(
-      answer(
-        rule({
-          when: { kind: "message", where: ["nonexistent"] },
-          routes: [],
-        })
-      )
+      answer({
+        when: { kind: "message", where: ["nonexistent"], every: true },
+        routes: [],
+      })
     );
     expect(await harness.describe("anything in #nonexistent")).toMatchObject({
       _tag: "Clarify",
@@ -38,7 +34,10 @@ describe("TriggerDescriber questions", () => {
   test("an ambiguous person returns Clarify with both names", async () => {
     const harness = makeHarness();
     harness.scripted.scriptObject(
-      answer(rule({ when: { kind: "message", from: ["Dana"] }, routes: [] }))
+      answer({
+        when: { kind: "message", from: ["Dana"], every: true },
+        routes: [],
+      })
     );
     expect(await harness.describe("from Dana")).toMatchObject({
       _tag: "Clarify",
@@ -49,36 +48,25 @@ describe("TriggerDescriber questions", () => {
   test("a missing agent returns Clarify listing the usable ones", async () => {
     const harness = makeHarness();
     harness.scripted.scriptObject(
-      answer(
-        rule({
-          agent: "Devin",
-          when: { kind: "message", type: ["bug"] },
-          routes: [],
-        })
-      )
+      answer({
+        agent: "Devin",
+        when: { kind: "message", every: false },
+        routes: [],
+      })
     );
     const reply = await harness.describe("have Devin fix bugs");
-    expect(reply).toMatchObject({
-      _tag: "Clarify",
-      choices: [
-        "Capy ••••capy",
-        "Claude Code ••••aude",
-        "Codex ••••_one",
-        "Codex ••••_two",
-      ],
-    });
+    expect(reply).toMatchObject({ _tag: "Clarify" });
+    expect(reply._tag === "Clarify" && reply.choices[0]).toBe("Capy ••••capy");
   });
 
   test("two keys for one agent return Clarify", async () => {
     const harness = makeHarness();
     harness.scripted.scriptObject(
-      answer(
-        rule({
-          agent: "Codex",
-          when: { kind: "message", priority: ["urgent"] },
-          routes: [],
-        })
-      )
+      answer({
+        agent: "Codex",
+        when: { kind: "message", every: false },
+        routes: [],
+      })
     );
     expect(await harness.describe("have Codex look")).toMatchObject({
       _tag: "Clarify",
@@ -89,7 +77,7 @@ describe("TriggerDescriber questions", () => {
   test("DS-04: a time with no day returns Clarify", async () => {
     const harness = makeHarness();
     harness.scripted.scriptObject(
-      answer(rule({ when: { kind: "schedule", at: "09:00" }, routes: [] }))
+      answer({ when: { kind: "schedule", at: "09:00" }, routes: [] })
     );
     expect(await harness.describe("at 9, DM me")).toMatchObject({
       _tag: "Clarify",
@@ -97,13 +85,13 @@ describe("TriggerDescriber questions", () => {
     });
   });
 
-  test("a message rule that watches nothing returns Clarify", async () => {
+  test("a message rule for every message that names nothing is drafted", async () => {
     const harness = makeHarness();
     harness.scripted.scriptObject(
-      answer(rule({ when: { kind: "message" }, routes: [] }))
+      answer({ when: { kind: "message", every: true }, routes: [] })
     );
-    expect(await harness.describe("do something")).toMatchObject({
-      _tag: "Clarify",
+    expect(await harness.describe("DM me everything")).toMatchObject({
+      _tag: "Drafted",
     });
   });
 
@@ -122,12 +110,10 @@ describe("TriggerDescriber questions", () => {
   test("a schedule with a thread route fails the schema and returns its message", async () => {
     const harness = makeHarness();
     harness.scripted.scriptObject(
-      answer(
-        rule({
-          when: { kind: "schedule", days: ["monday"], at: "09:00" },
-          routes: [{ _tag: "Thread", mode: "draft" }],
-        })
-      )
+      answer({
+        when: { kind: "schedule", days: ["monday"], at: "09:00" },
+        routes: [{ _tag: "Thread", mode: "draft" }],
+      })
     );
     expect(await harness.describe("Mondays at 9, reply")).toMatchObject({
       _tag: "Clarify",

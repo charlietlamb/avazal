@@ -8,6 +8,7 @@ const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 const LIST_URL = /\/settings\/triggers$/;
 const PANE_URL = /\/settings\/triggers\?trigger=trg_/;
 const MINTLIFY = "Mintlify urgent";
+const CREATE = /^Create/;
 
 const openTriggers = async (page: Page) => {
   await page.goto("/settings/triggers");
@@ -88,7 +89,7 @@ for (const theme of ["light", "dark"] as const) {
   }, info) => {
     await page.emulateMedia({ colorScheme: theme });
     await openTriggers(page);
-    const name = `Checkout bugs ${theme}`;
+    const name = `When a bug is reported, find the cause · ${theme}`;
     await page.route("**/v1/triggers/describe", async (route) =>
       route.fulfill({
         json: {
@@ -100,17 +101,11 @@ for (const theme of ["light", "dark"] as const) {
     );
 
     const empty = page.locator('[data-design="triggers-empty"]');
-    await expectLoaded(page, empty.getByText("Put an agent on watch"));
+    await expectLoaded(page, empty.getByLabel("Describe a trigger"));
     await page.screenshot({ path: info.outputPath(`empty-${theme}.png`) });
 
-    await empty
-      .getByLabel("Describe a trigger")
-      .fill("when a bug is reported, find the cause");
-    await empty.getByRole("button", { name: "Create" }).click();
-    await empty
-      .locator('[data-design="describe-box"]')
-      .getByRole("button", { name: "Save" })
-      .click();
+    await empty.getByLabel("Describe a trigger").fill(name);
+    await empty.getByRole("button", { name: CREATE }).click();
 
     await expect(triggerRow(page, name)).toBeVisible();
     await expect(page.getByRole("tab", { name: "Triggers 1" })).toBeVisible();
@@ -199,6 +194,8 @@ test("a trigger toggles, opens in its pane, edits and deletes", async ({
   await row.getByRole("button", { name: "Open Questions" }).click();
   await pane.getByRole("button", { name: "Questions actions" }).click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
+  await expect(page.locator('[data-design="trigger-composer"]')).toBeVisible();
+  await page.goto(`${page.url()}?detailed=true`);
   const editor = page.locator('[data-design="trigger-editor"]');
   await editor.getByLabel("Name").fill("Customer questions");
   await editor.getByRole("button", { name: "Save" }).click();
@@ -216,5 +213,5 @@ test("a trigger toggles, opens in its pane, edits and deletes", async ({
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Delete" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByText("Put an agent on watch")).toBeVisible();
+  await expect(page.getByText("Start from an example")).toBeVisible();
 });

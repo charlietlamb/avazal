@@ -1,14 +1,15 @@
-import type { DescribeReply } from "@avazal/schema/ambient/triggers/describe";
-import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
+import type {
+  DescribeInput,
+  DescribeReply,
+} from "@avazal/schema/ambient/triggers/describe";
 import type { Member } from "@avazal/schema/principal";
-import { Effect, Layer, type Option } from "effect";
+import { Effect, Layer } from "effect";
 import { TriggerDescriber } from "../../src/ports/trigger-describer";
 import { DescribeRateLimitLive } from "../../src/services/describe-rate-limit";
 
 export interface DescribeCall {
-  readonly current: Option.Option<TriggerDraft>;
+  readonly input: DescribeInput;
   readonly member: Member;
-  readonly text: string;
 }
 
 export const describeCalls: DescribeCall[] = [];
@@ -21,9 +22,9 @@ export const DESCRIBED: DescribeReply = {
 
 export const RecordedDescribeLive = Layer.merge(
   Layer.succeed(TriggerDescriber, {
-    describe: (member, text, current) =>
+    describe: (member, input) =>
       Effect.sync(() => {
-        describeCalls.push({ member, text, current });
+        describeCalls.push({ member, input });
         return DESCRIBED;
       }),
   }),

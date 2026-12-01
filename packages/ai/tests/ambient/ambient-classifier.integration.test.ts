@@ -135,13 +135,17 @@ it.live(AmbientHarness, 60_000)("ambient chat classification", (it) => {
   );
 
   it.effect(
-    "R5: a model that keeps failing writes a fallback label that matches nothing",
+    "R5: a model that keeps failing writes a fallback label that matches only rules judging nothing",
     () =>
       Effect.gen(function* () {
         yield* reset;
         const { admin, conversationId, post } = yield* workspace("amb-fail");
+        const everything = yield* addTrigger(admin, [
+          { fieldId: "where", op: { _tag: "Is", values: [conversationId] } },
+        ]);
         yield* addTrigger(admin, [
           { fieldId: "where", op: { _tag: "Is", values: [conversationId] } },
+          { fieldId: "about", op: { _tag: "Contains", text: "checkout" } },
         ]);
         const bug = yield* post("3.000100", CHECKOUT);
 
@@ -160,9 +164,11 @@ it.live(AmbientHarness, 60_000)("ambient chat classification", (it) => {
         expect([label?.type, label?.source, label?.matches]).toEqual([
           "other",
           "fallback",
-          [],
+          [{ id: everything.id, name: everything.name }],
         ]);
-        expect(yield* takeMatches).toEqual([]);
+        expect((yield* takeMatches).map(({ trigger }) => trigger.id)).toEqual([
+          everything.id,
+        ]);
       })
   );
 

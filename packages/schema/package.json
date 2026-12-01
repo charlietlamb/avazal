@@ -87,6 +87,7 @@
     "./ambient/triggers/past-match": "./src/ambient/triggers/past-match.ts",
     "./ambient/triggers/schedule-slots": "./src/ambient/triggers/schedule-slots.ts",
     "./ambient/triggers/pause-notice": "./src/ambient/triggers/pause-notice.ts",
+    "./ambient/triggers/prompt": "./src/ambient/triggers/prompt.ts",
     "./ambient/triggers/trigger": "./src/ambient/triggers/trigger.ts",
     "./ambient/triggers/trigger-id": "./src/ambient/triggers/trigger-id.ts",
     "./agents/runs/runs-api": "./src/agents/runs/runs-api.ts",

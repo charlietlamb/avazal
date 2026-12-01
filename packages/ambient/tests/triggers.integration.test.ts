@@ -18,6 +18,7 @@ import {
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import {
   conditionsOf,
+  FITS_PROMPT,
   type TriggerDraft,
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
@@ -29,7 +30,7 @@ import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { eq, sql } from "drizzle-orm";
-import { Array as Arr, ConfigProvider, Effect, Layer, Option } from "effect";
+import { Array as Arr, ConfigProvider, Effect, Layer } from "effect";
 import {
   TriggerStore,
   TriggerStoreLive,
@@ -623,13 +624,139 @@ it.live(TriggersTestLive)("triggers", (it) => {
           yield* triggers.describe(admin, { text: "make it urgent", current })
         ).toEqual(DESCRIBED);
         expect(describeCalls).toEqual([
-          { member: admin, text: "new rule", current: Option.none() },
-          {
-            member: admin,
-            text: "make it urgent",
-            current: Option.some(current),
-          },
+          { member: admin, input: { text: "new rule" } },
+          { member: admin, input: { text: "make it urgent", current } },
         ]);
+      })
+  );
+
+  it.effect(
+    "keeps the owner's words and references exactly, and reads rows without references as before",
+    () =>
+      Effect.gen(function* () {
+        const { admin } = yield* tenancy("trg-refs");
+        const triggers = yield* Triggers;
+        const key = yield* connect(admin, true);
+        const seated = yield* seedConversation(admin, "tasks", "none");
+        const prompt = "#tasks anything about billing, ping @Ada";
+        const refs = [
+          { kind: "channel", id: seated, label: "tasks", start: 0, end: 6 },
+          { kind: "person", id: "member:U1", label: "Ada", start: 36, end: 40 },
+        ] as const;
+        const draft: TriggerDraft = {
+          ...draftFor(key.id, "personal"),
+          when: { _tag: "Message", conditions: [FITS_PROMPT] },
+          prompt,
+          refs,
+        };
+
+        const created = yield* triggers.create(admin, draft);
+        expect(created).toMatchObject({ prompt, refs });
+        expect(conditionsOf(created.when)).toEqual([FITS_PROMPT]);
+        expect(yield* triggers.get(admin, created.id)).toEqual(created);
+        expect(yield* triggers.list(admin)).toEqual([created]);
+
+        const rowOf = (id: string) =>
+          Effect.flatMap(Database, (db) =>
+            Effect.promise(() =>
+              db.select().from(trigger).where(eq(trigger.id, id))
+            )
+          ).pipe(Effect.map(([row]) => row));
+        expect(
+          Buffer.from((yield* rowOf(created.id))?.refs as Uint8Array).toString(
+            "latin1"
+          )
+        ).not.toContain("Ada");
+
+        const reworded = "#tasks anything about invoices";
+        const edited = yield* triggers.update(admin, created.id, {
+          ...draft,
+          prompt: reworded,
+          refs: [refs[0]],
+        });
+        expect(edited).toMatchObject({ prompt: reworded, refs: [refs[0]] });
+
+        const cleared = yield* triggers.update(admin, created.id, {
+          ...draft,
+          prompt: reworded,
+          refs: [],
+        });
+        expect(cleared.prompt).toBe(reworded);
+        expect("refs" in cleared).toBe(false);
+
+        const plain = yield* triggers.create(
+          admin,
+          draftFor(key.id, "personal")
+        );
+        expect("refs" in plain).toBe(false);
+        expect((yield* rowOf(plain.id))?.refs).toBeNull();
+        expect((yield* rowOf(cleared.id))?.refs).toBeNull();
+      })
+  );
+
+  it.effect(
+    "refuses a reference to a conversation the member can't see, and a team trigger that mentions DMs or email",
+    () =>
+      Effect.gen(function* () {
+        const { admin, outsider } = yield* tenancy("trg-ref-access");
+        const triggers = yield* Triggers;
+        const key = yield* connect(admin, true);
+        const hidden = yield* seedConversation(
+          admin,
+          "triage",
+          "none",
+          false,
+          "private"
+        );
+        const foreign = yield* seedConversation(outsider, "foreign", "none");
+        const open = yield* seedConversation(admin, "general", "none", false);
+        const mentioning = (
+          scope: TriggerScope,
+          id: string,
+          label: string,
+          text = `#${label}`
+        ): TriggerDraft => ({
+          ...draftFor(key.id, scope),
+          prompt: `Watch ${text}`,
+          refs: [
+            { kind: "channel", id, label, start: 6, end: 6 + text.length },
+          ],
+        });
+
+        expect(
+          yield* tagOf(
+            triggers.create(admin, mentioning("team", hidden, "triage"))
+          )
+        ).toBe("Forbidden");
+        expect(
+          yield* tagOf(
+            triggers.create(admin, mentioning("team", foreign, "foreign"))
+          )
+        ).toBe("Forbidden");
+        const saved = yield* triggers.create(
+          admin,
+          mentioning("team", open, "general")
+        );
+        expect(
+          yield* tagOf(
+            triggers.update(
+              admin,
+              saved.id,
+              mentioning("team", hidden, "triage")
+            )
+          )
+        ).toBe("Forbidden");
+
+        const dms = (scope: TriggerScope) =>
+          mentioning(scope, "@dms", "DMs", "DMs");
+        expect(yield* tagOf(triggers.create(admin, dms("team")))).toBe(
+          "Forbidden"
+        );
+        expect(
+          yield* tagOf(triggers.update(admin, saved.id, dms("team")))
+        ).toBe("Forbidden");
+        const own = yield* triggers.create(admin, dms("personal"));
+        expect(own.refs).toEqual(dms("personal").refs);
       })
   );
 

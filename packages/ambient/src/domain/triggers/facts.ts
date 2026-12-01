@@ -1,10 +1,15 @@
 import type { ChatAuthorKind } from "@avazal/chat/domain/rosters";
+import {
+  APP_SENDER,
+  REPLY_PLACE,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type { FilterKey } from "@avazal/schema/filters/matches-filter";
 import type { TriggerFacts } from "./match";
 
 export interface ChatPlace {
   readonly conversationId: string;
   readonly direct: boolean;
+  readonly reply?: boolean;
   readonly shared: boolean;
 }
 
@@ -35,6 +40,7 @@ export const chatFacts = (
     place.conversationId,
     ...(place.direct ? ["@dms"] : []),
     ...(place.shared ? ["@slack-connect"] : []),
+    ...(place.reply === true ? [REPLY_PLACE] : []),
   ].map(keyOf),
   from: [
     ...(author.memberId === null ? [] : [`member:${author.memberId}`]),
@@ -42,6 +48,7 @@ export const chatFacts = (
     ...(author.orgId === null ? [] : [`org:${author.orgId}`]),
     ...(OUTSIDE_KINDS.includes(author.kind) ? [EXTERNAL_SENDER] : []),
     ...(author.kind === "guest" ? [GUEST_SENDER] : []),
+    ...(author.kind === "app" ? [APP_SENDER] : []),
   ].map(keyOf),
 });
 

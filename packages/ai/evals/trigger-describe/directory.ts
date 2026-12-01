@@ -34,14 +34,14 @@ const list = (slug: string, name: string, home: string): NamedList => ({
   conversationId: toConversationId(`chcv_${home}`),
 });
 
-const key = (harness: HarnessId, slug: string): Connection => ({
+const key = (harness: HarnessId, slug: string, shared = false): Connection => ({
   id: Schema.decodeUnknownSync(AgentConnectionId)(`acred_${slug}`),
   harness,
   label: harness,
   principal: "eval",
   provider: HARNESS_INFO[harness].provider,
   access: { _tag: "Key", hint: `••••${slug.slice(-4)}` },
-  shared: false,
+  shared,
   mine: true,
   status: "ok",
   targets: [],
@@ -60,11 +60,13 @@ export const EVAL_DIRECTORY: Directory = {
     channel("product"),
     channel("billing-eu"),
     channel("billing-us"),
+    channel("shipped"),
   ],
   lists: [
     list("F0FEATURES", "Feature requests", "product"),
     list("F0BUGS", "Bug backlog", "triage"),
     list("F0TODOS", "Todos", "general"),
+    list("F0LAUNCH", "Launch checklist", "general"),
   ],
   senders: [
     sender("org:acme", "Acme"),
@@ -72,10 +74,11 @@ export const EVAL_DIRECTORY: Directory = {
     sender("member:UDANA", "Dana Reyes"),
     sender("member:UDANA2", "Dana Whitfield"),
     sender("member:UPRIYA", "Priya Nair"),
+    sender("member:UMAYA", "Maya Lopez"),
     sender("team:oncall", "oncall"),
   ],
   keys: [
-    key("capy", "capy"),
+    key("capy", "capy", true),
     key("claude", "claude"),
     key("codex", "codex_one"),
     key("codex", "codex_two"),

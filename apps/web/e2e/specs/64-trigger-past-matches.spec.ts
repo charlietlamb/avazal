@@ -146,7 +146,7 @@ for (const theme of ["light", "dark"] as const) {
       throw new Error("the saved trigger has no past matches");
     }
 
-    await page.goto(`/settings/triggers/${triggerId}`);
+    await page.goto(`/settings/triggers/${triggerId}?detailed=true`);
     const table = page.locator('[data-design="trigger-matches"]');
     const rows = table.locator('[data-design="past-match"]');
     const row = rows.filter({ hasText: match.excerpt.slice(0, 24) });

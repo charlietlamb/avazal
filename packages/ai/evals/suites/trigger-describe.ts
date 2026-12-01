@@ -3,6 +3,7 @@ import { Array as Arr, Effect, Option } from "effect";
 import { barTable } from "../report";
 import { defineSuite, everyBarPasses, readCases } from "../suite";
 import {
+  promptOf,
   type TriggerDescribeCase,
   TriggerDescribeCaseFile,
 } from "../trigger-describe/case";
@@ -33,11 +34,15 @@ const baseOf = (testCase: TriggerDescribeCase) =>
 const runCase = (testCase: TriggerDescribeCase) =>
   Effect.gen(function* () {
     const describer = yield* TriggerDescriber;
-    const current = Option.map(yield* baseOf(testCase), ({ draft }) => draft);
+    const base = yield* baseOf(testCase);
     return {
       case: testCase,
       expected: expectedFields(testCase),
-      reply: yield* describer.describe(EVAL_MEMBER, testCase.text, current),
+      reply: yield* describer.describe(EVAL_MEMBER, {
+        ...promptOf(testCase),
+        scope: testCase.scope,
+        current: Option.getOrUndefined(base)?.draft,
+      }),
     } satisfies DescribeResult;
   }).pipe(Effect.annotateLogs({ caseId: testCase.id }));
 
@@ -48,7 +53,7 @@ const score = (results: readonly DescribeResult[]) => {
     report: [
       "# Trigger describe",
       "",
-      `${results.length} cases from \`packages/ai/evals/trigger-describe/\`. Scored on exact agent, when and routes, plus the ask-first note.`,
+      `${results.length} cases from \`packages/ai/evals/trigger-describe/\`. Scored on exact agent, when and routes, the ask-first note and whether the unsupported asks were flagged.`,
       "",
       "## Bars",
       "",

@@ -2,6 +2,7 @@ import { agentRun, trigger } from "@avazal/db/schema";
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { TriggerSensitivity } from "@avazal/schema/ambient/policy";
+import type { PromptRef } from "@avazal/schema/ambient/triggers/prompt";
 import { StoredRule } from "@avazal/schema/ambient/triggers/sources";
 import {
   kindOf,
@@ -27,13 +28,17 @@ export interface StoredTrigger {
 }
 
 export interface TriggerRow
-  extends Omit<typeof trigger.$inferSelect, "name" | "when" | "prompt"> {
+  extends Omit<
+    typeof trigger.$inferSelect,
+    "name" | "when" | "prompt" | "refs"
+  > {
   readonly lastRunAt: Date | null;
   readonly name: string;
   readonly ownerMemberId: string | null;
   readonly ownerRole: string | null;
   readonly ownerTimeZone: string | null;
   readonly prompt: string;
+  readonly refs: readonly PromptRef[] | null;
   readonly when: TriggerConditions | null;
 }
 
@@ -99,6 +104,7 @@ export const viewOf = (row: TriggerRow, now: Date): Trigger => ({
   }),
   agent: agentOf(row),
   prompt: row.prompt,
+  ...(row.refs === null ? {} : { refs: row.refs }),
   sensitivity: decodeSensitivity(row.sensitivity),
   enabled: row.enabled,
   paused: pauseOf(row, now),

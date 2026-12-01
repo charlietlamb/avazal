@@ -9,8 +9,11 @@ import { jevState } from "../../domain/state";
 import { tabOf } from "../../domain/tabs";
 import { Jev, type JevDecision, type JevError } from "../jev/jev";
 
-const baseQuestions = (topics: readonly string[]) => ({
-  ...ambientQuestions(topics),
+const baseQuestions = (
+  topics: readonly string[],
+  prompts: readonly string[]
+) => ({
+  ...ambientQuestions(topics, prompts),
   from_person: fromPerson,
 });
 
@@ -21,9 +24,13 @@ interface Asked {
   readonly needsReply: Probability | null;
 }
 
-const ask = (facts: MessageFacts, topics: readonly string[]) =>
+const ask = (
+  facts: MessageFacts,
+  topics: readonly string[],
+  prompts: readonly string[]
+) =>
   Effect.flatMap(Jev, (jev): Effect.Effect<Asked, JevError> => {
-    const questions = baseQuestions(topics);
+    const questions = baseQuestions(topics, prompts);
     const state = jevState(facts);
     return facts.thread.ownerSentLast
       ? Effect.map(jev.decide(state, questions), (decision) => ({
@@ -44,11 +51,13 @@ export const needsModel = (facts: MessageFacts) =>
 
 export const classifyFacts = (
   facts: MessageFacts,
-  topics: readonly string[] = []
+  topics: readonly string[] = [],
+  prompts: readonly string[] = []
 ) =>
   Effect.gen(function* () {
     const rule = automatedRule(facts);
-    const asked = rule === undefined ? yield* ask(facts, topics) : undefined;
+    const asked =
+      rule === undefined ? yield* ask(facts, topics, prompts) : undefined;
     const decision = asked?.decision;
     const fromPersonAnswer = decision?.answers.from_person ?? null;
     const needsReplyAnswer = asked?.needsReply ?? null;

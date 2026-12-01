@@ -34,13 +34,14 @@ const fieldHits = ({ expected, reply }: DescribeResult): readonly boolean[] =>
     onNone: () => [],
     onSome: (want) =>
       reply._tag === "Clarify"
-        ? [false, false, false, false]
+        ? [false, false, false, false, false]
         : [
             sameAgent(reply.draft.agent, want.agent),
             sameWhen(reply.draft.when, want.when),
             sameRoutes(reply.draft.routes ?? [], want.routes),
             reply.notes.some((note) => ASKS_FIRST.test(note)) ===
               want.asksFirst,
+            reply.unsupported.length > 0 === want.unsupported.length > 0,
           ],
   });
 

@@ -94,13 +94,10 @@ for (const theme of ["light", "dark"] as const) {
     await page.reload();
 
     const empty = page.locator('[data-design="triggers-empty"]');
-    await expect(
-      empty.getByRole("heading", { name: "Put an agent on watch" })
-    ).toBeVisible();
     await expect(empty.getByLabel("Describe a trigger")).toBeVisible();
     await expect(
-      empty.locator('[data-design="describe-examples"]').getByRole("button")
-    ).toHaveCount(6);
+      empty.locator('[data-design="compose-examples"]').getByRole("button")
+    ).toHaveCount(5);
     await expect(page.getByRole("tab")).toHaveCount(0);
     await expect(offState(page)).toHaveCount(0);
     await page.screenshot({

@@ -2,9 +2,10 @@ import type {
   TriggerDraft,
   TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
+import { agentOptions } from "@/agents/composer/agent-choices";
 import { EditorFrame } from "@/components/triggers/editor/editor-frame";
 import { TriggerEditor } from "@/components/triggers/editor/trigger-editor";
-import { newValues, valuesOf } from "@/triggers/trigger-draft";
+import { newValues, runnableAgent, valuesOf } from "@/triggers/trigger-draft";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
 
 export function NewTriggerPage({
@@ -14,7 +15,8 @@ export function NewTriggerPage({
   readonly described: TriggerDraft | undefined;
   readonly scope: TriggerScope | undefined;
 }) {
-  const { admin, loading } = useTriggerMeta();
+  const { admin, credentials, loading } = useTriggerMeta();
+  const fresh = newValues(scope === "team" && admin ? "team" : "personal");
   return (
     <EditorFrame name="New trigger">
       {loading ? null : (
@@ -23,7 +25,10 @@ export function NewTriggerPage({
           ownerId={null}
           values={
             described === undefined
-              ? newValues(scope === "team" && admin ? "team" : "personal")
+              ? {
+                  ...fresh,
+                  agent: runnableAgent(fresh.agent, agentOptions(credentials)),
+                }
               : valuesOf(described)
           }
         />

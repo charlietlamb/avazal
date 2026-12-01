@@ -6,7 +6,7 @@ import {
   useObjectPicker,
 } from "@/objects/object-picker";
 
-export const BODY_TEXT =
+const BODY_TEXT =
   "field-sizing-content w-full resize-none border-0 bg-transparent p-3.5 text-ink-body text-sm leading-5.5 caret-caret outline-none placeholder:text-ink-subtle";
 
 export function ComposeBody({

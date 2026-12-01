@@ -11,7 +11,6 @@ import { useStore } from "@tanstack/react-form";
 import { Link } from "@tanstack/react-router";
 import { agentOptions } from "@/agents/composer/agent-choices";
 import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
-import { BODY_TEXT } from "@/components/mail/compose/compose-body";
 import {
   ComposeField,
   FIELD_INPUT,
@@ -21,6 +20,7 @@ import { LeaveGuard } from "@/components/settings/forms/leave-guard";
 import { AgentPicker } from "@/components/triggers/editor/agent-picker";
 import { NextSlots } from "@/components/triggers/editor/next-slots";
 import { PastMatches } from "@/components/triggers/editor/past-matches";
+import { PromptField } from "@/components/triggers/editor/prompt-field";
 import { ReadsField } from "@/components/triggers/editor/reads-field";
 import { RoutesField } from "@/components/triggers/editor/routes-field";
 import { ScheduleWhen } from "@/components/triggers/editor/schedule-when";
@@ -211,14 +211,10 @@ export function TriggerEditor({
         </ComposeField>
         <form.Field name="prompt">
           {(field) => (
-            <textarea
-              aria-label="Prompt"
-              className={cn(BODY_TEXT, "min-h-28")}
-              onChange={(event) =>
-                field.handleChange(event.currentTarget.value)
-              }
-              placeholder="What should the agent do?"
-              value={field.state.value}
+            <PromptField
+              initial={field.state.value}
+              onChange={field.handleChange}
+              scope={scope}
             />
           )}
         </form.Field>

@@ -66,7 +66,7 @@ const StoredMessage = Schema.Struct({
   kind: Schema.optionalWith(Schema.Literal("message"), {
     default: () => "message",
   }),
-  when: Schema.NonEmptyArray(StoredCondition).pipe(
+  when: Schema.Array(StoredCondition).pipe(
     Schema.maxItems(MAX_TRIGGER_CONDITIONS)
   ),
   routes: StoredRoutes(WHEN_ROUTES.message.defaultRoutes),

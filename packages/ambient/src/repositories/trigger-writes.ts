@@ -44,6 +44,7 @@ export const makeTriggerWrites = (
           name: draft.name,
           when: rule.kind === "schedule" ? null : rule.when,
           prompt: draft.prompt,
+          refs: draft.refs?.length ? draft.refs : null,
         },
       ])
       .pipe(

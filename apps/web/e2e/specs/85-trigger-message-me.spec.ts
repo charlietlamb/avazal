@@ -305,7 +305,7 @@ test("every message in #shipped, bot posts and replies included, lands as one Av
       ],
     },
   });
-  await page.goto(`/settings/triggers/${perMessageId}`);
+  await page.goto(`/settings/triggers/${perMessageId}?detailed=true`);
   await expect(
     editor(page).getByRole("button", { name: "Remove Messages you" })
   ).toBeVisible();
@@ -412,7 +412,7 @@ test("Every weekday at 5 PM, a #shipped digest arrives as one DM", async ({
     name: "Daily #shipped digest",
     when: { _tag: "Schedule", days: WEEKDAYS, at: "17:00", reads: [shippedId] },
   });
-  await page.goto(`/settings/triggers/${digestId}`);
+  await page.goto(`/settings/triggers/${digestId}?detailed=true`);
   await expect(
     editor(page).getByRole("button", { name: "Remove Messages you" })
   ).toBeVisible();

@@ -32,6 +32,16 @@ export function FilterFieldItem({
       </DropdownMenuItem>
     );
   }
+  if (field.ops[0] === "NotEmpty") {
+    return (
+      <DropdownMenuItem
+        onClick={() => onPick({ fieldId: field.id, op: { _tag: "NotEmpty" } })}
+      >
+        {icon}
+        {field.label}
+      </DropdownMenuItem>
+    );
+  }
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>

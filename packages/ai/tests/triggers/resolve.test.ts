@@ -61,34 +61,37 @@ describe("pickNamed", () => {
 });
 
 describe("resolveAgent", () => {
-  const credential = (
-    word: string | undefined,
-    among = keys
-  ): string | undefined =>
+  const credential = (word: string | undefined) =>
     Either.getOrUndefined(
-      Either.map(resolveAgent(word, among), (agent) =>
-        agent._tag === "Connected" ? agent.connectionId : agent._tag
+      Either.map(resolveAgent(word, keys), (agent) =>
+        agent._tag === "Avazal" ? "Avazal" : agent.connectionId
       )
     );
 
-  test("Avazal is never offered, so naming it is a Clarify", () => {
-    const reply = resolveAgent(" avazal ", keys);
-    expect(Either.isLeft(reply)).toBe(true);
-    expect(Either.isLeft(reply) && reply.left.choices.join()).not.toContain(
-      "Avazal"
+  test("no agent named picks the first usable key while Avazal can't run triggers", () => {
+    expect(credential(undefined)).toBe("acred_capy");
+  });
+
+  test("naming Avazal asks which agent instead of a rule that can't save", () => {
+    expect(resolveAgent(" avazal ", keys)).toEqual(
+      Either.left({
+        _tag: "Clarify",
+        question: "Avazal can't run triggers yet. Which agent should run it?",
+        choices: [
+          "Capy ••••capy",
+          "Claude Code ••••aude",
+          "Codex ••••_one",
+          "Codex ••••_two",
+        ],
+      })
     );
   });
 
-  test("no agent named uses the only connected agent", () => {
-    expect(credential(undefined, keys.slice(1, 2))).toBe("acred_claude");
-  });
-
-  test("no agent named with several connected agents is a Clarify", () => {
-    expect(credential(undefined)).toBeUndefined();
-  });
-
-  test("no agent named and none connected is a Clarify", () => {
-    expect(credential(undefined, [])).toBeUndefined();
+  test("with no usable key it says to connect one", () => {
+    const broken = keys.map((key) => ({ ...key, status: "broken" as const }));
+    expect(resolveAgent(undefined, broken)).toMatchObject(
+      Either.left({ choices: [] })
+    );
   });
 
   test("a connected agent resolves by its name", () => {
@@ -103,6 +106,100 @@ describe("resolveAgent", () => {
   test("a broken key is not offered", () => {
     const broken = keys.map((key) => ({ ...key, status: "broken" as const }));
     expect(Either.isLeft(resolveAgent("Claude", broken))).toBe(true);
+  });
+});
+
+describe("exclusions and strictness", () => {
+  const resolve = (
+    described: Parameters<typeof resolveDescribed>[0],
+    text: string,
+    refs: Parameters<typeof resolveDescribed>[1]["refs"] = []
+  ) =>
+    Either.getOrThrow(
+      resolveDescribed(described, {
+        text,
+        refs,
+        scope: "personal",
+        current: Option.none(),
+        directory: EVAL_DIRECTORY,
+      })
+    ).draft;
+
+  test("except a channel and not from a person become is-not conditions", () => {
+    const draft = resolve(
+      {
+        when: {
+          kind: "message",
+          notIn: ["general"],
+          notFrom: ["Priya"],
+          every: true,
+        },
+        routes: [{ _tag: "Me" }],
+      },
+      "Message me everything, except #general and not from Priya"
+    );
+    expect(draft.when).toEqual({
+      _tag: "Message",
+      conditions: [
+        { fieldId: "where", op: { _tag: "IsNot", values: ["chcv_general"] } },
+        {
+          fieldId: "from",
+          op: { _tag: "IsNot", values: ["member:UPRIYA"] },
+        },
+      ],
+    });
+  });
+
+  test("a picked channel after except is excluded, never watched", () => {
+    const text = "Tell me about bugs anywhere except #general";
+    const draft = resolve(
+      { when: { kind: "message", notIn: ["general"] }, routes: [] },
+      text,
+      [
+        {
+          kind: "channel",
+          id: "chcv_general",
+          label: "general",
+          start: text.indexOf("#general"),
+          end: text.length,
+        },
+      ]
+    );
+    expect(draft.when).toEqual({
+      _tag: "Message",
+      conditions: [
+        { fieldId: "where", op: { _tag: "IsNot", values: ["chcv_general"] } },
+        { fieldId: "prompt", op: { _tag: "NotEmpty" } },
+      ],
+    });
+  });
+
+  test("be strict sets the rule's sensitivity and survives an edit", () => {
+    const text = "Be strict: tell me when #support reports an outage";
+    const draft = resolve(
+      {
+        when: { kind: "message", where: ["support"] },
+        routes: [{ _tag: "Me" }],
+        sensitivity: "strict",
+      },
+      text
+    );
+    expect(draft.sensitivity).toBe("strict");
+    expect(describeCurrent(draft, EVAL_DIRECTORY).sensitivity).toBe("strict");
+  });
+
+  test("exclusions survive describing the rule again", () => {
+    const draft = resolve(
+      {
+        when: { kind: "message", notIn: ["general"], notFrom: ["Acme"] },
+        routes: [],
+      },
+      "Anything urgent, but not in #general or from Acme"
+    );
+    expect(describeCurrent(draft, EVAL_DIRECTORY).when).toMatchObject({
+      notIn: ["general"],
+      notFrom: ["Acme"],
+    });
   });
 });
 
@@ -159,7 +256,9 @@ describe("describing a draft and resolving it again", () => {
     const again = drafted.map(({ draft }) =>
       Either.map(
         resolveDescribed(describeCurrent(draft, EVAL_DIRECTORY), {
-          text: "post",
+          text: draft.prompt,
+          refs: draft.refs ?? [],
+          scope: draft.scope,
           current: Option.some(draft),
           directory: EVAL_DIRECTORY,
         }),
