@@ -9,7 +9,8 @@ Avazal ids are strings with a short prefix that says what they point to. Treat t
 | --- | --- | --- |
 | `mthr_` | Mail thread | `threadId` |
 | `mcmp_` | New-message draft | `draftId` on `drafts.*` |
-| `mdrf_` | Reply draft on a thread | `draftId` on `threads.reply` |
+| `mdrf_` | Reply draft on a thread | `draftId` on `threads.*` and `meetings.*` |
+| `mout_` | Email waiting to send | `outboxId` |
 | `chws_` | Connected Slack workspace | `workspaceId` |
 | `chcv_` | Slack channel or DM | `conversationId` |
 | `cevt_` | Calendar event | `eventId` |

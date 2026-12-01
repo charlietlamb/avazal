@@ -28,4 +28,8 @@ avazal contacts.get --contactId cnt_…
 avazal contacts.update --contactId cnt_… --pinned true
 ```
 
-`contacts.update` takes any of `pinned`, `hidden` and `nameOverride`. Pass `nameOverride: null` to go back to the name Avazal found.
+`contacts.update` takes any of `pinned`, `hidden` and `nameOverride`, and changes only the fields you pass. Pass `nameOverride: null` to go back to the name Avazal found. The change stays in Avazal: nobody else is told.
+
+## Address an email or invite
+
+Use `contacts.search` to turn a name into an email address before calling `drafts.create`, `availability.find` or `meetings.book`.
