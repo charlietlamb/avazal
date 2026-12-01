@@ -58,6 +58,7 @@ export function SlackCanvasDocument({
           comments={comments}
           initial={document.data}
           key={document.data.node.id}
+          viewableId={`canvas_${fileId}`}
         />
       </div>
     </>

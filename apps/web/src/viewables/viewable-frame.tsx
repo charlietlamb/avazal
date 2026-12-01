@@ -1,48 +1,22 @@
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { ICON_BUTTON_LOOKS } from "@avazal/ui/lib/styles/buttons/icon-button-looks";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { desktop } from "@/lib/desktop/desktop";
 import { chatSearchOf } from "@/objects/use-open-object-link";
 import { usePaneBar } from "@/panes/frame/pane-header";
 import { openInNewTab } from "@/panes/open-in-new-tab";
 import { DOCUMENT_BAR, DocumentCrumb } from "@/viewables/document-crumb";
-import { useCopyLink } from "@/viewables/share/use-copy-link";
-import { ViewableShare } from "@/viewables/share/viewable-share";
+import { OpenOnWeb, ViewableActions } from "@/viewables/viewable-actions";
 import { ViewableFramedContext } from "@/viewables/viewable-framed";
-import { ViewableMenu } from "@/viewables/viewable-menu";
 import { ViewableTile } from "@/viewables/viewable-tile";
 import type { Viewable } from "@/viewables/viewables";
 
-function CopyLink({ viewable }: { readonly viewable: Viewable }) {
-  const { CopyIcon, copied, copyLink } = useCopyLink();
-  return (
-    <IconButton
-      aria-label={copied ? "Link copied" : "Copy link"}
-      className="ml-1"
-      look="header"
-      onClick={() => copyLink(viewable.href)}
-    >
-      <CopyIcon weight="bold" />
-    </IconButton>
-  );
-}
-
 function OpenInNewTab({ viewable }: { readonly viewable: Viewable }) {
   return desktop === null ? (
-    <a
-      aria-label="Open in new tab"
-      className={ICON_BUTTON_LOOKS.header}
-      href={viewable.href}
-      rel="noreferrer"
-      target="_blank"
-      title="Open in new tab"
-    >
-      <ArrowSquareOutIcon weight="bold" />
-    </a>
+    <OpenOnWeb viewable={viewable} />
   ) : (
     <IconButton
       aria-label="Open in new tab"
@@ -95,7 +69,6 @@ export function ViewableFrame({
 }) {
   const bar = usePaneBar();
   const inPane = bar.id !== null;
-  const [sharing, setSharing] = useState(false);
   return (
     <section
       aria-label={viewable.title}
@@ -127,19 +100,17 @@ export function ViewableFrame({
           {source}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-0.5">
-          <ViewableShare
-            onOpenChange={setSharing}
-            open={sharing}
+          <ViewableActions
+            opener={
+              inPane ? (
+                <OpenInNewTab viewable={viewable} />
+              ) : (
+                <OpenInAvazal viewable={viewable} />
+              )
+            }
             viewable={viewable}
             workspaceName={workspace}
           />
-          <CopyLink viewable={viewable} />
-          {inPane ? (
-            <OpenInNewTab viewable={viewable} />
-          ) : (
-            <OpenInAvazal viewable={viewable} />
-          )}
-          <ViewableMenu onShare={() => setSharing(true)} viewable={viewable} />
         </span>
         {bar.trail}
       </header>
