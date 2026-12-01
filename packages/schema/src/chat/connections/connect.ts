@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { ExternalId } from "../ids";
+import { ExternalId, SlackMemberId } from "../ids";
 
 export const ConnectRecovery = Schema.Literal(
   "installSlackConnect",
@@ -18,7 +18,7 @@ export const ConnectCommand = Schema.Union(
           Schema.maxLength(254)
         ),
       }),
-      Schema.TaggedStruct("Member", { memberId: ExternalId })
+      Schema.TaggedStruct("Member", { memberId: SlackMemberId })
     ),
     externalLimited: Schema.Boolean,
   }),

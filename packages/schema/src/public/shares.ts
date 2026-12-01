@@ -1,15 +1,16 @@
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { ViewableSharesApi } from "../api/viewables";
+import { describedId } from "../ids/prefixed-id";
 import { ViewableKey } from "../refs/viewable-share";
 import { AgentAuthentication } from "./agent-authentication";
 import { endpointOf, rpcFrom } from "./rpc";
 
 const ShareRef = Schema.Struct({
-  viewableId: ViewableKey.annotations({
-    description:
-      "What to share: canvas_<Slack file id> for a canvas (the source.remoteId from documents_get), todo_<Slack file id>_<record id> for a Slack List item (the list's file id and the item's id from lists_get), or the aart_ id returned by runs_artifact.",
-  }),
+  viewableId: describedId(
+    ViewableKey,
+    "What to share: canvas_<Slack file id> for a canvas (the source.remoteId from documents_get), todo_<Slack file id>_<record id> for a Slack List item (the list's file id and the item's id from lists_get), or the aart_ id returned by runs_artifact."
+  ),
 });
 
 const PUBLIC_PAGE =

@@ -8,7 +8,13 @@ import {
   ReadCursor,
   Workspace,
 } from "../chat";
-import { ConversationId, ExternalId } from "../ids";
+import {
+  ConversationId,
+  ExternalId,
+  SlackMemberId,
+  SlackOrgId,
+  SlackThreadRootId,
+} from "../ids";
 import { ChatMessage } from "../messages/message";
 import { DEFAULT_SECTIONS, SidebarSection } from "../sidebar/sections";
 import { SlackSidebarPrefs } from "../sidebar/slack-sidebar";
@@ -20,8 +26,8 @@ export const SidebarRow = Schema.Struct({
   mentions: Schema.NonNegativeInt,
   muted: Schema.Boolean,
   closed: Schema.Boolean,
-  groupMemberIds: Schema.optional(Schema.Array(ExternalId)),
-  externalOrgIds: Schema.optional(Schema.Array(ExternalId)),
+  groupMemberIds: Schema.optional(Schema.Array(SlackMemberId)),
+  externalOrgIds: Schema.optional(Schema.Array(SlackOrgId)),
   activeAt: Schema.optional(Schema.NullOr(Schema.Date)),
 });
 export type SidebarRow = typeof SidebarRow.Type;
@@ -111,7 +117,7 @@ export const THREADS_BATCH = 40;
 
 export const ThreadRef = Schema.Struct({
   conversationId: ConversationId,
-  rootId: ExternalId,
+  rootId: SlackThreadRootId,
 });
 export type ThreadRef = typeof ThreadRef.Type;
 
@@ -144,7 +150,7 @@ export const ActivityItem = Schema.Struct({
   kind: ActivityKind,
   at: Schema.Date,
   message: ChatMessage,
-  actorId: Schema.NullOr(ExternalId),
+  actorId: Schema.NullOr(SlackMemberId),
   emoji: Schema.NullOr(Schema.String),
 });
 export type ActivityItem = typeof ActivityItem.Type;

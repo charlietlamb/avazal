@@ -2,7 +2,7 @@ import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { ChatSurfacesApi } from "../api/chat/surfaces";
 import { Member } from "../chat/chat";
-import { ConversationId, ExternalId } from "../chat/ids";
+import { ConversationId, SlackBookmarkId } from "../chat/ids";
 import {
   Bookmark,
   BookmarkPatch,
@@ -21,7 +21,7 @@ const CONVERSATION = "conversationId comes from conversations_list.";
 
 const BookmarkRef = Schema.Struct({
   ...ConversationRef.fields,
-  bookmarkId: ExternalId,
+  bookmarkId: SlackBookmarkId,
 });
 
 const HuddleItem = Schema.Struct({

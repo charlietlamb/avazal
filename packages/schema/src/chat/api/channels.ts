@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Conversation, Member } from "../chat";
-import { ExternalId } from "../ids";
+import { SlackMemberId } from "../ids";
 
 export const DirectoryChannel = Schema.Struct({
   conversation: Conversation,
@@ -47,6 +47,8 @@ export const ConversationMembers = Schema.Struct({
 export type ConversationMembers = typeof ConversationMembers.Type;
 
 export const MemberIdsRequest = Schema.Struct({
-  memberIds: Schema.Array(ExternalId).pipe(Schema.minItems(1)),
+  memberIds: Schema.Array(SlackMemberId)
+    .pipe(Schema.minItems(1))
+    .annotations({ description: "Slack member ids from people_list." }),
 });
 export type MemberIdsRequest = typeof MemberIdsRequest.Type;

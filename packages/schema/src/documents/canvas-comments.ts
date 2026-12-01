@@ -1,13 +1,13 @@
 import { Schema } from "effect";
-import { ExternalId } from "../chat/ids";
+import { SlackCommentThreadId, SlackMemberId } from "../chat/ids";
 import { ChatMessage } from "../chat/messages/message";
 import { TaskCommentCreate } from "../tasks/comments";
 
 export const CanvasCommentThread = Schema.Struct({
-  id: ExternalId,
+  id: SlackCommentThreadId,
   text: Schema.String,
   replyCount: Schema.NonNegativeInt,
-  memberIds: Schema.Array(ExternalId),
+  memberIds: Schema.Array(SlackMemberId),
   latestReplyAt: Schema.NullOr(Schema.Date),
 });
 export type CanvasCommentThread = typeof CanvasCommentThread.Type;
@@ -25,7 +25,7 @@ export const CanvasCommentStart = Schema.Struct({
 export type CanvasCommentStart = typeof CanvasCommentStart.Type;
 
 export const CanvasCommentStarted = Schema.Struct({
-  threadId: ExternalId,
+  threadId: SlackCommentThreadId,
   message: ChatMessage,
 });
 export type CanvasCommentStarted = typeof CanvasCommentStarted.Type;

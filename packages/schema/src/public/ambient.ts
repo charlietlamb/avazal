@@ -9,7 +9,8 @@ import {
 } from "../ambient/effects";
 import { LinkKind } from "../ambient/links";
 import { TriggerId } from "../ambient/triggers/trigger-id";
-import { ConversationId, ExternalId } from "../chat/ids";
+import { ConversationId, describedExternalId } from "../chat/ids";
+import { describedId } from "../ids/prefixed-id";
 import { MemberId } from "../principal";
 import { ObjectRef } from "../refs/object-ref";
 import { AgentAuthentication } from "./agent-authentication";
@@ -26,13 +27,15 @@ export type AppliedEffect = typeof AppliedEffect.Type;
 
 export const TaskCreateInput = Schema.Struct({
   conversationId: ConversationId,
-  listId: ExternalId.annotations({
-    description: "The Slack List to add the task to, in this conversation.",
-  }),
+  listId: describedExternalId(
+    "The Slack List to add the task to, in this conversation. A fileId from lists_list."
+  ),
   title: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(200)),
-  messageId: Schema.optional(ExternalId).annotations({
-    description: "The message the task is about. The task is linked to it.",
-  }),
+  messageId: Schema.optional(
+    describedExternalId(
+      "The message the task is about. The task is linked to it."
+    )
+  ),
 });
 export type TaskCreateInput = typeof TaskCreateInput.Type;
 
@@ -48,7 +51,10 @@ export type ReminderSetInput = typeof ReminderSetInput.Type;
 
 export const NoticeSendInput = Schema.Struct({
   ...ChatMessageRef.fields,
-  who: MemberId,
+  who: describedId(
+    MemberId,
+    "The Slack member to notify, from people_list. They must be in the conversation."
+  ),
   template: AgentNoticeTemplate,
   triggerId: Schema.optional(TriggerId),
 });

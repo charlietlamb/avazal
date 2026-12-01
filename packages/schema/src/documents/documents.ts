@@ -73,10 +73,16 @@ const SourceWorkspaceId = Schema.optionalToOptional(
 );
 export const DocumentSource = Schema.Struct({
   provider: Schema.String,
-  remoteId: Schema.String,
+  remoteId: Schema.String.annotations({
+    description:
+      "The document's id at its provider, such as a Slack canvas file id.",
+  }),
   url: Schema.NullOr(Schema.String),
   canWrite: Schema.Boolean,
-  workspaceId: SourceWorkspaceId,
+  workspaceId: SourceWorkspaceId.annotations({
+    description:
+      "The Slack workspace a canvas is in, a chws_ id from workspaces_list.",
+  }),
 });
 export const Document = Schema.Struct({
   node: FileNode,
@@ -91,7 +97,9 @@ export type Document = typeof Document.Type;
 export const DocumentRevision = Schema.Struct({
   id: DocumentRevisionId,
   parentRevisionId: Schema.NullOr(DocumentRevisionId),
-  actorId: Schema.String,
+  actorId: Schema.String.annotations({
+    description: "Who made the revision.",
+  }),
   origin: DocumentRevisionOrigin,
   createdAt: Schema.String,
 });

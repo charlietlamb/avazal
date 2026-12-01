@@ -6,7 +6,14 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import { ChatRejected } from "../../chat/api/chat";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../../chat/ids";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  SlackBookmarkId,
+  SlackFileId,
+  SlackListItemId,
+  SlackThreadRootId,
+} from "../../chat/ids";
 import { ChatMessage } from "../../chat/messages/message";
 import {
   ActivityDone,
@@ -67,17 +74,20 @@ const WorkspacePath = Schema.Struct({ workspaceId: ChatWorkspaceId });
 const ConversationPath = Schema.Struct({ conversationId: ConversationId });
 const BookmarkPath = Schema.Struct({
   ...ConversationPath.fields,
-  bookmarkId: ExternalId,
+  bookmarkId: SlackBookmarkId,
 });
 const FilePath = Schema.Struct({
   ...ConversationPath.fields,
-  fileId: ExternalId,
+  fileId: SlackFileId,
 });
-const ListItemPath = Schema.Struct({ ...FilePath.fields, itemId: ExternalId });
+const ListItemPath = Schema.Struct({
+  ...FilePath.fields,
+  itemId: SlackListItemId,
+});
 const TaskViewQuery = Schema.Struct({ view: Schema.optional(Schema.String) });
 const DraftParams = Schema.Struct({
   conversationId: DraftKey.fields.conversationId,
-  threadRootId: Schema.optional(ExternalId),
+  threadRootId: Schema.optional(SlackThreadRootId),
 });
 
 export class ChatSavedApi extends HttpApiGroup.make("chatSaved")

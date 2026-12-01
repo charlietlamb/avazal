@@ -1,8 +1,8 @@
 import { Schema } from "effect";
-import { ExternalId } from "../ids";
+import { SlackFileId } from "../ids";
 
 export const UploadedFile = Schema.Struct({
-  fileId: ExternalId,
+  fileId: SlackFileId,
   name: Schema.String,
   mimeType: Schema.String,
   size: Schema.NonNegativeInt,

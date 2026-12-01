@@ -10,21 +10,38 @@ export const FileProvider = Schema.Literal("slack", "google-drive");
 export type FileProvider = typeof FileProvider.Type;
 
 export const ObjectRef = Schema.Union(
-  Schema.TaggedStruct("MailMessage", { rfc822Id: Schema.String }),
-  Schema.TaggedStruct("MailThread", { threadId: Schema.String }),
+  Schema.TaggedStruct("MailMessage", {
+    rfc822Id: Schema.String.annotations({
+      description: "The email's Message-ID header.",
+    }),
+  }),
+  Schema.TaggedStruct("MailThread", {
+    threadId: Schema.String.annotations({
+      description: "An email thread. From threads_list or inbox_next.",
+    }),
+  }),
   Schema.TaggedStruct("CalendarEvent", {
-    eventId: Schema.String,
-    calendarId: Schema.NullOr(Schema.String),
+    eventId: Schema.String.annotations({
+      description:
+        "A calendar event, the eventId events_get and events_respond take. From events_list.",
+    }),
+    calendarId: Schema.NullOr(Schema.String).annotations({
+      description: "A calendar, the id from calendars_list.",
+    }),
   }),
   Schema.TaggedStruct("ChatRef", { conversation: Schema.String, ...ChatFocus }),
   Schema.TaggedStruct("ChatList", {
-    fileId: Schema.String,
+    fileId: Schema.String.annotations({
+      description: "The Slack List's file id.",
+    }),
     item: Schema.NullOr(Schema.String),
   }),
   Schema.TaggedStruct("ChatMember", { member: Schema.String }),
   Schema.TaggedStruct("RemoteFile", {
     provider: FileProvider,
-    fileId: Schema.String,
+    fileId: Schema.String.annotations({
+      description: "The file's id at its provider.",
+    }),
   }),
   Schema.TaggedStruct("LinearIssue", {
     workspace: Schema.String,

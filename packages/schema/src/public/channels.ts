@@ -6,7 +6,7 @@ import {
   MemberIdsRequest,
   UpdateConversationRequest,
 } from "../chat/api/channels";
-import { ExternalId } from "../chat/ids";
+import { SlackMemberId } from "../chat/ids";
 import { AgentAuthentication } from "./agent-authentication";
 import { ConversationRef, WorkspaceRef } from "./chat";
 import type { Risk } from "./risk";
@@ -115,7 +115,7 @@ export class PublicChannelsApi extends HttpApiGroup.make("channels")
           "Removes one person from a channel and returns its remaining members. memberId is a Slack member id from conversations_members.",
       }
     ).setPayload(
-      Schema.Struct({ ...ConversationRef.fields, memberId: ExternalId })
+      Schema.Struct({ ...ConversationRef.fields, memberId: SlackMemberId })
     )
   )
   .add(

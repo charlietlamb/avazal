@@ -7,7 +7,7 @@ import {
   ProfileRequest,
 } from "../chat/api/people";
 import { Member, MemberStatus, Usergroup } from "../chat/chat";
-import { ExternalId } from "../chat/ids";
+import { SlackMemberId } from "../chat/ids";
 import { AgentAuthentication } from "./agent-authentication";
 import { WorkspaceRef } from "./chat";
 import { endpointOf, rpcFrom, rpcList } from "./rpc";
@@ -36,7 +36,7 @@ export class PublicPeopleApi extends HttpApiGroup.make("people")
       resource: "people",
       description: `One person's profile, status, time zone and whether they are active now. memberId is a Slack member id from people_list or any message's author. ${WORKSPACE}`,
     }).setPayload(
-      Schema.Struct({ ...WorkspaceRef.fields, memberId: ExternalId })
+      Schema.Struct({ ...WorkspaceRef.fields, memberId: SlackMemberId })
     )
   )
   .middleware(AgentAuthentication) {}

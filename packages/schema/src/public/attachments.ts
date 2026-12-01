@@ -19,7 +19,9 @@ const AttachmentUploadInput = Schema.Struct({
 });
 
 const AttachmentRef = Schema.Struct({
-  messageId: Schema.String,
+  messageId: Schema.String.annotations({
+    description: "The email the attachment is on, from threads_get.",
+  }),
   index: Schema.Int.pipe(Schema.nonNegative()),
 });
 

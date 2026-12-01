@@ -3,7 +3,12 @@ import { Schema } from "effect";
 import { ChatSurfacesApi } from "../api/chat/surfaces";
 import { DocumentsApi } from "../api/documents";
 import { Member } from "../chat/chat";
-import { ConversationId, ExternalId } from "../chat/ids";
+import {
+  ConversationId,
+  SlackCommentThreadId,
+  SlackFileId,
+  SlackListItemId,
+} from "../chat/ids";
 import { CanvasEntry, SurfaceCreate } from "../chat/surfaces";
 import { CanvasCommentStart } from "../documents/canvas-comments";
 import { Task, TaskSource } from "../tasks/tasks";
@@ -14,19 +19,17 @@ import { endpointOf, rpc, rpcFrom, rpcList } from "./rpc";
 
 export const SurfaceRef = Schema.Struct({
   conversationId: ConversationId,
-  fileId: ExternalId,
+  fileId: SlackFileId,
 });
 
 export const ListItemRef = Schema.Struct({
   ...SurfaceRef.fields,
-  itemId: ExternalId,
+  itemId: SlackListItemId,
 });
 
 const CanvasThreadRef = Schema.Struct({
   ...SurfaceRef.fields,
-  threadId: ExternalId.annotations({
-    description: "A comment thread's id from canvases_comments.",
-  }),
+  threadId: SlackCommentThreadId,
 });
 
 const CANVAS = "conversationId and fileId come from canvases_list.";

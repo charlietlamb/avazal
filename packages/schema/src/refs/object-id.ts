@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { withoutControl } from "../ids/prefixed-id";
+import { describedId, withoutControl } from "../ids/prefixed-id";
 
 const OBJECT_PREFIXES = [
   "mthr",
@@ -20,7 +20,12 @@ export const ObjectId = Schema.TemplateLiteral(
   ObjectPrefix,
   "_",
   Schema.String
-).pipe(withoutControl);
+).pipe(withoutControl, (self) =>
+  describedId(
+    self,
+    "An Avazal object: mthr_ mail thread, cevt_ calendar event, doc_ document, chcv_ conversation, arun_ agent run, aart_ artifact, lin_ Linear issue, lst_ Slack List or tsk_ List item. From search_query or refs_resolve."
+  )
+);
 export type ObjectId = typeof ObjectId.Type;
 
 export const isObjectId = Schema.is(ObjectId);

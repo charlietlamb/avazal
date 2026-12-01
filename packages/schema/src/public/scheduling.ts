@@ -56,7 +56,14 @@ export class PublicMeetingsApi extends HttpApiGroup.make("meetings")
       summary: "Read the meeting booked from a reply draft",
       resource: "meetings",
       description: `Returns the start and end of the meeting booked with meetings_book for a reply draft, or null when it is not on your calendar yet. ${MEETING_DRAFT_ID}`,
-    }).setPayload(Schema.Struct({ draftId: Schema.String }))
+    }).setPayload(
+      Schema.Struct({
+        draftId: Schema.String.annotations({
+          description:
+            "A meeting draft. From meetings_get or availability_find.",
+        }),
+      })
+    )
   )
   .add(
     rpcFrom("meetings", "book", endpointOf(SchedulingApi, "confirm"), {

@@ -24,9 +24,18 @@ export const CalendarRange = Schema.Struct({
 export type CalendarRange = typeof CalendarRange.Type;
 
 export const CalendarView = Schema.Struct({
-  id: Schema.String,
-  accountId: Schema.String,
-  googleId: Schema.String,
+  id: Schema.String.annotations({
+    description:
+      "A calendar. From calendars_list; calendars_select takes these as calendarIds.",
+  }),
+  accountId: Schema.String.annotations({
+    description:
+      "The Google account the calendar belongs to, the id from mailboxes_list.",
+  }),
+  googleId: Schema.String.annotations({
+    description:
+      "Google Calendar's own id for the calendar, often an email address.",
+  }),
   summary: Schema.String,
   color: Schema.NullOr(Schema.String),
   primary: Schema.Boolean,
@@ -36,8 +45,13 @@ export const CalendarView = Schema.Struct({
 export type CalendarView = typeof CalendarView.Type;
 
 export const CalendarEventView = Schema.Struct({
-  id: Schema.String,
-  calendarId: Schema.String,
+  id: Schema.String.annotations({
+    description:
+      "A calendar event, the eventId events_get and events_respond take. From events_list.",
+  }),
+  calendarId: Schema.String.annotations({
+    description: "A calendar, the id from calendars_list.",
+  }),
   title: Schema.String,
   time: EventTime,
   kind: EventKind,
@@ -55,7 +69,10 @@ export const EventResponse = Schema.Literal(
 export type EventResponse = typeof EventResponse.Type;
 
 export const EventThread = Schema.Struct({
-  id: Schema.String,
+  id: Schema.String.annotations({
+    description:
+      "An email thread about the event, the threadId threads_get takes.",
+  }),
   subject: Schema.String,
   snippet: Schema.String,
   lastMessageAt: Schema.Date,
@@ -80,6 +97,8 @@ export const EventResponseChange = Schema.Struct({ response: EventResponse });
 export type EventResponseChange = typeof EventResponseChange.Type;
 
 export const CalendarSelection = Schema.Struct({
-  calendarIds: Schema.Array(Schema.String),
+  calendarIds: Schema.Array(Schema.String).annotations({
+    description: "Ids from calendars_list of every calendar to show.",
+  }),
 });
 export type CalendarSelection = typeof CalendarSelection.Type;

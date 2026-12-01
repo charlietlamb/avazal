@@ -17,9 +17,7 @@ const WorkRef = Schema.Struct({
   conversationId: ConversationId.annotations({
     description: "The channel or DM the Slack List is in, from lists_list.",
   }),
-  id: WorkItemId.annotations({
-    description: "The item's work.id, from lists_get or lists_item.",
-  }),
+  id: WorkItemId,
 });
 
 const DocumentRef = Schema.Struct({

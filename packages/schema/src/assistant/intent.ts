@@ -1,13 +1,13 @@
 import { Either, ParseResult, Schema } from "effect";
 import { AskAction } from "../agents/runs/events";
 import { MessageRef } from "../ambient/classification";
-import { ConversationId, ExternalId } from "../chat/ids";
+import { ConversationId, SlackMessageId } from "../chat/ids";
 
 const ASK_BLOCK_ID = /^ask:chcv_([^:]+):([^:]+)$/;
 
 export const AskBlockRef = Schema.transformOrFail(
   Schema.String.pipe(Schema.maxLength(255)),
-  Schema.Struct({ conversationId: ConversationId, messageId: ExternalId }),
+  Schema.Struct({ conversationId: ConversationId, messageId: SlackMessageId }),
   {
     strict: true,
     decode: (blockId, _, ast) => {

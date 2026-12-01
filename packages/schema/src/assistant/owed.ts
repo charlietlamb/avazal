@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { MessageRef } from "../ambient/classification";
 import { ConversationKind } from "../chat/chat";
+import { describedId } from "../ids/prefixed-id";
 import { MemberId } from "../principal";
 import { TrackStage } from "./tracking";
 
@@ -15,9 +16,15 @@ export const OwedItem = Schema.Struct({
   conversationName: Schema.String,
   conversationKind: Schema.optional(ConversationKind),
   permalink: Schema.optional(Schema.String),
-  threadId: Schema.optional(Schema.String),
+  threadId: Schema.optional(
+    Schema.String.annotations({
+      description: "The thread root's message id when the ask is in a thread.",
+    })
+  ),
   author: Schema.Struct({
-    memberId: Schema.optional(MemberId),
+    memberId: Schema.optional(
+      describedId(MemberId, "The Slack member who asked, from people_list.")
+    ),
     name: Schema.String,
     external: Schema.Boolean,
     workspace: Schema.optional(Schema.String),
@@ -28,7 +35,10 @@ export const OwedItem = Schema.Struct({
   reason: OwedReason,
   urgent: Schema.Boolean,
   claimedBy: Schema.optional(
-    Schema.Struct({ memberId: MemberId, name: Schema.String })
+    Schema.Struct({
+      memberId: describedId(MemberId, "The Slack member who claimed the ask."),
+      name: Schema.String,
+    })
   ),
   stage: TrackStage,
 });
@@ -36,7 +46,9 @@ export type OwedItem = typeof OwedItem.Type;
 
 export const OwedCursor = Schema.Struct({
   askedAt: Schema.DateTimeUtc,
-  messageId: Schema.String,
+  messageId: Schema.String.annotations({
+    description: "The message id of the last item on the page.",
+  }),
 });
 export type OwedCursor = typeof OwedCursor.Type;
 

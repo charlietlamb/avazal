@@ -7,7 +7,12 @@ import { DirectoryChannel } from "../chat/api/channels";
 import { SidebarRow, SidebarScope } from "../chat/api/read";
 import { WorkspaceConnection } from "../chat/api/workspaces";
 import { ChatEmoji, Member } from "../chat/chat";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  SlackMessageId,
+  SlackThreadRootId,
+} from "../chat/ids";
 import { AgentAuthentication } from "./agent-authentication";
 import { endpointOf, rpcFrom, rpcList } from "./rpc";
 
@@ -116,8 +121,8 @@ export class PublicConversationsApi extends HttpApiGroup.make("conversations")
     ).setPayload(
       Schema.Struct({
         ...ConversationRef.fields,
-        messageId: Schema.optional(ExternalId),
-        threadRootId: Schema.optional(ExternalId),
+        messageId: Schema.optional(SlackMessageId),
+        threadRootId: Schema.optional(SlackThreadRootId),
       })
     )
   )

@@ -2,9 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { DOCS_URL } from "@avazal/schema/public/docs";
+import { effectDefaultDescriptions, undescribedIds } from "./descriptions";
 import { REGENERATE } from "./markdown";
 import { handWrittenProblems, problemsIn } from "./mentions";
 import { DOCS_ROOT, docsFiles } from "./reference";
+import { specOf } from "./spec";
 
 const committed = (path: string) => readFile(path, "utf8").catch(() => "");
 
@@ -40,5 +42,38 @@ describe("hand-written docs", () => {
       await readFile(join(DOCS_ROOT, "docs.json"), "utf8")
     );
     expect(config.seo.metatags.canonical).toBe(DOCS_URL);
+  });
+});
+
+describe("API reference descriptions", () => {
+  const spec = specOf();
+
+  test("every id field says what it is and where it comes from", () => {
+    expect(undescribedIds(spec)).toEqual([]);
+  });
+
+  test("no field keeps an Effect default such as a template literal", () => {
+    expect(effectDefaultDescriptions(spec)).toEqual([]);
+  });
+
+  test("a placeholder description is reported", () => {
+    const placeholder = {
+      paths: {},
+      components: {
+        schemas: {
+          Ref: {
+            properties: {
+              id: { type: "string", description: "a template literal" },
+              note: { type: "string", description: "a string" },
+            },
+          },
+        },
+      },
+    };
+    expect(undescribedIds(placeholder)).toEqual(["Ref id"]);
+    expect(effectDefaultDescriptions(placeholder)).toEqual([
+      "Ref id",
+      "Ref note",
+    ]);
   });
 });

@@ -10,7 +10,14 @@ import { AgentRunId } from "../agents/runs/ids";
 import { RunSource } from "../agents/runs/run";
 import { EventTime } from "../calendar/calendar";
 import { ConversationKind } from "../chat/chat";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+  SlackFileId,
+  SlackMemberId,
+  SlackMessageId,
+} from "../chat/ids";
 import { DocumentId } from "../documents/documents";
 import { NamedId } from "../ids/prefixed-id";
 import { LinearPriority, LinearState } from "../linear/linear";
@@ -61,7 +68,7 @@ export const ObjectSummary = Schema.Union(
     ...Base,
     workspaceId: ChatWorkspaceId,
     conversationId: Schema.NullOr(ConversationId),
-    fileId: ExternalId,
+    fileId: SlackFileId,
     item: Schema.NullOr(ExternalId),
     itemTitle: Schema.optional(Schema.String),
     itemDone: Schema.optional(Schema.Boolean),
@@ -71,15 +78,15 @@ export const ObjectSummary = Schema.Union(
     ...Base,
     workspaceId: ChatWorkspaceId,
     conversationId: Schema.NullOr(ConversationId),
-    fileId: ExternalId,
+    fileId: SlackFileId,
     kind: Schema.Literal("canvas", "file"),
-    messageId: Schema.NullOr(ExternalId),
+    messageId: Schema.NullOr(SlackMessageId),
     editedAt: Schema.optional(Schema.Date),
   }),
   Schema.TaggedStruct("Person", {
     ...Base,
     workspaceId: ChatWorkspaceId,
-    memberId: ExternalId,
+    memberId: SlackMemberId,
   }),
   Schema.TaggedStruct("Run", {
     ...Base,
@@ -97,7 +104,9 @@ export const ObjectSummary = Schema.Union(
     ...Base,
     id: ArtifactId,
     kind: ArtifactKind,
-    workspaceId: Schema.String,
+    workspaceId: Schema.String.annotations({
+      description: "The workspace the run posted in.",
+    }),
     workspaceName: Schema.String,
     runId: AgentRunId,
     harness: HarnessId,

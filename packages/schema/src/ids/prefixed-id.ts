@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Schema, SchemaAST } from "effect";
 
 const CONTROL = /\p{Cc}/u;
 
@@ -11,17 +11,34 @@ export const withoutControl = <A extends string, I, R>(
     })
   );
 
+/* Effect drops a refinement's description from JSON Schema unless it also carries a jsonSchema annotation. */
+export const describedId = <S extends Schema.Annotable.All>(
+  self: S,
+  description: string
+): Schema.Annotable.Self<S> =>
+  self.annotations(
+    SchemaAST.isRefinement(self.ast)
+      ? { description, jsonSchema: { description } }
+      : { description }
+  );
+
 export const IdText = Schema.String.pipe(withoutControl);
 
 const PrefixedText = <const Prefix extends string>(prefix: Prefix) =>
   Schema.TemplateLiteral(prefix, Schema.String).pipe(withoutControl);
 
-/* Effect drops a refinement's description from JSON Schema unless it also carries a jsonSchema annotation. */
 const idAnnotations = (identifier: string, description: string) => ({
   identifier,
   description,
   jsonSchema: { description },
 });
+
+export const identifiedId = <S extends Schema.Annotable.All>(
+  self: S,
+  identifier: string,
+  description: string
+): Schema.Annotable.Self<S> =>
+  self.annotations(idAnnotations(identifier, description));
 
 export const NamedId = <const Prefix extends string>(
   prefix: Prefix,

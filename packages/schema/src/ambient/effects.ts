@@ -1,7 +1,13 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Effect, ParseResult, Schema } from "effect";
 import { AgentRunId } from "../agents/runs/ids";
-import { ConversationId, ExternalId } from "../chat/ids";
+import {
+  ConversationId,
+  ExternalId,
+  SlackFileId,
+  SlackListItemId,
+  SlackMessageId,
+} from "../chat/ids";
 import { PrefixedId } from "../ids/prefixed-id";
 import { MemberId } from "../principal";
 import { ObjectRef } from "../refs/object-ref";
@@ -67,7 +73,7 @@ const DraftState = Schema.Literal("placed", "exists");
 
 export const ChatMessageRef = Schema.Struct({
   conversationId: ConversationId,
-  messageId: ExternalId,
+  messageId: SlackMessageId,
 });
 export type ChatMessageRef = typeof ChatMessageRef.Type;
 
@@ -129,8 +135,8 @@ export type Notify = typeof Notify.Type;
 export const AmbientEffect = Schema.Union(
   Schema.TaggedStruct("CreateTask", {
     conversationId: ConversationId,
-    listId: ExternalId,
-    itemId: ExternalId,
+    listId: SlackFileId,
+    itemId: SlackListItemId,
     linkId: Schema.optional(LinkId),
   }),
   Schema.TaggedStruct("Remind", {

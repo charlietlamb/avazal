@@ -1,6 +1,6 @@
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
-import { ConversationId, ExternalId } from "../chat/ids";
+import { ConversationId, SlackFileId } from "../chat/ids";
 import { DocumentHistory, DocumentNodes } from "../documents/api";
 import {
   ArchiveDocument,
@@ -69,7 +69,7 @@ export class DocumentsApi extends HttpApiGroup.make("documents")
   .add(
     HttpApiEndpoint.post("connectSlack", "/v1/documents/slack/connect")
       .setPayload(
-        Schema.Struct({ conversationId: ConversationId, fileId: ExternalId })
+        Schema.Struct({ conversationId: ConversationId, fileId: SlackFileId })
       )
       .addSuccess(Document)
   )
