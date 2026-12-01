@@ -1,6 +1,6 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
-import { AskInput } from "../../public/runs";
+import { AskInput } from "../../public/run-ask";
 import { ToolInput } from "./events";
 import { AgentRunId, AskId } from "./ids";
 import { MAX_PROMPT } from "./run";

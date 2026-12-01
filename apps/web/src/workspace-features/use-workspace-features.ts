@@ -20,6 +20,7 @@ export const featureSwitches = (
 const APP_FEATURE: Partial<Record<string, keyof FeatureSwitches>> = {
   mail: "gmail",
   calendar: "calendar",
+  events: "calendar",
 };
 
 export const appShown = (features: FeatureSwitches, app: string) => {
