@@ -985,6 +985,21 @@ it.live(RoutesTestLive, 60_000)("trigger routes on settle", (it) => {
   );
 
   it.effect(
+    "leak: a schedule with no reads is stored confined to its routed channel, and with none it reads nothing",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-schedule-reads");
+        const routed = yield* start(
+          target,
+          onSchedule([], draftTo(target.rooms.eng))
+        );
+        const bare = yield* start(target, onSchedule([]));
+        expect(routed.run.reads).toEqual([target.rooms.eng]);
+        expect(bare.run.reads).toEqual([]);
+      })
+  );
+
+  it.effect(
     "leak: a rule watching private #leads adds its row to a private list of the same people and drops it in public #general",
     () =>
       Effect.gen(function* () {

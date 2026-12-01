@@ -123,6 +123,16 @@ const effective = (
 const declaredReads = (when: Trigger["when"]) =>
   when._tag === "Schedule" ? when.reads.map(String) : [];
 
+const routedReads = ({ routes, when }: RoutedTrigger) =>
+  when._tag === "Schedule" && when.reads.length === 0
+    ? placesOf(routes).map(String)
+    : [];
+
+export const scheduleReads = (trigger: RoutedTrigger) => [
+  ...declaredReads(trigger.when),
+  ...routedReads(trigger),
+];
+
 const sourceReads = ({ source, matched }: Setting) =>
   matched && source !== null ? [source] : [];
 
@@ -331,6 +341,7 @@ export const runApprovalsOf = (
 ): StartSnapshot => {
   const approvals = approvalsFor(trigger, fire, rosters);
   const confined =
+    trigger.when._tag === "Schedule" ||
     approvals.preapproved.length > 0 ||
     approvals.routes.some(({ effect }) => effect === "list");
   return {
@@ -342,7 +353,11 @@ export const runApprovalsOf = (
       ...pinnedPlaces(approvals.routes, fire.items),
     ],
     reads: confined
-      ? Arr.getSomes(approvals.reads.map((read) => conversationIdOf(read)))
+      ? Arr.getSomes(
+          unique([...approvals.reads, ...routedReads(trigger)]).map((read) =>
+            conversationIdOf(read)
+          )
+        )
       : null,
     routes: draftedRoutes(
       approvals.routes.filter(observed).map(({ route }) => route)
