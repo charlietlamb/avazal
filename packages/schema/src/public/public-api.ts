@@ -10,6 +10,7 @@ import { PublicConversationsApi, PublicWorkspacesApi } from "./chat";
 import { PublicContactsApi } from "./contacts";
 import { DOCS_URL } from "./docs";
 import { PublicDocumentsApi } from "./documents";
+import { withoutEffectDefaults } from "./effect-defaults";
 import { API_KEY_EXAMPLE, API_PATH, MCP_PATH } from "./endpoints";
 import {
   PublicBookmarksApi,
@@ -97,4 +98,6 @@ export class PublicApi extends HttpApi.make("avazal")
   .annotate(OpenApi.Title, "Avazal API")
   .annotate(OpenApi.Version, "1")
   .annotate(OpenApi.Description, PUBLIC_API_DESCRIPTION)
-  .annotate(OpenApi.Transform, withAgentSecurity) {}
+  .annotate(OpenApi.Transform, (spec) =>
+    withAgentSecurity(withoutEffectDefaults(spec))
+  ) {}

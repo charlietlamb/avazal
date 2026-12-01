@@ -225,6 +225,7 @@
     "./public/channels": "./src/public/channels.ts",
     "./public/chat": "./src/public/chat.ts",
     "./public/docs": "./src/public/docs.ts",
+    "./public/effect-defaults": "./src/public/effect-defaults.ts",
     "./public/endpoints": "./src/public/endpoints.ts",
     "./public/list-items": "./src/public/list-items.ts",
     "./public/mcp-config": "./src/public/mcp-config.ts",
