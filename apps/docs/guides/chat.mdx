@@ -1,9 +1,9 @@
 ---
 title: Slack messages and threads
-description: Read channels, DMs and threads, search, and post, reply, edit and react.
+description: Read channels, DMs and threads, search, post, reply, edit and react, and manage Later, pins, bookmarks and channels.
 ---
 
-Avazal syncs your Slack workspaces, so an agent reads and writes Slack through Avazal as you, or as its [identity](/guides/identities). Reading needs `chat:read`; posting, drafting, editing and reacting need `chat:write`.
+Avazal syncs your Slack workspaces, so an agent reads and writes Slack through Avazal as you, or as its [identity](/guides/identities). Reading needs `chat:read`; every change, from posting to saving for later, needs `chat:write`.
 
 ## Find a conversation
 
@@ -69,6 +69,46 @@ avazal messages.react '{"conversationId": "chcv_…", "messageId": "1733050000.1
 ```
 
 Both are `outward`, because everyone in the conversation sees the change.
+
+`messages.unreact` takes the same fields and removes your reaction. `messages.delete` deletes a message you posted, and `messages.pin` and `messages.unpin` pin or unpin any message by its `conversationId` and `messageId`. All four are `outward`.
+
+## Forward and schedule
+
+`messages.forward` shares a message into another conversation, passed as `toConversationId`, with an optional `text` or `content` note. `messages.schedule` posts at `sendAt`, an ISO date-time, and takes the same fields as `messages.send`:
+
+```bash
+avazal messages.schedule '{"conversationId": "chcv_…", "text": "Standup in 5", "sendAt": "2026-12-02T09:55:00Z"}'
+```
+
+`messages.scheduled` lists what is waiting to post and `messages.unschedule` cancels one. Both writes are `outward`.
+
+## Your own messages
+
+These read and change state only you see, so the writes are `inApp`:
+
+- `messages.drafts` lists your unsent drafts and `messages.discard_draft` discards one.
+- `messages.sent` lists messages you sent, and `messages.threads` the threads you follow.
+- `messages.mark_read` marks a conversation read up to `messageId`, or a thread when you add `threadRootId`. `messages.mark_unread` marks it unread from that message.
+- `later.list` reads your Later list, filtered by `state`. `later.save` saves a message there or updates it: set `state` to `completed` or `archived` to move it, and `remindAt` to an ISO date-time for a reminder, or `null` to clear it. `later.remove` takes it off the list.
+
+```bash
+avazal later.save '{"conversationId": "chcv_…", "messageId": "1733050000.123456", "remindAt": "2026-12-02T09:00:00Z"}'
+```
+
+## Channels and people
+
+`conversations.browse` searches a workspace's public channels, including ones you haven't joined, and `conversations.members` lists a channel's members. `conversations.link` returns a Slack link to a channel or message.
+
+To change a channel, use `conversations.create`, `conversations.update` (name, topic or purpose), `conversations.join`, `conversations.leave`, `conversations.archive`, `conversations.unarchive`, `conversations.invite` and `conversations.remove_member`. These are `outward`. `conversations.open_dm` opens a DM with one or more people and returns its `conversationId`; `conversations.close` hides a DM from your sidebar. Both are `inApp`.
+
+`people.list` finds people in a workspace by name, and `people.get` reads one person's profile by Slack `memberId`. Use these member ids wherever an operation takes `memberIds`.
+
+## Files, pins, bookmarks and huddles
+
+- `files.list` lists files shared in a workspace or one conversation, filtered by `kind` and sorted by `sort`.
+- `pins.list` lists a conversation's pinned messages.
+- `bookmarks.list` lists a channel's bookmarks. `bookmarks.add`, `bookmarks.update` and `bookmarks.remove` change them and are `outward`.
+- `huddles.list` lists live and recent huddles in a workspace.
 
 ## Answer @mentions
 

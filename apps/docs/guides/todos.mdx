@@ -1,9 +1,9 @@
 ---
 title: Todos in Slack Lists
-description: List the todos assigned to you, read Slack Lists and their items, and complete and link them.
+description: List the todos assigned to you, read and edit Slack Lists, and complete, assign, comment on and link items.
 ---
 
-Todos live in Slack Lists. Avazal reads them live from Slack, so an agent sees the same items, fields and comments you do. Reading needs `chat:read`.
+Todos live in Slack Lists. Avazal reads them live from Slack, so an agent sees the same items, fields and comments you do. Reading needs `chat:read`; changes need `chat:write`.
 
 ## My todos
 
@@ -55,6 +55,29 @@ avazal lists.get --conversationId chcv_… --fileId F07…
 Item values are keyed by field id. Each field in `fields` has a name and a role, such as `title`, `done`, `assignee`, `due` or `status`, so you can read an item without knowing how the List was set up.
 
 Pasted List links work too: [`refs.resolve`](/concepts/links) returns a `List` object, with `item` set when the link points to one row.
+
+## Mark done, assign and comment
+
+These change the List in Slack, so they need `chat:write` and are [outward](/authentication#risk). Each takes the `conversationId`, `fileId` and `itemId` from `todos.mine` or `lists.get`.
+
+```bash
+avazal todos.complete --conversationId chcv_… --fileId F07… --itemId Rec…
+avazal todos.assign '{"conversationId": "chcv_…", "fileId": "F07…", "itemId": "Rec…", "memberIds": ["U01…"]}'
+```
+
+- `todos.complete` ticks the item's done checkbox, or unticks it with `done: false`. If the List has no done checkbox it fails with `ChatRejected`; set the item's status with `lists.item_update` instead.
+- `todos.assign` replaces the item's assignees with `memberIds` from [`people.list`](/guides/chat#channels-and-people) or the List's `members`. An empty array unassigns it.
+- `lists.item_comment` comments on the item with `text` or `content`. `lists.item_comments` pages through its comments.
+
+## Edit a List
+
+- `lists.item_update` sets one field, by `fieldId` from `lists.get`, to a tagged `value`: `Text {rich}`, `Choices {ids}`, `People {ids}`, `Date {date}` as `YYYY-MM-DD`, `Number {value}`, `Checkbox {checked}`, `Link {url}`, or `Empty` to clear it.
+- `lists.item_create` adds an item from `values` keyed by field id, with at least the title set. `lists.item_delete` deletes one.
+- `lists.create` creates a List with a `title` and `fields`, and posts it as a tab in a channel or DM.
+
+```bash
+avazal lists.item_update '{"conversationId": "chcv_…", "fileId": "F07…", "itemId": "Rec…", "fieldId": "Col…", "value": {"_tag": "Date", "date": "2026-12-05"}}'
+```
 
 ## Complete and track an item
 

@@ -16,6 +16,14 @@ avazal canvases.get --conversationId chcv_… --fileId F07…
 
 `canvases.get` returns the canvas `markdown` and its document `node`, whose `id` is a `doc_` id. The first read brings the canvas into Avazal's documents, the same as opening it in the app, and from then on `canvases.list` shows its `documentId`.
 
+### Canvas comments
+
+`canvases.comments` lists a canvas's comment threads and `canvases.thread` pages through one thread's comments by `threadId`. `canvases.comment` starts a thread on a passage: pass text copied from the canvas markdown as `block`, and Slack attaches the comment to the first section containing it. `canvases.reply` answers in a thread. Both writes take `text` or `content`, post as you, and are [outward](/authentication#risk).
+
+```bash
+avazal canvases.comment '{"conversationId": "chcv_…", "fileId": "F07…", "block": "Launch on the 12th", "text": "Can we move this a day?"}'
+```
+
 ## Read documents
 
 ```bash
