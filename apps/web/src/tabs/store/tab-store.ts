@@ -243,6 +243,7 @@ export const closeTabsRightOf = (id: string) => {
 
 const SECTION_SNAPSHOTS: Record<Section, readonly OpenTab[]> = {
   drafts: [sectionTab("drafts")],
+  sent: [sectionTab("sent")],
   scheduled: [sectionTab("scheduled")],
   calendar: [sectionTab("calendar")],
 };

@@ -56,6 +56,28 @@ const isQuoteStart = (lines: readonly string[], index: number) => {
 
 const orNull = (text: string) => (text === "" ? null : text);
 
+const QUOTE_MARKER = /^\s*>[ \t]?/;
+
+const attributionLines = (lines: readonly string[]) => {
+  if (ATTRIBUTION.test(lineAt(lines, 0))) {
+    return 1;
+  }
+  return ATTRIBUTION_START.test(lineAt(lines, 0)) &&
+    ATTRIBUTION_END.test(lineAt(lines, 1))
+    ? 2
+    : 0;
+};
+
+export const quotedBody = (quoted: string) => {
+  const lines = quoted.split("\n");
+  return trimEdges(
+    lines
+      .slice(attributionLines(lines))
+      .map((line) => line.replace(QUOTE_MARKER, ""))
+      .join("\n")
+  );
+};
+
 export const splitMessageText = (text: string): MessageText => {
   const lines = trimEdges(text.replace(LINE_ENDINGS, "\n")).split("\n");
   const forwardAt = lines.findIndex((line) => FORWARDED.test(line.trim()));
@@ -72,9 +94,3 @@ export const splitMessageText = (text: string): MessageText => {
     quoted: orNull(trimEdges(quoted.join("\n"))),
   };
 };
-
-export const firstLine = (text: string) =>
-  splitMessageText(text)
-    .body.split("\n")
-    .find((line) => line.trim() !== "")
-    ?.trim() ?? "";

@@ -13,7 +13,8 @@ import { registerRowMounter } from "@/mail/reader/reveal-row";
 
 export function useVirtualRows(
   ids: readonly string[],
-  heights: readonly number[]
+  heights: readonly number[],
+  inset: number
 ) {
   const list = useRef<HTMLUListElement>(null);
   const [rows, setRows] = useState<RowWindow>(() => initialRows(ids.length));
@@ -33,7 +34,7 @@ export function useVirtualRows(
       return;
     }
     const viewport = () => ({
-      offset: element.offsetTop,
+      offset: element.offsetTop + inset,
       scrollTop: scroller.scrollTop,
       height: scroller.clientHeight,
     });
@@ -61,7 +62,7 @@ export function useVirtualRows(
       stopResize();
       unregister();
     };
-  }, [count, layout]);
+  }, [count, layout, inset]);
 
   const start = Math.min(rows.start, count);
   const end = Math.min(rows.end, count);
@@ -70,8 +71,8 @@ export function useVirtualRows(
     start,
     end,
     padding: {
-      paddingTop: offsets[start] ?? 0,
-      paddingBottom: (offsets[count] ?? 0) - (offsets[end] ?? 0),
+      paddingTop: inset + (offsets[start] ?? 0),
+      paddingBottom: inset + (offsets[count] ?? 0) - (offsets[end] ?? 0),
     },
   };
 }

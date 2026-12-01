@@ -20,10 +20,18 @@ const replaced =
   (updated: ScheduledSend) => (sends: readonly ScheduledSend[] | undefined) =>
     sends && replaceById(sends, updated.id, () => updated);
 
-export function useScheduledActions(outboxId: OutboxId) {
+export function useScheduledActions(
+  outboxId: OutboxId,
+  { closeReader }: { readonly closeReader: boolean }
+) {
   const queryClient = useQueryClient();
   const navigate = useMailNavigate();
   const reopen = useReopenDraft();
+  const closeSendView = () => {
+    if (closeReader) {
+      navigate({ send: undefined });
+    }
+  };
 
   const reschedule = useMutation({
     mutationFn: (sendAt: Date) => rescheduleSend({ outboxId, sendAt }),
@@ -36,7 +44,8 @@ export function useScheduledActions(outboxId: OutboxId) {
   const now = useMutation({
     mutationFn: () => sendNow(outboxId),
     onSuccess: () => {
-      navigate({ send: undefined });
+      sendTracker.sentNow(outboxId);
+      closeSendView();
       refreshMail(queryClient);
     },
   });
@@ -53,7 +62,7 @@ export function useScheduledActions(outboxId: OutboxId) {
     mutationFn: () => cancelSend(outboxId),
     onSuccess: (restored) => {
       sendTracker.undone(outboxId);
-      navigate({ send: undefined });
+      closeSendView();
       refreshMail(queryClient);
       const view = noticeView("Send cancelled", "openDraft");
       panelToasts.show(

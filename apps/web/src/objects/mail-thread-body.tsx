@@ -5,11 +5,12 @@ import { useState } from "react";
 import { ThreadMessages } from "@/components/mail/reader/thread/thread-messages";
 import { threadQuery } from "@/mail/data/mail-queries";
 import { PLACEHOLDER_THREAD } from "@/mail/list/placeholder-rows";
+import type { TrackedSend } from "@/mail/sending/send-phase";
 import { displaySubject } from "@/mail/threads/thread-row-text";
 import { seedDetail } from "@/mail/threads/thread-seed";
 
 const PLACEHOLDER = seedDetail(PLACEHOLDER_THREAD);
-const NOT_SENDING: ReadonlySet<string> = new Set();
+const NOT_OUTGOING: ReadonlyMap<string, TrackedSend> = new Map();
 const OWNER = { email: null };
 
 export function MailThreadBody({ threadId }: { readonly threadId: string }) {
@@ -32,15 +33,15 @@ export function MailThreadBody({ threadId }: { readonly threadId: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]">
       <SkeletonScope loading={query.data === undefined}>
-        <div className="flex flex-col gap-3 px-5 pt-4 pb-5">
-          <h2 className="font-semibold text-ink text-title [overflow-wrap:anywhere]">
+        <div className="flex flex-col gap-3 pt-4 pb-5">
+          <h2 className="px-4 font-semibold text-ink text-title [overflow-wrap:anywhere]">
             {displaySubject(detail.thread.subject)}
           </h2>
           <ThreadMessages
             messages={detail.messages}
             now={now}
+            outgoing={NOT_OUTGOING}
             owner={OWNER}
-            sendingIds={NOT_SENDING}
           />
         </div>
       </SkeletonScope>

@@ -1,9 +1,14 @@
-import type { ComposeDraftId, ThreadMessage } from "@avazal/schema/mail/ai";
+import type {
+  ComposeDraftId,
+  ReplyRequest,
+  ThreadMessage,
+} from "@avazal/schema/mail/ai";
 import type {
   OutboxId,
   OutboxUpdate,
 } from "@avazal/schema/mail/sending/outbox";
 import { displayName, firstName } from "@/mail/compose/recipients/addresses";
+import { failureReason } from "@/mail/sending/send-errors";
 
 type SendOrigin =
   | { readonly kind: "compose"; readonly composeId: ComposeDraftId }
@@ -11,6 +16,7 @@ type SendOrigin =
       readonly kind: "reply";
       readonly threadId: string;
       readonly message: ThreadMessage;
+      readonly reply: ReplyRequest;
     };
 
 export type SendPhase =
@@ -20,7 +26,11 @@ export type SendPhase =
   | { readonly _tag: "Retrying"; readonly retryAt: Date }
   | { readonly _tag: "Sent" }
   | { readonly _tag: "Undone" }
-  | { readonly _tag: "Failed"; readonly reconnect: boolean };
+  | {
+      readonly _tag: "Failed";
+      readonly reason: string | null;
+      readonly reconnect: boolean;
+    };
 
 export interface TrackedSend {
   readonly acceptedAt: Date;
@@ -50,7 +60,7 @@ export const firstPhase = (send: {
 
 const TERMINAL = new Set<SendPhase["_tag"]>(["Sent", "Undone", "Failed"]);
 
-export const isSettledPhase = (phase: SendPhase) => TERMINAL.has(phase._tag);
+const isSettledPhase = (phase: SendPhase) => TERMINAL.has(phase._tag);
 
 const fromUpdate = (phase: SendPhase, update: OutboxUpdate): SendPhase => {
   switch (update.status) {
@@ -61,6 +71,7 @@ const fromUpdate = (phase: SendPhase, update: OutboxUpdate): SendPhase => {
     case "failed":
       return {
         _tag: "Failed",
+        reason: update.error ? failureReason(update.error) : null,
         reconnect: update.error?._tag === "ReconnectRequired",
       };
     case "sending":

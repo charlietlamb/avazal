@@ -52,7 +52,7 @@ export const openTab = async (page: Page, tab: Tab) => {
 export const openThread = async (page: Page, tab: Tab, subject: string) => {
   await openTab(page, tab);
   await threadRow(page, subject).click();
-  await expect(page.locator("article h1")).toContainText(subject);
+  await expect(page.locator("[data-subject]")).toContainText(subject);
 };
 
 export const emailFrame = (page: Page) =>

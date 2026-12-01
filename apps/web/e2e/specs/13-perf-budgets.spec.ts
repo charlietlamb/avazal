@@ -58,7 +58,7 @@ const expectWithinBudget = async (
 };
 
 const tabLink = (page: Page, label: string) =>
-  page.locator("nav[aria-label=Filters] a").filter({ hasText: label });
+  page.locator("nav[aria-label=Inbox] a").filter({ hasText: label });
 
 test("a warm tab switch renders from cache within the budget", async ({
   page,
@@ -106,7 +106,7 @@ test("Enter on a prefetched thread paints its header within the budget", async (
       .getAttribute("data-thread");
     samples.push(
       await timeUntil(page, () => syntheticKey(page, "Enter"), {
-        present: "article h1",
+        present: "[data-subject]",
       })
     );
     await expect(page).toHaveURL(new RegExp(`thread=${id}`));

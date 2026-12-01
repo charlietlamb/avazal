@@ -38,7 +38,7 @@ test("an email linked in chat opens in a new pane beside the channel", async ({
   await chip.click();
   const pane = page.locator('[data-pane-card]:not([data-pane-card="main"])');
   await expect(pane).toHaveCount(1);
-  await expect(pane.locator("article h1")).toContainText(SUBJECT);
+  await expect(pane.locator("[data-subject]")).toContainText(SUBJECT);
   await expect(page.locator("[data-object-pane]")).toHaveCount(0);
   await expect(message(page, text)).toBeVisible();
   await page.screenshot({ path: info.outputPath("email-pane.png") });

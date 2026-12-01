@@ -2,39 +2,66 @@ import { KbdChord } from "@avazal/ui/components/kbd";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
+export type SendSize = "sm" | "md";
+
+const SEND_SIZES: Readonly<
+  Record<SendSize, { readonly button: string; readonly root: string }>
+> = {
+  sm: {
+    root: "h-6 rounded-sm",
+    button: "h-6 gap-1.5 rounded-l-sm px-2 text-xs",
+  },
+  md: {
+    root: "h-7 rounded-control",
+    button: "h-7 rounded-l-control pr-2.5 pl-3 text-label leading-4.5",
+  },
+};
+
 export function SendButton({
   children,
   keys,
   label,
   onSubmit,
   ready,
+  size = "sm",
 }: {
   readonly children?: ReactNode;
   readonly keys: "enter" | "mod+enter";
   readonly label: string;
   readonly onSubmit: () => void;
   readonly ready: boolean;
+  readonly size?: SendSize;
 }) {
+  const sizes = SEND_SIZES[size];
+  const solid = size === "md";
   return (
     <span
       className={cn(
-        "layout-end flex h-6 shrink-0 items-center rounded-sm transition-colors",
-        ready
+        "layout-end flex shrink-0 items-center transition-colors",
+        sizes.root,
+        ready || solid
           ? "bg-brand text-primary-foreground"
-          : "bg-disabled text-disabled-foreground"
+          : "bg-disabled text-disabled-foreground",
+        solid && !ready && "opacity-40"
       )}
       data-ready={ready ? "" : undefined}
     >
       <button
         aria-keyshortcuts="Enter"
-        className="group/button flex h-6 items-center gap-1.5 rounded-l-sm px-2 font-medium text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default"
+        className={cn(
+          "group/button flex items-center font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default",
+          sizes.button
+        )}
+        data-design="send"
         disabled={!ready}
         onClick={onSubmit}
         onMouseDown={(event) => event.preventDefault()}
         type="button"
       >
         {label}
-        <KbdChord aria-hidden keys={keys} variant="brand-tile" />
+        {solid ? null : (
+          <KbdChord aria-hidden keys={keys} variant="brand-tile" />
+        )}
       </button>
       {children}
     </span>

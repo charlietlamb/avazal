@@ -66,12 +66,12 @@ const connectGmail = async (page: Page, origin: string) => {
 
 const compose = async (page: Page, subject: string) => {
   await page.goto("/inbox");
-  await expect(page.getByText("Nothing in your inbox")).toBeVisible();
+  await expect(page.getByText("Nothing needs a reply")).toBeVisible();
   await page.keyboard.press("c");
   const to = page.getByLabel("To", { exact: true });
   await to.fill("maya@avazal.com");
   await to.press("Enter");
-  await page.getByPlaceholder("Add a subject").fill(subject);
+  await page.getByPlaceholder("Subject").fill(subject);
   await page
     .getByRole("textbox", { name: "Message" })
     .fill("Numbers attached.");
@@ -96,17 +96,15 @@ test("a send while Gmail is rate limited before any alias lookup is never silent
 test("the From picker sends from the chosen Gmail alias with its signature", async () => {
   const subject = `Q3 numbers ${Date.now()}`;
   await compose(page, subject);
-  const from = page.getByRole("combobox", { name: "Send from" });
-  await expect(from.locator("[data-slot=select-value]")).toHaveText(
-    "olive@northwind.example"
-  );
+  const from = page.getByRole("button", { name: "Send from" });
+  await expect(from).toContainText("olive@northwind.example");
   await from.click();
   await page
-    .getByRole("option", { name: "Northwind Sales <sales@northwind.example>" })
+    .getByRole("menuitemcheckbox", {
+      name: "Northwind Sales <sales@northwind.example>",
+    })
     .click();
-  await expect(from.locator("[data-slot=select-value]")).toHaveText(
-    "Northwind Sales <sales@northwind.example>"
-  );
+  await expect(from).toContainText("sales@northwind.example");
   await sendButton(page).click();
 
   await expect(toasts(page).filter({ hasText: "Sent to maya" })).toBeVisible({

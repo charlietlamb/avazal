@@ -1,5 +1,8 @@
 import type { ThreadMessage } from "@avazal/schema/mail/ai";
-import { dayRange } from "@avazal/ui/lib/time/time-label";
+import {
+  emailDomain,
+  isFreeEmailDomain,
+} from "@avazal/schema/mail/sending/email-domain";
 import {
   type Address,
   firstName,
@@ -46,26 +49,53 @@ export const recipientGroups = (message: ThreadMessage, owner: Owner) =>
       })),
     }));
 
-const senders = (messages: readonly ThreadMessage[]) => {
-  const seen = new Map<string, ThreadMessage>();
-  for (const message of messages) {
-    const email = message.fromEmail.toLowerCase();
-    if (!seen.has(email)) {
-      seen.set(email, message);
-    }
-  }
-  return [...seen.values()];
+const recipients = (message: ThreadMessage) => [
+  ...parseAddressList(message.to),
+  ...parseAddressList(message.cc),
+];
+
+const participantKey = (message: ThreadMessage) =>
+  [message.fromEmail, ...recipients(message).map(({ email }) => email)]
+    .map((email) => email.toLowerCase())
+    .toSorted()
+    .join(",");
+
+export const recipientsChanged = (
+  previous: ThreadMessage | undefined,
+  message: ThreadMessage
+) =>
+  previous !== undefined &&
+  participantKey(previous) !== participantKey(message);
+
+export const recipientLine = (message: ThreadMessage, owner: Owner) => {
+  const names = recipients(message).map((address) =>
+    isOwnerAddress(owner, address) ? "you" : address.name
+  );
+  return `to ${shortNames(names).join(", ")}`;
 };
 
-export const foldSummary = (
-  folded: readonly ThreadMessage[],
-  thread: readonly ThreadMessage[]
-) => {
-  const first = folded[0];
-  const last = folded.at(-1);
+const CROWDED_FROM = 4;
+const SUMMARY_NAMES = 2;
+
+export const crowdedRecipients = (message: ThreadMessage, owner: Owner) => {
+  const all = recipients(message);
+  if (all.length < CROWDED_FROM) {
+    return null;
+  }
+  const names = all
+    .map((address) => (isOwnerAddress(owner, address) ? "you" : address.name))
+    .toSorted((a, b) => Number(b === "you") - Number(a === "you"));
   return {
-    count: `${folded.length} more`,
-    people: senders(thread),
-    range: first && last ? dayRange(first.sentAt, last.sentAt) : "",
+    names: names.slice(0, SUMMARY_NAMES),
+    others: names.length - SUMMARY_NAMES,
   };
+};
+
+export const senderOrg = (message: ThreadMessage) => {
+  const domain = emailDomain(message.fromEmail);
+  if (message.fromOwner || domain === null || isFreeEmailDomain(domain)) {
+    return null;
+  }
+  const name = domain.split(".").at(-2);
+  return name ? `${name.slice(0, 1).toUpperCase()}${name.slice(1)}` : null;
 };

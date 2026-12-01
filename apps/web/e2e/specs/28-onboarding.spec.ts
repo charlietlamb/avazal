@@ -62,9 +62,7 @@ test("a fresh account opens on mail home with one way forward: Connect Gmail", a
   await page.goto("/");
   await expect(page.locator("[data-design=sidebar]")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
-  await expect(
-    page.getByText("Connect Gmail and Avazal sorts what needs a reply")
-  ).toBeVisible();
+  await expect(page.getByText("Connect your email")).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect Gmail" })).toHaveCount(
     1
   );
@@ -94,7 +92,7 @@ test("Connect Gmail runs the Google consent, returns home and the first thread a
       timeout: PAGE_LOAD_MS,
     });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
-  await expect(page.getByText("Nothing in your inbox")).toHaveCount(0);
+  await expect(page.getByText("Nothing needs a reply")).toHaveCount(0);
 });
 
 test("without Slack configured, chat says Slack isn't available and offers no connect action", async () => {

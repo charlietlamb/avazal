@@ -14,7 +14,7 @@ export function SendToastIcon({ view }: { readonly view: SendToastView }) {
     return <SpinnerIcon className={cn(ICON, SPIN, "text-ink-muted")} />;
   }
   if (view.tone === "scheduled") {
-    return <ClockIcon className={cn(ICON, "text-brand-text")} weight="fill" />;
+    return <ClockIcon className={cn(ICON, "text-ink-muted")} weight="fill" />;
   }
   return view.tone === "done" ? (
     <CheckCircleIcon className={cn(ICON, "text-ink-muted")} weight="fill" />

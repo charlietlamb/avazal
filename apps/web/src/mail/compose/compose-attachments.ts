@@ -56,6 +56,13 @@ const LIMIT = formatSize(MESSAGE_LIMIT_BYTES);
 const CONTENT_TYPE = /^[\w.+-]+\/[\w.+-]+$/;
 const FALLBACK_TYPE = "application/octet-stream";
 
+export const uploadedLabel = (size: number, progress: number) => {
+  const total = formatSize(size);
+  const sent = formatSize(Math.round(size * progress));
+  const [amount = sent, unit = ""] = sent.split(" ");
+  return `${total.endsWith(unit) ? amount : sent} of ${total}`;
+};
+
 const update = (
   uploads: readonly PendingUpload[],
   id: string,

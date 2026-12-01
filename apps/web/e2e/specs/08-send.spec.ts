@@ -75,7 +75,7 @@ test("a composed message is sent through the sandbox with its line breaks", asyn
   const to = page.getByLabel("To", { exact: true });
   await to.fill("sam@avazal.com");
   await to.press("Enter");
-  await page.getByPlaceholder("Add a subject").fill(subject);
+  await page.getByPlaceholder("Subject").fill(subject);
   await page
     .getByRole("textbox", { name: "Message" })
     .fill(COMPOSE_LINES.join("\n"));
@@ -86,6 +86,6 @@ test("a composed message is sent through the sandbox with its line breaks", asyn
   await page.goto(`/inbox?tab=other&thread=${threadId}`, {
     waitUntil: "commit",
   });
-  await expect(page.locator("article h1")).toContainText(subject);
+  await expect(page.locator("[data-subject]")).toContainText(subject);
   await expectSentBody(page, COMPOSE_LINES);
 });

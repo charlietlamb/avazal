@@ -66,6 +66,13 @@ export const removeAttachment = async (key: string) => {
   });
 };
 
+export const fetchReceived = async (messageId: string, index: number) => {
+  const response = await request(
+    `/v1/mail/messages/${encodeURIComponent(messageId)}/attachments/${index}`
+  );
+  return response.blob();
+};
+
 export const downloadReceived = async ({
   filename,
   index,
@@ -75,8 +82,5 @@ export const downloadReceived = async ({
   readonly index: number;
   readonly messageId: string;
 }) => {
-  const response = await request(
-    `/v1/mail/messages/${encodeURIComponent(messageId)}/attachments/${index}`
-  );
-  saveBlob(await response.blob(), filename);
+  saveBlob(await fetchReceived(messageId, index), filename);
 };

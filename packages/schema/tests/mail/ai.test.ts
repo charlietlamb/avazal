@@ -82,6 +82,7 @@ describe("mail-ai schemas", () => {
           status: "Live",
           statusReason: null,
           sorting: { sorted: 120, total: 300 },
+          needsReply: 3,
         },
       ],
       threads: [{ ...rowJson, sorting: true }],
