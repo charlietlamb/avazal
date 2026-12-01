@@ -5,21 +5,38 @@ import { PublicAsksApi } from "./asks";
 import { PublicAssistantApi } from "./assistant";
 import { PublicAttachmentsApi } from "./attachments";
 import { PublicCalendarsApi, PublicEventsApi } from "./calendar";
+import { PublicChannelsApi } from "./channels";
 import { PublicConversationsApi, PublicWorkspacesApi } from "./chat";
 import { PublicContactsApi } from "./contacts";
 import { PublicDocumentsApi } from "./documents";
+import {
+  PublicBookmarksApi,
+  PublicFilesApi,
+  PublicHuddlesApi,
+  PublicPinsApi,
+} from "./files";
 import { PublicInboxApi } from "./inbox";
 import { PublicLinearApi } from "./linear";
+import { PublicListItemsApi } from "./list-items";
 import { PublicDraftsApi, PublicThreadsApi } from "./mail";
 import { PublicDraftingApi, PublicMailboxesApi } from "./mail-settings";
 import { PublicMeApi } from "./me";
+import { PublicMessageActionsApi } from "./message-actions";
+import { PublicMessageListsApi } from "./message-lists";
 import { PublicMessagesApi } from "./messages";
 import { PublicOutboxApi } from "./outbox";
+import {
+  PublicPeopleApi,
+  PublicProfileApi,
+  PublicUsergroupsApi,
+} from "./people";
 import { PublicRunsApi } from "./runs";
+import { PublicActivityApi, PublicLaterApi } from "./saved";
 import { PublicAvailabilityApi, PublicMeetingsApi } from "./scheduling";
 import { PublicRefsApi, PublicSearchApi } from "./search";
 import { PublicSharesApi } from "./shares";
-import { PublicCanvasesApi, PublicListsApi, PublicTodosApi } from "./surfaces";
+import { PublicCanvasesApi, PublicListsApi } from "./surfaces";
+import { PublicTodosApi } from "./todos";
 import { PublicTriggersApi } from "./triggers";
 import { PublicWorkApi } from "./work";
 
@@ -42,8 +59,21 @@ export class PublicApi extends HttpApi.make("avazal")
   .add(PublicDraftingApi)
   .add(PublicWorkspacesApi)
   .add(PublicConversationsApi)
+  .add(PublicChannelsApi)
   .add(PublicMessagesApi)
+  .add(PublicMessageActionsApi)
+  .add(PublicMessageListsApi)
+  .add(PublicLaterApi)
+  .add(PublicActivityApi)
+  .add(PublicFilesApi)
+  .add(PublicPinsApi)
+  .add(PublicBookmarksApi)
+  .add(PublicHuddlesApi)
+  .add(PublicPeopleApi)
+  .add(PublicUsergroupsApi)
+  .add(PublicProfileApi)
   .add(PublicListsApi)
+  .add(PublicListItemsApi)
   .add(PublicTodosApi)
   .add(PublicCanvasesApi)
   .add(PublicEventsApi)

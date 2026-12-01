@@ -26,6 +26,7 @@ describe("mcp resources", () => {
       "avazal://lists/{conversationId}/{fileId}",
       "avazal://meetings/{draftId}",
       "avazal://messages/{conversationId}/{messageId}",
+      "avazal://people/{workspaceId}/{memberId}",
       "avazal://threads/{threadId}",
       "avazal://work-items/{conversationId}/{id}",
     ]);
@@ -62,6 +63,7 @@ describe("mcp resources", () => {
       "list-items",
       "lists",
       "messages",
+      "people",
       "work-items",
     ]);
   });

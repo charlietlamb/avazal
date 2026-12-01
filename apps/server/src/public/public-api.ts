@@ -14,29 +14,42 @@ import { PublicAmbientLive } from "./handlers/ambient";
 import { PublicAsksLive } from "./handlers/asks";
 import { PublicAssistantLive } from "./handlers/assistant/assistant";
 import { PublicAttachmentsLive } from "./handlers/attachments";
+import { PublicChannelsLive } from "./handlers/channels";
 import { PublicConversationsLive, PublicWorkspacesLive } from "./handlers/chat";
 import { PublicDocumentsLive } from "./handlers/documents";
+import {
+  PublicBookmarksLive,
+  PublicFilesLive,
+  PublicHuddlesLive,
+  PublicPinsLive,
+} from "./handlers/files";
 import { PublicInboxLive } from "./handlers/inbox";
 import { PublicLinearLive } from "./handlers/linear";
+import { PublicListItemsLive } from "./handlers/list-items";
 import { PublicDraftsLive, PublicThreadsLive } from "./handlers/mail";
 import {
   PublicDraftingLive,
   PublicMailboxesLive,
 } from "./handlers/mail-settings";
+import { PublicMessageActionsLive } from "./handlers/message-actions";
+import { PublicMessageListsLive } from "./handlers/message-lists";
 import { PublicMessagesLive } from "./handlers/messages";
 import { PublicOutboxLive } from "./handlers/outbox";
+import {
+  PublicPeopleLive,
+  PublicProfileLive,
+  PublicUsergroupsLive,
+} from "./handlers/people";
 import { PublicRefsLive } from "./handlers/refs";
 import { PublicRunsLive } from "./handlers/runs";
+import { PublicActivityLive, PublicLaterLive } from "./handlers/saved";
 import {
   PublicAvailabilityLive,
   PublicMeetingsLive,
 } from "./handlers/scheduling";
 import { PublicSharesLive } from "./handlers/shares";
-import {
-  PublicCanvasesLive,
-  PublicListsLive,
-  PublicTodosLive,
-} from "./handlers/surfaces";
+import { PublicCanvasesLive, PublicListsLive } from "./handlers/surfaces";
+import { PublicTodosLive } from "./handlers/todos";
 import { PublicTriggersLive } from "./handlers/triggers";
 import { PublicWorkLive } from "./handlers/work";
 import {
@@ -62,8 +75,21 @@ const GroupsLive = Layer.mergeAll(
   PublicDraftingLive,
   PublicWorkspacesLive,
   PublicConversationsLive,
+  PublicChannelsLive,
   PublicMessagesLive,
+  PublicMessageActionsLive,
+  PublicMessageListsLive,
+  PublicLaterLive,
+  PublicActivityLive,
+  PublicFilesLive,
+  PublicPinsLive,
+  PublicBookmarksLive,
+  PublicHuddlesLive,
+  PublicPeopleLive,
+  PublicUsergroupsLive,
+  PublicProfileLive,
   PublicListsLive,
+  PublicListItemsLive,
   PublicTodosLive,
   PublicCanvasesLive,
   PublicEventsLive,

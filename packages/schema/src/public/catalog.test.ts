@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { HttpApi } from "@effect/platform";
+import { Option } from "effect";
 import {
   operationName,
+  operationNamed,
+  type PublicOperation,
   personTools,
   publicOperations,
   triggerTools,
@@ -338,6 +341,105 @@ describe("public catalog", () => {
     }
   });
 
+  test("agents act in Slack chat, lists and todos with chat scopes", () => {
+    const outward = [
+      "conversations_create",
+      "conversations_update",
+      "conversations_join",
+      "conversations_leave",
+      "conversations_archive",
+      "conversations_unarchive",
+      "conversations_invite",
+      "conversations_remove_member",
+      "messages_unreact",
+      "messages_delete",
+      "messages_pin",
+      "messages_unpin",
+      "messages_forward",
+      "messages_schedule",
+      "messages_unschedule",
+      "bookmarks_add",
+      "bookmarks_update",
+      "bookmarks_remove",
+      "profile_set_status",
+      "profile_set_dnd",
+      "profile_set_presence",
+      "profile_update",
+      "lists_create",
+      "lists_item_create",
+      "lists_item_update",
+      "lists_item_delete",
+      "lists_item_comment",
+      "todos_complete",
+      "todos_assign",
+    ];
+    const inApp = [
+      "conversations_close",
+      "conversations_open_dm",
+      "messages_mark_read",
+      "messages_mark_unread",
+      "messages_discard_draft",
+      "later_save",
+      "later_remove",
+      "activity_done",
+      "activity_undone",
+    ];
+    const reads = [
+      "workspaces_emoji",
+      "conversations_browse",
+      "conversations_members",
+      "conversations_link",
+      "messages_drafts",
+      "messages_scheduled",
+      "messages_sent",
+      "messages_threads",
+      "later_list",
+      "activity_list",
+      "files_list",
+      "pins_list",
+      "bookmarks_list",
+      "huddles_list",
+      "people_list",
+      "people_get",
+      "usergroups_list",
+      "lists_item_comments",
+    ];
+    const canvasWrites = [
+      "canvases_create",
+      "canvases_comment",
+      "canvases_reply",
+    ];
+    const canvasReads = ["canvases_comments", "canvases_thread"];
+    const shape = (names: readonly string[]) =>
+      publicOperations()
+        .filter(({ name }) => names.includes(name))
+        .map(({ name, scope, risk }) => ({ name, scope, risk }))
+        .toSorted((a, b) => a.name.localeCompare(b.name));
+    const expected = (
+      names: readonly string[],
+      scope: PublicOperation["scope"],
+      risk: PublicOperation["risk"]
+    ) =>
+      names
+        .map((name) => ({ name, scope, risk }))
+        .toSorted((a, b) => a.name.localeCompare(b.name));
+
+    expect(shape(outward)).toEqual(expected(outward, "chat:write", "outward"));
+    expect(shape(inApp)).toEqual(expected(inApp, "chat:write", "inApp"));
+    expect(shape(reads)).toEqual(expected(reads, "chat:read", "read"));
+    expect(shape(canvasWrites)).toEqual(
+      expected(canvasWrites, "documents:write", "outward")
+    );
+    expect(shape(canvasReads)).toEqual(
+      expected(canvasReads, "documents:read", "read")
+    );
+    expect(Option.getOrThrow(operationNamed("people_get"))).toMatchObject({
+      resource: "people",
+      paginated: false,
+    });
+    expect(triggerTools()).not.toContain("todos_complete");
+  });
+
   test("public chat messages carry a markdown rendering", () => {
     const markdownIn = (name: string) =>
       JSON.stringify(
@@ -350,7 +452,13 @@ describe("public catalog", () => {
       "messages_get",
       "messages_replies",
       "messages_search",
+      "messages_sent",
+      "messages_threads",
+      "later_list",
+      "activity_list",
+      "pins_list",
       "lists_item",
+      "lists_item_comments",
     ]) {
       expect(markdownIn(name)).toBe(true);
     }

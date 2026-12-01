@@ -1,9 +1,5 @@
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
-import type {
-  AssignedTodo,
-  CanvasEntry,
-  DirectoryKind,
-} from "@avazal/schema/chat/surfaces";
+import type { CanvasEntry, DirectoryKind } from "@avazal/schema/chat/surfaces";
 import type { PageRequest } from "@avazal/schema/public/page";
 import { PublicApi } from "@avazal/schema/public/public-api";
 import type { ListItem } from "@avazal/schema/public/surfaces";
@@ -14,10 +10,11 @@ import {
   HttpApiError,
   HttpServerResponse,
 } from "@effect/platform";
-import { Array as Arr, Effect, Order } from "effect";
+import { Effect } from "effect";
 import { delegate } from "../delegate";
-import { withMarkdown } from "../message-context";
-import { paginate, timeOf } from "../page";
+import { commentMessages, commentPage } from "../list-comments";
+import { contentOf } from "../message-context";
+import { paginate } from "../page";
 
 type DirectoryRequest = PageRequest & {
   readonly conversationId?: ConversationId;
@@ -50,11 +47,6 @@ const directory = (kind: DirectoryKind, payload: DirectoryRequest) =>
 const readsComments = (list: TaskSource, item: Task) =>
   list.capabilities.comments === "native" && item.comments !== 0;
 
-const oldestFirst = Order.mapInput(
-  Order.Date,
-  (message: { readonly sentAt: Date }) => message.sentAt
-);
-
 const listItem = (
   list: TaskSource,
   item: Task,
@@ -68,12 +60,7 @@ const listItem = (
   },
   item,
   members: list.members,
-  comments:
-    comments === null
-      ? null
-      : Arr.sort(comments.messages, oldestFirst).map(
-          withMarkdown([...list.members, ...comments.members])
-        ),
+  comments: comments === null ? null : commentMessages(list.members, comments),
 });
 
 export const PublicListsLive = HttpApiBuilder.group(
@@ -118,36 +105,14 @@ export const PublicListsLive = HttpApiBuilder.group(
           return listItem(read.list, read.item, read.comments);
         }).pipe(Effect.annotateLogs({ ...path, itemId }))
       )
-);
-
-export const PublicTodosLive = HttpApiBuilder.group(
-  PublicApi,
-  "todos",
-  (handlers) =>
-    handlers.handle("mine", ({ payload }) =>
-      paginate(
-        "todos.mine",
-        payload,
-        {
-          key: (todo: AssignedTodo) => [
-            timeOf(todo.updatedAt),
-            todo.fileId,
-            todo.itemId,
-          ],
-          order: ["desc", "asc", "asc"],
-        },
-        (api) =>
-          api.chatSurfaces
-            .todos({ path: { workspaceId: payload.workspaceId } })
-            .pipe(
-              Effect.map(({ todos }) =>
-                payload.includeDone === true
-                  ? todos
-                  : todos.filter((todo) => !todo.done)
-              )
-            )
+      .handle("create", ({ payload: { conversationId, ...list } }) =>
+        delegate((api) =>
+          api.chatSurfaces.createSurface({
+            path: { conversationId },
+            payload: { _tag: "List", ...list },
+          })
+        )
       )
-    )
 );
 
 export const PublicCanvasesLive = HttpApiBuilder.group(
@@ -158,5 +123,39 @@ export const PublicCanvasesLive = HttpApiBuilder.group(
       .handle("list", ({ payload }) => directory("canvas", payload))
       .handle("get", ({ payload }) =>
         delegate((api) => api.documents.connectSlack({ payload }))
+      )
+      .handle("create", ({ payload: { conversationId, title } }) =>
+        delegate((api) =>
+          api.chatSurfaces.createSurface({
+            path: { conversationId },
+            payload: { _tag: "Canvas", title },
+          })
+        )
+      )
+      .handle("comments", ({ payload }) =>
+        delegate((api) => api.chatSurfaces.canvasComments({ path: payload }))
+      )
+      .handle("thread", ({ payload: { threadId, ...request } }) =>
+        commentPage("canvases.thread", { ...request, itemId: threadId })
+      )
+      .handle(
+        "comment",
+        ({ payload: { text, content, block, conversationId, fileId } }) =>
+          delegate((api) =>
+            api.chatSurfaces.startCanvasComment({
+              path: { conversationId, fileId },
+              payload: { block, content: contentOf({ text, content }) },
+            })
+          )
+      )
+      .handle(
+        "reply",
+        ({ payload: { text, content, threadId, conversationId, fileId } }) =>
+          delegate((api) =>
+            api.chatSurfaces.commentOnTask({
+              path: { conversationId, fileId, itemId: threadId },
+              payload: { content: contentOf({ text, content }) },
+            })
+          )
       )
 );
