@@ -188,7 +188,14 @@ const preapproved = (
   input: ToolInput
 ) =>
   (grant.preapproved ?? []).some((name) => name === operation.name) &&
-  (grant.places ?? []).some((place) => covers(place, input));
+  (grant.places ?? []).some(
+    (place) => place.ask !== true && covers(place, input)
+  );
+
+const asksOwner = (grant: RunGrant, input: ToolInput) =>
+  (grant.places ?? []).some(
+    (place) => place.ask === true && covers(place, input)
+  );
 
 const inside = (
   grant: RunGrant,
@@ -210,7 +217,9 @@ const inside = (
   return (
     (risk === "outward"
       ? postsInto(grant.place, input)
-      : fits(grant.place, input)) || preapproved(grant, operation, input)
+      : fits(grant.place, input)) ||
+    preapproved(grant, operation, input) ||
+    asksOwner(grant, input)
   );
 };
 
@@ -243,7 +252,8 @@ export const RunGateLive = Layer.effect(
       const action = { tool, input };
       if (
         (asksFirst(granted.value, input) ||
-          (riskOf(granted.value, input) === "outward" &&
+          ((riskOf(granted.value, input) === "outward" ||
+            asksOwner(grant, input)) &&
             !preapproved(grant, granted.value, input))) &&
         !(yield* asks.unlocks(grant.runId, action))
       ) {

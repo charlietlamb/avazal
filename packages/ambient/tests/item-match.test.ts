@@ -1,13 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { Probability } from "@avazal/schema/ai/probability";
-import type { ItemVerdict } from "@avazal/schema/ambient/triggers/item-list";
+import type {
+  ItemVerdict,
+  MatchedItem,
+} from "@avazal/schema/ambient/triggers/item-list";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { ItemMove } from "@avazal/schema/tasks/item-move";
 import {
   ITEM_SHORTLIST,
+  itemP,
   type ListItem,
   matchedItems,
+  settled,
   shortlist,
 } from "../src/domain/triggers/item-match";
 
@@ -199,5 +204,67 @@ describe("matchedItems", () => {
         ({ title, p }) => `${title} ${p}`
       )
     ).toEqual(["C 0.99", "A 0.97", "B 0.95"]);
+  });
+});
+
+describe("settled", () => {
+  const BAR = 0.86;
+  const matched = (title: string, move: ItemMove, p: number): MatchedItem => ({
+    id: title,
+    list: LIST_KEY,
+    title,
+    move,
+    p: Probability.make(p),
+  });
+  const shown = (items: readonly MatchedItem[]) =>
+    settled(items, BAR).map(
+      ({ title, ask }) => `${title}${ask === true ? " ask" : ""}`
+    );
+  const DESKTOP = "Fix the login redirect on desktop";
+  const MOBILE = "Fix the login redirect on mobile";
+
+  test("IM-11 look-alike todos judged the same way are both asked about, not picked", () => {
+    const items = [
+      matched(DESKTOP, "done", 0.95),
+      matched(MOBILE, "done", 0.9),
+    ];
+    expect(shown(items)).toEqual([`${DESKTOP} ask`, `${MOBILE} ask`]);
+    expect(Number(itemP(items, BAR))).toBe(0.95);
+  });
+
+  test("IM-12 two plausible todos below the bar are asked about, and the item condition holds", () => {
+    const items = [
+      matched("Send Acme their invoice", "done", 0.7),
+      matched("Chase Globex for payment", "done", 0.62),
+    ];
+    expect(shown(items)).toEqual([
+      "Send Acme their invoice ask",
+      "Chase Globex for payment ask",
+    ]);
+    expect(Number(itemP(items, BAR))).toBe(BAR);
+  });
+
+  test("IM-13 distinct todos that clear the bar are both moved without asking", () => {
+    expect(
+      shown([
+        matched("Write release notes", "done", 0.95),
+        matched("Record the demo video", "done", 0.9),
+      ])
+    ).toEqual(["Write release notes", "Record the demo video"]);
+  });
+
+  test("IM-14 one weak todo beside a sure one is dropped, and one weak todo alone fires nothing", () => {
+    const weak = matched("Rotate the API signing keys", "blocked", 0.6);
+    expect(
+      shown([matched("Add rate limiting to the API", "done", 0.95), weak])
+    ).toEqual(["Add rate limiting to the API"]);
+    expect(shown([weak])).toEqual([]);
+    expect(Number(itemP([weak], BAR))).toBe(0.6);
+  });
+
+  test("IM-15 look-alikes judged different ways are each moved on their own", () => {
+    expect(
+      shown([matched(DESKTOP, "done", 0.95), matched(MOBILE, "blocked", 0.9)])
+    ).toEqual([DESKTOP, MOBILE]);
   });
 });

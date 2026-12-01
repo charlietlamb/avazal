@@ -38,6 +38,7 @@ export const RunPlace = Schema.Struct({
   task: Schema.optional(Schema.NonEmptyTrimmedString),
   inputs: Schema.optional(Schema.Array(Schema.String)),
   move: Schema.optional(ItemMove),
+  ask: Schema.optional(Schema.Literal(true)),
 });
 export type RunPlace = typeof RunPlace.Type;
 

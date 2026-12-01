@@ -13,6 +13,7 @@ import type { ItemMove } from "@avazal/schema/tasks/item-move";
 import { Array as Arr, Option, Schema } from "effect";
 
 interface FiredItem {
+  readonly ask?: true;
   readonly id: string;
   readonly list: string;
   readonly move: ItemMove;
@@ -243,12 +244,15 @@ const pinnedPlaces = (
   updates(routes).flatMap((route) =>
     items
       .filter(({ list }) => list === itemListKey(route))
-      .flatMap(({ id, move }) => [
-        { task: id, inputs: UPDATE_INPUTS, move },
-        ...(route.comment === true
-          ? [{ task: id, inputs: COMMENT_INPUTS }]
-          : []),
-      ])
+      .flatMap(({ id, move, ask }) => {
+        const asked = ask === true ? { ask } : {};
+        return [
+          { task: id, inputs: UPDATE_INPUTS, move, ...asked },
+          ...(route.comment === true
+            ? [{ task: id, inputs: COMMENT_INPUTS, ...asked }]
+            : []),
+        ];
+      })
   );
 
 export const approvalsFor = (

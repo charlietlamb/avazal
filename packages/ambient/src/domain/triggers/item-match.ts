@@ -119,10 +119,13 @@ export const judgedItems = (
   updates: boolean
 ): readonly MatchedItem[] =>
   Arr.sort(
-    verdicts.flatMap(({ id, list, title, about, move, moveP }) =>
-      updates && move === "none"
-        ? []
-        : [{ id, list, title, move, p: updates ? moveP : about }]
+    verdicts.flatMap(
+      ({ id, list, title, about, move, moveP }): MatchedItem[] => {
+        if (!updates) {
+          return [{ id, list, title, move: "none" as const, p: about }];
+        }
+        return move === "none" ? [] : [{ id, list, title, move, p: moveP }];
+      }
     ),
     byConfidence
   );
@@ -143,3 +146,45 @@ export const surest = (items: readonly MatchedItem[]) =>
     onNone: () => Probability.make(0),
     onSome: ({ p }) => p,
   });
+
+const PLAUSIBLE = 0.5;
+const LOOK_ALIKE = 0.75;
+
+const lookAlike = (left: MatchedItem, right: MatchedItem) =>
+  left.id !== right.id &&
+  left.move === right.move &&
+  Math.max(
+    titleShare(left.title, right.title),
+    titleShare(right.title, left.title)
+  ) >= LOOK_ALIKE;
+
+const contested = (
+  items: readonly MatchedItem[],
+  bar: number
+): readonly MatchedItem[] => {
+  const plausible = items.filter(
+    ({ move, p }) => move !== "none" && p >= PLAUSIBLE
+  );
+  const unsure = plausible.filter(
+    (item) => item.p < bar || plausible.some((other) => lookAlike(item, other))
+  );
+  return unsure.length > 1 ? unsure : [];
+};
+
+export const settled = (
+  items: readonly MatchedItem[],
+  bar: number
+): readonly MatchedItem[] => {
+  const asked = new Set(contested(items, bar).map(({ id }) => id));
+  return items.flatMap((item) => {
+    if (asked.has(item.id)) {
+      return [{ ...item, ask: true }];
+    }
+    return item.p >= bar ? [item] : [];
+  });
+};
+
+export const itemP = (items: readonly MatchedItem[], bar: number) =>
+  contested(items, bar).length > 0
+    ? Probability.make(Math.max(bar, surest(items)))
+    : surest(items);

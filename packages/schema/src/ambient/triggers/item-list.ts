@@ -44,9 +44,13 @@ export const MatchedItem = Schema.Struct({
   ...ItemRef,
   p: Probability,
   move: ItemMove,
+  ask: Schema.optional(Schema.Literal(true)).annotations({
+    description:
+      "Set when the message could mean this item or another one just as well, so the run asks the owner before changing it.",
+  }),
 }).annotations({
   identifier: "MatchedItem",
   description:
-    "A list item a message was about: its task id, list id, title, the status move the message implies and how sure the match is.",
+    "A list item a message was about: its task id, list id, title, the status move the message implies, how sure the match is, and whether the owner is asked first.",
 });
 export type MatchedItem = typeof MatchedItem.Type;

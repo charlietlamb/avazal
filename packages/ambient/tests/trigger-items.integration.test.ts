@@ -196,7 +196,8 @@ const world = (slug: string) =>
         return {
           fired: fired.map(({ id }) => id),
           moved: (matches[0]?.score?.items ?? []).map(
-            ({ title, move }) => `${title}: ${move}`
+            ({ title, move, ask }) =>
+              `${title}: ${move}${ask === true ? " (ask)" : ""}`
           ),
         };
       });
@@ -257,6 +258,23 @@ it.live(live, 120_000)("trigger items", (it) => {
         moved: [`${DESKTOP}: done`, `${MOBILE}: blocked`],
       });
     })
+  );
+
+  it.effect(
+    "TI-05 a message that could mean either look-alike todo fires once and asks about both",
+    () =>
+      Effect.gen(function* () {
+        const { record, trigger } = yield* world("ti-ask");
+        expect(
+          yield* record("Fixed the login redirect", {
+            [DESKTOP]: ["done", 0.92],
+            [MOBILE]: ["done", 0.9],
+          })
+        ).toEqual({
+          fired: [trigger.id],
+          moved: [`${DESKTOP}: done (ask)`, `${MOBILE}: done (ask)`],
+        });
+      })
   );
 
   it.effect(

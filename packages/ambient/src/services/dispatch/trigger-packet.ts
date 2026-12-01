@@ -82,13 +82,16 @@ export const tryDraft = (
     ? scheduleDraft(trigger, trigger.when, agent, window)
     : directDraft(trigger, agent, []);
 
+const ASK_NOTE =
+  "The message could mean more than one of these tasks and it isn't clear which, so don't pick: for each task marked ask first, call runs_ask with the question 'Did this message mean \"<task title>\"?', the task's title as detail and the tasks_update call as action, and only update the tasks the owner approves.";
+
 const itemLine = (
   route: ItemRoute,
   message: ChatMessage,
-  { id, title, move }: MatchedItem
+  { id, title, move, ask }: MatchedItem
 ) =>
   [
-    `The task "${title}" (${id}): the message says ${moveWords(move)}. Read it with tasks_get, and its list with lists_get to see the status options. Call tasks_update with id ${id}: set status to the list's option that fits, or done when the list has only a done checkbox. A status that says otherwise is refused.`,
+    `The task "${title}" (${id})${ask === true ? ", ask first" : ""}: the message says ${moveWords(move)}. Read it with tasks_get, and its list with lists_get to see the status options. Call tasks_update with id ${id}: set status to the list's option that fits, or done when the list has only a done checkbox. A status that says otherwise is refused.`,
     route.comment === true
       ? `Then call comments_create with target ${id} to say what changed, linking the message: ${objectUrl(message.conversationId, message.id)}`
       : "",
@@ -106,6 +109,7 @@ const itemNote = (
     ? ""
     : [
         ...items.map((item) => itemLine(route, message, item)),
+        ...(items.some(({ ask }) => ask === true) ? [ASK_NOTE] : []),
         "Change nothing else, and no other task. If the message doesn't change a task's status after all, leave it as it is.",
       ].join("\n");
 };

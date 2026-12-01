@@ -760,6 +760,29 @@ describe("list routes", () => {
       ]);
     });
 
+    test("UR-07 todos the owner is asked about are pinned ask first, comment too", () => {
+      const OTHER = `${LIST}/Rec0B`;
+      const snapshot = runApprovalsOf(
+        triggerOf(messageWhen(), AVAZAL, updating(true)),
+        {
+          ...fire(),
+          items: [
+            { id: TASK, list: LIST, move: "done", ask: true },
+            { id: OTHER, list: LIST, move: "done", ask: true },
+          ],
+        },
+        rostersOf(privateLeads, internalList)
+      );
+      expect(
+        snapshot.places.map(({ task, ask }) => `${task} ${String(ask)}`)
+      ).toEqual([
+        `${TASK} true`,
+        `${TASK} true`,
+        `${OTHER} true`,
+        `${OTHER} true`,
+      ]);
+    });
+
     test("UR-02 the comment option also pins comments_create to the same task", () => {
       const snapshot = runApprovalsOf(
         triggerOf(messageWhen(), AVAZAL, updating(true)),

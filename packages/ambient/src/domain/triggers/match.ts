@@ -26,7 +26,7 @@ import {
   matchesFilter,
 } from "@avazal/schema/filters/matches-filter";
 import { Array as Arr, Number as Num } from "effect";
-import { surest } from "./item-match";
+import { itemP, settled } from "./item-match";
 
 export type TriggerSubject = {
   readonly [Field in Exclude<TriggerField, "item">]: readonly FilterKey[];
@@ -152,7 +152,11 @@ const judge =
       return typeJudged(op, scores, level);
     }
     if (fieldId === "item") {
-      return { field: "item", p: surest(scores.items), bar: level.about };
+      return {
+        field: "item",
+        p: itemP(scores.items, level.about),
+        bar: level.about,
+      };
     }
     return fieldId === "about" && op._tag === "Contains"
       ? { field: "about", p: scores.about ?? 0, bar: level.about }
@@ -227,8 +231,8 @@ export const firedAt = (
 ): FiredAt => {
   const level = TRIGGER_SENSITIVITY[trigger.sensitivity];
   const found = watchesItems(trigger) ? itemOf(trigger) : [];
-  const cleared = found.filter(({ p }) => p >= level.about);
-  const items = cleared.length > 0 ? cleared : found.slice(0, 1);
+  const kept = settled(found, level.about);
+  const items = kept.length > 0 ? kept : found.slice(0, 1);
   const judged = judge(scoresOf(label, answers, trigger.id, found), level);
   const scored = conditionsOf(trigger.when).flatMap(
     (condition) => judged(condition) ?? []
