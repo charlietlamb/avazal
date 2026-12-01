@@ -1,20 +1,15 @@
 import type { SharedCard } from "@avazal/schema/shared/api";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { cn } from "@avazal/ui/lib/utils";
 import { LinkBreakIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { RequestAccessPanel } from "@/components/auth/request-access/request-access-panel";
-import { ProviderMark } from "@/components/chat/sources/provider-mark";
-import { LandingMark } from "@/components/landing/landing-mark";
 import { SharedCardFrame } from "@/components/shared/shared-card-frame";
 import { SharedCardShell } from "@/components/shared/shared-card-shell";
 import { cardCopy, messageLabel } from "@/components/shared/shared-copy";
 import { SharedMarkTile } from "@/components/shared/shared-mark-tile";
 import { SharedPullLine } from "@/components/shared/shared-pull-line";
-import {
-  continueWithSlack,
-  switchSharedAccount,
-} from "@/components/shared/shared-session";
+import { switchSharedAccount } from "@/components/shared/shared-session";
+import { SlackSignInCard } from "@/components/shared/slack-sign-in-card";
 import { useSessionUser } from "@/lib/auth/auth-session-actions";
 
 export function SharedCardView({
@@ -32,28 +27,7 @@ export function SharedCardView({
     ) : undefined;
   switch (card.state) {
     case "sign_in":
-      return (
-        <SharedCardFrame
-          actions={
-            <button
-              className={cn(
-                buttonVariants({ variant: "default" }),
-                "h-9 w-full justify-center"
-              )}
-              onClick={continueWithSlack}
-              type="button"
-            >
-              <ProviderMark className="size-3.5" provider="slack" />
-              Continue with Slack
-            </button>
-          }
-          body={body}
-          footer={pullLine}
-          mark={<LandingMark className="size-7" />}
-          note="Avazal only asks Slack who you are."
-          title={title}
-        />
-      );
+      return <SlackSignInCard body={body} footer={pullLine} title={title} />;
     case "denied":
       return (
         <SharedCardFrame

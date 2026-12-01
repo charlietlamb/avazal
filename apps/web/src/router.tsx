@@ -25,6 +25,7 @@ export function getRouter() {
   const router = createRouter({
     routeTree,
     parseSearch: parseChatSearch,
+    trailingSlash: "preserve",
     context: { isInitialLoad: () => initialLoad },
     defaultErrorComponent: RouteError,
     defaultPreload: "intent",

@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
+import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { type Browser, expect, type Page } from "@playwright/test";
 import { CHAT_STATE, chatSidebar, composer } from "./chat";
+import { expectHydrated } from "./hydration";
 
 const OPEN_ATTEMPT_MS = 10_000;
 const GENERAL = /^general\b/;
@@ -47,6 +49,25 @@ export const linkSlack = async (page: Page, providerId = "slack") => {
   const callback = consent.headers.get("location");
   expect(callback, "slack consent redirect").not.toBeNull();
   await page.goto(callback ?? "");
+};
+
+export const linkSlackSignIn = async (page: Page) => {
+  await slackControl("/consent-as", { user: SLACK.alice });
+  await linkSlack(page, SLACK_SIGNIN_PROVIDER_ID);
+  await expect(page).toHaveURL((url) => url.pathname === "/chat");
+};
+
+export const signInWithSlack = async (page: Page, returnPath: string) => {
+  const button = page.getByRole("button", { name: "Continue with Slack" });
+  await expectHydrated(button);
+  const callback = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname ===
+      `/api/auth/oauth2/callback/${SLACK_SIGNIN_PROVIDER_ID}`
+  );
+  await button.click();
+  expect((await callback).headers().location).toBe(returnPath);
+  await expect(page).toHaveURL(returnPath);
 };
 
 const isLive = (row: WorkspaceRow) => row.account.status !== "revoked";
