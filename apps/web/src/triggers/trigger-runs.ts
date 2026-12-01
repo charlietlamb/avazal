@@ -1,7 +1,10 @@
+import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { elapsed, isLive } from "@avazal/schema/agents/runs/describe";
+import { modelLabel } from "@avazal/schema/agents/runs/models";
 import {
   changesOf,
   type ItemChange,
+  type RouteDelivery,
   type RunView,
   type TriggerCause,
 } from "@avazal/schema/agents/runs/run";
@@ -11,6 +14,10 @@ import type {
 } from "@avazal/schema/ambient/triggers/skip";
 import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import {
+  dayLabel as nearDayLabel,
+  shortAge,
+} from "@avazal/ui/lib/time/time-label";
 import { LEVEL_LABEL } from "@/triggers/sensitivity";
 
 export type EntryStatus =
@@ -183,10 +190,50 @@ export const latestRuns = (entries: readonly RunEntry[]) => {
   return latest;
 };
 
-export const durationOf = (entry: RunEntry, now: Date) =>
-  entry.skip === null ? elapsed(entry.at, entry.endedAt ?? now) : "–";
+const ROUTE_SENT: Readonly<Record<RouteDelivery["route"], string>> = {
+  Me: "DM to you",
+  Thread: "Thread reply",
+  Channel: "Channel post",
+  List: "List item",
+};
+
+export const sentTo = ({ run, status }: RunEntry) => {
+  const sent = (run?.report?.deliveries ?? []).flatMap(({ ok, route }) =>
+    ok ? [ROUTE_SENT[route]] : []
+  );
+  if (sent.length > 0) {
+    return [...new Set(sent)].join(", ");
+  }
+  return status === "failed" || status === "undelivered" ? "Not sent" : null;
+};
 
 const TRAILING_STOP = /\.$/;
+
+const lowerFirst = (text: string) =>
+  `${text.charAt(0).toLowerCase()}${text.slice(1)}`.replace(TRAILING_STOP, "");
+
+export const statusLine = ({ fix, result, status }: RunEntry) =>
+  status === "done" || status === "running"
+    ? STATUS_LABEL[status]
+    : `${STATUS_LABEL[status]} · ${lowerFirst(fix?.cause ?? result)}`;
+
+export const agentLine = ({ run }: RunEntry) => {
+  if (run === null) {
+    return null;
+  }
+  const { harness, model } = run;
+  return {
+    fallbackFrom: model?.fallbackFrom ?? null,
+    harness,
+    label:
+      model === undefined
+        ? HARNESS_INFO[harness].name
+        : modelLabel(harness, model.id),
+  };
+};
+
+export const durationOf = (entry: RunEntry, now: Date) =>
+  entry.skip === null ? elapsed(entry.at, entry.endedAt ?? now) : "–";
 
 export const fixLine = ({ cause, drafted }: RunFix) =>
   drafted ? `${cause.replace(TRAILING_STOP, "")} · saved as draft` : cause;
@@ -227,6 +274,11 @@ const dayLabel = (day: number, now: Date) => {
     day: "numeric",
   });
 };
+
+export const whenLabel = (at: Date, now: Date) =>
+  now.getTime() - at.getTime() < DAY_MS
+    ? `${shortAge(at, now)} ago`
+    : nearDayLabel(at, now);
 
 const isProblem = ({ status }: RunEntry) =>
   status === "failed" || status === "undelivered";

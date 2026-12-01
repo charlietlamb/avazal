@@ -14,6 +14,7 @@ import { Outcome, RunState } from "./events";
 import { Delivery, HarnessId, Target } from "./harness";
 import { AgentConnectionId, AgentRunId } from "./ids";
 import { RunImage } from "./image";
+import { RunModel } from "./models";
 
 export const RunSource = Schema.Union(
   Schema.TaggedStruct("Direct", {}),
@@ -90,6 +91,7 @@ export const RunView = Schema.Struct({
   cause: Schema.optional(TriggerCause),
   match: Schema.optional(RunMatch),
   report: Schema.optional(RunReport),
+  model: Schema.optional(RunModel),
   lastSeq: Schema.Int,
   createdAt: Schema.Date,
   updatedAt: Schema.Date,
@@ -141,10 +143,21 @@ export const AgentPick = Schema.Struct({
 });
 export type AgentPick = typeof AgentPick.Type;
 
+export const ModelPick = Schema.Struct({
+  ...AgentPick.fields,
+  model: Schema.optional(
+    Schema.Trim.pipe(Schema.minLength(1), Schema.maxLength(80)).annotations({
+      description:
+        "The agent's model, from its model list. Missing means the agent's default.",
+    })
+  ),
+});
+export type ModelPick = typeof ModelPick.Type;
+
 export const MAX_RUN_IMAGES = 5;
 
 export const RunDraft = Schema.Struct({
-  ...AgentPick.fields,
+  ...ModelPick.fields,
   captainId: Schema.optional(Schema.String),
   prompt: Text,
   title: Schema.optional(Schema.Trim.pipe(Schema.maxLength(120))),

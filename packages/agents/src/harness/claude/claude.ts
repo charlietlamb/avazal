@@ -1,4 +1,5 @@
 import type { RunImage } from "@avazal/schema/agents/runs/image";
+import { AGENT_MODELS } from "@avazal/schema/agents/runs/models";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Chunk, Effect, Option, Schema, Stream } from "effect";
 import type { Harness, SessionHarnessClient } from "../harness";
@@ -137,7 +138,7 @@ const environmentFor = (api: VendorHttp, targetId: string | null) =>
 
 const claudeClient = (
   api: VendorHttp,
-  agentId: Effect.Effect<string, HarnessError>
+  agentFor: (model: string) => Effect.Effect<string, HarnessError>
 ): SessionHarnessClient => ({
   probe: environments(api).pipe(
     Effect.map(({ data }) => ({
@@ -150,7 +151,7 @@ const claudeClient = (
     const session = yield* api.json(
       HttpClientRequest.post("/sessions").pipe(
         HttpClientRequest.bodyUnsafeJson({
-          agent: yield* agentId,
+          agent: yield* agentFor(input.model ?? AGENT_MODELS.claude.fallback),
           environment_id: environment,
           title: input.title,
           metadata: { avazal_request: input.requestId },
@@ -195,7 +196,9 @@ const claudeClient = (
     ),
 });
 
-const ensureAgent = (api: VendorHttp, model: string) =>
+const agentName = (model: string) => `${AGENT_NAME} · ${model}`;
+
+const ensureAgent = (api: VendorHttp) => (model: string) =>
   api
     .json(
       HttpClientRequest.get("/agents").pipe(
@@ -206,7 +209,9 @@ const ensureAgent = (api: VendorHttp, model: string) =>
     .pipe(
       Effect.flatMap(({ data }) =>
         Option.match(
-          Option.fromNullable(data.find(({ name }) => name === AGENT_NAME)),
+          Option.fromNullable(
+            data.find(({ name }) => name === agentName(model))
+          ),
           {
             onSome: ({ id }) => Effect.succeed(id),
             onNone: () =>
@@ -214,7 +219,7 @@ const ensureAgent = (api: VendorHttp, model: string) =>
                 .json(
                   HttpClientRequest.post("/agents").pipe(
                     HttpClientRequest.bodyUnsafeJson({
-                      name: AGENT_NAME,
+                      name: agentName(model),
                       model,
                       system: AGENT_SYSTEM,
                       tools: [{ type: "agent_toolset_20260401" }],
@@ -232,7 +237,6 @@ export const claude: Harness = {
   id: "claude",
   http: (token) =>
     Effect.gen(function* () {
-      const model = yield* vendorSetting("AGENT_MODEL", "claude-sonnet-5-5");
       const api = vendorHttp(yield* HttpClient.HttpClient, {
         vendor: "Claude",
         baseUrl: yield* vendorSetting(
@@ -246,6 +250,6 @@ export const claude: Harness = {
         token,
         authorize: (key) => ({ "x-api-key": key }),
       });
-      return claudeClient(api, yield* Effect.cached(ensureAgent(api, model)));
+      return claudeClient(api, yield* Effect.cachedFunction(ensureAgent(api)));
     }),
 };

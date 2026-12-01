@@ -1,16 +1,15 @@
 import type { TriggerCause } from "@avazal/schema/agents/runs/run";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
-import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
-import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { PanePlane } from "@/components/shell/pane-plane";
 import { CreateTrigger } from "@/components/triggers/compose/create-trigger";
+import { DeleteTriggerDialog } from "@/components/triggers/delete-trigger-dialog";
 import { TriggerList } from "@/components/triggers/list/trigger-list";
 import { TriggerPane } from "@/components/triggers/pane/trigger-pane";
 import { RunFilters } from "@/components/triggers/runs/run-filters";
@@ -22,7 +21,7 @@ import {
   type RunFilters as Filters,
   latestRuns,
 } from "@/triggers/trigger-runs";
-import { triggersQuery, useRemoveTrigger } from "@/triggers/triggers-queries";
+import { triggersQuery } from "@/triggers/triggers-queries";
 import { useRunEntries } from "@/triggers/use-run-entries";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
 
@@ -44,7 +43,6 @@ export function TriggersSection({
   const meta = useTriggerMeta();
   const runs = useRunEntries();
   const navigate = useNavigate();
-  const remove = useRemoveTrigger();
   const [removing, setRemoving] = useState<Trigger | null>(null);
   const filters: Filters = {
     cause: search.cause ?? null,
@@ -161,21 +159,11 @@ export function TriggersSection({
           )}
         </div>
       </SidePane.Layout>
-      <DialogPresence value={removing}>
-        {(trigger) => (
-          <ConfirmDialog
-            confirmLabel="Delete"
-            description="It stops at once. Runs it already started keep going."
-            onClose={() => setRemoving(null)}
-            onConfirm={async () => {
-              await remove(trigger.id);
-              open({});
-            }}
-            title={`Delete ${trigger.name}?`}
-            tone="destructive"
-          />
-        )}
-      </DialogPresence>
+      <DeleteTriggerDialog
+        onClose={() => setRemoving(null)}
+        onDeleted={() => open({})}
+        trigger={removing}
+      />
     </TriggersFrame>
   );
 }

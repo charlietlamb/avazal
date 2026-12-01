@@ -35,6 +35,8 @@ const run: RunRow = {
   triggerId: null,
   triggerCause: null,
   harness: "fake",
+  model: null,
+  modelFallback: null,
   title: "Check the readme",
   target: null,
   state: "done",

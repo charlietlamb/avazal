@@ -62,6 +62,7 @@ export const makeTriggerWrites = (
           agentKind: draft.agent._tag === "Avazal" ? "avazal" : "connected",
           connectionId: pick?.connectionId ?? null,
           targetId: pick?.targetId ?? null,
+          model: pick?.model ?? null,
         }))
       );
   };

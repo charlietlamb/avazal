@@ -14,6 +14,7 @@ import {
 } from "@avazal/schema/agents/runs/events";
 import type { HarnessId } from "@avazal/schema/agents/runs/harness";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { resolveModel } from "@avazal/schema/agents/runs/models";
 import { routeOf } from "@avazal/schema/agents/runs/routes";
 import type {
   FollowUp,
@@ -238,6 +239,7 @@ export const RunControlLive = Layer.effect(
           connection.targets.find(
             (candidate) => candidate.id === draft.targetId
           ) ?? null;
+        const model = resolveModel(connection.harness, draft.model);
         const created = yield* insert({
           id,
           organizationId: member.organizationId,
@@ -245,6 +247,8 @@ export const RunControlLive = Layer.effect(
           connectionId: connection.id,
           access: accessKindOf(connection.access),
           harness: connection.harness,
+          model: model?.id ?? null,
+          modelFallback: model?.fallbackFrom ?? null,
           title,
           target,
           state: "queued",
@@ -286,6 +290,7 @@ export const RunControlLive = Layer.effect(
             title,
             targetId: draft.targetId,
             captainId: draft.captainId ?? null,
+            model: model?.id ?? null,
             requester,
             secrets: yield* secretsFor(
               member,

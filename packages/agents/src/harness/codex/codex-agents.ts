@@ -1,4 +1,5 @@
 import type { RunImage } from "@avazal/schema/agents/runs/image";
+import { AGENT_MODELS } from "@avazal/schema/agents/runs/models";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Chunk, Effect, Option, Schema, Stream } from "effect";
 import type {
@@ -72,13 +73,9 @@ const repositoryOf = (targetId: string | null) =>
 const workIn = (repository: string) =>
   `Work in /workspace/${repository.split("/")[1]}, a clone of github.com/${repository}. When the change is ready, push a branch and open a pull request with the GH_TOKEN environment variable (gh pr create, or the GitHub REST API), then reply with the pull request URL.`;
 
-const sessionBody = (
-  input: StartInput,
-  model: string,
-  repository: Option.Option<string>
-) => ({
+const sessionBody = (input: StartInput, repository: Option.Option<string>) => ({
   agent: {
-    model,
+    model: input.model ?? AGENT_MODELS.codex.fallback,
     instructions: Option.match(repository, {
       onNone: () => INSTRUCTIONS,
       onSome: (repo) => `${INSTRUCTIONS} ${workIn(repo)}`,
@@ -174,7 +171,7 @@ const postEvents = (
     )
   );
 
-const codexClient = (api: VendorHttp, model: string): SessionHarnessClient => ({
+const codexClient = (api: VendorHttp): SessionHarnessClient => ({
   probe: api
     .json(
       HttpClientRequest.get("/agents/sessions").pipe(
@@ -188,7 +185,7 @@ const codexClient = (api: VendorHttp, model: string): SessionHarnessClient => ({
     const session = yield* api.json(
       HttpClientRequest.post("/agents/sessions").pipe(
         HttpClientRequest.setHeader("idempotency-key", input.requestId),
-        HttpClientRequest.bodyUnsafeJson(sessionBody(input, model, repository))
+        HttpClientRequest.bodyUnsafeJson(sessionBody(input, repository))
       ),
       Created
     );
@@ -229,7 +226,6 @@ export const codex: Harness = {
   repositories: "github",
   http: (token) =>
     Effect.gen(function* () {
-      const model = yield* vendorSetting("CODEX_MODEL", "gpt-6.1-sol");
       const api = vendorHttp(yield* HttpClient.HttpClient, {
         vendor: "Codex",
         baseUrl: yield* vendorSetting(
@@ -240,6 +236,6 @@ export const codex: Harness = {
         token,
         authorize: bearer,
       });
-      return codexClient(api, model);
+      return codexClient(api);
     }),
 };

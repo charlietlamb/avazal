@@ -93,6 +93,8 @@ export const makeRunCreate = (
     const at = yield* now;
     const full = {
       ...run,
+      model: run.model ?? null,
+      modelFallback: run.modelFallback ?? null,
       lastSeq: 0,
       watch: true,
       leaseOwner: "starting",
