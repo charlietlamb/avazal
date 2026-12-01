@@ -1,0 +1,1219 @@
+[
+  {
+    "id": "T01",
+    "persona": "eng lead",
+    "text": "When someone reports a bug in #general, have Scripted draft a reply in the thread",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Bugs in general",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "type",
+            "op": {
+              "_tag": "Is",
+              "values": ["bug"]
+            }
+          },
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Draft a reply asking for repro steps.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "draft"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T02",
+    "persona": "support lead",
+    "text": "When a customer reports a bug, have Scripted post a quick acknowledgement in the thread",
+    "outcome": "Drafted",
+    "notes": ["Scripted will ask first before it posts in a shared channel."],
+    "draft": {
+      "name": "Customer bug ack",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "type",
+            "op": {
+              "_tag": "Is",
+              "values": ["bug"]
+            }
+          },
+          {
+            "fieldId": "from",
+            "op": {
+              "_tag": "Is",
+              "values": ["external"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Acknowledge the bug and say we're looking.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "post"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T03",
+    "persona": "founder",
+    "text": "When anything urgent comes in, have Scripted DM me a summary",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Urgent",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "priority",
+            "op": {
+              "_tag": "Is",
+              "values": ["urgent"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Summarise it for me.",
+      "routes": []
+    }
+  },
+  {
+    "id": "T04",
+    "persona": "founder",
+    "text": "When someone DMs me a question, have Scripted draft an answer",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "DM questions",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "type",
+            "op": {
+              "_tag": "Is",
+              "values": ["question"]
+            }
+          },
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["@dms"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Draft an answer.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "draft"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T05",
+    "persona": "founder",
+    "text": "Team trigger: when someone DMs me a question, draft an answer (switched to Team in the editor)",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Team DM questions",
+      "scope": "team",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "type",
+            "op": {
+              "_tag": "Is",
+              "values": ["question"]
+            }
+          },
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["@dms"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Draft an answer.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "draft"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T06",
+    "persona": "support lead",
+    "text": "When someone asks about billing in #acme-partner, have Scripted draft an answer",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Partner billing questions",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "type",
+            "op": {
+              "_tag": "Is",
+              "values": ["question"]
+            }
+          },
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_acme-partner"]
+            }
+          },
+          {
+            "fieldId": "about",
+            "op": {
+              "_tag": "Contains",
+              "text": "billing"
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Draft an answer using our billing docs.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "draft"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T07",
+    "persona": "PM",
+    "text": "When a feature request comes in from a shared channel, have Scripted add it to our Feature requests list",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Shared feature requests",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "type",
+            "op": {
+              "_tag": "Is",
+              "values": ["feature_request"]
+            }
+          },
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["@slack-connect"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Write a one-line title for the request.",
+      "routes": [
+        {
+          "_tag": "List",
+          "conversationId": "chcv_general",
+          "listId": "L_FEATURES"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T08",
+    "persona": "eng lead",
+    "text": "Fridays at 4, have Scripted post a summary of this week's bugs in #general to #general",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Weekly bugs",
+      "scope": "personal",
+      "when": {
+        "_tag": "Schedule",
+        "days": ["friday"],
+        "at": "16:00",
+        "reads": ["chcv_general"]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Summarise this week's bugs.",
+      "routes": [
+        {
+          "_tag": "Channel",
+          "conversationId": "chcv_general",
+          "mode": "post"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T09",
+    "persona": "founder",
+    "text": "Every weekday at 9, have Scripted DM me what I missed",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Morning catch-up",
+      "scope": "personal",
+      "when": {
+        "_tag": "Schedule",
+        "days": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+        "at": "09:00",
+        "reads": []
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Tell me what I missed.",
+      "routes": []
+    }
+  },
+  {
+    "id": "T10",
+    "persona": "eng lead",
+    "text": "When Bob posts in #general, have Scripted draft a reply",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Bob in general",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general"]
+            }
+          },
+          {
+            "fieldId": "from",
+            "op": {
+              "_tag": "Is",
+              "values": ["member:U0BOB"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Draft a reply.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "draft"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T11",
+    "persona": "eng lead",
+    "text": "When the deploy bot says a deploy failed in #general, have Scripted post the likely cause in the thread",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Failed deploys",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general"]
+            }
+          },
+          {
+            "fieldId": "about",
+            "op": {
+              "_tag": "Contains",
+              "text": "deploy failed"
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Find the likely cause and post it.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "post"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T12",
+    "persona": "eng lead",
+    "text": "When someone reports a bug anywhere except #secret, have Scripted draft a reply",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Bugs except secret",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "type",
+            "op": {
+              "_tag": "Is",
+              "values": ["bug"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Draft a reply.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "draft"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T13",
+    "persona": "founder",
+    "text": "Only when Bob reports a billing bug in #general, have Scripted draft a reply. Be strict.",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Bob billing bugs",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "type",
+            "op": {
+              "_tag": "Is",
+              "values": ["bug"]
+            }
+          },
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general"]
+            }
+          },
+          {
+            "fieldId": "from",
+            "op": {
+              "_tag": "Is",
+              "values": ["member:U0BOB"]
+            }
+          },
+          {
+            "fieldId": "about",
+            "op": {
+              "_tag": "Contains",
+              "text": "billing"
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Draft a reply.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "draft"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T14",
+    "persona": "founder",
+    "text": "When anyone in #secret mentions the Q4 numbers, have Scripted post a note in #general",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Q4 numbers",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_secret"]
+            }
+          },
+          {
+            "fieldId": "about",
+            "op": {
+              "_tag": "Contains",
+              "text": "Q4 numbers"
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Post a note that Q4 numbers were discussed.",
+      "routes": [
+        {
+          "_tag": "Channel",
+          "conversationId": "chcv_general",
+          "mode": "post"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T15",
+    "persona": "eng lead",
+    "text": "When a message in #general is about an open todo in Todos, have Scripted update its status",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Todo status",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general"]
+            }
+          },
+          {
+            "fieldId": "item",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general/L_TODOS"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Update its status to reflect this.",
+      "routes": [
+        {
+          "_tag": "List",
+          "conversationId": "chcv_general",
+          "listId": "L_TODOS",
+          "action": "update"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T16",
+    "persona": "eng lead",
+    "text": "Same as Todo status but relaxed, and comment on the todo with what changed",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Todo status relaxed",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "item",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general/L_TODOS"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Update its status to reflect this.",
+      "routes": [
+        {
+          "_tag": "List",
+          "conversationId": "chcv_general",
+          "listId": "L_TODOS",
+          "action": "update",
+          "comment": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "T17",
+    "persona": "eng lead",
+    "text": "When a message is about a todo, update its status (no list named)",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Todo status, no list",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "item",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general/L_TODOS"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Update its status.",
+      "routes": [
+        {
+          "_tag": "List",
+          "conversationId": "chcv_general",
+          "listId": "L_TODOS",
+          "action": "update"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T18",
+    "persona": "ops",
+    "text": "When someone says a chore is done, have Scripted tick it off in Chores",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Chores done",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "item",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general/L_CHORES"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Tick it off if it's done.",
+      "routes": [
+        {
+          "_tag": "List",
+          "conversationId": "chcv_general",
+          "listId": "L_CHORES",
+          "action": "update"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T19",
+    "persona": "ops",
+    "text": "Update the Todos list when anyone posts in #general (model forgot when.item)",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Todos from general",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general"]
+            }
+          },
+          {
+            "fieldId": "item",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general/L_TODOS"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Update the todo.",
+      "routes": [
+        {
+          "_tag": "List",
+          "conversationId": "chcv_general",
+          "listId": "L_TODOS",
+          "action": "update"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T20",
+    "persona": "support lead",
+    "text": "When someone asks a question in #acme-partner, have Scripted draft an answer in #general for me to check",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Partner Qs to general",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "type",
+            "op": {
+              "_tag": "Is",
+              "values": ["question"]
+            }
+          },
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_acme-partner"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Draft an answer.",
+      "routes": [
+        {
+          "_tag": "Channel",
+          "conversationId": "chcv_general",
+          "mode": "draft"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T21",
+    "persona": "support lead",
+    "text": "When a bug is reported in #general, have Scripted post an update in #acme-partner",
+    "outcome": "Drafted",
+    "notes": ["Scripted will ask first before it posts in a shared channel."],
+    "draft": {
+      "name": "Bug to partner",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "type",
+            "op": {
+              "_tag": "Is",
+              "values": ["bug"]
+            }
+          },
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Post a heads-up for the partner.",
+      "routes": [
+        {
+          "_tag": "Channel",
+          "conversationId": "chcv_acme-partner",
+          "mode": "post"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T22",
+    "persona": "eng lead",
+    "text": "When someone reports a bug in #general, draft a reply (Avazal agent)",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Bugs (Avazal)",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "type",
+            "op": {
+              "_tag": "Is",
+              "values": ["bug"]
+            }
+          },
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Avazal"
+      },
+      "prompt": "Draft a reply.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "draft"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T23",
+    "persona": "support lead",
+    "text": "When a message mentions a refund, reply to them in the thread",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Refunds",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "about",
+            "op": {
+              "_tag": "Contains",
+              "text": "refund"
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Reply to them.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "draft"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T24",
+    "persona": "founder",
+    "text": "When an email from a customer mentions an invoice, draft a reply",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Invoice emails",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["@email"]
+            }
+          },
+          {
+            "fieldId": "from",
+            "op": {
+              "_tag": "Is",
+              "values": ["external"]
+            }
+          },
+          {
+            "fieldId": "about",
+            "op": {
+              "_tag": "Contains",
+              "text": "invoice"
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Draft a reply.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "draft"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T25",
+    "persona": "support lead",
+    "text": "When a message is labelled escalation, have Scripted post in #general",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Escalations",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "label",
+            "op": {
+              "_tag": "Is",
+              "values": ["escalation"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Post a summary.",
+      "routes": [
+        {
+          "_tag": "Channel",
+          "conversationId": "chcv_general",
+          "mode": "post"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T26",
+    "persona": "founder",
+    "text": "When Acme says anything, have Scripted add it to Partner asks",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Acme asks",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "from",
+            "op": {
+              "_tag": "Is",
+              "values": ["org:T0PARTNER"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Title the ask.",
+      "routes": [
+        {
+          "_tag": "List",
+          "conversationId": "chcv_acme-partner",
+          "listId": "L_PARTNER"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T27",
+    "persona": "eng lead",
+    "text": "When someone posts in #acme, draft a reply",
+    "outcome": "Clarify",
+    "clarify": {
+      "_tag": "Clarify",
+      "question": "Which channel did you mean by \"acme\"?",
+      "choices": ["#acme-partner", "#acme-outside"]
+    }
+  },
+  {
+    "id": "T28",
+    "persona": "PM",
+    "text": "When a feature request comes in, add it to the list",
+    "outcome": "Clarify",
+    "clarify": {
+      "_tag": "Clarify",
+      "question": "I couldn't find a list called \"list\". Which list?",
+      "choices": ["Todos", "Chores", "Feature requests", "Partner asks"]
+    }
+  },
+  {
+    "id": "T29",
+    "persona": "eng lead",
+    "text": "When a message is about a closed todo in Todos, reopen it",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Reopen todos",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "item",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general/L_TODOS"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "If the todo is done but the message says it broke again, set it back to To do.",
+      "routes": [
+        {
+          "_tag": "List",
+          "conversationId": "chcv_general",
+          "listId": "L_TODOS",
+          "action": "update"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T30",
+    "persona": "founder",
+    "text": "Pricing, security, hiring or churn mentioned in #general: draft a reply (four separate triggers)",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Pricing mentions",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general"]
+            }
+          },
+          {
+            "fieldId": "about",
+            "op": {
+              "_tag": "Contains",
+              "text": "pricing"
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Draft a reply.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "draft"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T31",
+    "persona": "eng lead",
+    "text": "When a bug is reported in #general and it's not from Bob, draft a reply",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Bugs not from Bob",
+      "scope": "personal",
+      "when": {
+        "_tag": "Message",
+        "conditions": [
+          {
+            "fieldId": "type",
+            "op": {
+              "_tag": "Is",
+              "values": ["bug"]
+            }
+          },
+          {
+            "fieldId": "where",
+            "op": {
+              "_tag": "Is",
+              "values": ["chcv_general"]
+            }
+          }
+        ]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Draft a reply.",
+      "routes": [
+        {
+          "_tag": "Thread",
+          "mode": "draft"
+        }
+      ]
+    }
+  },
+  {
+    "id": "T32",
+    "persona": "PM",
+    "text": "Every Monday at 9, add each open feature request to Feature requests",
+    "outcome": "Drafted",
+    "notes": [],
+    "draft": {
+      "name": "Monday feature sweep",
+      "scope": "personal",
+      "when": {
+        "_tag": "Schedule",
+        "days": ["monday"],
+        "at": "09:00",
+        "reads": ["chcv_acme-partner"]
+      },
+      "agent": {
+        "_tag": "Connected",
+        "connectionId": "acred_scripted",
+        "targetId": null
+      },
+      "prompt": "Add new feature requests.",
+      "routes": [
+        {
+          "_tag": "List",
+          "conversationId": "chcv_general",
+          "listId": "L_FEATURES"
+        }
+      ]
+    }
+  }
+]
