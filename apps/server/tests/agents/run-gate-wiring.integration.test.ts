@@ -17,6 +17,7 @@ import {
   UserId,
 } from "@avazal/schema/principal";
 import { RUN_HEADER } from "@avazal/schema/public/agent-authentication";
+import { MCP_PATH } from "@avazal/schema/public/endpoints";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Option } from "effect";
@@ -346,7 +347,7 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
       const { design, rpc, secret, triggerRun } = yield* setup("gate-mcp");
       const tool = (name: string, args: unknown) =>
         rpc(
-          "/mcp",
+          MCP_PATH,
           { "x-api-key": secret, [RUN_HEADER]: triggerRun },
           {
             jsonrpc: "2.0",
@@ -377,7 +378,7 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
       const { owner, rpc, keyFor, personRun } = yield* setup("gate-suggest");
       const connectionId = yield* connectionOf(owner, "acred_gate_suggest");
       const created = yield* rpc(
-        "/mcp",
+        MCP_PATH,
         { "x-api-key": keyFor(personRun), [RUN_HEADER]: personRun },
         {
           jsonrpc: "2.0",

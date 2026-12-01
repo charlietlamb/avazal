@@ -2,7 +2,11 @@ import { Schema } from "effect";
 import { PrefixedId } from "../../ids/prefixed-id";
 import { RunImageType } from "./image";
 
-export const ArtifactId = PrefixedId("aart_", "ArtifactId");
+export const ArtifactId = PrefixedId(
+  "aart_",
+  "ArtifactId",
+  "File or page a run saved"
+);
 export type ArtifactId = typeof ArtifactId.Type;
 
 export const ArtifactKind = Schema.Literal(

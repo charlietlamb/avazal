@@ -1,8 +1,4 @@
-import {
-  AGENT_SCOPES,
-  type AgentScope,
-  READ_SCOPES,
-} from "@avazal/schema/agents/agent-scopes";
+import { AGENT_SCOPES, type AgentScope, READ_SCOPES } from "./agent-scopes";
 
 interface ScopeLevel {
   readonly label: string;
@@ -106,17 +102,8 @@ export const scopeSummary = (scopes: readonly AgentScope[]) => {
     .join(" · ");
 };
 
-export const mcpConfig = (origin: string, secret: string) =>
-  JSON.stringify(
-    {
-      mcpServers: {
-        avazal: {
-          type: "http",
-          url: `${origin}/mcp`,
-          headers: { Authorization: `Bearer ${secret}` },
-        },
-      },
-    },
-    null,
-    2
-  );
+export const levelGranting = (scope: AgentScope) =>
+  SCOPE_AREAS.flatMap((area) => {
+    const level = area.levels.find((entry) => entry.scopes.includes(scope));
+    return level === undefined ? [] : [`${area.label}: ${level.label}`];
+  })[0];

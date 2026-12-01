@@ -2,10 +2,10 @@ import {
   type PublicOperation,
   publicOperations,
 } from "@avazal/schema/public/catalog";
+import { operationOf } from "@avazal/schema/public/endpoints";
 import { Option } from "effect";
 
-const keyOf = (operation: PublicOperation) =>
-  operation.path.replace("/v1/", "");
+const keyOf = (operation: PublicOperation) => operationOf(operation.path);
 
 export const findOperation = (name: string) =>
   Option.fromNullable(

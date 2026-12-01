@@ -1,6 +1,7 @@
 import { HttpApi, OpenApi } from "@effect/platform";
 import { Context, Option } from "effect";
 import type { AgentScope } from "../agents/agent-scopes";
+import { operationOf } from "./endpoints";
 import { PublicApi } from "./public-api";
 import type { Risk } from "./risk";
 import {
@@ -109,7 +110,7 @@ export const requiredScopes = once(
 );
 
 export const operationName = (path: string) =>
-  path.replace("/v1/", "").replace(".", "_");
+  operationOf(path).replace(".", "_");
 
 const referencesIn = (schema: unknown) =>
   Array.from(

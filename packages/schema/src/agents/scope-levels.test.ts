@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { AGENT_SCOPES } from "@avazal/schema/agents/agent-scopes";
-import {
-  levelOf,
-  SCOPE_AREAS,
-  scopeSummary,
-  withLevel,
-} from "@/settings/api-keys/agent-scope-options";
+import { AGENT_SCOPES } from "./agent-scopes";
+import { levelOf, SCOPE_AREAS, scopeSummary, withLevel } from "./scope-levels";
 
 describe("scopeSummary", () => {
   test("every scope reads as full access", () => {

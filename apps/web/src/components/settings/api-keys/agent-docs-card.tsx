@@ -1,4 +1,5 @@
-import { API_REFERENCE_URL } from "@avazal/schema/public/docs";
+import { DOCS_URL } from "@avazal/schema/public/docs";
+import { API_PATH, MCP_PATH } from "@avazal/schema/public/endpoints";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { List } from "@avazal/ui/components/list/list";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
@@ -9,12 +10,12 @@ const ENDPOINTS = [
   {
     title: "MCP server",
     description: "Streamable HTTP. Tools follow the key's scopes.",
-    path: "/mcp",
+    path: MCP_PATH,
   },
   {
     title: "RPC API",
-    description: "POST /v1/<resource>.<action> with a JSON body.",
-    path: "/v1",
+    description: `POST ${API_PATH}/<resource>.<action> with a JSON body.`,
+    path: API_PATH,
   },
 ] as const;
 
@@ -41,15 +42,15 @@ export function AgentDocsCard() {
       ))}
       <List.Row>
         <List.Content>
-          <List.Title>API reference</List.Title>
+          <List.Title>Docs</List.Title>
           <List.Description>
-            Every operation, its scope and schema, as OpenAPI.
+            Guides, scopes, MCP setup and every operation.
           </List.Description>
         </List.Content>
         <SettingsLane kind="action">
           <a
             className="inline-flex items-center gap-1 font-medium text-[13px] text-ink-secondary hover:text-ink"
-            href={API_REFERENCE_URL}
+            href={DOCS_URL}
             rel="noopener"
             target="_blank"
           >

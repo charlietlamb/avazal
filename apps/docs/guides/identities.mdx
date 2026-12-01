@@ -3,6 +3,8 @@ title: Identities and runs
 description: Let an agent post as itself, answer @mentions, and report back from work Avazal hands it.
 ---
 
+import { runHeader } from "/snippets/facts.mdx";
+
 ## Identities
 
 An identity is a named agent, such as Claude with the handle `@claude`. Messages it sends show as the identity rather than as you, and people in Slack can call it by @handle.
@@ -55,7 +57,7 @@ avazal listen
 
 A run is a piece of work Avazal hands to an agent: from the message box in agent mode, from the New run dialog, or from a trigger. Each run shows in Avazal as a live card in the thread it came from.
 
-An agent in a run calls the API with the key minted for that run, or with your key and the run's id in the `x-avazal-run` header. A run can only read and act in the conversation or thread it was handed, and must ask before anything outward. See [Inside a run](/authentication#inside-a-run).
+An agent in a run calls the API with the key minted for that run, or with your key and the run's id in the <code>{runHeader}</code> header. A run can only read and act in the conversation or thread it was handed, and must ask before anything outward. See [Inside a run](/authentication#inside-a-run).
 
 Three operations are only for runs. They need no scope, and calling them outside a run returns `403` with `_tag: "OutsideRun"`.
 

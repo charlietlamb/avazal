@@ -1,9 +1,9 @@
 import type { AgentKey } from "@avazal/schema/agents/agent-keys";
+import { scopeSummary } from "@avazal/schema/agents/scope-levels";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { useState } from "react";
 import { ApiKeyLine } from "@/components/settings/api-keys/api-key-line";
-import { scopeSummary } from "@/settings/api-keys/agent-scope-options";
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 

@@ -22,6 +22,12 @@ export const MAX_KEY_DAYS = 365;
 
 export const DEFAULT_KEY_DAYS = 90;
 
+export const KEY_EXPIRY_OPTIONS = [
+  { value: "30", label: "30 days" },
+  { value: "90", label: "90 days" },
+  { value: String(MAX_KEY_DAYS), label: "1 year" },
+];
+
 export const AGENT_KEYS_PATH = "/v1/agents/keys";
 
 export const CreateAgentKey = Schema.Struct({

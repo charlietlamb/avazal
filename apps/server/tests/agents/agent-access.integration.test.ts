@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { apikey, member } from "@avazal/db/schema";
+import { MCP_PATH } from "@avazal/schema/public/endpoints";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
@@ -316,11 +317,11 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       const auth = { authorization: `Bearer ${key.secret}` };
 
       const unauthenticated = yield* rpc(
-        "/mcp",
+        MCP_PATH,
         {},
         { jsonrpc: "2.0", id: 1, method: "tools/list" }
       );
-      const tools = yield* rpc("/mcp", auth, {
+      const tools = yield* rpc(MCP_PATH, auth, {
         jsonrpc: "2.0",
         id: 1,
         method: "tools/list",
@@ -328,7 +329,7 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       const names = (tools.body.result.tools as { name: string }[]).map(
         (tool) => tool.name
       );
-      const search = yield* rpc("/mcp", auth, {
+      const search = yield* rpc(MCP_PATH, auth, {
         jsonrpc: "2.0",
         id: 2,
         method: "tools/call",
@@ -355,7 +356,7 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
         const key = yield* createKey(call, ["chat:read", "chat:write"]);
         const rpc = yield* machine;
         const listed = yield* rpc(
-          "/mcp",
+          MCP_PATH,
           { authorization: `Bearer ${key.secret}` },
           { jsonrpc: "2.0", id: 1, method: "tools/list" }
         );
@@ -382,7 +383,7 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       const rpc = yield* machine;
       const auth = { "x-api-key": key.secret };
       const mcp = (method: string, params?: unknown) =>
-        rpc("/mcp", auth, { jsonrpc: "2.0", id: 1, method, params });
+        rpc(MCP_PATH, auth, { jsonrpc: "2.0", id: 1, method, params });
 
       const initialized = yield* mcp("initialize", {
         protocolVersion: "2025-06-18",
@@ -401,7 +402,7 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
         arguments: {},
       });
       const foreign = yield* rpc(
-        "/mcp",
+        MCP_PATH,
         { ...auth, origin: "https://evil.example" },
         { jsonrpc: "2.0", id: 1, method: "ping" }
       );
@@ -460,18 +461,18 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       const invalid = yield* rpc("/v1/documents.list", auth, {
         cursor: "nope",
       });
-      const tool = yield* rpc("/mcp", auth, {
+      const tool = yield* rpc(MCP_PATH, auth, {
         jsonrpc: "2.0",
         id: 1,
         method: "tools/call",
         params: { name: "documents_list", arguments: { limit: 2 } },
       });
-      const resources = yield* rpc("/mcp", auth, {
+      const resources = yield* rpc(MCP_PATH, auth, {
         jsonrpc: "2.0",
         id: 2,
         method: "resources/list",
       });
-      const resource = yield* rpc("/mcp", auth, {
+      const resource = yield* rpc(MCP_PATH, auth, {
         jsonrpc: "2.0",
         id: 3,
         method: "resources/read",

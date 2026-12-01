@@ -10,7 +10,11 @@ const CONTENT_TYPE_PATTERN = /^[\w.+-]+\/[\w.+-]+$/;
 
 export const MESSAGE_LIMIT_BYTES = 25 * BYTES_PER_MB;
 
-export const AttachmentId = PrefixedId("att_", "AttachmentId");
+export const AttachmentId = PrefixedId(
+  "att_",
+  "AttachmentId",
+  "Email attachment"
+);
 export type AttachmentId = typeof AttachmentId.Type;
 
 export const AttachmentKey = Schema.String.pipe(

@@ -3,23 +3,12 @@ title: Ids
 description: How Avazal ids look and which ones come from Slack.
 ---
 
-Avazal ids are strings with a short prefix that says what they point to. Treat them as opaque: pass them back exactly as you got them.
+import Ids from "/snippets/ids.mdx";
+import { runHeader } from "/snippets/facts.mdx";
 
-| Prefix | Points to | Example input field |
-| --- | --- | --- |
-| `mthr_` | Mail thread | `threadId` |
-| `mcmp_` | New-message draft | `draftId` on `drafts.*` |
-| `mdrf_` | Reply draft on a thread | `draftId` on `threads.*` and `meetings.*` |
-| `mout_` | Email waiting to send | `outboxId` |
-| `chws_` | Connected Slack workspace | `workspaceId` |
-| `chcv_` | Slack channel or DM | `conversationId` |
-| `cevt_` | Calendar event | `eventId` |
-| `cnt_` | Contact | `contactId` |
-| `doc_` | Document or folder | `id`, `parentId` |
-| `drev_` | Document revision | `expectedRevisionId` |
-| `arun_` | Agent run | `x-avazal-run` header |
-| `aask_` | A run's question to a person | `askId` |
-| `trg_` | Trigger | `triggerId` |
+Avazal ids are strings with a short prefix that says what they point to. Treat them as opaque: pass them back exactly as you got them. Input fields are named after what they take, such as `threadId` or `conversationId`, and a run's id goes in the <code>{runHeader}</code> header.
+
+<Ids />
 
 ## Slack ids
 

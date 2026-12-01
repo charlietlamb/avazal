@@ -13,16 +13,30 @@ export const withoutControl = <A extends string, I, R>(
 
 export const IdText = Schema.String.pipe(withoutControl);
 
-export const PrefixedText = <const Prefix extends string>(prefix: Prefix) =>
+const PrefixedText = <const Prefix extends string>(prefix: Prefix) =>
   Schema.TemplateLiteral(prefix, Schema.String).pipe(withoutControl);
+
+/* Effect drops a refinement's description from JSON Schema unless it also carries a jsonSchema annotation. */
+const idAnnotations = (identifier: string, description: string) => ({
+  identifier,
+  description,
+  jsonSchema: { description },
+});
+
+export const NamedId = <const Prefix extends string>(
+  prefix: Prefix,
+  identifier: string,
+  description: string
+) => PrefixedText(prefix).annotations(idAnnotations(identifier, description));
 
 export const PrefixedId = <
   const Prefix extends string,
   const Brand extends string,
 >(
   prefix: Prefix,
-  brand: Brand
+  brand: Brand,
+  description: string
 ) =>
   PrefixedText(prefix)
     .pipe(Schema.brand(brand))
-    .annotations({ identifier: brand });
+    .annotations(idAnnotations(brand, description));

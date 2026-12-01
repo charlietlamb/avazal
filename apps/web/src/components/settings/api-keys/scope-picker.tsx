@@ -1,4 +1,9 @@
 import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
+import {
+  levelOf,
+  SCOPE_AREAS,
+  withLevel,
+} from "@avazal/schema/agents/scope-levels";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { cn } from "@avazal/ui/lib/utils";
 import {
@@ -11,11 +16,6 @@ import {
   KanbanIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
-import {
-  levelOf,
-  SCOPE_AREAS,
-  withLevel,
-} from "@/settings/api-keys/agent-scope-options";
 import {
   appShown,
   useWorkspaceFeatures,

@@ -4,7 +4,11 @@ import { PrefixedId } from "./ids/prefixed-id";
 export const CHANGE_REQUEST_MIN_LENGTH = 10;
 export const CHANGE_REQUEST_MAX_LENGTH = 4000;
 
-export const ChangeRequestId = PrefixedId("creq_", "ChangeRequestId");
+export const ChangeRequestId = PrefixedId(
+  "creq_",
+  "ChangeRequestId",
+  "Change request"
+);
 export type ChangeRequestId = typeof ChangeRequestId.Type;
 
 export const StartChangeRequest = Schema.Struct({

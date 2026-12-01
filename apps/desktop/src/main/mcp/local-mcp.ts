@@ -10,6 +10,7 @@ import {
   IdentityPick,
   pickIdentity,
 } from "@avazal/schema/agents/pick-identity";
+import { MCP_PATH } from "@avazal/schema/public/endpoints";
 import type { IdentityClient } from "./identity-client";
 import { admits, clientOf } from "./local-mcp-guard";
 import type { LocalMcpStore } from "./local-mcp-store";
@@ -22,8 +23,7 @@ const FORWARDED = [
   "mcp-session-id",
 ];
 const RETURNED = ["content-type", "mcp-session-id"];
-const MCP_PATH = "/mcp";
-const HANDLE_PATH = /^\/mcp\/([a-z0-9-]+)\/?$/;
+const HANDLE_PATH = new RegExp(`^${MCP_PATH}/([a-z0-9-]+)/?$`);
 
 export interface Choice {
   readonly identity: AgentIdentity;

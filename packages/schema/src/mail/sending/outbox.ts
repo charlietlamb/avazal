@@ -2,7 +2,11 @@ import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { PrefixedId } from "../../ids/prefixed-id";
 
-export const OutboxId = PrefixedId("mout_", "OutboxId");
+export const OutboxId = PrefixedId(
+  "mout_",
+  "OutboxId",
+  "Email waiting to send"
+);
 export type OutboxId = typeof OutboxId.Type;
 
 export const OutboxStatus = Schema.Literal(

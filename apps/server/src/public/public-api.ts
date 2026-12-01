@@ -1,4 +1,8 @@
 import type { AgentAuthentication } from "@avazal/schema/public/agent-authentication";
+import {
+  API_REFERENCE_PATH,
+  OPENAPI_PATH,
+} from "@avazal/schema/public/endpoints";
 import { PublicApi } from "@avazal/schema/public/public-api";
 import {
   HttpApiBuilder,
@@ -109,8 +113,8 @@ const GroupsLive = Layer.mergeAll(
 );
 
 const DocsLive = Layer.mergeAll(
-  HttpApiBuilder.middlewareOpenApi({ path: "/v1/openapi.json" }),
-  HttpApiScalar.layer({ path: "/v1/docs" })
+  HttpApiBuilder.middlewareOpenApi({ path: OPENAPI_PATH }),
+  HttpApiScalar.layer({ path: API_REFERENCE_PATH })
 );
 
 const publicApiLive = <R>(

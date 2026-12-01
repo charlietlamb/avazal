@@ -1,8 +1,8 @@
+import { scopeSummary } from "@avazal/schema/agents/scope-levels";
 import { FieldInfo } from "@avazal/ui/components/form/field-info";
 import { LabelledRow } from "@/components/settings/agents/identities/labelled-row";
 import { ScopePicker } from "@/components/settings/api-keys/scope-picker";
 import type { IdentityForm } from "@/settings/agents/use-agent-identities";
-import { scopeSummary } from "@/settings/api-keys/agent-scope-options";
 
 export function CanField({ form }: { readonly form: IdentityForm }) {
   return (
