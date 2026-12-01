@@ -1,4 +1,5 @@
 import {
+  ComposeCreate,
   type ComposeDraft,
   type ComposeDraftId,
   ComposeFields,
@@ -8,6 +9,7 @@ import { SAVE_DEBOUNCE_MS } from "@/mail/drafts/draft-autosave";
 
 export type ComposeInput = typeof ComposeFields.Encoded;
 export const composeInput = Schema.encodeSync(ComposeFields);
+export const composeCreate = Schema.decodeSync(ComposeCreate);
 
 export interface ComposeStore {
   readonly create: (fields: ComposeInput) => Promise<ComposeDraft>;

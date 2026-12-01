@@ -2,6 +2,7 @@ import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import {
   panelToasts,
   panelUndo,
+  panelUndo,
 } from "@avazal/ui/lib/notifications/panel-toasts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
@@ -25,7 +26,7 @@ import {
 const UNDO_ERRORS: ErrorMeta = { inlineErrors: ["AlreadySent"] };
 const SEND_NOW_ERRORS: ErrorMeta = { inlineErrors: ["AlreadySent"] };
 
-export function useSendToasts(): UndoSend {
+export function useSendToasts(openThreadId: string | null): UndoSend {
   const navigate = useMailNavigate();
   const reopen = useReopenDraft();
   const shown = useRef(new Map<OutboxId, string>());
@@ -81,7 +82,9 @@ export function useSendToasts(): UndoSend {
     const now = Date.now();
     const timeZone = browserTimeZone();
     for (const send of sends.values()) {
-      const view = sendToastView(send, now, timeZone);
+      const view = inOpenThread(send, openThreadId)
+        ? null
+        : sendToastView(send, now, timeZone);
       const presented = shown.current.get(send.outboxId);
       if (view === null) {
         if (presented !== undefined) {
