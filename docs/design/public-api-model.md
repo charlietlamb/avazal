@@ -2,7 +2,7 @@
 
 The public API and the MCP tools are one surface: every operation is `POST /v1/<concept>.<verb>` and the MCP tool `<concept>_<verb>`. Today that surface has 183 operations in 43 groups, many named after a provider (`linear.*`, `canvases.*`, `lists.*`, `todos.*`, `workspaces.*`, `threads.*`) or a single toggle (`pin`/`unpin`, `react`/`unreact`, `done`/`undone`). This redesign names the surface after Avazal's own concepts. Slack, Gmail, Linear, GitHub, Google Calendar and Google Drive become sources behind them.
 
-Result: **72 operations** in 23 concepts (−111). Measured from `OpenApi.fromApi(PublicApi)` against `main` at the time of merge, the spec shrinks from 534,388 to 286,541 bytes, and the largest MCP tool (input plus output schema) from 40,697 bytes (`messages_threads`) to 37,611 (`conversations_get`).
+Result: **72 operations** in 22 concepts (−111). Run outputs (artifacts) were later folded into `documents`, with `documents.save` replacing `artifacts.create`. Measured from `OpenApi.fromApi(PublicApi)` against `main` at the time of merge, the spec shrinks from 534,388 to 286,541 bytes, and the largest MCP tool (input plus output schema) from 40,697 bytes (`messages_threads`) to 37,611 (`conversations_get`).
 
 ## Principles
 
@@ -19,7 +19,7 @@ Result: **72 operations** in 23 concepts (−111). Measured from `OpenApi.fromAp
    | Event | `cevt_…` |
    | Person | `cnt_…` (contact), or `chws_x@<member id>` (Slack member) |
    | Account | `chws_…` (Slack workspace), `macc_…` (mailbox) |
-   | Trigger, run, artifact, ask | `trg_…`, `arun_…`, `aart_…`, `aask_…` |
+   | Trigger, run, run output, ask | `trg_…`, `arun_…`, `aart_…`, `aask_…` |
 
    Chat ids carry their conversation, so the run gate can tell where any call reads or writes without a lookup (`placeOf` in `packages/schema/src/public/ids.ts`), and no operation asks for `conversationId` + `fileId` + `itemId` separately. Every item also carries `url`: the Avazal link (`objectUrl`) for conversations, messages, lists, tasks, documents, events and runs, and the provider's link where Avazal has no page (Linear issues, Slack members).
 
@@ -46,17 +46,16 @@ Result: **72 operations** in 23 concepts (−111). Measured from `OpenApi.fromAp
 | `emoji` | list | Custom emoji in an account | Slack |
 | `comments` | list, create | Comments on tasks and documents; canvas comment threads via `thread` and `anchor` | Slack Lists, Linear, Slack canvases |
 | `links` | list, create, update, delete | Relations between objects: task↔document, message↔issue, and a conversation's bookmarked URLs | Avazal, Slack |
-| `shares` | get, update | Public link on a canvas, task or artifact (`shared: true/false`) | Avazal |
+| `shares` | get, update | Public link on a canvas, task or run output (`shared: true/false`) | Avazal |
 | `notifications` | create | Remind someone about a message later (`at`), or send an in-app notice now (`template`). Undoable | Avazal |
 | `files` | list, get, create, delete | Files shared in chat, email attachments, uploads to attach | Slack, mail |
 | `people` | list, get, update | Contacts, workspace members, user groups and a conversation's members | contacts, Slack |
 | `lists` | list, get, create | Task containers and their fields, statuses, labels and members | Slack Lists, Linear teams and views |
 | `tasks` | list, get, create, update, delete | Tasks with common `title`, `done`, `status`, `assignees`, `due`, `priority`, `description`, plus Avazal's `work` block (linked branch or pull request, attached documents, complete-on-merge, archived) | Slack Lists, Linear |
-| `documents` | list, get, create, update, delete, revisions, publish | Documents and folders, revisions, and Slack canvas sync | Avazal, Slack canvases, Drive |
+| `documents` | list, get, create, update, delete, revisions, publish, save | Documents and folders, revisions, Slack canvas sync, and what runs saved (`kind`: page, images, report, file; `list` filters by `run` and `kind`). `save` is run-only | Avazal, Slack canvases, Drive |
 | `events` | list, get, create, update, find_time | Calendar events and Slack huddles; RSVP; booking a meeting from a reply draft; free-time search | Google Calendar, Slack |
 | `triggers` | list, get, create, update, delete, run, describe | Automations | Avazal |
 | `runs` | create, update, ask, answer | Start an agent on an ask; a run reports, asks its person a question, and the person answers | Avazal |
-| `artifacts` | create | Something a run made | Avazal |
 | `asks` | list, update, reply | Asks addressed to you that nobody answered (owed), with claim, snooze, mark and tracking link; `reply` sends the reply Avazal drafted | Slack |
 
 ### Field conventions
@@ -238,7 +237,7 @@ All 183 current operations. "field" means a field on the named operation.
 | shares_enable | shares.update (`shared: true`) |
 | shares_disable | shares.update (`shared: false`) |
 | runs_report | runs.update |
-| runs_artifact | artifacts.create |
+| runs_artifact | documents.save |
 | runs_ask | runs.ask |
 | asks_decide | runs.answer (person only) |
 | tasks_create | tasks.create (`about`) |
@@ -281,7 +280,7 @@ Scopes name concepts, not providers. `linear:*` folds into `tasks:*`, `chat:*` a
 | `settings:read` / `settings:write` | settings |
 | `search:read` | search |
 
-- `me.get` and `accounts.list` need only a valid credential. The run tools (`runs.update`, `runs.ask`, `artifacts.create`) need only a run credential, as today. `runs.answer` stays person-only.
+- `me.get` and `accounts.list` need only a valid credential. The run tools (`runs.update`, `runs.ask`, `documents.save`) need only a run credential, as today. `runs.answer` stays person-only.
 - Shared sub-resources (`comments`, `reactions`, `links`, `shares`) require the target concept's scope: read for `list`/`get`, write for the rest. The catalog annotates them with a `target` scope and the handler checks the resolved concept through one `requireScope` helper.
 - `messages.create` is annotated `messages:write`. It also requires `messages:send` unless it only saves a draft. Same `requireScope` helper.
 - The scope picker keeps its areas: Messages (Read, Draft, Send), Tasks, Documents, Events, People, Automations, Settings, Search.
