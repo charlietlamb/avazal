@@ -1,7 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&display=swap");
 
 :root {
-  --sidebar-width: 17rem;
   --gray-50: 247 247 248;
   --gray-100: 236 236 238;
   --gray-200: 212 212 215;
@@ -13,23 +12,6 @@
   --gray-800: 42 42 47;
   --gray-900: 23 23 26;
   --gray-950: 20 20 21;
-  --avazal-ink: #17171a;
-  --avazal-ink-body: #2a2a2f;
-  --avazal-ink-muted: #6b6b73;
-  --avazal-ink-faint: #74747c;
-  --avazal-chip: rgb(0 0 0 / 4.5%);
-  --avazal-raised: #f7f7f8;
-  --avazal-panel: #ffffff;
-}
-
-.dark {
-  --avazal-ink: #ececee;
-  --avazal-ink-body: #d4d4d7;
-  --avazal-ink-muted: #a8a8ad;
-  --avazal-ink-faint: #8a8a8f;
-  --avazal-chip: rgb(255 255 255 / 6%);
-  --avazal-raised: #1c1c1e;
-  --avazal-panel: #141415;
 }
 
 code,
@@ -37,58 +19,6 @@ pre,
 kbd {
   font-family: "Geist Mono", ui-monospace, monospace;
   font-variant-ligatures: none;
-}
-
-h1,
-h2,
-h3,
-h4 {
-  letter-spacing: -0.02em;
-}
-
-#page-title {
-  letter-spacing: -0.04em;
-}
-
-#content {
-  color: var(--avazal-ink-body);
-}
-
-#content thead th {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--avazal-ink-faint);
-}
-
-.eyebrow,
-.sidebar-group-header {
-  text-transform: none;
-}
-
-.sidebar-group-header {
-  font-weight: 500;
-  color: var(--avazal-ink-faint);
-}
-
-#sidebar-content a.text-primary {
-  color: var(--avazal-ink);
-  text-shadow: none;
-  background: var(--avazal-chip);
-  border-radius: 0.5rem;
-}
-
-#topbar-cta-button a,
-#topbar-cta-button a * {
-  color: var(--avazal-panel);
-  background-color: var(--avazal-ink);
-}
-
-[data-component-part="card-icon"] svg {
-  background-color: var(--avazal-ink-muted) !important;
-}
-
-.code-block {
-  background: var(--avazal-raised);
 }
 
 #footer a[href*="mintlify.com"] {
