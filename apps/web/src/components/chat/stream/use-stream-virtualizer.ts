@@ -4,7 +4,15 @@ import {
   type VirtualItem,
   type Virtualizer,
 } from "@tanstack/react-virtual";
-import { type RefObject, useLayoutEffect, useReducer, useRef } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
+import { whenIdle } from "@/lib/when-idle";
 
 const ESTIMATED_ROW_PX = 56;
 const OVERSCAN = 8;
@@ -41,7 +49,7 @@ export function useStreamVirtualizer({
     initialOffset: () =>
       Math.max(0, keys.length * ESTIMATED_ROW_PX - viewportHeight()),
     initialRect: { height: viewportHeight(), width: 0 },
-    overscan: OVERSCAN,
+    overscan: useOverscanAfterPaint(),
     scrollEndThreshold: NEVER_AT_END,
   });
   useRowsAtScrollTop(virtualizer, scroller, keys);
@@ -50,6 +58,12 @@ export function useStreamVirtualizer({
     size: virtualizer.getTotalSize(),
     virtualizer,
   };
+}
+
+function useOverscanAfterPaint() {
+  const [overscan, setOverscan] = useState(0);
+  useEffect(() => whenIdle(() => setOverscan(OVERSCAN)), []);
+  return overscan;
 }
 
 function useRowsAtScrollTop(
