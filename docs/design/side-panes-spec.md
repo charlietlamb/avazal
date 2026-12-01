@@ -110,9 +110,9 @@ Dev boards: `/dev/todo-sheet?board=schema-variation` (also `-narrow`, `-read-onl
 
 ## Viewable objects (Artifacts · round 1, V0–V5)
 
-Paper Avazal 2, page "Artifacts · round 1". A canvas or a to-do opens in one frame: a shared 44px header (kind tile, title, "in #channel" when the header is wide enough, Workspace, Copy link, Open in new tab in a pane or Open in Avazal on its own page) over the kind's existing body (`CanvasTab`, `TaskItemPane`). `packages/schema/src/refs/viewable.ts` maps a ref to a stable id (`canvas_<file>`, `todo_<list>_<record>`) and `/<workspace>/v/<id>`. `apps/web/src/viewables/viewables.tsx` maps a resolved summary to the header fields and body. Click opens the split pane; ⌘-click opens the web link. A message that links to a canvas or a to-do unfurls each one as a 52px card.
+Paper Avazal 2, page "Artifacts · round 1". A canvas or a to-do opens in one frame: a shared 44px header (kind tile, title, "in #channel" when the header is wide enough, Workspace, Copy link, Open in new tab in a pane or Open in Avazal on its own page) over the kind's existing body (`CanvasTab`, `TaskItemPane`). `packages/schema/src/refs/viewable.ts` maps a ref to a stable id (`canvas_<file>`, `todo_<list>_<record>`) and `/<workspace>/v/<id>`. `apps/web/src/viewables/viewables.tsx` maps a resolved summary to the header fields and body. Click opens the split pane; ⌘-click opens the web link. A message that links to a canvas or a to-do unfurls each one as a 52px card, the only control that opens it; inline, the link reads as the object's name in plain text.
 
-Stage 1 shares with the workspace only: Workspace is shown as a fixed pill and Public is hidden until public links land. Gaps: V5 shows the links only as cards, but the message still keeps its inline pills; the V1 more menu is parked; other artifact kinds (pages, screenshots, reports, files) come in stage 2.
+Stage 1 shares with the workspace only: Workspace is shown as a fixed pill and Public is hidden until public links land. Gaps: the V1 more menu is parked; other artifact kinds (pages, screenshots, reports, files) come in stage 2.
 
 | Data | Read | Write |
 |---|---|---|
