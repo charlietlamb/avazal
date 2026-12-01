@@ -501,5 +501,14 @@
       },
       "routes": []
     }
+  },
+  {
+    "id": "item-01",
+    "text": "Whenever a message relates to a todo item, update its status to reflect this",
+    "expect": {
+      "kind": "Drafted",
+      "when": { "kind": "message", "item": "todo" },
+      "routes": [{ "_tag": "List", "list": "todo", "action": "update" }]
+    }
   }
 ]

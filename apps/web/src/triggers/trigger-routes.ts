@@ -1,7 +1,9 @@
 import { WHEN_SOURCES } from "@avazal/schema/ambient/triggers/sources";
-import type {
-  ReportRoute,
-  WhenKind,
+import {
+  type ListRoute,
+  type ReportRoute,
+  updatesItem,
+  type WhenKind,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { CanvasEntry } from "@avazal/schema/chat/surfaces";
@@ -16,6 +18,9 @@ export interface RouteNames {
   readonly list: (listId: string) => string;
 }
 
+export const listTitle = ({ title }: Pick<CanvasEntry, "title">) =>
+  title ?? "Untitled list";
+
 export const routeNames = (
   channels: readonly Pick<Conversation, "id" | "name">[],
   lists: readonly CanvasEntry[]
@@ -23,8 +28,23 @@ export const routeNames = (
   channel: (conversationId) => channelName(conversationId, channels),
   list: (listId) => {
     const list = lists.find(({ fileId }) => fileId === listId);
-    return list === undefined ? "a list" : (list.title ?? "Untitled list");
+    return list === undefined ? "a list" : listTitle(list);
   },
+});
+
+export type ItemMode = "status" | "comment";
+
+export const ITEM_MODES: readonly ItemMode[] = ["status", "comment"];
+
+export const itemRoute = (
+  list: Pick<CanvasEntry, "conversationId" | "fileId">,
+  mode: ItemMode
+): ReportRoute => ({
+  _tag: "List",
+  conversationId: list.conversationId,
+  listId: list.fileId,
+  action: "update",
+  ...(mode === "comment" ? { comment: true } : {}),
 });
 
 export const routeKey = (route: ReportRoute) => {
@@ -34,13 +54,38 @@ export const routeKey = (route: ReportRoute) => {
     case "Channel":
       return `channel:${route.conversationId}`;
     case "List":
-      return `list:${route.listId}`;
+      return updatesItem(route)
+        ? `item:${route.listId}`
+        : `list:${route.listId}`;
     default:
       return route satisfies never;
   }
 };
 
+export const itemMode = (
+  routes: readonly ReportRoute[],
+  listId: string
+): ItemMode | null => {
+  const route = routes.find(
+    (existing) => routeKey(existing) === `item:${listId}`
+  );
+  if (route?._tag !== "List") {
+    return null;
+  }
+  return route.comment === true ? "comment" : "status";
+};
+
 const verb = (mode: RouteMode) => (mode === "post" ? "Posts" : "Drafts");
+
+const listLabel = (route: ListRoute, names: RouteNames) => {
+  const list = names.list(route.listId);
+  if (!updatesItem(route)) {
+    return `Adds to ${list}`;
+  }
+  return route.comment === true
+    ? `Updates the item in ${list} and comments`
+    : `Updates the item in ${list}`;
+};
 
 export const routeLabel = (route: ReportRoute, names: RouteNames) => {
   switch (route._tag) {
@@ -49,7 +94,7 @@ export const routeLabel = (route: ReportRoute, names: RouteNames) => {
     case "Channel":
       return `${verb(route.mode)} in #${names.channel(route.conversationId)}`;
     case "List":
-      return `Adds to ${names.list(route.listId)}`;
+      return listLabel(route, names);
     default:
       return route satisfies never;
   }

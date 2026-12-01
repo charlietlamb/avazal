@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { TaskUpdateInput } from "@avazal/ambient/services/ambient-effects";
 import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
 import { ConversationDetail, ThreadPage } from "@avazal/schema/chat/api/read";
 import type {
@@ -208,6 +209,10 @@ const agent = (...scopes: readonly AgentScope[]): Member => ({
 
 const done = field("Col0Done", "done", { _tag: "Checkbox" });
 const assignee = field("Col0Who", "assignee", { _tag: "Person", multi: true });
+const appliedUpdates = (seen: readonly Seen[]) =>
+  seen.flatMap(({ method, body }) =>
+    method === "AMBIENT" ? (body as TaskUpdateInput).updates : []
+  );
 const methodsAndUrls = (seen: readonly Seen[]) =>
   seen.map(({ method, url }) => [method, url]);
 
@@ -222,11 +227,18 @@ describe("tasks_update done", () => {
     expect(result.status).toBe(200);
     expect(writes(seen)).toEqual([
       {
-        method: "PATCH",
-        url: expect.stringContaining(ITEM_PATH),
+        method: "AMBIENT",
+        url: "tasks_update",
         body: {
-          fieldId: "Col0Done",
-          value: { _tag: "Checkbox", checked: true },
+          conversationId: CONVERSATION,
+          listId: LIST,
+          itemId: ITEM,
+          updates: [
+            {
+              fieldId: "Col0Done",
+              value: { _tag: "Checkbox", checked: true },
+            },
+          ],
         },
       },
     ]);
@@ -237,9 +249,9 @@ describe("tasks_update done", () => {
       done,
     ]);
 
-    expect(writes(seen)[0]?.body).toMatchObject({
-      value: { _tag: "Checkbox", checked: false },
-    });
+    expect(appliedUpdates(seen)).toMatchObject([
+      { value: { _tag: "Checkbox", checked: false } },
+    ]);
   });
 
   test("a list without a done checkbox or status is rejected without writing", async () => {
@@ -263,7 +275,66 @@ describe("tasks_update done", () => {
       id: TASK_ID,
       url: objectUrl(`tsk_${LIST}.${ITEM}`),
       source: "slack",
+      undo: { tool: "tasks_update", ref: "arcp_update" },
     });
+  });
+});
+
+describe("tasks_update status on a list with a Status column", () => {
+  const status = field("Col0Status", "status", {
+    _tag: "Choice",
+    variant: "select",
+    multi: false,
+    options: [
+      { id: "OptTodo", label: "To do", color: null, group: "todo" },
+      { id: "OptDoing", label: "In progress", color: null, group: "doing" },
+      { id: "OptBlocked", label: "Blocked", color: null, group: null },
+      { id: "OptDone", label: "Done", color: null, group: "done" },
+    ],
+  });
+
+  test("sets any of the list's own options by name and touches nothing else", async () => {
+    const { result, seen } = await call(
+      "tasks_update",
+      { id: TASK_ID, status: "blocked" },
+      [status, assignee]
+    );
+
+    expect(result.status).toBe(200);
+    expect(appliedUpdates(seen)).toEqual([
+      {
+        fieldId: "Col0Status",
+        value: { _tag: "Choices", ids: ["OptBlocked"] },
+      },
+    ]);
+  });
+
+  test("an option the list doesn't have is rejected without writing", async () => {
+    const { result, seen } = await call(
+      "tasks_update",
+      { id: TASK_ID, status: "Shipping" },
+      [status]
+    );
+
+    expect(result.status).toBeGreaterThanOrEqual(400);
+    expect(result.body).toContain("In progress");
+    expect(writes(seen)).toEqual([]);
+  });
+
+  test("done picks the option in the done group, and not done the to do one", async () => {
+    const ticked = await call("tasks_update", { id: TASK_ID, done: true }, [
+      status,
+    ]);
+    const unticked = await call("tasks_update", { id: TASK_ID, done: false }, [
+      status,
+    ]);
+
+    expect(appliedUpdates(ticked.seen)).toEqual([
+      { fieldId: "Col0Status", value: { _tag: "Choices", ids: ["OptDone"] } },
+    ]);
+    expect(appliedUpdates(unticked.seen)).toEqual([
+      { fieldId: "Col0Status", value: { _tag: "Choices", ids: ["OptTodo"] } },
+    ]);
   });
 });
 
@@ -275,10 +346,9 @@ describe("tasks_update assignees", () => {
       [done, assignee]
     );
 
-    expect(writes(seen)[0]?.body).toEqual({
-      fieldId: "Col0Who",
-      value: { _tag: "People", ids: [BOB] },
-    });
+    expect(appliedUpdates(seen)).toEqual([
+      { fieldId: "Col0Who", value: { _tag: "People", ids: [BOB] } },
+    ]);
   });
 
   test("no one clears it", async () => {
@@ -288,10 +358,9 @@ describe("tasks_update assignees", () => {
       [assignee]
     );
 
-    expect(writes(seen)[0]?.body).toEqual({
-      fieldId: "Col0Who",
-      value: { _tag: "Empty" },
-    });
+    expect(appliedUpdates(seen)).toEqual([
+      { fieldId: "Col0Who", value: { _tag: "Empty" } },
+    ]);
   });
 });
 

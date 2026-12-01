@@ -45,7 +45,7 @@ export function TableToolbarTabs({
     }
   };
   return (
-    <div className="relative flex min-w-0 flex-1 items-center">
+    <div className="relative flex min-w-0 flex-1 items-center overflow-hidden">
       <Tabs
         aria-label="Views"
         className="min-w-0 flex-1 overflow-hidden"

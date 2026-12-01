@@ -9,6 +9,7 @@ import {
 } from "@avazal/chat/domain/rosters";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type {
+  ListRoute,
   ReportRoute,
   Trigger,
   TriggerAgent,
@@ -90,7 +91,7 @@ const channel = (name: string, mode: "draft" | "post"): ReportRoute => ({
   mode,
 });
 
-const list = (name: string): ReportRoute => ({
+const list = (name: string): ListRoute => ({
   _tag: "List",
   conversationId: toConversationId(cid(name)),
   listId: toExternalId("L_leads"),
@@ -706,6 +707,83 @@ describe("list routes", () => {
     );
     expect(effects(result.routes)).toEqual(["draft", "list", "dropped"]);
     expect(result.preapproved).toEqual([]);
+  });
+
+  describe("updating the matched item", () => {
+    const TASK = `${cid("tasks")}/L_leads/Rec0A`;
+    const updating = (comment?: boolean): ListRoute => ({
+      ...list("tasks"),
+      action: "update",
+      ...(comment === undefined ? {} : { comment }),
+    });
+    const fire = (item?: string) => ({
+      source: cid("leads"),
+      threadRootId: "1.0001",
+      ...(item === undefined ? {} : { item }),
+    });
+
+    test("UR-01 pins tasks_update to the matched task and nothing else", () => {
+      const snapshot = runApprovalsOf(
+        triggerOf(messageWhen(), AVAZAL, updating()),
+        fire(TASK),
+        rostersOf(privateLeads, internalList)
+      );
+      expect(snapshot.routes).toEqual([updating()]);
+      expect(snapshot.preapproved).toEqual(["tasks_update"]);
+      expect(snapshot.places).toEqual([
+        { task: TASK, inputs: ["id", "status", "done"] },
+      ]);
+    });
+
+    test("UR-02 the comment option also pins comments_create to the same task", () => {
+      const snapshot = runApprovalsOf(
+        triggerOf(messageWhen(), AVAZAL, updating(true)),
+        fire(TASK),
+        rostersOf(privateLeads, internalList)
+      );
+      expect(snapshot.preapproved).toEqual(["tasks_update", "comments_create"]);
+      expect(snapshot.places.map(({ task }) => task)).toEqual([TASK, TASK]);
+    });
+
+    test("UR-03 with no matched item the route is dropped and nothing is pre-approved", () => {
+      const snapshot = runApprovalsOf(
+        triggerOf(messageWhen(), AVAZAL, updating(true)),
+        fire(),
+        rostersOf(privateLeads, internalList)
+      );
+      expect(snapshot.routes).toEqual([]);
+      expect(
+        reasons(
+          approvalsFor(
+            triggerOf(messageWhen(), AVAZAL, updating(true)),
+            fire(),
+            rostersOf(privateLeads, internalList)
+          ).routes
+        )
+      ).toEqual([{ _tag: "NoItem" }]);
+      expect(snapshot.preapproved).toEqual([]);
+      expect(snapshot.places).toEqual([]);
+    });
+
+    test("UR-04 a private source can't update a list in a public channel", () => {
+      const snapshot = runApprovalsOf(
+        triggerOf(messageWhen(), AVAZAL, {
+          ...updating(),
+          conversationId: toConversationId(cid("general")),
+        }),
+        fire(TASK),
+        rostersOf(privateLeads, place("general", "channel", people("a", "b")))
+      );
+      expect(snapshot.routes).toEqual([]);
+      expect(snapshot.preapproved).toEqual([]);
+    });
+
+    test("UR-05 an update is recorded even when the run reports nothing", () => {
+      const route = updating();
+      expect(
+        routesFor([{ effect: "update", reason: null, route }], "")
+      ).toEqual([route]);
+    });
   });
 
   test("a list route alone leaves nothing pre-approved", () => {

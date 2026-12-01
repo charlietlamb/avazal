@@ -339,5 +339,6 @@ export const arrivalWorld = (slug: string, count: number) =>
       say,
       urgentTo,
       userOf,
+      workspaceId,
     };
   });

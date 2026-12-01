@@ -1,23 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Asks, actionHash } from "@avazal/agents/services/asks";
-import type {
-  AskAction,
-  RunEvent,
-  ToolInput,
-} from "@avazal/schema/agents/runs/events";
+import type { AskAction, ToolInput } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { OrganizationId, RunGrant } from "@avazal/schema/principal";
 import { personTools, triggerTools } from "@avazal/schema/public/catalog";
 import { Effect, Layer, Schema } from "effect";
-import {
-  grantFor,
-  RunGate,
-  RunGateLive,
-  RunTools,
-  ToolFailed,
-} from "../../src/public/run-gate";
+import { grantFor, RunGate, RunGateLive } from "../../src/public/run-gate";
 
 const CONVERSATION = ConversationId.make("chcv_run");
 
@@ -35,43 +24,22 @@ const trigger = grantOf(triggerTools());
 const send = { conversation: CONVERSATION, text: "Fixed" };
 
 const harness = (approved: readonly AskAction[] = []) => {
-  const events: RunEvent[] = [];
   const invoked: string[] = [];
   const unused = new Set(approved.map(actionHash));
   const layer = RunGateLive.pipe(
     Layer.provide(
-      Layer.mergeAll(
-        Layer.mock(RunStore, {
-          append: (_run, appended) =>
-            Effect.sync(() => {
-              events.push(...appended.map(({ event }) => event));
-              return [];
-            }),
-        }),
-        Layer.mock(Asks, {
-          unlocks: (_runId, action) =>
-            Effect.sync(() => unused.delete(actionHash(action))),
-        }),
-        Layer.succeed(RunTools, {
-          invoke: (_grant, operation, input) => {
-            invoked.push(operation.name);
-            return input.fail === true
-              ? Effect.fail(
-                  new ToolFailed({ tool: operation.name, message: "boom" })
-                )
-              : Effect.succeed({
-                  undo: { tool: operation.name, ref: "ref_1" },
-                });
-          },
-        })
-      )
+      Layer.mock(Asks, {
+        unlocks: (_runId, action) =>
+          Effect.sync(() => unused.delete(actionHash(action))),
+      })
     )
   );
   const call = (grant: RunGrant, tool: string, input: ToolInput = {}) =>
     Effect.runPromise(
       RunGate.pipe(
-        Effect.flatMap((gate) =>
-          gate.call(grant, { callId: `c${invoked.length}`, tool, input })
+        Effect.flatMap((gate) => gate.authorize(grant, { tool, input })),
+        Effect.tap((operation) =>
+          Effect.sync(() => invoked.push(operation.name))
         ),
         Effect.either,
         Effect.map((result) =>
@@ -80,35 +48,20 @@ const harness = (approved: readonly AskAction[] = []) => {
         Effect.provide(layer)
       )
     );
-  return { call, events, invoked };
+  return { call, invoked };
 };
 
 describe("RunGate", () => {
-  test("a granted read runs and is recorded once as a read step", async () => {
-    const { call, events, invoked } = harness();
+  test("a granted read is authorized", async () => {
+    const { call, invoked } = harness();
     expect(
       await call(hosted, "messages_list", { conversation: CONVERSATION })
     ).toBe("ok");
     expect(invoked).toEqual(["messages_list"]);
-    expect(events).toEqual([
-      expect.objectContaining({
-        _tag: "StepStarted",
-        stepId: "avazal:c0",
-        kind: "tool",
-        title: "messages_list",
-      }),
-      {
-        _tag: "StepFinished",
-        stepId: "avazal:c0",
-        outcome: "ok",
-        risk: "read",
-        undo: undefined,
-      },
-    ]);
   });
 
-  test("an in-app call runs at once and its step carries the undo token", async () => {
-    const { call, events } = harness();
+  test("an in-app call is authorized at once", async () => {
+    const { call } = harness();
     const mail = { ...trigger, place: { threadId: "mthr_run" } };
     expect(
       await call(mail, "messages_create", {
@@ -116,11 +69,6 @@ describe("RunGate", () => {
         draft: true,
       })
     ).toBe("ok");
-    expect(events.at(-1)).toMatchObject({
-      _tag: "StepFinished",
-      risk: "inApp",
-      undo: { tool: "messages_create", ref: "ref_1" },
-    });
   });
 
   test("a read or in-app tool outside the grant, or an unknown one, is ToolNotGranted", async () => {
@@ -175,10 +123,9 @@ describe("RunGate", () => {
   });
 
   test("outward with no approved ask is AskFirst and nothing runs", async () => {
-    const { call, events, invoked } = harness();
+    const { call, invoked } = harness();
     expect(await call(hosted, "messages_create", send)).toBe("AskFirst");
     expect(invoked).toEqual([]);
-    expect(events).toEqual([]);
   });
 
   test("an approved ask unlocks its exact call once", async () => {
@@ -210,10 +157,9 @@ describe("RunGate", () => {
     });
 
     test("AK-03: a run with no approval is AskFirst and nothing runs", async () => {
-      const { call, events, invoked } = harness();
+      const { call, invoked } = harness();
       expect(await call(hosted, "settings_update", urgentDm)).toBe("AskFirst");
       expect(invoked).toEqual([]);
-      expect(events).toEqual([]);
     });
 
     test("AK-04: a run with an approved ask runs it once", async () => {
@@ -405,7 +351,7 @@ describe("RunGate", () => {
     ]);
   });
 
-  test("a grant can only pre-approve messages_send", () => {
+  test("a grant can only pre-approve the tools trigger routes need", () => {
     const minted = {
       runId: "arun_new",
       organizationId: "org_gate",
@@ -439,15 +385,119 @@ describe("RunGate", () => {
     ).not.toHaveProperty("preapproved");
   });
 
-  test("a failed call finishes its step as failed", async () => {
-    const { call, events } = harness();
-    expect(await call(hosted, "documents_update", { fail: true })).toBe(
-      "ToolFailed"
-    );
-    expect(events.at(-1)).toMatchObject({
-      _tag: "StepFinished",
-      outcome: "failed",
-      summary: "boom",
+  describe("a place pinned to the matched task", () => {
+    const TASK = "chcv_list/F0LIST/Rec1";
+    const updating: RunGrant = {
+      ...pinned,
+      preapproved: ["tasks_update", "comments_create"],
+      places: [
+        { task: TASK, inputs: ["id", "status", "done"] },
+        { task: TASK, inputs: ["target", "text", "content"] },
+      ],
+      reads: [CONVERSATION],
+    };
+
+    test("TU-01 updates the pinned task's status or done without an ask", async () => {
+      const { call, invoked } = harness();
+      expect(
+        await call(updating, "tasks_update", { id: TASK, status: "Done" })
+      ).toBe("ok");
+      expect(
+        await call(updating, "tasks_update", { id: TASK, done: true })
+      ).toBe("ok");
+      expect(
+        await call(updating, "comments_create", {
+          target: TASK,
+          text: "From chat",
+        })
+      ).toBe("ok");
+      expect(invoked).toEqual([
+        "tasks_update",
+        "tasks_update",
+        "comments_create",
+      ]);
+    });
+
+    test("TU-02 any other task or list is OutsideRun", async () => {
+      const { call, invoked } = harness();
+      for (const id of [
+        "chcv_list/F0LIST/Rec2",
+        "chcv_list/F0OTHER/Rec1",
+        "chcv_else/F0LIST/Rec1",
+      ]) {
+        expect(await call(updating, "tasks_update", { id, done: true })).toBe(
+          "OutsideRun"
+        );
+      }
+      expect(
+        await call(updating, "tasks_update", { id: "ENG-1", done: true })
+      ).toBe("OutsideRun");
+      expect(
+        await call(updating, "comments_create", {
+          target: "chcv_list/F0LIST/Rec2",
+          text: "x",
+        })
+      ).toBe("OutsideRun");
+      expect(invoked).toEqual([]);
+    });
+
+    test("TU-03 changing anything but status or done is refused", async () => {
+      const { call, invoked } = harness();
+      expect(
+        await call(updating, "tasks_update", { id: TASK, title: "Renamed" })
+      ).toBe("OutsideRun");
+      expect(
+        await call(updating, "tasks_update", { id: TASK, assignees: ["u"] })
+      ).toBe("OutsideRun");
+      expect(invoked).toEqual([]);
+    });
+
+    test("TU-04 the pin approves only the tools the route pre-approved", async () => {
+      const { call } = harness();
+      const noComment = { ...updating, preapproved: ["tasks_update" as const] };
+      expect(
+        await call(noComment, "comments_create", { target: TASK, text: "x" })
+      ).toBe("OutsideRun");
+      expect(await call(updating, "tasks_delete", { id: TASK })).toBe(
+        "OutsideRun"
+      );
+      expect(
+        await call(updating, "messages_create", {
+          conversation: "chcv_list",
+          text: "x",
+        })
+      ).toBe("OutsideRun");
+    });
+
+    test("TU-05 the run may read the pinned task", async () => {
+      const { call } = harness();
+      expect(await call(updating, "tasks_get", { id: TASK })).toBe("ok");
+      expect(
+        await call(updating, "tasks_get", { id: "chcv_list/F0LIST/Rec2" })
+      ).toBe("OutsideRun");
+    });
+
+    test("TU-07 the run may read the pinned task's list for its status options, and no other list", async () => {
+      const { call } = harness();
+      expect(
+        await call(updating, "lists_get", { id: "chcv_list/F0LIST" })
+      ).toBe("ok");
+      expect(
+        await call(updating, "lists_get", { id: "chcv_list/F0OTHER" })
+      ).toBe("OutsideRun");
+    });
+
+    test("TU-06 a conversation place never pre-approves a task write", async () => {
+      const { call } = harness();
+      const channel: RunGrant = {
+        ...pinned,
+        preapproved: ["messages_create", "tasks_update"],
+        places: [{ conversationId: ConversationId.make("chcv_list") }],
+        reads: [CONVERSATION],
+      };
+      expect(
+        await call(channel, "tasks_update", { id: TASK, done: true })
+      ).toBe("OutsideRun");
     });
   });
 });

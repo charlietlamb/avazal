@@ -45,7 +45,6 @@ import { LinkUnfurlsLive } from "../assistant/link-unfurls";
 import { ReactionRunsLive } from "../assistant/run-reaction";
 import { TrackingFactsLive } from "../assistant/tracking-facts";
 import { RunGateLive } from "../public/run-gate";
-import { RunToolsLive } from "../public/run-tools";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 import { AmbientNoticesServerLive } from "./ambient-notices";
 import { SlackSurfacesLive } from "./chat-engine";
@@ -90,7 +89,6 @@ const BrainLive = Layer.mergeAll(OwedLive, LabelArrivalsLive).pipe(
 
 export const withBrain = <A, E, R>(features: Layer.Layer<A, E, R>) =>
   RunGateLive.pipe(
-    Layer.provideMerge(RunToolsLive),
     Layer.provideMerge(RunEffectsLive),
     Layer.provideMerge(BrainLive),
     Layer.provideMerge(features)

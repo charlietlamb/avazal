@@ -202,10 +202,13 @@ const taskHandle = (key: string): TaskHandle => {
       ([issue, teams]) => rowOfIssue(issue, teams)
     ),
     update: (updates) =>
-      Effect.forEach(
-        updates,
-        (payload) => call((api) => api.linearTasks.update({ path, payload })),
-        { discard: true }
+      Effect.as(
+        Effect.forEach(
+          updates,
+          (payload) => call((api) => api.linearTasks.update({ path, payload })),
+          { discard: true }
+        ),
+        undefined
       ),
     delete: Effect.fail(
       new Unsupported({

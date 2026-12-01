@@ -2,6 +2,7 @@ import {
   ChatTeardropIcon,
   ClockIcon,
   type Icon,
+  ListChecksIcon,
   UserIcon,
 } from "@phosphor-icons/react";
 import { CARD, CARD_ROW } from "@/components/triggers/trigger-card";
@@ -30,6 +31,11 @@ const EXAMPLES: readonly {
     icon: UserIcon,
     kind: "Message",
     text: "When someone asks me for a review, draft it in the thread",
+  },
+  {
+    icon: ListChecksIcon,
+    kind: "Message",
+    text: "Whenever a message relates to a todo item, update its status to reflect this",
   },
   {
     icon: ClockIcon,

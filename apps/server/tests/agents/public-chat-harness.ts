@@ -1,5 +1,6 @@
 import { AmbientEffects } from "@avazal/ambient/services/ambient-effects";
 import { AttachmentStore } from "@avazal/mail/services/attachments/attachment-store";
+import { ReceiptId } from "@avazal/schema/ambient/effects";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import {
   type Member,
@@ -15,6 +16,7 @@ import { PublicPeopleApi } from "@avazal/schema/public/people";
 import { PublicReactionsApi } from "@avazal/schema/public/reactions";
 import { PublicSearchApi } from "@avazal/schema/public/search";
 import { PublicTasksApi } from "@avazal/schema/public/tasks";
+import { EMPTY_VALUE } from "@avazal/schema/tasks/tasks";
 import {
   HttpApi,
   HttpApiBuilder,
@@ -22,7 +24,7 @@ import {
   HttpServerRequest,
   type HttpServerResponse,
 } from "@effect/platform";
-import { Effect, Layer } from "effect";
+import { Array as Arr, Effect, Layer } from "effect";
 import { PublicCommentsLive } from "../../src/public/handlers/comments";
 import { PublicConversationsLive } from "../../src/public/handlers/conversations";
 import { PublicMessagesLive } from "../../src/public/handlers/messages";
@@ -62,7 +64,8 @@ export type Answer = (seen: Seen) => HttpServerResponse.HttpServerResponse;
 
 const chatApi = (
   dashboard: Parameters<typeof internalApiLayer>[0],
-  member: Member
+  member: Member,
+  seen: Seen[]
 ) =>
   HttpApiBuilder.toWebHandler(
     Layer.mergeAll(
@@ -80,7 +83,42 @@ const chatApi = (
           Layer.succeed(AgentAuthentication, Effect.succeed(member))
         ),
         Layer.provide(internalApiLayer(dashboard)),
-        Layer.provide(Layer.mock(AmbientEffects, {})),
+        Layer.provide(
+          Layer.mock(AmbientEffects, {
+            updateTask: (_member, input) =>
+              Effect.sync(() => {
+                seen.push({
+                  method: "AMBIENT",
+                  url: "tasks_update",
+                  body: input,
+                });
+                return {
+                  id: ReceiptId.make("arcp_update"),
+                  effect: {
+                    _tag: "UpdateTask",
+                    conversationId: input.conversationId,
+                    listId: input.listId,
+                    itemId: input.itemId,
+                    changes: Arr.map(input.updates, ({ fieldId, value }) => ({
+                      fieldId,
+                      previous: EMPTY_VALUE,
+                      value,
+                    })),
+                    summary: "",
+                  },
+                  target: {
+                    _tag: "ChatList",
+                    fileId: input.listId,
+                    item: input.itemId,
+                  },
+                  at: new Date(0),
+                  actorId: member.userId,
+                  organizationId: member.organizationId,
+                  recipientId: null,
+                };
+              }),
+          })
+        ),
         Layer.provide(Layer.mock(AttachmentStore, {}))
       ),
       HttpServer.layerContext
@@ -101,7 +139,7 @@ export const callAs = async (
     seen.push(call);
     return answer(call);
   });
-  const { handler, dispose } = chatApi(dashboard, member);
+  const { handler, dispose } = chatApi(dashboard, member, seen);
   const response = await handler(
     new Request(`http://avazal.test/v1/${tool.replace("_", ".")}`, {
       method: "POST",

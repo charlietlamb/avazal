@@ -11,6 +11,7 @@ import {
 import { PrefixedId } from "../ids/prefixed-id";
 import { MemberId } from "../principal";
 import { ObjectRef } from "../refs/object-ref";
+import { FieldValue } from "../tasks/tasks";
 import { LinkId } from "./links";
 import { PauseReason } from "./triggers/trigger";
 import { TriggerId } from "./triggers/trigger-id";
@@ -147,7 +148,20 @@ export const AmbientEffect = Schema.Union(
     previous: Schema.NullOr(Schema.Date),
   }),
   Notify,
-  Schema.TaggedStruct("AddLink", { linkId: LinkId })
+  Schema.TaggedStruct("AddLink", { linkId: LinkId }),
+  Schema.TaggedStruct("UpdateTask", {
+    conversationId: ConversationId,
+    listId: SlackFileId,
+    itemId: SlackListItemId,
+    changes: Schema.NonEmptyArray(
+      Schema.Struct({
+        fieldId: Schema.String,
+        previous: FieldValue,
+        value: FieldValue,
+      })
+    ),
+    summary: Schema.String,
+  })
 );
 export type AmbientEffect = typeof AmbientEffect.Type;
 

@@ -1,6 +1,7 @@
 import {
   TRIGGER_NAME_MAX,
   type TriggerScope,
+  watchingUpdates,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Button } from "@avazal/ui/components/buttons/button";
@@ -197,7 +198,12 @@ export function TriggerEditor({
                 kind={kind}
                 lists={lists}
                 names={names}
-                onChange={field.handleChange}
+                onChange={(routes) => {
+                  field.handleChange(routes);
+                  form.setFieldValue("conditions", (current) =>
+                    watchingUpdates(current, routes)
+                  );
+                }}
                 routes={field.state.value}
               />
             )}

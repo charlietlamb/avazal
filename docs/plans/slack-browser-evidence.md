@@ -280,6 +280,8 @@ Whether the session-only `lists.columns.*` methods accept an OAuth bot or user t
 
 ### Probes still needed (disposable list `F0CD6C1JAF4`)
 
+These run from the dev-only "Run Slack column checks" desktop action, which writes a redacted report; see "Live checks" in [`../design/todo-custom-fields-spec.md`](../design/todo-custom-fields-spec.md).
+
 - `lists.columns.create` for `select`, `number`, `date`, `checkbox`, `user`, then `files.info`: confirm accepted types, the stored `options`, and the new column's `key` versus `id`.
 - `lists.columns.update` with only `name`, then with a changed `choices`; `lists.columns.delete`. Record error codes.
 - Whether the new column appears, and is visible, in a second saved view.

@@ -26,6 +26,7 @@ export const WHEN_SOURCES = {
       where: Schema.optional(Words),
       label: Schema.optional(Words),
       about: Schema.optional(Words),
+      item: Schema.optional(Schema.NonEmptyTrimmedString),
     },
   },
   schedule: {

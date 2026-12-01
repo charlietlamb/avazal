@@ -4,6 +4,7 @@ import type {
   DescribedRoute,
   DescribedWhen,
 } from "@avazal/schema/ambient/triggers/describe";
+import { itemListKey } from "@avazal/schema/ambient/triggers/item-list";
 import {
   conditionsOf,
   type ReportRoute,
@@ -11,7 +12,7 @@ import {
   type TriggerDraft,
   type TriggerField,
 } from "@avazal/schema/ambient/triggers/trigger";
-import { Schema } from "effect";
+import { Array as Arr, Option, Schema } from "effect";
 import type { Directory } from "./directory";
 import { EXTERNAL_SENDER, placeLabelOf } from "./place-words";
 import { agentWord } from "./resolve-agent";
@@ -33,6 +34,12 @@ const aboutOf = (conditions: readonly TriggerCondition[]) =>
 
 const channelName = ({ channels }: Directory, id: string) =>
   channels.find((channel) => channel.id === id)?.name ?? id;
+
+const listName = ({ lists }: Directory, key: string) =>
+  lists.find(
+    ({ conversationId, id }) =>
+      itemListKey({ conversationId, listId: id }) === key
+  )?.name ?? key;
 
 const whenWords = (
   { when }: TriggerDraft,
@@ -61,6 +68,10 @@ const whenWords = (
     ),
     label: valuesOf(conditions, "label"),
     about: aboutOf(conditions),
+    ...Option.match(Arr.head(valuesOf(conditions, "item")), {
+      onNone: () => ({}),
+      onSome: (key) => ({ item: listName(directory, key) }),
+    }),
   };
 };
 
@@ -80,9 +91,9 @@ const routeWords =
         return {
           _tag: "List",
           channel: channelName(directory, route.conversationId),
-          list:
-            directory.lists.find((list) => list.id === route.listId)?.name ??
-            route.listId,
+          list: listName(directory, itemListKey(route)),
+          ...(route.action === undefined ? {} : { action: route.action }),
+          ...(route.comment === undefined ? {} : { comment: route.comment }),
         };
       default:
         return route satisfies never;

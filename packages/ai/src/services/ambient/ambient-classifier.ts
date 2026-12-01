@@ -130,6 +130,7 @@ export const AmbientClassifierLive = Layer.effect(
           text: arrival.text,
           organizationId: job.organizationId,
           threadId: arrival.threadId,
+          urls: arrival.urls,
           facts,
           candidates,
         });

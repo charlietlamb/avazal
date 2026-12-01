@@ -50,10 +50,10 @@ const scoreWith = async (
 };
 
 describe("trigger-describe case file", () => {
-  test("holds 48 cases: the 8 TV rules, 10 Clarify and 10 post negatives", async () => {
+  test("holds 49 cases: the 8 TV rules, 10 Clarify and 10 post negatives", async () => {
     const cases = await load();
-    expect(cases).toHaveLength(48);
-    expect(new Set(cases.map(({ id }) => id)).size).toBe(48);
+    expect(cases).toHaveLength(49);
+    expect(new Set(cases.map(({ id }) => id)).size).toBe(49);
     expect(cases.filter(({ id }) => id.startsWith("tv-"))).toHaveLength(8);
     expect(cases.filter(({ expect: e }) => e.kind === "Clarify")).toHaveLength(
       10

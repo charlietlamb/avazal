@@ -13,7 +13,11 @@ import {
   EffectRejected,
 } from "@avazal/schema/ambient/effects";
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
-import { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  type ListRoute,
+  ReportRoute,
+  updatesItem,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
   ConversationId,
@@ -42,6 +46,7 @@ import {
   settledEffects,
   snapshotPlaces,
 } from "../../domain/triggers/routes";
+import { ReceiptStore } from "../../repositories/receipt-store";
 import { TriggerRosters } from "../../repositories/trigger-rosters";
 import { TriggerStore } from "../../repositories/trigger-store";
 import { AmbientEffects } from "../ambient-effects";
@@ -53,7 +58,6 @@ export class TriggerRoutes extends Context.Tag("@avazal/ambient/TriggerRoutes")<
 >() {}
 
 type ChannelRoute = Extract<ReportRoute, { readonly _tag: "Channel" }>;
-type ListRoute = Extract<ReportRoute, { readonly _tag: "List" }>;
 
 const decodeRoutes = Schema.decodeUnknownOption(Schema.Array(ReportRoute));
 const decodeReads = Schema.decodeUnknownOption(
@@ -91,6 +95,7 @@ const DROPPED: Readonly<Record<Downgrade["_tag"], string>> = {
   SharedNeedsAvazal: "Shared channels need the Avazal agent to post.",
   SharedList: "Lists in shared channels can't be written to.",
   NoThread: "There was no thread to reply in.",
+  NoItem: "The message wasn't about an open task in that list.",
 };
 
 const recorded = (route: RouteDelivery["route"], reason: string | null) =>
@@ -123,6 +128,7 @@ export const TriggerRoutesLive = Layer.effect(
     const drafts = yield* ChatDrafts;
     const effects = yield* AmbientEffects;
     const notices = yield* AmbientNotices;
+    const receipts = yield* ReceiptStore;
 
     const reportOf = (run: RunRow) =>
       Effect.map(
@@ -235,6 +241,25 @@ export const TriggerRoutesLive = Layer.effect(
         );
     };
 
+    const itemUpdate = (run: RunRow, { conversationId, listId }: ListRoute) =>
+      Effect.gen(function* () {
+        const made = yield* receipts.ofRun(
+          run.organizationId,
+          run.id as AgentRunId
+        );
+        const changes = made.flatMap(({ id, effect }) =>
+          effect._tag === "UpdateTask" &&
+          effect.conversationId === conversationId &&
+          effect.listId === listId
+            ? [{ receiptId: id, summary: effect.summary }]
+            : []
+        );
+        const delivery = yield* recorded("List", null);
+        return Arr.isNonEmptyReadonlyArray(changes)
+          ? Option.map(delivery, (found) => ({ ...found, changes }))
+          : delivery;
+      }).pipe(Effect.annotateLogs({ conversationId, listId }));
+
     const dropped = (routes: readonly EffectiveRoute[]) =>
       Effect.forEach(
         routes.filter(({ effect }) => effect === "dropped"),
@@ -265,7 +290,9 @@ export const TriggerRoutesLive = Layer.effect(
               case "Channel":
                 return channelDraft(owner, run, triggerId, route, report);
               case "List":
-                return listRow(owner, run, route, report);
+                return updatesItem(route)
+                  ? itemUpdate(run, route)
+                  : listRow(owner, run, route, report);
               default:
                 return Effect.succeedNone;
             }

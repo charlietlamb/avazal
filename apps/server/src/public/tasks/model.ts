@@ -83,7 +83,9 @@ export interface TaskHandle {
   ) => Effect.Effect<TaskComments, unknown>;
   readonly delete: Run<void>;
   readonly read: Run<TaskRow, Failure>;
-  readonly update: (updates: readonly TaskValueUpdate[]) => Run<void, Failure>;
+  readonly update: (
+    updates: readonly TaskValueUpdate[]
+  ) => Run<UndoToken | undefined, Failure | EffectRejected>;
   readonly work: (row: TaskRow) => WorkHandle | null;
 }
 

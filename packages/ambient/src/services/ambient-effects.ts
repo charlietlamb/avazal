@@ -14,14 +14,22 @@ import {
   type ReceiptId,
 } from "@avazal/schema/ambient/effects";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
-import type { ConversationId } from "@avazal/schema/chat/ids";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { Member, MemberId, Session } from "@avazal/schema/principal";
 import type { LinkAddInput } from "@avazal/schema/public/links";
 import type { TaskCreateInput } from "@avazal/schema/public/tasks";
 import { type ObjectRef, refKey } from "@avazal/schema/refs/object-ref";
-import { fieldWithRole } from "@avazal/schema/tasks/tasks";
+import {
+  changeSummary,
+  type FieldChange,
+} from "@avazal/schema/tasks/change-summary";
+import {
+  EMPTY_VALUE,
+  fieldWithRole,
+  type TaskValueUpdate,
+} from "@avazal/schema/tasks/tasks";
 import { and, eq } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Option } from "effect";
+import { Array as Arr, Clock, Context, Effect, Layer, Option } from "effect";
 import { messageObject } from "../domain/links/message-object";
 import {
   type Origin,
@@ -46,6 +54,16 @@ export interface NoticeSendInput extends ChatMessageRef {
 
 export interface TaskRowInput extends TaskCreateInput {
   readonly source?: ChatMessageRef;
+}
+
+interface TaskAt {
+  readonly conversationId: ConversationId;
+  readonly itemId: ExternalId;
+  readonly listId: ExternalId;
+}
+
+export interface TaskUpdateInput extends TaskAt {
+  readonly updates: Arr.NonEmptyReadonlyArray<TaskValueUpdate>;
 }
 
 export interface AmbientEffectsShape {
@@ -77,6 +95,11 @@ export interface AmbientEffectsShape {
     member: Member,
     id: ReceiptId
   ) => Effect.Effect<void, EffectNotUndoable>;
+  readonly updateTask: (
+    member: Member,
+    input: TaskUpdateInput,
+    origin: Origin
+  ) => Applied;
 }
 
 export class AmbientEffects extends Context.Tag(
@@ -258,6 +281,84 @@ export const AmbientEffectsLive = Layer.effect(
         )
       ).pipe(Effect.withSpan("AmbientEffects.createTask"));
 
+    const writeField = (member: Session, at: TaskAt, update: TaskValueUpdate) =>
+      surfaces.updateTask(
+        member,
+        at.conversationId,
+        at.listId,
+        at.itemId,
+        update
+      );
+
+    const restoreFields = (
+      member: Session,
+      at: TaskAt,
+      changes: readonly FieldChange[]
+    ) =>
+      Effect.forEach(
+        changes,
+        ({ fieldId, previous }) =>
+          writeField(member, at, { fieldId, value: previous }),
+        { discard: true }
+      );
+
+    const updateTask = (
+      member: Member,
+      { updates, ...at }: TaskUpdateInput,
+      origin: Origin
+    ) =>
+      once(
+        member,
+        origin,
+        Effect.gen(function* () {
+          const { conversationId, listId, itemId } = at;
+          const list = yield* surfaces.tasks(member, conversationId, listId);
+          const task = list.tasks.find(({ id }) => id === itemId);
+          if (task === undefined) {
+            return yield* rejected("No such task in that list.");
+          }
+          const changes = Arr.map(updates, ({ fieldId, value }) => ({
+            fieldId,
+            previous: task.values[fieldId] ?? EMPTY_VALUE,
+            value,
+          }));
+          yield* Effect.forEach(
+            changes,
+            ({ fieldId, value }, index) =>
+              writeField(member, at, { fieldId, value }).pipe(
+                Effect.tapError(() =>
+                  Effect.ignore(
+                    restoreFields(member, at, changes.slice(0, index))
+                  )
+                )
+              ),
+            { discard: true }
+          );
+          const target: ObjectRef = {
+            _tag: "ChatList",
+            fileId: listId,
+            item: itemId,
+          };
+          return {
+            effect: {
+              _tag: "UpdateTask" as const,
+              conversationId,
+              listId,
+              itemId,
+              changes,
+              summary: changeSummary(list.fields, task, changes),
+            },
+            subject: target,
+            target,
+          };
+        }).pipe(
+          Effect.catchTags({
+            WriteNotFound: () => Effect.fail(rejected("No such task here.")),
+            Rejected: (error) => Effect.fail(rejected(error.reason)),
+          })
+        )
+      ).pipe(Effect.withSpan("AmbientEffects.updateTask"));
+
     const remind = (member: Member, input: ReminderSetInput, origin: Origin) =>
       once(
         member,
@@ -405,6 +506,8 @@ export const AmbientEffectsLive = Layer.effect(
           return Effect.void;
         case "AddLink":
           return unlinkQuietly(by, effect.linkId);
+        case "UpdateTask":
+          return restoreFields(actor, effect, effect.changes);
         default:
           return effect satisfies never;
       }
@@ -453,6 +556,7 @@ export const AmbientEffectsLive = Layer.effect(
       remind,
       revert,
       undo,
+      updateTask,
     });
   })
 );

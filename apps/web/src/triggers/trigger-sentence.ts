@@ -14,6 +14,7 @@ const CLAUSES = [
   { key: "about", connector: "about", fieldIds: ["about"] },
   { key: "from", connector: "from", fieldIds: ["from"] },
   { key: "where", connector: "in", fieldIds: ["where"] },
+  { key: "item", connector: "about an open item in", fieldIds: ["item"] },
 ] as const;
 
 export const clausesOf = (when: readonly Filter[]): readonly Clause[] =>
