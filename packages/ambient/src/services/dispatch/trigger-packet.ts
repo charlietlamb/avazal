@@ -11,7 +11,6 @@ import {
 import type { MatchedItem } from "@avazal/schema/ambient/triggers/item-list";
 import {
   type ItemRoute,
-  type ScheduleWhen,
   type Trigger,
   updatesItem,
 } from "@avazal/schema/ambient/triggers/trigger";
@@ -20,6 +19,7 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { moveWords } from "@avazal/schema/tasks/task-stance";
 import { Array as Arr } from "effect";
+import { scheduleReads } from "../../domain/triggers/routes";
 
 const READ_ONLY_NOTE =
   "This run was started by a trigger. Read only: open pull requests as drafts, draft replies instead of sending them, and ask before anything that reaches people.";
@@ -62,16 +62,17 @@ const directDraft = (
 
 export const scheduleDraft = (
   trigger: Trigger,
-  when: ScheduleWhen,
   agent: AgentPick,
   { since, until }: SlotWindow
-): RunDraft =>
-  directDraft(trigger, agent, [
+): RunDraft => {
+  const reads = scheduleReads(trigger);
+  return directDraft(trigger, agent, [
     `This run covers ${since.toISOString()} to ${until.toISOString()}.`,
-    Arr.isNonEmptyReadonlyArray(when.reads)
-      ? `Read only these channels: ${when.reads.join(", ")}.`
-      : "",
+    Arr.isNonEmptyReadonlyArray(reads)
+      ? `Read only these channels: ${reads.join(", ")}.`
+      : "No channels were named, so there is nothing to read.",
   ]);
+};
 
 export const tryDraft = (
   trigger: Trigger,
@@ -79,7 +80,7 @@ export const tryDraft = (
   window: SlotWindow
 ): RunDraft =>
   trigger.when._tag === "Schedule"
-    ? scheduleDraft(trigger, trigger.when, agent, window)
+    ? scheduleDraft(trigger, agent, window)
     : directDraft(trigger, agent, []);
 
 const ASK_NOTE =

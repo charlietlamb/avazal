@@ -500,6 +500,7 @@ describe("fuzz: runApprovalsOf", () => {
             expect(run.places).toEqual([]);
           }
           const confined =
+            trigger.when._tag === "Schedule" ||
             approvals.preapproved.length > 0 ||
             approvals.routes.some(({ effect }) => effect === "list");
           expect(run.reads === null).toBe(!confined);

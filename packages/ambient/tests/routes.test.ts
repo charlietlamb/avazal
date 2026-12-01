@@ -1062,6 +1062,39 @@ describe("runApprovalsOf", () => {
     });
   });
 
+  test("a schedule with no reads and no routes reads nothing, never anywhere", () => {
+    expect(
+      runApprovalsOf(
+        triggerOf(scheduleWhen(), CONNECTED),
+        { source: null },
+        rostersOf()
+      ).reads
+    ).toEqual([]);
+  });
+
+  test("a schedule with no reads reads the channels it reports to", () => {
+    expect(
+      runApprovalsOf(
+        triggerOf(scheduleWhen(), CONNECTED, channel("eng", "draft")),
+        { source: null },
+        rostersOf(eng)
+      )
+    ).toMatchObject({
+      reads: [conv("eng")],
+      routes: [channel("eng", "draft")],
+    });
+  });
+
+  test("a schedule with declared reads stays confined to them", () => {
+    expect(
+      runApprovalsOf(
+        triggerOf(scheduleWhen("eng"), CONNECTED, channel("eng", "draft")),
+        { source: null },
+        rostersOf(eng)
+      ).reads
+    ).toEqual([conv("eng")]);
+  });
+
   test("LK-04 drafts only leave the run unconfined with nothing pre-approved", () => {
     expect(
       runApprovalsOf(

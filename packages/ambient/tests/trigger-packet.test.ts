@@ -126,13 +126,14 @@ describe("SC-24: scheduleDraft", () => {
   });
 
   test("with no reads it names no channels and covers the slot window", () => {
-    const draft = scheduleDraft(trigger, when(0), agent, window);
+    const draft = scheduleDraft({ ...trigger, when: when(0) }, agent, window);
     expect(draft.prompt.startsWith(trigger.prompt)).toBe(true);
     expect(draft.prompt).toContain("Read only");
     expect(draft.prompt).toContain(
       "2026-11-27T09:00:00.000Z to 2026-11-30T09:00:00.000Z"
     );
     expect(draft.prompt).not.toContain("these channels");
+    expect(draft.prompt).toContain("nothing to read");
     expect(draft).toMatchObject({
       title: "Support bugs",
       source: { _tag: "Direct" },
@@ -140,9 +141,23 @@ describe("SC-24: scheduleDraft", () => {
     });
   });
 
+  test("with no reads it reads only the channels it reports to", () => {
+    const eng = ConversationId.make("chcv_eng");
+    const draft = scheduleDraft(
+      {
+        ...trigger,
+        when: when(0),
+        routes: [{ _tag: "Channel", conversationId: eng, mode: "draft" }],
+      },
+      agent,
+      window
+    );
+    expect(draft.prompt).toContain(`Read only these channels: ${eng}.`);
+  });
+
   test("with 50 reads it lists exactly those channels", () => {
     const reads = when(50);
-    const draft = scheduleDraft(trigger, reads, agent, window);
+    const draft = scheduleDraft({ ...trigger, when: reads }, agent, window);
     expect(draft.prompt).toContain(
       `Read only these channels: ${reads.reads.join(", ")}.`
     );
