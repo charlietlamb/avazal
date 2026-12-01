@@ -183,7 +183,6 @@ export const SharedViewablesLive = Layer.effect(
         Effect.withSpan("SharedViewables.item")
       );
 
-    /* Only images the shared canvas itself shows, and only as images. */
     const image = (
       token: ShareToken,
       fileId: ExternalId,

@@ -42,7 +42,6 @@ export class ArtifactRows extends Context.Tag("@avazal/agents/ArtifactRows")<
   }
 >() {}
 
-/* Just me rows reach their owner only; every query goes through this. */
 export const visibleTo = ({ organizationId, userId }: ArtifactViewer) =>
   and(
     eq(agentArtifact.organizationId, organizationId),

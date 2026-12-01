@@ -56,7 +56,6 @@ const namesOf = (source: TaskSource): NameOf => {
   return (id) => names.get(id);
 };
 
-/* Plain text only: refs to messages, channels and records stay in the workspace. */
 export const sharedFields = (
   source: TaskSource,
   task: Task
@@ -80,9 +79,19 @@ const publicValue = (value: FieldValue, nameOf: NameOf): FieldValue => {
         rich: plainRichText(plainText(value.rich, nameOf)),
       };
     case "Refs":
+    case "Contact":
       return EMPTY_VALUE;
-    default:
+    case "Choices":
+    case "People":
+    case "Date":
+    case "Number":
+    case "Checkbox":
+    case "Link":
+    case "Agent":
+    case "Empty":
       return value;
+    default:
+      return value satisfies never;
   }
 };
 
@@ -91,7 +100,6 @@ const publicTask = ({ work: _work, ...task }: Task, nameOf: NameOf): Task => ({
   values: Record.map(task.values, (value) => publicValue(value, nameOf)),
 });
 
-/* The whole list, read-only: plain-text values, no refs, no contact details. */
 export const publicSource = (source: TaskSource): TaskSource => {
   const nameOf = namesOf(source);
   return {

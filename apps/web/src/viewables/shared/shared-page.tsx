@@ -96,7 +96,6 @@ function SharedDocumentPage({
   );
 }
 
-/* A public link: one object, read-only, with who made it and nothing else of its workspace. */
 export function SharedPage({ token }: { readonly token: ShareToken }) {
   const query = useQuery(sharedViewableQuery(token));
   if (query.isError) {

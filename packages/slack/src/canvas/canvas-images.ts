@@ -12,7 +12,6 @@ export const slackFileImageId = (url: string): string | undefined =>
 export const isSlackEmbedUrl = (url: string): boolean =>
   slackFileImageId(url) !== undefined || SLACK_USER_CARD_URL.test(url);
 
-/* The Slack file behind an image in a canvas export, in either URL form. */
 export const canvasImageFileId = (src: string): string | undefined =>
   slackFileImageId(src) ?? SLACK_PRIVATE_FILE_URL.exec(src)?.[1];
 

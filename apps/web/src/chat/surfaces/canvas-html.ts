@@ -93,7 +93,6 @@ const openLinksOutside = (root: DocumentFragment) => {
 
 export type ImageSource = (src: string) => string | null;
 
-/* Only images the caller can serve itself stay, pointed at that source. */
 const routeImages = (root: DocumentFragment, imageSource: ImageSource) => {
   for (const image of root.querySelectorAll("img")) {
     const src = imageSource(image.getAttribute("src") ?? "");
