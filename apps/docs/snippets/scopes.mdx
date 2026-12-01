@@ -2,17 +2,19 @@
 
 | Scope | Allows | Settings level | On for new keys |
 | --- | --- | --- | --- |
-| `mail:read` | List and read email threads, new-message drafts, scheduled sends, connected mailboxes and send-as addresses, download attachments, read reply drafting settings | Mail: Read | Yes |
-| `mail:write` | Archive or mark threads, ask Avazal to draft a reply and edit, keep or discard it, create, save, forward and delete new-message drafts, upload attachments, undo a send, change reply drafting settings | Mail: Draft | No |
-| `mail:send` | Send replies and new messages, reschedule a scheduled send or send it now | Mail: Send | No |
-| `chat:read` | Read workspaces, channels, DMs, messages, threads, Slack Lists and your todos, search chat, wait for @mentions | Chat: Read | Yes |
-| `chat:write` | Post, edit, react, save chat drafts, manage assistant tasks, reminders and triggers, and complete, archive and link work items | Chat: Write | No |
-| `calendar:read` | List calendars and events, read an event, read scheduling preferences, find free times, read a booked meeting | Calendar: Read | Yes |
-| `calendar:write` | Accept, decline or tentatively accept invites, choose which calendars show, change scheduling preferences, book a meeting someone accepted | Calendar: Write | No |
-| `documents:read` | List and read documents, their history and public links, and list and read Slack canvases | Documents: Read | Yes |
-| `documents:write` | Create, edit, move, delete and restore documents, draft and publish canvas edits, and turn public links on or off | Documents: Write | No |
-| `contacts:read` | List, search and read contacts | Contacts: Read | Yes |
-| `contacts:write` | Pin, hide or rename contacts | Contacts: Write | No |
-| `linear:read` | Read the Linear connection, teams, views, issues and comments | Linear: Read | Yes |
-| `linear:write` | Create and update Linear issues and comment on them | Linear: Write | No |
-| `search:read` | Search everything and open pasted links | Search: Read | Yes |
+| `messages:read` | Read conversations, messages, drafts, scheduled sends, files, emoji and the agent inbox, across chat and email | Messages: Read | Yes |
+| `messages:write` | Save drafts, change read, pinned, saved and done state, react, manage conversations and bookmarks, upload and delete files | Messages: Draft | No |
+| `messages:send` | Send messages, replies, drafts and scheduled sends | Messages: Send | No |
+| `tasks:read` | Read lists, tasks and their comments, from Slack Lists and Linear | Tasks: Read | Yes |
+| `tasks:write` | Create, update and delete lists and tasks, comment on them, and link them to documents and pull requests | Tasks: Write | No |
+| `documents:read` | Read documents, canvases, revisions and their comments | Documents: Read | Yes |
+| `documents:write` | Create, edit, move, delete, restore and publish documents, and comment on canvases | Documents: Write | No |
+| `events:read` | Read calendar events and huddles, and find free times | Events: Read | Yes |
+| `events:write` | Answer invites and book meetings | Events: Write | No |
+| `people:read` | Read contacts, workspace members and user groups | People: Read | Yes |
+| `people:write` | Pin, hide or rename contacts, and change your own profile and status | People: Write | No |
+| `automations:read` | Read triggers and the asks you owe | Automations: Read | Yes |
+| `automations:write` | Create and change triggers, mark and claim asks, start agent runs and send reminders and notices | Automations: Write | No |
+| `settings:read` | Read your drafting, availability, calendar and assistant settings | Settings: Read | Yes |
+| `settings:write` | Change your drafting, availability, calendar and assistant settings | Settings: Write | No |
+| `search:read` | Search everything and turn links into ids | Search: Read | Yes |

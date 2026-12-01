@@ -1,202 +1,270 @@
-import { HttpApiError, HttpApiGroup } from "@effect/platform";
+import { HttpApiError, HttpApiGroup, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
-import { DocumentsApi } from "../api/documents";
+import { ChatRejected } from "../chat/api/chat";
+import { ChatWorkspaceId, ConversationId } from "../chat/ids";
 import {
-  ArchiveDocument,
-  CreateDocument,
-  Document,
+  DocumentConflict,
+  DocumentDraft,
   DocumentId,
+  DocumentInvalid,
+  DocumentName,
   DocumentNotFound,
-  DocumentOperationId,
   DocumentRevision,
   DocumentRevisionId,
   DocumentStorageFailed,
   FileNode,
-  MoveDocument,
-  RestoreDocument,
-  SaveDocument,
-  SaveDocumentDraft,
+  FileNodeKind,
+  Markdown,
 } from "../documents/documents";
-import { PublishDocument } from "../documents/sync";
+import { DocumentBodyWrite, DocumentOperation } from "../documents/sync";
 import { DocumentWorkItem } from "../tasks/work-documents";
 import { AgentAuthentication } from "./agent-authentication";
-import { endpointOf, rpc, rpcFrom, rpcList } from "./rpc";
+import { publicId } from "./ids";
+import { ItemFields } from "./item";
+import { rpc, rpcList } from "./rpc";
 
-const DocumentRef = Schema.Struct({
-  id: DocumentId.annotations({
-    description: "The doc_ id from documents_list, search_query or a link.",
+const PublishState = Schema.Struct({
+  unpublished: Schema.Boolean.annotations({
+    description: "Whether you have a draft that Slack does not have yet.",
   }),
-});
-
-const DocumentContext = Schema.Struct({
-  document: Document,
-  folders: Schema.Array(FileNode).annotations({
-    description: "The folders it sits in, outermost first.",
+  generation: Schema.Int.annotations({
+    description: "The draft's generation, 0 when there is no draft.",
   }),
-  workItems: Schema.Array(DocumentWorkItem).annotations({
+  canWrite: Schema.Boolean,
+  operation: Schema.NullOr(DocumentOperation).annotations({
     description:
-      "Slack List items the document is attached to. Read one with work_get.",
+      "The publish asked about with operationId, or the one documents_publish just made. state is queued or applying while it runs, verified once Slack has it, conflict when the canvas changed in Slack first, failed or unknown otherwise.",
   }),
+}).annotations({
+  identifier: "PublishState",
+  description: "Where a Slack canvas's draft stands against Slack.",
 });
+
+export const PublicDocument = Schema.Struct({
+  ...ItemFields,
+  title: Schema.String,
+  kind: FileNodeKind,
+  parentId: Schema.NullOr(DocumentId),
+  revisionId: Schema.NullOr(DocumentRevisionId),
+  version: Schema.NullOr(Schema.Int),
+  updatedAt: Schema.NullOr(Schema.String),
+  conversation: Schema.NullOr(ConversationId).annotations({
+    description: "The channel or DM a Slack canvas belongs to.",
+  }),
+  markdown: Schema.optional(Markdown),
+  draft: Schema.optional(Schema.NullOr(DocumentDraft)),
+  publish: Schema.optional(Schema.NullOr(PublishState)),
+  context: Schema.optional(
+    Schema.Struct({
+      folders: Schema.Array(FileNode).annotations({
+        description: "The folders it sits in, outermost first.",
+      }),
+      workItems: Schema.Array(DocumentWorkItem).annotations({
+        description:
+          "Slack List items it is attached to. Read one with tasks_get.",
+      }),
+    })
+  ),
+}).annotations({
+  identifier: "PublicDocument",
+  description:
+    "A document, folder or Slack canvas. A read adds its markdown, your canvas draft and publish state.",
+});
+export type PublicDocument = typeof PublicDocument.Type;
+
+const Ref = {
+  id: publicId({
+    description:
+      "A doc_ id from documents_list, or a Slack canvas as chcv_…/<file>.",
+  }),
+};
+
+const Filters = {
+  source: Schema.optional(Schema.Literal("avazal", "slack")).annotations({
+    description: "Only Avazal documents or only Slack canvases.",
+  }),
+  parentId: Schema.optional(Schema.NullOr(DocumentId)).annotations({
+    description:
+      "Only what is directly inside this folder. null lists the top level.",
+  }),
+  query: Schema.optional(Schema.NonEmptyTrimmedString).annotations({
+    description: "Only names containing this text, ignoring case.",
+  }),
+  conversation: Schema.optional(ConversationId).annotations({
+    description:
+      "Only canvases in this channel or DM, from conversations_list.",
+  }),
+  account: Schema.optional(ChatWorkspaceId).annotations({
+    description:
+      "A Slack workspace from accounts_list. Add it to also list canvases not yet opened in Avazal.",
+  }),
+};
+
+const Guards = {
+  expectedRevisionId: Schema.optional(DocumentRevisionId).annotations({
+    description:
+      "The revisionId from documents_get. Needed to change markdown; fails with DocumentConflict if someone saved since.",
+  }),
+  expectedGeneration: Schema.optional(
+    Schema.Int.pipe(Schema.nonNegative())
+  ).annotations({
+    description:
+      "draft.generation from documents_get, 0 when draft is null. Needed to change a canvas or restore a revision.",
+  }),
+  expectedVersion: Schema.optional(Schema.Int).annotations({
+    description:
+      "version from documents_get or documents_list. Needed to rename or move.",
+  }),
+};
 
 export class PublicDocumentsApi extends HttpApiGroup.make("documents")
   .add(
-    rpcList("documents", "list", endpointOf(DocumentsApi, "list"), {
+    rpcList("documents", "list", {
       scope: "documents:read",
       risk: "read",
-      summary: "List documents and folders",
+      summary: "List documents, folders and canvases",
       description:
-        "Documents and folders you can see, including Slack canvases opened in Avazal, most recently updated first. parentId is the folder each one is in, null at the top level. Filter by parentId to list one folder, or by query to find names containing some text. Read one with documents_get or documents_context.",
-      item: FileNode,
-      filters: {
-        parentId: Schema.optional(Schema.NullOr(DocumentId)).annotations({
-          description:
-            "Only what is directly inside this folder. null lists the top level.",
-        }),
-        query: Schema.optional(Schema.NonEmptyTrimmedString).annotations({
-          description: "Only names containing this text, ignoring case.",
-        }),
-      },
-    })
+        "Documents and folders you can see, and Slack canvases, most recently updated first. Read one with documents_get.",
+      item: PublicDocument,
+      filters: Filters,
+    }).addError(HttpApiError.NotFound)
   )
   .add(
-    rpcFrom("documents", "get", endpointOf(DocumentsApi, "read"), {
+    rpc("documents", "get", {
       scope: "documents:read",
       risk: "read",
       summary: "Read a document",
       resource: "documents",
       description:
-        "A document's markdown, its node (name, folder, version and revisionId) and, for a Slack canvas, its source. draft holds your unpublished canvas edit, if any.",
-    }).setPayload(DocumentRef)
-  )
-  .add(
-    rpc("documents", "context", {
-      scope: "documents:read",
-      risk: "read",
-      summary: "Read a document with its context",
-      resource: "document-context",
-      description:
-        "Everything documents_get returns, plus the folders the document is in and the Slack List items it is attached to. Use this to understand what a document is for before working on it.",
+        "A document's markdown, version, your canvas draft and, for a Slack canvas, its publish state. The first read of a canvas brings it into Avazal. revisionId reads an earlier revision from documents_revisions. operationId adds the publish documents_publish started. context adds its folders and the tasks it is attached to. refresh pulls the canvas again from Slack.",
     })
-      .setPayload(DocumentRef)
-      .addSuccess(DocumentContext)
+      .setPayload(
+        Schema.Struct({
+          ...Ref,
+          revisionId: Schema.optional(DocumentRevisionId),
+          operationId: Schema.optional(DocumentOperation.fields.id),
+          context: Schema.optional(Schema.Boolean),
+          refresh: Schema.optional(Schema.Boolean),
+        })
+      )
+      .addSuccess(PublicDocument)
       .addError(DocumentNotFound)
       .addError(DocumentStorageFailed)
-      .addError(HttpApiError.ServiceUnavailable)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
   )
   .add(
-    rpcFrom("documents", "create", endpointOf(DocumentsApi, "create"), {
+    rpc("documents", "create", {
+      scope: "documents:write",
+      risk: "outward",
+      summary: "Create a document, folder or canvas",
+      description:
+        "An Avazal document or folder (kind) in parentId, or with conversation a Slack canvas that is added as a tab there and posted to it. markdown is a document's first content.",
+    })
+      .setPayload(
+        Schema.Struct({
+          name: DocumentName,
+          kind: Schema.optional(FileNodeKind),
+          parentId: Schema.optional(Schema.NullOr(DocumentId)),
+          markdown: Schema.optional(Markdown),
+          conversation: Schema.optional(ConversationId).annotations({
+            description:
+              "Create a Slack canvas in this channel or DM, from conversations_list.",
+          }),
+        })
+      )
+      .addSuccess(PublicDocument)
+      .addError(DocumentNotFound)
+      .addError(DocumentConflict)
+      .addError(DocumentInvalid)
+      .addError(DocumentStorageFailed)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    rpc("documents", "update", {
       scope: "documents:write",
       risk: "inApp",
-      summary: "Create a document or folder",
+      summary: "Edit, rename, move or restore a document",
       description:
-        "kind is file for a document or folder for a folder. parentId is the folder to create it in, from documents_list, or null for the top level. markdown is the document's first content.",
-    }).setPayload(CreateDocument)
+        "Changes the markdown, name or folder, or restores a revision. Pass the guards from documents_get so a change someone else made fails with DocumentConflict instead of being overwritten. On a Slack canvas markdown saves your draft and nothing reaches Slack until documents_publish; resolve saves merged markdown over the canvas's latest revision after a conflict.",
+    })
+      .setPayload(
+        Schema.Struct({
+          ...Ref,
+          markdown: Schema.optional(Markdown),
+          name: Schema.optional(DocumentName),
+          parentId: Schema.optional(Schema.NullOr(DocumentId)),
+          restore: Schema.optional(DocumentRevisionId).annotations({
+            description: "Bring back this revision from documents_revisions.",
+          }),
+          resolve: Schema.optional(Schema.Boolean),
+          ...Guards,
+        })
+      )
+      .addSuccess(PublicDocument)
+      .addError(DocumentNotFound)
+      .addError(DocumentConflict)
+      .addError(DocumentInvalid)
+      .addError(DocumentStorageFailed)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
   )
   .add(
-    rpcFrom("documents", "update", endpointOf(DocumentsApi, "save"), {
-      scope: "documents:write",
-      risk: "inApp",
-      summary: "Replace a document's content",
-      description:
-        "Replaces the markdown of an Avazal document. Pass the revisionId from documents_get as expectedRevisionId; if someone saved since, the call fails with DocumentConflict, so read again and retry. A Slack canvas is edited with documents_draft and documents_publish instead.",
-    }).setPayload(SaveDocument)
-  )
-  .add(
-    rpcFrom("documents", "move", endpointOf(DocumentsApi, "move"), {
-      scope: "documents:write",
-      risk: "inApp",
-      summary: "Rename or move a document or folder",
-      description:
-        "Sets the name and the folder (parentId, null for the top level) in one call; pass the current values for whichever you keep. expectedVersion is node.version from documents_list or documents_get.",
-    }).setPayload(MoveDocument)
-  )
-  .add(
-    rpcFrom("documents", "delete", endpointOf(DocumentsApi, "archive"), {
+    rpc("documents", "delete", {
       scope: "documents:write",
       risk: "inApp",
       summary: "Delete a document or folder",
       description:
-        "Removes it from everyone's documents in Avazal. expectedVersion is node.version from documents_list or documents_get.",
-    }).setPayload(ArchiveDocument)
+        "Removes it from everyone's documents in Avazal. Slack is unchanged.",
+    })
+      .setPayload(Schema.Struct({ ...Ref, expectedVersion: Schema.Int }))
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(DocumentNotFound)
+      .addError(DocumentConflict)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
   )
   .add(
-    rpcList("documents", "history", endpointOf(DocumentsApi, "history"), {
+    rpcList("documents", "revisions", {
       scope: "documents:read",
       risk: "read",
       summary: "List a document's revisions",
       description:
-        "Every saved version of a document, newest first, with who made it. origin is native for an Avazal save, draft for an unpublished canvas edit and remote for a change made in Slack. Read one with documents_revision.",
+        "Every saved version, newest first, with who made it. origin is native for an Avazal save, draft for an unpublished canvas edit and remote for a change made in Slack. Read one with documents_get.",
       item: DocumentRevision,
-      filters: DocumentRef.fields,
+      filters: Ref,
     })
+      .addError(DocumentNotFound)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
   )
   .add(
-    rpcFrom("documents", "revision", endpointOf(DocumentsApi, "revision"), {
-      scope: "documents:read",
-      risk: "read",
-      summary: "Read an earlier revision",
-      resource: "document-revisions",
-      description:
-        "The markdown of one revision of a document. revisionId comes from documents_history.",
-    }).setPayload(
-      Schema.Struct({ ...DocumentRef.fields, revisionId: DocumentRevisionId })
-    )
-  )
-  .add(
-    rpcFrom("documents", "restore", endpointOf(DocumentsApi, "restore"), {
-      scope: "documents:write",
-      risk: "inApp",
-      summary: "Restore an earlier revision",
-      description:
-        "Brings back the content of revisionId from documents_history. Pass the document's current node.revisionId as expectedRevisionId and draft.generation as expectedGeneration (0 when draft is null), both from documents_get. A Slack canvas gets the old text as your draft; nothing reaches Slack until documents_publish.",
-    }).setPayload(RestoreDocument)
-  )
-  .add(
-    rpcFrom("documents", "draft", endpointOf(DocumentsApi, "saveDraft"), {
-      scope: "documents:write",
-      risk: "inApp",
-      summary: "Save a draft of a Slack canvas",
-      description:
-        "Saves new markdown for a Slack canvas as your draft in Avazal; Slack is unchanged until documents_publish. From documents_get, pass draft.baseRevisionId (or node.revisionId when draft is null) as baseRevisionId and draft.generation (or 0) as expectedGeneration. If the canvas changed in Slack since your draft began, the call fails with DocumentConflict; save the merged text with documents_resolve.",
-    }).setPayload(SaveDocumentDraft)
-  )
-  .add(
-    rpcFrom("documents", "resolve", endpointOf(DocumentsApi, "resolveDraft"), {
-      scope: "documents:write",
-      risk: "inApp",
-      summary: "Resolve a conflicting canvas draft",
-      description:
-        "Replaces your draft with merged markdown on top of the canvas's latest revision. Pass node.revisionId from a fresh documents_get as baseRevisionId and draft.generation as expectedGeneration.",
-    }).setPayload(SaveDocumentDraft)
-  )
-  .add(
-    rpcFrom("documents", "publish", endpointOf(DocumentsApi, "publish"), {
+    rpc("documents", "publish", {
       scope: "documents:write",
       risk: "outward",
       summary: "Publish a canvas draft to Slack",
       description:
-        "Writes your draft to the Slack canvas, where everyone with access sees it. expectedGeneration is draft.generation from documents_get. bodyWrite is replace-document to replace the body, or append-only to only add to the end. Reuse idempotencyKey to retry safely. Returns an operation; follow it with documents_operation until its state is verified, conflict or failed.",
-    }).setPayload(PublishDocument)
-  )
-  .add(
-    rpcFrom("documents", "operation", endpointOf(DocumentsApi, "operation"), {
-      scope: "documents:read",
-      risk: "read",
-      summary: "Check a canvas publish",
-      description:
-        "The state of a documents_publish operation: queued or applying while it runs, verified once Slack has it, conflict when the canvas changed in Slack first, failed or unknown otherwise. operationId is the id documents_publish returned.",
-    }).setPayload(
-      Schema.Struct({ ...DocumentRef.fields, operationId: DocumentOperationId })
-    )
-  )
-  .add(
-    rpcFrom("documents", "refresh", endpointOf(DocumentsApi, "refresh"), {
-      scope: "documents:read",
-      risk: "read",
-      summary: "Pull a canvas's latest content from Slack",
-      description:
-        "Reads the Slack canvas again and returns the document as documents_get does. Use it after documents_publish settles or when the canvas may have changed in Slack.",
-    }).setPayload(DocumentRef)
+        "Writes your draft to the Slack canvas, where everyone with access sees it. expectedGeneration is draft.generation from documents_get. Reuse idempotencyKey to retry safely. The result's publish.operation says how it went; follow it with documents_get and operationId until state is verified, conflict or failed.",
+    })
+      .setPayload(
+        Schema.Struct({
+          ...Ref,
+          expectedGeneration: Schema.Int.pipe(Schema.positive()),
+          idempotencyKey: Schema.NonEmptyTrimmedString.pipe(
+            Schema.maxLength(200)
+          ),
+          bodyWrite: Schema.optional(DocumentBodyWrite).annotations({
+            description: "replace-document (default) or append-only.",
+          }),
+        })
+      )
+      .addSuccess(PublicDocument)
+      .addError(DocumentNotFound)
+      .addError(DocumentConflict)
+      .addError(DocumentInvalid)
+      .addError(DocumentStorageFailed)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
   )
   .middleware(AgentAuthentication) {}

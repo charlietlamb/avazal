@@ -6,14 +6,16 @@ describe("narrowScopes", () => {
   test("keeps only scopes both the key and the identity allow", () => {
     expect(
       narrowScopes(
-        ["chat:read", "chat:write", "mail:read"],
-        ["chat:read", "chat:write", "search:read"]
+        ["tasks:read", "tasks:write", "messages:read"],
+        ["tasks:read", "tasks:write", "search:read"]
       )
-    ).toEqual(Option.some(["chat:read", "chat:write"]));
+    ).toEqual(Option.some(["tasks:read", "tasks:write"]));
   });
 
   test("an empty intersection signs nobody in", () => {
-    expect(narrowScopes(["mail:read"], ["chat:read"])).toEqual(Option.none());
+    expect(narrowScopes(["messages:read"], ["tasks:read"])).toEqual(
+      Option.none()
+    );
   });
 
   test("never widens a key", () => {

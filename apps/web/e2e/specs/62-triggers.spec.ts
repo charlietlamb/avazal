@@ -54,7 +54,7 @@ const seedAgentRule = async (page: Page, name: string) => {
   const created = await page.request.post("/v1/agents/keys", {
     data: {
       name: `Suggests ${Date.now()}`,
-      scopes: ["chat:read", "chat:write"],
+      scopes: ["messages:read", "messages:write", "automations:write"],
     },
   });
   expect(created.status()).toBe(201);

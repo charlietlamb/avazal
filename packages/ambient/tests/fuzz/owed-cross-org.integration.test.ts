@@ -63,7 +63,7 @@ const unmarked = (ref: MessageRef, withheld: string) => ({
 
 it.live(owedTestLayer(5), 60_000)("owed cross-org", (it) => {
   it.effect(
-    "AK-15: owed_mark with another org's MessageRef is OwedNotFound and writes nothing in either org",
+    "AK-15: asks_update mark with another org's MessageRef is OwedNotFound and writes nothing in either org",
     () =>
       Effect.gen(function* () {
         const ours = yield* world("ak15-ours");

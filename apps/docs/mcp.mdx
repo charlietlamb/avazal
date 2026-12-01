@@ -66,15 +66,15 @@ avazal mcp [--client <name>] [--as <handle>]
 - `--client` names the agent: `claude-code`, `codex`, `cursor` or anything else. It decides the identity.
 - `--as <handle>` posts as a specific identity, such as `--as claude`.
 
-The first time a client connects, the app uses the identity you picked for it before, or your only identity, or one named after the client, such as Claude for Claude Code. If you have none, it creates one named after the client that can read and write chat and search. If you have several and none fits, the app asks you to choose.
+The first time a client connects, the app uses the identity you picked for it before, or your only identity, or one named after the client, such as Claude for Claude Code. If you have none, it creates one named after the client that can read, write and send messages, read and write tasks, and read people and search. If you have several and none fits, the app asks you to choose.
 
 If the desktop app is closed, calls fail with "{appClosed}" The relay reconnects on the next call once the app is open.
 
 ## Tools
 
-Each tool is one operation, named `<resource>_<action>`: `threads_list` calls `POST /v1/threads.list` with the same input and returns the same JSON. Tools carry input and output schemas, and the hints for their [risk](/authentication#risk). Tools that always need approval are also marked `destructiveHint`.
+Each tool is one operation, named `<resource>_<action>`: `conversations_list` calls `POST /v1/conversations.list` with the same input and returns the same JSON. Tools carry input and output schemas, and the hints for their [risk](/authentication#risk). Tools that always need approval are also marked `destructiveHint`.
 
-A failed call comes back as a tool result with `isError: true` and the API's error body, such as `{"_tag":"ScopeRequired","scope":"mail:send",…}`, so the agent can read why.
+A failed call comes back as a tool result with `isError: true` and the API's error body, such as `{"_tag":"ScopeRequired","scope":"messages:send",…}`, so the agent can read why.
 
 The [tool catalogue](/mcp-tools) lists every tool with its scope and risk.
 
