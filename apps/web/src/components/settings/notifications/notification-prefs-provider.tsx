@@ -1,6 +1,6 @@
 import { noticeSettingsWith } from "@avazal/schema/chat/notices/notice-settings";
 import { type ReactNode, useState } from "react";
-import { chatNotifier } from "@/chat/notify";
+import { chatNotifier, requestDesktopNotices } from "@/chat/notify";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import { NotificationPrefsContext } from "@/components/settings/notifications/notification-prefs-context";
 
@@ -19,14 +19,8 @@ export function NotificationPrefsProvider({
       set({ desktopNotifications: false });
       return;
     }
-    chatNotifier()
-      .request()
-      .then((next) => {
-        setPermission(next);
-        if (next === "granted") {
-          set({ desktopNotifications: true });
-        }
-      })
+    requestDesktopNotices(() => set({ desktopNotifications: true }))
+      .then(setPermission)
       .catch(() => undefined);
   };
   return (
