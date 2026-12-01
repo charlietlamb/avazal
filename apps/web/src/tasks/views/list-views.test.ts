@@ -23,6 +23,8 @@ const field = (id: string, role: TaskField["role"]): TaskField => ({
   role,
   editable: true,
   system: false,
+  origin: "source",
+  sync: null,
 });
 
 const view = (patch: Partial<ListView>): ListView => ({

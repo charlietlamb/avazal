@@ -23,7 +23,16 @@ const field = (
   id: string,
   type: TaskField["type"],
   role: TaskField["role"] = null
-): TaskField => ({ id, name: id, type, role, editable: true, system: false });
+): TaskField => ({
+  id,
+  name: id,
+  type,
+  role,
+  editable: true,
+  system: false,
+  origin: "source",
+  sync: null,
+});
 
 const FIELDS: readonly TaskField[] = [
   field("Name", { _tag: "Text" }, "title"),

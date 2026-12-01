@@ -28,11 +28,21 @@ export const operatorsFor = (field: TaskField): readonly FilterOpTag[] => {
       return ["Is", "IsNot"];
     case "Choice":
     case "Person":
+    case "Agent":
       return VALUE_OPERATORS;
     case "Date":
       return ["Before", "After", "Empty", "NotEmpty"];
-    default:
+    case "Text":
+    case "Number":
+    case "Rating":
+    case "Vote":
+    case "Link":
+    case "Contact":
+    case "Ref":
+    case "Unknown":
       return ["Contains", "Empty", "NotEmpty"];
+    default:
+      return field.type satisfies never;
   }
 };
 

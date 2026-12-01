@@ -10,6 +10,8 @@ const field = (type: TaskField["type"]): TaskField => ({
   role: null,
   editable: true,
   system: false,
+  origin: "source",
+  sync: null,
 });
 
 const STATUS = field({

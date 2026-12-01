@@ -30,8 +30,17 @@ export const shownValue = (
       return value.ids.length === 0 ? EMPTY_VALUE : value;
     case "Refs":
       return value.refs.length === 0 ? EMPTY_VALUE : value;
-    default:
+    case "Text":
+    case "Date":
+    case "Number":
+    case "Checkbox":
+    case "Link":
+    case "Contact":
+    case "Agent":
+    case "Empty":
       return value;
+    default:
+      return value satisfies never;
   }
 };
 

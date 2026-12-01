@@ -6,7 +6,7 @@ Users want to add columns to a Todo list, choose per column whether it syncs to 
 
 ## Summary
 
-**Build: not started.** It waits on Charlie signing off the boards; #1068 stays open until then. Start with the overview board "00 · Custom fields: what we're building" (`1KNI-0`, light `1KQA-0`).
+**Build: started.** Charlie approved the boards on 1 December 2026; PRs follow the table in "PRs". Start with the overview board "00 · Custom fields: what we're building" (`1KNI-0`, light `1KQA-0`).
 
 **Decided**
 
@@ -355,7 +355,7 @@ Additive only: three field tables, `work_item_agent_claim`, `agent_runs_tenant_u
 
 ## PRs
 
-Not started: waits on Charlie's sign-off of the overview (00), 01.1, 01.5 and 06.1–06.10.
+Charlie approved the boards on 1 December 2026; the build has started.
 
 | # | Scope | Done when |
 |---|---|---|

@@ -90,7 +90,16 @@ const field = (
   name: string,
   type: TaskField["type"],
   role: TaskField["role"] = null
-): TaskField => ({ id, name, type, role, editable: true, system: false });
+): TaskField => ({
+  id,
+  name,
+  type,
+  role,
+  editable: true,
+  system: false,
+  origin: "source",
+  sync: null,
+});
 
 export const TODO_SHEET_FIELDS: readonly TaskField[] = [
   field("Title", "Todo", { _tag: "Text" }, "title"),

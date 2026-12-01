@@ -104,6 +104,8 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
                     role: "done",
                     editable: true,
                     system: false,
+                    origin: "source",
+                    sync: null,
                   },
                 ],
                 tasks: [slackTask()],

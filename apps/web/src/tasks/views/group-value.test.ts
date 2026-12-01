@@ -9,6 +9,8 @@ const field = (type: TaskField["type"], editable = true): TaskField => ({
   role: null,
   editable,
   system: false,
+  origin: "source",
+  sync: null,
 });
 
 const PRIORITY = field({

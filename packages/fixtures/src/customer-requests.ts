@@ -73,7 +73,16 @@ const field = (
   type: TaskField["type"],
   role: TaskField["role"] = null,
   editable = true
-): TaskField => ({ id: fieldId, name, type, role, editable, system: false });
+): TaskField => ({
+  id: fieldId,
+  name,
+  type,
+  role,
+  editable,
+  system: false,
+  origin: "source",
+  sync: null,
+});
 
 export const CUSTOMER_REQUEST_FIELDS: readonly TaskField[] = [
   field("ColRequest", "Request", { _tag: "Text" }, "title"),

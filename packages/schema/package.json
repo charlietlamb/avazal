@@ -277,6 +277,7 @@
     "./refs/title-match": "./src/refs/title-match.ts",
     "./search/query": "./src/search/query.ts",
     "./search/text": "./src/search/text.ts",
+    "./tasks/agent-claim": "./src/tasks/agent-claim.ts",
     "./tasks/change-summary": "./src/tasks/change-summary.ts",
     "./tasks/comments": "./src/tasks/comments.ts",
     "./tasks/task-change": "./src/tasks/task-change.ts",

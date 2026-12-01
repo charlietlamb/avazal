@@ -20,6 +20,8 @@ export const toTaskField = (column: SlackListColumn): TaskField => {
     role: roleOf(column, codec),
     editable: codec.editable,
     system: codec.system,
+    origin: "source",
+    sync: null,
   };
 };
 

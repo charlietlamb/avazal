@@ -54,7 +54,16 @@ const field = (
   type: TaskField["type"],
   role: TaskField["role"] = null,
   editable = true
-): TaskField => ({ id, name, type, role, editable, system: !editable });
+): TaskField => ({
+  id,
+  name,
+  type,
+  role,
+  editable,
+  system: !editable,
+  origin: "source",
+  sync: null,
+});
 
 const choice = (
   variant: "select" | "status" | "priority",

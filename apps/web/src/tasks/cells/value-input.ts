@@ -25,8 +25,16 @@ export const valueInput = (value: FieldValue | undefined) => {
       return value.url;
     case "Contact":
       return value.value;
-    default:
+    case "Choices":
+    case "People":
+    case "Checkbox":
+    case "Refs":
+    case "Agent":
+    case "Empty":
+    case undefined:
       return "";
+    default:
+      return value satisfies never;
   }
 };
 
@@ -55,10 +63,12 @@ export const parseValueInput = (
       const value = Number(input.replaceAll(",", ""));
       return Number.isFinite(value) ? { _tag: "Number", value } : null;
     }
-    default: {
+    case "Date": {
       const date = parseTaskDate(input, year);
       return date === null ? null : { _tag: "Date", date };
     }
+    default:
+      return kind satisfies never;
   }
 };
 

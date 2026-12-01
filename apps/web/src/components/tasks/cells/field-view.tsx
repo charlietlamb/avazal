@@ -167,6 +167,7 @@ const VIEWS: Readonly<Record<FieldKind, Render>> = {
     value._tag === "Refs" ? (
       <MessageRefs done={faint} refs={value.refs} />
     ) : null,
+  Agent: () => null,
 };
 
 export function FieldView({
