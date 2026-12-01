@@ -8,26 +8,27 @@ export function ThreadMailRow({
   children,
   photo,
   preview,
-  sender,
+  recipient = false,
   thread,
 }: {
   readonly children: ReactNode;
   readonly photo: string | null;
   readonly preview?: string;
-  readonly sender?: string;
+  readonly recipient?: boolean;
   readonly thread: ThreadRow;
 }) {
-  const name = sender ?? threadSender(thread);
+  const name = threadSender(thread);
   return (
     <MailRow
       go={{ thread: thread.id }}
       id={thread.id}
-      label={`${name}, ${threadSubject(thread)}`}
+      label={`${recipient ? "To " : ""}${name}, ${threadSubject(thread)}`}
       unread={thread.unread}
     >
       <ThreadRowFace
         photo={photo}
         preview={preview ?? thread.snippet}
+        recipient={recipient}
         sender={name}
         thread={thread}
       />

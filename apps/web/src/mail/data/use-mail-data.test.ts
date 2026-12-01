@@ -58,5 +58,5 @@ test("a missing thread is reported as gone", () => {
       },
       null
     )
-  ).toEqual({ status: "missing" });
+  ).toEqual({ status: "missing", row: null });
 });

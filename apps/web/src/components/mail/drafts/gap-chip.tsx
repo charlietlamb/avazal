@@ -12,7 +12,7 @@ export function GapChip({ gap }: { readonly gap: Gap }) {
         aria-description={gap.question}
         aria-label={gap.label}
         autoComplete="off"
-        className="field-sizing-content h-5.5 min-w-[3ch] max-w-full border-ink border-b-1 border-dashed bg-transparent p-0 align-baseline font-medium text-ink text-sm leading-5.5 caret-caret outline-none placeholder:font-medium placeholder:text-ink"
+        className="field-sizing-content h-5.5 min-w-[3ch] max-w-full border-ink border-b border-dashed bg-transparent p-0 align-baseline font-medium text-ink text-sm leading-5.5 caret-caret outline-none focus:border-transparent focus:shadow-underline placeholder:font-medium placeholder:text-ink"
         placeholder={gap.label}
         spellCheck
         title={gap.question}
