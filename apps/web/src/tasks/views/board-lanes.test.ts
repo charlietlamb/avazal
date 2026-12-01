@@ -12,7 +12,16 @@ const field = (
   id: string,
   type: FieldType,
   role: TaskField["role"] = null
-): TaskField => ({ id, name: id, type, role, editable: true, system: false });
+): TaskField => ({
+  id,
+  name: id,
+  type,
+  role,
+  editable: true,
+  system: false,
+  origin: "source",
+  sync: null,
+});
 
 const option = (id: string) => ({ id, label: id, color: null, group: null });
 

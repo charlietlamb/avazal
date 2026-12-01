@@ -22,10 +22,11 @@ const copied = (text: string, title: string) =>
 
 export function useItemLinks() {
   const latest = useTasksLatest();
-  const { workspaceId } = useChatDirectory();
+  const { me, workspaceId } = useChatDirectory();
   const search: { readonly workspace?: string } = useSearch({ strict: false });
   const workspace = useQuery({
     ...workspacesQuery,
+    enabled: me !== null,
     select: (connections) =>
       connections.find((entry) => entry.workspace.id === workspaceId)
         ?.workspace,

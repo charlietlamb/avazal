@@ -52,7 +52,23 @@ describe("viewable ids", () => {
     });
   });
 
-  test("plain files, whole lists and malformed ids are not viewable", () => {
+  test("a whole list gets its own id and maps back to the list", () => {
+    expect(
+      viewableIdOf({
+        ...base,
+        _tag: "List",
+        fileId: ExternalId.make("F0LIST"),
+        item: null,
+      })
+    ).toBe("list_F0LIST");
+    expect(viewableRef("list_F0LIST")).toEqual({
+      _tag: "ChatList",
+      fileId: "F0LIST",
+      item: null,
+    });
+  });
+
+  test("plain files and malformed ids are not viewable", () => {
     expect(
       viewableIdOf({
         ...base,
@@ -62,18 +78,12 @@ describe("viewable ids", () => {
         messageId: null,
       })
     ).toBeNull();
-    expect(
-      viewableIdOf({
-        ...base,
-        _tag: "List",
-        fileId: ExternalId.make("F0LIST"),
-        item: null,
-      })
-    ).toBeNull();
     for (const id of [
       "canvas_",
       "canvas_f0spec",
       "canvas_F0SPEC_Rec0ONE",
+      "list_",
+      "list_F0LIST_Rec0ONE",
       "todo_F0LIST",
       "todo_F0LIST_Rec0ONE_x",
       "page_F0SPEC",

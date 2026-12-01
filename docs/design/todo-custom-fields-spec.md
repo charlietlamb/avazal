@@ -6,7 +6,7 @@ Users want to add columns to a Todo list, choose per column whether it syncs to 
 
 ## Summary
 
-**Build: not started.** It waits on Charlie signing off the boards; #1068 stays open until then. Start with the overview board "00 · Custom fields: what we're building" (`1KNI-0`, light `1KQA-0`).
+**Build: started.** Charlie approved the boards on 1 December 2026; PRs follow the table in "PRs". Start with the overview board "00 · Custom fields: what we're building" (`1KNI-0`, light `1KQA-0`).
 
 **Decided**
 
@@ -355,7 +355,7 @@ Additive only: three field tables, `work_item_agent_claim`, `agent_runs_tenant_u
 
 ## PRs
 
-Not started: waits on Charlie's sign-off of the overview (00), 01.1, 01.5 and 06.1–06.10.
+Charlie approved the boards on 1 December 2026; the build has started.
 
 | # | Scope | Done when |
 |---|---|---|
@@ -381,6 +381,7 @@ Not started: waits on Charlie's sign-off of the overview (00), 01.1, 01.5 and 06
 - Only Devin has a known Slack app id; other vendor bots link only through a session link in their reply.
 - Capy runs adopted from Slack carry no captain unless the vendor session says which.
 - No column reorder UI exists; anchors are stored but only creation sets them.
+- The server can't see a Slack list's owner yet, so delete and type change are creator-only through one permission check. List-owner rights arrive with PR 5, which surfaces the Slack list creator (Slack type change is list-owner only). No org owner or admin bypass.
 - Linear list routes and Linear work items are not built yet (`todo-linear-plan.md`); delegate linking waits on them.
 - Light boards exist for 00, 01.1, 01.2, 01.5, 06.1, 06.2 and 06.6. Pending is a dashed grey ring and Stale a grey clock, both neutral like Failed (06.1).
 - States (07): a failed create keeps the form open with "Couldn't add <name>" and Try again (07.1). An empty value is a blank cell. A signal that fails to read is skipped, never shown as an error.

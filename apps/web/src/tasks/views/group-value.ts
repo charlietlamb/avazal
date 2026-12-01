@@ -5,11 +5,22 @@ import type {
   TaskField,
 } from "@avazal/schema/tasks/tasks";
 
-const VALUES: Partial<Record<FieldKind, (key: string) => FieldValue>> = {
+const VALUES: Readonly<
+  Record<FieldKind, ((key: string) => FieldValue) | null>
+> = {
   Choice: (key) => ({ _tag: "Choices", ids: [key] }),
   Person: (key) => ({ _tag: "People", ids: [ExternalId.make(key)] }),
   Date: (key) => ({ _tag: "Date", date: key }),
   Checkbox: (key) => ({ _tag: "Checkbox", checked: key === "true" }),
+  Text: null,
+  Number: null,
+  Rating: null,
+  Vote: null,
+  Link: null,
+  Contact: null,
+  Ref: null,
+  Agent: null,
+  Unknown: null,
 };
 
 export const groupValues = (

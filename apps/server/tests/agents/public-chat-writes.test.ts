@@ -38,7 +38,16 @@ const field = (
   id: string,
   role: TaskField["role"],
   type: TaskField["type"]
-): TaskField => ({ id, name: id, type, role, editable: true, system: false });
+): TaskField => ({
+  id,
+  name: id,
+  type,
+  role,
+  editable: true,
+  system: false,
+  origin: "source",
+  sync: null,
+});
 
 const task: Task = {
   id: ITEM,

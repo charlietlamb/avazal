@@ -20,6 +20,8 @@ const FIELDS: readonly TaskField[] = [
     role: "title",
     editable: true,
     system: false,
+    origin: "source",
+    sync: null,
   },
   {
     id: "done",
@@ -28,6 +30,8 @@ const FIELDS: readonly TaskField[] = [
     role: "done",
     editable: true,
     system: false,
+    origin: "source",
+    sync: null,
   },
   {
     id: "assignee",
@@ -36,6 +40,8 @@ const FIELDS: readonly TaskField[] = [
     role: "assignee",
     editable: true,
     system: false,
+    origin: "source",
+    sync: null,
   },
 ];
 

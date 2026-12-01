@@ -67,6 +67,7 @@ import {
   TaskValueUpdate,
   TaskView,
 } from "../../tasks/tasks";
+import { FieldNotFound, FieldReadOnly } from "../../tasks/todo-fields";
 import { Authentication } from "../authentication";
 
 const WorkspaceQuery = Schema.Struct({ workspaceId: ChatWorkspaceId });
@@ -76,7 +77,7 @@ const BookmarkPath = Schema.Struct({
   ...ConversationPath.fields,
   bookmarkId: SlackBookmarkId,
 });
-const FilePath = Schema.Struct({
+export const FilePath = Schema.Struct({
   ...ConversationPath.fields,
   fileId: SlackFileId,
 });
@@ -332,6 +333,8 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
       .addSuccess(Task)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
+      .addError(FieldNotFound)
+      .addError(FieldReadOnly)
   )
   .add(
     HttpApiEndpoint.del(

@@ -86,6 +86,7 @@ const KEYS: Readonly<Record<FieldKind, KeysOf>> = {
   Contact: (value) => (value._tag === "Contact" ? urlKeys([value.value]) : []),
   Ref: (value) =>
     value._tag === "Refs" ? urlKeys(value.refs.map((ref) => ref.url)) : [],
+  Agent: () => [],
 };
 
 export const compareKeys = (

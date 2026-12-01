@@ -84,6 +84,8 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
     role: "title",
     editable: true,
     system: false,
+    origin: "source",
+    sync: null,
   },
   {
     id: "ColDone",
@@ -92,6 +94,8 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
     role: "done",
     editable: true,
     system: false,
+    origin: "source",
+    sync: null,
   },
   {
     id: "ColStatus",
@@ -120,6 +124,8 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
     role: null,
     editable: true,
     system: false,
+    origin: "source",
+    sync: null,
   },
   {
     id: "ColAssignee",
@@ -128,6 +134,8 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
     role: "assignee",
     editable: true,
     system: false,
+    origin: "source",
+    sync: null,
   },
   {
     id: "ColDue",
@@ -136,6 +144,8 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
     role: "due",
     editable: true,
     system: false,
+    origin: "source",
+    sync: null,
   },
   {
     id: "ColPriority",
@@ -153,6 +163,8 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
     role: "priority",
     editable: true,
     system: false,
+    origin: "source",
+    sync: null,
   },
   {
     id: "ColMessage",
@@ -161,6 +173,8 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
     role: null,
     editable: false,
     system: false,
+    origin: "source",
+    sync: null,
   },
 ];
 

@@ -1,6 +1,6 @@
-import type { Rejected } from "@avazal/chat/domain/errors";
+import { Rejected } from "@avazal/chat/domain/errors";
 import { ChatRejected } from "@avazal/schema/chat/api/chat";
-import { Effect } from "effect";
+import { Effect, Predicate, Schema } from "effect";
 import { notFound } from "../../http/api-errors";
 
 export const chatRejected = (error: Rejected) =>
@@ -20,18 +20,21 @@ export const chatRejected = (error: Rejected) =>
 
 export const answered =
   (span: string) =>
-  <A, R>(
-    effect: Effect.Effect<A, { readonly _tag: "WriteNotFound" } | Rejected, R>
+  <A, E, R>(
+    effect: Effect.Effect<
+      A,
+      E | { readonly _tag: "WriteNotFound" } | Rejected,
+      R
+    >
   ) =>
     effect.pipe(
-      Effect.catchTags({
-        WriteNotFound: notFound,
-        Rejected: (error) =>
-          Effect.logWarning("chat request rejected").pipe(
-            Effect.annotateLogs({ span, reason: error.reason }),
-            Effect.zipRight(Effect.fail(chatRejected(error)))
-          ),
-      }),
+      Effect.catchIf(Predicate.isTagged("WriteNotFound"), notFound),
+      Effect.catchIf(Schema.is(Rejected), (error) =>
+        Effect.logWarning("chat request rejected").pipe(
+          Effect.annotateLogs({ span, reason: error.reason }),
+          Effect.zipRight(Effect.fail(chatRejected(error)))
+        )
+      ),
       Effect.withSpan(span)
     );
 

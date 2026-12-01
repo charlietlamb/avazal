@@ -18,6 +18,7 @@ import { SchedulingApi } from "./calendar/scheduling";
 import { ChangeRequestsApi } from "./change-requests";
 import { ChatChannelsApi } from "./chat/channels";
 import { ChatEventsApi } from "./chat/events";
+import { ChatListFieldsApi } from "./chat/list-fields";
 import { NoticesApi } from "./chat/notices";
 import { ChatPeopleApi } from "./chat/people";
 import { ChatReadApi } from "./chat/read";
@@ -51,7 +52,7 @@ import { RefsApi } from "./refs";
 import { WorkDevelopmentApi } from "./tasks/development";
 import { WorkDocumentsApi } from "./tasks/documents";
 import { GithubWorkApi, WorkApi } from "./tasks/work";
-import { SharedViewablesApi, ViewableSharesApi } from "./viewables";
+import { SharedViewablesApi, ViewableAccessApi } from "./viewables";
 import { WorkspaceFeaturesApi } from "./workspace-features";
 
 export class AvazalApi extends HttpApi.make("avazal")
@@ -73,7 +74,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(AgentDevicesApi)
   .add(AgentRunsApi)
   .add(AgentArtifactsApi)
-  .add(ViewableSharesApi)
+  .add(ViewableAccessApi)
   .add(SharedViewablesApi)
   .add(AgentDecisionsApi)
   .add(TriggersApi)
@@ -97,6 +98,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(ChatSearchApi)
   .add(ChatSavedApi)
   .add(ChatSurfacesApi)
+  .add(ChatListFieldsApi)
   .add(WorkApi)
   .add(WorkDevelopmentApi)
   .add(WorkDocumentsApi)

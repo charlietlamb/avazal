@@ -8,7 +8,16 @@ const field = (
   name: string,
   type: TaskField["type"],
   role: TaskField["role"]
-): TaskField => ({ id, name, type, role, editable: false, system: false });
+): TaskField => ({
+  id,
+  name,
+  type,
+  role,
+  editable: false,
+  system: false,
+  origin: "source",
+  sync: null,
+});
 
 const PLACEHOLDER_FIELDS = (title: string): readonly TaskField[] => [
   field("title", title, { _tag: "Text" }, "title"),

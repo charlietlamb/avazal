@@ -9,6 +9,7 @@ import { permits } from "@avazal/schema/access/org-permissions";
 import {
   conditionsOf,
   pickOf,
+  placesOf,
   type TriggerDraft,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Member } from "@avazal/schema/principal";
@@ -38,9 +39,7 @@ const conversationIdsOf = (rule: RuleShape) => [
     fieldId === "where" && op._tag === "Is" ? op.values.filter(isPlace) : []
   ),
   ...(rule.when._tag === "Schedule" ? rule.when.reads : []),
-  ...(rule.routes ?? []).flatMap((route) =>
-    route._tag === "Thread" ? [] : [route.conversationId]
-  ),
+  ...placesOf(rule.routes ?? []),
 ];
 
 type CreateError = Effect.Effect.Error<

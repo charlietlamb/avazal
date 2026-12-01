@@ -3,9 +3,11 @@ import { Database } from "@avazal/db/client";
 import { member as memberTable } from "@avazal/db/schema";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
+import { messagesOwner } from "@avazal/schema/ambient/triggers/trigger";
 import { MemberId } from "@avazal/schema/principal";
 import { and, eq } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option, Schema } from "effect";
+import { runRoutes } from "../../domain/triggers/routes";
 import { AmbientNotices } from "./notices";
 
 export class RunNotices extends Context.Tag("@avazal/ambient/RunNotices")<
@@ -14,6 +16,10 @@ export class RunNotices extends Context.Tag("@avazal/ambient/RunNotices")<
 >() {}
 
 const decodeRunId = Schema.decodeUnknownOption(AgentRunId);
+const quietFinish = ({ run, outcome }: Settled) =>
+  outcome === "finished" &&
+  (run.triggerCause === "manual" ||
+    Option.exists(runRoutes(run.routes), messagesOwner));
 
 export const RunNoticesLive = Layer.effect(
   RunNotices,
@@ -72,6 +78,11 @@ export const RunNoticesLive = Layer.effect(
         );
         if (Option.isNone(runId) || Option.isNone(who)) {
           return yield* Effect.logInfo("run notice skipped, no requester");
+        }
+        if (quietFinish(settled)) {
+          return yield* Effect.logInfo(
+            "run notice skipped, a try run or routed to owner"
+          );
         }
         yield* send(settled, runId.value, who.value);
       }).pipe(

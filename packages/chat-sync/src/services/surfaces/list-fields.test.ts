@@ -14,6 +14,8 @@ const field = (id: string): TaskField => ({
   role: null,
   editable: true,
   system: false,
+  origin: "source",
+  sync: null,
 });
 
 const content = (fields: readonly TaskField[]) =>

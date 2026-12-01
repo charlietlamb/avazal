@@ -4,8 +4,10 @@ import { agentArtifact } from "@avazal/db/schema";
 import type {
   ArtifactId,
   ArtifactItem,
+  ArtifactVisibility,
 } from "@avazal/schema/agents/runs/artifacts";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import type { Member } from "@avazal/schema/principal";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { SealedArtifacts } from "./sealed-rows";
 
@@ -17,21 +19,34 @@ export type ArtifactRow = Omit<
   readonly items: readonly ArtifactItem[];
 };
 
+export type ArtifactViewer = Pick<Member, "organizationId" | "userId">;
+
 export class ArtifactRows extends Context.Tag("@avazal/agents/ArtifactRows")<
   ArtifactRows,
   {
     readonly insert: (row: ArtifactRow) => Effect.Effect<void>;
     readonly find: (
-      organizationId: string,
+      viewer: ArtifactViewer,
       ids: readonly ArtifactId[]
     ) => Effect.Effect<readonly ArtifactRow[]>;
     readonly recent: (
-      organizationId: string,
+      viewer: ArtifactViewer,
       runId: string | undefined,
       limit: number
     ) => Effect.Effect<readonly ArtifactRow[]>;
+    readonly setVisibility: (
+      viewer: ArtifactViewer,
+      id: ArtifactId,
+      visibility: ArtifactVisibility
+    ) => Effect.Effect<boolean>;
   }
 >() {}
+
+export const visibleTo = ({ organizationId, userId }: ArtifactViewer) =>
+  and(
+    eq(agentArtifact.organizationId, organizationId),
+    or(eq(agentArtifact.visibility, "org"), eq(agentArtifact.ownerId, userId))
+  );
 
 export const ArtifactRowsLive = Layer.effect(
   ArtifactRows,
@@ -47,7 +62,7 @@ export const ArtifactRowsLive = Layer.effect(
           Effect.asVoid,
           Effect.withSpan("ArtifactRows.insert")
         ),
-      find: (organizationId, ids) =>
+      find: (viewer, ids) =>
         ids.length === 0
           ? Effect.succeed([])
           : Effect.promise(() =>
@@ -55,23 +70,20 @@ export const ArtifactRowsLive = Layer.effect(
                 .select()
                 .from(agentArtifact)
                 .where(
-                  and(
-                    eq(agentArtifact.organizationId, organizationId),
-                    inArray(agentArtifact.id, [...ids])
-                  )
+                  and(visibleTo(viewer), inArray(agentArtifact.id, [...ids]))
                 )
             ).pipe(
               Effect.flatMap((found) => sealed.open(SealedArtifacts, found)),
               Effect.withSpan("ArtifactRows.find")
             ),
-      recent: (organizationId, runId, limit) =>
+      recent: (viewer, runId, limit) =>
         Effect.promise(() =>
           db
             .select()
             .from(agentArtifact)
             .where(
               and(
-                eq(agentArtifact.organizationId, organizationId),
+                visibleTo(viewer),
                 runId === undefined ? undefined : eq(agentArtifact.runId, runId)
               )
             )
@@ -80,7 +92,27 @@ export const ArtifactRowsLive = Layer.effect(
         ).pipe(
           Effect.flatMap((found) => sealed.open(SealedArtifacts, found)),
           Effect.withSpan("ArtifactRows.recent"),
-          Effect.annotateLogs({ organizationId, runId })
+          Effect.annotateLogs({ organizationId: viewer.organizationId, runId })
+        ),
+      setVisibility: (viewer, id, visibility) =>
+        Effect.promise(() =>
+          db
+            .update(agentArtifact)
+            .set({ visibility })
+            .where(
+              and(
+                visibleTo(viewer),
+                eq(agentArtifact.id, id),
+                visibility === "private"
+                  ? eq(agentArtifact.ownerId, viewer.userId)
+                  : undefined
+              )
+            )
+            .returning({ id: agentArtifact.id })
+        ).pipe(
+          Effect.map((updated) => updated.length > 0),
+          Effect.withSpan("ArtifactRows.setVisibility"),
+          Effect.annotateLogs({ artifactId: id, visibility })
         ),
     });
   })

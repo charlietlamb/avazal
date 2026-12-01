@@ -111,11 +111,36 @@ export const ReportRoute = Schema.Union(
     listId: SlackFileId,
     action: Schema.optional(ListAction),
     comment: Schema.optional(Schema.Boolean),
-  })
+  }),
+  Schema.TaggedStruct("Me", {})
 );
 export type ReportRoute = typeof ReportRoute.Type;
 
 export type ListRoute = Extract<ReportRoute, { readonly _tag: "List" }>;
+
+export type PlacedRoute = Extract<
+  ReportRoute,
+  { readonly conversationId: unknown }
+>;
+
+export type ModeRoute = Extract<ReportRoute, { readonly mode: unknown }>;
+
+export const isPlaced = (route: ReportRoute): route is PlacedRoute =>
+  route._tag === "Channel" || route._tag === "List";
+
+export const placesOf = (routes: readonly ReportRoute[]) =>
+  routes.filter(isPlaced).map(({ conversationId }) => conversationId);
+
+export const hasMode = (route: ReportRoute): route is ModeRoute =>
+  route._tag === "Thread" || route._tag === "Channel";
+
+export const posts = (
+  route: ReportRoute
+): route is ModeRoute & { readonly mode: "post" } =>
+  hasMode(route) && route.mode === "post";
+
+export const messagesOwner = (routes: readonly ReportRoute[]) =>
+  routes.some(({ _tag }) => _tag === "Me");
 
 export type ItemRoute = ListRoute & { readonly action: "update" };
 
@@ -160,10 +185,10 @@ interface WhenRoutes {
 
 export const WHEN_ROUTES: Readonly<Record<WhenKind, WhenRoutes>> = {
   message: {
-    allowedRoutes: ["Thread", "Channel", "List"],
+    allowedRoutes: ["Thread", "Channel", "List", "Me"],
     defaultRoutes: [{ _tag: "Thread", mode: "draft" }],
   },
-  schedule: { allowedRoutes: ["Channel", "List"], defaultRoutes: [] },
+  schedule: { allowedRoutes: ["Channel", "List", "Me"], defaultRoutes: [] },
 };
 
 export const PauseReason = Schema.Literal(

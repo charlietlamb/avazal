@@ -1,6 +1,6 @@
 import { highlightCodeIn } from "@avazal/ui/lib/text/code-highlight";
 import { useMemo } from "react";
-import { canvasFragment } from "@/chat/surfaces/canvas-html";
+import { canvasFragment, type ImageSource } from "@/chat/surfaces/canvas-html";
 
 const PROSE = [
   "flex flex-col gap-5 text-ink-body text-message leading-6",
@@ -21,16 +21,22 @@ const PROSE = [
   "[&_th]:h-8.5 [&_th]:border-border [&_th]:border-b [&_th]:bg-alpha-4 [&_th]:px-3 [&_th]:text-left [&_th]:font-medium [&_th]:text-ink-muted [&_th]:text-xs",
   "[&_td]:h-9 [&_td]:border-border-subtle [&_td]:border-b [&_td]:px-3 [&_td]:text-label [&_td]:leading-4.5",
   "[&_tr:last-child_td]:border-b-0",
+  "[&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md [&_img]:bg-alpha-4 [&_img]:shadow-line",
 ].join(" ");
 
 export function CanvasProse({
   html,
+  imageSource = null,
   title,
 }: {
   readonly html: string;
+  readonly imageSource?: ImageSource | null;
   readonly title: string;
 }) {
-  const fragment = useMemo(() => canvasFragment(html, title), [html, title]);
+  const fragment = useMemo(
+    () => canvasFragment(html, title, imageSource),
+    [html, title, imageSource]
+  );
   return (
     <div
       className={PROSE}

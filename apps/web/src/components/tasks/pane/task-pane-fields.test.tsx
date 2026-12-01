@@ -110,6 +110,8 @@ const schemaOf = (rng: Rng): readonly TaskField[] =>
     role: rng.pick(ROLES),
     editable: rng.chance(0.7),
     system: false,
+    origin: "source",
+    sync: null,
   }));
 
 const render = (fields: readonly TaskField[], task: Task) =>

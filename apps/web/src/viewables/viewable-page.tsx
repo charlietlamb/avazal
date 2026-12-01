@@ -9,18 +9,10 @@ import { InConversation } from "@/components/chat/conversation/in-conversation";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { refQuery } from "@/objects/ref-queries";
 import { AgentSource } from "@/viewables/artifacts/agent-source";
+import { ViewableNoAccess } from "@/viewables/viewable-access";
 import { ViewableFrame } from "@/viewables/viewable-frame";
 import { ViewableScope } from "@/viewables/viewable-scope";
-import { ViewableUnavailable } from "@/viewables/viewable-unavailable";
 import { type Viewable, viewableOf } from "@/viewables/viewables";
-
-function MemberUnavailable() {
-  return (
-    <ViewableUnavailable title="You don’t have access to this">
-      Only members of its workspace can open this link, or it no longer exists.
-    </ViewableUnavailable>
-  );
-}
 
 function ChatViewable({
   conversation,
@@ -74,10 +66,12 @@ function ViewableContent({ viewable }: { readonly viewable: Viewable }) {
 }
 
 function ResolvedViewable({
+  id,
   objectRef,
   path,
   workspace,
 }: {
+  readonly id: string;
   readonly objectRef: ObjectRef;
   readonly path: string;
   readonly workspace: string;
@@ -88,7 +82,7 @@ function ResolvedViewable({
   }
   const viewable = query.data ? viewableOf(query.data) : null;
   if (viewable === null || viewable.workspaceId !== workspace) {
-    return <MemberUnavailable />;
+    return <ViewableNoAccess id={id} />;
   }
   return <ViewableContent viewable={viewable} />;
 }
@@ -111,9 +105,10 @@ export function ViewablePage({
       )}
     >
       {objectRef === null ? (
-        <MemberUnavailable />
+        <ViewableNoAccess id={id} />
       ) : (
         <ResolvedViewable
+          id={id}
           key={id}
           objectRef={objectRef}
           path={viewablePath(workspace, id)}

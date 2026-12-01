@@ -16,6 +16,7 @@ import { TaskItemPane } from "@/panes/lazy-panes";
 import { ArtifactBody } from "@/viewables/artifacts/artifact-body";
 import { memberArtifact } from "@/viewables/artifacts/artifact-content";
 import { artifactMeta } from "@/viewables/artifacts/artifact-meta";
+import { ListDocument } from "@/viewables/list-document";
 import { VIEWABLE_KINDS } from "@/viewables/viewable-kinds";
 
 type ViewableBody =
@@ -47,20 +48,27 @@ const chatBodyOf = (summary: ObjectSummary): ViewableBody | null => {
       ),
     };
   }
-  if (
-    summary._tag !== "List" ||
-    summary.conversationId === null ||
-    summary.item === null
-  ) {
+  if (summary._tag !== "List" || summary.conversationId === null) {
     return null;
   }
-  const item = { fileId: summary.fileId, itemId: summary.item };
+  const { fileId, item, title } = summary;
   return {
     conversationId: summary.conversationId,
     workspaceId: summary.workspaceId,
-    render: (conversation) => (
-      <TaskItemPane conversation={conversation} item={item} pinned />
-    ),
+    render: (conversation) =>
+      item === null ? (
+        <ListDocument
+          conversation={conversation}
+          fileId={fileId}
+          title={title}
+        />
+      ) : (
+        <TaskItemPane
+          conversation={conversation}
+          item={{ fileId, itemId: item }}
+          pinned
+        />
+      ),
   };
 };
 
@@ -76,7 +84,10 @@ const kindOf = (summary: ViewableSummary): ViewableKind => {
   if (summary._tag === "Artifact") {
     return summary.kind;
   }
-  return summary._tag === "File" ? "canvas" : "todo";
+  if (summary._tag === "File") {
+    return "canvas";
+  }
+  return summary.item === null ? "list" : "todo";
 };
 
 export const viewableOf = (summary: ObjectSummary): Viewable | null => {

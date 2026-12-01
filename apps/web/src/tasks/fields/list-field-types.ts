@@ -100,18 +100,6 @@ export const newListField = (draft: FieldDraft): NewListField => ({
     : [],
 });
 
-const PLAIN: Partial<Record<FieldType["_tag"], ListFieldKind>> = {
-  Text: "text",
-  Number: "number",
-  Date: "date",
-  Checkbox: "checkbox",
-  Rating: "rating",
-  Vote: "vote",
-  Link: "link",
-  Choice: "select",
-  Person: "person",
-};
-
 const REF_KINDS: Readonly<Record<TaskRefKind, ListFieldKind>> = {
   message: "message",
   file: "attachment",
@@ -121,11 +109,33 @@ const REF_KINDS: Readonly<Record<TaskRefKind, ListFieldKind>> = {
 };
 
 export const listKindOf = (type: FieldType): ListFieldKind | null => {
-  if (type._tag === "Contact") {
-    return type.kind;
+  switch (type._tag) {
+    case "Text":
+      return "text";
+    case "Number":
+      return "number";
+    case "Date":
+      return "date";
+    case "Checkbox":
+      return "checkbox";
+    case "Rating":
+      return "rating";
+    case "Vote":
+      return "vote";
+    case "Link":
+      return "link";
+    case "Choice":
+      return "select";
+    case "Person":
+      return "person";
+    case "Contact":
+      return type.kind;
+    case "Ref":
+      return type.accepts === undefined ? "reference" : REF_KINDS[type.accepts];
+    case "Agent":
+    case "Unknown":
+      return null;
+    default:
+      return type satisfies never;
   }
-  if (type._tag === "Ref") {
-    return type.accepts === undefined ? "reference" : REF_KINDS[type.accepts];
-  }
-  return PLAIN[type._tag] ?? null;
 };

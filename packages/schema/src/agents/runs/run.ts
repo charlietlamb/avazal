@@ -51,7 +51,7 @@ export const ItemChange = Schema.Struct({
 export type ItemChange = typeof ItemChange.Type;
 
 export const RouteDelivery = Schema.Struct({
-  route: Schema.Literal("Thread", "Channel", "List"),
+  route: Schema.Literal("Thread", "Channel", "List", "Me"),
   ok: Schema.Boolean,
   reason: Schema.NullOr(Schema.String),
   at: Schema.Date,

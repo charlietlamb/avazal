@@ -1,22 +1,28 @@
 import type { SharedField } from "@avazal/schema/refs/viewable-share";
 import { FieldGrid } from "@avazal/ui/components/field-grid/field-grid";
 import { CheckCircleIcon, CircleIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { CanvasTitle } from "@/components/chat/tabs/canvas/canvas-title";
 
 export function SharedTodo({
+  byline,
   done,
   fields,
   title,
 }: {
+  readonly byline: ReactNode;
   readonly done: boolean;
   readonly fields: readonly SharedField[];
   readonly title: string;
 }) {
   const Status = done ? CheckCircleIcon : CircleIcon;
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 py-10">
+    <div className="flex flex-col items-center px-5 py-10 sm:px-6">
       <div className="flex w-170 max-w-full flex-col gap-5">
-        <CanvasTitle>{title}</CanvasTitle>
+        <div className="flex flex-col gap-3">
+          <CanvasTitle>{title}</CanvasTitle>
+          {byline}
+        </div>
         <span
           className="flex items-center gap-1.5 text-ink-muted text-label"
           data-shared-status={done ? "done" : "open"}
