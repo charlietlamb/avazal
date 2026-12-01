@@ -130,7 +130,11 @@ export const Attachment = Schema.Union(
   ProviderBlocks,
   TaskPreview,
   WorkObject
-);
+).annotations({
+  identifier: "MessageAttachment",
+  description:
+    "A link unfurl, shared message, card, app blocks, task preview or work object attached to a message.",
+});
 export type Attachment = typeof Attachment.Type;
 
 export const FileMode = Schema.Literal(
@@ -278,5 +282,9 @@ export const ChatMessage = Schema.Struct({
   reactions: Schema.Array(Reaction),
   pinned: Schema.Boolean,
   deletedAt: Schema.NullOr(Schema.Date),
+}).annotations({
+  identifier: "ChatMessage",
+  description:
+    "A chat message with its author, content, thread, files and reactions.",
 });
 export type ChatMessage = typeof ChatMessage.Type;

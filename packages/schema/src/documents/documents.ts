@@ -68,6 +68,9 @@ export const Document = Schema.Struct({
   markdown: Markdown,
   draft: Schema.NullOr(DocumentDraft),
   source: Schema.NullOr(DocumentSource),
+}).annotations({
+  identifier: "Document",
+  description: "A document's file node, markdown, open draft and source.",
 });
 export type Document = typeof Document.Type;
 export const DocumentRevision = Schema.Struct({

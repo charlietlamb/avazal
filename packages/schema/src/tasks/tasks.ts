@@ -130,6 +130,9 @@ export const TaskField = Schema.Struct({
   role: Schema.NullOr(FieldRole),
   editable: Schema.Boolean,
   system: Schema.Boolean,
+}).annotations({
+  identifier: "TaskField",
+  description: "A field of a list, with its type and role.",
 });
 export type TaskField = typeof TaskField.Type;
 
@@ -172,6 +175,9 @@ export const Task = Schema.Struct({
     Schema.Record({ key: Schema.String, value: Schema.Number }),
     { default: () => ({}) }
   ),
+}).annotations({
+  identifier: "Task",
+  description: "A list item with its values keyed by field id.",
 });
 export type Task = typeof Task.Type;
 

@@ -75,7 +75,10 @@ export const Inline = Schema.Union(
   RichTextEmoji,
   RichTextDate,
   RichTextColor
-);
+).annotations({
+  identifier: "RichTextInline",
+  description: "A run of text, a link, a mention, an emoji, a date or a color.",
+});
 export type Inline = typeof Inline.Type;
 
 export const SectionBlock = Schema.TaggedStruct("Section", {
@@ -105,11 +108,17 @@ export const RichTextBlock = Schema.Union(
   ListBlock,
   QuoteBlock,
   CodeBlock
-);
+).annotations({
+  identifier: "RichTextBlock",
+  description: "A section, list, quote or code block.",
+});
 export type RichTextBlock = typeof RichTextBlock.Type;
 
 export const RichText = Schema.Struct({
   blocks: Schema.Array(RichTextBlock),
+}).annotations({
+  identifier: "RichText",
+  description: "Formatted content as a list of blocks.",
 });
 export type RichText = typeof RichText.Type;
 

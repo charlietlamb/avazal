@@ -153,6 +153,9 @@ export const Conversation = Schema.Struct({
   ...ConversationFields.fields,
   latestMessageAt: Schema.NullOr(Schema.Date),
   preview: Schema.optional(Schema.Boolean),
+}).annotations({
+  identifier: "Conversation",
+  description: "A channel, DM or group DM in a chat workspace.",
 });
 export type Conversation = typeof Conversation.Type;
 
@@ -203,6 +206,9 @@ export type MemberFields = typeof MemberFields.Type;
 export const Member = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   ...MemberFields.fields,
+}).annotations({
+  identifier: "ChatMember",
+  description: "A person or bot in a chat workspace with their profile.",
 });
 export type Member = typeof Member.Type;
 
