@@ -54,7 +54,7 @@ const dueStart = (
     : Effect.map(scheduleZone(ownerTimeZone), (zone) =>
         Option.some<TriggerStart>({
           cause: "schedule",
-          draft: scheduleDraft(trigger, when, agent, {
+          draft: scheduleDraft(trigger, agent, {
             since: Either.getOrElse(previousSlot(when, zone, slot), () => slot),
             until: slot,
           }),
