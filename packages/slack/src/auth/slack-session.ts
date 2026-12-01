@@ -371,6 +371,7 @@ export const makeSession = (
     }),
     ...makeAdmin({
       conversationInfo,
+      lookup,
       now,
       read,
       write: writeCall,

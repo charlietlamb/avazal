@@ -2,6 +2,7 @@ import type { ChatProviderError } from "@avazal/chat/domain/errors";
 import type { ChangePage } from "@avazal/chat/ports/chat-provider-types";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { type ExternalId, toExternalId } from "@avazal/schema/chat/ids";
+import type { ProviderNotVisible } from "@avazal/schema/providers/errors";
 import { Array as Arr, Context, Effect, Layer, Option, Order } from "effect";
 import { ProviderAccess, type SyncError } from "../connections/provider-access";
 import type { SyncAccount, SyncWorkspace } from "../sync-store";
@@ -80,13 +81,16 @@ export const DirectorySyncLive = Layer.effect(
 
     const optional = <A>(
       label: string,
-      effect: Effect.Effect<A, ChatProviderError>
+      effect: Effect.Effect<A, ChatProviderError | ProviderNotVisible>
     ): Effect.Effect<void, ChatProviderError> =>
       effect.pipe(
         Effect.asVoid,
-        Effect.catchTag("Transient", (error) =>
-          Effect.logWarning(`chat ${label} skipped`, error.reason)
-        )
+        Effect.catchTags({
+          Transient: (error) =>
+            Effect.logWarning(`chat ${label} skipped`, error.reason),
+          ProviderNotVisible: (error) =>
+            Effect.logInfo(`chat ${label} not visible`, error.reason),
+        })
       );
 
     const sync = (workspace: SyncWorkspace, account: SyncAccount) =>
