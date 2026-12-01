@@ -17,7 +17,7 @@ import {
 
 <Steps>
   <Step title="Create an API key">
-    In Avazal, open **Settings → API keys** and choose **Create an API key**. Give it a name, pick when it expires ({keyExpiry}) and choose what it can do in each area: mail, chat, calendar, documents, contacts, Linear and search. New keys start with read access everywhere.
+    In Avazal, open **Settings → API keys** and choose **Create an API key**. Give it a name, pick when it expires ({keyExpiry}) and choose what it can do in each area: messages, tasks, documents, events, people, automations, settings and search. New keys start with read access everywhere.
 
     The key starts with <code>{keyPrefix}</code> and is shown once. Copy it somewhere safe. The dialog also shows a ready-made MCP config and a `curl` command for it.
   </Step>
@@ -36,18 +36,18 @@ import {
       "userId": "…",
       "organizationId": "…",
       "role": "member",
-      "key": { "id": "…", "name": "Claude Code", "scopes": ["mail:read", "chat:read"] },
+      "key": { "id": "…", "name": "Claude Code", "scopes": ["messages:read", "tasks:read"] },
       "identity": null
     }
     ```
 
-    Then try a real read, such as the threads that need a reply:
+    Then try a real read, such as the email threads that need a reply:
 
     ```bash
-    curl -X POST https://api.avazal.com/v1/threads.list \
+    curl -X POST https://api.avazal.com/v1/conversations.list \
       -H "Authorization: Bearer $AVAZAL_API_KEY" \
       -H "Content-Type: application/json" \
-      -d '{"tab": "needs_reply", "limit": 10}'
+      -d '{"source": "gmail", "tab": "needs_reply", "limit": 10}'
     ```
   </Step>
   <Step title="Connect an MCP client">
@@ -75,8 +75,8 @@ It reads the key from <code>{keyEnv}</code> and calls <code>{apiOrigin}</code> u
 export AVAZAL_API_KEY=avz_…
 avazal me.get
 avazal search.query --q "board deck"
-avazal threads.list '{"tab":"needs_reply","limit":10}'
-avazal describe threads.reply
+avazal conversations.list '{"source":"gmail","tab":"needs_reply","limit":10}'
+avazal describe messages.create
 avazal ops
 ```
 
@@ -86,4 +86,4 @@ Flags become JSON fields, and a JSON object argument is merged into the body. `a
 
 - [Authentication and scopes](/authentication) explains what a key can do and how risky calls behave.
 - [Concepts](/concepts/ids) covers ids, pages, links and errors.
-- The guides walk through each area, starting with [Slack messages and threads](/guides/chat).
+- The guides walk through each area, starting with [Messages and conversations](/guides/messages).

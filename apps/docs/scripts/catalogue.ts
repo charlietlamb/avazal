@@ -1,3 +1,4 @@
+import { scopeLabel } from "@avazal/schema/agents/agent-scopes";
 import {
   agentOperations,
   operationName,
@@ -14,7 +15,7 @@ import {
 import { code, GENERATED, snippet, table } from "./markdown";
 import type { Spec } from "./spec";
 
-const EXAMPLE_OPERATION = "threads.list";
+const EXAMPLE_OPERATION = "conversations.list";
 const EXAMPLE_TOOL = operationName(operationPath(EXAMPLE_OPERATION));
 
 const tagOf = (spec: Spec, operation: PublicOperation) =>
@@ -28,12 +29,15 @@ const titled = (tag: string) => {
 };
 
 const scopeOf = ({ scope }: PublicOperation) =>
-  scope === null ? "Any key" : code(scope);
+  scope === null ? "Any key" : code(scopeLabel(scope));
 
 const notesOf = (operation: PublicOperation) =>
   [
     operation.paginated ? "Paged" : undefined,
     operation.askFirst ? "Runs only, after approval" : undefined,
+    operation.askFirstWhen === null
+      ? undefined
+      : `With ${code(operation.askFirstWhen)}, runs only after approval`,
     operation.resource === null ? undefined : "Also a resource",
   ]
     .filter(Boolean)

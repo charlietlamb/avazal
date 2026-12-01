@@ -13,6 +13,7 @@ import {
   chatMessage,
   trigger,
 } from "@avazal/db/schema";
+import { AGENT_SCOPES } from "@avazal/schema/agents/agent-scopes";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
@@ -130,7 +131,7 @@ const runKey = (owner: Session, runId: AgentRunId) =>
       .pipe(Effect.flatten, Effect.orDie);
     const created = yield* credentials.create(
       member,
-      { name: "Run key", scopes: ["chat:read", "chat:write"] },
+      { name: "Run key", scopes: [...AGENT_SCOPES] },
       { runId }
     );
     return created.secret;
@@ -224,27 +225,27 @@ it.live(ChatSandboxHarness, 120_000)(
   "a run outlives its owner's access",
   (it) => {
     it.effect(
-      "PD-01 the owner removed from the destination mid-run: messages_send is refused, posts nothing, and the run still reports",
+      "PD-01 the owner removed from the destination mid-run: messages_create is refused, posts nothing, and the run still reports",
       () =>
         Effect.gen(function* () {
           const board = yield* openBoard("pd01-removed");
           const as = yield* runAs(board, "pd01", {
-            preapproved: ["messages_send"],
+            preapproved: ["messages_create"],
             places: [{ conversationId: board.design }],
             reads: [board.design],
           });
-          const reply = { conversationId: board.design, text: "Fixed" };
+          const reply = { conversation: board.design, text: "Fixed" };
 
-          const before = yield* as("messages_send", reply);
-          expect(before.status).toBe(201);
+          const before = yield* as("messages_create", reply);
+          expect(before.status).toBe(200);
 
           const posted = yield* messagesIn(board.design);
           yield* leave(board.owner, board.design);
-          const after = yield* as("messages_send", {
+          const after = yield* as("messages_create", {
             ...reply,
             text: "Fixed again",
           });
-          const report = yield* as("runs_report", {
+          const report = yield* as("runs_update", {
             summary: "Could not post the reply",
             status: "done",
             outcomes: [],
@@ -272,9 +273,9 @@ it.live(ChatSandboxHarness, 120_000)(
           });
 
           const visible = yield* as("messages_list", {
-            conversationId: board.design,
+            conversation: board.design,
           });
-          const hidden = yield* as("messages_list", { conversationId: triage });
+          const hidden = yield* as("messages_list", { conversation: triage });
 
           expect(visible.status).toBe(200);
           expect(hidden.status).toBe(404);

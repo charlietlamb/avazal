@@ -1,5 +1,9 @@
 import { STATUS_CODES } from "node:http";
-import { type AgentScope, grants } from "@avazal/schema/agents/agent-scopes";
+import {
+  type AgentScope,
+  allows,
+  grants,
+} from "@avazal/schema/agents/agent-scopes";
 import { FileNode } from "@avazal/schema/documents/documents";
 import {
   agentOperations,
@@ -43,14 +47,14 @@ const SERVER_INFO = {
 };
 const JSON_MIME = "application/json";
 const INSTRUCTIONS = [
-  "Avazal is a shared workspace for mail, Slack chat (messages, threads, Slack List todos and canvases), calendar, contacts and documents.",
-  `Each tool is one call to the Avazal API (POST ${API_PATH}/<resource>.<action>) and acts as the member who created the API key, limited to the key's scopes.`,
-  "Start with search_query to find anything by keyword, or threads_list, conversations_list and documents_list to browse. Ids carry a prefix such as mthr_, chcv_ or doc_.",
+  "Avazal is a shared workspace for messages (Slack chat and email), tasks (Slack Lists and Linear), documents (Avazal docs and Slack canvases), calendar events, people and automations. Slack, Gmail, Linear, GitHub and Google Calendar are sources behind those concepts.",
+  `Each tool is one call to the Avazal API (POST ${API_PATH}/<concept>.<verb>) and acts as the member who created the API key, limited to the key's scopes.`,
+  "Start with search_query to find anything by keyword, or conversations_list, tasks_list and documents_list to browse. Every object has one id, such as chcv_x (a channel), chcv_x@<ts> (a message), mthr_ (an email thread), chcv_x/<file>/<item> (a list item), ENG-123 (a Linear issue) or doc_, and a url that opens it.",
   "List tools return items and nextCursor. Pass nextCursor back as cursor for the next page; null means the last page.",
-  "When someone pastes a link (a Slack message, thread, List or canvas, or an avazal.com link), call refs_resolve, then read what it points to with the get tool it names.",
-  "Records are also readable as resources, for example avazal://threads/{threadId}, avazal://messages/{conversationId}/{messageId} or avazal://documents/{id}.",
-  "Tools marked destructive reach people or systems outside Avazal (threads_reply, drafts_send, messages_send) and act immediately; confirm with the user first.",
-  "In a run Avazal handed to you, save pages, screenshots, reports and files you make with runs_artifact, finish with runs_report, and call runs_ask with an action before any destructive tool.",
+  "When someone pastes a link (a Slack message, thread, List or canvas, a Linear issue or an avazal.com link), call search_resolve, then read what it points to with the concept's get tool.",
+  "Records are also readable as resources: avazal://<concept>/{id}, for example avazal://tasks/{id} or avazal://documents/{id}.",
+  "Tools marked destructive reach people or systems outside Avazal (such as messages_create without draft, and messages_send) and act immediately; confirm with the user first.",
+  "In a run Avazal handed to you, save pages, screenshots, reports and files you make with artifacts_create, finish with runs_update, and call runs_ask with an action before any destructive tool.",
   `Guides, scopes and every tool are documented at ${DOCS_URL}.`,
 ].join("\n");
 
@@ -59,7 +63,7 @@ const instructionsFor = (identity: McpIdentity) =>
     ? INSTRUCTIONS
     : [
         INSTRUCTIONS,
-        `You post as ${identity.name} (@${identity.handle}). People prompt you by writing @${identity.handle} in Slack; call inbox_next to wait for prompts and reply with messages_send in the prompt's threadRootId.`,
+        `You post as ${identity.name} (@${identity.handle}). People prompt you by writing @${identity.handle} in Slack; call inbox_next to wait for prompts and reply with messages_create, passing the prompt's thread.`,
         identity.instructions,
       ]
         .filter((line) => line !== "")
@@ -120,9 +124,7 @@ const rpcFailure = async (response: Response) =>
 const decodeDocumentPage = Schema.decodeUnknownPromise(Page(FileNode));
 
 export const agentTools = (scopes: readonly AgentScope[]) =>
-  agentOperations().filter(
-    ({ scope }) => scope === null || grants(scopes, scope)
-  );
+  agentOperations().filter(({ scope }) => allows(scopes, scope));
 
 /* One server per request: the key's scopes decide which tools, resources and prompts exist, and nothing outlives the call. */
 export const makeMcpServer = (
