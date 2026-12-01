@@ -18,7 +18,7 @@ import { ArtifactItem } from "@avazal/schema/agents/runs/artifacts";
 import { AskAnswer } from "@avazal/schema/agents/runs/decisions-api";
 import { AskAction, RunEvent } from "@avazal/schema/agents/runs/events";
 import { RunOutcome, RunSource } from "@avazal/schema/agents/runs/run";
-import { AskInput } from "@avazal/schema/public/runs";
+import { AskInput } from "@avazal/schema/public/run-ask";
 import { Schema } from "effect";
 
 export const SealedConnections = sealedTable(agentConnection, {
