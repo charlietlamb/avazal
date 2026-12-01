@@ -17,6 +17,7 @@ type MailFolder = typeof MailFolder.Type;
 export interface MailSearch {
   readonly compose?: ComposeTarget;
   readonly folder?: MailFolder;
+  readonly mailbox?: string;
   readonly send?: OutboxId;
   readonly tab: InboxTab;
   readonly thread?: string;
@@ -30,12 +31,13 @@ const decodeSend = Schema.decodeUnknownOption(OutboxId);
 export interface MailSearchInput extends SearchSchemaInput {
   readonly compose?: unknown;
   readonly folder?: unknown;
+  readonly mailbox?: unknown;
   readonly send?: unknown;
   readonly tab?: unknown;
   readonly thread?: unknown;
 }
 
-const threadParam = (value: unknown) =>
+const textParam = (value: unknown) =>
   typeof value === "string" && value.length > 0 ? value : undefined;
 
 export const validateMailSearch = (search: MailSearchInput): MailSearch => {
@@ -46,10 +48,12 @@ export const validateMailSearch = (search: MailSearchInput): MailSearch => {
     folder === "scheduled"
       ? Option.getOrUndefined(decodeSend(search.send))
       : undefined;
-  const thread = threadParam(search.thread);
+  const thread = textParam(search.thread);
+  const mailbox = textParam(search.mailbox);
   return {
     tab,
     ...(folder ? { folder } : {}),
+    ...(mailbox && !folder ? { mailbox } : {}),
     ...(compose ? { compose } : {}),
     ...(thread && !compose ? { thread } : {}),
     ...(send && !compose && !thread ? { send } : {}),
@@ -63,5 +67,7 @@ export const mailView = (search: MailSearch): MailView => {
   if (search.folder) {
     return { folder: search.folder };
   }
-  return { tab: search.tab };
+  return search.mailbox
+    ? { tab: search.tab, mailbox: search.mailbox }
+    : { tab: search.tab };
 };

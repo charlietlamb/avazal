@@ -2,10 +2,9 @@ import { List } from "@avazal/ui/components/list/list";
 import { ListContext } from "@avazal/ui/lib/state/list-context";
 import { type ReactNode, use, useSyncExternalStore } from "react";
 import { MailLink } from "@/components/mail/shell/mail-link";
+import { MAIL_ROW } from "@/components/mail/shell/mail-row-style";
 import { RestingRowContext } from "@/mail/list/resting-row";
 import type { MailTarget } from "@/mail/state/mail-navigation";
-
-const RESTING = "data-resting:bg-selected";
 
 export function MailRow({
   children,
@@ -30,7 +29,7 @@ export function MailRow({
   );
   return (
     <List.Row
-      className={RESTING}
+      className={MAIL_ROW}
       data-design="row"
       data-resting={resting || undefined}
       data-thread={id}
@@ -39,6 +38,7 @@ export function MailRow({
     >
       <List.RowLink
         aria-label={label}
+        className="rounded-item"
         onClick={() => actions.activate(id)}
         render={<MailLink go={go} />}
       />
