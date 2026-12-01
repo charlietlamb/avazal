@@ -2,7 +2,7 @@ import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import type { SlackNotificationSettings } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option } from "effect";
+import { Clock, Context, Effect, Layer, Option } from "effect";
 import type { TaskChanged } from "../../domain/notices/todo-rules";
 import type { Viewer } from "../db/viewer";
 import {
@@ -67,7 +67,10 @@ export const NoticeReadsLive = Layer.effect(
             )
           ),
       dndUntil: (viewer) =>
-        Effect.promise(() => dndUntilOf(db, viewer)).pipe(
+        Clock.currentTimeMillis.pipe(
+          Effect.flatMap((now) =>
+            Effect.promise(() => dndUntilOf(db, viewer, new Date(now)))
+          ),
           Effect.withSpan("NoticeReads.dndUntil")
         ),
       messages: (viewer, refs) =>

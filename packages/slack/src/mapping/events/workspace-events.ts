@@ -1,7 +1,6 @@
 import type { ChatChange } from "@avazal/chat/domain/changes";
 import {
   DndEvent,
-  type DndStatus,
   EmojiChangedEvent,
   FileDeletedEvent,
   FileRefEvent,
@@ -9,9 +8,10 @@ import {
   TokensRevokedEvent,
   UserEvent,
 } from "../../schemas/events/inner-events";
+import { dndSeen } from "../dnd";
 import { memberChanges } from "../member";
 import { chatEmoji } from "../rich-text/emoji";
-import { epochSecondsToDate, tsToDate } from "../ts";
+import { tsToDate } from "../ts";
 import {
   changesOnly,
   decoded,
@@ -60,42 +60,9 @@ const huddleChanged = decoded(HuddleEvent, (event) =>
   ])
 );
 
-const snoozeUntil = (status: DndStatus, now: number): number | null =>
-  status.snooze_enabled === true &&
-  status.snooze_endtime !== undefined &&
-  status.snooze_endtime > now
-    ? status.snooze_endtime
-    : null;
-
-const scheduledUntil = (status: DndStatus, now: number): number | null => {
-  const start = status.next_dnd_start_ts;
-  const end = status.next_dnd_end_ts;
-  return status.dnd_enabled === true &&
-    start !== undefined &&
-    end !== undefined &&
-    start <= now &&
-    now < end
-    ? end
-    : null;
-};
-
-const dndUntil = (status: DndStatus, at: Date): Date | null => {
-  const now = at.getTime() / 1000;
-  const until = snoozeUntil(status, now) ?? scheduledUntil(status, now);
-  return until === null ? null : epochSecondsToDate(until);
-};
-
-const dndChanged = decoded(DndEvent, (event) => {
-  const at = tsToDate(event.event_ts);
-  return changesOnly([
-    {
-      _tag: "PresenceSeen",
-      memberId: event.user,
-      dndUntil: dndUntil(event.dnd_status, at),
-      at,
-    },
-  ]);
-});
+const dndChanged = decoded(DndEvent, (event) =>
+  changesOnly([dndSeen(event.user, event.dnd_status, tsToDate(event.event_ts))])
+);
 
 const emojiChange = (event: typeof EmojiChangedEvent.Type): ChatChange => {
   switch (event.subtype) {

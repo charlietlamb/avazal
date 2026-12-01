@@ -357,6 +357,7 @@ export const chatFixtureData = (
             members: membersFor(state),
             orgs: board.orgs,
             slackSidebar: null,
+            slackNotifications: false,
           },
       loading
     ),

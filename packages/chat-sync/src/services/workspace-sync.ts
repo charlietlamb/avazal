@@ -206,8 +206,26 @@ export const WorkspaceSyncLive = Layer.effect(
         );
       });
 
+    const syncDnd = (workspace: SyncWorkspace, account: SyncAccount) =>
+      access
+        .asAccount(
+          workspace,
+          account.id,
+          (session) => session.ownDnd?.(account.memberId) ?? Effect.succeed([])
+        )
+        .pipe(
+          Effect.flatMap(
+            Option.match({
+              onNone: () => Effect.void,
+              onSome: (changes) => chatStore.apply(workspace.id, changes),
+            })
+          ),
+          Effect.ignoreLogged
+        );
+
     const syncAccount = (workspace: SyncWorkspace, account: SyncAccount) =>
-      syncConversations(workspace, account).pipe(
+      syncDnd(workspace, account).pipe(
+        Effect.zipRight(syncConversations(workspace, account)),
         Effect.zipRight(refreshReads(account).pipe(Effect.ignoreLogged))
       );
 

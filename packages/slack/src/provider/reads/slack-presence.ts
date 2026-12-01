@@ -5,6 +5,8 @@ import type {
 } from "@avazal/chat/domain/errors";
 import type { ChatSession } from "@avazal/chat/ports/chat-provider";
 import { Clock, Effect, Option } from "effect";
+import { dndSeen } from "../../mapping/dnd";
+import { DndStatus } from "../../schemas/events/inner-events";
 import { PresenceInfo } from "../../schemas/responses";
 import type { SlackMethod } from "../../transport/tiers";
 import type { Params, SessionCall } from "../../transport/wire";
@@ -24,13 +26,22 @@ export const makePresence = ({
   write,
 }: PresenceDeps): Pick<
   ChatSession,
-  "ownConnections" | "presence" | "setDnd" | "setPresence" | "setStatus"
+  | "ownConnections"
+  | "ownDnd"
+  | "presence"
+  | "setDnd"
+  | "setPresence"
+  | "setStatus"
 > => ({
   ownConnections: () =>
     Effect.map(
       read("users.getPresence", {}, PresenceInfo),
       ({ result }) => result.connection_count
     ),
+  ownDnd: (memberId) =>
+    Effect.zipWith(read("dnd.info", {}, DndStatus), now, ({ result }, at) => [
+      dndSeen(memberId, result, at),
+    ]),
   presence: (memberIds) =>
     Effect.gen(function* () {
       const at = yield* now;

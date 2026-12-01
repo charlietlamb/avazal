@@ -14,6 +14,8 @@ export const chatPresence = pgTable(
     providerCheckedAt: instant("provider_checked_at"),
     inCall: boolean("in_call").notNull().default(false),
     dndUntil: instant("dnd_until"),
+    dndScheduleStart: instant("dnd_schedule_start"),
+    dndScheduleEnd: instant("dnd_schedule_end"),
     watchUntil: instant("watch_until"),
   },
   (table) => [

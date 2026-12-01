@@ -131,18 +131,20 @@ export const HuddleEvent = Schema.Struct({
   ...eventTs,
 });
 
+export const DndStatus = Schema.Struct({
+  dnd_enabled: Schema.optional(Schema.Boolean),
+  next_dnd_start_ts: Schema.optional(Schema.Number),
+  next_dnd_end_ts: Schema.optional(Schema.Number),
+  snooze_enabled: Schema.optional(Schema.Boolean),
+  snooze_endtime: Schema.optional(Schema.Number),
+});
+export type DndStatus = typeof DndStatus.Type;
+
 export const DndEvent = Schema.Struct({
   user: ExternalId,
-  dnd_status: Schema.Struct({
-    dnd_enabled: Schema.optional(Schema.Boolean),
-    next_dnd_start_ts: Schema.optional(Schema.Number),
-    next_dnd_end_ts: Schema.optional(Schema.Number),
-    snooze_enabled: Schema.optional(Schema.Boolean),
-    snooze_endtime: Schema.optional(Schema.Number),
-  }),
+  dnd_status: DndStatus,
   ...eventTs,
 });
-export type DndStatus = typeof DndEvent.Type.dnd_status;
 
 export const EmojiChangedEvent = Schema.Union(
   Schema.Struct({

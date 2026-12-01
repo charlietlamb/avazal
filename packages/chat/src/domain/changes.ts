@@ -155,11 +155,14 @@ export const FileDeleted = Schema.TaggedStruct("FileDeleted", {
   deletedAt: Schema.Date,
 });
 
+const DndSchedule = Schema.Struct({ start: Schema.Date, end: Schema.Date });
+
 export const PresenceSeen = Schema.TaggedStruct("PresenceSeen", {
   memberId: ExternalId,
   state: Schema.optional(PresenceState),
   inCall: Schema.optional(Schema.Boolean),
   dndUntil: Schema.optional(Schema.NullOr(Schema.Date)),
+  dndSchedule: Schema.optional(Schema.NullOr(DndSchedule)),
   at: Schema.Date,
 });
 
