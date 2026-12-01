@@ -6,6 +6,7 @@ import {
   prepareChat,
   sidebarLink,
 } from "../chat";
+import { layoutSettled } from "../plane-frames";
 
 test.use({ actionTimeout: 15_000 });
 
@@ -82,16 +83,13 @@ const paneLinkOf = (page: Page, surface: Surface, main: Surface) =>
     ? railLink(page, "Home").first()
     : linkOf(page, surface);
 
-const settle = (page: Page) =>
-  expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
-
 const closePanes = async (page: Page) => {
   const close = page
     .locator("[data-pane-surface]")
     .getByRole("button", { name: "Close pane" });
   while ((await close.count()) > 0) {
     await close.first().click();
-    await settle(page);
+    await layoutSettled(page);
   }
 };
 
@@ -196,7 +194,7 @@ test("every pane card shows one collapsed header, whatever the layout", async ({
       await showChatSidebar(page);
     }
     await linkOf(page, scenario.main).click();
-    await settle(page);
+    await layoutSettled(page);
     await closePanes(page);
     for (const surface of scenario.panes) {
       const link = paneLinkOf(page, surface, scenario.main);
@@ -205,7 +203,7 @@ test("every pane card shows one collapsed header, whatever the layout", async ({
       }
       const before = await page.locator("[data-pane-surface]").count();
       await link.click({ modifiers: ["Alt"] });
-      await settle(page);
+      await layoutSettled(page);
       if ((await page.locator("[data-pane-surface]").count()) === before) {
         break;
       }

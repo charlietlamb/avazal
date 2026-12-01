@@ -1,19 +1,17 @@
-import { useTriggerRuns } from "@/agents/use-message-runs";
 import { pillRun } from "@/ambient/ambient-pill";
 import { AmbientRunPill } from "@/components/chat/message/ambient/ambient-run-pill";
 import { TrackingPill } from "@/components/chat/message/ambient/tracking-pill";
-import { useTrackingPill } from "@/components/chat/message/ambient/use-tracking-pill";
 import { useMessage } from "@/components/chat/message/message-context";
+import {
+  useTrackingPill,
+  useTriggerRuns,
+} from "@/components/chat/message/message-signals";
 
 const PILL_ROW = "flex pt-1.5";
 
 export function MessageAmbient() {
-  const { meta, state } = useMessage();
-  const { message } = state;
-  const tracking = useTrackingPill(
-    message,
-    meta.conversation?.workspaceId ?? null
-  );
+  const { message } = useMessage().state;
+  const tracking = useTrackingPill(message);
   const run = pillRun(useTriggerRuns(message));
   if (tracking !== null) {
     return (

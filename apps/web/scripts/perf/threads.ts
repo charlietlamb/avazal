@@ -22,6 +22,7 @@ import {
   throttle,
   within,
 } from "./media-session";
+import { type Scroll, scrollThreadToTop } from "./scroll-probe";
 
 const RUNS = Number(process.env.PERF_RUNS ?? 3);
 const OUT = process.env.PERF_OUT ?? join(tmpdir(), "avazal-perf-threads");
@@ -65,6 +66,7 @@ interface Sample {
     ttfb: number;
   }[];
   readonly run: number;
+  readonly scroll?: Scroll;
   readonly slack: { replies: number; filesInfo: number };
   readonly spans: Record<
     string,
@@ -85,6 +87,7 @@ const KINDS = process.env.PERF_KINDS
     )
   : ALL_KINDS;
 const WAIT_MS = Number(process.env.PERF_THREAD_WAIT_MS ?? 180_000);
+const FRESH = process.env.PERF_FRESH !== "0";
 
 let clock = Math.floor(Date.now() / 1000) - 3 * 86_400;
 const nextTs = () => {
@@ -106,8 +109,6 @@ const post = (
     ts,
     ...(threadTs ? { threadTs } : {}),
   });
-
-const CONVERSATION_URL = /conversation=/;
 
 const replyCountOf = (kind: Kind) => {
   if (kind === "long") {
@@ -220,6 +221,7 @@ const seedRecent = async (runs: number) => {
 
 const installWatcher = (page: Page) =>
   page.addInitScript((limit: number) => {
+    performance.setResourceTimingBufferSize(100_000);
     const target = window as unknown as Record<string, unknown>;
     target.__threadWatch = (tag: string, lastReply: string, images: number) =>
       new Promise((resolve) => {
@@ -458,28 +460,33 @@ const launch = async (
   return { context, page };
 };
 
-const conversationIdOf = async (page: Page, channelName: string) => {
-  const sidebar = page.locator("[data-design=chat-sidebar]");
-  const link = sidebar.getByRole("link", {
-    name: new RegExp(`(^|\\s)${channelName}(\\s\\d+)?$`),
+const openChannel = async (
+  page: Page,
+  workspaceId: string,
+  thread: ThreadSpec
+) => {
+  const { rows } = (await (
+    await page.request.get(
+      `/v1/chat/sidebar?workspaceId=${workspaceId}&scope=imported`
+    )
+  ).json()) as {
+    rows: { conversation: { externalId: string; id: string } }[];
+  };
+  const conversation =
+    rows.find((row) => row.conversation.externalId === thread.channel)
+      ?.conversation.id ?? "";
+  await page.goto(threadUrl(workspaceId, conversation, null), {
+    timeout: STEP_MS,
+    waitUntil: "domcontentloaded",
   });
-  try {
-    await link.waitFor({ timeout: STEP_MS / 2 });
-  } catch (error) {
-    await page
-      .screenshot({
-        path: join(OUT, `missing-${channelName}-${Date.now()}.png`),
-        timeout: 5000,
-      })
-      .catch(() => log("screenshot failed; renderer busy"));
-    log(
-      `sidebar: ${(await sidebar.getByRole("link").allInnerTexts()).join(" | ")}`
-    );
-    throw error;
-  }
-  await link.click();
-  await page.waitForURL(CONVERSATION_URL, { timeout: STEP_MS });
-  return new URL(page.url()).searchParams.get("conversation") ?? "";
+  await page
+    .getByRole("textbox", { name: `Message #${thread.channelName}` })
+    .waitFor({ timeout: STEP_MS })
+    .catch(async (error: unknown) => {
+      await page.screenshot({ path: join(OUT, `${thread.tag}-missing.png`) });
+      throw error;
+    });
+  return conversation;
 };
 
 const runThread = async (
@@ -492,11 +499,7 @@ const runThread = async (
   const samples: Sample[] = [];
   const profile = mkdtempSync(join(tmpdir(), "avazal-perf-thread-"));
   let { context, page } = await launch(profile, [], cookies);
-  await page.goto(`/chat?workspace=${workspaceId}`, {
-    timeout: STEP_MS,
-    waitUntil: "domcontentloaded",
-  });
-  const conversation = await conversationIdOf(page, thread.channelName);
+  const conversation = await openChannel(page, workspaceId, thread);
   await page.waitForTimeout(2500);
   if (traceDir !== null) {
     await context.browser()?.startTracing(page, {
@@ -515,20 +518,22 @@ const runThread = async (
   await page.waitForTimeout(4000);
   await navigateInApp(page, threadUrl(workspaceId, conversation, null));
   await page.waitForTimeout(800);
-  samples.push(
-    await measure(page, thread, "2 reopen, same tab", run, () =>
-      navigateInApp(page, threadUrl(workspaceId, conversation, thread))
-    )
+  const reopened = await measure(page, thread, "2 reopen, same tab", run, () =>
+    navigateInApp(page, threadUrl(workspaceId, conversation, thread))
   );
+  const scroll = await scrollThreadToTop(page, `${thread.tag} reply 1`);
+  log(
+    `${thread.kind} run ${run} scroll to top: ${scroll.topMs.toFixed(0)} ms, max frame ${scroll.maxFrameMs.toFixed(0)} ms, ${scroll.slowFrames} slow frames`
+  );
+  samples.push({ ...reopened, scroll });
   await context.close();
   rmSync(profile, { recursive: true, force: true });
+  if (!FRESH) {
+    return samples;
+  }
   const freshProfile = mkdtempSync(join(tmpdir(), "avazal-perf-thread-"));
   ({ context, page } = await launch(freshProfile, [], cookies));
-  await page.goto(`/chat?workspace=${workspaceId}`, {
-    timeout: STEP_MS,
-    waitUntil: "domcontentloaded",
-  });
-  await conversationIdOf(page, thread.channelName);
+  await openChannel(page, workspaceId, thread);
   await page.waitForTimeout(2500);
   samples.push(
     await measure(page, thread, "3 new browser, server warm", run, () =>
@@ -587,6 +592,22 @@ const summarize = (samples: readonly Sample[]) => {
       );
     }
   }
+  const scrolls = samples.flatMap((sample) =>
+    sample.scroll === undefined ? [] : [{ kind: sample.kind, ...sample.scroll }]
+  );
+  rows.push(
+    "",
+    "| thread | scroll to top ms | max frame ms | slow frames (>34 ms) |",
+    "|---|---|---|---|"
+  );
+  for (const kind of KINDS) {
+    const group = scrolls.filter((scroll) => scroll.kind === kind);
+    if (group.length > 0) {
+      rows.push(
+        `| ${kind} | ${cell(group.map((s) => s.topMs))} | ${cell(group.map((s) => s.maxFrameMs))} | ${cell(group.map((s) => s.slowFrames))} |`
+      );
+    }
+  }
   return rows.join("\n");
 };
 
@@ -617,10 +638,16 @@ const main = async () => {
   ];
   for (const { spec: thread, run } of ordered) {
     const traceDir = run === 0 ? OUT : null;
-    const result = await within(
-      runThread(thread, run, workspaceId, cookies, traceDir),
-      WAIT_MS * 3 + STEP_MS * 3
-    );
+    const attempt = () =>
+      within(
+        runThread(thread, run, workspaceId, cookies, traceDir),
+        WAIT_MS * 3 + STEP_MS * 3
+      );
+    let result = await attempt();
+    if (result === undefined) {
+      log(`${thread.kind} run ${run} timed out, retrying`);
+      result = await attempt();
+    }
     if (result === undefined) {
       log(`${thread.kind} run ${run} timed out`);
     }

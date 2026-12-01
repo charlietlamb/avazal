@@ -1,9 +1,8 @@
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 interface PlaneFrame {
   readonly leaving: { readonly x: number; readonly opacity: number } | null;
   readonly left: number;
-  readonly old: number;
   readonly right: number;
 }
 
@@ -13,134 +12,192 @@ export interface PlaneMotion {
   readonly leavingOnTop: boolean | null;
 }
 
-const FRAME_MS = 1000 / 60;
+const LAYOUT_MOTION = [
+  "layout-glide",
+  "layout-edge",
+  "pane-slide-in",
+  "pane-slide-out",
+  "pane-enter",
+  "pane-exit",
+  "fade-in",
+  "fade-out",
+];
 
-const sample = (frameMs: number) => {
-  const html = document.documentElement;
-  const style = (pseudo: string) => getComputedStyle(html, pseudo);
-  const x = (pseudo: string) => new DOMMatrix(style(pseudo).transform).e;
-  const z = (pseudo: string) => Number.parseInt(style(pseudo).zIndex, 10) || 0;
-  const main = "::view-transition-group(pane-main)";
-  const cards = () =>
-    Array.from(
-      document.querySelectorAll<HTMLElement>("[data-pane-card]"),
-      (card) => card.dataset.paneCard
-    );
-  const leavingAt = (id: string) => ({
-    x:
-      x(`::view-transition-group(pane-${id})`) +
-      x(`::view-transition-old(pane-${id})`),
-    opacity: Number(style(`::view-transition-old(pane-${id})`).opacity),
-  });
-  const read = (leaving: string | undefined) => {
-    const left = x(main);
-    return {
-      left,
-      right: left + Number.parseFloat(style(main).width),
-      old: Number(style("::view-transition-old(pane-main)").opacity),
-      leaving: leaving === undefined ? null : leavingAt(leaving),
-    };
-  };
-  const seek = (leaving: string | undefined) => {
-    const animations = document
-      .getAnimations()
-      .filter((animation) =>
-        (animation.effect as KeyframeEffect | null)?.pseudoElement?.startsWith(
-          "::view-transition"
+const LEAVING = ["pane-slide-out", "pane-exit", "fade-out"];
+
+export const FRAME_MS = 1000 / 60;
+const MOTIONLESS_MS = 1000;
+
+interface LayoutProbe {
+  readonly animations: () => Animation[];
+  readonly caught: Promise<void>;
+  readonly end: () => number;
+  readonly finish: () => void;
+  readonly right: (box: Element | null) => number;
+  readonly seek: (at: number) => void;
+}
+
+export type ProbeWindow = Window & { layoutProbe?: LayoutProbe };
+
+const install = ([ids, motionless]: readonly [readonly string[], number]) => {
+  let caught: Animation[] = [];
+  const probe: LayoutProbe = {
+    animations: () => caught,
+    caught: new Promise<void>((resolve) => {
+      const started = performance.now();
+      const tick = () => {
+        const running = document
+          .getAnimations()
+          .filter((animation) => ids.includes(animation.id));
+        if (running.length === 0 && performance.now() - started < motionless) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        for (const animation of running) {
+          animation.pause();
+        }
+        caught = running;
+        resolve();
+      };
+      requestAnimationFrame(tick);
+    }),
+    end: () =>
+      Math.max(
+        0,
+        ...caught.map((animation) =>
+          Number(animation.effect?.getComputedTiming().endTime ?? 0)
         )
+      ),
+    finish: () => {
+      for (const animation of caught) {
+        animation.finish();
+      }
+    },
+    right: (box) => {
+      if (box === null) {
+        return 0;
+      }
+      let right = box.getBoundingClientRect().right;
+      const radius = Number.parseFloat(
+        getComputedStyle(box).borderTopRightRadius
       );
-    const duration = Math.max(
-      ...animations.map((animation) =>
-        Number(animation.effect?.getComputedTiming().endTime ?? 0)
-      )
-    );
-    const frames: unknown[] = [];
-    const count = Math.ceil(duration / frameMs - 0.01);
-    for (let frame = 0; frame <= count; frame++) {
-      const at = frame === count ? duration : frame * frameMs;
-      for (const animation of animations) {
-        animation.pause();
+      for (const strip of [
+        box.previousElementSibling,
+        box.nextElementSibling,
+      ]) {
+        if (
+          !(strip instanceof HTMLElement) ||
+          strip.dataset.layoutAxis !== "x"
+        ) {
+          continue;
+        }
+        const inner = strip.firstElementChild?.getBoundingClientRect();
+        if (inner === undefined) {
+          continue;
+        }
+        right =
+          strip.dataset.layoutEdge === "surface"
+            ? Math.max(
+                right,
+                Math.min(inner.right, strip.getBoundingClientRect().right)
+              )
+            : Math.min(right, inner.left + radius);
+      }
+      return right;
+    },
+    seek: (at) => {
+      for (const animation of caught) {
         animation.currentTime = at;
       }
-      frames.push(read(leaving));
-    }
-    return {
-      duration,
-      frames,
-      leavingOnTop:
-        leaving === undefined
-          ? null
-          : z(`::view-transition-group(pane-${leaving})`) > z(main),
-    };
+    },
   };
-  const start = document.startViewTransition.bind(document);
-  document.startViewTransition = ((update: () => void) => {
-    document.startViewTransition = start;
-    const before = cards();
-    const transition = start(update);
-    transition.ready.then(() => {
-      const after = cards();
-      const motion = seek(before.find((id) => !after.includes(id)));
-      html.dataset.planeFrames = JSON.stringify(motion);
-      transition.skipTransition();
-    });
-    return transition;
-  }) as typeof document.startViewTransition;
+  (window as ProbeWindow).layoutProbe = probe;
+};
+
+export const armLayoutProbe = (page: Page) =>
+  page.evaluate(install, [LAYOUT_MOTION, MOTIONLESS_MS] as const);
+
+export const layoutCaught = (page: Page) =>
+  page.evaluate(() => (window as ProbeWindow).layoutProbe?.caught);
+
+export const layoutEnd = (page: Page) =>
+  page.evaluate(() => (window as ProbeWindow).layoutProbe?.end() ?? 0);
+
+export const seekLayout = (page: Page, at: number) =>
+  page.evaluate((time) => (window as ProbeWindow).layoutProbe?.seek(time), at);
+
+export const finishLayout = (page: Page) =>
+  page.evaluate(() => (window as ProbeWindow).layoutProbe?.finish());
+
+export const layoutSettled = (page: Page) =>
+  page.waitForFunction(
+    (ids) =>
+      !document.getAnimations().some((animation) => ids.includes(animation.id)),
+    LAYOUT_MOTION
+  );
+
+const sample = ({
+  frameMs,
+  leavingIds,
+}: {
+  frameMs: number;
+  leavingIds: string[];
+}) => {
+  const probe = (window as ProbeWindow).layoutProbe;
+  if (probe === undefined) {
+    throw new Error("no layout probe");
+  }
+  const main = document.querySelector(
+    '[data-pane-card="main"] > [data-card-surface]'
+  );
+  const leaving = probe
+    .animations()
+    .find((animation) => leavingIds.includes(animation.id));
+  const target = (leaving?.effect as KeyframeEffect | undefined)?.target;
+  const read = () => ({
+    left: main?.getBoundingClientRect().left ?? 0,
+    right: probe.right(main),
+    leaving:
+      target instanceof HTMLElement
+        ? {
+            x: target.getBoundingClientRect().left,
+            opacity: Number(getComputedStyle(target).opacity),
+          }
+        : null,
+  });
+  const duration = probe.end();
+  const frames: unknown[] = [];
+  const count = Math.ceil(duration / frameMs - 0.01);
+  for (let frame = 0; frame <= count; frame++) {
+    probe.seek(frame === count ? duration : frame * frameMs);
+    frames.push(read());
+  }
+  const layer = target instanceof HTMLElement ? target.parentElement : null;
+  const motion = {
+    duration,
+    frames,
+    leavingOnTop:
+      layer === null
+        ? null
+        : (Number.parseInt(getComputedStyle(layer).zIndex, 10) || 0) > 0,
+  };
+  probe.finish();
+  return motion;
 };
 
 export const planeFrames = async (
   page: Page,
   act: () => Promise<unknown>
 ): Promise<PlaneMotion> => {
-  await page.evaluate(sample, FRAME_MS);
+  await armLayoutProbe(page);
   await act();
-  const sampled = page.locator("html[data-plane-frames]");
-  await expect(sampled).toHaveCount(1);
-  const motion = JSON.parse(
-    (await sampled.getAttribute("data-plane-frames")) ?? "{}"
-  ) as PlaneMotion;
-  await page.evaluate(
-    () => delete document.documentElement.dataset.planeFrames
-  );
-  await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+  await layoutCaught(page);
+  const motion = (await page.evaluate(sample, {
+    frameMs: FRAME_MS,
+    leavingIds: LEAVING,
+  })) as PlaneMotion;
+  await layoutSettled(page);
   return motion;
-};
-
-const pauseOnReady = () => {
-  const start = document.startViewTransition.bind(document);
-  const probe = window as unknown as Record<string, unknown>;
-  document.startViewTransition = ((update: () => void) => {
-    document.startViewTransition = start;
-    const transition = start(update);
-    transition.ready.then(() => {
-      const animations = document
-        .getAnimations()
-        .filter((animation) =>
-          (
-            animation.effect as KeyframeEffect | null
-          )?.pseudoElement?.startsWith("::view-transition")
-        );
-      for (const animation of animations) {
-        animation.pause();
-      }
-      probe.lumaSeek = (at: number) => {
-        for (const animation of animations) {
-          animation.currentTime = at;
-        }
-      };
-      probe.lumaFinish = () => {
-        for (const animation of animations) {
-          animation.finish();
-        }
-      };
-      probe.lumaEnd = Math.max(
-        ...animations.map((animation) =>
-          Number(animation.effect?.getComputedTiming().endTime ?? 0)
-        )
-      );
-    });
-    return transition;
-  }) as typeof document.startViewTransition;
 };
 
 const meanLuma = async (page: Page, png: Buffer) =>
@@ -173,28 +230,16 @@ export const cardLuma = async (
   const shot = async () =>
     await meanLuma(page, await page.screenshot({ clip }));
   const lumas = [await shot()];
-  await page.evaluate(pauseOnReady);
+  await armLayoutProbe(page);
   await act();
-  await page.waitForFunction(() => "lumaEnd" in window);
-  const end = await page.evaluate(
-    () => (window as unknown as { lumaEnd: number }).lumaEnd
-  );
+  await layoutCaught(page);
+  const end = await layoutEnd(page);
   for (let at = FRAME_MS; at < end; at += FRAME_MS) {
-    await page.evaluate(
-      (time) =>
-        (window as unknown as { lumaSeek: (at: number) => void }).lumaSeek(
-          time
-        ),
-      at
-    );
+    await seekLayout(page, at);
     lumas.push(await shot());
   }
-  await page.evaluate(() => {
-    const probe = window as unknown as Record<string, unknown>;
-    (probe.lumaFinish as () => void)();
-    Reflect.deleteProperty(probe, "lumaEnd");
-  });
-  await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+  await finishLayout(page);
+  await layoutSettled(page);
   await page.waitForTimeout(200);
   lumas.push(await shot());
   return lumas;
@@ -216,4 +261,41 @@ export const edgeSteps = ({ frames }: PlaneMotion) => {
     maxStep: Math.max(...steps),
     movingMs: (steps.findLastIndex((step) => step >= 0.01) + 1) * FRAME_MS,
   };
+};
+
+export const layoutPlayed = async (page: Page, act: () => Promise<void>) => {
+  const seen = page.evaluate(
+    (ids) =>
+      new Promise<string[]>((resolve) => {
+        const found = new Set<string>();
+        const started = performance.now();
+        const tick = () => {
+          for (const animation of document.getAnimations()) {
+            if (!ids.includes(animation.id)) {
+              continue;
+            }
+            const target = (animation.effect as KeyframeEffect | null)?.target;
+            const label =
+              target instanceof HTMLElement
+                ? (target.dataset.slot ??
+                  target.closest<HTMLElement>("[data-pane-card]")?.dataset
+                    .paneCard ??
+                  "")
+                : "";
+            found.add(
+              `${label} ${animation.id} ${animation.effect?.getTiming().duration}`
+            );
+          }
+          if (performance.now() - started < 700) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          resolve([...found]);
+        };
+        requestAnimationFrame(tick);
+      }),
+    LAYOUT_MOTION
+  );
+  await act();
+  return seen;
 };

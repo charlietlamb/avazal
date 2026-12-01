@@ -28,14 +28,10 @@ export function PaneSlot({
   readonly min: number;
   readonly weight: number;
 }) {
-  const size: CSSProperties = {
+  const style: CSSProperties = {
     flex: `${weight} 1 0px`,
     [axis === "x" ? "minWidth" : "minHeight"]: min,
   };
-  const style: CSSProperties =
-    focusId === null
-      ? size
-      : { ...size, viewTransitionName: `pane-${focusId}` };
   return (
     <div
       className={cn("flex min-h-0 min-w-0 outline-none", className)}
