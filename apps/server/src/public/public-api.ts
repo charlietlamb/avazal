@@ -21,6 +21,7 @@ import { PublicDraftsLive, PublicThreadsLive } from "./handlers/mail";
 import { PublicMessagesLive } from "./handlers/messages";
 import { PublicRefsLive } from "./handlers/refs";
 import { PublicRunsLive } from "./handlers/runs";
+import { PublicSharesLive } from "./handlers/shares";
 import {
   PublicCanvasesLive,
   PublicListsLive,
@@ -57,6 +58,7 @@ const GroupsLive = Layer.mergeAll(
   PublicDocumentsLive,
   PublicWorkLive,
   PublicLinearLive,
+  PublicSharesLive,
   PublicRunsLive,
   PublicAsksLive,
   PublicAmbientLive,

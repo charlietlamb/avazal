@@ -8,7 +8,7 @@ import {
 } from "./catalog";
 import { PublicApi } from "./public-api";
 
-const DOCUMENT_WORK_LINEAR = /^(documents|work|linear)_/;
+const DOCUMENT_WORK_LINEAR = /^(documents|work|linear|shares)_/;
 
 const endpointPaths = () => {
   const paths: string[] = [];
@@ -226,6 +226,12 @@ describe("public catalog", () => {
       linear_update: write("linear:write", "outward"),
       linear_comments: read("linear:read"),
       linear_comment: write("linear:write", "outward"),
+    });
+
+    expect(shape(["shares_get", "shares_enable", "shares_disable"])).toEqual({
+      shares_get: read("documents:read"),
+      shares_enable: write("documents:write", "outward"),
+      shares_disable: write("documents:write", "outward"),
     });
   });
 

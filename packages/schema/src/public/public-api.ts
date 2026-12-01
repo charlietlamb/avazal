@@ -14,6 +14,7 @@ import { PublicMeApi } from "./me";
 import { PublicMessagesApi } from "./messages";
 import { PublicRunsApi } from "./runs";
 import { PublicRefsApi, PublicSearchApi } from "./search";
+import { PublicSharesApi } from "./shares";
 import { PublicCanvasesApi, PublicListsApi, PublicTodosApi } from "./surfaces";
 import { PublicTriggersApi } from "./triggers";
 import { PublicWorkApi } from "./work";
@@ -43,6 +44,7 @@ export class PublicApi extends HttpApi.make("avazal")
   .add(PublicDocumentsApi)
   .add(PublicWorkApi)
   .add(PublicLinearApi)
+  .add(PublicSharesApi)
   .add(PublicRunsApi)
   .add(PublicAsksApi)
   .add(PublicAmbientApi)

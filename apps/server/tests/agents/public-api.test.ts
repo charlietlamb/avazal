@@ -97,6 +97,8 @@ describe("risk", () => {
       "messages_edit",
       "messages_react",
       "messages_send",
+      "shares_disable",
+      "shares_enable",
       "threads_reply",
       "threads_update",
       "tracking_send",
