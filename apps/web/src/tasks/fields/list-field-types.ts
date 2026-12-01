@@ -20,7 +20,7 @@ const entry = (
   extra: Partial<Pick<ListFieldType, "multi" | "options">> = {}
 ): ListFieldType => ({ id, label, kind, multi: false, options: [], ...extra });
 
-const OPTIONS = ["Option 1", "Option 2"];
+export const STARTER_OPTIONS = ["Option 1", "Option 2"];
 
 export const LIST_FIELD_TYPES: readonly ListFieldType[] = [
   entry("text", "Text", "text"),
@@ -28,10 +28,10 @@ export const LIST_FIELD_TYPES: readonly ListFieldType[] = [
   entry("status", "Status", "select", {
     options: ["Not started", "In progress", "Done"],
   }),
-  entry("select", "Single select", "select", { options: OPTIONS }),
+  entry("select", "Single select", "select", { options: STARTER_OPTIONS }),
   entry("multi_select", "Multi select", "select", {
     multi: true,
-    options: OPTIONS,
+    options: STARTER_OPTIONS,
   }),
   entry("person", "Person", "person"),
   entry("people", "People", "person", { multi: true }),

@@ -1,14 +1,11 @@
-import type {
-  FieldSync,
-  FieldType,
-  FieldValue,
-  TaskField,
-} from "@avazal/schema/tasks/tasks";
 import {
-  type NewTodoField,
-  type TodoFieldKind,
-  todoFieldKey,
-} from "@avazal/schema/tasks/todo-fields";
+  type FieldSync,
+  type FieldType,
+  type FieldValue,
+  isShownIn,
+  type TaskField,
+} from "@avazal/schema/tasks/tasks";
+import { todoFieldKey } from "@avazal/schema/tasks/todo-fields";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 
 export type TodoValues = ReadonlyMap<
@@ -34,7 +31,12 @@ export interface TodoField extends TodoFieldDefinition {
 export const canManageField = (field: TodoField, actorId: string) =>
   field.createdByUserId === actorId;
 
-export const taskFieldOf = (field: TodoField): TaskField => ({
+const visibilityOf = (field: TodoField) => ({
+  byDefault: field.defaultVisible,
+  views: field.views,
+});
+
+export const taskFieldOf = (field: TodoField, actorId: string): TaskField => ({
   id: todoFieldKey(field.id),
   name: field.name,
   type: field.type,
@@ -43,40 +45,12 @@ export const taskFieldOf = (field: TodoField): TaskField => ({
   system: false,
   origin: field.slackColumnId === null ? "avazal" : "source",
   sync: field.sync,
+  visibility: visibilityOf(field),
+  manageable: canManageField(field, actorId),
 });
 
 export const visibleIn = (field: TodoField, viewId: string) =>
-  field.views[viewId] ?? field.defaultVisible;
-
-const RATING_MAX = 5;
-
-const TYPE_OF: Readonly<
-  Record<TodoFieldKind, (input: NewTodoField) => FieldType>
-> = {
-  text: () => ({ _tag: "Text" }),
-  number: () => ({ _tag: "Number" }),
-  select: ({ multi, options }) => ({
-    _tag: "Choice",
-    variant: "select",
-    multi,
-    options: options.map((label, index) => ({
-      id: `opt${index + 1}`,
-      label,
-      color: null,
-      group: null,
-    })),
-  }),
-  person: ({ multi }) => ({ _tag: "Person", multi }),
-  date: () => ({ _tag: "Date" }),
-  checkbox: () => ({ _tag: "Checkbox" }),
-  link: () => ({ _tag: "Link" }),
-  email: () => ({ _tag: "Contact", kind: "email" }),
-  rating: () => ({ _tag: "Rating", max: RATING_MAX }),
-  agent: () => ({ _tag: "Agent" }),
-};
-
-export const todoFieldType = (input: NewTodoField) =>
-  TYPE_OF[input.kind](input);
+  isShownIn(visibilityOf(field), viewId);
 
 export const nameTaken = (
   name: string,

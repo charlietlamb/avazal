@@ -23,9 +23,11 @@ import { useDoneToggle } from "@/components/tasks/use-done-toggle";
 import { useTaskDelete } from "@/components/tasks/use-task-delete";
 import { useViewTab } from "@/components/tasks/views/use-view-tab";
 import { browserTimeZone } from "@/lib/browser-time-zone";
+import { useFieldMutations } from "@/tasks/api/field-mutations";
 import { useTaskMutations } from "@/tasks/api/tasks-mutations";
 import { tasksQuery } from "@/tasks/api/tasks-queries";
 import { useTaskArchive } from "@/tasks/api/use-task-archive";
+import type { FieldEdit } from "@/tasks/fields/todo-fields";
 import { taskToolbar } from "@/tasks/filters/task-toolbar";
 import { type AppliedView, applyView } from "@/tasks/views/apply-view";
 import { boardFieldOf, boardLanes, boardView } from "@/tasks/views/board-lanes";
@@ -37,12 +39,14 @@ import { clearFilters } from "@/tasks/views/view-edits";
 interface TabUi {
   readonly adding: Task["values"] | null;
   readonly editing: CellRef | null;
+  readonly fieldEdit: FieldEdit | null;
   readonly search: string;
 }
 
 const INITIAL_UI: TabUi = {
   adding: null,
   editing: null,
+  fieldEdit: null,
   search: "",
 };
 
@@ -80,6 +84,7 @@ export function useTasksTab(
   const key = { workspaceId, conversationId: conversation.id, fileId };
   const tasks = useQuery({ ...tasksQuery(backend, key), enabled });
   const mutations = useTaskMutations(key);
+  const fields = useFieldMutations(key);
   const { listed } = useConversationMembers(conversation);
   const [ui, setUi] = useState(INITIAL_UI);
   const patchUi = (patch: Partial<TabUi>) =>
@@ -141,6 +146,7 @@ export function useTasksTab(
 
   const context: TasksContextValue = {
     adding: ui.adding,
+    addField: fields.create,
     archive,
     attachFiles: mutations.attachFiles,
     cells:
@@ -153,22 +159,27 @@ export function useTasksTab(
         : [...title, ...fit.lanes.map((lane) => lane.field)],
     conversation,
     create: mutations.create,
+    deleteField: fields.remove,
     requestDelete: deletion.request,
     doneField,
     edit: viewTab.edit,
     editing: ui.editing,
+    fieldEdit: ui.fieldEdit,
     follow,
     nameOf,
     open: (itemId) => select(itemId),
     people: mergePeople(listed, source.members),
     rows: ordered,
     save,
+    saveField: fields.save,
     selected,
     setAdding: (adding) => patchUi({ adding }),
     setEditing: (editing) => patchUi({ editing }),
+    setFieldEdit: (fieldEdit) => patchUi({ fieldEdit }),
     slackView: viewTab.slackView,
     source,
     tab,
+    tabs,
     today,
     toggleDone: done.toggle,
     view,

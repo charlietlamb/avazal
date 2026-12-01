@@ -338,3 +338,17 @@ describe("applyView", () => {
     expect(slackShapeOf(view.view).groupBy).toBeNull();
   });
 });
+
+describe("Slack view writes", () => {
+  test("Avazal fields never reach Slack's hidden columns", () => {
+    const hidden = [
+      "Priority",
+      "avz:6f1c2a4e-1b7d-4c55-9a51-0d1f9e3a0b11",
+      "Context",
+    ];
+    expect(slackShapeOf({ ...DEFAULT_TASK_VIEW, hidden }).hidden).toEqual([
+      "Context",
+      "Priority",
+    ]);
+  });
+});

@@ -144,6 +144,18 @@ export const FieldSync = Schema.Struct({
 });
 export type FieldSync = typeof FieldSync.Type;
 
+export const FieldVisibility = Schema.Struct({
+  byDefault: Schema.Boolean,
+  views: Schema.Record({ key: Schema.String, value: Schema.Boolean }),
+}).annotations({
+  description:
+    "Where an Avazal field shows: per view, then byDefault for any other view.",
+});
+export type FieldVisibility = typeof FieldVisibility.Type;
+
+export const isShownIn = (visibility: FieldVisibility, viewId: string) =>
+  visibility.views[viewId] ?? visibility.byDefault;
+
 export const TaskField = Schema.Struct({
   id: Schema.String.annotations({
     description:
@@ -156,6 +168,10 @@ export const TaskField = Schema.Struct({
   system: Schema.Boolean,
   origin: Schema.optionalWith(FieldOrigin, { default: () => "source" }),
   sync: Schema.optionalWith(Schema.NullOr(FieldSync), { default: () => null }),
+  visibility: Schema.optional(FieldVisibility),
+  manageable: Schema.optional(Schema.Boolean).annotations({
+    description: "Whether the viewer can delete the field or change its type.",
+  }),
 }).annotations({
   identifier: "TaskField",
   description: "A field of a list, with its type and role.",

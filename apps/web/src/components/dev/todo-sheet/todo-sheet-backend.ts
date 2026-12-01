@@ -6,6 +6,7 @@ import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks/tasks";
 import { WorkItemId } from "@avazal/schema/tasks/work";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { fixtureSurfacesBackend } from "@/components/dev/chat/backends/chat-surfaces-backend";
+import { fixtureFields } from "@/components/dev/chat/backends/fixture-fields";
 import { taskComment } from "@/components/dev/chat/fixtures/chat-task-comments-fixture";
 import { later, pending } from "@/components/dev/settle";
 import {
@@ -151,6 +152,12 @@ export const todoSheetBackend = (
       : [];
   return {
     ...fixtureSurfacesBackend(),
+    ...fixtureFields({
+      read: () => source,
+      write: (next) => {
+        source = next;
+      },
+    }),
     setMergeRule: (id, { enabled }) =>
       reply(() => {
         const task = source.tasks.find((entry) => entry.work?.id === id);

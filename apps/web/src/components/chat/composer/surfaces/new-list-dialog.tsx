@@ -22,6 +22,7 @@ import {
   draftField,
   type FieldDraft,
   hasOptions,
+  LIST_FIELD_TYPES,
   newListField,
   retype,
   starterFields,
@@ -44,6 +45,7 @@ function FieldRow({
     <li className="flex flex-col gap-1.5" data-design="new-list-field">
       <div className="flex items-center gap-1.5">
         <FieldTypeMenu
+          iconOf={fieldTypeIcon}
           onPick={(type) => onChange(retype(draft, type))}
           trigger={
             <Button
@@ -60,6 +62,7 @@ function FieldRow({
               <CaretDownIcon aria-hidden className="size-3 text-ink-subtle" />
             </Button>
           }
+          types={LIST_FIELD_TYPES}
         />
         <div className={cn(FIELD, "flex h-7.5 flex-1 items-center px-2.5")}>
           <input
@@ -158,6 +161,7 @@ function NewListDialog({ draft }: { readonly draft: ListDraft }) {
           </ul>
           {fields.length < FIELDS_MAX ? (
             <FieldTypeMenu
+              iconOf={fieldTypeIcon}
               onPick={(type) => setFields((all) => [...all, draftField(type)])}
               trigger={
                 <Button
@@ -170,6 +174,7 @@ function NewListDialog({ draft }: { readonly draft: ListDraft }) {
                   Add field
                 </Button>
               }
+              types={LIST_FIELD_TYPES}
             />
           ) : null}
         </div>

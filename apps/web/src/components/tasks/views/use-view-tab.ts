@@ -10,6 +10,7 @@ import { useSlackViewSave } from "@/components/tasks/views/use-slack-view-save";
 import { useStore } from "@/lib/storage/external-store";
 import { useSaveTaskView } from "@/tasks/api/task-view-mutations";
 import { type TaskSourceKey, taskViewQuery } from "@/tasks/api/tasks-queries";
+import { withSharedVisibility } from "@/tasks/fields/todo-fields";
 import { chooseTodoTab, todoPlaces } from "@/tasks/todo-places";
 import {
   defaultTabOf,
@@ -55,7 +56,11 @@ export function useViewTab({
     })),
   })[tabs.indexOf(tab)];
   const save = useSaveTaskView(key, tab.id);
-  const view = effectiveView(tab, saved?.data);
+  const view = withSharedVisibility(
+    effectiveView(tab, saved?.data),
+    source.fields,
+    tab.id
+  );
   const slackView = useSlackViewSave({
     key,
     onCreated: (viewId) => chooseTodoTab(fileId, viewId),

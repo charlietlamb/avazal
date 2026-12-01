@@ -10,6 +10,7 @@ import {
   type TaskSource,
   TaskView,
 } from "@avazal/schema/tasks/tasks";
+import { isTodoFieldId } from "@avazal/schema/tasks/todo-fields";
 import { Schema } from "effect";
 import { DUE_WINDOWS } from "@/tasks/views/due-windows";
 
@@ -127,7 +128,7 @@ export const slackShapeOf = (view: TaskView): SlackViewShape => ({
   filters: view.filters.filter(isComplete),
   sorts: view.sorts,
   groupBy: view.groupBy === DUE_WINDOWS ? null : view.groupBy,
-  hidden: view.hidden.toSorted(),
+  hidden: view.hidden.filter((id) => !isTodoFieldId(id)).toSorted(),
 });
 
 /* Whether the view on screen holds filters, sorts, grouping or hidden fields that Slack's view doesn't. */
@@ -143,11 +144,12 @@ export const differsFromSlack = (tab: ViewTab, view: TaskView) => {
 };
 
 export const columnsFor = (source: TaskSource, tab: ViewTab) =>
-  tab.slack !== null && tab.slack.columns.length > 0
+  (tab.slack !== null && tab.slack.columns.length > 0
     ? tab.slack.columns
     : source.fields
         .filter((field) => field.role !== "done")
-        .map((field) => ({ fieldId: field.id, visible: true }));
+        .map((field) => ({ fieldId: field.id, visible: true }))
+  ).filter((column) => !isTodoFieldId(column.fieldId));
 
 /* Slack's view after a save, so the tab reads the saved view before the list refetches. */
 export const withSavedShape = (

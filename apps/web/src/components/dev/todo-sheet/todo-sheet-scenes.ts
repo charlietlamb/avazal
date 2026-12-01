@@ -6,6 +6,10 @@ import {
   type TaskView,
   VIEWER,
 } from "@avazal/schema/tasks/tasks";
+import {
+  CUSTOM_FIELD_TASKS,
+  CUSTOM_FIELDS,
+} from "@/components/dev/todo-sheet/todo-custom-fields";
 import { CELL_CASES } from "@/components/dev/todo-sheet/todo-sheet-cells";
 import {
   type SheetItem,
@@ -44,6 +48,7 @@ export interface TodoSheetScene {
 
 const WIDE = 1176;
 const NARROW = 760;
+const FULL = 1400;
 
 const BASE: TodoSheetScene = {
   comments: "native",
@@ -228,6 +233,13 @@ const SCENES = {
     view: edited({ groupBy: "Priority" }),
   }),
   "status-picker": scene({ fields: [STATUS_PICKER_FIELD] }),
+  "custom-fields": scene({
+    fields: CUSTOM_FIELDS,
+    tasks: CUSTOM_FIELD_TASKS,
+    view: edited({ hidden: ["Message", "Context"] }),
+    views: CUSTOM_VIEWS,
+    width: FULL,
+  }),
   "delete-single": scene({
     tasks: tasksOf(ROWS.filter((item) => item.id === 3)),
   }),

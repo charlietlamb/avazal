@@ -2,6 +2,7 @@ import { ExternalId } from "@avazal/schema/chat/ids";
 import type {
   FieldValue,
   Task,
+  TaskField,
   TaskFilesAttach,
   TaskSource,
 } from "@avazal/schema/tasks/tasks";
@@ -77,14 +78,25 @@ const draftTask = (id: ExternalId, values: Values): Task => ({
   viewPositions: {},
 });
 
-const taskSourceCache = (queryClient: QueryClient, key: TaskSourceKey) => {
+export const taskSourceCache = (
+  queryClient: QueryClient,
+  key: TaskSourceKey
+) => {
   const queryKey = tasksKey(key);
   return {
+    queryKey,
     current: () => snapshotOf<TaskSource>(queryClient, queryKey),
     patch: (update: (tasks: readonly Task[]) => readonly Task[]) =>
       queryClient.setQueryData<TaskSource>(
         queryKey,
         (source) => source && mapTasks(source, update)
+      ),
+    patchFields: (
+      update: (fields: readonly TaskField[]) => readonly TaskField[]
+    ) =>
+      queryClient.setQueryData<TaskSource>(
+        queryKey,
+        (source) => source && { ...source, fields: update(source.fields) }
       ),
     reconcile: () => {
       queryClient

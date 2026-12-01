@@ -80,7 +80,8 @@ export const makeTodoLists = Effect.gen(function* () {
             mergeTodoFields(
               { ...source, tasks: loaded.tasks },
               loaded.fields,
-              loaded.values
+              loaded.values,
+              member.userId
             )
         );
 

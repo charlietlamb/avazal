@@ -8,7 +8,7 @@ import { DisplayGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { useShortcutClick } from "@avazal/ui/hooks/keyboard/use-shortcut-click";
 import { MENU_SEPARATOR } from "@avazal/ui/lib/popup";
 import { toolPill } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { DisplayGrouping } from "@/components/tasks/menus/display/display-grouping";
 import { DisplayLayout } from "@/components/tasks/menus/display/display-layout";
 import { DisplayOrdering } from "@/components/tasks/menus/display/display-ordering";
@@ -25,8 +25,9 @@ export function DisplayMenu({
   const { view } = useTasks("view");
   const ref = useShortcutClick<HTMLButtonElement>("shift+d", {});
   const popup = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
   return (
-    <Popover>
+    <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger
         aria-keyshortcuts="Shift+D"
         className={toolPill(view.groupBy !== null || view.sorts.length > 0)}
@@ -46,7 +47,12 @@ export function DisplayMenu({
         <DisplayGrouping />
         <DisplayOrdering />
         <div className={MENU_SEPARATOR} />
-        <DisplayProperties dropped={dropped} fields={fields} />
+        <DisplayProperties
+          anchor={() => ref.current}
+          dropped={dropped}
+          fields={fields}
+          onAddField={() => setOpen(false)}
+        />
       </PopoverContent>
     </Popover>
   );

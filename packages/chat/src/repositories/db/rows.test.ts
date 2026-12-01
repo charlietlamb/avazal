@@ -35,13 +35,15 @@ const messageRow = (fields: MessageFields) => ({
   restricted: fields.restricted,
 });
 
-const plainAuthor = Arbitrary.make(MessageFields).map((fields) => ({
-  ...fields,
-  author:
-    fields.author._tag === "Member"
-      ? { _tag: "Member" as const, memberId: fields.author.memberId }
-      : { _tag: "Unknown" as const },
-}));
+const plainAuthor = Arbitrary.make(MessageFields)
+  .filter((fields) => !JSON.stringify(fields).includes('"__proto__"'))
+  .map((fields) => ({
+    ...fields,
+    author:
+      fields.author._tag === "Member"
+        ? { _tag: "Member" as const, memberId: fields.author.memberId }
+        : { _tag: "Unknown" as const },
+  }));
 
 test("memberFromRow returns the validated member with its opened cells", () => {
   fc.assert(

@@ -18,6 +18,12 @@ import { connectSlackCanvas } from "@/documents/api/document-sync-api";
 import { readCanvasComments } from "@/documents/canvas/comments/desktop-canvas-comments";
 import { setSlackArchived } from "@/tasks/api/desktop-item-archive";
 import {
+  createField,
+  deleteField,
+  setFieldViews,
+  updateField,
+} from "@/tasks/api/fields-api";
+import {
   attachTaskFiles,
   commentOnTask,
   createTask,
@@ -47,8 +53,10 @@ export const API_SURFACES_BACKEND = {
   commentOnTask,
   commentThroughDesktop,
   connectCanvas: connectSlackCanvas,
+  createField,
   createSurface,
   createTask,
+  deleteField,
   deleteTask,
   editBookmark,
   fetchBookmarks,
@@ -68,9 +76,11 @@ export const API_SURFACES_BACKEND = {
   removeBookmark,
   saveTaskView,
   setArchived,
+  setFieldViews,
   setMergeRule,
   setSlackArchived,
   startCanvasComment,
+  updateField,
   updateTask,
   writeSlackListView,
 };
