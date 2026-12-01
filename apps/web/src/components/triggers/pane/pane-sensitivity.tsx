@@ -1,0 +1,50 @@
+import type {
+  Trigger,
+  TriggerConditions,
+} from "@avazal/schema/ambient/triggers/trigger";
+import { useQuery } from "@tanstack/react-query";
+import { SensitivitySlider } from "@/components/triggers/sensitivity-slider";
+import { CAUGHT_SPAN, caughtCount } from "@/triggers/sensitivity";
+import {
+  matchLevelsQuery,
+  useSetSensitivity,
+} from "@/triggers/triggers-queries";
+
+export function PaneSensitivity({
+  conditions,
+  editable,
+  trigger,
+}: {
+  readonly conditions: TriggerConditions;
+  readonly editable: boolean;
+  readonly trigger: Trigger;
+}) {
+  const set = useSetSensitivity(trigger);
+  const levels = useQuery(
+    matchLevelsQuery({ triggerId: trigger.id, when: conditions })
+  ).data;
+  return (
+    <section className="flex flex-col gap-2.5 px-5 pt-6">
+      <SensitivitySlider
+        disabled={!editable}
+        onChange={(level) => set.mutate(level)}
+        value={trigger.sensitivity}
+      />
+      <p
+        className="min-h-4 text-ink-body text-xs leading-4"
+        data-design="sensitivity-caught"
+      >
+        {levels === undefined ? null : (
+          <>
+            Would have caught{" "}
+            <span className="font-medium text-ink">
+              {caughtCount(levels, trigger.sensitivity)}
+            </span>{" "}
+            {CAUGHT_SPAN}
+            {trigger.sensitivity === "relaxed" ? ", posted as drafts" : null}
+          </>
+        )}
+      </p>
+    </section>
+  );
+}

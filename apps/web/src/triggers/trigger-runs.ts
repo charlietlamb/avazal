@@ -1,0 +1,258 @@
+import { elapsed, isLive } from "@avazal/schema/agents/runs/describe";
+import type { RunView, TriggerCause } from "@avazal/schema/agents/runs/run";
+import type {
+  SkipReason,
+  TriggerSkip,
+} from "@avazal/schema/ambient/triggers/skip";
+import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { LEVEL_LABEL } from "@/triggers/sensitivity";
+
+export type EntryStatus =
+  | "running"
+  | "failed"
+  | "undelivered"
+  | "skipped"
+  | "done";
+
+export type StatusTone = EntryStatus | "paused" | "idle";
+
+export const STATUS_LABEL: Readonly<Record<EntryStatus, string>> = {
+  running: "Running",
+  failed: "Failed",
+  undelivered: "Not delivered",
+  skipped: "Skipped",
+  done: "Done",
+};
+
+export const CAUSE_LABEL: Readonly<Record<TriggerCause, string>> = {
+  message: "Message",
+  schedule: "Schedule",
+  manual: "Run now",
+  retry: "Retry",
+};
+
+const SKIP_LABEL: Readonly<Record<SkipReason, string>> = {
+  no_owner: "Its owner left the workspace",
+  not_admin: "Its owner is no longer an admin",
+  unreadable: "Couldn’t read the message",
+  feature_off: "Triggers were off",
+  key_broken: "The agent’s key stopped working",
+  daily_limit: "Hit today’s run limit",
+  agent_rejected: "The agent turned it down",
+  overlap: "Already running on that thread",
+  hourly_limit: "Hit the 6 an hour limit",
+  below_sensitivity: "Close, but below the sensitivity",
+};
+
+export interface RunFix {
+  readonly cause: string;
+  readonly drafted: boolean;
+}
+
+export interface RunEntry {
+  readonly at: Date;
+  readonly cause: TriggerCause;
+  readonly endedAt: Date | null;
+  readonly fix: RunFix | null;
+  readonly key: string;
+  readonly result: string;
+  readonly run: RunView | null;
+  readonly skip: TriggerSkip | null;
+  readonly status: EntryStatus;
+  readonly triggerId: TriggerId;
+}
+
+const NO_REASON = "The agent stopped without saying why";
+
+const statusOf = (run: RunView): EntryStatus => {
+  if (isLive(run.state)) {
+    return "running";
+  }
+  if (run.state === "failed" || run.report?.failure) {
+    return "failed";
+  }
+  return run.report?.deliveries.some(({ ok }) => !ok) ? "undelivered" : "done";
+};
+
+const missedDelivery = (run: RunView) =>
+  run.report?.deliveries.find(({ ok }) => !ok);
+
+const resultOf = (run: RunView, status: EntryStatus) => {
+  const summary = run.report?.summary ?? null;
+  switch (status) {
+    case "running":
+      return run.state === "needs_input" ? "Waiting on you" : "Working on it";
+    case "failed":
+      return run.report?.failure?.reason ?? NO_REASON;
+    case "undelivered":
+      return summary === null ? "Finished, couldn’t post" : summary;
+    default:
+      return summary ?? "Finished";
+  }
+};
+
+const fixOf = (run: RunView, status: EntryStatus): RunFix | null => {
+  const drafted = run.match?.drafted ?? false;
+  if (status === "failed") {
+    const failure = run.report?.failure;
+    return { cause: failure?.detail ?? failure?.reason ?? NO_REASON, drafted };
+  }
+  if (status === "undelivered") {
+    return {
+      cause: missedDelivery(run)?.reason ?? "It wasn’t posted",
+      drafted,
+    };
+  }
+  return null;
+};
+
+export const runEntry = (run: RunView): RunEntry | null => {
+  if (run.triggerId === undefined) {
+    return null;
+  }
+  const status = statusOf(run);
+  return {
+    at: run.createdAt,
+    cause:
+      run.cause ?? (run.source._tag === "ChatThread" ? "message" : "manual"),
+    endedAt: status === "running" ? null : run.updatedAt,
+    fix: fixOf(run, status),
+    key: run.id,
+    result: resultOf(run, status),
+    run,
+    skip: null,
+    status,
+    triggerId: run.triggerId,
+  };
+};
+
+export const skipEntry = (skip: TriggerSkip): RunEntry => ({
+  at: skip.at,
+  cause: skip.fired._tag === "Due" ? "schedule" : "message",
+  endedAt: null,
+  fix: null,
+  key: skip.id,
+  result:
+    skip.reason === "below_sensitivity" && skip.wouldFireAt !== null
+      ? `Close, would run at ${LEVEL_LABEL[skip.wouldFireAt]}`
+      : SKIP_LABEL[skip.reason],
+  run: null,
+  skip,
+  status: "skipped",
+  triggerId: skip.triggerId,
+});
+
+export const runEntries = (
+  runs: readonly RunView[],
+  skips: readonly TriggerSkip[]
+): readonly RunEntry[] =>
+  [...runs.flatMap((run) => runEntry(run) ?? []), ...skips.map(skipEntry)].sort(
+    (a, b) => b.at.getTime() - a.at.getTime()
+  );
+
+export const latestRuns = (entries: readonly RunEntry[]) => {
+  const latest = new Map<TriggerId, RunEntry>();
+  for (const entry of entries) {
+    if (entry.run !== null && !latest.has(entry.triggerId)) {
+      latest.set(entry.triggerId, entry);
+    }
+  }
+  return latest;
+};
+
+export const durationOf = (entry: RunEntry, now: Date) =>
+  entry.skip === null ? elapsed(entry.at, entry.endedAt ?? now) : "–";
+
+const TRAILING_STOP = /\.$/;
+
+export const fixLine = ({ cause, drafted }: RunFix) =>
+  drafted ? `${cause.replace(TRAILING_STOP, "")} · saved as draft` : cause;
+
+export interface RunFilters {
+  readonly cause: TriggerCause | null;
+  readonly status: EntryStatus | null;
+  readonly triggerId: TriggerId | null;
+}
+
+export const filterEntries = (
+  entries: readonly RunEntry[],
+  { cause, status, triggerId }: RunFilters
+) =>
+  entries.filter(
+    (entry) =>
+      (cause === null || entry.cause === cause) &&
+      (status === null || entry.status === status) &&
+      (triggerId === null || entry.triggerId === triggerId)
+  );
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const dayStart = (at: Date) =>
+  new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
+
+const dayLabel = (day: number, now: Date) => {
+  const ago = Math.round((dayStart(now) - day) / DAY_MS);
+  if (ago === 0) {
+    return "Today";
+  }
+  if (ago === 1) {
+    return "Yesterday";
+  }
+  return new Date(day).toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+  });
+};
+
+const isProblem = ({ status }: RunEntry) =>
+  status === "failed" || status === "undelivered";
+
+const dayNote = (entries: readonly RunEntry[]) => {
+  const problems = entries.filter(isProblem).length;
+  if (problems > 0) {
+    return `${problems} not delivered`;
+  }
+  return entries.some(({ status }) => status === "done")
+    ? "All delivered"
+    : null;
+};
+
+export interface RunDay {
+  readonly entries: readonly RunEntry[];
+  readonly key: number;
+  readonly label: string;
+  readonly note: string | null;
+}
+
+export const runDays = (
+  entries: readonly RunEntry[],
+  now: Date
+): readonly RunDay[] => {
+  const days = new Map<number, RunEntry[]>();
+  for (const entry of entries) {
+    const day = dayStart(entry.at);
+    days.set(day, [...(days.get(day) ?? []), entry]);
+  }
+  return [...days].map(([key, list]) => ({
+    entries: list,
+    key,
+    label: dayLabel(key, now),
+    note: dayNote(list),
+  }));
+};
+
+export const draftConversation = (
+  routes: readonly ReportRoute[],
+  { match, source }: RunView
+) => {
+  if (!match?.drafted) {
+    return null;
+  }
+  const channel = routes.find((route) => route._tag === "Channel");
+  if (channel !== undefined) {
+    return channel.conversationId;
+  }
+  return source._tag === "ChatThread" ? source.conversationId : null;
+};

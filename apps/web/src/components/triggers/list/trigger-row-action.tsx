@@ -1,6 +1,6 @@
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
-import { TriggerReconnect } from "@/components/triggers/table/trigger-reconnect";
-import { TriggerTurnOn } from "@/components/triggers/table/trigger-turn-on";
+import { TriggerReconnect } from "@/components/triggers/list/trigger-reconnect";
+import { TriggerTurnOn } from "@/components/triggers/list/trigger-turn-on";
 import { pauseOf } from "@/triggers/trigger-list";
 import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 

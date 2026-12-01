@@ -1,11 +1,24 @@
 import { describe, expect, test } from "bun:test";
+import type { RunView } from "@avazal/schema/agents/runs/run";
+import type { TriggerSkip } from "@avazal/schema/ambient/triggers/skip";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
-  lastRunLabel,
-  tabCounts,
+  justFired,
   triggerGroups,
+  triggerState,
 } from "@/triggers/trigger-list";
+import {
+  fixLine,
+  latestRuns,
+  runDays,
+  runEntries,
+  runEntry,
+  skipEntry,
+} from "@/triggers/trigger-runs";
+
+const TRIGGER_ID = "trg_a" as TriggerId;
+const NOW = new Date("2026-11-29T12:00:00Z");
 
 const trigger = (
   id: string,
@@ -31,62 +44,129 @@ const trigger = (
   suggested: false,
 });
 
+const run = (overrides: Partial<RunView>): RunView =>
+  ({
+    id: "arun_1",
+    harness: "claude",
+    connectionId: null,
+    access: "credits",
+    title: "Fix it",
+    target: null,
+    state: "done",
+    externalUrl: null,
+    replyId: null,
+    source: { _tag: "Direct" },
+    bound: false,
+    requesterId: "u_1",
+    triggerId: TRIGGER_ID,
+    cause: "message",
+    lastSeq: 0,
+    createdAt: new Date("2026-11-29T11:00:00Z"),
+    updatedAt: new Date("2026-11-29T11:05:00Z"),
+    ...overrides,
+  }) as RunView;
+
+const report = (overrides: Partial<NonNullable<RunView["report"]>>) => ({
+  summary: null,
+  failure: null,
+  outputs: [],
+  deliveries: [],
+  ...overrides,
+});
+
+const skip = (overrides: Partial<TriggerSkip>): TriggerSkip => ({
+  id: "skip_1",
+  triggerId: TRIGGER_ID,
+  reason: "hourly_limit",
+  fired: { _tag: "Due", slot: NOW },
+  wouldFireAt: null,
+  at: new Date("2026-11-28T09:00:00Z"),
+  ...overrides,
+});
+
 const TRIGGERS = [
   trigger("a", "team", "Bugs to Claude Code"),
   trigger("b", "personal", "Priya's asks", "u_2"),
   trigger("c", "team", "Feature specs", "u_2"),
 ];
 
-const owner = (row: Trigger, fieldId: string) =>
-  fieldId === "owner" ? [{ id: row.ownerId, label: row.ownerId }] : [];
-
 describe("trigger list", () => {
-  test("counts each tab", () => {
-    expect([...tabCounts(TRIGGERS)]).toEqual([
-      ["all", 3],
-      ["team", 2],
-      ["personal", 1],
-    ]);
-  });
-
-  test("groups team before just you and keeps only the open tab", () => {
-    const view = { filters: [], search: "", tab: "all" } as const;
+  test("groups team before just you", () => {
     expect(
-      triggerGroups(TRIGGERS, view, owner).map(({ rows, scope }) => [
-        scope,
-        rows.length,
-      ])
+      triggerGroups(TRIGGERS).map(({ rows, scope }) => [scope, rows.length])
     ).toEqual([
       ["team", 2],
       ["personal", 1],
     ]);
-    expect(
-      triggerGroups(TRIGGERS, { ...view, tab: "personal" }, owner).map(
-        ({ scope }) => scope
-      )
-    ).toEqual(["personal"]);
   });
 
-  test("only a suggested rule reads Suggested", () => {
-    const now = new Date("2026-11-29T09:00:00Z");
+  test("reads Suggested, Off or No runs yet before a run", () => {
     const off = { ...TRIGGERS[0], enabled: false };
-    expect(lastRunLabel({ ...off, suggested: true }, now)).toBe("Suggested");
-    expect(lastRunLabel(off, now)).toBe("Never");
-    expect(lastRunLabel(TRIGGERS[0], now)).toBe("Never");
+    expect(triggerState({ ...off, suggested: true }, undefined).label).toBe(
+      "Suggested"
+    );
+    expect(triggerState(off, undefined).label).toBe("Off");
+    expect(triggerState(TRIGGERS[0], undefined).label).toBe("No runs yet");
   });
 
-  test("searches names and applies filters", () => {
-    const groups = triggerGroups(
-      TRIGGERS,
-      {
-        filters: [{ fieldId: "owner", op: { _tag: "Is", values: ["u_2"] } }],
-        search: "spec",
-        tab: "all",
-      },
-      owner
+  test("shows the latest run's cause and status", () => {
+    const failed = runEntry(
+      run({
+        state: "failed",
+        report: report({
+          failure: { reason: "Missing access", detail: "No Avazal access." },
+        }),
+      })
     );
-    expect(groups.flatMap(({ rows }) => rows.map(({ name }) => name))).toEqual([
-      "Feature specs",
+    expect(triggerState(TRIGGERS[0], failed ?? undefined)).toMatchObject({
+      label: "No Avazal access.",
+      tone: "failed",
+    });
+  });
+
+  test("only a recent run counts as just fired", () => {
+    const entry = runEntry(run({})) ?? undefined;
+    expect(justFired(entry, NOW)).toBe(false);
+    expect(justFired(entry, new Date("2026-11-29T11:10:00Z"))).toBe(true);
+  });
+});
+
+describe("trigger runs", () => {
+  test("marks failed delivery as not delivered", () => {
+    const entry = runEntry(
+      run({
+        report: report({
+          deliveries: [
+            { route: "Channel", ok: false, reason: "No access", at: NOW },
+          ],
+        }),
+      })
+    );
+    expect(entry?.status).toBe("undelivered");
+    expect(entry?.fix?.cause).toBe("No access");
+  });
+
+  test("a drafted failure says so in one line", () => {
+    expect(fixLine({ cause: "Avazal isn’t in #eng.", drafted: true })).toBe(
+      "Avazal isn’t in #eng · saved as draft"
+    );
+  });
+
+  test("skips explain the limit or the nearer level", () => {
+    expect(skipEntry(skip({})).result).toBe("Hit the 6 an hour limit");
+    expect(
+      skipEntry(skip({ reason: "below_sensitivity", wouldFireAt: "relaxed" }))
+        .result
+    ).toBe("Close, would run at Relaxed");
+  });
+
+  test("merges runs and skips newest first and groups by day", () => {
+    const entries = runEntries([run({})], [skip({})]);
+    expect(entries.map(({ status }) => status)).toEqual(["done", "skipped"]);
+    expect(latestRuns(entries).get(TRIGGER_ID)?.status).toBe("done");
+    expect(runDays(entries, NOW).map(({ note }) => note)).toEqual([
+      "All delivered",
+      null,
     ]);
   });
 });

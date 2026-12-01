@@ -1,9 +1,12 @@
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { type AgentPick, RunView } from "@avazal/schema/agents/runs/run";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import {
+  PAST_MATCH_LEVELS_PATH,
   PAST_MATCHES_PATH,
   TRIGGER_DESCRIBE_PATH,
   TRIGGER_RUNS_PATH,
+  TRIGGER_SKIPS_PATH,
   TRIGGERS_PATH,
 } from "@avazal/schema/ambient/triggers/api";
 import {
@@ -13,12 +16,15 @@ import {
 import {
   PastMatch,
   type PastMatchesQuery,
+  PastMatchLevels,
 } from "@avazal/schema/ambient/triggers/past-match";
+import { TriggerSkip } from "@avazal/schema/ambient/triggers/skip";
 import {
   Trigger,
   type TriggerDraft,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { TriggerRunStarted } from "@avazal/schema/public/triggers";
 import { Schema } from "effect";
 import { jsonBody, request, requestJson } from "@/lib/network/api";
 
@@ -61,8 +67,30 @@ export const markNotAMatch = async (id: TriggerId, message: MessageRef) => {
   await request(`${triggerPath(id)}/misses`, jsonBody("POST", { message }));
 };
 
+export const fetchMatchLevels = (
+  query: PastMatchesQuery,
+  signal?: AbortSignal
+) =>
+  requestJson(PastMatchLevels, PAST_MATCH_LEVELS_PATH, {
+    ...jsonBody("POST", query),
+    signal,
+  });
+
 export const fetchTriggerRuns = (signal?: AbortSignal) =>
   requestJson(Schema.Array(RunView), TRIGGER_RUNS_PATH, { signal });
+
+export const fetchTriggerSkips = (signal?: AbortSignal) =>
+  requestJson(Schema.Array(TriggerSkip), TRIGGER_SKIPS_PATH, { signal });
+
+export const runTriggerNow = (id: TriggerId) =>
+  requestJson(TriggerRunStarted, `${triggerPath(id)}/run`, { method: "POST" });
+
+export const retryTriggerRun = (runId: AgentRunId) =>
+  requestJson(
+    TriggerRunStarted,
+    `${TRIGGER_RUNS_PATH}/${encodeURIComponent(runId)}/retry`,
+    { method: "POST" }
+  );
 
 export const describeTrigger = (input: DescribeInput) =>
   requestJson(DescribeReply, TRIGGER_DESCRIBE_PATH, jsonBody("POST", input));

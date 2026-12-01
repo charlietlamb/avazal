@@ -14,14 +14,16 @@ import {
   TOOL,
 } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
 import { cn } from "@avazal/ui/lib/utils";
-import { TrashIcon } from "@phosphor-icons/react";
+import { PlayIcon, TrashIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 
-export function TriggerRowMenu({
+export function TriggerMenu({
   onRemove,
+  onRun,
   trigger,
 }: {
   readonly onRemove: () => void;
+  readonly onRun: () => void;
   readonly trigger: Trigger;
 }) {
   const navigate = useNavigate();
@@ -29,11 +31,17 @@ export function TriggerRowMenu({
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label={`${trigger.name} actions`}
-        className={cn(TOOL, "size-6")}
+        className={cn(TOOL, "size-7")}
       >
         <MoreGlyph />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
+        <DropdownMenuItem onClick={onRun}>
+          <span className={MENU_ICON}>
+            <PlayIcon className="size-3.5" />
+          </span>
+          Run now
+        </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() =>
             navigate({
