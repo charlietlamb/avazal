@@ -10,7 +10,7 @@ import {
 
 const THREAD: readonly Tracked[] = [
   { key: "subject", selector: "[data-subject]" },
-  { key: "header", selector: "article[data-message] header" },
+  { key: "message", selector: "article[data-message]" },
   { key: "footer", selector: "[data-footer]" },
 ];
 

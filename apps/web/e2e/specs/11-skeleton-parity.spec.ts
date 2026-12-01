@@ -10,7 +10,7 @@ import {
 } from "../transitions";
 
 const INBOX_LIST = /\/v1\/mail\/threads\?/;
-const THREAD_DETAIL = /\/v1\/mail\/threads\/[^/?]+$/;
+const THREAD_DETAIL = /\/v1\/mail\/(threads\/[^/?]+$|thread-details\?)/;
 
 const boxShape = (box: Box | undefined, withWidth: boolean) =>
   withWidth
@@ -70,7 +70,7 @@ const READER: readonly Tracked[] = [
   { key: "subject", selector: "[data-subject]" },
 ];
 
-const LOADING_MESSAGES = "[data-skeleton]:has([data-messages])";
+const LOADING_MESSAGES = "[data-skeleton] [data-messages]";
 
 for (const [subject, tab] of [
   ["Launch date and depot rollout", "needs_reply"],
@@ -80,9 +80,9 @@ for (const [subject, tab] of [
     page,
   }) => {
     const row = threadRow(page, subject);
+    const release = await holdRequests(page, THREAD_DETAIL);
     await page.goto(`/inbox?tab=${tab}`);
     await expect(row).toBeVisible();
-    const release = await holdRequests(page, THREAD_DETAIL);
     await syntheticClick(row.getByRole("link"));
     await expect(page.locator(LOADING_MESSAGES)).toBeVisible();
     const skeleton = await boxesOf(page, READER);

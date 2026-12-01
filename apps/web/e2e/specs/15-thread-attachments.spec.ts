@@ -23,9 +23,14 @@ test("a reply keeps its attachment across reload, sends it, and the sent copy do
   await openThread(page, "needs_reply", "Partner meeting next week?");
   const draft = page.getByRole("region", { name: "Draft" });
   await expect(draft).toBeVisible();
-  const keep = page.getByRole("button", { name: "Keep" });
-  if (await keep.isVisible()) {
-    await keep.click();
+  await expect(
+    draft.getByRole("textbox", { name: "Draft reply" })
+  ).toBeVisible();
+  const stale = draft.locator("[aria-haspopup=menu]", { hasText: "Redraft" });
+  if (await stale.isVisible()) {
+    await stale.click();
+    await page.getByRole("menuitem", { name: "Keep this draft" }).click();
+    await expect(stale).toBeHidden();
   }
   await draft.getByRole("textbox", { name: "Draft reply" }).click();
   await expect(
@@ -58,10 +63,6 @@ test("a reply keeps its attachment across reload, sends it, and the sent copy do
   ).toBeVisible();
 
   await sendButton(page).click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Send anyway" })
-    .click();
   const sent = page
     .locator("article[data-message]")
     .filter({ has: page.getByRole("button", { name: DOWNLOAD_AGENDA }) })

@@ -43,6 +43,7 @@ export function MailAccountMenu({
       <DropdownMenuTrigger
         aria-label="Account"
         className={cn("rounded-item outline-none", FOCUS_RING)}
+        data-account={user?.email}
         data-design="user"
       >
         <RailAvatar user={user} />

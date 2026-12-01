@@ -18,6 +18,8 @@ import { useMoreThreads } from "@/mail/list/use-more-threads";
 import { useVirtualRows } from "@/mail/list/use-virtual-rows";
 import type { MailView } from "@/mail/state/mail-view";
 
+const LIST_INSET = 8;
+
 export function ThreadList({
   empty,
   loaded,
@@ -41,7 +43,11 @@ export function ThreadList({
     [rows, now, timeZone]
   );
   const photos = useContactPhotos();
-  const { list, start, end, padding } = useVirtualRows(ids, heights);
+  const { list, start, end, padding } = useVirtualRows(
+    ids,
+    heights,
+    LIST_INSET
+  );
   const more = useMoreThreads(loaded);
   const reachedEnd = !pending && items.length > 0 && end >= items.length;
   const loadMore = useEffectEvent(more.load);
@@ -91,7 +97,7 @@ export function ThreadList({
       ) : null}
       <List
         aria-label="Threads"
-        className={cn("p-2 transition-opacity", pending && "opacity-60")}
+        className={cn("px-2 transition-opacity", pending && "opacity-60")}
         data-pending={pending || undefined}
         data-view={pending ? undefined : viewKey}
         density="compact"

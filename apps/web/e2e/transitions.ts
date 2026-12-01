@@ -68,7 +68,10 @@ export const startFrames = (page: Page, tracked: readonly Tracked[]) =>
           document.querySelectorAll(selector).forEach((element, index) => {
             const id = element.getAttribute("data-message") ?? String(index);
             const rect = element.getBoundingClientRect();
-            if (rect.width === 0 && rect.height === 0) {
+            if (
+              (rect.width === 0 && rect.height === 0) ||
+              getComputedStyle(element).visibility === "hidden"
+            ) {
               return;
             }
             frame[`${key}:${id}`] = [

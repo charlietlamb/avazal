@@ -52,6 +52,7 @@ export function SendButton({
           "group/button flex items-center font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default",
           sizes.button
         )}
+        data-design="send"
         disabled={!ready}
         onClick={onSubmit}
         onMouseDown={(event) => event.preventDefault()}

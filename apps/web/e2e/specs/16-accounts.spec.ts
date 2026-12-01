@@ -5,7 +5,7 @@ const GOOGLE_AUTHORIZE = /^https:\/\/accounts\.google\.com\//;
 const OWNER = { name: "Charlie Lamb", email: "charlie@avazal.test" };
 
 const currentAccount = (page: Page, email: string) =>
-  page.locator("[data-design=nav-mailbox]").filter({ hasText: email });
+  page.locator(`[data-design=user][data-account="${email}"]`);
 
 const accountMenu = (page: Page) => page.locator("[data-design=user]");
 
