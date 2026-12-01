@@ -21,6 +21,8 @@ import {
   SlackBridge,
   serializeOutcome,
 } from "./bridge/slack-bridge";
+import { DISPOSABLE_LIST, runColumnChecks } from "./checks/column-checks";
+import { saveColumnChecks } from "./checks/column-checks-report";
 import { SlackImport } from "./import/import";
 import { ImportApi } from "./import/import-api";
 import { gateFullSync } from "./import/sync/full-sync-gate";
@@ -164,6 +166,16 @@ export const makeDesktopSlack = ({
     importThread: (request: SlackThreadRequest) =>
       withImport((slack) => slack.focus({ _tag: "Thread", ...request })),
     requestStatus: publish,
+    checkColumns: (dir: string, appVersion: string) =>
+      Effect.runPromise(
+        Effect.flatMap(ready, (slackRuntime) =>
+          Effect.tryPromise(() =>
+            slackRuntime.runPromise(
+              runColumnChecks(DISPOSABLE_LIST, appVersion)
+            )
+          )
+        ).pipe(Effect.flatMap((report) => saveColumnChecks(dir, report)))
+      ),
     turnOffFullSync: (ref: SlackWorkspaceRef) => {
       fullSync.turnOff(ref);
       withLive((live) => live.disconnect(ref.teamId));

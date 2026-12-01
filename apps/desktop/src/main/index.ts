@@ -11,6 +11,7 @@ import {
   powerMonitor,
   safeStorage,
   session,
+  shell,
 } from "electron";
 import { checkoutRoots } from "./agents/detect";
 import { startDevice } from "./agents/device";
@@ -81,6 +82,7 @@ let auth: Promise<DesktopAuth> | null = null;
 let wakeFeeds: (() => void) | null = null;
 let demo: Demo | null = null;
 let menuCommands: readonly MenuCommand[] = [];
+let checkSlackColumns: (() => void) | null = null;
 const queuedLinks: string[] = [];
 const resumeFile = join(app.getPath("userData"), "resume-path");
 let resumedPath = takeResumePath(resumeFile);
@@ -94,9 +96,19 @@ const send = <K extends keyof DesktopEvent>(
 const setMenu = (commands: readonly MenuCommand[]) => {
   menuCommands = commands;
   setAppMenu(commands, (id) => send("command", id), config.fromSource, {
-    appItems: config.fromSource
-      ? []
-      : [{ label: "Check for Updates…", click: checkForUpdatesNow }],
+    appItems: [
+      ...(config.fromSource
+        ? []
+        : [{ label: "Check for Updates…", click: checkForUpdatesNow }]),
+      ...(config.devActions
+        ? [
+            {
+              label: "Run Slack column checks",
+              click: () => checkSlackColumns?.(),
+            },
+          ]
+        : []),
+    ],
     menus: demo ? [demo.menu()] : [],
   });
 };
@@ -238,6 +250,13 @@ const start = async () => {
       join(app.getPath("userData"), "slack-full-sync-off.json")
     ),
   });
+  checkSlackColumns = () => {
+    slack.checkColumns(app.getPath("logs"), app.getVersion()).then(
+      (file) => shell.showItemInFolder(file),
+      (error: unknown) =>
+        console.error(`slack column checks failed: ${String(error)}`)
+    );
+  };
   const notices = startNotices({
     apiUrl: config.apiUrl,
     jar,
