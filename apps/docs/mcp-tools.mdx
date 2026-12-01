@@ -9,7 +9,7 @@ import Risks from "/snippets/risks.mdx";
 
 {/* Generated from code by `bun run docs:generate`. Do not edit by hand. */}
 
-Each tool is one API operation: `threads_list` is `POST /v1/threads.list`, with the same input and output. A key only sees the tools its scopes allow, so `tools/list` on a read-only key never shows a tool that writes.
+Each tool is one API operation: `conversations_list` is `POST /v1/conversations.list`, with the same input and output. A key only sees the tools its scopes allow, so `tools/list` on a read-only key never shows a tool that writes.
 
 Risk says what a call can change. See [Authentication and scopes](/authentication#risk) for how each level behaves.
 

@@ -1450,7 +1450,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         const [posting] = yield* runsOf(standard);
         const [drafting] = yield* runsOf(relaxed);
         expect(posting).toMatchObject({
-          preapproved: ["messages_send"],
+          preapproved: ["messages_create"],
           places: [{ conversationId: places.eng }],
           match: { sensitivity: "standard", drafted: false },
         });
@@ -1474,7 +1474,7 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         yield* match(target, post("lk01-1"), places.support);
         const [run] = yield* runsOf(target);
         expect(run).toMatchObject({
-          preapproved: ["messages_send"],
+          preapproved: ["messages_create"],
           places: [{ conversationId: places.eng }],
           reads: [places.support],
         });
@@ -1575,7 +1575,7 @@ const asAgent = (owner: Member, runId?: AgentRunId): Member => ({
     agentId: AgentId.make("agent_try"),
     credential: "api_key",
     name: "Claude",
-    scopes: ["chat:write"],
+    scopes: ["messages:write"],
     ...(runId === undefined
       ? {}
       : {
