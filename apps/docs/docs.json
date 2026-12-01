@@ -4,38 +4,22 @@
   "name": "Avazal",
   "description": "Avazal is a shared workspace for mail, Slack, calendar, contacts and documents. Agents reach all of it through one API and MCP server.",
   "colors": {
-    "primary": "#17171A",
-    "light": "#ECECEE",
-    "dark": "#1200FF"
+    "primary": "#2F6BFF",
+    "light": "#5B8CFF",
+    "dark": "#2F6BFF"
   },
   "background": {
     "color": {
-      "light": "#F7F7F8",
-      "dark": "#000000"
+      "light": "#FCFCFC",
+      "dark": "#141415"
     }
-  },
-  "appearance": {
-    "default": "dark"
   },
   "contextual": {
     "options": ["copy", "view", "chatgpt", "claude"],
     "display": "header"
   },
-  "fonts": {
-    "heading": {
-      "family": "Inter",
-      "weight": 600
-    },
-    "body": {
-      "family": "Inter"
-    }
-  },
   "icons": {
     "library": "lucide"
-  },
-  "styling": {
-    "eyebrows": "section",
-    "codeblocks": "system"
   },
   "favicon": "/favicon.svg",
   "logo": {
