@@ -1,28 +1,9 @@
 ---
-title: Canvases and documents
-description: Read and edit documents and Slack canvases, browse their history, and share public links.
+title: Documents and canvases
+description: Read, create, edit, restore and publish Avazal documents and Slack canvases, and share public links.
 ---
 
-Documents are Avazal's own pages, kept in a folder tree. Slack canvases can be read through the same model: reading a canvas brings it into your documents. Reading needs `documents:read`; creating and editing need `documents:write`.
-
-## Slack canvases
-
-`canvases.list` finds canvases in a workspace, or in one channel or DM when you pass `conversationId`. `canvases.get` reads one as markdown.
-
-```bash
-avazal canvases.list --workspaceId chws_…
-avazal canvases.get --conversationId chcv_… --fileId F07…
-```
-
-`canvases.get` returns the canvas `markdown` and its document `node`, whose `id` is a `doc_` id. The first read brings the canvas into Avazal's documents, the same as opening it in the app, and from then on `canvases.list` shows its `documentId`.
-
-### Canvas comments
-
-`canvases.comments` lists a canvas's comment threads and `canvases.thread` pages through one thread's comments by `threadId`. `canvases.comment` starts a thread on a passage: pass text copied from the canvas markdown as `block`, and Slack attaches the comment to the first section containing it. `canvases.reply` answers in a thread. Both writes take `text` or `content`, post as you, and are [outward](/authentication#risk).
-
-```bash
-avazal canvases.comment '{"conversationId": "chcv_…", "fileId": "F07…", "block": "Launch on the 12th", "text": "Can we move this a day?"}'
-```
+Documents are Avazal's own pages, kept in a folder tree. Slack canvases are documents too: reading one brings it into your documents. `source` says which (`avazal` or `slack`). Reading needs `documents:read`; creating, editing and publishing need `documents:write`.
 
 ## Read documents
 
@@ -31,11 +12,15 @@ avazal documents.list
 avazal documents.get --id doc_…
 ```
 
-`documents.list` returns every document and folder, most recently updated first. Each node has a `parentId`, so you can rebuild the folder tree, and a `kind` of `file` or `folder`. `documents.get` returns the `markdown` and the `revisionId` you need to edit it.
+`documents.list` returns documents, folders and canvases, most recently updated first. Narrow it with `source`, `parentId` (a folder, or `null` for the top level), `query`, and for canvases `conversation`. Add `account`, a Slack workspace, to also list canvases nobody has opened in Avazal yet.
+
+`documents.get` returns the `markdown`, the `revisionId` you need to edit it, and a `version`. Add `context: true` for the folders the document sits in and the Slack List tasks it is attached to, read with [`tasks.get`](/guides/tasks). `revisionId` reads an earlier revision.
+
+An unopened canvas is `chcv_…/<file id>`; once Avazal has it, its id is a `doc_…` id. Both work wherever an operation takes a document. A Slack canvas link works too: [`search.resolve`](/concepts/links) returns its id.
 
 Over MCP, documents are also resources: `resources/list` returns them, and `avazal://documents/{id}` reads one.
 
-## Create a document or folder
+## Create
 
 ```bash
 curl -X POST https://api.avazal.com/v1/documents.create \
@@ -44,44 +29,33 @@ curl -X POST https://api.avazal.com/v1/documents.create \
   -d '{"parentId": null, "name": "Launch notes", "kind": "file", "markdown": "# Launch notes\n\n- Ship on Thursday"}'
 ```
 
-Set `parentId` to a folder's id to create it inside that folder, or `null` for the top level. Use `kind: "folder"` for a folder.
+Set `parentId` to a folder's id to create inside it, or `null` for the top level. Use `kind: "folder"` for a folder. Pass `conversation` instead to create a Slack canvas in a channel or DM; it is added as a tab there and posted to it, which is [outward](/authentication#risk).
 
-## Edit a document
+## Edit
 
-`documents.update` replaces the whole content. Pass the `revisionId` you read as `expectedRevisionId`:
-
-```bash
-curl -X POST https://api.avazal.com/v1/documents.update \
-  -H "Authorization: Bearer $AVAZAL_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"id": "doc_…", "expectedRevisionId": "drev_…", "markdown": "# Launch notes\n\n- Ship on Friday"}'
-```
-
-If someone changed the document since you read it, the update is rejected, so you never overwrite their edit. Read it again, apply your change to the new content and retry with the new `revisionId`.
-
-`documents.context` returns the same as `documents.get`, plus the folders the document sits in and the Slack List items it is attached to. Read it first when you need to know what a document is for.
-
-## Rename, move and delete
-
-`documents.move` sets the `name` and the folder (`parentId`, or `null` for the top level) in one call, so pass the current value of whichever you keep. `documents.delete` removes a document or folder for everyone. Both take `expectedVersion`, the `node.version` from `documents.list` or `documents.get`.
+`documents.update` replaces the content. Pass the `revisionId` you read as `expectedRevisionId`:
 
 ```bash
-avazal documents.move --id doc_… --parentId doc_… --name "Launch notes (final)" --expectedVersion 3
+avazal documents.update '{"id": "doc_…", "expectedRevisionId": "drev_…", "markdown": "# Launch notes\n\n- Ship on Friday"}'
 ```
+
+If someone changed the document since you read it, the update fails with `DocumentConflict`, so you never overwrite their edit. Read it again, apply your change to the new content and retry.
+
+The same operation renames and moves: pass `name` and `parentId` (the current value of whichever you keep) with `expectedVersion`, the `version` from `documents.get` or `documents.list`. `documents.delete` removes a document or folder for everyone in Avazal, also with `expectedVersion`. Slack is unchanged.
 
 ## History and restore
 
-`documents.history` lists every saved revision, newest first, with who made it. `origin` is `native` for a save in Avazal, `draft` for an unpublished canvas edit and `remote` for a change made in Slack. `documents.revision` reads one revision's markdown.
+`documents.revisions` lists every saved revision, newest first, with who made it. `origin` is `native` for a save in Avazal, `draft` for an unpublished canvas edit and `remote` for a change made in Slack. Read one with `documents.get` and its `revisionId`.
 
-`documents.restore` brings back an earlier revision. Pass the current `node.revisionId` as `expectedRevisionId` and `draft.generation` as `expectedGeneration` (`0` when `draft` is `null`), both from `documents.get`. For a canvas, the old text becomes your draft and nothing reaches Slack until you publish it.
+`documents.update` with `restore` brings back an earlier revision. Pass the current `revisionId` as `expectedRevisionId`, and `draft.generation` as `expectedGeneration` (`0` when `draft` is `null`). On a canvas, the old text becomes your draft and nothing reaches Slack until you publish.
 
-## Edit a Slack canvas
+## Edit and publish a Slack canvas
 
-A canvas is edited as a draft in Avazal and then published to Slack, so a half-finished edit never reaches the channel. `documents.update` doesn't apply to canvases.
+A canvas is edited as a draft in Avazal, then published to Slack, so a half-finished edit never reaches the channel. `documents.get` on a canvas returns a `publish` block: `unpublished` says whether your draft differs from Slack, `generation` is the draft's version, `canWrite` says whether you may edit it, and `operation` is the latest publish.
 
-1. Read the canvas with `documents.get`. Note `node.revisionId` and, if you already have a draft, `draft.baseRevisionId` and `draft.generation`.
-2. Save new markdown with `documents.draft`, passing `baseRevisionId` (the draft's base, or `node.revisionId` when there is no draft) and `expectedGeneration` (the draft's generation, or `0`). Slack is unchanged.
-3. Publish with `documents.publish`. This is [outward](/authentication#risk): everyone with access to the canvas sees it.
+1. Read the canvas with `documents.get`. Note `revisionId` and `draft.generation`, or `0` when there is no draft.
+2. Call `documents.update` with the new `markdown`, `expectedRevisionId` and `expectedGeneration`. This saves your draft. Slack is unchanged.
+3. Call `documents.publish`. It is [outward](/authentication#risk): everyone with access to the canvas sees the result.
 
 ```bash
 curl -X POST https://api.avazal.com/v1/documents.publish \
@@ -90,14 +64,26 @@ curl -X POST https://api.avazal.com/v1/documents.publish \
   -d '{"id": "doc_…", "expectedGeneration": 2, "bodyWrite": "replace-document", "idempotencyKey": "launch-notes-1"}'
 ```
 
-`bodyWrite` is `replace-document` to replace the body, or `append-only` to only add to the end. Reuse the same `idempotencyKey` when you retry. Publishing returns an operation; call `documents.operation` with its id until `state` is `verified`, `conflict` or `failed`, then `documents.refresh` to read the canvas as Slack now has it.
+`bodyWrite` is `replace-document` to replace the body, or `append-only` to only add to the end. Reuse the same `idempotencyKey` when you retry. The result is the document with its `publish` block; `publish.operation.state` is `queued` or `applying` while Slack applies it. Call `documents.get` with the operation's id as `operationId` until the state is `verified`, `conflict` or `failed`. Add `refresh: true` to read the canvas as Slack now has it.
 
-If the canvas changed in Slack after your draft began, `documents.draft` fails with `DocumentConflict`. Read the canvas again, merge your change into its latest text and save it with `documents.resolve`, passing the fresh `node.revisionId` as `baseRevisionId`.
+If the canvas changed in Slack after your draft began, saving the draft fails with `DocumentConflict`. Read the canvas again, merge your change into its latest text, and call `documents.update` with `resolve: true`, the merged `markdown` and the fresh `revisionId`.
+
+## Canvas comments
+
+`comments.list` with a canvas as `target` returns its comment threads, each with its `anchor` text and `replies`. Add `thread` to read one thread's comments. `comments.create` starts a thread on a passage when you pass `anchor`, text copied from the canvas markdown, and answers in a thread when you pass `thread`. Both write with `text` or `content`, post as you, and are outward.
+
+```bash
+avazal comments.create '{"target": "doc_…", "anchor": "Launch on the 12th", "text": "Can we move this a day?"}'
+```
+
+Comments use the `documents:read` and `documents:write` scopes here, and `tasks:read` and `tasks:write` on tasks.
 
 ## Public links
 
-A canvas, a Slack List item or a run artifact can have a public link that anyone can open on the Avazal web app without signing in. `shares.get` reads the link, `shares.enable` turns it on or returns the existing one, and `shares.disable` turns it off. Turning a link on or off is outward. Each takes a `viewableId`:
+A canvas, a Slack List task or a run artifact can have a public link that anyone can open on the Avazal web app without signing in. `shares.get` reads it and `shares.update` turns it on with `shared: true`, or off with `shared: false`. Turning it on again after turning it off makes a new link. Each takes a `target`:
 
-- `canvas_<Slack file id>` for a canvas, using `source.remoteId` from `documents.get`.
-- `todo_<Slack file id>_<record id>` for a Slack List item.
-- The `aart_` id returned by `runs.artifact`.
+- A canvas: its `doc_…` id, or `chcv_…/<file id>`.
+- A Slack List task: its task id from `tasks.list`.
+- A run artifact: the `aart_…` id returned by `artifacts.create`.
+
+The result's `url` is the link anyone can open while `shared` is true. Turning a link on or off is outward. Shares need the `read` or `write` scope of the target's concept: `documents`, `tasks`, or `automations` for an artifact.

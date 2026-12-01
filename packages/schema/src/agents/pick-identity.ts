@@ -3,8 +3,12 @@ import type { AgentScope } from "./agent-scopes";
 import type { AgentIdentity, AgentIdentityId, IdentityDraft } from "./identity";
 
 export const DEFAULT_IDENTITY_SCOPES: readonly AgentScope[] = [
-  "chat:read",
-  "chat:write",
+  "messages:read",
+  "messages:write",
+  "messages:send",
+  "tasks:read",
+  "tasks:write",
+  "people:read",
   "search:read",
 ];
 

@@ -110,12 +110,12 @@ test.beforeAll(async ({ browser }) => {
   await expect(card).toHaveCount(1, { timeout: SYNC_TIMEOUT_MS });
   runId = (await card.getAttribute("data-run-card")) ?? "";
   const key = await page.request.post("/v1/agents/keys", {
-    data: { name: `Artifacts ${RUN}`, scopes: ["chat:read"] },
+    data: { name: `Artifacts ${RUN}`, scopes: ["messages:read"] },
   });
   expect(key.status()).toBeLessThan(300);
   const { secret } = (await key.json()) as { readonly secret: string };
   for (const kind of KINDS) {
-    const saved = await page.request.post("/v1/runs.artifact", {
+    const saved = await page.request.post("/v1/artifacts.create", {
       headers: { "x-api-key": secret, [RUN_HEADER]: runId },
       data: { kind, title: TITLES[kind], files: files[kind] },
     });
@@ -136,10 +136,10 @@ test("an artifact the run saves rejects a page that is not HTML", async ({
   page,
 }) => {
   const key = await page.request.post("/v1/agents/keys", {
-    data: { name: `Artifacts bad ${RUN}`, scopes: ["chat:read"] },
+    data: { name: `Artifacts bad ${RUN}`, scopes: ["messages:read"] },
   });
   const { secret } = (await key.json()) as { readonly secret: string };
-  const saved = await page.request.post("/v1/runs.artifact", {
+  const saved = await page.request.post("/v1/artifacts.create", {
     headers: { "x-api-key": secret, [RUN_HEADER]: runId },
     data: { kind: "page", title: "Nope", files: files.images },
   });

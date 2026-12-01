@@ -154,7 +154,7 @@ const seedIdentities = (context: DemoContext, principal: Member) =>
         handle: "scout",
         instructions:
           "Triage Charlie's inbox each morning. Surface investor and customer replies first and summarise anything that needs a decision.",
-        permissions: ["mail:read", "calendar:read", "search:read"],
+        permissions: ["messages:read", "events:read", "search:read"],
         reach: { _tag: "Owner" },
         audience: "owner",
       },
@@ -164,9 +164,9 @@ const seedIdentities = (context: DemoContext, principal: Member) =>
         instructions:
           "Answer billing questions in Slack. Look up invoices, credits and renewals for customers like NVIDIA and Shopify, and never change anything.",
         permissions: [
-          "chat:read",
-          "chat:write",
-          "contacts:read",
+          "messages:read",
+          "messages:write",
+          "people:read",
           "search:read",
         ],
         reach:
@@ -191,14 +191,14 @@ const insertKeys = (context: DemoContext, ledgerId: string | undefined) =>
     const keys = [
       {
         name: "Datadog: invoice alerts",
-        scopes: ["chat:read", "chat:write"] as const,
+        scopes: ["messages:read", "messages:write"] as const,
         createdMinutesAgo: 60 * 24 * 21,
         usedMinutesAgo: 95,
         identityId: ledgerId,
       },
       {
         name: "Daniel's CLI",
-        scopes: ["mail:read", "documents:read", "search:read"] as const,
+        scopes: ["messages:read", "documents:read", "search:read"] as const,
         createdMinutesAgo: 60 * 24 * 9,
         usedMinutesAgo: 60 * 26,
         identityId: undefined,
