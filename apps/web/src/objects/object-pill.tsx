@@ -169,8 +169,9 @@ export function ObjectPill({
 }) {
   const query = useQuery(refQuery(url, objectRef));
   const carded = useCardedLinks();
-  if (query.data && carded && viewableOf(query.data) !== null) {
-    return text && text !== url ? text : null;
+  const viewable = query.data && carded ? viewableOf(query.data) : null;
+  if (viewable !== null) {
+    return text && text !== url ? text : viewable.title;
   }
   if (query.data) {
     return <ResolvedPill summary={query.data} />;
