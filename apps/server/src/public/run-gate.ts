@@ -22,8 +22,11 @@ import {
   operationNamed,
   type PublicOperation,
   personTools,
+  riskOf,
   triggerTools,
 } from "@avazal/schema/public/catalog";
+import { placeOf } from "@avazal/schema/public/ids";
+import type { Risk } from "@avazal/schema/public/risk";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 export class ToolFailed extends Schema.TaggedError<ToolFailed>()("ToolFailed", {
@@ -97,17 +100,31 @@ const PLACE_KEYS = ["conversationId", "threadId", "threadRootId"] as const;
 const DETAIL_LENGTH = 120;
 
 const fits = (place: RunPlace, input: ToolInput) =>
-  PLACE_KEYS.every((key) => !(key in input) || input[key] === place[key]);
+  Option.exists(placeOf(input), (at) =>
+    PLACE_KEYS.every((key) => at[key] === undefined || at[key] === place[key])
+  );
 
 const keepsThread = (place: RunPlace, input: ToolInput) =>
-  !("conversationId" in input) ||
-  place.threadRootId === undefined ||
-  "threadRootId" in input;
+  Option.exists(
+    placeOf(input),
+    (at) =>
+      at.conversationId === undefined ||
+      place.threadRootId === undefined ||
+      at.threadRootId !== undefined
+  );
 
 const postsInto = (place: RunPlace, input: ToolInput) =>
   fits(place, input) && keepsThread(place, input);
 
-const namesPlace = (input: ToolInput) => PLACE_KEYS.some((key) => key in input);
+const namesPlace = (input: ToolInput) =>
+  Option.exists(placeOf(input), (at) =>
+    PLACE_KEYS.some((key) => at[key] !== undefined)
+  );
+
+const conversationOf = (input: ToolInput) =>
+  Option.flatMapNullable(placeOf(input), (at) =>
+    at.threadId === undefined ? at.conversationId : undefined
+  );
 
 type ReadScope =
   | { readonly _tag: "Place" }
@@ -134,8 +151,9 @@ const readable = (grant: RunGrant, input: ToolInput) => {
         ([grant.place, ...(grant.places ?? [])].some((each) =>
           fits(each, input)
         ) ||
-          (!("threadId" in input) &&
-            scope.reads.some((read) => read === input.conversationId)))
+          Option.exists(conversationOf(input), (conversationId) =>
+            scope.reads.includes(conversationId)
+          ))
       );
   }
 };
@@ -146,7 +164,7 @@ const preapproved = (
   input: ToolInput
 ) =>
   (grant.preapproved ?? []).some((name) => name === operation.name) &&
-  "conversationId" in input &&
+  Option.exists(placeOf(input), (at) => at.conversationId !== undefined) &&
   (grant.places ?? []).some((place) => postsInto(place, input));
 
 const inside = (
@@ -154,11 +172,12 @@ const inside = (
   operation: PublicOperation,
   input: ToolInput
 ) => {
-  if (operation.risk === "read") {
+  const risk = riskOf(operation, input);
+  if (risk === "read") {
     return readable(grant, input);
   }
   return (
-    (operation.risk === "outward"
+    (risk === "outward"
       ? postsInto(grant.place, input)
       : fits(grant.place, input)) || preapproved(grant, operation, input)
   );
@@ -175,8 +194,8 @@ const decodeUndo = Schema.decodeUnknownOption(
   Schema.Struct({ undo: UndoToken })
 );
 
-const undoOf = (operation: PublicOperation, result: unknown) =>
-  operation.risk === "inApp"
+const undoOf = (risk: Risk, result: unknown) =>
+  risk === "inApp"
     ? Option.getOrUndefined(Option.map(decodeUndo(result), ({ undo }) => undo))
     : undefined;
 
@@ -211,7 +230,7 @@ export const RunGateLive = Layer.effect(
       const action = { tool, input };
       if (
         (granted.value.askFirst ||
-          (granted.value.risk === "outward" &&
+          (riskOf(granted.value, input) === "outward" &&
             !preapproved(grant, granted.value, input))) &&
         !(yield* asks.unlocks(grant.runId, action))
       ) {
@@ -240,7 +259,7 @@ export const RunGateLive = Layer.effect(
               _tag: "StepFinished",
               stepId,
               outcome,
-              risk: operation.risk,
+              risk: riskOf(operation, input),
               ...extra,
             },
             key: `${stepId}:finished`,
@@ -262,7 +281,7 @@ export const RunGateLive = Layer.effect(
         Effect.tapBoth({
           onFailure: (error) => finish("failed", { summary: error.message }),
           onSuccess: (result) =>
-            finish("ok", { undo: undoOf(operation, result) }),
+            finish("ok", { undo: undoOf(riskOf(operation, input), result) }),
         })
       );
     });
