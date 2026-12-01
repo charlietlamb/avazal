@@ -74,7 +74,7 @@ export const FieldSync = Schema.Struct({
 
 - Names, choice labels and values are user content, so they are `sealed`, like `chat_task_views.view`. Filtering and sorting already run on the client over the whole source, so nothing needs server-side indexing on values.
 - Position: `after_field_id` anchors the field after another field (null = end). Anchors survive Slack reorders, and there is no column reorder UI yet.
-- `work_item_agent_run` is a link table, not a nullable FK on `agent_runs`, because `sameTenant` cascades on delete: deleting a work item must not delete runs.
+- `work_item_agent_run` is a link table, not a nullable FK on `agent_runs`, because `sameTenant` cascades on delete: deleting a work item must not delete runs. `agent_runs` has a text `id` primary key and no `(id, organization_id)` unique today, so the migration adds `agent_runs_tenant_unique` first for the composite FK to target.
 - `work_item.source_provider` is hard-coded `"slack"` in `apps/server/src/routes/work-items-store.ts` (`attach`, line 122, and the read filter, line 28). It must take the source's provider so Linear rows get work items.
 - No row is dropped or rewritten, so neither `data-loss.json` nor `breaking.json` needs an entry.
 
@@ -146,12 +146,12 @@ Convert job, step by step, each safe to repeat:
 1. Desktop bridge command `CreateListColumn { fileId, viewId, name, type, options }` beside `WriteListView` in `apps/desktop/src/main/slack/bridge/list-handlers.ts`. Before creating, read the schema; if a column with this name and type exists, reuse it.
 2. Read back `files.info` and find the column by name (last match) to get `id`/`key`. Store it in `todo_field.slack_column_id`.
 3. For each Slack view, write visibility from `todo_view_field` with the existing `WriteListView` `columns[]`.
-4. Backfill with `slackLists.items.update`, at most 100 cells per call, through the existing item update path. Record `done/total` and failed row ids in `todo_field.sync`.
+4. Backfill with `slackLists.items.update` through the existing item update path, in fixed-size chunks. Today `updateTask` sends one cell per call and the repo has no batch limit; the chunk size (100 proposed) is unverified and the contract test probes it before the job relies on it. Record `done/total` and failed row ids in `todo_field.sync`.
 5. When every value is copied, in one transaction: set origin to `source`, delete `todo_field_value` rows and `todo_field`. The next list read returns the Slack column with the same position and visibility.
 
 Create-with-sync runs steps 1–3 with no backfill. If step 1 fails the field is created in Avazal and the toast says so.
 
-Fakes (strict, like #1024): `apps/desktop/src/main/slack/slack-fake.ts` gains `lists.columns.create` that rejects a missing `view_id`, non-JSON or camelCase `options`, an unknown `type` (`invalid_column_type`), and a column past a configured maximum (`over_column_maximum`; Slack's real limit is unverified); returns `{ list }` without an id. The Slack lists fake rejects `items.update` cells for unknown column ids and more than 100 cells. `packages/contract/src/slack-lists.contract.test.ts` gains the column create/read-back case, live-gated like the others.
+Fakes (strict, like #1024): `apps/desktop/src/main/slack/slack-fake.ts` gains `lists.columns.create` that rejects a missing `view_id`, non-JSON or camelCase `options`, an unknown `type` (`invalid_column_type`), and a column past a configured maximum (`over_column_maximum`; Slack's real limit is unverified); returns `{ list }` without an id. The server Slack fake (`packages/fakes/src/slack/methods/surfaces.ts`) today checks only `row_id` and that a value key is present; it gains rejection of unknown column ids, a cell type that doesn't match its column, and more cells than the configured chunk size. `packages/contract/src/slack-lists.contract.test.ts` gains the column create/read-back case, live-gated like the others.
 
 Before enabling Sync for a type, run the evidence doc's probe for it on the disposable list `F0CD6C1JAF4` and add it to `PROVEN_SLACK_COLUMN_TYPES`.
 
@@ -210,6 +210,7 @@ Additive only. Existing lists get no fields. Every Slack row already gets a `wor
 
 - Mobbin was not available in this session; references are Linear (delegate beside assignee, agent sessions), Attio (list attributes, access rules) and Slack/Notion (field visibility per view), from current product docs.
 - Only `text` columns are proven live in Slack; every other type's Sync is gated on a probe.
+- The `slackLists.items.update` cell limit per call is unverified; the backfill chunk size waits on the contract probe.
 - Whether a new Slack column appears in other saved views is unverified; step 3 writes every view explicitly.
 - No column reorder UI exists; anchors are stored but only creation sets them.
 - Linear list routes and Linear work items are not built yet (`todo-linear-plan.md`).
