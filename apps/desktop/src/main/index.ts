@@ -343,6 +343,7 @@ const start = async () => {
     ...readListeners({
       deviceCacheKey,
       resumedUpdate: async () => resumedPath !== null,
+      webUrl: async () => config.webUrl,
     }),
     ...callListeners({
       slackRequest: slack.request,

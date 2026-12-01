@@ -301,6 +301,8 @@ const READABLE: Readonly<Record<string, string>> = {
   "agent_artifacts.id": ID,
   "agent_artifacts.organization_id": ID,
   "agent_artifacts.run_id": ID,
+  "agent_artifacts.owner_id": ID,
+  "agent_artifacts.visibility": ENUM,
   "agent_artifacts.conversation_id": ID,
   "agent_artifacts.thread_root_id": ID,
   "agent_artifacts.kind": ENUM,

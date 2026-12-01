@@ -2,9 +2,13 @@ import { isObjectId } from "./object-id";
 import type { ObjectRef } from "./object-ref";
 import type { ObjectSummary, SummaryOf } from "./object-summary";
 
-export type ViewableKind = "canvas" | "todo" | SummaryOf<"Artifact">["kind"];
+export type ViewableKind =
+  | "canvas"
+  | "list"
+  | "todo"
+  | SummaryOf<"Artifact">["kind"];
 
-export type ViewableId = `${"canvas" | "todo" | "aart"}_${string}`;
+export type ViewableId = `${"canvas" | "list" | "todo" | "aart"}_${string}`;
 
 export type ViewableSummary =
   | SummaryOf<"File">
@@ -32,6 +36,9 @@ export const viewableRef = (id: string): ObjectRef | null => {
   if (kind === "canvas" && item === undefined) {
     return { _tag: "RemoteFile", provider: "slack", fileId };
   }
+  if (kind === "list" && item === undefined) {
+    return { _tag: "ChatList", fileId, item: null };
+  }
   return kind === "todo" && item !== undefined && RECORD.test(item)
     ? { _tag: "ChatList", fileId, item }
     : null;
@@ -44,9 +51,12 @@ export const viewableIdOf = (summary: ObjectSummary): ViewableId | null => {
   if (summary._tag === "File" && summary.kind === "canvas") {
     return `canvas${SEPARATOR}${summary.fileId}`;
   }
-  return summary._tag === "List" && summary.item !== null
-    ? `todo${SEPARATOR}${summary.fileId}${SEPARATOR}${summary.item}`
-    : null;
+  if (summary._tag !== "List") {
+    return null;
+  }
+  return summary.item === null
+    ? `list${SEPARATOR}${summary.fileId}`
+    : `todo${SEPARATOR}${summary.fileId}${SEPARATOR}${summary.item}`;
 };
 
 export const viewablePath = (workspace: string, id: string) =>

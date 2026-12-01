@@ -2,11 +2,12 @@ import {
   ArtifactId,
   type ArtifactInput,
   type ArtifactItem,
+  type ArtifactVisibility,
 } from "@avazal/schema/agents/runs/artifacts";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { profilePhotoDimensions } from "@avazal/schema/chat/profile-photo";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
-import type { Member } from "@avazal/schema/principal";
+import type { Member, UserId } from "@avazal/schema/principal";
 import {
   Array as Arr,
   Clock,
@@ -30,7 +31,7 @@ export class Artifacts extends Context.Tag("@avazal/agents/Artifacts")<
   Artifacts,
   {
     readonly save: (
-      run: Pick<RunRow, "id" | "organizationId" | "source">,
+      run: Pick<RunRow, "id" | "organizationId" | "requesterUserId" | "source">,
       input: ArtifactInput
     ) => Effect.Effect<ArtifactRow>;
     readonly rows: (
@@ -46,6 +47,11 @@ export class Artifacts extends Context.Tag("@avazal/agents/Artifacts")<
       id: ArtifactId,
       index: number
     ) => Effect.Effect<Option.Option<ArtifactBody>>;
+    readonly setVisibility: (
+      viewer: Member,
+      id: ArtifactId,
+      visibility: ArtifactVisibility
+    ) => Effect.Effect<boolean>;
   }
 >() {}
 
@@ -72,7 +78,7 @@ export const ArtifactsLive = Layer.effect(
     const runs = yield* RunStore;
 
     const save = Effect.fn("Artifacts.save")(function* (
-      run: Pick<RunRow, "id" | "organizationId" | "source">,
+      run: Pick<RunRow, "id" | "organizationId" | "requesterUserId" | "source">,
       input: ArtifactInput
     ) {
       const id = yield* newArtifactId;
@@ -95,6 +101,8 @@ export const ArtifactsLive = Layer.effect(
         id,
         organizationId: run.organizationId,
         runId: run.id,
+        ownerId: run.requesterUserId as UserId,
+        visibility: "private",
         ...threadOf(run.source),
         kind: input.kind,
         title: input.title,
@@ -118,11 +126,11 @@ export const ArtifactsLive = Layer.effect(
     });
 
     const rows = (viewer: Member, ids: readonly ArtifactId[]) =>
-      store.find(viewer.organizationId, ids);
+      store.find(viewer, ids);
 
     const recent = (viewer: Member, runId?: AgentRunId) =>
       store
-        .recent(viewer.organizationId, runId, RECENT_LIMIT)
+        .recent(viewer, runId, RECENT_LIMIT)
         .pipe(Effect.withSpan("Artifacts.recent"));
 
     const body = (viewer: Member, id: ArtifactId, index: number) =>
@@ -145,6 +153,15 @@ export const ArtifactsLive = Layer.effect(
         Effect.withSpan("Artifacts.body")
       );
 
-    return Artifacts.of({ save, rows, recent, body });
+    const setVisibility = (
+      viewer: Member,
+      id: ArtifactId,
+      visibility: ArtifactVisibility
+    ) =>
+      store
+        .setVisibility(viewer, id, visibility)
+        .pipe(Effect.withSpan("Artifacts.setVisibility"));
+
+    return Artifacts.of({ save, rows, recent, body, setVisibility });
   })
 );

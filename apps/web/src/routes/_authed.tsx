@@ -1,8 +1,9 @@
+import { VIEWABLE_PATH } from "@avazal/schema/refs/viewable";
 import {
   PaneScopeContext,
   usePaneScope,
 } from "@avazal/ui/lib/state/pane-scope";
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { useSlackLinks } from "@/chat/connect/use-slack-links";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
@@ -31,6 +32,7 @@ import { useRememberTimeZone } from "@/settings/scheduling/use-remember-time-zon
 import { useForgetHiddenAppTabs } from "@/tabs/navigation/use-forget-hidden-app-tabs";
 import { useLaunchNewTab } from "@/tabs/navigation/use-launch-new-tab";
 import { useTabNavigation } from "@/tabs/navigation/use-tab-navigation";
+import { ViewableSignIn } from "@/viewables/viewable-access";
 
 const DemoOverlay = import.meta.env.DEV
   ? lazy(() => import("@/components/dev/demo/demo-overlay"))
@@ -47,9 +49,19 @@ function AuthedLayout() {
   return usePaneScope().inPane ? <Outlet /> : <WindowLayout />;
 }
 
+function SignedOut({ viewable }: { readonly viewable: boolean }) {
+  if (desktop !== null) {
+    return <DesktopSignIn />;
+  }
+  return viewable ? <ViewableSignIn /> : <Landing />;
+}
+
 function WindowLayout() {
   const { session } = Route.useRouteContext();
   const live = authClient.useSession();
+  const viewable = useLocation({
+    select: (location) => VIEWABLE_PATH.test(location.pathname),
+  });
   useRememberTimeZone(live.data?.user.id);
   useSlackLinks();
   useDesktopBadge();
@@ -67,12 +79,12 @@ function WindowLayout() {
   );
   const endedHere = !(live.isPending || live.error || live.data);
   if (session === "signedOut" || endedHere) {
-    return desktop === null ? <Landing /> : <DesktopSignIn />;
+    return <SignedOut viewable={viewable} />;
   }
   if (session === "waitlisted") {
     return <Waitlist />;
   }
-  if (needsSlack) {
+  if (needsSlack && !viewable) {
     return <SlackStep />;
   }
   return (

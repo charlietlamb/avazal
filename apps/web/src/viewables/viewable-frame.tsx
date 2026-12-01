@@ -1,53 +1,57 @@
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
-import { useCopy } from "@avazal/ui/hooks/use-copy";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { ICON_BUTTON_LOOKS } from "@avazal/ui/lib/styles/buttons/icon-button-looks";
 import { cn } from "@avazal/ui/lib/utils";
-import {
-  ArrowSquareOutIcon,
-  CaretRightIcon,
-  CheckIcon,
-  LinkIcon,
-} from "@phosphor-icons/react";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { desktop } from "@/lib/desktop/desktop";
 import { chatSearchOf } from "@/objects/use-open-object-link";
 import { usePaneBar } from "@/panes/frame/pane-header";
+import { openInNewTab } from "@/panes/open-in-new-tab";
+import { DOCUMENT_BAR, DocumentCrumb } from "@/viewables/document-crumb";
+import { useCopyLink } from "@/viewables/share/use-copy-link";
 import { ViewableShare } from "@/viewables/share/viewable-share";
 import { ViewableFramedContext } from "@/viewables/viewable-framed";
 import { ViewableMenu } from "@/viewables/viewable-menu";
 import { ViewableTile } from "@/viewables/viewable-tile";
 import type { Viewable } from "@/viewables/viewables";
 
-const linkOf = (viewable: Viewable) =>
-  new URL(viewable.href, window.location.origin).href;
-
 function CopyLink({ viewable }: { readonly viewable: Viewable }) {
-  const { copied, copy } = useCopy();
+  const { CopyIcon, copied, copyLink } = useCopyLink();
   return (
     <IconButton
       aria-label={copied ? "Link copied" : "Copy link"}
       className="ml-1"
       look="header"
-      onClick={() => copy(linkOf(viewable))}
+      onClick={() => copyLink(viewable.href)}
     >
-      {copied ? <CheckIcon weight="bold" /> : <LinkIcon weight="bold" />}
+      <CopyIcon weight="bold" />
     </IconButton>
   );
 }
 
 function OpenInNewTab({ viewable }: { readonly viewable: Viewable }) {
-  return (
+  return desktop === null ? (
     <a
       aria-label="Open in new tab"
       className={ICON_BUTTON_LOOKS.header}
-      href={linkOf(viewable)}
+      href={viewable.href}
       rel="noreferrer"
       target="_blank"
       title="Open in new tab"
     >
       <ArrowSquareOutIcon weight="bold" />
     </a>
+  ) : (
+    <IconButton
+      aria-label="Open in new tab"
+      look="header"
+      onClick={() => openInNewTab(viewable.href)}
+      title="Open in new tab"
+    >
+      <ArrowSquareOutIcon weight="bold" />
+    </IconButton>
   );
 }
 
@@ -76,19 +80,6 @@ function OpenInAvazal({ viewable }: { readonly viewable: Viewable }) {
   );
 }
 
-function Breadcrumb({
-  workspaceName,
-}: {
-  readonly workspaceName: string | null;
-}) {
-  return workspaceName === null ? null : (
-    <span className="flex shrink-0 items-center gap-1.5 text-ink-muted text-label">
-      {workspaceName}
-      <CaretRightIcon className="size-3 text-ink-ghost" weight="bold" />
-    </span>
-  );
-}
-
 /* Paper V1 and V2: one header for every viewable kind over the kind's own body,
    as a split pane's bar or full width on the object's own page. */
 export function ViewableFrame({
@@ -113,14 +104,18 @@ export function ViewableFrame({
     >
       <header
         className={cn(
-          "@container/viewable flex h-11 shrink-0 items-center gap-2 border-border border-b pr-2.5 pl-3",
+          "@container/viewable flex shrink-0 items-center gap-2 border-border border-b",
+          inPane ? "h-11 pr-2.5 pl-3" : DOCUMENT_BAR,
           bar.className
         )}
         data-pane-drag={bar.id ?? undefined}
       >
         {bar.lead}
-        {inPane ? null : <Breadcrumb workspaceName={workspace} />}
-        <ViewableTile kind={viewable.kind} />
+        {inPane ? (
+          <ViewableTile kind={viewable.kind} />
+        ) : (
+          <DocumentCrumb workspaceName={workspace} />
+        )}
         <h1
           className="min-w-0 shrink truncate font-medium text-ink text-label"
           data-pane-title={inPane ? "" : undefined}

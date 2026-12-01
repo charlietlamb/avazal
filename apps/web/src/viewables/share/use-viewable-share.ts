@@ -1,43 +1,52 @@
-import { viewableSharePath } from "@avazal/schema/api/viewables";
+import {
+  viewableAccessPath,
+  viewableResetPath,
+} from "@avazal/schema/api/viewables";
 import type { ViewableId } from "@avazal/schema/refs/viewable";
-import { ViewableShare } from "@avazal/schema/refs/viewable-share";
+import {
+  ViewableAccess,
+  type ViewableLevel,
+} from "@avazal/schema/refs/viewable-share";
 import {
   queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Schema } from "effect";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import { request, requestJson } from "@/lib/network/api";
+import { jsonBody, requestJson } from "@/lib/network/api";
 
-const shareQuery = (id: ViewableId) =>
+const accessQuery = (id: ViewableId) =>
   queryOptions({
-    queryKey: ["viewable-share", id] as const,
-    queryFn: () =>
-      requestJson(Schema.NullOr(ViewableShare), viewableSharePath(id)),
+    queryKey: ["viewable-access", id] as const,
+    queryFn: ({ signal }) =>
+      requestJson(ViewableAccess, viewableAccessPath(id), { signal }),
     meta: INLINE_ERRORS,
   });
 
-const setPublic = async (id: ViewableId, on: boolean) => {
-  const path = viewableSharePath(id);
-  if (on) {
-    return requestJson(ViewableShare, path, { method: "PUT" });
-  }
-  await request(path, { method: "DELETE" });
-  return null;
-};
-
 export function useViewableShare(id: ViewableId) {
   const client = useQueryClient();
-  const query = useQuery(shareQuery(id));
-  const mutation = useMutation({
-    mutationFn: (on: boolean) => setPublic(id, on),
-    onSuccess: (share) => client.setQueryData(shareQuery(id).queryKey, share),
+  const query = useQuery(accessQuery(id));
+  const settle = (access: ViewableAccess) =>
+    client.setQueryData(accessQuery(id).queryKey, access);
+  const level = useMutation({
+    mutationFn: (next: ViewableLevel) =>
+      requestJson(
+        ViewableAccess,
+        viewableAccessPath(id),
+        jsonBody("PUT", { level: next })
+      ),
+    onSuccess: settle,
+  });
+  const reset = useMutation({
+    mutationFn: () =>
+      requestJson(ViewableAccess, viewableResetPath(id), { method: "POST" }),
+    onSuccess: settle,
   });
   return {
-    share: query.data ?? null,
-    saving: mutation.isPending,
-    setPublic: mutation.mutate,
+    access: query.data ?? null,
+    saving: level.isPending || reset.isPending,
+    setLevel: level.mutate,
+    resetLink: () => reset.mutate(),
   };
 }

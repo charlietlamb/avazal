@@ -4,9 +4,11 @@ import type { ReactNode } from "react";
 
 export function ViewableUnavailable({
   children,
+  icon = <LockSimpleIcon />,
   title,
 }: {
   readonly children: ReactNode;
+  readonly icon?: ReactNode;
   readonly title: string;
 }) {
   return (
@@ -15,9 +17,7 @@ export function ViewableUnavailable({
       data-viewable="unavailable"
     >
       <EmptyState variant="pane">
-        <EmptyState.Icon>
-          <LockSimpleIcon />
-        </EmptyState.Icon>
+        <EmptyState.Icon>{icon}</EmptyState.Icon>
         <EmptyState.Title>{title}</EmptyState.Title>
         <EmptyState.Description>{children}</EmptyState.Description>
       </EmptyState>
