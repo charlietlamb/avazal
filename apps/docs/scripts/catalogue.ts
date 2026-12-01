@@ -135,6 +135,7 @@ export const toolCatalogue = () =>
     "---",
     "title: Tool catalogue",
     "description: Every MCP tool and its actions, with the operation, scope and risk of each, plus resources and prompts.",
+    "icon: wrench",
     "---",
     "",
     'import Prompts from "/snippets/prompts.mdx";',
