@@ -1,6 +1,6 @@
 import { Clock, Duration, Effect, Layer } from "effect";
 import { Admission } from "../http/admission";
-import { MemoryGate } from "../http/memory-gate";
+import { MemoryGate, toMb } from "../http/memory-gate";
 import { busiestRoutes, RouteTally } from "./route-tally";
 
 const BUSIEST_ROUTES = 8;
@@ -8,11 +8,12 @@ const SAMPLE = Duration.millis(500);
 const SAMPLES_PER_REPORT = 120;
 const LAG_PERCENTILE = 0.99;
 const MICROS_PER_MILLI = 1000;
-const BYTES_PER_MB = 1024 * 1024;
 const PERCENT = 100;
 
 export interface RuntimeSample {
   readonly cpuMicros: number;
+  readonly externalBytes: number;
+  readonly heapBytes: number;
   readonly lagsMs: readonly number[];
   readonly rssBytes: number;
   readonly wallMs: number;
@@ -23,6 +24,8 @@ export const runtimeStats = ({
   wallMs,
   lagsMs,
   rssBytes,
+  heapBytes,
+  externalBytes,
 }: RuntimeSample) => {
   const sorted = lagsMs.toSorted((a, b) => a - b);
   const p99Index = Math.min(
@@ -33,7 +36,9 @@ export const runtimeStats = ({
     cpuPercent: Math.round((cpuMicros / MICROS_PER_MILLI / wallMs) * PERCENT),
     lagP99Ms: Math.round(sorted[p99Index] ?? 0),
     lagMaxMs: Math.round(sorted.at(-1) ?? 0),
-    rssMb: Math.round(rssBytes / BYTES_PER_MB),
+    rssMb: toMb(rssBytes),
+    heapMb: toMb(heapBytes),
+    externalMb: toMb(externalBytes),
   };
 };
 
@@ -50,7 +55,7 @@ const report = Effect.gen(function* () {
   const lagsMs = yield* Effect.replicateEffect(lag, SAMPLES_PER_REPORT);
   const cpu = yield* Effect.sync(() => process.cpuUsage(cpuBefore));
   const wallMs = (yield* Clock.currentTimeMillis) - start;
-  const rssBytes = yield* Effect.sync(() => process.memoryUsage().rss);
+  const memory = yield* Effect.sync(() => process.memoryUsage());
   const routes = yield* (yield* RouteTally).drain;
   const shedRequests = yield* (yield* MemoryGate).drainShed;
   const busyRequests = yield* (yield* Admission).drainRejected;
@@ -60,7 +65,9 @@ const report = Effect.gen(function* () {
         cpuMicros: cpu.user + cpu.system,
         wallMs,
         lagsMs,
-        rssBytes,
+        rssBytes: memory.rss,
+        heapBytes: memory.heapUsed,
+        externalBytes: memory.external,
       }),
       requests: [...routes.values()].reduce((sum, count) => sum + count, 0),
       busiestRoutes: busiestRoutes(routes, BUSIEST_ROUTES),
