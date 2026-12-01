@@ -1,6 +1,12 @@
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { ArtifactInput, ArtifactSaved } from "../agents/runs/artifacts";
+import {
+  AskAnswer,
+  AskExpired,
+  AskNotFound,
+  NotApprover,
+} from "../agents/runs/decisions-api";
+import { QuestionClosed } from "../agents/runs/errors";
 import {
   AskAction,
   AskDecision,
@@ -9,7 +15,13 @@ import {
   WebUrl,
 } from "../agents/runs/events";
 import { AskId } from "../agents/runs/ids";
+import { AgentUnavailable } from "../ambient/triggers/errors";
+import { TrackingNotFound } from "../assistant/tracking";
+import { DefaultAgent } from "../chat/messages/saved";
+import { FeatureOff } from "../workspace-features";
 import { AgentAuthentication, OutsideRun } from "./agent-authentication";
+import { AskTracking } from "./asks";
+import { PublicId } from "./ids";
 import { rpc } from "./rpc";
 
 export const AskInput = Schema.Struct({
@@ -37,9 +49,36 @@ export const AskResult = Schema.Union(
 );
 export type AskResult = typeof AskResult.Type;
 
+export const RunCreateInput = Schema.Struct({
+  ask: PublicId.annotations({
+    description: "The message to work on, an id from asks_list.",
+  }),
+  agent: DefaultAgent,
+});
+export type RunCreateInput = typeof RunCreateInput.Type;
+
+export const RunAnswerInput = Schema.extend(
+  Schema.Struct({ id: AskId }),
+  AskAnswer
+);
+export type RunAnswerInput = typeof RunAnswerInput.Type;
+
 export class PublicRunsApi extends HttpApiGroup.make("runs")
   .add(
-    rpc("runs", "report", {
+    rpc("runs", "create", {
+      scope: "automations:write",
+      risk: "inApp",
+      summary: "Start an agent on an ask",
+      description:
+        "Claim an ask and start a run on it with the agent you pick. The pick becomes your default agent for the robot reaction.",
+    })
+      .setPayload(RunCreateInput)
+      .addSuccess(AskTracking)
+      .addError(TrackingNotFound)
+      .addError(AgentUnavailable)
+  )
+  .add(
+    rpc("runs", "update", {
       scope: null,
       risk: "inApp",
       summary: "Report what you did",
@@ -48,18 +87,6 @@ export class PublicRunsApi extends HttpApiGroup.make("runs")
     })
       .setPayload(ReportFields)
       .addSuccess(Schema.Struct({}))
-      .addError(OutsideRun)
-  )
-  .add(
-    rpc("runs", "artifact", {
-      scope: null,
-      risk: "inApp",
-      summary: "Save something you made",
-      description:
-        "Save a page, screenshots, a markdown report or a file to this run. It shows on the run card and opens in Avazal beside the chat, visible to the workspace. Pages render sandboxed with no network, so inline every script, style and image.",
-    })
-      .setPayload(ArtifactInput)
-      .addSuccess(ArtifactSaved)
       .addError(OutsideRun)
   )
   .add(
@@ -74,4 +101,21 @@ export class PublicRunsApi extends HttpApiGroup.make("runs")
       .addSuccess(AskResult)
       .addError(OutsideRun)
   )
+  .add(
+    rpc("runs", "answer", {
+      scope: null,
+      personOnly: true,
+      risk: "inApp",
+      summary: "Answer an agent's ask",
+      description:
+        "Approve, edit, dismiss or reply to an ask from a run you started. Only that person can answer, never an agent, and an expired ask can't be answered.",
+    })
+      .setPayload(RunAnswerInput)
+      .addSuccess(Schema.Struct({}))
+      .addError(AskNotFound)
+      .addError(AskExpired)
+      .addError(NotApprover)
+      .addError(QuestionClosed)
+  )
+  .addError(FeatureOff)
   .middleware(AgentAuthentication) {}

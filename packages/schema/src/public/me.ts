@@ -3,8 +3,12 @@ import { Schema } from "effect";
 import { OrganizationRole } from "../access/org-permissions";
 import { AgentScopes } from "../agents/agent-scopes";
 import { Persona } from "../agents/identity";
+import { ManualPresence, ProfileRequest } from "../chat/api/people";
+import { MemberStatus } from "../chat/chat";
+import { ChatWorkspaceId } from "../chat/ids";
 import { OrganizationId, UserId } from "../principal";
 import { AgentAuthentication } from "./agent-authentication";
+import { PublicPerson } from "./people";
 import { rpc } from "./rpc";
 
 export const Me = Schema.Struct({
@@ -22,6 +26,27 @@ export const Me = Schema.Struct({
 });
 export type Me = typeof Me.Type;
 
+export const MeUpdate = Schema.Struct({
+  account: ChatWorkspaceId.annotations({
+    description: "The Slack workspace to change your profile in.",
+  }),
+  status: Schema.optional(MemberStatus).annotations({
+    description:
+      "The status everyone sees next to your name. emoji is a Slack name with colons such as :palm_tree:, or null; expiresAt is an ISO date-time or null to keep it. Clear it with empty text and a null emoji.",
+  }),
+  dnd: Schema.optional(Schema.NullOr(Schema.Date)).annotations({
+    description:
+      "Do not disturb until this date-time; null turns it off. Others see that you are not being notified.",
+  }),
+  presence: Schema.optional(ManualPresence).annotations({
+    description: "away shows you as away; auto goes back to automatic.",
+  }),
+  profile: Schema.optional(ProfileRequest).annotations({
+    description:
+      "Your full name, display name, title or pronouns; fields you leave out stay as they are.",
+  }),
+});
+
 export class PublicMeApi extends HttpApiGroup.make("me")
   .add(
     rpc("me", "get", {
@@ -31,5 +56,16 @@ export class PublicMeApi extends HttpApiGroup.make("me")
       description:
         "The member and organization this key acts for, the scopes it carries and the identity it posts as. Call it first to check what you can do.",
     }).addSuccess(Me)
+  )
+  .add(
+    rpc("me", "update", {
+      scope: "people:write",
+      risk: "outward",
+      summary: "Change my profile, status or presence",
+      description:
+        "Changes how you appear in one Slack workspace: status, do not disturb, presence and profile. Only the fields you pass change. account comes from accounts_list. Returns your member profile.",
+    })
+      .setPayload(MeUpdate)
+      .addSuccess(PublicPerson)
   )
   .middleware(AgentAuthentication) {}

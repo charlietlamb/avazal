@@ -1,131 +1,103 @@
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { ChatSurfacesApi } from "../api/chat/surfaces";
-import { Member } from "../chat/chat";
-import { ConversationId, ExternalId } from "../chat/ids";
+import { ChatWorkspaceId, ConversationId } from "../chat/ids";
+import { FileFilter, FileSort } from "../chat/surfaces";
 import {
-  Bookmark,
-  BookmarkPatch,
-  BookmarkRequest,
-  FileEntry,
-  FileFilter,
-  FileSort,
-  HuddleEntry,
-} from "../chat/surfaces";
+  AttachmentsTooLarge,
+  AttachmentUploadRequest,
+} from "../mail/content/attachment";
+import { FeatureOff } from "../workspace-features";
 import { AgentAuthentication } from "./agent-authentication";
-import { ConversationRef, WorkspaceRef } from "./chat";
-import { PublicMessage } from "./messages";
-import { endpointOf, rpcFrom, rpcList } from "./rpc";
+import { PublicId } from "./ids";
+import { ItemFields } from "./item";
+import { rpc, rpcList } from "./rpc";
 
-const CONVERSATION = "conversationId comes from conversations_list.";
-
-const BookmarkRef = Schema.Struct({
-  ...ConversationRef.fields,
-  bookmarkId: ExternalId,
+const Base64 = Schema.Uint8ArrayFromBase64.annotations({
+  description: "The file's bytes, base64 encoded.",
 });
 
-const HuddleItem = Schema.Struct({
-  ...HuddleEntry.fields,
-  live: Schema.Boolean,
+export const PublicFile = Schema.Struct({
+  ...ItemFields,
+  name: Schema.NullOr(Schema.String),
+  contentType: Schema.NullOr(Schema.String),
+  size: Schema.NullOr(Schema.Int),
+  conversation: Schema.NullOr(Schema.String),
+  message: Schema.NullOr(Schema.String),
+  sharedBy: Schema.NullOr(Schema.String),
+  sharedAt: Schema.NullOr(Schema.Date),
+}).annotations({
+  identifier: "PublicFile",
+  description:
+    "A file shared in chat (chcv_…/<file id>), a received email attachment (mmsg_…#<index>) or an upload to attach (att_…).",
 });
+export type PublicFile = typeof PublicFile.Type;
+
+export const PublicFileContent = Schema.Struct({
+  ...PublicFile.fields,
+  data: Schema.optional(Base64).annotations({
+    description: "Only email attachments carry their bytes.",
+  }),
+}).annotations({ identifier: "PublicFileContent" });
+export type PublicFileContent = typeof PublicFileContent.Type;
+
+const FileRef = Schema.Struct({ id: PublicId });
 
 export class PublicFilesApi extends HttpApiGroup.make("files")
   .add(
-    rpcList("files", "list", endpointOf(ChatSurfacesApi, "files"), {
-      scope: "chat:read",
+    rpcList("files", "list", {
+      scope: "messages:read",
       risk: "read",
       summary: "List shared files",
       description:
-        "Files shared in a workspace, or in one channel or DM when conversationId is set: images, PDFs, documents, snippets, canvases and lists. kind narrows by type, query matches names, sort is recent (default), name or size. workspaceId comes from workspaces_list.",
-      item: FileEntry,
+        "Files shared in a workspace, or in one channel or DM when conversation is set: images, PDFs, documents, snippets, canvases and lists. kind narrows by type, query matches names, sort is recent (default), name or size. Pass account or conversation; account comes from accounts_list.",
+      item: PublicFile,
       filters: {
-        ...WorkspaceRef.fields,
-        conversationId: Schema.optional(ConversationId),
+        account: Schema.optional(ChatWorkspaceId),
+        conversation: Schema.optional(ConversationId),
         kind: Schema.optional(FileFilter),
         sort: Schema.optional(FileSort),
         query: Schema.optional(Schema.String),
       },
-      extra: { members: Schema.Array(Member) },
     })
   )
-  .middleware(AgentAuthentication) {}
-
-export class PublicPinsApi extends HttpApiGroup.make("pins")
   .add(
-    rpcList("pins", "list", endpointOf(ChatSurfacesApi, "pins"), {
-      scope: "chat:read",
+    rpc("files", "get", {
+      scope: "messages:read",
       risk: "read",
-      summary: "List a channel's pinned messages",
-      description: `Messages pinned in a channel or DM. Pin and unpin with messages_pin and messages_unpin. ${CONVERSATION}`,
-      item: PublicMessage,
-      filters: ConversationRef.fields,
-      extra: { members: Schema.Array(Member) },
-    })
-  )
-  .middleware(AgentAuthentication) {}
-
-export class PublicHuddlesApi extends HttpApiGroup.make("huddles")
-  .add(
-    rpcList("huddles", "list", endpointOf(ChatSurfacesApi, "huddles"), {
-      scope: "chat:read",
-      risk: "read",
-      summary: "List live and recent huddles",
+      summary: "Read a file",
+      resource: "files",
       description:
-        "Huddles happening now (live is true) and recent ones in a workspace, with who joined and the notes canvas's fileId when there is one. workspaceId comes from workspaces_list.",
-      item: HuddleItem,
-      filters: WorkspaceRef.fields,
-      extra: { members: Schema.Array(Member) },
+        "A chat file's details and link, or a received email attachment with its bytes. id is chcv_…/<file id> from files_list, or <email id>#<index>, the email's id from messages_get and the attachment's position in it, starting at 0.",
     })
+      .setPayload(FileRef)
+      .addSuccess(PublicFileContent)
+      .addError(FeatureOff)
   )
-  .middleware(AgentAuthentication) {}
-
-export class PublicBookmarksApi extends HttpApiGroup.make("bookmarks")
   .add(
-    rpcList("bookmarks", "list", endpointOf(ChatSurfacesApi, "bookmarks"), {
-      scope: "chat:read",
-      risk: "read",
-      summary: "List a channel's bookmarks",
-      description: `The links and folders bookmarked at the top of a channel or DM. ${CONVERSATION}`,
-      item: Bookmark,
-      filters: ConversationRef.fields,
+    rpc("files", "create", {
+      scope: "messages:write",
+      risk: "inApp",
+      summary: "Upload a file to attach",
+      description:
+        "Stores a file for an email, at most 25 MB across one message, and returns its att_… id to pass in the attachments of messages_create or messages_update. Nothing is sent.",
     })
+      .setPayload(
+        Schema.Struct({
+          ...AttachmentUploadRequest.omit("size").fields,
+          data: Base64,
+        })
+      )
+      .addSuccess(PublicFile)
+      .addError(AttachmentsTooLarge)
+      .addError(FeatureOff)
   )
   .add(
-    rpcFrom("bookmarks", "add", endpointOf(ChatSurfacesApi, "addBookmark"), {
-      scope: "chat:write",
-      risk: "outward",
-      summary: "Bookmark a link in a channel",
-      description: `Adds a link to a channel's bookmarks bar for everyone in it. url must start with http:// or https://; emoji is optional. ${CONVERSATION}`,
-    }).setPayload(
-      Schema.Struct({ ...ConversationRef.fields, ...BookmarkRequest.fields })
-    )
-  )
-  .add(
-    rpcFrom(
-      "bookmarks",
-      "update",
-      endpointOf(ChatSurfacesApi, "editBookmark"),
-      {
-        scope: "chat:write",
-        risk: "outward",
-        summary: "Edit a channel bookmark",
-        description:
-          "Changes a bookmark's title, url or emoji; fields you leave out stay as they are. bookmarkId comes from bookmarks_list.",
-      }
-    ).setPayload(Schema.extend(BookmarkRef, BookmarkPatch))
-  )
-  .add(
-    rpcFrom(
-      "bookmarks",
-      "remove",
-      endpointOf(ChatSurfacesApi, "removeBookmark"),
-      {
-        scope: "chat:write",
-        risk: "outward",
-        summary: "Remove a channel bookmark",
-        description:
-          "Removes a bookmark from a channel for everyone in it. bookmarkId comes from bookmarks_list.",
-      }
-    ).setPayload(BookmarkRef)
+    rpc("files", "delete", {
+      scope: "messages:write",
+      risk: "inApp",
+      summary: "Delete an uploaded file",
+      description:
+        "Deletes an upload from files_create that you no longer want to attach. id is its att_… id.",
+    }).setPayload(FileRef)
   )
   .middleware(AgentAuthentication) {}
