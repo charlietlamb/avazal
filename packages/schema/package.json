@@ -222,6 +222,7 @@
     "./public/ambient": "./src/public/ambient.ts",
     "./public/catalog": "./src/public/catalog.ts",
     "./public/chat": "./src/public/chat.ts",
+    "./public/docs": "./src/public/docs.ts",
     "./public/me": "./src/public/me.ts",
     "./public/messages": "./src/public/messages.ts",
     "./public/page": "./src/public/page.ts",

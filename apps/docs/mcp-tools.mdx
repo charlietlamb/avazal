@@ -1,0 +1,264 @@
+---
+title: Tool catalogue
+description: Every MCP tool, resource and prompt, with the scope it needs and its risk.
+---
+
+{/* Generated from the public API by `bun run docs:generate`. Do not edit by hand. */}
+
+Each tool is one API operation: `threads_list` is `POST /v1/threads.list`, with the same input and output. A key only sees the tools its scopes allow, so `tools/list` on a read-only key never shows a tool that writes.
+
+Risk says what a call can change. **Read** changes nothing. **In app** changes only Avazal, such as saving a draft. **Outward** reaches people or systems outside Avazal, such as sending an email or posting to Slack, and MCP clients see it as destructive. See [Authentication and scopes](/authentication#risk) for how each level behaves.
+
+## Tools
+
+### Me
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `me_get` | Who am I | Any key | Read |  |
+
+### Inbox
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `inbox_next` | Wait for prompts | `chat:read` | Read |  |
+
+### Search
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `search_query` | Search everything | `search:read` | Read | Paged |
+
+### Refs
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `refs_resolve` | Open links | `search:read` | Read |  |
+
+### Threads
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `threads_list` | List inbox threads | `mail:read` | Read | Paged |
+| `threads_get` | Read a thread | `mail:read` | Read | Also a resource |
+| `threads_update` | Archive, unarchive or mark a thread read or unread | `mail:write` | Outward |  |
+| `threads_draft_reply` | Ask Avazal to draft a reply | `mail:write` | In app |  |
+| `threads_reply` | Send a reply | `mail:send` | Outward |  |
+
+### Drafts
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `drafts_list` | List new-message drafts | `mail:read` | Read | Paged |
+| `drafts_get` | Read a new-message draft | `mail:read` | Read |  |
+| `drafts_create` | Start a new email | `mail:write` | In app |  |
+| `drafts_update` | Save a new-message draft | `mail:write` | In app |  |
+| `drafts_send` | Send a new-message draft | `mail:send` | Outward |  |
+
+### Workspaces
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `workspaces_list` | List connected chat workspaces | `chat:read` | Read | Paged |
+
+### Conversations
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `conversations_list` | List channels and DMs | `chat:read` | Read | Paged |
+| `conversations_get` | Read a channel or DM | `chat:read` | Read | Also a resource |
+
+### Messages
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `messages_list` | List messages in a conversation | `chat:read` | Read | Paged |
+| `messages_get` | Read a message | `chat:read` | Read | Also a resource |
+| `messages_replies` | Read a message's thread replies | `chat:read` | Read | Paged |
+| `messages_search` | Search chat messages | `chat:read` | Read | Paged |
+| `messages_send` | Post a message | `chat:write` | Outward |  |
+| `messages_draft` | Save a draft reply | `chat:write` | In app |  |
+| `messages_edit` | Edit a message you posted | `chat:write` | Outward |  |
+| `messages_react` | Add an emoji reaction | `chat:write` | Outward |  |
+
+### Lists
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `lists_list` | List Slack Lists | `chat:read` | Read | Paged |
+| `lists_get` | Read a Slack List | `chat:read` | Read | Also a resource |
+| `lists_item` | Read a Slack List item | `chat:read` | Read | Also a resource |
+
+### Todos
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `todos_mine` | List my todos | `chat:read` | Read | Paged |
+
+### Canvases
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `canvases_list` | List Slack canvases | `documents:read` | Read | Paged |
+| `canvases_get` | Read a Slack canvas | `documents:read` | Read | Also a resource |
+
+### Events
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `events_list` | List calendar events | `calendar:read` | Read | Paged |
+| `events_get` | Read a calendar event | `calendar:read` | Read | Also a resource |
+| `events_respond` | Accept, decline or tentatively accept an invite | `calendar:write` | Outward |  |
+
+### Calendars
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `calendars_list` | List calendars | `calendar:read` | Read | Paged |
+
+### Contacts
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `contacts_list` | List contacts | `contacts:read` | Read | Paged |
+| `contacts_search` | Search contacts by name or email | `contacts:read` | Read | Paged |
+| `contacts_get` | Read a contact | `contacts:read` | Read | Also a resource |
+| `contacts_update` | Pin, hide or rename a contact | `contacts:write` | Outward |  |
+
+### Documents
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `documents_list` | List documents and folders | `documents:read` | Read | Paged |
+| `documents_get` | Read a document | `documents:read` | Read | Also a resource |
+| `documents_context` | Read a document with its context | `documents:read` | Read | Also a resource |
+| `documents_create` | Create a document or folder | `documents:write` | In app |  |
+| `documents_update` | Replace a document's content | `documents:write` | In app |  |
+| `documents_move` | Rename or move a document or folder | `documents:write` | In app |  |
+| `documents_delete` | Delete a document or folder | `documents:write` | In app |  |
+| `documents_history` | List a document's revisions | `documents:read` | Read | Paged |
+| `documents_revision` | Read an earlier revision | `documents:read` | Read | Also a resource |
+| `documents_restore` | Restore an earlier revision | `documents:write` | In app |  |
+| `documents_draft` | Save a draft of a Slack canvas | `documents:write` | In app |  |
+| `documents_resolve` | Resolve a conflicting canvas draft | `documents:write` | In app |  |
+| `documents_publish` | Publish a canvas draft to Slack | `documents:write` | Outward |  |
+| `documents_operation` | Check a canvas publish | `documents:read` | Read |  |
+| `documents_refresh` | Pull a canvas's latest content from Slack | `documents:read` | Read |  |
+
+### Work
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `work_get` | Read a work item | `chat:read` | Read | Also a resource |
+| `work_complete` | Mark a work item done or not done | `chat:write` | Outward |  |
+| `work_archive` | Archive or unarchive a work item | `chat:write` | In app |  |
+| `work_merge_rule` | Complete a work item when its pull request merges | `chat:write` | In app |  |
+| `work_candidates` | List GitHub branches and pull requests to link | `chat:read` | Read | Paged |
+| `work_link` | Link a GitHub branch or pull request | `chat:write` | In app |  |
+| `work_choose_pull` | Choose which pull request a work item tracks | `chat:write` | In app |  |
+| `work_unlink` | Unlink a work item's branch or pull request | `chat:write` | In app |  |
+| `work_attach` | Attach a document to a work item | `chat:write` | In app |  |
+| `work_detach` | Detach a document from a work item | `chat:write` | In app |  |
+
+### Linear
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `linear_status` | Check the Linear connection | `linear:read` | Read |  |
+| `linear_teams` | List Linear teams | `linear:read` | Read | Paged |
+| `linear_views` | List Linear views | `linear:read` | Read | Paged |
+| `linear_issues` | List Linear issues | `linear:read` | Read | Paged |
+| `linear_issue` | Read a Linear issue | `linear:read` | Read | Also a resource |
+| `linear_create` | Create a Linear issue | `linear:write` | Outward |  |
+| `linear_update` | Update a Linear issue | `linear:write` | Outward |  |
+| `linear_comments` | Read a Linear issue's comments | `linear:read` | Read | Paged |
+| `linear_comment` | Comment on a Linear issue | `linear:write` | Outward |  |
+
+### Shares
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `shares_get` | Read a public link | `documents:read` | Read |  |
+| `shares_enable` | Turn on a public link | `documents:write` | Outward |  |
+| `shares_disable` | Turn off a public link | `documents:write` | Outward |  |
+
+### Runs
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `runs_report` | Report what you did | Any key | In app |  |
+| `runs_artifact` | Save something you made | Any key | In app |  |
+| `runs_ask` | Ask the person who handed you this run | Any key | In app |  |
+
+### Ambient
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `tasks_create` | Create a task | `chat:write` | In app |  |
+| `reminders_set` | Set a reminder | `chat:write` | In app |  |
+| `notices_send` | Notify a person in Avazal | `chat:write` | In app |  |
+| `links_add` | Link two things | `chat:write` | In app |  |
+
+### Assistant
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `owed_list` | List what you owe | `chat:read` | Read | Paged |
+| `owed_mark` | Mark an owed ask | `chat:write` | In app |  |
+| `tracking_claim` | Claim an ask | `chat:write` | In app |  |
+| `tracking_start` | Start an agent on an ask | `chat:write` | In app |  |
+| `tracking_link` | Link an ask to an issue or pull request | `chat:write` | In app |  |
+| `tracking_send` | Send a drafted reply | `chat:write` | Outward | Runs only, after approval |
+| `settings_update` | Change assistant settings | `chat:write` | In app | Runs only, after approval |
+
+### Triggers
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `triggers_list` | List triggers | `chat:read` | Read | Paged |
+| `triggers_get` | Read a trigger | `chat:read` | Read |  |
+| `triggers_describe` | Turn plain words into a trigger | `chat:write` | In app |  |
+| `triggers_create` | Create a trigger | `chat:write` | In app |  |
+| `triggers_pause` | Pause a trigger | `chat:write` | In app |  |
+| `triggers_update` | Change a trigger | `chat:write` | In app | Runs only, after approval |
+| `triggers_remove` | Delete a trigger | `chat:write` | In app | Runs only, after approval |
+| `triggers_run_now` | Try a trigger now | `chat:write` | In app | Runs only, after approval |
+| `triggers_set_enabled` | Turn a trigger on or off | `chat:write` | In app | Runs only, after approval |
+
+## Resources
+
+Records with a stable address can also be read as MCP resources. The template's parameters are the tool's required inputs, in order. `resources/list` returns your documents, a page at a time.
+
+| URI template | Reads with | What it returns |
+| --- | --- | --- |
+| `avazal://threads/{threadId}` | `threads_get` | Read a thread |
+| `avazal://conversations/{conversationId}` | `conversations_get` | Read a channel or DM |
+| `avazal://messages/{conversationId}/{messageId}` | `messages_get` | Read a message |
+| `avazal://lists/{conversationId}/{fileId}` | `lists_get` | Read a Slack List |
+| `avazal://list-items/{conversationId}/{fileId}/{itemId}` | `lists_item` | Read a Slack List item |
+| `avazal://canvases/{conversationId}/{fileId}` | `canvases_get` | Read a Slack canvas |
+| `avazal://events/{eventId}` | `events_get` | Read a calendar event |
+| `avazal://contacts/{contactId}` | `contacts_get` | Read a contact |
+| `avazal://documents/{id}` | `documents_get` | Read a document |
+| `avazal://document-context/{id}` | `documents_context` | Read a document with its context |
+| `avazal://document-revisions/{id}/{revisionId}` | `documents_revision` | Read an earlier revision |
+| `avazal://work-items/{conversationId}/{id}` | `work_get` | Read a work item |
+| `avazal://linear-issues/{key}` | `linear_issue` | Read a Linear issue |
+
+## Prompts
+
+Prompts are ready-made tasks an MCP client can offer in its prompt menu. Each only appears when the key has its scope.
+
+| Prompt | What it does | Arguments | Scope |
+| --- | --- | --- | --- |
+| `triage_inbox` | Walk the inbox and suggest what to reply to, archive or ignore. | `tab` (optional) | `mail:read` |
+| `draft_reply` | Read a mail thread and prepare a reply for review. | `threadId`, `intent` (optional) | `mail:write` |
+| `catch_up_chat` | Summarise unread chat conversations and what needs an answer. | None | `chat:read` |
+| `read_link` | Open a pasted Slack message, thread, List, canvas or Avazal link and summarise it. | `url` | `search:read` |
+| `prepare_meeting` | Gather context on an event's attendees from mail, chat and documents. | `eventId` | `calendar:read` |
+
+## API only
+
+These operations are for people, not agents. They are in the [API reference](/api-reference/overview) but are never MCP tools, and an agent key can't call them.
+
+- `POST /v1/asks.decide`: Answer an agent's ask. Approve, edit, dismiss or reply to an ask from a run you started. Only that person can answer, never an agent, and an expired ask can't be answered.

@@ -1,0 +1,85 @@
+---
+title: Todos in Slack Lists
+description: List the todos assigned to you, read Slack Lists and their items, and complete and link them.
+---
+
+Todos live in Slack Lists. Avazal reads them live from Slack, so an agent sees the same items, fields and comments you do. Reading needs `chat:read`.
+
+## My todos
+
+`todos.mine` returns the List items assigned to you across every List you can see in a workspace, most recently updated first.
+
+```bash
+avazal todos.mine --workspaceId chws_…
+```
+
+```json
+{
+  "items": [
+    {
+      "conversationId": "chcv_…",
+      "fileId": "F07…",
+      "itemId": "Rec…",
+      "title": "Send the board deck",
+      "listTitle": "Launch",
+      "done": false,
+      "commentCount": 2,
+      "updatedAt": "2026-11-30T16:20:00.000Z"
+    }
+  ],
+  "nextCursor": null
+}
+```
+
+Only open items are returned unless you pass `includeDone: true`.
+
+## Read an item
+
+Pass the three ids from a todo to `lists.item`:
+
+```bash
+avazal lists.item --conversationId chcv_… --fileId F07… --itemId Rec…
+```
+
+It returns the `item`, the `list` it belongs to with its fields, the `members` it mentions, and its `comments` oldest first. `comments` is `null` when Slack doesn't let Avazal read them.
+
+## Read a whole List
+
+`lists.list` finds Lists in a workspace, or in one channel or DM when you pass `conversationId`. `lists.get` reads one List with its fields and every item:
+
+```bash
+avazal lists.list --workspaceId chws_…
+avazal lists.get --conversationId chcv_… --fileId F07…
+```
+
+Item values are keyed by field id. Each field in `fields` has a name and a role, such as `title`, `done`, `assignee`, `due` or `status`, so you can read an item without knowing how the List was set up.
+
+Pasted List links work too: [`refs.resolve`](/concepts/links) returns a `List` object, with `item` set when the link points to one row.
+
+## Complete and track an item
+
+Items that Avazal tracks carry a `work` object in `lists.get` and `lists.item`. Pass its `id` with the List's `conversationId` to the `work.*` operations. Reading needs `chat:read`; changes need `chat:write`.
+
+```bash
+avazal work.get --conversationId chcv_… --id <work.id>
+```
+
+`work.get` returns what Avazal tracks for the item: whether it is done (`completion`), the linked GitHub branch or pull request (`development`), attached documents, and whether it completes itself when its pull request merges (`automation`).
+
+`work.complete` sets the item's done field in the Slack List, so it is [outward](/authentication#risk). Pass `desired: true` for done or `false` to reopen, and `completion.version` from `work.get` as `expectedVersion`:
+
+```bash
+curl -X POST https://api.avazal.com/v1/work.complete \
+  -H "Authorization: Bearer $AVAZAL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"conversationId": "chcv_…", "id": "<work.id>", "desired": true, "expectedVersion": 4}'
+```
+
+The change is applied in the background. Read `work.get` until `completion.operation.state` is `verified`. Pass the same `requestId` when you retry.
+
+The rest change only Avazal:
+
+- `work.archive` hides the item from Avazal's list views for everyone, or brings it back. The Slack List is unchanged.
+- `work.candidates` lists branches and pull requests in your connected GitHub repositories. `work.link` links one by its `url`, `work.choose_pull` picks which pull request counts when a branch has several, and `work.unlink` removes the link. Each takes `development.version` from `work.get` as `expectedVersion`; when linking an item that has no link yet, pass `null`.
+- `work.merge_rule` turns on or off marking the item done when its pull request merges.
+- `work.attach` and `work.detach` attach an Avazal document by its `documentId`.

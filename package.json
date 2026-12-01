@@ -117,6 +117,7 @@
     "eval:classify": "bun --cwd packages/ai eval:classify",
     "eval:drafts": "bun --cwd packages/ai eval:drafts",
     "check": "ultracite check",
+    "docs:generate": "bun --cwd apps/docs generate",
     "fix": "ultracite fix",
     "knip": "knip --no-config-hints",
     "test": "turbo run test test:scripts",

@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "almond",
   "name": "Avazal",
-  "description": "Avazal extracts every record from legacy software and delivers it as typed datasets.",
+  "description": "Avazal is a shared workspace for mail, Slack, calendar, contacts and documents. Agents reach all of it through one API and MCP server.",
   "colors": {
     "primary": "#171816",
     "light": "#f7f7f7",
@@ -29,6 +29,15 @@
     "dark": "/logo/dark.svg",
     "href": "https://www.avazal.com"
   },
+  "api": {
+    "openapi": "api-reference/openapi.json",
+    "playground": {
+      "display": "interactive"
+    },
+    "examples": {
+      "languages": ["curl", "javascript", "python"]
+    }
+  },
   "navigation": {
     "tabs": [
       {
@@ -37,7 +46,51 @@
         "groups": [
           {
             "group": "Get started",
-            "pages": ["introduction", "how-it-works", "security"]
+            "pages": ["introduction", "quickstart", "authentication"]
+          },
+          {
+            "group": "MCP",
+            "pages": ["mcp", "mcp-tools"]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "concepts/ids",
+              "concepts/pagination",
+              "concepts/links",
+              "concepts/errors"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/chat",
+              "guides/todos",
+              "guides/documents",
+              "guides/mail",
+              "guides/calendar",
+              "guides/contacts",
+              "guides/linear",
+              "guides/identities"
+            ]
+          },
+          {
+            "group": "Trust",
+            "pages": ["security"]
+          }
+        ]
+      },
+      {
+        "tab": "API reference",
+        "icon": "code",
+        "groups": [
+          {
+            "group": "Start here",
+            "pages": ["api-reference/overview"]
+          },
+          {
+            "group": "Operations",
+            "openapi": "api-reference/openapi.json"
           }
         ]
       }

@@ -1,10 +1,25 @@
 ---
 title: Security
-description: How Avazal protects the credentials and data you share.
+description: How Avazal protects your data and what agent keys can reach.
 ---
 
-- **Your data, your access.** We only extract from accounts you are entitled to use, through a dedicated user you create and can revoke at any time.
-- **A key per client.** Every organization's secrets are encrypted with its own AWS KMS key. Each secret is bound to the organization, platform and purpose it was stored for, and every decryption is logged.
-- **Write and read are separate.** The service that stores a credential cannot decrypt it. Only the extraction job that signs in can, and the login step runs before any AI agent is attached, so no model ever sees a password.
-- **Deleting means deleted.** When an engagement ends we disable your key and delete your rows, which makes every copy unreadable, including backups.
-- **In transit and at rest.** Everything is served over TLS, and exports are stored in private, encrypted buckets.
+## Encryption at rest
+
+- **Your content is sealed before it is stored.** Chat messages, email, calendar entries, contacts, AI output and names are encrypted with AES-256-GCM by the server before they reach the database, queues or file storage. Someone with a copy of the database or a backup can't read them.
+- **A key per workspace, mailbox and organization.** Each connected Slack workspace, each mailbox and each organization has its own data key. Data keys are wrapped by a master key in AWS KMS that never leaves KMS.
+- **Search without plaintext.** Search runs on keyed hashes of words stored beside the sealed content, so the index doesn't hold readable text either.
+- **Disconnecting deletes the key.** Disconnecting a mailbox or Slack workspace, or deleting an organization, destroys its data key, which makes its data unreadable everywhere at once, including in backups.
+- **In transit.** Everything is served over TLS.
+
+The server can read your content while it works, because syncing Slack and mail and drafting with AI need it. Avazal is not end-to-end encrypted.
+
+## API keys and agents
+
+- **Keys are hashed.** Avazal stores a hash of each API key, never the key, and shows it to you once.
+- **An agent never exceeds its member.** Every request checks the key, the member's current membership and role, and the key's scopes. A key stops working when it is revoked or expires, or when its member leaves the organization.
+- **Outward actions are marked.** Every operation declares whether it only reads, changes something in Avazal, or reaches people outside it. Agents in a run must ask before any outward action. See [Risk](/authentication#risk).
+- **Local MCP stays local.** The desktop app's MCP server only accepts connections from programs on your computer, and refuses requests from web pages.
+
+## Reporting a problem
+
+Email [hello@avazal.com](mailto:hello@avazal.com) with what you found. Include the `x-trace-id` header from any response involved.

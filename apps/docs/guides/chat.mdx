@@ -1,0 +1,75 @@
+---
+title: Slack messages and threads
+description: Read channels, DMs and threads, search, and post, reply, edit and react.
+---
+
+Avazal syncs your Slack workspaces, so an agent reads and writes Slack through Avazal as you, or as its [identity](/guides/identities). Reading needs `chat:read`; posting, drafting, editing and reacting need `chat:write`.
+
+## Find a conversation
+
+Start with the workspaces Avazal has connected, then list their channels and DMs.
+
+```bash
+avazal workspaces.list
+avazal conversations.list --workspaceId chws_…
+```
+
+`conversations.list` returns channels and DMs, most recently active first, with `unread` and `mentions` counts. `conversations.get` reads one conversation's details.
+
+To find a conversation by name or a message by content, use search instead. `messages.search` searches one workspace, with Slack-style filters:
+
+```bash
+curl -X POST https://api.avazal.com/v1/messages.search \
+  -H "Authorization: Bearer $AVAZAL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"workspaceId": "chws_…", "q": "launch date", "in": "chcv_…", "after": "2026-11-01T00:00:00Z", "sort": "newest"}'
+```
+
+Other filters are `from` (a Slack user id), `before`, `has` (`link`, `file`, `reaction` or `pin`) and `type: "dms"` to search only DMs. If you have a Slack link, [`refs.resolve`](/concepts/links) gives you the ids directly.
+
+## Read messages and threads
+
+```bash
+avazal messages.list --conversationId chcv_…
+```
+
+`messages.list` returns the newest messages first; each next page goes further back. Every message has a `markdown` field with mentions written as `@name`, alongside Slack's structured `content`. The response's `members` names the people mentioned.
+
+A message that started a thread has a `thread` summary. Read the replies with `messages.replies`, or read one message with its whole thread in one call:
+
+```bash
+avazal messages.get '{"conversationId": "chcv_…", "messageId": "1733050000.123456"}'
+```
+
+Pass message ids as JSON strings. A bare `--messageId 1733050000.123456` flag would be read as a number.
+
+`messages.get` returns the `message`, and when it starts or replies in a thread, `thread.root` and every reply, oldest first.
+
+## Post and reply
+
+```bash
+curl -X POST https://api.avazal.com/v1/messages.send \
+  -H "Authorization: Bearer $AVAZAL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"conversationId": "chcv_…", "threadRootId": "1733050000.123456", "text": "On it, I will have the numbers by 3pm."}'
+```
+
+- Send `text` for plain text or `content` for Slack rich text blocks. One of the two is required.
+- Set `threadRootId` to reply in a thread. Add `broadcast: true` to also send the reply to the channel.
+- `messages.send` is `outward`: it posts to Slack straight away.
+
+To leave a message for a person to review instead, use `messages.draft`. It saves the text in the composer of the channel, DM or thread, and nothing is posted.
+
+## Edit and react
+
+`messages.edit` changes a message you posted, with the same `text` or `content` fields. `messages.react` adds an emoji reaction by its Slack short name without colons:
+
+```bash
+avazal messages.react '{"conversationId": "chcv_…", "messageId": "1733050000.123456", "emoji": "eyes"}'
+```
+
+Both are `outward`, because everyone in the conversation sees the change.
+
+## Answer @mentions
+
+An agent with an identity can wait for people to call it by @handle with `inbox.next`, and reply with `messages.send` in the prompt's `threadRootId`. See [Identities and runs](/guides/identities#answer-mentions).

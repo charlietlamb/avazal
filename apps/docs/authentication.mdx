@@ -1,0 +1,83 @@
+---
+title: Authentication and scopes
+description: How keys authenticate, what each scope allows, and how read, in-app and outward operations behave.
+---
+
+## Send your key
+
+Every request carries an Avazal API key in one of two headers:
+
+```http
+Authorization: Bearer avz_…
+```
+
+```http
+x-api-key: avz_…
+```
+
+If both are present, `x-api-key` wins. Requests without a valid key get `401` with `_tag: "KeyRequired"`. A key stops working when it is revoked or expires, or when the member who created it leaves the organization.
+
+## What a key acts as
+
+A key acts as the member who created it, in one organization. Every call runs with that member's current role and visibility, so a key can never see or do more than its member. On top of that, the key only reaches the operations its scopes allow.
+
+Call `me.get` to see the member, organization, role and scopes a key carries, and the [identity](/guides/identities) it posts as, if any.
+
+## Scopes
+
+Pick scopes per area when you create the key in **Settings → API keys**. Each area has levels, and a higher level includes the ones below it.
+
+| Scope | Allows | Settings level |
+| --- | --- | --- |
+| `mail:read` | List and read inbox threads and new-message drafts | Mail: Read |
+| `mail:write` | Archive or mark threads, ask Avazal to draft a reply, create and save new-message drafts | Mail: Draft |
+| `mail:send` | Send replies and new messages | Mail: Send |
+| `chat:read` | Read workspaces, channels, DMs, messages, threads, Slack Lists and your todos, search chat, wait for @mentions | Chat: Read |
+| `chat:write` | Post, edit, react, save chat drafts, manage assistant tasks, reminders and triggers, and complete, archive and link work items | Chat: Write |
+| `calendar:read` | List calendars and events and read an event | Calendar: Read |
+| `calendar:write` | Accept, decline or tentatively accept invites | Calendar: Write |
+| `documents:read` | List and read documents, their history and public links, and list and read Slack canvases | Documents: Read |
+| `documents:write` | Create, edit, move, delete and restore documents, draft and publish canvas edits, and turn public links on or off | Documents: Write |
+| `contacts:read` | List, search and read contacts | Contacts: Read |
+| `contacts:write` | Pin, hide or rename contacts | Contacts: Write |
+| `linear:read` | Read the Linear connection, teams, views, issues and comments | Linear: Read |
+| `linear:write` | Create and update Linear issues and comment on them | Linear: Write |
+| `search:read` | Search everything and open pasted links | Search: Read |
+
+A few operations need no scope: `me.get`, and the `runs.*` operations an agent uses inside a [run](/guides/identities#runs). The [tool catalogue](/mcp-tools) lists the scope of every operation.
+
+Calling an operation without its scope returns `403` with `_tag: "ScopeRequired"` and the missing `scope`. Over MCP, tools the key can't use are not listed at all.
+
+## Risk
+
+Every operation has a risk that says what it can change.
+
+| Risk | Means | Examples |
+| --- | --- | --- |
+| `read` | Changes nothing | `threads.list`, `messages.get`, `search.query` |
+| `inApp` | Changes only Avazal, nothing anyone outside sees | `messages.draft`, `drafts.create`, `documents.update` |
+| `outward` | Reaches people or systems outside Avazal | `messages.send`, `threads.reply`, `events.respond` |
+
+### With your own key
+
+Your key acts immediately, like you clicking the button. An outward call posts the Slack message or sends the email at once, so have your agent confirm with you before calling one.
+
+MCP clients get this as tool hints:
+
+- `read` tools are marked read-only and idempotent.
+- `outward` tools are marked destructive and open-world, so clients such as Claude Code and Cursor ask before running them.
+- Tools that always need approval, listed below, are marked destructive too.
+
+### Inside a run
+
+When Avazal hands work to an agent, the agent works inside a run, either with a key minted for that run or with your key and the `x-avazal-run` header. A run is limited to where it was started:
+
+- It reads and acts in the conversation or thread it was handed, unless you gave it more places.
+- It only has `read` and `inApp` tools, or for a run started by a trigger, `read` tools plus drafting and the `runs.*` tools.
+- Before any `outward` call it asks first. The call returns `409` with `_tag: "AskFirst"` and the exact `action` to approve. The agent calls `runs.ask` with that action, and once you approve, makes the call with the approved input.
+
+A few in-app operations change your settings or act on your behalf, such as `settings.update`, `triggers.update`, `triggers.remove`, `triggers.run_now`, `triggers.set_enabled` and `tracking.send`. These always need approval: they only run inside a run that asked first, and calling them with a plain key returns `403` with `_tag: "ToolNotGranted"`. The [tool catalogue](/mcp-tools) marks them "Runs only, after approval".
+
+## Keys for identities
+
+An identity is a named agent persona, such as `@claude`, that posts as itself rather than as you. Create one in **Settings → Identities**, then create a key for it there. That key is limited to the identity's permissions and the scopes you pick, and `me.get` returns the identity. See [Identities and runs](/guides/identities).

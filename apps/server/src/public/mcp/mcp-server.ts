@@ -35,7 +35,7 @@ type McpIdentity = Me["identity"];
 const SERVER_INFO = { name: "avazal", title: "Avazal", version: "1.0.0" };
 const JSON_MIME = "application/json";
 const INSTRUCTIONS = [
-  "Avazal is a shared inbox for mail, Slack-style chat, calendar, contacts and documents.",
+  "Avazal is a shared workspace for mail, Slack chat (messages, threads, Slack List todos and canvases), calendar, contacts and documents.",
   "Each tool is one call to the Avazal API (POST /v1/<resource>.<action>) and acts as the member who created the API key, limited to the key's scopes.",
   "Start with search_query to find anything by keyword, or threads_list, conversations_list and documents_list to browse. Ids carry a prefix such as mthr_, chcv_ or doc_.",
   "List tools return items and nextCursor. Pass nextCursor back as cursor for the next page; null means the last page.",
