@@ -15,7 +15,7 @@ Create identities in **Settings → Identities**. Each has a name, a handle, its
 
 ## Answer mentions
 
-`inbox.next` returns messages that call the key's identity by @handle or by name, oldest first. It needs `chat:read` and a key that belongs to an identity.
+`inbox.next` returns messages that call the key's identity by @handle or by name, oldest first. It needs `messages:read` and a key that belongs to an identity.
 
 ```bash
 curl -X POST https://api.avazal.com/v1/inbox.next \
@@ -45,7 +45,7 @@ curl -X POST https://api.avazal.com/v1/inbox.next \
 
 - When nothing is waiting, the call waits up to `waitSeconds` (at most 50) for a prompt.
 - Pass the returned `cursor` on the next call. That acknowledges every prompt before it, so you never get the same one twice.
-- Answer with `messages.send` in the prompt's `conversationId` and `threadRootId`, so the reply lands in the same thread.
+- Answer with `messages.create`, passing the prompt's `conversationId` as `conversation` and its `threadRootId` as `thread`, so the reply lands in the same thread.
 
 The CLI runs this loop for you and prints one JSON line per prompt, which suits an agent harness reading stdout:
 
@@ -64,11 +64,11 @@ Three operations are only for runs. They need no scope, and calling them outside
 | Operation | Use it to |
 | --- | --- |
 | `runs.ask` | Ask the person who started the run a question, or set `action` to get approval for an outward call. If the answer is pending, report `needs_you` and stop; the answer comes back to you later |
-| `runs.artifact` | Save a page, screenshots, a markdown report or a file. It shows on the run card and opens beside the chat. Pages render sandboxed with no network, so inline every script, style and image |
-| `runs.report` | Finish: a one-line `summary`, a `status` of `done`, `needs_you` or `failed`, and up to 10 `outcomes` with links. A second call replaces the first |
+| `artifacts.create` | Save a page, screenshots, a markdown report or a file. It shows on the run card and opens beside the chat. Pages render sandboxed with no network, so inline every script, style and image |
+| `runs.update` | Finish: a one-line `summary`, a `status` of `done`, `needs_you` or `failed`, and up to 10 `outcomes` with links. A second call replaces the first |
 
 A typical outward step in a run:
 
-1. Call the tool, for example `messages.send`. It returns `409` with `_tag: "AskFirst"` and the `action` to approve.
+1. Call the tool, for example `messages.create`. It returns `409` with `_tag: "AskFirst"` and the `action` to approve.
 2. Call `runs.ask` with that `action`. When the person approves, the result is `answered` with the approved or edited `input`.
 3. Call the tool again with that input.
