@@ -313,11 +313,11 @@ export const MCP_TOOLS: readonly McpTool[] = [
     title: "Run",
     key: "action",
     description:
-      "For an agent in a run Avazal handed it: report progress or finish, ask its person a question or approval, or save an artifact.",
+      "For an agent in a run Avazal handed it: report progress or finish, ask its person a question or approval, or save what it made as a document.",
     actions: {
       report: act("runs_update", "report progress or finish"),
       ask: act("runs_ask", "ask the person, or get approval for an action"),
-      artifact: act("artifacts_create", "save a page, report or file"),
+      save: act("documents_save", "save a page, screenshots, report or file"),
     },
   },
 ];

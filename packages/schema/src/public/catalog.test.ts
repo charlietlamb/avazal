@@ -42,13 +42,11 @@ const CONCEPTS = [
   "events",
   "triggers",
   "runs",
-  "artifacts",
   "asks",
 ];
 
 const OPERATIONS = [
   "accounts_list",
-  "artifacts_create",
   "asks_list",
   "asks_reply",
   "asks_update",
@@ -64,6 +62,7 @@ const OPERATIONS = [
   "documents_list",
   "documents_publish",
   "documents_revisions",
+  "documents_save",
   "documents_update",
   "emoji_list",
   "events_create",
@@ -123,7 +122,6 @@ const OPERATIONS = [
 
 const SCOPE_AND_RISK: Readonly<Record<string, string>> = {
   accounts_list: "null read",
-  artifacts_create: "null inApp",
   asks_list: "automations:read read",
   asks_reply: "automations:write outward",
   asks_update: "automations:write inApp",
@@ -139,6 +137,7 @@ const SCOPE_AND_RISK: Readonly<Record<string, string>> = {
   documents_list: "documents:read read",
   documents_publish: "documents:write outward",
   documents_revisions: "documents:read read",
+  documents_save: "null inApp",
   documents_update: "documents:write inApp",
   emoji_list: "messages:read read",
   events_create: "events:write outward",
@@ -212,7 +211,7 @@ const TRIGGER_WRITES = [
   "messages_create",
   "runs_update",
   "runs_ask",
-  "artifacts_create",
+  "documents_save",
 ];
 
 const ASK_FIRST = [
@@ -275,13 +274,13 @@ const namesOf = (operations: readonly PublicOperation[]) =>
 const jsonOf = (value: unknown) => JSON.stringify(value);
 
 describe("public catalog", () => {
-  test("the catalog is 72 operations in 23 concepts", () => {
+  test("the catalog is 72 operations in 22 concepts", () => {
     expect(namesOf(publicOperations())).toEqual(OPERATIONS);
     expect(OPERATIONS).toHaveLength(72);
     expect(
       new Set(publicOperations().map(({ path }) => path.slice(4).split(".")[0]))
     ).toEqual(new Set(CONCEPTS));
-    expect(CONCEPTS).toHaveLength(23);
+    expect(CONCEPTS).toHaveLength(22);
   });
 
   test("every endpoint has its own operation name", () => {
@@ -311,7 +310,7 @@ describe("public catalog", () => {
       namesOf(publicOperations().filter(({ scope }) => scope === null))
     ).toEqual([
       "accounts_list",
-      "artifacts_create",
+      "documents_save",
       "me_get",
       "runs_answer",
       "runs_ask",

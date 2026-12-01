@@ -90,11 +90,5 @@ export const ArtifactInput = Schema.Struct({
 );
 export type ArtifactInput = typeof ArtifactInput.Type;
 
-export const ArtifactSaved = Schema.Struct({
-  id: ArtifactId,
-  url: Schema.String,
-});
-export type ArtifactSaved = typeof ArtifactSaved.Type;
-
 export const totalSize = (items: readonly ArtifactItem[]) =>
   items.reduce((sum, item) => sum + item.size, 0);

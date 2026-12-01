@@ -6,6 +6,7 @@ import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { objectKind, summariesByRef } from "@avazal/schema/refs/object-kinds";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { viewableUrl } from "@avazal/schema/refs/parsers/avazal";
+import { matchesTitle, typeAheadQuery } from "@avazal/schema/refs/title-match";
 import { eq } from "drizzle-orm";
 import { Array as Arr, Effect, Option, Schema } from "effect";
 import { Artifacts } from "../services/artifacts";
@@ -56,7 +57,17 @@ export const makeArtifactObjectKind = Effect.gen(function* () {
   return objectKind({
     prefix: "aart",
     tags: [],
-    search: () => Effect.succeed([]),
+    search: (viewer, text, limit) =>
+      artifacts.recent(viewer).pipe(
+        Effect.map((rows) => {
+          const wanted = typeAheadQuery(text);
+          return rows
+            .filter(({ title }) => matchesTitle(wanted, title))
+            .slice(0, limit)
+            .map(({ id }) => id);
+        }),
+        Effect.withSpan("ArtifactObjectKind.search")
+      ),
     resolve: (viewer, refs) =>
       Effect.gen(function* () {
         const rows = yield* artifacts.rows(
