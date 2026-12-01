@@ -1,6 +1,5 @@
 import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import { localDateKey } from "@avazal/schema/time/zoned-time";
-import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { Fragment } from "react";
 import { offeredDay } from "@/calendar/events/offer-blocks";
 import { localToday, mentionedDay } from "@/calendar/layout/calendar-layout";
@@ -14,18 +13,17 @@ import { ThreadMore } from "@/components/mail/reader/thread/thread-more";
 import { ThreadStream } from "@/components/mail/reader/thread/thread-stream";
 import { InviteCard } from "@/components/mail/scheduling/invite-card";
 import { browserTimeZone } from "@/lib/browser-time-zone";
+import { canReply } from "@/mail/reader/no-reply";
 import { withPendingReplies } from "@/mail/sending/pending-replies";
 import { useTrackedSends } from "@/mail/sending/use-tracked-sends";
 import { useMailUiSelect } from "@/mail/state/use-mail-ui";
 
 export function ThreadReader({
   detail,
-  loading,
   now,
   ownerEmail,
 }: {
   readonly detail: ThreadDetail;
-  readonly loading: boolean;
   readonly now: Date;
   readonly ownerEmail: string | null;
 }) {
@@ -43,14 +41,6 @@ export function ThreadReader({
     offeredDay(times, timeZone) ??
     mentionedDay(shown.messages.at(-1)?.text ?? "", now, timeZone) ??
     today;
-  const messages = (
-    <ThreadMessages
-      messages={shown.messages}
-      now={now}
-      owner={{ email: ownerEmail }}
-      sendingIds={shown.sendingIds}
-    />
-  );
   return (
     <Fragment key={detail.thread.id}>
       <ReaderBar subject={detail.thread.subject}>
@@ -59,23 +49,28 @@ export function ThreadReader({
       </ReaderBar>
       <div className="flex min-h-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <ThreadStream key={loading ? "loading" : "loaded"}>
-            {loading ? <SkeletonScope>{messages}</SkeletonScope> : messages}
+          <ThreadStream>
+            <ThreadMessages
+              messages={shown.messages}
+              now={now}
+              owner={{ email: ownerEmail }}
+              sendingIds={shown.sendingIds}
+            />
           </ThreadStream>
-          {loading ? null : (
-            <div
-              className="flex shrink-0 flex-col gap-2 px-4 pb-4 empty:hidden"
-              data-footer
-            >
-              {detail.draft?.acceptance ? (
-                <InviteCard
-                  acceptance={detail.draft.acceptance}
-                  draftId={detail.draft.id}
-                />
-              ) : null}
+          <div
+            className="flex shrink-0 flex-col gap-2 px-4 pb-4 empty:hidden"
+            data-footer
+          >
+            {detail.draft?.acceptance ? (
+              <InviteCard
+                acceptance={detail.draft.acceptance}
+                draftId={detail.draft.id}
+              />
+            ) : null}
+            {canReply(shown.messages) ? (
               <ThreadFooter detail={detail} now={now} />
-            </div>
-          )}
+            ) : null}
+          </div>
         </div>
         {paneOpen ? (
           <ReaderSidePane label="Calendar">

@@ -1,26 +1,33 @@
-import type { ReceivedAttachment } from "@avazal/schema/mail/content/attachment";
+import { DownloadAllButton } from "@/components/mail/attachments/download-all-button";
 import { MessageAttachment } from "@/components/mail/attachments/message-attachment";
+import type { PlacedAttachment } from "@/mail/reader/attachment-groups";
 
 export function MessageAttachments({
-  attachments,
+  all,
+  files,
   messageId,
 }: {
-  readonly attachments: readonly ReceivedAttachment[];
+  readonly all: readonly PlacedAttachment[];
+  readonly files: readonly PlacedAttachment[];
   readonly messageId: string | null;
 }) {
-  if (attachments.length === 0) {
-    return null;
-  }
   return (
-    <ul aria-label="Attachments" className="contents">
-      {attachments.map((attachment, index) => (
-        <MessageAttachment
-          attachment={attachment}
-          index={index}
-          key={`${index}:${attachment.filename}`}
-          messageId={messageId}
-        />
-      ))}
-    </ul>
+    <>
+      {files.length === 0 ? null : (
+        <ul aria-label="Attachments" className="contents">
+          {files.map(({ attachment, index }) => (
+            <MessageAttachment
+              attachment={attachment}
+              index={index}
+              key={`${index}:${attachment.filename}`}
+              messageId={messageId}
+            />
+          ))}
+        </ul>
+      )}
+      {all.length > 1 && messageId !== null ? (
+        <DownloadAllButton all={all} messageId={messageId} />
+      ) : null}
+    </>
   );
 }
