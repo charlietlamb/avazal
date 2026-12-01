@@ -69,7 +69,7 @@ const VARIANTS = {
 /* The outline sits over the content so the opaque sticky header can't hide its top edge. */
 const FRAMES: Partial<Record<keyof typeof VARIANTS, string>> = {
   contained:
-    "relative flex min-h-0 flex-col overflow-clip rounded-lg after:pointer-events-none after:absolute after:inset-0 after:z-3 after:rounded-lg after:shadow-frame",
+    "relative flex min-h-0 flex-col overflow-clip rounded-lg after:pointer-events-none after:absolute after:inset-0 after:z-3 after:rounded-lg after:shadow-frame [&>table>tbody:last-child>tr:last-child:not([data-selected])]:shadow-none",
   rows: "relative flex min-h-0 flex-col overflow-clip",
 };
 
