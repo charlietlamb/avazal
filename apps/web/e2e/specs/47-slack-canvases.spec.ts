@@ -10,7 +10,7 @@ import type * as DeviceKey from "../../src/data/device-cache/device-key";
 import type * as DeviceSeal from "../../src/data/device-cache/seal";
 import type * as DeviceStore from "../../src/data/device-cache/store";
 import type * as LazyPanes from "../../src/panes/lazy-panes";
-import { callTool, mintKey } from "../agents";
+import { callOperation, mintKey } from "../agents";
 import { CHAT_STATE, prepareChat } from "../chat";
 import { expectInstant, loadingIn, openTimed } from "../instant";
 import {
@@ -639,7 +639,7 @@ test("an agent reads a channel's canvases and lists, publishes a canvas draft, a
     "search:read",
   ]);
   const tool = <A>(name: string, args: object) =>
-    callTool<A>(page, secret, name, args);
+    callOperation<A>(page, secret, name, args);
   const unopenedId = `${generalId}/${brief}`;
   const briefEntry = async () =>
     (
@@ -769,7 +769,7 @@ test("an agent completes a Slack task, comments on it, and reacts and unreacts t
     "tasks:write",
   ]);
   const tool = <A>(name: string, args: object) =>
-    callTool<A>(page, secret, name, args);
+    callOperation<A>(page, secret, name, args);
   const tasks = await tool<{ items: PublicTask[] }>("tasks_list", {
     list: `${generalId}/${todos.id}`,
   });

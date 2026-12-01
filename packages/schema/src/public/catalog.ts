@@ -68,7 +68,7 @@ type Definitions = Readonly<Record<string, unknown>>;
 const COMPONENT_REF = /#\/components\/schemas\/([^"]+)/g;
 const EMPTY_INPUT: ObjectSchema = { type: "object", properties: {} };
 
-const once = <A>(make: () => A) => {
+export const once = <A>(make: () => A) => {
   let value: A | undefined;
   return () => {
     value ??= make();

@@ -5,7 +5,7 @@ import {
 import { Me } from "@avazal/schema/public/me";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Schema } from "effect";
-import { makeMcpServer } from "./mcp-server";
+import { makeMcpServer, TOOLSETS, type ToolsetName } from "./mcp-server";
 
 type WebHandler = (request: Request) => Promise<Response>;
 
@@ -39,6 +39,10 @@ const isForeignOrigin = (request: Request) => {
 };
 
 const decodeMe = Schema.decodeUnknownPromise(Me);
+
+/* ?tools=operations serves one tool per API operation, for comparing against the workflow tools. */
+const toolsetOf = (url: URL): ToolsetName =>
+  TOOLSETS.find((name) => name === url.searchParams.get("tools")) ?? "workflow";
 
 const agentOf = async (me: Response) => {
   const body = await decodeMe(await me.json());
@@ -75,7 +79,12 @@ export const makeMcpHandler =
       enableJsonResponse: true,
     });
     const { identity, scopes } = await agentOf(me);
-    const server = makeMcpServer(rpc, scopes, identity);
+    const server = makeMcpServer(
+      rpc,
+      scopes,
+      identity,
+      toolsetOf(new URL(request.url))
+    );
     await server.connect(transport);
     try {
       return await transport.handleRequest(request);

@@ -28,6 +28,8 @@
     "./public/asks": "./src/public/asks.ts",
     "./public/body": "./src/public/body.ts",
     "./public/catalog": "./src/public/catalog.ts",
+    "./public/mcp-tool-schema": "./src/public/mcp-tool-schema.ts",
+    "./public/mcp-tools": "./src/public/mcp-tools.ts",
     "./public/comments": "./src/public/comments.ts",
     "./public/conversations": "./src/public/conversations.ts",
     "./public/docs": "./src/public/docs.ts",

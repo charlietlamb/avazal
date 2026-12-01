@@ -3,6 +3,8 @@ title: Asks, runs and triggers
 description: See what people are waiting on you for, hand it to an agent, answer the agent, and set rules that start agents on their own.
 ---
 
+import McpTools from "/snippets/automations-tools.mdx";
+
 These operations read and change your automations, so they need `automations:read` or `automations:write`. Some are [ask-first](/authentication#inside-a-run): an agent's call returns `ToolNotGranted` for a plain key, and inside a run it needs your approval through `runs.ask`.
 
 ## Asks
@@ -47,3 +49,9 @@ A trigger starts an agent when something happens, such as a schedule or a messag
 ```bash
 avazal triggers.describe '{"text": "Every weekday at 9, summarise #support for me"}'
 ```
+
+## In MCP
+
+Each operation on this page is an action of one MCP tool. The [tool catalogue](/mcp-tools) lists every tool with its fields.
+
+<McpTools />

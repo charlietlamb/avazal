@@ -3,6 +3,7 @@ title: Identities and runs
 description: Let an agent post as itself, answer @mentions, and report back from work Avazal hands it.
 ---
 
+import McpTools from "/snippets/identities-tools.mdx";
 import { runHeader } from "/snippets/facts.mdx";
 
 ## Identities
@@ -72,3 +73,9 @@ A typical outward step in a run:
 1. Call the tool, for example `messages.create`. It returns `409` with `_tag: "AskFirst"` and the `action` to approve.
 2. Call `runs.ask` with that `action`. When the person approves, the result is `answered` with the approved or edited `input`.
 3. Call the tool again with that input.
+
+## In MCP
+
+Each operation on this page is an action of one MCP tool. The [tool catalogue](/mcp-tools) lists every tool with its fields.
+
+<McpTools />

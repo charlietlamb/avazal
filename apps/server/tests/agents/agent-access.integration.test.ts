@@ -349,17 +349,28 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
         jsonrpc: "2.0",
         id: 2,
         method: "tools/call",
-        params: { name: "search_query", arguments: { q: "hello" } },
+        params: { name: "search", arguments: { query: "hello" } },
       });
+      const operations = yield* rpc(`${MCP_PATH}?tools=operations`, auth, {
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/list",
+      });
+      const operationNames = (
+        operations.body.result.tools as { name: string }[]
+      ).map((tool) => tool.name);
 
       expect(unauthenticated.status).toBe(401);
       expect(unauthenticated.headers.get("www-authenticate")).toContain(
         "Bearer"
       );
-      expect(names).toContain("conversations_list");
-      expect(names).toContain("search_query");
-      expect(names).not.toContain("messages_create");
-      expect(names).not.toContain("messages_send");
+      expect(names).toEqual(
+        expect.arrayContaining(["search", "read", "whoami"])
+      );
+      expect(names).not.toContain("send");
+      expect(names.length).toBeLessThan(operationNames.length);
+      expect(operationNames).toContain("search_query");
+      expect(operationNames).not.toContain("messages_create");
       expect(search.body.result.isError).toBeFalsy();
     }).pipe(Effect.scoped)
   );
@@ -387,12 +398,11 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
           ])
         );
 
-        expect(hints.get("asks_list")).toBe(false);
-        expect(hints.get("asks_update")).toBe(false);
-        expect(hints.get("asks_reply")).toBe(true);
-        expect(hints.get("settings_update")).toBe(false);
-        expect(hints.get("triggers_list")).toBe(false);
-        expect(hints.get("triggers_update")).toBe(true);
+        expect(hints.get("inbox")).toBe(false);
+        expect(hints.get("follow_up")).toBe(true);
+        expect(hints.get("settings")).toBe(false);
+        expect(hints.get("search")).toBe(false);
+        expect(hints.get("automation")).toBe(true);
       }).pipe(Effect.scoped)
   );
 
@@ -483,7 +493,10 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
         jsonrpc: "2.0",
         id: 1,
         method: "tools/call",
-        params: { name: "documents_list", arguments: { limit: 2 } },
+        params: {
+          name: "search",
+          arguments: { type: "document", limit: 2 },
+        },
       });
       const resources = yield* rpc(MCP_PATH, auth, {
         jsonrpc: "2.0",
@@ -507,10 +520,9 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       expect(new Set(ids).size).toBe(3);
       expect(invalid.status).toBe(400);
       expect(invalid.body._tag).toBe("InvalidCursor");
-      expect(tool.body.result.structuredContent.items).toHaveLength(2);
-      expect(tool.body.result.structuredContent.nextCursor).toBe(
-        first.body.nextCursor
-      );
+      const page = JSON.parse(tool.body.result.content[0].text);
+      expect(page.items).toHaveLength(2);
+      expect(page.nextCursor).toBe(first.body.nextCursor);
       expect(resources.body.result.resources).toHaveLength(3);
       expect(resource.body.result.contents[0].mimeType).toBe(
         "application/json"
