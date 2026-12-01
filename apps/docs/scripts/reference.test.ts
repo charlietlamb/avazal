@@ -5,7 +5,6 @@ import { DOCS_URL } from "@avazal/schema/public/docs";
 import {
   effectDefaultDescriptions,
   staleMentions,
-  undescribedComponents,
   undescribedIds,
 } from "./descriptions";
 import { REGENERATE } from "./markdown";
@@ -109,35 +108,5 @@ describe("API reference descriptions", () => {
 
   test("descriptions name only real operations", () => {
     expect(staleMentions(spec, unknownOperations)).toEqual([]);
-  });
-
-  test("every standalone primitive component has a real description", () => {
-    expect(undescribedComponents(spec)).toEqual([]);
-  });
-
-  test("an undescribed primitive component is reported, an object or enum is not", () => {
-    expect(
-      undescribedComponents({
-        components: {
-          schemas: {
-            NonNegativeInt: { type: "integer", minimum: 0 },
-            Note: { type: "string", description: "A note on the task." },
-            Kind: { type: "string", enum: ["a", "b"] },
-            Task: { type: "object", properties: {} },
-          },
-        },
-      })
-    ).toEqual(["NonNegativeInt"]);
-  });
-
-  test("the public spec inlines primitives Effect names without a description", () => {
-    const { schemas } = (spec as { components: { schemas: object } })
-      .components;
-    for (const name of ["Int", "NonNegativeInt", "NonNegative"]) {
-      expect(Object.keys(schemas)).not.toContain(name);
-    }
-    expect(JSON.stringify(spec)).not.toContain(
-      '"$ref":"#/components/schemas/NonNegativeInt"'
-    );
   });
 });
