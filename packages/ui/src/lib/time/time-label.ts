@@ -32,6 +32,9 @@ export const weekdayName = (at: Date | number, timeZone?: string) =>
 export const dayMonth = (at: Date | number, timeZone?: string) =>
   formatIn(at, "d MMM", timeZone);
 
+export const monthDay = (at: Date | number, timeZone?: string) =>
+  formatIn(at, "MMM d", timeZone);
+
 export const weekdayDate = (at: Date | number, timeZone?: string) =>
   formatIn(at, "EEE d MMM", timeZone);
 
