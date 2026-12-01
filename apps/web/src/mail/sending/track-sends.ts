@@ -37,6 +37,7 @@ export const replySend = (
     kind: "reply",
     threadId: detail.thread.id,
     message: pendingReplyMessage(reply, receipt),
+    reply,
   },
   recipient: recipientLabel(reply.recipients.to),
 });

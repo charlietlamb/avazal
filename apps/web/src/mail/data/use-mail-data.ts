@@ -43,7 +43,7 @@ export const toThreadState = (
   }
   const failure = error ?? failureReason;
   if (isNotFound(failure)) {
-    return { status: "missing" };
+    return { status: "missing", row };
   }
   return failure
     ? { status: "error", error: failure, row }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { quotedBody } from "@/mail/email/text/message-text";
 import type { EmailDocumentState } from "@/mail/email/use-email-document";
 
 export function useMessageQuote({
@@ -22,7 +23,7 @@ export function useMessageQuote({
   return {
     available: quoted !== null,
     shown: plainShown,
-    text: quoted,
+    text: quoted === null ? null : quotedBody(quoted),
     toggle: () => setPlainShown((shown) => !shown),
   };
 }

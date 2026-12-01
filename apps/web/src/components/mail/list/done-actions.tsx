@@ -2,6 +2,7 @@ import { List } from "@avazal/ui/components/list/list";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { DoneIcon, OpenIcon } from "@/components/icons/app-icons";
+import { ROW_ICON_BUTTON } from "@/components/mail/list/row-action-style";
 import { useRunCommand } from "@/mail/commands/use-run-command";
 import { useMailNavigate } from "@/mail/state/mail-navigation";
 import { useMailUiDispatch } from "@/mail/state/use-mail-ui";
@@ -32,10 +33,7 @@ export function DoneActions({ id }: { readonly id: string }) {
       </button>
       <button
         aria-label="Open in a tab"
-        className={cn(
-          "flex size-6 shrink-0 items-center justify-center rounded-item text-icon outline-none hover:bg-alpha-4",
-          FOCUS_RING
-        )}
+        className={cn(ROW_ICON_BUTTON, FOCUS_RING)}
         onClick={() => navigate({ thread: id })}
         type="button"
       >
