@@ -1,8 +1,9 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { memo } from "react";
 import { replyInset } from "@/components/chat/message/layout/message-inset";
 import { Message } from "@/components/chat/message/message";
 
-export function ThreadReplyMessage({
+export const ThreadReplyMessage = memo(function ThreadReplyMessage({
   continued,
   grouped,
   message,
@@ -32,4 +33,4 @@ export function ThreadReplyMessage({
       </Message.Row>
     </Message>
   );
-}
+});

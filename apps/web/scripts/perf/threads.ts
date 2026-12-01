@@ -443,6 +443,13 @@ const measure = async (
   return sample;
 };
 
+const live = new Set<BrowserContext>();
+
+const closeAbandoned = () =>
+  Promise.all(
+    [...live].map((context) => context.close().catch(() => undefined))
+  );
+
 const launch = async (
   profile: string,
   args: readonly string[],
@@ -453,6 +460,8 @@ const launch = async (
     baseURL: BASE,
     viewport: { width: 1440, height: 1000 },
   });
+  live.add(context);
+  context.on("close", () => live.delete(context));
   await context.addCookies(cookies);
   const page = context.pages()[0] ?? (await context.newPage());
   await installWatcher(page);
@@ -465,11 +474,13 @@ const openChannel = async (
   workspaceId: string,
   thread: ThreadSpec
 ) => {
-  const { rows } = (await (
-    await page.request.get(
-      `/v1/chat/sidebar?workspaceId=${workspaceId}&scope=imported`
-    )
-  ).json()) as {
+  const sidebar = await page.request.get(
+    `/v1/chat/sidebar?workspaceId=${workspaceId}&scope=imported`
+  );
+  if (!sidebar.ok()) {
+    throw new Error(`sidebar ${sidebar.status()}: ${await sidebar.text()}`);
+  }
+  const { rows } = (await sidebar.json()) as {
     rows: { conversation: { externalId: string; id: string } }[];
   };
   const conversation =
@@ -645,11 +656,13 @@ const main = async () => {
       );
     let result = await attempt();
     if (result === undefined) {
+      await closeAbandoned();
       log(`${thread.kind} run ${run} timed out, retrying`);
       result = await attempt();
     }
     if (result === undefined) {
       log(`${thread.kind} run ${run} timed out`);
+      await closeAbandoned();
     }
     samples.push(...(result ?? []));
     writeFileSync(join(OUT, "samples.json"), JSON.stringify(samples, null, 2));
