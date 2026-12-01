@@ -36,6 +36,30 @@ describe("list item comments", () => {
     ).toEqual([ExternalId.make("1793618296.050289")]);
   });
 
+  test("keep the files attached to a comment", () => {
+    const [root, reply] = real.messages;
+    const image = {
+      id: "F0SHOT",
+      name: "image.png",
+      mimetype: "image/png",
+      filetype: "png",
+      url_private: "https://files.slack.com/files-pri/T0-F0SHOT/image.png",
+    };
+    const thread = taskThreadOf(
+      CHANNEL,
+      changesOf({ ...real, messages: [root, { ...reply, files: [image] }] }),
+      null
+    );
+    const files = thread?.changes.flatMap((change) =>
+      change._tag === "FileUpserted" ? [change.file.id] : []
+    );
+    const fileIds = thread?.changes.flatMap((change) =>
+      change._tag === "MessageUpserted" ? change.message.fileIds : []
+    );
+    const shot = ExternalId.make("F0SHOT");
+    expect([files, fileIds]).toEqual([[shot], [shot]]);
+  });
+
   test("refuse a thread whose root isn't a list item comment root", () => {
     const [, reply] = real.messages;
     expect(
