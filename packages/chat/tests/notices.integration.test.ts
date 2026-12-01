@@ -10,7 +10,11 @@ import {
 } from "@avazal/db/schema";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
-import type { Notice } from "@avazal/schema/chat/notices/notice";
+import {
+  isRetraction,
+  type Notice,
+  type NoticeRetracted,
+} from "@avazal/schema/chat/notices/notice";
 import { noticeSettingsWith } from "@avazal/schema/chat/notices/notice-settings";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
@@ -176,11 +180,31 @@ const collectFrames = <A>(
     )
   );
 
+const isEnvelope = (
+  frame: NoticeFrame
+): frame is NoticeEnvelope<Notice | NoticeRetracted> => "notice" in frame;
+
 const isNotice = (frame: NoticeFrame): frame is NoticeEnvelope =>
-  "notice" in frame;
+  isEnvelope(frame) && !isRetraction(frame.notice);
 
 const collect = (stream: Stream.Stream<NoticeFrame>, count: number) =>
   collectFrames(Stream.filter(stream, isNotice), count);
+
+const plain = (value: string): RichText => ({
+  blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text: value }] }],
+});
+
+const mentioning = (value: string): RichText => ({
+  blocks: [
+    {
+      _tag: "Section",
+      inlines: [
+        { _tag: "MemberMention", memberId: ME },
+        { _tag: "Text", text: ` ${value}` },
+      ],
+    },
+  ],
+});
 
 const inThread = (rootId: ExternalId) => ({
   thread: {
@@ -425,6 +449,75 @@ it.live(Harness, 60_000)("Notices", (it) => {
     }).pipe(Effect.scoped)
   );
 
+  it.effect(
+    "deleting a message I was notified about, or editing out my mention, retracts its notice once",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_retract");
+        yield* setup.apply([
+          {
+            ...maya,
+            member: { ...maya.member, externalId: ME, name: "Charlie Lamb" },
+          },
+        ]);
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const seen = yield* Ref.make<readonly (Notice | NoticeRetracted)[]>([]);
+        yield* Effect.forkScoped(
+          Stream.runForEach(Stream.filter(stream, isEnvelope), ({ notice }) =>
+            Ref.update(seen, (all) => [...all, notice])
+          )
+        );
+        yield* Effect.sleep("200 millis");
+        const sent = yield* fresh("oops, wrong chat");
+        yield* setup.apply([upsert(sent, DM)]);
+        yield* Effect.sleep("200 millis");
+        const deleted = (at: number): ChatChange => ({
+          _tag: "MessageDeleted",
+          conversationId: DM,
+          messageId: sent.id,
+          deletedAt: new Date(sent.sentAt.getTime() + at),
+        });
+        yield* setup.apply([deleted(1000)]);
+        yield* Effect.sleep("200 millis");
+        yield* setup.apply([deleted(500)]);
+        const pinged = yield* fresh("unused");
+        const edit = (content: RichText, at: number) =>
+          setup.apply([
+            upsert(
+              {
+                ...pinged,
+                content,
+                editedAt: new Date(pinged.sentAt.getTime() + at),
+              },
+              GENERAL
+            ),
+          ]);
+        yield* setup.apply([
+          upsert({ ...pinged, content: mentioning("can you look?") }, GENERAL),
+        ]);
+        yield* Effect.sleep("200 millis");
+        yield* edit(mentioning("can you look now?"), 1000);
+        yield* Effect.sleep("200 millis");
+        yield* edit(plain("never mind"), 2000);
+        yield* Effect.sleep("200 millis");
+        yield* edit(plain("never mind!"), 3000);
+        yield* Effect.sleep(QUIET_WINDOW);
+        const [dm, dmGone, mention, mentionGone, ...rest] =
+          yield* Ref.get(seen);
+        expect(dm).toMatchObject({ body: "oops, wrong chat" });
+        expect(dmGone).toEqual({ _tag: "NoticeRetracted", id: dm?.id ?? "" });
+        expect(mention).toMatchObject({ reason: "mention" });
+        expect(mentionGone).toEqual({
+          _tag: "NoticeRetracted",
+          id: mention?.id ?? "",
+        });
+        expect(rest).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
   it.effect("my own messages, muted chatter and edits never notify", () =>
     Effect.gen(function* () {
       const setup = yield* workspace("notices_quiet");
@@ -612,17 +705,6 @@ it.live(Harness, 60_000)("Notices", (it) => {
         );
         const received = yield* collect(stream, 4);
         yield* Effect.sleep("200 millis");
-        const mentioning = (value: string): RichText => ({
-          blocks: [
-            {
-              _tag: "Section",
-              inlines: [
-                { _tag: "MemberMention", memberId: ME },
-                { _tag: "Text", text: ` ${value}` },
-              ],
-            },
-          ],
-        });
         const mentionedRoot = yield* fresh("unused");
         const plainRoot = yield* fresh("plain root");
         const unrelated = yield* fresh("unrelated root");
