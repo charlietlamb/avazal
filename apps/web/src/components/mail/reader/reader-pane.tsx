@@ -4,8 +4,9 @@ import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
 import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import { EmptyReader } from "@/components/mail/reader/empty-reader";
 import { ReaderNotice } from "@/components/mail/reader/reader-notice";
-import { ReaderSkeleton } from "@/components/mail/reader/reader-skeleton";
 import { ThreadErrorReader } from "@/components/mail/reader/thread/thread-error-reader";
+import { ThreadGone } from "@/components/mail/reader/thread/thread-gone";
+import { ThreadLoading } from "@/components/mail/reader/thread/thread-loading";
 import { ThreadReader } from "@/components/mail/reader/thread/thread-reader";
 import { ScheduledReader } from "@/components/mail/sending/scheduled/scheduled-reader";
 import { viewIntro } from "@/mail/reader/reader-intro";
@@ -15,7 +16,6 @@ import {
   type MailView,
   viewKey,
 } from "@/mail/state/mail-view";
-import { seedDetail } from "@/mail/threads/thread-seed";
 
 const mailboxEmail = (page: InboxPage | null, accountId: string | null) =>
   page?.mailboxes.find((mailbox) => mailbox.id === accountId)?.email ?? null;
@@ -60,18 +60,9 @@ export function ReaderPane({
         />
       );
     case "loading":
-      return thread.row ? (
-        <ThreadReader
-          detail={seedDetail(thread.row)}
-          loading
-          now={now}
-          ownerEmail={null}
-        />
-      ) : (
-        <ReaderSkeleton />
-      );
+      return <ThreadLoading row={thread.row} />;
     case "missing":
-      return <ReaderNotice>This thread is no longer here.</ReaderNotice>;
+      return <ThreadGone row={thread.row} />;
     case "error":
       return (
         <ThreadErrorReader
@@ -84,7 +75,6 @@ export function ReaderPane({
       return (
         <ThreadReader
           detail={thread.detail}
-          loading={false}
           now={now}
           ownerEmail={mailboxEmail(page, thread.detail.thread.accountId)}
         />

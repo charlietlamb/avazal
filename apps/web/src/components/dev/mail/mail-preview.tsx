@@ -21,6 +21,7 @@ import {
   editAct,
   NO_EDITS,
 } from "@/components/dev/mail/fixtures/mail-fixture-edits";
+import { useFixtureAttachmentImages } from "@/components/dev/mail/fixtures/mail-fixture-images";
 import { useFixtureSenders } from "@/components/dev/mail/fixtures/mail-fixture-senders";
 import {
   fixtureDetails,
@@ -50,6 +51,7 @@ export function MailPreview({
   readonly view: MailView;
 }) {
   useFixtureSenders(state === "send-as");
+  useFixtureAttachmentImages(state);
   useFixtureSidebarData();
   const design = isDesignState(state);
   const [edits, setEdits] = useState(NO_EDITS);

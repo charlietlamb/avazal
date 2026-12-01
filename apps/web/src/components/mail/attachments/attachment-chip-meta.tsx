@@ -1,8 +1,9 @@
 import { formatSize } from "@avazal/schema/mail/content/attachment";
 import { FileChip } from "@avazal/ui/components/file-chip/file-chip";
-import type { AttachmentChip as Chip } from "@/mail/compose/compose-attachments";
-
-const percent = (progress: number) => `${Math.round(progress * 100)}%`;
+import {
+  type AttachmentChip as Chip,
+  uploadedLabel,
+} from "@/mail/compose/compose-attachments";
 
 export function AttachmentChipMeta({
   chip,
@@ -13,7 +14,11 @@ export function AttachmentChipMeta({
 }) {
   switch (chip.state._tag) {
     case "Uploading":
-      return <FileChip.Meta>{percent(chip.state.progress)}</FileChip.Meta>;
+      return (
+        <FileChip.Meta>
+          {uploadedLabel(chip.size, chip.state.progress)}
+        </FileChip.Meta>
+      );
     case "Failed":
       return (
         <FileChip.Meta className="truncate">
