@@ -35,8 +35,8 @@ const TestLive = Layer.mergeAll(AsksLive, RunUndoLive).pipe(
 );
 
 const send = {
-  tool: "messages_send",
-  input: { conversationId: "chcv_1", text: "Fixed" },
+  tool: "messages_create",
+  input: { conversation: "chcv_1", text: "Fixed" },
 };
 
 const runFor = (member: Member) =>
@@ -96,7 +96,7 @@ it.live(TestLive)("asks", (it) => {
       expect(
         yield* asks.unlocks(run.id, {
           tool: send.tool,
-          input: { text: "Fixed", conversationId: "chcv_1" },
+          input: { text: "Fixed", conversation: "chcv_1" },
         })
       ).toBe(true);
       expect(yield* asks.unlocks(run.id, send)).toBe(false);

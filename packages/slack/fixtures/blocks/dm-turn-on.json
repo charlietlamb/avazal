@@ -29,7 +29,7 @@
             "text": "Turn on",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"triggers_set_enabled\",\"input\":{\"triggerId\":\"trg_bug_acks\",\"enabled\":true}}}",
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"triggers_update\",\"input\":{\"id\":\"trg_bug_acks\",\"enabled\":true}}}",
           "style": "primary"
         },
         {
@@ -50,7 +50,7 @@
             "text": "Delete",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"triggers_remove\",\"input\":{\"triggerId\":\"trg_bug_acks\"}}}"
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"triggers_delete\",\"input\":{\"id\":\"trg_bug_acks\"}}}"
         }
       ]
     },

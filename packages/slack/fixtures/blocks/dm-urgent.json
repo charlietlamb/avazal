@@ -29,7 +29,7 @@
             "text": "Claim",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_claim\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764339360.000900\"}}}",
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_update\",\"input\":{\"id\":\"chcv_support@1764339360.000900\",\"claimed\":true}}}",
           "style": "primary"
         },
         {
@@ -62,7 +62,7 @@
                 "text": "Done",
                 "emoji": true
               },
-              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"mark\":\"done\"}}}"
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_update\",\"input\":{\"mark\":\"done\"}}}"
             },
             {
               "text": {
@@ -70,7 +70,7 @@
                 "text": "Snooze until tomorrow",
                 "emoji": true
               },
-              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"mark\":\"snoozed\",\"until\":\"2026-11-29T09:00:00Z\"}}}"
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_update\",\"input\":{\"mark\":\"snoozed\",\"until\":\"2026-11-29T09:00:00Z\"}}}"
             },
             {
               "text": {
@@ -78,7 +78,7 @@
                 "text": "Not mine",
                 "emoji": true
               },
-              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"mark\":\"not_mine\"}}}"
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_update\",\"input\":{\"mark\":\"not_mine\"}}}"
             },
             {
               "text": {
@@ -86,7 +86,7 @@
                 "text": "Not an ask",
                 "emoji": true
               },
-              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"mark\":\"not_ask\"}}}"
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_update\",\"input\":{\"mark\":\"not_ask\"}}}"
             }
           ]
         }

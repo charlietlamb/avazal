@@ -28,26 +28,26 @@ const buttonCall = (actionId: string) => {
 };
 
 describe("red team BD-013: Approve on a run's ask decides the ask", () => {
-  test("Approve calls asks_decide with the ask id, not the stored action", () => {
+  test("Approve calls runs_answer with the ask id, not the stored action", () => {
     expect(buttonCall("Call:approve")).toEqual({
       _tag: "Call",
       action: {
-        tool: "asks_decide",
-        input: { askId: "aask_csv_export", decision: "approved" },
+        tool: "runs_answer",
+        input: { id: "aask_csv_export", decision: "approved" },
       },
     });
   });
 
-  test("asks_decide is a catalog operation", () => {
-    expect(Option.isSome(operationNamed("asks_decide"))).toBe(true);
+  test("runs_answer is a catalog operation", () => {
+    expect(Option.isSome(operationNamed("runs_answer"))).toBe(true);
   });
 
   test("Deny already decides the same ask", () => {
     expect(buttonCall("Call:deny")).toEqual({
       _tag: "Call",
       action: {
-        tool: "asks_decide",
-        input: { askId: "aask_csv_export", decision: "dismissed" },
+        tool: "runs_answer",
+        input: { id: "aask_csv_export", decision: "dismissed" },
       },
     });
   });
