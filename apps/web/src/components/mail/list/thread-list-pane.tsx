@@ -2,8 +2,9 @@ import type { ComposeDraft } from "@avazal/schema/mail/ai";
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
 import { InboxListBody } from "@/components/mail/list/inbox-list-body";
+import { ListStatus } from "@/components/mail/list/list-status";
+import { ScheduledList } from "@/components/mail/list/scheduled-list";
 import { ViewHeader } from "@/components/mail/list/view-header";
-import { ScheduledList } from "@/components/mail/sending/scheduled/scheduled-list";
 import type { InboxState } from "@/mail/state/mail-state";
 import {
   isScheduledView,
@@ -41,6 +42,7 @@ export function ThreadListPane({
   return (
     <section className="flex min-w-0 flex-1 flex-col">
       <ViewHeader page={page} view={view} />
+      {page === null ? null : <ListStatus mailboxes={page.mailboxes} />}
       <div
         className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
         key={viewKey(view)}
