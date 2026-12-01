@@ -39,10 +39,10 @@ describe("rowChip", () => {
     ).toEqual(["ready", "ready", "redraft", null]);
   });
 
-  test("reads the same in the Drafts folder", () => {
+  test("counts the gaps left to fill in the Drafts folder", () => {
     expect(
       THREADS.map((thread) => rowChip(thread, { folder: "drafts" }))
-    ).toEqual(["ready", "ready", "redraft", null]);
+    ).toEqual([{ kind: "gaps", count: 1 }, "ready", "redraft", null]);
   });
 
   test("shows nothing in the Sent folder", () => {

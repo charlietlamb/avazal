@@ -12,6 +12,9 @@ import {
 } from "@/components/mail/compose/recipients/recipient-suggestions";
 import { useRecipientInput } from "@/mail/compose/use-recipient-input";
 
+const BAD_ADDRESS =
+  "field-sizing-content min-w-0 flex-none rounded-item border-thin border-destructive/40 bg-destructive/10 px-2 font-medium text-destructive";
+
 export function RecipientRow({
   autoFocus = false,
   inputRef,
@@ -33,6 +36,7 @@ export function RecipientRow({
 }) {
   const id = useId();
   const listId = `${id}-suggestions`;
+  const problemId = `${id}-problem`;
   const input = useRecipientInput({ onRecipients, onTyped, recipients, typed });
   return (
     <ComposeField className="gap-1.5">
@@ -57,10 +61,15 @@ export function RecipientRow({
           }
           aria-autocomplete="list"
           aria-controls={input.open ? listId : undefined}
+          aria-describedby={input.problem === null ? undefined : problemId}
           aria-expanded={input.open}
+          aria-invalid={input.problem !== null}
           autoComplete="off"
           autoFocus={autoFocus}
-          className="h-6 min-w-32 flex-1 bg-transparent text-ink text-label leading-4.5 caret-caret outline-none placeholder:text-ink-subtle"
+          className={cn(
+            "h-6 min-w-32 flex-1 bg-transparent text-ink text-label leading-4.5 caret-caret outline-none placeholder:text-ink-subtle",
+            input.problem !== null && BAD_ADDRESS
+          )}
           id={id}
           onBlur={input.onBlur}
           onChange={(event) => {
@@ -74,6 +83,15 @@ export function RecipientRow({
           role="combobox"
           value={typed}
         />
+        {input.problem === null ? null : (
+          <span
+            className="text-destructive text-xs leading-4"
+            id={problemId}
+            role="alert"
+          >
+            {input.problem}
+          </span>
+        )}
         {input.open ? (
           <RecipientSuggestions
             active={input.active}
@@ -86,6 +104,7 @@ export function RecipientRow({
               input.choose(index);
             }}
             suggestions={input.suggestions}
+            typed={typed}
           />
         ) : null}
       </div>

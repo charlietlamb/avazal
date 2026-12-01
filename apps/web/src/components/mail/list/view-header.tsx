@@ -7,13 +7,20 @@ import {
   PencilSimpleLineIcon,
   TrayIcon,
 } from "@phosphor-icons/react";
+import type { ReactElement } from "react";
 import { HomeHeader } from "@/components/chat/home/home-header";
+import { MailboxTile } from "@/components/mail/sidebar/mailbox-tile";
 import { InboxTabs } from "@/components/mail/tabs/inbox-tabs";
 import { FOLDERS } from "@/mail/inbox/folders";
-import { isTabView, type MailView, matchView } from "@/mail/state/mail-view";
+import {
+  isTabView,
+  type MailView,
+  mailboxOf,
+  matchView,
+} from "@/mail/state/mail-view";
 
 interface Heading {
-  readonly icon: Icon;
+  readonly icon: Icon | ReactElement;
   readonly title: string;
 }
 
@@ -22,8 +29,19 @@ const FOLDER_ICONS: Record<Folder, Icon> = {
   sent: PaperPlaneTiltIcon,
 };
 
-const headingOf = (view: MailView): Heading =>
-  matchView<Heading>(view, {
+const mailboxHeading = (address: string): Heading => ({
+  icon: <MailboxTile address={address} className="size-4" />,
+  title: address,
+});
+
+const headingOf = (view: MailView, page: InboxPage | null): Heading => {
+  const address = page?.mailboxes.find(
+    (mailbox) => mailbox.id === mailboxOf(view)
+  )?.email;
+  if (address) {
+    return mailboxHeading(address);
+  }
+  return matchView<Heading>(view, {
     tab: () => ({ icon: TrayIcon, title: "Inbox" }),
     folder: (folder) => ({
       icon: FOLDER_ICONS[folder],
@@ -31,6 +49,7 @@ const headingOf = (view: MailView): Heading =>
     }),
     scheduled: () => ({ icon: ClockIcon, title: "Scheduled" }),
   });
+};
 
 export function ViewHeader({
   page,
@@ -39,7 +58,7 @@ export function ViewHeader({
   readonly page: InboxPage | null;
   readonly view: MailView;
 }) {
-  const { icon, title } = headingOf(view);
+  const { icon, title } = headingOf(view, page);
   const tabs =
     isTabView(view) && page?.mailboxes.length !== 0 ? (
       <InboxTabs page={page} view={view} />
