@@ -10,7 +10,11 @@ import {
 } from "@avazal/db/schema";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
-import type { Notice } from "@avazal/schema/chat/notices/notice";
+import {
+  isRetraction,
+  type Notice,
+  type NoticeRetracted,
+} from "@avazal/schema/chat/notices/notice";
 import { noticeSettingsWith } from "@avazal/schema/chat/notices/notice-settings";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
@@ -176,8 +180,12 @@ const collectFrames = <A>(
     )
   );
 
+const isEnvelope = (
+  frame: NoticeFrame
+): frame is NoticeEnvelope<Notice | NoticeRetracted> => "notice" in frame;
+
 const isNotice = (frame: NoticeFrame): frame is NoticeEnvelope =>
-  "notice" in frame;
+  isEnvelope(frame) && !isRetraction(frame.notice);
 
 const collect = (stream: Stream.Stream<NoticeFrame>, count: number) =>
   collectFrames(Stream.filter(stream, isNotice), count);
@@ -423,6 +431,43 @@ it.live(Harness, 60_000)("Notices", (it) => {
       const polled = yield* Effect.forEach(clients, Fiber.poll);
       expect(polled.filter(Option.isSome)).toHaveLength(1);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "deleting a message I was notified about retracts its notice once",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_retract");
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const seen = yield* Ref.make<readonly (Notice | NoticeRetracted)[]>([]);
+        yield* Effect.forkScoped(
+          Stream.runForEach(Stream.filter(stream, isEnvelope), ({ notice }) =>
+            Ref.update(seen, (all) => [...all, notice])
+          )
+        );
+        yield* Effect.sleep("200 millis");
+        const sent = yield* fresh("oops, wrong chat");
+        yield* setup.apply([upsert(sent, DM)]);
+        yield* Effect.sleep("200 millis");
+        const deleted = (at: number): ChatChange => ({
+          _tag: "MessageDeleted",
+          conversationId: DM,
+          messageId: sent.id,
+          deletedAt: new Date(sent.sentAt.getTime() + at),
+        });
+        yield* setup.apply([deleted(1000)]);
+        yield* Effect.sleep("200 millis");
+        yield* setup.apply([deleted(500)]);
+        yield* Effect.sleep(QUIET_WINDOW);
+        const [shown, ...rest] = yield* Ref.get(seen);
+        expect(shown).toMatchObject({ body: "oops, wrong chat" });
+        expect(rest).toEqual([
+          { _tag: "NoticeRetracted", id: shown?.id ?? "" },
+        ]);
+      }).pipe(Effect.scoped)
   );
 
   it.effect("my own messages, muted chatter and edits never notify", () =>

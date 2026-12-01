@@ -2,10 +2,14 @@ import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
 import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat/chat";
 import { toWorkspaceId } from "@avazal/schema/chat/ids";
 import type { ChatPreferences } from "@avazal/schema/chat/messages/saved";
-import type { Notice } from "@avazal/schema/chat/notices/notice";
+import type {
+  Notice,
+  NoticeRetracted,
+} from "@avazal/schema/chat/notices/notice";
 import { kindsWithChannel } from "@avazal/schema/chat/notices/notice-settings";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Duration, Effect, Option, Ref } from "effect";
+import { messageKey } from "../domain/messages/message-key";
 import {
   encodeNoticeCursor,
   type NoticeCursor,
@@ -26,18 +30,21 @@ import {
   todoNotice,
 } from "./notice-build";
 
-export interface NoticeEnvelope {
+export interface NoticeEnvelope<A extends Notice | NoticeRetracted = Notice> {
   readonly cursor: string;
-  readonly notice: Notice;
+  readonly notice: A;
 }
 
-export type NoticeFrame = NoticeEnvelope | { readonly cursor: string };
+export type NoticeFrame =
+  | NoticeEnvelope<Notice | NoticeRetracted>
+  | { readonly cursor: string };
 
 export const RESUME_LIMIT = CHAT_EVENT_PAGE;
 
 export interface NoticeStepDeps {
   readonly claim: (notice: Notice) => Effect.Effect<boolean>;
   readonly cursor: Ref.Ref<NoticeCursor>;
+  readonly delivered: NoticeLog;
   readonly events: ChatEventsShape;
   readonly log: NoticeLog;
   readonly preferences: ChatPreferencesStoreShape;
@@ -53,6 +60,12 @@ type StoredUpsert = StoredChatEvent & { readonly event: Upserted };
 const MAX_PAGES = 10;
 
 type StoredTaskChange = StoredChatEvent & { readonly event: TaskChanged };
+
+type Deleted = Extract<ChatFeedEvent, { _tag: "message.deleted" }>;
+type StoredDeletion = StoredChatEvent & { readonly event: Deleted };
+
+const isDeletion = (stored: StoredChatEvent): stored is StoredDeletion =>
+  stored.event._tag === "message.deleted";
 
 export const isUpsert = (stored: StoredChatEvent): stored is StoredUpsert =>
   stored.event._tag === "message.upserted";
@@ -103,8 +116,15 @@ const envelope = (
     ? []
     : [{ notice, cursor: encodeNoticeCursor(cursor) }];
 
-const claimed = (deps: NoticeStepDeps, envelopes: readonly NoticeEnvelope[]) =>
-  Effect.filter(envelopes, ({ notice }) => deps.claim(notice));
+const claimed = <A extends { readonly notice: Notice }>(
+  deps: NoticeStepDeps,
+  items: readonly A[]
+) =>
+  Effect.filter(items, ({ notice }) =>
+    Effect.tap(deps.claim(notice), (won) =>
+      Effect.sync(() => won && deps.delivered.fresh(notice.id))
+    )
+  );
 
 const SLACK_OPEN_KINDS = kindsWithChannel("slackOpen");
 
@@ -142,6 +162,44 @@ export const messageNotices = (deps: NoticeStepDeps, viewer: Viewer) =>
       ...current,
       seqs: { ...current.seqs, [workspaceId]: last },
     }));
+    const atSeq = (seq: number) => ({
+      ...at,
+      seqs: { ...at.seqs, [workspaceId]: seq },
+    });
+    const retractions = found.filter(isDeletion).flatMap((stored) => {
+      const id = messageKey(
+        stored.event.conversationId,
+        stored.event.messageId
+      );
+      return deps.delivered.take(id)
+        ? [
+            {
+              seq: stored.seq,
+              notice: { _tag: "NoticeRetracted", id } as const,
+              cursor: encodeNoticeCursor(atSeq(stored.seq)),
+            },
+          ]
+        : [];
+    });
+    const notices = yield* freshNotices(deps, viewer, found, at.since, atSeq);
+    return [...retractions, ...notices]
+      .toSorted((a, b) => a.seq - b.seq)
+      .map(
+        ({ notice, cursor }): NoticeEnvelope<Notice | NoticeRetracted> => ({
+          notice,
+          cursor,
+        })
+      );
+  }).pipe(Effect.withSpan("Notices.messages"));
+
+const freshNotices = (
+  deps: NoticeStepDeps,
+  viewer: Viewer,
+  found: readonly StoredChatEvent[],
+  since: number,
+  atSeq: (seq: number) => NoticeCursor
+) =>
+  Effect.gen(function* () {
     const upserts = found.filter(isUpsert);
     const changes = found.filter(isTaskChange);
     if (upserts.length === 0 && changes.length === 0) {
@@ -160,24 +218,16 @@ export const messageNotices = (deps: NoticeStepDeps, viewer: Viewer) =>
     }
     const context = { deps, viewer, prefs, dndUntil, now: new Date(now) };
     const [fromMessages, fromTasks] = yield* Effect.all(
-      [
-        upsertNotices(context, upserts, at.since),
-        taskNotices(context, changes),
-      ],
+      [upsertNotices(context, upserts, since), taskNotices(context, changes)],
       { concurrency: "unbounded" }
     );
     return yield* claimed(
       deps,
-      [...fromMessages, ...fromTasks]
-        .toSorted((a, b) => a.seq - b.seq)
-        .flatMap(({ notice, seq }) =>
-          envelope(deps, notice, {
-            ...at,
-            seqs: { ...at.seqs, [workspaceId]: seq },
-          })
-        )
+      [...fromMessages, ...fromTasks].flatMap(({ notice, seq }) =>
+        envelope(deps, notice, atSeq(seq)).map((item) => ({ ...item, seq }))
+      )
     );
-  }).pipe(Effect.withSpan("Notices.messages"));
+  });
 
 interface StepContext {
   readonly deps: NoticeStepDeps;
