@@ -1,6 +1,6 @@
 import { sharedViewablePath } from "@avazal/schema/api/viewables";
 import {
-  SharedViewable,
+  SharedDocument,
   type ShareToken,
 } from "@avazal/schema/refs/viewable-share";
 import { queryOptions } from "@tanstack/react-query";
@@ -10,7 +10,7 @@ import { requestJson } from "@/lib/network/api";
 export const sharedViewableQuery = (token: ShareToken) =>
   queryOptions({
     queryKey: ["shared-viewable", token] as const,
-    queryFn: () => requestJson(SharedViewable, sharedViewablePath(token)),
+    queryFn: () => requestJson(SharedDocument, sharedViewablePath(token)),
     retry: false,
     meta: INLINE_ERRORS,
   });

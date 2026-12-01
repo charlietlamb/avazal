@@ -91,18 +91,41 @@ const openLinksOutside = (root: DocumentFragment) => {
   }
 };
 
+export type ImageSource = (src: string) => string | null;
+
+const routeImages = (root: DocumentFragment, imageSource: ImageSource) => {
+  for (const image of root.querySelectorAll("img")) {
+    const src = imageSource(image.getAttribute("src") ?? "");
+    if (src === null) {
+      image.remove();
+      continue;
+    }
+    image.setAttribute("src", src);
+    image.setAttribute("loading", "lazy");
+    image.setAttribute("decoding", "async");
+    image.setAttribute("referrerpolicy", "no-referrer");
+  }
+};
+
 export const canvasFragment = (
   html: string,
-  title: string
+  title: string,
+  imageSource: ImageSource | null = null
 ): DocumentFragment | null => {
   if (typeof window === "undefined") {
     return null;
   }
   const fragment = purify().sanitize(html, {
-    FORBID_TAGS,
-    FORBID_ATTR: ["style", "id"],
+    FORBID_TAGS:
+      imageSource === null
+        ? FORBID_TAGS
+        : FORBID_TAGS.filter((tag) => tag !== "img"),
+    FORBID_ATTR: ["style", "id", "srcset"],
     RETURN_DOM_FRAGMENT: true,
   });
+  if (imageSource !== null) {
+    routeImages(fragment, imageSource);
+  }
   dropLeadingTitle(fragment, title);
   markChecklists(fragment);
   openLinksOutside(fragment);

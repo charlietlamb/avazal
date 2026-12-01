@@ -30,6 +30,7 @@ const registered = new Map([
   ...readListeners({
     deviceCacheKey: async () => "key",
     resumedUpdate: async () => false,
+    webUrl: async () => "https://www.avazal.com",
   }),
 ]);
 
@@ -54,9 +55,11 @@ const sender = FastCheck.oneof(
 const channels = [
   ...Object.keys(DesktopInvoke).map(desktopChannel),
   ...Object.keys(DesktopCall).map(desktopCallChannel),
-  ...Object.keys({ deviceCacheKey: null, resumedUpdate: null }).map(
-    desktopReadChannel
-  ),
+  ...Object.keys({
+    deviceCacheKey: null,
+    resumedUpdate: null,
+    webUrl: null,
+  }).map(desktopReadChannel),
 ];
 
 const settle = async (run: () => unknown) => {

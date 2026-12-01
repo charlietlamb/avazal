@@ -30,17 +30,17 @@ export const slackControl = async <A>(
   return response.json();
 };
 
-export const linkSlack = async (page: Page) => {
+export const linkSlack = async (page: Page, providerId = "slack") => {
   await page.goto("/");
-  const started = await page.evaluate(async () => {
+  const started = await page.evaluate(async (provider) => {
     const response = await fetch("/api/auth/oauth2/link", {
       method: "POST",
       credentials: "include",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ providerId: "slack", callbackURL: "/chat" }),
+      body: JSON.stringify({ providerId: provider, callbackURL: "/chat" }),
     });
     return { status: response.status, body: await response.text() };
-  });
+  }, providerId);
   expect(started.status, started.body).toBe(200);
   const { url }: { readonly url: string } = JSON.parse(started.body);
   const consent = await fetch(url, { redirect: "manual" });

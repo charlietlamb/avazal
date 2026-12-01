@@ -146,6 +146,26 @@ describe("trigger runs", () => {
     expect(entry?.fix?.cause).toBe("No access");
   });
 
+  test("a DM to the owner shows as delivered, with its in-app reason when Slack was skipped", () => {
+    const dmOf = (reason: string | null) =>
+      runEntry(
+        run({
+          report: report({
+            summary: "Shipped billing v2",
+            deliveries: [{ route: "Me", ok: true, reason, at: NOW }],
+          }),
+        })
+      );
+    expect(dmOf(null)).toMatchObject({
+      status: "done",
+      dm: "Sent as a Slack DM",
+    });
+    expect(dmOf("In your Avazal notifications")?.dm).toBe(
+      "In your Avazal notifications"
+    );
+    expect(runEntry(run({}))?.dm).toBeNull();
+  });
+
   test("a drafted failure says so in one line", () => {
     expect(fixLine({ cause: "Avazal isn’t in #eng.", drafted: true })).toBe(
       "Avazal isn’t in #eng · saved as draft"

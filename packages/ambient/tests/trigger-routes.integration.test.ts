@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Billing, billingOff } from "@avazal/billing/ports/billing";
 import type { ChatChange } from "@avazal/chat/domain/changes";
+import { ChatPreferencesStore } from "@avazal/chat/repositories/chat-preferences";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { ChatDraftsLive } from "@avazal/chat/repositories/messages/chat-drafts";
 import { Database } from "@avazal/db/client";
@@ -23,10 +24,12 @@ import type {
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import type {
+  ChatProviderId,
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat/ids";
+import { DEFAULT_NOTICE_SETTINGS } from "@avazal/schema/chat/notices/notice-settings";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { eq, like } from "drizzle-orm";
@@ -47,10 +50,15 @@ import {
   TriggerRoutes,
   TriggerRoutesLive,
 } from "../src/services/dispatch/trigger-routes";
+import { NoticeDelivery } from "../src/services/notices/deliver-notice";
+import { RunNotices } from "../src/services/notices/run-notices";
 import {
   deleted,
   EffectsTestLive,
   LIST,
+  queue,
+  resetFakes,
+  slack,
   team,
   x,
 } from "./support/effects-harness";
@@ -165,9 +173,9 @@ interface World {
   readonly workspaceId: ChatWorkspaceId;
 }
 
-const world = (slug: string) =>
+const world = (slug: string, provider: ChatProviderId = "sandbox") =>
   Effect.gen(function* () {
-    const { maya, owner, workspaceId, message } = yield* team(slug);
+    const { maya, owner, workspaceId, message } = yield* team(slug, provider);
     yield* (yield* ChatStore).apply(workspaceId, [
       person(OWNER),
       person(MAYA),
@@ -212,6 +220,19 @@ const listIn = (conversationId: ConversationId): ReportRoute => ({
   conversationId,
   listId: LIST,
 });
+
+const MESSAGE_ME: ReportRoute = { _tag: "Me" };
+
+const deliverQueued = Effect.flatMap(NoticeDelivery, (delivery) =>
+  Effect.suspend(() =>
+    Effect.forEach(
+      queue.enqueued.splice(0),
+      ({ job }) =>
+        job._tag === "DeliverNotice" ? delivery.deliver(job) : Effect.void,
+      { discard: true }
+    )
+  )
+);
 
 const onMessage = (...routes: ReportRoute[]): TriggerDraft => ({
   name: "Support bugs",
@@ -530,6 +551,149 @@ it.live(RoutesTestLive, 60_000)("trigger routes on settle", (it) => {
             ok: false,
             reason: "The owner isn't in that channel.",
           },
+        ]);
+      })
+  );
+
+  it.effect(
+    "a Me route sends one agent_report notice to the owner and one Slack DM carrying the report, however often the run settles",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-me", "slack");
+        yield* resetFakes;
+        const { run, trigger } = yield* start(target, onMessage(MESSAGE_ME));
+        yield* report(run, "Shipped: billing v2 is live");
+        yield* settle(run);
+        expect(yield* deliveriesOf(target, trigger, run.id)).toEqual([
+          { route: "Me", ok: true, reason: null },
+        ]);
+        yield* settle(run);
+        yield* settle(run, 2);
+        yield* deliverQueued;
+        yield* deliverQueued;
+
+        const receipts = yield* receiptsOf(run.id);
+        expect(receipts.map(({ stepKey }) => stepKey)).toEqual([
+          stepKeys.ownerDm(run.id as AgentRunId),
+        ]);
+        expect(receipts[0]?.effect).toMatchObject({
+          _tag: "Notify",
+          template: "agent_report",
+          who: target.owner.memberId,
+          triggerId: trigger.id,
+        });
+        expect(slack.posted).toHaveLength(1);
+        expect(slack.posted[0]?.to.userExternalId).toBe(OWNER);
+        expect(JSON.stringify(slack.posted[0]?.message)).toContain(
+          "Shipped: billing v2 is live"
+        );
+      })
+  );
+
+  it.effect("a schedule trigger with a Me route DMs its owner once", () =>
+    Effect.gen(function* () {
+      const target = yield* world("rt-me-schedule", "slack");
+      yield* resetFakes;
+      const { run, trigger } = yield* start(
+        target,
+        onSchedule([target.rooms.general], MESSAGE_ME)
+      );
+      yield* report(run, "Three things shipped today");
+      yield* settle(run);
+      expect(yield* deliveriesOf(target, trigger, run.id)).toEqual([
+        { route: "Me", ok: true, reason: null },
+      ]);
+      yield* settle(run);
+      yield* deliverQueued;
+
+      expect(slack.posted).toHaveLength(1);
+      expect(slack.posted[0]?.to.userExternalId).toBe(OWNER);
+    })
+  );
+
+  it.effect(
+    "a Me route whose owner turned Slack DMs off is recorded as in-app only and sends no DM",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-me-off", "slack");
+        yield* resetFakes;
+        yield* Effect.flatMap(ChatPreferencesStore, (preferences) =>
+          preferences.set(target.owner, {
+            notices: {
+              ...DEFAULT_NOTICE_SETTINGS,
+              agent: { ...DEFAULT_NOTICE_SETTINGS.agent, slackDm: false },
+            },
+          })
+        );
+        const { run, trigger } = yield* start(target, onMessage(MESSAGE_ME));
+        yield* report(run, "Shipped");
+        yield* settle(run);
+        yield* deliverQueued;
+
+        expect(slack.posted).toEqual([]);
+        expect(yield* deliveriesOf(target, trigger, run.id)).toEqual([
+          {
+            route: "Me",
+            ok: true,
+            reason:
+              "Your Slack DMs for agent updates are off, so it’s in your Avazal notifications.",
+          },
+        ]);
+      })
+  );
+
+  it.effect(
+    "a Me route for an owner with no Slack account says it's in-app only",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-me-noslack");
+        const { run, trigger } = yield* start(target, onMessage(MESSAGE_ME));
+        yield* report(run, "Shipped");
+        yield* settle(run);
+        expect(yield* deliveriesOf(target, trigger, run.id)).toEqual([
+          {
+            route: "Me",
+            ok: true,
+            reason:
+              "No Slack account is linked, so it’s in your Avazal notifications.",
+          },
+        ]);
+      })
+  );
+
+  it.effect(
+    "a finished run routed to its owner or tried by hand skips the generic run notice, while its questions still reach the owner",
+    () =>
+      Effect.gen(function* () {
+        const target = yield* world("rt-me-once", "slack");
+        const routedRun = yield* start(target, onMessage(MESSAGE_ME));
+        const plainRun = yield* start(
+          target,
+          onMessage(draftTo(target.rooms.eng))
+        );
+        const triedRun = yield* start(
+          target,
+          onMessage(draftTo(target.rooms.eng))
+        );
+        const tried = { ...triedRun.run, triggerCause: "manual", routes: [] };
+        yield* Effect.flatMap(RunNotices, (notices) =>
+          Effect.all([
+            ...[routedRun.run, plainRun.run, tried].map((run) =>
+              notices.settled({ run, outcome: "finished", seq: 1 })
+            ),
+            notices.settled({ run: tried, outcome: "asks", seq: 2 }),
+          ])
+        );
+        const keys = (runId: string) =>
+          Effect.map(receiptsOf(runId), (rows) =>
+            rows.map(({ stepKey }) => stepKey)
+          );
+        expect(yield* keys(routedRun.run.id)).toEqual([]);
+        expect(yield* keys(plainRun.run.id)).toEqual([
+          stepKeys.runNotice(plainRun.run.id as AgentRunId, "finished", 1),
+        ]);
+        expect(yield* keys(tried.id)).toEqual([
+          stepKeys.runNotice(tried.id as AgentRunId, "asks", 2),
         ]);
       })
   );

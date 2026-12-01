@@ -13,9 +13,9 @@ import {
   SharedViewablesLive,
 } from "../viewables/shared-viewables";
 import {
-  ViewableShares,
-  ViewableSharesLive,
-} from "../viewables/viewable-shares";
+  ViewableSharing,
+  ViewableSharingLive,
+} from "../viewables/viewable-sharing";
 
 const PUBLIC_HEADERS = {
   "cache-control": "no-store",
@@ -35,26 +35,33 @@ const publicly = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.succeed(HttpServerResponse.setHeaders(response, PUBLIC_HEADERS))
   ).pipe(Effect.zipRight(effect));
 
-const ViewableSharesApiLive = HttpApiBuilder.group(
+const ViewableAccessApiLive = HttpApiBuilder.group(
   AvazalApi,
-  "viewableShares",
+  "viewableAccess",
   (handlers) =>
     Effect.gen(function* () {
-      const shares = yield* ViewableShares;
+      const sharing = yield* ViewableSharing;
       return handlers
-        .handle("share", ({ path }) =>
+        .handle("access", ({ path }) =>
           Effect.flatMap(CurrentMember, (member) =>
-            shares.current(member, path.viewableId)
+            sharing.access(member, path.viewableId)
           ).pipe(notFound, Effect.annotateLogs(path))
         )
-        .handle("enableShare", ({ path }) =>
+        .handle("setLevel", ({ path, payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
-            shares.enable(member, path.viewableId)
-          ).pipe(notFound, Effect.annotateLogs(path))
+            sharing.setLevel(member, path.viewableId, payload.level)
+          ).pipe(
+            Effect.catchTags({
+              LevelNotOffered: () => Effect.fail(new HttpApiError.Forbidden()),
+              NoSuchElementException: () =>
+                Effect.fail(new HttpApiError.NotFound()),
+            }),
+            Effect.annotateLogs({ ...path, level: payload.level })
+          )
         )
-        .handle("disableShare", ({ path }) =>
+        .handle("resetLink", ({ path }) =>
           Effect.flatMap(CurrentMember, (member) =>
-            shares.disable(member, path.viewableId)
+            sharing.resetLink(member, path.viewableId)
           ).pipe(notFound, Effect.annotateLogs(path))
         );
     })
@@ -78,15 +85,32 @@ const SharedViewablesApiLive = HttpApiBuilder.group(
             notFound,
             publicly
           )
+        )
+        .handle("image", ({ path, urlParams }) =>
+          shared.image(path.token, path.fileId, urlParams.variant).pipe(
+            Effect.map(({ bytes, contentLength, contentType }) =>
+              HttpServerResponse.stream(bytes, {
+                contentType: contentType ?? undefined,
+                headers: {
+                  ...(contentLength === null
+                    ? {}
+                    : { "content-length": String(contentLength) }),
+                  "x-content-type-options": "nosniff",
+                },
+              })
+            ),
+            notFound,
+            publicly
+          )
         );
     })
 );
 
 export const ViewablesApiLive = Layer.mergeAll(
-  ViewableSharesApiLive,
+  ViewableAccessApiLive,
   SharedViewablesApiLive
 ).pipe(
   Layer.provide(
-    SharedViewablesLive.pipe(Layer.provideMerge(ViewableSharesLive))
+    SharedViewablesLive.pipe(Layer.provideMerge(ViewableSharingLive))
   )
 );

@@ -9,6 +9,8 @@ import {
 import { DotsThreeIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { openExternal } from "@/components/agents/run-menu";
+import { desktop } from "@/lib/desktop/desktop";
+import { openInBrowser } from "@/lib/desktop/web-link";
 import { downloadFrom } from "@/viewables/artifacts/download";
 import type { Viewable } from "@/viewables/viewables";
 
@@ -54,6 +56,14 @@ export function ViewableMenu({
       />
       <DropdownMenuContent align="end" className="min-w-44">
         <DropdownMenuItem onClick={onShare}>Share…</DropdownMenuItem>
+        {desktop === null ? null : (
+          <DropdownMenuItem
+            data-open-in-browser=""
+            onClick={() => openInBrowser(viewable.href)}
+          >
+            Open in browser
+          </DropdownMenuItem>
+        )}
         <SourceItem viewable={viewable} />
         {summary._tag === "Artifact" && summary.items.length === 1 ? (
           <DropdownMenuItem

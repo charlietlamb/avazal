@@ -14,6 +14,10 @@ export const TaskItemPane = lazyComponent(() =>
   )
 );
 
+export const TasksTab = lazyComponent(() =>
+  import("@/components/tasks/tasks-tab").then((module) => module.TasksTab)
+);
+
 export const CanvasCommentsSplit = lazyComponent(() =>
   import("@/documents/canvas/comments/canvas-comments-split").then(
     (module) => module.CanvasCommentsSplit

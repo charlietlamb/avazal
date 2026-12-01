@@ -22,6 +22,7 @@ const DRAFT_ENG: ReportRoute = {
 };
 const POST_ENG: ReportRoute = { ...DRAFT_ENG, mode: "post" };
 const LIST: ReportRoute = { _tag: "List", conversationId: ENG, listId: BUGS };
+const ME: ReportRoute = { _tag: "Me" };
 
 const list: CanvasEntry = {
   conversationId: ENG,
@@ -31,7 +32,7 @@ const list: CanvasEntry = {
   title: "Bugs",
 };
 
-const names = routeNames([{ id: ENG, name: "eng" }], [list]);
+const names = routeNames([{ id: ENG, name: "eng" }], [list], "personal");
 
 describe("routeLabel", () => {
   test("says what each route does", () => {
@@ -39,6 +40,18 @@ describe("routeLabel", () => {
     expect(routeLabel(POST_ENG, names)).toBe("Posts in #eng");
     expect(routeLabel(DRAFT_ENG, names)).toBe("Drafts in #eng");
     expect(routeLabel(LIST, names)).toBe("Adds to Bugs");
+    expect(routeLabel(ME, names)).toBe("Messages you");
+  });
+
+  test("on a team trigger, Message me reaches only the owner", () => {
+    const team = routeNames([], [], "team");
+    expect(routeLabel(ME, team)).toBe("Messages the owner");
+    expect(team.owner.pick).toBe("Message the owner");
+  });
+
+  test("Message me is allowed on message and schedule triggers, once", () => {
+    expect(routesAllowed("schedule", [THREAD, ME])).toEqual([ME]);
+    expect(routesAllowed("message", withRoute([ME], ME))).toEqual([ME]);
   });
 
   test("a list it can't find still reads as a sentence", () => {

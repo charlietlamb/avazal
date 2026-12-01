@@ -60,6 +60,7 @@ export interface RunEntry {
   readonly at: Date;
   readonly cause: TriggerCause;
   readonly changes: readonly ItemChange[];
+  readonly dm: string | null;
   readonly endedAt: Date | null;
   readonly fix: RunFix | null;
   readonly key: string;
@@ -84,6 +85,13 @@ const statusOf = (run: RunView): EntryStatus => {
 
 const missedDelivery = (run: RunView) =>
   run.report?.deliveries.find(({ ok }) => !ok);
+
+const dmOf = (run: RunView) => {
+  const sent = run.report?.deliveries.find(
+    ({ ok, route }) => ok && route === "Me"
+  );
+  return sent === undefined ? null : (sent.reason ?? "Sent as a Slack DM");
+};
 
 const resultOf = (run: RunView, status: EntryStatus) => {
   const summary = run.report?.summary ?? null;
@@ -125,6 +133,7 @@ export const runEntry = (run: RunView): RunEntry | null => {
     cause:
       run.cause ?? (run.source._tag === "ChatThread" ? "message" : "manual"),
     changes: changesOf(run),
+    dm: dmOf(run),
     endedAt: status === "running" ? null : run.updatedAt,
     fix: fixOf(run, status),
     key: run.id,
@@ -141,6 +150,7 @@ export const skipEntry = (skip: TriggerSkip): RunEntry => ({
   at: skip.at,
   cause: skip.fired._tag === "Due" ? "schedule" : "message",
   changes: [],
+  dm: null,
   endedAt: null,
   fix: null,
   key: skip.id,

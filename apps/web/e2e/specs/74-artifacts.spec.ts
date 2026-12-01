@@ -10,6 +10,7 @@ import {
   SYNC_TIMEOUT_MS,
   slackControl,
 } from "../slack";
+import { teammate } from "./75-shared-seed";
 
 type Kind = "page" | "images" | "report" | "file";
 
@@ -322,9 +323,9 @@ for (const theme of ["dark", "light"] as const) {
       ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
       await expect(shown.getByRole("link", { name: "Open run" })).toBeVisible();
       await expect(shown.getByText("Claude Code · # general")).toBeVisible();
-      await expect(
-        shown.locator("[data-viewable-access=workspace]")
-      ).toHaveText("Workspace");
+      await expect(shown.locator("[data-viewable-access=private]")).toHaveText(
+        "Just me"
+      );
       await page.screenshot({
         path: info.outputPath(`web-${kind}-${theme}.png`),
       });
@@ -397,10 +398,12 @@ test("someone outside the workspace is denied every artifact and its bytes", asy
     await page.goto(pathOf(kind));
     await expect(frame(page, kind)).toHaveCount(0);
   }
-  const share = `/v1/viewables/${idOf("images")}/share`;
-  expect((await page.request.get(share)).status()).toBe(404);
-  expect((await page.request.put(share)).status()).toBe(404);
-  expect((await page.request.delete(share)).status()).toBe(404);
+  const access = accessApi("images");
+  expect((await page.request.get(access)).status()).toBe(404);
+  expect(
+    (await page.request.put(access, { data: { level: "public" } })).status()
+  ).toBe(404);
+  expect((await page.request.post(`${access}/reset`)).status()).toBe(404);
   await context.close();
 });
 
@@ -414,6 +417,7 @@ const accessPill = (page: Page, kind: Kind) =>
   frame(page, kind).locator("[data-viewable-access]");
 
 const sharePopover = (page: Page) => page.locator("[data-share-popover]");
+const accessApi = (kind: Kind) => `/v1/viewables/${idOf(kind)}/access`;
 
 const settled = (locator: Locator) =>
   locator.evaluate((node) =>
@@ -422,17 +426,33 @@ const settled = (locator: Locator) =>
     )
   );
 
-const choose = (page: Page, access: "Workspace" | "Anyone with the link") =>
-  sharePopover(page).getByRole("radio", { name: access }).click();
+type Level = "Just me" | "Org" | "Public";
+
+const levelButton = (page: Page, level: Level) =>
+  sharePopover(page).getByRole("button", { name: level, exact: true });
+
+const choose = async (page: Page, kind: Kind, level: Level) => {
+  await levelButton(page, level).click();
+  await expect(levelButton(page, level)).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await expect(accessPill(page, kind)).toHaveText(level);
+};
+
+const tokenOf = async (page: Page, kind: Kind) => {
+  const access = await page.request.get(accessApi(kind));
+  const { share } = (await access.json()) as {
+    readonly share: { readonly token: string } | null;
+  };
+  return share?.token ?? "";
+};
 
 const publish = async (page: Page, kind: Kind) => {
   await page.goto(pathOf(kind));
   await accessPill(page, kind).click();
-  await choose(page, "Anyone with the link");
-  await expect(accessPill(page, kind)).toHaveText("Public");
-  const share = await page.request.get(`/v1/viewables/${idOf(kind)}/share`);
-  const { token } = (await share.json()) as { readonly token: string };
-  tokens.set(kind, token);
+  await choose(page, kind, "Public");
+  tokens.set(kind, await tokenOf(page, kind));
   await page.keyboard.press("Escape");
 };
 
@@ -447,27 +467,37 @@ for (const theme of ["dark", "light"] as const) {
       .click();
     await page.getByRole("menuitem", { name: "Share…" }).click();
     const popover = sharePopover(page);
-    await expect(
-      popover.getByRole("radio", { name: "Workspace" })
-    ).toBeChecked();
+    await expect(levelButton(page, "Just me")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await expect(popover.getByText("Only you can open it.")).toBeVisible();
     await expect(
       popover.getByRole("button", { name: "Copy link" })
     ).toBeVisible();
+    await expect(popover.getByText("Duplicate")).toHaveCount(0);
     await settled(popover);
     await page.screenshot({
-      path: info.outputPath(`share-popover-workspace-${theme}.png`),
+      path: info.outputPath(`share-popover-private-${theme}.png`),
     });
-    await choose(page, "Anyone with the link");
-    await expect(accessPill(page, "report")).toHaveText("Public");
-    await expect(
-      popover.getByRole("radio", { name: "Anyone with the link" })
-    ).toBeChecked();
+    await choose(page, "report", "Org");
+    await settled(popover);
+    await page.screenshot({
+      path: info.outputPath(`share-popover-org-${theme}.png`),
+    });
+    await choose(page, "report", "Public");
+    await expect(popover.locator("[data-share-link]")).toContainText("share/");
+    await expect(popover.locator("[data-share-reset]")).toBeVisible();
     await settled(popover);
     await page.screenshot({
       path: info.outputPath(`share-popover-public-${theme}.png`),
     });
-    await choose(page, "Workspace");
-    await expect(accessPill(page, "report")).toHaveText("Workspace");
+    const before = await tokenOf(page, "report");
+    await popover.locator("[data-share-reset]").click();
+    await expect(popover.locator("[data-share-link]")).not.toContainText(
+      before
+    );
+    await choose(page, "report", "Just me");
     await page.keyboard.press("Escape");
     await expect(popover).toHaveCount(0);
   });
@@ -511,12 +541,23 @@ test("each kind publishes a link that works signed out, with nothing of the work
   expect(body.status()).toBe(200);
   expect(body.headers()["x-robots-tag"]).toBe("noindex, nofollow");
   expect(body.headers()["cache-control"]).toBe("no-store");
-  expect(Object.keys(await body.json()).sort()).toEqual([
+  const document = (await body.json()) as {
+    readonly content: object;
+    readonly author: string | null;
+  };
+  expect(Object.keys(document).sort()).toEqual([
+    "author",
+    "content",
+    "updatedAt",
+    "workspace",
+  ]);
+  expect(Object.keys(document.content).sort()).toEqual([
     "_tag",
     "items",
     "kind",
     "title",
   ]);
+  expect(document.author).not.toBeNull();
   const item = await visitor.request.get(
     `${sharedApi("file")}/items/0?download=1`
   );
@@ -579,7 +620,7 @@ test("a public token reaches its own artifact and nothing else", async ({
   for (const path of [
     `/v1/agents/artifacts/${idOf("report")}/items/0`,
     `/v1/agents/artifacts/${idOf("page")}/items/0`,
-    `/v1/viewables/${idOf("page")}/share`,
+    accessApi("page"),
     "/v1/agents/runs",
   ]) {
     for (const headers of [
@@ -601,8 +642,7 @@ test("turning the link off makes the old link fail at once", async ({
   const old = sharedPath("report");
   await page.goto(pathOf("report"));
   await accessPill(page, "report").click();
-  await choose(page, "Workspace");
-  await expect(accessPill(page, "report")).toHaveText("Workspace");
+  await choose(page, "report", "Just me");
   const context = await browser.newContext(SIGNED_OUT);
   const visitor = await context.newPage();
   await visitor.goto(old);
@@ -614,3 +654,63 @@ test("turning the link off makes the old link fail at once", async ({
   await expect(visitor.getByText(UNAVAILABLE)).toBeVisible();
   await context.close();
 });
+
+for (const theme of ["dark", "light"] as const) {
+  test(`a teammate gets a request-access page for a Just me artifact, never its title, and sees it once it is Org · ${theme}`, async ({
+    browser,
+    page,
+  }, info) => {
+    const { page: mate } = await teammate(browser, `aart${theme}${RUN}`);
+    await mate.emulateMedia({ colorScheme: theme });
+    for (const kind of ["report", "images"] as const) {
+      const hidden = await page.request.put(accessApi(kind), {
+        data: { level: "private" },
+      });
+      expect(hidden.status()).toBe(200);
+      expect((await mate.request.get(accessApi(kind))).status()).toBe(404);
+      const item = await mate.request.get(
+        `/v1/agents/artifacts/${idOf(kind)}/items/0`
+      );
+      expect(item.status()).toBe(404);
+    }
+    await mate.goto(pathOf("report"));
+    const state = mate.locator("[data-viewable-access-state]");
+    await expect(state).toHaveAttribute(
+      "data-viewable-access-state",
+      "request"
+    );
+    await expect(
+      mate.getByRole("heading", { name: "You need access" })
+    ).toBeVisible();
+    expect(await mate.content()).not.toContain(TITLES.report);
+    await mate.screenshot({ path: info.outputPath(`no-access-${theme}.png`) });
+    await mate.getByRole("button", { name: "Request access" }).click();
+    await expect(state).toHaveAttribute("data-viewable-access-state", "sent");
+    await expect(
+      mate.getByRole("heading", { name: "Request sent" })
+    ).toBeVisible();
+    expect(await mate.content()).not.toContain(TITLES.report);
+    await mate.screenshot({
+      path: info.outputPath(`request-sent-${theme}.png`),
+    });
+    await page.goto(pathOf("report"));
+    await accessPill(page, "report").click();
+    await choose(page, "report", "Org");
+    await mate.goto(pathOf("report"));
+    await expect(
+      frame(mate, "report").getByRole("heading", {
+        name: TITLES.report,
+        exact: true,
+      })
+    ).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+    await expect(
+      frame(mate, "report").locator("[data-viewable-access=org]")
+    ).toHaveText("Org");
+    await choose(page, "report", "Just me");
+    await mate.goto(pathOf("report"));
+    await expect(
+      mate.getByRole("heading", { name: "You need access" })
+    ).toBeVisible();
+    await mate.context().close();
+  });
+}

@@ -24,6 +24,7 @@ import {
   type ItemMode,
   itemMode,
   itemRoute,
+  MESSAGE_OWNER,
   ROUTE_MODES,
   type RouteMode,
   type RouteNames,
@@ -88,6 +89,10 @@ export function RoutesField({
                 <span className={MENU_HINT}>Message rules only</span>
               </DropdownMenuItem>
             ) : null}
+            <DropdownMenuItem onClick={() => add(MESSAGE_OWNER)}>
+              <span className="truncate">{names.owner.pick}</span>
+              <span className={MENU_HINT}>Slack DM from Avazal</span>
+            </DropdownMenuItem>
             <div className="flex max-h-64 flex-col overflow-y-auto">
               {channels.map((channel) => (
                 <RouteModeRow
