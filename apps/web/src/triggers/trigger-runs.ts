@@ -275,10 +275,15 @@ const dayLabel = (day: number, now: Date) => {
   });
 };
 
-export const whenLabel = (at: Date, now: Date) =>
-  now.getTime() - at.getTime() < DAY_MS
-    ? `${shortAge(at, now)} ago`
-    : nearDayLabel(at, now);
+const MINUTE_MS = 60 * 1000;
+
+export const whenLabel = (at: Date, now: Date) => {
+  const age = now.getTime() - at.getTime();
+  if (age < MINUTE_MS) {
+    return "just now";
+  }
+  return age < DAY_MS ? `${shortAge(at, now)} ago` : nearDayLabel(at, now);
+};
 
 const isProblem = ({ status }: RunEntry) =>
   status === "failed" || status === "undelivered";
