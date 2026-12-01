@@ -14,7 +14,10 @@ import {
 import { ReadConnectInvitations } from "./slack-connect-requests";
 import type { SlackFailure } from "./slack-failure";
 import {
+  CreateListColumn,
+  DeleteListColumn,
   ReadListComments,
+  RenameListColumn,
   SetListItemArchived,
   WriteListView,
 } from "./slack-list-requests";
@@ -40,6 +43,9 @@ export const SlackRequest = Schema.Union(
   WriteListView,
   SetListItemArchived,
   ReadListComments,
+  CreateListColumn,
+  RenameListColumn,
+  DeleteListColumn,
   ReadCanvasComments,
   SendMessage,
   ReadAgentMembers,

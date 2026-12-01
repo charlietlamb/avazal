@@ -21,6 +21,7 @@ import { Effect, Layer, Option, Schema, Stream } from "effect";
 import { SlackImport } from "./import/import";
 import { ImportApi } from "./import/import-api";
 import { ImportRejected } from "./import/import-api-errors";
+import { type FakeList, makeFakeLists } from "./slack-fake-lists";
 import {
   type FakeWorkspace,
   type Method,
@@ -74,6 +75,7 @@ export interface FakeSlackOptions {
     readonly channel: string;
     readonly root: string;
   }[];
+  readonly lists?: readonly FakeList[];
   readonly memberId?: string;
   readonly postOutcomes?: readonly PostOutcome[];
   readonly prefs?: Readonly<Record<string, unknown>>;
@@ -140,6 +142,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
   );
   const calls: { method: string; params: Record<string, string> }[] = [];
   const workspace = workspaceMethods(options.workspace ?? {});
+  const lists = makeFakeLists(options.lists ?? []);
   const token = "xoxc-1";
   let rateLimited = options.rateLimitFirst ?? 0;
   const outcomes = [...(options.postOutcomes ?? [])];
@@ -472,9 +475,12 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     },
     "slackLists.items.list": (params) =>
       ok({
-        items: [...archivedRecords]
-          .filter((key) => key.startsWith(`${params.list_id}:`))
-          .map((key) => ({ id: key.slice(key.indexOf(":") + 1) })),
+        items:
+          params.archived === "true"
+            ? [...archivedRecords]
+                .filter((key) => key.startsWith(`${params.list_id}:`))
+                .map((key) => ({ id: key.slice(key.indexOf(":") + 1) }))
+            : lists.rows(params.list_id).map((id) => ({ id })),
       }),
     "lists.views.create": () => ok({ id: "View0NEW" }),
     "lists.views.update": (params) =>
@@ -534,6 +540,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         })),
       }),
     ...workspace,
+    ...lists.methods,
   };
 
   const respond = (method: string, params: Record<string, string>) => {
@@ -578,6 +585,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     subscribed,
     saved,
     drafts,
+    listColumns: lists.columns,
     editDraftElsewhere: (id: string, blocks: readonly unknown[]) => {
       const draft = drafts.get(id);
       if (draft !== undefined) {

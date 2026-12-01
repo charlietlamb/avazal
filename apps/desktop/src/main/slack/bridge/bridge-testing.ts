@@ -48,7 +48,7 @@ const outcomeOf = (exit: Exit.Exit<unknown, SlackFailure>): BridgeOutcome =>
     },
   });
 
-const testWeb = (transport: Layer.Layer<SlackTransport>) =>
+export const testWeb = (transport: Layer.Layer<SlackTransport>) =>
   SlackWebLive.pipe(
     Layer.provide(transport),
     Layer.provide(

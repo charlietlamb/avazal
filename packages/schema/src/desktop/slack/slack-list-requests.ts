@@ -60,3 +60,40 @@ export class ReadListComments extends Schema.TaggedRequest<ReadListComments>()(
     },
   }
 ) {}
+
+const ProvenSlackColumnType = Schema.Literal("text");
+
+const ListColumnTarget = {
+  ...WorkspaceTarget,
+  fileId: Schema.String,
+  key: Schema.String,
+};
+
+export class CreateListColumn extends Schema.TaggedRequest<CreateListColumn>()(
+  "CreateListColumn",
+  {
+    failure: SlackFailure,
+    success: Schema.Struct({ id: Schema.String, key: Schema.String }),
+    payload: {
+      ...WorkspaceTarget,
+      fileId: Schema.String,
+      viewId: Schema.String,
+      name: Schema.String,
+      type: ProvenSlackColumnType,
+    },
+  }
+) {}
+
+export class RenameListColumn extends Schema.TaggedRequest<RenameListColumn>()(
+  "RenameListColumn",
+  {
+    failure: SlackFailure,
+    success: Schema.Void,
+    payload: { ...ListColumnTarget, name: Schema.String },
+  }
+) {}
+
+export class DeleteListColumn extends Schema.TaggedRequest<DeleteListColumn>()(
+  "DeleteListColumn",
+  { failure: SlackFailure, success: Schema.Void, payload: ListColumnTarget }
+) {}

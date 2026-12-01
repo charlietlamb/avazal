@@ -19,6 +19,11 @@ const BUILT_IN: Record<string, string | undefined> = {
   AVAZAL_DESKTOP_SCHEME: import.meta.env.MAIN_VITE_AVAZAL_DESKTOP_SCHEME,
 };
 
+const scheme =
+  env("AVAZAL_DESKTOP_SCHEME") ??
+  BUILT_IN.AVAZAL_DESKTOP_SCHEME ??
+  (fromSource ? DEV_DESKTOP_SCHEME : DESKTOP_SCHEME);
+
 const required = (name: string, devFallback: string) => {
   const value = env(name) ?? BUILT_IN[name];
   if (value) {
@@ -39,10 +44,7 @@ export const config = {
     "AVAZAL_WEB_URL",
     env("BETTER_AUTH_URL") ?? "http://localhost:3005"
   ),
-  scheme:
-    env("AVAZAL_DESKTOP_SCHEME") ??
-    BUILT_IN.AVAZAL_DESKTOP_SCHEME ??
-    (fromSource ? DEV_DESKTOP_SCHEME : DESKTOP_SCHEME),
+  scheme,
   rendererDevUrl: env("ELECTRON_RENDERER_URL") ?? env("AVAZAL_RENDERER_URL"),
   rendererDir: fromSource
     ? join(import.meta.dirname, "../../../web/.output-desktop/public")
@@ -72,4 +74,5 @@ export const config = {
   hidden: env("AVAZAL_HIDDEN") === "1",
   mockKeychain: import.meta.env.MAIN_VITE_AVAZAL_MOCK_KEYCHAIN === "1",
   fromSource,
+  devActions: fromSource || scheme === DEV_DESKTOP_SCHEME,
 };

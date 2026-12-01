@@ -282,6 +282,8 @@ Whether the session-only `lists.columns.*` methods accept an OAuth bot or user t
 
 These run from the dev-only "Run Slack column checks" desktop action, which writes a redacted report; see "Live checks" in [`../design/todo-custom-fields-spec.md`](../design/todo-custom-fields-spec.md).
 
+To run them: build the branch or main into Avazal Dev (`bun desktop:branch <branch>`, or `bun desktop:update` for the local API), sign in to Slack in it, then choose **Avazal Dev → Run Slack column checks**. Finder opens `~/Library/Logs/Avazal Dev/slack-column-checks-<date>.json`. The action covers checks 1, 2, 3 and 5 through the desktop session; checks 4 and 6 are listed under `notRun` until the server has an OAuth route for them.
+
 - `lists.columns.create` for `select`, `number`, `date`, `checkbox`, `user`, then `files.info`: confirm accepted types, the stored `options`, and the new column's `key` versus `id`.
 - `lists.columns.update` with only `name`, then with a changed `choices`; `lists.columns.delete`. Record error codes.
 - Whether the new column appears, and is visible, in a second saved view.

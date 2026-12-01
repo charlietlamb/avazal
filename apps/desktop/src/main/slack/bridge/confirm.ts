@@ -10,3 +10,6 @@ const UNCONFIRMED = new SlackUnconfirmed({
 /* Slack often answers ok while ignoring a write, so handlers read the state back and confirm it. */
 export const confirmed = (matches: boolean) =>
   matches ? Effect.void : Effect.fail(UNCONFIRMED);
+
+export const confirmedValue = <A>(value: A | undefined) =>
+  value === undefined ? Effect.fail(UNCONFIRMED) : Effect.succeed(value);
