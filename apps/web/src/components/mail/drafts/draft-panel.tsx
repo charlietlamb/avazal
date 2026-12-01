@@ -1,5 +1,5 @@
 import type { ThreadDetail } from "@avazal/schema/mail/ai";
-import { DraftCard } from "@/components/mail/drafts/draft-card";
+import { DraftComposer } from "@/components/mail/drafts/draft-composer";
 import { DraftNotice } from "@/components/mail/drafts/draft-notice";
 import { type DraftView, draftEditorKey } from "@/mail/drafts/draft-view";
 import { useMailActions } from "@/mail/threads/mail-actions";
@@ -42,7 +42,7 @@ export function DraftPanel({
       );
     default:
       return (
-        <DraftCard
+        <DraftComposer
           before={view.before}
           content={view.content}
           detail={detail}

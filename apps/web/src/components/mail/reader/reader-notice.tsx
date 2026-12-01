@@ -1,11 +1,11 @@
 import { Notice } from "@avazal/ui/components/notice/notice";
 import type { ReactNode } from "react";
-import { ReaderHeader } from "@/components/mail/reader/reader-header";
+import { ReaderBar } from "@/components/mail/reader/reader-bar";
 
 export function ReaderNotice({ children }: { readonly children: ReactNode }) {
   return (
     <>
-      <ReaderHeader />
+      <ReaderBar />
       <Notice variant="pane">{children}</Notice>
     </>
   );

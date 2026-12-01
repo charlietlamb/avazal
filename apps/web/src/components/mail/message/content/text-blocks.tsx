@@ -5,7 +5,7 @@ const blankLines = (count: number) => "\n".repeat(count);
 
 export function TextBlocks({ text }: { readonly text: string }) {
   return (
-    <div className="flex flex-col gap-3 whitespace-pre-wrap">
+    <div className="flex flex-col gap-2.5 whitespace-pre-wrap">
       {textBlocks(text).map((block, index) =>
         block.kind === "list" ? (
           <div className="flex flex-col gap-0.5 pl-1" key={`list:${index}`}>
