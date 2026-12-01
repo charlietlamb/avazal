@@ -94,7 +94,7 @@
                 "text": "Done",
                 "emoji": true
               },
-              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764319260.000100\",\"mark\":\"done\"}}}"
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_update\",\"input\":{\"id\":\"chcv_support@1764319260.000100\",\"mark\":\"done\"}}}"
             },
             "fallback": {
               "type": "raw_text",
@@ -140,7 +140,7 @@
                 "text": "Done",
                 "emoji": true
               },
-              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"conversationId\":\"chcv_eng\",\"messageId\":\"1764312060.000200\",\"mark\":\"done\"}}}"
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_update\",\"input\":{\"id\":\"chcv_eng@1764312060.000200\",\"mark\":\"done\"}}}"
             },
             "fallback": {
               "type": "raw_text",
@@ -186,7 +186,7 @@
                 "text": "Done",
                 "emoji": true
               },
-              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"conversationId\":\"chcv_dm_priya\",\"messageId\":\"1764248400.000300\",\"mark\":\"done\"}}}"
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_update\",\"input\":{\"id\":\"chcv_dm_priya@1764248400.000300\",\"mark\":\"done\"}}}"
             },
             "fallback": {
               "type": "raw_text",
@@ -280,7 +280,7 @@
                 "text": "Claim",
                 "emoji": true
               },
-              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_claim\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764321360.000400\"}}}"
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_update\",\"input\":{\"id\":\"chcv_support@1764321360.000400\",\"claimed\":true}}}"
             },
             "fallback": {
               "type": "raw_text",
@@ -326,7 +326,7 @@
                 "text": "Claim",
                 "emoji": true
               },
-              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"tracking_claim\",\"input\":{\"conversationId\":\"chcv_support\",\"messageId\":\"1764149460.000500\"}}}"
+              "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_update\",\"input\":{\"id\":\"chcv_support@1764149460.000500\",\"claimed\":true}}}"
             },
             "fallback": {
               "type": "raw_text",
@@ -425,7 +425,7 @@
               "text": "Mark done",
               "emoji": true
             },
-            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"mark\":\"done\"}}}"
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_update\",\"input\":{\"mark\":\"done\"}}}"
           },
           {
             "text": {
@@ -433,7 +433,7 @@
               "text": "Not mine",
               "emoji": true
             },
-            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"owed_mark\",\"input\":{\"mark\":\"not_mine\"}}}"
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_update\",\"input\":{\"mark\":\"not_mine\"}}}"
           }
         ]
       }
@@ -522,7 +522,7 @@
           "text": "Turn on",
           "emoji": true
         },
-        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"notices\":{\"urgent\":{\"slackDm\":true}}}}}"
+        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"notices\":{\"urgent\":{\"slackDm\":true}}}}}}"
       }
     },
     {
@@ -540,7 +540,7 @@
           "text": "Turn off",
           "emoji": true
         },
-        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"notices\":{\"agent\":{\"slackDm\":false}}}}}"
+        "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"notices\":{\"agent\":{\"slackDm\":false}}}}}}"
       }
     },
     {
@@ -559,7 +559,7 @@
             "text": "Avazal",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":\"avazal\"}}}"
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"defaultAgent\":\"avazal\"}}}}"
         },
         "options": [
           {
@@ -568,7 +568,7 @@
               "text": "Avazal",
               "emoji": true
             },
-            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":\"avazal\"}}}"
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"defaultAgent\":\"avazal\"}}}}"
           },
           {
             "text": {
@@ -576,7 +576,7 @@
               "text": "Claude",
               "emoji": true
             },
-            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_claude\",\"targetId\":null}}}}"
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"defaultAgent\":{\"connectionId\":\"acred_claude\",\"targetId\":null}}}}}"
           },
           {
             "text": {
@@ -584,7 +584,7 @@
               "text": "Codex",
               "emoji": true
             },
-            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_codex\",\"targetId\":null}}}}"
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"defaultAgent\":{\"connectionId\":\"acred_codex\",\"targetId\":null}}}}}"
           },
           {
             "text": {
@@ -592,7 +592,7 @@
               "text": "Capy",
               "emoji": true
             },
-            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"defaultAgent\":{\"connectionId\":\"acred_capy\",\"targetId\":null}}}}"
+            "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"settings_update\",\"input\":{\"assistant\":{\"defaultAgent\":{\"connectionId\":\"acred_capy\",\"targetId\":null}}}}}"
           }
         ]
       }
