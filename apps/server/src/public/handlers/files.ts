@@ -1,113 +1,25 @@
 import { PublicApi } from "@avazal/schema/public/public-api";
 import { HttpApiBuilder } from "@effect/platform";
-import { delegate } from "../delegate";
-import { withMarkdown } from "../message-context";
-import { paginateFrom } from "../page";
+import { Effect, Layer } from "effect";
+import { WorkspaceFeaturesLive } from "../../workspace-features/workspace-features";
+import { getChatFile, listChatFiles } from "../files/chat";
+import { makeMailFiles } from "../files/mail";
+import { targetOf } from "../target";
 
 export const PublicFilesLive = HttpApiBuilder.group(
   PublicApi,
   "files",
   (handlers) =>
-    handlers.handle("list", ({ payload }) => {
-      const { workspaceId, conversationId } = payload;
-      const urlParams = {
-        kind: payload.kind ?? "all",
-        sort: payload.sort ?? "recent",
-        query: payload.query,
-      };
-      return paginateFrom(
-        "files.list",
-        payload,
-        (api) =>
-          conversationId === undefined
-            ? api.chatSurfaces.files({ path: { workspaceId }, urlParams })
-            : api.chatSurfaces.conversationFiles({
-                path: { conversationId },
-                urlParams,
-              }),
-        ({ files, members }) => [files, { members }]
-      );
-    })
-);
-
-export const PublicPinsLive = HttpApiBuilder.group(
-  PublicApi,
-  "pins",
-  (handlers) =>
-    handlers.handle("list", ({ payload }) =>
-      paginateFrom(
-        "pins.list",
-        payload,
-        (api) =>
-          api.chatSurfaces.pins({
-            path: { conversationId: payload.conversationId },
-          }),
-        ({ messages, members }) => [
-          messages.map(withMarkdown(members)),
-          { members },
-        ]
-      )
-    )
-);
-
-export const PublicHuddlesLive = HttpApiBuilder.group(
-  PublicApi,
-  "huddles",
-  (handlers) =>
-    handlers.handle("list", ({ payload }) =>
-      paginateFrom(
-        "huddles.list",
-        payload,
-        (api) =>
-          api.chatSurfaces.huddles({
-            path: { workspaceId: payload.workspaceId },
-          }),
-        ({ live, recent, members }) => [
-          [
-            ...live.map((huddle) => ({ ...huddle, live: true })),
-            ...recent.map((huddle) => ({ ...huddle, live: false })),
-          ],
-          { members },
-        ]
-      )
-    )
-);
-
-export const PublicBookmarksLive = HttpApiBuilder.group(
-  PublicApi,
-  "bookmarks",
-  (handlers) =>
-    handlers
-      .handle("list", ({ payload }) =>
-        paginateFrom(
-          "bookmarks.list",
-          payload,
-          (api) =>
-            api.chatSurfaces.bookmarks({
-              path: { conversationId: payload.conversationId },
-            }),
-          ({ bookmarks }) => [bookmarks, {}]
-        )
-      )
-      .handle("add", ({ payload: { conversationId, ...bookmark } }) =>
-        delegate((api) =>
-          api.chatSurfaces.addBookmark({
-            path: { conversationId },
-            payload: bookmark,
-          })
-        )
-      )
-      .handle(
-        "update",
-        ({ payload: { conversationId, bookmarkId, ...patch } }) =>
-          delegate((api) =>
-            api.chatSurfaces.editBookmark({
-              path: { conversationId, bookmarkId },
-              payload: patch,
-            })
+    Effect.gen(function* () {
+      const mail = yield* makeMailFiles;
+      return handlers
+        .handle("list", ({ payload }) => listChatFiles(payload))
+        .handle("get", ({ payload: { id } }) =>
+          Effect.flatMap(targetOf(id), (target) =>
+            target._tag === "ChatFile" ? getChatFile(id) : mail.get(id)
           )
-      )
-      .handle("remove", ({ payload }) =>
-        delegate((api) => api.chatSurfaces.removeBookmark({ path: payload }))
-      )
-);
+        )
+        .handle("create", ({ payload }) => mail.create(payload))
+        .handle("delete", ({ payload: { id } }) => mail.delete(id));
+    })
+).pipe(Layer.provide(WorkspaceFeaturesLive));

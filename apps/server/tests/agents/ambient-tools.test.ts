@@ -17,6 +17,7 @@ import {
 } from "@avazal/schema/principal";
 import { personTools, triggerTools } from "@avazal/schema/public/catalog";
 import { Effect, Layer } from "effect";
+import { AMBIENT_TOOLS } from "../../src/ambient/ambient-tools";
 import { RunEffectsLive } from "../../src/ambient/run-effects";
 import { RunGate, RunGateLive } from "../../src/public/run-gate";
 import { RunToolsLive } from "../../src/public/run-tools";
@@ -35,21 +36,20 @@ const grantOf = (tools: readonly string[]): RunGrant => ({
 const hosted = grantOf(personTools());
 const trigger = grantOf(triggerTools());
 
-const message = { conversationId: CONVERSATION, messageId: "1.0001" };
+const message = "chcv_tools@1.0001";
+const LINEAR = "https://linear.app/acme/issue/ENG-412";
 
 const INPUTS = {
+  notifications_create: { message, at: "2030-01-01T09:00:00.000Z" },
+} as const;
+
+const OUTWARD = {
   tasks_create: {
-    conversationId: CONVERSATION,
-    listId: "F0BUGS",
+    list: "chcv_tools/F0BUGS",
     title: "Export hangs",
+    about: message,
   },
-  reminders_set: { ...message, at: "2030-01-01T09:00:00.000Z" },
-  notices_send: { ...message, who: "mem_maya", template: "needs_you" },
-  links_add: {
-    from: { _tag: "Avazal", id: CONVERSATION, message: "1.0001", thread: null },
-    to: { _tag: "LinearIssue", workspace: "acme", identifier: "ENG-412" },
-    kind: "about",
-  },
+  links_create: { from: message, to: LINEAR, kind: "about" },
 } as const;
 
 const harness = () => {
@@ -66,7 +66,11 @@ const harness = () => {
       const receipt = {
         id: ReceiptId.make(`arcp_${byStep.size + 1}`),
         effect: { _tag: "AddLink", linkId: LinkId.make("blnk_1") },
-        target: INPUTS.links_add.to,
+        target: {
+          _tag: "LinearIssue",
+          workspace: "acme",
+          identifier: "ENG-412",
+        },
         at: new Date(0),
         actorId: OWNER.userId,
         organizationId: OWNER.organizationId,
@@ -133,13 +137,48 @@ const harness = () => {
       )
     );
 
-  return { call, revert, events, byStep, undone };
+  return { call, revert, events, byStep, undone, effects };
 };
 
 const finished = (events: readonly RunEvent[]) =>
   events.flatMap((event) => (event._tag === "StepFinished" ? [event] : []));
 
 describe("ambient tools through RunGate", () => {
+  test.each(
+    Object.entries(OUTWARD)
+  )("%s decodes the public input, applies once and returns its undo", async (tool, input) => {
+    const decoded = AMBIENT_TOOLS.get(tool);
+    expect(decoded).toBeDefined();
+    const applied = await Effect.runPromise(
+      Effect.provide(
+        Effect.flatMap(AmbientEffects, (effects) =>
+          (decoded as NonNullable<typeof decoded>)(effects)(OWNER, input, {
+            stepKey: "step-1",
+          })
+        ),
+        harness().effects
+      )
+    );
+    expect(applied.undo).toEqual({ tool, ref: "arcp_1" });
+  });
+
+  test("tasks_create refuses a list that isn't a Slack List", async () => {
+    const decoded = AMBIENT_TOOLS.get("tasks_create");
+    const result = await Effect.runPromise(
+      Effect.provide(
+        Effect.flatMap(AmbientEffects, (effects) =>
+          (decoded as NonNullable<typeof decoded>)(effects)(
+            OWNER,
+            { list: "linear:team:abc", title: "x" },
+            { stepKey: "step-2" }
+          )
+        ).pipe(Effect.either),
+        harness().effects
+      )
+    );
+    expect(result._tag === "Left" && result.left._tag).toBe("EffectRejected");
+  });
+
   test.each(
     Object.entries(INPUTS)
   )("%s is inApp, runs at once under a hosted grant and records its undo", async (tool, input) => {
@@ -172,15 +211,25 @@ describe("ambient tools through RunGate", () => {
 
   test("a retried call is applied once", async () => {
     const { call, byStep } = harness();
-    await call(hosted, "links_add", INPUTS.links_add, "c7");
-    await call(hosted, "links_add", INPUTS.links_add, "c7");
+    await call(
+      hosted,
+      "notifications_create",
+      INPUTS.notifications_create,
+      "c7"
+    );
+    await call(
+      hosted,
+      "notifications_create",
+      INPUTS.notifications_create,
+      "c7"
+    );
     expect(byStep.size).toBe(1);
   });
 
   test("input that doesn't match the schema fails the step", async () => {
     const { call, events } = harness();
-    const result = await call(hosted, "notices_send", {
-      ...message,
+    const result = await call(hosted, "notifications_create", {
+      message,
       who: "mem_maya",
       template: "write anything",
     });
@@ -190,19 +239,19 @@ describe("ambient tools through RunGate", () => {
 
   test("another conversation is outside the run", async () => {
     const { call } = harness();
-    const result = await call(hosted, "reminders_set", {
-      ...INPUTS.reminders_set,
-      conversationId: "chcv_elsewhere",
+    const result = await call(hosted, "notifications_create", {
+      ...INPUTS.notifications_create,
+      message: "chcv_elsewhere@1.0001",
     });
     expect(result._tag === "Left" && result.left._tag).toBe("OutsideRun");
   });
 
   test("run undo reverts an ambient receipt once and refuses other steps", async () => {
     const { revert, undone } = harness();
-    expect(await revert("links_add", "arcp_1")).toBe("ok");
+    expect(await revert("links_create", "arcp_1")).toBe("ok");
     expect(undone).toEqual(["arcp_1"]);
-    expect(await revert("links_add", "arcp_1")).toBe("NotUndoable");
+    expect(await revert("links_create", "arcp_1")).toBe("NotUndoable");
     expect(await revert("messages_send", "arcp_2")).toBe("NotUndoable");
-    expect(await revert("links_add", "not-a-receipt")).toBe("NotUndoable");
+    expect(await revert("links_create", "not-a-receipt")).toBe("NotUndoable");
   });
 });
