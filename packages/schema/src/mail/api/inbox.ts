@@ -15,6 +15,7 @@ export const InboxMailbox = Schema.Struct({
   status: Schema.String,
   statusReason: Schema.NullOr(Schema.String),
   sorting: Schema.NullOr(SortProgress),
+  needsReply: Schema.Number,
 });
 export type InboxMailbox = typeof InboxMailbox.Type;
 

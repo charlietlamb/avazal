@@ -261,7 +261,7 @@ export const ThreadDetail = Schema.Struct({
 });
 export type ThreadDetail = typeof ThreadDetail.Type;
 
-export const Folder = Schema.Literal("drafts");
+export const Folder = Schema.Literal("drafts", "sent");
 export type Folder = typeof Folder.Type;
 
 export const ComposeDraftId = PrefixedId("mcmp_", "ComposeDraftId");

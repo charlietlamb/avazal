@@ -31,6 +31,7 @@ export const fixtureMailbox = (
   status,
   statusReason: null,
   sorting,
+  needsReply: 0,
 });
 
 interface PageSources {

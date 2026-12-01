@@ -103,8 +103,15 @@ const draftsIntro = (count: number): ReaderIntro => ({
   hints: browseWhen(count),
 });
 
+const sentIntro = (count: number): ReaderIntro => ({
+  title: count === 0 ? "Nothing sent yet" : plural(count, "thread", "threads"),
+  subtitle: "Threads where you sent the last message",
+  hints: browseWhen(count),
+});
+
 const FOLDER_INTROS: Record<Folder, (count: number) => ReaderIntro> = {
   drafts: draftsIntro,
+  sent: sentIntro,
 };
 
 const scheduledIntro = (count: number): ReaderIntro => ({

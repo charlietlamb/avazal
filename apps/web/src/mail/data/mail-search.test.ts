@@ -15,9 +15,14 @@ const patch = (
 ): Record<string, unknown> => patchSearch(target)(search);
 
 describe("validateMailSearch", () => {
-  test("keeps the drafts folder and drops an unknown folder", () => {
-    expect([parse({ folder: "drafts" }), parse({ folder: "sent" })]).toEqual([
+  test("keeps the drafts and sent folders and drops an unknown folder", () => {
+    expect([
+      parse({ folder: "drafts" }),
+      parse({ folder: "sent" }),
+      parse({ folder: "archive" }),
+    ]).toEqual([
       { tab: "all", folder: "drafts" },
+      { tab: "all", folder: "sent" },
       { tab: "all" },
     ]);
   });

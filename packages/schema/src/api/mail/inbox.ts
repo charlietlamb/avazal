@@ -26,6 +26,7 @@ export class InboxApi extends HttpApiGroup.make("inbox")
         Schema.Struct({
           tab: Schema.optionalWith(InboxTab, { default: () => "all" }),
           folder: Schema.optional(Folder),
+          mailbox: Schema.optional(Schema.NonEmptyString),
           limit: Schema.optionalWith(
             Schema.NumberFromString.pipe(Schema.int(), Schema.positive()),
             { default: () => 100 }

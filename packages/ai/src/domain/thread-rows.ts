@@ -49,12 +49,14 @@ export interface InboxView {
   readonly after?: ThreadKey;
   readonly folder: Folder | undefined;
   readonly limit: number;
+  readonly mailbox?: string;
   readonly tab: InboxTab;
 }
 
 export interface InboxRows {
   readonly counts: TabCounts;
   readonly draftedThreads: number;
+  readonly needsReplyByMailbox: ReadonlyMap<string, number>;
   readonly threads: readonly ThreadRow[];
   readonly unreadCounts: TabCounts;
 }
@@ -70,10 +72,20 @@ const OPEN_DRAFT: ReadonlySet<string> = new Set(["Ready", "Stale"]);
 const hasOpenDraft = (row: ThreadRow) =>
   row.draft !== undefined && OPEN_DRAFT.has(row.draft.status);
 
-const inView = (view: InboxView) => (row: ThreadRow) =>
-  view.folder === "drafts"
-    ? hasOpenDraft(row)
-    : view.tab === "all" || row.tab === view.tab;
+const inView = (view: InboxView) => (facts: ThreadFacts) => {
+  const row = toThreadRow(facts);
+  switch (view.folder) {
+    case "drafts":
+      return hasOpenDraft(row);
+    case "sent":
+      return facts.ownerSentLast;
+    default:
+      return view.tab === "all" || row.tab === view.tab;
+  }
+};
+
+const inMailbox = (view: InboxView) => (facts: ThreadFacts) =>
+  view.mailbox === undefined || facts.accountId === view.mailbox;
 
 /* Rows arrive ordered by lastMessageAt descending, then id: the keyset `after` walks that order. */
 const isAfter = (key: ThreadKey) => (row: ThreadRow) => {
@@ -99,15 +111,27 @@ const tally = (rows: readonly ThreadRow[]) => {
   return counts;
 };
 
+const needsReplyByMailbox = (rows: readonly ThreadRow[]) => {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (row.tab === "needs_reply") {
+      counts.set(row.accountId, (counts.get(row.accountId) ?? 0) + 1);
+    }
+  }
+  return counts;
+};
+
 export const inboxRows = (
   threads: readonly ThreadFacts[],
   view: InboxView
 ): InboxRows => {
-  const rows = threads.map(toThreadRow);
+  const scoped = threads.filter(inMailbox(view));
+  const rows = scoped.map(toThreadRow);
   return {
     counts: tally(rows),
     unreadCounts: tally(rows.filter((row) => row.unread)),
     draftedThreads: rows.filter(hasOpenDraft).length,
-    threads: threadsInView(rows.filter(inView(view)), view),
+    needsReplyByMailbox: needsReplyByMailbox(threads.map(toThreadRow)),
+    threads: threadsInView(scoped.filter(inView(view)).map(toThreadRow), view),
   };
 };
