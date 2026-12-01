@@ -4,9 +4,13 @@ export const ENTER_MOTION =
 const token = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
+const milliseconds = (value: string) =>
+  Number.parseFloat(value) * (value.endsWith("ms") ? 1 : 1000);
+
 export const motionTiming = (
-  role: "enter" | "exit" | "reveal"
-): KeyframeAnimationOptions => ({
-  duration: Number.parseFloat(token(`--transition-duration-${role}`)),
-  easing: token("--ease-out"),
+  role: "enter" | "exit" | "reveal" | "layout-open" | "layout-close",
+  curve: "out" | "layout" = "out"
+) => ({
+  duration: milliseconds(token(`--transition-duration-${role}`)),
+  easing: token(`--ease-${curve}`),
 });

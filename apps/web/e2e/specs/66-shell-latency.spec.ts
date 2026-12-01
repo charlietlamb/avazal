@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { BUSY, observe, type Target } from "../../scripts/perf/probe";
+import { scrollThreadToTop } from "../../scripts/perf/scroll-probe";
 import { CHAT_STATE, prepareChat } from "../chat";
 import { settle } from "../layout-shift";
 import { recordRenders, takeRenders, totalRenders } from "../render-probe";
@@ -19,6 +20,7 @@ const CHANNELS = 32;
 const TODO_ITEMS = 60;
 const PAINT_BUDGET_MS = 100;
 const RELOAD_BUDGET_MS = 1000;
+const SCROLL_FRAME_BUDGET_MS = 50;
 const STEP_MS = 10_000;
 const PRODUCTION = process.env.E2E_WEB_MODE === "production";
 const REPORT = process.env.SHELL_LATENCY_OUT;
@@ -31,6 +33,14 @@ const COMPOSER = `${MAIN_CARD} [role=textbox]`;
 const CHAT_SIDEBAR = "[data-design=chat-sidebar]";
 const PALETTE_ROW = "[role=dialog] [role=option]";
 const PALETTE_LIST = "[role=dialog] [role=listbox]";
+const SEARCH_ROW = "[aria-label='Search results'] [data-list-row]";
+const THREAD = "[aria-label=Thread]";
+const LONG_ROOT = "Long thread probe";
+const LONG_REPLIES = 250;
+const LAST_REPLY = `${LONG_ROOT} reply ${LONG_REPLIES}`;
+const HISTORY_NEEDLE = "Archived quarry ledger";
+const HISTORY_CHANNEL = "C0BULK7";
+const BURIED = 150;
 
 const team = (index: number) => new RegExp(`^team-${index}( \\d+)?$`);
 
@@ -70,6 +80,17 @@ const rail = (page: Page, label: string) =>
   page
     .getByRole("navigation", { name: "Apps" })
     .getByRole("link", { name: new RegExp(`^${label}\\b`) });
+const search = (query: string) => async (page: Page) => {
+  await page.getByRole("textbox", { name: "Search" }).fill(query);
+  await page.keyboard.press("Enter");
+};
+const openLongThread = (page: Page) =>
+  page
+    .locator(`${MAIN_CARD} article`)
+    .filter({ hasText: LONG_ROOT })
+    .last()
+    .getByRole("link", { name: `${LONG_REPLIES} replies` })
+    .click();
 const press =
   (...keys: readonly string[]) =>
   async (page: Page) => {
@@ -131,6 +152,26 @@ test.beforeAll(async ({ browser }) => {
   await disconnectSlack(browser);
   await prepareChat(browser);
   await slackControl("/channels", { count: CHANNELS });
+  for (let index = 0; index <= BURIED; index += 1) {
+    await slackControl("/post", {
+      channel: HISTORY_CHANNEL,
+      user: SLACK.alice,
+      text: index === 0 ? HISTORY_NEEDLE : `Filler ${index}`,
+    });
+  }
+  const root = await slackControl<{ readonly ts: string }>("/post", {
+    channel: SLACK.general,
+    user: SLACK.bob,
+    text: LONG_ROOT,
+  });
+  for (let reply = 1; reply <= LONG_REPLIES; reply += 1) {
+    await slackControl("/post", {
+      channel: SLACK.general,
+      user: reply % 2 === 0 ? SLACK.bob : SLACK.alice,
+      text: `${LONG_ROOT} reply ${reply}`,
+      threadTs: root.ts,
+    });
+  }
   const todo = await slackControl<{ readonly id: string }>("/list", {
     title: "Todo",
     user: SLACK.bob,
@@ -160,16 +201,27 @@ test.beforeAll(async ({ browser }) => {
   await page.request.put(`/v1/chat/workspaces/${workspaceId}/import`, {
     data: { mode: "all" },
   });
+  let generalId = "";
   await expect(async () => {
     const response = await page.request.get(
       `/v1/chat/sidebar?workspaceId=${workspaceId}&scope=imported`
     );
     const { rows }: SidebarPage = await response.json();
-    const general = rows.find(
-      (row) => row.conversation.externalId === SLACK.general
-    );
     expect(rows.length).toBeGreaterThan(CHANNELS);
-    generalUrl = `/chat?workspace=${workspaceId}&conversation=${general?.conversation.id}`;
+    generalId =
+      rows.find((row) => row.conversation.externalId === SLACK.general)
+        ?.conversation.id ?? "";
+    generalUrl = `/chat?workspace=${workspaceId}&conversation=${generalId}`;
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await expect(async () => {
+    const thread = await page.request.get(
+      `/v1/chat/conversations/${generalId}/messages/${encodeURIComponent(root.ts)}/replies`
+    );
+    expect((await thread.json()).replies).toHaveLength(LONG_REPLIES);
+    const history = await page.request.get(
+      `/v1/chat/search?${new URLSearchParams({ workspaceId, q: HISTORY_NEEDLE, type: "all", threads: "false", sort: "relevant", provider: "never" })}`
+    );
+    expect((await history.json()).messages).toHaveLength(1);
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await page.goto(generalUrl);
   await expect(sidebarLink(page, team(CHANNELS))).toBeAttached({
@@ -242,6 +294,17 @@ test("every shell action paints within budget", async ({ page }) => {
       action: "sidebar → general",
       act: (page) => sidebarLink(page, GENERAL).click(),
       target: { selector: MAIN_CARD, text: "general" },
+    },
+    {
+      action: `open ${LONG_REPLIES}-reply thread`,
+      act: openLongThread,
+      target: { selector: `${THREAD} article`, text: LAST_REPLY },
+    },
+    {
+      action: "close thread",
+      act: (page) =>
+        page.locator(`${THREAD} [aria-label^=Close]`).first().click(),
+      target: { absent: true, selector: `${THREAD}:not([inert] *)` },
     },
     {
       action: "open Todo tab",
@@ -343,6 +406,16 @@ test("every shell action paints within budget", async ({ page }) => {
       target: { selector: MAIN_CARD, text: "results" },
     },
     {
+      action: "search Enter → cached message",
+      act: search(LONG_ROOT),
+      target: { selector: SEARCH_ROW, text: LONG_ROOT },
+    },
+    {
+      action: "search Enter → older history",
+      act: search(HISTORY_NEEDLE),
+      target: { selector: SEARCH_ROW, text: HISTORY_NEEDLE },
+    },
+    {
       action: "g m → Email",
       act: async (page) => {
         await page.evaluate(() =>
@@ -379,5 +452,28 @@ test("every shell action paints within budget", async ({ page }) => {
   ];
   for (const step of steps) {
     await test.step(step.action, () => measure(page, step));
+  }
+});
+
+test(`a ${LONG_REPLIES}-reply thread scrolls to its first reply without long frames`, async ({
+  page,
+}) => {
+  await page.goto(generalUrl);
+  await openLongThread(page);
+  await expect(
+    page.locator(THREAD).getByText(LAST_REPLY, { exact: true })
+  ).toBeVisible({ timeout: STEP_MS });
+  await settle(page);
+  const scroll = await scrollThreadToTop(page, `${LONG_ROOT} reply 1`);
+  record({
+    action: `scroll ${LONG_REPLIES}-reply thread, longest frame`,
+    ms: Math.round(scroll.maxFrameMs),
+    renders: scroll.slowFrames,
+    top: `${Math.round(scroll.topMs)}ms to top`,
+  });
+  if (PRODUCTION) {
+    expect(scroll.maxFrameMs, "longest scroll frame").toBeLessThan(
+      SCROLL_FRAME_BUDGET_MS
+    );
   }
 });

@@ -17,6 +17,7 @@
     "perf:media": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/media.ts",
     "perf:media-load": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/media-load.ts",
     "perf:threads": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/threads.ts",
+    "perf:search": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/search.ts",
     "perf:bundle": "bun scripts/perf/bundle.ts",
     "perf:cold-start": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/cold-start.ts",
     "perf:pages": "cd ../.. && E2E_WEB_MODE=production bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/pages.ts",

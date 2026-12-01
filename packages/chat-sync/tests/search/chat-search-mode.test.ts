@@ -7,6 +7,7 @@ import type { ConversationViewer } from "@avazal/chat/repositories/db/viewer";
 import {
   ChatDirectory,
   type ChatDirectoryShape,
+  type LocalSearch,
 } from "@avazal/chat/repositories/members/chat-directory";
 import type { SearchParams } from "@avazal/schema/chat/api/search";
 import {
@@ -36,7 +37,10 @@ const params: SearchParams = {
 const session = {} as Session;
 const makeLayer = (
   context: Pick<WriteContextShape, "inWorkspace">,
-  viewer: Option.Option<ConversationViewer> = Option.none()
+  viewer: Option.Option<ConversationViewer> = Option.none(),
+  local: Effect.Effect<LocalSearch> = Effect.die(
+    "local search must not suppress or limit authoritative search"
+  )
 ) =>
   ChatSearchLive.pipe(
     Layer.provide(
@@ -46,10 +50,7 @@ const makeLayer = (
           conversationViewer: () => Effect.succeed(viewer),
         } as unknown as ChatLookupsShape),
         Layer.succeed(ChatDirectory, {
-          search: () =>
-            Effect.die(
-              "local search must not suppress or limit authoritative search"
-            ),
+          search: () => local,
         } as unknown as ChatDirectoryShape)
       )
     )
@@ -76,6 +77,39 @@ test("authoritative mode bypasses even a full cached page", async () => {
   );
   expect(result._tag).toBe("Right");
   expect(calls).toBe(1);
+});
+
+test("local-only mode answers from stored messages without the provider", async () => {
+  const writer = {
+    run: () => Effect.die("local-only search must not call the provider"),
+  } as unknown as Writer;
+  const local: LocalSearch = {
+    channels: [],
+    conversations: [],
+    counts: {
+      messages: 0,
+      dms: 0,
+      files: 0,
+      people: 0,
+      channels: 0,
+      canvases: 0,
+    },
+    files: [],
+    members: [],
+    messages: [],
+    more: false,
+    people: [],
+  };
+  const result = await search(
+    { ...params, provider: "never" },
+    makeLayer(
+      { inWorkspace: () => Effect.succeed(writer) },
+      Option.none(),
+      Effect.succeed(local)
+    )
+  );
+  expect(result._tag).toBe("Right");
+  expect(result._tag === "Right" && result.right.provider).toBe("unused");
 });
 
 test("unauthorized workspace fails before provider or local search", async () => {

@@ -89,6 +89,12 @@ export const currentSession = () => {
   return signedInHere ? SIGNED_IN : startOnce();
 };
 
+export const warmSession = () => {
+  if (typeof window !== "undefined") {
+    Promise.resolve(currentSession()).catch(() => undefined);
+  }
+};
+
 export const deviceCacheReady = async () => {
   if (typeof window !== "undefined" && rememberedUser() !== null) {
     await currentSession();

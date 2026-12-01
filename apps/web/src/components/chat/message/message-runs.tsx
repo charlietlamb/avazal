@@ -1,7 +1,9 @@
 import { useRunStart } from "@/agents/run-starts";
-import { useMessageRuns } from "@/agents/use-message-runs";
-import { useTrackingRow } from "@/components/chat/message/ambient/use-tracking-pill";
 import { useMessage } from "@/components/chat/message/message-context";
+import {
+  useMessageRuns,
+  useTrackingRow,
+} from "@/components/chat/message/message-signals";
 import { RunCard } from "@/components/chat/message/run-card/run-card";
 import { RunStartFailed } from "@/components/chat/message/run-card/run-start-failed";
 import { RunStartingCard } from "@/components/chat/message/run-card/run-starting-card";

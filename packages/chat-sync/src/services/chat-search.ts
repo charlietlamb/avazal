@@ -231,7 +231,10 @@ export const ChatSearchLive = Layer.effect(
         const scoped = local.messages.map(
           (message): MessageHit => ({ message, source: "local" })
         );
-        if (!wantsProvider(params.type, plan, scoped.length)) {
+        if (
+          params.provider === "never" ||
+          !wantsProvider(params.type, plan, scoped.length)
+        ) {
           return {
             ...local,
             messages: scoped,

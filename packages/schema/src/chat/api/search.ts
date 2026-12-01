@@ -39,7 +39,7 @@ const SearchLimit = Schema.NumberFromString.pipe(
 );
 
 export const SearchParams = Schema.Struct({
-  provider: Schema.optional(Schema.Literal("fallback", "always")),
+  provider: Schema.optional(Schema.Literal("fallback", "always", "never")),
   page: Schema.optional(
     Schema.NumberFromString.pipe(Schema.int(), Schema.between(1, 100))
   ),

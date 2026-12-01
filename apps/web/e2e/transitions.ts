@@ -12,6 +12,7 @@ export type Boxes = Record<string, Box>;
 export interface Tracked {
   readonly key: string;
   readonly selector: string;
+  readonly within?: string;
 }
 
 const FRAME_LIMIT = 1000;
@@ -64,7 +65,7 @@ export const startFrames = (page: Page, tracked: readonly Tracked[]) =>
           return;
         }
         const frame: Frame = {};
-        for (const { key, selector } of entries) {
+        for (const { key, selector, within } of entries) {
           document.querySelectorAll(selector).forEach((element, index) => {
             const id = element.getAttribute("data-message") ?? String(index);
             const rect = element.getBoundingClientRect();
@@ -74,8 +75,12 @@ export const startFrames = (page: Page, tracked: readonly Tracked[]) =>
             ) {
               return;
             }
+            const origin =
+              within === undefined
+                ? 0
+                : (element.closest(within)?.getBoundingClientRect().top ?? 0);
             frame[`${key}:${id}`] = [
-              Math.round(rect.top * 10) / 10,
+              Math.round((rect.top - origin) * 10) / 10,
               Math.round(rect.height * 10) / 10,
             ];
           });

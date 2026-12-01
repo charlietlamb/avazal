@@ -9,7 +9,20 @@ import {
   threadPane,
 } from "../chat";
 import { FULL_MOTION, REDUCED_MOTION } from "../motion";
-import { cardLuma, edgeSteps, planeFrames } from "../plane-frames";
+import {
+  armLayoutProbe,
+  cardLuma,
+  edgeSteps,
+  FRAME_MS,
+  finishLayout,
+  layoutCaught,
+  layoutEnd,
+  layoutPlayed,
+  layoutSettled,
+  type ProbeWindow,
+  planeFrames,
+  seekLayout,
+} from "../plane-frames";
 import {
   movementsAfterAppearing,
   startFrames,
@@ -110,7 +123,7 @@ const startDrag = async (page: Page, from: Point, to: Point) => {
 const finishDrag = async (page: Page) => {
   await pause(page, 500);
   await page.mouse.up();
-  await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+  await layoutSettled(page);
   await pause(page, 700);
 };
 
@@ -176,7 +189,11 @@ test("a conversation opened in a pane lands at rest and never moves after", asyn
 }) => {
   await openDesign(page);
   await startFrames(page, [
-    { key: "row", selector: "[data-pane-surface] [data-message]" },
+    {
+      key: "row",
+      selector: "[data-pane-surface] [data-message]",
+      within: "[data-card-surface]",
+    },
   ]);
   await altOpen(page, "eng");
   await page.waitForTimeout(800);
@@ -184,35 +201,6 @@ test("a conversation opened in a pane lands at rest and never moves after", asyn
   expect(frames.some((frame) => Object.keys(frame).length > 0)).toBe(true);
   expect(movementsAfterAppearing(frames)).toEqual([]);
 });
-
-const layoutMotion = async (page: Page, act: () => Promise<void>) => {
-  const seen = page.evaluate(
-    () =>
-      new Promise<string[]>((resolve) => {
-        const found = new Set<string>();
-        const started = performance.now();
-        const tick = () => {
-          for (const animation of document.getAnimations()) {
-            const pseudo = (animation.effect as KeyframeEffect | null)
-              ?.pseudoElement;
-            if (pseudo?.startsWith("::view-transition")) {
-              found.add(
-                `${pseudo} ${(animation as CSSAnimation).animationName} ${animation.effect?.getTiming().duration}`
-              );
-            }
-          }
-          if (performance.now() - started < 700) {
-            requestAnimationFrame(tick);
-            return;
-          }
-          resolve([...found]);
-        };
-        requestAnimationFrame(tick);
-      })
-  );
-  await act();
-  return seen;
-};
 
 const sidebarToggle = (page: Page) =>
   page
@@ -226,12 +214,14 @@ interface Edges {
   readonly column: number;
 }
 
-/* Pauses the next layout transition and seeks it in 2% steps, reading where
-   the main card's left edge and the centred column's left edge are painted. */
+const FRAME_STEPS = 50;
+
 const sidebarFrames = async (page: Page) => {
   const edges = () =>
     page.evaluate((): Edges => {
-      const card = document.querySelector('[data-pane-card="main"]');
+      const card = document.querySelector(
+        '[data-pane-card="main"] > [data-card-surface]'
+      );
       const column = card?.querySelector(".max-w-reading");
       return {
         card: card?.getBoundingClientRect().left ?? 0,
@@ -239,83 +229,17 @@ const sidebarFrames = async (page: Page) => {
       };
     });
   const before = await edges();
-  await page.evaluate(() => {
-    const start = document.startViewTransition.bind(document);
-    document.startViewTransition = ((update: () => void) => {
-      document.startViewTransition = start;
-      const html = document.documentElement;
-      const card = document.querySelector('[data-pane-card="main"]');
-      const column = card?.querySelector(".max-w-reading");
-      const scroller = column?.parentElement;
-      /* A match-element group can't be read by name, so a column that has its
-         own group gets a readable one; without a group nothing changes. */
-      const grouped =
-        scroller !== null &&
-        scroller !== undefined &&
-        getComputedStyle(scroller).viewTransitionName !== "none";
-      if (grouped) {
-        scroller.style.viewTransitionName = "sidebar-column";
-      }
-      const transition = start(update);
-      transition.finished.finally(() =>
-        scroller?.style.removeProperty("view-transition-name")
-      );
-      transition.ready.then(() => {
-        const at = (element: Element | null | undefined) =>
-          element?.getBoundingClientRect() ?? new DOMRect();
-        const style = (pseudo: string) => getComputedStyle(html, pseudo);
-        const x = (pseudo: string) => new DOMMatrix(style(pseudo).transform).e;
-        const main = "::view-transition-group(pane-main)";
-        const centre = "::view-transition-group(sidebar-column)";
-        const animations = document
-          .getAnimations()
-          .filter((animation) =>
-            (
-              animation.effect as KeyframeEffect | null
-            )?.pseudoElement?.startsWith("::view-transition")
-          );
-        const duration = Number(
-          animations
-            .find(
-              (animation) =>
-                (animation.effect as KeyframeEffect).pseudoElement === main
-            )
-            ?.effect?.getTiming().duration ?? 0
-        );
-        const inCard = at(column).left - at(card).left;
-        const inScroller = at(column).left - at(scroller).left;
-        const columnAt = (cardX: number) =>
-          grouped
-            ? cardX +
-              x(centre) +
-              (Number.parseFloat(style(centre).width) - at(scroller).width) /
-                2 +
-              inScroller
-            : cardX + inCard;
-        const frames: Edges[] = [];
-        for (let step = 0; step <= 50; step++) {
-          for (const animation of animations) {
-            animation.pause();
-            animation.currentTime = (duration * step) / 50;
-          }
-          const cardX = x(main);
-          frames.push({ card: cardX, column: columnAt(cardX) });
-        }
-        html.dataset.sidebarFrames = JSON.stringify(frames);
-        transition.skipTransition();
-      });
-      return transition;
-    }) as typeof document.startViewTransition;
-  });
+  await armLayoutProbe(page);
   await sidebarToggle(page).click();
-  const sampled = page.locator("html[data-sidebar-frames]");
-  await expect(sampled).toHaveCount(1);
-  const frames = JSON.parse(
-    (await sampled.getAttribute("data-sidebar-frames")) ?? "[]"
-  ) as Edges[];
-  await page.evaluate(
-    () => delete document.documentElement.dataset.sidebarFrames
-  );
+  await layoutCaught(page);
+  const duration = await layoutEnd(page);
+  const frames: Edges[] = [];
+  for (let step = 0; step <= FRAME_STEPS; step++) {
+    await seekLayout(page, (duration * step) / FRAME_STEPS);
+    frames.push(await edges());
+  }
+  await finishLayout(page);
+  await layoutSettled(page);
   const after = await edges();
   for (const edge of ["card", "column"] as const) {
     expect(
@@ -384,8 +308,8 @@ test.describe("reduced motion", () => {
     expect(
       await movedProperties(page, () => sidebarToggle(page).click())
     ).toEqual([]);
-    await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
-    const played = await layoutMotion(page, () => sidebarToggle(page).click());
+    await layoutSettled(page);
+    const played = await layoutPlayed(page, () => sidebarToggle(page).click());
     expect(played.some((name) => name.includes(" fade-in "))).toBe(true);
     expect(played.some((name) => name.includes(" fade-out "))).toBe(false);
   });
@@ -438,26 +362,18 @@ test.describe("layout motion", () => {
     page,
   }) => {
     await openDesign(page);
-    const clicked = await layoutMotion(page, () => sidebarToggle(page).click());
-    const group = (name: string) =>
-      clicked.some((played) =>
-        played.startsWith(`::view-transition-group(${name})`)
-      );
-    expect(group("sidebar")).toBe(true);
-    expect(group("pane-main")).toBe(true);
-    expect(clicked).toContain(
-      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 240"
-    );
-    await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
-    const reopened = await layoutMotion(page, () =>
+    const clicked = await layoutPlayed(page, () => sidebarToggle(page).click());
+    expect(clicked).toContain("sidebar-container layout-glide 240");
+    expect(clicked).toContain("main layout-glide 240");
+    await layoutSettled(page);
+    const reopened = await layoutPlayed(page, () =>
       sidebarToggle(page).click()
     );
-    expect(reopened).toContain(
-      "::view-transition-group(sidebar) -ua-view-transition-group-anim-sidebar 300"
-    );
-    await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+    expect(reopened).toContain("sidebar-container layout-glide 300");
+    expect(reopened).toContain("main layout-glide 300");
+    await layoutSettled(page);
     expect(
-      await layoutMotion(page, () => page.keyboard.press("ControlOrMeta+b"))
+      await layoutPlayed(page, () => page.keyboard.press("ControlOrMeta+b"))
     ).toEqual([]);
   });
 
@@ -491,7 +407,7 @@ test.describe("layout motion", () => {
           expect(Math.abs(step), `${edge} frame ${index}`).toBeLessThan(40);
         }
       }
-      await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+      await layoutSettled(page);
     }
   });
 
@@ -499,7 +415,7 @@ test.describe("layout motion", () => {
     page,
   }) => {
     await openDesign(page);
-    const opened = await layoutMotion(page, () =>
+    const opened = await layoutPlayed(page, () =>
       message(mainCard(page), "Northwind signed page is live")
         .getByRole("link", { name: "3 replies" })
         .click()
@@ -508,7 +424,7 @@ test.describe("layout motion", () => {
       true
     );
     await expect(threadPane(page)).toContainText(LOOKS_GOOD);
-    const closed = await layoutMotion(page, () =>
+    const closed = await layoutPlayed(page, () =>
       threadPane(page).getByRole("button", { name: "Close pane" }).click()
     );
     expect(closed.some((name) => name.endsWith(" pane-slide-out 240"))).toBe(
@@ -521,52 +437,26 @@ test.describe("layout motion", () => {
     page,
   }) => {
     await openDesign(page);
-    await page.evaluate(() => {
-      const start = document.startViewTransition.bind(document);
-      document.startViewTransition = ((update: () => void) => {
-        document.startViewTransition = start;
-        const transition = start(update);
-        transition.ready.then(() => {
-          const html = document.documentElement;
-          const box = (pseudo: string) => {
-            const style = getComputedStyle(html, pseudo);
-            return {
-              x: new DOMMatrix(style.transform).e,
-              width: Number.parseFloat(style.width),
-            };
-          };
-          let slide = "";
-          for (const animation of document.getAnimations()) {
-            const pseudo = (animation.effect as KeyframeEffect | null)
-              ?.pseudoElement;
-            if (pseudo?.startsWith("::view-transition")) {
-              animation.pause();
-              animation.currentTime = 1000 / 60;
-              if (
-                (animation as CSSAnimation).animationName === "pane-slide-in"
-              ) {
-                slide = pseudo;
-              }
-            }
-          }
-          const main = box("::view-transition-group(pane-main)");
-          const pane = box(slide.replace("-new(", "-group(")).x + box(slide).x;
-          html.dataset.firstFrame = String(
-            Math.round(pane - (main.x + main.width))
-          );
-          transition.skipTransition();
-        });
-        return transition;
-      }) as typeof document.startViewTransition;
-    });
+    await armLayoutProbe(page);
     await message(mainCard(page), "Northwind signed page is live")
       .getByRole("link", { name: "3 replies" })
       .click();
-    const gap = Number(
-      await page
-        .locator("html[data-first-frame]")
-        .getAttribute("data-first-frame")
-    );
+    await layoutCaught(page);
+    await seekLayout(page, FRAME_MS);
+    const gap = await page.evaluate(() => {
+      const probe = (window as ProbeWindow).layoutProbe;
+      const slide = probe
+        ?.animations()
+        .find((animation) => animation.id === "pane-slide-in");
+      const pane = (slide?.effect as KeyframeEffect | undefined)?.target;
+      const main = document.querySelector(
+        '[data-pane-card="main"] > [data-card-surface]'
+      );
+      return Math.round(
+        (pane?.getBoundingClientRect().left ?? 0) - (probe?.right(main) ?? 0)
+      );
+    });
+    await finishLayout(page);
     expect(gap).toBeGreaterThanOrEqual(0);
     expect(gap).toBeLessThan(24);
   });
@@ -576,7 +466,7 @@ test.describe("layout motion", () => {
   }) => {
     await openDesign(page);
     await openThread(page, mainCard(page));
-    await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+    await layoutSettled(page);
     const root = message(mainCard(page), "Northwind signed page is live");
     const id = await root.getAttribute("data-message");
     await page.evaluate((rootId) => {
@@ -595,7 +485,9 @@ test.describe("layout motion", () => {
         }
         frames.push({
           mark,
-          motion: html.hasAttribute("data-layout-motion"),
+          motion: document
+            .getAnimations()
+            .some((animation) => animation.id === "pane-slide-out"),
           shadow: row === null ? "" : getComputedStyle(row).boxShadow,
         });
         if (performance.now() - started < 1200) {
@@ -632,86 +524,36 @@ test.describe("layout motion", () => {
     page,
   }) => {
     await openDesign(page);
-    await page.evaluate(() => {
-      const start = document.startViewTransition.bind(document);
-      document.startViewTransition = ((update: () => void) => {
-        document.startViewTransition = start;
-        const html = document.documentElement;
-        const card = document.querySelector<HTMLElement>(
+    const edges = () =>
+      page.evaluate(() => {
+        const card = document.querySelector(
           '[data-pane-card="main"] [data-composer-card]'
         );
-        const send = card?.querySelector<HTMLElement>(".layout-end");
-        const grouped =
-          card !== null &&
-          card !== undefined &&
-          getComputedStyle(card).viewTransitionName !== "none";
-        if (grouped) {
-          card.style.viewTransitionName = "composer-probe";
-        }
-        send?.style.setProperty("view-transition-name", "send-probe");
-        const transition = start(update);
-        transition.finished.finally(() => {
-          card?.style.removeProperty("view-transition-name");
-          send?.style.removeProperty("view-transition-name");
-        });
-        transition.ready.then(() => {
-          const style = (pseudo: string) => getComputedStyle(html, pseudo);
-          const x = (pseudo: string) =>
-            new DOMMatrix(style(pseudo).transform).e;
-          const width = (pseudo: string) =>
-            Number.parseFloat(style(pseudo).width);
-          const main = "::view-transition-group(pane-main)";
-          const composer = "::view-transition-group(composer-probe)";
-          const sent = "::view-transition-group(send-probe)";
-          const animations = document
-            .getAnimations()
-            .filter((animation) =>
-              (
-                animation.effect as KeyframeEffect | null
-              )?.pseudoElement?.startsWith("::view-transition")
-            );
-          const duration = Number(
-            animations
-              .find(
-                (animation) =>
-                  (animation.effect as KeyframeEffect).pseudoElement === main
-              )
-              ?.effect?.getTiming().duration ?? 0
-          );
-          const gaps: number[] = [];
-          for (let step = 0; step <= 50; step++) {
-            for (const animation of animations) {
-              animation.pause();
-              animation.currentTime = (duration * step) / 50;
-            }
-            const parent = grouped ? x(main) + x(composer) : x(main);
-            const edge = grouped
-              ? parent + width(composer)
-              : (card?.getBoundingClientRect().right ?? 0);
-            gaps.push(edge - (parent + x(sent) + width(sent)));
-          }
-          const final =
-            (card?.getBoundingClientRect().right ?? 0) -
-            (send?.getBoundingClientRect().right ?? 0);
-          html.dataset.sendFrames = JSON.stringify({ final, gaps });
-          transition.skipTransition();
-        });
-        return transition;
-      }) as typeof document.startViewTransition;
-    });
+        const send = card?.querySelector(".layout-end");
+        return (
+          ((window as ProbeWindow).layoutProbe?.right(card ?? null) ?? 0) -
+          (send?.getBoundingClientRect().right ?? 0)
+        );
+      });
+    await armLayoutProbe(page);
     await message(mainCard(page), "Northwind signed page is live")
       .getByRole("link", { name: "3 replies" })
       .click();
-    const sampled = page.locator("html[data-send-frames]");
-    await expect(sampled).toHaveCount(1);
-    const { final, gaps } = JSON.parse(
-      (await sampled.getAttribute("data-send-frames")) ?? "{}"
-    ) as { final: number; gaps: number[] };
+    await layoutCaught(page);
+    const duration = await layoutEnd(page);
+    const gaps: number[] = [];
+    for (let step = 0; step <= FRAME_STEPS; step++) {
+      await seekLayout(page, (duration * step) / FRAME_STEPS);
+      gaps.push(await edges());
+    }
+    await finishLayout(page);
+    await layoutSettled(page);
+    const final = await edges();
     await test.info().attach("send-gaps", {
       body: JSON.stringify({ final, gaps }),
       contentType: "application/json",
     });
-    expect(gaps).toHaveLength(51);
+    expect(gaps).toHaveLength(FRAME_STEPS + 1);
     for (const [index, gap] of gaps.entries()) {
       expect(Math.abs(gap - final), `frame ${index}`).toBeLessThan(2);
     }
@@ -780,7 +622,7 @@ test.describe("layout motion", () => {
       const moving = motion.frames.slice(0, -1);
       const gaps = moving.map((frame) => (frame.leaving?.x ?? 0) - frame.right);
       console.log(
-        `${name}: ${Math.round(travel)}px, largest step ${(maxStep * 100).toFixed(1)}%, moving ${Math.round(movingMs)}ms, old content ${motion.frames[1]?.old} on frame 1, leaving on top ${motion.leavingOnTop}`
+        `${name}: ${Math.round(travel)}px, largest step ${(maxStep * 100).toFixed(1)}%, moving ${Math.round(movingMs)}ms, leaving on top ${motion.leavingOnTop}`
       );
       const duration = closing ? 240 : 300;
       expect(travel, `${name} travel`).toBeGreaterThan(100);
@@ -789,12 +631,6 @@ test.describe("layout motion", () => {
       expect
         .soft(movingMs, `${name} settled before the end`)
         .toBeLessThanOrEqual(duration - 40);
-      expect
-        .soft(
-          Math.max(...motion.frames.map((frame) => frame.old)),
-          `${name} old content`
-        )
-        .toBe(0);
       if (closing) {
         expect
           .soft(movingMs, `${name} visibly moving`)
@@ -900,7 +736,7 @@ test.describe("layout motion", () => {
     page,
   }) => {
     await openDesign(page);
-    const opened = await layoutMotion(page, async () => {
+    const opened = await layoutPlayed(page, async () => {
       await message(mainCard(page), "Northwind signed page is live")
         .getByRole("link", { name: "3 replies" })
         .focus();
@@ -908,7 +744,7 @@ test.describe("layout motion", () => {
     });
     expect(opened).toEqual([]);
     await expect(threadPane(page)).toContainText(LOOKS_GOOD);
-    const closed = await layoutMotion(page, async () => {
+    const closed = await layoutPlayed(page, async () => {
       await threadPane(page)
         .getByRole("button", { name: "Close pane" })
         .focus();
@@ -1662,7 +1498,7 @@ test("only a split dims the whole of each card that is not focused", async ({
   await altOpen(page, "eng");
   await expect(engCard).toHaveAttribute("data-focused", "");
   await expect.poll(() => rest(mainCard(page))).toBe("1");
-  await expect(page.locator("html[data-layout-motion]")).toHaveCount(0);
+  await layoutSettled(page);
   expect(await rest(engCard)).toBe("0");
   expect(await outlined(engCard)).toBe(true);
   expect(await outlined(mainCard(page))).toBe(false);

@@ -52,7 +52,7 @@ Close is always faster than open, so leaving never holds the user up.
 
 ## Planes
 
-The shell is made of planes. One user action moves one plane as the lead. Every other plane either moves with it as part of the same view transition (`animateLayout`) or holds still. Every plane runs on one clock: `layout-open` when nothing closes, `layout-close` when a pane or the sidebar goes away, always on `--ease-layout`. There are no per-surface paces.
+The shell is made of planes. One user action moves one plane as the lead. Every other plane either moves with it in the same `animateLayout` pass or holds still. `animateLayout` commits the new layout first, so the new content paints on the first frame, then animates the live elements back from their old boxes with transform and opacity only (Web Animations, no snapshots, no `<html>` attributes). Cards that resize reveal or hide their trailing edge with a clipped strip that moves with it. Every plane runs on one clock: `layout-open` when nothing closes, `layout-close` when a pane or the sidebar goes away, always on `--ease-layout`. There are no per-surface paces.
 
 | Plane | Open | Close | Holds still |
 |---|---|---|---|
@@ -77,7 +77,7 @@ The quiet line above the composer (`composer-spec.md`, Typing line) is ambient. 
 
 ## Reduced motion and keyboard
 
-- Under `prefers-reduced-motion: reduce`, movement goes and opacity stays. `ENTER_MOTION` drops its translate and scale, popups drop their scale, `animateLayout` fades the new layout in over the old one, which stays opaque so the card never dims, with no movement, and loops (shimmer, typing, spinners) stop or hold still. CSS utilities that must still fire `transitionend` use `instant`.
+- Under `prefers-reduced-motion: reduce`, movement goes and opacity stays. `ENTER_MOTION` drops its translate and scale, popups drop their scale, `animateLayout` shows entering panes in place, fades leaving panes out on top and fades the sidebar in, with no movement, so the main card never dims, and loops (shimmer, typing, spinners) stop or hold still. CSS utilities that must still fire `transitionend` use `instant`.
 - Keyboard-initiated actions never animate, including pane commands, tab and conversation switches, the palette and agent-mode toggles. `animateLayout` applies the update in one frame whenever the last input was a key, so a Todo item, thread or pane opened or closed from the keyboard is instant. Base UI's keyboard-opened menus keep the `enter` fade but appear where they are, with no travel.
 - Motion never blocks input. Everything is clickable as soon as it is visible, and every transition retargets from its current state when it is interrupted.
 

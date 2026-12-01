@@ -13,6 +13,7 @@ import type { OlderMessages } from "@/chat/messages/history/use-older-messages";
 import type { StreamItem } from "@/chat/messages/stream-items";
 import { useReadingColumn } from "@/chat/view/chat-display";
 import { MessageLoading } from "@/components/chat/message/message-loading";
+import { MessageSignalsProvider } from "@/components/chat/message/message-signals";
 import { EphemeralMessages } from "@/components/chat/stream/ephemeral/ephemeral-messages";
 import { HistoryEdge } from "@/components/chat/stream/lines/history-edge";
 import { MessageStreamRow } from "@/components/chat/stream/message-stream-row";
@@ -198,63 +199,68 @@ export function MessageStream({
     return () => clearInterval(timer);
   }, [backfilling]);
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <div
-        className={cn(
-          "data-thumb-held:skeleton-rows flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]",
-          readingColumn && "layout-centre"
-        )}
-        onScroll={() => {
-          stick.onScroll();
-          line.track();
-        }}
-        ref={scroller}
-      >
-        {jump === null ? null : (
-          <JumpToUnread
-            count={jump.count}
-            hidden={line.jumpable === null}
-            onJump={line.jump}
-            onMarkRead={line.markRead}
-            since={jump.since}
-          />
-        )}
+    <MessageSignalsProvider conversation={conversation}>
+      <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           className={cn(
-            "flex min-h-full shrink-0 flex-col justify-end",
-            readingColumn,
-            footer ? null : "pb-1"
+            "data-thumb-held:skeleton-rows flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]",
+            readingColumn && "layout-centre"
           )}
-          ref={content}
+          onScroll={() => {
+            stick.onScroll();
+            line.track();
+          }}
+          ref={scroller}
         >
-          {edge}
-          <VirtualRows
-            key={conversation.id}
-            linked={target}
-            renderRow={(row) => {
-              const item = items[row];
-              return item === undefined ? null : (
-                <MessageStreamRow
-                  channel={channel}
-                  continued={continues(items[row + 1])}
-                  conversation={conversation}
-                  item={item}
-                  outgoing={
-                    item.kind === "message"
-                      ? pending.get(item.message.id)
-                      : undefined
-                  }
-                />
-              );
-            }}
-            stream={stream}
-          />
-          <EphemeralMessages conversation={conversation} threadRootId={null} />
-          {footer ? (
-            <StreamFooter className="mt-1">{footer}</StreamFooter>
-          ) : null}
+          {jump === null ? null : (
+            <JumpToUnread
+              count={jump.count}
+              hidden={line.jumpable === null}
+              onJump={line.jump}
+              onMarkRead={line.markRead}
+              since={jump.since}
+            />
+          )}
+          <div
+            className={cn(
+              "flex min-h-full shrink-0 flex-col justify-end",
+              readingColumn,
+              footer ? null : "pb-1"
+            )}
+            ref={content}
+          >
+            {edge}
+            <VirtualRows
+              key={conversation.id}
+              linked={target}
+              renderRow={(row) => {
+                const item = items[row];
+                return item === undefined ? null : (
+                  <MessageStreamRow
+                    channel={channel}
+                    continued={continues(items[row + 1])}
+                    conversation={conversation}
+                    item={item}
+                    outgoing={
+                      item.kind === "message"
+                        ? pending.get(item.message.id)
+                        : undefined
+                    }
+                  />
+                );
+              }}
+              stream={stream}
+            />
+            <EphemeralMessages
+              conversation={conversation}
+              threadRootId={null}
+            />
+            {footer ? (
+              <StreamFooter className="mt-1">{footer}</StreamFooter>
+            ) : null}
+          </div>
         </div>
       </div>
-    </div>
+    </MessageSignalsProvider>
   );
 }
