@@ -27,7 +27,7 @@ export function ScheduledList({
     );
   }
   if (sends === null) {
-    return <ThreadRowSkeletons view={view} />;
+    return <ThreadRowSkeletons />;
   }
   return (
     <ThreadList

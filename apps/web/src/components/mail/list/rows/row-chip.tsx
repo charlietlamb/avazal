@@ -1,13 +1,40 @@
-import { Badge } from "@avazal/ui/components/badge/badge";
+import { cn } from "@avazal/ui/lib/utils";
+import { ArrowCounterClockwiseIcon, SparkleIcon } from "@phosphor-icons/react";
+import { RowChipLane } from "@/components/mail/list/rows/row-chip-lane";
 import type { RowChip as Chip } from "@/mail/list/row-chip";
+
+const CHIPS = {
+  ready: {
+    Glyph: SparkleIcon,
+    label: "Draft ready",
+    look: "bg-alpha-4 text-ink-muted",
+    weight: "fill",
+  },
+  redraft: {
+    Glyph: ArrowCounterClockwiseIcon,
+    label: "Redraft",
+    look: "text-ink-faint ring-[0.5px] ring-tab-edge ring-inset",
+    weight: "bold",
+  },
+} as const;
 
 export function RowChip({ chip }: { readonly chip: Chip | null }) {
   if (chip === null) {
-    return null;
+    return <RowChipLane />;
   }
+  const { Glyph, label, look, weight } = CHIPS[chip];
   return (
-    <Badge data-design="row-chip" tone={chip.tone} variant="state">
-      {chip.label}
-    </Badge>
+    <RowChipLane>
+      <span
+        className={cn(
+          "flex h-5 items-center gap-1.25 rounded-item px-1.5 font-medium text-xs leading-4",
+          look
+        )}
+        data-design="row-chip"
+      >
+        <Glyph aria-hidden className="size-2.5" weight={weight} />
+        {label}
+      </span>
+    </RowChipLane>
   );
 }

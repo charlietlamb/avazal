@@ -94,7 +94,7 @@ test("forwarding opens compose with the message quoted under a forwarded header"
 }) => {
   await openThread(page, "needs_reply", "Board deck feedback");
   await forwardOpenThread(page);
-  await expect(page.getByPlaceholder("Add a subject")).toHaveValue(
+  await expect(page.getByPlaceholder("Subject")).toHaveValue(
     "Fwd: Board deck feedback"
   );
   const body = await page
