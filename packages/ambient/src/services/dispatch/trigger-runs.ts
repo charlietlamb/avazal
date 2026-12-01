@@ -156,7 +156,7 @@ export const TriggerRunsLive = Layer.effect(
           Effect.all(
             {
               entitled: billing.entitled(
-                { id: member.organizationId },
+                { id: member.organizationId, entityId: member.userId },
                 "triggers"
               ),
               keys: keys.list(member),

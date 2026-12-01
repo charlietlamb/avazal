@@ -1,5 +1,5 @@
 import { Billing } from "@avazal/billing/ports/billing";
-import type { OrganizationId } from "@avazal/schema/principal";
+import type { OrganizationId, UserId } from "@avazal/schema/principal";
 import {
   FEATURES_OFF,
   FeatureOff,
@@ -10,15 +10,18 @@ import { Context, Effect, Layer, Record } from "effect";
 
 export interface WorkspaceFeaturesShape {
   readonly current: (
-    organizationId: OrganizationId
+    organizationId: OrganizationId,
+    userId?: UserId
   ) => Effect.Effect<WorkspaceFeatureFlags>;
   readonly enabled: (
     organizationId: OrganizationId,
-    feature: WorkspaceFeature
+    feature: WorkspaceFeature,
+    userId?: UserId
   ) => Effect.Effect<boolean>;
   readonly require: (
     organizationId: OrganizationId,
-    feature: WorkspaceFeature
+    feature: WorkspaceFeature,
+    userId?: UserId
   ) => Effect.Effect<void, FeatureOff>;
 }
 
@@ -33,13 +36,22 @@ export const WorkspaceFeaturesLive = Layer.effect(
 
     const enabled = (
       organizationId: OrganizationId,
-      feature: WorkspaceFeature
-    ) => billing.entitled({ id: organizationId }, feature);
+      feature: WorkspaceFeature,
+      userId?: UserId
+    ) =>
+      billing
+        .entitled(
+          userId === undefined
+            ? { id: organizationId }
+            : { id: organizationId, entityId: userId },
+          feature
+        )
+        .pipe(Effect.withSpan("WorkspaceFeatures.enabled"));
 
-    const current = (organizationId: OrganizationId) =>
+    const current = (organizationId: OrganizationId, userId?: UserId) =>
       Effect.all(
         Record.map(FEATURES_OFF, (_, feature) =>
-          enabled(organizationId, feature)
+          enabled(organizationId, feature, userId)
         ),
         { concurrency: "unbounded" }
       ).pipe(
@@ -49,9 +61,10 @@ export const WorkspaceFeaturesLive = Layer.effect(
 
     const require = (
       organizationId: OrganizationId,
-      feature: WorkspaceFeature
+      feature: WorkspaceFeature,
+      userId?: UserId
     ) =>
-      enabled(organizationId, feature).pipe(
+      enabled(organizationId, feature, userId).pipe(
         Effect.flatMap((on) =>
           on ? Effect.void : Effect.fail(new FeatureOff({ feature }))
         ),

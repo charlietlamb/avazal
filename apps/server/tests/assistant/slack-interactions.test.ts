@@ -90,6 +90,20 @@ const spelled = (input: Readonly<Record<string, unknown>>) =>
   `ask:${String(input.id).replace("@", ":")}`;
 
 describe("SlackInteractions", () => {
+  it.effect("a user-only assistant grant does not enable another member", () =>
+    Effect.gen(function* () {
+      const click = (user: string) =>
+        blockAction({ blockId: ASK, type: "overflow", value: MARK_DONE }, user);
+      const options = { assistantUserId: ALICE_MEMBER.userId };
+      const alice = yield* receive(click(ALICE), options);
+      const bob = yield* receive(click(BOB), options);
+      expect(
+        (yield* Ref.get(alice.jobs)).map(({ actor }) => actor.userId)
+      ).toEqual([ALICE_MEMBER.userId]);
+      expect(yield* Ref.get(bob.jobs)).toEqual([]);
+    })
+  );
+
   it.effect("SR-06 a bad signature is rejected before any lookup", () =>
     Effect.gen(function* () {
       const { interactions, jobs, lookups } = yield* interactionsWith();

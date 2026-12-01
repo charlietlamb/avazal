@@ -9,7 +9,9 @@ const featureAccess = (feature: WorkspaceFeature) =>
     const authenticate = yield* makeAuthenticate;
     const features = yield* WorkspaceFeatures;
     return authenticate.pipe(
-      Effect.tap((member) => features.require(member.organizationId, feature))
+      Effect.tap((member) =>
+        features.require(member.organizationId, feature, member.userId)
+      )
     );
   });
 

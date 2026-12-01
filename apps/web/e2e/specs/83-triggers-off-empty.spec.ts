@@ -100,7 +100,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(empty.getByLabel("Describe a trigger")).toBeVisible();
     await expect(
       empty.locator('[data-design="describe-examples"]').getByRole("button")
-    ).toHaveCount(5);
+    ).toHaveCount(6);
     await expect(page.getByRole("tab")).toHaveCount(0);
     await expect(offState(page)).toHaveCount(0);
     await page.screenshot({

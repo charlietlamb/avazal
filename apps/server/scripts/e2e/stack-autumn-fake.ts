@@ -6,12 +6,20 @@ const AutumnRequest = Schema.Struct({
   id: Schema.optional(Schema.String),
   email: Schema.optional(Schema.String),
   customer_id: Schema.optional(Schema.String),
+  entity_id: Schema.optional(Schema.String),
+  name: Schema.optional(Schema.String),
   feature_id: Schema.optional(
     Schema.Union(Schema.String, Schema.Array(Schema.String))
   ),
   unlimited: Schema.optional(Schema.Boolean),
 });
 const decodeRequest = Schema.decodeUnknownSync(AutumnRequest);
+const AutumnEntity = Schema.Struct({
+  id: Schema.String,
+  name: Schema.optional(Schema.String),
+  feature_id: Schema.NullOr(Schema.String),
+});
+const decodeEntity = Schema.decodeUnknownSync(AutumnEntity);
 
 interface Customer {
   readonly features: Map<string, boolean>;
@@ -19,9 +27,11 @@ interface Customer {
 }
 
 const CUSTOMER_PATH = /^\/v1\/customers\/([^/]+)$/;
+const ENTITY_PATH = /^\/v1\/customers\/([^/]+)\/entities(?:\/([^/]+))?$/;
 
 export const makeAutumnFake = () => {
   const customers = new Map<string, Customer>();
+  const entities = new Map<string, Map<string, typeof AutumnEntity.Type>>();
 
   const customer = (id: string, email?: string) => {
     const found = customers.get(id);
@@ -73,15 +83,52 @@ export const makeAutumnFake = () => {
     return {};
   };
 
+  const handleEntity = (
+    customerId: string,
+    entityId: string,
+    body: typeof AutumnRequest.Type,
+    creating: boolean
+  ) => {
+    const customerEntities =
+      entities.get(customerId) ?? new Map<string, typeof AutumnEntity.Type>();
+    if (creating) {
+      const entity = decodeEntity({
+        id: body.id ?? body.entity_id,
+        name: body.name,
+        feature_id: body.feature_id ?? null,
+      });
+      customerEntities.set(entity.id, entity);
+      entities.set(customerId, customerEntities);
+      return Response.json(entity);
+    }
+    const entity = customerEntities.get(entityId);
+    return entity === undefined
+      ? Response.json({ code: "entity_not_found" }, { status: 404 })
+      : Response.json(entity);
+  };
+
   return async (request: Request) => {
     const { pathname } = new URL(request.url);
     if (pathname === "/healthz") {
       return new Response("ok");
     }
     const text = await request.text();
-    return Response.json(
-      handle(pathname, decodeRequest(JSON.parse(text || "{}")))
-    );
+    const body = decodeRequest(JSON.parse(text || "{}"));
+    const entityPath = ENTITY_PATH.exec(pathname);
+    if (
+      entityPath !== null ||
+      pathname === "/v1/entities.get" ||
+      pathname === "/v1/entities.create"
+    ) {
+      return handleEntity(
+        decodeURIComponent(entityPath?.[1] ?? body.customer_id ?? ""),
+        decodeURIComponent(entityPath?.[2] ?? body.entity_id ?? ""),
+        body,
+        pathname === "/v1/entities.create" ||
+          (entityPath !== null && request.method === "POST")
+      );
+    }
+    return Response.json(handle(pathname, body));
   };
 };
 

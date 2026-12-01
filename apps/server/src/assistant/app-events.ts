@@ -55,7 +55,8 @@ export const AppEventsGateLive = Layer.effect(
         }
         const on = yield* features.enabled(
           member.value.organizationId,
-          "assistant"
+          "assistant",
+          member.value.userId
         );
         return on
           ? Option.some<Speaker>({ member: member.value, workspaceId })

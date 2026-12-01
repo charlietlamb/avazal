@@ -83,7 +83,11 @@ export const SlackInteractionsLive = Layer.effect(
           return yield* ignored("not a member");
         }
         if (
-          !(yield* features.enabled(member.value.organizationId, "assistant"))
+          !(yield* features.enabled(
+            member.value.organizationId,
+            "assistant",
+            member.value.userId
+          ))
         ) {
           return yield* ignored("assistant off");
         }

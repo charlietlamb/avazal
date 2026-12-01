@@ -48,7 +48,10 @@ export const ChangeRequestsLive = Layer.effect(
 
     const allows = (member: Member) =>
       Option.isSome(hoplite)
-        ? billing.entitled({ id: member.organizationId }, "change_requests")
+        ? billing.entitled(
+            { id: member.organizationId, entityId: member.userId },
+            "change_requests"
+          )
         : Effect.succeed(false);
 
     const requesterOf = (member: Member) =>

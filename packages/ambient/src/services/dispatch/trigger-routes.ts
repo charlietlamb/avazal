@@ -412,7 +412,12 @@ export const TriggerRoutesLive = Layer.effect(
         ) {
           return yield* skipped("routes skipped", "owner changed");
         }
-        if (!(yield* billing.entitled({ id: organizationId }, "triggers"))) {
+        if (
+          !(yield* billing.entitled(
+            { id: organizationId, entityId: owner.value.userId },
+            "triggers"
+          ))
+        ) {
           return yield* skipped("routes skipped", "triggers off");
         }
         yield* deliver(owner.value, run, triggerId, snapshot.value);
