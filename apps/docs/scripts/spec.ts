@@ -17,7 +17,97 @@ export interface Spec {
   >;
 }
 
+interface Operation {
+  readonly description: string;
+  readonly operationId: string;
+  readonly summary: string;
+}
+
+interface Tag {
+  readonly name: string;
+}
+
+const TITLES: Readonly<Record<string, string>> = {
+  "search.query": "Search",
+  "search.resolve": "Resolve Links",
+  "inbox.next": "Next Prompt",
+  "documents.revisions": "List Revisions",
+  "events.find_time": "Find Time",
+  "runs.ask": "Ask Person",
+  "runs.answer": "Answer Ask",
+  "asks.reply": "Reply to Ask",
+};
+
+const SINGULAR: Readonly<Record<string, string>> = {
+  people: "person",
+  settings: "settings",
+};
+
+const WORD_START = /\b\w/g;
+const PLURAL = /s$/;
+const CODE_SPAN = /(`[^`]*`)/;
+const MDX_SYNTAX = /[<>{}]/g;
+const ARTICLE = /\b(a|an) /g;
+
+const titleCase = (text: string) =>
+  text
+    .replaceAll("_", " ")
+    .replace(WORD_START, (letter) => letter.toUpperCase());
+
+const singular = (concept: string) =>
+  SINGULAR[concept] ?? concept.replace(PLURAL, "");
+
+export const titleOf = (operationId: string) => {
+  const [concept = "", verb = ""] = operationId.split(".");
+  const noun = verb === "list" ? concept : singular(concept);
+  return TITLES[operationId] ?? titleCase(`${verb} ${noun}`);
+};
+
+const mdxText = (markdown: string) =>
+  markdown
+    .split(CODE_SPAN)
+    .map((part, index) =>
+      index % 2 === 0 ? part.replace(MDX_SYNTAX, "\\$&") : part
+    )
+    .join("");
+
+const plain = (text: string) => text.toLowerCase().replace(ARTICLE, "");
+
+const pageMetadata = ({ operationId, summary }: Operation) => {
+  const title = titleOf(operationId);
+  return {
+    title,
+    description: plain(summary) === plain(title) ? "" : summary,
+  };
+};
+
+const withReferencePages = (spec: OpenApi.OpenAPISpec) => ({
+  ...spec,
+  tags: (spec.tags as readonly Tag[]).map((tag) => ({
+    ...tag,
+    "x-group": titleCase(tag.name),
+  })),
+  paths: Object.fromEntries(
+    Object.entries(spec.paths).map(([path, item]) => {
+      const post = item.post as unknown as Operation;
+      return [
+        path,
+        {
+          ...item,
+          post: {
+            ...post,
+            "x-mint": {
+              metadata: pageMetadata(post),
+              content: mdxText(post.description),
+            },
+          },
+        },
+      ];
+    })
+  ),
+});
+
 export const specOf = () => ({
-  ...OpenApi.fromApi(PublicApi),
+  ...withReferencePages(OpenApi.fromApi(PublicApi)),
   servers: [{ url: API_ORIGIN, description: "Avazal" }],
 });

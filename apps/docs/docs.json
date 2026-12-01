@@ -95,14 +95,11 @@
       },
       {
         "tab": "API reference",
+        "openapi": "api-reference/openapi.json",
         "groups": [
           {
-            "group": "Start here",
+            "group": "Get started",
             "pages": ["api-reference/overview"]
-          },
-          {
-            "group": "Operations",
-            "openapi": "api-reference/openapi.json"
           }
         ]
       }
