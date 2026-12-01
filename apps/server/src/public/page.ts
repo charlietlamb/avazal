@@ -160,41 +160,55 @@ export const paginateRanked = <A, E>(
     delegateWith(call, (items) => pager.ranked(items))
   );
 
-interface CursorPage<A> {
+export const paginateFrom = <R, A, E, X extends object>(
+  operation: string,
+  request: Filtered,
+  call: (client: InternalClient) => Effect.Effect<R, E>,
+  split: (result: R) => readonly [items: readonly A[], extra: X]
+) =>
+  Effect.flatMap(openPage(operation, request), (pager) =>
+    delegateWith(call, (result) => {
+      const [items, extra] = split(result);
+      return { ...extra, ...pager.ranked(items) };
+    })
+  );
+
+type CursorPage<A, X> = X & {
   readonly items: readonly A[];
   readonly nextCursor: string | null;
-}
+};
 
 const FIRST_PAGE = "";
 
 /* Pages through an upstream that hands out its own cursors, resuming mid-page when limit is smaller than the upstream page. */
-export const paginateCursor = <A, E>(
+export const paginateCursor = <A, E, X extends object = object>(
   operation: string,
   request: Filtered,
   call: (
     client: InternalClient,
     cursor: string | undefined
-  ) => Effect.Effect<CursorPage<A>, E>
+  ) => Effect.Effect<CursorPage<A, X>, E>
 ) =>
   Effect.flatMap(openPage(operation, request), (pager) => {
     const [cursor = FIRST_PAGE, offset = 0] = pager.after ?? [];
     return delegateWith(
       (client) =>
         call(client, cursor === FIRST_PAGE ? undefined : String(cursor)),
-      (upstream) => {
+      ({ items, nextCursor, ...extra }) => {
         const resume = (index: number): Key =>
-          index < upstream.items.length
+          index < items.length
             ? [cursor, index]
-            : [upstream.nextCursor ?? FIRST_PAGE, 0];
-        const rows = upstream.items
+            : [nextCursor ?? FIRST_PAGE, 0];
+        const rows = items
           .map((item, index) => ({ item, next: resume(index + 1) }))
           .slice(Number(offset));
         const page = pager.page(
           rows,
           (row) => row.next,
-          rows.length > pager.limit || upstream.nextCursor !== null
+          rows.length > pager.limit || nextCursor !== null
         );
         return {
+          ...extra,
           items: page.items.map((row) => row.item),
           nextCursor: page.nextCursor,
         };

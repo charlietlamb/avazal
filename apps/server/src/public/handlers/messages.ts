@@ -1,20 +1,16 @@
 import { SEARCH_PAGE } from "@avazal/schema/chat/api/search";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat/ids";
-import {
-  plainRichText,
-  type RichText,
-} from "@avazal/schema/chat/messages/rich-text";
 import { PublicApi } from "@avazal/schema/public/public-api";
 import { HttpApiBuilder, HttpServerResponse } from "@effect/platform";
 import { Effect } from "effect";
 import { delegate, delegateWith } from "../delegate";
-import { messageContext, threadRootOf, withMarkdown } from "../message-context";
+import {
+  contentOf,
+  messageContext,
+  threadRootOf,
+  withMarkdown,
+} from "../message-context";
 import { type Key, openPage, timeOf } from "../page";
-
-const contentOf = (body: {
-  readonly text?: string;
-  readonly content?: RichText;
-}): RichText => body.content ?? plainRichText(body.text ?? "");
 
 const beforeOf = (key: Key | undefined) =>
   key === undefined ? undefined : ExternalId.make(String(key[0]));

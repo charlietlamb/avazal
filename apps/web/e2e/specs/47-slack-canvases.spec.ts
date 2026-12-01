@@ -36,6 +36,9 @@ const PLAN_TEXT = "Six weeks to a paid pilot.";
 const MEMO_TEXT = "Seats start at forty a month.";
 const BRIEF_TEXT = "Agents read this from Slack.";
 const TASK = "Draft the launch email";
+const AGENT_TASK = "Book the launch venue";
+const AGENT_NOTE = "Can someone book this?";
+const AGENT_COMMENT = "Booked for Friday";
 const CACHED_MS = 1500;
 const SLOW_NETWORK_MS = 8000;
 const PANEL_URL = /panel=canvas%3A|panel=canvas:/;
@@ -700,4 +703,96 @@ test("an agent reads a channel's canvases and lists, and pasted Slack links, ove
       object: expect.objectContaining({ title: "Agent brief" }),
     },
   ]);
+});
+
+test("an agent marks a todo done, comments on it, and reacts and unreacts over MCP", async ({
+  page,
+}) => {
+  const todos = await slackControl<{ readonly id: string }>("/list", {
+    title: "Agent todos",
+    user: SLACK.bob,
+    schema: [
+      { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
+      { id: "Col1", name: "Done", type: "todo_completed" },
+      { id: "Col2", name: "Assignee", type: "todo_assignee" },
+    ],
+    items: [
+      {
+        fields: { Col0: { text: AGENT_TASK } },
+        comments: [{ user: SLACK.bob, text: AGENT_NOTE }],
+      },
+    ],
+  });
+  await slackControl("/tab", {
+    channel: SLACK.general,
+    type: "list",
+    fileId: todos.id,
+    label: "Agent todos",
+  });
+  await page.goto("/");
+  const secret = await mintKey(page, ["chat:read", "chat:write"]);
+  const inList = { conversationId: generalId, fileId: todos.id };
+  const source = await callTool<TaskSource>(page, secret, "lists_get", inList);
+  const itemId = source.tasks.find((item) =>
+    JSON.stringify(item.values).includes(AGENT_TASK)
+  )?.id;
+  expect(itemId).toBeDefined();
+  const item = { ...inList, itemId };
+
+  await callTool(page, secret, "todos_complete", item);
+  const doneField = source.fields.find(({ role }) => role === "done")?.id ?? "";
+  await expect
+    .poll(
+      async () =>
+        (
+          await callTool<{
+            item: { values: Record<string, unknown> };
+          }>(page, secret, "lists_item", item)
+        ).item.values[doneField],
+      { timeout: SYNC_TIMEOUT_MS }
+    )
+    .toEqual({ _tag: "Checkbox", checked: true });
+
+  await callTool(page, secret, "lists_item_comment", {
+    ...item,
+    text: AGENT_COMMENT,
+  });
+  await expect
+    .poll(
+      async () =>
+        (
+          await callTool<{ items: { markdown: string }[] }>(
+            page,
+            secret,
+            "lists_item_comments",
+            item
+          )
+        ).items.map(({ markdown }) => markdown),
+      { timeout: SYNC_TIMEOUT_MS }
+    )
+    .toEqual([AGENT_NOTE, AGENT_COMMENT]);
+
+  const sent = await callTool<{ id: string }>(page, secret, "messages_send", {
+    conversationId: generalId,
+    text: "Agent reacts to this",
+  });
+  const message = { conversationId: generalId, messageId: sent.id };
+  const reactions = async () =>
+    (
+      await callTool<{ message: { reactions: { emoji: string }[] } }>(
+        page,
+        secret,
+        "messages_get",
+        message
+      )
+    ).message.reactions.map(({ emoji }) => emoji);
+  await callTool(page, secret, "messages_react", { ...message, emoji: "eyes" });
+  await expect.poll(reactions, { timeout: SYNC_TIMEOUT_MS }).toContain("eyes");
+  await callTool(page, secret, "messages_unreact", {
+    ...message,
+    emoji: "eyes",
+  });
+  await expect
+    .poll(reactions, { timeout: SYNC_TIMEOUT_MS })
+    .not.toContain("eyes");
 });
