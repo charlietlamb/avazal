@@ -9,6 +9,7 @@ import {
   HeartbeatResponse,
   ReadRequest,
   SlackAgentStatusSeen,
+  SlackReadMarked,
   SlackTypingSeen,
   TypingRequest,
 } from "../../chat/api/realtime";
@@ -35,6 +36,12 @@ export class RealtimeApi extends HttpApiGroup.make("realtime")
   .add(
     HttpApiEndpoint.post("slackAgentStatus", "/v1/realtime/slack-agent-status")
       .setPayload(SlackAgentStatusSeen)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("slackReadMarked", "/v1/realtime/slack-read-marked")
+      .setPayload(SlackReadMarked)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
   )

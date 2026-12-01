@@ -40,6 +40,26 @@ export const SlackTypingSeen = Schema.Struct({
 });
 export type SlackTypingSeen = typeof SlackTypingSeen.Type;
 
+export const SlackReadMark = Schema.Struct(
+  {
+    type: Schema.Literal(
+      "channel_marked",
+      "group_marked",
+      "im_marked",
+      "mpim_marked",
+      "thread_marked"
+    ),
+  },
+  Schema.Record({ key: Schema.String, value: Schema.Unknown })
+);
+export type SlackReadMark = typeof SlackReadMark.Type;
+
+export const SlackReadMarked = Schema.Struct({
+  workspaceId: ChatWorkspaceId,
+  event: SlackReadMark,
+});
+export type SlackReadMarked = typeof SlackReadMarked.Type;
+
 export const AGENT_STATUS_TEXT_MAX = 120;
 export const AGENT_STATUS_MESSAGES_MAX = 10;
 export const AGENT_STATUS_TTL_MS = 120_000;
