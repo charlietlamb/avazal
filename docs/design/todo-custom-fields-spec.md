@@ -1,8 +1,10 @@
 # Todo custom fields spec
 
-Source of truth: Paper file "Avazal board" (`01M8467GC75AMRA6EBX6K3PDKH`), page **"Todo · Custom fields"** (`p-6-0`): https://app.paper.design/file/01M8467GC75AMRA6EBX6K3PDKH/p-6-0. When a decision changes, the board changes first, then this spec, then the code. Boards are built from the Todo sheet pieces on "Final · Tasks" (`p-4-2`) and match the app's current values; read them with `get_jsx` / `get_computed_styles`, never from screenshots.
+Source of truth: Paper file "Avazal board" (`01M8467GC75AMRA6EBX6K3PDKH`), page **"Todo · Custom fields"** (`p-6-0`): https://app.paper.design/file/01M8467GC75AMRA6EBX6K3PDKH/p-6-0. When a decision changes, the board changes first, then this spec, then the code. Boards are built from the Todo sheet pieces on "Final · Tasks" (`p-4-2`) and match the app's current values; read them with `get_jsx` / `get_computed_styles`, never from screenshots. Replaced boards move to "Tasks · superseded" (`p-2-2`).
 
 Users want to add columns to a Todo list, choose per column whether it syncs to Slack or stays in Avazal, show a column only in some views, and see which agent picked an item up. This spec covers all four. Slack evidence for column writes is in [`../plans/slack-browser-evidence.md`](../plans/slack-browser-evidence.md) ("List columns on an existing list", 1 December 2026).
+
+**Build status: not started.** The Agent boards (01.5, 06.6–06.10) and the agent model below wait on Charlie's review before PR 1.
 
 ## Page layout
 
@@ -10,31 +12,64 @@ Every board is 1440 × 900, 1600px apart; rows are 1500px apart. Each row has a 
 
 | Row | Title | y | Boards, left to right |
 |---|---|---|---|
-| 01 · Adding a field | `1F6Z-0` | 2100 | `197B-0` 01.1 Add from the header · `19IM-0` 01.2 Name, views and Slack sync · `18W6-0` 01.3 Field added, only in Avazal · `19U2-0` 01.4 Add from Display · `1EJM-0` 01.2 light |
+| 01 · Adding a field | `1F6Z-0` | 2100 | `197B-0` 01.1 Add from the header (Agent in the type list) · `19IM-0` 01.2 Name, views and Slack sync · `18W6-0` 01.3 Field added, only in Avazal · `19U2-0` 01.4 Add from Display · `1EJM-0` 01.2 light · `1G54-0` 01.5 Agent field, Sync to Slack · `1GER-0` 01.5 light · `1JHQ-0` 01.1 light |
 | 02 · Where a field shows | `1F70-0` | 3600 | `1C37-0` 02.1 Show in, pick views |
 | 03 · Avazal or Slack | `1F71-0` | 5100 | `1A3K-0` 03.1 The Avazal mark, hovered |
-| 04 · Field settings and Slack sync | `1F72-0` | 6600 | `1ARP-0` 04.1 Field menu · `1B17-0` 04.2 Sync to Slack, confirm · `1BAP-0` 04.3 Copying values · `1BK7-0` 04.4 Some values didn't copy · `1BTP-0` 04.5 Delete field · `1FJM-2` 04.6 Change type, not the list owner |
-| 05 · Browser and Linear | `1F73-0` | 8100 | `1CCU-0` 05.1 Browser, no desktop session · `1CMH-0` 05.2 Linear list, stored in Avazal |
-| 06 · Agent | `1F74-0` | 9600 | `18J7-0` 06.1 Agent column, every state · `1AEG-0` 06.2 Item pane · `1D20-0` 06.3 Board by agent state · `1DD0-0` 06.4 List by agent · `1DO0-0` 06.5 Filter by agent · `1E5K-0` 06.1 light · `1ETN-0` 06.2 light |
+| 04 · Field settings and Slack sync | `1F72-0` | 6600 | `1ARP-0` 04.1 Field menu · `1B17-0` 04.2 Sync to Slack, confirm · `1BAP-0` 04.3 Copying values · `1BK7-0` 04.4 Some values didn't copy · `1BTP-0` 04.5 Delete field · `1FJM-2` 04.6 Change type, not the list owner · `1H18-0` 04.7 Rename a Slack field · `1HM0-0` 04.8 Delete a Slack field |
+| 05 · Browser and Linear | `1F73-0` | 8100 | `1CCU-0` 05.1 Browser, no desktop session · `1CMH-0` 05.2 Linear list, stored in Avazal · `1HBM-0` 05.3 Browser, Slack field menu |
+| 06 · Agent | `1F74-0` | 9600 | `18J7-0` 06.1 Agent column, every state · `1AEG-0` 06.2 Item pane · `1D20-0` 06.3 Board by agent state · `1DD0-0` 06.4 List by agent · `1DO0-0` 06.5 Filter by agent (harness, captain, project, state) · `1E5K-0` 06.1 light · `1ETN-0` 06.2 light · `1GOS-0` 06.6 Pick an agent, by harness · `1J6Q-0` 06.6 light · `1IMJ-0` 06.7 Agent cell, captain and project · `1IYT-0` 06.8 Group by agent level · `1K4I-0` 06.9 Agent not linked · `1KIH-0` 06.10 Agent in Slack, name-only select |
 | 07 · States | `1FJE-0` | 11100 | `1F9O-0` 07.1 Couldn't add the field |
+
+Superseded (`p-2-2`): `1FUB-0` 01.1 with Agent under "From Avazal", `1HW1-0` and `1I99-0` flat agent pane and picker.
 
 Rules every board carries:
 
 - A Slack column has no mark. A field Slack can't see carries one 10px mark after its name (header, Display chip, pane label). Hover says "Only in Avazal". No colour, no badge.
-- Amber `#E8B862` (light `#B45309`) only for an agent that needs a person. Failed is neutral grey, never red.
-- No explainer copy in the UI except where a control is disabled; then one sentence says why (01.2 browser, 05.1, 05.2).
+- Amber `#E8B862` (light `#B45309`) only for an agent that needs a person. Failed and stale are neutral grey, never red.
+- No explainer copy in the UI except where a control is disabled; then one sentence says why (01.2 browser, 05.1, 05.2, 05.3).
+- Every agent shows its picture, from the one resolver in "Agent avatars".
 
 ## Decisions
 
 1. **A field belongs to the list, never to a view.** Everyone with the list sees the same fields. Views decide only visibility and order. Same model as Slack, Linear, Attio list attributes and Notion properties.
-2. **Storage is an attribute of the field: `origin: "source" | "avazal" | "derived"`.** Changed from the proposed `slack | avazal | linear | derived`: the provider is already on `TaskSourceRef`, so naming it again per field allows impossible states (a `linear` field on a Slack list) and makes every future provider touch every switch. `source` = the list's own provider stores it. `avazal` = Avazal stores it on `work_item`. `derived` = computed, read-only (Agent).
-3. **Show in** chooses views at creation. "All views" (default) means visible in every current and future view. Picking views means visible there and hidden in every other and future view. Anyone can change it later from Display (02.1 copy: "Hidden in the other views. Anyone can show it there from Display.").
+2. **Storage is an attribute of the field: `origin: "source" | "avazal" | "derived"`.** The provider is already on `TaskSourceRef`, so naming it per field allows impossible states. `source` = the list's own provider stores it. `avazal` = Avazal stores it on `work_item`. `derived` = computed and read-only.
+3. **Show in** chooses views at creation. "All views" (default) means visible in every current and future view. Picking views means visible there and hidden in every other view, **including views created later** (decided). Anyone can change it later from Display (02.1 copy: "Hidden in the other views. Anyone can show it there from Display.").
 4. **Sync to Slack is a choice at creation, desktop app only.** `lists.columns.*` is session-only; the public API can't add a column to an existing list. In the browser, or for an unproven type, the toggle is off and disabled with one reason line (05.1 browser; 01.2 unproven type: "Text fields only, for now"), and the field is created in Avazal.
-5. **An Avazal field can later sync to Slack** from its menu (04.1 → 04.2). One way, explicit, idempotent: create the Slack column, copy every value, then flip the field to `source`. Until every value is copied, the field stays in Avazal (04.4: "Estimate stays in Avazal until they do"). There is no Slack → Avazal move; to take a field out of Slack, delete the column.
+5. **An Avazal field can later sync to Slack** from its menu (04.1 → 04.2). One way, explicit, idempotent: create the Slack column, copy every value, then flip the field to `source`. Until every value is copied, the field stays in Avazal (04.4). There is no Slack → Avazal move; to take a field out of Slack, delete the column.
 6. **Linear lists store every added field in Avazal.** Linear has no custom fields. The form shows "Stored · In Avazal" instead of the toggle (05.2).
-7. **Agent is a built-in derived field**, added from the type picker's "From Avazal" group (01.1). Read-only, filterable (Agent, Agent state) and groupable. The assignee stays the accountable person; the agent shows "via <person>" when someone handed it over. Like Linear's delegate beside a human assignee.
-8. **Agent never syncs to Slack in v1.** A derived value would need Avazal to rewrite a Slack cell on every state change (edit noise attributed to the app, rate limits), and a Slack People cell can't be relied on: Slack's people picker excludes bots, and whether user cells accept bot ids is unverified. If Agent ever reaches Slack it is a one-way select or text mirror, never a People cell until a live bot-id write passes. See open question 1.
-9. **Field types for Avazal fields**: Text, Number, Select, Multi-select, Person, Date, Checkbox, Link, Email, Rating (01.1). Sync to Slack is offered per type only once that type's live probe passes (Slack contract).
+7. **Agent is a field type** in the type picker beside Text, Number and the rest (01.1, 01.5). One Agent field per list; once added, Agent is greyed in the picker. Its value is a **claim**: who picked the item up, pointing at a real agent (see "Agent field value"). The agent is the **delegate**, never the assignee: Assignee stays the accountable person, and the cell shows "via <person>" (Linear's delegate, Vercel Board's "fx via ada"). The claim is filled automatically from the signals below; anyone who can edit items can pick or clear an agent by hand (06.6), and **a manual pick wins until it is cleared**. State is always derived from activity and shown beside the agent (06.1, 06.7); nobody sets it.
+8. **Agent can sync to Slack as a one-way single-select mirror** (01.5, 06.10). Avazal creates a Slack select column with one choice per agent, adds a choice when a new agent appears, and writes a cell **only when the agent changes, never on a state change**. Choices are name-only, because a Slack select can't show a picture. When someone edits the Slack cell directly, Avazal reads it as a manual pick; clearing it clears the manual pick. Never a People column until live check 5 (bot id in a user cell) passes; that is the upgrade path, and it would show the bot's real avatar in Slack. The toggle follows decision 4: until check 1 proves `select`, it shows the 01.2 disabled state.
+9. **Field types for Avazal fields**: Text, Number, Select, Multi-select, Person, Date, Checkbox, Link, Email, Rating, Agent (01.1). Sync to Slack is offered per type only once that type's live check passes.
+10. **Delete and type change: the field's creator or the list owner** (decided).
+11. **Rename and delete of Slack-synced fields ship in PR 5** (desktop only; 04.7, 04.8). Delete confirms with: "Delete Estimate?" / "Removes the Estimate column and its 6 values from the Slack list, for everyone in Slack and Avazal. This can't be undone." / Cancel · Delete field. In the browser the menu keeps Rename, Edit field, Change type and Delete disabled with "Slack fields change only in the desktop app." (05.3). Each Slack call ships only after its live check passes.
+12. **The six live checks run from a dev-only desktop action** (see "Live checks"). Type gates flip only from a recorded report.
+13. **No new agent surface.** Clicking an agent's picture opens the existing Agents screen (`/agents`, `apps/web/src/routes/_authed/agents.tsx`) filtered to that agent, which lists its runs. The screen gains one `agent` search param.
+
+## How agents are modelled today
+
+| Concept | Where it lives | Stored or live | Meaning |
+|---|---|---|---|
+| Harness (vendor) | `HarnessId` (`packages/schema/src/agents/runs/harness.ts`), `HARNESS_INFO` (`runs/catalog.ts`) | code | capy, cursor, devin, claude, codex, hoplite, fake. Catalog has name, picture, `targetLabel`, `captains`, `slackApp` |
+| Connection | `agent_connections` (`packages/db/src/schema/agents/coding-agents.ts`) | stored | One account link per harness; caches its `targets` jsonb |
+| Target | `Target {id, label}` | listed per connection; copied to `agent_runs.target` at start | Capy and Hoplite: Project. Cursor and Devin: Repository. Claude and Codex: Environment. Fake: Script |
+| Captain | `Captain {id, name, avatar, crew, status}`; `client.captains(targetId)` via `packages/agents/src/services/run-captains.ts` | **live only, never stored** | Only Capy (and fake) have captains (`HARNESS_INFO.captains`). A Capy captain belongs to one project. `RunDraft.captainId` is passed to `client.start` and then dropped |
+| Crew | `Captain.crew` | live | A count, no members |
+| Swarm | none | — | **No swarm entity exists.** Hoplite exposes projects as targets and has no captains (`captains: false`; no `captains` in `harness/hoplite/hoplite.ts`) |
+| Identity (persona) | `agent_identities` (`packages/db/src/schema/auth/agent-identities.ts`), `Fronts` and `Posting` in `packages/schema/src/agents/identity.ts` | stored | Name, handle, `picture`, `photo`, owner, permissions. Fronts `Keys`, `Connection {connectionId}` (unique per connection) or `Harness {harness}`. Posts as the shared bot or as the owner, who caps its access |
+| Agent thread, wakes | `agent_threads`, `agent_wakes` (`schema/agents/agent-threads.ts`) | stored | Identity ↔ Slack thread; wake on reply |
+| Slack bot member | chat members (`avatarUrl`, `avatarImages`); `agentMemberId` on a run's `ChatThread` source (`apps/server/src/agents/slack-links.ts`) | stored (synced) | A vendor bot reply that carries a session link adopts or mirrors a run. Only Devin has a known `slackApp.appId`; the others are recognised by the session link in the reply |
+| Run | `agent_runs` + `agent_run_events` | stored | harness, connection, target jsonb, `RunState` (queued, working, needs_input, review, done, failed, cancelled, undone), `externalUrl`, requester. Its `lease_until` is the watcher's poll lease, not a claim |
+
+How they relate: a harness has connections; a connection lists targets; a Capy target lists captains with crews; an identity fronts a connection or a harness; a run belongs to a connection and a target, and may be linked to a Slack thread and the vendor's bot member.
+
+Gaps that block a durable "who picked this up":
+
+- **Captain is not persisted.** `agent_runs` has no captain column and `target` holds only `{id, label}`, so a run can't say which captain did the work once Capy's list changes.
+- **No link from a run to a Todo item.** Nothing records that a run was started from, or is working on, an item.
+- **No claim.** The only durable record is a run; a manual pick, a Linear delegation or a bot reply has nowhere to live.
+- **"Claude" can mean two things**: an identity fronting the Claude harness, or the Claude connection. The agent reference must pick one canonical key (below).
+- **Swarms don't exist**; Hoplite is project-level only.
+- `agent_runs` has no `(id, organization_id)` unique for a tenant FK (#1059).
 
 ## Data model
 
@@ -56,37 +91,114 @@ export const FieldSync = Schema.Struct({
 });
 ```
 
-- `FieldType` gains `Schema.TaggedStruct("Agent", {})`; `FieldValue` gains `Schema.TaggedStruct("Agent", { pick: AgentPick })`.
-- `AgentPick = { agent: { id, name, kind: HarnessId | "linear" | "slack-app", avatar }, via: NullOr(memberId), state: AgentState, link: NullOr({ kind: "run" | "pull" | "session", url }), since: DateTimeUtc }`.
-- `AgentState = "working" | "needs_you" | "pr_open" | "merged" | "done" | "failed"`. No pick = `Empty`, shown as "No agent" when grouped.
-- Avazal field ids are `avz:<uuid>` so they never collide with Slack `Col…` ids and route by prefix as a cheap check behind `origin`.
-- `TaskView` (per-user overrides) is unchanged: `hidden`, `widths` and `frozen` already key by field id and apply on top of shared visibility.
+- `FieldType` gains `Schema.TaggedStruct("Agent", {})`; `FieldValue` gains `Schema.TaggedStruct("Agent", { claim: AgentClaim })`. No claim = `Empty`, shown as "No agent" when grouped.
+- Agent is `origin: "avazal"`, or `source` once mirrored to Slack. The Slack column holds only the choice; the claim stays in Avazal.
+- Avazal field ids are `avz:<uuid>` so they never collide with Slack `Col…` ids.
+- `TaskView` (per-user overrides) is unchanged.
 - `NewListField` is reused as the create payload plus `showIn: "all" | NonEmptyArray<viewId>` and `sync: boolean`.
+
+### Agent field value
+
+A cell points at a **stable agent reference**, with project and run as context, wrapped in a claim:
+
+```ts
+export const AgentRef = Schema.Union(
+  Schema.TaggedStruct("Captain", { connectionId, captainId }),
+  Schema.TaggedStruct("Identity", { identityId }),
+  Schema.TaggedStruct("Harness", { connectionId }),
+);
+
+export const AgentClaim = Schema.Struct({
+  agent: Schema.Union(AgentRef, Unlinked),
+  target: Schema.NullOr(Target),
+  runId: Schema.NullOr(AgentRunId),
+  state: AgentState,
+  via: Schema.NullOr(UserId),
+  linkedFrom: Schema.Literal("run", "slack_thread", "slack_cell", "linear", "manual"),
+  links: Schema.Array(Schema.Struct({ label: Schema.String, url: Schema.String })),
+  heartbeatAt: Schema.NullOr(Schema.DateTimeUtc),
+  since: Schema.DateTimeUtc,
+});
+
+export const Unlinked = Schema.TaggedStruct("Unlinked", {
+  provider: Schema.Literal("slack", "linear"),
+  externalId, name, avatar: Schema.NullOr(Schema.String),
+});
+```
+
+- **Canonical key.** A captain wins over everything (most specific). An identity that fronts a connection or a harness is the reference for that agent, so "Claude" is the identity when one exists and the connection otherwise. The harness is always derivable from the connection or the identity's front.
+- **State** is never written by clients:
+
+| `AgentState` | From a run | From a Linear session | Other |
+|---|---|---|---|
+| `pending` | `queued` | `pending` | manual pick, no activity yet |
+| `working` | `working` | `active` | bot reply in the thread |
+| `needs_you` | `needs_input` | `awaitingInput` | |
+| `pr_open` / `merged` | | | linked PR in `work_development` overrides done |
+| `done` | `review`, `done` | `complete` | |
+| `failed` | `failed`, `cancelled`, `undone` | `error` | |
+| `stale` | no event for 30 min while pending or working | `stale` | heartbeat lapsed |
+
+- **Heartbeat.** Every run event, Linear activity or bot reply moves `heartbeatAt`. The claim is the lease; a lapsed heartbeat makes it `stale`, never cleared.
+- **Manual pick** writes a claim with `linkedFrom: "manual"`, `runId: null`, `state: pending`, `via` = the picker. It wins over derived signals until cleared. Starting a run from the item is explicit, so it replaces any claim.
+- **Slack choice label**: captain → "Ada · Capy"; identity → its name; harness → the harness name. Clashes get a numeric suffix ("Claude 2"), like Linear. The choice `value` is the reference key, so renames don't break the mapping; Avazal updates the label when the name changes.
+- Clicking the chip opens the run when there is one, otherwise the agent on the Agents screen, or the vendor via `externalUrl`.
+
+### Agent avatars
+
+One resolver, `agentAvatar(ref)`, used by the cell, board card, list row, pane, pick menu, filter and group headers and the type picker row. Most specific first:
+
+1. Captain avatar (`Captain.avatar.picture`, or `emoji` on `background`).
+2. Identity `picture` / `photo`.
+3. The vendor's Slack bot member avatar (`avatarUrl`, linked via `agentMemberId`).
+4. Harness logo (`apps/web/public/agents/`; Hoplite and fake fall back to initials, as `agent-mark.tsx` does today).
+
+Identities, Slack members and logos are stored. Captain avatars are live, so the captain's `{name, avatar}` is **snapshotted** onto `agent_runs.captain` and onto the claim when the link is made, and refreshed whenever the captains list is fetched (pick menu, new run). Cells never fetch live.
 
 ### Tables (one additive migration, `packages/db/drizzle/0129_todo_fields.sql`)
 
 | Table | Columns | Keys |
 |---|---|---|
-| `todo_field` | `id uuid`, `organization_id`, `source_provider`, `source_workspace_id`, `source_list_id`, `definition sealed` (name, `FieldType`), `default_visible bool`, `after_field_id text null`, `slack_column_id text null`, `sync jsonb null` (`FieldSync` + failed row ids), `created_by_user_id`, `created_at`, `updated_at` | unique `(id, organization_id)`; index on source columns |
-| `todo_field_value` | `field_id`, `work_item_id`, `organization_id`, `value sealed` (`FieldValue`), `updated_by_user_id`, `updated_at` | PK `(field_id, work_item_id)`; `sameTenant` → `todo_field(id, organization_id)` and → `work_item(id, organization_id)` (`work_item_tenant_unique`) |
+| `todo_field` | `id uuid`, `organization_id`, `source_provider`, `source_workspace_id`, `source_list_id`, `definition sealed` (name, `FieldType`, choices), `default_visible bool`, `after_field_id text null`, `slack_column_id text null`, `sync jsonb null`, `created_by_user_id`, `created_at`, `updated_at` | unique `(id, organization_id)`; index on source columns; one Agent field per list (partial unique) |
+| `todo_field_value` | `field_id`, `work_item_id`, `organization_id`, `value sealed`, `updated_by_user_id`, `updated_at` | PK `(field_id, work_item_id)`; `sameTenant` → `todo_field` and → `work_item` |
 | `todo_view_field` | `field_id`, `view_id`, `organization_id`, `visible bool` | PK `(field_id, view_id)`; `sameTenant` → `todo_field` |
-| `work_item_agent_run` | `work_item_id`, `run_id`, `organization_id`, `linked_by` (`oneOf`: `started_from_item`, `accepted_suggestion`, `manual`), `linked_at` | PK `(work_item_id, run_id)`; `sameTenant` → `work_item` and → `agent_runs` |
+| `work_item_agent_claim` | `id`, `work_item_id`, `organization_id`, `agent jsonb` (`AgentRef \| Unlinked`), `target jsonb null`, `run_id text null`, `linked_from` (`oneOf`), `via_user_id null`, `links jsonb`, `heartbeat_at null`, `created_at`, `ended_at null` | partial unique `(work_item_id) where ended_at is null`; `sameTenant` → `work_item`; FK `(run_id, organization_id)` → `agent_runs_tenant_unique`, `on delete set null (run_id)` |
 
-- Names, choice labels and values are user content, so they are `sealed`, like `chat_task_views.view`. Filtering and sorting already run on the client over the whole source, so nothing needs server-side indexing on values.
-- Position: `after_field_id` anchors the field after another field (null = end). Anchors survive Slack reorders, and there is no column reorder UI yet.
-- `work_item_agent_run` is a link table, not a nullable FK on `agent_runs`, because `sameTenant` cascades on delete: deleting a work item must not delete runs. `agent_runs` has a text `id` primary key and no `(id, organization_id)` unique today, so the migration adds `agent_runs_tenant_unique` first for the composite FK to target.
-- `work_item.source_provider` is hard-coded `"slack"` in `apps/server/src/routes/work-items-store.ts` (`attach`, line 122, and the read filter, line 28). It must take the source's provider so Linear rows get work items.
-- No row is dropped or rewritten, so neither `data-loss.json` nor `breaking.json` needs an entry.
+Also on `agent_runs`: add `agent_runs_tenant_unique (id, organization_id)` and `captain jsonb null` (`{id, name, avatar}`, written in `launch` in `packages/agents/src/services/run-control.ts`).
+
+- Ended claims are the pane's "History · 2 agents".
+- Names, choice labels and values are user content, so they are `sealed`. Agent references are ids, not sealed.
+- `work_item.source_provider` is hard-coded `"slack"` in `apps/server/src/routes/work-items-store.ts`; it must follow the source so Linear rows get work items.
+- No row is dropped or rewritten.
 
 ### Services (Effect, `Context.Tag` + `Layer`, one `Effect.withSpan` per method)
 
 | Service | Owns |
 |---|---|
-| `TodoFields` | create, rename, update type/options, delete, set view visibility, list for a source. Fails with `FieldNotFound`, `FieldNameTaken`, `FieldTypeLocked` (type change on a field with values). |
-| `TodoFieldValues` | read values for a set of work items, write one value (`valueFits` checked), bulk read for sync. |
-| `TodoFieldMerge` | pure: merges Avazal fields, shared view visibility and values into a `TaskSource`, the way `attach` merges work. Called beside `attachWork` in `apps/server/src/routes/chat/surfaces.ts`. |
-| `AgentPicks` | derives `AgentPick` per work item from the signals below. Pure ranking function plus a thin reader. |
-| `SlackFieldSync` | the convert job: column create via the desktop bridge, read-back, view visibility, backfill, flip. Fails with `SlackSyncUnavailable { reason: "no_desktop_session" \| "type_unproven" \| "linear_source" }` and `SlackColumnNotFound`. |
+| `TodoFields` | create, rename, update type/options, delete, set view visibility, list for a source. Fails with `FieldNotFound`, `FieldNameTaken`, `FieldTypeLocked`. |
+| `TodoFieldValues` | read values for a set of work items, write one value, bulk read for sync. |
+| `TodoFieldMerge` | pure: merges Avazal fields, shared visibility and values into a `TaskSource`. Called beside `attachWork` in `apps/server/src/routes/chat/surfaces.ts`. |
+| `AgentClaims` | claim, clear, heartbeat, end; derives `state`; reads the active claim and history per work item. |
+| `AgentLinker` | turns signals into claims (below). Pure matching plus thin readers. |
+| `AgentMirror` | writes the Slack choice on agent change; reads Slack edits back as manual picks. |
+| `SlackFieldSync` | convert job, rename, delete through the desktop bridge. Fails with `SlackSyncUnavailable { reason: "no_desktop_session" \| "type_unproven" \| "linear_source" }` and `SlackColumnNotFound`. |
+
+## Agent signals and linking
+
+Link only on a confident match; never by name. Highest wins; a manual pick beats all of them until cleared.
+
+| Rank | Signal | Links to | Confident when |
+|---|---|---|---|
+| 1 | Run started from the item | `Captain` or `Harness`, target, run | always; written at start |
+| 2 | Linear delegate + latest `AgentSession` | `Harness` of the matching connection; session state, `externalUrls` | the delegate's app is a connected harness; otherwise `Unlinked` |
+| 3 | Bot reply in the item's thread with a vendor session link | the run that `slack-links.ts` adopted or mirrored | session link parses (`vendorSessionIn`) |
+| 4 | Slack People cell holding a bot member | identity whose posting bot is that member, or harness by `slackApp.appId` | member maps; otherwise `Unlinked` |
+
+- `Unlinked` shows the Slack or Linear name and picture with "Link to agent" and Dismiss (06.9). "Link to agent" opens the pick menu; the result is a manual claim.
+- The pane shows where the link came from: "linked from run", "Slack thread", "Linear" (06.2, 06.7).
+- The pick menu (06.6) lists only agents from the person's connections and identities, grouped by harness, then project, then captain. Search covers all three. "Automatic" clears a manual pick.
+- Filter (06.5) and group (06.8) work at each level: harness, captain, project, state. A "Delegated by me" option filters on `via`. Items keep their human assignee, so they stay in "Assignee is me" views.
+- Past runs aren't linked retroactively.
 
 ## API
 
@@ -94,145 +206,155 @@ All under the existing list routes in `packages/schema/src/api/chat/surfaces.ts`
 
 | Method | Path | Body → result | Boards |
 |---|---|---|---|
-| POST | `…/fields` | `{ name, kind, multi, options, showIn, sync }` → `TaskField` | 01.1–01.4, 05.2 |
-| PATCH | `…/fields/:fieldId` | `{ name?, type?, defaultVisible? }` → `TaskField` | 04.1 |
-| DELETE | `…/fields/:fieldId` | → `204` | 04.5 |
+| POST | `…/fields` | `{ name, kind, multi, options, showIn, sync }` → `TaskField` | 01.1–01.5, 05.2 |
+| PATCH | `…/fields/:fieldId` | `{ name?, type?, defaultVisible? }` → `TaskField`; renames a Slack column on desktop | 04.1, 04.7 |
+| DELETE | `…/fields/:fieldId` | → `204`; deletes the Slack column on desktop | 04.5, 04.8 |
 | PUT | `…/fields/:fieldId/views` | `{ views: [{ viewId, visible }] }` → `TaskField` | 02.1, 01.4 |
 | POST | `…/fields/:fieldId/slack` | → `FieldSync` (starts or resumes the copy) | 04.2–04.4 |
+| PUT | `…/items/:itemId/agent` | `{ agent: AgentRef \| null }` → `AgentClaim \| null` (manual pick or clear) | 06.6, 06.9 |
 
-- Values keep the existing `PATCH …/items/:itemId` with `TaskValueUpdate { fieldId, value }`. The server routes by `origin`: `source` → provider write as today, `avazal` → `TodoFieldValues`, `derived` → `400 FieldReadOnly`.
-- `GET …/lists/:fileId` returns the merged fields with `origin` and `sync`, so the client never stitches sources.
-- Public API (`docs/design/public-api-model.md`): `lists.get` returns fields with `origin`; `tasks.update.fields` accepts `avz:` ids. Field create/delete stay app-only in v1.
-- Linear lists: the same routes on the Linear list path from `docs/design/todo-linear-plan.md`, with `sync` always rejected (`linear_source`).
+- Other values keep `PATCH …/items/:itemId` with `TaskValueUpdate`. Agent through that path → `400 FieldReadOnly`.
+- `GET …/agents/choices` returns the pick menu tree from connections and identities, with captains fetched live and snapshotted.
+- Public API: `lists.get` returns fields with `origin`; `tasks.update.fields` accepts `avz:` ids. Field create/delete stay app-only in v1.
 
 ## Client
 
-Field writes go through the existing `save(taskId, fieldId, value)`; the new mutations use the shared optimistic update and undo helpers from #1052. "Added Estimate · Undo" (01.3) is undo of create.
+Field writes go through the existing `save(taskId, fieldId, value)`; the new mutations use the shared optimistic update and undo helpers from #1052.
 
 ### Every `FieldKind` switch or record to touch
 
-Adding `Agent` to `FieldType` breaks compilation of every total `Record<FieldKind, …>`. Those are safe. The risk is the partial records and `_tag` switches with a default branch, which compile and silently render nothing. Convert each partial one to a total `Record` (or `Match.exhaustive`) in PR 1.
+Adding `Agent` breaks compilation of every total `Record<FieldKind, …>`. The risk is partial records and `_tag` switches with a default branch; convert each to a total `Record` (or `Match.exhaustive`) in PR 1.
 
 | File | Shape | Change |
 |---|---|---|
 | `packages/schema/src/tasks/tasks.ts` `VALUE_FOR` | total | `Agent: "Agent"` |
 | `apps/web/src/components/tasks/cells/field-view.tsx` `VIEWS` | total | Agent chip: avatar, name, state mark |
-| `apps/web/src/components/tasks/cells/editors/field-editors.ts` | total | Agent → read-only (no editor) |
+| `apps/web/src/components/tasks/cells/editors/field-editors.ts` | total | Agent → pick menu |
 | `apps/web/src/tasks/views/sheet-lanes.ts` `LANE_WIDTH` | total | Agent 184 |
-| `apps/web/src/tasks/filters/field-keys.ts` `KEYS` | total | Agent → agent id and state keys |
-| `apps/web/src/tasks/views/group-value.ts` `VALUES` | **partial** | make total; Agent groups by agent and by state |
+| `apps/web/src/tasks/filters/field-keys.ts` `KEYS` | total | harness, captain, project, state, via |
+| `apps/web/src/tasks/views/group-value.ts` `VALUES` | **partial** | make total; Agent groups by level and by state |
 | `apps/web/src/components/tasks/cells/field-cell.tsx` `HINTS` | **partial** | make total |
-| `apps/web/src/tasks/cells/value-input.ts`, `apps/web/src/tasks/new-item/item-draft.ts`, `apps/web/src/tasks/views/view-edits.ts` | `FieldKind` lists | exclude Agent from inputs and drafts |
-| `apps/web/src/tasks/cells/shown-value.ts`, `tasks/views/{sort-label,board-lanes,lane-key,list-lanes}.ts`, `tasks/filters/{filter-choices,task-filter-fields}.ts`, `components/tasks/board/lane-lead.tsx`, `components/tasks/table/group-lead.tsx` | `_tag` switches | add Agent cases; remove `default` branches |
-| `components/tasks/pane/task-pane-fields.tsx`, `components/tasks/new-item/item-pills.tsx`, `components/tasks/cells/editors/{choice-editor,person-editor,use-cell-edit}.ts(x)` | `_tag` checks | Agent read-only in pane; never a pill |
-| `apps/web/src/components/tasks/cells/field-icon.tsx` `LIST_FIELD_ICONS`, `apps/web/src/tasks/fields/list-field-types.ts`, `packages/slack/src/mapping/lists/list-schema.ts` `SLACK_TYPE` | `ListFieldKind` | unchanged; Agent is not a list field kind, it comes from "From Avazal" |
+| `apps/web/src/tasks/cells/value-input.ts`, `tasks/new-item/item-draft.ts`, `tasks/views/view-edits.ts` | `FieldKind` lists | exclude Agent from text input and drafts |
+| `apps/web/src/tasks/cells/shown-value.ts`, `tasks/views/{sort-label,board-lanes,lane-key,list-lanes}.ts`, `tasks/filters/{filter-choices,task-filter-fields}.ts`, `components/tasks/board/lane-lead.tsx`, `components/tasks/table/group-lead.tsx` | `_tag` switches | add Agent; remove `default` branches |
+| `components/tasks/pane/task-pane-fields.tsx`, `components/tasks/new-item/item-pills.tsx`, `components/tasks/cells/editors/{choice-editor,person-editor,use-cell-edit}.ts(x)` | `_tag` checks | Agent card in pane; never a pill |
+| `field-icon.tsx` `LIST_FIELD_ICONS`, `tasks/fields/list-field-types.ts`, `packages/slack/src/mapping/lists/list-schema.ts` `SLACK_TYPE` | `ListFieldKind` | Agent maps to Slack `select` for the mirror |
 
-Guard: a type-level test in `packages/schema` asserting each field-kind table is `Record<FieldKind, …>`, and every `_tag` switch ends in a `satisfies never` branch instead of `default`.
+Guard: a type-level test asserting each field-kind table is `Record<FieldKind, …>`, and every `_tag` switch ends in `satisfies never`.
 
 ### New UI
 
-- Header `+` after the last column (01.1), "Add field" in Display → Properties (01.4) and in the item pane chip row (06.2). All three open the same `FieldTypeMenu`, extended with the "From Avazal" group and search, then the field form (01.2).
+- Header `+` (01.1), "Add field" in Display → Properties (01.4) and in the pane chip row (06.2) open the same `FieldTypeMenu`, then the field form (01.2, 01.5).
 - The field form is one popover: name, Type, Show in, Sync to Slack (or Stored on Linear). Enter submits.
-- The field menu (04.1): name and "Number · Only in Avazal" header, Rename, Edit field, Sort, Hide in <view>, Sync to Slack… (Avazal fields on desktop only), Delete field.
-- The item pane honours shared visibility for Avazal fields, and lists hidden ones under the chip row's "Add field" menu as "Show <name>". It still ignores per-user `hidden`, as today.
-- Copy progress is a bottom toast with count and bar (04.3); partial failure keeps the toast with Retry (04.4). Cells of a copying field are read-only.
+- The field menu (04.1): Rename, Edit field, Sort, Hide in <view>, Sync to Slack… (Avazal fields, desktop), Change type, Delete field. Slack fields on desktop rename and delete in Slack (04.7, 04.8); in the browser they're disabled with the 05.3 reason.
+- Agent cell, hover card (06.7), pane card (06.2) with "linked from", pick menu (06.6), unlinked card (06.9).
+- Copy progress is a bottom toast with count and bar (04.3); partial failure keeps the toast with Retry (04.4).
 
 ## Slack contract and fakes
 
-From `slack-browser-evidence.md`, column writes on an existing list exist only as session-only web methods; the public `slackLists.*` API has no column writes, so every column write goes through the desktop bridge. Arguments are snake_cased and objects are JSON-stringified.
+Column writes on an existing list exist only as session-only web methods, so every column write goes through the desktop bridge. Cell writes use the public `slackLists.items.update`. Arguments are snake_cased and objects are JSON-stringified.
 
-| Method | Arguments | Proof | Use here |
-|---|---|---|---|
-| `lists.columns.create` | `list_id`, `view_id`, `name`, `type`, `options?`, `position?`; returns `{ list }`, the new column is found in `list_metadata.schema` | live, `text` only (29 Oct) | create-with-sync, convert |
-| `lists.columns.update` | `list_id`, `key`, `name?`, `type?`, `options`, `backfill_missing_cells_with_default` | client bundle | rename / edit choices of a Slack field (open question 4) |
-| `lists.columns.delete` | `list_id`, `key` | client bundle | delete a Slack field (open question 4) |
-| `lists.columns.revert` | `list_id`, `id` | client bundle | not used in v1 |
-| `lists.views.update` | `column={key, position}` or `{key, visible}`, or the full `columns[]` Avazal already sends | `columns[]` live; single `column` code | order, visibility, width |
+| Method | Arguments | Proof | Use here | Check |
+|---|---|---|---|---|
+| `lists.columns.create` | `list_id`, `view_id`, `name`, `type`, `options?`, `position?`; returns `{ list }` | live, `text` only (29 Oct) | create-with-sync, convert, Agent mirror | 1 |
+| `lists.columns.update` | `list_id`, `key`, `name?`, `type?`, `options`, `backfill_missing_cells_with_default` | client bundle | rename (04.7), new Agent choices | 2 |
+| `lists.columns.delete` | `list_id`, `key` | client bundle | delete (04.8) | 2 |
+| `lists.columns.revert` | `list_id`, `id` | client bundle | not used | — |
+| `lists.views.update` | `column={key, position}` or `{key, visible}`, or `columns[]` | `columns[]` live | order, visibility | 3 |
 
-Default `options` per type (client bundle; only `text` is live-proven): text `{format:"text"}`, number `{precision:0}`, select `{format:"single_select", choices:[{label,value,color}]}`, date `{format:"single", date_format:"default"}`, user/channel `{format:"single_entity", show_member_name:true}`, rating `{emoji:":star:", max:5}`. Sync ships by proof level, in this order: text (phase 5), then select/multi-select, number, date, checkbox, people. Each type is added to `PROVEN_SLACK_COLUMN_TYPES` only after one live create, schema reread and delete on the disposable list `F0CD6C1JAF4`.
+Default `options` per type (client bundle; only `text` is live): text `{format:"text"}`, number `{precision:0}`, select `{format:"single_select", choices:[{label,value,color}]}`, date `{format:"single", date_format:"default"}`, user/channel `{format:"single_entity", show_member_name:true}`, rating `{emoji:":star:", max:5}`. Each type joins `PROVEN_SLACK_COLUMN_TYPES` only from a recorded report.
 
-Slack's own rules Avazal mirrors rather than discovers by error: only the list owner can change a column's type, and the primary column's type never changes. For a Slack field, Change type is disabled with Slack's reason ("Only the list owner can change field types", 04.6; "This field type cannot be changed" for the primary column). Without the desktop app, Slack fields are read-only in their settings (cell edits still go through the public API); the menu keeps Rename, Edit field and Delete disabled with the 05.1 reason.
+Slack's own rules Avazal mirrors: only the list owner can change a column's type, and the primary column's type never changes (04.6). Without the desktop app, Slack field settings are read-only (05.3); cell edits still work.
 
-Convert job, step by step, each safe to repeat:
+Convert job, each step safe to repeat:
 
-1. Desktop bridge command `CreateListColumn { fileId, viewId, name, type, options }` beside `WriteListView` in `apps/desktop/src/main/slack/bridge/list-handlers.ts`. Before creating, read the schema and record the existing column keys. Names aren't unique in Slack, so a same-name column is never reused by name alone: reuse only a key already stored in `todo_field.slack_column_id`.
-2. `create` returns the whole list, not the column. Reread `list_metadata.schema` (`files.info`) and take the column whose key wasn't in the step 1 snapshot and whose name and type match; if several match (a concurrent create), take the last, as Slack's client does. Store its key in `todo_field.slack_column_id` before any other step. If create succeeds but the reread fails, record `sync.step = "created_unread"` and retry only the reread; never create again from this state, so a flaky reread can't leave duplicate columns. After three failed rereads the field stays in Avazal and 04.4 shows Retry.
-3. For each Slack view, write visibility from `todo_view_field` with the existing `WriteListView` `columns[]`.
-4. Backfill with `slackLists.items.update` through the existing item update path, in fixed-size chunks. Today `updateTask` sends one cell per call and the repo has no batch limit; the chunk size (100 proposed) is unverified and the contract test probes it before the job relies on it. Record `done/total` and failed row ids in `todo_field.sync`.
-5. When every value is copied, in one transaction: set origin to `source`, delete `todo_field_value` rows and `todo_field`. The next list read returns the Slack column with the same position and visibility.
+1. Desktop bridge `CreateListColumn { fileId, viewId, name, type, options }` beside `WriteListView` in `apps/desktop/src/main/slack/bridge/list-handlers.ts`. Snapshot existing column keys first. Reuse only a key already in `todo_field.slack_column_id`, never a same-name column.
+2. Reread `list_metadata.schema` and take the new key whose name and type match (last if several). Store it before anything else. If the reread fails, record `sync.step = "created_unread"` and retry only the reread; after three failures the field stays in Avazal with Retry (04.4).
+3. Write visibility for each Slack view with `WriteListView` `columns[]`.
+4. Backfill with `slackLists.items.update` in chunks (100 proposed, unverified). Record `done/total` and failed row ids.
+5. When every value is copied, in one transaction: set origin to `source`, delete the Avazal values and field.
 
-Create-with-sync runs steps 1–3 with no backfill. If step 1 fails the field is created in Avazal and the toast says so.
+Rename and delete (PR 5): `RenameListColumn { fileId, key, name }` and `DeleteListColumn { fileId, key }` bridge commands; on success Avazal rereads the schema and updates or removes `todo_field`. Delete is confirmed (decision 11).
 
-Fakes (strict, like #1024): `apps/desktop/src/main/slack/slack-fake.ts` gains `lists.columns.create` that rejects a missing `view_id`, non-JSON or camelCase `options`, an unknown `type` (`invalid_column_type`), and a column past a configured maximum (`over_column_maximum`; Slack's real limit is unverified); returns `{ list }` without an id. The server Slack fake (`packages/fakes/src/slack/methods/surfaces.ts`) today checks only `row_id` and that a value key is present; it gains rejection of unknown column ids, a cell type that doesn't match its column, and more cells than the configured chunk size. `packages/contract/src/slack-lists.contract.test.ts` gains the column create/read-back case, live-gated like the others.
+Agent mirror: create a select column with one choice per agent in use. A new agent adds a choice through `lists.columns.update` (desktop) before its first cell write; without a desktop session the cell write waits and the pane shows nothing extra. Writes happen on agent change only. A Slack edit arrives with the list read; a choice value that maps to a reference becomes a manual claim with `linkedFrom: "slack_cell"`.
 
-Fakes also cover: a create whose reread fails (job resumes at reread, no second create), two same-name columns in the schema (the snapshot diff picks the new key), and a type change from a non-owner (`lists.columns.update` rejected; the UI never sends it).
+Fakes (strict, like #1024): the desktop fake gains `lists.columns.create`, `update` and `delete` that reject a missing `view_id`/`key`, non-JSON or camelCase `options`, unknown `type`, and too many columns; `create` returns `{ list }` without an id. The server fake rejects unknown column ids, a cell type that doesn't match its column, and more cells than the chunk size. Cases: reread fails (no second create), two same-name columns, non-owner type change, delete of an already-deleted column, a select write with an unknown choice value.
 
-## Agent signals
+### Live checks
 
-Highest wins; the pane's "History · 2 agents" (06.2) lists the rest.
+Nobody in a sandbox has a Slack session, so the six checks run from Charlie's desktop app. **First step of PR 5.**
 
-| Rank | Signal | Gives | Freshness |
-|---|---|---|---|
-| 1 | Avazal agent run linked in `work_item_agent_run` | harness, requester as `via`, run state, run link | server state in the list response; live `agent-status` frames overlay while the tab is open, never stored |
-| 2 | Linear delegate + latest `AgentSession` | agent user, assignee as `via`, session state, `externalUrls` | read with the Linear issue; needs `delegate` and `agentSessions` added to the Linear query |
-| 3 | Slack People cell holding a `bot` or `app` member | agent identity, no state | list read |
-| 4 | Bot/app reply in the item's thread | agent identity, state `working` until the thread goes quiet 24h | comments read; lowest because it's a mention, not a pickup |
+- A dev-only menu action, "Run Slack column checks", behind the desktop dev flag. It runs only against the disposable list `F0CD6C1JAF4` and refuses any other id.
+- Session checks go through the existing desktop session bridge; OAuth checks (4, 6) go through the server's existing Slack client. It never reads, prints, asks for or stores a session token.
+- It deletes every column and cell it created, and lists anything it couldn't remove.
+- It writes `slack-column-checks-<date>.json` to the desktop's logs folder: app version, time, and per check the method, argument **names**, `ok`, Slack error code, and observed shape (accepted type, stored `options` keys, `key` vs `id`, visibility per view). No tokens, cell values, message text, or user ids beyond their `U`/`B` prefix.
+- Charlie sends the file back; an agent records it in `slack-browser-evidence.md` and flips the proven types in the same PR.
 
-State mapping: run `queued`/`working` → working; `needs_input` → needs_you; `review`/`done` → done; `failed`/`cancelled` → failed. Linear `pending`/`active` → working, `awaitingInput` → needs_you, `error`/`stale` → failed, `complete` → done. Then `work_development` overrides done: an open linked PR → pr_open, merged → merged. A run is linked only when started from the item, or when a development suggestion is accepted; no name matching.
+| # | Check | Unblocks |
+|---|---|---|
+| 1 | `lists.columns.create` for select, number, date, checkbox, user, then `files.info` | Sync per type, Agent mirror |
+| 2 | `lists.columns.update` with only `name`, then new `choices`; `lists.columns.delete` | 04.7, 04.8, new Agent choices |
+| 3 | New column present and visible in a second saved view | convert step 3 |
+| 4 | `slackLists.items.update` with `column_id_to_create` on an OAuth token | browser-side column create (expected to fail) |
+| 5 | A `user` cell set to a bot user id | Agent as a People column |
+| 6 | `lists.columns.create` with an OAuth token, expecting `not_allowed_token_type` | confirms desktop-only |
 
 ## Permissions
 
-- Anyone who can edit items in the list can add, rename, hide and show Avazal fields, matching Slack and Attio members with full access.
-- Delete and type change: the field's creator or a Slack list owner, because both drop data for everyone. Type change only while the field is empty.
-- Sync to Slack and any Slack column settings: need the desktop session. Type change on a Slack field: Slack list owner only, never the primary column; Avazal shows it disabled with Slack's reason (04.6).
-- Agent is read-only for everyone.
+- Anyone who can edit items can add, rename, hide and show Avazal fields, and pick or clear an agent.
+- Delete and type change: the field's creator or the list owner (decided). Type change only while the field is empty.
+- Slack column settings need the desktop session. Type change on a Slack field: list owner only, never the primary column (04.6).
+- The pick menu lists only agents from the person's own connections and the identities they can use. A pick grants the agent nothing: it acts with its identity's permissions, capped by its owner.
+- Agent state is read-only for everyone.
 
 ## Migration and backfill
 
-Additive only. Existing lists get no fields. Every Slack row already gets a `work_item` on read (`attach`, `onConflictDoNothing`); Linear rows start getting them once `source_provider` follows the source. `work_item_agent_run` starts empty: past runs aren't linked retroactively, because no reliable link exists.
+Additive only: three field tables, `work_item_agent_claim`, `agent_runs_tenant_unique`, `agent_runs.captain`. Existing lists get no fields; claims start empty; old runs keep `captain: null`.
 
 ## Tests
 
-- Unit: the field-kind tables are total; `valueFits` for Agent; `TodoFieldMerge` (anchors, shared visibility with per-user `hidden` on top, deleted anchor falls to end); `AgentPicks` ranking table, one case per row and state; Show-in resolution for new views.
-- Integration (`bun run test:integration`): routes create → value write → list read; delete cascades values; `sameTenant` rejects a cross-org work item; sync job resume after each step.
-- Desktop: `CreateListColumn` against the strict fake, like `list-views.test.ts`.
-- Slack Todo e2e (`bun run test:e2e`): add a field from each entry point; edit a cell and reload; Show in hides elsewhere; browser shows the disabled toggle; convert with one injected failure, then Retry; Agent column groups and filters.
-- Cloud e2e screenshots, light and dark, for each board above, compared by eye with the Paper board.
+- Unit: field-kind tables are total; `TodoFieldMerge`; `AgentLinker`, one case per signal and per confident or unlinked match; state table, including `stale`; `agentAvatar` fallback order; choice label clashes; manual pick precedence.
+- Integration: create → value write → list read; delete cascades; `sameTenant` rejects cross-org; claim survives run deletion; sync job resumes after each step.
+- Desktop: `CreateListColumn`, `RenameListColumn`, `DeleteListColumn` against the strict fake; the checks action refuses another list id and its report contains no token or value.
+- e2e: add a field from each entry point; Show in; browser disabled states; convert with one injected failure; pick, clear and relink an agent; filter and group at each level.
+- Screenshots, light and dark, for each board, compared by eye with Paper.
 
 ## PRs
 
+Not started: waits on Charlie's review of 01.5 and 06.6–06.10.
+
 | # | Scope | Done when |
 |---|---|---|
-| 1 | Schema: `FieldOrigin`, `sync`, `Agent` type and value, partial records made total, guard test | typecheck, knip and tests pass; no UI change |
-| 2 | Tables, migration, `TodoFields`, `TodoFieldValues`, `TodoFieldMerge`, routes; `work_item.source_provider` follows the source | integration tests pass; list read returns Avazal fields |
-| 3 | Web: three entry points, field form (Avazal only), mark, field menu without Sync, Show in, delete, pane, failed add | e2e and screenshots match 01.x, 02.1, 03.1, 04.1, 04.5, 07.1 |
-| 4 | Agent: link table writes, `AgentPicks`, Linear delegate read, cell, board, list, pane, filter, group | e2e and screenshots match 06.x |
-| 5 | Slack: `CreateListColumn`, strict fakes, create-with-sync (text), convert job with progress, failure and Retry, browser state | contract test (live-gated) and e2e pass; matches 04.2–04.4, 05.1 |
-| 6 | Linear lists: Avazal fields, "Stored · In Avazal" | e2e on the Linear fake matches 05.2 |
-| 7+ | One PR per further Slack type after its probe | probe recorded in the evidence doc |
+| 1 | Schema: `FieldOrigin`, `sync`, Agent type, `AgentRef`, `AgentClaim`, `AgentState`, partial records made total, guard test | typecheck, knip, tests pass; no UI change |
+| 2 | Migration (field tables, `work_item_agent_claim`, `agent_runs_tenant_unique`, `agent_runs.captain`), `TodoFields`, `TodoFieldValues`, `TodoFieldMerge`, routes; `source_provider` follows the source | integration tests pass |
+| 3 | Web: entry points, field form, mark, field menu, Show in, delete, pane, failed add | matches 01.x, 02.1, 03.1, 04.1, 04.5, 07.1 |
+| 4 | Agent: `AgentClaims`, `AgentLinker`, captain snapshot at run start, Linear delegate read, avatar resolver, cell, pane, pick menu, unlinked, filter, group, `/agents?agent=` | matches 06.1–06.9 |
+| 5 | Slack: live checks action first; `CreateListColumn`, `RenameListColumn`, `DeleteListColumn`, strict fakes, create-with-sync (text), convert, rename, delete, Agent mirror (after check 1 proves select) | report recorded; contract and e2e pass; matches 01.5, 04.2–04.4, 04.7, 04.8, 05.1, 05.3, 06.10 |
+| 6 | Linear lists: Avazal fields, "Stored · In Avazal" | matches 05.2 |
+| 7+ | One PR per further Slack type after its check | report recorded |
+
+## References and what we took
+
+- **Vercel Board** ([post](https://vercel.com/blog/introducing-vercel-board), [docs](https://vercel.com/docs/board)): a task is a thread with state, so agent progress lives in the item and its Slack thread. Pickup is an explicit claim with a lease and heartbeat; a lapsed one is `stale`. Actors show as "profile via person" and the profile grants nothing. Fields are the structured labels agents filter on. The item links Slack, GitHub and Linear.
+- **Linear** ([agents](https://linear.app/developers/agents), [interaction](https://linear.app/developers/agent-interaction), [in Linear](https://linear.app/docs/agents-in-linear)): the agent is the delegate, the human keeps ownership; session states come from activity, never set by hand; sessions carry external links; name clashes get a numeric suffix; views filter by delegate.
+- **Left out**: dependencies, waking the claimed agent on a field change, Insights, plans, acknowledgement timeouts, Board's message store, CLI/SDK, schemas and grants.
 
 ## Open questions for Charlie
 
-1. Should Agent ever reach Slack? Recommendation: no in v1. Later, an opt-in one-way select or text mirror written by the Avazal app (safe with what's known); never a People column until bot ids are proven in user cells.
-2. Delete rights: creator or list owner (proposed), or anyone who can edit?
-3. Fields shown in picked views stay hidden in views created later. Confirm, or should new views show every field?
-4. Rename and delete of Slack-origin columns from Avazal (desktop, `lists.columns.update`/`delete`, code-level evidence only): in this work or later?
+1. Who do Agent mirror writes show as in Slack? Cell writes use the OAuth token, so they appear as the Avazal app. Recommendation: accept that, and keep "via <person>" in Avazal's activity.
+2. Hoplite has projects but no captains or swarms in its API. Recommendation: Hoplite stays project-level in v1; add swarms when Hoplite exposes them.
+3. One Agent field per list. Confirm, or allow several (for example "Reviewer agent")?
+4. `stale` after 30 minutes without activity. Confirm the window.
+5. Should a manual pick also start a run? Recommendation: no in v1; Start run stays its own action.
 
 ## Gaps
 
-- Mobbin was not available in this session; references are Linear (delegate beside assignee, agent sessions), Attio (list attributes, access rules) and Slack/Notion (field visibility per view), from current product docs.
-- Only `text` columns are proven live in Slack; every other type's Sync is gated on a probe. `lists.columns.update`, `delete` and `revert` and the non-text option shapes come from Slack's client bundle only.
-- Slack's people picker excludes bots; whether a user cell accepts a bot id is unverified, so signal 3 (bot in a People cell) only fires when Slack already holds one.
-- The `slackLists.items.update` cell limit per call is unverified; the backfill chunk size waits on the contract probe.
-- Whether a new Slack column appears in other saved views is unverified; step 3 writes every view explicitly.
+- Mobbin was not available; references are Linear, Vercel Board, Attio, Slack and Notion product docs.
+- Only `text` columns are proven live in Slack; everything else waits on the checks report.
+- Slack's people picker excludes bots; signal 4 only fires when Slack already holds a bot in a People cell.
+- The `slackLists.items.update` cell limit per call is unverified.
+- Only Devin has a known Slack app id; other vendor bots link only through a session link in their reply.
+- Capy runs adopted from Slack carry no captain unless the vendor session says which.
 - No column reorder UI exists; anchors are stored but only creation sets them.
 - Linear list routes and Linear work items are not built yet (`todo-linear-plan.md`).
-- Light boards exist for 01.2, 06.1 and 06.2 only.
-- Live checks still owed on the disposable list `F0CD6C1JAF4` (from `slack-browser-evidence.md`):
-  1. `lists.columns.create` for select, number, date, checkbox, user, then `files.info`: accepted types, stored `options`, new column `key` vs `id`.
-  2. `lists.columns.update` with only `name`, then with changed `choices`; `lists.columns.delete`; record error codes.
-  3. Whether a new column appears, and is visible, in a second saved view.
-  4. `slackLists.items.update` with `column_id_to_create` on an OAuth token.
-  5. A `user` cell set to a bot user id through `slackLists.items.update`.
-  6. `lists.columns.create` with an OAuth token, expecting `not_allowed_token_type`.
-- States (07): a failed create keeps the form open with "Couldn't add <name>" and Try again (07.1). An empty value is a blank cell. Agent comes in the list response, so it has no loading state of its own; a signal that fails to read is skipped, never shown as an error. Sheet-level empty, loading and error boards are the Todo sheet's existing ones.
+- Light boards exist for 01.1, 01.2, 01.5, 06.1, 06.2 and 06.6. `pending` and `stale` are not drawn yet (no chip, and grey "Stale" like failed).
+- States (07): a failed create keeps the form open with "Couldn't add <name>" and Try again (07.1). An empty value is a blank cell. A signal that fails to read is skipped, never shown as an error.
