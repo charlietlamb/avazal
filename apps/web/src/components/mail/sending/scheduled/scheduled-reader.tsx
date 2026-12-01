@@ -29,7 +29,7 @@ export function ScheduledReader({
   readonly now: Date;
   readonly send: ScheduledSend;
 }) {
-  const actions = useScheduledActions(send.id);
+  const actions = useScheduledActions(send.id, { closeReader: true });
   const handle = useScheduledHandle();
   const dispatch = useMailUiDispatch();
   const scheduling = useMailUiSelect((state) => state.scheduling);

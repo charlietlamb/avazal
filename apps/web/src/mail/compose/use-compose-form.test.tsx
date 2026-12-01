@@ -179,4 +179,38 @@ describe("useComposeForm", () => {
       expect(compose.router.state.location.search).toEqual({});
       await compose.rendered.unmount();
     }));
+
+  test("sending without a subject asks first and sends nothing", () =>
+    withDom(async () => {
+      const compose = await mount(JORDAN);
+      await act(() => {
+        compose.rendered.current().attemptSend();
+        return Promise.resolve();
+      });
+      expect(compose.rendered.current().subjectAsk).toBe(true);
+      expect(sent).toEqual([]);
+      await act(() => {
+        compose.rendered.current().addSubject();
+        return Promise.resolve();
+      });
+      expect(compose.rendered.current().subjectAsk).toBe(false);
+      await compose.rendered.unmount();
+    }));
+
+  test("sending anyway carries on with the send", () =>
+    withDom(async () => {
+      const compose = await mount(JORDAN);
+      await act(() => {
+        compose.rendered.current().attemptSend();
+        return Promise.resolve();
+      });
+      await act(() => {
+        compose.rendered.current().sendWithoutSubject();
+        return Promise.resolve();
+      });
+      await settle();
+      expect(compose.rendered.current().subjectAsk).toBe(false);
+      expect(sent.map(({ method }) => method)).toContain("POST");
+      await compose.rendered.unmount();
+    }));
 });

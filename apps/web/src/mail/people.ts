@@ -74,6 +74,23 @@ export const recipientLine = (message: ThreadMessage, owner: Owner) => {
   return `to ${shortNames(names).join(", ")}`;
 };
 
+const CROWDED_FROM = 4;
+const SUMMARY_NAMES = 2;
+
+export const crowdedRecipients = (message: ThreadMessage, owner: Owner) => {
+  const all = recipients(message);
+  if (all.length < CROWDED_FROM) {
+    return null;
+  }
+  const names = all
+    .map((address) => (isOwnerAddress(owner, address) ? "you" : address.name))
+    .toSorted((a, b) => Number(b === "you") - Number(a === "you"));
+  return {
+    names: names.slice(0, SUMMARY_NAMES),
+    others: names.length - SUMMARY_NAMES,
+  };
+};
+
 export const senderOrg = (message: ThreadMessage) => {
   const domain = emailDomain(message.fromEmail);
   if (message.fromOwner || domain === null || isFreeEmailDomain(domain)) {

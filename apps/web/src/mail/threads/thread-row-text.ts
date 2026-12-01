@@ -7,7 +7,5 @@ export const displaySubject = (subject: string) =>
 export const threadSender = (thread: ThreadRow) =>
   senderName(thread.from, thread.fromEmail);
 
-export const toSender = (thread: ThreadRow) => `To ${threadSender(thread)}`;
-
 export const threadSubject = (thread: ThreadRow) =>
   displaySubject(thread.subject);
