@@ -69,7 +69,7 @@
           },
           {
             "group": "MCP",
-            "pages": ["mcp", "mcp-tools"]
+            "pages": ["connect", "mcp-tools"]
           },
           {
             "group": "Guides",
