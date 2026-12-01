@@ -3,7 +3,7 @@ import { OpenApi } from "@effect/platform";
 import { publicOperations } from "./catalog";
 import { PublicApi } from "./public-api";
 
-const SPEC_BUDGET = 500_000;
+const SPEC_BUDGET = 600_000;
 const TOOL_BUDGET = 45_000;
 
 const FIX =

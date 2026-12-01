@@ -288,9 +288,12 @@ export const ComposeCreate = Schema.Struct({
 });
 export type ComposeCreate = typeof ComposeCreate.Type;
 
-export class ComposeDraft extends Schema.Class<ComposeDraft>("ComposeDraft")({
-  id: ComposeDraftId,
-  accountId: Schema.String,
-  ...ComposeFields.fields,
-  updatedAt: Schema.Date,
-}) {}
+export class ComposeDraft extends Schema.Class<ComposeDraft>("ComposeDraft")(
+  {
+    id: ComposeDraftId,
+    accountId: Schema.String,
+    ...ComposeFields.fields,
+    updatedAt: Schema.Date,
+  },
+  [undefined, { identifier: "ComposeDraft" }]
+) {}
