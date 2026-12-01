@@ -105,6 +105,7 @@ export const NoticesLive = Layer.effect(
           delivered: makeNoticeLog(),
           events,
           log: makeNoticeLog(),
+          mentioned: makeNoticeLog(),
           preferences,
           presence,
           reads,
