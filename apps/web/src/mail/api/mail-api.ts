@@ -3,7 +3,7 @@ import { InboxPage, ThreadDetails } from "@avazal/schema/mail/api/inbox";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/lib/network/api";
 import { DEFAULT_TAB } from "@/mail/inbox/tabs";
-import { type MailView, matchView } from "@/mail/state/mail-view";
+import { type MailView, mailboxOf, matchView } from "@/mail/state/mail-view";
 
 const decodeInboxPage = Schema.decodeUnknownSync(InboxPage);
 const decodeThreadDetail = Schema.decodeUnknownSync(ThreadDetail);
@@ -15,6 +15,11 @@ const viewParam = (view: MailView): [string, string] =>
     scheduled: () => ["tab", DEFAULT_TAB],
   });
 
+const mailboxParam = (view: MailView): [string, string][] => {
+  const mailbox = mailboxOf(view);
+  return mailbox === undefined ? [] : [["mailbox", mailbox]];
+};
+
 export const fetchInboxPage = async (
   view: MailView,
   limit: number,
@@ -22,6 +27,7 @@ export const fetchInboxPage = async (
 ) => {
   const params = new URLSearchParams([
     viewParam(view),
+    ...mailboxParam(view),
     ["limit", String(limit)],
   ]);
   const response = await request(`/v1/mail/threads?${params}`, { signal });
