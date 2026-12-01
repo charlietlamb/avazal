@@ -47,6 +47,7 @@ export interface NoticeStepDeps {
   readonly delivered: NoticeLog;
   readonly events: ChatEventsShape;
   readonly log: NoticeLog;
+  readonly mentioned: NoticeLog;
   readonly preferences: ChatPreferencesStoreShape;
   readonly presence: Option.Option<SlackClientPresence["Type"]>;
   readonly reads: NoticeReadsShape;
@@ -122,9 +123,50 @@ const claimed = <A extends { readonly notice: Notice }>(
 ) =>
   Effect.filter(items, ({ notice }) =>
     Effect.tap(deps.claim(notice), (won) =>
-      Effect.sync(() => won && deps.delivered.fresh(notice.id))
+      Effect.sync(() => {
+        if (won) {
+          deps.delivered.fresh(notice.id);
+          if (notice.reason === "mention") {
+            deps.mentioned.fresh(notice.id);
+          }
+        }
+      })
     )
   );
+
+type StoredMessageEvent = StoredDeletion | StoredUpsert;
+
+const keyOf = ({ event }: StoredMessageEvent) =>
+  messageKey(event.conversationId, event.messageId);
+
+const unmentioned = (
+  deps: NoticeStepDeps,
+  viewer: Viewer,
+  upserts: readonly StoredUpsert[]
+) => {
+  const edited = upserts.filter((stored) => deps.mentioned.has(keyOf(stored)));
+  return edited.length === 0
+    ? Effect.succeed([])
+    : Effect.map(
+        deps.reads.messages(
+          viewer,
+          edited.map((stored) => stored.event)
+        ),
+        (loaded) =>
+          edited.filter((stored) =>
+            loaded.some(
+              (item) =>
+                messageKey(item.message.conversationId, item.message.id) ===
+                  keyOf(stored) && item.facts.mention === null
+            )
+          )
+      );
+};
+
+const retract = (deps: NoticeStepDeps, id: string) => {
+  deps.mentioned.take(id);
+  return deps.delivered.take(id);
+};
 
 const SLACK_OPEN_KINDS = kindsWithChannel("slackOpen");
 
@@ -166,12 +208,13 @@ export const messageNotices = (deps: NoticeStepDeps, viewer: Viewer) =>
       ...at,
       seqs: { ...at.seqs, [workspaceId]: seq },
     });
-    const retractions = found.filter(isDeletion).flatMap((stored) => {
-      const id = messageKey(
-        stored.event.conversationId,
-        stored.event.messageId
-      );
-      return deps.delivered.take(id)
+    const gone: readonly StoredMessageEvent[] = [
+      ...found.filter(isDeletion),
+      ...(yield* unmentioned(deps, viewer, found.filter(isUpsert))),
+    ];
+    const retractions = gone.flatMap((stored) => {
+      const id = keyOf(stored);
+      return retract(deps, id)
         ? [
             {
               seq: stored.seq,
