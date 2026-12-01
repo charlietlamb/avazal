@@ -72,14 +72,13 @@
           {
             "group": "Guides",
             "pages": [
-              "guides/chat",
-              "guides/todos",
+              "guides/messages",
+              "guides/tasks",
               "guides/documents",
-              "guides/mail",
-              "guides/calendar",
-              "guides/contacts",
-              "guides/linear",
-              "guides/identities"
+              "guides/events",
+              "guides/people",
+              "guides/identities",
+              "guides/automations"
             ]
           },
           {

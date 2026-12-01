@@ -1,9 +1,9 @@
 ---
 title: Introduction
-description: Give agents the same access to your team's mail, Slack, calendar, contacts and documents that you have in Avazal.
+description: Give agents the same access to your team's messages, tasks, documents, events and people that you have in Avazal.
 ---
 
-Avazal is a shared workspace for a team's mail, Slack chat, calendar, contacts and documents. People and agents work in the same place, and everything a member can do is available to agents through one API.
+Avazal is a shared workspace for a team's messages, tasks, documents, events and people. Slack, Gmail, Linear, GitHub and Google Calendar sit behind those concepts. People and agents work in the same place, and everything a member can do is available to agents through one API.
 
 ## Start here
 
@@ -39,32 +39,29 @@ Avazal is a shared workspace for a team's mail, Slack chat, calendar, contacts a
 ## What an agent can do
 
 <CardGroup cols={2}>
-  <Card title="Slack messages and threads" icon="messages-square" href="/guides/chat" horizontal>
-    Read, search, post, reply and react.
+  <Card title="Messages and conversations" icon="messages-square" href="/guides/messages" horizontal>
+    Slack and email: read, post, reply, draft and react.
   </Card>
-  <Card title="Todos in Slack Lists" icon="list-checks" href="/guides/todos" horizontal>
-    Read Lists, complete and link items.
+  <Card title="Tasks and lists" icon="list-checks" href="/guides/tasks" horizontal>
+    Slack Lists and Linear: read, create, complete and comment.
   </Card>
-  <Card title="Canvases and documents" icon="file-text" href="/guides/documents" horizontal>
+  <Card title="Documents and canvases" icon="file-text" href="/guides/documents" horizontal>
     Read, edit, publish and share.
   </Card>
-  <Card title="Mail" icon="mail" href="/guides/mail" horizontal>
-    Triage, read, draft and send.
+  <Card title="Events" icon="calendar" href="/guides/events" horizontal>
+    List events and huddles, answer invites, book time.
   </Card>
-  <Card title="Calendar" icon="calendar" href="/guides/calendar" horizontal>
-    List events and answer invites.
-  </Card>
-  <Card title="Contacts" icon="user" href="/guides/contacts" horizontal>
+  <Card title="People" icon="user" href="/guides/people" horizontal>
     Find people and your history with them.
-  </Card>
-  <Card title="Linear" icon="circle-check" href="/guides/linear" horizontal>
-    Find, create and update issues.
   </Card>
   <Card title="Identities and runs" icon="bot" href="/guides/identities" horizontal>
     Post as the agent and report back.
+  </Card>
+  <Card title="Asks, runs and triggers" icon="zap" href="/guides/automations" horizontal>
+    Hand asks to agents and set rules that start them.
   </Card>
 </CardGroup>
 
 ## How access works
 
-An API key acts as the member who created it, in one organization. It can only use the [scopes](/authentication#scopes) it was given, such as `mail:read` or `chat:write`, and each operation has a [risk](/authentication#risk): it reads, changes something inside Avazal, or reaches people outside it.
+An API key acts as the member who created it, in one organization. It can only use the [scopes](/authentication#scopes) it was given, such as `messages:read` or `tasks:write`, and each operation has a [risk](/authentication#risk): it reads, changes something inside Avazal, or reaches people outside it.

@@ -242,7 +242,7 @@ const destinationOf = (entry: ReportRoute) =>
   entry._tag === "Thread" ? null : entry.conversationId;
 
 describe("approvalsFor invariants", () => {
-  test("preapproved is messages_send exactly when some effective route is a post", () => {
+  test("preapproved is messages_create exactly when some effective route is a post", () => {
     assertProperty(
       FastCheck.property(
         world,
@@ -259,7 +259,7 @@ describe("approvalsFor invariants", () => {
           );
           const posts = result.routes.filter(({ effect }) => effect === "post");
           expect(result.preapproved).toEqual(
-            posts.length > 0 ? ["messages_send"] : []
+            posts.length > 0 ? ["messages_create"] : []
           );
           expect(result.routes.map(({ route: entry }) => entry)).toEqual(
             routes

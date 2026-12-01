@@ -24,7 +24,7 @@ export const describedExternalId = (description: string) =>
 
 export const SlackMessageId = slackId(
   "SlackMessageId",
-  "A Slack message, named by its timestamp such as 1733050000.123456, the ts in its permalink. From messages_list, messages_replies, messages_search or refs_resolve."
+  "A Slack message, named by its timestamp such as 1733050000.123456, the ts in its permalink. From messages_list, conversations_get, search_query or search_resolve."
 );
 
 export const SlackThreadRootId = slackId(
@@ -34,17 +34,17 @@ export const SlackThreadRootId = slackId(
 
 export const SlackMemberId = slackId(
   "SlackMemberId",
-  "A Slack member id, such as U0123ABCD. From people_list or conversations_members."
+  "A Slack member id, such as U0123ABCD. From people_list."
 );
 
 export const SlackFileId = slackId(
   "SlackFileId",
-  "A Slack file id, such as F0123ABCD, for a file, List or canvas. From files_list, lists_list or canvases_list."
+  "A Slack file id, such as F0123ABCD, for a file, List or canvas. From files_list, lists_list or documents_list."
 );
 
 export const SlackListItemId = slackId(
   "SlackListItemId",
-  "A row in a Slack List. From lists_get or todos_mine."
+  "A row in a Slack List. From tasks_list."
 );
 
 export const SlackAppId = slackId(
@@ -69,7 +69,7 @@ export const SlackBookmarkId = slackId(
 
 export const SlackUsergroupId = slackId(
   "SlackUsergroupId",
-  "A Slack user group, such as S0123ABCD. From usergroups_list."
+  "A Slack user group, such as S0123ABCD. From people_list with groups: true."
 );
 
 export const SlackOrgId = slackId(

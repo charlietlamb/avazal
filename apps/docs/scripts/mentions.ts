@@ -28,7 +28,7 @@ const operations = () => {
   };
 };
 
-const unknownOperations = (text: string) => {
+export const unknownOperations = (text: string) => {
   const { known, resources } = operations();
   return [...text.matchAll(MENTION)]
     .filter(([name, resource]) => resources.has(resource) && !known.has(name))
@@ -118,4 +118,20 @@ export const handWrittenProblems = async (
     )
   );
   return found.flat();
+};
+
+export const unguidedOperations = async (guides: string) => {
+  const pages = await pagesIn(guides);
+  const texts = await Promise.all(pages.map((page) => readFile(page, "utf8")));
+  const mentioned = new Set(
+    texts.flatMap((text) =>
+      [...text.matchAll(MENTION)].map(
+        ([, resource, verb]) => `${resource}.${verb}`
+      )
+    )
+  );
+  return publicOperations()
+    .map((operation) => operationOf(operation.path))
+    .filter((key) => !mentioned.has(key))
+    .toSorted();
 };

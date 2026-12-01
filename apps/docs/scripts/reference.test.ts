@@ -2,9 +2,18 @@ import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { DOCS_URL } from "@avazal/schema/public/docs";
-import { effectDefaultDescriptions, undescribedIds } from "./descriptions";
+import {
+  effectDefaultDescriptions,
+  staleMentions,
+  undescribedIds,
+} from "./descriptions";
 import { REGENERATE } from "./markdown";
-import { handWrittenProblems, problemsIn } from "./mentions";
+import {
+  handWrittenProblems,
+  problemsIn,
+  unguidedOperations,
+  unknownOperations,
+} from "./mentions";
 import { DOCS_ROOT, docsFiles } from "./reference";
 import { specOf } from "./spec";
 
@@ -31,9 +40,13 @@ describe("hand-written docs", () => {
     expect(await handWrittenProblems(DOCS_ROOT, generated)).toEqual([]);
   });
 
+  test("every public operation is covered by a guide", async () => {
+    expect(await unguidedOperations(join(DOCS_ROOT, "guides"))).toEqual([]);
+  });
+
   test("an unknown tool or operation is reported", () => {
-    expect(problemsIn("Call `threads_explode`, then `me.get`.")).toEqual([
-      "unknown operation or tool threads_explode",
+    expect(problemsIn("Call `messages_explode`, then `me.get`.")).toEqual([
+      "unknown operation or tool messages_explode",
     ]);
   });
 
@@ -91,5 +104,9 @@ describe("API reference descriptions", () => {
       "components.schemas.Target.anyOf.0.properties.who.allOf.0: a non empty string",
       "components.schemas.Int: an integer",
     ]);
+  });
+
+  test("descriptions name only real operations", () => {
+    expect(staleMentions(spec, unknownOperations)).toEqual([]);
   });
 });

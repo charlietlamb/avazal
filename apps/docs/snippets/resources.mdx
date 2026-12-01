@@ -2,19 +2,12 @@
 
 | URI template | Reads with | What it returns |
 | --- | --- | --- |
-| `avazal://threads/{threadId}` | `threads_get` | Read an email thread |
-| `avazal://drafts/{draftId}` | `drafts_get` | Read a new-message draft |
-| `avazal://conversations/{conversationId}` | `conversations_get` | Read a channel or DM |
-| `avazal://messages/{conversationId}/{messageId}` | `messages_get` | Read a message |
-| `avazal://people/{workspaceId}/{memberId}` | `people_get` | Read a person's Slack profile |
-| `avazal://lists/{conversationId}/{fileId}` | `lists_get` | Read a Slack List |
-| `avazal://list-items/{conversationId}/{fileId}/{itemId}` | `lists_item` | Read a Slack List item |
-| `avazal://canvases/{conversationId}/{fileId}` | `canvases_get` | Read a Slack canvas |
-| `avazal://events/{eventId}` | `events_get` | Read a calendar event |
-| `avazal://meetings/{draftId}` | `meetings_get` | Read the meeting booked from a reply draft |
-| `avazal://contacts/{contactId}` | `contacts_get` | Read a contact |
+| `avazal://conversations/{id}` | `conversations_get` | Read a conversation |
+| `avazal://messages/{id}` | `messages_get` | Read a message |
+| `avazal://files/{id}` | `files_get` | Read a file |
+| `avazal://people/{id}` | `people_get` | Read a person |
+| `avazal://lists/{id}` | `lists_get` | Read a list |
+| `avazal://tasks/{id}` | `tasks_get` | Read a task |
 | `avazal://documents/{id}` | `documents_get` | Read a document |
-| `avazal://document-context/{id}` | `documents_context` | Read a document with its context |
-| `avazal://document-revisions/{id}/{revisionId}` | `documents_revision` | Read an earlier revision |
-| `avazal://work-items/{conversationId}/{id}` | `work_get` | Read a work item |
-| `avazal://linear-issues/{key}` | `linear_issue` | Read a Linear issue |
+| `avazal://events/{id}` | `events_get` | Read an event or booked meeting |
+| `avazal://triggers/{id}` | `triggers_get` | Read a trigger |
