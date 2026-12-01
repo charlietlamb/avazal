@@ -2,7 +2,13 @@ import { Connections } from "@avazal/agents/repositories/connections";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { isOpenInternal } from "@avazal/chat/domain/rosters";
 import { permits } from "@avazal/schema/access/org-permissions";
-import type { AgentPick, RunView } from "@avazal/schema/agents/runs/run";
+import {
+  type AgentPick,
+  changesOf,
+  markUndone,
+  type RunView,
+} from "@avazal/schema/agents/runs/run";
+import type { ReceiptId } from "@avazal/schema/ambient/effects";
 import type {
   DescribeInput,
   DescribeReply,
@@ -13,8 +19,10 @@ import {
   TriggerLimit,
   TriggerNotFound,
 } from "@avazal/schema/ambient/triggers/errors";
+import { itemListOf } from "@avazal/schema/ambient/triggers/item-list";
 import type { TriggerSkip } from "@avazal/schema/ambient/triggers/skip";
 import {
+  itemListsOf,
   pickOf,
   type Trigger,
   type TriggerDraft,
@@ -24,10 +32,19 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { RateLimited } from "@avazal/schema/errors";
 import type { Member } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
-import { Clock, Config, Context, Effect, Layer, Option } from "effect";
+import {
+  Array as Arr,
+  Clock,
+  Config,
+  Context,
+  Effect,
+  Layer,
+  Option,
+} from "effect";
 import { keyProblem } from "../domain/triggers/key-problem";
 import { isSharedId } from "../domain/triggers/routes";
 import { TriggerDescriber } from "../ports/trigger-describer";
+import { ReceiptStore, ReceiptStoreLive } from "../repositories/receipt-store";
 import {
   TriggerRosters,
   TriggerRostersLive,
@@ -131,7 +148,10 @@ const draftPlaces = ({ routes = [], when }: TriggerDraft) => {
   const placed = routes.flatMap((route) =>
     route._tag === "Thread" ? [] : [route]
   );
-  const reads = when._tag === "Schedule" ? when.reads : [];
+  const watched = Arr.getSomes(itemListsOf(when).map(itemListOf)).map(
+    ({ conversationId }) => conversationId
+  );
+  const reads = [...(when._tag === "Schedule" ? when.reads : []), ...watched];
   return {
     all: [...placed.map(({ conversationId }) => conversationId), ...reads],
     reads,
@@ -158,6 +178,7 @@ export const TriggersLive = Layer.effect(
     const describer = yield* TriggerDescriber;
     const describeLimit = yield* DescribeRateLimit;
     const rosters = yield* TriggerRosters;
+    const receipts = yield* ReceiptStore;
 
     const requirePlaces = Effect.fn("Triggers.requirePlaces")(function* (
       member: Member,
@@ -317,6 +338,20 @@ export const TriggersLive = Layer.effect(
       yield* store.remove(member.organizationId, id);
     });
 
+    const withUndone = (organizationId: string, runs: readonly RunView[]) => {
+      const ids = runs.flatMap((run) =>
+        changesOf(run).map(({ receiptId }) => receiptId as ReceiptId)
+      );
+      return Effect.map(receipts.among(organizationId, ids), (found) => {
+        const undone = new Set<string>(
+          found.flatMap(({ id, undoneAt }) =>
+            undoneAt === undefined ? [] : [id]
+          )
+        );
+        return runs.map((run) => markUndone(run, (id) => undone.has(id)));
+      });
+    };
+
     const describe = Effect.fn("Triggers.describe")(function* (
       member: Member,
       { text, current }: DescribeInput
@@ -346,6 +381,7 @@ export const TriggersLive = Layer.effect(
               visible.map(({ id }) => id)
             )
           ),
+          Effect.flatMap((runs) => withUndone(member.organizationId, runs)),
           Effect.withSpan("Triggers.runs")
         ),
       skips: (member) =>
@@ -373,5 +409,10 @@ export const TriggersLive = Layer.effect(
     });
   })
 ).pipe(
-  Layer.provide([TriggerNoticesLive, TriggerRostersLive, TriggerSkipsLive])
+  Layer.provide([
+    ReceiptStoreLive,
+    TriggerNoticesLive,
+    TriggerRostersLive,
+    TriggerSkipsLive,
+  ])
 );

@@ -79,7 +79,7 @@ export function useTriggerFields(scope: TriggerScope) {
     ),
     combine: listsOf,
   });
-  const fields = triggerFields({ channels, people, scope });
+  const fields = triggerFields({ channels, lists, people, scope });
   return {
     channels,
     lists,

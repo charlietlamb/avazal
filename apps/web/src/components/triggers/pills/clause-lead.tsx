@@ -1,5 +1,9 @@
 import { Badge } from "@avazal/ui/components/badge/badge";
-import { ChatCircleIcon, EnvelopeSimpleIcon } from "@phosphor-icons/react";
+import {
+  ChatCircleIcon,
+  EnvelopeSimpleIcon,
+  ListChecksIcon,
+} from "@phosphor-icons/react";
 import { HashIcon, SharedIcon } from "@/components/chat/chat-icons";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { type Clause, valuesOf } from "@/triggers/trigger-sentence";
@@ -39,6 +43,8 @@ export function ClauseLead({
       const Icon = isPlaceToken(value) ? PLACE_ICONS[value] : HashIcon;
       return <Icon className={ICON} />;
     }
+    case "item":
+      return <ListChecksIcon className={ICON} />;
     case "from":
       return (
         <ContactAvatar

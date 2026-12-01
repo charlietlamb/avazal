@@ -14,7 +14,7 @@ import {
   type TaskSource,
 } from "@avazal/schema/tasks/tasks";
 import { Array as Arr, Effect, Option } from "effect";
-import { tasksCreate } from "../../ambient/ambient-tools";
+import { tasksCreate, tasksUpdate } from "../../ambient/ambient-tools";
 import { applyAmbient } from "../../ambient/apply-tool";
 import { expectTarget } from "../target";
 import type {
@@ -100,12 +100,17 @@ const taskHandle = (ref: ItemRef): TaskHandle => {
       )
     ),
     update: (updates) =>
-      Effect.forEach(
-        updates,
-        (payload) =>
-          call((api) => api.chatSurfaces.updateTask({ path, payload })),
-        { discard: true }
-      ),
+      Arr.isNonEmptyReadonlyArray(updates)
+        ? Effect.map(
+            applyAmbient(tasksUpdate, {
+              conversationId: ref.conversationId,
+              listId: ref.fileId,
+              itemId: ref.itemId,
+              updates,
+            }),
+            ({ undo }) => undo
+          )
+        : Effect.succeed(undefined),
     delete: Effect.asVoid(call((api) => api.chatSurfaces.deleteTask({ path }))),
     comments: (api, cursor) =>
       api.chatSurfaces.taskComments({ path, urlParams: { cursor } }),

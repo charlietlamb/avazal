@@ -18,6 +18,60 @@ describe("TriggerDescriber rules", () => {
     expect<unknown>(await harness.describe(await caseText(id))).toEqual(want);
   });
 
+  test("DS-09: the owner's todo sentence watches the Todos list and updates the matched item", async () => {
+    const harness = makeHarness();
+    harness.scripted.scriptObject(answer(rule(await expectedWords("item-01"))));
+    expect(await harness.describe(await caseText("item-01"))).toMatchObject({
+      _tag: "Drafted",
+      draft: {
+        when: {
+          _tag: "Message",
+          conditions: [
+            {
+              fieldId: "item",
+              op: { _tag: "Is", values: ["chcv_general/F0TODOS"] },
+            },
+          ],
+        },
+        routes: [
+          {
+            _tag: "List",
+            conversationId: "chcv_general",
+            listId: "F0TODOS",
+            action: "update",
+          },
+        ],
+      },
+    });
+  });
+
+  test("DS-09: an update route alone still watches its list", async () => {
+    const harness = makeHarness();
+    harness.scripted.scriptObject(
+      answer(
+        rule({
+          when: { kind: "message" },
+          routes: [
+            { _tag: "List", list: "Todos", action: "update", comment: true },
+          ],
+        })
+      )
+    );
+    expect(await harness.describe("keep todos current")).toMatchObject({
+      draft: {
+        when: {
+          conditions: [
+            {
+              fieldId: "item",
+              op: { _tag: "Is", values: ["chcv_general/F0TODOS"] },
+            },
+          ],
+        },
+        routes: [{ action: "update", comment: true }],
+      },
+    });
+  });
+
   test("DS-01: the request goes out as one describe call on the system prompt", async () => {
     const harness = makeHarness();
     harness.scripted.scriptObject(answer(rule(await expectedWords("tv-3"))));

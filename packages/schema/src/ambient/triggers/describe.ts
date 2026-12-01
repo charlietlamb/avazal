@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { WHEN_SOURCES } from "./sources";
-import { TriggerDraft } from "./trigger";
+import { ListAction, TriggerDraft } from "./trigger";
 
 const mode = Schema.Literal("draft", "post");
 
@@ -23,8 +23,10 @@ export const DescribedRoute = Schema.Union(
     mode,
   }),
   Schema.TaggedStruct("List", {
-    channel: Schema.NonEmptyTrimmedString,
+    channel: Schema.optional(Schema.NonEmptyTrimmedString),
     list: Schema.NonEmptyTrimmedString,
+    action: Schema.optional(ListAction),
+    comment: Schema.optional(Schema.Boolean),
   })
 );
 export type DescribedRoute = typeof DescribedRoute.Type;

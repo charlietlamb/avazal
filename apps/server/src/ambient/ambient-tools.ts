@@ -2,7 +2,10 @@ import type {
   Origin,
   StoredReceipt,
 } from "@avazal/ambient/repositories/receipt-store";
-import type { AmbientEffectsShape } from "@avazal/ambient/services/ambient-effects";
+import type {
+  AmbientEffectsShape,
+  TaskUpdateInput,
+} from "@avazal/ambient/services/ambient-effects";
 import {
   type BudgetExceeded,
   EffectRejected,
@@ -10,11 +13,13 @@ import {
 import type { Member } from "@avazal/schema/principal";
 import type { AppliedEffect } from "@avazal/schema/public/applied-effect";
 import { parseTarget, type Target } from "@avazal/schema/public/ids";
-import { LinkCreateRequest } from "@avazal/schema/public/links";
-import { NotificationCreate } from "@avazal/schema/public/notifications";
-import { TaskCreateRequest } from "@avazal/schema/public/tasks";
-import { Effect, Option, type ParseResult, Schema } from "effect";
+import type { LinkCreateRequest } from "@avazal/schema/public/links";
+import type { NotificationCreate } from "@avazal/schema/public/notifications";
+import type { TaskCreateRequest } from "@avazal/schema/public/tasks";
+import { Effect, Option } from "effect";
 import { objectRefOf } from "../public/links/object-ref";
+
+type Rejected = EffectRejected | BudgetExceeded;
 
 type Apply<I, E> = (
   member: Member,
@@ -22,19 +27,13 @@ type Apply<I, E> = (
   origin: Origin
 ) => Effect.Effect<AppliedEffect, E>;
 
-type Rejected = EffectRejected | BudgetExceeded;
-
 export interface AmbientTool<I, E> {
   readonly apply: (effects: AmbientEffectsShape) => Apply<I, E>;
-  readonly decoded: (
-    effects: AmbientEffectsShape
-  ) => Apply<unknown, E | ParseResult.ParseError>;
   readonly name: string;
 }
 
-const tool = <I, IE, E extends Rejected>(
+const tool = <I, E extends Rejected>(
   name: string,
-  input: Schema.Schema<I, IE>,
   pick: (
     effects: AmbientEffectsShape
   ) => (
@@ -42,26 +41,17 @@ const tool = <I, IE, E extends Rejected>(
     input: I,
     origin: Origin
   ) => Effect.Effect<StoredReceipt, E>
-): AmbientTool<I, E> => {
-  const applied =
-    (effects: AmbientEffectsShape): Apply<I, E> =>
-    (member, value, origin) =>
-      Effect.map(
-        pick(effects)(member, value, origin),
-        (receipt): AppliedEffect => ({
-          target: receipt.target,
-          undo: { tool: name, ref: receipt.id },
-        })
-      );
-  return {
-    name,
-    apply: applied,
-    decoded: (effects) => (member, raw, origin) =>
-      Effect.flatMap(Schema.decodeUnknown(input)(raw), (value) =>
-        applied(effects)(member, value, origin)
-      ),
-  };
-};
+): AmbientTool<I, E> => ({
+  name,
+  apply: (effects) => (member, input, origin) =>
+    Effect.map(
+      pick(effects)(member, input, origin),
+      (receipt): AppliedEffect => ({
+        target: receipt.target,
+        undo: { tool: name, ref: receipt.id },
+      })
+    ),
+});
 
 const rejected = (message: string) => new EffectRejected({ message });
 
@@ -77,9 +67,16 @@ const targetOf = <const T extends Target["_tag"]>(
 
 export const tasksCreate = tool(
   "tasks_create",
-  TaskCreateRequest,
   (effects) =>
-    (member, { list, title, about }, origin) =>
+    (
+      member,
+      {
+        list,
+        title,
+        about,
+      }: Pick<TaskCreateRequest, "list" | "title" | "about">,
+      origin
+    ) =>
       Effect.gen(function* () {
         const target = yield* targetOf(list, "ChatFile", "a Slack List");
         const message =
@@ -99,11 +96,20 @@ export const tasksCreate = tool(
       })
 );
 
+export const tasksUpdate = tool(
+  "tasks_update",
+  (effects) => (member, input: TaskUpdateInput, origin) =>
+    effects.updateTask(member, input, origin)
+);
+
 export const notificationsCreate = tool(
   "notifications_create",
-  NotificationCreate,
   (effects) =>
-    (member, { message, at, template, who, triggerId }, origin) =>
+    (
+      member,
+      { message, at, template, who, triggerId }: NotificationCreate,
+      origin
+    ) =>
       Effect.gen(function* () {
         const { conversationId, messageId } = yield* targetOf(
           message,
@@ -136,9 +142,8 @@ export const notificationsCreate = tool(
 
 export const linksCreate = tool(
   "links_create",
-  LinkCreateRequest,
   (effects) =>
-    (member, { from, to, kind }, origin) =>
+    (member, { from, to, kind }: LinkCreateRequest, origin) =>
       Effect.gen(function* () {
         if (to === undefined) {
           return yield* rejected("Pass to: the object to link to.");
@@ -155,12 +160,8 @@ export const linksCreate = tool(
       })
 );
 
-export const AMBIENT_TOOLS: ReadonlyMap<
-  string,
-  AmbientTool<unknown, Rejected>["decoded"]
-> = new Map(
-  [tasksCreate, notificationsCreate, linksCreate].map(({ name, decoded }) => [
-    name,
-    decoded,
-  ])
+export const AMBIENT_TOOLS: ReadonlySet<string> = new Set(
+  [tasksCreate, tasksUpdate, notificationsCreate, linksCreate].map(
+    ({ name }) => name
+  )
 );

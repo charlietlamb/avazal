@@ -15,11 +15,17 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
-import { ChannelRouteRow } from "@/components/triggers/editor/channel-route-row";
+import { RouteModeRow } from "@/components/triggers/editor/route-mode-row";
 import { RemovablePill } from "@/components/triggers/pills/removable-pill";
 import {
   allows,
   channelMode,
+  ITEM_MODES,
+  type ItemMode,
+  itemMode,
+  itemRoute,
+  ROUTE_MODES,
+  type RouteMode,
   type RouteNames,
   routeKey,
   routeLabel,
@@ -29,6 +35,16 @@ import {
 } from "@/triggers/trigger-routes";
 
 const DRAFT_IN_THREAD: ReportRoute = { _tag: "Thread", mode: "draft" };
+
+const MODE_LABEL: Readonly<Record<RouteMode, string>> = {
+  draft: "Draft",
+  post: "Post",
+};
+
+const ITEM_LABEL: Readonly<Record<ItemMode, string>> = {
+  status: "Status",
+  comment: "+ Comment",
+};
 
 export function RoutesField({
   channels,
@@ -74,10 +90,12 @@ export function RoutesField({
             ) : null}
             <div className="flex max-h-64 flex-col overflow-y-auto">
               {channels.map((channel) => (
-                <ChannelRouteRow
+                <RouteModeRow
                   key={channel.id}
+                  labels={MODE_LABEL}
                   mode={channelMode(routes, channel.id)}
-                  name={names.channel(channel.id)}
+                  modes={ROUTE_MODES}
+                  name={`#${names.channel(channel.id)}`}
                   onPick={(mode) =>
                     add({ _tag: "Channel", conversationId: channel.id, mode })
                   }
@@ -107,6 +125,33 @@ export function RoutesField({
                 )}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
+            {kind === "message" ? (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  Update the matched item…
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="max-h-80 w-64 overflow-y-auto">
+                  {lists.length === 0 ? (
+                    <p className={MENU_NOTE}>No lists in your channels.</p>
+                  ) : (
+                    lists.map((list) => (
+                      <RouteModeRow
+                        key={list.fileId}
+                        labels={ITEM_LABEL}
+                        mode={itemMode(routes, list.fileId)}
+                        modes={ITEM_MODES}
+                        name={names.list(list.fileId)}
+                        onPick={(mode) => add(itemRoute(list, mode))}
+                      />
+                    ))
+                  )}
+                  <DropdownMenuSeparator />
+                  <p className={MENU_NOTE}>
+                    Changes only the open item a message is about.
+                  </p>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            ) : null}
             <DropdownMenuSeparator />
             <p className={MENU_NOTE}>
               Draft waits for you to send. Post sends straight away.

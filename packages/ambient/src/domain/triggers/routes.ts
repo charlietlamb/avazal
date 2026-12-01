@@ -5,10 +5,13 @@ import type {
   Trigger,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { ConversationId } from "@avazal/schema/chat/ids";
-import type { RunPlace } from "@avazal/schema/principal";
+import type { PreapprovedTool, RunPlace } from "@avazal/schema/principal";
+import { Body } from "@avazal/schema/public/body";
+import type { TaskFields } from "@avazal/schema/public/tasks";
 import { Array as Arr, Option, Schema } from "effect";
 
 export interface Fire {
+  readonly item?: string;
   readonly source: string | null;
 }
 
@@ -21,9 +24,16 @@ export type Downgrade =
   | { readonly _tag: "UnknownPlace" }
   | { readonly _tag: "SharedNeedsAvazal" }
   | { readonly _tag: "SharedList" }
-  | { readonly _tag: "NoThread" };
+  | { readonly _tag: "NoThread" }
+  | { readonly _tag: "NoItem" };
 
-type RouteEffect = "post" | "draft" | "ask" | "list" | "dropped";
+type RouteEffect = "post" | "draft" | "ask" | "list" | "update" | "dropped";
+
+type UpdateInput = keyof typeof TaskFields | "id";
+
+const UPDATE_INPUTS = ["id", "status", "done"] satisfies UpdateInput[];
+
+const COMMENT_INPUTS = ["target", ...Object.keys(Body.fields)];
 
 export interface EffectiveRoute {
   readonly effect: RouteEffect;
@@ -33,7 +43,7 @@ export interface EffectiveRoute {
 
 export interface Approvals {
   readonly places: readonly string[];
-  readonly preapproved: readonly "messages_create"[];
+  readonly preapproved: readonly PreapprovedTool[];
   readonly reads: readonly string[];
   readonly routes: readonly EffectiveRoute[];
 }
@@ -43,6 +53,7 @@ type RoutedTrigger = Pick<Trigger, "agent" | "routes" | "when">;
 interface Setting {
   readonly agent: Trigger["agent"];
   readonly declared: readonly string[];
+  readonly hasItem: boolean;
   readonly matched: boolean;
   readonly rosters: Rosters;
   readonly source: string | null;
@@ -154,14 +165,18 @@ const listRoute = (
   if (isSharedId(setting.rosters, route.conversationId)) {
     return effective(route, "dropped", { _tag: "SharedList" });
   }
+  if (route.action === "update" && !setting.hasItem) {
+    return effective(route, "dropped", { _tag: "NoItem" });
+  }
   const hidden = hiddenFrom(
     setting.rosters,
     listReads(setting),
     route.conversationId
   );
-  return hidden === undefined
-    ? effective(route, "list")
-    : effective(route, "dropped", hidden);
+  if (hidden !== undefined) {
+    return effective(route, "dropped", hidden);
+  }
+  return effective(route, route.action === "update" ? "update" : "list");
 };
 
 const effectiveRoute = (route: ReportRoute, setting: Setting) => {
@@ -190,10 +205,39 @@ const postPlaces = (routes: readonly EffectiveRoute[], source: string | null) =>
 
 const destinationsOf = (routes: readonly EffectiveRoute[]) =>
   routes.flatMap(({ effect, route }) =>
-    (effect === "post" || effect === "list") && route._tag !== "Thread"
+    (effect === "post" || effect === "list" || effect === "update") &&
+    route._tag !== "Thread"
       ? [route.conversationId]
       : []
   );
+
+const updates = (routes: readonly EffectiveRoute[]) =>
+  routes.flatMap(({ effect, route }) =>
+    effect === "update" && route._tag === "List" ? [route] : []
+  );
+
+const preapprovedBy = (
+  routes: readonly EffectiveRoute[]
+): readonly PreapprovedTool[] => [
+  ...(routes.some(({ effect }) => effect === "post")
+    ? (["messages_create"] as const)
+    : []),
+  ...(updates(routes).length > 0 ? (["tasks_update"] as const) : []),
+  ...(updates(routes).some(({ comment }) => comment === true)
+    ? (["comments_create"] as const)
+    : []),
+];
+
+const pinnedPlaces = (
+  routes: readonly EffectiveRoute[],
+  item: string | undefined
+): readonly RunPlace[] =>
+  item === undefined
+    ? []
+    : updates(routes).flatMap(({ comment }) => [
+        { task: item, inputs: UPDATE_INPUTS },
+        ...(comment === true ? [{ task: item, inputs: COMMENT_INPUTS }] : []),
+      ]);
 
 export const approvalsFor = (
   trigger: RoutedTrigger,
@@ -203,6 +247,7 @@ export const approvalsFor = (
   const setting: Setting = {
     agent: trigger.agent,
     declared: declaredReads(trigger.when),
+    hasItem: fire.item !== undefined,
     matched: trigger.when._tag === "Message",
     rosters,
     source: fire.source,
@@ -211,9 +256,7 @@ export const approvalsFor = (
   const destinations = destinationsOf(routes);
   return {
     places: unique(postPlaces(routes, fire.source)),
-    preapproved: routes.some(({ effect }) => effect === "post")
-      ? ["messages_create"]
-      : [],
+    preapproved: preapprovedBy(routes),
     reads: unique([
       ...sourceReads(setting),
       ...setting.declared.filter((read) =>
@@ -266,9 +309,12 @@ export const runApprovalsOf = (
     approvals.routes.some(({ effect }) => effect === "list");
   return {
     preapproved: approvals.preapproved,
-    places: approvals.routes
-      .filter(({ effect }) => effect === "post")
-      .flatMap(placeOf(fire)),
+    places: [
+      ...approvals.routes
+        .filter(({ effect }) => effect === "post")
+        .flatMap(placeOf(fire)),
+      ...pinnedPlaces(approvals.routes, fire.item),
+    ],
     reads: confined
       ? Arr.getSomes(approvals.reads.map((read) => conversationIdOf(read)))
       : null,
@@ -281,13 +327,20 @@ export const runApprovalsOf = (
 };
 
 const observed = ({ effect, route }: EffectiveRoute) =>
-  effect === "list" || (effect === "draft" && route._tag === "Channel");
+  effect === "list" ||
+  effect === "update" ||
+  (effect === "draft" && route._tag === "Channel");
 
 export const routesFor = (
   routes: readonly EffectiveRoute[],
   report: string
 ): readonly ReportRoute[] =>
-  report.trim() === "" ? [] : routes.filter(observed).map(({ route }) => route);
+  routes
+    .filter(
+      (route) =>
+        observed(route) && (route.effect === "update" || report.trim() !== "")
+    )
+    .map(({ route }) => route);
 
 export const snapshotPlaces = ({ reads, routes, source }: RouteSnapshot) =>
   unique([
@@ -305,6 +358,7 @@ export const settledEffects = (
   const setting: Setting = {
     agent: null,
     declared: (snapshot.reads ?? []).filter((read) => read !== snapshot.source),
+    hasItem: true,
     matched: snapshot.source !== null,
     rosters,
     source: snapshot.source,

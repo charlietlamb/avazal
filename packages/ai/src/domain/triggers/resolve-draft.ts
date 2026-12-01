@@ -3,9 +3,11 @@ import type {
   DescribedWhen,
 } from "@avazal/schema/ambient/triggers/describe";
 import {
+  type ReportRoute,
   TriggerDraft,
   type TriggerScope,
   type TriggerWhen,
+  watchingUpdates,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { Array as Arr, Either, Option, ParseResult, Schema } from "effect";
 import type { Directory } from "./directory";
@@ -35,15 +37,17 @@ const NOTHING_TO_WATCH = clarify(
 
 const whenOf = (
   when: DescribedWhen,
-  directory: Directory
+  directory: Directory,
+  routes: readonly ReportRoute[]
 ): Resolution<TriggerWhen> =>
   when.kind === "schedule"
     ? scheduleWhen(when, directory)
-    : Either.flatMap(messageConditions(when, directory), (conditions) =>
-        Arr.isNonEmptyReadonlyArray(conditions)
+    : Either.flatMap(messageConditions(when, directory), (stated) => {
+        const conditions = watchingUpdates(stated, routes);
+        return Arr.isNonEmptyReadonlyArray(conditions)
           ? Either.right<TriggerWhen>({ _tag: "Message", conditions })
-          : Either.left(NOTHING_TO_WATCH)
-      );
+          : Either.left(NOTHING_TO_WATCH);
+      });
 
 const validated = (candidate: TriggerDraft): Resolution<TriggerDraft> =>
   Schema.validateEither(TriggerDraft)(candidate).pipe(
@@ -61,12 +65,9 @@ export const resolveDescribed = (
 ): Resolution<Resolved> =>
   Either.gen(function* () {
     const agent = yield* resolveAgent(described.agent, directory.keys);
-    const when = yield* whenOf(described.when, directory);
-    const guarded = guardPosts(
-      text,
-      current,
-      yield* resolveRoutes(described.routes, directory)
-    );
+    const routes = yield* resolveRoutes(described.routes, directory);
+    const when = yield* whenOf(described.when, directory, routes);
+    const guarded = guardPosts(text, current, routes);
     const draft = yield* validated({
       name: described.name.slice(0, MAX_NAME),
       scope: Option.match(current, {

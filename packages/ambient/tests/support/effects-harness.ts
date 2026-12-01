@@ -3,6 +3,7 @@ import { ConnectionsLive } from "@avazal/agents/repositories/connections";
 import { RunStoreLive } from "@avazal/agents/repositories/run-store";
 import { HarnessesLive } from "@avazal/agents/services/harnesses";
 import { RunWakeLive } from "@avazal/agents/services/run-wake";
+import { Rejected } from "@avazal/chat/domain/errors";
 import {
   SlackSurfaces,
   type SurfaceError,
@@ -26,6 +27,7 @@ import {
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat/ids";
+import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import type { Member } from "@avazal/schema/principal";
 import { ObjectRefs } from "@avazal/schema/refs/object-refs";
 import type {
@@ -33,6 +35,7 @@ import type {
   BotTarget,
   DmRef,
 } from "@avazal/schema/slack/messages";
+import type { FieldValue, TaskValueUpdate } from "@avazal/schema/tasks/tasks";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
@@ -68,20 +71,72 @@ const TITLE_FIELD = "Col0TITLE";
 
 export const deleted: string[] = [];
 
+export const STATUS_FIELD = "Col0STATUS";
+export const OPEN_TASK = x("Rec0OPEN");
+
+export const taskWrites = {
+  values: new Map<string, FieldValue>(),
+  writes: [] as TaskValueUpdate[],
+  failOn: null as string | null,
+};
+
 const chatSurfaces = Layer.mock(ChatSurfaces, {
   tasks: () =>
-    Effect.succeed({
-      fields: [
-        {
-          id: TITLE_FIELD,
-          name: "Title",
-          type: "text",
-          role: "title",
-          editable: true,
-          system: false,
-        },
-      ],
-    } as never),
+    Effect.sync(
+      () =>
+        ({
+          fields: [
+            {
+              id: TITLE_FIELD,
+              name: "Title",
+              type: { _tag: "Text" },
+              role: "title",
+              editable: true,
+              system: false,
+            },
+            {
+              id: STATUS_FIELD,
+              name: "Status",
+              type: {
+                _tag: "Choice",
+                variant: "status",
+                multi: false,
+                options: [
+                  { id: "todo", label: "To do", color: null, group: null },
+                  { id: "doing", label: "Doing", color: null, group: null },
+                ],
+              },
+              role: "status",
+              editable: true,
+              system: false,
+            },
+          ],
+          tasks: [
+            {
+              id: OPEN_TASK,
+              values: {
+                [TITLE_FIELD]: {
+                  _tag: "Text",
+                  rich: textSection("Fix export"),
+                },
+                ...Object.fromEntries(taskWrites.values),
+              },
+            },
+          ],
+        }) as never
+    ),
+  updateTask: (_session, _conversation, _list, _item, update) =>
+    Effect.suspend(() => {
+      if (taskWrites.failOn === update.fieldId) {
+        taskWrites.failOn = null;
+        return Effect.fail(
+          new Rejected({ reason: "Slack refused the write." }) as never
+        );
+      }
+      taskWrites.writes.push(update);
+      taskWrites.values.set(update.fieldId, update.value);
+      return Effect.succeed({} as never);
+    }),
   createTask: (_session, _conversation, _list, create) =>
     Effect.succeed({
       id: x(`Rec${Object.keys(create.values).length}${deleted.length}`),

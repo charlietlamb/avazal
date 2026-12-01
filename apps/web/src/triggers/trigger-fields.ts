@@ -2,12 +2,14 @@ import type {
   MessageType,
   Priority,
 } from "@avazal/schema/ambient/classification";
+import { itemListKey } from "@avazal/schema/ambient/triggers/item-list";
 import {
   PRIVATE_PLACES,
   type TriggerField,
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
+import type { CanvasEntry } from "@avazal/schema/chat/surfaces";
 import {
   type FilterDates,
   type FilterField,
@@ -18,11 +20,13 @@ import {
   ChatTextIcon,
   HashIcon,
   type Icon,
+  ListChecksIcon,
   TagIcon,
   UserIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { createElement } from "react";
+import { listTitle } from "@/triggers/trigger-routes";
 
 const PRIORITY_LABEL: Readonly<Record<Priority, string>> = {
   urgent: "Urgent",
@@ -55,6 +59,7 @@ export const NO_DATES: FilterDates = {
 
 export interface TriggerSources {
   readonly channels: readonly Conversation[];
+  readonly lists: readonly CanvasEntry[];
   readonly people: readonly Member[];
   readonly scope: TriggerScope;
 }
@@ -93,6 +98,15 @@ const personOptions = ({ people }: TriggerSources) =>
       label: person.displayName || person.name,
     }));
 
+const listOptions = ({ lists }: TriggerSources) =>
+  lists.map((list) => ({
+    id: itemListKey({
+      conversationId: list.conversationId,
+      listId: list.fileId,
+    }),
+    label: listTitle(list),
+  }));
+
 export const triggerFields = (sources: TriggerSources): FilterField[] => [
   field("type", "Type", TagIcon, () => entries(TYPE_LABEL)),
   field("priority", "Priority", WarningCircleIcon, () =>
@@ -100,6 +114,7 @@ export const triggerFields = (sources: TriggerSources): FilterField[] => [
   ),
   field("where", "In", HashIcon, () => placeOptions(sources)),
   field("from", "From", UserIcon, () => personOptions(sources)),
+  field("item", "Open item in", ListChecksIcon, () => listOptions(sources)),
   {
     icon: createElement(ChatTextIcon),
     id: "about",

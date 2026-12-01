@@ -11,8 +11,11 @@ import {
   deleted,
   EffectsTestLive,
   LIST,
+  OPEN_TASK,
+  STATUS_FIELD,
   step,
   tagOf,
+  taskWrites,
   team,
   x,
 } from "./support/effects-harness";
@@ -257,6 +260,103 @@ it.live(EffectsTestLive, 60_000)("ambient effects", (it) => {
         expect(
           (yield* linked()).every(({ undoneAt }) => undoneAt !== null)
         ).toBe(true);
+      })
+  );
+
+  it.effect(
+    "TU-07 updateTask applies once per step, keeps previous values, and undo restores them",
+    () =>
+      Effect.gen(function* () {
+        const { owner, message } = yield* team("fx-update");
+        const effects = yield* AmbientEffects;
+        taskWrites.values.clear();
+        taskWrites.writes.length = 0;
+        const input = {
+          conversationId: message.conversationId,
+          listId: LIST,
+          itemId: OPEN_TASK,
+          updates: [
+            {
+              fieldId: STATUS_FIELD,
+              value: { _tag: "Choices", ids: ["doing"] },
+            },
+          ] as const,
+        };
+        const first = yield* effects.updateTask(owner, input, step("u1"));
+        const again = yield* effects.updateTask(owner, input, step("u1"));
+        expect(again.id).toBe(first.id);
+        expect(taskWrites.writes).toHaveLength(1);
+        expect(first.effect).toMatchObject({
+          _tag: "UpdateTask",
+          itemId: OPEN_TASK,
+          changes: [
+            {
+              fieldId: STATUS_FIELD,
+              previous: { _tag: "Empty" },
+              value: { _tag: "Choices", ids: ["doing"] },
+            },
+          ],
+          summary: "Fix export: empty → Doing",
+        });
+
+        yield* effects.undo(owner, first.id);
+        expect(taskWrites.values.get(STATUS_FIELD)).toEqual({ _tag: "Empty" });
+        expect(yield* tagOf(effects.undo(owner, first.id))).toBe(
+          "EffectNotUndoable"
+        );
+        expect(
+          yield* tagOf(
+            effects.updateTask(
+              owner,
+              { ...input, itemId: x("Rec0MISSING") },
+              step("u2")
+            )
+          )
+        ).toBe("EffectRejected");
+      })
+  );
+
+  it.effect(
+    "TU-08 a write that fails partway restores the fields already written and leaves no receipt",
+    () =>
+      Effect.gen(function* () {
+        const { owner, message } = yield* team("fx-partial");
+        const effects = yield* AmbientEffects;
+        taskWrites.values.clear();
+        taskWrites.writes.length = 0;
+        taskWrites.failOn = "Col0DONE";
+        const failed = yield* tagOf(
+          effects.updateTask(
+            owner,
+            {
+              conversationId: message.conversationId,
+              listId: LIST,
+              itemId: OPEN_TASK,
+              updates: [
+                {
+                  fieldId: STATUS_FIELD,
+                  value: { _tag: "Choices", ids: ["doing"] },
+                },
+                {
+                  fieldId: "Col0DONE",
+                  value: { _tag: "Checkbox", checked: true },
+                },
+              ],
+            },
+            step("p1")
+          )
+        );
+        expect(failed).toBe("EffectRejected");
+        expect(taskWrites.values.get(STATUS_FIELD)).toEqual({ _tag: "Empty" });
+        const receipts = yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db
+              .select({ id: ambientReceipt.id })
+              .from(ambientReceipt)
+              .where(eq(ambientReceipt.organizationId, owner.organizationId))
+          )
+        );
+        expect(receipts).toEqual([]);
       })
   );
 

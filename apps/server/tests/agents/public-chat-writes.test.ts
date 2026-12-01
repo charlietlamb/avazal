@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { TaskUpdateInput } from "@avazal/ambient/services/ambient-effects";
 import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
 import { ConversationDetail, ThreadPage } from "@avazal/schema/chat/api/read";
 import type {
@@ -208,6 +209,10 @@ const agent = (...scopes: readonly AgentScope[]): Member => ({
 
 const done = field("Col0Done", "done", { _tag: "Checkbox" });
 const assignee = field("Col0Who", "assignee", { _tag: "Person", multi: true });
+const appliedUpdates = (seen: readonly Seen[]) =>
+  seen.flatMap(({ method, body }) =>
+    method === "AMBIENT" ? (body as TaskUpdateInput).updates : []
+  );
 const methodsAndUrls = (seen: readonly Seen[]) =>
   seen.map(({ method, url }) => [method, url]);
 
@@ -222,11 +227,18 @@ describe("tasks_update done", () => {
     expect(result.status).toBe(200);
     expect(writes(seen)).toEqual([
       {
-        method: "PATCH",
-        url: expect.stringContaining(ITEM_PATH),
+        method: "AMBIENT",
+        url: "tasks_update",
         body: {
-          fieldId: "Col0Done",
-          value: { _tag: "Checkbox", checked: true },
+          conversationId: CONVERSATION,
+          listId: LIST,
+          itemId: ITEM,
+          updates: [
+            {
+              fieldId: "Col0Done",
+              value: { _tag: "Checkbox", checked: true },
+            },
+          ],
         },
       },
     ]);
@@ -237,9 +249,9 @@ describe("tasks_update done", () => {
       done,
     ]);
 
-    expect(writes(seen)[0]?.body).toMatchObject({
-      value: { _tag: "Checkbox", checked: false },
-    });
+    expect(appliedUpdates(seen)).toMatchObject([
+      { value: { _tag: "Checkbox", checked: false } },
+    ]);
   });
 
   test("a list without a done checkbox or status is rejected without writing", async () => {
@@ -263,6 +275,7 @@ describe("tasks_update done", () => {
       id: TASK_ID,
       url: objectUrl(`tsk_${LIST}.${ITEM}`),
       source: "slack",
+      undo: { tool: "tasks_update", ref: "arcp_update" },
     });
   });
 });
@@ -275,10 +288,9 @@ describe("tasks_update assignees", () => {
       [done, assignee]
     );
 
-    expect(writes(seen)[0]?.body).toEqual({
-      fieldId: "Col0Who",
-      value: { _tag: "People", ids: [BOB] },
-    });
+    expect(appliedUpdates(seen)).toEqual([
+      { fieldId: "Col0Who", value: { _tag: "People", ids: [BOB] } },
+    ]);
   });
 
   test("no one clears it", async () => {
@@ -288,10 +300,9 @@ describe("tasks_update assignees", () => {
       [assignee]
     );
 
-    expect(writes(seen)[0]?.body).toEqual({
-      fieldId: "Col0Who",
-      value: { _tag: "Empty" },
-    });
+    expect(appliedUpdates(seen)).toEqual([
+      { fieldId: "Col0Who", value: { _tag: "Empty" } },
+    ]);
   });
 });
 

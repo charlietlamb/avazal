@@ -64,6 +64,7 @@ export const EVAL_DIRECTORY: Directory = {
   lists: [
     list("F0FEATURES", "Feature requests", "product"),
     list("F0BUGS", "Bug backlog", "triage"),
+    list("F0TODOS", "Todos", "general"),
   ],
   senders: [
     sender("org:acme", "Acme"),

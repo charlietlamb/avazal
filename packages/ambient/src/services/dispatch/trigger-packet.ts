@@ -8,12 +8,15 @@ import {
   MAX_PROMPT,
   type RunDraft,
 } from "@avazal/schema/agents/runs/run";
-import type {
-  ScheduleWhen,
-  Trigger,
+import type { MatchedItem } from "@avazal/schema/ambient/triggers/item-list";
+import {
+  type ScheduleWhen,
+  type Trigger,
+  updatesItem,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { ThreadPage } from "@avazal/schema/chat/api/read";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { Array as Arr } from "effect";
 
 const READ_ONLY_NOTE =
@@ -77,17 +80,44 @@ export const tryDraft = (
     ? scheduleDraft(trigger, trigger.when, agent, window)
     : directDraft(trigger, agent, []);
 
+const itemNote = (
+  trigger: Trigger,
+  message: ChatMessage,
+  item: MatchedItem | undefined
+) => {
+  const route = trigger.routes.find(updatesItem);
+  if (route === undefined || item === undefined) {
+    return "";
+  }
+  return [
+    `This message is about the task "${item.title}" (${item.id}).`,
+    `Read it with tasks_get to see its status and the list's status options. If the message changes where the task stands, call tasks_update with id ${item.id} and only status or done. Change nothing else, and no other task.`,
+    route.comment === true
+      ? `Then call comments_create with target ${item.id} to say what changed, linking the message: ${objectUrl(message.conversationId, message.id)}`
+      : "",
+    "If the message doesn't change its status, leave the task as it is.",
+  ]
+    .filter((part) => part !== "")
+    .join(" ");
+};
+
 export const triggerDraft = (
   trigger: Trigger,
   agent: AgentPick,
   page: ThreadPage,
-  message: ChatMessage
+  message: ChatMessage,
+  item?: MatchedItem
 ): RunDraft => {
   const nameOf = nameIn(page);
   const live = [page.root, ...page.replies].filter(
     ({ deletedAt }) => deletedAt === null
   );
-  const prompt = [trigger.prompt, READ_ONLY_NOTE, threadQuote(live, nameOf)]
+  const prompt = [
+    trigger.prompt,
+    READ_ONLY_NOTE,
+    itemNote(trigger, message, item),
+    threadQuote(live, nameOf),
+  ]
     .filter((part) => part !== "")
     .join("\n\n");
   return {
