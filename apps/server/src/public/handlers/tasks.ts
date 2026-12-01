@@ -5,7 +5,7 @@ import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { openPage, timeOf } from "../page";
 import { publicTask, updatesFor, valuesOf } from "../tasks/fields";
-import type { TaskHandle, TaskRow } from "../tasks/model";
+import type { TaskHandle, TaskRow, WorkHandle } from "../tasks/model";
 import { listOf, providerFor, providers, taskOf } from "../tasks/provider";
 import { orElseRelayed, relayed } from "../tasks/relay";
 
@@ -51,6 +51,40 @@ const rowsOf = (payload: {
 
 const NO_WORK =
   "archived, completeOnMerge and development are for Slack List tasks.";
+
+interface WorkChange {
+  readonly archived?: boolean;
+  readonly completeOnMerge?: boolean;
+  readonly development?: Parameters<WorkHandle["develop"]>[0];
+}
+
+const updateWork = (
+  handle: TaskHandle,
+  row: TaskRow,
+  { archived, completeOnMerge, development }: WorkChange
+) =>
+  Effect.gen(function* () {
+    if (
+      archived === undefined &&
+      completeOnMerge === undefined &&
+      development === undefined
+    ) {
+      return;
+    }
+    const work = handle.work(row);
+    if (work === null) {
+      return yield* new Unsupported({ message: NO_WORK });
+    }
+    if (development !== undefined) {
+      yield* work.develop(development);
+    }
+    if (completeOnMerge !== undefined) {
+      yield* work.setMergeRule(completeOnMerge);
+    }
+    if (archived !== undefined) {
+      yield* work.setArchived(archived);
+    }
+  });
 
 export const PublicTasksLive = HttpApiBuilder.group(
   PublicApi,
@@ -99,28 +133,10 @@ export const PublicTasksLive = HttpApiBuilder.group(
           const { handle } = yield* taskOf(payload.id);
           const row = yield* handle.read;
           const updates = yield* updatesFor(row.list.fields, payload);
-          yield* handle.update(updates);
-          const { archived, completeOnMerge, development } = payload;
-          if (
-            archived !== undefined ||
-            completeOnMerge !== undefined ||
-            development !== undefined
-          ) {
-            const work = handle.work(row);
-            if (work === null) {
-              return yield* new Unsupported({ message: NO_WORK });
-            }
-            if (development !== undefined) {
-              yield* work.develop(development);
-            }
-            if (completeOnMerge !== undefined) {
-              yield* work.setMergeRule(completeOnMerge);
-            }
-            if (archived !== undefined) {
-              yield* work.setArchived(archived);
-            }
-          }
-          return yield* withWork(handle, yield* handle.read);
+          const undo = yield* handle.update(updates);
+          yield* updateWork(handle, row, payload);
+          const updated = yield* withWork(handle, yield* handle.read);
+          return undo === undefined ? updated : { ...updated, undo };
         }).pipe(relayed)
       )
       .handle("delete", ({ payload }) =>

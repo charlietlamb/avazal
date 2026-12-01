@@ -19,6 +19,7 @@ const CONNECTOR: Readonly<Record<string, string>> = {
   about: " about ",
   from: " from ",
   where: " in ",
+  item: " about an open item in ",
 };
 
 const VOWEL_START = /^[aeiou]/;

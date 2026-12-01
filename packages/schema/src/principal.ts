@@ -34,11 +34,20 @@ export const RunPlace = Schema.Struct({
   conversationId: Schema.optional(ConversationId),
   threadId: Schema.optional(Schema.String),
   threadRootId: Schema.optional(Schema.String),
+  task: Schema.optional(Schema.NonEmptyTrimmedString),
+  inputs: Schema.optional(Schema.Array(Schema.String)),
 });
 export type RunPlace = typeof RunPlace.Type;
 
+export const PreapprovedTool = Schema.Literal(
+  "messages_create",
+  "tasks_update",
+  "comments_create"
+);
+export type PreapprovedTool = typeof PreapprovedTool.Type;
+
 export const RunApprovals = Schema.Struct({
-  preapproved: Schema.Array(Schema.Literal("messages_create")),
+  preapproved: Schema.Array(PreapprovedTool),
   places: Schema.Array(RunPlace),
   reads: Schema.NullOr(Schema.Array(ConversationId)),
 });

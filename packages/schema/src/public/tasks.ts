@@ -101,7 +101,7 @@ export const PublicTask = Schema.Struct({
   }),
   undo: Schema.optional(UndoToken).annotations({
     description:
-      "Set when tasks_create linked the task to a message; undoes the creation.",
+      "Set when tasks_create linked the task to a message, or when tasks_update changed a Slack List task's fields; undoes that change.",
   }),
 }).annotations({
   identifier: "PublicTask",
@@ -215,6 +215,7 @@ export class PublicTasksApi extends HttpApiGroup.make("tasks")
         })
       )
       .addSuccess(PublicTask)
+      .addError(EffectRejected)
   )
   .add(
     rpc("tasks", "delete", {

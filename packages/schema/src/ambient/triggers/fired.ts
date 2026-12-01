@@ -2,11 +2,13 @@ import { Schema } from "effect";
 import { Probability } from "../../ai/probability";
 import { ConversationId, ExternalId, SlackMessageId } from "../../chat/ids";
 import { TriggerSensitivity } from "../policy";
+import { MatchedItem } from "./item-list";
 
 export const FiredAt = Schema.Struct({
   sensitivity: TriggerSensitivity,
   typeP: Schema.NullOr(Probability),
   aboutP: Schema.NullOr(Probability),
+  item: Schema.optional(MatchedItem),
 });
 export type FiredAt = typeof FiredAt.Type;
 

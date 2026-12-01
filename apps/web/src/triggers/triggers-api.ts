@@ -92,5 +92,11 @@ export const retryTriggerRun = (runId: AgentRunId) =>
     { method: "POST" }
   );
 
+export const undoChange = async (receiptId: string) => {
+  await request(`/v1/ambient/receipts/${encodeURIComponent(receiptId)}/undo`, {
+    method: "POST",
+  });
+};
+
 export const describeTrigger = (input: DescribeInput) =>
   requestJson(DescribeReply, TRIGGER_DESCRIBE_PATH, jsonBody("POST", input));

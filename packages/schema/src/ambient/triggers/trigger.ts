@@ -1,10 +1,11 @@
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import { AgentPick } from "../../agents/runs/run";
 import { Weekday } from "../../calendar/scheduling";
 import { ConversationId, SlackFileId } from "../../chat/ids";
 import { ClockTime } from "../../chat/messages/saved";
 import { Filter, isBlankText } from "../../filters/filter";
 import { TriggerSensitivity } from "../policy";
+import { itemListKey, itemListOf } from "./item-list";
 import { TriggerId } from "./trigger-id";
 
 export const TriggerScope = Schema.Literal("team", "personal");
@@ -16,7 +17,8 @@ export const TriggerField = Schema.Literal(
   "label",
   "about",
   "where",
-  "from"
+  "from",
+  "item"
 );
 export type TriggerField = typeof TriggerField.Type;
 
@@ -75,6 +77,14 @@ export const kindOf = (when: TriggerWhen): WhenKind => KIND_OF[when._tag];
 export const conditionsOf = (when: TriggerWhen): readonly TriggerCondition[] =>
   when._tag === "Message" ? when.conditions : [];
 
+const watchedIn = (conditions: readonly Filter[]) =>
+  conditions.flatMap(({ fieldId, op }) =>
+    fieldId === "item" && op._tag === "Is" ? op.values : []
+  );
+
+export const itemListsOf = (when: TriggerWhen): readonly string[] =>
+  watchedIn(conditionsOf(when));
+
 export const TriggerAgent = Schema.Union(
   Schema.TaggedStruct("Avazal", {}),
   Schema.TaggedStruct("Connected", AgentPick.fields)
@@ -90,15 +100,58 @@ const mode = Schema.optionalWith(Schema.Literal("draft", "post"), {
   default: () => "draft",
 });
 
+export const ListAction = Schema.Literal("add", "update");
+export type ListAction = typeof ListAction.Type;
+
 export const ReportRoute = Schema.Union(
   Schema.TaggedStruct("Thread", { mode }),
   Schema.TaggedStruct("Channel", { conversationId: ConversationId, mode }),
   Schema.TaggedStruct("List", {
     conversationId: ConversationId,
     listId: SlackFileId,
+    action: Schema.optional(ListAction),
+    comment: Schema.optional(Schema.Boolean),
   })
 );
 export type ReportRoute = typeof ReportRoute.Type;
+
+export type ListRoute = Extract<ReportRoute, { readonly _tag: "List" }>;
+
+export type ItemRoute = ListRoute & { readonly action: "update" };
+
+export const updatesItem = (route: ReportRoute): route is ItemRoute =>
+  route._tag === "List" && route.action === "update";
+
+const watchesLists = ({ fieldId, op }: TriggerCondition) =>
+  fieldId !== "item" ||
+  (op._tag === "Is" &&
+    op.values.length > 0 &&
+    op.values.every((key) => Option.isSome(itemListOf(key))));
+
+const unwatchedLists = (
+  conditions: readonly Filter[],
+  routes: readonly ReportRoute[]
+) => {
+  const watched = watchedIn(conditions);
+  return [...new Set(routes.filter(updatesItem).map(itemListKey))].filter(
+    (key) => !watched.includes(key)
+  );
+};
+
+export const watchingUpdates = <C extends Filter>(
+  conditions: readonly C[],
+  routes: readonly ReportRoute[]
+): readonly (C | TriggerCondition)[] => {
+  const missing = unwatchedLists(conditions, routes);
+  return missing.length === 0
+    ? conditions
+    : [...conditions, { fieldId: "item", op: { _tag: "Is", values: missing } }];
+};
+
+const updatesWatchedList = (
+  when: TriggerWhen,
+  routes: readonly ReportRoute[]
+) => unwatchedLists(conditionsOf(when), routes).length === 0;
 
 interface WhenRoutes {
   readonly allowedRoutes: readonly ReportRoute["_tag"][];
@@ -160,6 +213,16 @@ export const TriggerDraft = TriggerFields.pipe(
       routes.every(({ _tag }) =>
         WHEN_ROUTES[kindOf(when)].allowedRoutes.includes(_tag)
       ) || "A schedule has no thread to reply in."
+  ),
+  Schema.filter(
+    ({ when }) =>
+      conditionsOf(when).every(watchesLists) ||
+      "An open item condition needs a list to watch."
+  ),
+  Schema.filter(
+    ({ when, routes = [] }) =>
+      updatesWatchedList(when, routes) ||
+      "Updating an item needs a condition that watches the same list."
   )
 ).annotations({
   identifier: "TriggerDraft",

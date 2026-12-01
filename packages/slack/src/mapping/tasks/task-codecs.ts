@@ -1,5 +1,6 @@
 import { EMPTY_RICH_TEXT } from "@avazal/schema/chat/messages/rich-text";
 import type {
+  ChoiceGroup,
   ChoiceOption,
   ContactKind,
   FieldRole,
@@ -37,13 +38,15 @@ interface Codec {
 const PRIORITY = /priority/i;
 const RATING_MAX = 5;
 
-const choiceOptions = (column: SlackListColumn): readonly ChoiceOption[] =>
-  (column.options?.choices ?? []).map((choice) => ({
-    id: choice.value,
-    label: choice.label ?? choice.value,
-    color: choice.color ?? null,
-    group: null,
-  }));
+const STATUS = /\bstatus\b/i;
+
+const STATUS_GROUPS: readonly (readonly [RegExp, ChoiceGroup])[] = [
+  [/\bnot started\b|\bto ?do\b|^open$|^new$/i, "todo"],
+  [/\bdone\b|\bcomplete(d)?\b|\bshipped\b|\bfinished\b|\bresolved\b/i, "done"],
+  [/\bcancell?ed\b|\bwon'?t do\b|\bdropped\b/i, "canceled"],
+  [/\bbacklog\b/i, "backlog"],
+  [/\bin progress\b|\bdoing\b|\bstarted\b|\bin review\b/i, "doing"],
+];
 
 const PRIORITY_OPTIONS: readonly ChoiceOption[] = [
   { id: "3", label: "High", color: null, group: null },
@@ -63,6 +66,26 @@ const isPriority = (column: SlackListColumn) =>
   column.type === "todo_priority" ||
   column.type === "priority" ||
   PRIORITY.test(column.name ?? column.key ?? "");
+
+const isStatus = (column: SlackListColumn) =>
+  column.type === "select" &&
+  !isMulti(column) &&
+  !isPriority(column) &&
+  STATUS.test(column.name ?? column.key ?? "");
+
+const groupOf = (label: string) =>
+  STATUS_GROUPS.find(([pattern]) => pattern.test(label))?.[1] ?? null;
+
+const choiceOptions = (column: SlackListColumn): readonly ChoiceOption[] =>
+  (column.options?.choices ?? []).map((choice) => {
+    const label = choice.label ?? choice.value;
+    return {
+      id: choice.value,
+      label,
+      color: choice.color ?? null,
+      group: isStatus(column) ? groupOf(label) : null,
+    };
+  });
 
 const richTextValue = (value: FieldValue) => [
   toRichTextBlock(value._tag === "Text" ? value.rich : EMPTY_RICH_TEXT),
@@ -275,6 +298,9 @@ export const roleOf = (
 ): FieldRole | null => {
   if (column.is_primary_column === true) {
     return "title";
+  }
+  if (isStatus(column)) {
+    return "status";
   }
   return isPriority(column) ? "priority" : codec.role;
 };

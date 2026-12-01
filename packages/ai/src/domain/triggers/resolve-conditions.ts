@@ -1,4 +1,5 @@
 import type { DescribedWhen } from "@avazal/schema/ambient/triggers/describe";
+import { itemListKey } from "@avazal/schema/ambient/triggers/item-list";
 import type {
   TriggerCondition,
   TriggerField,
@@ -7,6 +8,7 @@ import { Either } from "effect";
 import type { Directory } from "./directory";
 import { pickChannel, pickNamed, type Resolver } from "./pick-named";
 import { EXTERNAL_SENDER, isCustomerWord, placeIdOf } from "./place-words";
+import { pickList } from "./resolve-routes";
 
 type MessageWords = Extract<DescribedWhen, { readonly kind: "message" }>;
 
@@ -44,14 +46,22 @@ export const messageConditions = (when: MessageWords, directory: Directory) =>
   Either.all({
     from: Either.all((when.from ?? []).map(senderId(directory))),
     where: Either.all((when.where ?? []).map(placeId(directory))),
+    item: Either.all(
+      (when.item === undefined ? [] : [when.item]).map((list) =>
+        Either.map(pickList(directory, list), ({ conversationId, id }) =>
+          itemListKey({ conversationId, listId: id })
+        )
+      )
+    ),
   }).pipe(
-    Either.map(({ from, where }): readonly TriggerCondition[] => [
+    Either.map(({ from, where, item }): readonly TriggerCondition[] => [
       ...isAmong("type", when.type ?? []),
       ...isAmong("priority", when.priority ?? []),
       ...isAmong("where", where),
       ...isAmong("from", from),
       ...isAmong("label", when.label ?? []),
       ...(when.about ?? []).map(containing),
+      ...isAmong("item", item),
     ])
   );
 

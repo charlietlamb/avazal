@@ -46,6 +46,10 @@ export interface StoredReceipt extends EffectReceipt {
 }
 
 export interface ReceiptStoreShape {
+  readonly among: (
+    organizationId: string,
+    ids: readonly ReceiptId[]
+  ) => Effect.Effect<readonly StoredReceipt[]>;
   readonly atStep: (
     organizationId: string,
     stepKey: string
@@ -80,6 +84,10 @@ export interface ReceiptStoreShape {
     recipientId: string,
     since: Date
   ) => Effect.Effect<number>;
+  readonly ofRun: (
+    organizationId: string,
+    runId: AgentRunId
+  ) => Effect.Effect<readonly StoredReceipt[]>;
   readonly undo: (
     organizationId: string,
     id: ReceiptId,
@@ -158,6 +166,34 @@ export const ReceiptStoreLive = Layer.effect(
           eq(ambientReceipt.id, id)
         )
       ).pipe(Effect.withSpan("ReceiptStore.find"));
+
+    const many = (where: ReturnType<typeof and>) =>
+      Effect.promise(() =>
+        db
+          .select()
+          .from(ambientReceipt)
+          .where(where)
+          .orderBy(ambientReceipt.createdAt)
+      ).pipe(Effect.map(Arr.map(storedOf)));
+
+    const among = (organizationId: string, ids: readonly ReceiptId[]) =>
+      (Arr.isEmptyReadonlyArray(ids)
+        ? Effect.succeed([])
+        : many(
+            and(
+              eq(ambientReceipt.organizationId, organizationId),
+              inArray(ambientReceipt.id, [...ids])
+            )
+          )
+      ).pipe(Effect.withSpan("ReceiptStore.among"));
+
+    const ofRun = (organizationId: string, runId: AgentRunId) =>
+      many(
+        and(
+          eq(ambientReceipt.organizationId, organizationId),
+          eq(ambientReceipt.runId, runId)
+        )
+      ).pipe(Effect.withSpan("ReceiptStore.ofRun"));
 
     const byId = (id: ReceiptId) =>
       one(eq(ambientReceipt.id, id)).pipe(Effect.withSpan("ReceiptStore.byId"));
@@ -331,6 +367,7 @@ export const ReceiptStoreLive = Layer.effect(
       );
 
     return ReceiptStore.of({
+      among,
       atStep,
       byId,
       fillDm,
@@ -340,6 +377,7 @@ export const ReceiptStoreLive = Layer.effect(
       markQueued,
       noticesFor,
       noticesSince,
+      ofRun,
       undo,
       unqueued,
     });

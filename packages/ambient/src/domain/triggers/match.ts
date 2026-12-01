@@ -12,6 +12,7 @@ import {
   TriggerSensitivity,
 } from "@avazal/schema/ambient/policy";
 import type { FiredAt } from "@avazal/schema/ambient/triggers/fired";
+import type { MatchedItem } from "@avazal/schema/ambient/triggers/item-list";
 import {
   conditionsOf,
   isPrivatePlace,
@@ -27,15 +28,20 @@ import {
 import { Array as Arr, Number as Num } from "effect";
 
 export type TriggerSubject = {
-  readonly [Field in TriggerField]: readonly FilterKey[];
-};
+  readonly [Field in Exclude<TriggerField, "item">]: readonly FilterKey[];
+} & { readonly item?: readonly FilterKey[] };
 
 export type TriggerFacts = Pick<TriggerSubject, "where" | "from">;
 
 export interface TriggerScores {
   readonly about?: Probability;
+  readonly item?: MatchedItem;
   readonly messageType: LabelAnswers["messageType"];
 }
+
+export type ItemOf = (trigger: Trigger) => MatchedItem | undefined;
+
+const noItem: ItemOf = () => undefined;
 
 const holds =
   (subject: Partial<TriggerSubject>) =>
@@ -94,18 +100,23 @@ const unknownPriority: PriorityOf = () => undefined;
 export const readsPriority = (trigger: Trigger) =>
   conditionsOf(trigger.when).some(({ fieldId }) => fieldId === "priority");
 
+export const watchesItems = (trigger: Trigger) =>
+  conditionsOf(trigger.when).some(({ fieldId }) => fieldId === "item");
+
 export const scoresOf = (
   label: LabelFacts,
   answers: LabelAnswers | undefined,
-  aboutId?: string
+  aboutId?: string,
+  item?: MatchedItem
 ): TriggerScores => ({
   messageType: answers?.messageType ?? { [label.type]: label.typeP },
   about: aboutId === undefined ? undefined : answers?.about[aboutId],
+  ...(item === undefined ? {} : { item }),
 });
 
 interface Judged {
   readonly bar: number;
-  readonly field: "type" | "about";
+  readonly field: "type" | "about" | "item";
   readonly p: number;
 }
 
@@ -139,6 +150,9 @@ const judge =
     if (fieldId === "type") {
       return typeJudged(op, scores, level);
     }
+    if (fieldId === "item") {
+      return { field: "item", p: scores.item?.p ?? 0, bar: level.about };
+    }
     return fieldId === "about" && op._tag === "Contains"
       ? { field: "about", p: scores.about ?? 0, bar: level.about }
       : undefined;
@@ -147,7 +161,9 @@ const judge =
 const clears = (ai: Judged) => ai.p >= ai.bar;
 
 const isJudged = ({ fieldId, op }: TriggerCondition) =>
-  fieldId === "type" || (fieldId === "about" && op._tag === "Contains");
+  fieldId === "type" ||
+  fieldId === "item" ||
+  (fieldId === "about" && op._tag === "Contains");
 
 const passes = (
   when: readonly TriggerCondition[],
@@ -186,7 +202,8 @@ export const matchLabel = (
   label: LabelFacts,
   answers: LabelAnswers | undefined,
   facts: TriggerFacts,
-  priorityOf: PriorityOf = unknownPriority
+  priorityOf: PriorityOf = unknownPriority,
+  itemOf: ItemOf = noItem
 ): readonly Trigger[] =>
   triggers.filter(
     (trigger) =>
@@ -194,7 +211,7 @@ export const matchLabel = (
       matchesWhen(
         conditionsOf(trigger.when),
         label,
-        scoresOf(label, answers, trigger.id),
+        scoresOf(label, answers, trigger.id, itemOf(trigger)),
         facts,
         trigger.sensitivity,
         priorityOf(trigger.ownerId)
@@ -204,10 +221,12 @@ export const matchLabel = (
 export const firedAt = (
   trigger: Trigger,
   label: LabelFacts,
-  answers: LabelAnswers | undefined
+  answers: LabelAnswers | undefined,
+  itemOf: ItemOf = noItem
 ): FiredAt => {
+  const item = watchesItems(trigger) ? itemOf(trigger) : undefined;
   const judged = judge(
-    scoresOf(label, answers, trigger.id),
+    scoresOf(label, answers, trigger.id, item),
     TRIGGER_SENSITIVITY[trigger.sensitivity]
   );
   const scored = conditionsOf(trigger.when).flatMap(
@@ -226,6 +245,7 @@ export const firedAt = (
     sensitivity: trigger.sensitivity,
     typeP: lowest("type"),
     aboutP: lowest("about"),
+    ...(item === undefined ? {} : { item }),
   };
 };
 
@@ -240,13 +260,14 @@ export const nearMisses = (
   label: LabelFacts,
   answers: LabelAnswers | undefined,
   facts: TriggerFacts,
-  priorityOf: PriorityOf = unknownPriority
+  priorityOf: PriorityOf = unknownPriority,
+  itemOf: ItemOf = noItem
 ): readonly NearMiss[] =>
   label.source === "fallback"
     ? []
     : triggers.flatMap((trigger) => {
         const when = conditionsOf(trigger.when);
-        const scores = scoresOf(label, answers, trigger.id);
+        const scores = scoresOf(label, answers, trigger.id, itemOf(trigger));
         const holdsAt = (
           level: TriggerSensitivity,
           enough: (ai: Judged) => boolean
@@ -269,7 +290,7 @@ export const nearMisses = (
           ? [
               {
                 trigger,
-                score: firedAt(trigger, label, answers),
+                score: firedAt(trigger, label, answers, itemOf),
                 wouldFireAt: TriggerSensitivity.literals.find(firesAt) ?? null,
               },
             ]

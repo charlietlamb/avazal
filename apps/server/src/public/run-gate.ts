@@ -1,11 +1,6 @@
 import type { RunRow } from "@avazal/agents/repositories/run-rows";
-import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Asks } from "@avazal/agents/services/asks";
-import {
-  type StepOutcome,
-  type ToolInput,
-  UndoToken,
-} from "@avazal/schema/agents/runs/events";
+import type { ToolInput } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import {
   type OrganizationId,
@@ -26,48 +21,29 @@ import {
   riskOf,
   triggerTools,
 } from "@avazal/schema/public/catalog";
-import { placeOf } from "@avazal/schema/public/ids";
-import type { Risk } from "@avazal/schema/public/risk";
-import { Context, Effect, Layer, Option, Schema } from "effect";
-
-export class ToolFailed extends Schema.TaggedError<ToolFailed>()("ToolFailed", {
-  tool: Schema.String,
-  message: Schema.String,
-}) {}
-
-export class RunTools extends Context.Tag("@avazal/server/RunTools")<
-  RunTools,
-  {
-    readonly invoke: (
-      grant: RunGrant,
-      operation: PublicOperation,
-      input: ToolInput,
-      stepId: string
-    ) => Effect.Effect<unknown, ToolFailed>;
-  }
->() {}
+import {
+  conceptOf,
+  parseTarget,
+  placeOf,
+  type Target,
+  targetIn,
+} from "@avazal/schema/public/ids";
+import { Context, Data, Effect, Equal, Layer, Option, Schema } from "effect";
 
 export interface ToolCall {
-  readonly callId: string;
   readonly input: ToolInput;
   readonly tool: string;
 }
 
 export type Refusal = ToolNotGranted | OutsideRun | AskFirst;
 
-export type GateError = Refusal | ToolFailed;
-
 export class RunGate extends Context.Tag("@avazal/server/RunGate")<
   RunGate,
   {
     readonly authorize: (
       grant: RunGrant,
-      call: Omit<ToolCall, "callId">
-    ) => Effect.Effect<PublicOperation, Refusal>;
-    readonly call: (
-      grant: RunGrant,
       call: ToolCall
-    ) => Effect.Effect<unknown, GateError>;
+    ) => Effect.Effect<PublicOperation, Refusal>;
   }
 >() {}
 
@@ -98,9 +74,9 @@ export const grantFor = (
 });
 
 const PLACE_KEYS = ["conversationId", "threadId", "threadRootId"] as const;
-const DETAIL_LENGTH = 120;
 
 const fits = (place: RunPlace, input: ToolInput) =>
+  place.task === undefined &&
   Option.exists(placeOf(input), (at) =>
     PLACE_KEYS.every((key) => at[key] === undefined || at[key] === place[key])
   );
@@ -127,6 +103,43 @@ const conversationOf = (input: ToolInput) =>
     at.threadId === undefined ? at.conversationId : undefined
   );
 
+const aimsAtTask = (input: ToolInput) =>
+  Option.exists(targetIn(input), (target) => conceptOf(target) === "tasks");
+
+const same = (left: Target, right: Target) =>
+  Equal.equals(Data.struct(left), Data.struct(right));
+
+const listOf = (target: Target): Option.Option<Target> =>
+  target._tag === "ListItem"
+    ? Option.some({
+        _tag: "ChatFile",
+        conversationId: target.conversationId,
+        fileId: target.fileId,
+      })
+    : Option.none();
+
+const pinnedPair = (place: RunPlace, input: ToolInput) =>
+  place.task === undefined
+    ? Option.none()
+    : Option.all([parseTarget(place.task), targetIn(input)]);
+
+const pinnedTo = (place: RunPlace, input: ToolInput) =>
+  Option.exists(pinnedPair(place, input), ([pinned, target]) =>
+    same(pinned, target)
+  );
+
+const readsPinned = (place: RunPlace, input: ToolInput) =>
+  Option.exists(
+    pinnedPair(place, input),
+    ([pinned, target]) =>
+      same(pinned, target) ||
+      Option.exists(listOf(pinned), (list) => same(list, target))
+  );
+
+const withinInputs = (place: RunPlace, input: ToolInput) =>
+  place.inputs === undefined ||
+  Object.keys(input).every((key) => place.inputs?.includes(key));
+
 type ReadScope =
   | { readonly _tag: "Place" }
   | { readonly _tag: "Anywhere" }
@@ -141,6 +154,9 @@ const readScopeOf = ({ reads }: RunGrant): ReadScope => {
 
 const readable = (grant: RunGrant, input: ToolInput) => {
   const scope = readScopeOf(grant);
+  if ((grant.places ?? []).some((place) => readsPinned(place, input))) {
+    return true;
+  }
   switch (scope._tag) {
     case "Anywhere":
       return true;
@@ -159,14 +175,20 @@ const readable = (grant: RunGrant, input: ToolInput) => {
   }
 };
 
+const covers = (place: RunPlace, input: ToolInput) =>
+  place.task === undefined
+    ? !aimsAtTask(input) &&
+      Option.exists(placeOf(input), (at) => at.conversationId !== undefined) &&
+      postsInto(place, input)
+    : pinnedTo(place, input) && withinInputs(place, input);
+
 const preapproved = (
   grant: RunGrant,
   operation: PublicOperation,
   input: ToolInput
 ) =>
   (grant.preapproved ?? []).some((name) => name === operation.name) &&
-  Option.exists(placeOf(input), (at) => at.conversationId !== undefined) &&
-  (grant.places ?? []).some((place) => postsInto(place, input));
+  (grant.places ?? []).some((place) => covers(place, input));
 
 const inside = (
   grant: RunGrant,
@@ -177,6 +199,14 @@ const inside = (
   if (risk === "read") {
     return readable(grant, input);
   }
+  const pins = (grant.places ?? []).filter(({ task }) => task !== undefined);
+  if (
+    pins.length > 0 &&
+    aimsAtTask(input) &&
+    !pins.some((place) => pinnedTo(place, input))
+  ) {
+    return false;
+  }
   return (
     (risk === "outward"
       ? postsInto(grant.place, input)
@@ -184,32 +214,14 @@ const inside = (
   );
 };
 
-const detailOf = (input: ToolInput) => {
-  const text = JSON.stringify(input);
-  return text.length > DETAIL_LENGTH
-    ? `${text.slice(0, DETAIL_LENGTH - 1)}…`
-    : text;
-};
-
-const decodeUndo = Schema.decodeUnknownOption(
-  Schema.Struct({ undo: UndoToken })
-);
-
-const undoOf = (risk: Risk, result: unknown) =>
-  risk === "inApp"
-    ? Option.getOrUndefined(Option.map(decodeUndo(result), ({ undo }) => undo))
-    : undefined;
-
 export const RunGateLive = Layer.effect(
   RunGate,
   Effect.gen(function* () {
-    const store = yield* RunStore;
     const asks = yield* Asks;
-    const tools = yield* RunTools;
 
     const authorize = Effect.fn("RunGate.authorize")(function* (
       grant: RunGrant,
-      { tool, input }: Omit<ToolCall, "callId">
+      { tool, input }: ToolCall
     ) {
       const granted = Option.filter(
         operationNamed(tool),
@@ -225,7 +237,7 @@ export const RunGateLive = Layer.effect(
       if (!inside(grant, granted.value, input)) {
         return yield* new OutsideRun({
           message:
-            "This run can only read and act in the conversation or thread it was handed.",
+            "This run can only read and act in the conversation, thread or task it was handed.",
         });
       }
       const action = { tool, input };
@@ -243,50 +255,6 @@ export const RunGateLive = Layer.effect(
       return granted.value;
     });
 
-    const call = Effect.fn("RunGate.call")(function* (
-      grant: RunGrant,
-      { callId, tool, input }: ToolCall
-    ) {
-      const operation = yield* authorize(grant, { tool, input });
-      const run = { id: grant.runId, organizationId: grant.organizationId };
-      const stepId = `avazal:${callId}`;
-      const finish = (
-        outcome: StepOutcome,
-        extra: { readonly summary?: string; readonly undo?: UndoToken }
-      ) =>
-        store.append(run, [
-          {
-            event: {
-              _tag: "StepFinished",
-              stepId,
-              outcome,
-              risk: riskOf(operation, input),
-              ...extra,
-            },
-            key: `${stepId}:finished`,
-          },
-        ]);
-      yield* store.append(run, [
-        {
-          event: {
-            _tag: "StepStarted",
-            stepId,
-            kind: "tool",
-            title: tool,
-            detail: detailOf(input),
-          },
-          key: `${stepId}:started`,
-        },
-      ]);
-      return yield* tools.invoke(grant, operation, input, stepId).pipe(
-        Effect.tapBoth({
-          onFailure: (error) => finish("failed", { summary: error.message }),
-          onSuccess: (result) =>
-            finish("ok", { undo: undoOf(riskOf(operation, input), result) }),
-        })
-      );
-    });
-
-    return RunGate.of({ authorize, call });
+    return RunGate.of({ authorize });
   })
 );

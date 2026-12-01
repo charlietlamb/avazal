@@ -1,5 +1,10 @@
 import { elapsed, isLive } from "@avazal/schema/agents/runs/describe";
-import type { RunView, TriggerCause } from "@avazal/schema/agents/runs/run";
+import {
+  changesOf,
+  type ItemChange,
+  type RunView,
+  type TriggerCause,
+} from "@avazal/schema/agents/runs/run";
 import type {
   SkipReason,
   TriggerSkip,
@@ -53,6 +58,7 @@ export interface RunFix {
 export interface RunEntry {
   readonly at: Date;
   readonly cause: TriggerCause;
+  readonly changes: readonly ItemChange[];
   readonly endedAt: Date | null;
   readonly fix: RunFix | null;
   readonly key: string;
@@ -116,6 +122,7 @@ export const runEntry = (run: RunView): RunEntry | null => {
     at: run.createdAt,
     cause:
       run.cause ?? (run.source._tag === "ChatThread" ? "message" : "manual"),
+    changes: changesOf(run),
     endedAt: status === "running" ? null : run.updatedAt,
     fix: fixOf(run, status),
     key: run.id,
@@ -130,6 +137,7 @@ export const runEntry = (run: RunView): RunEntry | null => {
 export const skipEntry = (skip: TriggerSkip): RunEntry => ({
   at: skip.at,
   cause: skip.fired._tag === "Due" ? "schedule" : "message",
+  changes: [],
   endedAt: null,
   fix: null,
   key: skip.id,

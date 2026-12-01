@@ -1,5 +1,6 @@
 import { isLive } from "@avazal/schema/agents/runs/describe";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
+import { markUndone, type RunView } from "@avazal/schema/agents/runs/run";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import type { TriggerSensitivity } from "@avazal/schema/ambient/policy";
 import type {
@@ -40,6 +41,7 @@ import {
   retryTriggerRun,
   runTriggerNow,
   toggleTrigger,
+  undoChange,
   updateTrigger,
 } from "@/triggers/triggers-api";
 
@@ -96,6 +98,21 @@ function useStartRun<Input>(start: (input: Input) => Promise<unknown>) {
 }
 
 export const useRunNow = () => useStartRun(runTriggerNow);
+
+export function useUndoChange() {
+  const queryClient = useQueryClient();
+  return useMutation(
+    optimisticMutation<string>(queryClient, {
+      meta: INLINE_ERRORS,
+      run: undoChange,
+      scope: () => [RUNS_KEY],
+      patch: (receiptId) =>
+        queryClient.setQueryData<readonly RunView[]>(RUNS_KEY, (runs) =>
+          runs?.map((run) => markUndone(run, (id) => id === receiptId))
+        ),
+    })
+  );
+}
 
 export const useRetryRun = () => useStartRun(retryTriggerRun);
 

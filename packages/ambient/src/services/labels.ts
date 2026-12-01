@@ -7,7 +7,11 @@ import type {
   Priority,
 } from "@avazal/schema/ambient/classification";
 import type { FiredAt } from "@avazal/schema/ambient/triggers/fired";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+import type { MatchedItem } from "@avazal/schema/ambient/triggers/item-list";
+import {
+  itemListsOf,
+  type Trigger,
+} from "@avazal/schema/ambient/triggers/trigger";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
@@ -22,6 +26,7 @@ import {
   Layer,
   Option,
 } from "effect";
+import { matchedItem } from "../domain/triggers/item-match";
 import {
   aboutTopics,
   firedAt,
@@ -31,6 +36,7 @@ import {
   prefilter,
   readsPriority,
   type TriggerFacts,
+  watchesItems,
 } from "../domain/triggers/match";
 import {
   ArrivalRecipients,
@@ -41,6 +47,7 @@ import {
   type LabelStored,
   type LabelStoreShape,
 } from "../repositories/label-store";
+import { OpenItems, OpenItemsLive } from "../repositories/open-items";
 import {
   TriggerBacklogStore,
   type TriggerBacklogStoreShape,
@@ -61,6 +68,7 @@ export interface LabelInput extends LabelStored {
   readonly label: Classification;
   readonly organizationId: string;
   readonly threadId: string | null;
+  readonly urls?: readonly string[];
 }
 
 export interface AmbientLabelsShape {
@@ -88,6 +96,8 @@ const AboutPerMessage = Config.integer("TRIGGER_ABOUT_PER_MESSAGE").pipe(
 );
 
 const SHADOW_WINDOW = Duration.days(1);
+
+const ITEM_READS = 4;
 
 interface Scored {
   readonly score: FiredAt;
@@ -147,6 +157,7 @@ export const AmbientLabelsLive = Layer.effect(
     const recipients = yield* ArrivalRecipients;
     const skips = yield* TriggerSkips;
     const aboutMax = yield* AboutPerMessage;
+    const openItems = yield* OpenItems;
     const enabled = yield* Cache.make({
       capacity: 1000,
       timeToLive: Duration.seconds(30),
@@ -215,6 +226,33 @@ export const AmbientLabelsLive = Layer.effect(
       return new Map(Arr.getSomes(verdicts));
     });
 
+    const itemsFor = Effect.fn("AmbientLabels.items")(function* (
+      input: LabelInput
+    ) {
+      const watching = input.candidates.triggers.filter(watchesItems);
+      const message = {
+        message: input.label.message,
+        text: input.text ?? "",
+        urls: input.urls ?? [],
+      };
+      const found = yield* Effect.forEach(
+        watching,
+        (trigger) =>
+          Effect.map(
+            Effect.forEach(itemListsOf(trigger.when), (list) =>
+              openItems.of(input.organizationId, list)
+            ),
+            (lists) =>
+              Option.map(
+                Option.fromNullable(matchedItem(lists.flat(), message)),
+                (item) => [trigger.id, item] as const
+              )
+          ),
+        { concurrency: ITEM_READS }
+      );
+      return new Map<string, MatchedItem>(Arr.getSomes(found));
+    });
+
     const recordNearMisses = (input: LabelInput, misses: readonly NearMiss[]) =>
       Option.match(firedOf(input), {
         onNone: () => Effect.void,
@@ -247,15 +285,18 @@ export const AmbientLabelsLive = Layer.effect(
         input.candidates.triggers
       );
       const priorityOf = (ownerId: string) => priority.get(ownerId);
+      const items = yield* itemsFor(input);
+      const itemOf = (trigger: Trigger) => items.get(trigger.id);
       const matching = matchLabel(
         input.candidates.triggers,
         label,
         input.answers,
         input.facts,
-        priorityOf
+        priorityOf,
+        itemOf
       ).map((trigger) => ({
         trigger,
-        score: firedAt(trigger, label, input.answers),
+        score: firedAt(trigger, label, input.answers, itemOf),
       }));
       const recorded = yield* labels.match(
         organizationId,
@@ -278,7 +319,8 @@ export const AmbientLabelsLive = Layer.effect(
           label,
           input.answers,
           input.facts,
-          priorityOf
+          priorityOf,
+          itemOf
         )
       );
       yield* Effect.logInfo("message labelled").pipe(
@@ -328,4 +370,4 @@ export const AmbientLabelsLive = Layer.effect(
       shadow,
     });
   })
-).pipe(Layer.provide([ArrivalRecipientsLive, TriggerSkipsLive]));
+).pipe(Layer.provide([ArrivalRecipientsLive, OpenItemsLive, TriggerSkipsLive]));

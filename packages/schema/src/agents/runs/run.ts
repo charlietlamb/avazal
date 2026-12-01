@@ -43,11 +43,19 @@ export const RunOutcome = Schema.Struct({
 });
 export type RunOutcome = typeof RunOutcome.Type;
 
+export const ItemChange = Schema.Struct({
+  receiptId: Schema.String,
+  summary: Schema.String,
+  undone: Schema.optional(Schema.Boolean),
+});
+export type ItemChange = typeof ItemChange.Type;
+
 export const RouteDelivery = Schema.Struct({
   route: Schema.Literal("Thread", "Channel", "List"),
   ok: Schema.Boolean,
   reason: Schema.NullOr(Schema.String),
   at: Schema.Date,
+  changes: Schema.optional(Schema.Array(ItemChange)),
 });
 export type RouteDelivery = typeof RouteDelivery.Type;
 
@@ -87,6 +95,35 @@ export const RunView = Schema.Struct({
   updatedAt: Schema.Date,
 });
 export type RunView = typeof RunView.Type;
+
+export const changesOf = ({ report }: Pick<RunView, "report">) =>
+  (report?.deliveries ?? []).flatMap(({ changes = [] }) => changes);
+
+export const markUndone = (
+  run: RunView,
+  undone: (receiptId: string) => boolean
+): RunView =>
+  run.report === undefined ||
+  !changesOf(run).some(({ receiptId }) => undone(receiptId))
+    ? run
+    : {
+        ...run,
+        report: {
+          ...run.report,
+          deliveries: run.report.deliveries.map(({ changes, ...delivery }) =>
+            changes === undefined
+              ? delivery
+              : {
+                  ...delivery,
+                  changes: changes.map((change) =>
+                    undone(change.receiptId)
+                      ? { ...change, undone: true }
+                      : change
+                  ),
+                }
+          ),
+        },
+      };
 
 export const MAX_PROMPT = 20_000;
 

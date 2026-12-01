@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
+import { optionsOf } from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
 import {
   addBookmarkParams,
@@ -135,7 +136,7 @@ describe("tasks", () => {
       fields.map((field) => [field.type._tag, field.role, field.editable])
     ).toEqual([
       ["Text", "title", true],
-      ["Choice", null, true],
+      ["Choice", "status", true],
       ["Person", "assignee", true],
       ["Date", "due", true],
       ["Number", null, true],
@@ -150,10 +151,47 @@ describe("tasks", () => {
       variant: "select",
       multi: false,
       options: [
-        { id: "Opt1", label: "Done", color: "green", group: null },
-        { id: "Opt2", label: "In progress", color: null, group: null },
+        { id: "Opt1", label: "Done", color: "green", group: "done" },
+        { id: "Opt2", label: "In progress", color: null, group: "doing" },
       ],
     });
+  });
+
+  test("a single select named Status groups its options by label; other selects stay ungrouped", () => {
+    const select = (name: string, labels: readonly string[]) =>
+      toTaskField({
+        id: "ColS",
+        name,
+        type: "select",
+        options: {
+          choices: labels.map((label, index) => ({
+            value: `Opt${index}`,
+            label,
+          })),
+        },
+      });
+    const status = select("Status", [
+      "To do",
+      "Not started",
+      "In progress",
+      "Blocked",
+      "Done",
+      "Won't do",
+      "Backlog",
+    ]);
+    expect(status.role).toBe("status");
+    expect(optionsOf(status).map(({ group }) => group)).toEqual([
+      "todo",
+      "todo",
+      "doing",
+      null,
+      "done",
+      "canceled",
+      "backlog",
+    ]);
+    const stage = select("Stage", ["Done"]);
+    expect(stage.role).toBeNull();
+    expect(optionsOf(stage).map(({ group }) => group)).toEqual([null]);
   });
 
   test("maps values, refs and item metadata", () => {

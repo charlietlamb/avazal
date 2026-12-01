@@ -169,6 +169,7 @@ const approve = (input: World, entries: readonly Spec[] = input.specs) =>
 const RANK: Readonly<Record<EffectiveRoute["effect"], number>> = {
   post: 3,
   list: 3,
+  update: 3,
   ask: 2,
   draft: 1,
   dropped: 0,
