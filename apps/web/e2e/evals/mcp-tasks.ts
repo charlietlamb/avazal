@@ -48,6 +48,7 @@ export interface EvalTask {
   readonly id: string;
   readonly prompt: (key: string, links: ReadonlyMap<string, string>) => string;
   readonly seed?: (key: string) => Seed;
+  readonly slackLists?: true;
 }
 
 const said = (answer: string, ...facts: readonly string[]) =>
@@ -137,6 +138,7 @@ export const TASKS: readonly EvalTask[] = [
   },
   {
     id: "task-create",
+    slackLists: true,
     prompt: (key) =>
       `Add a task called "Book the venue ${key}" to the Launch tracker Slack list.`,
     check: async (grader, key) =>
@@ -144,6 +146,7 @@ export const TASKS: readonly EvalTask[] = [
   },
   {
     id: "task-done",
+    slackLists: true,
     seed: (key) => ({
       items: [{ list: "Launch tracker", title: `Order badges ${key}` }],
     }),
@@ -164,6 +167,7 @@ export const TASKS: readonly EvalTask[] = [
   },
   {
     id: "task-comment",
+    slackLists: true,
     seed: (key) => ({
       items: [
         {
@@ -271,6 +275,7 @@ export const TASKS: readonly EvalTask[] = [
   },
   {
     id: "task-find",
+    slackLists: true,
     heldOut: true,
     seed: (key) => ({
       items: [{ list: "Hiring plan", title: `Draft the launch email ${key}` }],

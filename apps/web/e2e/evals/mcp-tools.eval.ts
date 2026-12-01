@@ -253,7 +253,7 @@ const runEpisode = async (
   };
   const episode = await runAgent({
     page,
-    secret,
+    secret: await mintKey(page, AGENT_SCOPES),
     model,
     endpoint: SETS[set],
     tools: tools[set],
@@ -271,6 +271,14 @@ const runEpisode = async (
     (error) => ({ passed: false, error: `grader: ${error}` })
   );
   return { ...base, ...episode, ...graded };
+};
+
+let listTurn: Promise<unknown> = Promise.resolve();
+
+const oneAtATime = <A>(run: () => Promise<A>) => {
+  const result = listTurn.then(run);
+  listTurn = result.catch(() => undefined);
+  return result;
 };
 
 const pooled = async <A, B>(
@@ -342,7 +350,9 @@ test("the workflow tools do at least as well as the operation tools for fewer to
     operations: await listTools(page, secret, SETS.operations),
   };
   const outcomes = await pooled(planned, CONCURRENCY, (episode) =>
-    runEpisode(page, tools, episode)
+    episode.task.slackLists
+      ? oneAtATime(() => runEpisode(page, tools, episode))
+      : runEpisode(page, tools, episode)
   );
   const table = summary(outcomes, tools);
   writeFileSync(

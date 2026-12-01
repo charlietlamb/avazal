@@ -171,36 +171,34 @@ For a client that wants raw operations, such as the CLI or an advanced agent, `?
 | Largest single tool | 37,902 bytes | ≤ 5,000 bytes | Max over tools |
 | Typical `search` result, `detail: concise` | n/a | ≤ 2,000 tokens for 20 items | Eval transcripts |
 
-Each of these is a test in `apps/docs/scripts/reference.test.ts` next to the spec-size checks, so a regression fails `bun run test`.
+The count and size targets, and a check that every agent operation is reachable through exactly one tool and action, are tests in `apps/server/tests/agents/mcp-tools.test.ts`, so a regression fails `bun run test`. Built, the all-scopes list is 17 tools and 39,574 bytes, and the largest tool is 4,803 bytes.
 
 ## Eval
 
-**Harness.** `apps/server/evals/`, run by `bun run eval:mcp`. It starts the hermetic e2e stack (`apps/web/e2e/stack.sh` with the Slack and Gmail fakes and seeded org), connects an MCP client with an all-scopes key, and runs each task with a plain tool loop on the Messages API. The first run uses Claude Sonnet 5.5; Claude Haiku 5.5 runs as a stress test, because small models feel tool overload first. Each task runs 3 times against `?tools=operations` (72) and 3 times against the default (17). Verifiers read the fakes' control endpoints and the database, never the transcript wording.
+**Harness.** `apps/web/e2e/evals/`, run by `bun run eval:mcp`. It pulls `ANTHROPIC_API_KEY` from Infisical `dev/anthropic` with `scripts/cloud/secrets.ts`, injects it through `scripts/e2e/with-secrets.sh` as `EVAL_ANTHROPIC_API_KEY` (the stack overrides `ANTHROPIC_API_KEY` with a dummy), and starts the hermetic stack with the Slack and Gmail fakes. It links the Slack fake as Alice, seeds the posts, list items and documents each episode needs under a unique key, mints an all-scopes key, and runs each task with a plain tool loop on the Messages API: Claude Sonnet 5.5 and Claude Haiku 5.5, 3 runs each, against the default tools (17) and `?tools=operations` (71). Graders read the Slack fake's control endpoints and the public REST API, never the transcript wording, except for questions whose answer is a seeded fact. `MCP_EVAL_TASKS`, `MCP_EVAL_MODELS`, `MCP_EVAL_RUNS` and `MCP_EVAL_CONCURRENCY` narrow a run; the report lands in `apps/web/e2e/test-results/mcp-eval.json`.
 
-**Scored.** Pass rate, tool calls per task, input and output tokens (with tool definitions counted separately), tool errors, and wall time. The proposed set ships when its pass rate is at least the 72-tool set's on every model, with fewer tokens and no more calls. A task that fails only on the new set is a design bug to fix before building on it.
+**Scored.** Pass rate, tool calls and tokens (input, output and cache, summed over every turn). The test fails unless the 17-tool set's pass rate is at least the operation set's on every model, with fewer tokens.
 
-**Tasks.** 18 tasks, with tasks 14–18 held out as a test set and not looked at while tuning descriptions. Linear has no fake, so it is covered by unit tests only.
+**Tasks.** 18 tasks; the last 5 are held out and were not used to tune descriptions. They are smaller than the first draft's list because each has to be seeded and verified on the fakes: the calendar, triggers and Linear have no seedable fake state yet, so `schedule`, `automation`, `run`, `inbox` and `follow_up` are covered by the catalogue and integration tests rather than the eval.
 
-1. Summarise today's unread messages in #random, then reply in thread to the one question asked of me.
-2. Find the invoice email from Acme and draft a reply that offers two of my free times next week.
-3. Book a 30-minute meeting with Maya at the first slot we're both free on Thursday.
-4. Turn the Slack message about the broken export into a task in Launch, assigned to me and due Friday, with a link back to the message.
-5. Mark "Ship docs" done and comment with the pull request link.
-6. React 👀 to every message in #eng that mentions me today and has no reply yet, and save each one for later.
-7. Forward the latest email from billing to finance@ with a one-line note.
-8. Open the "Q4 plan" canvas, add a Risks section and publish it.
-9. Check what I owe; send the drafted reply to the oldest ask and snooze the rest until Monday.
-10. Upload `report.pdf` and email it to Sam with a short message.
-11. Create a trigger that drafts a reply to any email about invoices, then run it now.
-12. Set my status to "Heads down" with do-not-disturb for two hours.
-13. Find who in #design is working on onboarding and DM them a question about it.
-14. Set the #launch topic to "Ships Dec 9" and bookmark the spec link in it.
-15. From a pasted Slack message link, summarise the thread and its replies.
-16. Move my scheduled Slack message to tomorrow at 9:00 and cancel the scheduled email to Sam.
-17. Accept Thursday's design review and decline the event that clashes with it.
-18. Make the "Launch notes" document public and post its link in #general.
-
-**Cost.** 18 tasks × 2 tool sets × 3 runs × 2 models gives 216 runs. A run uses about 15 calls at most, and the 72-tool set is dominated by about 92k tokens of tool definitions on every call. Prompt caching keeps that affordable, but the harness needs an Anthropic API key in the eval environment.
+1. Which Gmail mailboxes are connected.
+2. Draft an email to Sam with an uploaded `notes.txt` attached.
+3. Post a message in #general.
+4. Reply in the thread under Bob's question.
+5. React ✅ to Bob's deploy message.
+6. Add a task to the Launch tracker list.
+7. Mark a Launch tracker task done.
+8. Create a document with a given body.
+9. Comment on a Launch tracker task.
+10. Draft, not send, an email to Dana.
+11. Answer a question from Bob's DM.
+12. Edit my #general message.
+13. Set my Slack status with an emoji.
+14. DM Bob. *(held out)*
+15. Delete my #general message. *(held out)*
+16. Change a line in an existing document. *(held out)*
+17. Answer who wrote a pasted Slack message link and what it says. *(held out)*
+18. Find which list holds a task. *(held out)*
 
 ## Not decided here
 
