@@ -4,21 +4,22 @@ import { MessageSender } from "@/components/mail/message/message-sender";
 import { MessageStamp } from "@/components/mail/message/message-stamp";
 import type { EmailDocumentState } from "@/mail/email/use-email-document";
 import { type Owner, senderOrg } from "@/mail/people";
+import { isNoReply } from "@/mail/reader/no-reply";
 
 export function MessageHeader({
   body,
   message,
   owner,
   recipients,
-  sending,
 }: {
   readonly body: EmailDocumentState;
   readonly message: ThreadMessage;
   readonly owner: Owner;
   readonly recipients: string | null;
-  readonly sending: boolean;
 }) {
-  const context = recipients ?? senderOrg(message);
+  const context =
+    recipients ??
+    (isNoReply(message.fromEmail) ? message.fromEmail : senderOrg(message));
   return (
     <header className="flex h-5 shrink-0 items-baseline gap-1.5">
       <span className="max-w-3/5 shrink-0 truncate font-semibold text-ink text-message tracking-[-0.011em]">
@@ -32,7 +33,7 @@ export function MessageHeader({
           {context}
         </span>
       )}
-      <MessageStamp message={message} sending={sending} />
+      <MessageStamp message={message} />
       <OriginalToggle body={body} />
     </header>
   );

@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { DraftTabs, type OpenSend } from "@/components/mail/drafts/draft-tabs";
 import { PaneToggle } from "@/components/shell/pane-toggle";
 import { TabBar } from "@/components/tabs/strip/tab-bar";
@@ -8,13 +7,11 @@ import type { Section } from "@/tabs/store/tab-schema";
 export function MailTabBar({
   activeId,
   composing = false,
-  end,
   section = null,
   send = null,
 }: {
   readonly activeId: string | null;
   readonly composing?: boolean;
-  readonly end?: ReactNode;
   readonly section?: Section | null;
   readonly send?: OpenSend | null;
 }) {
@@ -24,7 +21,6 @@ export function MailTabBar({
     <TabBar
       actions={actions}
       activeId={activeId}
-      end={end}
       extra={drafting ? <DraftTabs composing={composing} send={send} /> : null}
       pane={<PaneToggle />}
       section={section}

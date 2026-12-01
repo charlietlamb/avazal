@@ -1,6 +1,6 @@
 import type { Attachment } from "@avazal/schema/mail/content/attachment";
 import { useMutation } from "@tanstack/react-query";
-import { type DragEvent, useReducer, useRef, useState } from "react";
+import { type DragEvent, use, useReducer, useRef, useState } from "react";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { removeAttachment, uploadAttachment } from "@/mail/api/attachments-api";
 import { composeProblem } from "@/mail/api/compose-api";
@@ -14,6 +14,7 @@ import {
   reduceUploads,
   uploadingSizes,
 } from "@/mail/compose/compose-attachments";
+import { ComposeSeedContext } from "@/mail/compose/compose-seed";
 
 interface Upload {
   readonly file: File;
@@ -38,7 +39,10 @@ export function useComposeAttachments({
     change: (current: readonly AttachmentInput[]) => readonly AttachmentInput[]
   ) => void;
 }) {
-  const [uploads, dispatch] = useReducer(reduceUploads, []);
+  const [uploads, dispatch] = useReducer(
+    reduceUploads,
+    use(ComposeSeedContext).uploads
+  );
   const [dragging, setDragging] = useState(false);
   const controllers = useRef(new Map<string, AbortController>());
 

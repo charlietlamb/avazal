@@ -11,8 +11,11 @@ export function ThreadFooter({
   readonly now: Date;
 }) {
   const { drafts } = useMailActions();
-  const draft = draftView(detail, drafts.requests[detail.thread.id], now);
-  return draft.kind === "none" ? null : (
-    <DraftPanel detail={detail} now={now} view={draft} />
+  const view = draftView(detail, drafts.requests[detail.thread.id], now);
+  if (view.kind !== "none") {
+    return <DraftPanel detail={detail} view={view} />;
+  }
+  return detail.draft?.sending === undefined ? null : (
+    <DraftPanel detail={detail} view={{ kind: "write", followUp: false }} />
   );
 }

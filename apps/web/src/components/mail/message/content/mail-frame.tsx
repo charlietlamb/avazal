@@ -6,7 +6,6 @@ import { ThreadListPane } from "@/components/mail/list/thread-list-pane";
 import { ReaderPane } from "@/components/mail/reader/reader-pane";
 import { MailTabBar } from "@/components/mail/shell/mail-tab-bar";
 import { MailSidebar } from "@/components/mail/sidebar/mail-sidebar";
-import { SyncStatus } from "@/components/mail/sidebar/sync-status";
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
 import type { ComposeTarget } from "@/mail/data/mail-search";
@@ -73,9 +72,6 @@ export function MailFrame({
           <MailTabBar
             activeId={activeId}
             composing={compose !== null}
-            end={
-              page === null ? null : <SyncStatus mailboxes={page.mailboxes} />
-            }
             section={section}
             send={
               openSend === null || user === null
@@ -102,7 +98,11 @@ export function MailFrame({
                 view={view}
               />
             ) : (
-              <ComposePane compose={compose} sender={user} />
+              <ComposePane
+                compose={compose}
+                mailboxes={page?.mailboxes ?? []}
+                sender={user}
+              />
             )}
           </section>
         ) : (

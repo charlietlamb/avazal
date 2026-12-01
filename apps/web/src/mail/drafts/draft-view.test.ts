@@ -165,15 +165,12 @@ describe("closing and failing drafts", () => {
 
 test("names the reply a stale draft missed", () => {
   expect(
-    staleNote(
-      {
-        messageId: "mmsg_maya_2",
-        from: "Maya Chen <maya@northbeam.vc>",
-        at: new Date(2026, 9, 19, 9, 58),
-      },
-      FIXTURE_NOW
-    )
-  ).toBe("Written before Maya's 9:58 reply.");
+    staleNote({
+      messageId: "mmsg_maya_2",
+      from: "Maya Chen <maya@northbeam.vc>",
+      at: new Date(2026, 9, 19, 9, 58),
+    })
+  ).toBe("Maya wrote again after this draft");
 });
 
 test("counts ready and stale drafts for review", () => {

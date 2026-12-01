@@ -13,37 +13,48 @@ import { DropOverlay } from "@/components/mail/compose/drop-overlay";
 import { MailTool } from "@/components/mail/compose/mail-tool";
 import { MailToolbar } from "@/components/mail/compose/mail-toolbar";
 import { ReplyRecipientRows } from "@/components/mail/compose/recipients/reply-recipient-rows";
+import { DraftCollapsed } from "@/components/mail/drafts/draft-collapsed";
 import { DraftEditor } from "@/components/mail/drafts/draft-editor";
 import { DraftHeader } from "@/components/mail/drafts/draft-header";
-import { DraftNotice } from "@/components/mail/drafts/draft-notice";
 import { DraftSignature } from "@/components/mail/drafts/draft-signature";
+import { DraftStaleActions } from "@/components/mail/drafts/draft-stale-actions";
 import { DraftedBy } from "@/components/mail/drafts/drafted-by";
-import { RedraftChip } from "@/components/mail/drafts/redraft-chip";
+import { ReplyModeMenu } from "@/components/mail/drafts/reply-mode-menu";
 import { TimesStrip } from "@/components/mail/scheduling/times-strip";
+import { firstName } from "@/mail/compose/recipients/addresses";
+import { useForwardMessage } from "@/mail/compose/use-forward-message";
 import { gapsNote } from "@/mail/drafts/draft-note";
-import { staleNote } from "@/mail/drafts/draft-view";
+import { replyName, staleNote } from "@/mail/drafts/draft-view";
 import { useDraftComposer } from "@/mail/drafts/use-draft-composer";
+import { useMailActions } from "@/mail/threads/mail-actions";
 
 export function DraftComposer({
   before,
   content,
   detail,
   draft,
-  now,
 }: {
   readonly before: DraftBefore | null;
   readonly content: Draft;
   readonly detail: ThreadDetail;
   readonly draft: ThreadDraft;
-  readonly now: Date;
 }) {
   const stale = before !== null;
   const composer = useDraftComposer({ content, detail, draft, stale });
+  const forward = useForwardMessage();
+  const { drafts } = useMailActions();
   const [editingRecipients, setEditingRecipients] = useState(false);
+  const name = replyName(detail);
   if (composer.sent) {
-    return <DraftNotice>Reply sent.</DraftNotice>;
+    return (
+      <DraftCollapsed
+        action="Draft reply"
+        name={name}
+        onDraft={() => drafts.request(detail)}
+      />
+    );
   }
-  const { attachments } = composer;
+  const { attachments, recipients } = composer;
   return (
     <section
       aria-label="Draft"
@@ -54,12 +65,21 @@ export function DraftComposer({
     >
       {attachments.dragging ? <DropOverlay /> : null}
       <DraftHeader
-        onEditRecipients={() => setEditingRecipients(true)}
-        recipients={composer.recipients}
+        lead={
+          <ReplyModeMenu
+            canChoose={recipients.canChoose}
+            mode={recipients.mode}
+            name={firstName(name)}
+            onChoose={recipients.choose}
+            onEditRecipients={() => setEditingRecipients(true)}
+            onForward={() => forward(detail)}
+          />
+        }
+        summary={recipients.summary}
       >
         {before ? (
-          <RedraftChip
-            note={staleNote(before, now)}
+          <DraftStaleActions
+            note={staleNote(before)}
             onKeep={composer.keep}
             onRedraft={composer.regenerate}
           />
@@ -67,9 +87,7 @@ export function DraftComposer({
           <DraftedBy />
         )}
       </DraftHeader>
-      {editingRecipients ? (
-        <ReplyRecipientRows recipients={composer.recipients} />
-      ) : null}
+      {editingRecipients ? <ReplyRecipientRows recipients={recipients} /> : null}
       <div className="max-w-190 px-3.5 pt-2 pb-1.5">
         <DraftEditor {...composer.surface} stale={stale} />
         {composer.objectMenu}
@@ -87,7 +105,7 @@ export function DraftComposer({
       </div>
       <MailToolbar
         blocked={stale || composer.blocked}
-        notice={composer.note ?? (stale ? null : gapsNote(composer.emptyGaps))}
+        notice={composer.note ?? gapsNote(composer.emptyGaps, stale)}
         onAttach={attachments.add}
         onSchedule={composer.schedule}
         onSend={composer.attemptSend}

@@ -5,11 +5,12 @@ import { useState } from "react";
 import { ThreadMessages } from "@/components/mail/reader/thread/thread-messages";
 import { threadQuery } from "@/mail/data/mail-queries";
 import { PLACEHOLDER_THREAD } from "@/mail/list/placeholder-rows";
+import type { TrackedSend } from "@/mail/sending/send-phase";
 import { displaySubject } from "@/mail/threads/thread-row-text";
 import { seedDetail } from "@/mail/threads/thread-seed";
 
 const PLACEHOLDER = seedDetail(PLACEHOLDER_THREAD);
-const NOT_SENDING: ReadonlySet<string> = new Set();
+const NOT_OUTGOING: ReadonlyMap<string, TrackedSend> = new Map();
 const OWNER = { email: null };
 
 export function MailThreadBody({ threadId }: { readonly threadId: string }) {
@@ -40,7 +41,7 @@ export function MailThreadBody({ threadId }: { readonly threadId: string }) {
             messages={detail.messages}
             now={now}
             owner={OWNER}
-            sendingIds={NOT_SENDING}
+            outgoing={NOT_OUTGOING}
           />
         </div>
       </SkeletonScope>

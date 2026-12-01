@@ -6,6 +6,7 @@ import {
   isUploading,
   type PendingUpload,
   reduceUploads,
+  uploadedLabel,
 } from "@/mail/compose/compose-attachments";
 
 const MB = 1024 * 1024;
@@ -102,5 +103,15 @@ describe("attachment chips", () => {
   test("falls back to octet-stream for an unknown type", () => {
     expect(contentTypeOf(file("x", 1, ""))).toBe("application/octet-stream");
     expect(contentTypeOf(file("x", 1, "image/png"))).toBe("image/png");
+  });
+});
+
+describe("uploadedLabel", () => {
+  test("shares the unit when both sizes use it", () => {
+    expect(uploadedLabel(3.8 * MB, 1.2 / 3.8)).toBe("1.2 of 3.8 MB");
+  });
+
+  test("keeps both units when they differ", () => {
+    expect(uploadedLabel(1.5 * MB, 0.5)).toBe("768 KB of 1.5 MB");
   });
 });
