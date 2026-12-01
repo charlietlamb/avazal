@@ -68,7 +68,7 @@ it.live(ChatApiHarness, 120_000)("person calls", (it) => {
         yield* Effect.either(
           calls.call(member, {
             tool: "settings_update",
-            input: { notices: { urgent: { slackDm: true } } },
+            input: { assistant: { notices: { urgent: { slackDm: true } } } },
           })
         );
         const [first] = yield* Ref.get(seen);

@@ -3,6 +3,7 @@ import type { MessageRef } from "@avazal/schema/ambient/classification";
 import type { AssistantIntent } from "@avazal/schema/assistant/intent";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { DefaultAgent } from "@avazal/schema/chat/messages/saved";
+import { messageId } from "@avazal/schema/public/ids";
 import { ObjectRef } from "@avazal/schema/refs/object-ref";
 import type { InteractionView } from "@avazal/schema/slack/interactions";
 import { Data, Option, Schema } from "effect";
@@ -39,8 +40,7 @@ type TrackingLink = typeof TrackingLink.Type;
 const decodeLink = Schema.decodeUnknownOption(Schema.parseJson(TrackingLink));
 
 interface Ask {
-  readonly conversationId: string;
-  readonly messageId: string;
+  readonly id: string;
 }
 
 type State = InteractionView["state"];
@@ -61,8 +61,7 @@ const textOf = (state: State, blockId: string) =>
 
 const askOf = (ref: MessageRef) =>
   Option.map(decodeRef(ref), (chat) => ({
-    conversationId: chat.conversationId,
-    messageId: chat.id,
+    id: messageId(chat.conversationId, chat.id),
   }));
 
 type Input = Readonly<Record<string, unknown>>;
@@ -78,13 +77,17 @@ const linkOf = (state: State, blockId: string) =>
 const isIssue = (link: TrackingLink) => link._tag === "Issue";
 
 const watch = (ask: Ask, state: State) => {
-  const claim = action("tracking_claim", { ...ask, signal: false });
+  const claim = action("asks_update", {
+    ...ask,
+    claimed: true,
+    signal: false,
+  });
   return Call({
     actions: Option.match(linkOf(state, "ship"), {
       onNone: () => [claim],
       onSome: (picked) => [
         claim,
-        action("tracking_link", { ...ask, link: picked }),
+        action("asks_update", { ...ask, link: picked }),
       ],
     }),
   });
@@ -93,13 +96,13 @@ const watch = (ask: Ask, state: State) => {
 const link = (ask: Ask, state: State) =>
   Option.match(Option.filter(linkOf(state, "issue"), isIssue), {
     onNone: () => Invalid({ errors: { action: "Pick an issue to link." } }),
-    onSome: (picked) => call("tracking_link", { ...ask, link: picked }),
+    onSome: (picked) => call("asks_update", { ...ask, link: picked }),
   });
 
 const startAgent = (ask: Ask, state: State) =>
   Option.match(Option.flatMap(pickOf(state, "agent"), decodeAgent), {
     onNone: () => Invalid({ errors: { agent: "Pick an agent to start." } }),
-    onSome: (agent) => call("tracking_start", { ...ask, agent }),
+    onSome: (agent) => call("runs_create", { ask: ask.id, agent }),
   });
 
 const shortcut = (ask: Ask, state: State): Submission =>
@@ -110,7 +113,7 @@ const shortcut = (ask: Ask, state: State): Submission =>
       onSome: (choice) => {
         switch (choice) {
           case "claim":
-            return call("tracking_claim", { ...ask });
+            return call("asks_update", { ...ask, claimed: true });
           case "start_agent":
             return startAgent(ask, state);
           case "watch":
@@ -131,7 +134,7 @@ const editDraft = (ask: Ask, intent: OpenModal, state: State): Submission => {
   const draftId = intent.draftId;
   return Option.match(textOf(state, "reply"), {
     onNone: () => Invalid({ errors: { reply: "Write a reply to send." } }),
-    onSome: (body) => call("tracking_send", { ...ask, draftId, body }),
+    onSome: (body) => call("asks_reply", { ...ask, draft: draftId, body }),
   });
 };
 

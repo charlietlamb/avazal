@@ -10,11 +10,17 @@ describe("parseArgs", () => {
 
   test("flags and a JSON object merge into the body", () => {
     expect(
-      parseArgs(["threads.list", '{"tab":"all"}', "--limit", "5", "--unread"])
+      parseArgs([
+        "conversations.list",
+        '{"tab":"all"}',
+        "--limit",
+        "5",
+        "--unread",
+      ])
     ).toEqual(
       Either.right({
         _tag: "Call",
-        operation: "threads.list",
+        operation: "conversations.list",
         body: { tab: "all", limit: 5, unread: true },
       })
     );
@@ -37,8 +43,8 @@ describe("parseArgs", () => {
 
 describe("operations", () => {
   test("every rpc operation resolves by dotted or tool name", () => {
-    expect(Option.isSome(findOperation("threads.list"))).toBe(true);
-    expect(Option.isSome(findOperation("threads_list"))).toBe(true);
-    expect(Option.isNone(findOperation("threads.nope"))).toBe(true);
+    expect(Option.isSome(findOperation("conversations.list"))).toBe(true);
+    expect(Option.isSome(findOperation("conversations_list"))).toBe(true);
+    expect(Option.isNone(findOperation("conversations.nope"))).toBe(true);
   });
 });
