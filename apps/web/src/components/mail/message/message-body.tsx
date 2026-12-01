@@ -2,28 +2,25 @@ import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { MessageHtml } from "@/components/mail/message/message-html";
 import { MessagePlain } from "@/components/mail/message/message-plain";
 import { estimateBodyHeight } from "@/mail/email/frame-sizes";
+import type { MessageText } from "@/mail/email/text/message-text";
 import type { EmailDocumentState } from "@/mail/email/use-email-document";
 
 export function MessageBody({
   body,
   message,
-  reserve,
+  parts,
 }: {
   readonly body: EmailDocumentState;
   readonly message: ThreadMessage;
-  readonly reserve: "estimate" | "collapse";
+  readonly parts: MessageText;
 }) {
   return message.html === null ? (
-    <MessagePlain text={message.text} />
+    <MessagePlain parts={parts} />
   ) : (
     <MessageHtml
       body={body}
+      estimate={estimateBodyHeight(message.text)}
       id={message.id}
-      reserve={
-        reserve === "estimate"
-          ? { kind: "estimate", height: estimateBodyHeight(message.text) }
-          : { kind: "collapse" }
-      }
       title={`Message from ${message.from}`}
     />
   );

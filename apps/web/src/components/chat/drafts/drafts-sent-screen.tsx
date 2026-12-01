@@ -18,6 +18,7 @@ import { SentList } from "@/components/chat/drafts/sent-list";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
+import { ChatLink } from "@/components/chat/chat-link";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { ListEmpty } from "@/components/chat/home/list-empty";
@@ -39,7 +40,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
               active={tab === "drafts"}
               count={lists.drafts?.length ?? null}
               icon={PencilSimpleIcon}
-              to={{ kind: "drafts", tab: "drafts" }}
+              link={<ChatLink to={{ kind: "drafts", tab: "drafts" }} />}
             >
               Drafts
             </HomeTab>
@@ -48,7 +49,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
                 active={tab === "scheduled"}
                 count={lists.scheduled?.length ?? null}
                 icon={ClockIcon}
-                to={{ kind: "drafts", tab: "scheduled" }}
+                link={<ChatLink to={{ kind: "drafts", tab: "scheduled" }} />}
               >
                 Scheduled
               </HomeTab>
@@ -56,7 +57,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
             <HomeTab
               active={tab === "sent"}
               icon={PaperPlaneTiltIcon}
-              to={{ kind: "drafts", tab: "sent" }}
+              link={<ChatLink to={{ kind: "drafts", tab: "sent" }} />}
             >
               Sent
             </HomeTab>

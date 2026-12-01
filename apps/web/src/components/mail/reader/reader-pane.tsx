@@ -9,14 +9,8 @@ import { ThreadErrorReader } from "@/components/mail/reader/thread/thread-error-
 import { ThreadReader } from "@/components/mail/reader/thread/thread-reader";
 import { ScheduledReader } from "@/components/mail/sending/scheduled/scheduled-reader";
 import { viewIntro } from "@/mail/reader/reader-intro";
-import { readerPosition } from "@/mail/reader/reader-position";
 import type { ThreadState } from "@/mail/state/mail-state";
-import {
-  isScheduledView,
-  type MailView,
-  viewKey,
-  viewTitle,
-} from "@/mail/state/mail-view";
+import { isScheduledView, type MailView, viewKey } from "@/mail/state/mail-view";
 import { seedDetail } from "@/mail/threads/thread-seed";
 
 const mailboxEmail = (page: InboxPage | null, accountId: string | null) =>
@@ -39,28 +33,10 @@ export function ReaderPane({
   readonly thread: ThreadState;
   readonly view: MailView;
 }) {
-  const backLabel = viewTitle(view);
-  const positionOf = (id: string | null) =>
-    readerPosition({
-      drafts: composeDrafts,
-      id,
-      now,
-      sends: scheduled ?? [],
-      threads: page?.threads ?? [],
-      view,
-    });
   if (isScheduledView(view) && thread.status === "closed") {
     const send = scheduled?.find((candidate) => candidate.id === sendId);
     if (send) {
-      return (
-        <ScheduledReader
-          backLabel={backLabel}
-          key={send.id}
-          now={now}
-          position={positionOf(send.id)}
-          send={send}
-        />
-      );
+      return <ScheduledReader key={send.id} now={now} send={send} />;
     }
     if (sendId !== null && scheduled !== null) {
       return (
@@ -82,15 +58,13 @@ export function ReaderPane({
     case "loading":
       return thread.row ? (
         <ThreadReader
-          backLabel={backLabel}
           detail={seedDetail(thread.row)}
           loading
           now={now}
           ownerEmail={null}
-          position={positionOf(thread.row.id)}
         />
       ) : (
-        <ReaderSkeleton backLabel={backLabel} />
+        <ReaderSkeleton />
       );
     case "missing":
       return <ReaderNotice>This thread is no longer here.</ReaderNotice>;
@@ -98,21 +72,17 @@ export function ReaderPane({
       return (
         <ThreadErrorReader
           account={mailboxEmail(page, thread.row?.accountId ?? null)}
-          backLabel={backLabel}
           error={thread.error}
-          position={positionOf(thread.row?.id ?? null)}
           row={thread.row}
         />
       );
     default:
       return (
         <ThreadReader
-          backLabel={backLabel}
           detail={thread.detail}
           loading={false}
           now={now}
           ownerEmail={mailboxEmail(page, thread.detail.thread.accountId)}
-          position={positionOf(thread.detail.thread.id)}
         />
       );
   }

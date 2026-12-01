@@ -49,11 +49,11 @@ test("send later schedules a preset, the Scheduled view reschedules it, and canc
   const to = page.getByLabel("To", { exact: true });
   await to.fill("sam@avazal.com");
   await to.press("Enter");
-  await page.getByPlaceholder("Add a subject").fill(subject);
+  await page.getByPlaceholder("Subject").fill(subject);
   await page
     .getByRole("textbox", { name: "Message" })
     .fill("The board pack is ready.");
-  await page.getByRole("button", { name: "Send later" }).click();
+  await page.getByRole("button", { name: "Schedule message" }).click();
   await page.getByRole("menuitem", { name: TOMORROW }).click();
 
   await expect(
@@ -85,7 +85,7 @@ test("send later schedules a preset, the Scheduled view reschedules it, and canc
   const cancelled = toasts(page).filter({ hasText: "Send cancelled" });
   await expect(cancelled).toBeVisible();
   await cancelled.getByRole("button", { name: "Open draft" }).click();
-  await expect(page.getByPlaceholder("Add a subject")).toHaveValue(subject);
+  await expect(page.getByPlaceholder("Subject")).toHaveValue(subject);
   await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue(
     "The board pack is ready."
   );

@@ -6,21 +6,15 @@ import { seedDetail } from "@/mail/threads/thread-seed";
 
 const PLACEHOLDER = seedDetail(PLACEHOLDER_THREAD);
 
-export function ReaderSkeleton({
-  backLabel = "Inbox",
-}: {
-  readonly backLabel?: string;
-}) {
+export function ReaderSkeleton() {
   const [now] = useState(() => new Date());
   return (
     <SkeletonScope>
       <ThreadReader
-        backLabel={backLabel}
         detail={PLACEHOLDER}
         loading
         now={now}
         ownerEmail={null}
-        position={null}
       />
     </SkeletonScope>
   );

@@ -2,7 +2,8 @@ import {
   formatSize,
   type ReceivedAttachment,
 } from "@avazal/schema/mail/content/attachment";
-import { cn, SPIN } from "@avazal/ui/lib/utils";
+import { FileChip } from "@avazal/ui/components/file-chip/file-chip";
+import { SPIN } from "@avazal/ui/lib/utils";
 import { FileIcon, SpinnerIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { splitFileName } from "@/lib/storage/file-name";
@@ -21,33 +22,40 @@ export function MessageAttachment({
   const { filename, size } = attachment;
   const { stem, extension } = splitFileName(filename);
   return (
-    <li>
-      <button
-        aria-label={`Download ${filename}, ${formatSize(size)}`}
-        className="flex h-7.5 max-w-full cursor-pointer items-center gap-2 rounded-sm border-ring-line border-thin px-2.5 text-left outline-none transition-colors hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
-        data-design="attachment"
-        disabled={messageId === null || download.isPending}
-        onClick={() =>
-          messageId && download.mutate({ filename, index, messageId })
-        }
-        type="button"
+    <li className="flex max-w-full">
+      <FileChip
+        className="h-8 rounded-md ring-[0.5px] ring-tab-edge hover:bg-alpha-8"
+        title={filename}
       >
-        {download.isPending ? (
-          <SpinnerIcon className={cn("size-3 shrink-0 text-icon", SPIN)} />
-        ) : (
-          <FileIcon className="size-3 shrink-0 text-icon" />
-        )}
-        <span
-          className="flex min-w-0 text-ink-secondary text-xs leading-4"
-          title={filename}
+        <FileChip.Body
+          aria-label={`Download ${filename}, ${formatSize(size)}`}
+          className="cursor-pointer gap-2 rounded-md pr-2.5 pl-2 disabled:cursor-default"
+          data-design="attachment"
+          disabled={messageId === null || download.isPending}
+          onClick={() =>
+            messageId && download.mutate({ filename, index, messageId })
+          }
+          render={<button type="button" />}
         >
-          <span className="truncate">{stem}</span>
-          <span className="shrink-0">{extension}</span>
-        </span>
-        <span className="shrink-0 text-ink-subtle text-xs tabular-nums leading-4">
-          {formatSize(size)}
-        </span>
-      </button>
+          <FileChip.Icon
+            className="size-4 text-icon"
+            render={
+              download.isPending ? (
+                <SpinnerIcon className={SPIN} />
+              ) : (
+                <FileIcon />
+              )
+            }
+          />
+          <FileChip.Name className="flex text-ink text-label leading-4.5">
+            <span className="truncate">{stem}</span>
+            <span className="shrink-0">{extension}</span>
+          </FileChip.Name>
+          <FileChip.Meta className="leading-4">
+            {formatSize(size)}
+          </FileChip.Meta>
+        </FileChip.Body>
+      </FileChip>
     </li>
   );
 }

@@ -17,18 +17,15 @@ const HIDDEN: CSSProperties = {
   visibility: "hidden",
 };
 
-export type FrameReserve =
-  | { readonly kind: "estimate"; readonly height: number }
-  | { readonly kind: "collapse" };
 
 export function EmailFrame({
-  reserve,
+  estimate,
   srcDoc,
   surface,
   title,
   version,
 }: {
-  readonly reserve: FrameReserve;
+  readonly estimate: number;
   readonly srcDoc: string;
   readonly surface: EmailSurface;
   readonly title: string;
@@ -56,7 +53,7 @@ export function EmailFrame({
           !waiting &&
           "bg-white p-6 ring-1 ring-border dark:brightness-92"
       )}
-      data-measuring={waiting ? reserve.kind : undefined}
+      data-measuring={waiting ? "estimate" : undefined}
       data-surface={surface}
       data-testid="email-frame"
       ref={host}
@@ -65,11 +62,10 @@ export function EmailFrame({
           framed && minWidth !== null
             ? Math.max(minWidth, shown?.size.naturalWidth ?? 0) + padding * 2
             : undefined,
-        height:
-          waiting && reserve.kind === "estimate" ? reserve.height : undefined,
+        height: waiting ? estimate : undefined,
       }}
     >
-      {waiting && reserve.kind === "estimate" ? (
+      {waiting ? (
         <div className="skeleton-block absolute inset-0 rounded-lg" />
       ) : null}
       {documents.map((document) => {

@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import { DIRECTORY_TABS, type DirectoryTab } from "@/chat/view/chat-view";
 import { InvitationsLink } from "@/components/chat/directory/invitations-link";
+import { ChatLink } from "@/components/chat/chat-link";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabs } from "@/components/chat/home/home-tabs";
 
@@ -45,7 +46,7 @@ export function DirectoryTabs({
               count={counts[tab]}
               icon={ICONS[tab]}
               key={tab}
-              to={{ kind: "directory", tab }}
+              link={<ChatLink to={{ kind: "directory", tab }} />}
             >
               {LABEL[tab]}
             </HomeTab>

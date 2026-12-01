@@ -20,14 +20,7 @@ export function ComposeSaved({
 }) {
   const { data, error } = useQuery(composeQuery(id));
   if (data) {
-    return (
-      <ComposeForm
-        backLabel={backLabel}
-        draft={data}
-        key={id}
-        sender={sender}
-      />
-    );
+    return <ComposeForm draft={data} key={id} sender={sender} />;
   }
   if (isNotFound(error)) {
     return <ComposeMissing />;
