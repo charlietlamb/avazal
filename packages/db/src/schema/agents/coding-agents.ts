@@ -214,6 +214,7 @@ export const agentRun = pgTable(
     outcome: sealed("outcome"),
     deliveries: jsonb("deliveries").$type<unknown>(),
     match: jsonb("match").$type<unknown>(),
+    threadKey: text("thread_key"),
     leaseOwner: text("lease_owner"),
     leaseUntil: instant("lease_until"),
     captain: jsonb("captain").$type<unknown>(),

@@ -1,4 +1,5 @@
 import { retryEnqueueOrDie } from "@avazal/jobs/retry-enqueue";
+import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type {
   AdmitRefusal,
   Fired,
@@ -9,6 +10,7 @@ import {
 } from "@avazal/schema/ambient/triggers/skip";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Context, Effect, Either, Layer, Option } from "effect";
+import type { Admitted } from "../../domain/triggers/admit";
 import { AmbientQueue } from "../../ports/ambient-queue";
 import {
   TriggerSkips,
@@ -21,7 +23,11 @@ import {
 import { TriggerMatches } from "../trigger-matches";
 import { TriggerNoticesLive } from "../trigger-notices";
 import { TriggerPausesLive } from "./trigger-pauses";
-import { TriggerRuns, TriggerRunsLive } from "./trigger-runs";
+import {
+  TriggerRuns,
+  TriggerRunsLive,
+  type TriggerStart,
+} from "./trigger-runs";
 import { startOf } from "./trigger-starts";
 import { TriggerTryLive } from "./trigger-try";
 
@@ -73,23 +79,68 @@ export const TriggerDispatchLive = Layer.effect(
       if (Option.isNone(run)) {
         return yield* Effect.logWarning("trigger slot has no run yet");
       }
-      yield* runs
-        .launch(
-          stored.trigger,
-          admitted.member,
-          stored.ownerTimeZone,
-          run.value
-        )
+      yield* launch(stored, fired, admitted, run.value, true);
+    });
+
+    const overlapped = (stored: StoredTrigger, fired: Fired) =>
+      Effect.logInfo("trigger run overlaps a run in progress").pipe(
+        Effect.zipRight(skip(stored, fired, "overlap"))
+      );
+
+    const forward = (
+      stored: StoredTrigger,
+      fired: Fired,
+      admitted: Admitted,
+      start: TriggerStart,
+      runId: AgentRunId,
+      relaunch: boolean
+    ) =>
+      Option.match(admitted.thread, {
+        onNone: () => overlapped(stored, fired),
+        onSome: (thread) =>
+          runs.forward(admitted.member, runId, thread).pipe(
+            Effect.zipRight(
+              Effect.logInfo(
+                "trigger reply forwarded to its thread's run"
+              ).pipe(Effect.annotateLogs({ runId }))
+            ),
+            Effect.catchTag("RunFinished", () =>
+              relaunch
+                ? launch(stored, fired, admitted, start, false)
+                : overlapped(stored, fired)
+            ),
+            Effect.catchAll((error) =>
+              Effect.logWarning("trigger reply couldn't reach its run").pipe(
+                Effect.annotateLogs({ runId, reason: error.message }),
+                Effect.zipRight(overlapped(stored, fired))
+              )
+            )
+          ),
+      });
+
+    const launch = (
+      stored: StoredTrigger,
+      fired: Fired,
+      admitted: Admitted,
+      start: TriggerStart,
+      relaunch: boolean
+    ): Effect.Effect<void> =>
+      runs
+        .launch(stored.trigger, admitted.member, stored.ownerTimeZone, start)
         .pipe(
           Effect.asVoid,
           Effect.catchTags({
             DailyRunLimit: () => skip(stored, fired, "daily_limit"),
             HourlyRunLimit: () => skip(stored, fired, "hourly_limit"),
             ConnectionNotFound: () => skip(stored, fired, "key_broken"),
-            RunOverlap: () =>
-              Effect.logInfo("trigger run overlaps a run in progress").pipe(
-                Effect.zipRight(skip(stored, fired, "overlap"))
-              ),
+            RunOverlap: ({ runId }) => {
+              if (runId === start.runId) {
+                return Effect.logInfo("trigger fire already started its run");
+              }
+              return runId === undefined
+                ? overlapped(stored, fired)
+                : forward(stored, fired, admitted, start, runId, relaunch);
+            },
             AgentRejected: (error) =>
               error.reason === "unauthorized"
                 ? skip(stored, fired, "key_broken")
@@ -99,7 +150,6 @@ export const TriggerDispatchLive = Layer.effect(
                   ),
           })
         );
-    });
 
     return TriggerDispatch.of({
       fire: (triggerId, fired) =>

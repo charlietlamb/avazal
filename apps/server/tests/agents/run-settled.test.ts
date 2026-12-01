@@ -53,6 +53,7 @@ const run: RunRow = {
   outcome: null,
   deliveries: null,
   match: null,
+  threadKey: null,
   captain: null,
   leaseOwner: null,
   leaseUntil: null,

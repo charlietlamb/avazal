@@ -58,8 +58,15 @@ describe("TriggerDescriber questions", () => {
       )
     );
     const reply = await harness.describe("have Devin fix bugs");
-    expect(reply).toMatchObject({ _tag: "Clarify" });
-    expect(reply._tag === "Clarify" && reply.choices[0]).toBe("Avazal");
+    expect(reply).toMatchObject({
+      _tag: "Clarify",
+      choices: [
+        "Capy ••••capy",
+        "Claude Code ••••aude",
+        "Codex ••••_one",
+        "Codex ••••_two",
+      ],
+    });
   });
 
   test("two keys for one agent return Clarify", async () => {

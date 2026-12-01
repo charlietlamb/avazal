@@ -180,14 +180,14 @@ interface Workspace {
     text: string,
     options?: {
       readonly sentAt?: Date;
-      readonly app?: boolean;
+      readonly app?: { readonly id: string; readonly memberId?: string };
       readonly editedAt?: Date;
       readonly threadRoot?: string;
     }
   ) => Effect.Effect<ExternalId>;
 }
 
-export const workspace = (slug: string) =>
+export const workspace = (slug: string, ownAppId: string | null = null) =>
   Effect.gen(function* () {
     const admin = yield* seedOrganization(slug);
     const workspaceId = yield* (yield* ChatAccounts).upsertWorkspace({
@@ -197,7 +197,7 @@ export const workspace = (slug: string) =>
       name: slug,
       domain: null,
       iconUrl: null,
-      ownAppId: null,
+      ownAppId: ownAppId === null ? null : x(ownAppId),
       plan: null,
       status: "live",
     });
@@ -223,11 +223,14 @@ export const workspace = (slug: string) =>
               author: options.app
                 ? {
                     _tag: "App",
-                    appId: x("A0BOT"),
+                    appId: x(options.app.id),
                     name: "Bot",
                     iconUrl: null,
                     iconEmoji: null,
-                    memberId: null,
+                    memberId:
+                      options.app.memberId === undefined
+                        ? null
+                        : x(options.app.memberId),
                   }
                 : { _tag: "Member", memberId: AUTHOR },
               kind: "message",

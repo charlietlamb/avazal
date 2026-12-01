@@ -5,6 +5,7 @@ import { DescribeInput, DescribeReply } from "../ambient/triggers/describe";
 import {
   AgentUnavailable,
   SharedKeyRequired,
+  SharedListRoute,
   TriggerLimit,
   TriggerNotFound,
 } from "../ambient/triggers/errors";
@@ -98,6 +99,7 @@ export class PublicTriggersApi extends HttpApiGroup.make("triggers")
       .addError(TriggerLimit)
       .addError(SharedKeyRequired)
       .addError(AgentUnavailable)
+      .addError(SharedListRoute)
       .addError(HttpApiError.Forbidden)
   )
   .add(
@@ -114,6 +116,7 @@ export class PublicTriggersApi extends HttpApiGroup.make("triggers")
       .addError(TriggerNotFound)
       .addError(SharedKeyRequired)
       .addError(AgentUnavailable)
+      .addError(SharedListRoute)
       .addError(HttpApiError.Forbidden)
   )
   .add(

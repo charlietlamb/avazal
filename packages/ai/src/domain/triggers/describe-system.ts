@@ -10,12 +10,11 @@ when.kind is "message" when something someone sends sets it off, and "schedule" 
   - priority: any of urgent, attention, normal, quiet. "High priority" is attention.
   - from: who sent it, as spoken ("Acme", "Dana"). The word "customers" stands for people outside the team and stays "customers".
   - where: places, as spoken: a channel name without the #, "DMs", "email" or "Slack Connect" for shared channels.
-  - label: label names, as spoken.
   - about: topics the other fields cannot express, as short phrases ("billing"). Never repeat a type or a place here.
   - item: the list whose open items the message must be about, as spoken ("todo", "Bug backlog"), when the words say the message relates to an item, task or todo in a list.
 - Schedule fields: days (monday to sunday, lower case; "weekdays" is monday to friday, "every day" is all seven), at (24 hour "HH:mm"), reads (channels the rule looks at, as spoken).
 
-agent: only when the words name an agent other than Avazal ("Claude", "Capy"). Write its name as spoken. Leave it out for Avazal or when no agent is named.
+agent: only when the words name an agent ("Claude", "Capy"). Write its name as spoken. Leave it out when no agent is named.
 
 prompt: what the agent does each time it runs, as a short instruction in the person's words.
 

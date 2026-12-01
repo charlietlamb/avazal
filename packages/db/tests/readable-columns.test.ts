@@ -139,6 +139,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "agent_runs.access": ENUM,
   "agent_runs.trigger_id": ID,
   "agent_runs.trigger_cause": ENUM,
+  "agent_runs.thread_key": "sha256 digest of the trigger thread",
   "agent_runs.deliveries":
     "route names and Avazal's fixed refusal reasons, never message text",
   "agent_runs.match":

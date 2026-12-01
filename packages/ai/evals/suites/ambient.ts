@@ -30,14 +30,19 @@ export const caseArrival = (testCase: AmbientCase): ChatArrival => ({
   sentAt: new Date(0),
   edited: false,
   threadId: testCase.place === "thread" ? THREAD_ROOT : MESSAGE_ID,
-  authorKind: testCase.author,
+  ownApp: false,
   place: {
     conversationId: "chcv_eval",
     kind: testCase.place === "dm" ? "dm" : "channel",
     direct: testCase.place === "dm",
     shared: testCase.shared,
   },
-  author: { memberId: "U0EVAL", orgId: null, groupIds: [] },
+  author: {
+    memberId: "U0EVAL",
+    kind: testCase.author,
+    orgId: null,
+    groupIds: [],
+  },
 });
 
 const ref: MessageRef = {

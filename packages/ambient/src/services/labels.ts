@@ -18,7 +18,6 @@ import {
   Array as Arr,
   Cache,
   Clock,
-  Config,
   Context,
   Duration,
   Effect,
@@ -99,10 +98,6 @@ export class AmbientLabels extends Context.Tag("@avazal/ambient/AmbientLabels")<
 
 export const NO_CANDIDATES: Candidates = { topics: [], triggers: [] };
 
-const AboutPerMessage = Config.integer("TRIGGER_ABOUT_PER_MESSAGE").pipe(
-  Config.withDefault(3)
-);
-
 const SHADOW_WINDOW = Duration.days(1);
 
 const ITEM_READS = 4;
@@ -164,7 +159,6 @@ export const AmbientLabelsLive = Layer.effect(
     const billing = yield* Billing;
     const recipients = yield* ArrivalRecipients;
     const skips = yield* TriggerSkips;
-    const aboutMax = yield* AboutPerMessage;
     const listItems = yield* ListItems;
     const enabled = yield* Cache.make({
       capacity: 1000,
@@ -196,7 +190,7 @@ export const AmbientLabelsLive = Layer.effect(
                 ),
             facts
           );
-          return { triggers: live, topics: aboutTopics(live, aboutMax) };
+          return { triggers: live, topics: aboutTopics(live) };
         }),
         Effect.withSpan("AmbientLabels.candidates")
       );

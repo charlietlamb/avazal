@@ -3,11 +3,12 @@ import {
   type ChatPlace,
   isDirectKind,
 } from "@avazal/ambient/domain/triggers/facts";
-import { authorKindOf, type ChatAuthorKind } from "@avazal/chat/domain/rosters";
+import { authorKindOf, MACHINE_KINDS } from "@avazal/chat/domain/rosters";
 import { ChatMessages } from "@avazal/chat/repositories/sealing/sealed-tables";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
+  chatBotGrant,
   chatConversation,
   chatMember,
   chatMessage,
@@ -21,14 +22,33 @@ import type { ClassifyChatJob } from "../../domain/jobs";
 
 export interface ChatArrival {
   readonly author: ChatAuthor;
-  readonly authorKind: ChatAuthorKind;
   readonly edited: boolean;
+  readonly ownApp: boolean;
   readonly place: ChatPlace & { readonly kind: string };
   readonly sentAt: Date;
   readonly text: string;
   readonly threadId: string;
   readonly urls: readonly string[];
 }
+
+export const isOwnApp = (row: {
+  readonly appExternalId: string | null;
+  readonly authorExternalId: string | null;
+  readonly botUserId: string | null;
+  readonly memberKind: string | null;
+  readonly ownAppId: string | null;
+}) => {
+  if (row.appExternalId === null) {
+    return false;
+  }
+  if (row.ownAppId !== null) {
+    return row.appExternalId === row.ownAppId;
+  }
+  return (
+    row.authorExternalId === row.botUserId ||
+    (row.memberKind !== null && !MACHINE_KINDS.includes(row.memberKind))
+  );
+};
 
 export interface ChatArrivalsShape {
   readonly load: (
@@ -81,6 +101,8 @@ export const ChatArrivalsLive = Layer.effect(
               kind: chatConversation.kind,
               shared: chatConversation.shared,
               homeOrg: chatWorkspace.externalId,
+              ownAppId: chatWorkspace.ownAppId,
+              botUserId: chatBotGrant.botUserId,
               memberKind: chatMember.kind,
               orgExternalId: chatMember.orgExternalId,
               isGuest: chatMember.isGuest,
@@ -93,6 +115,10 @@ export const ChatArrivalsLive = Layer.effect(
             .innerJoin(
               chatWorkspace,
               eq(chatWorkspace.id, chatMessage.workspaceId)
+            )
+            .leftJoin(
+              chatBotGrant,
+              eq(chatBotGrant.workspaceId, chatMessage.workspaceId)
             )
             .leftJoin(
               chatMember,
@@ -115,15 +141,15 @@ export const ChatArrivalsLive = Layer.effect(
           return Option.none();
         }
         const found = row.value;
-        const authorKind = authorKindOf(found);
-        const memberId = authorKind === "app" ? null : found.authorExternalId;
+
+        const memberId = found.authorExternalId;
         return Option.some<ChatArrival>({
           text: plainText(found.content).trim(),
           urls: linkUrls(found.content),
           sentAt: found.sentAt,
           edited: found.editedAt !== null,
           threadId: found.threadRootId ?? found.externalId,
-          authorKind,
+          ownApp: isOwnApp(found),
           place: {
             conversationId: found.conversationId,
             kind: found.kind,
@@ -132,6 +158,7 @@ export const ChatArrivalsLive = Layer.effect(
           },
           author: {
             memberId,
+            kind: authorKindOf(found),
             orgId: found.orgExternalId,
             groupIds: yield* groupsOf(found.workspaceId, memberId),
           },

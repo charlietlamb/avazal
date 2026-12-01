@@ -55,7 +55,6 @@ const PRIVATE_IDS = ["@dms", "@email"] as const;
 const FIELDS: readonly TriggerField[] = [
   "type",
   "priority",
-  "label",
   "about",
   "where",
   "from",
@@ -190,7 +189,7 @@ const subjectFor = (
   ...place,
   type: [keyOf(found.type)],
   priority: [],
-  label: [],
+
   about: [],
 });
 
@@ -329,7 +328,7 @@ describe("fuzz: a team rule never reaches a private place", () => {
             const team = triggerOf("team", when);
             const place = chatFacts(
               { conversationId, direct: isDirectKind(kind), shared },
-              { memberId: "U1", groupIds: [], orgId: null }
+              { memberId: "U1", groupIds: [], orgId: null, kind: "teammate" }
             );
             const reaches =
               isDirectKind(kind) || hasPrivatePlace(place) ? false : null;
@@ -679,15 +678,16 @@ describe("fuzz: about topics fed to the labeller", () => {
     ]);
 
   property(
-    "fuzz: aboutTopics is deduplicated, trimmed and within the cap",
+    "fuzz: aboutTopics is deduplicated, trimmed and keeps every topic",
     () => {
       assertProperty(
         FastCheck.property(
           FastCheck.array(identifier, { maxLength: 8 }),
-          FastCheck.integer({ min: 0, max: 6 }),
-          (texts, max) => {
-            const topics = aboutTopics(texts.map(aboutRule), max);
-            expect(topics.length).toBeLessThanOrEqual(max);
+          (texts) => {
+            const topics = aboutTopics(texts.map(aboutRule));
+            expect(new Set(topics)).toEqual(
+              new Set(texts.map((text) => text.trim()).filter(Boolean))
+            );
             expect(new Set(topics).size).toBe(topics.length);
             expect(topics.every((topic) => topic === topic.trim())).toBe(true);
           }
@@ -704,7 +704,7 @@ describe("fuzz: about topics fed to the labeller", () => {
           { minLength: 1, maxLength: 6 }
         ),
         (texts) => {
-          expect(aboutTopics(texts.map(aboutRule), 10)).not.toContain("");
+          expect(aboutTopics(texts.map(aboutRule))).not.toContain("");
         }
       )
     );

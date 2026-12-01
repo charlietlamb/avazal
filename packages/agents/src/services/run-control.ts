@@ -72,7 +72,8 @@ export interface RunControlShape {
   readonly send: (
     member: Member,
     runId: AgentRunId,
-    message: FollowUp
+    message: FollowUp,
+    messageId?: string
   ) => Effect.Effect<void, RunNotFound | RunFinished | AgentRejected>;
   readonly snapshot: (
     member: Member,
@@ -347,12 +348,25 @@ export const RunControlLive = Layer.effect(
         )
     );
 
+    const sent = (row: RunRow, messageId: string) =>
+      Effect.map(
+        store.events(row.organizationId, row.id, 0),
+        Arr.some(
+          ({ event }) =>
+            event._tag === "UserMessage" && event.messageId === messageId
+        )
+      );
+
     const send = Effect.fn("RunControl.send")(function* (
       member: Member,
       runId: AgentRunId,
-      message: FollowUp
+      message: FollowUp,
+      messageId?: string
     ) {
       const { row, deliver, deliveries } = yield* live(member, runId);
+      if (messageId !== undefined && (yield* sent(row, messageId))) {
+        return;
+      }
       const delivery = deliveries.includes(message.delivery)
         ? message.delivery
         : deliveries[0];
@@ -360,7 +374,7 @@ export const RunControlLive = Layer.effect(
       const requester = yield* requesterOf(db, member);
       yield* record(row, {
         _tag: "UserMessage",
-        messageId: yield* makeId("arev"),
+        messageId: messageId ?? (yield* makeId("arev")),
         text: message.text,
         by: requester.name,
         via: "avazal",

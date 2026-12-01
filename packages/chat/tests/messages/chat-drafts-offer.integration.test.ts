@@ -79,7 +79,7 @@ it.layer(ChatTestLive)("ChatDrafts.offer", (it) => {
   );
 
   it.effect(
-    "DR-04: a second shipment's offer replaces the earlier assistant draft",
+    "DR-04: a second offer in the same thread is appended after the first, not replacing it",
     () =>
       Effect.gen(function* () {
         const { conversationId, drafts, draftsOwner, threadDrafts } =
@@ -98,10 +98,37 @@ it.layer(ChatTestLive)("ChatDrafts.offer", (it) => {
         expect(yield* threadDrafts).toEqual([
           {
             source: "assistant",
-            text: "Another wording",
+            text: "Fixed, rolling out now.\n---\nAnother wording",
             threadRootId: ROOT,
           },
         ]);
+      })
+  );
+
+  it.effect(
+    "DR-05: concurrent offers to one channel all land in the draft",
+    () =>
+      Effect.gen(function* () {
+        const { conversationId, drafts, draftsOwner, threadDrafts } =
+          yield* world("offer_dr05");
+        const offer = (text: string) =>
+          drafts.offer(draftsOwner, {
+            conversationId,
+            threadRootId: null,
+            content: plainRichText(text),
+          });
+
+        const placed = yield* Effect.all(
+          [offer("alpha report"), offer("beta report"), offer("gamma report")],
+          { concurrency: "unbounded" }
+        );
+
+        expect(placed).toEqual([true, true, true]);
+        const [draft] = yield* threadDrafts;
+        expect(draft?.source).toBe("assistant");
+        for (const text of ["alpha report", "beta report", "gamma report"]) {
+          expect(draft?.text).toContain(text);
+        }
       })
   );
 

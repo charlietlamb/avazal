@@ -1,9 +1,13 @@
-import { scheduleRunId, triggerRunId } from "@avazal/agents/services/run-ids";
+import {
+  scheduleRunId,
+  threadKey,
+  triggerRunId,
+} from "@avazal/agents/services/run-ids";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { Fired } from "@avazal/schema/ambient/triggers/fired";
 import { previousSlot } from "@avazal/schema/ambient/triggers/schedule-slots";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
-import { Effect, Either, Option } from "effect";
+import { Effect, Either, Option, Struct } from "effect";
 import type { Admitted } from "../../domain/triggers/admit";
 import { scheduleZone } from "../../domain/triggers/schedule";
 import type { StoredTrigger } from "../../repositories/trigger-store";
@@ -27,6 +31,11 @@ const matchedStart = (
       runId: triggerRunId(
         member.organizationId,
         trigger.id,
+        fired.conversationId,
+        message.id
+      ),
+      thread: threadKey(
+        member.organizationId,
         fired.conversationId,
         threadRootId
       ),
@@ -67,15 +76,16 @@ export const startOf = (
     : Effect.succeed(matchedStart(stored.trigger, fired, admitted))
   ).pipe(
     Effect.map(
-      Option.map((start) =>
-        retryAs === undefined
-          ? start
-          : {
-              ...start,
-              cause: "retry" as const,
-              runId: retryAs,
-              overlap: false,
-            }
+      Option.map(
+        (start): TriggerStart =>
+          retryAs === undefined
+            ? start
+            : {
+                ...Struct.omit(start, "thread"),
+                cause: "retry",
+                runId: retryAs,
+                overlap: false,
+              }
       )
     )
   );

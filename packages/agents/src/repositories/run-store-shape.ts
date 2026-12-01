@@ -39,6 +39,7 @@ export type NewRun = Omit<
   | "triggerCause"
   | "match"
   | "captain"
+  | "threadKey"
 >;
 
 export interface StartSnapshot extends RunApprovals {
@@ -60,6 +61,7 @@ export interface RunQuota {
   readonly match?: RunMatch;
   readonly overlap?: boolean;
   readonly since: Date;
+  readonly thread?: string;
   readonly triggerId: TriggerId;
 }
 

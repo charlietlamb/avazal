@@ -87,10 +87,8 @@ export const topicsOf = (when: readonly TriggerCondition[]) =>
 export const aboutOf = (trigger: Trigger): readonly string[] =>
   topicsOf(conditionsOf(trigger.when));
 
-export const aboutTopics = (
-  triggers: readonly Trigger[],
-  max: number
-): readonly string[] => Arr.dedupe(triggers.flatMap(aboutOf)).slice(0, max);
+export const aboutTopics = (triggers: readonly Trigger[]): readonly string[] =>
+  Arr.dedupe(triggers.flatMap(aboutOf));
 
 type LabelFacts = Pick<Classification, "type" | "typeP" | "source">;
 
@@ -182,7 +180,6 @@ const passes = (
   const known = holds({
     ...facts,
     priority: priority === undefined ? [] : [keyOf(priority)],
-    label: [],
     about: [],
   });
   return when.every((condition) => {

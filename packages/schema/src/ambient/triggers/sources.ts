@@ -3,10 +3,12 @@ import { Weekday } from "../../calendar/scheduling";
 import { ClockTime } from "../../chat/messages/saved";
 import { MessageType, Priority } from "../classification";
 import {
+  MAX_TRIGGER_CONDITIONS,
   MessageWhen,
   ReportRoute,
   ScheduleWhen,
-  TriggerConditions,
+  TriggerCondition,
+  TriggerField,
   TriggerWhen,
   WHEN_ROUTES,
 } from "./trigger";
@@ -24,7 +26,6 @@ export const WHEN_SOURCES = {
       priority: Schema.optional(Schema.Array(Priority)),
       from: Schema.optional(Words),
       where: Schema.optional(Words),
-      label: Schema.optional(Words),
       about: Schema.optional(Words),
       item: Schema.optional(Schema.NonEmptyTrimmedString),
     },
@@ -45,11 +46,29 @@ const StoredRoutes = (defaultRoutes: readonly ReportRoute[]) =>
     default: () => defaultRoutes,
   });
 
+const StoredCondition = Schema.transform(
+  Schema.Struct({
+    ...TriggerCondition.fields,
+    fieldId: Schema.Union(TriggerField, Schema.Literal("label")),
+  }),
+  Schema.typeSchema(TriggerCondition),
+  {
+    strict: true,
+    decode: ({ fieldId, ...condition }) => ({
+      ...condition,
+      fieldId: fieldId === "label" ? ("about" as const) : fieldId,
+    }),
+    encode: (condition) => condition,
+  }
+);
+
 const StoredMessage = Schema.Struct({
   kind: Schema.optionalWith(Schema.Literal("message"), {
     default: () => "message",
   }),
-  when: TriggerConditions,
+  when: Schema.NonEmptyArray(StoredCondition).pipe(
+    Schema.maxItems(MAX_TRIGGER_CONDITIONS)
+  ),
   routes: StoredRoutes(WHEN_ROUTES.message.defaultRoutes),
 });
 

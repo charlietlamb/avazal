@@ -16,6 +16,7 @@ import type {
 import {
   AgentUnavailable,
   SharedKeyRequired,
+  SharedListRoute,
   TriggerLimit,
   TriggerNotFound,
 } from "@avazal/schema/ambient/triggers/errors";
@@ -63,7 +64,11 @@ export interface TriggersShape {
     draft: TriggerDraft
   ) => Effect.Effect<
     Trigger,
-    TriggerLimit | SharedKeyRequired | AgentUnavailable | Forbidden
+    | TriggerLimit
+    | SharedKeyRequired
+    | AgentUnavailable
+    | SharedListRoute
+    | Forbidden
   >;
   readonly describe: (
     member: Member,
@@ -106,7 +111,11 @@ export interface TriggersShape {
     draft: TriggerDraft
   ) => Effect.Effect<
     Trigger,
-    TriggerNotFound | SharedKeyRequired | AgentUnavailable | Forbidden
+    | TriggerNotFound
+    | SharedKeyRequired
+    | AgentUnavailable
+    | SharedListRoute
+    | Forbidden
   >;
 }
 
@@ -202,11 +211,17 @@ export const TriggersLive = Layer.effect(
         const place = loaded.places.get(id);
         return place !== undefined && isOpenInternal(place, loaded.homeOrg);
       };
+      if (lists.some((id) => isSharedId(loaded, id))) {
+        return yield* new SharedListRoute({
+          message: "A list route can't point at a shared channel.",
+        });
+      }
       if (
-        !all.every((id) => loaded.places.has(id)) ||
-        lists.some((id) => isSharedId(loaded, id)) ||
-        !owned.every((id) => joined.has(id)) ||
-        !reads.every((id) => isOpen(id) || joined.has(id))
+        !(
+          all.every((id) => loaded.places.has(id)) &&
+          owned.every((id) => joined.has(id)) &&
+          reads.every((id) => isOpen(id) || joined.has(id))
+        )
       ) {
         return yield* new HttpApiError.Forbidden();
       }

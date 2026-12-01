@@ -5,27 +5,28 @@ import { Schema } from "effect";
 const RUN_ID_LENGTH = 24;
 const decodeRunId = Schema.decodeSync(AgentRunId);
 
+const digest = (...parts: readonly string[]) =>
+  createHash("sha256")
+    .update(parts.join(":"))
+    .digest("hex")
+    .slice(0, RUN_ID_LENGTH);
+
 export const hashedRunId = (...parts: readonly string[]) =>
-  decodeRunId(
-    `arun_${createHash("sha256")
-      .update(parts.join(":"))
-      .digest("hex")
-      .slice(0, RUN_ID_LENGTH)}`
-  );
+  decodeRunId(`arun_${digest(...parts)}`);
 
 export const triggerRunId = (
   organizationId: string,
   triggerId: string,
   conversationId: string,
-  threadRootId: string
+  messageId: string
 ) =>
-  hashedRunId(
-    organizationId,
-    "trigger",
-    triggerId,
-    conversationId,
-    threadRootId
-  );
+  hashedRunId(organizationId, "trigger", triggerId, conversationId, messageId);
+
+export const threadKey = (
+  organizationId: string,
+  conversationId: string,
+  threadRootId: string
+) => digest(organizationId, "thread", conversationId, threadRootId);
 
 export const scheduleRunId = (
   organizationId: string,

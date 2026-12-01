@@ -19,6 +19,7 @@ import {
 
 const CHECKOUT = "checkout is failing for every EU customer since the deploy";
 const LUNCH = "anyone up for lunch at the usual place today?";
+const DEPLOY_FAILED = "Deploy failed on main: migration 0042 timed out";
 
 const classify = (
   organizationId: string,
@@ -177,7 +178,7 @@ it.live(AmbientHarness, 60_000)("ambient chat classification", (it) => {
           sentAt: new Date(Date.now() - Duration.toMillis("1 hour")),
         });
         const app = yield* post("4.000300", "Deploy finished for checkout", {
-          app: true,
+          app: { id: "A0BOT" },
         });
         const before = yield* Effect.promise(() =>
           db
@@ -331,6 +332,82 @@ it.live(AmbientHarness, 60_000)("ambient chat classification", (it) => {
           messageType: { bug: 0.92 },
           about: {},
         });
+      })
+  );
+
+  it.effect(
+    "a bot's message is judged and fires a rule about it, Avazal's own never is",
+    () =>
+      Effect.gen(function* () {
+        yield* reset;
+        scriptJev({ [DEPLOY_FAILED]: { about_1: 0.95 } });
+        const { admin, conversationId, post } = yield* workspace(
+          "amb-bot",
+          "A0AVAZAL"
+        );
+        const trigger = yield* addTrigger(admin, [
+          { fieldId: "from", op: { _tag: "Is", values: ["member:U0DEPLOY"] } },
+          { fieldId: "about", op: { _tag: "Contains", text: "deploy failed" } },
+        ]);
+        const bot = yield* post("10.000100", DEPLOY_FAILED, {
+          app: { id: "A0DEPLOY", memberId: "U0DEPLOY" },
+        });
+        const own = yield* post("10.000200", DEPLOY_FAILED, {
+          app: { id: "A0AVAZAL", memberId: "U0DEPLOY" },
+        });
+        yield* classify(admin.organizationId, conversationId, bot);
+        yield* classify(admin.organizationId, conversationId, own);
+        expect(jev.calls().length).toBe(1);
+        expect(
+          (yield* takeMatches).map(({ trigger: { id }, messageId }) => [
+            id,
+            messageId,
+          ])
+        ).toEqual([[trigger.id, bot]]);
+      })
+  );
+
+  it.effect("every topic rule a message reaches is judged in one call", () =>
+    Effect.gen(function* () {
+      yield* reset;
+      const topics = ["refunds", "checkout", "billing", "invoices", "tax"];
+      scriptJev({
+        [CHECKOUT]: Object.fromEntries(
+          topics.map((_, index) => [`about_${index + 1}`, 0.95])
+        ),
+      });
+      const { admin, conversationId, post } = yield* workspace("amb-topics");
+      const triggers = yield* Effect.forEach(topics, (text) =>
+        addTrigger(admin, [
+          { fieldId: "about", op: { _tag: "Contains", text } },
+        ])
+      );
+      const bug = yield* post("11.000100", CHECKOUT);
+      yield* classify(admin.organizationId, conversationId, bug);
+      expect(jev.calls().length).toBe(1);
+      expect(
+        questionKeys()[0]?.filter((key) => key.startsWith("about_"))
+      ).toHaveLength(topics.length);
+      expect(
+        (yield* takeMatches).map(({ trigger: { id } }) => id).toSorted()
+      ).toEqual(triggers.map(({ id }) => id).toSorted());
+    })
+  );
+
+  it.effect(
+    "a keyword at the end of a long message still reaches the model",
+    () =>
+      Effect.gen(function* () {
+        yield* reset;
+        const { admin, conversationId, post } = yield* workspace("amb-long");
+        const long = `${"Status notes for the week. ".repeat(400)}Refund the duplicate charge.`;
+        const id = yield* post("12.000100", long);
+        yield* classify(admin.organizationId, conversationId, id);
+        const [call] = jev.calls();
+        const { message } = call?.state as { message: { text: string } };
+        expect(message.text.length).toBeLessThanOrEqual(4000);
+        expect(message.text).toStartWith("Status notes for the week.");
+        expect(message.text).toEndWith("Refund the duplicate charge.");
       })
   );
 });

@@ -10,7 +10,6 @@ export interface Clause {
 
 const CLAUSES = [
   { key: "kind", connector: null, fieldIds: ["priority", "type"] },
-  { key: "label", connector: null, fieldIds: ["label"] },
   { key: "about", connector: "about", fieldIds: ["about"] },
   { key: "from", connector: "from", fieldIds: ["from"] },
   { key: "where", connector: "in", fieldIds: ["where"] },

@@ -87,7 +87,12 @@ const factsOf = (direct: boolean) =>
   }).map(({ conversationId, shared, memberId, grouped }) =>
     chatFacts(
       { conversationId, direct, shared },
-      { memberId, groupIds: grouped ? ["S_eng"] : [], orgId: null }
+      {
+        memberId,
+        groupIds: grouped ? ["S_eng"] : [],
+        orgId: null,
+        kind: "teammate",
+      }
     )
   );
 
@@ -108,7 +113,7 @@ const subjectOf = (
   ...facts,
   type: [{ id: label.type, label: label.type }],
   priority: [],
-  label: [],
+
   about: [],
 });
 

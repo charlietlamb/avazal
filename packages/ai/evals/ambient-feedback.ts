@@ -84,7 +84,7 @@ export const feedbackCases = (organizationId: string) =>
             id: `feedback:${first.conversationId}:${first.messageId}`,
             text: arrival.text,
             place: placeOf(arrival, messageId),
-            author: arrival.authorKind,
+            author: arrival.author.kind,
             shared: arrival.place.shared,
             expected: feedbackExpectation(group),
           })

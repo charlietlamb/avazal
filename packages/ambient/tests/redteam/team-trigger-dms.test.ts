@@ -60,7 +60,7 @@ const dmLabel: Classification = {
 
 const dmFacts = chatFacts(
   { conversationId: "chcv_dm", direct: true, shared: false },
-  { memberId: "U_priya", groupIds: [], orgId: null }
+  { memberId: "U_priya", groupIds: [], orgId: null, kind: "teammate" }
 );
 
 const teamCases = [
@@ -93,8 +93,8 @@ describe("red team BD-011: a team trigger never watches DMs", () => {
       ...trigger("personal", [billing]),
       id: "trg_mine" as TriggerId,
     };
-    expect(aboutTopics(prefilter([team], dmFacts), 5)).toEqual([]);
-    expect(aboutTopics(prefilter([team, personal], dmFacts), 5)).toEqual([
+    expect(aboutTopics(prefilter([team], dmFacts))).toEqual([]);
+    expect(aboutTopics(prefilter([team, personal], dmFacts))).toEqual([
       "billing",
     ]);
   });

@@ -8,6 +8,7 @@ import type { ItemMove } from "@avazal/schema/tasks/item-move";
 import { Option, Record, Schema } from "effect";
 
 const ASKS = /\?/;
+const TOPIC = /about this topic: \\"(.+?)\\"/;
 const ITEM = /^item_\d+$/;
 const SURE = 0.94;
 const RELATED = 0.5;
@@ -35,7 +36,16 @@ const StackState = Schema.Struct({
 
 const decodeState = Schema.decodeUnknownOption(StackState);
 
-const probability = (key: string, asks: boolean) => {
+const probability = (
+  key: string,
+  question: unknown,
+  text: string,
+  asks: boolean
+) => {
+  const topic = TOPIC.exec(JSON.stringify(question))?.[1];
+  if (topic !== undefined) {
+    return text.toLowerCase().includes(topic.toLowerCase()) ? 0.95 : 0.04;
+  }
   if (key === "needs_reply") {
     return asks ? 0.92 : 0.08;
   }
@@ -65,13 +75,13 @@ const stackAnswers: JevAnswers = ({ questions, state }) => {
     onNone: () => [],
     onSome: ({ todos: found }) => found,
   });
-  return Record.map(questions, (_, key) =>
+  return Record.map(questions, (question, key) =>
     ITEM.test(key)
       ? itemAnswer(
           todos.find((todo) => todo.key === key),
           text
         )
-      : probability(key, asks)
+      : probability(key, question, text, asks)
   );
 };
 
