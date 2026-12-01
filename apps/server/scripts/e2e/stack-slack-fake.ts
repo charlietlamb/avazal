@@ -352,6 +352,15 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
     await run(fake.react(input));
     return "ok";
   },
+  "POST /edit": async ({ fake, request, run }) => {
+    const input = (await request.json()) as {
+      readonly channel: string;
+      readonly text: string;
+      readonly ts: string;
+    };
+    await run(fake.edit(input));
+    return "ok";
+  },
 };
 
 const seed = Effect.gen(function* () {
