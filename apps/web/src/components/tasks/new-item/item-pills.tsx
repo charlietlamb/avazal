@@ -60,7 +60,7 @@ function FieldPill({
         />
       </>
     );
-  if (loading || Editor === undefined) {
+  if (loading || Editor === null) {
     return (
       <span className={pill()} data-design="todo-new-pill">
         {view}

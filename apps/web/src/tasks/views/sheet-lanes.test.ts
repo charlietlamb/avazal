@@ -6,7 +6,16 @@ const field = (
   id: string,
   type: FieldType,
   role: TaskField["role"] = null
-): TaskField => ({ id, name: id, type, role, editable: true, system: false });
+): TaskField => ({
+  id,
+  name: id,
+  type,
+  role,
+  editable: true,
+  system: false,
+  origin: "source",
+  sync: null,
+});
 
 const FIELDS = [
   field("Assignee", { _tag: "Person", multi: true }, "assignee"),

@@ -27,10 +27,20 @@ import { isBlankValue, shownValue } from "@/tasks/cells/shown-value";
 import { isInputKind } from "@/tasks/cells/value-input";
 import { isTaskDone } from "@/tasks/task-done";
 
-const HINTS: Partial<Record<FieldKind, string>> = {
+const HINTS: Readonly<Record<FieldKind, string>> = {
+  Text: "Add",
+  Choice: "Add",
   Person: "Assign",
   Date: "Set date",
+  Number: "Add",
+  Checkbox: "Add",
+  Rating: "Add",
+  Vote: "Add",
+  Link: "Add",
+  Contact: "Add",
   Ref: "Add link",
+  Agent: "Add",
+  Unknown: "Add",
 };
 
 const editorOf = (type: FieldType) =>
@@ -54,7 +64,7 @@ function EmptyHint({
       <span className="truncate">{field.name}</span>
     </span>
   ) : (
-    <span className={look.hint}>{HINTS[field.type._tag] ?? "Add"}</span>
+    <span className={look.hint}>{HINTS[field.type._tag]}</span>
   );
 }
 
@@ -102,7 +112,7 @@ export const FieldCell = memo(function FieldCell({
   const kind = field.type._tag;
   const cell = cellKey(task.id, field.id);
   const Editor = editorOf(field.type);
-  if (kind === "Ref" && Editor === undefined) {
+  if (kind === "Ref" && Editor === null) {
     return (
       <MessageCell design={design} field={field} look={look} task={task} />
     );
@@ -119,7 +129,7 @@ export const FieldCell = memo(function FieldCell({
       </span>
     );
   }
-  if (Editor !== undefined) {
+  if (Editor !== null) {
     const props = {
       cell,
       design,

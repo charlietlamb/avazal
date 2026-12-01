@@ -6,6 +6,8 @@ export const STATUS_PICKER_FIELD: TaskField = {
   role: "status",
   editable: true,
   system: false,
+  origin: "source",
+  sync: null,
   type: {
     _tag: "Choice",
     variant: "status",

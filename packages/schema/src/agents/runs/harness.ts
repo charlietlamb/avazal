@@ -21,7 +21,10 @@ export interface Capabilities {
 }
 
 export const Target = Schema.Struct({
-  id: Schema.String,
+  id: Schema.String.annotations({
+    description:
+      "The project, repository or environment an agent works in, from its connection's targets.",
+  }),
   label: Schema.String,
 });
 export type Target = typeof Target.Type;

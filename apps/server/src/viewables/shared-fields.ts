@@ -33,6 +33,7 @@ const valueText = (field: TaskField, value: FieldValue, nameOf: NameOf) => {
     case "Contact":
       return value.value;
     case "Refs":
+    case "Agent":
     case "Empty":
       return "";
     default:

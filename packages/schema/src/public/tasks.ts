@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { UndoToken } from "../agents/runs/events";
 import { EffectRejected } from "../ambient/effects";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat/ids";
-import { FieldValue } from "../tasks/tasks";
+import { FieldValue, FieldValueInput } from "../tasks/tasks";
 import { WorkItemId } from "../tasks/work";
 import { IsoDay } from "../time/iso-day";
 import { AgentAuthentication } from "./agent-authentication";
@@ -35,6 +35,11 @@ export type TaskPerson = typeof TaskPerson.Type;
 const Values = Schema.Record({
   key: Schema.String,
   value: FieldValue.annotations({ identifier: "FieldValue" }),
+});
+
+const ValueInputs = Schema.Record({
+  key: Schema.String,
+  value: FieldValueInput.annotations({ identifier: "FieldValueInput" }),
 });
 
 const TaskDocument = Schema.Struct({
@@ -121,7 +126,7 @@ export const TaskFields = {
   priority: Schema.optional(Schema.NullOr(Schema.String)),
   description: Schema.optional(Schema.NullOr(Schema.String)),
   labels: Schema.optional(Schema.Array(Schema.String)),
-  fields: Schema.optional(Values).annotations({
+  fields: Schema.optional(ValueInputs).annotations({
     description:
       "Values by field id, for fields the common ones don't cover, such as a Slack List's custom columns. Set after the common fields.",
   }),

@@ -15,6 +15,7 @@ import {
 import { Filter } from "../filters/filter";
 import { ProviderLink } from "../providers/link";
 import { IsoDay } from "../time/iso-day";
+import { AgentClaim } from "./agent-claim";
 import { WorkItem } from "./work";
 
 export const TaskSourceRef = Schema.Union(
@@ -91,6 +92,7 @@ export const FieldType = Schema.Union(
   Schema.TaggedStruct("Link", {}),
   Schema.TaggedStruct("Contact", { kind: ContactKind }),
   Schema.TaggedStruct("Ref", { accepts: Schema.optional(TaskRefKind) }),
+  Schema.TaggedStruct("Agent", {}),
   Schema.TaggedStruct("Unknown", { label: Schema.String })
 );
 export type FieldType = typeof FieldType.Type;
@@ -132,6 +134,16 @@ export const NewListField = Schema.Struct({
 });
 export type NewListField = typeof NewListField.Type;
 
+export const FieldOrigin = Schema.Literal("source", "avazal", "derived");
+export type FieldOrigin = typeof FieldOrigin.Type;
+
+export const FieldSync = Schema.Struct({
+  state: Schema.Literal("copying", "partial"),
+  done: Schema.NonNegativeInt,
+  total: Schema.NonNegativeInt,
+});
+export type FieldSync = typeof FieldSync.Type;
+
 export const TaskField = Schema.Struct({
   id: Schema.String.annotations({
     description:
@@ -142,6 +154,8 @@ export const TaskField = Schema.Struct({
   role: Schema.NullOr(FieldRole),
   editable: Schema.Boolean,
   system: Schema.Boolean,
+  origin: Schema.optionalWith(FieldOrigin, { default: () => "source" }),
+  sync: Schema.optionalWith(Schema.NullOr(FieldSync), { default: () => null }),
 }).annotations({
   identifier: "TaskField",
   description: "A field of a list, with its type and role.",
@@ -155,7 +169,7 @@ export const TaskRef = Schema.Struct({
 });
 export type TaskRef = typeof TaskRef.Type;
 
-export const FieldValue = Schema.Union(
+export const FieldValueInput = Schema.Union(
   Schema.TaggedStruct("Text", { rich: RichText }),
   Schema.TaggedStruct("Choices", {
     ids: Schema.Array(Schema.String).annotations({
@@ -170,6 +184,11 @@ export const FieldValue = Schema.Union(
   Schema.TaggedStruct("Contact", { value: Schema.String }),
   Schema.TaggedStruct("Refs", { refs: Schema.Array(TaskRef) }),
   Schema.TaggedStruct("Empty", {})
+);
+
+export const FieldValue = Schema.Union(
+  ...FieldValueInput.members,
+  Schema.TaggedStruct("Agent", { claim: AgentClaim })
 );
 export type FieldValue = typeof FieldValue.Type;
 
@@ -344,6 +363,7 @@ const VALUE_FOR: Readonly<Record<FieldKind, FieldValue["_tag"]>> = {
   Link: "Link",
   Contact: "Contact",
   Ref: "Refs",
+  Agent: "Agent",
   Unknown: "Text",
 };
 
@@ -360,8 +380,18 @@ const valueMemberIds = (value: FieldValue): readonly string[] => {
       return mentionTargets(value.rich).filter(
         (target) => !(NOT_MEMBERS.has(target) || target.startsWith("group:"))
       );
-    default:
+    case "Choices":
+    case "Date":
+    case "Number":
+    case "Checkbox":
+    case "Link":
+    case "Contact":
+    case "Refs":
+    case "Agent":
+    case "Empty":
       return [];
+    default:
+      return value satisfies never;
   }
 };
 

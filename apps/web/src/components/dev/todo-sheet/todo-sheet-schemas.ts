@@ -30,6 +30,8 @@ const choice = (
   role: null,
   editable: true,
   system: false,
+  origin: "source",
+  sync: null,
 });
 
 export const SCHEMA_FIELDS: readonly TaskField[] = [
@@ -54,6 +56,8 @@ export const SCHEMA_FIELDS: readonly TaskField[] = [
     role: null,
     editable: true,
     system: false,
+    origin: "source",
+    sync: null,
   },
   {
     id: "Creator",
@@ -62,6 +66,8 @@ export const SCHEMA_FIELDS: readonly TaskField[] = [
     role: null,
     editable: false,
     system: true,
+    origin: "source",
+    sync: null,
   },
 ];
 

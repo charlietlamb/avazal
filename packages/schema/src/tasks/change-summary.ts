@@ -27,8 +27,16 @@ const valueLabel = (field: TaskField, value: FieldValue): string => {
       return plainText(value.rich);
     case "Empty":
       return "empty";
-    default:
+    case "People":
+    case "Date":
+    case "Number":
+    case "Link":
+    case "Contact":
+    case "Refs":
+    case "Agent":
       return "changed";
+    default:
+      return value satisfies never;
   }
 };
 
