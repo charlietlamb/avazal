@@ -112,11 +112,11 @@ export function ViewableNoAccess({ id }: { readonly id: string }) {
       }
       body="This is shared with specific people, or it no longer exists. Ask for access and its owner will get your request."
       footer={
-        <p className="flex items-center gap-1.5 pt-4 text-ink-faint text-xs leading-4">
-          {email}
+        <p className="flex max-w-full items-center gap-1.5 pt-4 text-ink-faint text-xs leading-4">
+          <span className="min-w-0 truncate">{email}</span>
           <span aria-hidden>·</span>
           <button
-            className="text-ink-muted hover:text-ink"
+            className="shrink-0 whitespace-nowrap text-ink-muted hover:text-ink"
             onClick={switchSharedAccount}
             type="button"
           >

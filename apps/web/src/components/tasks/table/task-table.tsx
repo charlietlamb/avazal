@@ -82,6 +82,9 @@ export function TaskTable({
     source.capabilities.create &&
     titleField !== undefined &&
     takesNewItems(tab);
+  const readOnly =
+    !source.capabilities.create &&
+    source.fields.every((field) => !field.editable);
   const tableColumns = useTaskColumns(titleField, fit, loading);
   const listColumns = useListColumns(titleField, lanes, loading);
   const list = layout === "list";
@@ -158,10 +161,13 @@ export function TaskTable({
   return (
     <TableScopeContext value={rowWindow.table}>
       <DataTable
-        actions={(task) =>
-          loading ? null : (
-            <RowActions selected={task.id === selected} task={task} />
-          )
+        actions={
+          readOnly
+            ? undefined
+            : (task) =>
+                loading ? null : (
+                  <RowActions selected={task.id === selected} task={task} />
+                )
         }
         actionsClassName="w-10 justify-center [&>span]:justify-center"
         actionsReveal="always"
