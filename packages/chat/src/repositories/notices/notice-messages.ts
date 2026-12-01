@@ -19,13 +19,14 @@ import {
   type NoticeFacts,
   systemActivity,
 } from "../../domain/notices/notice-rules";
+import { importable } from "../db/importable";
 import { keyed } from "../db/keyed";
 import { conversationFromRow, messageColumns } from "../db/rows";
 import type { Db } from "../db/tx";
 import { mentionTargetsFor, type Viewer } from "../db/viewer";
 import { hydrateMessages, loadMembers } from "../hydrate/hydrate";
 import { titleGroups } from "../members/group-titles";
-import { heldBy } from "../members/membership";
+import { joinedMembership } from "../members/membership";
 import { ChatConversations } from "../sealing/sealed-tables";
 import { commentKind, commentThreads } from "./notice-comments";
 import {
@@ -60,7 +61,8 @@ const rowsFor = (db: Db, viewer: Viewer, refs: readonly MessageRef[]) =>
       chatMembership,
       and(
         eq(chatMembership.conversationId, chatMessage.conversationId),
-        heldBy(viewer.accountId)
+        eq(chatMembership.accountId, viewer.accountId),
+        joinedMembership
       )
     )
     .innerJoin(
@@ -68,9 +70,12 @@ const rowsFor = (db: Db, viewer: Viewer, refs: readonly MessageRef[]) =>
       eq(chatConversation.id, chatMessage.conversationId)
     )
     .where(
-      keyed(
-        [chatMessage.conversationId, chatMessage.externalId],
-        refs.map((ref) => [ref.conversationId, ref.messageId])
+      and(
+        importable,
+        keyed(
+          [chatMessage.conversationId, chatMessage.externalId],
+          refs.map((ref) => [ref.conversationId, ref.messageId])
+        )
       )
     );
 

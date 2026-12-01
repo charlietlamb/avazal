@@ -1,5 +1,6 @@
 import type {
   SlackAgentStatusSeen,
+  SlackReadMarked,
   SlackTypingSeen,
 } from "@avazal/schema/chat/api/realtime";
 import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
@@ -687,6 +688,7 @@ export const makeFakeServer = (options: {
 
   const agentStatusSeen: (typeof SlackAgentStatusSeen.Encoded)[] = [];
   const typingSeen: (typeof SlackTypingSeen.Encoded)[] = [];
+  const readMarked: (typeof SlackReadMarked.Encoded)[] = [];
   const threadSnapshots: (typeof FollowedThreadsSnapshot.Encoded)[] = [];
   const sidebarSnapshots: (typeof SlackSidebarSnapshot.Encoded)[] = [];
   const savedSnapshots: SlackSavedSnapshot[] = [];
@@ -748,6 +750,10 @@ export const makeFakeServer = (options: {
         Effect.sync(() => {
           typingSeen.push(seen);
         }),
+      readMarked: (marked) =>
+        Effect.sync(() => {
+          readMarked.push(marked);
+        }),
       importThreads: (_workspaceId, snapshot) => {
         threadSnapshots.push(snapshot);
         return Effect.succeed({
@@ -784,6 +790,7 @@ export const makeFakeServer = (options: {
     savedSnapshots,
     draftSnapshots,
     typingSeen,
+    readMarked,
     threadImports,
     layer,
     imports,
