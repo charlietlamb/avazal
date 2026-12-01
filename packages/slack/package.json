@@ -51,6 +51,7 @@
     "./testing/fuzz/delivery-arbitraries": "./tests/fuzz/delivery-arbitraries.ts",
     "./transport/cursor-stream": "./src/transport/cursor-stream.ts",
     "./transport/error-codes": "./src/transport/error-codes.ts",
+    "./transport/rtm-relay": "./src/transport/rtm-relay.ts",
     "./transport/slack-tally": "./src/transport/slack-tally.ts",
     "./transport/socket-mode": "./src/transport/socket-mode.ts",
     "./transport/wire": "./src/transport/wire.ts"

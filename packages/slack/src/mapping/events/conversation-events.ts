@@ -3,11 +3,13 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import {
   ChannelIdChangedEvent,
   ConversationLeftEvent,
+  ConversationMarkedEvent,
   ConversationObjectEvent,
   ConversationRefEvent,
   HistoryChangedEvent,
   ImCreatedEvent,
   MemberConversationEvent,
+  ThreadMarkedEvent,
 } from "../../schemas/events/inner-events";
 import {
   conversationChanges,
@@ -15,7 +17,7 @@ import {
   membershipSet,
 } from "../conversations/conversation";
 import { toId } from "../ids";
-import { tsToDate } from "../ts";
+import { isUnreadTs, tsToDate } from "../ts";
 import {
   changesOnly,
   decoded,
@@ -136,6 +138,41 @@ const memberLeft = decoded(MemberConversationEvent, (event) =>
   ])
 );
 
+const marked = decoded(ConversationMarkedEvent, (event, context) =>
+  changesOnly(
+    isUnreadTs(event.ts)
+      ? []
+      : context.authorizedMemberIds.map((memberId) => ({
+          _tag: "ReadCursorSet",
+          conversationId: event.channel,
+          memberId,
+          messageId: event.ts,
+          at: tsToDate(event.ts),
+          rewind: false,
+        }))
+  )
+);
+
+const threadMarked = decoded(ThreadMarkedEvent, ({ subscription }, context) =>
+  changesOnly(
+    isUnreadTs(subscription.last_read)
+      ? []
+      : context.authorizedMemberIds.map((memberId) => ({
+          _tag: "ThreadStateSet",
+          conversationId: subscription.channel,
+          rootId: subscription.thread_ts,
+          memberId,
+          following: subscription.active,
+          lastRead: {
+            messageId: subscription.last_read,
+            at: tsToDate(subscription.last_read),
+          },
+          rewind: false,
+          source: "provider",
+        }))
+  )
+);
+
 export const CONVERSATION_EVENTS: Readonly<Record<string, EventHandler>> = {
   channel_created: created,
   channel_rename: refetch,
@@ -161,6 +198,11 @@ export const CONVERSATION_EVENTS: Readonly<Record<string, EventHandler>> = {
   channel_history_changed: historyChanged,
   group_history_changed: historyChanged,
   im_history_changed: historyChanged,
+  channel_marked: marked,
+  group_marked: marked,
+  im_marked: marked,
+  mpim_marked: marked,
+  thread_marked: threadMarked,
   channel_id_changed: idChanged,
   member_joined_channel: memberJoined,
   member_left_channel: memberLeft,

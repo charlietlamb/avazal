@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { SlackReadMark } from "@avazal/schema/chat/api/realtime";
 import type { SlackEphemeralEvent } from "@avazal/schema/desktop/slack/slack-command-requests";
 import {
   Duration,
@@ -241,6 +242,37 @@ describe("slack live connection", () => {
         memberId: "U3",
       },
     ]);
+  });
+
+  test("reading in Slack on any client reaches Avazal for channels, DMs and threads", async () => {
+    const { gateway, server, run } = setup();
+    const marks: readonly SlackReadMark[] = [
+      { type: "channel_marked", channel: "C1", ts: thread },
+      { type: "group_marked", channel: "G1", ts: thread },
+      { type: "im_marked", channel: "D1", ts: thread },
+      { type: "mpim_marked", channel: "G2", ts: thread },
+      {
+        type: "thread_marked",
+        subscription: {
+          channel: "C1",
+          thread_ts: thread,
+          last_read: thread,
+          active: true,
+        },
+      },
+    ];
+    await run(
+      Effect.gen(function* () {
+        yield* connected;
+        for (const mark of marks) {
+          yield* gateway.push(mark);
+        }
+        yield* settle;
+      })
+    );
+    expect(server.readMarked).toEqual(
+      marks.map((event) => ({ workspaceId: "chws_1", event }))
+    );
   });
 
   test("your own typing echoed back by Slack is not reported", async () => {
