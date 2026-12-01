@@ -1,7 +1,6 @@
 import type { ComposeDraft, ThreadRow } from "@avazal/schema/mail/ai";
 import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
 import { dayKey, dayLabel } from "@avazal/ui/lib/time/time-label";
-import { isTabView, type MailView } from "@/mail/state/mail-view";
 
 export type ListRow =
   | { readonly kind: "thread"; readonly id: string; readonly thread: ThreadRow }
@@ -25,9 +24,9 @@ export interface ListHeading {
 export type ListItem = ListRow | ListHeading;
 
 const FIRST_HEADING_HEIGHT = 28;
-const FIRST_FOLDER_HEADING_HEIGHT = 32;
-const HEADING_HEIGHT = 40;
-const ROW_HEIGHT = 36;
+const HEADING_HEIGHT = 36;
+const ROW_HEIGHT = 40;
+const ROW_GAP = 1;
 
 const rowAt = (row: ListRow) => {
   switch (row.kind) {
@@ -87,29 +86,22 @@ export const listItems = (
   });
 };
 
-export const itemHeight =
-  (view: MailView) =>
-  (item: ListItem, index: number): number => {
-    if (item.kind !== "heading") {
-      return ROW_HEIGHT;
-    }
-    if (index > 0) {
-      return HEADING_HEIGHT;
-    }
-    return isTabView(view) ? FIRST_HEADING_HEIGHT : FIRST_FOLDER_HEADING_HEIGHT;
-  };
+export const itemHeight = (item: ListItem, index: number): number => {
+  if (item.kind !== "heading") {
+    return ROW_HEIGHT + ROW_GAP;
+  }
+  return (index > 0 ? HEADING_HEIGHT : FIRST_HEADING_HEIGHT) + ROW_GAP;
+};
 
 export const listLayout = (
-  view: MailView,
   rows: readonly ListRow[],
   now: Date,
   timeZone?: string
 ) => {
   const items = listItems(rows, now, timeZone);
-  const height = itemHeight(view);
   return {
     items,
     ids: items.map((item) => item.id),
-    heights: items.map(height),
+    heights: items.map(itemHeight),
   };
 };

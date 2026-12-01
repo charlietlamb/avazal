@@ -25,34 +25,29 @@ const draft = (status: "Ready" | "Stale", gaps = 0) => ({
   preview: "",
 });
 
-const ALL = { tab: "all" } as const;
+const THREADS = [
+  row({ draft: draft("Ready", 1) }),
+  row({ draft: draft("Ready") }),
+  row({ draft: draft("Stale") }),
+  row({}),
+];
 
-describe("rowChip in list views", () => {
-  test("names the draft state and nothing else", () => {
+describe("rowChip", () => {
+  test("names a ready draft and an out-of-date draft, never gaps", () => {
     expect(
-      [
-        row({ draft: draft("Ready", 1) }),
-        row({ draft: draft("Ready") }),
-        row({ draft: draft("Stale") }),
-        row({}),
-      ].map((thread) => rowChip(thread, ALL))
-    ).toEqual([
-      { label: "1 gap", tone: "neutral" },
-      { label: "Draft ready", tone: "ai" },
-      { label: "Out of date", tone: "neutral" },
-      null,
-    ]);
+      THREADS.map((thread) => rowChip(thread, { tab: "needs_reply" }))
+    ).toEqual(["ready", "ready", "redraft", null]);
   });
-});
 
-describe("rowChip in the Drafts view", () => {
-  test("names the draft state", () => {
-    expect([
-      rowChip(row({ draft: draft("Ready", 1) }), { folder: "drafts" }),
-      rowChip(row({ draft: draft("Ready") }), { folder: "drafts" }),
-    ]).toEqual([
-      { label: "1 gap", tone: "attention" },
-      { label: "Ready", tone: "ai" },
-    ]);
+  test("reads the same in the Drafts folder", () => {
+    expect(
+      THREADS.map((thread) => rowChip(thread, { folder: "drafts" }))
+    ).toEqual(["ready", "ready", "redraft", null]);
+  });
+
+  test("shows nothing in the Sent folder", () => {
+    expect(
+      THREADS.map((thread) => rowChip(thread, { folder: "sent" }))
+    ).toEqual([null, null, null, null]);
   });
 });
