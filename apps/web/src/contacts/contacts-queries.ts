@@ -24,13 +24,6 @@ export const contactsListQuery = queryOptions({
   ...STREAMED,
 });
 
-export const contactDetailQuery = (contactId: ContactId) =>
-  queryOptions({
-    queryKey: [...CONTACTS_KEY, "detail", contactId],
-    queryFn: ({ signal }) => fetchContact(contactId, signal),
-    staleTime: CONTACTS_STALE_MS,
-  });
-
 export const contactSuggestionsQuery = (typed: string) => {
   const q = typed.trim().toLowerCase();
   return queryOptions({

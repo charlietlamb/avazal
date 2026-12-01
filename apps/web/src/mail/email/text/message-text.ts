@@ -72,9 +72,3 @@ export const splitMessageText = (text: string): MessageText => {
     quoted: orNull(trimEdges(quoted.join("\n"))),
   };
 };
-
-export const firstLine = (text: string) =>
-  splitMessageText(text)
-    .body.split("\n")
-    .find((line) => line.trim() !== "")
-    ?.trim() ?? "";
