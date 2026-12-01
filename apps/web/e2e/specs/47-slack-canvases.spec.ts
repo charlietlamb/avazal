@@ -1,9 +1,10 @@
-import type {
-  CanvasDirectory,
-  CanvasEntry,
-} from "@avazal/schema/chat/surfaces";
-import type { Document } from "@avazal/schema/documents/documents";
-import type { TaskSource } from "@avazal/schema/tasks/tasks";
+import type { CanvasDirectory } from "@avazal/schema/chat/surfaces";
+import type { PublicComment } from "@avazal/schema/public/comments";
+import type { PublicConversation } from "@avazal/schema/public/conversations";
+import type { PublicDocument } from "@avazal/schema/public/documents";
+import type { PublicList } from "@avazal/schema/public/lists";
+import type { PublicMessage } from "@avazal/schema/public/messages";
+import type { PublicTask } from "@avazal/schema/public/tasks";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type * as DeviceKey from "../../src/data/device-cache/device-key";
 import type * as DeviceSeal from "../../src/data/device-cache/seal";
@@ -35,6 +36,7 @@ interface SidebarPage {
 const PLAN_TEXT = "Six weeks to a paid pilot.";
 const MEMO_TEXT = "Seats start at forty a month.";
 const BRIEF_TEXT = "Agents read this from Slack.";
+const PUBLISHED_TEXT = "Published to Slack by an agent.";
 const TASK = "Draft the launch email";
 const AGENT_TASK = "Book the launch venue";
 const AGENT_NOTE = "Can someone book this?";
@@ -619,7 +621,7 @@ test("/list picks fields from every Slack type, then opens the list as a tab", a
   ).toHaveCount(0);
 });
 
-test("an agent reads a channel's canvases and lists, and pasted Slack links, over MCP", async ({
+test("an agent reads a channel's canvases and lists, publishes a canvas draft, and resolves pasted Slack links over MCP", async ({
   page,
 }) => {
   const brief = await canvas("Agent brief", BRIEF_TEXT);
@@ -630,69 +632,98 @@ test("an agent reads a channel's canvases and lists, and pasted Slack links, ove
   });
   await page.goto("/");
   const secret = await mintKey(page, [
-    "chat:read",
+    "messages:read",
     "documents:read",
+    "documents:write",
+    "tasks:read",
     "search:read",
   ]);
-  const inGeneral = { workspaceId, conversationId: generalId };
+  const tool = <A>(name: string, args: object) =>
+    callTool<A>(page, secret, name, args);
+  const unopenedId = `${generalId}/${brief}`;
   const briefEntry = async () =>
     (
-      await callTool<{ items: CanvasEntry[] }>(
-        page,
-        secret,
-        "canvases_list",
-        inGeneral
-      )
-    ).items.find(({ fileId }) => fileId === brief);
+      await tool<{ items: PublicDocument[] }>("documents_list", {
+        source: "slack",
+        account: workspaceId,
+        conversation: generalId,
+      })
+    ).items.find(({ title }) => title === "Agent brief");
   await expect
-    .poll(async () => (await briefEntry())?.documentId, {
-      timeout: SYNC_TIMEOUT_MS,
-    })
-    .toBeNull();
+    .poll(async () => (await briefEntry())?.id, { timeout: SYNC_TIMEOUT_MS })
+    .toBe(unopenedId);
 
-  const read = await callTool<Document>(page, secret, "canvases_get", {
-    conversationId: generalId,
-    fileId: brief,
-  });
+  const read = await tool<PublicDocument>("documents_get", { id: unopenedId });
   expect(read.markdown).toContain(BRIEF_TEXT);
-  expect((await briefEntry())?.documentId).toBe(read.node.id);
+  expect(read.url).toEqual(expect.any(String));
+  expect(read.publish).toMatchObject({
+    unpublished: false,
+    generation: 0,
+    operation: null,
+  });
+  expect((await briefEntry())?.id).toBe(read.id);
 
-  const lists = await callTool<{ items: CanvasEntry[] }>(
-    page,
-    secret,
-    "lists_list",
-    inGeneral
-  );
-  expect(lists.items.map(({ fileId }) => fileId)).toContain(listId);
-  const tracker = await callTool<TaskSource>(page, secret, "lists_get", {
-    conversationId: generalId,
-    fileId: listId,
+  const drafted = await tool<PublicDocument>("documents_update", {
+    id: read.id,
+    markdown: `# Agent brief\n\n${BRIEF_TEXT}\n\n${PUBLISHED_TEXT}`,
+    expectedRevisionId: read.revisionId,
+    expectedGeneration: 0,
   });
-  const task = tracker.tasks.find((item) =>
-    JSON.stringify(item.values).includes(TASK)
-  );
-  expect(task).toBeDefined();
-  const item = await callTool<{
-    item: { id: string };
-    list: { title: string };
-  }>(page, secret, "lists_item", {
-    conversationId: generalId,
-    fileId: listId,
-    itemId: task?.id,
+  expect(drafted.publish).toMatchObject({ unpublished: true, generation: 1 });
+  const published = await tool<PublicDocument>("documents_publish", {
+    id: read.id,
+    expectedGeneration: 1,
+    idempotencyKey: `e2e-${Date.now()}`,
   });
-  expect(item).toMatchObject({
-    item: { id: task?.id },
-    list: { title: "Launch tracker" },
+  const operationId = published.publish?.operation?.id;
+  expect(operationId).toBeDefined();
+  await expect
+    .poll(
+      async () =>
+        (
+          await tool<PublicDocument>("documents_get", {
+            id: read.id,
+            operationId,
+          })
+        ).publish?.operation?.state,
+      { timeout: SYNC_TIMEOUT_MS }
+    )
+    .toBe("verified");
+  expect(
+    await tool<PublicDocument>("documents_get", { id: read.id })
+  ).toMatchObject({
+    markdown: expect.stringContaining(PUBLISHED_TEXT),
+    publish: { unpublished: false },
+  });
+
+  const listRef = `${generalId}/${listId}`;
+  const lists = await tool<{ items: PublicList[] }>("lists_list", {
+    source: "slack",
+    conversation: generalId,
+  });
+  expect(lists.items.map(({ id }) => id)).toContain(listRef);
+  expect(await tool<PublicList>("lists_get", { id: listRef })).toMatchObject({
+    title: "Launch tracker",
+  });
+  const tasks = await tool<{ items: PublicTask[] }>("tasks_list", {
+    list: listRef,
+  });
+  const task = tasks.items.find(({ title }) => title === TASK);
+  expect(task).toMatchObject({
+    list: listRef,
+    source: "slack",
+    url: expect.any(String),
+  });
+  expect(await tool("tasks_get", { id: task?.id })).toMatchObject({
+    id: task?.id,
+    title: TASK,
   });
 
   const listUrl = `https://acme.slack.com/lists/T0ACME/${listId}`;
   const briefUrl = `https://acme.slack.com/docs/T0ACME/${brief}`;
-  const resolved = await callTool<{ links: unknown[] }>(
-    page,
-    secret,
-    "refs_resolve",
-    { urls: [listUrl, briefUrl] }
-  );
+  const resolved = await tool<{ links: unknown[] }>("search_resolve", {
+    urls: [listUrl, briefUrl],
+  });
   expect(resolved.links).toEqual([
     {
       url: listUrl,
@@ -705,7 +736,7 @@ test("an agent reads a channel's canvases and lists, and pasted Slack links, ove
   ]);
 });
 
-test("an agent marks a todo done, comments on it, and reacts and unreacts over MCP", async ({
+test("an agent completes a Slack task, comments on it, and reacts and unreacts to a message over MCP", async ({
   page,
 }) => {
   const todos = await slackControl<{ readonly id: string }>("/list", {
@@ -730,68 +761,68 @@ test("an agent marks a todo done, comments on it, and reacts and unreacts over M
     label: "Agent todos",
   });
   await page.goto("/");
-  const secret = await mintKey(page, ["chat:read", "chat:write"]);
-  const inList = { conversationId: generalId, fileId: todos.id };
-  const source = await callTool<TaskSource>(page, secret, "lists_get", inList);
-  const itemId = source.tasks.find((item) =>
-    JSON.stringify(item.values).includes(AGENT_TASK)
-  )?.id;
-  expect(itemId).toBeDefined();
-  const item = { ...inList, itemId };
-
-  await callTool(page, secret, "todos_complete", item);
-  const doneField = source.fields.find(({ role }) => role === "done")?.id ?? "";
-  await expect
-    .poll(
-      async () =>
-        (
-          await callTool<{
-            item: { values: Record<string, unknown> };
-          }>(page, secret, "lists_item", item)
-        ).item.values[doneField],
-      { timeout: SYNC_TIMEOUT_MS }
-    )
-    .toEqual({ _tag: "Checkbox", checked: true });
-
-  await callTool(page, secret, "lists_item_comment", {
-    ...item,
-    text: AGENT_COMMENT,
+  const secret = await mintKey(page, [
+    "messages:read",
+    "messages:write",
+    "messages:send",
+    "tasks:read",
+    "tasks:write",
+  ]);
+  const tool = <A>(name: string, args: object) =>
+    callTool<A>(page, secret, name, args);
+  const tasks = await tool<{ items: PublicTask[] }>("tasks_list", {
+    list: `${generalId}/${todos.id}`,
   });
+  const task = tasks.items.find(({ title }) => title === AGENT_TASK);
+  expect(task).toMatchObject({ done: false, url: expect.any(String) });
+  const target = task?.id;
+
+  await tool("tasks_update", { id: target, done: true });
+  await expect
+    .poll(
+      async () => (await tool<PublicTask>("tasks_get", { id: target })).done,
+      {
+        timeout: SYNC_TIMEOUT_MS,
+      }
+    )
+    .toBe(true);
+
+  await tool("comments_create", { target, text: AGENT_COMMENT });
   await expect
     .poll(
       async () =>
         (
-          await callTool<{ items: { markdown: string }[] }>(
-            page,
-            secret,
-            "lists_item_comments",
-            item
-          )
+          await tool<{ items: PublicComment[] }>("comments_list", { target })
         ).items.map(({ markdown }) => markdown),
       { timeout: SYNC_TIMEOUT_MS }
     )
     .toEqual([AGENT_NOTE, AGENT_COMMENT]);
 
-  const sent = await callTool<{ id: string }>(page, secret, "messages_send", {
-    conversationId: generalId,
+  const sent = await tool<PublicMessage>("messages_create", {
+    conversation: generalId,
     text: "Agent reacts to this",
   });
-  const message = { conversationId: generalId, messageId: sent.id };
-  const reactions = async () =>
-    (
-      await callTool<{ message: { reactions: { emoji: string }[] } }>(
-        page,
-        secret,
-        "messages_get",
-        message
-      )
-    ).message.reactions.map(({ emoji }) => emoji);
-  await callTool(page, secret, "messages_react", { ...message, emoji: "eyes" });
-  await expect.poll(reactions, { timeout: SYNC_TIMEOUT_MS }).toContain("eyes");
-  await callTool(page, secret, "messages_unreact", {
-    ...message,
-    emoji: "eyes",
+  expect(sent).toMatchObject({
+    conversation: generalId,
+    url: expect.any(String),
   });
+  const conversation = await tool<{ conversation: PublicConversation }>(
+    "conversations_get",
+    { id: generalId }
+  );
+  expect(conversation.conversation.url).toEqual(expect.any(String));
+
+  const reactions = async () => {
+    const { provider } = (
+      await tool<{ message: PublicMessage }>("messages_get", { id: sent.id })
+    ).message;
+    return provider?.source === "slack"
+      ? provider.message.reactions.map(({ emoji }) => emoji)
+      : [];
+  };
+  await tool("reactions_create", { target: sent.id, emoji: "eyes" });
+  await expect.poll(reactions, { timeout: SYNC_TIMEOUT_MS }).toContain("eyes");
+  await tool("reactions_delete", { target: sent.id, emoji: "eyes" });
   await expect
     .poll(reactions, { timeout: SYNC_TIMEOUT_MS })
     .not.toContain("eyes");
