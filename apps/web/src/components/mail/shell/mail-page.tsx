@@ -27,7 +27,7 @@ export function MailPage({
   const { inbox, thread, retry } = useMailData(view, threadId);
   const drafts = useDraftActions();
   const act = useThreadActions();
-  const undoSend = useSendToasts();
+  useSendToasts();
   useReconnectToast(
     inbox.status === "ready" ? inbox.page.mailboxes : undefined
   );
@@ -38,7 +38,6 @@ export function MailPage({
         connect: startGmailConnect,
         drafts,
         retry,
-        undoSend,
       }}
       compose={compose}
       inbox={inbox}

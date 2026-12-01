@@ -10,7 +10,6 @@ import { useReadOnOpen } from "@/mail/reader/use-read-on-open";
 import { useMailRoute } from "@/mail/state/mail-route";
 import { isMenuOverlay } from "@/mail/state/mail-ui-state";
 import { useDraftEditor, useMailUiSelect } from "@/mail/state/use-mail-ui";
-import { useMailActions } from "@/mail/threads/mail-actions";
 import { useTabMenuOpen } from "@/tabs/bar/tab-menu";
 
 export function MailCommandsProvider({
@@ -28,7 +27,6 @@ export function MailCommandsProvider({
   const commandMenuOpen = useCommandMenuOpen();
   const tabMenuOpen = useTabMenuOpen();
   const editor = useDraftEditor();
-  const { undoSend } = useMailActions();
   const { compose, sendId, threadId } = useMailRoute();
   const run = useMailCommands({ detail, entries });
   const latestRun = useRef(run);
@@ -47,7 +45,6 @@ export function MailCommandsProvider({
     canDraft: () => editor.current !== null,
     canFillGap: () => editor.current?.gapPending() ?? false,
     canSend: () => editor.current?.canSend() ?? false,
-    canUndo: undoSend.available,
     run,
   });
   return <RunCommandContext value={stableRun}>{children}</RunCommandContext>;

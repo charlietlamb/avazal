@@ -19,6 +19,7 @@ interface Optimistic<Vars, Result> {
   readonly run: (vars: Vars) => Promise<Result>;
   readonly scope: (vars: Vars) => readonly QueryKey[];
   readonly settle?: (vars: Vars) => Promise<unknown>;
+  readonly succeeded?: (result: Result, vars: Vars) => unknown;
 }
 
 export const optimisticMutation = <Vars, Result = unknown>(
@@ -31,6 +32,7 @@ export const optimisticMutation = <Vars, Result = unknown>(
     run,
     scope,
     settle,
+    succeeded,
   }: Optimistic<Vars, Result>
 ) => {
   const isLatest = () =>
@@ -64,7 +66,14 @@ export const optimisticMutation = <Vars, Result = unknown>(
       }
       failed?.(vars);
     },
-    onSettled: (_data: Result | undefined, _error: unknown, vars: Vars) =>
-      isLatest() ? (settle ?? invalidate)(vars) : undefined,
+    onSettled: async (data: Result | undefined, error: unknown, vars: Vars) => {
+      if (!isLatest()) {
+        return;
+      }
+      await (settle ?? invalidate)(vars);
+      if (error === null && succeeded !== undefined) {
+        await succeeded(data as Result, vars);
+      }
+    },
   };
 };

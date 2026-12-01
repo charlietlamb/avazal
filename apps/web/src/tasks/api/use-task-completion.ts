@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useTasksSelect } from "@/components/tasks/tasks-context";
+import { POLL } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { useReadRecovery } from "@/lib/network/use-read-recovery";
 import { tasksKey } from "@/tasks/api/tasks-queries";
@@ -74,7 +75,9 @@ export function useTaskCompletion(work: WorkItem) {
       if (current.state.status === "error") {
         return false;
       }
-      return pending(current.state.data?.completion.operation) ? 1500 : 15_000;
+      return pending(current.state.data?.completion.operation)
+        ? POLL.pending
+        : POLL.slow;
     },
   });
   const recovery = useReadRecovery(read, query.queryKey);

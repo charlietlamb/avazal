@@ -7,7 +7,7 @@ import {
   queryOptions,
   skipToken,
 } from "@tanstack/react-query";
-import { polled, STREAMED } from "@/data/policy";
+import { POLL, polled, pollWhile, STREAMED } from "@/data/policy";
 import { INLINE_ERRORS, MISSING_INLINE } from "@/errors/error-policy";
 import {
   fetchComposeDraft,
@@ -23,7 +23,6 @@ import type { MailView } from "@/mail/state/mail-view";
 
 const SENDERS_STALE_MS = 5 * 60_000;
 const SCHEDULED_STALE_MS = 30_000;
-const IMPORT_POLL_MS = 2000;
 
 const importing = (page: InboxPage | undefined) =>
   page?.mailboxes.some(
@@ -44,8 +43,7 @@ export const inboxQuery = (view: MailView) =>
     queryKey: [...INBOX_KEY, view],
     queryFn: ({ signal }) => fetchInboxPage(view, inboxLimit(view), signal),
     ...STREAMED,
-    refetchInterval: (query) =>
-      importing(query.state.data) ? IMPORT_POLL_MS : false,
+    refetchInterval: pollWhile(importing, POLL.syncing),
   });
 
 export const threadQuery = (threadId: string | null) =>

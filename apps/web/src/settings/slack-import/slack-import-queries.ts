@@ -5,8 +5,7 @@ import { fetchSidebar } from "@/chat/api/chat-api";
 import { fetchChannelDirectory } from "@/chat/api/directory-api";
 import { fetchImportSettings } from "@/chat/api/workspace-api";
 import { chatKeys } from "@/chat/data/chat-keys";
-
-const IMPORT_POLL_MS = 5000;
+import { POLL, pollWhile } from "@/data/policy";
 
 export const importSettingsQuery = (workspaceId: ChatWorkspaceId | null) =>
   queryOptions({
@@ -14,8 +13,7 @@ export const importSettingsQuery = (workspaceId: ChatWorkspaceId | null) =>
     queryFn: workspaceId
       ? ({ signal }) => fetchImportSettings(workspaceId, signal)
       : skipToken,
-    refetchInterval: (query) =>
-      importing(query.state.data) ? IMPORT_POLL_MS : false,
+    refetchInterval: pollWhile(importing, POLL.steady),
   });
 
 export const allConversationsQuery = (workspaceId: ChatWorkspaceId | null) =>

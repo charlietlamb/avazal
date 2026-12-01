@@ -1,7 +1,8 @@
 import type { ChatHintSignal } from "@avazal/chat/services/chat-hints";
 import { Chunk, Effect, identity, Option, Ref, Stream } from "effect";
 import { liveStream } from "../../http/hint-stream";
-import type { SharedObjectsShape, SharedVisit } from "./shared-objects";
+import type { SharedObjectsShape } from "./shared-objects";
+import type { SharedVisit } from "./shared-standing";
 
 const RECHECK = "25 seconds";
 const COALESCE_WINDOW = "250 millis";

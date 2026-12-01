@@ -33,7 +33,6 @@ export function SettingsCommands({
     canDraft: NEVER,
     canFillGap: NEVER,
     canSend: NEVER,
-    canUndo: NEVER,
     run,
   });
   useCommandSource({

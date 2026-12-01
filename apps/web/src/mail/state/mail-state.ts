@@ -40,15 +40,9 @@ export interface DraftActions {
   readonly send: (threadId: string, reply: ReplyRequest) => Promise<void>;
 }
 
-export interface UndoSend {
-  readonly available: () => boolean;
-  readonly run: () => void;
-}
-
 export interface MailActions {
   readonly act: (threadId: string, action: ThreadAction) => void;
   readonly connect: () => void;
   readonly drafts: DraftActions;
   readonly retry: () => void;
-  readonly undoSend: UndoSend;
 }

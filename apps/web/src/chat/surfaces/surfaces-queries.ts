@@ -7,11 +7,10 @@ import { queryOptions, skipToken } from "@tanstack/react-query";
 import { type FilesInput, fetchCanvases } from "@/chat/api/surfaces-api";
 import { chatKeys } from "@/chat/data/chat-keys";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
-import { polled } from "@/data/policy";
+import { POLL, polled } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const SURFACES_STALE_MS = 30_000;
-const HUDDLES_POLL_MS = 60_000;
 const TAB_TITLES_STALE_MS = 30 * 60_000;
 const CANVASES_STALE_MS = 60_000;
 const CONVERSATION_FILES: FilesInput = { kind: "all", sort: "recent" };
@@ -26,7 +25,7 @@ export const huddlesQuery = (
       ? ({ signal }) => backend.fetchHuddles(workspaceId, signal)
       : skipToken,
     ...polled(SURFACES_STALE_MS),
-    refetchInterval: HUDDLES_POLL_MS,
+    refetchInterval: POLL.background,
     meta: INLINE_ERRORS,
   });
 
