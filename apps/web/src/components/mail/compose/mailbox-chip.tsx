@@ -9,10 +9,12 @@ const CHIP =
 
 export function MailboxChip({
   choice = false,
+  className,
   email,
   name,
   ...props
-}: Omit<ComponentProps<"button">, "children"> & {
+}: Omit<ComponentProps<"button">, "children" | "className"> & {
+  readonly className?: string;
   readonly choice?: boolean;
   readonly email: string;
   readonly name: string;
@@ -36,13 +38,14 @@ export function MailboxChip({
   }
   return (
     <button
+      type="button"
+      {...props}
       className={cn(
         CHIP,
         "outline-none hover:bg-alpha-4 aria-expanded:bg-alpha-4",
-        FOCUS_RING
+        FOCUS_RING,
+        className
       )}
-      type="button"
-      {...props}
     >
       {content}
     </button>

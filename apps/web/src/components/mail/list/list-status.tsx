@@ -1,12 +1,20 @@
 import type { InboxMailbox } from "@avazal/schema/mail/api/inbox";
-import { ReconnectStrip } from "@/components/mail/list/reconnect-strip";
+import { MailboxStrip } from "@/components/mail/list/mailbox-strip";
 import { SyncStrip } from "@/components/mail/list/sync-strip";
-import { firstSync, isReauthRequired } from "@/mail/data/mailbox-status";
+import {
+  firstSync,
+  isDegraded,
+  isReauthRequired,
+} from "@/mail/data/mailbox-status";
 
 const statusStrip = (mailboxes: readonly InboxMailbox[]) => {
   const lost = mailboxes.find(isReauthRequired);
   if (lost !== undefined) {
-    return <ReconnectStrip mailbox={lost} />;
+    return <MailboxStrip lost mailbox={lost} />;
+  }
+  const delayed = mailboxes.find(isDegraded);
+  if (delayed !== undefined) {
+    return <MailboxStrip lost={false} mailbox={delayed} />;
   }
   const phase = firstSync(mailboxes);
   return phase === null ? null : (

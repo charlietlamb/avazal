@@ -10,7 +10,7 @@ import {
 } from "../layout-shift";
 
 const UPDATES = new Set(["designed", "transactional", "images", "hostile"]);
-const SHOW_QUOTED = "••• Show quoted text";
+const SHOW_QUOTED = "Show quoted text";
 
 const corpusUrl = (fixture: Pick<EmailFixture, "category" | "slug">) =>
   `/dev/mail?state=corpus&tab=${UPDATES.has(fixture.category) ? "updates" : "other"}&thread=mthr_corpus_${fixture.slug}`;
@@ -99,13 +99,13 @@ test("showing and hiding quoted history keeps the reply in place", async ({
     "I have reviewed the revised indemnification clause"
   );
   const header = await page.locator("[data-subject]").boundingBox();
-  await page.getByRole("button", { name: SHOW_QUOTED }).click();
+  await page.getByRole("button", { name: SHOW_QUOTED }).press("Enter");
   await expect(frame.locator("body")).toContainText(
     "I have reviewed the revised indemnification clause"
   );
   await settle(page);
   expect(await frameFit(page)).toBeLessThan(2);
-  await page.getByRole("button", { name: "••• Hide quoted text" }).click();
+  await page.getByRole("button", { name: "Hide quoted text" }).press("Enter");
   await expect(frame.locator("body")).not.toContainText(
     "I have reviewed the revised indemnification clause"
   );
@@ -137,6 +137,7 @@ test("text in an email frame can be selected and copied", async ({
 test("a table wider than the column scrolls inside its frame", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1000, height: 1000 });
   await openFixture(page, bySlug("designed-wide-800-table"));
   expect(await pageOverflow(page)).toBe(0);
   const scrolled = await page.evaluate(() => {

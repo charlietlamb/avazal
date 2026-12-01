@@ -65,6 +65,7 @@ export function FromMenu({
             {aliases.map((alias) => (
               <DropdownMenuCheckboxItem
                 checked={alias.email === address}
+                closeOnClick
                 key={alias.email}
                 onCheckedChange={() => onFrom(alias.email)}
               >

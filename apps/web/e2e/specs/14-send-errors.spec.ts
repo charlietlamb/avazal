@@ -173,9 +173,9 @@ test("a From address Gmail no longer verifies is refused inline with no toast an
   });
   const subject = `Unverified from ${Date.now()}`;
   await compose(page, subject);
-  await page.getByRole("combobox", { name: "Send from" }).click();
+  await page.getByRole("button", { name: "Send from" }).click();
   await page
-    .getByRole("option", { name: "Avazal Press <press@avazal.test>" })
+    .getByRole("menuitemcheckbox", { name: "Avazal Press <press@avazal.test>" })
     .click();
   await sendButton(page).click();
 

@@ -107,7 +107,14 @@ export function DraftComposer({
       </div>
       <MailToolbar
         blocked={stale || composer.blocked}
-        notice={composer.note ?? gapsNote(composer.emptyGaps, stale)}
+        notice={
+          composer.note ??
+          gapsNote({
+            composing: composer.composing,
+            gaps: composer.emptyGaps,
+            stale,
+          })
+        }
         onAttach={attachments.add}
         onSchedule={composer.schedule}
         onSend={composer.attemptSend}

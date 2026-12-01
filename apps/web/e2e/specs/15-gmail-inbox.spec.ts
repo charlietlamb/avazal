@@ -133,7 +133,7 @@ test("e archives the thread in Gmail and it stays out of the list", async () => 
     .not.toContain("INBOX");
   await page.goto("/?tab=other");
   await expect(
-    page.locator("ul[aria-label=Threads], [data-design=empty]")
+    page.locator("ul[aria-label=Threads], [data-design=pane-state]")
   ).toBeAttached();
   await expect(threadRow(page, NOTE)).toHaveCount(0);
 });
@@ -144,10 +144,13 @@ test("a revoked Gmail token reads as delayed, then asks to reconnect once failur
   await page.goto("/?tab=updates");
   const row = threadRow(page, DIGEST);
   await row.click();
+  await expect(page.locator("[data-subject]")).toContainText(DIGEST);
+  await page.keyboard.press("Escape");
   await expect(page.getByText("Sync delayed")).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
   });
   await persistTokenFailures({ failures: 3, minutes: 20 });
+  await row.click();
   await expect(async () => {
     await page.keyboard.press("Shift+U");
     await page.keyboard.press("Shift+I");
@@ -155,6 +158,7 @@ test("a revoked Gmail token reads as delayed, then asks to reconnect once failur
       page.getByText("Gmail needs reconnecting").first()
     ).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: JOB_RETRY_TIMEOUT_MS });
+  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("button", { name: "Reconnect", exact: true })
   ).toBeVisible();

@@ -4,7 +4,7 @@ import { openTab, sendButton } from "../support";
 
 const MB = 1024 * 1024;
 const UPLOAD_PUT = /\/v1\/mail\/attachments\/att_[0-9a-z]+\/content\?grant=/;
-const PERCENT = /^\d+%$/;
+const UPLOADING = /^[\d.]+(?: [KMG]?B)? of 3 MB$/;
 const DECK_SIZE = 3 * MB;
 
 const sentRows = async (subject: string) => ({
@@ -46,7 +46,7 @@ test("attaches with progress, removes, blocks an oversized file, and sends the a
   const deck = chips
     .getByRole("listitem")
     .filter({ hasText: "board-pack.pdf" });
-  await expect(deck.getByText(PERCENT)).toBeVisible();
+  await expect(deck.getByText(UPLOADING)).toBeVisible();
   await expect(deck.getByText("3 MB", { exact: true })).toBeVisible({
     timeout: 20_000,
   });

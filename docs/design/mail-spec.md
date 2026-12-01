@@ -58,7 +58,7 @@ Colour is the design-system neutrals plus `brand` on Send. No category dots, no 
 | Composer top row | 36px, 8 / 12 sides, 4px top, 8px gap: "Reply all" chip (24px, `alpha-4`, `rounded-item`, 14px reply glyph `ink-muted`, 12 / 16 medium `ink`, 10px chevron) opening Reply / Reply all and Edit recipients; recipients "to …" 12 / 16 `ink-faint`; "Drafted by Avazal" (12px sparkle `icon`, 12 / 16 `ink-faint`) when the draft is Avazal's. An out-of-date draft shows the Redraft chip there instead. |
 | Composer body | 14px sides, 8 / 6 vertical, 760px max, 14 / 21 `ink-body`, paragraphs 8px apart. |
 | Gaps | Plain words in the line: `ink` medium with a 1px dashed underline. No tint, no `brand-text`. |
-| Toolbar | 40px, 6px sides and bottom, 2px gap: 28px tools (+ attach, Redraft), spacer, "1 gap to fill" 12 / 16 `ink-muted` while gaps remain, then Send. |
+| Toolbar | 40px, 6px sides and bottom, 2px gap: 28px tools (+ attach, Redraft), spacer, "1 gap to fill" 12 / 16 `ink-muted` while gaps remain ("1 gap left · Tab" while typing in the draft, board 12; none on an out-of-date draft, board 13), then Send. |
 | Send | Chat's `SendButton` at `size="md"`: 28px, `rounded-control`, `brand`, "Send" 13 / 18 medium, a 0.5px divider at 30% white, 26px chevron that opens `SendLaterMenu`. Disabled is the same fill at 40%. Undo stays the send toast. |
 
 ## M3 · New email
@@ -104,7 +104,7 @@ Source: page "Mail · edge cases · round 1" (`p-15-4`), artboard `1UD7-4`, 30 n
 | 01 | Inbox zero | Tabs stay (Needs reply without a count). Pane state: check glyph, "Nothing needs a reply", quiet button "Open Updates" with the Updates count. No line. |
 | 02 | First sync | A 40px row above the list (8px sides, 10px gap, 4px below): 16px progress ring, "Importing the last 30 days" 13 / 18 medium `ink`, a 160 × 3px track (`border`, `ink` fill), spacer, "1,240 of 3,100" 12 / 16 `ink-muted`. Threads land as they import; skeleton rows (100%, 66%, 33% opacity) close the list. |
 | 03 | No mailbox | Header shows "Inbox" only (no search, no tabs); the sidebar shows only its header. Pane state: mail glyph, "Connect your email", line "Avazal sorts the last 30 days and drafts the replies.", solid button "Connect Gmail" with the Google glyph (30px tall, 12px sides). |
-| 04 | Needs reconnecting | A 44px strip above the list: `rounded-lg`, 0.5px `tab-edge` ring, `tab` fill, 8 / 6 sides, 10px gap: 16px warning glyph `destructive`, "{address} stopped syncing" 13 / 18 medium `ink`, "Google needs you to sign in again." 13 / 18 `ink-muted`, spacer, solid "Reconnect" (28px). The sidebar mailbox row trades its count for a 14px `destructive` warning glyph and drops to medium `ink-muted`. |
+| 04 | Needs reconnecting | A 44px strip above the list: `rounded-lg`, 0.5px `tab-edge` ring, `tab` fill, 8 / 6 sides, 10px gap: 16px warning glyph `destructive`, "{address} stopped syncing" 13 / 18 medium `ink`, "Google needs you to sign in again." 13 / 18 `ink-muted`, spacer, solid "Reconnect" (28px). The sidebar mailbox row trades its count for a 14px `destructive` warning glyph and drops to medium `ink-muted`. Not drawn: a delayed mailbox (Gmail erroring, token still valid) uses the same strip with an `ink-muted` glyph, "Sync delayed", "{address} is slow to respond. Avazal keeps retrying." and no button. |
 | 10 | Couldn't load | Tabs without counts. Pane state: cloud-off glyph, "Couldn't load your inbox", "Gmail didn't respond.", quiet button "Try again" with a 12px retry glyph. |
 
 ### Folders, mailboxes and search (05–09)

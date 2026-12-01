@@ -43,12 +43,15 @@ export function ThreadLoading({ row }: { readonly row: ThreadRow | null }) {
       </ReaderBar>
       <div
         aria-busy
-        className="flex h-65 shrink-0 flex-col gap-5 pt-6 pb-7"
+        className="h-65 shrink-0 pt-6 pb-7"
         data-design="thread-loading"
+        data-skeleton=""
       >
-        {MESSAGES.map((bars) => (
-          <SkeletonMessage bars={bars} key={bars.join()} />
-        ))}
+        <div className="flex flex-col gap-5" data-messages="">
+          {MESSAGES.map((bars) => (
+            <SkeletonMessage bars={bars} key={bars.join()} />
+          ))}
+        </div>
       </div>
     </>
   );

@@ -117,6 +117,9 @@ const reauthRequired = Schema.is(
 export const isReauthRequired = ({ status }: Pick<InboxMailbox, "status">) =>
   reauthRequired(status);
 
+export const isDegraded = ({ status }: Pick<InboxMailbox, "status">) =>
+  status === "Degraded";
+
 const sumSorting = (
   mailboxes: readonly MailboxSync[],
   field: keyof SortProgress

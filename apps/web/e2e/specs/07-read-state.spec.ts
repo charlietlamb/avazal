@@ -69,16 +69,21 @@ const inboxCount = async (page: Page) =>
     )?.[0] ?? 0
   );
 
-test("reading an unread thread lowers the inbox count", async ({ page }) => {
+test("reading an unread thread stays read and leaves the needs-reply count alone", async ({
+  page,
+}) => {
   await openTab(page, "needs_reply");
   const [target] = await unreadIds(page);
   expect(target).toBeDefined();
   await expect.poll(() => inboxCount(page)).toBeGreaterThan(0);
   const before = await inboxCount(page);
-  await row(page, target ?? "").focus();
-  await page.keyboard.press("Enter");
+  await row(page, target ?? "").click();
   await expect(page).toHaveURL(new RegExp(`thread=${target}`));
-  await expect.poll(() => inboxCount(page)).toBe(before - 1);
+  await page.waitForTimeout(1200);
+  await page.keyboard.press("Escape");
+  await expect(unreadDots(row(page, target ?? ""))).toHaveCount(0);
   await page.reload();
-  await expect.poll(() => inboxCount(page)).toBe(before - 1);
+  await expect(row(page, target ?? "")).toBeVisible();
+  await expect(unreadDots(row(page, target ?? ""))).toHaveCount(0);
+  await expect.poll(() => inboxCount(page)).toBe(before);
 });

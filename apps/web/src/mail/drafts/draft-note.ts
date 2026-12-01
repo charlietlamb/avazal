@@ -1,9 +1,17 @@
-export const gapsNote = (gaps: number, stale: boolean) => {
-  if (gaps === 0) {
+export const gapsNote = ({
+  composing,
+  gaps,
+  stale,
+}: {
+  readonly composing: boolean;
+  readonly gaps: number;
+  readonly stale: boolean;
+}) => {
+  if (gaps === 0 || stale) {
     return null;
   }
   const count = `${gaps} ${gaps === 1 ? "gap" : "gaps"}`;
-  return stale ? `${count} to fill` : `${count} left · Tab`;
+  return composing ? `${count} left · Tab` : `${count} to fill`;
 };
 
 export const draftNote = ({
