@@ -17,7 +17,6 @@ export function ComposePane({
   if (compose === "new" || compose === session.adopted) {
     return (
       <ComposeForm
-        backLabel={backLabel}
         draft={null}
         key={`new:${session.count}`}
         prefill={session.prefill}

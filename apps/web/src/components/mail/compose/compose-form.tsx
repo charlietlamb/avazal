@@ -1,37 +1,29 @@
 import type { ComposeCreate, ComposeDraft } from "@avazal/schema/mail/ai";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
+import { cn } from "@avazal/ui/lib/utils";
+import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
+import { COMPOSER_CARD } from "@/components/chat/composer/frame/composer-card-class";
+import { HomeHeader } from "@/components/chat/home/home-header";
 import { AttachmentChips } from "@/components/mail/attachments/attachment-chips";
 import { ComposeBody } from "@/components/mail/compose/compose-body";
 import { ComposeCopyToggles } from "@/components/mail/compose/compose-copy-toggles";
 import {
-  ComposeField,
-  FIELD_INPUT,
-  FIELD_LABEL,
-} from "@/components/mail/compose/compose-field";
-import { ComposeFooter } from "@/components/mail/compose/compose-footer";
-import {
+   type ComposeSender,
   ComposeFromRow,
-  type ComposeSender,
 } from "@/components/mail/compose/compose-from-row";
+import { ComposeSubject } from "@/components/mail/compose/compose-subject";
 import { DropOverlay } from "@/components/mail/compose/drop-overlay";
+import { MailToolbar } from "@/components/mail/compose/mail-toolbar";
 import { RecipientRow } from "@/components/mail/compose/recipients/recipient-row";
-import { CARD } from "@/components/mail/drafts/draft-card";
-import { ReaderBackRow } from "@/components/mail/reader/reader-back-row";
-import { ReaderFooter } from "@/components/mail/reader/reader-footer";
-import { ReaderFrame } from "@/components/mail/reader/reader-frame";
 import { RECIPIENT_LABELS, RECIPIENT_ROWS } from "@/mail/compose/compose-send";
 import { showsFromPicker } from "@/mail/compose/recipients/send-as";
 import { hasRecipient, useComposeForm } from "@/mail/compose/use-compose-form";
-import { footerHints } from "@/mail/reader/reader-hints";
-
-const COMPOSE_HINTS = footerHints({ kind: "compose" });
 
 export function ComposeForm({
-  backLabel,
   draft,
   prefill = null,
   sender,
 }: {
-  readonly backLabel: string;
   readonly draft: ComposeDraft | null;
   readonly prefill?: ComposeCreate | null;
   readonly sender: ComposeSender | null;
@@ -40,102 +32,102 @@ export function ComposeForm({
   const { aliases, form, shown } = compose;
   const visible = RECIPIENT_ROWS.filter((row) => row === "to" || shown[row]);
   return (
-    <ReaderFrame
-      footer={
-        <ReaderFooter hints={COMPOSE_HINTS} onSchedule={compose.scheduleSend} />
-      }
-    >
-      <ReaderBackRow label={backLabel} position={null} />
-      <section
-        aria-label="New email"
-        className={CARD}
-        data-design="composer"
-        {...compose.attachments.dropzone}
-      >
-        {compose.attachments.dragging ? <DropOverlay /> : null}
-        <form.Field name="from">
-          {(field) => (
-            <ComposeFromRow
-              aliases={showsFromPicker(aliases) ? aliases : null}
-              from={field.state.value}
-              onFrom={field.handleChange}
-              sender={sender}
-            />
-          )}
-        </form.Field>
-        {visible.map((row) => (
-          <form.Field key={row} name={row}>
-            {(recipients) => (
-              <form.Field name={`typed.${row}`}>
-                {(typed) => (
-                  <RecipientRow
-                    autoFocus={row === "to"}
-                    inputRef={(input) => {
-                      compose.inputs.current[row] = input ?? undefined;
-                    }}
-                    label={RECIPIENT_LABELS[row]}
-                    onRecipients={recipients.handleChange}
-                    onTyped={typed.handleChange}
-                    recipients={recipients.state.value}
-                    trailing={
-                      row === "to" ? (
-                        <ComposeCopyToggles
-                          onToggle={compose.toggle}
-                          shown={shown}
-                        />
-                      ) : null
-                    }
-                    typed={typed.state.value}
-                  />
+    <>
+      <HomeHeader icon={PencilSimpleIcon} title="New email">
+        <IconButton
+          aria-label="Discard draft"
+          disabled={compose.sending}
+          look="header"
+          onClick={compose.discard}
+        >
+          <TrashIcon />
+        </IconButton>
+      </HomeHeader>
+      <div className="flex min-h-0 flex-1 flex-col p-4">
+        <section
+          aria-label="New email"
+          className={cn(COMPOSER_CARD, "relative min-h-0 flex-1")}
+          data-design="composer"
+          {...compose.attachments.dropzone}
+        >
+          {compose.attachments.dragging ? <DropOverlay /> : null}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]">
+            <form.Field name="from">
+              {(field) => (
+                <ComposeFromRow
+                  aliases={showsFromPicker(aliases) ? aliases : null}
+                  from={field.state.value}
+                  onFrom={field.handleChange}
+                  sender={sender}
+                />
+              )}
+            </form.Field>
+            {visible.map((row) => (
+              <form.Field key={row} name={row}>
+                {(recipients) => (
+                  <form.Field name={`typed.${row}`}>
+                    {(typed) => (
+                      <RecipientRow
+                        autoFocus={row === "to"}
+                        inputRef={(input) => {
+                          compose.inputs.current[row] = input ?? undefined;
+                        }}
+                        label={RECIPIENT_LABELS[row]}
+                        onRecipients={recipients.handleChange}
+                        onTyped={typed.handleChange}
+                        recipients={recipients.state.value}
+                        trailing={
+                          row === "to" ? (
+                            <ComposeCopyToggles
+                              onToggle={compose.toggle}
+                              shown={shown}
+                            />
+                          ) : null
+                        }
+                        typed={typed.state.value}
+                      />
+                    )}
+                  </form.Field>
                 )}
               </form.Field>
-            )}
-          </form.Field>
-        ))}
-        <form.Field name="subject">
-          {(field) => (
-            <ComposeField>
-              <label className={FIELD_LABEL} htmlFor="compose-subject">
-                Subject
-              </label>
-              <input
-                className={FIELD_INPUT}
-                id="compose-subject"
-                onChange={(event) => field.handleChange(event.target.value)}
-                placeholder="Add a subject"
-                value={field.state.value}
+            ))}
+            <form.Field name="subject">
+              {(field) => (
+                <ComposeSubject
+                  onChange={field.handleChange}
+                  value={field.state.value}
+                />
+              )}
+            </form.Field>
+            <form.Field name="body">
+              {(field) => (
+                <ComposeBody
+                  bodyRef={compose.body}
+                  onChange={field.handleChange}
+                  value={field.state.value}
+                />
+              )}
+            </form.Field>
+            <AttachmentChips
+              chips={compose.attachments.chips}
+              className="px-3.5 pt-2 pb-2"
+              onRemove={compose.attachments.dismiss}
+            />
+          </div>
+          <form.Subscribe selector={(state) => hasRecipient(state.values)}>
+            {(ready) => (
+              <MailToolbar
+                blocked={!ready}
+                notice={compose.notice}
+                onAttach={compose.attachments.add}
+                onSchedule={compose.scheduleSend}
+                onSend={compose.attemptSend}
+                sending={compose.sending}
               />
-            </ComposeField>
-          )}
-        </form.Field>
-        <form.Field name="body">
-          {(field) => (
-            <ComposeBody
-              bodyRef={compose.body}
-              onChange={field.handleChange}
-              value={field.state.value}
-            />
-          )}
-        </form.Field>
-        <AttachmentChips
-          chips={compose.attachments.chips}
-          className="px-3.5 pb-3.5"
-          onRemove={compose.attachments.dismiss}
-        />
-        <form.Subscribe selector={(state) => hasRecipient(state.values)}>
-          {(ready) => (
-            <ComposeFooter
-              notice={compose.notice}
-              onAttach={compose.attachments.add}
-              onDiscard={compose.discard}
-              onSchedule={compose.scheduleSend}
-              onSend={compose.attemptSend}
-              ready={ready}
-              sending={compose.sending}
-            />
-          )}
-        </form.Subscribe>
-      </section>
-    </ReaderFrame>
+            )}
+          </form.Subscribe>
+        </section>
+      </div>
+    </>
   );
 }

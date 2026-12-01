@@ -21,6 +21,7 @@ import { InfoIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
+import { ChatLink } from "@/components/chat/chat-link";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { ListEmpty } from "@/components/chat/home/list-empty";
@@ -104,7 +105,7 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
                 count={countOf(tab)}
                 icon={TAB_ICONS[tab.state]}
                 key={tab.state}
-                to={{ kind: "later", state: tab.state }}
+                link={<ChatLink to={{ kind: "later", state: tab.state }} />}
               >
                 {tab.label}
               </HomeTab>

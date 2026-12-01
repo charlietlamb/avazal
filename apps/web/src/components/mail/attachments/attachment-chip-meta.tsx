@@ -1,8 +1,10 @@
 import { formatSize } from "@avazal/schema/mail/content/attachment";
-import { ProgressTrack } from "@avazal/ui/components/media/progress-track";
+import { FileChip } from "@avazal/ui/components/file-chip/file-chip";
 import type { AttachmentChip as Chip } from "@/mail/compose/compose-attachments";
 
-export function AttachmentChipDetail({
+const percent = (progress: number) => `${Math.round(progress * 100)}%`;
+
+export function AttachmentChipMeta({
   chip,
   onRetry,
 }: {
@@ -11,16 +13,10 @@ export function AttachmentChipDetail({
 }) {
   switch (chip.state._tag) {
     case "Uploading":
-      return (
-        <ProgressTrack
-          className="mt-1.5 h-0.75 overflow-hidden rounded-full bg-selected"
-          fillClassName="rounded-full bg-brand transition-transform duration-enter ease-out motion-reduce:transition-none"
-          value={chip.state.progress}
-        />
-      );
+      return <FileChip.Meta>{percent(chip.state.progress)}</FileChip.Meta>;
     case "Failed":
       return (
-        <span className="block truncate text-destructive text-xs leading-4">
+        <FileChip.Meta className="truncate">
           {chip.state.message}
           {onRetry ? (
             <>
@@ -34,13 +30,9 @@ export function AttachmentChipDetail({
               </button>
             </>
           ) : null}
-        </span>
+        </FileChip.Meta>
       );
     default:
-      return (
-        <span className="block text-ink-muted text-xs tabular-nums leading-4">
-          {formatSize(chip.size)}
-        </span>
-      );
+      return <FileChip.Meta>{formatSize(chip.size)}</FileChip.Meta>;
   }
 }
