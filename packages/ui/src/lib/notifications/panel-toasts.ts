@@ -26,11 +26,18 @@ export interface PanelNotifier {
 export interface PanelToastStore {
   readonly dismiss: (id: string) => void;
   readonly latestUndo: (now: number) => PanelUndo | undefined;
+  readonly offer: (id: string, undo: PanelUndo | null) => void;
   readonly show: (toast: PanelToast, duration: number) => void;
 }
 
 export const createPanelToasts = (notifier: PanelNotifier): PanelToastStore => {
   const undos = new Map<string, PanelUndo>();
+  const offer = (id: string, undo: PanelUndo | null) => {
+    undos.delete(id);
+    if (undo !== null) {
+      undos.set(id, undo);
+    }
+  };
   return {
     dismiss: (id) => {
       undos.delete(id);
@@ -38,11 +45,9 @@ export const createPanelToasts = (notifier: PanelNotifier): PanelToastStore => {
     },
     latestUndo: (now) =>
       [...undos.values()].findLast((undo) => undo.until > now),
+    offer,
     show: ({ id, render, undo }, duration) => {
-      undos.delete(id);
-      if (undo !== null) {
-        undos.set(id, undo);
-      }
+      offer(id, undo);
       notifier.show(
         id,
         () => createElement(Toast, null, render()),

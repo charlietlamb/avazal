@@ -1,16 +1,9 @@
+import type { InboxMailbox } from "@avazal/schema/mail/api/inbox";
 import type { SendAsAliases } from "@avazal/schema/mail/sending/send-as";
-import {
-  Select,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@avazal/ui/components/ui/select/select";
-import { SelectContent } from "@avazal/ui/components/ui/select/select-content";
-import {
-  ComposeField,
-  FIELD_LABEL,
-} from "@/components/mail/compose/compose-field";
-import { aliasLabel, chosenAlias } from "@/mail/compose/recipients/send-as";
+import { FromField } from "@/components/mail/compose/from-field";
+import { FromMenu } from "@/components/mail/compose/from-menu";
+import { MailboxChip } from "@/components/mail/compose/mailbox-chip";
+import { chosenAlias } from "@/mail/compose/recipients/send-as";
 
 export interface ComposeSender {
   readonly email: string;
@@ -18,64 +11,46 @@ export interface ComposeSender {
 }
 
 export function ComposeFromRow({
+  accountId,
   aliases,
   from,
+  mailboxes,
   onFrom,
+  onMailbox,
   sender,
 }: {
+  readonly accountId: string | undefined;
   readonly aliases: SendAsAliases | null;
   readonly from: string | null | undefined;
+  readonly mailboxes: readonly InboxMailbox[];
   readonly onFrom: (email: string) => void;
+  readonly onMailbox: (id: string) => void;
   readonly sender: ComposeSender | null;
 }) {
-  if (aliases === null) {
-    return sender === null ? null : (
-      <ComposeField>
-        <span className={FIELD_LABEL}>From</span>
-        <span className="truncate text-ink-body text-xs leading-4">
-          {sender.name}
-        </span>
-        <span className="truncate text-ink-faint text-xs leading-4">
-          {sender.email}
-        </span>
-      </ComposeField>
-    );
+  const alias = aliases === null ? null : chosenAlias(aliases, from);
+  const address =
+    alias?.email ??
+    mailboxes.find((mailbox) => mailbox.id === accountId)?.email ??
+    sender?.email;
+  if (address === undefined) {
+    return null;
   }
-  const labels = Object.fromEntries(
-    aliases.map((alias) => [alias.email, aliasLabel(alias)])
-  );
+  const name = alias?.displayName ?? sender?.name ?? address;
   return (
-    <ComposeField>
-      <span className={FIELD_LABEL}>From</span>
-      <Select
-        items={labels}
-        onValueChange={(next) => {
-          if (typeof next === "string") {
-            onFrom(next);
-          }
-        }}
-        value={chosenAlias(aliases, from).email}
-      >
-        <SelectTrigger
-          aria-label="Send from"
-          className="-ml-2 h-7 max-w-full px-2 font-normal text-ink-body text-xs"
-          size="sm"
-          variant="ghost"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent className="min-w-64">
-          {aliases.map((alias) => (
-            <SelectItem
-              className="text-label"
-              key={alias.email}
-              value={alias.email}
-            >
-              {aliasLabel(alias)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </ComposeField>
+    <FromField>
+      {aliases === null && mailboxes.length < 2 ? (
+        <MailboxChip email={address} name={name} />
+      ) : (
+        <FromMenu
+          accountId={accountId}
+          address={address}
+          aliases={aliases}
+          mailboxes={mailboxes}
+          name={name}
+          onFrom={onFrom}
+          onMailbox={onMailbox}
+        />
+      )}
+    </FromField>
   );
 }

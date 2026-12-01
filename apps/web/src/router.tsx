@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter } from "@tanstack/react-router";
 import { parseChatSearch } from "@/chat/search/parse-chat-search";
 import { RouteError } from "@/components/errors/route-error";
-import { deviceCacheReady } from "@/lib/auth/get-session";
+import { warmSession } from "@/lib/auth/get-session";
 import { registerPaneRouters } from "@/panes/pane-routers";
 import { queryClient } from "@/query-client";
 import { routeTree } from "./routeTree.gen";
@@ -20,7 +20,7 @@ const createPaneRouter = (href: string) =>
   });
 
 export function getRouter() {
-  deviceCacheReady().catch(() => undefined);
+  warmSession();
   let initialLoad = true;
   const router = createRouter({
     routeTree,

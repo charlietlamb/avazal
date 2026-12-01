@@ -81,7 +81,7 @@ test("mail: the menu acts on the focused thread and opens a searched one", async
   await page.keyboard.press("Enter");
   await expect(menu).toHaveCount(0);
   await expect(page).toHaveURL(THREAD_URL);
-  await expect(page.locator("article h1")).toContainText(
+  await expect(page.locator("[data-subject]")).toContainText(
     "Q&A: Pricing <> Packaging"
   );
 });

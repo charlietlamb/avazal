@@ -23,6 +23,7 @@ export const InboxApiLive = HttpApiBuilder.group(
             inbox.page(member, {
               tab: urlParams.tab,
               folder: urlParams.folder,
+              mailbox: urlParams.mailbox,
               limit: Math.min(urlParams.limit, MAX_THREADS),
               after: urlParams.after,
             })

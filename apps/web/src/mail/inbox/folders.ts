@@ -7,6 +7,7 @@ interface FolderMeta {
 
 export const FOLDERS: Record<Folder, FolderMeta> = {
   drafts: { label: "Drafts", empty: "No drafts" },
+  sent: { label: "Sent", empty: "Nothing sent yet" },
 };
 
-export const FOLDER_ORDER: readonly Folder[] = ["drafts"];
+export const FOLDER_ORDER: readonly Folder[] = ["drafts", "sent"];

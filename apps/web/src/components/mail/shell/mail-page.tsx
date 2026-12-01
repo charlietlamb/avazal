@@ -27,7 +27,7 @@ export function MailPage({
   const { inbox, thread, retry } = useMailData(view, threadId);
   const drafts = useDraftActions();
   const act = useThreadActions();
-  useSendToasts();
+  useSendToasts(threadId);
   useReconnectToast(
     inbox.status === "ready" ? inbox.page.mailboxes : undefined
   );

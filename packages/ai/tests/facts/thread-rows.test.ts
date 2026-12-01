@@ -114,6 +114,38 @@ describe("inboxRows drafts folder", () => {
   });
 });
 
+describe("inboxRows sent folder and mailboxes", () => {
+  const second = {
+    ...thread("second", 6, "needs_reply"),
+    accountId: "macc_two",
+  };
+  const sent = { ...thread("sent", 7, "other"), ownerSentLast: true };
+
+  test("lists threads the owner answered last", () => {
+    const rows = inboxRows([...THREADS, sent], view({ folder: "sent" }));
+
+    expect(ids(rows.threads)).toEqual(["sent"]);
+  });
+
+  test("scopes rows and counts to one mailbox", () => {
+    const rows = inboxRows([...THREADS, second], view({ mailbox: "macc_two" }));
+
+    expect([ids(rows.threads), rows.counts]).toEqual([
+      ["second"],
+      { needs_reply: 1, updates: 0, other: 0 },
+    ]);
+  });
+
+  test("counts needs-reply threads per mailbox across every mailbox", () => {
+    const rows = inboxRows([...THREADS, second], view({ mailbox: "macc_two" }));
+
+    expect([...rows.needsReplyByMailbox]).toEqual([
+      ["macc_one", 2],
+      ["macc_two", 1],
+    ]);
+  });
+});
+
 describe("inboxRows all view", () => {
   test("lists every tab together, newest first, and still counts each tab", () => {
     const rows = inboxRows(THREADS, view({ tab: "all" }));

@@ -12,6 +12,7 @@ export type Boxes = Record<string, Box>;
 export interface Tracked {
   readonly key: string;
   readonly selector: string;
+  readonly within?: string;
 }
 
 const FRAME_LIMIT = 1000;
@@ -64,15 +65,22 @@ export const startFrames = (page: Page, tracked: readonly Tracked[]) =>
           return;
         }
         const frame: Frame = {};
-        for (const { key, selector } of entries) {
+        for (const { key, selector, within } of entries) {
           document.querySelectorAll(selector).forEach((element, index) => {
             const id = element.getAttribute("data-message") ?? String(index);
             const rect = element.getBoundingClientRect();
-            if (rect.width === 0 && rect.height === 0) {
+            if (
+              (rect.width === 0 && rect.height === 0) ||
+              getComputedStyle(element).visibility === "hidden"
+            ) {
               return;
             }
+            const origin =
+              within === undefined
+                ? 0
+                : (element.closest(within)?.getBoundingClientRect().top ?? 0);
             frame[`${key}:${id}`] = [
-              Math.round(rect.top * 10) / 10,
+              Math.round((rect.top - origin) * 10) / 10,
               Math.round(rect.height * 10) / 10,
             ];
           });
@@ -120,20 +128,4 @@ export const movementsAfterAppearing = (
   return [...keys]
     .map((key) => ({ key, values: changesOf(frames, key) }))
     .filter(({ key, values }) => values.length - 1 > allowedChanges(key));
-};
-
-export const changeFrames = (frames: readonly Frame[], key: string) => {
-  const indexes: number[] = [];
-  let previous: string | undefined;
-  frames.forEach((frame, index) => {
-    const value = frame[key];
-    const label = value === undefined ? undefined : value.join(",");
-    if (previous !== undefined && label !== undefined && label !== previous) {
-      indexes.push(index);
-    }
-    if (label !== undefined) {
-      previous = label;
-    }
-  });
-  return indexes;
 };

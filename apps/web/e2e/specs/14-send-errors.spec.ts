@@ -36,13 +36,13 @@ const compose = async (page: Page, subject: string) => {
   const to = page.getByLabel("To", { exact: true });
   await to.fill("sam@avazal.com");
   await to.press("Enter");
-  await page.getByPlaceholder("Add a subject").fill(subject);
+  await page.getByPlaceholder("Subject").fill(subject);
   await page.getByRole("textbox", { name: "Message" }).fill("Checking in.");
 };
 
 const scheduleTomorrow = async (page: Page, subject: string) => {
   await compose(page, subject);
-  await page.getByRole("button", { name: "Send later" }).click();
+  await page.getByRole("button", { name: "Schedule message" }).click();
   await page.getByRole("menuitem", { name: TOMORROW }).click();
   await expect(
     toasts(page).filter({ hasText: "Sends tomorrow" })
@@ -77,7 +77,7 @@ test("sending from a mailbox that needs reconnecting shows one Reconnect toast a
       toast.getByRole("button", { name: "Reconnect Gmail" })
     ).toBeVisible();
     await expect(toast).not.toContainText("ReconnectRequired");
-    await expect(page.getByPlaceholder("Add a subject")).toHaveValue(subject);
+    await expect(page.getByPlaceholder("Subject")).toHaveValue(subject);
     expect(await outboxRows(subject)).toEqual([]);
   } finally {
     await setMailboxStatus(SANDBOX_MAILBOX, "Live");
@@ -140,7 +140,7 @@ test("a send time already past on the server shows one Pick another time toast o
 
   const late = `Behind clock compose ${Date.now()}`;
   await compose(page, late);
-  await page.getByRole("button", { name: "Send later" }).click();
+  await page.getByRole("button", { name: "Schedule message" }).click();
   await page.getByRole("menuitem", { name: TOMORROW }).click();
   await expect(notice(page)).toHaveText(
     "That time has passed. Pick a later one."
@@ -173,9 +173,9 @@ test("a From address Gmail no longer verifies is refused inline with no toast an
   });
   const subject = `Unverified from ${Date.now()}`;
   await compose(page, subject);
-  await page.getByRole("combobox", { name: "Send from" }).click();
+  await page.getByRole("button", { name: "Send from" }).click();
   await page
-    .getByRole("option", { name: "Avazal Press <press@avazal.test>" })
+    .getByRole("menuitemcheckbox", { name: "Avazal Press <press@avazal.test>" })
     .click();
   await sendButton(page).click();
 

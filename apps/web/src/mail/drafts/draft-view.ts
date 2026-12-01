@@ -6,7 +6,7 @@ import type {
 } from "@avazal/schema/mail/ai";
 import { firstName, senderName } from "@/mail/compose/recipients/addresses";
 import { emptyGapIds, parseDraftBody } from "@/mail/drafts/draft-body";
-import { listTime } from "@/mail/mail-time";
+import { messageSender } from "@/mail/people";
 
 export const DRAFT_SLOW_MS = 60_000;
 
@@ -97,8 +97,13 @@ export const draftView = (
   }
 };
 
-export const staleNote = (before: DraftBefore, now: Date) =>
-  `Written before ${firstName(senderName(before.from, before.from))}'s ${listTime(before.at, now)} reply.`;
+export const staleNote = (before: DraftBefore) =>
+  `${firstName(senderName(before.from, before.from))} wrote again after this draft`;
+
+export const replyName = (detail: ThreadDetail) => {
+  const latest = detail.messages.findLast((message) => !message.fromOwner);
+  return latest ? messageSender(latest) : "them";
+};
 
 export const draftEditorKey = (draft: ThreadDraft, content: Draft) =>
   `${draft.id}|${content.body}`;
@@ -123,14 +128,4 @@ export const draftState = (view: DraftView): DraftState => {
   return emptyGapIds(parseDraftBody(body, view.content.gaps)).length > 0
     ? "gaps"
     : "ready";
-};
-
-export const liveDraftState = (
-  presence: { readonly emptyGaps: number } | null,
-  fallback: DraftState
-): DraftState => {
-  if (presence === null) {
-    return fallback;
-  }
-  return presence.emptyGaps > 0 ? "gaps" : "ready";
 };

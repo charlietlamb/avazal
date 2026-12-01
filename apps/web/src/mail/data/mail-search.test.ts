@@ -15,11 +15,43 @@ const patch = (
 ): Record<string, unknown> => patchSearch(target)(search);
 
 describe("validateMailSearch", () => {
-  test("keeps the drafts folder and drops an unknown folder", () => {
-    expect([parse({ folder: "drafts" }), parse({ folder: "sent" })]).toEqual([
-      { tab: "all", folder: "drafts" },
-      { tab: "all" },
+  test("keeps the drafts and sent folders and drops an unknown folder", () => {
+    expect([
+      parse({ folder: "drafts" }),
+      parse({ folder: "sent" }),
+      parse({ folder: "archive" }),
+    ]).toEqual([
+      { tab: "needs_reply", folder: "drafts" },
+      { tab: "needs_reply", folder: "sent" },
+      { tab: "needs_reply" },
     ]);
+  });
+});
+
+describe("the mailbox param", () => {
+  test("scopes a tab and is dropped for folders and empty values", () => {
+    expect([
+      mailView(parse({ tab: "updates", mailbox: "macc_work" })),
+      parse({ folder: "sent", mailbox: "macc_work" }),
+      parse({ mailbox: "" }),
+    ]).toEqual([
+      { tab: "updates", mailbox: "macc_work" },
+      { tab: "needs_reply", folder: "sent" },
+      { tab: "needs_reply" },
+    ]);
+  });
+
+  test("choosing a tab carries or clears it, a folder clears it", () => {
+    const scoped: Record<string, unknown> = {
+      tab: "needs_reply",
+      mailbox: "macc_work",
+    };
+    expect([
+      patch({ tab: "updates", mailbox: "macc_work" }, {}).mailbox,
+      patch({ tab: "needs_reply" }, scoped).mailbox,
+      patch({ folder: "sent" }, scoped).mailbox,
+      patch({ thread: "mthr_maya" }, scoped).mailbox,
+    ]).toEqual(["macc_work", undefined, undefined, "macc_work"]);
   });
 });
 

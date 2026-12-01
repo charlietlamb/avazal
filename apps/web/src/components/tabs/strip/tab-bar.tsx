@@ -80,7 +80,7 @@ export function TabBar({
       ) : (
         <UntabbedStrip activeId={activeId} section={section} />
       )}
-      <div className="*:layout-end ml-auto flex shrink-0 items-center justify-end gap-1.5 whitespace-nowrap *:shrink-0">
+      <div className="layout-end ml-auto flex shrink-0 items-center justify-end gap-1.5 whitespace-nowrap *:shrink-0">
         {end}
         <ChangeRequestMenu />
         {pane}

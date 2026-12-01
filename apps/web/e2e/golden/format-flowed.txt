@@ -1,7 +1,7 @@
 Hi Charlie,
 
-Following up on the pricing page. I think the annual toggle should default to monthly,
-since most of our pilots start on monthly and switch later.
+Following up on the pricing page. I think the annual toggle should default to monthly, since most
+of our pilots start on monthly and switch later.
 
 Two smaller notes:
 - the FAQ link is broken

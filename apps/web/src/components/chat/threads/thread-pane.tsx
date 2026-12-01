@@ -18,6 +18,7 @@ import {
   THREAD_ROOT_INSET,
 } from "@/components/chat/message/layout/message-inset";
 import { MessageLoading } from "@/components/chat/message/message-loading";
+import { MessageSignalsProvider } from "@/components/chat/message/message-signals";
 import {
   createRunSight,
   RunSightContext,
@@ -147,68 +148,71 @@ export function ThreadPane({
         </>
       ) : (
         <RunSightContext value={sight}>
-          <SidePane.Body onScroll={stick.onScroll} ref={scroller}>
-            <div
-              className="flex min-h-full shrink-0 flex-col pt-2"
-              ref={content}
-            >
-              <ThreadRunBar
-                conversationId={conversation.id}
-                rootId={thread.root.id}
-                sight={sight}
-              />
-              {root}
-              <VirtualRows
-                linked={target}
-                renderRow={(row) => {
-                  const reply = replies[row];
-                  const run = {
-                    continued: grouped(row + 1),
-                    grouped: grouped(row),
-                  };
-                  if (reply !== undefined) {
-                    return reply.deletedAt === null ? (
-                      <ThreadReplyMessage {...run} message={reply} />
-                    ) : (
-                      <DeletedMessage
-                        className={THREAD_REPLY_INSET}
-                        message={reply}
+          <MessageSignalsProvider conversation={conversation}>
+            <SidePane.Body onScroll={stick.onScroll} ref={scroller}>
+              <div
+                className="flex min-h-full shrink-0 flex-col pt-2"
+                ref={content}
+              >
+                <ThreadRunBar
+                  conversationId={conversation.id}
+                  rootId={thread.root.id}
+                  sight={sight}
+                />
+                {root}
+                <VirtualRows
+                  linked={target}
+                  renderRow={(row) => {
+                    const reply = replies[row];
+                    const run = {
+                      continued: grouped(row + 1),
+                      grouped: grouped(row),
+                    };
+                    if (reply !== undefined) {
+                      return reply.deletedAt === null ? (
+                        <ThreadReplyMessage {...run} message={reply} />
+                      ) : (
+                        <DeletedMessage
+                          className={THREAD_REPLY_INSET}
+                          message={reply}
+                        />
+                      );
+                    }
+                    const message = pending.messages[row - replies.length];
+                    const entry =
+                      message === undefined
+                        ? undefined
+                        : pending.entries.get(message.id);
+                    return message === undefined ||
+                      entry === undefined ? null : (
+                      <OutboxMessage
+                        {...run}
+                        conversation={conversation}
+                        entry={entry}
+                        inset="reply"
+                        message={message}
                       />
                     );
-                  }
-                  const message = pending.messages[row - replies.length];
-                  const entry =
-                    message === undefined
-                      ? undefined
-                      : pending.entries.get(message.id);
-                  return message === undefined || entry === undefined ? null : (
-                    <OutboxMessage
-                      {...run}
-                      conversation={conversation}
-                      entry={entry}
-                      inset="reply"
-                      message={message}
-                    />
-                  );
-                }}
-                stream={stream}
-              />
-              <EphemeralMessages
-                conversation={conversation}
-                threadRootId={thread.root.id}
-              />
-              {loading ? null : (
-                <ThreadAgentStatus
-                  conversationId={conversation.id}
-                  latestReplyAt={
-                    thread.replies.at(-1)?.sentAt ?? thread.root.sentAt
-                  }
-                  rootId={thread.root.id}
+                  }}
+                  stream={stream}
                 />
-              )}
-              <StreamFooter className="mt-auto">{composer}</StreamFooter>
-            </div>
-          </SidePane.Body>
+                <EphemeralMessages
+                  conversation={conversation}
+                  threadRootId={thread.root.id}
+                />
+                {loading ? null : (
+                  <ThreadAgentStatus
+                    conversationId={conversation.id}
+                    latestReplyAt={
+                      thread.replies.at(-1)?.sentAt ?? thread.root.sentAt
+                    }
+                    rootId={thread.root.id}
+                  />
+                )}
+                <StreamFooter className="mt-auto">{composer}</StreamFooter>
+              </div>
+            </SidePane.Body>
+          </MessageSignalsProvider>
         </RunSightContext>
       )}
     </SidePane>

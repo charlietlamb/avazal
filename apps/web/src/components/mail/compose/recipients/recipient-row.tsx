@@ -3,7 +3,7 @@ import type { ReactNode, Ref } from "react";
 import { useId } from "react";
 import {
   ComposeField,
-  FIELD_LABEL,
+  MAIL_LABEL,
 } from "@/components/mail/compose/compose-field";
 import { RecipientChip } from "@/components/mail/compose/recipients/recipient-chip";
 import {
@@ -11,6 +11,9 @@ import {
   suggestionId,
 } from "@/components/mail/compose/recipients/recipient-suggestions";
 import { useRecipientInput } from "@/mail/compose/use-recipient-input";
+
+const BAD_ADDRESS =
+  "field-sizing-content min-w-0 flex-none rounded-item border-thin border-destructive/40 bg-destructive/10 px-2 font-medium text-destructive";
 
 export function RecipientRow({
   autoFocus = false,
@@ -33,10 +36,11 @@ export function RecipientRow({
 }) {
   const id = useId();
   const listId = `${id}-suggestions`;
+  const problemId = `${id}-problem`;
   const input = useRecipientInput({ onRecipients, onTyped, recipients, typed });
   return (
-    <ComposeField className="pr-2">
-      <label className={cn(FIELD_LABEL, "flex h-7 items-center")} htmlFor={id}>
+    <ComposeField className="gap-1.5">
+      <label className={cn(MAIL_LABEL, "flex h-6 items-center")} htmlFor={id}>
         {label}
       </label>
       <div className="relative flex min-w-0 flex-1 flex-wrap items-center gap-1.5 py-1">
@@ -57,10 +61,15 @@ export function RecipientRow({
           }
           aria-autocomplete="list"
           aria-controls={input.open ? listId : undefined}
+          aria-describedby={input.problem === null ? undefined : problemId}
           aria-expanded={input.open}
+          aria-invalid={input.problem !== null}
           autoComplete="off"
           autoFocus={autoFocus}
-          className="h-6 min-w-32 flex-1 bg-transparent text-ink-body text-xs leading-4 caret-caret outline-none placeholder:text-ink-subtle"
+          className={cn(
+            "h-6 min-w-32 flex-1 bg-transparent text-ink text-label leading-4.5 caret-caret outline-none placeholder:text-ink-subtle",
+            input.problem !== null && BAD_ADDRESS
+          )}
           id={id}
           onBlur={input.onBlur}
           onChange={(event) => {
@@ -74,6 +83,15 @@ export function RecipientRow({
           role="combobox"
           value={typed}
         />
+        {input.problem === null ? null : (
+          <span
+            className="text-destructive text-xs leading-4"
+            id={problemId}
+            role="alert"
+          >
+            {input.problem}
+          </span>
+        )}
         {input.open ? (
           <RecipientSuggestions
             active={input.active}
@@ -86,6 +104,7 @@ export function RecipientRow({
               input.choose(index);
             }}
             suggestions={input.suggestions}
+            typed={typed}
           />
         ) : null}
       </div>

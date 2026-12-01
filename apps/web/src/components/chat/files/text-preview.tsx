@@ -9,8 +9,12 @@ export function TextPreview({ entry }: { readonly entry: FileEntry }) {
     return <NoPreview entry={entry} failed />;
   }
   return (
-    <div className="min-h-0 flex-1 overflow-auto px-10 py-8">
-      <CodeText code={text.data ?? ""} language={entry.file.fileType} />
+    <div className="min-h-0 flex-1 overflow-auto py-8 pr-10 pl-6">
+      <CodeText
+        className="code-lines"
+        code={text.data ?? ""}
+        language={entry.file.fileType}
+      />
     </div>
   );
 }

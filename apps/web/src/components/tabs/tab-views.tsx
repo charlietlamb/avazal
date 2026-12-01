@@ -15,6 +15,7 @@ import {
   DraftsIcon,
   InboxIcon,
   ScheduledIcon,
+  SentIcon,
 } from "@/components/icons/app-icons";
 import { MailLink } from "@/components/mail/shell/mail-link";
 import { AccountSlidersIcon } from "@/components/shell/account/account-menu-icons";
@@ -61,6 +62,7 @@ const SECTIONS: Record<
   { readonly icon: ReactNode; readonly label: string }
 > = {
   drafts: { icon: <DraftsIcon />, label: "Drafts" },
+  sent: { icon: <SentIcon />, label: "Sent" },
   scheduled: { icon: <ScheduledIcon />, label: "Scheduled" },
   calendar: { icon: <CalendarIcon />, label: "Calendar" },
 };

@@ -21,7 +21,7 @@ export type InboxState =
 export type ThreadState =
   | { readonly status: "closed" }
   | { readonly status: "loading"; readonly row: ThreadRow | null }
-  | { readonly status: "missing" }
+  | { readonly status: "missing"; readonly row: ThreadRow | null }
   | {
       readonly status: "error";
       readonly error: unknown;

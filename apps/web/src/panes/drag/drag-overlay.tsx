@@ -3,9 +3,7 @@ import { type ReactNode, useLayoutEffect } from "react";
 import { PaneGlyph } from "@/components/tabs/tab-icons";
 import type { DragSource } from "@/panes/drag/drag-source";
 import type { PaneDragState } from "@/panes/drag/pane-drag";
-
 import { MAX_PANES } from "@/panes/pane-layout";
-import { PLACED_CARD } from "@/panes/pane-motion";
 
 function useLifted(source: DragSource) {
   const id = source.kind === "move" ? source.pane : null;
@@ -78,7 +76,6 @@ export function DragOverlay({ drag }: { readonly drag: PaneDragState }) {
         className="absolute top-0 left-0 flex items-center justify-center rounded-pane bg-primary/10 px-3 starting:opacity-0 ring-1 ring-primary ring-inset transition-[transform,width,height,opacity] duration-enter ease-out motion-reduce:transition-[opacity]"
         data-pane-drop-zone={hit.drop.kind}
         style={{
-          viewTransitionName: PLACED_CARD,
           transform: `translate(${hit.zone.x}px, ${hit.zone.y}px)`,
           width: hit.zone.width,
           height: hit.zone.height,

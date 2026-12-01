@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ComposeDraftId } from "@avazal/schema/mail/ai";
+import { ComposeDraftId, DraftId } from "@avazal/schema/mail/ai";
 import {
   OutboxId,
   type OutboxUpdate,
@@ -14,6 +14,7 @@ import {
 import { retryTitle, sendToastView } from "@/mail/toasts/send-toast-view";
 
 const OUTBOX = OutboxId.make("mout_1");
+const draftId = DraftId.make("mdrf_1");
 const AT = (seconds: number) => new Date(seconds * 1000);
 
 const update = (fields: Partial<OutboxUpdate>) => ({
@@ -76,8 +77,12 @@ describe("nextPhase", () => {
         }),
       ]),
     ]).toEqual([
-      { _tag: "Failed", reconnect: true },
-      { _tag: "Failed", reconnect: false },
+      {
+        _tag: "Failed",
+        reason: "Google needs you to sign in again.",
+        reconnect: true,
+      },
+      { _tag: "Failed", reason: "rate limited", reconnect: false },
     ]);
   });
 
@@ -152,13 +157,19 @@ describe("sendToastView", () => {
         fromOwner: true,
         attachments: [],
       },
+      reply: {
+        draftId,
+        body: "Hi",
+        gapValues: {},
+        recipients: { to: [], cc: [] },
+      },
     };
     const views = [
       send({ _tag: "Retrying", retryAt: AT(12) }),
       send({ _tag: "Sent" }),
       send({ _tag: "Sent" }, reply),
-      send({ _tag: "Failed", reconnect: true }),
-      send({ _tag: "Failed", reconnect: false }),
+      send({ _tag: "Failed", reason: null, reconnect: true }),
+      send({ _tag: "Failed", reason: null, reconnect: false }),
       send({ _tag: "Undone" }),
       {
         ...send({ _tag: "Scheduled" }),

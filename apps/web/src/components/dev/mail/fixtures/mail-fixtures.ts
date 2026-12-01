@@ -6,11 +6,14 @@ import {
   type FixtureEdits,
 } from "@/components/dev/mail/fixtures/mail-fixture-edits";
 import {
+  fixtureMailboxes,
   pageFor as fixturePage,
   fixtureMailbox as mailbox,
   type ThreadMode,
   threadState,
+  withMailboxes,
 } from "@/components/dev/mail/fixtures/mail-fixture-page";
+import { COMPOSE_EDGE_MAILBOXES } from "@/components/dev/mail/fixtures/mail-fixtures-compose-states";
 import { CORPUS } from "@/components/dev/mail/fixtures/mail-fixtures-corpus";
 import { DRAFTING } from "@/components/dev/mail/fixtures/mail-fixtures-drafting";
 import {
@@ -18,22 +21,26 @@ import {
   UPDATES,
 } from "@/components/dev/mail/fixtures/mail-fixtures-elsewhere";
 import { NEEDS_REPLY } from "@/components/dev/mail/fixtures/mail-fixtures-needs-reply";
+import { REPLY_STATE_SETS } from "@/components/dev/mail/fixtures/mail-fixtures-reply-states";
 import { STRESS } from "@/components/dev/mail/fixtures/mail-fixtures-stress";
+import { THREAD_STATE_SETS } from "@/components/dev/mail/fixtures/mail-fixtures-thread-states";
 import type { InboxState, ThreadState } from "@/mail/state/mail-state";
 import type { MailView } from "@/mail/state/mail-view";
 
 const FIXTURE_FAILURE = new TypeError("Failed to fetch");
 
-const DETAILS: readonly ThreadDetail[] = [
+const DETAILS: readonly ThreadDetail[] = withMailboxes([
   ...NEEDS_REPLY,
   ...DRAFTING,
   ...UPDATES,
   ...OTHER,
-];
+]);
 
 const SETS: Partial<Record<FixtureState, readonly ThreadDetail[]>> = {
   stress: STRESS,
   corpus: CORPUS,
+  ...REPLY_STATE_SETS,
+  ...THREAD_STATE_SETS,
 };
 
 const detailsFor = (state: FixtureState) => SETS[state] ?? DETAILS;
@@ -68,7 +75,7 @@ export const fixtureInbox = (
       return {
         status: "ready",
         pending: false,
-        page: pageFor(view, [], [mailbox("Live")]),
+        page: pageFor(view, [], fixtureMailboxes("Live")),
       };
     case "disconnected":
       return { status: "ready", pending: false, page: pageFor(view, [], []) };
@@ -77,7 +84,7 @@ export const fixtureInbox = (
         status: "ready",
         pending: false,
         page: pageFor(view, listed(edits).slice(0, 3), [
-          mailbox("Backfilling"),
+          mailbox("Backfilling", { sorted: 1240, total: 3100 }),
         ]),
       };
     case "sorting":
@@ -92,13 +99,25 @@ export const fixtureInbox = (
       return {
         status: "ready",
         pending: false,
-        page: pageFor(view, listed(edits), [mailbox("ReauthRequired")]),
+        page: pageFor(
+          view,
+          listed(edits),
+          fixtureMailboxes("Live").map((live, index) =>
+            index === 0 ? { ...live, status: "ReauthRequired" } : live
+          )
+        ),
+      };
+    case "compose-edge":
+      return {
+        status: "ready",
+        pending: false,
+        page: pageFor(view, listed(edits), COMPOSE_EDGE_MAILBOXES),
       };
     default:
       return {
         status: "ready",
         pending: false,
-        page: pageFor(view, listed(edits, state), [mailbox("Live")]),
+        page: pageFor(view, listed(edits, state), fixtureMailboxes("Live")),
       };
   }
 };
@@ -106,6 +125,7 @@ export const fixtureInbox = (
 const THREAD_MODES: Partial<Record<FixtureState, ThreadMode>> = {
   "thread-loading": "loading",
   "thread-error": "error",
+  "thread-missing": "missing",
 };
 
 export const fixtureThread = (
@@ -119,10 +139,7 @@ export const fixtureThread = (
   const detail = detailsFor(state).find(
     (candidate) => candidate.thread.id === threadId
   );
-  const edited =
-    detail === undefined || state === "thread-missing"
-      ? undefined
-      : applyEdits(detail, edits);
+  const edited = detail === undefined ? undefined : applyEdits(detail, edits);
   return threadState(
     THREAD_MODES[state] ?? "ready",
     FIXTURE_FAILURE,

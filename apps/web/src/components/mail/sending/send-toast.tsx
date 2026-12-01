@@ -55,7 +55,7 @@ export function SendToast({
       ) : null}
       {action ? (
         <button
-          className={cn(BUTTON, "text-brand-text hover:bg-brand/8")}
+          className={cn(BUTTON, "text-ink hover:bg-alpha-4")}
           onClick={() => onAction(action)}
           type="button"
         >
@@ -65,7 +65,7 @@ export function SendToast({
       {countdown ? (
         <span
           aria-hidden
-          className="absolute inset-x-0 bottom-0 h-0.5 animate-undo-countdown bg-brand/70"
+          className="absolute inset-x-0 bottom-0 h-0.5 animate-undo-countdown bg-ink-faint"
           style={countdown as CSSProperties}
         />
       ) : null}

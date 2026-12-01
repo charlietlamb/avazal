@@ -15,13 +15,17 @@ import { useMailNavigate } from "@/mail/state/mail-navigation";
 import { SCHEDULED_VIEW } from "@/mail/state/mail-view";
 import {
   type SendToastAction,
+  type SendToastView,
   sendToastView,
 } from "@/mail/toasts/send-toast-view";
 
 const UNDO_ERRORS: ErrorMeta = { inlineErrors: ["AlreadySent"] };
 const SEND_NOW_ERRORS: ErrorMeta = { inlineErrors: ["AlreadySent"] };
 
-export function useSendToasts() {
+const inOpenThread = (send: TrackedSend, threadId: string | null) =>
+  send.origin.kind === "reply" && send.origin.threadId === threadId;
+
+export function useSendToasts(openThreadId: string | null) {
   const navigate = useMailNavigate();
   const reopen = useReopenDraft();
   const shown = useRef(new Map<OutboxId, string>());
@@ -73,43 +77,60 @@ export function useSendToasts() {
     }
   };
 
+  const undoOf = (send: TrackedSend, undoable: boolean) =>
+    undoable
+      ? {
+          run: () => undoSend(send.outboxId),
+          until: send.undoUntil.getTime(),
+        }
+      : null;
+
+  const hide = (outboxId: OutboxId) => {
+    if (shown.current.delete(outboxId)) {
+      panelToasts.dismiss(outboxId);
+    }
+  };
+
+  const showToast = (send: TrackedSend, view: SendToastView) => {
+    shown.current.set(send.outboxId, view.key);
+    panelToasts.show(
+      {
+        id: send.outboxId,
+        render: () => (
+          <SendToast
+            onAction={(action) => act(send, action)}
+            onSendNow={() => {
+              if (!sendNowMutation.isPending) {
+                sendNowMutation.mutate(send.outboxId);
+              }
+            }}
+            onUndo={() => undoSend(send.outboxId)}
+            view={view}
+          />
+        ),
+        undo: undoOf(send, view.undoable),
+      },
+      view.duration
+    );
+  };
+
   const present = useEffectEvent((sends: SendSnapshot) => {
     const now = Date.now();
     const timeZone = browserTimeZone();
     for (const send of sends.values()) {
-      const view = sendToastView(send, now, timeZone);
-      const presented = shown.current.get(send.outboxId);
-      if (view === null) {
-        if (presented !== undefined) {
-          panelToasts.dismiss(send.outboxId);
-          shown.current.delete(send.outboxId);
-        }
-      } else if (presented !== view.key) {
-        shown.current.set(send.outboxId, view.key);
-        panelToasts.show(
-          {
-            id: send.outboxId,
-            render: () => (
-              <SendToast
-                onAction={(action) => act(send, action)}
-                onSendNow={() => {
-                  if (!sendNowMutation.isPending) {
-                    sendNowMutation.mutate(send.outboxId);
-                  }
-                }}
-                onUndo={() => undoSend(send.outboxId)}
-                view={view}
-              />
-            ),
-            undo: view.undoable
-              ? {
-                  run: () => undoSend(send.outboxId),
-                  until: send.undoUntil.getTime(),
-                }
-              : null,
-          },
-          view.duration
+      if (inOpenThread(send, openThreadId)) {
+        hide(send.outboxId);
+        panelToasts.offer(
+          send.outboxId,
+          undoOf(send, send.phase._tag === "Undoable")
         );
+        continue;
+      }
+      const view = sendToastView(send, now, timeZone);
+      if (view === null) {
+        hide(send.outboxId);
+      } else if (shown.current.get(send.outboxId) !== view.key) {
+        showToast(send, view);
       }
     }
   });
@@ -118,4 +139,6 @@ export function useSendToasts() {
     () => sendTracker.subscribe(() => present(sendTracker.snapshot())),
     []
   );
+
+  useEffect(() => present(sendTracker.snapshot()), [openThreadId]);
 }
