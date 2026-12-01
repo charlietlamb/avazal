@@ -9,6 +9,8 @@ import { ChatReads } from "@avazal/chat/repositories/chat-reads";
 import type {
   AgentRejected,
   ConnectionNotFound,
+  RunFinished,
+  RunNotFound,
 } from "@avazal/schema/agents/runs/errors";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type {
@@ -38,6 +40,7 @@ import {
   type AdmitContext,
   type Admitted,
   admit,
+  type MatchedThread,
   offRefusal,
 } from "../../domain/triggers/admit";
 import { dayWindow } from "../../domain/triggers/day-window";
@@ -54,6 +57,7 @@ import {
 } from "../../repositories/trigger-rosters";
 import type { StoredTrigger } from "../../repositories/trigger-store";
 import type { Matched } from "../trigger-matches";
+import { followUpText } from "./trigger-packet";
 import { TriggerPauses } from "./trigger-pauses";
 
 const TriggerHourlyRuns = Config.integer("TRIGGER_HOURLY_RUNS").pipe(
@@ -71,6 +75,7 @@ export interface TriggerStart {
   readonly overlap: boolean;
   readonly runId: AgentRunId;
   readonly score?: FiredAt;
+  readonly thread?: string;
 }
 
 export type LaunchError =
@@ -85,6 +90,11 @@ export interface TriggerRunsShape {
     stored: StoredTrigger,
     fired: Fired
   ) => Effect.Effect<Either.Either<Admitted, AdmitRefusal>>;
+  readonly forward: (
+    member: Member,
+    runId: AgentRunId,
+    thread: MatchedThread
+  ) => Effect.Effect<void, RunNotFound | RunFinished | AgentRejected>;
   readonly launch: (
     trigger: Trigger,
     member: Member,
@@ -188,7 +198,7 @@ export const TriggerRunsLive = Layer.effect(
       original: Trigger,
       member: Member,
       timeZone: string | null,
-      { cause, draft, fire, score, runId, overlap }: TriggerStart
+      { cause, draft, fire, score, runId, overlap, thread }: TriggerStart
     ) =>
       Effect.gen(function* () {
         const at = yield* Clock.currentTimeMillis;
@@ -222,6 +232,7 @@ export const TriggerRunsLive = Layer.effect(
               limit: dailyRuns,
               ...(score === undefined ? {} : { match: { ...score, drafted } }),
               overlap,
+              ...(thread === undefined ? {} : { thread }),
               since: day.since,
               triggerId: trigger.id,
             },
@@ -242,6 +253,16 @@ export const TriggerRunsLive = Layer.effect(
           );
       });
 
-    return TriggerRuns.of({ admit: admitted, launch });
+    const forward = Effect.fn("TriggerRuns.forward")(
+      (member: Member, runId: AgentRunId, { page, message }: MatchedThread) =>
+        control.send(
+          member,
+          runId,
+          { text: followUpText(page, message), delivery: "queue" },
+          `${message.conversationId}:${message.id}`
+        )
+    );
+
+    return TriggerRuns.of({ admit: admitted, forward, launch });
   })
 ).pipe(Layer.provide(TriggerRostersLive));

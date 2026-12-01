@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { authorKindOf } from "@avazal/chat/domain/rosters";
 import { ownedBy } from "@avazal/chat/repositories/db/viewer";
 import { ChatMessages } from "@avazal/chat/repositories/sealing/sealed-tables";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
@@ -39,11 +40,7 @@ import {
   notExists,
 } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
-import {
-  authorMemberId,
-  chatFacts,
-  isDirectKind,
-} from "../domain/triggers/facts";
+import { chatFacts, isDirectKind } from "../domain/triggers/facts";
 import type { TriggerFacts } from "../domain/triggers/match";
 
 export interface LabelledMessage {
@@ -229,7 +226,7 @@ export const PastMatchStoreLive = Layer.effect(
         if (excerpt === null) {
           return [];
         }
-        const memberId = authorMemberId(row);
+        const memberId = row.authorExternalId;
         const labelled: LabelledMessage = {
           match: {
             message: {
@@ -255,6 +252,7 @@ export const PastMatchStoreLive = Layer.effect(
             },
             {
               memberId,
+              kind: authorKindOf(row),
               orgId: row.orgExternalId,
               groupIds: groups
                 .filter(

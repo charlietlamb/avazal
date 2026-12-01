@@ -61,16 +61,34 @@ describe("pickNamed", () => {
 });
 
 describe("resolveAgent", () => {
-  const credential = (word: string | undefined) =>
+  const credential = (
+    word: string | undefined,
+    among = keys
+  ): string | undefined =>
     Either.getOrUndefined(
-      Either.map(resolveAgent(word, keys), (agent) =>
-        agent._tag === "Avazal" ? "Avazal" : agent.connectionId
+      Either.map(resolveAgent(word, among), (agent) =>
+        agent._tag === "Connected" ? agent.connectionId : agent._tag
       )
     );
 
-  test("no agent and Avazal both mean Avazal", () => {
-    expect(credential(undefined)).toBe("Avazal");
-    expect(credential(" avazal ")).toBe("Avazal");
+  test("Avazal is never offered, so naming it is a Clarify", () => {
+    const reply = resolveAgent(" avazal ", keys);
+    expect(Either.isLeft(reply)).toBe(true);
+    expect(Either.isLeft(reply) && reply.left.choices.join()).not.toContain(
+      "Avazal"
+    );
+  });
+
+  test("no agent named uses the only connected agent", () => {
+    expect(credential(undefined, keys.slice(1, 2))).toBe("acred_claude");
+  });
+
+  test("no agent named with several connected agents is a Clarify", () => {
+    expect(credential(undefined)).toBeUndefined();
+  });
+
+  test("no agent named and none connected is a Clarify", () => {
+    expect(credential(undefined, [])).toBeUndefined();
   });
 
   test("a connected agent resolves by its name", () => {

@@ -59,7 +59,6 @@ export const messageConditions = (when: MessageWords, directory: Directory) =>
       ...isAmong("priority", when.priority ?? []),
       ...isAmong("where", where),
       ...isAmong("from", from),
-      ...isAmong("label", when.label ?? []),
       ...(when.about ?? []).map(containing),
       ...isAmong("item", item),
     ])

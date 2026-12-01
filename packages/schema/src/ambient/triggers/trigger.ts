@@ -14,7 +14,6 @@ export type TriggerScope = typeof TriggerScope.Type;
 export const TriggerField = Schema.Literal(
   "type",
   "priority",
-  "label",
   "about",
   "where",
   "from",

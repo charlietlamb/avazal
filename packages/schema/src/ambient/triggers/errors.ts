@@ -1,5 +1,6 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
+import { AgentRunId } from "../../agents/runs/ids";
 
 export class TriggerNotFound extends Schema.TaggedError<TriggerNotFound>()(
   "TriggerNotFound",
@@ -25,6 +26,12 @@ export class AgentUnavailable extends Schema.TaggedError<AgentUnavailable>()(
   HttpApiSchema.annotations({ status: 422 })
 ) {}
 
+export class SharedListRoute extends Schema.TaggedError<SharedListRoute>()(
+  "SharedListRoute",
+  { message: Schema.String },
+  HttpApiSchema.annotations({ status: 422 })
+) {}
+
 export class InvalidSchedule extends Schema.TaggedError<InvalidSchedule>()(
   "InvalidSchedule",
   { message: Schema.String }
@@ -32,4 +39,5 @@ export class InvalidSchedule extends Schema.TaggedError<InvalidSchedule>()(
 
 export class RunOverlap extends Schema.TaggedError<RunOverlap>()("RunOverlap", {
   message: Schema.String,
+  runId: Schema.optional(AgentRunId),
 }) {}

@@ -413,36 +413,42 @@ it.live(TriggersTestLive)("triggers", (it) => {
       })
   );
 
-  it.effect("LR-09: a List route in a shared conversation is Forbidden", () =>
-    Effect.gen(function* () {
-      const { admin } = yield* tenancy("trg-lr09");
-      const triggers = yield* Triggers;
-      const key = yield* connect(admin, true);
-      const internal = yield* seedConversation(admin, "internal", "none");
-      const external = yield* seedConversation(admin, "external", "external");
-      const pending = yield* seedConversation(admin, "pending", "pending");
-      const listRoutes = (conversationId: ConversationId) =>
-        [{ _tag: "List", conversationId, listId: LIST }] as const;
-      const listIn = (conversationId: ConversationId): TriggerDraft => ({
-        ...draftFor(key.id, "team"),
-        routes: listRoutes(conversationId),
-      });
+  it.effect(
+    "LR-09: a List route in a shared conversation is refused with a message",
+    () =>
+      Effect.gen(function* () {
+        const { admin } = yield* tenancy("trg-lr09");
+        const triggers = yield* Triggers;
+        const key = yield* connect(admin, true);
+        const internal = yield* seedConversation(admin, "internal", "none");
+        const external = yield* seedConversation(admin, "external", "external");
+        const pending = yield* seedConversation(admin, "pending", "pending");
+        const listRoutes = (conversationId: ConversationId) =>
+          [{ _tag: "List", conversationId, listId: LIST }] as const;
+        const listIn = (conversationId: ConversationId): TriggerDraft => ({
+          ...draftFor(key.id, "team"),
+          routes: listRoutes(conversationId),
+        });
 
-      const saved = yield* triggers.create(admin, listIn(internal));
-      expect(saved.routes).toEqual(listRoutes(internal));
-      expect(yield* tagOf(triggers.create(admin, listIn(external)))).toBe(
-        "Forbidden"
-      );
-      expect(yield* tagOf(triggers.create(admin, listIn(pending)))).toBe(
-        "Forbidden"
-      );
-      expect(
-        yield* tagOf(triggers.update(admin, saved.id, listIn(external)))
-      ).toBe("Forbidden");
-      expect((yield* triggers.get(admin, saved.id)).routes).toEqual(
-        listRoutes(internal)
-      );
-    })
+        const saved = yield* triggers.create(admin, listIn(internal));
+        expect(saved.routes).toEqual(listRoutes(internal));
+        const refused = {
+          _tag: "SharedListRoute",
+          message: "A list route can't point at a shared channel.",
+        };
+        expect(
+          yield* Effect.flip(triggers.create(admin, listIn(external)))
+        ).toMatchObject(refused);
+        expect(
+          yield* Effect.flip(triggers.create(admin, listIn(pending)))
+        ).toMatchObject(refused);
+        expect(
+          yield* Effect.flip(triggers.update(admin, saved.id, listIn(external)))
+        ).toMatchObject(refused);
+        expect((yield* triggers.get(admin, saved.id)).routes).toEqual(
+          listRoutes(internal)
+        );
+      })
   );
 
   it.effect(

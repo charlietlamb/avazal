@@ -114,6 +114,12 @@ const itemNote = (
       ].join("\n");
 };
 
+export const followUpText = (page: ThreadPage, message: ChatMessage) =>
+  `${nameIn(page)(message)} replied in the thread:\n\n${messageQuote(message)}`.slice(
+    0,
+    MAX_PROMPT
+  );
+
 export const triggerDraft = (
   trigger: Trigger,
   agent: AgentPick,

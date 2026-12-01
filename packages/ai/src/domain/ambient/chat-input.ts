@@ -7,9 +7,18 @@ import { itemKey } from "./questions";
 
 const TEXT_CHARS = 4000;
 const TITLE_CHARS = 200;
+const ELIDED = "\n[…]\n";
 
 const inThread = (arrival: ChatArrival, messageId: string) =>
   arrival.threadId !== messageId;
+
+const headAndTail = (text: string, max = TEXT_CHARS) => {
+  if (text.length <= max) {
+    return text;
+  }
+  const half = Math.floor((max - ELIDED.length) / 2);
+  return `${text.slice(0, half)}${ELIDED}${text.slice(-half)}`;
+};
 
 const todosOf = (items: readonly Shortlisted[]) =>
   items.length === 0
@@ -29,8 +38,8 @@ export const jevState = (
   items: readonly Shortlisted[] = []
 ) => ({
   message: {
-    text: truncate(neutralizeChat(arrival.text), TEXT_CHARS),
-    author: arrival.authorKind,
+    text: headAndTail(neutralizeChat(arrival.text)),
+    author: arrival.author.kind,
     place: arrival.place.kind,
     shared_channel: arrival.place.shared,
     in_thread: inThread(arrival, messageId),
@@ -43,7 +52,7 @@ export const reachesJev = (
   messageId: string,
   items: readonly Shortlisted[] = []
 ) =>
-  arrival.authorKind !== "app" &&
+  !arrival.ownApp &&
   (items.length > 0 ||
     asksModel(
       arrival.text,

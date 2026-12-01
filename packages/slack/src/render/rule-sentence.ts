@@ -136,13 +136,11 @@ const whenOfMessage = (
   const from = of("from").map(senderOf);
   const where = of("where").map((id) => placeOf(id, names));
   const about = of("about").map((text) => `“${escaped(text)}”`);
-  const labels = of("label").map(escaped);
   return [
     `When ${VOWEL.test(subject) ? "an" : "a"} ${subject}`,
     from.length === 0 ? "" : ` from ${listed(from, "or")}`,
     where.length === 0 ? " comes in" : ` comes in ${listed(where, "or")}`,
     about.length === 0 ? "" : ` about ${listed(about, "or")}`,
-    labels.length === 0 ? "" : ` labelled ${listed(labels, "or")}`,
   ].join("");
 };
 

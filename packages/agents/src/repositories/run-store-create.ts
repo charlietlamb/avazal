@@ -1,8 +1,9 @@
 import { agentRun } from "@avazal/db/schema";
 import { FINAL_STATES } from "@avazal/schema/agents/runs/events";
+import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { RunOverlap } from "@avazal/schema/ambient/triggers/errors";
 import { and, count, eq, gt, gte, notInArray, sql } from "drizzle-orm";
-import { Array as Arr, Duration, Effect, Option } from "effect";
+import { Array as Arr, Duration, Effect, Option, Schema } from "effect";
 import type { RunRow } from "./run-rows";
 import type { RunTx, StoreContext } from "./run-store-context";
 import {
@@ -25,24 +26,30 @@ const triggerRuns = (run: NewRun, quota: RunQuota) =>
     eq(agentRun.triggerId, quota.triggerId)
   );
 
-const hasActiveRun = async (
+const activeRun = async (
   tx: RunTx,
   run: NewRun,
   quota: RunQuota,
   since: Date
 ) => {
+  if (quota.thread === undefined && !quota.overlap) {
+    return;
+  }
   const [active] = await tx
     .select({ id: agentRun.id })
     .from(agentRun)
     .where(
       and(
         triggerRuns(run, quota),
+        quota.thread === undefined
+          ? undefined
+          : eq(agentRun.threadKey, quota.thread),
         notInArray(agentRun.state, [...FINAL_STATES]),
         gt(agentRun.createdAt, since)
       )
     )
     .limit(1);
-  return active !== undefined;
+  return active?.id;
 };
 
 const runsSince = async (
@@ -80,7 +87,7 @@ export const makeRunCreate = (
 ) => {
   const prepare = Effect.fn("RunStore.prepare")(function* (
     run: NewRun,
-    origin: Pick<RunQuota, "cause" | "match" | "triggerId"> | null,
+    origin: Pick<RunQuota, "cause" | "match" | "thread" | "triggerId"> | null,
     approvals: StartSnapshot | null
   ) {
     const at = yield* now;
@@ -94,6 +101,7 @@ export const makeRunCreate = (
       triggerId: origin?.triggerId ?? null,
       triggerCause: origin?.cause ?? null,
       match: origin?.match ?? null,
+      threadKey: origin?.thread ?? null,
       captain: null,
       preapproved: approvals?.preapproved ?? null,
       places: approvals?.places ?? null,
@@ -142,13 +150,11 @@ export const makeRunCreate = (
           .from(agentRun)
           .where(eq(agentRun.id, run.id));
         if (existing !== undefined) {
-          return isFinal(existing.state) ? "existing" : "overlap";
+          return isFinal(existing.state) ? "existing" : { active: run.id };
         }
-        if (
-          quota.overlap &&
-          (await hasActiveRun(tx, run, quota, overlapSince))
-        ) {
-          return "overlap" as const;
+        const active = await activeRun(tx, run, quota, overlapSince);
+        if (active !== undefined) {
+          return { active };
         }
         const refused = await capped(tx, run, quota);
         if (refused !== undefined) {
@@ -164,9 +170,10 @@ export const makeRunCreate = (
     if (outcome === "hourly") {
       return yield* new HourlyRunLimit();
     }
-    if (outcome === "overlap") {
+    if (typeof outcome === "object") {
       return yield* new RunOverlap({
         message: "This trigger already has a run in progress.",
+        runId: Schema.decodeUnknownSync(AgentRunId)(outcome.active),
       });
     }
     return inserted(full, outcome === "created");

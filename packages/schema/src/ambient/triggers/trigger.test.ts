@@ -157,6 +157,16 @@ describe("StoredRule", () => {
     });
   });
 
+  test("reads a retired label condition as a topic", () => {
+    const label = { _tag: "Is", values: ["billing"] } as const;
+    expect(
+      decodeRule({ when: [{ fieldId: "label", op: label }] }).when
+    ).toEqual({
+      _tag: "Message",
+      conditions: [{ fieldId: "about", op: label }],
+    });
+  });
+
   test("keeps the stored routes of a message row", () => {
     expect(
       decodeRule({ kind: "message", when: conditions, routes: [] })
@@ -199,5 +209,20 @@ describe("suggested", () => {
         suggested: true,
       })
     ).toEqual({ enabled: false });
+  });
+});
+
+describe("label condition", () => {
+  test("is not a trigger field and is not described", () => {
+    expect(
+      Schema.decodeUnknownEither(TriggerDraft)({
+        ...draft("team", "C_support"),
+        when: {
+          _tag: "Message",
+          conditions: [{ fieldId: "label", op: { _tag: "Is", values: ["x"] } }],
+        },
+      })._tag
+    ).toBe("Left");
+    expect("label" in WHEN_SOURCES.message.describeFields).toBe(false);
   });
 });

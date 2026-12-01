@@ -19,6 +19,7 @@ export const answer = (value: unknown) => ({
 export const rule = (words: object) => ({
   name: "A rule",
   prompt: "Do the thing",
+  agent: "Claude",
   ...words,
 });
 

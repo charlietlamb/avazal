@@ -116,7 +116,6 @@ describe("TriggerDescriber rules", () => {
     harness.scripted.scriptObject(answer(rule(await expectedWords("tv-2"))));
     expect(await harness.describe("post an acknowledgement")).toMatchObject({
       draft: { routes: [{ _tag: "Thread", mode: "post" }] },
-      notes: [],
     });
   });
 
@@ -131,14 +130,6 @@ describe("TriggerDescriber rules", () => {
     expect(reply).toMatchObject({
       _tag: "Drafted",
       notes: ["Claude will ask first before it posts in a shared channel."],
-    });
-  });
-
-  test("DS-05: Avazal's own agent posting in a shared channel adds no note", async () => {
-    const harness = makeHarness();
-    harness.scripted.scriptObject(answer(rule(await expectedWords("tv-2"))));
-    expect(await harness.describe("post an acknowledgement")).toMatchObject({
-      notes: [],
     });
   });
 

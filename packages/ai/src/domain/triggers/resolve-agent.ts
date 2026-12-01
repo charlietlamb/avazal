@@ -5,8 +5,6 @@ import type { TriggerAgent } from "@avazal/schema/ambient/triggers/trigger";
 import { Array as Arr, Either, Option } from "effect";
 import { clarify, normalise } from "./pick-named";
 
-const AVAZAL = "avazal";
-
 const harnessName = (key: Connection) => HARNESS_INFO[key.harness].name;
 
 const hintOf = ({ access, label }: Connection) =>
@@ -29,25 +27,27 @@ export const resolveAgent = (
   word: string | undefined,
   keys: readonly Connection[]
 ): Either.Either<TriggerAgent, Clarify> => {
-  const wanted = word === undefined ? AVAZAL : normalise(word);
-  if (wanted === AVAZAL) {
-    return Either.right({ _tag: "Avazal" });
-  }
   const usable = keys.filter(({ status }) => status === "ok");
-  const found = usable.filter(matches(wanted));
+  const found =
+    word === undefined ? usable : usable.filter(matches(normalise(word)));
   const [only, second] = found;
   if (only === undefined) {
     return Either.left(
       clarify(
-        `You haven't connected an agent called "${word}". Which agent should run it?`,
-        ["Avazal", ...usable.map(choiceOf)]
+        word === undefined
+          ? "You haven't connected an agent yet. Connect one, then describe the rule again."
+          : `You haven't connected an agent called "${word}". Which agent should run it?`,
+        usable.map(choiceOf)
       )
     );
   }
   return second === undefined
     ? Either.right(connected(only))
     : Either.left(
-        clarify(`Which ${word} key should run it?`, found.map(choiceOf))
+        clarify(
+          `Which ${word ?? "agent"} key should run it?`,
+          found.map(choiceOf)
+        )
       );
 };
 

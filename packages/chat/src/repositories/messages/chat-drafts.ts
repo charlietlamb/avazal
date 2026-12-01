@@ -11,6 +11,7 @@ import {
 import {
   isBlankRichText,
   type RichText,
+  textSection,
 } from "@avazal/schema/chat/messages/rich-text";
 import type {
   ChatDraft,
@@ -25,6 +26,7 @@ import {
   Array as Arr,
   Clock,
   Context,
+  Data,
   Effect,
   Layer,
   Option,
@@ -36,6 +38,11 @@ import { heldBy } from "../members/membership";
 import { Drafts } from "../sealing/sealed-tables";
 
 const toRootId = Schema.decodeSync(Schema.NullOr(ExternalId));
+
+const DRAFT_SEPARATOR = textSection("---").blocks;
+const OFFER_ATTEMPTS = 5;
+
+class DraftContended extends Data.TaggedError("DraftContended") {}
 
 export interface SlackDraftRow {
   readonly content: RichText;
@@ -303,34 +310,77 @@ export const ChatDraftsLive = Layer.effect(
         Effect.annotateLogs({ count: drafts.length })
       );
 
+    const place = (
+      owner: SlackDraftsOwner,
+      draft: OfferedDraft,
+      updatedAt: Date
+    ): Effect.Effect<boolean, DraftContended> =>
+      Effect.gen(function* () {
+        const sealOffered = (content: RichText) =>
+          sealed
+            .seal(Drafts, [
+              {
+                ...owner,
+                ...draft,
+                content,
+                files: null,
+                source: "assistant" as const,
+                updatedAt,
+              },
+            ])
+            .pipe(Effect.flatMap(Arr.head), Effect.orDie);
+        const fresh = yield* sealOffered(draft.content);
+        const inserted = yield* Effect.promise(() =>
+          db
+            .insert(chatDraft)
+            .values(fresh)
+            .onConflictDoNothing()
+            .returning({ conversationId: chatDraft.conversationId })
+        );
+        if (inserted.length > 0) {
+          return true;
+        }
+        const [current] = yield* Effect.promise(() =>
+          db.select().from(chatDraft).where(keyOf(owner.accountId, draft))
+        );
+        if (current === undefined) {
+          return yield* new DraftContended();
+        }
+        if (current.source !== "assistant") {
+          return false;
+        }
+        const earlier = yield* sealed
+          .open(Drafts, [{ ...current, workspaceId: owner.workspaceId }])
+          .pipe(Effect.flatMap(Arr.head), Effect.orDie);
+        const merged = yield* sealOffered({
+          blocks: [
+            ...earlier.content.blocks,
+            ...DRAFT_SEPARATOR,
+            ...draft.content.blocks,
+          ],
+        });
+        const updated = yield* Effect.promise(() =>
+          db
+            .update(chatDraft)
+            .set({ content: merged.content, files: null, updatedAt })
+            .where(
+              and(
+                keyOf(owner.accountId, draft),
+                eq(chatDraft.content, current.content)
+              )
+            )
+            .returning({ conversationId: chatDraft.conversationId })
+        );
+        return updated.length > 0 || (yield* new DraftContended());
+      });
+
     const offer = (owner: SlackDraftsOwner, draft: OfferedDraft) =>
       Effect.gen(function* () {
         const updatedAt = new Date(yield* Clock.currentTimeMillis);
-        const rows = yield* sealed.seal(Drafts, [
-          {
-            ...owner,
-            ...draft,
-            files: null,
-            source: "assistant" as const,
-            updatedAt,
-          },
-        ]);
-        const placed = yield* Effect.promise(() =>
-          db
-            .insert(chatDraft)
-            .values(rows)
-            .onConflictDoUpdate({
-              target: [
-                chatDraft.accountId,
-                chatDraft.conversationId,
-                chatDraft.threadRootId,
-              ],
-              set: { content: sql`excluded.content`, files: null, updatedAt },
-              setWhere: eq(chatDraft.source, "assistant"),
-            })
-            .returning({ conversationId: chatDraft.conversationId })
+        return yield* place(owner, draft, updatedAt).pipe(
+          Effect.retry({ times: OFFER_ATTEMPTS }),
+          Effect.catchTag("DraftContended", () => Effect.succeed(false))
         );
-        return placed.length > 0;
       }).pipe(
         Effect.withSpan("ChatDrafts.offer"),
         Effect.annotateLogs({ conversationId: draft.conversationId })

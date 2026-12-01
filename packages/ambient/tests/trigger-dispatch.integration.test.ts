@@ -417,6 +417,19 @@ const viewsOf = (owner: Member, target: Trigger) =>
     runs.listForTriggers(owner.organizationId, [target.id])
   );
 
+const followUpsOf = (owner: Member, runId: string) =>
+  Effect.map(
+    Effect.flatMap(RunStore, (runs) =>
+      runs.events(owner.organizationId, runId, 0)
+    ),
+    (envelopes) =>
+      envelopes.flatMap(({ event }) =>
+        event._tag === "UserMessage" && event.delivery !== undefined
+          ? [event.text]
+          : []
+      )
+  );
+
 const skipsOf = (owner: Member) =>
   Effect.flatMap(Triggers, (triggers) => triggers.skips(owner));
 
@@ -669,15 +682,49 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
       })
   );
 
-  it.effect("one run per thread, and a repeated delivery adds none", () =>
+  it.effect("a reply while the thread's run works reaches that run, once", () =>
     Effect.gen(function* () {
-      const { trigger: target } = yield* setup("dsp-thread");
+      const { admin, trigger: target } = yield* setup("dsp-thread");
       const root = post("dsp-thread-root");
       const reply = post("dsp-thread-reply", "dsp-thread-root");
       yield* match(target, root);
       yield* match(target, reply);
       yield* match(target, reply);
+      const [run, ...rest] = yield* runsOf(target);
+      expect(rest).toEqual([]);
+      expect(yield* followUpsOf(admin, run?.id ?? "")).toEqual([
+        expect.stringContaining("Checkout fails on dsp-thread-reply"),
+      ]);
+      expect(yield* skipReasonsOf(target)).toEqual([]);
+    })
+  );
+
+  it.effect(
+    "a reply after the thread's run finished starts a new run, once per message",
+    () =>
+      Effect.gen(function* () {
+        const { trigger: target } = yield* setup("dsp-thread-done");
+        yield* match(target, post("dsp-thread-done-root"));
+        yield* setRuns(target, { state: "done" });
+        const reply = post("dsp-thread-done-reply", "dsp-thread-done-root");
+        yield* match(target, reply);
+        yield* match(target, reply);
+        expect(yield* runsOf(target)).toHaveLength(2);
+        expect(yield* skipReasonsOf(target)).toEqual([]);
+      })
+  );
+
+  it.effect("a reply its thread's run can't take is recorded as a skip", () =>
+    Effect.gen(function* () {
+      const { trigger: target } = yield* setup("dsp-thread-gone");
+      yield* match(target, post("dsp-thread-gone-root"));
+      yield* setRuns(target, { externalId: null });
+      yield* match(
+        target,
+        post("dsp-thread-gone-reply", "dsp-thread-gone-root")
+      );
       expect(yield* runsOf(target)).toHaveLength(1);
+      expect(yield* skipReasonsOf(target)).toEqual(["overlap"]);
     })
   );
 
@@ -1154,7 +1201,6 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
         const subject: TriggerSubject = {
           type: [{ id: "bug", label: "Bug" }],
           priority: [],
-          label: [],
           about: [],
           where: [{ id: SUPPORT, label: "support" }],
           from: [{ id: "member:U0ALICE", label: "Alice" }],

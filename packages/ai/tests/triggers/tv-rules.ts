@@ -3,7 +3,6 @@ export const is = (fieldId: string, ...values: string[]) => ({
   op: { _tag: "Is", values },
 });
 
-const AVAZAL = { _tag: "Avazal" };
 const CAPY = {
   _tag: "Connected",
   connectionId: "acred_capy",
@@ -49,19 +48,20 @@ export const TV_RULES = [
   [
     "tv-2",
     drafted(
-      AVAZAL,
+      CLAUDE,
       message(
         is("type", "bug"),
         is("where", "chcv_support"),
         is("from", "external")
       ),
-      [{ _tag: "Thread", mode: "post" }]
+      [{ _tag: "Thread", mode: "post" }],
+      ["Claude will ask first before it posts in a shared channel."]
     ),
   ],
   [
     "tv-3",
     drafted(
-      AVAZAL,
+      CLAUDE,
       message(is("priority", "urgent"), is("from", "org:acme")),
       []
     ),
@@ -69,7 +69,7 @@ export const TV_RULES = [
   [
     "tv-4",
     drafted(
-      AVAZAL,
+      CLAUDE,
       message(is("type", "question"), {
         fieldId: "about",
         op: { _tag: "Contains", text: "billing" },
@@ -80,7 +80,7 @@ export const TV_RULES = [
   [
     "tv-5",
     drafted(
-      AVAZAL,
+      CLAUDE,
       message(is("type", "feature_request"), is("where", "@slack-connect")),
       [{ _tag: "List", conversationId: "chcv_product", listId: "F0FEATURES" }]
     ),
@@ -88,7 +88,7 @@ export const TV_RULES = [
   [
     "tv-6",
     drafted(
-      AVAZAL,
+      CLAUDE,
       { _tag: "Schedule", days: WEEKDAYS, at: "09:00", reads: [] },
       []
     ),
@@ -96,7 +96,7 @@ export const TV_RULES = [
   [
     "tv-7",
     drafted(
-      AVAZAL,
+      CLAUDE,
       {
         _tag: "Schedule",
         days: ["friday"],

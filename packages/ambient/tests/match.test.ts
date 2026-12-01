@@ -71,7 +71,7 @@ const key = (id: string) => ({ id, label: id });
 const subject = (parts: Partial<TriggerSubject> = {}): TriggerSubject => ({
   type: [key("bug")],
   priority: [key("urgent")],
-  label: [],
+
   about: [],
   where: [key("C_support")],
   from: [key("member:U_priya"), key("team:S_eng")],
@@ -83,7 +83,6 @@ describe("matchTrigger", () => {
     ["type", is("type", "bug"), true],
     ["type miss", is("type", "question"), false],
     ["priority", is("priority", "urgent", "attention"), true],
-    ["label", is("label", "lbl_billing"), false],
     ["channel", is("where", "C_support"), true],
     ["channel miss", is("where", "C_random"), false],
     [
@@ -99,17 +98,11 @@ describe("matchTrigger", () => {
     expect(matchTrigger(makeTrigger([condition]), subject())).toBe(expected);
   });
 
-  test("matches a custom label and an answered about", () => {
-    const matching = subject({
-      label: [key("lbl_billing")],
-      about: [key("billing outage")],
-    });
-    expect(
-      matchTrigger(
-        makeTrigger([is("label", "lbl_billing"), about("Billing outage")]),
-        matching
-      )
-    ).toBe(true);
+  test("matches an answered about", () => {
+    const matching = subject({ about: [key("billing outage")] });
+    expect(matchTrigger(makeTrigger([about("Billing outage")]), matching)).toBe(
+      true
+    );
   });
 
   test("ANDs every condition", () => {
@@ -143,12 +136,12 @@ describe("prefilter", () => {
 });
 
 describe("aboutTopics", () => {
-  test("asks each topic once, up to the cap", () => {
+  test("asks each topic once, however many rules ask", () => {
     const triggers = [
       makeTrigger([about("billing"), about("refunds")]),
       makeTrigger([about("billing "), about("outages")]),
     ];
-    expect(aboutTopics(triggers, 2)).toEqual(["billing", "refunds"]);
+    expect(aboutTopics(triggers)).toEqual(["billing", "refunds", "outages"]);
   });
 });
 
@@ -164,7 +157,7 @@ describe("matchLabel", () => {
 
   const facts = chatFacts(
     { conversationId: "chcv_support", direct: false, shared: false },
-    { memberId: "U_priya", groupIds: ["S_eng"], orgId: null }
+    { memberId: "U_priya", groupIds: ["S_eng"], orgId: null, kind: "teammate" }
   );
 
   const answers: LabelAnswers = {
@@ -227,7 +220,12 @@ describe("matchLabel", () => {
   ] as const)("BD-011: a team trigger with %s never matches a DM", (_name, when) => {
     const dm = chatFacts(
       { conversationId: "chcv_dm", direct: true, shared: false },
-      { memberId: "U_priya", groupIds: ["S_eng"], orgId: null }
+      {
+        memberId: "U_priya",
+        groupIds: ["S_eng"],
+        orgId: null,
+        kind: "teammate",
+      }
     );
     const team = makeTrigger(when);
     const personal = makeTrigger(when, { scope: "personal" });
@@ -235,6 +233,32 @@ describe("matchLabel", () => {
     expect(matchLabel([team, personal], label(), undefined, dm)).toEqual([
       personal,
     ]);
+  });
+
+  test.each([
+    ["a Slack Connect partner", "external", ["external"]],
+    ["a guest", "guest", ["external", "guest"]],
+    ["a teammate", "teammate", []],
+  ] as const)("%s is from %j", (_name, kind, outside) => {
+    const from = chatFacts(
+      { conversationId: "chcv_shared", direct: false, shared: true },
+      { memberId: "U_dana", groupIds: [], orgId: "E_acme", kind }
+    );
+    const senders = ["external", "guest"].filter(
+      (sender) =>
+        matchLabel([makeTrigger([is("from", sender)])], label(), answers, from)
+          .length > 0
+    );
+    expect(senders).toEqual([...outside]);
+  });
+
+  test("a bot is a sender like anyone else", () => {
+    const bot = chatFacts(
+      { conversationId: "chcv_support", direct: false, shared: false },
+      { memberId: "U_deploybot", groupIds: [], orgId: null, kind: "app" }
+    );
+    const trigger = makeTrigger([is("from", "member:U_deploybot")]);
+    expect(matchLabel([trigger], label(), answers, bot)).toEqual([trigger]);
   });
 
   test("email is its own place", () => {
@@ -248,7 +272,7 @@ describe("matchLabel", () => {
 describe("sensitivity levels", () => {
   const facts = chatFacts(
     { conversationId: "chcv_support", direct: false, shared: false },
-    { memberId: "U_priya", groupIds: [], orgId: null }
+    { memberId: "U_priya", groupIds: [], orgId: null, kind: "teammate" }
   );
   const label: Classification = {
     message: { source: "chat", conversationId: "chcv_support", id: "1.0" },

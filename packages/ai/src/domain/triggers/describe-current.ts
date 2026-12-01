@@ -66,7 +66,6 @@ const whenWords = (
     where: valuesOf(conditions, "where").map(
       (id) => placeLabelOf(id) ?? channelName(directory, id)
     ),
-    label: valuesOf(conditions, "label"),
     about: aboutOf(conditions),
     ...Option.match(Arr.head(valuesOf(conditions, "item")), {
       onNone: () => ({}),
