@@ -37,8 +37,8 @@ export function ThreadList({
 }) {
   const timeZone = browserTimeZone();
   const { items, ids, heights } = useMemo(
-    () => listLayout(view, rows, now, timeZone),
-    [view, rows, now, timeZone]
+    () => listLayout(rows, now, timeZone),
+    [rows, now, timeZone]
   );
   const photos = useContactPhotos();
   const { list, start, end, padding } = useVirtualRows(ids, heights);
@@ -55,11 +55,7 @@ export function ThreadList({
     switch (item.kind) {
       case "heading":
         return (
-          <ThreadListHeading
-            heading={item}
-            height={heights[index] ?? 0}
-            key={item.id}
-          />
+          <ThreadListHeading first={index === 0} heading={item} key={item.id} />
         );
       case "draft":
         return <ComposeDraftRow draft={item.draft} key={item.id} now={now} />;
@@ -95,9 +91,10 @@ export function ThreadList({
       ) : null}
       <List
         aria-label="Threads"
-        className={cn("px-1.5 transition-opacity", pending && "opacity-60")}
+        className={cn("p-2 transition-opacity", pending && "opacity-60")}
         data-pending={pending || undefined}
         data-view={pending ? undefined : viewKey}
+        density="compact"
         key={pending ? "pending" : viewKey}
         ref={list}
         style={padding}
@@ -106,7 +103,7 @@ export function ThreadList({
           .slice(start, end)
           .map((item, offset) => renderItem(item, start + offset))}
       </List>
-      {more.loading && !pending ? <ThreadRowSkeletons view={view} /> : null}
+      {more.loading && !pending ? <ThreadRowSkeletons /> : null}
     </MailListProvider>
   );
 }

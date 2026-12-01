@@ -147,6 +147,11 @@ export function useDraftComposer({
     meta: INLINE_ERRORS,
   });
 
+  const keep = useMutation({
+    mutationFn: () => drafts.keep(draft.id),
+    meta: INLINE_ERRORS,
+  });
+
   useDraftHandle({
     canSend: () => !(stale || send.isPending || sent),
     currentGap,
@@ -176,8 +181,12 @@ export function useDraftComposer({
     offered: offeredSlots(draft.times, savedBody(segments)),
     regenerate,
     blocked: emptyGaps > 0,
+    emptyGaps,
+    keep: () => keep.mutate(),
+    schedule: (at: Date) => submit(at),
     note: draftNote({
       discardFailed: discard.isError,
+      keepFailed: keep.isError,
       reason:
         sending.notice ??
         (attempted ? sendBlockedReason(segments) : null) ??

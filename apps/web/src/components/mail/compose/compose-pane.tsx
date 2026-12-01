@@ -5,11 +5,9 @@ import type { ComposeTarget } from "@/mail/data/mail-search";
 import { useMailUiSelect } from "@/mail/state/use-mail-ui";
 
 export function ComposePane({
-  backLabel,
   compose,
   sender,
 }: {
-  readonly backLabel: string;
   readonly compose: ComposeTarget;
   readonly sender: ComposeSender | null;
 }) {
@@ -17,7 +15,6 @@ export function ComposePane({
   if (compose === "new" || compose === session.adopted) {
     return (
       <ComposeForm
-        backLabel={backLabel}
         draft={null}
         key={`new:${session.count}`}
         prefill={session.prefill}
@@ -25,12 +22,5 @@ export function ComposePane({
       />
     );
   }
-  return (
-    <ComposeSaved
-      backLabel={backLabel}
-      id={compose}
-      key={compose}
-      sender={sender}
-    />
-  );
+  return <ComposeSaved id={compose} key={compose} sender={sender} />;
 }
