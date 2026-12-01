@@ -131,8 +131,56 @@ Risk says what a call can change. **Read** changes nothing. **In app** changes o
 | --- | --- | --- | --- | --- |
 | `documents_list` | List documents and folders | `documents:read` | Read | Paged |
 | `documents_get` | Read a document | `documents:read` | Read | Also a resource |
+| `documents_context` | Read a document with its context | `documents:read` | Read | Also a resource |
 | `documents_create` | Create a document or folder | `documents:write` | In app |  |
 | `documents_update` | Replace a document's content | `documents:write` | In app |  |
+| `documents_move` | Rename or move a document or folder | `documents:write` | In app |  |
+| `documents_delete` | Delete a document or folder | `documents:write` | In app |  |
+| `documents_history` | List a document's revisions | `documents:read` | Read | Paged |
+| `documents_revision` | Read an earlier revision | `documents:read` | Read | Also a resource |
+| `documents_restore` | Restore an earlier revision | `documents:write` | In app |  |
+| `documents_draft` | Save a draft of a Slack canvas | `documents:write` | In app |  |
+| `documents_resolve` | Resolve a conflicting canvas draft | `documents:write` | In app |  |
+| `documents_publish` | Publish a canvas draft to Slack | `documents:write` | Outward |  |
+| `documents_operation` | Check a canvas publish | `documents:read` | Read |  |
+| `documents_refresh` | Pull a canvas's latest content from Slack | `documents:read` | Read |  |
+
+### Work
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `work_get` | Read a work item | `chat:read` | Read | Also a resource |
+| `work_complete` | Mark a work item done or not done | `chat:write` | Outward |  |
+| `work_archive` | Archive or unarchive a work item | `chat:write` | In app |  |
+| `work_merge_rule` | Complete a work item when its pull request merges | `chat:write` | In app |  |
+| `work_candidates` | List GitHub branches and pull requests to link | `chat:read` | Read | Paged |
+| `work_link` | Link a GitHub branch or pull request | `chat:write` | In app |  |
+| `work_choose_pull` | Choose which pull request a work item tracks | `chat:write` | In app |  |
+| `work_unlink` | Unlink a work item's branch or pull request | `chat:write` | In app |  |
+| `work_attach` | Attach a document to a work item | `chat:write` | In app |  |
+| `work_detach` | Detach a document from a work item | `chat:write` | In app |  |
+
+### Linear
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `linear_status` | Check the Linear connection | `linear:read` | Read |  |
+| `linear_teams` | List Linear teams | `linear:read` | Read | Paged |
+| `linear_views` | List Linear views | `linear:read` | Read | Paged |
+| `linear_issues` | List Linear issues | `linear:read` | Read | Paged |
+| `linear_issue` | Read a Linear issue | `linear:read` | Read | Also a resource |
+| `linear_create` | Create a Linear issue | `linear:write` | Outward |  |
+| `linear_update` | Update a Linear issue | `linear:write` | Outward |  |
+| `linear_comments` | Read a Linear issue's comments | `linear:read` | Read | Paged |
+| `linear_comment` | Comment on a Linear issue | `linear:write` | Outward |  |
+
+### Shares
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `shares_get` | Read a public link | `documents:read` | Read |  |
+| `shares_enable` | Turn on a public link | `documents:write` | Outward |  |
+| `shares_disable` | Turn off a public link | `documents:write` | Outward |  |
 
 ### Runs
 
@@ -192,6 +240,10 @@ Records with a stable address can also be read as MCP resources. The template's 
 | `avazal://events/{eventId}` | `events_get` | Read a calendar event |
 | `avazal://contacts/{contactId}` | `contacts_get` | Read a contact |
 | `avazal://documents/{id}` | `documents_get` | Read a document |
+| `avazal://document-context/{id}` | `documents_context` | Read a document with its context |
+| `avazal://document-revisions/{id}/{revisionId}` | `documents_revision` | Read an earlier revision |
+| `avazal://work-items/{conversationId}/{id}` | `work_get` | Read a work item |
+| `avazal://linear-issues/{key}` | `linear_issue` | Read a Linear issue |
 
 ## Prompts
 

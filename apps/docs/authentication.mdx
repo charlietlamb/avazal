@@ -33,13 +33,15 @@ Pick scopes per area when you create the key in **Settings → API keys**. Each 
 | `mail:write` | Archive or mark threads, ask Avazal to draft a reply, create and save new-message drafts | Mail: Draft |
 | `mail:send` | Send replies and new messages | Mail: Send |
 | `chat:read` | Read workspaces, channels, DMs, messages, threads, Slack Lists and your todos, search chat, wait for @mentions | Chat: Read |
-| `chat:write` | Post, edit, react, save chat drafts, and manage assistant tasks, reminders and triggers | Chat: Write |
+| `chat:write` | Post, edit, react, save chat drafts, manage assistant tasks, reminders and triggers, and complete, archive and link work items | Chat: Write |
 | `calendar:read` | List calendars and events and read an event | Calendar: Read |
 | `calendar:write` | Accept, decline or tentatively accept invites | Calendar: Write |
-| `documents:read` | List and read documents, and list and read Slack canvases | Documents: Read |
-| `documents:write` | Create documents and folders and replace a document's content | Documents: Write |
+| `documents:read` | List and read documents, their history and public links, and list and read Slack canvases | Documents: Read |
+| `documents:write` | Create, edit, move, delete and restore documents, draft and publish canvas edits, and turn public links on or off | Documents: Write |
 | `contacts:read` | List, search and read contacts | Contacts: Read |
 | `contacts:write` | Pin, hide or rename contacts | Contacts: Write |
+| `linear:read` | Read the Linear connection, teams, views, issues and comments | Linear: Read |
+| `linear:write` | Create and update Linear issues and comment on them | Linear: Write |
 | `search:read` | Search everything and open pasted links | Search: Read |
 
 A few operations need no scope: `me.get`, and the `runs.*` operations an agent uses inside a [run](/guides/identities#runs). The [tool catalogue](/mcp-tools) lists the scope of every operation.
