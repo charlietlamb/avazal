@@ -1,4 +1,4 @@
-FROM oven/bun:1.3.14-alpine AS manifests
+FROM oven/bun:1.4.5-alpine AS manifests
 
 WORKDIR /app
 
@@ -9,7 +9,7 @@ COPY packages ./packages
 RUN find apps packages -type f ! -name package.json -delete \
     && find apps packages -depth -type d -empty -delete
 
-FROM oven/bun:1.3.14-alpine AS install
+FROM oven/bun:1.4.5-alpine AS install
 
 WORKDIR /app
 
@@ -29,7 +29,7 @@ RUN bun build apps/server/src/server.ts --target=bun --sourcemap=external \
     && cp -RL node_modules/.bun/tiktoken@*/node_modules/tiktoken dist/node_modules/ \
     && cp -R packages/fixtures/assets assets
 
-FROM oven/bun:1.3.14-alpine AS release
+FROM oven/bun:1.4.5-alpine AS release
 
 RUN apk upgrade --no-cache
 
