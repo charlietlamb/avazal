@@ -190,3 +190,99 @@ Native keyboard activation then successfully ran the installed probe. Chrome's p
 This is a failed independent-authentication feasibility gate, not successful thread sync. No subscription request follows the failed identity check. Slack's documented auth.test requires a bearer token or token POST argument: https://docs.slack.dev/reference/methods/auth.test/. Existing public OAuth authentication remains separate from the unproven private browser-session transport.
 
 A bounded probe through the existing ChatTokens/Connections/AuthLive services verified the configured workspace/user with auth.test, then made one subscriptions.thread.getTimestamps request with limit8. Slack returned ok:false, error:not_allowed_token_type. No credentials or message bodies were logged or saved. Temporary AppLive export and scratch script were removed, and no server or workers were started. Existing OAuth therefore does not support this observed followed-thread endpoint.
+
+## List columns on an existing list (client bundle, 1 December 2026)
+
+Read from Slack's web client, not captured from a live request: `https://a.slack-edge.com/bv1-13/modern.vendor.3f889463e71fc3e5.min.js`, loaded by `https://app.slack.com/client` on 1 December 2026. No Slack session was used and no list was changed. Labels: **code** is read from that bundle, **docs** is quoted from docs.slack.dev, **live** was observed in a real request (29 October row above), **unverified** is neither.
+
+### Contract
+
+| Operation | Method and arguments (wire names) | Source |
+|---|---|---|
+| Add a column | `lists.columns.create`: `list_id`, `view_id`, `name`, `type`, `options` (omitted when empty), `position` (omitted unless inserting between columns), `_x_reason=create-column` | code; live for `type=text`, `options={"format":"text"}` |
+| Rename, change type, edit choices or settings | `lists.columns.update`: `list_id`, `key`, `name` (only if changed), `type` (only if changed), `options`, `backfill_missing_cells_with_default=true`, `_x_reason=update-column` | code |
+| Delete a column | `lists.columns.delete`: `list_id`, `key`, `_x_reason=delete-column` | code |
+| Undo a type change | `lists.columns.revert`: `list_id`, `id` (column ID), `_x_reason=revert-column` | code |
+| Reorder within a view | `lists.views.update`: `list_id`, `id` (view), `column={"key":…,"position":<index>}` | code |
+| Show, hide or resize within a view | `lists.views.update`: `column={"key":…,"visible":bool}` or `{"key":…,"width":…}`; or the full `columns[]` that Avazal already sends | code; `columns[]` live through `WriteListView` |
+| Set a cell in a new column | `slackLists.items.update` with the column's `Col…` ID | docs |
+
+There is no `lists.columns.reorder`, `lists.columns.list` or `lists.columns.info`. The bundle's complete `lists.columns.*` set is `create`, `update`, `delete`, `revert`.
+
+Quoted fetchers and calls (minified names kept):
+
+```js
+("listsColumnsCreateFetcher","lists.columns.create")
+H(ee({listId:z,viewId:Z,name:eg,type:ev,...!(0,G.isEmpty)(eb)&&{options:eb},...ey&&{position:ey},reason:"create-column"}))
+H(G({listId:em,key:eb,...ey&&{name:ey},...eA&&{type:eA},...(0,eo.CN)(eS),backfillMissingCellsWithDefault:!0,reason:"update-column"}))
+await H(J({listId:z,key:G,reason:"delete-column"}))
+await H(t3({listId:z,id:G,reason:"revert-column"}))
+```
+
+Encoding (code): generated fetchers run `snakeCaseDeep` over every argument, including nested `options` keys, so `dateFormat` is sent as `date_format` and `showMemberName` as `show_member_name`. The form encoder sends objects as `JSON.stringify(value)`. The 29 October live capture showed exactly this: `options={"format":"text"}`.
+
+`update` sends options through `transformOutputColumnOptionsToInputColumnOptions`, which drops `emojiUrl` and keeps only `select`, `user` and `channel` in `defaultValueTyped`. Send back the options read from the schema, not a partial patch. Whether Slack merges a partial `options` object is unverified.
+
+### Response and schema (code)
+
+`create` returns `{list}`: the list file with `list_metadata.schema`. The client does not read a column ID from the response. It takes the last schema column, or with `searchForNameMatch` the last column whose `name` matches, then upserts the list. Delete optimistically removes the key from `list_metadata.schema` and from every `list_metadata.views[].columns`. Update optimistically replaces the schema entry with the same `key`. So after a successful write, re-reading `files.info` (or `slackLists.items.list` with `include_list=true`, docs) is how to get the new column's `id`/`key`, matching by name. Avazal's `SlackListColumn` already parses `id`, `key`, `name`, `type`, `is_primary_column` and `options.{choices,format}`. Other option keys would need adding to read them back.
+
+### Position and view visibility (code)
+
+`create` needs `view_id`. The column editor always passes the open view's ID. When the user inserts beside an existing column, it computes `position` from that view's neighbouring `columns[].position` values (`(0,tA.TU)(prev,next)`, a between-key helper). Otherwise it omits `position`. Which other views show the new column, and whether it is visible there by default, is unverified. Use `lists.views.update` `columns[]` for each view after creating.
+
+### Types the add-column picker offers, with default options (code, module `O4bZ`)
+
+| Type | Default `options` sent on create | Notes |
+|---|---|---|
+| `text` | `{"format":"text"}` | live |
+| `number` | `{"precision":0}` | editor offers 0–5 |
+| `select` | `{"format":"single_select","choices":[]}` | multi is the same type with `format=multi_select`; new choice is `{label, value:"Opt"+8 [A-Z0-9], color}`; colours `indigo, blue, cyan, pink, yellow, green, gray, red, purple, orange, brown` (code and docs) |
+| `date` | `{"format":"single","date_format":"default"}` | `format=range` for an end date; formats per docs: `default, DD/MM/YYYY, MM/DD/YYYY, YYYY/MM/DD, MMMM DD, YYYY, DD MMMM YYYY` |
+| `user` (People) | `{"format":"single_entity","show_member_name":true,"default_value":null}` | `multi_entity` allows several |
+| `channel` | same as `user` | |
+| `canvas` | same as `user` | offered only behind a client gate |
+| `rating` | `{"emoji":":star:","max":5}` | `emoji_team_id` for custom emoji |
+| `vote` | `{"emoji":":sparkling_heart:"}` | |
+| `checkbox` | none | optional `mark_as_done_when_checked` |
+| `attachment` (Files), `email`, `phone`, `message`, `link` | none | |
+| `created_by`, `last_edited_by`, `created_time`, `last_edited_time` | none | grouped as info fields |
+
+The bundle's full type enum (module `wkJn`) also has `rich_text`, `multi_select`, `currency`, `assignee`, `due_date`, `completed`, `todo_assignee`, `todo_due_date`, `todo_completed` and `reference`. The picker hides `assignee`, `due_date` and `completed`. The picker filters out the three `todo_*` types. Its "Task tracking fields" entry runs `applyTaskTrackingBundleToList`, which sets `todoMode` on the list rather than calling `lists.columns.create`. The public `slackLists.create` docs list option keys matching the above, including `notify_users` for people columns.
+
+Only `type=text` has been created live. Every other type's request shape is from code, and Slack's acceptance of it is unverified.
+
+### Constraints seen in the client (code)
+
+- Changing a column's type is disabled for non-owners ("Only the list owner can change field types") and for the primary column ("This field type cannot be changed"). Changing type on a column with values opens a confirmation, then shows "Field type updated." with Undo, which calls `revert`.
+- The add-field button reads a list limit `over_column_maximum` and then shows "Maximum number of fields reached". `over_column_maximum` and `invalid_column_type` are also `lists.create` error codes. Error codes specific to `lists.columns.*` are unverified: the client catches every failure as one "failed saving" banner.
+- Rate limits for `lists.columns.*` are undocumented and unverified. The public neighbours are Tier 2 (`slackLists.create`, `slackLists.update`) and Tier 3 (`slackLists.items.update`) (docs).
+
+### Public API and OAuth (docs)
+
+The public Lists methods are `slackLists.create`, `update`, `download.start`, `download.get`, `items.create`, `items.update`, `items.delete`, `items.deleteMultiple`, `items.list`, `items.info`, `access.set` and `access.delete` (changelog, 2 September 2025). `slackLists.create` takes a `schema`, but nothing documents adding, changing or deleting a column on an existing list. `slackLists.update` changes only name, description and `todo_mode`. Turning `todo_mode` on is documented to "unhide or create task tracking fields": the only documented OAuth route to new columns on an existing list, and only those three.
+
+One lead remains unverified. `slackLists.items.update` documents the error `column_id_not_provided`: "The `column_id` or `column_id_to_create` field must be provided", but no sample uses `column_id_to_create`. Slack's client sends `columnIdToCreate` through `lists.cells.update` when pasting into new columns, with toast "Creating columns…". The created column is assumed to be `text` (`{key:Z,name:"Text",type:ee.$.Text,id:Z}`). It might therefore be possible to create a text column with an OAuth token through `slackLists.items.update`. Neither the token type, the column type nor its name has been tested.
+
+Whether the session-only `lists.columns.*` methods accept an OAuth bot or user token is unverified. The only comparable result is `subscriptions.thread.getTimestamps` returning `not_allowed_token_type` with OAuth (above). Assume session-only until probed.
+
+### People cells and bot users
+
+- docs: `slackLists.items.update` takes `user` as an array of IDs, with `U…` and `W…` examples. It does not say whether bot or app user IDs are allowed. `user_not_found` and `invalid_input_type` are listed errors.
+- code: Slack's own People-column picker searches members with `{includeSlackbot:false, includeBots:false, includeSelf:true}` (module `Yt+b`, used for `user` and `todo_assignee` columns). The client never offers a bot. Whether the server accepts one is unverified.
+
+### Recommendation for custom columns
+
+1. Create, rename, change and delete columns only through the desktop session (`lists.columns.*`), the same path as `WriteListView`. The public API cannot do it. Without the desktop app, show the columns read-only.
+2. Ship `text` (proven), then `select`/multi-select, `number`, `date`, `checkbox` and `user`. Their option shapes match the documented `slackLists.create` schema. Prove each with one live create, read back from `files.info`, and delete on the disposable list before enabling it.
+3. After `create`, read back the schema to get `id`/`key` (match by name), then write per-view visibility with `lists.views.update`.
+4. Avoid a `user` column for an agent until a live `slackLists.items.update` with a bot user ID succeeds. A select or text column naming the agent is safe with what is known.
+
+### Probes still needed (disposable list `F0CD6C1JAF4`)
+
+- `lists.columns.create` for `select`, `number`, `date`, `checkbox`, `user`, then `files.info`: confirm accepted types, the stored `options`, and the new column's `key` versus `id`.
+- `lists.columns.update` with only `name`, then with a changed `choices`; `lists.columns.delete`. Record error codes.
+- Whether the new column appears, and is visible, in a second saved view.
+- `slackLists.items.update` with `column_id_to_create` on an OAuth token.
+- A `user` cell set to a bot user ID through `slackLists.items.update`.
+- `lists.columns.create` with an OAuth token, expecting `not_allowed_token_type`.
