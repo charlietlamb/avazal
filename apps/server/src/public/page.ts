@@ -196,7 +196,9 @@ export const paginateCursor = <A, E, X extends object = object>(
         call(client, cursor === FIRST_PAGE ? undefined : String(cursor)),
       ({ items, nextCursor, ...extra }) => {
         const resume = (index: number): Key =>
-          index < items.length ? [cursor, index] : [nextCursor ?? FIRST_PAGE, 0];
+          index < items.length
+            ? [cursor, index]
+            : [nextCursor ?? FIRST_PAGE, 0];
         const rows = items
           .map((item, index) => ({ item, next: resume(index + 1) }))
           .slice(Number(offset));

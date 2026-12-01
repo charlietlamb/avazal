@@ -95,27 +95,135 @@ Risk says what a call can change. **Read** changes nothing. **In app** changes o
 
 | Tool | What it does | Scope | Risk | Notes |
 | --- | --- | --- | --- | --- |
-| `workspaces_list` | List connected chat workspaces | `chat:read` | Read | Paged |
+| `workspaces_list` | List connected Slack workspaces | `chat:read` | Read | Paged |
+| `workspaces_emoji` | List a workspace's custom emoji | `chat:read` | Read | Paged |
 
 ### Conversations
 
 | Tool | What it does | Scope | Risk | Notes |
 | --- | --- | --- | --- | --- |
-| `conversations_list` | List channels and DMs | `chat:read` | Read | Paged |
+| `conversations_list` | List my channels and DMs | `chat:read` | Read | Paged |
 | `conversations_get` | Read a channel or DM | `chat:read` | Read | Also a resource |
+| `conversations_browse` | Browse a workspace's channels | `chat:read` | Read | Paged |
+| `conversations_members` | List a channel's members | `chat:read` | Read | Paged |
+| `conversations_link` | Get a Slack link to a channel or message | `chat:read` | Read |  |
+
+### Channels
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `conversations_create` | Create a channel | `chat:write` | Outward |  |
+| `conversations_update` | Rename a channel or set its topic or purpose | `chat:write` | Outward |  |
+| `conversations_join` | Join a channel | `chat:write` | Outward |  |
+| `conversations_leave` | Leave a channel | `chat:write` | Outward |  |
+| `conversations_archive` | Archive a channel | `chat:write` | Outward |  |
+| `conversations_unarchive` | Unarchive a channel | `chat:write` | Outward |  |
+| `conversations_close` | Close a DM | `chat:write` | In app |  |
+| `conversations_invite` | Add people to a channel | `chat:write` | Outward |  |
+| `conversations_remove_member` | Remove someone from a channel | `chat:write` | Outward |  |
+| `conversations_open_dm` | Open a DM | `chat:write` | In app |  |
 
 ### Messages
 
 | Tool | What it does | Scope | Risk | Notes |
 | --- | --- | --- | --- | --- |
-| `messages_list` | List messages in a conversation | `chat:read` | Read | Paged |
+| `messages_list` | List messages in a channel or DM | `chat:read` | Read | Paged |
 | `messages_get` | Read a message | `chat:read` | Read | Also a resource |
-| `messages_replies` | Read a message's thread replies | `chat:read` | Read | Paged |
+| `messages_replies` | Read a thread's replies | `chat:read` | Read | Paged |
 | `messages_search` | Search chat messages | `chat:read` | Read | Paged |
 | `messages_send` | Post a message | `chat:write` | Outward |  |
-| `messages_draft` | Save a draft reply | `chat:write` | In app |  |
+| `messages_draft` | Save a draft message | `chat:write` | In app |  |
 | `messages_edit` | Edit a message you posted | `chat:write` | Outward |  |
-| `messages_react` | Add an emoji reaction | `chat:write` | Outward |  |
+| `messages_react` | React to a message | `chat:write` | Outward |  |
+
+### MessageActions
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `messages_unreact` | Remove your reaction | `chat:write` | Outward |  |
+| `messages_delete` | Delete a message you posted | `chat:write` | Outward |  |
+| `messages_pin` | Pin a message | `chat:write` | Outward |  |
+| `messages_unpin` | Unpin a message | `chat:write` | Outward |  |
+| `messages_forward` | Share a message to another channel or DM | `chat:write` | Outward |  |
+| `messages_mark_read` | Mark a channel or thread read | `chat:write` | In app |  |
+| `messages_mark_unread` | Mark unread from a message | `chat:write` | In app |  |
+| `messages_schedule` | Schedule a message | `chat:write` | Outward |  |
+| `messages_unschedule` | Cancel a scheduled message | `chat:write` | Outward |  |
+
+### MessageLists
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `messages_drafts` | List my unsent drafts | `chat:read` | Read | Paged |
+| `messages_discard_draft` | Discard a draft | `chat:write` | In app |  |
+| `messages_scheduled` | List my scheduled messages | `chat:read` | Read | Paged |
+| `messages_sent` | List messages I sent | `chat:read` | Read | Paged |
+| `messages_threads` | List threads I follow | `chat:read` | Read | Paged |
+
+### Later
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `later_list` | List messages saved for later | `chat:read` | Read | Paged |
+| `later_save` | Save a message for later | `chat:write` | In app |  |
+| `later_remove` | Remove a message from Later | `chat:write` | In app |  |
+
+### Activity
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `activity_list` | List my mentions, replies and reactions | `chat:read` | Read | Paged |
+| `activity_done` | Clear an activity item | `chat:write` | In app |  |
+| `activity_undone` | Bring back a cleared activity item | `chat:write` | In app |  |
+
+### Files
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `files_list` | List shared files | `chat:read` | Read | Paged |
+
+### Pins
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `pins_list` | List a channel's pinned messages | `chat:read` | Read | Paged |
+
+### Bookmarks
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `bookmarks_list` | List a channel's bookmarks | `chat:read` | Read | Paged |
+| `bookmarks_add` | Bookmark a link in a channel | `chat:write` | Outward |  |
+| `bookmarks_update` | Edit a channel bookmark | `chat:write` | Outward |  |
+| `bookmarks_remove` | Remove a channel bookmark | `chat:write` | Outward |  |
+
+### Huddles
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `huddles_list` | List live and recent huddles | `chat:read` | Read | Paged |
+
+### People
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `people_list` | Find people in a Slack workspace | `chat:read` | Read | Paged |
+| `people_get` | Read a person's Slack profile | `chat:read` | Read | Also a resource |
+
+### Usergroups
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `usergroups_list` | List user groups | `chat:read` | Read | Paged |
+
+### Profile
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `profile_set_status` | Set my Slack status | `chat:write` | Outward |  |
+| `profile_set_dnd` | Pause my notifications | `chat:write` | Outward |  |
+| `profile_set_presence` | Set me active or away | `chat:write` | Outward |  |
+| `profile_update` | Edit my Slack profile | `chat:write` | Outward |  |
 
 ### Lists
 
@@ -124,12 +232,25 @@ Risk says what a call can change. **Read** changes nothing. **In app** changes o
 | `lists_list` | List Slack Lists | `chat:read` | Read | Paged |
 | `lists_get` | Read a Slack List | `chat:read` | Read | Also a resource |
 | `lists_item` | Read a Slack List item | `chat:read` | Read | Also a resource |
+| `lists_create` | Create a Slack List | `chat:write` | Outward |  |
+
+### ListItems
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `lists_item_create` | Add an item to a Slack List | `chat:write` | Outward |  |
+| `lists_item_update` | Change one field of a list item | `chat:write` | Outward |  |
+| `lists_item_delete` | Delete a list item | `chat:write` | Outward |  |
+| `lists_item_comments` | Read a list item's comments | `chat:read` | Read | Paged |
+| `lists_item_comment` | Comment on a list item | `chat:write` | Outward |  |
 
 ### Todos
 
 | Tool | What it does | Scope | Risk | Notes |
 | --- | --- | --- | --- | --- |
 | `todos_mine` | List my todos | `chat:read` | Read | Paged |
+| `todos_complete` | Mark a todo done or not done | `chat:write` | Outward |  |
+| `todos_assign` | Assign a todo | `chat:write` | Outward |  |
 
 ### Canvases
 
@@ -137,6 +258,11 @@ Risk says what a call can change. **Read** changes nothing. **In app** changes o
 | --- | --- | --- | --- | --- |
 | `canvases_list` | List Slack canvases | `documents:read` | Read | Paged |
 | `canvases_get` | Read a Slack canvas | `documents:read` | Read | Also a resource |
+| `canvases_create` | Create a Slack canvas | `documents:write` | Outward |  |
+| `canvases_comments` | List comment threads on a Slack canvas | `documents:read` | Read |  |
+| `canvases_thread` | Read a canvas comment thread | `documents:read` | Read | Paged |
+| `canvases_comment` | Comment on a Slack canvas | `documents:write` | Outward |  |
+| `canvases_reply` | Reply in a canvas comment thread | `documents:write` | Outward |  |
 
 ### Events
 
@@ -287,6 +413,7 @@ Records with a stable address can also be read as MCP resources. The template's 
 | `avazal://drafts/{draftId}` | `drafts_get` | Read a new-message draft |
 | `avazal://conversations/{conversationId}` | `conversations_get` | Read a channel or DM |
 | `avazal://messages/{conversationId}/{messageId}` | `messages_get` | Read a message |
+| `avazal://people/{workspaceId}/{memberId}` | `people_get` | Read a person's Slack profile |
 | `avazal://lists/{conversationId}/{fileId}` | `lists_get` | Read a Slack List |
 | `avazal://list-items/{conversationId}/{fileId}/{itemId}` | `lists_item` | Read a Slack List item |
 | `avazal://canvases/{conversationId}/{fileId}` | `canvases_get` | Read a Slack canvas |
