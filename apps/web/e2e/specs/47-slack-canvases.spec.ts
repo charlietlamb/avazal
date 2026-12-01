@@ -37,6 +37,7 @@ const MEMO_TEXT = "Seats start at forty a month.";
 const BRIEF_TEXT = "Agents read this from Slack.";
 const TASK = "Draft the launch email";
 const AGENT_TASK = "Book the launch venue";
+const AGENT_NOTE = "Can someone book this?";
 const AGENT_COMMENT = "Booked for Friday";
 const CACHED_MS = 1500;
 const SLOW_NETWORK_MS = 8000;
@@ -715,7 +716,12 @@ test("an agent marks a todo done, comments on it, and reacts and unreacts over M
       { id: "Col1", name: "Done", type: "todo_completed" },
       { id: "Col2", name: "Assignee", type: "todo_assignee" },
     ],
-    items: [{ fields: { Col0: { text: AGENT_TASK } } }],
+    items: [
+      {
+        fields: { Col0: { text: AGENT_TASK } },
+        comments: [{ user: SLACK.bob, text: AGENT_NOTE }],
+      },
+    ],
   });
   await slackControl("/tab", {
     channel: SLACK.general,
@@ -764,7 +770,7 @@ test("an agent marks a todo done, comments on it, and reacts and unreacts over M
         ).items.map(({ markdown }) => markdown),
       { timeout: SYNC_TIMEOUT_MS }
     )
-    .toContain(AGENT_COMMENT);
+    .toEqual([AGENT_NOTE, AGENT_COMMENT]);
 
   const sent = await callTool<{ id: string }>(page, secret, "messages_send", {
     conversationId: generalId,
