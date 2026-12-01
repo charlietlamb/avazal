@@ -2,7 +2,8 @@ import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/keyboard/use-meta-key-label";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ReactNode } from "react";
+import { useRouter } from "@tanstack/react-router";
+import { type ReactNode, useEffect } from "react";
 import { useSpaceSearch } from "@/chat/view/use-chat-home";
 import {
   RailAgentsIcon,
@@ -25,6 +26,7 @@ import { RailTooltip } from "@/components/shell/rail/rail-tooltip";
 import { RailWorkspaceMenu } from "@/components/shell/rail/rail-workspace-menu";
 import { hintOf } from "@/keyboard/keyboard-store";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
+import { whenIdle } from "@/lib/when-idle";
 import { useFeatureLayout } from "@/workspace-features/use-workspace-features";
 
 export function AppRail({
@@ -44,6 +46,18 @@ export function AppRail({
   const mod = useMetaKeyLabel();
   const spaceSearch = useSpaceSearch();
   const { features, loading } = useFeatureLayout();
+  const router = useRouter();
+  useEffect(
+    () =>
+      loading
+        ? undefined
+        : whenIdle(() => {
+            for (const { to } of shownTiles(features)) {
+              router.preloadRoute({ to }).catch(() => undefined);
+            }
+          }),
+    [features, loading, router]
+  );
   const icons: Readonly<Record<RailTile, ReactNode>> = {
     chat: <RailHomeIcon filled={active === "chat"} />,
     notifications: <RailBellIcon filled={active === "notifications"} />,

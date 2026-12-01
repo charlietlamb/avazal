@@ -1,14 +1,12 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type BrowserContext, chromium, type Page } from "@playwright/test";
+import {
+  type Browser,
+  type BrowserContext,
+  chromium,
+  type Page,
+} from "@playwright/test";
 import { mediaFixtures } from "./media-fixtures";
 import {
   BASE,
@@ -412,6 +410,16 @@ const measure = async (
     await act();
     result = (await watch) as typeof result;
   }
+  if (result.replies === null) {
+    const pane = await page
+      .locator("[aria-label=Thread]")
+      .first()
+      .textContent({ timeout: 5000 })
+      .catch((error: unknown) => `unreadable: ${String(error).split("\n")[0]}`);
+    log(
+      `${thread.tag} ${phase}: last reply never shown at ${page.url()}; pane: ${pane?.slice(-300) ?? "missing"}`
+    );
+  }
   await page.waitForTimeout(1500);
   const timings = await repliesTimings(page, result.origin);
   const end = Math.max(
@@ -443,33 +451,71 @@ const measure = async (
   return sample;
 };
 
-const launch = async (
-  profile: string,
-  args: readonly string[],
-  cookies: Parameters<BrowserContext["addCookies"]>[0]
-) => {
-  const context = await chromium.launchPersistentContext(profile, {
-    args: [...args],
+const live = new Set<string>();
+
+const kill = (tag: string) => {
+  Bun.spawnSync(["pkill", "-9", "-f", "--", `--${tag}`]);
+  live.delete(tag);
+};
+
+const closeAbandoned = () => {
+  for (const tag of live) {
+    kill(tag);
+  }
+};
+
+const shut = async ({ browser, tag }: { browser: Browser; tag: string }) => {
+  const closed = await within(
+    browser.close().then(() => true),
+    10_000
+  );
+  if (closed === undefined) {
+    log("browser close hung; killing it");
+  }
+  kill(tag);
+};
+
+const launch = async (cookies: Parameters<BrowserContext["addCookies"]>[0]) => {
+  const tag = `avazal-perf-${crypto.randomUUID()}`;
+  live.add(tag);
+  const browser = await chromium.launch({ args: [`--${tag}`] });
+  const context = await browser.newContext({
     baseURL: BASE,
     viewport: { width: 1440, height: 1000 },
   });
   await context.addCookies(cookies);
-  const page = context.pages()[0] ?? (await context.newPage());
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      errors.push(message.text().slice(0, 300));
+    }
+  });
+  page.on("pageerror", (error) => errors.push(String(error).slice(0, 300)));
+  page.on("crash", () => errors.push("renderer crashed"));
   await installWatcher(page);
   await throttle(await context.newCDPSession(page));
-  return { context, page };
+  return { browser, tag, page, errors };
 };
 
+const responsive = async (page: Page) =>
+  (await within(
+    page.evaluate(() => document.readyState),
+    5000
+  )) ?? "renderer unresponsive";
+
 const openChannel = async (
-  page: Page,
+  { page, errors }: { page: Page; errors: readonly string[] },
   workspaceId: string,
   thread: ThreadSpec
 ) => {
-  const { rows } = (await (
-    await page.request.get(
-      `/v1/chat/sidebar?workspaceId=${workspaceId}&scope=imported`
-    )
-  ).json()) as {
+  const sidebar = await page.request.get(
+    `/v1/chat/sidebar?workspaceId=${workspaceId}&scope=imported`
+  );
+  if (!sidebar.ok()) {
+    throw new Error(`sidebar ${sidebar.status()}: ${await sidebar.text()}`);
+  }
+  const { rows } = (await sidebar.json()) as {
     rows: { conversation: { externalId: string; id: string } }[];
   };
   const conversation =
@@ -483,7 +529,13 @@ const openChannel = async (
     .getByRole("textbox", { name: `Message #${thread.channelName}` })
     .waitFor({ timeout: STEP_MS })
     .catch(async (error: unknown) => {
-      await page.screenshot({ path: join(OUT, `${thread.tag}-missing.png`) });
+      log(
+        `${thread.tag} channel never opened at ${page.url()} (${await responsive(page)}); errors: ${errors.slice(-5).join(" | ") || "none"}`
+      );
+      await within(
+        page.screenshot({ path: join(OUT, `${thread.tag}-missing.png`) }),
+        10_000
+      );
       throw error;
     });
   return conversation;
@@ -497,12 +549,13 @@ const runThread = async (
   traceDir: string | null
 ) => {
   const samples: Sample[] = [];
-  const profile = mkdtempSync(join(tmpdir(), "avazal-perf-thread-"));
-  let { context, page } = await launch(profile, [], cookies);
-  const conversation = await openChannel(page, workspaceId, thread);
+  log(`${thread.kind} run ${run} launching`);
+  const first = await launch(cookies);
+  let { browser, page } = first;
+  const conversation = await openChannel(first, workspaceId, thread);
   await page.waitForTimeout(2500);
   if (traceDir !== null) {
-    await context.browser()?.startTracing(page, {
+    await browser.startTracing(page, {
       path: join(traceDir, `${thread.kind}-cold.json`),
       screenshots: true,
     });
@@ -513,7 +566,7 @@ const runThread = async (
     )
   );
   if (traceDir !== null) {
-    await context.browser()?.stopTracing();
+    await browser.stopTracing();
   }
   await page.waitForTimeout(4000);
   await navigateInApp(page, threadUrl(workspaceId, conversation, null));
@@ -526,14 +579,14 @@ const runThread = async (
     `${thread.kind} run ${run} scroll to top: ${scroll.topMs.toFixed(0)} ms, max frame ${scroll.maxFrameMs.toFixed(0)} ms, ${scroll.slowFrames} slow frames`
   );
   samples.push({ ...reopened, scroll });
-  await context.close();
-  rmSync(profile, { recursive: true, force: true });
+  await shut(first);
   if (!FRESH) {
     return samples;
   }
-  const freshProfile = mkdtempSync(join(tmpdir(), "avazal-perf-thread-"));
-  ({ context, page } = await launch(freshProfile, [], cookies));
-  await openChannel(page, workspaceId, thread);
+  log(`${thread.kind} run ${run} relaunching`);
+  const fresh = await launch(cookies);
+  ({ browser, page } = fresh);
+  await openChannel(fresh, workspaceId, thread);
   await page.waitForTimeout(2500);
   samples.push(
     await measure(page, thread, "3 new browser, server warm", run, () =>
@@ -550,8 +603,7 @@ const runThread = async (
       true
     )
   );
-  await context.close();
-  rmSync(freshProfile, { recursive: true, force: true });
+  await shut(fresh);
   return samples;
 };
 
@@ -645,11 +697,13 @@ const main = async () => {
       );
     let result = await attempt();
     if (result === undefined) {
+      closeAbandoned();
       log(`${thread.kind} run ${run} timed out, retrying`);
       result = await attempt();
     }
     if (result === undefined) {
       log(`${thread.kind} run ${run} timed out`);
+      closeAbandoned();
     }
     samples.push(...(result ?? []));
     writeFileSync(join(OUT, "samples.json"), JSON.stringify(samples, null, 2));

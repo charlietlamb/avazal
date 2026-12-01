@@ -8,10 +8,11 @@ export interface Scroll {
 
 const SCROLL_STEP_PX = 400;
 export const SLOW_FRAME_MS = 34;
+const SCROLL_LIMIT_MS = 30_000;
 
 export const scrollThreadToTop = (page: Page, first: string) =>
   page.evaluate(
-    ({ step, slow, wanted }) =>
+    ({ step, slow, wanted, limit }) =>
       new Promise<Scroll>((resolve) => {
         const pane = document.querySelector("[aria-label=Thread]");
         const scroller = [...(pane?.querySelectorAll("*") ?? [])].find(
@@ -32,7 +33,8 @@ export const scrollThreadToTop = (page: Page, first: string) =>
           last = now;
           if (
             scroller === undefined ||
-            (scroller.scrollTop === 0 && painted())
+            (scroller.scrollTop === 0 && painted()) ||
+            now - start > limit
           ) {
             resolve({
               topMs: now - start,
@@ -46,5 +48,10 @@ export const scrollThreadToTop = (page: Page, first: string) =>
         };
         requestAnimationFrame(tick);
       }),
-    { step: SCROLL_STEP_PX, slow: SLOW_FRAME_MS, wanted: first }
+    {
+      step: SCROLL_STEP_PX,
+      slow: SLOW_FRAME_MS,
+      wanted: first,
+      limit: SCROLL_LIMIT_MS,
+    }
   );
