@@ -20,7 +20,7 @@ export interface MemoryGateOptions {
   readonly shedBytes: number;
 }
 
-const toMb = (bytes: number) => Math.round(bytes / BYTES_PER_MB);
+export const toMb = (bytes: number) => Math.round(bytes / BYTES_PER_MB);
 
 export const makeMemoryGate = ({
   collect,
