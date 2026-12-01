@@ -179,8 +179,8 @@ it.live(Live, 60_000)("grants", (test) => {
         const id = yield* seedContact(OWNER, "guestagent");
         yield* share(OWNER, id, person(PEER), "manage");
         yield* expectLevel(guestOf(PEER.userId), id, undefined);
-        yield* expectLevel(agentOf(PEER.userId, ["mail:read"]), id, undefined);
-        yield* expectLevel(agentOf(PEER.userId, ["contacts:read"]), id, "view");
+        yield* expectLevel(agentOf(PEER.userId, ["messages:read"]), id, undefined);
+        yield* expectLevel(agentOf(PEER.userId, ["people:read"]), id, "view");
       })
   );
 

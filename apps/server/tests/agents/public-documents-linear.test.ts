@@ -3,7 +3,7 @@ import { DocumentId, type FileNode } from "@avazal/schema/documents/documents";
 import { CurrentMember, type Member } from "@avazal/schema/principal";
 import { HttpServerResponse } from "@effect/platform";
 import { Effect } from "effect";
-import { foldersOf } from "../../src/public/handlers/documents";
+import { foldersOf } from "../../src/public/documents/item";
 import {
   InternalApi,
   type InternalClient,
