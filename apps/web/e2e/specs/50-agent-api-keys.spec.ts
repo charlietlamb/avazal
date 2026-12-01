@@ -1,8 +1,16 @@
+import type { PublicAccount } from "@avazal/schema/public/accounts";
+import type { PublicConversation } from "@avazal/schema/public/conversations";
+import type { PublicDocument } from "@avazal/schema/public/documents";
+import type { PublicFile } from "@avazal/schema/public/files";
+import type { PublicMessage } from "@avazal/schema/public/messages";
 import { expect, type Page, test } from "@playwright/test";
 import { callTool, mcp, mcpTools, mintKey } from "../agents";
 
 const KEY_PREFIX = /^avz_/;
 const FORWARD_SUBJECT = /^Fwd:/;
+const SLACK_ACCOUNT = /^chws_/;
+const UPLOAD_ID = /^att_/;
+const MAILBOX = /^macc_/;
 
 const call = (page: Page, secret: string, path: string, data: object) =>
   page.request.post(path, {
@@ -20,6 +28,16 @@ const createKey = async (page: Page, name: string) => {
   return (await secret.textContent()) ?? "";
 };
 
+const resourceOf = async (page: Page, secret: string, uri: string) => {
+  const resource = await mcp<{ contents: { text: string }[] }>(
+    page,
+    secret,
+    "resources/read",
+    { uri }
+  );
+  return JSON.parse(resource.contents[0]?.text ?? "null");
+};
+
 test("A key created in Settings works for the RPC API and MCP until it is revoked", async ({
   page,
 }) => {
@@ -33,13 +51,14 @@ test("A key created in Settings works for the RPC API and MCP until it is revoke
   const search = await call(page, secret, "/v1/search.query", { q: "hello" });
   expect(search.status()).toBe(200);
 
-  const write = await call(page, secret, "/v1/drafts.create", {});
+  const write = await call(page, secret, "/v1/messages.create", {});
   expect(write.status()).toBe(403);
   expect(await write.json()).toMatchObject({ _tag: "ScopeRequired" });
 
   const tools = await mcpTools(page, secret);
-  expect(tools).toContain("threads_list");
-  expect(tools).not.toContain("threads_reply");
+  expect(tools).toContain("conversations_list");
+  expect(tools).not.toContain("messages_create");
+  expect(tools).not.toContain("messages_send");
 
   await page.getByRole("button", { name: "I've copied it" }).click();
   const row = page.getByRole("listitem").filter({ hasText: name });
@@ -61,41 +80,99 @@ test("A key created in Settings works for the RPC API and MCP until it is revoke
   expect(revoked.status()).toBe(401);
 });
 
+test("A key only gets the tools its concept scopes allow", async ({ page }) => {
+  await page.goto("/");
+  const reader = await mintKey(page, ["messages:read", "tasks:read"]);
+  const readerTools = await mcpTools(page, reader);
+  expect(readerTools).toEqual(
+    expect.arrayContaining([
+      "conversations_list",
+      "messages_list",
+      "tasks_list",
+      "comments_list",
+      "accounts_list",
+    ])
+  );
+  for (const hidden of [
+    "messages_create",
+    "reactions_create",
+    "tasks_update",
+    "comments_create",
+    "documents_list",
+  ]) {
+    expect(readerTools).not.toContain(hidden);
+  }
+
+  const writer = await mintKey(page, [
+    "messages:read",
+    "messages:write",
+    "tasks:read",
+    "tasks:write",
+  ]);
+  const writerTools = await mcpTools(page, writer);
+  expect(writerTools).toEqual(
+    expect.arrayContaining([
+      "messages_update",
+      "reactions_create",
+      "reactions_delete",
+      "tasks_update",
+      "comments_create",
+    ])
+  );
+  expect(writerTools).not.toContain("messages_send");
+  expect(writerTools).not.toContain("documents_update");
+
+  const rejected = await call(page, reader, "/v1/tasks.update", {
+    id: "ENG-1",
+    done: true,
+  });
+  expect(rejected.status()).toBe(403);
+  expect(await rejected.json()).toMatchObject({ _tag: "ScopeRequired" });
+
+  const oldScope = await page.request.post("/v1/agents/keys", {
+    data: { name: `Old ${Date.now()}`, scopes: ["chat:read"] },
+  });
+  expect(oldScope.status()).toBeGreaterThanOrEqual(400);
+});
+
 const firstMessage = async (
   page: Page,
   secret: string,
-  conversationIds: readonly string[]
+  conversations: readonly PublicConversation[]
 ) => {
-  for (const conversationId of conversationIds) {
-    const messages = await callTool<{ items: { id: string }[] }>(
+  for (const { id } of conversations) {
+    const messages = await callTool<{ items: PublicMessage[] }>(
       page,
       secret,
       "messages_list",
-      { conversationId }
+      { conversation: id }
     );
     const message = messages.items[0];
     if (message !== undefined) {
-      return { conversationId, messageId: message.id };
+      return { conversation: id, messageId: message.id };
     }
   }
   throw new Error("No seeded conversation has a message");
 };
 
-test("An agent reads Slack messages, links, todos and canvases over MCP", async ({
+test("An agent reads Slack messages, links, tasks and documents over MCP", async ({
   page,
 }) => {
   const secret = await createKey(page, `Reader ${Date.now()}`);
+  const tool = <A>(name: string, args: object) =>
+    callTool<A>(page, secret, name, args);
 
   expect(await mcpTools(page, secret)).toEqual(
     expect.arrayContaining([
-      "refs_resolve",
+      "search_resolve",
       "messages_get",
       "lists_list",
       "lists_get",
-      "lists_item",
-      "todos_mine",
-      "canvases_list",
-      "canvases_get",
+      "tasks_list",
+      "tasks_get",
+      "comments_list",
+      "documents_list",
+      "documents_get",
     ])
   );
 
@@ -104,78 +181,80 @@ test("An agent reads Slack messages, links, todos and canvases over MCP", async 
   }>(page, secret, "resources/templates/list");
   expect(resourceTemplates.map((template) => template.uriTemplate)).toEqual(
     expect.arrayContaining([
-      "avazal://messages/{conversationId}/{messageId}",
-      "avazal://canvases/{conversationId}/{fileId}",
+      "avazal://messages/{id}",
+      "avazal://tasks/{id}",
+      "avazal://documents/{id}",
     ])
   );
 
-  const workspaces = await callTool<{
-    items: { workspace: { id: string } }[];
-  }>(page, secret, "workspaces_list", {});
-  const workspaceId = workspaces.items[0]?.workspace.id;
-  const conversations = await callTool<{
-    items: { conversation: { id: string } }[];
-  }>(page, secret, "conversations_list", { workspaceId });
-  const { conversationId, messageId } = await firstMessage(
+  const accounts = await tool<{ items: PublicAccount[] }>("accounts_list", {
+    source: "slack",
+  });
+  const account = accounts.items[0]?.id;
+  expect(account).toMatch(SLACK_ACCOUNT);
+  const conversations = await tool<{ items: PublicConversation[] }>(
+    "conversations_list",
+    { account }
+  );
+  for (const conversation of conversations.items) {
+    expect(conversation.url).toEqual(expect.any(String));
+  }
+  const { conversation, messageId } = await firstMessage(
     page,
     secret,
-    conversations.items.map((row) => row.conversation.id)
+    conversations.items
   );
 
-  const read = await callTool<{ message: { id: string; markdown: string } }>(
-    page,
-    secret,
-    "messages_get",
-    { conversationId, messageId }
-  );
+  const read = await tool<{ message: PublicMessage }>("messages_get", {
+    id: messageId,
+  });
   expect(read.message).toMatchObject({
     id: messageId,
+    conversation,
+    url: expect.any(String),
     markdown: expect.any(String),
   });
 
-  const resource = await mcp<{ contents: { text: string }[] }>(
-    page,
-    secret,
-    "resources/read",
-    { uri: `avazal://messages/${conversationId}/${messageId}` }
-  );
-  expect(JSON.parse(resource.contents[0]?.text ?? "null")).toMatchObject({
-    message: { id: messageId },
+  const opened = await tool<{
+    conversation: PublicConversation;
+    messages: PublicMessage[];
+  }>("conversations_get", { id: conversation });
+  expect(opened.conversation).toMatchObject({
+    id: conversation,
+    url: expect.any(String),
   });
+  expect(opened.messages.length).toBeGreaterThan(0);
+  for (const message of opened.messages) {
+    expect(message.url).toEqual(expect.any(String));
+  }
 
-  const link = `https://www.avazal.com/o/${conversationId}?message=${messageId}`;
+  expect(
+    await resourceOf(
+      page,
+      secret,
+      `avazal://messages/${encodeURIComponent(messageId)}`
+    )
+  ).toMatchObject({ message: { id: messageId } });
+
+  const link = read.message.url ?? "";
   const unknown = "https://example.com/nothing";
-  const resolved = await callTool<{ links: unknown[] }>(
-    page,
-    secret,
-    "refs_resolve",
-    { urls: [link, unknown] }
-  );
+  const resolved = await tool<{ links: unknown[] }>("search_resolve", {
+    urls: [link, unknown],
+  });
   expect(resolved.links).toEqual([
-    { url: link, object: expect.objectContaining({ id: conversationId }) },
+    { url: link, object: expect.objectContaining({ id: conversation }) },
     { url: unknown, object: null },
   ]);
 
-  for (const tool of ["todos_mine", "lists_list", "canvases_list"]) {
-    const listed = await callTool<{ items: unknown[] }>(page, secret, tool, {
-      workspaceId,
-    });
-    expect(listed.items).toEqual(expect.any(Array));
+  const listed = await Promise.all([
+    tool<{ items: unknown[] }>("tasks_list", { assignee: "me" }),
+    tool<{ items: unknown[] }>("lists_list", { source: "slack", account }),
+    tool<{ items: unknown[] }>("documents_list", {}),
+  ]);
+  for (const listing of listed) {
+    expect(listing.items).toEqual(expect.any(Array));
   }
 });
-
-interface Node {
-  readonly id: string;
-  readonly name: string;
-  readonly parentId: string | null;
-  readonly revisionId: string;
-  readonly version: number;
-}
-
-interface Doc {
-  readonly markdown: string;
-  readonly node: Node;
-}
 
 test("An agent organises, edits and restores documents over MCP and reads every change back", async ({
   page,
@@ -184,7 +263,7 @@ test("An agent organises, edits and restores documents over MCP and reads every 
   const secret = await mintKey(page, [
     "documents:read",
     "documents:write",
-    "linear:read",
+    "tasks:read",
   ]);
   const tool = <A>(name: string, args: object) =>
     callTool<A>(page, secret, name, args);
@@ -192,270 +271,273 @@ test("An agent organises, edits and restores documents over MCP and reads every 
 
   expect(await mcpTools(page, secret)).toEqual(
     expect.arrayContaining([
-      "documents_context",
-      "documents_move",
+      "documents_list",
+      "documents_get",
+      "documents_create",
+      "documents_update",
       "documents_delete",
-      "documents_history",
-      "documents_revision",
-      "documents_restore",
+      "documents_revisions",
       "documents_publish",
-      "linear_issues",
+      "tasks_list",
     ])
   );
 
-  const folder = await tool<Node>("documents_create", {
+  const folder = await tool<PublicDocument>("documents_create", {
     parentId: null,
     name: `Agent folder ${stamp}`,
     kind: "folder",
   });
-  const created = await tool<Node>("documents_create", {
+  const created = await tool<PublicDocument>("documents_create", {
     parentId: folder.id,
     name: `Draft ${stamp}`,
     kind: "file",
     markdown: "# First version",
   });
-  const renamed = await tool<Node>("documents_move", {
+  expect(created).toMatchObject({
+    source: "avazal",
+    url: expect.any(String),
+  });
+  const renamed = await tool<PublicDocument>("documents_update", {
     id: created.id,
     parentId: folder.id,
     name: `Plan ${stamp}`,
     expectedVersion: created.version,
   });
-  expect(renamed).toMatchObject({ name: `Plan ${stamp}`, parentId: folder.id });
-
-  const inFolder = await tool<{ items: Node[] }>("documents_list", {
+  expect(renamed).toMatchObject({
+    title: `Plan ${stamp}`,
     parentId: folder.id,
   });
-  expect(inFolder.items.map((node) => node.name)).toEqual([`Plan ${stamp}`]);
-  const found = await tool<{ items: Node[] }>("documents_list", {
+
+  const inFolder = await tool<{ items: PublicDocument[] }>("documents_list", {
+    parentId: folder.id,
+  });
+  expect(inFolder.items.map((node) => node.title)).toEqual([`Plan ${stamp}`]);
+  const found = await tool<{ items: PublicDocument[] }>("documents_list", {
     query: `plan ${stamp}`,
   });
   expect(found.items.map((node) => node.id)).toEqual([created.id]);
 
-  const updated = await tool<Doc>("documents_update", {
+  const updated = await tool<PublicDocument>("documents_update", {
     id: created.id,
     expectedRevisionId: renamed.revisionId,
     markdown: "# Second version",
   });
   expect(updated.markdown).toContain("Second version");
 
-  const context = await tool<{
-    document: Doc;
-    folders: Node[];
-    workItems: unknown[];
-  }>("documents_context", { id: created.id });
-  expect(context.document.markdown).toContain("Second version");
-  expect(context.folders.map((node) => node.id)).toEqual([folder.id]);
-  expect(context.workItems).toEqual([]);
-
-  const resource = await mcp<{ contents: { text: string }[] }>(
-    page,
-    secret,
-    "resources/read",
-    { uri: `avazal://document-context/${created.id}` }
-  );
-  expect(JSON.parse(resource.contents[0]?.text ?? "null")).toMatchObject({
-    folders: [{ id: folder.id }],
-  });
-
-  const history = await tool<{ items: { id: string }[] }>("documents_history", {
+  const context = await tool<PublicDocument>("documents_get", {
     id: created.id,
+    context: true,
   });
+  expect(context.markdown).toContain("Second version");
+  expect(context.url).toEqual(expect.any(String));
+  expect(context.publish).toBeNull();
+  expect(context.context?.folders.map((node) => node.id)).toEqual([folder.id]);
+  expect(context.context?.workItems).toEqual([]);
+
+  expect(
+    await resourceOf(
+      page,
+      secret,
+      `avazal://documents/${encodeURIComponent(created.id)}`
+    )
+  ).toMatchObject({ id: created.id, markdown: "# Second version" });
+
+  const history = await tool<{ items: { id: string }[] }>(
+    "documents_revisions",
+    { id: created.id }
+  );
   const first = history.items.at(-1);
   expect(history.items.length).toBeGreaterThanOrEqual(2);
-  const old = await tool<{ markdown: string }>("documents_revision", {
+  const old = await tool<PublicDocument>("documents_get", {
     id: created.id,
     revisionId: first?.id,
   });
   expect(old.markdown).toContain("First version");
 
-  const restored = await tool<Doc>("documents_restore", {
+  const restored = await tool<PublicDocument>("documents_update", {
     id: created.id,
-    revisionId: first?.id,
-    expectedRevisionId: updated.node.revisionId,
+    restore: first?.id,
+    expectedRevisionId: updated.revisionId,
     expectedGeneration: 0,
   });
   expect(restored.markdown).toContain("First version");
-  const reread = await tool<Doc>("documents_get", { id: created.id });
+  const reread = await tool<PublicDocument>("documents_get", {
+    id: created.id,
+  });
   expect(reread.markdown).toContain("First version");
 
   await tool("documents_delete", {
     id: created.id,
-    expectedVersion: reread.node.version,
+    expectedVersion: reread.version,
   });
-  const emptied = await tool<{ items: Node[] }>("documents_list", {
+  const emptied = await tool<{ items: PublicDocument[] }>("documents_list", {
     parentId: folder.id,
   });
   expect(emptied.items).toEqual([]);
 
-  const linear = await tool<{ configured: boolean }>("linear_status", {});
-  expect(linear.configured).toEqual(expect.any(Boolean));
+  const linear = await tool<{ items: PublicAccount[] }>("accounts_list", {
+    source: "linear",
+  });
+  expect(linear.items).toEqual(expect.any(Array));
 });
-
-interface Draft {
-  readonly attachments: readonly { key: string; filename: string }[];
-  readonly id: string;
-  readonly subject: string;
-}
 
 const DAY_MS = 86_400_000;
 
 const draftIds = async (page: Page, secret: string) =>
   (
-    await callTool<{ items: Draft[] }>(page, secret, "drafts_list", {
+    await callTool<{ items: PublicMessage[] }>(page, secret, "messages_list", {
+      source: "gmail",
+      state: "draft",
       limit: 100,
     })
   ).items.map(({ id }) => id);
 
-test("An agent attaches, drafts and forwards email over MCP", async ({
+test("An agent uploads, drafts and forwards email over MCP", async ({
   page,
 }) => {
-  const secret = await mintKey(page, ["mail:read", "mail:write"]);
+  const secret = await mintKey(page, [
+    "messages:read",
+    "messages:write",
+    "settings:read",
+  ]);
+  const tool = <A>(name: string, args: object) =>
+    callTool<A>(page, secret, name, args);
 
   const tools = await mcpTools(page, secret);
   expect(tools).toEqual(
     expect.arrayContaining([
-      "threads_forward",
-      "threads_save_draft",
-      "drafts_delete",
-      "outbox_list",
-      "outbox_cancel",
-      "attachments_upload",
-      "attachments_get",
-      "mailboxes_list",
-      "drafting_update",
+      "messages_create",
+      "messages_update",
+      "messages_delete",
+      "messages_list",
+      "files_create",
+      "files_get",
+      "files_delete",
+      "accounts_list",
+      "settings_get",
     ])
   );
-  expect(tools).not.toContain("outbox_send_now");
+  expect(tools).not.toContain("messages_send");
 
-  const attachment = await callTool<{ key: string; size: number }>(
-    page,
-    secret,
-    "attachments_upload",
-    {
-      filename: "agenda.txt",
-      contentType: "text/plain",
-      data: Buffer.from("1. Launch plan").toString("base64"),
-    }
-  );
-  expect(attachment.size).toBe(14);
+  const upload = await tool<PublicFile>("files_create", {
+    filename: "agenda.txt",
+    contentType: "text/plain",
+    data: Buffer.from("1. Launch plan").toString("base64"),
+  });
+  expect(upload).toMatchObject({ name: "agenda.txt", size: 14 });
+  expect(upload.id).toMatch(UPLOAD_ID);
+
+  const mailboxes = await tool<{ items: PublicAccount[] }>("accounts_list", {
+    source: "gmail",
+  });
+  const account = mailboxes.items[0]?.id;
+  expect(account).toMatch(MAILBOX);
 
   const subject = `Agenda ${Date.now()}`;
-  const created = await callTool<Draft>(page, secret, "drafts_create", {
+  const created = await tool<PublicMessage>("messages_create", {
+    account,
     to: ["ada@example.com"],
-    cc: [],
-    bcc: [],
     subject,
-    body: "Agenda attached.",
-    attachments: [attachment],
+    text: "Agenda to follow.",
+    draft: true,
   });
-  expect(
-    await callTool<Draft>(page, secret, "drafts_get", { draftId: created.id })
-  ).toMatchObject({
-    subject,
-    attachments: [{ key: attachment.key, filename: "agenda.txt" }],
+  expect(created).toMatchObject({ state: "draft", source: "gmail" });
+  const read = await tool<{ message: PublicMessage }>("messages_get", {
+    id: created.id,
+  });
+  expect(read.message).toMatchObject({
+    id: created.id,
+    provider: { source: "gmail", subject, to: ["ada@example.com"] },
   });
 
-  const threads = await callTool<{ items: { id: string }[] }>(
-    page,
-    secret,
-    "threads_list",
-    { limit: 1 }
+  const threads = await tool<{ items: PublicConversation[] }>(
+    "conversations_list",
+    { source: "gmail", limit: 1 }
   );
-  const thread = await callTool<{ messages: { id: string }[] }>(
-    page,
-    secret,
-    "threads_get",
-    { threadId: threads.items[0]?.id }
-  );
-  const forward = await callTool<Draft>(page, secret, "threads_forward", {
-    messageId: thread.messages.at(-1)?.id,
-    timeZone: "Europe/London",
+  const thread = await tool<{
+    conversation: PublicConversation;
+    messages: PublicMessage[];
+  }>("conversations_get", { id: threads.items[0]?.id });
+  expect(thread.conversation.url).toEqual(expect.any(String));
+  for (const message of thread.messages) {
+    expect(message.url).toEqual(expect.any(String));
+  }
+  const forward = await tool<PublicMessage>("messages_create", {
+    forward: thread.messages.at(-1)?.id,
+    draft: true,
   });
-  expect(forward.subject).toMatch(FORWARD_SUBJECT);
+  expect(forward.provider).toMatchObject({
+    source: "gmail",
+    subject: expect.stringMatching(FORWARD_SUBJECT),
+  });
   expect(await draftIds(page, secret)).toEqual(
     expect.arrayContaining([created.id, forward.id])
   );
 
-  for (const draftId of [created.id, forward.id]) {
-    await callTool(page, secret, "drafts_delete", { draftId });
+  for (const id of [created.id, forward.id]) {
+    await tool("messages_delete", { id });
   }
+  await tool("files_delete", { id: upload.id });
   const left = await draftIds(page, secret);
   expect(left).not.toContain(created.id);
   expect(left).not.toContain(forward.id);
   const gone = await mcp<{ isError: boolean }>(page, secret, "tools/call", {
-    name: "drafts_get",
-    arguments: { draftId: created.id },
+    name: "messages_get",
+    arguments: { id: created.id },
   });
   expect(gone.isError).toBe(true);
 
-  const drafting = await callTool<{ draftsEnabled: boolean }>(
-    page,
-    secret,
-    "drafting_get",
-    {}
-  );
-  const instructions = `Sign off as Charlie ${Date.now()}`;
-  await callTool(page, secret, "drafting_update", {
-    draftsEnabled: drafting.draftsEnabled,
-    instructions,
-  });
-  expect(await callTool(page, secret, "drafting_get", {})).toEqual({
-    draftsEnabled: drafting.draftsEnabled,
-    instructions,
+  expect(await tool("settings_get", {})).toMatchObject({
+    drafting: expect.objectContaining({ draftsEnabled: expect.any(Boolean) }),
   });
 });
 
-test("An agent changes calendar choices and scheduling preferences over MCP", async ({
+test("An agent reads calendars, scheduling preferences and free times over MCP, and a settings change waits for a person's approval", async ({
   page,
 }) => {
-  const secret = await mintKey(page, ["calendar:read", "calendar:write"]);
+  const secret = await mintKey(page, [
+    "events:read",
+    "settings:read",
+    "settings:write",
+  ]);
+  const tool = <A>(name: string, args: object) =>
+    callTool<A>(page, secret, name, args);
 
-  const preferences = await callTool<{ meetingMinutes: number }>(
-    page,
-    secret,
-    "availability_get",
-    { timeZone: "Europe/London" }
-  );
-  const meetingMinutes = preferences.meetingMinutes === 45 ? 50 : 45;
-  await callTool(page, secret, "availability_update", {
-    ...preferences,
-    meetingMinutes,
-  });
-  expect(await callTool(page, secret, "availability_get", {})).toMatchObject({
-    meetingMinutes,
-  });
+  const { availability, calendars } = await tool<{
+    availability: { meetingMinutes: number };
+    calendars: { shown: string[] };
+  }>("settings_get", { timeZone: "Europe/London" });
+  expect(availability.meetingMinutes).toEqual(expect.any(Number));
 
-  const calendars = await callTool<{
-    items: { id: string; selected: boolean }[];
-  }>(page, secret, "calendars_list", {});
-  const shown = calendars.items
-    .filter(({ selected }) => selected)
-    .map(({ id }) => id);
-  const selected = await callTool<{ id: string; selected: boolean }[]>(
-    page,
-    secret,
-    "calendars_select",
-    { calendarIds: shown }
-  );
+  const accounts = await tool<{
+    items: { id: string; provider: { shown: boolean } }[];
+  }>("accounts_list", { source: "google-calendar" });
   expect(
-    selected
-      .filter((calendar) => calendar.selected)
+    accounts.items
+      .filter(({ provider }) => provider.shown)
       .map(({ id }) => id)
       .toSorted()
-  ).toEqual(shown.toSorted());
+  ).toEqual(calendars.shown.toSorted());
+
+  const refused = await mcp<{
+    isError: boolean;
+    content: { text: string }[];
+  }>(page, secret, "tools/call", {
+    name: "settings_update",
+    arguments: { calendars },
+  });
+  expect(refused.isError).toBe(true);
+  expect(JSON.parse(refused.content[0]?.text ?? "null")).toMatchObject({
+    _tag: "ToolNotGranted",
+  });
 
   const start = Date.now() + DAY_MS;
-  const free = await callTool<{ slots: unknown[] }>(
-    page,
-    secret,
-    "availability_find",
-    {
-      window: {
-        start: new Date(start).toISOString(),
-        end: new Date(start + 7 * DAY_MS).toISOString(),
-      },
-      durationMinutes: 30,
-    }
-  );
+  const free = await tool<{ slots: unknown[] }>("events_find_time", {
+    window: {
+      start: new Date(start).toISOString(),
+      end: new Date(start + 7 * DAY_MS).toISOString(),
+    },
+    durationMinutes: 30,
+  });
   expect(free.slots.length).toBeGreaterThan(0);
 });

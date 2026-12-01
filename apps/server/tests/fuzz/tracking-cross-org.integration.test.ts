@@ -98,7 +98,7 @@ const forgedRefs = (stolen: ChatMessageRef): readonly ChatMessageRef[] => [
 
 it.live(TrackingFuzzLive, 90_000)("tracking cross-org", (it) => {
   it.effect(
-    "AK-16: tracking_claim on another org's message is TrackingNotFound, with no chat_tracking row, reaction or home refresh in either org",
+    "AK-16: asks_update claimed on another org's message is TrackingNotFound, with no chat_tracking row, reaction or home refresh in either org",
     () =>
       Effect.gen(function* () {
         const ours = yield* team("ak16-ours");
@@ -121,7 +121,7 @@ it.live(TrackingFuzzLive, 90_000)("tracking cross-org", (it) => {
   );
 
   it.effect(
-    "AK-16: tracking_link and tracking_start on another org's message are TrackingNotFound and start nothing",
+    "AK-16: asks_update link and runs_create on another org's message are TrackingNotFound and start nothing",
     () =>
       Effect.gen(function* () {
         const ours = yield* team("ak16-link-ours");

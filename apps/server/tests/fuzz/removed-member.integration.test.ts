@@ -116,7 +116,7 @@ const teamTrigger = (slug: string) =>
 
 const KEY_BODY = JSON.stringify({
   name: "Joined agent",
-  scopes: ["chat:read", "chat:write"],
+  scopes: [...AGENT_SCOPES],
 });
 
 const decodeSecret = Schema.decodeUnknownSync(

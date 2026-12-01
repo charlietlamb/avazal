@@ -39,7 +39,7 @@
             "text": "Approve",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_decide\",\"input\":{\"askId\":\"aask_csv_export\",\"decision\":\"approved\"}}}",
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"runs_answer\",\"input\":{\"id\":\"aask_csv_export\",\"decision\":\"approved\"}}}",
           "style": "primary"
         },
         {
@@ -50,7 +50,7 @@
             "text": "Deny",
             "emoji": true
           },
-          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"asks_decide\",\"input\":{\"askId\":\"aask_csv_export\",\"decision\":\"dismissed\"}}}"
+          "value": "{\"_tag\":\"Call\",\"action\":{\"tool\":\"runs_answer\",\"input\":{\"id\":\"aask_csv_export\",\"decision\":\"dismissed\"}}}"
         },
         {
           "type": "button",
