@@ -6,6 +6,7 @@ import {
   HttpClientResponse,
 } from "@effect/platform";
 import {
+  Cause,
   Duration,
   Effect,
   Exit,
@@ -20,7 +21,11 @@ import {
 import { SlackConfig } from "../../src/config";
 import { Empty } from "../../src/schemas/responses";
 import type { SlackMethod } from "../../src/transport/tiers";
-import { SlackWire, SlackWireLive } from "../../src/transport/wire";
+import {
+  lookupError,
+  SlackWire,
+  SlackWireLive,
+} from "../../src/transport/wire";
 
 type Reply =
   | { readonly kind: "ok" }
@@ -191,4 +196,36 @@ test("rate limits are honoured without request storms", async () => {
     ),
     { seed: 20_261_129, numRuns: 150 }
   );
+});
+
+test("a permanent Slack refusal fails once and is never transient", async () => {
+  const expected: Record<string, ReturnType<typeof lookupError>["_tag"]> = {
+    not_in_channel: "ProviderNotVisible",
+    channel_not_found: "ProviderNotVisible",
+    is_archived: "ProviderNotVisible",
+    missing_scope: "ProviderNotVisible",
+    invalid_auth: "AuthRevoked",
+    token_revoked: "AuthRevoked",
+    account_inactive: "AuthRevoked",
+  };
+  for (const [code, tag] of Object.entries(expected)) {
+    let attempts = 0;
+    const http = HttpClient.make((request) =>
+      Effect.sync(() => {
+        attempts += 1;
+        return HttpClientResponse.fromWeb(
+          request,
+          Response.json({ ok: false, error: code })
+        );
+      })
+    );
+    const exit = await runCall(http, "conversations.members");
+    expect(attempts).toBe(1);
+    const failure = Exit.isFailure(exit)
+      ? Option.getOrUndefined(Cause.failureOption(exit.cause))
+      : undefined;
+    expect(failure === undefined ? undefined : lookupError(failure)._tag).toBe(
+      tag
+    );
+  }
 });

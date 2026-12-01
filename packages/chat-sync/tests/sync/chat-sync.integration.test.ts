@@ -638,6 +638,21 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
       expect(members.length).toBe(3);
     })
   );
+
+  it.effect(
+    "a roster follow-up for a channel Slack no longer has finishes without retrying",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId } = yield* connected("chatsync_roster_gone");
+        const ingest = yield* ChatIngest;
+        const exit = yield* Effect.exit(
+          ingest.followUps(workspaceId, [
+            { _tag: "FetchRoster", conversationId: toExternalId("C0GONE") },
+          ])
+        );
+        expect(Exit.isSuccess(exit)).toBe(true);
+      })
+  );
 });
 
 it.live(harness(false), 60_000)("unlisted history budget", (it) => {

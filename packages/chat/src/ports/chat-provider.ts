@@ -108,7 +108,7 @@ export interface ChatSession {
   readonly conversationInfo: (conversationId: ExternalId) => Lookup<ChangePage>;
   readonly conversationMembers: (
     conversationId: ExternalId
-  ) => Read<ChangePage>;
+  ) => Lookup<ChangePage>;
   readonly createConversation: (
     request: CreateConversationRequest
   ) => Write<ChangePage>;

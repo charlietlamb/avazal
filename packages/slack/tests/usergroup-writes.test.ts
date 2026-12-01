@@ -139,6 +139,7 @@ test("directory listing requests and preserves deactivated groups", async () => 
     );
   };
   const admin = makeAdmin({
+    lookup: read,
     read,
     write: read,
     self: Effect.succeed(alice),
