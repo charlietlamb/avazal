@@ -18,6 +18,10 @@ interface Saved {
   readonly url: string;
 }
 
+interface Listed {
+  readonly items: readonly { readonly id: string; readonly kind?: string }[];
+}
+
 const RUN = Date.now().toString(36);
 const CLAUDE_ID = "U0CLAUDE";
 const ASKED = `build the pricing preview ${RUN}`;
@@ -115,7 +119,7 @@ test.beforeAll(async ({ browser }) => {
   expect(key.status()).toBeLessThan(300);
   const { secret } = (await key.json()) as { readonly secret: string };
   for (const kind of KINDS) {
-    const saved = await page.request.post("/v1/artifacts.create", {
+    const saved = await page.request.post("/v1/documents.save", {
       headers: { "x-api-key": secret, [RUN_HEADER]: runId },
       data: { kind, title: TITLES[kind], files: files[kind] },
     });
@@ -139,11 +143,53 @@ test("an artifact the run saves rejects a page that is not HTML", async ({
     data: { name: `Artifacts bad ${RUN}`, scopes: ["messages:read"] },
   });
   const { secret } = (await key.json()) as { readonly secret: string };
-  const saved = await page.request.post("/v1/artifacts.create", {
+  const saved = await page.request.post("/v1/documents.save", {
     headers: { "x-api-key": secret, [RUN_HEADER]: runId },
     data: { kind: "page", title: "Nope", files: files.images },
   });
   expect(saved.status()).toBe(400);
+});
+
+test("what the run saved lists, reads and searches as documents", async ({
+  page,
+}) => {
+  const key = await page.request.post("/v1/agents/keys", {
+    data: {
+      name: `Artifacts read ${RUN}`,
+      scopes: ["documents:read", "search:read"],
+    },
+  });
+  const { secret } = (await key.json()) as { readonly secret: string };
+  const call = async <A>(path: string, data: object) => {
+    const response = await page.request.post(path, {
+      headers: { "x-api-key": secret },
+      data,
+    });
+    expect(response.status(), await response.text()).toBe(200);
+    return (await response.json()) as A;
+  };
+  const idsOf = ({ items }: Listed) => items.map(({ id }) => id);
+
+  const byRun = await call<Listed>("/v1/documents.list", { run: runId });
+  expect(byRun.items.map(({ kind }) => kind).sort()).toEqual([...KINDS].sort());
+  const reports = await call<Listed>("/v1/documents.list", {
+    run: runId,
+    kind: "report",
+  });
+  expect(idsOf(reports)).toEqual([idOf("report")]);
+  const named = await call<Listed>("/v1/documents.list", {
+    query: TITLES.page,
+  });
+  expect(idsOf(named)).toContain(idOf("page"));
+  const report = await call<object>("/v1/documents.get", {
+    id: idOf("report"),
+  });
+  expect(report).toMatchObject({ markdown: REPORT, run: runId });
+  const found = await call<Listed>("/v1/search.query", {
+    q: TITLES.report,
+    types: ["document"],
+  });
+  expect(idsOf(found)).toContain(idOf("report"));
 });
 
 for (const theme of ["dark", "light"] as const) {

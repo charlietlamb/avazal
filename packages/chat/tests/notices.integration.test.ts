@@ -1,14 +1,24 @@
 import { expect } from "bun:test";
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { chatAccount, chatWorkspace, member } from "@avazal/db/schema";
+import {
+  chatAccount,
+  chatConversation,
+  chatMembership,
+  chatWorkspace,
+  member,
+} from "@avazal/db/schema";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
-import type { Notice } from "@avazal/schema/chat/notices/notice";
+import {
+  isRetraction,
+  type Notice,
+  type NoticeRetracted,
+} from "@avazal/schema/chat/notices/notice";
 import { noticeSettingsWith } from "@avazal/schema/chat/notices/notice-settings";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   Chunk,
   Clock,
@@ -170,11 +180,31 @@ const collectFrames = <A>(
     )
   );
 
+const isEnvelope = (
+  frame: NoticeFrame
+): frame is NoticeEnvelope<Notice | NoticeRetracted> => "notice" in frame;
+
 const isNotice = (frame: NoticeFrame): frame is NoticeEnvelope =>
-  "notice" in frame;
+  isEnvelope(frame) && !isRetraction(frame.notice);
 
 const collect = (stream: Stream.Stream<NoticeFrame>, count: number) =>
   collectFrames(Stream.filter(stream, isNotice), count);
+
+const plain = (value: string): RichText => ({
+  blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text: value }] }],
+});
+
+const mentioning = (value: string): RichText => ({
+  blocks: [
+    {
+      _tag: "Section",
+      inlines: [
+        { _tag: "MemberMention", memberId: ME },
+        { _tag: "Text", text: ` ${value}` },
+      ],
+    },
+  ],
+});
 
 const inThread = (rootId: ExternalId) => ({
   thread: {
@@ -198,6 +228,62 @@ const nothingWithin = (stream: Stream.Stream<NoticeFrame>) =>
   });
 
 type Owner = Effect.Effect.Success<ReturnType<typeof seedOrganization>>;
+
+const silentDuring = <E, R>(owner: Owner, act: Effect.Effect<unknown, E, R>) =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const stream = yield* (yield* Notices).stream(owner, Option.none());
+      const pending = yield* Effect.fork(nothingWithin(stream));
+      yield* Effect.sleep("200 millis");
+      yield* act;
+      return yield* Fiber.join(pending);
+    })
+  );
+
+const setImport = (
+  workspaceId: ChatWorkspaceId,
+  imported: readonly ExternalId[]
+) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(async () => {
+      await db
+        .update(chatWorkspace)
+        .set({ importMode: "selected" })
+        .where(eq(chatWorkspace.id, workspaceId));
+      await db
+        .update(chatConversation)
+        .set({ importEnabled: true })
+        .where(
+          and(
+            eq(chatConversation.workspaceId, workspaceId),
+            inArray(chatConversation.externalId, imported)
+          )
+        );
+    })
+  );
+
+const previewOnly = (workspaceId: ChatWorkspaceId, externalId: ExternalId) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .update(chatMembership)
+        .set({ preview: true })
+        .where(
+          inArray(
+            chatMembership.conversationId,
+            db
+              .select({ id: chatConversation.id })
+              .from(chatConversation)
+              .where(
+                and(
+                  eq(chatConversation.workspaceId, workspaceId),
+                  eq(chatConversation.externalId, externalId)
+                )
+              )
+          )
+        )
+    )
+  );
 
 const removeFromOrg = (owner: Owner) =>
   Effect.flatMap(Database, (db) =>
@@ -284,6 +370,154 @@ it.live(Harness, 60_000)("Notices", (it) => {
       }).pipe(Effect.scoped)
   );
 
+  it.effect(
+    "with selected imports, only imported conversations I have joined notify",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_selected");
+        const peek = x("C0PEEK");
+        yield* setup.apply([conversation(peek), joined(peek)]);
+        yield* setImport(setup.workspaceId, [GENERAL, peek]);
+        yield* previewOnly(setup.workspaceId, peek);
+        const prefs = yield* ChatPreferencesStore;
+        yield* prefs.set(setup.owner, { notifyAbout: "all" });
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const received = yield* collect(stream, 1);
+        yield* Effect.sleep("200 millis");
+        yield* setup.apply([
+          upsert(yield* fresh("not imported"), DM),
+          upsert(yield* fresh("only previewed"), peek),
+          upsert(yield* fresh("imported"), GENERAL),
+        ]);
+        expect(
+          notices(yield* Fiber.join(received)).map((notice) => notice.body)
+        ).toEqual(["imported"]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "history that arrives late never notifies, after a resume or in a newly connected workspace",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_backlog");
+        const head = yield* eventHead(setup.workspaceId);
+        const resumed = encodeNoticeCursor({
+          since: 0,
+          remindersAt: 0,
+          seqs: { [setup.workspaceId]: head },
+        });
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          decodeNoticeCursor(resumed)
+        );
+        const received = yield* collect(stream, 1);
+        yield* Effect.sleep("200 millis");
+        const backlog = (text: string) =>
+          Effect.flatMap(Clock.currentTimeMillis, (now) =>
+            fresh(text, { sentAt: new Date(now - 5 * 60_000) })
+          );
+        yield* setup.apply([upsert(yield* backlog("caught up"), DM)]);
+        const later = yield* workspace(
+          "notices_backlog_b",
+          connectWorkspace(setup.owner, "notices_backlog_b")
+        );
+        yield* later.apply([upsert(yield* backlog("imported history"), DM)]);
+        yield* Effect.sleep("200 millis");
+        yield* setup.apply([upsert(yield* fresh("live"), DM)]);
+        expect(
+          notices(yield* Fiber.join(received)).map((notice) => notice.body)
+        ).toEqual(["live"]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect("each notice reaches only one of my open clients", () =>
+    Effect.gen(function* () {
+      const setup = yield* workspace("notices_devices");
+      const service = yield* Notices;
+      const clients = [
+        yield* collect(yield* service.stream(setup.owner, Option.none()), 1),
+        yield* collect(yield* service.stream(setup.owner, Option.none()), 1),
+      ];
+      yield* Effect.sleep("200 millis");
+      yield* setup.apply([upsert(yield* fresh("once"), DM)]);
+      yield* Effect.sleep(QUIET_WINDOW);
+      const polled = yield* Effect.forEach(clients, Fiber.poll);
+      expect(polled.filter(Option.isSome)).toHaveLength(1);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "deleting a message I was notified about, or editing out my mention, retracts its notice once",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_retract");
+        yield* setup.apply([
+          {
+            ...maya,
+            member: { ...maya.member, externalId: ME, name: "Charlie Lamb" },
+          },
+        ]);
+        const stream = yield* (yield* Notices).stream(
+          setup.owner,
+          Option.none()
+        );
+        const seen = yield* Ref.make<readonly (Notice | NoticeRetracted)[]>([]);
+        yield* Effect.forkScoped(
+          Stream.runForEach(Stream.filter(stream, isEnvelope), ({ notice }) =>
+            Ref.update(seen, (all) => [...all, notice])
+          )
+        );
+        yield* Effect.sleep("200 millis");
+        const sent = yield* fresh("oops, wrong chat");
+        yield* setup.apply([upsert(sent, DM)]);
+        yield* Effect.sleep("200 millis");
+        const deleted = (at: number): ChatChange => ({
+          _tag: "MessageDeleted",
+          conversationId: DM,
+          messageId: sent.id,
+          deletedAt: new Date(sent.sentAt.getTime() + at),
+        });
+        yield* setup.apply([deleted(1000)]);
+        yield* Effect.sleep("200 millis");
+        yield* setup.apply([deleted(500)]);
+        const pinged = yield* fresh("unused");
+        const edit = (content: RichText, at: number) =>
+          setup.apply([
+            upsert(
+              {
+                ...pinged,
+                content,
+                editedAt: new Date(pinged.sentAt.getTime() + at),
+              },
+              GENERAL
+            ),
+          ]);
+        yield* setup.apply([
+          upsert({ ...pinged, content: mentioning("can you look?") }, GENERAL),
+        ]);
+        yield* Effect.sleep("200 millis");
+        yield* edit(mentioning("can you look now?"), 1000);
+        yield* Effect.sleep("200 millis");
+        yield* edit(plain("never mind"), 2000);
+        yield* Effect.sleep("200 millis");
+        yield* edit(plain("never mind!"), 3000);
+        yield* Effect.sleep(QUIET_WINDOW);
+        const [dm, dmGone, mention, mentionGone, ...rest] =
+          yield* Ref.get(seen);
+        expect(dm).toMatchObject({ body: "oops, wrong chat" });
+        expect(dmGone).toEqual({ _tag: "NoticeRetracted", id: dm?.id ?? "" });
+        expect(mention).toMatchObject({ reason: "mention" });
+        expect(mentionGone).toEqual({
+          _tag: "NoticeRetracted",
+          id: mention?.id ?? "",
+        });
+        expect(rest).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
   it.effect("my own messages, muted chatter and edits never notify", () =>
     Effect.gen(function* () {
       const setup = yield* workspace("notices_quiet");
@@ -345,11 +579,14 @@ it.live(Harness, 60_000)("Notices", (it) => {
         },
       ]);
       const service = yield* Notices;
-      const paused = yield* service.stream(setup.owner, Option.none());
-      const pending = nothingWithin(paused);
-      yield* Effect.sleep("200 millis");
-      yield* setup.apply([upsert(yield* fresh("while paused"), DM)]);
-      expect(yield* pending).toBe(true);
+      expect(
+        yield* silentDuring(
+          setup.owner,
+          Effect.flatMap(fresh("while paused"), (paused) =>
+            setup.apply([upsert(paused, DM)])
+          )
+        )
+      ).toBe(true);
       yield* setup.apply([
         {
           _tag: "PresenceSeen",
@@ -468,17 +705,6 @@ it.live(Harness, 60_000)("Notices", (it) => {
         );
         const received = yield* collect(stream, 4);
         yield* Effect.sleep("200 millis");
-        const mentioning = (value: string): RichText => ({
-          blocks: [
-            {
-              _tag: "Section",
-              inlines: [
-                { _tag: "MemberMention", memberId: ME },
-                { _tag: "Text", text: ` ${value}` },
-              ],
-            },
-          ],
-        });
         const mentionedRoot = yield* fresh("unused");
         const plainRoot = yield* fresh("plain root");
         const unrelated = yield* fresh("unrelated root");
@@ -667,11 +893,14 @@ it.live(Harness, 60_000)("Notices", (it) => {
       yield* prefs.set(setup.owner, {
         notices: noticeSettingsWith(inAppOnly, "dm", "inApp", false),
       });
-      const quiet = yield* (yield* Notices).stream(setup.owner, Option.none());
-      const pending = yield* Effect.fork(nothingWithin(quiet));
-      yield* Effect.sleep("200 millis");
-      yield* setup.apply([upsert(yield* fresh("nowhere"), DM)]);
-      expect(yield* Fiber.join(pending)).toBe(true);
+      expect(
+        yield* silentDuring(
+          setup.owner,
+          Effect.flatMap(fresh("nowhere"), (nowhere) =>
+            setup.apply([upsert(nowhere, DM)])
+          )
+        )
+      ).toBe(true);
     }).pipe(Effect.scoped)
   );
 
@@ -682,14 +911,14 @@ it.live(Harness, 60_000)("Notices", (it) => {
         const setup = yield* workspace("notices_slack_open");
         const prefs = yield* ChatPreferencesStore;
         yield* Ref.set(slackOpen, true);
-        const quiet = yield* (yield* Notices).stream(
-          setup.owner,
-          Option.none()
-        );
-        const pending = yield* Effect.fork(nothingWithin(quiet));
-        yield* Effect.sleep("200 millis");
-        yield* setup.apply([upsert(yield* fresh("Slack has this"), DM)]);
-        expect(yield* Fiber.join(pending)).toBe(true);
+        expect(
+          yield* silentDuring(
+            setup.owner,
+            Effect.flatMap(fresh("Slack has this"), (slackHas) =>
+              setup.apply([upsert(slackHas, DM)])
+            )
+          )
+        ).toBe(true);
         yield* prefs.set(setup.owner, {
           notices: noticeSettingsWith(
             (yield* prefs.get(setup.owner)).notices,

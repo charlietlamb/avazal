@@ -4,7 +4,13 @@ import type { PublicDocument } from "@avazal/schema/public/documents";
 import type { PublicFile } from "@avazal/schema/public/files";
 import type { PublicMessage } from "@avazal/schema/public/messages";
 import { expect, type Page, test } from "@playwright/test";
-import { callTool, mcp, mcpTools, mintKey } from "../agents";
+import {
+  callOperation,
+  mcp,
+  mcpOperations,
+  mintKey,
+  operationResult,
+} from "../agents";
 
 const KEY_PREFIX = /^avz_/;
 const FORWARD_SUBJECT = /^Fwd:/;
@@ -55,7 +61,15 @@ test("A key created in Settings works for the RPC API and MCP until it is revoke
   expect(write.status()).toBe(403);
   expect(await write.json()).toMatchObject({ _tag: "ScopeRequired" });
 
-  const tools = await mcpTools(page, secret);
+  const listed = await mcp<{ tools: { name: string }[] }>(
+    page,
+    secret,
+    "tools/list"
+  );
+  expect(listed.tools.map(({ name }) => name)).toEqual(
+    expect.arrayContaining(["search", "read", "whoami"])
+  );
+  const tools = await mcpOperations(page, secret);
   expect(tools).toContain("conversations_list");
   expect(tools).not.toContain("messages_create");
   expect(tools).not.toContain("messages_send");
@@ -83,7 +97,7 @@ test("A key created in Settings works for the RPC API and MCP until it is revoke
 test("A key only gets the tools its concept scopes allow", async ({ page }) => {
   await page.goto("/");
   const reader = await mintKey(page, ["messages:read", "tasks:read"]);
-  const readerTools = await mcpTools(page, reader);
+  const readerTools = await mcpOperations(page, reader);
   expect(readerTools).toEqual(
     expect.arrayContaining([
       "conversations_list",
@@ -109,7 +123,7 @@ test("A key only gets the tools its concept scopes allow", async ({ page }) => {
     "tasks:read",
     "tasks:write",
   ]);
-  const writerTools = await mcpTools(page, writer);
+  const writerTools = await mcpOperations(page, writer);
   expect(writerTools).toEqual(
     expect.arrayContaining([
       "messages_update",
@@ -141,7 +155,7 @@ const firstMessage = async (
   conversations: readonly PublicConversation[]
 ) => {
   for (const { id } of conversations) {
-    const messages = await callTool<{ items: PublicMessage[] }>(
+    const messages = await callOperation<{ items: PublicMessage[] }>(
       page,
       secret,
       "messages_list",
@@ -160,9 +174,9 @@ test("An agent reads Slack messages, links, tasks and documents over MCP", async
 }) => {
   const secret = await createKey(page, `Reader ${Date.now()}`);
   const tool = <A>(name: string, args: object) =>
-    callTool<A>(page, secret, name, args);
+    callOperation<A>(page, secret, name, args);
 
-  expect(await mcpTools(page, secret)).toEqual(
+  expect(await mcpOperations(page, secret)).toEqual(
     expect.arrayContaining([
       "search_resolve",
       "messages_get",
@@ -266,10 +280,10 @@ test("An agent organises, edits and restores documents over MCP and reads every 
     "tasks:read",
   ]);
   const tool = <A>(name: string, args: object) =>
-    callTool<A>(page, secret, name, args);
+    callOperation<A>(page, secret, name, args);
   const stamp = Date.now();
 
-  expect(await mcpTools(page, secret)).toEqual(
+  expect(await mcpOperations(page, secret)).toEqual(
     expect.arrayContaining([
       "documents_list",
       "documents_get",
@@ -385,11 +399,16 @@ const DAY_MS = 86_400_000;
 
 const draftIds = async (page: Page, secret: string) =>
   (
-    await callTool<{ items: PublicMessage[] }>(page, secret, "messages_list", {
-      source: "gmail",
-      state: "draft",
-      limit: 100,
-    })
+    await callOperation<{ items: PublicMessage[] }>(
+      page,
+      secret,
+      "messages_list",
+      {
+        source: "gmail",
+        state: "draft",
+        limit: 100,
+      }
+    )
   ).items.map(({ id }) => id);
 
 test("An agent uploads, drafts and forwards email over MCP", async ({
@@ -401,9 +420,9 @@ test("An agent uploads, drafts and forwards email over MCP", async ({
     "settings:read",
   ]);
   const tool = <A>(name: string, args: object) =>
-    callTool<A>(page, secret, name, args);
+    callOperation<A>(page, secret, name, args);
 
-  const tools = await mcpTools(page, secret);
+  const tools = await mcpOperations(page, secret);
   expect(tools).toEqual(
     expect.arrayContaining([
       "messages_create",
@@ -481,9 +500,8 @@ test("An agent uploads, drafts and forwards email over MCP", async ({
   const left = await draftIds(page, secret);
   expect(left).not.toContain(created.id);
   expect(left).not.toContain(forward.id);
-  const gone = await mcp<{ isError: boolean }>(page, secret, "tools/call", {
-    name: "messages_get",
-    arguments: { id: created.id },
+  const gone = await operationResult(page, secret, "messages_get", {
+    id: created.id,
   });
   expect(gone.isError).toBe(true);
 
@@ -501,7 +519,7 @@ test("An agent reads calendars, scheduling preferences and free times over MCP, 
     "settings:write",
   ]);
   const tool = <A>(name: string, args: object) =>
-    callTool<A>(page, secret, name, args);
+    callOperation<A>(page, secret, name, args);
 
   const { availability, calendars } = await tool<{
     availability: { meetingMinutes: number };
@@ -525,12 +543,8 @@ test("An agent reads calendars, scheduling preferences and free times over MCP, 
   );
   expect(saved.calendars.shown.toSorted()).toEqual(calendars.shown.toSorted());
 
-  const refused = await mcp<{
-    isError: boolean;
-    content: { text: string }[];
-  }>(page, secret, "tools/call", {
-    name: "settings_update",
-    arguments: { assistant: { notices: { urgent: { slackDm: false } } } },
+  const refused = await operationResult(page, secret, "settings_update", {
+    assistant: { notices: { urgent: { slackDm: false } } },
   });
   expect(refused.isError).toBe(true);
   expect(JSON.parse(refused.content[0]?.text ?? "null")).toMatchObject({

@@ -442,4 +442,48 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
       expect(yield* unread).toBe(0);
     }).pipe(Effect.scoped)
   );
+
+  it.effect(
+    "a read made on another Slack client clears unread as soon as its mark is relayed",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const { call, memberId, refresh, workspaceId } =
+          yield* connectSlack("rt-read-marked");
+        const stranger = yield* signedIn("rt-read-marked-stranger");
+        yield* fake.setAutoEvents(false);
+        const posted = yield* fake.post({
+          channel: SLACK.general,
+          user: SLACK.bob,
+          text: "read me on my phone",
+        });
+        const unread = Effect.map(
+          call(`/v1/chat/sidebar?workspaceId=${workspaceId}`),
+          (sidebar) =>
+            sidebar.body.rows.find(
+              (row: {
+                readonly conversation: { readonly externalId: string };
+              }) => row.conversation.externalId === SLACK.general
+            )?.unread
+        );
+        const relay = (who: ApiCall, event: unknown) =>
+          Effect.map(
+            who("/v1/realtime/slack-read-marked", {
+              method: "POST",
+              body: JSON.stringify({ workspaceId, event }),
+            }),
+            (response) => response.status
+          );
+
+        yield* refresh(SLACK.general);
+        expect(yield* unread).toBeGreaterThan(0);
+        const mark = yield* fake.markRead(SLACK.general, memberId, posted.ts);
+        expect(mark.type).toBe("channel_marked");
+
+        expect(yield* relay(stranger.call, mark)).toBe(404);
+        expect(yield* unread).toBeGreaterThan(0);
+        expect(yield* relay(call, mark)).toBe(204);
+        expect(yield* unread).toBe(0);
+      }).pipe(Effect.scoped)
+  );
 });

@@ -1,7 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { noticeFeed } from "@avazal/schema/chat/notices/feed";
 import {
+  isRetraction,
   type Notice,
+  type NoticeFrame,
   noticeAction,
   rememberShown,
 } from "@avazal/schema/chat/notices/notice";
@@ -11,6 +13,7 @@ import { absorbCookies, apiHeaders } from "./auth/api-session";
 import type { CookieJar } from "./auth/cookie-jar";
 
 const NOTICES_PATH = "/v1/notices/events";
+const NATIVE_LIMIT = 50;
 const decodeShown = Schema.decodeUnknownOption(
   Schema.parseJson(Schema.Array(Schema.String))
 );
@@ -20,7 +23,7 @@ interface NoticeSurface {
   readonly deliverInApp: (notice: Notice) => void;
   readonly jar: Promise<CookieJar>;
   readonly native: boolean;
-  readonly showNative: (notice: Notice) => void;
+  readonly showNative: (notice: Notice) => { readonly close: () => void };
   readonly shownFile: string;
   readonly window: () => BrowserWindow | null;
 }
@@ -39,8 +42,23 @@ const attended = (window: BrowserWindow | null) =>
 export const startNotices = (surface: NoticeSurface) => {
   let shown = readShown(surface.shownFile);
   const wakes = Effect.runSync(PubSub.unbounded<void>());
+  const native = new Map<string, { readonly close: () => void }>();
 
-  const deliver = (notice: Notice) => {
+  const close = (id: string) => {
+    native.get(id)?.close();
+    native.delete(id);
+  };
+
+  const showNative = (notice: Notice) => {
+    close(notice.id);
+    native.set(notice.id, surface.showNative(notice));
+    const [oldest] = native.keys();
+    if (native.size > NATIVE_LIMIT && oldest !== undefined) {
+      native.delete(oldest);
+    }
+  };
+
+  const show = (notice: Notice) => {
     const window = surface.window();
     const action = noticeAction(notice, {
       attended: attended(window),
@@ -58,11 +76,14 @@ export const startNotices = (surface: NoticeSurface) => {
       console.error(`shown notices not saved: ${String(error)}`);
     }
     if (action === "native") {
-      surface.showNative(notice);
+      showNative(notice);
     } else {
       surface.deliverInApp(notice);
     }
   };
+
+  const deliver = (frame: NoticeFrame) =>
+    isRetraction(frame) ? close(frame.id) : show(frame);
 
   const connect = async (lastEventId: string | null, signal: AbortSignal) => {
     const jar = await surface.jar;

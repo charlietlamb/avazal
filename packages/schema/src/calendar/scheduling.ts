@@ -29,6 +29,7 @@ export const WeeklyRange = Schema.Struct({
 }).pipe(
   Schema.filter((range) => range.end > range.start, {
     message: () => "End time must be after the start time",
+    identifier: "WeeklyRange",
   })
 );
 export type WeeklyRange = typeof WeeklyRange.Type;

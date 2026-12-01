@@ -3,6 +3,8 @@ title: People
 description: Search contacts and Slack members, read your history with them, and pin, hide or rename contacts.
 ---
 
+import McpTools from "/snippets/people-tools.mdx";
+
 People are your contacts, everyone you have emailed, met or chatted with, and the members of your Slack workspaces. Reading needs `people:read`; changing a contact or your own profile needs `people:write`.
 
 ## Find someone
@@ -36,3 +38,9 @@ avazal people.update --id cnt_… --pinned true
 ## Your own profile
 
 `me.update` changes your Slack `status`, `dnd` (do not disturb until a time, or `null`), `presence` and `profile` in one workspace, passed as `account`. It needs `people:write`. `me.get` returns your member, organization, role, the key's scopes and the [identity](/guides/identities) it posts as.
+
+## In MCP
+
+Each operation on this page is an action of one MCP tool. The [tool catalogue](/mcp-tools) lists every tool with its fields.
+
+<McpTools />

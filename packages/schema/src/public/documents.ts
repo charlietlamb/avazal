@@ -1,5 +1,7 @@
 import { HttpApiError, HttpApiGroup, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
+import { ArtifactInput, ArtifactItem } from "../agents/runs/artifacts";
+import { AgentRunId } from "../agents/runs/ids";
 import { ChatRejected } from "../chat/api/chat";
 import { ChatWorkspaceId, ConversationId } from "../chat/ids";
 import {
@@ -18,7 +20,7 @@ import {
 } from "../documents/documents";
 import { DocumentBodyWrite, DocumentOperation } from "../documents/sync";
 import { DocumentWorkItem } from "../tasks/work-documents";
-import { AgentAuthentication } from "./agent-authentication";
+import { AgentAuthentication, OutsideRun } from "./agent-authentication";
 import { publicId } from "./ids";
 import { ItemFields } from "./item";
 import { rpc, rpcList } from "./rpc";
@@ -40,16 +42,34 @@ const PublishState = Schema.Struct({
   description: "Where a Slack canvas's draft stands against Slack.",
 });
 
+export const DocumentKind = Schema.Literal(
+  "file",
+  "folder",
+  "page",
+  "images",
+  "report"
+).annotations({
+  identifier: "DocumentKind",
+  description:
+    "file is a markdown document or a file a run saved, folder holds documents, and page, images and report are what a run saved with documents_save.",
+});
+
 export const PublicDocument = Schema.Struct({
   ...ItemFields,
   title: Schema.String,
-  kind: FileNodeKind,
+  kind: DocumentKind,
   parentId: Schema.NullOr(DocumentId),
   revisionId: Schema.NullOr(DocumentRevisionId),
   version: Schema.NullOr(Schema.Int),
   updatedAt: Schema.NullOr(Schema.String),
   conversation: Schema.NullOr(ConversationId).annotations({
     description: "The channel or DM a Slack canvas belongs to.",
+  }),
+  run: Schema.optional(AgentRunId).annotations({
+    description: "The run that saved it with documents_save.",
+  }),
+  files: Schema.optional(Schema.Array(ArtifactItem)).annotations({
+    description: "The files a run saved, in order.",
   }),
   markdown: Schema.optional(Markdown),
   draft: Schema.optional(Schema.NullOr(DocumentDraft)),
@@ -68,14 +88,14 @@ export const PublicDocument = Schema.Struct({
 }).annotations({
   identifier: "PublicDocument",
   description:
-    "A document, folder or Slack canvas. A read adds its markdown, your canvas draft and publish state.",
+    "A document, folder, Slack canvas or something a run saved. A read adds its markdown, your canvas draft and publish state.",
 });
 export type PublicDocument = typeof PublicDocument.Type;
 
 const Ref = {
   id: publicId({
     description:
-      "A doc_ id from documents_list, or a Slack canvas as chcv_…/<file>.",
+      "A doc_ or aart_ id from documents_list, or a Slack canvas as chcv_…/<file>.",
   }),
 };
 
@@ -97,6 +117,12 @@ const Filters = {
   account: Schema.optional(ChatWorkspaceId).annotations({
     description:
       "A Slack workspace from accounts_list. Add it to also list canvases not yet opened in Avazal.",
+  }),
+  run: Schema.optional(AgentRunId).annotations({
+    description: "Only what this run saved.",
+  }),
+  kind: Schema.optional(DocumentKind).annotations({
+    description: "Only this kind.",
   }),
 };
 
@@ -124,7 +150,7 @@ export class PublicDocumentsApi extends HttpApiGroup.make("documents")
       risk: "read",
       summary: "List documents, folders and canvases",
       description:
-        "Documents and folders you can see, and Slack canvases, most recently updated first. Read one with documents_get.",
+        "Documents and folders you can see, Slack canvases and what runs saved, most recently updated first. Read one with documents_get.",
       item: PublicDocument,
       filters: Filters,
     }).addError(HttpApiError.NotFound)
@@ -136,7 +162,7 @@ export class PublicDocumentsApi extends HttpApiGroup.make("documents")
       summary: "Read a document",
       resource: "documents",
       description:
-        "A document's markdown, version, your canvas draft and, for a Slack canvas, its publish state. The first read of a canvas brings it into Avazal. revisionId reads an earlier revision from documents_revisions. operationId adds the publish documents_publish started. context adds its folders and the tasks it is attached to. refresh pulls the canvas again from Slack.",
+        "A document's markdown, version, your canvas draft and, for a Slack canvas, its publish state. A run's report reads as markdown. The first read of a canvas brings it into Avazal. revisionId reads an earlier revision from documents_revisions. operationId adds the publish documents_publish started. context adds its folders and the tasks it is attached to. refresh pulls the canvas again from Slack.",
     })
       .setPayload(
         Schema.Struct({
@@ -266,5 +292,17 @@ export class PublicDocumentsApi extends HttpApiGroup.make("documents")
       .addError(DocumentStorageFailed)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
+  )
+  .add(
+    rpc("documents", "save", {
+      scope: null,
+      risk: "inApp",
+      summary: "Save something a run made",
+      description:
+        "Save a page, screenshots, a markdown report or a file from this run as a document. It shows on the run card and opens in Avazal beside the chat, visible to the workspace. Pages render sandboxed with no network, so inline every script, style and image.",
+    })
+      .setPayload(ArtifactInput)
+      .addSuccess(PublicDocument)
+      .addError(OutsideRun)
   )
   .middleware(AgentAuthentication) {}

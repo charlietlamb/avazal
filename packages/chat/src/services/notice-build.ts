@@ -73,9 +73,13 @@ const reminderBody = (message: ChatMessage | null) =>
     ? GONE
     : messagePreview(message, plainText(message.content));
 
-const located = (workspaceId: string, place: NoticePlace) => ({
+const located = (
+  workspaceId: string,
+  place: NoticePlace,
+  messageId: string
+) => ({
   place,
-  path: noticePath({ workspaceId, ...place }),
+  path: noticePath({ workspaceId, messageId, ...place }),
 });
 
 export const messageNotice = (
@@ -114,10 +118,14 @@ export const messageNotice = (
       reason,
       showPreview: rules.showPreview,
     }),
-    ...located(workspaceId, {
-      conversationId: message.conversationId,
-      threadRootId: threadRootOf(message),
-    }),
+    ...located(
+      workspaceId,
+      {
+        conversationId: message.conversationId,
+        threadRootId: threadRootOf(message),
+      },
+      message.id
+    ),
   };
 };
 
@@ -157,10 +165,11 @@ export const reminderNotice = (
   at: due.remindAt,
   title: `Reminder: ${due.author}`,
   body: reminderBody(due.message),
-  ...located(workspaceId, {
-    conversationId: due.ref.conversationId,
-    threadRootId: null,
-  }),
+  ...located(
+    workspaceId,
+    { conversationId: due.ref.conversationId, threadRootId: null },
+    due.ref.messageId
+  ),
 });
 
 export const sentNotice = (

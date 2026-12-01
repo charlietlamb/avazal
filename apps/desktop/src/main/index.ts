@@ -249,6 +249,7 @@ const start = async () => {
       const notification = new Notification({ title, body });
       notification.on("click", () => navigate(path));
       notification.show();
+      return notification;
     },
   });
   const home = app.getPath("home");

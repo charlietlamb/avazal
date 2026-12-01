@@ -1,7 +1,6 @@
 import { HttpApi, OpenApi } from "@effect/platform";
 import { PublicAccountsApi } from "./accounts";
 import { API_KEY_HEADER, withAgentSecurity } from "./agent-authentication";
-import { PublicArtifactsApi } from "./artifacts";
 import { PublicAsksApi } from "./asks";
 import { PublicCommentsApi } from "./comments";
 import { PublicConversationsApi } from "./conversations";
@@ -57,7 +56,6 @@ export class PublicApi extends HttpApi.make("avazal")
   .add(PublicNotificationsApi)
   .add(PublicTriggersApi)
   .add(PublicRunsApi)
-  .add(PublicArtifactsApi)
   .add(PublicAsksApi)
   .annotate(OpenApi.Title, "Avazal API")
   .annotate(OpenApi.Version, "1")

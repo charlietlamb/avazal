@@ -4,6 +4,7 @@ import { ConversationId, ExternalId } from "../ids";
 import {
   decodeNoticeFrame,
   encodeNoticeFrame,
+  isRetraction,
   type Notice,
   noticeAction,
   noticePath,
@@ -70,9 +71,21 @@ describe("noticeAction", () => {
       inApp: true,
     });
     expect(noticeAction(reminder, surface())).toBe("inApp");
-    expect(noticeAction(notice(), surface({ nativeAllowed: false }))).toBe(
-      "skip"
-    );
+    expect(
+      noticeAction(
+        notice({ reason: "reply" }),
+        surface({ nativeAllowed: false })
+      )
+    ).toBe("skip");
+  });
+
+  test("DMs and mentions fall back to a toast when native notifications are not allowed", () => {
+    const blocked = surface({ nativeAllowed: false });
+    expect(noticeAction(notice(), blocked)).toBe("inApp");
+    expect(noticeAction(notice({ reason: "dm" }), blocked)).toBe("inApp");
+    expect(
+      noticeAction(notice({ delivery: "inApp", inApp: false }), blocked)
+    ).toBe("skip");
   });
 
   test("a notice from a server that predates the in app flag keeps the old rule", () => {
@@ -83,7 +96,7 @@ describe("noticeAction", () => {
       );
     expect(legacy("reminder")).toBe("inApp");
     expect(legacy("agent")).toBe("inApp");
-    expect(legacy("mention")).toBe("skip");
+    expect(legacy("reply")).toBe("skip");
   });
 });
 
@@ -93,6 +106,26 @@ describe("notice frames and places", () => {
     expect(decodeNoticeFrame(encodeNoticeFrame(value))).toEqual(
       Option.some(value)
     );
+  });
+
+  test("a retraction round trips and is told apart from a notice", () => {
+    const retracted = { _tag: "NoticeRetracted", id: notice().id } as const;
+    const decoded = decodeNoticeFrame(encodeNoticeFrame(retracted));
+    expect(decoded).toEqual(Option.some(retracted));
+    expect(Option.map(decoded, isRetraction)).toEqual(Option.some(true));
+    expect(isRetraction(notice())).toBe(false);
+  });
+
+  test("the notice path names the message to open", () => {
+    const path = noticePath({
+      workspaceId: "chws_a",
+      conversationId: design,
+      threadRootId: ExternalId.make("9"),
+      messageId: "9.5",
+    });
+    const search = new URL(path, "app://avazal").searchParams;
+    expect(search.get("thread")).toBe("9");
+    expect(search.get("message")).toBe("9.5");
   });
 
   test("the notice path opens the place it names", () => {

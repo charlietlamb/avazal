@@ -18,6 +18,7 @@ import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { ConversationBookmarksStrip } from "@/components/chat/tabs/conversation/conversation-bookmarks-strip";
 import { ConversationTabSwitcher } from "@/components/chat/tabs/conversation/conversation-tab-switcher";
 import { ConversationTabsBar } from "@/components/chat/tabs/conversation/conversation-tabs-bar";
+import { useConversationTabKeys } from "@/components/chat/tabs/conversation/use-conversation-tab-keys";
 import {
   TabActionsSlot,
   useTabActionsStore,
@@ -91,6 +92,7 @@ export function ConversationScreen({
     threadOpen: thread !== null,
     threadRoot: thread === null || thread.loading ? null : thread.page.root,
   });
+  useConversationTabKeys(conversation, panel);
   usePreloadPanes();
   const threadPane =
     thread === null ? null : (

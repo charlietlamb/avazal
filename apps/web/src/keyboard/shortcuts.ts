@@ -123,6 +123,8 @@ const SHORTCUTS = {
   ),
   "chat.next": chat("Next message", ["j"]),
   "chat.prev": chat("Previous message", ["k"]),
+  "chat.tabNext": chat("Next channel tab", ["l", "mod+alt+]"]),
+  "chat.tabPrev": chat("Previous channel tab", ["h", "mod+alt+["]),
   "chat.jumpNewest": chat("Jump to newest unread", ["mod+j"]),
   "chat.react": chat("React", ["e", "r"]),
   "chat.thread": chat("Open thread", ["t"]),

@@ -1,8 +1,11 @@
 import { ChatRealtime } from "@avazal/chat/services/realtime";
 import { PresencePoll } from "@avazal/chat-sync/services/directory/poll-presence";
+import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
+import { rtmRequest } from "@avazal/slack/transport/rtm-relay";
+import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { found, notFound } from "../../http/api-errors";
@@ -15,6 +18,7 @@ export const RealtimeApiLive = HttpApiBuilder.group(
       const realtime = yield* ChatRealtime;
       const presence = yield* PresencePoll;
       const writes = yield* ChatWrites;
+      const ingest = yield* ChatIngest;
 
       return handlers
         .handle("heartbeat", ({ payload }) =>
@@ -51,6 +55,30 @@ export const RealtimeApiLive = HttpApiBuilder.group(
           ).pipe(
             Effect.asVoid,
             Effect.withSpan("RealtimeApi.slackAgentStatus"),
+            Effect.annotateLogs({ workspaceId: payload.workspaceId })
+          )
+        )
+        .handle("slackReadMarked", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            found(realtime.slackReader(member, payload.workspaceId))
+          ).pipe(
+            Effect.flatMap(({ teamId, memberId }) =>
+              ingest
+                .receive(
+                  SLACK_PROVIDER_ID,
+                  rtmRequest(teamId, memberId, payload.event),
+                  { trusted: true }
+                )
+                .pipe(
+                  Effect.catchAll((error) =>
+                    Effect.logWarning("slack read mark not ingested").pipe(
+                      Effect.annotateLogs({ reason: error._tag })
+                    )
+                  )
+                )
+            ),
+            Effect.asVoid,
+            Effect.withSpan("RealtimeApi.slackReadMarked"),
             Effect.annotateLogs({ workspaceId: payload.workspaceId })
           )
         )

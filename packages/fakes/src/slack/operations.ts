@@ -16,7 +16,11 @@ import {
   removeMessage,
 } from "./messages/messages";
 import { changeReaction } from "./messages/reactions";
-import type { FakePosted, SlackFakeOperations } from "./operations-shape";
+import {
+  type FakePosted,
+  MARKED,
+  type SlackFakeOperations,
+} from "./operations-shape";
 import { answerMentions } from "./workspace/agents";
 import { botEvents } from "./workspace/bot-events";
 import { generateWorkspace } from "./workspace/generate";
@@ -113,6 +117,12 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       configure(() =>
         conversationOf(workspace, channel).lastRead.set(userId, ts)
       ),
+    markRead: (channel, userId, ts) =>
+      Effect.sync(() => {
+        const conversation = conversationOf(workspace, channel);
+        conversation.lastRead.set(userId, ts);
+        return { type: MARKED[conversation.kind], channel, ts };
+      }),
     grantToken: (userId, scopes = []) =>
       Effect.sync(() => issueToken(workspace, userId, scopes)),
     consentAs: (userId) =>

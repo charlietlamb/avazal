@@ -53,6 +53,12 @@ export interface ChatRealtimeShape {
     session: Session,
     request: SlackAgentStatusSeen
   ) => Effect.Effect<Option.Option<void>>;
+  readonly slackReader: (
+    session: Session,
+    workspaceId: ChatWorkspaceId
+  ) => Effect.Effect<
+    Option.Option<{ readonly teamId: string; readonly memberId: ExternalId }>
+  >;
   readonly slackTyping: (
     session: Session,
     request: SlackTypingSeen
@@ -272,10 +278,22 @@ export const ChatRealtimeLive = Layer.effect(
             )
       );
 
+    const slackReader = (session: Session, workspaceId: ChatWorkspaceId) =>
+      traced("slackReader")(async () => {
+        const viewer = await viewerIn(db, session, workspaceId);
+        return viewer?.workspace.provider === "slack"
+          ? Option.some({
+              teamId: viewer.workspace.externalId,
+              memberId: viewer.memberId,
+            })
+          : Option.none();
+      });
+
     return ChatRealtime.of({
       audience,
       heartbeat,
       slackAgentStatus,
+      slackReader,
       slackTyping,
       typing,
     });

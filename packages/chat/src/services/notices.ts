@@ -1,3 +1,4 @@
+import { Database } from "@avazal/db/client";
 import type { Session } from "@avazal/schema/principal";
 import {
   Clock,
@@ -23,6 +24,7 @@ import { SlackClientPresence } from "../ports/slack-client-presence";
 import { ChatEvents } from "../repositories/chat-events";
 import { ChatPreferencesStore } from "../repositories/chat-preferences";
 import type { Viewer } from "../repositories/db/viewer";
+import { claimNotice } from "../repositories/notices/notice-claims";
 import { NoticeReads } from "../repositories/notices/notice-reads";
 import { type ChatHintSignal, ChatHints } from "./chat-hints";
 import {
@@ -82,6 +84,7 @@ export class Notices extends Context.Tag("@avazal/chat/Notices")<
 export const NoticesLive = Layer.effect(
   Notices,
   Effect.gen(function* () {
+    const db = yield* Database;
     const reads = yield* NoticeReads;
     const hints = yield* ChatHints;
     const events = yield* ChatEvents;
@@ -97,9 +100,12 @@ export const NoticesLive = Layer.effect(
         const opened = yield* reads.viewers(session);
         const viewers = yield* Ref.make(opened);
         const deps: NoticeStepDeps = {
+          claim: (notice) => claimNotice(db, session, notice.id),
           cursor: yield* Ref.make(startCursor(resume, opened, now)),
+          delivered: makeNoticeLog(),
           events,
           log: makeNoticeLog(),
+          mentioned: makeNoticeLog(),
           preferences,
           presence,
           reads,

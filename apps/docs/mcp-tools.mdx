@@ -1,6 +1,6 @@
 ---
 title: Tool catalogue
-description: Every MCP tool, resource and prompt, with the scope it needs and its risk.
+description: Every MCP tool and its actions, with the operation, scope and risk of each, plus resources and prompts.
 ---
 
 import Prompts from "/snippets/prompts.mdx";
@@ -9,203 +9,211 @@ import Risks from "/snippets/risks.mdx";
 
 {/* Generated from code by `bun run docs:generate`. Do not edit by hand. */}
 
-Each tool is one API operation: `conversations_list` is `POST /v1/conversations.list`, with the same input and output. A key only sees the tools its scopes allow, so `tools/list` on a read-only key never shows a tool that writes.
+The MCP server has 17 tools, one per job. Each picks an API operation with its `action` or `type` field and takes that operation's input, so `search {"type": "task", "assignee": "me"}` calls `tasks.list`. A key only sees the tools and actions its scopes allow, so `tools/list` on a read-only key never shows an action that writes.
 
-Risk says what a call can change. See [Authentication and scopes](/authentication#risk) for how each level behaves.
+Risk says what a call can change. See [Authentication and scopes](/authentication#risk) for how each level behaves. A tool is marked with the highest risk among the actions the key can use.
 
 <Risks />
 
 ## Tools
 
-### Me
+### `whoami`
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `me_get` | Who am I | Any key | Read |  |
-| `me_update` | Change my profile, status or presence | `people:write` | Outward |  |
+You, the accounts connected to Avazal, and your Avazal settings. Without `type` it runs `me`.
 
-### Accounts
+| `type` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `me` | your profile, key scopes and agent identity | [`me.get`](/api-reference/overview) | Any key | Read |  |
+| `accounts` | Slack workspaces, mailboxes with send-as addresses, calendars, Linear and GitHub | [`accounts.list`](/api-reference/overview) | Any key | Read | Paged |
+| `settings` | drafting, availability, calendars and assistant settings | [`settings.get`](/api-reference/overview) | `settings:read` | Read |  |
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `accounts_list` | List connected accounts | Any key | Read | Paged |
+### `search`
 
-### Settings
+Find anything in Avazal. Without type it searches every kind by keyword; with a type it lists that kind with its own filters. Results are paged: pass nextCursor back as cursor. Without `type` it runs `everything`.
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `settings_get` | Read my settings | `settings:read` | Read |  |
-| `settings_update` | Change my settings | `settings:write` | In app | With `assistant`, runs only after approval |
+| `type` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `everything` | keyword search across every kind | [`search.query`](/api-reference/overview) | `search:read` | Read | Paged |
+| `message` | chat messages and emails, including drafts, scheduled, saved, pinned, threads you follow and activity | [`messages.list`](/api-reference/overview) | `messages:read` | Read | Paged |
+| `conversation` | channels, DMs and email threads | [`conversations.list`](/api-reference/overview) | `messages:read` | Read | Paged |
+| `task` | tasks in Slack Lists and Linear | [`tasks.list`](/api-reference/overview) | `tasks:read` | Read | Paged |
+| `list` | Slack Lists and Linear teams and views | [`lists.list`](/api-reference/overview) | `tasks:read` | Read | Paged |
+| `document` | documents, folders and canvases | [`documents.list`](/api-reference/overview) | `documents:read` | Read | Paged |
+| `event` | calendar events and huddles | [`events.list`](/api-reference/overview) | `events:read` | Read | Paged |
+| `file` | files shared in chat | [`files.list`](/api-reference/overview) | `messages:read` | Read | Paged |
+| `person` | contacts, workspace members, user groups and a conversation's members | [`people.list`](/api-reference/overview) | `people:read` | Read | Paged |
+| `emoji` | custom emoji in a Slack workspace | [`emoji.list`](/api-reference/overview) | `messages:read` | Read | Paged |
+| `trigger` | your automations | [`triggers.list`](/api-reference/overview) | `automations:read` | Read | Paged |
 
-### Search
+### `read`
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `search_query` | Search everything | `search:read` | Read | Paged |
-| `search_resolve` | Open links | `search:read` | Read |  |
+Open one object by id, or turn pasted links into objects with type link.
 
-### Inbox
+| `type` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `conversation` | a channel, DM or email thread with its newest messages | [`conversations.get`](/api-reference/overview) | `messages:read` | Read |  |
+| `message` | one message or email | [`messages.get`](/api-reference/overview) | `messages:read` | Read |  |
+| `task` | a task | [`tasks.get`](/api-reference/overview) | `tasks:read` | Read |  |
+| `list` | a list with its fields, statuses and members | [`lists.get`](/api-reference/overview) | `tasks:read` | Read |  |
+| `document` | a document or canvas | [`documents.get`](/api-reference/overview) | `documents:read` | Read |  |
+| `event` | a calendar event or a meeting reply draft | [`events.get`](/api-reference/overview) | `events:read` | Read |  |
+| `file` | a file or email attachment | [`files.get`](/api-reference/overview) | `messages:read` | Read |  |
+| `person` | a person or contact | [`people.get`](/api-reference/overview) | `people:read` | Read |  |
+| `trigger` | an automation | [`triggers.get`](/api-reference/overview) | `automations:read` | Read |  |
+| `link` | what pasted links point to | [`search.resolve`](/api-reference/overview) | `search:read` | Read |  |
+| `comments` | comments on a task or document | [`comments.list`](/api-reference/overview) | `tasks:read or documents:read` | Read | Paged |
+| `links` | links and bookmarks on an object | [`links.list`](/api-reference/overview) | `messages:read or tasks:read or documents:read` | Read | Paged |
+| `share` | whether an object has a public link | [`shares.get`](/api-reference/overview) | `documents:read or tasks:read or automations:read` | Read |  |
+| `revisions` | a document's revisions | [`documents.revisions`](/api-reference/overview) | `documents:read` | Read | Paged |
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `inbox_next` | Wait for chat prompts | `messages:read` | Read |  |
+### `inbox`
 
-### Conversations
+What needs you: asks you owe an answer, or prompts people sent this agent. Without `type` it runs `owed`.
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `conversations_list` | List channels, DMs and email threads | `messages:read` | Read | Paged |
-| `conversations_get` | Read a conversation | `messages:read` | Read | Also a resource |
-| `conversations_create` | Create a channel or open a DM | `messages:write` | Outward |  |
-| `conversations_update` | Change a conversation | `messages:write` | Outward |  |
+| `type` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `owed` | asks addressed to you that nobody answered | [`asks.list`](/api-reference/overview) | `automations:read` | Read | Paged |
+| `prompts` | waits for chat messages that mention this agent | [`inbox.next`](/api-reference/overview) | `messages:read` | Read |  |
 
-### Messages
+### `send`
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `messages_list` | List or search messages | `messages:read` | Read | Paged |
-| `messages_get` | Read a message | `messages:read` | Read | Also a resource |
-| `messages_create` | Post, reply, write or forward a message | `messages:write` | Outward |  |
-| `messages_update` | Edit a message or change its state | `messages:write` | Outward |  |
-| `messages_delete` | Delete a message, draft or scheduled send | `messages:write` | Outward |  |
-| `messages_send` | Send a draft or scheduled message now | `messages:send` | Outward |  |
+Send or draft a chat message or email: post, reply in a thread, forward or schedule. draft true only saves a draft. Without `action` it runs `send`.
 
-### Reactions
+| `action` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `send` | post, reply, forward, draft or schedule | [`messages.create`](/api-reference/overview) | `messages:write` | Outward |  |
+| `send_draft` | send a saved draft | [`messages.send`](/api-reference/overview) | `messages:send` | Outward |  |
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `reactions_create` | React to a message | `messages:write` | Outward |  |
-| `reactions_delete` | Remove your reaction | `messages:write` | Outward |  |
+### `message`
 
-### Emoji
+Change a message or email you can see: edit it, react, mark read, pin, save for later, clear activity, reschedule or delete it.
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `emoji_list` | List a workspace's custom emoji | `messages:read` | Read | Paged |
+| `action` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `update` | edit, mark read, pin, save, mark done or reschedule | [`messages.update`](/api-reference/overview) | `messages:write` | Outward |  |
+| `react` | add an emoji reaction | [`reactions.create`](/api-reference/overview) | `messages:write` | Outward |  |
+| `unreact` | remove your reaction | [`reactions.delete`](/api-reference/overview) | `messages:write` | Outward |  |
+| `delete` | delete a message, draft or scheduled send | [`messages.delete`](/api-reference/overview) | `messages:write` | Outward |  |
 
-### Files
+### `conversation`
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `files_list` | List shared files | `messages:read` | Read | Paged |
-| `files_get` | Read a file | `messages:read` | Read | Also a resource |
-| `files_create` | Upload a file to attach | `messages:write` | In app |  |
-| `files_delete` | Delete an uploaded file | `messages:write` | In app |  |
+Open a DM or create a channel; rename, set the topic or purpose, join, leave, archive, mark read or change members.
 
-### People
+| `action` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `create` | a channel, or a DM with members | [`conversations.create`](/api-reference/overview) | `messages:write` | Outward |  |
+| `update` | change a conversation | [`conversations.update`](/api-reference/overview) | `messages:write` | Outward |  |
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `people_list` | List people | `people:read` | Read | Paged |
-| `people_get` | Read a person | `people:read` | Read | Also a resource |
-| `people_update` | Pin, hide or rename a contact | `people:write` | In app |  |
+### `task`
 
-### Lists
+Create, update, complete, assign or delete a task in a Slack List or Linear, link a branch or pull request to it, or create a list.
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `lists_list` | List task lists | `tasks:read` | Read | Paged |
-| `lists_get` | Read a list | `tasks:read` | Read | Also a resource |
-| `lists_create` | Create a Slack List | `tasks:write` | Outward |  |
+| `action` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `create` | a task in a list | [`tasks.create`](/api-reference/overview) | `tasks:write` | Outward |  |
+| `update` | change fields, done, assignees or work | [`tasks.update`](/api-reference/overview) | `tasks:write` | Outward |  |
+| `delete` | delete a task | [`tasks.delete`](/api-reference/overview) | `tasks:write` | Outward |  |
+| `create_list` | a Slack List in a conversation | [`lists.create`](/api-reference/overview) | `tasks:write` | Outward |  |
 
-### Tasks
+### `document`
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `tasks_list` | List tasks | `tasks:read` | Read | Paged |
-| `tasks_get` | Read a task | `tasks:read` | Read | Also a resource |
-| `tasks_create` | Create a task | `tasks:write` | Outward |  |
-| `tasks_update` | Update a task | `tasks:write` | Outward |  |
-| `tasks_delete` | Delete a Slack List task | `tasks:write` | Outward |  |
+Create, edit, move, restore, delete or publish a document or Slack canvas.
 
-### Comments
+| `action` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `create` | a document, folder or canvas | [`documents.create`](/api-reference/overview) | `documents:write` | Outward |  |
+| `update` | edit, rename, move or restore | [`documents.update`](/api-reference/overview) | `documents:write` | In app |  |
+| `delete` | delete a document | [`documents.delete`](/api-reference/overview) | `documents:write` | In app |  |
+| `publish` | publish a canvas draft to Slack | [`documents.publish`](/api-reference/overview) | `documents:write` | Outward |  |
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `comments_list` | List comments | `tasks:read or documents:read` | Read | Paged |
-| `comments_create` | Comment | `tasks:write or documents:write` | Outward |  |
+### `comment`
 
-### Links
+Comment on a task or document, or reply in a canvas comment thread. add a comment. Without `action` it runs `create`.
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `links_list` | List links | `messages:read or tasks:read or documents:read` | Read | Paged |
-| `links_create` | Create a link | `messages:write or tasks:write or documents:write` | Outward |  |
-| `links_update` | Change a bookmark | `messages:write or tasks:write or documents:write` | Outward |  |
-| `links_delete` | Delete a link | `messages:write or tasks:write or documents:write` | Outward |  |
+| `action` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `create` | add a comment | [`comments.create`](/api-reference/overview) | `tasks:write or documents:write` | Outward |  |
 
-### Shares
+### `link`
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `shares_get` | Read a public link | `documents:read or tasks:read or automations:read` | Read |  |
-| `shares_update` | Turn a public link on or off | `documents:write or tasks:write or automations:write` | Outward |  |
+Link two objects, bookmark a URL in a conversation, or turn an object's public link on or off.
 
-### Documents
+| `action` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `create` | link or bookmark | [`links.create`](/api-reference/overview) | `messages:write or tasks:write or documents:write` | Outward |  |
+| `update` | change a bookmark | [`links.update`](/api-reference/overview) | `messages:write or tasks:write or documents:write` | Outward |  |
+| `delete` | remove a link or bookmark | [`links.delete`](/api-reference/overview) | `messages:write or tasks:write or documents:write` | Outward |  |
+| `share` | turn the public link on or off | [`shares.update`](/api-reference/overview) | `documents:write or tasks:write or automations:write` | Outward |  |
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `documents_list` | List documents, folders and canvases | `documents:read` | Read | Paged |
-| `documents_get` | Read a document | `documents:read` | Read | Also a resource |
-| `documents_create` | Create a document, folder or canvas | `documents:write` | Outward |  |
-| `documents_update` | Edit, rename, move or restore a document | `documents:write` | In app |  |
-| `documents_delete` | Delete a document or folder | `documents:write` | In app |  |
-| `documents_revisions` | List a document's revisions | `documents:read` | Read | Paged |
-| `documents_publish` | Publish a canvas draft to Slack | `documents:write` | Outward |  |
+### `upload`
 
-### Events
+Upload a file to attach to an email (returns an att_ id for send), or remove an upload. Without `action` it runs `create`.
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `events_list` | List calendar events and huddles | `events:read` | Read | Paged |
-| `events_get` | Read an event or booked meeting | `events:read` | Read | Also a resource |
-| `events_update` | Accept, decline or tentatively accept an invite | `events:write` | Outward |  |
-| `events_create` | Book a meeting someone accepted | `events:write` | Outward |  |
-| `events_find_time` | Find free times for a meeting | `events:read` | Read |  |
+| `action` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `create` | upload a file | [`files.create`](/api-reference/overview) | `messages:write` | In app |  |
+| `delete` | remove an upload | [`files.delete`](/api-reference/overview) | `messages:write` | In app |  |
 
-### Notifications
+### `schedule`
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `notifications_create` | Remind or notify someone about a message | `automations:write` | In app |  |
+Find free times, book a meeting from a reply draft, or change an event and RSVP.
 
-### Triggers
+| `action` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `find_time` | free times for attendees | [`events.find_time`](/api-reference/overview) | `events:read` | Read |  |
+| `create` | book a meeting | [`events.create`](/api-reference/overview) | `events:write` | Outward |  |
+| `update` | RSVP to an event | [`events.update`](/api-reference/overview) | `events:write` | Outward |  |
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `triggers_list` | List triggers | `automations:read` | Read | Paged |
-| `triggers_get` | Read a trigger | `automations:read` | Read | Also a resource |
-| `triggers_describe` | Turn plain words into a trigger | `automations:write` | In app |  |
-| `triggers_create` | Create a trigger | `automations:write` | In app |  |
-| `triggers_update` | Change a trigger | `automations:write` | In app | Runs only, after approval |
-| `triggers_delete` | Delete a trigger | `automations:write` | In app | Runs only, after approval |
-| `triggers_run` | Try a trigger now | `automations:write` | In app | Runs only, after approval |
+### `settings`
 
-### Runs
+Set your status, presence, do-not-disturb or profile, change Avazal settings, or pin, hide or rename a contact.
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `runs_create` | Start an agent on an ask | `automations:write` | In app |  |
-| `runs_update` | Report what you did | Any key | In app |  |
-| `runs_ask` | Ask the person who handed you this run | Any key | In app |  |
+| `action` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `me` | status, presence, do-not-disturb or profile | [`me.update`](/api-reference/overview) | `people:write` | Outward |  |
+| `preferences` | drafting, availability, calendars or assistant | [`settings.update`](/api-reference/overview) | `settings:write` | In app | With `assistant`, runs only after approval |
+| `contact` | pin, hide or rename a contact | [`people.update`](/api-reference/overview) | `people:write` | In app |  |
 
-### Artifacts
+### `follow_up`
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `artifacts_create` | Save something you made | Any key | In app |  |
+Handle what you owe: send the drafted reply to an ask, claim, snooze or mark it, or set a reminder or notice on a message.
 
-### Asks
+| `action` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `reply` | send the reply Avazal drafted | [`asks.reply`](/api-reference/overview) | `automations:write` | Outward | Runs only, after approval |
+| `update` | claim, snooze, mark or link an ask | [`asks.update`](/api-reference/overview) | `automations:write` | In app |  |
+| `remind` | remind or notify about a message | [`notifications.create`](/api-reference/overview) | `automations:write` | In app |  |
 
-| Tool | What it does | Scope | Risk | Notes |
-| --- | --- | --- | --- | --- |
-| `asks_list` | List what you owe | `automations:read` | Read | Paged |
-| `asks_update` | Mark, claim or link an ask | `automations:write` | In app |  |
-| `asks_reply` | Send a drafted reply | `automations:write` | Outward | Runs only, after approval |
+### `automation`
+
+Describe a trigger in words, create, change, pause, delete or run one, or start an agent on an ask.
+
+| `action` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `describe` | turn words into a trigger draft | [`triggers.describe`](/api-reference/overview) | `automations:write` | In app |  |
+| `create` | create a trigger from a draft | [`triggers.create`](/api-reference/overview) | `automations:write` | In app |  |
+| `update` | change, pause or resume a trigger | [`triggers.update`](/api-reference/overview) | `automations:write` | In app | Runs only, after approval |
+| `delete` | delete a trigger | [`triggers.delete`](/api-reference/overview) | `automations:write` | In app | Runs only, after approval |
+| `run` | run a trigger now | [`triggers.run`](/api-reference/overview) | `automations:write` | In app | Runs only, after approval |
+| `start_run` | start an agent on an ask | [`runs.create`](/api-reference/overview) | `automations:write` | In app |  |
+
+### `run`
+
+For an agent in a run Avazal handed it: report progress or finish, ask its person a question or approval, or save what it made as a document.
+
+| `action` | What it does | Operation | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `report` | report progress or finish | [`runs.update`](/api-reference/overview) | Any key | In app |  |
+| `ask` | ask the person, or get approval for an action | [`runs.ask`](/api-reference/overview) | Any key | In app |  |
+| `save` | save a page, screenshots, report or file | [`documents.save`](/api-reference/overview) | Any key | In app |  |
+
+## One tool per operation
+
+Add `?tools=operations` to the MCP URL for the older shape: one tool per operation, named `<resource>_<action>`, with input and output schemas. It returns the same results and is kept for comparison.
 
 ## Resources
 
-Records with a stable address can also be read as MCP resources. The template's parameters are the tool's required inputs, in order. `resources/list` returns your documents, a page at a time.
+Records with a stable address can also be read as MCP resources. The template's parameters are the operation's required inputs, in order. `resources/list` returns your documents, a page at a time.
 
 <Resources />
 
@@ -217,6 +225,6 @@ Prompts are ready-made tasks an MCP client can offer in its prompt menu. Each on
 
 ## API only
 
-These operations are for people, not agents. They are in the [API reference](/api-reference/overview) but are never MCP tools, and an agent key can't call them.
+These operations are for people, not agents. They are in the [API reference](/api-reference/overview) but no tool reaches them, and an agent key can't call them.
 
 - `POST /v1/runs.answer`: Answer an agent's ask. Approve, edit, dismiss or reply to an ask from a run you started. Only that person can answer, never an agent, and an expired ask can't be answered.

@@ -461,6 +461,76 @@ describe("conversation events", () => {
     ]);
   });
 
+  test.each([
+    "channel_marked",
+    "group_marked",
+    "im_marked",
+    "mpim_marked",
+  ])("%s moves the reader's cursor forward", (type) => {
+    expect([
+      eventChanges(
+        { type, channel: "C0CBU6N0XKK", ts: "1700000000.000100" },
+        context
+      ),
+      eventChanges(
+        { type, channel: "C0CBU6N0XKK", ts: "0000000000.000000" },
+        context
+      ),
+    ]).toEqual([
+      {
+        changes: [
+          {
+            _tag: "ReadCursorSet",
+            conversationId: PARITY,
+            memberId: SELF,
+            messageId: id("1700000000.000100"),
+            at: at(1_700_000_000.0001),
+            rewind: false,
+          },
+        ],
+        followUps: [],
+      },
+      NONE,
+    ]);
+  });
+
+  test("thread_marked moves the reader's thread cursor forward", () => {
+    expect(
+      eventChanges(
+        {
+          type: "thread_marked",
+          subscription: {
+            type: "thread",
+            channel: "C0CBU6N0XKK",
+            thread_ts: "1700000000.000100",
+            last_read: "1700000000.000200",
+            active: true,
+            unread_count: 0,
+          },
+          event_ts: "1700000001.000000",
+        },
+        context
+      )
+    ).toEqual({
+      changes: [
+        {
+          _tag: "ThreadStateSet",
+          conversationId: PARITY,
+          rootId: id("1700000000.000100"),
+          memberId: SELF,
+          following: true,
+          lastRead: {
+            messageId: id("1700000000.000200"),
+            at: at(1_700_000_000.0002),
+          },
+          rewind: false,
+          source: "provider",
+        },
+      ],
+      followUps: [],
+    });
+  });
+
   test("channel_id_changed moves to the new id", () => {
     expect(
       eventChanges(

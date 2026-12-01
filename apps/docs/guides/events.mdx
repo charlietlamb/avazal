@@ -3,6 +3,8 @@ title: Events and calendar
 description: List events and huddles, answer invites, find free time, book meetings and set scheduling preferences.
 ---
 
+import McpTools from "/snippets/events-tools.mdx";
+
 Events are Google Calendar events and Slack huddles. Reading needs `events:read`; answering invites and booking meetings need `events:write`. Scheduling preferences and which calendars show are [settings](#preferences-and-calendars), with their own scopes.
 
 ## List events
@@ -62,3 +64,9 @@ Scheduling preferences and which calendars Avazal shows live in `settings`, whic
 - `settings.update` with `availability` replaces all your preferences, so read them first and change only what you need. With `calendars` it shows exactly the ids you pass and hides the rest.
 
 `settings.update` needs a person's approval, so it only runs inside an [agent run](/guides/identities#runs) that asked first; a plain API key gets `ToolNotGranted`.
+
+## In MCP
+
+Each operation on this page is an action of one MCP tool. The [tool catalogue](/mcp-tools) lists every tool with its fields.
+
+<McpTools />

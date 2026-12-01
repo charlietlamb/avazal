@@ -1,5 +1,6 @@
 import {
   SlackAgentStatusSeen,
+  SlackReadMarked,
   SlackTypingSeen,
 } from "@avazal/schema/chat/api/realtime";
 import {
@@ -75,6 +76,9 @@ export class ImportApi extends Context.Tag("@avazal/desktop/ImportApi")<
     ) => Effect.Effect<void, ImportApiError>;
     readonly typingSeen: (
       seen: typeof SlackTypingSeen.Encoded
+    ) => Effect.Effect<void, ImportApiError>;
+    readonly readMarked: (
+      marked: typeof SlackReadMarked.Encoded
     ) => Effect.Effect<void, ImportApiError>;
   }
 >() {}
@@ -228,6 +232,15 @@ export const makeImportApi = ({
           call(path, send("POST", body), () => Effect.void)
         ),
         Effect.withSpan("ImportApi.typingSeen")
+      );
+    },
+    readMarked: (marked) => {
+      const path = "/v1/realtime/slack-read-marked";
+      return validJsonBody(path, SlackReadMarked, marked).pipe(
+        Effect.flatMap((body) =>
+          call(path, send("POST", body), () => Effect.void)
+        ),
+        Effect.withSpan("ImportApi.readMarked")
       );
     },
     importBatch: (workspaceId, batch) => {

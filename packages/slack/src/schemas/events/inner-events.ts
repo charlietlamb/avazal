@@ -93,6 +93,22 @@ export const HistoryChangedEvent = Schema.Struct({
   channel: Schema.optional(ExternalId),
 });
 
+const MessageTs = Schema.compose(SlackTs, ExternalId);
+
+export const ConversationMarkedEvent = Schema.Struct({
+  channel: ExternalId,
+  ts: MessageTs,
+});
+
+export const ThreadMarkedEvent = Schema.Struct({
+  subscription: Schema.Struct({
+    channel: ExternalId,
+    thread_ts: ExternalId,
+    last_read: MessageTs,
+    active: Schema.Boolean,
+  }),
+});
+
 export const ChannelIdChangedEvent = Schema.Struct({
   old_channel_id: ExternalId,
   new_channel_id: ExternalId,

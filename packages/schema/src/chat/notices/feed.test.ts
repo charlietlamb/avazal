@@ -11,7 +11,12 @@ import {
 import { parseSse } from "../../http/sse";
 import { ConversationId } from "../ids";
 import { noticeFeed } from "./feed";
-import { encodeNoticeFrame, NOTICE_EVENT, type Notice } from "./notice";
+import {
+  encodeNoticeFrame,
+  NOTICE_EVENT,
+  type Notice,
+  type NoticeFrame,
+} from "./notice";
 
 const notice = (id: string): Notice => ({
   id,
@@ -58,7 +63,7 @@ const scripted = (responses: readonly (() => Response)[]) => {
   };
 };
 
-const ids = (notices: Chunk.Chunk<Notice>) =>
+const ids = (notices: Chunk.Chunk<NoticeFrame>) =>
   Chunk.toReadonlyArray(notices).map((item) => item.id);
 
 describe("noticeFeed", () => {

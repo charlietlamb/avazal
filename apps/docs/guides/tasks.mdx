@@ -3,6 +3,8 @@ title: Tasks and lists
 description: Read, create, update and comment on tasks from Slack Lists and Linear through one set of operations.
 ---
 
+import McpTools from "/snippets/tasks-tools.mdx";
+
 A task is an item in a Slack List or a Linear issue. A list is a Slack List, or a Linear team, saved view, or your own issues. Both share the same fields and operations, and `source` (`slack` or `linear`) says which one an item came from. Reading needs `tasks:read` and changes need `tasks:write`. Linear tasks appear once someone in your organization connects Linear in Settings.
 
 ## Find tasks
@@ -70,4 +72,10 @@ The `work` block links a task to the code that does it. Set these with `tasks.up
 
 ## Public links
 
-`shares.update` with `shared: true` turns on a public link for a Slack List task, a canvas or a run artifact, and `shares.get` reads it. See [Documents and canvases](/guides/documents#public-links).
+`shares.update` with `shared: true` turns on a public link for a Slack List task, a canvas or a document a run saved, and `shares.get` reads it. See [Documents and canvases](/guides/documents#public-links).
+
+## In MCP
+
+Each operation on this page is an action of one MCP tool. The [tool catalogue](/mcp-tools) lists every tool with its fields.
+
+<McpTools />

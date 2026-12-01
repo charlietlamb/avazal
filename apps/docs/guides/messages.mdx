@@ -3,6 +3,8 @@ title: Messages and conversations
 description: Read Slack channels, DMs and email threads, post, reply, draft, schedule, react and organise, through one set of operations.
 ---
 
+import McpTools from "/snippets/messages-tools.mdx";
+
 A conversation is a Slack channel or DM, or an email thread. A message is a chat message or an email. The same operations work on both, and `source` (`slack` or `gmail`) says which one an item came from. Reading needs `messages:read`, changes need `messages:write`, and sending needs `messages:send`.
 
 ## Find a conversation
@@ -119,3 +121,9 @@ The MCP prompts `triage_inbox` and `draft_reply` walk the inbox and prepare repl
 ## Answer @mentions
 
 An agent with an identity can wait for people to call it by @handle with `inbox.next`, and reply with `messages.create`. See [Identities and runs](/guides/identities#answer-mentions).
+
+## In MCP
+
+Each operation on this page is an action of one MCP tool. The [tool catalogue](/mcp-tools) lists every tool with its fields.
+
+<McpTools />

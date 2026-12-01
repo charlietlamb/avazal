@@ -3,6 +3,7 @@ import {
   AGENT_STATUS_TEXT_MAX,
   agentStatusTtl,
   type SlackAgentStatusSeen,
+  SlackReadMark,
 } from "@avazal/schema/chat/api/realtime";
 import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
 import { SlackMessage } from "@avazal/slack/schemas/messages/message";
@@ -82,6 +83,7 @@ export const EphemeralChanged = Schema.Union(
 export type EphemeralChanged = typeof EphemeralChanged.Type;
 
 const Frame = Schema.Union(
+  SlackReadMark,
   UserTyping,
   AiAssistantStatus,
   Goodbye,

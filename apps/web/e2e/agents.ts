@@ -24,8 +24,13 @@ import {
   RunSnapshot,
   runEventsPath,
 } from "@avazal/schema/agents/runs/runs-api";
+import type { ObjectSchema } from "@avazal/schema/public/catalog";
+import {
+  operationsListed,
+  toolCallFor,
+} from "@avazal/schema/public/mcp-tool-schema";
 import { expect, type Page } from "@playwright/test";
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 
 export const removeAllKeys = (page: Page) =>
   page.evaluate(async () => {
@@ -156,7 +161,7 @@ export const serveRuns = (page: Page, runs: readonly RunView[]) =>
       : route.fulfill({ json: encodeSnapshot({ run, events: [] }) });
   });
 
-const MCP_HEADERS = {
+export const MCP_HEADERS = {
   accept: "application/json, text/event-stream",
   "content-type": "application/json",
 };
@@ -186,27 +191,40 @@ export const mcp = async <A>(
   return body.result;
 };
 
-export const mcpTools = async (page: Page, secret: string) => {
-  const result = await mcp<{ tools: { name: string }[] }>(
-    page,
-    secret,
-    "tools/list"
-  );
-  return result.tools.map((tool) => tool.name);
+/* The operations the key's workflow tools expose, by operation name. */
+export const mcpOperations = async (page: Page, secret: string) => {
+  const result = await mcp<{
+    tools: { name: string; inputSchema: ObjectSchema }[];
+  }>(page, secret, "tools/list");
+  return result.tools.flatMap(operationsListed);
 };
 
-export const callTool = async <A>(
+/* Runs an operation through the workflow tool and action that reach it. */
+export const operationResult = async (
   page: Page,
   secret: string,
-  name: string,
+  operation: string,
   args: object
 ) => {
-  const result = await mcp<{ isError: boolean; content: { text: string }[] }>(
+  const call = Option.getOrThrowWith(
+    toolCallFor(operation, args as Record<string, unknown>),
+    () => new Error(`no MCP tool runs ${operation}`)
+  );
+  return await mcp<{ isError: boolean; content: { text: string }[] }>(
     page,
     secret,
     "tools/call",
-    { name, arguments: args }
+    call
   );
+};
+
+export const callOperation = async <A>(
+  page: Page,
+  secret: string,
+  operation: string,
+  args: object
+) => {
+  const result = await operationResult(page, secret, operation, args);
   expect(result.isError, result.content[0]?.text).toBe(false);
   return JSON.parse(result.content[0]?.text ?? "null") as A;
 };

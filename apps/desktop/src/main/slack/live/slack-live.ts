@@ -1,3 +1,4 @@
+import type { SlackReadMark } from "@avazal/schema/chat/api/realtime";
 import type { SlackConnectionRef } from "@avazal/schema/chat/connections/connection-ref";
 import type { SlackTypingRequest } from "@avazal/schema/desktop/desktop";
 import type { SlackBotProfile } from "@avazal/slack/schemas/messages/message";
@@ -126,6 +127,13 @@ export const SlackLiveLayer = Layer.scoped(
             })
           );
 
+    const reportRead =
+      (connection: SlackConnectionRef) => (event: SlackReadMark) =>
+        relayed(
+          "slack read mark",
+          api.readMarked({ workspaceId: connection.workspaceId, event })
+        );
+
     const reportAgentStatus = (
       connection: SlackConnectionRef,
       event: AiAssistantStatus
@@ -162,6 +170,11 @@ export const SlackLiveLayer = Layer.scoped(
     const report = (connection: SlackConnectionRef) =>
       Match.type<Exclude<LiveFrame, { type: "goodbye" }>>().pipe(
         Match.discriminatorsExhaustive("type")({
+          channel_marked: reportRead(connection),
+          group_marked: reportRead(connection),
+          im_marked: reportRead(connection),
+          mpim_marked: reportRead(connection),
+          thread_marked: reportRead(connection),
           user_typing: (event) => reportTyping(connection, event),
           ai_assistant_status: (event) => reportAgentStatus(connection, event),
           pref_change: resync,

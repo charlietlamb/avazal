@@ -10,7 +10,7 @@ import type * as DeviceKey from "../../src/data/device-cache/device-key";
 import type * as DeviceSeal from "../../src/data/device-cache/seal";
 import type * as DeviceStore from "../../src/data/device-cache/store";
 import type * as LazyPanes from "../../src/panes/lazy-panes";
-import { callTool, mintKey } from "../agents";
+import { callOperation, mintKey } from "../agents";
 import { CHAT_STATE, prepareChat } from "../chat";
 import { expectInstant, loadingIn, openTimed } from "../instant";
 import {
@@ -438,7 +438,7 @@ test("⌘K finds a Slack list tab by name", async ({ page }) => {
   await expect(page.getByText(TASK)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
 });
 
-test("canvas mentions in a message open the canvas, and ones the viewer can't access show as private", async ({
+test("canvas mentions in a message read as the canvas name and its card opens it, and ones the viewer can't access show as private", async ({
   page,
 }, info) => {
   const text = `Canvas mentions ${Date.now()}`;
@@ -465,12 +465,13 @@ test("canvas mentions in a message open the canvas, and ones the viewer can't ac
   });
   await page.goto(channelUrl(randomId));
   const posted = page.locator("[data-message]", { hasText: text });
-  const shared = posted.getByRole("link", {
-    name: "Pricing memo",
-    exact: true,
-  });
+  const sentence = posted.getByRole("paragraph");
   const hidden = posted.locator('[data-object="unavailable"]');
-  await expect(shared).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await expect(sentence).toContainText(
+    `${text}: Pricing memo and Private canvas`,
+    { timeout: SYNC_TIMEOUT_MS }
+  );
+  await expect(sentence.getByRole("link")).toHaveCount(0);
   await expect(hidden).toHaveText("Private canvas");
   await expect(hidden.locator("a")).toHaveCount(0);
   await posted.scrollIntoViewIfNeeded();
@@ -478,7 +479,7 @@ test("canvas mentions in a message open the canvas, and ones the viewer can't ac
   const before = page.url();
   await hidden.click();
   expect(page.url()).toBe(before);
-  await shared.click();
+  await posted.locator("[data-viewable-card=canvas]").click();
   await expect(editorText(page, MEMO_TEXT)).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
   });
@@ -526,12 +527,14 @@ test("pasted canvas and list urls open in Avazal, and private canvases show as p
   });
   await page.goto(channelUrl(randomId));
   const posted = page.locator("[data-message]", { hasText: text });
-  const shared = posted.getByRole("link", {
-    name: "Pricing memo",
-    exact: true,
-  });
+  const sentence = posted.getByRole("paragraph");
   const hidden = posted.locator('[data-object="unavailable"]');
-  await expect(shared).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await expect(sentence).toContainText(`${text} Pricing memo Private canvas`, {
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await expect(
+    sentence.getByRole("link", { name: "Pricing memo", exact: true })
+  ).toHaveCount(0);
   await expect(hidden).toHaveText(["Private canvas", "Private canvas"]);
   await expect(hidden.locator("a")).toHaveCount(0);
   await expect(posted.locator('[data-object="external"]')).toHaveCount(0);
@@ -544,7 +547,7 @@ test("pasted canvas and list urls open in Avazal, and private canvases show as p
   const before = page.url();
   await hidden.first().click();
   expect(page.url()).toBe(before);
-  await shared.click();
+  await posted.locator("[data-viewable-card=canvas]").click();
   await expect(editorText(page, MEMO_TEXT)).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
   });
@@ -639,7 +642,7 @@ test("an agent reads a channel's canvases and lists, publishes a canvas draft, a
     "search:read",
   ]);
   const tool = <A>(name: string, args: object) =>
-    callTool<A>(page, secret, name, args);
+    callOperation<A>(page, secret, name, args);
   const unopenedId = `${generalId}/${brief}`;
   const briefEntry = async () =>
     (
@@ -769,7 +772,7 @@ test("an agent completes a Slack task, comments on it, and reacts and unreacts t
     "tasks:write",
   ]);
   const tool = <A>(name: string, args: object) =>
-    callTool<A>(page, secret, name, args);
+    callOperation<A>(page, secret, name, args);
   const tasks = await tool<{ items: PublicTask[] }>("tasks_list", {
     list: `${generalId}/${todos.id}`,
   });

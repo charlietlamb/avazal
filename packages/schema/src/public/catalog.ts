@@ -68,7 +68,7 @@ type Definitions = Readonly<Record<string, unknown>>;
 const COMPONENT_REF = /#\/components\/schemas\/([^"]+)/g;
 const EMPTY_INPUT: ObjectSchema = { type: "object", properties: {} };
 
-const once = <A>(make: () => A) => {
+export const once = <A>(make: () => A) => {
   let value: A | undefined;
   return () => {
     value ??= make();
@@ -224,7 +224,7 @@ export const triggerTools = once((): readonly string[] => [
   "messages_create",
   "runs_update",
   "runs_ask",
-  "artifacts_create",
+  "documents_save",
 ]);
 
 export const asksFirst = (

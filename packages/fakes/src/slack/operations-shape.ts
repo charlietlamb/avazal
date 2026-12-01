@@ -20,6 +20,7 @@ import type { FakeConversationInput } from "./workspace/setup";
 import type { FakeSurfaceOperations } from "./workspace/surfaces";
 import type {
   FakeConversation,
+  FakeConversationKind,
   FakeFile,
   FakePresence,
   FakeScheduled,
@@ -28,6 +29,19 @@ import type {
   SlackMessageJson,
   SlackUserJson,
 } from "./workspace/workspace-state";
+
+export const MARKED = {
+  public_channel: "channel_marked",
+  private_channel: "group_marked",
+  im: "im_marked",
+  mpim: "mpim_marked",
+} as const satisfies Record<FakeConversationKind, string>;
+
+interface FakeReadMark {
+  readonly channel: string;
+  readonly ts: string;
+  readonly type: (typeof MARKED)[FakeConversationKind];
+}
 
 export interface FakePosted {
   readonly channel: string;
@@ -103,6 +117,11 @@ export interface SlackFakeOperations {
   ) => Effect.Effect<string>;
   readonly join: (input: Membership) => Effect.Effect<Envelope>;
   readonly leave: (input: Membership) => Effect.Effect<Envelope>;
+  readonly markRead: (
+    channel: string,
+    userId: string,
+    ts: string
+  ) => Effect.Effect<FakeReadMark>;
   readonly message: (
     channel: string,
     ts: string

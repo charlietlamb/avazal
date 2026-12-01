@@ -366,12 +366,12 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
           }
         );
 
-      const send = yield* tool("messages_create", {
+      const send = yield* tool("send", {
         conversation: design,
         thread: rootOf(design),
         text: "Fixed",
       });
-      const draft = yield* tool("messages_create", {
+      const draft = yield* tool("send", {
         draft: true,
         conversation: design,
         text: "Here is a fix",
@@ -395,22 +395,25 @@ it.live(ChatApiHarness, 120_000)("run gate on the public api", (it) => {
           id: 1,
           method: "tools/call",
           params: {
-            name: "triggers_create",
+            name: "automation",
             arguments: {
-              name: "Checkout bugs",
-              scope: "personal",
-              when: {
-                _tag: "Message",
-                conditions: [
-                  { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
-                ],
+              action: "create",
+              draft: {
+                name: "Checkout bugs",
+                scope: "personal",
+                when: {
+                  _tag: "Message",
+                  conditions: [
+                    { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
+                  ],
+                },
+                agent: {
+                  _tag: "Connected",
+                  connectionId,
+                  targetId: "demo",
+                },
+                prompt: "Find the cause.",
               },
-              agent: {
-                _tag: "Connected",
-                connectionId,
-                targetId: "demo",
-              },
-              prompt: "Find the cause.",
             },
           },
         }

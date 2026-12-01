@@ -19,7 +19,6 @@ export const SEARCH_TYPES = [
   "file",
   "person",
   "run",
-  "artifact",
   "linear_issue",
   "branch",
   "pull_request",
@@ -52,7 +51,7 @@ export const ResolvedLinks = Schema.Struct({
 export type ResolvedLinks = typeof ResolvedLinks.Type;
 
 const OPEN_WITH =
-  "Read each object with the operation for its _tag: Conversation → conversations_get, or messages_get when message is set; List → lists_get or tasks_get when item is set; File → documents_get for a canvas; Document → documents_get; MailThread → conversations_get; CalendarEvent → events_get.";
+  "Read each object with the operation for its _tag: Conversation → conversations_get, or messages_get when message is set; List → lists_get or tasks_get when item is set; File → documents_get for a canvas; Document or Artifact → documents_get; MailThread → conversations_get; CalendarEvent → events_get.";
 
 export class PublicSearchApi extends HttpApiGroup.make("search")
   .add(

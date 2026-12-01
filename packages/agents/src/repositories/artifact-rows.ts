@@ -5,7 +5,7 @@ import type {
   ArtifactId,
   ArtifactItem,
 } from "@avazal/schema/agents/runs/artifacts";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { SealedArtifacts } from "./sealed-rows";
 
@@ -24,6 +24,11 @@ export class ArtifactRows extends Context.Tag("@avazal/agents/ArtifactRows")<
     readonly find: (
       organizationId: string,
       ids: readonly ArtifactId[]
+    ) => Effect.Effect<readonly ArtifactRow[]>;
+    readonly recent: (
+      organizationId: string,
+      runId: string | undefined,
+      limit: number
     ) => Effect.Effect<readonly ArtifactRow[]>;
   }
 >() {}
@@ -59,6 +64,24 @@ export const ArtifactRowsLive = Layer.effect(
               Effect.flatMap((found) => sealed.open(SealedArtifacts, found)),
               Effect.withSpan("ArtifactRows.find")
             ),
+      recent: (organizationId, runId, limit) =>
+        Effect.promise(() =>
+          db
+            .select()
+            .from(agentArtifact)
+            .where(
+              and(
+                eq(agentArtifact.organizationId, organizationId),
+                runId === undefined ? undefined : eq(agentArtifact.runId, runId)
+              )
+            )
+            .orderBy(desc(agentArtifact.createdAt))
+            .limit(limit)
+        ).pipe(
+          Effect.flatMap((found) => sealed.open(SealedArtifacts, found)),
+          Effect.withSpan("ArtifactRows.recent"),
+          Effect.annotateLogs({ organizationId, runId })
+        ),
     });
   })
 );

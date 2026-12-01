@@ -69,8 +69,11 @@ const seedAgentRule = async (page: Page, name: string) => {
       id: 1,
       method: "tools/call",
       params: {
-        name: "triggers_create",
-        arguments: bugRule(name, await fakeAgent(page)),
+        name: "automation",
+        arguments: {
+          action: "create",
+          draft: bugRule(name, await fakeAgent(page)),
+        },
       },
     },
   });
