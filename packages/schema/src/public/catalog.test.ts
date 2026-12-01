@@ -8,6 +8,8 @@ import {
 } from "./catalog";
 import { PublicApi } from "./public-api";
 
+const DOCUMENT_WORK_LINEAR = /^(documents|work|linear|shares)_/;
+
 const endpointPaths = () => {
   const paths: string[] = [];
   HttpApi.reflect(PublicApi, {
@@ -125,6 +127,120 @@ describe("public catalog", () => {
     expect(triggerTools()).toEqual(
       expect.arrayContaining(["refs_resolve", "messages_get", "canvases_get"])
     );
+  });
+
+  test("documents, work items and Linear are reachable with scope, risk and resource", () => {
+    const shape = (names: readonly string[]): Record<string, unknown> =>
+      Object.fromEntries(
+        publicOperations()
+          .filter(({ name }) => names.includes(name))
+          .map(({ name, scope, risk, resource }) => [
+            name,
+            { scope, risk, resource },
+          ])
+      );
+    const read = (scope: string, resource: string | null = null) => ({
+      scope,
+      risk: "read",
+      resource,
+    });
+    const write = (scope: string, risk = "inApp") => ({
+      scope,
+      risk,
+      resource: null,
+    });
+
+    expect(
+      shape([
+        "documents_context",
+        "documents_history",
+        "documents_revision",
+        "documents_move",
+        "documents_delete",
+        "documents_restore",
+        "documents_draft",
+        "documents_resolve",
+        "documents_publish",
+        "documents_operation",
+        "documents_refresh",
+      ])
+    ).toEqual({
+      documents_context: read("documents:read", "document-context"),
+      documents_history: read("documents:read"),
+      documents_revision: read("documents:read", "document-revisions"),
+      documents_move: write("documents:write"),
+      documents_delete: write("documents:write"),
+      documents_restore: write("documents:write"),
+      documents_draft: write("documents:write"),
+      documents_resolve: write("documents:write"),
+      documents_publish: write("documents:write", "outward"),
+      documents_operation: read("documents:read"),
+      documents_refresh: read("documents:read"),
+    });
+
+    expect(
+      shape([
+        "work_get",
+        "work_complete",
+        "work_archive",
+        "work_merge_rule",
+        "work_candidates",
+        "work_link",
+        "work_choose_pull",
+        "work_unlink",
+        "work_attach",
+        "work_detach",
+      ])
+    ).toEqual({
+      work_get: read("chat:read", "work-items"),
+      work_complete: write("chat:write", "outward"),
+      work_archive: write("chat:write"),
+      work_merge_rule: write("chat:write"),
+      work_candidates: read("chat:read"),
+      work_link: write("chat:write"),
+      work_choose_pull: write("chat:write"),
+      work_unlink: write("chat:write"),
+      work_attach: write("chat:write"),
+      work_detach: write("chat:write"),
+    });
+
+    expect(
+      shape([
+        "linear_status",
+        "linear_teams",
+        "linear_views",
+        "linear_issues",
+        "linear_issue",
+        "linear_create",
+        "linear_update",
+        "linear_comments",
+        "linear_comment",
+      ])
+    ).toEqual({
+      linear_status: read("linear:read"),
+      linear_teams: read("linear:read"),
+      linear_views: read("linear:read"),
+      linear_issues: read("linear:read"),
+      linear_issue: read("linear:read", "linear-issues"),
+      linear_create: write("linear:write", "outward"),
+      linear_update: write("linear:write", "outward"),
+      linear_comments: read("linear:read"),
+      linear_comment: write("linear:write", "outward"),
+    });
+
+    expect(shape(["shares_get", "shares_enable", "shares_disable"])).toEqual({
+      shares_get: read("documents:read"),
+      shares_enable: write("documents:write", "outward"),
+      shares_disable: write("documents:write", "outward"),
+    });
+  });
+
+  test("every documents, work and Linear operation explains its ids", () => {
+    for (const operation of publicOperations().filter(({ name }) =>
+      DOCUMENT_WORK_LINEAR.test(name)
+    )) {
+      expect(operation.description.length).toBeGreaterThan(60);
+    }
   });
 
   test("public chat messages carry a markdown rendering", () => {

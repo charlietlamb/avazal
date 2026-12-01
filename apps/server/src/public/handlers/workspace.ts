@@ -130,33 +130,3 @@ export const PublicContactsLive = HttpApiBuilder.group(
         )
       )
 );
-
-export const PublicDocumentsLive = HttpApiBuilder.group(
-  PublicApi,
-  "documents",
-  (handlers) =>
-    handlers
-      .handle("list", ({ payload }) =>
-        paginate(
-          "documents.list",
-          payload,
-          {
-            key: (node) => [node.updatedAt, node.id],
-            order: ["desc", "asc"],
-          },
-          (api) =>
-            api.documents
-              .list()
-              .pipe(Effect.map((documents) => documents.nodes))
-        )
-      )
-      .handle("get", ({ payload }) =>
-        delegate((api) => api.documents.read({ path: payload }))
-      )
-      .handle("create", ({ payload }) =>
-        delegate((api) => api.documents.create({ payload }))
-      )
-      .handle("update", ({ payload: { id, ...save } }) =>
-        delegate((api) => api.documents.save({ path: { id }, payload: save }))
-      )
-);

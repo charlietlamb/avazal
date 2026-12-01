@@ -11,6 +11,7 @@ import {
   LinearCommentCreate,
   LinearCommentPage,
   LinearIssue,
+  LinearIssueCreate,
   LinearIssueKey,
   LinearIssuePage,
   LinearIssueUpdate,
@@ -74,6 +75,11 @@ export class LinearApi extends HttpApiGroup.make("linear")
     HttpApiEndpoint.get("issues", "/v1/linear/issues")
       .setUrlParams(LinearIssuesQuery)
       .addSuccess(LinearIssuePage)
+  )
+  .add(
+    HttpApiEndpoint.post("create", "/v1/linear/issues")
+      .setPayload(LinearIssueCreate)
+      .addSuccess(LinearIssue)
   )
   .add(
     HttpApiEndpoint.get("issue", "/v1/linear/issues/:key")

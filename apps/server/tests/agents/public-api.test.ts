@@ -88,14 +88,21 @@ describe("risk", () => {
   test("everything that sends or answers people is outward", () => {
     expect(operationsAt("outward").toSorted()).toEqual([
       "contacts_update",
+      "documents_publish",
       "drafts_send",
       "events_respond",
+      "linear_comment",
+      "linear_create",
+      "linear_update",
       "messages_edit",
       "messages_react",
       "messages_send",
+      "shares_disable",
+      "shares_enable",
       "threads_reply",
       "threads_update",
       "tracking_send",
+      "work_complete",
     ]);
   });
 
