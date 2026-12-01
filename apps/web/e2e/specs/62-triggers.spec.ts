@@ -1,109 +1,56 @@
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { ensureFakeKey } from "../agents";
+import { expectLoaded } from "../loaded";
+import { clearTriggers, triggerPane, triggerRow } from "../trigger-seed";
 
 const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 const LIST_URL = /\/settings\/triggers$/;
-const MINTLIFY = /Mintlify urgent/;
-const BUGS = /Checkout bugs/;
-const CUSTOMER_QUESTIONS = /Customer questions/;
-
-const resetTriggers = (page: Page) =>
-  page.evaluate(async () => {
-    const triggers = (await (
-      await fetch("/v1/triggers", { credentials: "include" })
-    ).json()) as { id: string }[];
-    await Promise.all(
-      triggers.map(({ id }) =>
-        fetch(`/v1/triggers/${id}`, {
-          method: "DELETE",
-          credentials: "include",
-        })
-      )
-    );
-  });
+const PANE_URL = /\/settings\/triggers\?trigger=trg_/;
+const MINTLIFY = "Mintlify urgent";
 
 const openTriggers = async (page: Page) => {
   await page.goto("/settings/triggers");
-  await resetTriggers(page);
+  await clearTriggers(page);
   await ensureFakeKey(page);
   await page.reload();
 };
 
-const table = (page: Page) => page.locator('[data-design="triggers-table"]');
+const fakeAgent = async (page: Page) => {
+  const keys = (await (
+    await page.request.get("/v1/agents/connections")
+  ).json()) as { id: string; harness: string }[];
+  const fake = keys.find(({ harness }) => harness === "fake");
+  return { _tag: "Connected", connectionId: fake?.id, targetId: "demo" };
+};
 
-for (const theme of ["light", "dark"] as const) {
-  test(`the empty table says so and a new trigger saves · ${theme}`, async ({
-    page,
-  }, info) => {
-    await page.emulateMedia({ colorScheme: theme });
-    await openTriggers(page);
+const bugRule = (name: string, agent: unknown) => ({
+  name,
+  scope: "personal",
+  when: {
+    _tag: "Message",
+    conditions: [{ fieldId: "type", op: { _tag: "Is", values: ["bug"] } }],
+  },
+  agent,
+  prompt: "Find the cause and open a draft PR.",
+  routes: [],
+});
 
-    await expect(table(page).getByText("No triggers yet")).toBeVisible();
-    await page.screenshot({ path: info.outputPath(`empty-${theme}.png`) });
-
-    await page.getByRole("button", { name: "New trigger" }).click();
-    const editor = page.locator('[data-design="trigger-editor"]');
-    await editor.getByLabel("Name").fill("Checkout bugs");
-    await editor.getByText("+ condition").click();
-    await page.getByRole("menuitem", { name: "Type" }).hover();
-    await page.getByRole("menuitemcheckbox", { name: "Bug" }).click();
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
-    await editor.getByRole("button", { name: "Agent" }).click();
-    await page.getByRole("menuitem", { name: "Scripted" }).click();
-    await editor
-      .getByLabel("Prompt")
-      .fill("Find the cause and open a draft PR.");
-    await page.screenshot({ path: info.outputPath(`editor-${theme}.png`) });
-    await editor.getByRole("button", { name: "Save" }).click();
-
-    await expect(page).toHaveURL(LIST_URL);
-    const row = table(page).getByRole("row", { name: BUGS });
-    await expect(row).toBeVisible();
-    await expect(table(page).getByText("Just you")).toBeVisible();
-    await page.screenshot({ path: info.outputPath(`list-${theme}.png`) });
+const createRule = async (page: Page, name: string, enabled = true) => {
+  const created = await page.request.post("/v1/triggers", {
+    data: bugRule(name, await fakeAgent(page)),
   });
-}
-
-const seedOffRule = (page: Page, name: string) =>
-  page.evaluate(async (ruleName) => {
-    const json = (path: string, init?: RequestInit) =>
-      fetch(path, {
-        credentials: "include",
-        headers: { "content-type": "application/json" },
-        ...init,
-      }).then((response) => response.json());
-    const keys: { id: string; harness: string }[] = await json(
-      "/v1/agents/connections"
-    );
-    const key = keys.find(({ harness }) => harness === "fake");
-    const created: { id: string } = await json("/v1/triggers", {
-      method: "POST",
-      body: JSON.stringify({
-        name: ruleName,
-        scope: "personal",
-        when: {
-          _tag: "Message",
-          conditions: [
-            { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
-          ],
-        },
-        agent: { _tag: "Connected", connectionId: key?.id, targetId: "demo" },
-        prompt: "Tell me when it's urgent.",
-      }),
+  expect(created.status()).toBe(201);
+  const { id } = (await created.json()) as { id: string };
+  if (!enabled) {
+    await page.request.put(`/v1/triggers/${id}/enabled`, {
+      data: { enabled: false },
     });
-    await json(`/v1/triggers/${created.id}/enabled`, {
-      method: "PUT",
-      body: JSON.stringify({ enabled: false }),
-    });
-  }, name);
+  }
+  return id;
+};
 
 const seedAgentRule = async (page: Page, name: string) => {
-  const keys = await page.request.get("/v1/agents/connections");
-  const fake = ((await keys.json()) as { id: string; harness: string }[]).find(
-    ({ harness }) => harness === "fake"
-  );
   const created = await page.request.post("/v1/agents/keys", {
     data: {
       name: `Suggests ${Date.now()}`,
@@ -123,22 +70,7 @@ const seedAgentRule = async (page: Page, name: string) => {
       method: "tools/call",
       params: {
         name: "triggers_create",
-        arguments: {
-          name,
-          scope: "personal",
-          when: {
-            _tag: "Message",
-            conditions: [
-              { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
-            ],
-          },
-          agent: {
-            _tag: "Connected",
-            connectionId: fake?.id,
-            targetId: "demo",
-          },
-          prompt: "Tell me when it's urgent.",
-        },
+        arguments: bugRule(name, await fakeAgent(page)),
       },
     },
   });
@@ -147,19 +79,60 @@ const seedAgentRule = async (page: Page, name: string) => {
   expect(body.result.isError ?? false).toBe(false);
 };
 
+for (const theme of ["light", "dark"] as const) {
+  test(`the empty page turns a description into a first trigger · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await openTriggers(page);
+    const name = `Checkout bugs ${theme}`;
+    await page.route("**/v1/triggers/describe", async (route) =>
+      route.fulfill({
+        json: {
+          _tag: "Drafted",
+          draft: bugRule(name, await fakeAgent(page)),
+          notes: [],
+        },
+      })
+    );
+
+    const empty = page.locator('[data-design="triggers-empty"]');
+    await expectLoaded(page, empty.getByText("Put an agent on watch"));
+    await page.screenshot({ path: info.outputPath(`empty-${theme}.png`) });
+
+    await empty
+      .getByLabel("Describe a trigger")
+      .fill("when a bug is reported, find the cause");
+    await empty.getByRole("button", { name: "Create" }).click();
+    await empty
+      .locator('[data-design="describe-box"]')
+      .getByRole("button", { name: "Save" })
+      .click();
+
+    await expect(triggerRow(page, name)).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Triggers 1" })).toBeVisible();
+    await expect(
+      page.locator('[data-design="triggers-list"]').getByText("Just you")
+    ).toBeVisible();
+    await expect(
+      triggerRow(page, name).locator('[data-design="trigger-status"]')
+    ).toHaveText("No runs yet");
+    await page.screenshot({ path: info.outputPath(`list-${theme}.png`) });
+  });
+}
+
 test("your own rule switched off before it ran is not a suggestion", async ({
   page,
 }) => {
   await openTriggers(page);
-  await seedOffRule(page, "Mintlify urgent");
+  await createRule(page, MINTLIFY, false);
   await page.reload();
 
-  const row = table(page).getByRole("row", { name: MINTLIFY });
+  const row = triggerRow(page, MINTLIFY);
   await expect(row).toHaveAttribute("data-off", "");
-  await expect(row.getByText("Never")).toBeVisible();
-  await expect(row.getByText("Suggested")).toHaveCount(0);
+  await expect(row.locator('[data-design="trigger-status"]')).toHaveText("Off");
   await expect(
-    row.getByRole("button", { name: "Turn on Mintlify urgent" })
+    row.getByRole("button", { name: `Turn on ${MINTLIFY}` })
   ).toHaveCount(0);
 });
 
@@ -169,15 +142,14 @@ for (const theme of ["light", "dark"] as const) {
   }) => {
     await page.emulateMedia({ colorScheme: theme });
     await openTriggers(page);
-    await seedAgentRule(page, "Mintlify urgent");
+    await seedAgentRule(page, MINTLIFY);
     await page.reload();
 
-    const row = table(page).getByRole("row", { name: MINTLIFY });
-    const turnOn = row.getByRole("button", { name: "Turn on Mintlify urgent" });
-    const toggle = page.getByRole("switch", { name: "Mintlify urgent on" });
+    const row = triggerRow(page, MINTLIFY);
+    const turnOn = row.getByRole("button", { name: `Turn on ${MINTLIFY}` });
+    const toggle = row.getByRole("switch", { name: `${MINTLIFY} on` });
     await expect(row).toHaveAttribute("data-off", "");
     await expect(row.getByText("Suggested")).toBeVisible();
-    await expect(turnOn).toBeVisible();
     await expect(toggle).not.toBeChecked();
     await page.screenshot({
       path: join(BOARD_SHOTS, `146-2-suggested-${theme}.png`),
@@ -193,46 +165,53 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("a trigger can be edited, switched off and deleted", async ({ page }) => {
+test("a trigger toggles, opens in its pane, edits and deletes", async ({
+  page,
+}) => {
   await openTriggers(page);
-  await page.getByRole("button", { name: "New trigger" }).click();
-  const editor = page.locator('[data-design="trigger-editor"]');
-  const save = editor.getByRole("button", { name: "Save" });
-  await editor.getByLabel("Name").fill("Questions");
-  await expect(save).toBeDisabled();
+  await createRule(page, "Questions");
+  await page.reload();
 
-  await editor.getByText("+ condition").click();
-  await page.getByRole("menuitem", { name: "Type" }).hover();
-  await page.getByRole("menuitemcheckbox", { name: "Question" }).click();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Escape");
-  await editor.getByRole("button", { name: "Agent" }).click();
-  await page.getByRole("menuitem", { name: "Scripted" }).click();
-  await editor.getByLabel("Prompt").fill("Draft an answer.");
-  await save.click();
-
-  await expect(page).toHaveURL(LIST_URL);
-  await table(page).getByRole("link", { name: "Edit Questions" }).click();
-  await editor.getByLabel("Name").fill("Customer questions");
-  await save.click();
-  await expect(page).toHaveURL(LIST_URL);
-  const toggle = page.getByRole("switch", { name: "Customer questions on" });
+  const row = triggerRow(page, "Questions");
+  const toggle = row.getByRole("switch", { name: "Questions on" });
   await expect(toggle).toBeChecked();
   await toggle.click();
   await expect(toggle).not.toBeChecked();
   await page.reload();
   await expect(toggle).not.toBeChecked();
-  await expect(
-    table(page).getByRole("row", { name: CUSTOMER_QUESTIONS })
-  ).toHaveAttribute("data-off", "");
+  await expect(row).toHaveAttribute("data-off", "");
 
-  await page
+  await row.getByRole("button", { name: "Open Questions" }).click();
+  await expect(page).toHaveURL(PANE_URL);
+  const pane = triggerPane(page);
+  await expect(pane.getByText("Questions", { exact: true })).toBeVisible();
+  await expect(row).toHaveAttribute("data-selected", "");
+  await expect(pane.getByRole("switch", { name: "Questions on" })).toHaveCount(
+    1
+  );
+  await pane.getByRole("button", { name: "Close trigger" }).click();
+  await expect(pane).toHaveCount(0);
+  await expect(page).toHaveURL(LIST_URL);
+
+  await row.getByRole("button", { name: "Open Questions" }).click();
+  await pane.getByRole("button", { name: "Questions actions" }).click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  const editor = page.locator('[data-design="trigger-editor"]');
+  await editor.getByLabel("Name").fill("Customer questions");
+  await editor.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL(LIST_URL);
+  const renamed = triggerRow(page, "Customer questions");
+  await expect(renamed).toBeVisible();
+
+  await renamed
+    .getByRole("button", { name: "Open Customer questions" })
+    .click();
+  await pane
     .getByRole("button", { name: "Customer questions actions" })
     .click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Delete" })
-    .click();
-  await expect(table(page).getByText("No triggers yet")).toBeVisible();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Put an agent on watch")).toBeVisible();
 });

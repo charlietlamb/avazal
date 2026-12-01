@@ -18,14 +18,15 @@ import type { ReactNode } from "react";
 import { useNow } from "@/agents/use-now";
 import { HashIcon as ChannelIcon } from "@/components/chat/chat-icons";
 import { ChipPill } from "@/components/pills/chip-pill";
+import { ColumnHead } from "@/components/triggers/editor/column-head";
 import { NotAMatch } from "@/components/triggers/editor/not-a-match";
 import { MessageCell } from "@/components/triggers/message-cell";
-import { ColumnHead } from "@/components/triggers/table/column-head";
-import { LANE } from "@/components/triggers/table/trigger-columns";
 import { personTime } from "@/mail/mail-time";
 import { channelName } from "@/triggers/past-matches";
-import { senderOf } from "@/triggers/trigger-history";
+import { senderOf } from "@/triggers/senders";
 import { pastMatchesQuery } from "@/triggers/triggers-queries";
+
+const LANE = "flex h-full min-w-0 flex-1 items-center px-3";
 
 const keyOf = ({ message }: PastMatch) =>
   `${message.source}:${message.conversationId}:${message.id}`;

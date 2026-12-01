@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
-import { TriggerReconnect } from "@/components/triggers/table/trigger-reconnect";
-import { rowActionOf } from "@/components/triggers/table/trigger-row-action";
-import { TriggerTurnOn } from "@/components/triggers/table/trigger-turn-on";
+import { TriggerReconnect } from "@/components/triggers/list/trigger-reconnect";
+import { rowActionOf } from "@/components/triggers/list/trigger-row-action";
+import { TriggerTurnOn } from "@/components/triggers/list/trigger-turn-on";
 import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 
 const SINCE = new Date("2026-11-29T09:00:00Z");

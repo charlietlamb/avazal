@@ -1,5 +1,7 @@
+import { isLive } from "@avazal/schema/agents/runs/describe";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
+import type { TriggerSensitivity } from "@avazal/schema/ambient/policy";
 import type {
   PastMatch,
   PastMatchesQuery,
@@ -20,15 +22,20 @@ import {
 import { Schema } from "effect";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { apiErrorBody } from "@/lib/network/api";
+import { draftFrom } from "@/triggers/trigger-draft";
 import {
   createTrigger,
   describeTrigger,
+  fetchMatchLevels,
   fetchPastMatches,
   fetchTriggerRuns,
+  fetchTriggerSkips,
   fetchTriggers,
   markNotAMatch,
   reconnectTrigger,
   removeTrigger,
+  retryTriggerRun,
+  runTriggerNow,
   toggleTrigger,
   updateTrigger,
 } from "@/triggers/triggers-api";
@@ -42,12 +49,51 @@ export const triggersQuery = () =>
     meta: INLINE_ERRORS,
   });
 
+const RUNS_KEY = ["trigger-runs"] as const;
+const SKIPS_KEY = ["trigger-skips"] as const;
+const LIVE_POLL_MS = 5000;
+
 export const triggerRunsQuery = () =>
   queryOptions({
-    queryKey: ["trigger-runs"],
+    queryKey: RUNS_KEY,
     queryFn: ({ signal }) => fetchTriggerRuns(signal),
+    refetchInterval: ({ state }) =>
+      state.data?.some((run) => isLive(run.state)) ? LIVE_POLL_MS : false,
     meta: INLINE_ERRORS,
   });
+
+export const triggerSkipsQuery = () =>
+  queryOptions({
+    queryKey: SKIPS_KEY,
+    queryFn: ({ signal }) => fetchTriggerSkips(signal),
+    meta: INLINE_ERRORS,
+  });
+
+export const matchLevelsQuery = (query: PastMatchesQuery) =>
+  queryOptions({
+    queryKey: ["trigger-match-levels", query],
+    queryFn: ({ signal }) => fetchMatchLevels(query, signal),
+    placeholderData: keepPreviousData,
+    meta: INLINE_ERRORS,
+  });
+
+function useStartRun<Input>(start: (input: Input) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: start,
+    meta: INLINE_ERRORS,
+    onSettled: () =>
+      Promise.all(
+        [RUNS_KEY, TRIGGERS_KEY].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey })
+        )
+      ),
+  });
+}
+
+export const useRunNow = () => useStartRun(runTriggerNow);
+
+export const useRetryRun = () => useStartRun(retryTriggerRun);
 
 export const pastMatchesQuery = (query: PastMatchesQuery) =>
   queryOptions({
@@ -138,6 +184,23 @@ export function useToggleTrigger() {
     onError: cache.refresh,
   });
   return (id: TriggerId, enabled: boolean) => toggle.mutate({ enabled, id });
+}
+
+export function useSetSensitivity(trigger: Trigger) {
+  const cache = useTriggerCache();
+  return useMutation({
+    mutationFn: (sensitivity: TriggerSensitivity) => {
+      const draft = draftFrom(trigger);
+      return draft === null
+        ? Promise.reject(new Error("Reconnect the agent first."))
+        : updateTrigger(trigger.id, { ...draft, sensitivity });
+    },
+    meta: INLINE_ERRORS,
+    onMutate: (sensitivity) =>
+      cache.patch(trigger.id, (current) => ({ ...current, sensitivity })),
+    onSuccess: cache.put,
+    onError: cache.refresh,
+  });
 }
 
 export function useReconnectTrigger(trigger: Trigger) {
