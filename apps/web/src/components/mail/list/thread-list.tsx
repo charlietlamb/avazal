@@ -1,11 +1,11 @@
 import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useEffectEvent, useMemo } from "react";
-import { ComposeDraftRow } from "@/components/mail/compose/compose-draft-row";
+import { ComposeDraftRow } from "@/components/mail/list/rows/compose-draft-row";
+import { ScheduledSendRow } from "@/components/mail/list/rows/scheduled-send-row";
 import { threadRowFor } from "@/components/mail/list/rows/thread-row";
 import { ThreadRowSkeletons } from "@/components/mail/list/rows/thread-row-skeletons";
 import { ThreadListHeading } from "@/components/mail/list/thread-list-heading";
-import { ScheduledSendRow } from "@/components/mail/sending/scheduled/scheduled-send-row";
 import { MailListProvider } from "@/components/mail/shell/mail-list-provider";
 import { useContactPhotos } from "@/contacts/use-contact-photo";
 import { browserTimeZone } from "@/lib/browser-time-zone";
@@ -69,7 +69,6 @@ export function ThreadList({
         return (
           <ScheduledSendRow
             key={item.id}
-            now={now}
             send={item.send}
             timeZone={timeZone}
           />

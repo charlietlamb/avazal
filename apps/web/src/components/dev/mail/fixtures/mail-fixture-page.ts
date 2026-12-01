@@ -102,7 +102,7 @@ export const pageFor = (
   };
 };
 
-export type ThreadMode = "error" | "loading" | "ready";
+export type ThreadMode = "error" | "loading" | "missing" | "ready";
 
 export const threadState = (
   mode: ThreadMode,
@@ -116,7 +116,7 @@ export const threadState = (
   if (mode === "error") {
     return { status: "error", error: failure, row: row?.thread ?? null };
   }
-  return ready === undefined
-    ? { status: "missing" }
+  return ready === undefined || mode === "missing"
+    ? { status: "missing", row: row?.thread ?? null }
     : { status: "ready", detail: ready };
 };

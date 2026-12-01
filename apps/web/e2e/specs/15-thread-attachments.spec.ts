@@ -26,11 +26,10 @@ test("a reply keeps its attachment across reload, sends it, and the sent copy do
   await expect(
     draft.getByRole("textbox", { name: "Draft reply" })
   ).toBeVisible();
-  const stale = draft.locator("[aria-haspopup=menu]", { hasText: "Redraft" });
-  if (await stale.isVisible()) {
-    await stale.click();
-    await page.getByRole("menuitem", { name: "Keep this draft" }).click();
-    await expect(stale).toBeHidden();
+  const keep = draft.getByRole("button", { name: "Keep", exact: true });
+  if (await keep.isVisible()) {
+    await keep.click();
+    await expect(keep).toBeHidden();
   }
   await draft.getByRole("textbox", { name: "Draft reply" }).click();
   await expect(
