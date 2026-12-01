@@ -1,9 +1,12 @@
 import type { HeldReason } from "@avazal/schema/mail/sending/outbox";
 
-const HELD_NOTES: Record<HeldReason, string> = {
-  ownerReplied: "Not sent: you replied in this thread after scheduling it.",
-  draftChanged: "Not sent: this thread changed after you scheduled it.",
+const HELD_CLAUSES: Record<HeldReason, string> = {
+  ownerReplied: "you replied in this thread after scheduling it",
+  draftChanged: "this thread changed after you scheduled it",
 };
 
 export const heldSendNote = (reason: HeldReason | null) =>
-  reason === null ? null : HELD_NOTES[reason];
+  reason === null ? null : `Not sent: ${HELD_CLAUSES[reason]}.`;
+
+export const heldSendReason = (reason: HeldReason) =>
+  `${HELD_CLAUSES[reason].replace(/^./, (first) => first.toUpperCase())}.`;

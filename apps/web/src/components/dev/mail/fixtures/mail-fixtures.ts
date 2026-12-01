@@ -21,6 +21,7 @@ import {
 } from "@/components/dev/mail/fixtures/mail-fixtures-elsewhere";
 import { NEEDS_REPLY } from "@/components/dev/mail/fixtures/mail-fixtures-needs-reply";
 import { STRESS } from "@/components/dev/mail/fixtures/mail-fixtures-stress";
+import { THREAD_STATE_SETS } from "@/components/dev/mail/fixtures/mail-fixtures-thread-states";
 import type { InboxState, ThreadState } from "@/mail/state/mail-state";
 import type { MailView } from "@/mail/state/mail-view";
 
@@ -36,6 +37,7 @@ const DETAILS: readonly ThreadDetail[] = withMailboxes([
 const SETS: Partial<Record<FixtureState, readonly ThreadDetail[]>> = {
   stress: STRESS,
   corpus: CORPUS,
+  ...THREAD_STATE_SETS,
 };
 
 const detailsFor = (state: FixtureState) => SETS[state] ?? DETAILS;
@@ -108,6 +110,7 @@ export const fixtureInbox = (
 const THREAD_MODES: Partial<Record<FixtureState, ThreadMode>> = {
   "thread-loading": "loading",
   "thread-error": "error",
+  "thread-missing": "missing",
 };
 
 export const fixtureThread = (
@@ -121,10 +124,7 @@ export const fixtureThread = (
   const detail = detailsFor(state).find(
     (candidate) => candidate.thread.id === threadId
   );
-  const edited =
-    detail === undefined || state === "thread-missing"
-      ? undefined
-      : applyEdits(detail, edits);
+  const edited = detail === undefined ? undefined : applyEdits(detail, edits);
   return threadState(
     THREAD_MODES[state] ?? "ready",
     FIXTURE_FAILURE,

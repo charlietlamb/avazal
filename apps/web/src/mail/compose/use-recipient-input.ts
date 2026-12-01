@@ -16,6 +16,7 @@ import {
   withRecipient,
 } from "@/mail/compose/compose-recipients";
 import { unknownRecipient } from "@/mail/compose/compose-send";
+import { addressProblem } from "@/mail/compose/recipients/address-problem";
 import type { Address } from "@/mail/compose/recipients/addresses";
 
 const NONE: readonly Address[] = [];
@@ -56,6 +57,8 @@ export function useRecipientInput({
     index: null,
     text: typed,
   });
+  const [checked, setChecked] = useState(typed);
+  const problem = checked === typed ? addressProblem(typed) : null;
   const current = picker.text === typed;
   const settled = local.length > 0 || !search.isPlaceholderData;
   const auto = settled ? suggestionHighlight(typed, suggestions) : null;
@@ -120,6 +123,10 @@ export function useRecipientInput({
       return;
     }
     if (action.kind === "reject") {
+      if (addressProblem(typed) !== null) {
+        setChecked(typed);
+        return;
+      }
       event.currentTarget.setCustomValidity(
         search.isError ? SEARCH_FAILED : unknownRecipient(typed)
       );
@@ -132,10 +139,14 @@ export function useRecipientInput({
   return {
     active,
     choose,
-    onBlur: () => setPicker({ closed: true, index: active, text: typed }),
+    onBlur: () => {
+      setChecked(typed);
+      setPicker({ closed: true, index: active, text: typed });
+    },
     onFocus: () => setPicker({ closed: false, index: active, text: typed }),
     onKeyDown,
     open,
+    problem,
     suggestions,
   };
 }
