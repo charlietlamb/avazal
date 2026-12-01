@@ -27,6 +27,9 @@ Colour is the design-system neutrals plus `brand` on Send. No category dots, no 
 | `#FFFFFF14` | `border` (day rules, card ring) |
 | `#FFFFFF1F` | `tab-edge` (attachment chip and Redraft ring) |
 | `#FFFFFF17` | `alpha-8` (active sidebar row) |
+| `#FFFFFF29`, `#FFFFFF3D` | `edge` (quiet button ring, gap chip dash) |
+| `#1C1C1E` | `raised` (menus, popovers) |
+| `#FF6369` | `destructive` (lost access, failed send, bad address only) |
 | `#1200FF` | `brand` (Send only) |
 
 ## M2 · Inbox
@@ -79,6 +82,77 @@ Colour is the design-system neutrals plus `brand` on Send. No category dots, no 
 | Folders | `SidebarItem` rows, 28px, 1px apart, 4px top: Inbox (Needs reply count), Drafts, Scheduled (counts), Sent (no count). |
 | Mailboxes | 12px above. A collapsible group: 28px header, 10px chevron, "Mailboxes" 12 / 16 medium `ink-faint`. One `SidebarItem` per mailbox: 14px tile avatar in a 16px slot, address 13 / 18 (semibold `ink` with needs-reply threads), the needs-reply count. Selecting one scopes the inbox to that mailbox. |
 | People | Removed. |
+
+## Edge cases (round 1)
+
+Source: page "Mail · edge cases · round 1" (`p-15-4`), artboard `1UD7-4`, 30 numbered boards. Every state reuses the row, conversation bar and composer card above; states change copy and a control or two, never the layout. Red (`#FF6369`, `destructive`) appears only for a mailbox that lost access, a failed send and a bad address.
+
+### Shared pieces
+
+| Piece | Value |
+|---|---|
+| Pane state | Centred in the pane below the header (and tabs), 64px bottom padding. 40px tile (`rounded-lg` 10px, `alpha-4` fill, 0.5px `tab-edge` ring) with a 16px `ink` glyph; title 15 / 20 semibold `ink`, -0.011em, 16px below; line 13 / 18 `ink-muted` 6px below; action 16px below. |
+| Quiet button | 28px, 10px sides, `rounded-control`, 0.5px `edge` ring, 13 / 18 medium `ink`; optional 12px glyph or 12 / 16 `ink-faint` count, 6px gap. Compact: 24px, 8px sides, 12 / 16. |
+| Solid button | Same geometry, `ink` fill (`#ECECEE`), label `raised` (`#141415`). One per state at most. |
+| Menu | `rounded-lg` 10px, 4px padding, 0.5px `tab-edge` ring, `raised` fill, `shadow-popover`; 30–32px items, 8px sides, 8px gap, active `chip`. |
+| Collapsed composer | 44px `COMPOSER_CARD` row, 14 / 8 sides: "Reply to {name}…" 14 / 21 `ink-subtle`, then a quiet "Draft reply" action (12px sparkle `icon`, 12 / 16 medium `ink-muted`). Shown when there is no draft open. |
+
+### Inbox states (01–04, 10)
+
+| # | State | Board |
+|---|---|---|
+| 01 | Inbox zero | Tabs stay (Needs reply without a count). Pane state: check glyph, "Nothing needs a reply", quiet button "Open Updates" with the Updates count. No line. |
+| 02 | First sync | A 40px row above the list (8px sides, 10px gap, 4px below): 16px progress ring, "Importing the last 30 days" 13 / 18 medium `ink`, a 160 × 3px track (`border`, `ink` fill), spacer, "1,240 of 3,100" 12 / 16 `ink-muted`. Threads land as they import; skeleton rows (100%, 66%, 33% opacity) close the list. |
+| 03 | No mailbox | Header shows "Inbox" only (no search, no tabs); the sidebar shows only its header. Pane state: mail glyph, "Connect your email", line "Avazal sorts the last 30 days and drafts the replies.", solid button "Connect Gmail" with the Google glyph (30px tall, 12px sides). |
+| 04 | Needs reconnecting | A 44px strip above the list: `rounded-lg`, 0.5px `tab-edge` ring, `tab` fill, 8 / 6 sides, 10px gap: 16px warning glyph `destructive`, "{address} stopped syncing" 13 / 18 medium `ink`, "Google needs you to sign in again." 13 / 18 `ink-muted`, spacer, solid "Reconnect" (28px). The sidebar mailbox row trades its count for a 14px `destructive` warning glyph and drops to medium `ink-muted`. |
+| 10 | Couldn't load | Tabs without counts. Pane state: cloud-off glyph, "Couldn't load your inbox", "Gmail didn't respond.", quiet button "Try again" with a 12px retry glyph. |
+
+### Folders, mailboxes and search (05–09)
+
+One row anatomy; only the sender lane prefix and the trailing slot change.
+
+| # | State | Board |
+|---|---|---|
+| 05 | Drafts | Header: draft glyph, "Drafts". No tabs. Sender lane "To {name}" ("To " `ink-faint`). A draft without recipients shows a 20px outline tile (1px `tab-edge`, 10px pencil) and "No recipient" `ink-faint`. Chip lane: "{n} gap(s)" chip (20px, 6px sides, dashed 1px `edge` border, 12 / 16 medium `ink`) while gaps remain. Snippet is the draft body. |
+| 06 | Scheduled | Header: clock glyph, "Scheduled". Grouped by send day (Tomorrow, Next week…). Time lane widens to 88px and shows the send time ("Tue 9:00 AM", 12 / 16 medium; `ink` next, `ink-muted` later). Hover replaces the chip lane with "Send now" (compact quiet button) and 24px edit and cancel icon buttons. |
+| 07 | Sent | Header: send glyph, "Sent". "To {name}" / "To {name} +1" / "To Dana, Priya, Jo" with a neutral count tile for groups. No unread weight. Chip lane may show a "{n} files" chip (file glyph). |
+| 08 | One mailbox | Header: 16px mailbox tile and the address. Same tabs, counts scoped to the mailbox. |
+| 09 | Search | The header becomes the field: search glyph `ink`, the query 15 / 20 semibold, caret, spacer, 28px clear (×). Tabs become scopes: All mail, Inbox, Sent, Drafts with counts. Rows: matches in subject and snippet are semibold white, the rest of the subject `ink-muted` medium, snippet `ink-faint`. Drafts in results read "Draft · {name}". |
+
+### Reply and AI draft (11–18)
+
+| # | State | Board |
+|---|---|---|
+| 11 | Drafting | Top row right: compact quiet "Stop" with an 8px `ink` square. Body: 14px spinner and the text written so far, then two shimmer bars (9px, `rounded` 5px, 560 / 420px, 22px indent). Toolbar: "Drafting…" 12 / 16 `ink-muted`; Send at 40%. |
+| 12 | Filling gaps | The gap being edited carries a 1.5px `ink` underline and caret; others keep the dashed underline. Label "1 gap left · Tab"; Tab walks the gaps. Send wakes when none remain. |
+| 13 | Draft out of date | A newer message arrives below the draft's. Top row right: "{name} wrote again after this draft" 12 / 16 `ink-muted` and a solid compact "Redraft" (11px redo glyph). Body text dims to `icon` (`#8A8A8F`). Send at 40%. |
+| 14 | No draft | Top row right: "Couldn't draft this one" 12 / 16 `ink-muted` and a compact quiet "Try again" (11px sparkle). Body is the empty placeholder "Write a reply…" `ink-subtle`. No gap label. |
+| 15 | Sent, with undo | The reply joins the stream as the owner's message at 55% body opacity; header "Sending" `ink-faint` then "Undo" 12 / 16 semibold `ink`. Composer collapses. |
+| 16 | Scheduled | Owner's message with avatar and body at 55%; header: 12px clock and "Sends Thu 9:00 AM" 12 / 16 medium `ink-muted`. Below (8px): compact quiet "Send now", then text buttons "Edit" and "Cancel" `ink-muted`. Composer collapses. |
+| 17 | Didn't send | Header: 12px warning and "Not sent" 12 / 16 medium `destructive`. Body full strength. The offending attachment chip (34px) shows its size in `destructive`. Reason 13 / 18 `ink-muted` ("Gmail caps attachments at 25 MB."). Actions: solid "Send as link", quiet "Retry", text "Edit". |
+| 18 | Reply menu | The Reply all chip opens a 232px menu above it: Reply ("{name} only" `ink-faint` on the right), Reply all (check), Forward, a rule, "Add Cc or Bcc". The chip fill rises to `alpha-8` while open. |
+
+### Reading threads (19–24)
+
+| # | State | Board |
+|---|---|---|
+| 19 | Long thread | First message and the last two stay open. The middle folds into one 36px row (8px sides, 10px gap, 0.5px `tab-edge` ring, `rounded-lg`, 56px left inset, 8px vertical margin): up to three stacked 20px avatars (-4px overlap, 2px pane ring), "{n} more messages" 13 / 18 medium `ink`, the date range 12 / 16 `ink-faint`. |
+| 20 | Newsletter | Bar adds a 28px quiet "Unsubscribe" before Star. The message header carries a compact quiet "Show images" (12px image glyph) after the time. The body renders on its own white sheet (640px, `rounded-lg`) with blocked images as `#F1F1F2` placeholders. No composer for no-reply senders. |
+| 21 | Attachments | Images as 168 × 120 tiles (`rounded-lg`, 0.5px `border` ring, 6px gap, 10px top); past four the last tile is "+{n}" 18 / 24 semibold `ink` on a 64% black veil. Files as `FileChip`s, then a text "Download all" (14px download glyph, 13 / 18 medium `ink-muted`). |
+| 22 | Quoted and crowded | Below the header: "to you, Lena Ortiz and 14 others" 12 / 16 `ink-faint` with names `ink-muted` and "14 others" medium `ink-body`. Expanded quoted text sits under a 2px `tab-edge` left rule (12px indent, 12px top): "{name} · {date}" 12 / 16 `ink-faint`, then 14 / 21 `ink-muted`; a "Hide quoted" pill closes it. |
+| 23 | Opening | The subject shows at once in the bar. Two skeleton messages (32px tile, 10px bars at `alpha-8` / `alpha-4`). Collapsed composer reads "Reply…" with "Draft reply" at 40%. |
+| 24 | Gone | Bar keeps back and subject only. Centred: "This thread is no longer in Gmail" 15 / 20 semibold, "It was deleted or archived from another device." 13 / 18 `ink-muted`, quiet "Back to inbox" 12px below. |
+
+### New email (25–30)
+
+| # | State | Board |
+|---|---|---|
+| 25 | Suggestions | Typing in To opens a 340px menu under the caret: 44px items, 24px tile avatar, name 13 / 18 medium with the typed prefix semibold, address 12 / 16 `ink-faint`. First item active. |
+| 26 | Bad address | The chip turns `destructive`: 10% fill, 0.5px 40% ring, label `#FF8A8F`, no avatar. A short reason follows, 12 / 16 `destructive` ("Missing the ending, like .co"). Send at 45% until fixed. |
+| 27 | Uploading | The chip size reads "1.2 of 3.8 MB"; a 2px progress line sits on the chip's bottom edge (8px inset, `border` track, `ink` fill). |
+| 28 | From menu | The mailbox chip opens a 320px menu: every mailbox (16px tile, address, check on the current one); a mailbox that lost access is `ink-faint` with its tile at 50% and a compact quiet "Reconnect". |
+| 29 | No subject | Send with an empty subject opens a 340px popover anchored above Send (14px padding, 12px gap): "Send without a subject?" 13 / 18 semibold, a suggested subject on an `alpha-4` row with a 12px sparkle, then "Send anyway" (text) and solid "Use subject and send". The Subject placeholder shows in `ink-subtle`. |
+| 30 | Discarded | Discard deletes the draft, returns to the inbox and shows a 284px toast: "Draft deleted" and a compact quiet "Undo". Closing a new email without Discard keeps the draft silently. |
 
 ## Data
 
