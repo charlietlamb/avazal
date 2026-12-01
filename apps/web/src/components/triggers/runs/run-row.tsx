@@ -3,6 +3,7 @@ import { clock } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { RunFix } from "@/components/triggers/run-fix";
 import { RunChanges } from "@/components/triggers/runs/run-changes";
+import { RunDm } from "@/components/triggers/runs/run-dm";
 import { RunRowAction } from "@/components/triggers/runs/run-row-action";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { CARD_ROW } from "@/components/triggers/trigger-card";
@@ -70,6 +71,9 @@ export function RunRow({
           editable={editable}
         />
       ) : null}
+      {entry.dm === null ? null : (
+        <RunDm className="-mt-1.5 pr-4 pb-2.5 pl-37.5" dm={entry.dm} />
+      )}
       {open ? (
         <RunFix
           className="relative pr-4 pb-3.5 pl-37.5"

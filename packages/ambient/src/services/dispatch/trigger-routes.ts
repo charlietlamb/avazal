@@ -15,7 +15,7 @@ import {
 import { stepKeys } from "@avazal/schema/ambient/step-keys";
 import {
   type ListRoute,
-  ReportRoute,
+  type ReportRoute,
   updatesItem,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
@@ -43,6 +43,7 @@ import {
   listRowTitle,
   type RouteSnapshot,
   routesFor,
+  runRoutes,
   settledEffects,
   snapshotPlaces,
 } from "../../domain/triggers/routes";
@@ -50,6 +51,7 @@ import { ReceiptStore } from "../../repositories/receipt-store";
 import { TriggerRosters } from "../../repositories/trigger-rosters";
 import { TriggerStore } from "../../repositories/trigger-store";
 import { AmbientEffects } from "../ambient-effects";
+import { type DmBlock, NoticeDelivery } from "../notices/deliver-notice";
 import { AmbientNotices } from "../notices/notices";
 
 export class TriggerRoutes extends Context.Tag("@avazal/ambient/TriggerRoutes")<
@@ -59,7 +61,6 @@ export class TriggerRoutes extends Context.Tag("@avazal/ambient/TriggerRoutes")<
 
 type ChannelRoute = Extract<ReportRoute, { readonly _tag: "Channel" }>;
 
-const decodeRoutes = Schema.decodeUnknownOption(Schema.Array(ReportRoute));
 const decodeReads = Schema.decodeUnknownOption(
   Schema.NullOr(Schema.Array(ConversationId))
 );
@@ -67,7 +68,7 @@ const decodeReads = Schema.decodeUnknownOption(
 const snapshotOf = (run: RunRow): Option.Option<RouteSnapshot> =>
   Option.map(
     Option.all({
-      routes: decodeRoutes(run.routes),
+      routes: runRoutes(run.routes),
       reads: Option.orElseSome(decodeReads(run.reads), () => null),
     }),
     ({ routes, reads }) => ({
@@ -98,14 +99,19 @@ const DROPPED: Readonly<Record<Downgrade["_tag"], string>> = {
   NoItem: "The message wasn't about an open task in that list.",
 };
 
-const recorded = (route: RouteDelivery["route"], reason: string | null) =>
+const IN_APP_ONLY: Readonly<Record<DmBlock, string>> = {
+  dm_off:
+    "Your Slack DMs for agent updates are off, so it’s in your Avazal notifications.",
+  no_slack: "No Slack account is linked, so it’s in your Avazal notifications.",
+};
+
+const recorded = (
+  route: RouteDelivery["route"],
+  reason: string | null,
+  ok = reason === null
+) =>
   Effect.map(Clock.currentTimeMillis, (ms) =>
-    Option.some<RouteDelivery>({
-      route,
-      ok: reason === null,
-      reason,
-      at: new Date(ms),
-    })
+    Option.some<RouteDelivery>({ route, ok, reason, at: new Date(ms) })
   );
 
 const missed = (route: RouteDelivery["route"], reason: string) =>
@@ -128,6 +134,7 @@ export const TriggerRoutesLive = Layer.effect(
     const drafts = yield* ChatDrafts;
     const effects = yield* AmbientEffects;
     const notices = yield* AmbientNotices;
+    const delivery = yield* NoticeDelivery;
     const receipts = yield* ReceiptStore;
 
     const reportOf = (run: RunRow) =>
@@ -211,6 +218,47 @@ export const TriggerRoutesLive = Layer.effect(
           Effect.annotateLogs({ conversationId })
         );
 
+    const ownerDm = (owner: Member, run: RunRow, triggerId: TriggerId) => {
+      const runId = run.id as AgentRunId;
+      const subject: ObjectRef = {
+        _tag: "Avazal",
+        id: runId,
+        message: null,
+        thread: null,
+      };
+      return notices
+        .send(
+          owner,
+          { runId, stepKey: stepKeys.ownerDm(runId) },
+          Effect.succeed({
+            effect: {
+              _tag: "Notify" as const,
+              subject,
+              who: owner.memberId,
+              template: "agent_report" as const,
+              triggerId,
+              outcome: "finished" as const,
+            },
+            recipientId: owner.userId,
+            target: subject,
+          })
+        )
+        .pipe(
+          Effect.zipRight(delivery.blocked(owner, "agent_report")),
+          Effect.flatMap((block) =>
+            recorded(
+              "Me",
+              Option.getOrNull(Option.map(block, (why) => IN_APP_ONLY[why])),
+              true
+            )
+          ),
+          Effect.catchTags({
+            BudgetExceeded: ({ message }) => missed("Me", message),
+            JobQueueError: Effect.die,
+          })
+        );
+    };
+
     const listRow = (
       owner: Member,
       run: RunRow,
@@ -293,6 +341,8 @@ export const TriggerRoutesLive = Layer.effect(
                 return updatesItem(route)
                   ? itemUpdate(run, route)
                   : listRow(owner, run, route, report);
+              case "Me":
+                return ownerDm(owner, run, triggerId);
               default:
                 return Effect.succeedNone;
             }

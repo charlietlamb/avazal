@@ -1,5 +1,7 @@
 import {
   conditionsOf,
+  type ModeRoute,
+  posts,
   type ReportRoute,
   type TriggerDraft,
 } from "@avazal/schema/ambient/triggers/trigger";
@@ -9,16 +11,15 @@ import type { NamedChannel } from "./directory";
 const POST_WORDS =
   /(?<!\b(?:a|an|the|this|that|each|every|any|my|your|our|their|blog)\s+)\b(post|posts|posting|publish|announce)\b(?!-)/i;
 
-const posts = (route: ReportRoute) =>
-  route._tag !== "List" && route.mode === "post";
-
 const sameSpot = (left: ReportRoute, right: ReportRoute) =>
   left._tag === right._tag &&
   (left._tag !== "Channel" ||
     (right._tag === "Channel" && left.conversationId === right.conversationId));
 
-const toDraft = (route: ReportRoute): ReportRoute =>
-  route._tag === "List" ? route : { ...route, mode: "draft" };
+const toDraft = (route: ModeRoute): ReportRoute => ({
+  ...route,
+  mode: "draft",
+});
 
 export interface GuardedRoutes {
   readonly downgraded: boolean;

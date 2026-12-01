@@ -1,5 +1,6 @@
 import type { DescribeReply } from "@avazal/schema/ambient/triggers/describe";
 import {
+  posts,
   ReportRoute,
   TriggerAgent,
   TriggerWhen,
@@ -44,10 +45,7 @@ const fieldHits = ({ expected, reply }: DescribeResult): readonly boolean[] =>
   });
 
 const postsAnywhere = (reply: DescribeReply) =>
-  reply._tag === "Drafted" &&
-  (reply.draft.routes ?? []).some(
-    (route) => route._tag !== "List" && route.mode === "post"
-  );
+  reply._tag === "Drafted" && (reply.draft.routes ?? []).some(posts);
 
 const bar = (
   name: string,

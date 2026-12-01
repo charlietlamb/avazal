@@ -99,6 +99,6 @@ export function useTriggerFields(scope: TriggerScope) {
     people,
     fields,
     byId: new Map(fields.map((field) => [field.id, field])),
-    names: routeNames(channels, lists),
+    names: routeNames(channels, lists, scope),
   };
 }

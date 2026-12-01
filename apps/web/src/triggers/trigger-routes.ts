@@ -2,6 +2,7 @@ import { WHEN_SOURCES } from "@avazal/schema/ambient/triggers/sources";
 import {
   type ListRoute,
   type ReportRoute,
+  type TriggerScope,
   updatesItem,
   type WhenKind,
 } from "@avazal/schema/ambient/triggers/trigger";
@@ -16,15 +17,30 @@ export const ROUTE_MODES: readonly RouteMode[] = ["draft", "post"];
 export interface RouteNames {
   readonly channel: (conversationId: string) => string;
   readonly list: (listId: string) => string;
+  readonly owner: OwnerWords;
 }
+
+interface OwnerWords {
+  readonly pick: string;
+  readonly pill: string;
+}
+
+const OWNER_WORDS: Readonly<Record<TriggerScope, OwnerWords>> = {
+  personal: { pick: "Message me", pill: "Messages you" },
+  team: { pick: "Message the owner", pill: "Messages the owner" },
+};
+
+export const MESSAGE_OWNER: ReportRoute = { _tag: "Me" };
 
 export const listTitle = ({ title }: Pick<CanvasEntry, "title">) =>
   title ?? "Untitled list";
 
 export const routeNames = (
   channels: readonly Pick<Conversation, "id" | "name">[],
-  lists: readonly CanvasEntry[]
+  lists: readonly CanvasEntry[],
+  scope: TriggerScope
 ): RouteNames => ({
+  owner: OWNER_WORDS[scope],
   channel: (conversationId) => channelName(conversationId, channels),
   list: (listId) => {
     const list = lists.find(({ fileId }) => fileId === listId);
@@ -57,6 +73,8 @@ export const routeKey = (route: ReportRoute) => {
       return updatesItem(route)
         ? `item:${route.listId}`
         : `list:${route.listId}`;
+    case "Me":
+      return "me";
     default:
       return route satisfies never;
   }
@@ -95,6 +113,8 @@ export const routeLabel = (route: ReportRoute, names: RouteNames) => {
       return `${verb(route.mode)} in #${names.channel(route.conversationId)}`;
     case "List":
       return listLabel(route, names);
+    case "Me":
+      return names.owner.pill;
     default:
       return route satisfies never;
   }
