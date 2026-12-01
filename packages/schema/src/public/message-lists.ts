@@ -15,7 +15,7 @@ import { endpointOf, rpcFrom, rpcList } from "./rpc";
 
 const WORKSPACE = "workspaceId comes from workspaces_list.";
 
-export const ThreadItem = Schema.Struct({
+const ThreadItem = Schema.Struct({
   ...FollowedThread.fields,
   root: PublicMessage,
   replies: Schema.Array(PublicMessage),

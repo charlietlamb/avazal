@@ -24,7 +24,7 @@ const BookmarkRef = Schema.Struct({
   bookmarkId: ExternalId,
 });
 
-export const HuddleItem = Schema.Struct({
+const HuddleItem = Schema.Struct({
   ...HuddleEntry.fields,
   live: Schema.Boolean,
 });
