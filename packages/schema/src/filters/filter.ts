@@ -15,7 +15,9 @@ export type FilterOp = typeof FilterOp.Type;
 export type FilterOpTag = FilterOp["_tag"];
 
 export const Filter = Schema.Struct({
-  fieldId: Schema.String,
+  fieldId: Schema.String.annotations({
+    description: "The column the filter tests, a field id from lists_get.",
+  }),
   op: FilterOp,
 });
 export type Filter = typeof Filter.Type;

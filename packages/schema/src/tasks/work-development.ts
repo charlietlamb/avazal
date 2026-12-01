@@ -1,12 +1,22 @@
 import { Schema } from "effect";
+import { describedId } from "../ids/prefixed-id";
 
 export const WorkPull = Schema.Struct({
-  id: Schema.String,
-  number: Schema.Positive.pipe(Schema.int()),
+  id: Schema.String.annotations({
+    description:
+      "A GitHub pull request, the pullId work_choose_pull takes. From work_get.",
+  }),
+  number: describedId(
+    Schema.Positive.pipe(Schema.int()),
+    "The pull request's number in its repository."
+  ),
   url: Schema.String,
   base: Schema.String,
   head: Schema.String,
-  headRepositoryId: Schema.NullOr(Schema.String),
+  headRepositoryId: Schema.NullOr(Schema.String).annotations({
+    description:
+      "GitHub's id for the repository the head branch is in, or null when it was deleted.",
+  }),
   headSha: Schema.String,
   createdAt: Schema.optional(Schema.String),
   state: Schema.Literal("open", "closed", "merged"),
@@ -25,10 +35,18 @@ export const WorkDevelopment = Schema.Struct({
   automaticallySelected: Schema.optional(Schema.Boolean),
   selectionDisputed: Schema.optional(Schema.Boolean),
   linkedHeadSha: Schema.optional(Schema.String),
-  linkedCreationId: Schema.optional(Schema.Number),
+  linkedCreationId: Schema.optional(
+    Schema.Number.annotations({
+      description:
+        "Which Avazal-created branch or pull request the link came from.",
+    })
+  ),
   attention: Schema.optional(Schema.Literal("grant", "identity", "target")),
   pulls: Schema.Array(WorkPull),
-  selectedPullId: Schema.NullOr(Schema.String),
+  selectedPullId: Schema.NullOr(Schema.String).annotations({
+    description:
+      "The id of the pull in pulls that completes the item, or null while none is chosen.",
+  }),
   version: Schema.NonNegativeInt,
 });
 export type WorkDevelopment = typeof WorkDevelopment.Type;
@@ -45,7 +63,10 @@ export const WorkDevelopmentDetail = Schema.NullOr(
 export type WorkDevelopmentDetail = typeof WorkDevelopmentDetail.Type;
 
 export const WorkDevelopmentSuggestion = Schema.Struct({
-  id: Schema.UUID,
+  id: describedId(
+    Schema.UUID,
+    "A suggested pull request link. From work_candidates."
+  ),
   pull: WorkPull,
   repository: Schema.String,
 });

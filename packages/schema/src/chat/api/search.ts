@@ -1,6 +1,13 @@
 import { Schema } from "effect";
 import { Conversation, Member } from "../chat";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+  SlackMemberId,
+  SlackMessageId,
+  SlackThreadRootId,
+} from "../ids";
 import { ChatFile, ChatMessage, MessageAuthor } from "../messages/message";
 import { RichText } from "../messages/rich-text";
 
@@ -74,7 +81,7 @@ export type MessageHit = typeof MessageHit.Type;
 export const FileHit = Schema.Struct({
   file: ChatFile,
   conversationId: Schema.NullOr(ConversationId),
-  sharedBy: Schema.NullOr(ExternalId),
+  sharedBy: Schema.NullOr(SlackMemberId),
   sharedAt: Schema.NullOr(Schema.Date),
 });
 export type FileHit = typeof FileHit.Type;
@@ -90,12 +97,12 @@ export type ProviderSearchState = typeof ProviderSearchState.Type;
 export const RemoteMessageHit = Schema.Struct({
   conversationId: ExternalId,
   channelName: Schema.NullOr(Schema.String),
-  messageId: ExternalId,
+  messageId: SlackMessageId,
   authorId: Schema.NullOr(ExternalId),
   author: Schema.optional(MessageAuthor),
   sentAt: Schema.Date,
   content: RichText,
-  threadRootId: Schema.NullOr(ExternalId),
+  threadRootId: Schema.NullOr(SlackThreadRootId),
   url: Schema.String,
 });
 export type RemoteMessageHit = typeof RemoteMessageHit.Type;

@@ -28,7 +28,11 @@ const REPLY_DRAFT_ID =
 const DRAFT_ID =
   "draftId is the id returned by drafts_create, drafts_list or threads_forward (it starts with mcmp_).";
 
-const ThreadRef = Schema.Struct({ threadId: Schema.String });
+const ThreadRef = Schema.Struct({
+  threadId: Schema.String.annotations({
+    description: "An email thread. From threads_list or inbox_next.",
+  }),
+});
 const ReplyDraftRef = Schema.Struct({ draftId: DraftId });
 const DraftRef = Schema.Struct({ draftId: ComposeDraftId });
 
@@ -117,7 +121,12 @@ export class PublicThreadsApi extends HttpApiGroup.make("threads")
         "Creates a new-message draft that forwards one email, with the original quoted and its attachments included. messageId is a message's id from threads_get. timeZone sets how the quoted date reads. Add recipients with drafts_update, then send it with drafts_send.",
     })
       .setPayload(
-        Schema.Struct({ messageId: Schema.String, ...ForwardRequest.fields })
+        Schema.Struct({
+          messageId: Schema.String.annotations({
+            description: "An email in the thread, from threads_get.",
+          }),
+          ...ForwardRequest.fields,
+        })
       )
       .addSuccess(ComposeDraft)
       .addError(endpointOf(ComposeApi, "forward").errorSchema)

@@ -1,14 +1,22 @@
 import { Schema } from "effect";
-import { ConversationId, ExternalId } from "../chat/ids";
+import {
+  ConversationId,
+  describedExternalId,
+  SlackMessageId,
+} from "../chat/ids";
 
 export const AgentPrompt = Schema.Struct({
-  id: Schema.String,
-  workspaceId: Schema.String,
-  conversationId: ConversationId,
-  messageId: ExternalId,
-  threadRootId: ExternalId.annotations({
-    description: "Reply here with messages.send to answer in the same thread.",
+  id: Schema.String.annotations({
+    description: "The prompt, the cursor inbox_next resumes after.",
   }),
+  workspaceId: Schema.String.annotations({
+    description: "The workspace the prompt arrived in.",
+  }),
+  conversationId: ConversationId,
+  messageId: SlackMessageId,
+  threadRootId: describedExternalId(
+    "The thread to answer in: pass it to messages_send as threadRootId."
+  ),
   author: Schema.String,
   place: Schema.String,
   text: Schema.String,

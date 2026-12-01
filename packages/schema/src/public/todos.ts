@@ -1,7 +1,7 @@
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { ChatSurfacesApi } from "../api/chat/surfaces";
-import { ExternalId } from "../chat/ids";
+import { SlackMemberId } from "../chat/ids";
 import { AssignedTodo } from "../chat/surfaces";
 import { AgentAuthentication } from "./agent-authentication";
 import { WorkspaceRef } from "./chat";
@@ -48,7 +48,7 @@ export class PublicTodosApi extends HttpApiGroup.make("todos")
     }).setPayload(
       Schema.Struct({
         ...ListItemRef.fields,
-        memberIds: Schema.Array(ExternalId),
+        memberIds: Schema.Array(SlackMemberId),
       })
     )
   )

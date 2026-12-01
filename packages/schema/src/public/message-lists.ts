@@ -6,7 +6,7 @@ import { ChatWriteApi } from "../api/chat/write";
 import { FollowedThread } from "../chat/api/read";
 import { ScheduledMessage } from "../chat/api/write";
 import { Conversation, Member } from "../chat/chat";
-import { ExternalId } from "../chat/ids";
+import { SlackThreadRootId } from "../chat/ids";
 import { ChatDraft } from "../chat/messages/saved";
 import { AgentAuthentication } from "./agent-authentication";
 import { ConversationRef, WorkspaceRef } from "./chat";
@@ -47,7 +47,7 @@ export class PublicMessageListsApi extends HttpApiGroup.make("messageLists")
     ).setPayload(
       Schema.Struct({
         ...ConversationRef.fields,
-        threadRootId: Schema.optional(ExternalId),
+        threadRootId: Schema.optional(SlackThreadRootId),
       })
     )
   )

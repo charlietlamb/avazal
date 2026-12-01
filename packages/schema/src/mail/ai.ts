@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Probability } from "../ai/probability";
-import { PrefixedId } from "../ids/prefixed-id";
+import { describedId, PrefixedId } from "../ids/prefixed-id";
 import { Attachment, ReceivedAttachment } from "./content/attachment";
 import { HeldReason, OutboxId, OutboxStatus } from "./sending/outbox";
 import {
@@ -47,9 +47,15 @@ export const DraftId = PrefixedId(
 export type DraftId = typeof DraftId.Type;
 
 export const Gap = Schema.Struct({
-  id: Schema.Int.pipe(Schema.positive()),
+  id: describedId(
+    Schema.Int.pipe(Schema.positive()),
+    "Numbers a gap the draft left for you to fill, matching its {{gap:id}} token."
+  ),
   label: Schema.String.pipe(Schema.nonEmptyString(), Schema.maxLength(60)),
-  question: Schema.String.pipe(Schema.nonEmptyString()),
+  question: describedId(
+    Schema.String.pipe(Schema.nonEmptyString()),
+    "What to ask the person to fill the gap."
+  ),
 });
 export type Gap = typeof Gap.Type;
 
@@ -85,7 +91,10 @@ const gapsMatchTokens = (draft: {
 };
 
 export const Draft = Schema.Struct({
-  body: Schema.String.pipe(Schema.nonEmptyString()),
+  body: describedId(
+    Schema.String.pipe(Schema.nonEmptyString()),
+    "The drafted reply, with a {{gap:id}} token wherever it needs something only you know."
+  ),
   gaps: Schema.Array(Gap),
 }).pipe(
   Schema.filter(gapsMatchTokens, {
@@ -97,7 +106,9 @@ export const Draft = Schema.Struct({
 export type Draft = typeof Draft.Type;
 
 export const DraftBefore = Schema.Struct({
-  messageId: Schema.String,
+  messageId: Schema.String.annotations({
+    description: "The latest email in the thread when the draft was written.",
+  }),
   from: Schema.String,
   at: Schema.Date,
 });
@@ -163,7 +174,9 @@ export const DraftTimes = Schema.Struct({
 export type DraftTimes = typeof DraftTimes.Type;
 
 export const MeetingAcceptance = Schema.Struct({
-  messageId: Schema.String,
+  messageId: Schema.String.annotations({
+    description: "The email that asked for the meeting.",
+  }),
   by: Schema.String,
   slot: ProposedSlot,
   attendees: Schema.Array(Schema.String),
@@ -211,7 +224,10 @@ export type DraftEditRequest = typeof DraftEditRequest.Type;
 
 export const ReplyRequest = Schema.Struct({
   draftId: DraftId,
-  body: Schema.String.pipe(Schema.nonEmptyString()),
+  body: describedId(
+    Schema.String.pipe(Schema.nonEmptyString()),
+    "The reply to send, as plain text. Fill or remove every {{gap:id}} token first."
+  ),
   recipients: ReplyRecipients,
   gapValues: Schema.Record({ key: Schema.String, value: Schema.String }),
   sendAt: Schema.optional(Schema.Date),
@@ -220,8 +236,13 @@ export const ReplyRequest = Schema.Struct({
 export type ReplyRequest = typeof ReplyRequest.Type;
 
 export const ThreadRow = Schema.Struct({
-  id: Schema.String,
-  accountId: Schema.String,
+  id: Schema.String.annotations({
+    description:
+      "An email thread, the threadId threads_get and threads_reply take. From threads_list.",
+  }),
+  accountId: Schema.String.annotations({
+    description: "A connected mailbox, the id from mailboxes_list.",
+  }),
   subject: Schema.String,
   snippet: Schema.String,
   from: Schema.String,
@@ -243,7 +264,10 @@ export const TabCounts = Schema.Struct({
 export type TabCounts = typeof TabCounts.Type;
 
 export const ThreadMessage = Schema.Struct({
-  id: Schema.String,
+  id: Schema.String.annotations({
+    description:
+      "An email in a thread, the messageId threads_forward and attachments_get take. From threads_get.",
+  }),
   from: Schema.String,
   fromEmail: Schema.String,
   to: Schema.String,
@@ -291,7 +315,12 @@ export const ComposeFields = Schema.Struct({
 export type ComposeFields = typeof ComposeFields.Type;
 
 export const ComposeCreate = Schema.Struct({
-  accountId: Schema.optional(Schema.String),
+  accountId: Schema.optional(
+    Schema.String.annotations({
+      description:
+        "The mailbox to send from, an id from mailboxes_list. Defaults to your primary mailbox.",
+    })
+  ),
   ...ComposeFields.fields,
 });
 export type ComposeCreate = typeof ComposeCreate.Type;
@@ -299,7 +328,10 @@ export type ComposeCreate = typeof ComposeCreate.Type;
 export class ComposeDraft extends Schema.Class<ComposeDraft>("ComposeDraft")(
   {
     id: ComposeDraftId,
-    accountId: Schema.String,
+    accountId: Schema.String.annotations({
+      description:
+        "The mailbox the draft sends from, an id from mailboxes_list.",
+    }),
     ...ComposeFields.fields,
     updatedAt: Schema.Date,
   },

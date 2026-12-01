@@ -26,7 +26,15 @@ export class PublicMailboxesApi extends HttpApiGroup.make("mailboxes")
       summary: "List the addresses you can send from",
       description:
         "Lists a mailbox's send-as aliases with their signatures, default first. accountId is an id from mailboxes_list and defaults to your primary mailbox. Pass an alias's email as from in drafts_create or drafts_update.",
-    }).setPayload(Schema.Struct({ accountId: Schema.optional(Schema.String) }))
+    }).setPayload(
+      Schema.Struct({
+        accountId: Schema.optional(
+          Schema.String.annotations({
+            description: "A connected mailbox, the id from mailboxes_list.",
+          })
+        ),
+      })
+    )
   )
   .middleware(AgentAuthentication) {}
 

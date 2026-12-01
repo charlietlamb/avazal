@@ -10,10 +10,17 @@ export type Strength = typeof Strength.Type;
 const occurrence = {
   at: Schema.Date,
   address: Schema.String,
-  sourceId: Schema.String,
+  sourceId: Schema.String.annotations({
+    description: "The email or calendar event the interaction came from.",
+  }),
 };
 
-const emailOccurrence = { ...occurrence, threadId: Schema.String };
+const emailOccurrence = {
+  ...occurrence,
+  threadId: Schema.String.annotations({
+    description: "The email thread, the threadId threads_get takes.",
+  }),
+};
 
 export const Interaction = Schema.Union(
   Schema.TaggedStruct("EmailSent", emailOccurrence),
@@ -48,7 +55,10 @@ export const ContactSummary = Schema.Struct({
 export type ContactSummary = typeof ContactSummary.Type;
 
 export const ContactThread = Schema.Struct({
-  id: Schema.String,
+  id: Schema.String.annotations({
+    description:
+      "An email thread with the contact, the threadId threads_get takes. From contacts_get.",
+  }),
   subject: Schema.String,
   lastMessageAt: Schema.Date,
 });

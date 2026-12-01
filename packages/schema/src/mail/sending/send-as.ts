@@ -20,7 +20,10 @@ export const defaultAlias = (aliases: SendAsAliases): SendAsAlias =>
   aliases[0];
 
 export const ComposeSenders = Schema.Struct({
-  accountId: Schema.String,
+  accountId: Schema.String.annotations({
+    description:
+      "The mailbox the aliases belong to, an id from mailboxes_list.",
+  }),
   aliases: SendAsAliases,
 });
 export type ComposeSenders = typeof ComposeSenders.Type;

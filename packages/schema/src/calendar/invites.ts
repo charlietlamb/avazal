@@ -9,7 +9,9 @@ export const Meeting = Schema.Struct({
 export type Meeting = typeof Meeting.Type;
 
 export const ConfirmRequest = Schema.Struct({
-  draftId: Schema.String,
+  draftId: Schema.String.annotations({
+    description: "A meeting draft. From meetings_get or availability_find.",
+  }),
   force: Schema.optionalWith(Schema.Boolean, { default: () => false }),
   attendees: Schema.Array(RecipientLine).pipe(
     Schema.minItems(1),

@@ -1,6 +1,12 @@
 import { Schema } from "effect";
 import { Member, Presence, StoredChatEvent } from "./chat";
-import { ChatWorkspaceId, ConversationId, ExternalId } from "./ids";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  SlackMemberId,
+  SlackMessageId,
+  SlackThreadRootId,
+} from "./ids";
 import { ChatMessage } from "./messages/message";
 
 export const ChatArrived = Schema.Struct({
@@ -26,16 +32,16 @@ export const ChatPresenceFrame = Schema.Struct({
 export const ChatTypingFrame = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   conversationId: ConversationId,
-  threadRootId: Schema.NullOr(ExternalId),
-  memberId: ExternalId,
+  threadRootId: Schema.NullOr(SlackThreadRootId),
+  memberId: SlackMemberId,
 });
 export type ChatTypingFrame = typeof ChatTypingFrame.Type;
 
 export const ChatAgentStatusFrame = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   conversationId: ConversationId,
-  threadRootId: ExternalId,
-  memberId: ExternalId,
+  threadRootId: SlackThreadRootId,
+  memberId: SlackMemberId,
   status: Schema.String,
   loadingMessages: Schema.Array(Schema.String),
   displayName: Schema.NullOr(Schema.String),
@@ -52,7 +58,7 @@ export type ChatLinearFrame = typeof ChatLinearFrame.Type;
 export const ChatAmbientFrame = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   conversationId: ConversationId,
-  messageId: ExternalId,
+  messageId: SlackMessageId,
 });
 export type ChatAmbientFrame = typeof ChatAmbientFrame.Type;
 

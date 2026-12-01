@@ -1,7 +1,12 @@
 import { Schema } from "effect";
 import { RunMatch } from "../../ambient/triggers/fired";
 import { TriggerId } from "../../ambient/triggers/trigger-id";
-import { ConversationId, ExternalId } from "../../chat/ids";
+import {
+  ConversationId,
+  SlackMemberId,
+  SlackMessageId,
+  SlackThreadRootId,
+} from "../../chat/ids";
 import { MessageAuthor } from "../../chat/messages/message";
 import { ObjectId } from "../../refs/object-id";
 import { RunAccess } from "../connections/access";
@@ -14,9 +19,9 @@ export const RunSource = Schema.Union(
   Schema.TaggedStruct("Direct", {}),
   Schema.TaggedStruct("ChatThread", {
     conversationId: ConversationId,
-    threadRootId: ExternalId,
-    messageId: Schema.optional(ExternalId),
-    agentMemberId: Schema.optional(ExternalId),
+    threadRootId: SlackThreadRootId,
+    messageId: Schema.optional(SlackMessageId),
+    agentMemberId: Schema.optional(SlackMemberId),
     author: Schema.optional(MessageAuthor),
     label: Schema.String,
     excerpt: Schema.optional(Schema.String),
@@ -92,7 +97,10 @@ const Text = Schema.Trim.pipe(
 
 export const AgentPick = Schema.Struct({
   connectionId: AgentConnectionId,
-  targetId: Schema.NullOr(Schema.String),
+  targetId: Schema.NullOr(Schema.String).annotations({
+    description:
+      "Where the agent runs, such as a device or repository, or null for its default.",
+  }),
 });
 export type AgentPick = typeof AgentPick.Type;
 

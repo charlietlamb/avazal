@@ -1,5 +1,5 @@
 import { Option, Schema } from "effect";
-import { ConversationId, ExternalId } from "../ids";
+import { ConversationId, ExternalId, SlackThreadRootId } from "../ids";
 
 export const NoticeReason = Schema.Literal(
   "dm",
@@ -17,7 +17,7 @@ export type NoticeReason = typeof NoticeReason.Type;
 
 export const NoticePlace = Schema.Struct({
   conversationId: ConversationId,
-  threadRootId: Schema.NullOr(ExternalId),
+  threadRootId: Schema.NullOr(SlackThreadRootId),
 });
 export type NoticePlace = typeof NoticePlace.Type;
 

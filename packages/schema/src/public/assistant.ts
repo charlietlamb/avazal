@@ -17,6 +17,7 @@ import {
   TrackingView,
 } from "../assistant/tracking";
 import { DefaultAgent } from "../chat/messages/saved";
+import { describedId } from "../ids/prefixed-id";
 import { FeatureOff } from "../workspace-features";
 import { AgentAuthentication } from "./agent-authentication";
 import { endpointOf, rpc, rpcList } from "./rpc";
@@ -46,7 +47,10 @@ export const TrackingLinkInput = Schema.Struct({
 export type TrackingLinkInput = typeof TrackingLinkInput.Type;
 
 export const TrackingSendInput = Schema.Struct({
-  draftId: Schema.NonEmptyTrimmedString,
+  draftId: describedId(
+    Schema.NonEmptyTrimmedString,
+    "The reply Avazal drafted for a shipped ask, the draft.draftId from owed_list or tracking_start."
+  ),
   body: Schema.optional(
     Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(4000))
   ),

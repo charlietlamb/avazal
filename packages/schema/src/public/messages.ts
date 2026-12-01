@@ -6,7 +6,7 @@ import { ChatSavedApi } from "../api/chat/surfaces";
 import { ChatWriteApi } from "../api/chat/write";
 import { MessageHit, SearchParams, SearchSort } from "../chat/api/search";
 import { Member } from "../chat/chat";
-import { ExternalId } from "../chat/ids";
+import { SlackMessageId, SlackThreadRootId } from "../chat/ids";
 import { ChatMessage } from "../chat/messages/message";
 import { RichText } from "../chat/messages/rich-text";
 import { AgentAuthentication } from "./agent-authentication";
@@ -15,7 +15,7 @@ import { endpointOf, rpc, rpcFrom, rpcList } from "./rpc";
 
 export const MessageRef = Schema.Struct({
   ...ConversationRef.fields,
-  messageId: ExternalId,
+  messageId: SlackMessageId,
 });
 
 export const PublicMessage = Schema.Struct({
@@ -141,7 +141,7 @@ export class PublicMessagesApi extends HttpApiGroup.make("messages")
         Schema.Struct({
           ...ConversationRef.fields,
           ...MessageBody.fields,
-          threadRootId: Schema.optional(ExternalId),
+          threadRootId: Schema.optional(SlackThreadRootId),
           broadcast: Schema.optional(Schema.Boolean),
         })
       )
@@ -159,7 +159,7 @@ export class PublicMessagesApi extends HttpApiGroup.make("messages")
         Schema.Struct({
           ...ConversationRef.fields,
           ...MessageBody.fields,
-          threadRootId: Schema.optional(ExternalId),
+          threadRootId: Schema.optional(SlackThreadRootId),
         })
       )
     )

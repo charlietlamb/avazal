@@ -14,7 +14,12 @@ import { endpointOf, rpcFrom, rpcList } from "./rpc";
 const EVENT_ID =
   "eventId is an event's id from events_list, or a CalendarEvent result from search_query.";
 
-const EventRef = Schema.Struct({ eventId: Schema.String });
+const EventRef = Schema.Struct({
+  eventId: Schema.String.annotations({
+    description:
+      "A calendar event, the eventId events_get and events_respond take. From events_list.",
+  }),
+});
 
 export class PublicEventsApi extends HttpApiGroup.make("events")
   .add(

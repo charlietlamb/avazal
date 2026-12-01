@@ -2,7 +2,11 @@ import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { RealtimeApi } from "../api/chat/realtime";
 import { ChatWriteApi } from "../api/chat/write";
-import { ConversationId, ExternalId } from "../chat/ids";
+import {
+  ConversationId,
+  SlackScheduledMessageId,
+  SlackThreadRootId,
+} from "../chat/ids";
 import { AgentAuthentication } from "./agent-authentication";
 import { ConversationRef } from "./chat";
 import { MessageBody, MessageRef, Reaction, withBody } from "./messages";
@@ -13,7 +17,7 @@ const IDS =
 
 const ReadMark = Schema.Struct({
   ...MessageRef.fields,
-  threadRootId: Schema.optional(ExternalId),
+  threadRootId: Schema.optional(SlackThreadRootId),
 });
 
 export class PublicMessageActionsApi extends HttpApiGroup.make("messageActions")
@@ -91,7 +95,7 @@ export class PublicMessageActionsApi extends HttpApiGroup.make("messageActions")
         Schema.Struct({
           ...ConversationRef.fields,
           ...MessageBody.fields,
-          threadRootId: Schema.optional(ExternalId),
+          threadRootId: Schema.optional(SlackThreadRootId),
           broadcast: Schema.optional(Schema.Boolean),
           sendAt: Schema.Date,
         })
@@ -106,7 +110,10 @@ export class PublicMessageActionsApi extends HttpApiGroup.make("messageActions")
       description:
         "Cancels a message scheduled to post later. scheduledId and conversationId come from messages_scheduled.",
     }).setPayload(
-      Schema.Struct({ ...ConversationRef.fields, scheduledId: ExternalId })
+      Schema.Struct({
+        ...ConversationRef.fields,
+        scheduledId: SlackScheduledMessageId,
+      })
     )
   )
   .middleware(AgentAuthentication) {}
