@@ -9,7 +9,7 @@ import { CHAT_PROVIDER_IDS } from "@avazal/auth/connections/chat-providers";
 import { GITHUB_CONNECT_PROVIDER_ID } from "@avazal/auth/connections/github-provider";
 import { ConnectChat } from "@avazal/chat-sync/services/connections/connect-chat";
 import { makeMailAccountHooks } from "@avazal/mail/adapters/mail-account-hooks";
-import { OrganizationId } from "@avazal/schema/principal";
+import { OrganizationId, UserId } from "@avazal/schema/principal";
 import { Cause, Effect, Exit, Layer, Runtime } from "effect";
 import { WorkspaceFeatures } from "../workspace-features/workspace-features";
 
@@ -58,11 +58,19 @@ const resolvingOnce = (resolve: ResolveOrganization): ResolveOrganization => {
 const makeGoogleLinkGate = Effect.gen(function* () {
   const features = yield* WorkspaceFeatures;
   const run = Runtime.runPromise(yield* Effect.runtime<never>());
-  const usesGoogle = (organizationId: string) =>
+  const usesGoogle = (organizationId: string, userId: string) =>
     Effect.all(
       [
-        features.enabled(OrganizationId.make(organizationId), "gmail"),
-        features.enabled(OrganizationId.make(organizationId), "calendar"),
+        features.enabled(
+          OrganizationId.make(organizationId),
+          "gmail",
+          UserId.make(userId)
+        ),
+        features.enabled(
+          OrganizationId.make(organizationId),
+          "calendar",
+          UserId.make(userId)
+        ),
       ],
       { concurrency: "unbounded" }
     ).pipe(Effect.map((enabled) => enabled.some(Boolean)));
@@ -73,7 +81,7 @@ const makeGoogleLinkGate = Effect.gen(function* () {
       const organizationId = await resolve();
       if (
         organizationId !== undefined &&
-        !(await run(usesGoogle(organizationId)))
+        !(await run(usesGoogle(organizationId, account.userId)))
       ) {
         throw new LinkRejected({ code: "feature_off" });
       }

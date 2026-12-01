@@ -1,6 +1,5 @@
 import {
   type BillingAccount,
-  type Entitlement,
   USAGE_FEATURES,
   type UsageFeature,
 } from "@avazal/schema/billing";
@@ -12,7 +11,6 @@ import {
 import {
   Cache,
   Clock,
-  Data,
   Duration,
   Effect,
   Exit,
@@ -29,6 +27,7 @@ import {
   billingOff,
 } from "../ports/billing";
 import { AutumnConfig, autumnClient } from "./autumn-config";
+import { makeAutumnEntitlements } from "./autumn-entitlements";
 
 const AutumnFeature = Schema.Struct({
   unlimited: Schema.Boolean,
@@ -56,13 +55,6 @@ const AutumnTotals = Schema.Struct({
 });
 type AutumnTotals = typeof AutumnTotals.Type;
 
-const AutumnCheck = Schema.Struct({ allowed: Schema.Boolean });
-
-interface EntitlementKey {
-  readonly customerId: string;
-  readonly entitlement: Entitlement;
-}
-
 const USAGE_RANGE = "30d";
 
 const ACCESS_STATUSES: ReadonlySet<string> = new Set(["active", "trialing"]);
@@ -71,7 +63,6 @@ const GRANT_REVALIDATE_AFTER = Duration.minutes(5);
 const GRANTED_TTL = Duration.hours(1);
 const PENDING_TTL = Duration.seconds(15);
 const FAILED_TTL = Duration.seconds(30);
-const ENTITLEMENT_TTL = Duration.minutes(1);
 const AUTUMN_TIMEOUT = Duration.millis(2500);
 
 const TRACK_RETRY = Schedule.exponential("200 millis").pipe(
@@ -236,31 +227,7 @@ export const AutumnBillingLive = Layer.effect(
         Effect.annotateLogs({ organizationId: customer.id })
       );
 
-    const entitlements = yield* Cache.makeWith({
-      capacity: ACCESS_CACHE_CAPACITY,
-      lookup: ({ customerId, entitlement }: EntitlementKey) =>
-        post(
-          "/v1/check",
-          { customer_id: customerId, feature_id: entitlement },
-          HttpClientResponse.schemaBodyJson(AutumnCheck)
-        ).pipe(Effect.map(({ allowed }) => allowed)),
-      timeToLive: (exit) =>
-        Exit.isFailure(exit) ? Duration.zero : ENTITLEMENT_TTL,
-    });
-
-    const entitled = (customer: BillingCustomer, entitlement: Entitlement) =>
-      outlivingCaller(
-        entitlements.get(Data.struct({ customerId: customer.id, entitlement }))
-      ).pipe(
-        Effect.catchAll((error) =>
-          Effect.logWarning("entitlement check failed").pipe(
-            Effect.annotateLogs({ error: error._tag }),
-            Effect.as(false)
-          )
-        ),
-        Effect.withSpan("Billing.entitled"),
-        Effect.annotateLogs({ organizationId: customer.id, entitlement })
-      );
+    const entitled = yield* makeAutumnEntitlements(http);
 
     const register = (customer: BillingCustomer) =>
       getOrCreate(customer).pipe(

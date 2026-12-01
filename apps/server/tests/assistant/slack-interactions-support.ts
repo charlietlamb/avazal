@@ -75,6 +75,7 @@ export interface Recorder {
 
 export interface Options {
   readonly assistant?: boolean;
+  readonly assistantUserId?: UserId;
   readonly duplicateActor?: boolean;
   readonly edit?: { readonly owner: Member; readonly edit: DraftEdit };
   readonly openDelay?: Duration.DurationInput;
@@ -163,7 +164,12 @@ const fakes = (recorder: Recorder, options: Options) =>
       WorkspaceFeatures,
       WorkspaceFeatures.of({
         current: () => Effect.dieMessage("current is not used"),
-        enabled: () => Effect.succeed(options.assistant ?? true),
+        enabled: (_, __, userId) =>
+          Effect.succeed(
+            options.assistantUserId === undefined
+              ? (options.assistant ?? true)
+              : userId === options.assistantUserId
+          ),
         require: () => Effect.void,
       })
     ),

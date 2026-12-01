@@ -58,6 +58,7 @@ import {
 import { TriggerSkips, TriggerSkipsLive } from "../repositories/trigger-skips";
 import { TriggerStore } from "../repositories/trigger-store";
 import { AmbientState } from "./ambient-state";
+import { entitledTriggerOwners } from "./trigger-entitlements";
 import { TriggerMatches } from "./trigger-matches";
 
 export interface Candidates {
@@ -164,13 +165,15 @@ export const AmbientLabelsLive = Layer.effect(
       capacity: 1000,
       timeToLive: Duration.seconds(30),
       lookup: (organizationId: string) =>
-        Effect.flatMap(
-          billing.entitled({ id: organizationId }, "triggers"),
-          (entitled) =>
-            entitled
-              ? triggers.enabledFor(organizationId, "message")
-              : Effect.succeed([])
-        ),
+        Effect.gen(function* () {
+          const found = yield* triggers.enabledFor(organizationId, "message");
+          const owners = yield* entitledTriggerOwners(
+            billing,
+            organizationId,
+            found.map(({ ownerId }) => ownerId)
+          );
+          return found.filter(({ ownerId }) => owners.has(ownerId));
+        }),
     });
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
 

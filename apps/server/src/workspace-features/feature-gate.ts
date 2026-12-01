@@ -8,7 +8,7 @@ export const makeFeatureGate = (feature: WorkspaceFeature) =>
     WorkspaceFeatures,
     (features) =>
       <A, E, R>(handler: Effect.Effect<A, E, R>) =>
-        Effect.flatMap(CurrentMember, ({ organizationId }) =>
-          features.require(organizationId, feature)
+        Effect.flatMap(CurrentMember, ({ organizationId, userId }) =>
+          features.require(organizationId, feature, userId)
         ).pipe(Effect.zipRight(handler))
   );

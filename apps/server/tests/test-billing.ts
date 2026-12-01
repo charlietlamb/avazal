@@ -10,6 +10,29 @@ class WithheldEntitlements extends Context.Tag(
   "@avazal/server/tests/WithheldEntitlements"
 )<WithheldEntitlements, Ref.Ref<ReadonlySet<string>>>() {}
 
+class UserEntitlements extends Context.Tag(
+  "@avazal/server/tests/UserEntitlements"
+)<UserEntitlements, Ref.Ref<ReadonlySet<string>>>() {}
+
+const userGrantKey = (
+  organizationId: string,
+  userId: string,
+  entitlement: Entitlement
+) => JSON.stringify([organizationId, userId, entitlement]);
+
+export const grantUser = (
+  organizationId: string,
+  userId: string,
+  entitlement: Entitlement
+) =>
+  Effect.flatMap(UserEntitlements, (ref) =>
+    Ref.update(
+      ref,
+      (keys) =>
+        new Set([...keys, userGrantKey(organizationId, userId, entitlement)])
+    )
+  );
+
 const grantKey = (organizationId: string, entitlement: Entitlement) =>
   `${organizationId}:${entitlement}`;
 
@@ -39,12 +62,20 @@ export const TestBilling = Layer.effect(
   Effect.gen(function* () {
     const waitlisted = yield* WaitlistedWorkspaces;
     const withheld = yield* WithheldEntitlements;
+    const users = yield* UserEntitlements;
     return Billing.of({
       entitled: (customer, entitlement) =>
-        Effect.map(
-          Ref.get(withheld),
-          (keys) => !keys.has(grantKey(customer.id, entitlement))
-        ),
+        Effect.gen(function* () {
+          const keys = yield* Ref.get(withheld);
+          const grants = yield* Ref.get(users);
+          return (
+            !keys.has(grantKey(customer.id, entitlement)) ||
+            (customer.entityId !== undefined &&
+              grants.has(
+                userGrantKey(customer.id, customer.entityId, entitlement)
+              ))
+          );
+        }),
       hasAccess: (customer) =>
         Effect.map(Ref.get(waitlisted), (ids) => !ids.has(customer.id)),
       register: () => Effect.void,
@@ -60,6 +91,7 @@ export const TestBilling = Layer.effect(
         WaitlistedWorkspaces,
         Ref.make<ReadonlySet<string>>(new Set())
       ),
+      Layer.effect(UserEntitlements, Ref.make<ReadonlySet<string>>(new Set())),
       Layer.effect(
         WithheldEntitlements,
         Ref.make<ReadonlySet<string>>(new Set())

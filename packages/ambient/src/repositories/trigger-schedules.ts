@@ -124,6 +124,7 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
         .returning({
           id: trigger.id,
           organizationId: trigger.organizationId,
+          ownerId: trigger.ownerUserId,
           schedule: trigger.schedule,
           slot: trigger.nextRunAt,
           timeZone: sql<
@@ -140,6 +141,7 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
           ({ schedule, slot }): DueSlot => ({
             id: decodeId(row.id),
             organizationId: row.organizationId,
+            ownerId: row.ownerId,
             schedule,
             slot,
             timeZone: row.timeZone,

@@ -1,9 +1,10 @@
 import { expect } from "bun:test";
+import { Auth } from "@avazal/auth";
 import type { WorkspaceFeature } from "@avazal/schema/workspace-features";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Option } from "effect";
 import { apiClient, apiWithoutWorker } from "./api-client";
-import { withhold } from "./test-billing";
+import { grantUser, withhold } from "./test-billing";
 import { authSession, signUpAndOpen } from "./worker/worker-harness";
 
 const memberWithout = (slug: string, features: readonly WorkspaceFeature[]) =>
@@ -25,6 +26,67 @@ const AI_SETTINGS = "/v1/mail/settings/ai";
 const statusOf = (response: { readonly status: number }) => response.status;
 
 it.live(apiWithoutWorker(), 60_000)("workspace features api", (it) => {
+  it.effect(
+    "a user-only grant enables the feature response and route without enabling a teammate",
+    () =>
+      Effect.gen(function* () {
+        const auth = yield* Auth;
+        const aliceSession = yield* authSession;
+        const alice = yield* Effect.flatten(
+          signUpAndOpen(aliceSession, "alice@user-grants.test")
+        );
+        const bobSession = yield* authSession;
+        const bob = yield* Effect.flatten(
+          signUpAndOpen(bobSession, "bob@user-grants.test")
+        );
+        yield* Effect.promise(() =>
+          auth.api.addMember({
+            body: {
+              userId: bob.userId,
+              organizationId: alice.organizationId,
+              role: "member",
+            },
+          })
+        );
+        const active = yield* Effect.promise(() =>
+          bobSession.post("/api/auth/organization/set-active", {
+            organizationId: alice.organizationId,
+          })
+        );
+        expect(active.status).toBe(200);
+        yield* withhold(alice.organizationId, "gmail");
+        yield* grantUser(alice.organizationId, alice.userId, "gmail");
+        const aliceCall = yield* apiClient(aliceSession);
+        const bobCall = yield* apiClient(bobSession);
+        expect(yield* aliceCall("/v1/features")).toEqual({
+          status: 200,
+          body: {
+            gmail: true,
+            calendar: true,
+            assistant: true,
+            triggers: true,
+          },
+        });
+        expect(statusOf(yield* aliceCall(AI_SETTINGS))).toBe(200);
+        expect(yield* bobCall("/v1/features")).toEqual({
+          status: 200,
+          body: {
+            gmail: false,
+            calendar: true,
+            assistant: true,
+            triggers: true,
+          },
+        });
+        const refused = yield* bobCall(AI_SETTINGS);
+        expect(refused.status).toBe(403);
+        expect(refused.body).toMatchObject({
+          _tag: "FeatureOff",
+          feature: "gmail",
+        });
+        expect(statusOf(yield* aliceCall(AI_SETTINGS))).toBe(200);
+      }).pipe(Effect.scoped)
+  );
+
   it.effect("reports Gmail and Calendar on and serves both", () =>
     Effect.gen(function* () {
       const call = yield* memberWithout("granted", []);

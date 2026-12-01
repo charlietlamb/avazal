@@ -12,6 +12,7 @@ export class BillingUnavailable extends Schema.TaggedError<BillingUnavailable>()
 
 export interface BillingCustomer {
   readonly email?: string;
+  readonly entityId?: string;
   readonly id: string;
   readonly name?: string;
 }

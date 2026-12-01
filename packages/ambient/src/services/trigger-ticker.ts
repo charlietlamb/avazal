@@ -30,6 +30,7 @@ import {
 } from "../repositories/trigger-store";
 import { AmbientNotices } from "./notices/notices";
 import { TriggerBacklog } from "./trigger-backlog";
+import { entitledTriggerOwners } from "./trigger-entitlements";
 
 export const CLAIM_CHUNK = 100;
 
@@ -158,13 +159,19 @@ export const TriggerTickerLive = Layer.effect(
         Effect.zipRight(Metric.incrementBy(skippedSlots, late.length))
       );
 
-    const entitledOrgs = (claimed: Iterable<DueSlot>) =>
-      Effect.filter(
-        Arr.dedupe(
-          Arr.map(Arr.fromIterable(claimed), (due) => due.organizationId)
+    const entitledOwners = (claimed: Iterable<DueSlot>) =>
+      Effect.forEach(
+        Object.entries(
+          Arr.groupBy(Arr.fromIterable(claimed), (due) => due.organizationId)
         ),
-        (id) => billing.entitled({ id }, "triggers")
-      ).pipe(Effect.map((ids) => new Set(ids)));
+        ([organizationId, slots]) =>
+          entitledTriggerOwners(
+            billing,
+            organizationId,
+            slots.map(({ ownerId }) => ownerId)
+          ).pipe(Effect.map((owners) => [organizationId, owners] as const)),
+        { concurrency: 4 }
+      ).pipe(Effect.map((entries) => new Map(entries)));
 
     const waitUntil = (at: number) =>
       Effect.flatMap(Clock.currentTimeMillis, (now) =>
@@ -195,10 +202,11 @@ export const TriggerTickerLive = Layer.effect(
         Stream.runCollect
       );
       const now = new Date(yield* Clock.currentTimeMillis);
-      const entitled = yield* entitledOrgs(claimed);
+      const entitled = yield* entitledOwners(claimed);
       const planned = yield* Effect.forEach(claimed, plan(now));
-      const [withheld, allowed] = Arr.partition(planned, ({ due }) =>
-        entitled.has(due.organizationId)
+      const [withheld, allowed] = Arr.partition(
+        planned,
+        ({ due }) => entitled.get(due.organizationId)?.has(due.ownerId) === true
       );
       const [late, fires] = Arr.partition(allowed, ({ fire }) => fire);
       yield* passOver(withheld, unentitled);

@@ -8,6 +8,7 @@ import { Clock, Effect, Option, Schema } from "effect";
 export interface DueSlot {
   readonly id: TriggerId;
   readonly organizationId: string;
+  readonly ownerId: string;
   readonly schedule: ScheduleWhen;
   readonly slot: Date;
   readonly timeZone: string | null;

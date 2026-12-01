@@ -199,7 +199,8 @@ export const DmDescribeLive = Layer.effect(
         }
         const on = yield* features.enabled(
           job.actor.organizationId,
-          "triggers"
+          "triggers",
+          job.actor.userId
         );
         const message = on
           ? yield* Match.valueTags(job.step, {

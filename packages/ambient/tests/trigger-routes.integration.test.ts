@@ -68,6 +68,9 @@ const MAYA = x("U0MAYA");
 const OUTSIDER = x("U0OUT");
 const ROOT = "1.000100";
 
+const userOnlyOrganizations = new Map<string, string>();
+const routedEntities = new Map<string, string | undefined>();
+
 const RoutesTestLive = TriggerRoutesLive.pipe(
   Layer.provideMerge(
     Layer.mergeAll(
@@ -77,7 +80,14 @@ const RoutesTestLive = TriggerRoutesLive.pipe(
         Billing,
         Billing.of({
           ...billingOff("tests"),
-          entitled: () => Effect.succeed(true),
+          entitled: ({ id, entityId }) =>
+            Effect.sync(() => {
+              routedEntities.set(id, entityId);
+              return (
+                !userOnlyOrganizations.has(id) ||
+                userOnlyOrganizations.get(id) === entityId
+              );
+            }),
         })
       )
     )
@@ -623,6 +633,39 @@ it.live(RoutesTestLive, 60_000)("trigger routes on settle", (it) => {
           "Shipped: billing v2 is live"
         );
       })
+  );
+
+  it.effect("a user-only grant routes the owner's report", () =>
+    Effect.gen(function* () {
+      const target = yield* world("rt-user-grant", "slack");
+      userOnlyOrganizations.set(
+        target.owner.organizationId,
+        target.owner.userId
+      );
+      const { run, trigger } = yield* start(target, onMessage(MESSAGE_ME));
+      yield* report(run, "User access is enabled");
+      yield* settle(run);
+      expect(routedEntities.get(target.owner.organizationId)).toBe(
+        target.owner.userId
+      );
+      expect(yield* deliveriesOf(target, trigger, run.id)).toEqual([
+        { route: "Me", ok: true, reason: null },
+      ]);
+    })
+  );
+
+  it.effect("another user's grant cannot route this owner's report", () =>
+    Effect.gen(function* () {
+      const target = yield* world("rt-other-user-grant");
+      userOnlyOrganizations.set(target.owner.organizationId, "another-user");
+      const { run } = yield* start(target, onMessage(MESSAGE_ME));
+      yield* report(run, "This report must not be delivered");
+      yield* settle(run);
+      expect(routedEntities.get(target.owner.organizationId)).toBe(
+        target.owner.userId
+      );
+      yield* nothingFrom(target, run.id);
+    })
   );
 
   it.effect("a schedule trigger with a Me route DMs its owner once", () =>

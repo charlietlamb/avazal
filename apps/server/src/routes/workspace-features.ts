@@ -13,7 +13,7 @@ export const WorkspaceFeaturesApiLive = HttpApiBuilder.group(
 
       return handlers.handle("current", () =>
         Effect.flatMap(CurrentMember, (member) =>
-          features.current(member.organizationId)
+          features.current(member.organizationId, member.userId)
         ).pipe(Effect.withSpan("WorkspaceFeaturesApi.current"))
       );
     })

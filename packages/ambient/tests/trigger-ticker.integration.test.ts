@@ -14,7 +14,7 @@ import type {
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { seedOrganization } from "@avazal/testing/fixtures";
+import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq, sql } from "drizzle-orm";
 import {
@@ -74,13 +74,24 @@ const seconds = (count: number) => Duration.toMillis(Duration.seconds(count));
 const batches: { at: number; envelopes: Envelope[] }[] = [];
 const queue = { failing: false };
 const unentitled = new Set<string>();
+const entitledUsers = new Map<string, string>();
+const entitlementChecks: { id: string; entityId?: string }[] = [];
 
 const FakeBilling = Layer.succeed(
   Billing,
   Billing.of({
     ...billingOff("tests"),
-    entitled: ({ id }, entitlement) =>
-      Effect.succeed(!(entitlement === "triggers" && unentitled.has(id))),
+    entitled: ({ id, entityId }, entitlement) =>
+      Effect.sync(() => {
+        entitlementChecks.push({
+          id,
+          ...(entityId === undefined ? {} : { entityId }),
+        });
+        return (
+          !(entitlement === "triggers" && unentitled.has(id)) ||
+          (entityId !== undefined && entitledUsers.get(id) === entityId)
+        );
+      }),
   })
 );
 
@@ -160,6 +171,8 @@ const reset = Effect.sync(() => {
   batches.length = 0;
   queue.failing = false;
   unentitled.clear();
+  entitledUsers.clear();
+  entitlementChecks.length = 0;
 }).pipe(
   Effect.zipRight(
     exec((db) => db.delete(trigger).where(eq(trigger.kind, "schedule")))
@@ -597,6 +610,42 @@ it.live(TickerTestLive)("trigger ticker", (it) => {
           yield* clockAt(MONDAY_NINE + minutes(3));
           expect(yield* tick).toBe(0);
           expect(sentFires().length).toBe(1);
+        })
+      )
+  );
+
+  it.effect(
+    "user grants isolate owners and share checks across their due slots",
+    () =>
+      withClock(
+        Effect.gen(function* () {
+          yield* clockAt(EIGHT_AM);
+          const alice = yield* owner("tick-user-grant");
+          const bob = yield* seedMember(alice.organizationId, "tick-user-bob");
+          const allowed = yield* create(alice, "Alice digest");
+          const alsoAllowed = yield* create(alice, "Alice summary");
+          const denied = yield* create(bob, "Bob digest");
+          unentitled.add(alice.organizationId);
+          entitledUsers.set(alice.organizationId, alice.userId);
+          yield* clockAt(MONDAY_NINE);
+          expect(yield* tick).toBe(2);
+          expect(
+            sentFires()
+              .map(({ job }) => job.triggerId)
+              .toSorted()
+          ).toEqual([allowed.id, alsoAllowed.id].toSorted());
+          expect((yield* slotOf(denied)).next?.toISOString()).toBe(
+            "2026-12-01T09:00:00.000Z"
+          );
+          expect(entitlementChecks).toHaveLength(3);
+          expect(entitlementChecks).toContainEqual({
+            id: alice.organizationId,
+            entityId: alice.userId,
+          });
+          expect(entitlementChecks).toContainEqual({
+            id: alice.organizationId,
+            entityId: bob.userId,
+          });
         })
       )
   );

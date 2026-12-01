@@ -58,7 +58,13 @@ export const ReactionRunsLive = Layer.effect(
 
     const run = (job: RunReaction) =>
       Effect.gen(function* () {
-        if (!(yield* features.enabled(job.organizationId, "assistant"))) {
+        if (
+          !(yield* features.enabled(
+            job.organizationId,
+            "assistant",
+            job.userId
+          ))
+        ) {
           return yield* Effect.logInfo("reaction skipped: assistant is off");
         }
         const actor = yield* membership.lookup(job.userId, job.organizationId);

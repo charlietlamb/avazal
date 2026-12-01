@@ -169,15 +169,21 @@ const FakeReads = Layer.mock(ChatReads, {
 });
 
 const unentitled = new Set<string>();
+const entitledUsers = new Map<string, string>();
+const billingEntities = new Map<string, string | undefined>();
 
 const FakeBilling = Layer.succeed(
   Billing,
   Billing.of({
     ...billingOff("tests"),
-    entitled: ({ id }, entitlement) =>
+    entitled: ({ id, entityId }, entitlement) =>
       Effect.sync(() => {
         lookedUp(id, "entitlement");
-        return !(entitlement === "triggers" && unentitled.has(id));
+        billingEntities.set(id, entityId);
+        return (
+          !(entitlement === "triggers" && unentitled.has(id)) ||
+          (entityId !== undefined && entitledUsers.get(id) === entityId)
+        );
       }),
   })
 );
@@ -975,6 +981,53 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
           noticeOf(admin, target, first),
           noticeOf(admin, target, second),
         ]);
+      })
+  );
+
+  it.effect(
+    "a user trigger grant reaches candidate matching and run admission",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* setup("dsp-user-grant");
+        unentitled.add(admin.organizationId);
+        entitledUsers.set(admin.organizationId, admin.userId);
+        const bob = yield* seedMember(admin.organizationId, "dsp-user-bob");
+        const denied = yield* Effect.flatMap(TriggerStore, (store) =>
+          store.insert(bob, {
+            name: "Bob's trigger",
+            scope: "personal",
+            when: target.when,
+            agent: { _tag: "Avazal" },
+            prompt: target.prompt,
+            routes: [],
+          })
+        );
+        const labels = yield* AmbientLabels;
+        expect(
+          (yield* labels.candidates(
+            admin.organizationId,
+            CHANNEL_FACTS
+          )).triggers.map(({ id }) => id)
+        ).toContain(target.id);
+        expect(
+          (yield* labels.candidates(
+            admin.organizationId,
+            CHANNEL_FACTS
+          )).triggers.map(({ id }) => id)
+        ).not.toContain(denied.id);
+        expect(
+          (yield* labels.candidates(
+            admin.organizationId,
+            CHANNEL_FACTS,
+            bob.userId
+          )).triggers
+        ).toEqual([]);
+        yield* match(denied, post("dsp-user-denied-1"));
+        expect(yield* runsOf(denied)).toEqual([]);
+        expect(billingEntities.get(admin.organizationId)).toBe(bob.userId);
+        yield* match(target, post("dsp-user-grant-1"));
+        expect(yield* runsOf(target)).toHaveLength(1);
+        expect(billingEntities.get(admin.organizationId)).toBe(admin.userId);
       })
   );
 
