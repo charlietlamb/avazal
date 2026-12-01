@@ -14,7 +14,8 @@ export default defineConfig({
   timeout: 60_000,
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
-  globalSetup: "./global-setup.ts",
+  globalSetup:
+    process.env.AVAZAL_PREVIEW === "true" ? undefined : "./global-setup.ts",
   expect: {
     timeout: 10_000,
     toHaveScreenshot: {

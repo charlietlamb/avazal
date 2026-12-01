@@ -17,6 +17,9 @@ stack_env() {
   export BETTER_AUTH_URL="http://$WEB_HOST:$WEB_PORT"
   export AUTH_SERVER_URL="http://127.0.0.1:$SERVER_PORT"
   export AUTH_TRUSTED_ORIGINS="http://$WEB_HOST:$WEB_PORT"
+  if [ "${AVAZAL_PREVIEW:-false}" = true ]; then
+    export AUTH_TRUSTED_ORIGINS="$AUTH_TRUSTED_ORIGINS,http://localhost:$WEB_PORT"
+  fi
   export GOOGLE_CLIENT_ID=e2e GOOGLE_CLIENT_SECRET=e2e
   export ANTHROPIC_API_KEY=e2e-unused TYPESAFE_API_KEY=e2e-unused
   export TYPESAFE_API_URL="http://127.0.0.1:$GMAIL_CONTROL_PORT/jev/v1/systemone"

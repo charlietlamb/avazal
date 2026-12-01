@@ -119,7 +119,9 @@ HTTP-only session cookie. Valid sessions are preserved; expired sessions are
 replaced. This is a Vite development-only plugin, explicitly enabled by
 `AVAZAL_PREVIEW=true`, requiring `DEV_SANDBOX=true` and loopback HTTP backend
 and auth origins. It is absent from production builds and does not change
-production authentication. Use only behind Hoplite's workspace access controls,
+production authentication. Preview also trusts the exact `http://localhost:<web-port>`
+origin used by Hoplite's proxy; unrelated origins remain rejected. Use only
+behind Hoplite's workspace access controls,
 never as a public deployment. Open the preview in its own tab if the browser
 blocks embedded third-party cookies.
 
