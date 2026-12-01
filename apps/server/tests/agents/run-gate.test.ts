@@ -32,7 +32,7 @@ const hosted = grantOf(personTools());
 
 const trigger = grantOf(triggerTools());
 
-const send = { conversationId: CONVERSATION, text: "Fixed" };
+const send = { conversation: CONVERSATION, text: "Fixed" };
 
 const harness = (approved: readonly AskAction[] = []) => {
   const events: RunEvent[] = [];
@@ -87,7 +87,7 @@ describe("RunGate", () => {
   test("a granted read runs and is recorded once as a read step", async () => {
     const { call, events, invoked } = harness();
     expect(
-      await call(hosted, "messages_list", { conversationId: CONVERSATION })
+      await call(hosted, "messages_list", { conversation: CONVERSATION })
     ).toBe("ok");
     expect(invoked).toEqual(["messages_list"]);
     expect(events).toEqual([
@@ -111,30 +111,34 @@ describe("RunGate", () => {
     const { call, events } = harness();
     const mail = { ...trigger, place: { threadId: "mthr_run" } };
     expect(
-      await call(mail, "threads_draft_reply", { threadId: "mthr_run" })
+      await call(mail, "messages_create", {
+        conversation: "mthr_run",
+        draft: true,
+      })
     ).toBe("ok");
     expect(events.at(-1)).toMatchObject({
       _tag: "StepFinished",
       risk: "inApp",
-      undo: { tool: "threads_draft_reply", ref: "ref_1" },
+      undo: { tool: "messages_create", ref: "ref_1" },
     });
   });
 
   test("a read or in-app tool outside the grant, or an unknown one, is ToolNotGranted", async () => {
     const { call, invoked } = harness();
-    expect(await call(grantOf(["runs_report"]), "messages_list")).toBe(
+    expect(await call(grantOf(["runs_update"]), "messages_list")).toBe(
       "ToolNotGranted"
     );
-    expect(await call(hosted, "files_delete")).toBe("ToolNotGranted");
+    expect(await call(hosted, "runs_answer")).toBe("ToolNotGranted");
+    expect(await call(hosted, "messages_react")).toBe("ToolNotGranted");
     expect(invoked).toEqual([]);
   });
 
   test("naming another conversation or thread is OutsideRun", async () => {
     const { call, invoked } = harness();
     expect(
-      await call(hosted, "messages_list", { conversationId: "chcv_other" })
+      await call(hosted, "messages_list", { conversation: "chcv_other" })
     ).toBe("OutsideRun");
-    expect(await call(hosted, "threads_get", { threadId: "mthr_1" })).toBe(
+    expect(await call(hosted, "conversations_get", { id: "mthr_1" })).toBe(
       "OutsideRun"
     );
     expect(invoked).toEqual([]);
@@ -154,40 +158,44 @@ describe("RunGate", () => {
     });
     const { call, invoked } = harness();
     expect(
-      await call(grant, "messages_draft", {
+      await call(grant, "messages_create", {
         ...send,
-        threadRootId: "1.000100",
+        draft: true,
+        thread: "chcv_run@1.000100",
       })
     ).toBe("ok");
     expect(
-      await call(grant, "messages_draft", {
+      await call(grant, "messages_create", {
         ...send,
-        threadRootId: "2.000200",
+        draft: true,
+        thread: "chcv_run@2.000200",
       })
     ).toBe("OutsideRun");
-    expect(invoked).toEqual(["messages_draft"]);
+    expect(invoked).toEqual(["messages_create"]);
   });
 
   test("outward with no approved ask is AskFirst and nothing runs", async () => {
     const { call, events, invoked } = harness();
-    expect(await call(hosted, "messages_send", send)).toBe("AskFirst");
+    expect(await call(hosted, "messages_create", send)).toBe("AskFirst");
     expect(invoked).toEqual([]);
     expect(events).toEqual([]);
   });
 
   test("an approved ask unlocks its exact call once", async () => {
-    const { call, invoked } = harness([{ tool: "messages_send", input: send }]);
+    const { call, invoked } = harness([
+      { tool: "messages_create", input: send },
+    ]);
     expect(
-      await call(hosted, "messages_send", { ...send, text: "Other" })
+      await call(hosted, "messages_create", { ...send, text: "Other" })
     ).toBe("AskFirst");
     expect(
-      await call(hosted, "messages_send", {
+      await call(hosted, "messages_create", {
         text: "Fixed",
-        conversationId: CONVERSATION,
+        conversation: CONVERSATION,
       })
     ).toBe("ok");
-    expect(await call(hosted, "messages_send", send)).toBe("AskFirst");
-    expect(invoked).toEqual(["messages_send"]);
+    expect(await call(hosted, "messages_create", send)).toBe("AskFirst");
+    expect(invoked).toEqual(["messages_create"]);
   });
 
   describe("an askFirst in-app operation", () => {
@@ -225,20 +233,21 @@ describe("RunGate", () => {
   test("a trigger grant drafts freely but every outward call asks first", async () => {
     const { call } = harness();
     expect(
-      await call(trigger, "messages_list", { conversationId: CONVERSATION })
+      await call(trigger, "messages_list", { conversation: CONVERSATION })
     ).toBe("ok");
-    expect(await call(trigger, "runs_report")).toBe("ok");
+    expect(await call(trigger, "runs_update")).toBe("ok");
     expect(
-      await call(trigger, "messages_draft", {
-        conversationId: CONVERSATION,
+      await call(trigger, "messages_create", {
+        conversation: CONVERSATION,
+        draft: true,
         text: "Draft",
       })
     ).toBe("ok");
-    expect(await call(trigger, "messages_send", send)).toBe("AskFirst");
-    expect(await call(trigger, "drafts_send", { draftId: "d" })).toBe(
+    expect(await call(trigger, "messages_create", send)).toBe("AskFirst");
+    expect(await call(trigger, "messages_send", { id: "mdrf_d" })).toBe(
       "AskFirst"
     );
-    expect(await call(trigger, "documents_create")).toBe("ToolNotGranted");
+    expect(await call(trigger, "files_delete")).toBe("ToolNotGranted");
   });
 
   const ROOT = "1.000100";
@@ -249,7 +258,7 @@ describe("RunGate", () => {
   };
   const posting: RunGrant = {
     ...pinned,
-    preapproved: ["messages_send"],
+    preapproved: ["messages_create"],
     places: [{ conversationId: CONVERSATION, threadRootId: ROOT }],
     reads: [CONVERSATION],
   };
@@ -259,11 +268,11 @@ describe("RunGate", () => {
     places: [],
     reads: null,
   };
-  const reply = { ...send, threadRootId: ROOT };
+  const reply = { ...send, thread: `${CONVERSATION}@${ROOT}` };
 
   test("LK-02 a trigger run is refused every tool outside its grant", async () => {
     const { call, invoked } = harness();
-    for (const tool of ["documents_create", "tasks_create", "files_delete"]) {
+    for (const tool of ["files_delete", "triggers_create", "asks_update"]) {
       expect(await call(posting, tool)).toBe("ToolNotGranted");
     }
     expect(invoked).toEqual([]);
@@ -271,51 +280,50 @@ describe("RunGate", () => {
 
   test("a pre-approved send inside its place runs without an ask", async () => {
     const { call, invoked } = harness();
-    expect(await call(posting, "messages_send", reply)).toBe("ok");
-    expect(invoked).toEqual(["messages_send"]);
+    expect(await call(posting, "messages_create", reply)).toBe("ok");
+    expect(invoked).toEqual(["messages_create"]);
   });
 
   test("LK-03 a run that can post reads only its place and declared reads, never search", async () => {
     const { call, invoked } = harness();
     expect(
-      await call(posting, "messages_list", { conversationId: CONVERSATION })
+      await call(posting, "messages_list", { conversation: CONVERSATION })
     ).toBe("ok");
-    expect(
-      await call(posting, "messages_list", { conversationId: OTHER })
-    ).toBe("OutsideRun");
-    expect(await call(posting, "messages_search", { query: "dm" })).toBe(
+    expect(await call(posting, "messages_list", { conversation: OTHER })).toBe(
       "OutsideRun"
     );
-    expect(await call(posting, "search_query", { query: "dm" })).toBe(
+    expect(await call(posting, "messages_list", { query: "dm" })).toBe(
       "OutsideRun"
     );
+    expect(await call(posting, "search_query", { q: "dm" })).toBe("OutsideRun");
     expect(invoked).toEqual(["messages_list"]);
   });
 
   test("LK-04 a run with nothing pre-approved reads anywhere and still asks to send", async () => {
     const { call } = harness();
     expect(
-      await call(unconfined, "messages_list", { conversationId: OTHER })
+      await call(unconfined, "messages_list", { conversation: OTHER })
     ).toBe("ok");
-    expect(await call(unconfined, "messages_search", { query: "dm" })).toBe(
-      "ok"
-    );
-    expect(await call(unconfined, "messages_send", reply)).toBe("AskFirst");
+    expect(await call(unconfined, "messages_list", { query: "dm" })).toBe("ok");
+    expect(await call(unconfined, "messages_create", reply)).toBe("AskFirst");
   });
 
   test("LK-05 a send that drops the pinned thread is refused", async () => {
-    const { call, invoked } = harness([{ tool: "messages_send", input: send }]);
-    expect(await call(posting, "messages_send", send)).toBe("OutsideRun");
-    expect(await call(pinned, "messages_send", send)).toBe("OutsideRun");
+    const { call, invoked } = harness([
+      { tool: "messages_create", input: send },
+    ]);
+    expect(await call(posting, "messages_create", send)).toBe("OutsideRun");
+    expect(await call(pinned, "messages_create", send)).toBe("OutsideRun");
     expect(invoked).toEqual([]);
   });
 
   test("LK-06 a send to a sibling thread in the same channel is refused", async () => {
     const { call, invoked } = harness();
     expect(
-      await call(posting, "messages_send", {
+      await call(posting, "messages_create", {
         ...send,
-        threadRootId: "2.000200",
+        draft: true,
+        thread: "chcv_run@2.000200",
       })
     ).toBe("OutsideRun");
     expect(invoked).toEqual([]);
@@ -324,7 +332,11 @@ describe("RunGate", () => {
   test("a pre-approval never reaches a place outside the snapshot", async () => {
     const { call, invoked } = harness();
     expect(
-      await call(posting, "messages_send", { ...reply, conversationId: OTHER })
+      await call(posting, "messages_create", {
+        ...reply,
+        conversation: OTHER,
+        thread: `${OTHER}@${ROOT}`,
+      })
     ).toBe("OutsideRun");
     expect(invoked).toEqual([]);
   });
@@ -347,11 +359,14 @@ describe("RunGate", () => {
     expect(
       grantFor({
         ...row,
-        preapproved: ["messages_send"],
+        preapproved: ["messages_create"],
         places: [{ conversationId: CONVERSATION, threadRootId: ROOT }],
         reads: [CONVERSATION],
       })
-    ).toMatchObject({ preapproved: ["messages_send"], reads: [CONVERSATION] });
+    ).toMatchObject({
+      preapproved: ["messages_create"],
+      reads: [CONVERSATION],
+    });
   });
 
   test("an old-shape grant decodes and acts as before approvals existed, apart from LK-05", async () => {
@@ -364,17 +379,21 @@ describe("RunGate", () => {
     expect(legacy).not.toHaveProperty("reads");
     const { call, invoked } = harness();
     expect([
-      await call(legacy, "messages_list", { conversationId: CONVERSATION }),
-      await call(legacy, "messages_list", { conversationId: OTHER }),
-      await call(legacy, "messages_search", { query: "dm" }),
-      await call(legacy, "messages_draft", send),
-      await call(legacy, "messages_draft", { ...send, conversationId: OTHER }),
-      await call(legacy, "messages_send", send),
+      await call(legacy, "messages_list", { conversation: CONVERSATION }),
+      await call(legacy, "messages_list", { conversation: OTHER }),
+      await call(legacy, "messages_list", { query: "dm" }),
+      await call(legacy, "messages_create", { ...send, draft: true }),
+      await call(legacy, "messages_create", {
+        ...send,
+        conversation: OTHER,
+        draft: true,
+      }),
+      await call(legacy, "messages_create", send),
     ]).toEqual(["ok", "OutsideRun", "ok", "ok", "OutsideRun", "AskFirst"]);
     expect(invoked).toEqual([
       "messages_list",
-      "messages_search",
-      "messages_draft",
+      "messages_list",
+      "messages_create",
     ]);
   });
 
@@ -388,7 +407,7 @@ describe("RunGate", () => {
       reads: [CONVERSATION],
     };
     const decode = Schema.decodeUnknownEither(RunGrant);
-    expect(decode({ ...minted, preapproved: ["messages_send"] })._tag).toBe(
+    expect(decode({ ...minted, preapproved: ["messages_create"] })._tag).toBe(
       "Right"
     );
     expect(decode({ ...minted, preapproved: ["files_delete"] })._tag).toBe(
@@ -405,7 +424,7 @@ describe("RunGate", () => {
           threadRootId: ExternalId.make(ROOT),
           label: "#run",
         },
-        preapproved: ["drafts_send"],
+        preapproved: ["messages_send"],
         places: [{ conversationId: CONVERSATION }],
         reads: [CONVERSATION],
       })
@@ -414,7 +433,7 @@ describe("RunGate", () => {
 
   test("a failed call finishes its step as failed", async () => {
     const { call, events } = harness();
-    expect(await call(hosted, "documents_create", { fail: true })).toBe(
+    expect(await call(hosted, "documents_update", { fail: true })).toBe(
       "ToolFailed"
     );
     expect(events.at(-1)).toMatchObject({

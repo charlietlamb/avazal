@@ -2,8 +2,9 @@ import { Either, ParseResult, Schema } from "effect";
 import { AskAction } from "../agents/runs/events";
 import { MessageRef } from "../ambient/classification";
 import { ConversationId, ExternalId } from "../chat/ids";
+import { messageId } from "../public/ids";
 
-const ASK_BLOCK_ID = /^ask:chcv_([^:]+):([^:]+)$/;
+const ASK_BLOCK_ID = /^ask:chcv_([^:@/]+):([^:@/]+)$/;
 
 export const AskBlockRef = Schema.transformOrFail(
   Schema.String.pipe(Schema.maxLength(255)),
@@ -26,26 +27,26 @@ export const AskBlockRef = Schema.transformOrFail(
 export type AskBlockRef = typeof AskBlockRef.Type;
 
 export const AskRefRejected = Schema.TaggedStruct("AskRefRejected", {
-  reason: Schema.Literal("partial_ref", "bad_block_id"),
+  reason: Schema.Literal("bad_block_id"),
 });
 export type AskRefRejected = typeof AskRefRejected.Type;
+
+const ASK_FIELD: Readonly<Record<string, string>> = { runs_create: "ask" };
 
 export const withAskRef = (
   action: AskAction,
   blockId: string
 ): Either.Either<AskAction, AskRefRejected> => {
-  const has = ["conversationId", "messageId"].filter(
-    (key) => key in action.input
-  ).length;
-  if (has === 2) {
+  const field = ASK_FIELD[action.tool] ?? "id";
+  if (field in action.input) {
     return Either.right(action);
-  }
-  if (has === 1) {
-    return Either.left(AskRefRejected.make({ reason: "partial_ref" }));
   }
   return Either.mapBoth(Schema.decodeEither(AskBlockRef)(blockId), {
     onLeft: () => AskRefRejected.make({ reason: "bad_block_id" }),
-    onRight: (ref) => ({ ...action, input: { ...action.input, ...ref } }),
+    onRight: ({ conversationId, messageId: message }) => ({
+      ...action,
+      input: { ...action.input, [field]: messageId(conversationId, message) },
+    }),
   });
 };
 
