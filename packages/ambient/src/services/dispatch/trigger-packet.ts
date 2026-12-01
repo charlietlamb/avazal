@@ -91,7 +91,7 @@ const itemNote = (
   }
   return [
     `This message is about the task "${item.title}" (${item.id}).`,
-    `Read it with tasks_get to see its status and the list's status options. If the message changes where the task stands, call tasks_update with id ${item.id} and only status or done. Change nothing else, and no other task.`,
+    `Read it with tasks_get, and its list with lists_get to see the status options. If the message changes where the task stands, call tasks_update with id ${item.id}: set status to the list's option that fits, or done when the list has only a done checkbox. Change nothing else, and no other task.`,
     route.comment === true
       ? `Then call comments_create with target ${item.id} to say what changed, linking the message: ${objectUrl(message.conversationId, message.id)}`
       : "",

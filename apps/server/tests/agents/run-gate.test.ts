@@ -477,6 +477,16 @@ describe("RunGate", () => {
       ).toBe("OutsideRun");
     });
 
+    test("TU-07 the run may read the pinned task's list for its status options, and no other list", async () => {
+      const { call } = harness();
+      expect(
+        await call(updating, "lists_get", { id: "chcv_list/F0LIST" })
+      ).toBe("ok");
+      expect(
+        await call(updating, "lists_get", { id: "chcv_list/F0OTHER" })
+      ).toBe("OutsideRun");
+    });
+
     test("TU-06 a conversation place never pre-approves a task write", async () => {
       const { call } = harness();
       const channel: RunGrant = {

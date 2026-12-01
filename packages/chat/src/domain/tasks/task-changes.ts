@@ -7,6 +7,7 @@ import {
   fieldWithRole,
   type Task,
   type TaskField,
+  taskDone,
 } from "@avazal/schema/tasks/tasks";
 
 export interface TaskRow {
@@ -33,7 +34,6 @@ export const taskRowOf = (
 ): TaskRow => {
   const title = valueIn(task, fieldWithRole(fields, "title"));
   const assignees = valueIn(task, fieldWithRole(fields, "assignee"));
-  const done = valueIn(task, fieldWithRole(fields, "done"));
   const status = valueIn(task, fieldWithRole(fields, "status"));
   return {
     itemId: task.id,
@@ -41,7 +41,7 @@ export const taskRowOf = (
     assigneeIds: assignees._tag === "People" ? assignees.ids : [],
     creatorId: task.createdBy,
     status: status._tag === "Choices" ? (status.ids[0] ?? null) : null,
-    done: done._tag === "Checkbox" && done.checked,
+    done: taskDone(fields, task) === true,
     commentCount: task.comments ?? 0,
     updatedAt: task.updatedAt ?? NEVER,
   };

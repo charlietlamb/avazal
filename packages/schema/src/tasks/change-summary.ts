@@ -3,6 +3,7 @@ import {
   EMPTY_VALUE,
   type FieldValue,
   fieldWithRole,
+  optionsOf,
   type Task,
   type TaskField,
 } from "./tasks";
@@ -13,13 +14,10 @@ export interface FieldChange {
   readonly value: FieldValue;
 }
 
-const choicesOf = (field: TaskField) =>
-  field.type._tag === "Choice" ? field.type.options : [];
-
 const valueLabel = (field: TaskField, value: FieldValue): string => {
   switch (value._tag) {
     case "Choices":
-      return choicesOf(field)
+      return optionsOf(field)
         .filter(({ id }) => value.ids.includes(id))
         .map(({ label }) => label)
         .join(", ");

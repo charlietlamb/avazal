@@ -310,6 +310,28 @@ export const fieldWithRole = (
   role: FieldRole
 ): TaskField | undefined => fields.find((field) => field.role === role);
 
+export const optionsOf = (field: TaskField): readonly ChoiceOption[] =>
+  field.type._tag === "Choice" ? field.type.options : [];
+
+export const taskDone = (
+  fields: readonly TaskField[],
+  task: Pick<Task, "values">
+): boolean | null => {
+  const checkbox = fieldWithRole(fields, "done");
+  if (checkbox !== undefined) {
+    const value = task.values[checkbox.id];
+    return value?._tag === "Checkbox" && value.checked;
+  }
+  const status = fieldWithRole(fields, "status");
+  const chosen = status === undefined ? undefined : task.values[status.id];
+  return status === undefined || chosen?._tag !== "Choices"
+    ? null
+    : chosen.ids.some(
+        (id) =>
+          optionsOf(status).find((option) => option.id === id)?.group === "done"
+      );
+};
+
 const VALUE_FOR: Readonly<Record<FieldKind, FieldValue["_tag"]>> = {
   Text: "Text",
   Choice: "Choices",

@@ -280,6 +280,64 @@ describe("tasks_update done", () => {
   });
 });
 
+describe("tasks_update status on a list with a Status column", () => {
+  const status = field("Col0Status", "status", {
+    _tag: "Choice",
+    variant: "select",
+    multi: false,
+    options: [
+      { id: "OptTodo", label: "To do", color: null, group: "todo" },
+      { id: "OptDoing", label: "In progress", color: null, group: "doing" },
+      { id: "OptBlocked", label: "Blocked", color: null, group: null },
+      { id: "OptDone", label: "Done", color: null, group: "done" },
+    ],
+  });
+
+  test("sets any of the list's own options by name and touches nothing else", async () => {
+    const { result, seen } = await call(
+      "tasks_update",
+      { id: TASK_ID, status: "blocked" },
+      [status, assignee]
+    );
+
+    expect(result.status).toBe(200);
+    expect(appliedUpdates(seen)).toEqual([
+      {
+        fieldId: "Col0Status",
+        value: { _tag: "Choices", ids: ["OptBlocked"] },
+      },
+    ]);
+  });
+
+  test("an option the list doesn't have is rejected without writing", async () => {
+    const { result, seen } = await call(
+      "tasks_update",
+      { id: TASK_ID, status: "Shipping" },
+      [status]
+    );
+
+    expect(result.status).toBeGreaterThanOrEqual(400);
+    expect(result.body).toContain("In progress");
+    expect(writes(seen)).toEqual([]);
+  });
+
+  test("done picks the option in the done group, and not done the to do one", async () => {
+    const ticked = await call("tasks_update", { id: TASK_ID, done: true }, [
+      status,
+    ]);
+    const unticked = await call("tasks_update", { id: TASK_ID, done: false }, [
+      status,
+    ]);
+
+    expect(appliedUpdates(ticked.seen)).toEqual([
+      { fieldId: "Col0Status", value: { _tag: "Choices", ids: ["OptDone"] } },
+    ]);
+    expect(appliedUpdates(unticked.seen)).toEqual([
+      { fieldId: "Col0Status", value: { _tag: "Choices", ids: ["OptTodo"] } },
+    ]);
+  });
+});
+
 describe("tasks_update assignees", () => {
   test("sets the assignee field to the given people", async () => {
     const { seen } = await call(

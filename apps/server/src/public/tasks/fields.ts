@@ -11,14 +11,15 @@ import {
   type TaskPerson,
 } from "@avazal/schema/public/tasks";
 import {
-  type ChoiceOption,
   EMPTY_VALUE,
   type FieldKind,
   type FieldRole,
   type FieldValue,
   fieldWithRole,
+  optionsOf,
   type TaskField,
   type TaskValueUpdate,
+  taskDone,
 } from "@avazal/schema/tasks/tasks";
 import { Array as Arr, Effect, Either, Option, Schema } from "effect";
 import type { TaskRow } from "./model";
@@ -60,9 +61,6 @@ const named = (
           names.includes(field.name.toLowerCase()))
     )
   );
-
-const optionsOf = (field: TaskField): readonly ChoiceOption[] =>
-  field.type._tag === "Choice" ? field.type.options : [];
 
 const optionNamed = (field: TaskField, wanted: string) =>
   Arr.findFirst(
@@ -261,22 +259,6 @@ const personOf = (
     name: external,
   };
 
-const doneOf = (fields: readonly TaskField[], row: TaskRow) => {
-  const checkbox = fieldWithRole(fields, "done");
-  if (checkbox !== undefined) {
-    const value = row.task.values[checkbox.id];
-    return value?._tag === "Checkbox" && value.checked;
-  }
-  const status = fieldWithRole(fields, "status");
-  const chosen = status === undefined ? undefined : row.task.values[status.id];
-  return status === undefined || chosen?._tag !== "Choices"
-    ? null
-    : chosen.ids.some(
-        (id) =>
-          optionsOf(status).find((option) => option.id === id)?.group === "done"
-      );
-};
-
 /* The common fields of a task, read through its list's field roles. */
 export const publicTask = (row: TaskRow): Omit<PublicTask, "work" | "undo"> => {
   const { fields, members } = row.list;
@@ -300,7 +282,7 @@ export const publicTask = (row: TaskRow): Omit<PublicTask, "work" | "undo"> => {
     source: row.list.source,
     list: row.list.id,
     title: title === undefined ? "" : plainText(title),
-    done: doneOf(fields, row),
+    done: taskDone(fields, row.task),
     status: choice("status")[0] ?? null,
     assignees:
       people?._tag === "People"

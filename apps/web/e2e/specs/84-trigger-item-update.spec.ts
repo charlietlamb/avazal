@@ -39,13 +39,26 @@ const LIST_TITLE = "Todos";
 const OPEN_TITLE = "Ship the onboarding checklist";
 const OTHER_TITLE = "Fix the login redirect";
 const DONE_TITLE = "Write the parity report";
-const RELATED = "Shipped the onboarding checklist this morning";
+const RELATED = "Started on the onboarding checklist this morning";
 const UNRELATED = "Lunch is at noon in the big room";
 const CLOSED = "The parity report write up is in the drive";
 const PROMPT =
   "Did this message change where the todo stands? Update its status to reflect this.";
 const ROUTE = `Updates the item in ${LIST_TITLE}`;
-const CHANGE = `${OPEN_TITLE}: not done → done`;
+const CHANGE = `${OPEN_TITLE}: To do → In progress`;
+const STATUS = {
+  id: "Col1",
+  name: "Status",
+  type: "select",
+  options: {
+    choices: [
+      { value: "OptTodo", label: "To do" },
+      { value: "OptDoing", label: "In progress" },
+      { value: "OptBlocked", label: "Blocked" },
+      { value: "OptDone", label: "Done" },
+    ],
+  },
+};
 const OPEN_MENU = '[role="menu"]:not([data-closed])';
 
 let workspaceId = "";
@@ -71,11 +84,11 @@ const triggerRuns = () =>
     [NAME]
   );
 
-const doneCell = async (itemId: string) => {
+const statusCell = async (itemId: string) => {
   const cells = await slackControl<ListCells | null>(
     `/list-item?list=${list.id}&item=${itemId}`
   );
-  return cells?.Col1?.checkbox;
+  return cells?.Col1?.select;
 };
 
 const post = (text: string) =>
@@ -96,12 +109,14 @@ test.beforeAll(async ({ browser }) => {
     user: SLACK.bob,
     schema: [
       { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
-      { id: "Col1", name: "Done", type: "todo_completed" },
+      STATUS,
     ],
     items: [
-      { fields: { Col0: { text: OPEN_TITLE }, Col1: { checkbox: false } } },
-      { fields: { Col0: { text: OTHER_TITLE }, Col1: { checkbox: false } } },
-      { fields: { Col0: { text: DONE_TITLE }, Col1: { checkbox: true } } },
+      { fields: { Col0: { text: OPEN_TITLE }, Col1: { select: ["OptTodo"] } } },
+      {
+        fields: { Col0: { text: OTHER_TITLE }, Col1: { select: ["OptTodo"] } },
+      },
+      { fields: { Col0: { text: DONE_TITLE }, Col1: { select: ["OptDone"] } } },
     ],
   });
   await slackControl("/tab", {
@@ -130,6 +145,11 @@ test.beforeAll(async ({ browser }) => {
       )?.conversation.id ?? "";
     expect(generalId).not.toBe("");
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await slackControl("/share", {
+    channel: SLACK.general,
+    fileId: list.id,
+    user: SLACK.bob,
+  });
   await page.goto(
     `/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${list.id}`
   );
@@ -144,7 +164,8 @@ test.beforeAll(async ({ browser }) => {
             "SELECT count(*) FROM chat_task_rows WHERE file_id = $1 AND done = false",
             [list.id]
           )
-        )[0]?.count
+        )[0]?.count,
+      { timeout: SYNC_TIMEOUT_MS }
     )
     .toBe("2");
   await clearTriggers(page);
@@ -247,13 +268,17 @@ test("a related message updates only its todo, and history undoes it", async ({
     });
   const other = await asRun({
     id: `${generalId}/${list.id}/${list.itemIds[1]}`,
-    done: true,
+    status: "In progress",
   });
   expect(other.status()).toBe(403);
-  expect(await doneCell(list.itemIds[1] ?? "")).toBe(false);
-  const updated = await asRun({ id: taskId, done: true });
+  expect(await statusCell(list.itemIds[1] ?? "")).toEqual(["OptTodo"]);
+  const invalid = await asRun({ id: taskId, status: "Shipping" });
+  expect(invalid.status()).toBeGreaterThanOrEqual(400);
+  const renamed = await asRun({ id: taskId, title: "Renamed" });
+  expect(renamed.status()).toBe(403);
+  const updated = await asRun({ id: taskId, status: "In progress" });
   expect(updated.status(), await updated.text()).toBe(200);
-  expect(await doneCell(list.itemIds[0] ?? "")).toBe(true);
+  expect(await statusCell(list.itemIds[0] ?? "")).toEqual(["OptDoing"]);
 
   const answered = await page.request.post(
     `/v1/agents/runs/${run?.id}/answers`,
@@ -276,7 +301,9 @@ test("a related message updates only its todo, and history undoes it", async ({
   const changes = page.locator('[data-design="run-changes"]');
   await changes.getByRole("button", { name: "Undo" }).click();
   await expect(changes.getByText("Undone")).toBeVisible();
-  await expect.poll(() => doneCell(list.itemIds[0] ?? "")).toBe(false);
+  await expect
+    .poll(() => statusCell(list.itemIds[0] ?? ""))
+    .toEqual(["OptTodo"]);
   await page.reload();
   await expect(changes.getByText("Undone")).toBeVisible();
   await page.screenshot({ path: info.outputPath("history-undone-dark.png") });

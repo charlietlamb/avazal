@@ -25,6 +25,7 @@ import {
   conceptOf,
   parseTarget,
   placeOf,
+  type Target,
   targetIn,
 } from "@avazal/schema/public/ids";
 import { Context, Data, Effect, Equal, Layer, Option, Schema } from "effect";
@@ -105,14 +106,35 @@ const conversationOf = (input: ToolInput) =>
 const aimsAtTask = (input: ToolInput) =>
   Option.exists(targetIn(input), (target) => conceptOf(target) === "tasks");
 
-const aimsAt = (task: string, input: ToolInput) =>
-  Option.exists(
-    Option.all([parseTarget(task), targetIn(input)]),
-    ([pinned, target]) => Equal.equals(Data.struct(pinned), Data.struct(target))
-  );
+const same = (left: Target, right: Target) =>
+  Equal.equals(Data.struct(left), Data.struct(right));
+
+const listOf = (target: Target): Option.Option<Target> =>
+  target._tag === "ListItem"
+    ? Option.some({
+        _tag: "ChatFile",
+        conversationId: target.conversationId,
+        fileId: target.fileId,
+      })
+    : Option.none();
+
+const pinnedPair = (place: RunPlace, input: ToolInput) =>
+  place.task === undefined
+    ? Option.none()
+    : Option.all([parseTarget(place.task), targetIn(input)]);
 
 const pinnedTo = (place: RunPlace, input: ToolInput) =>
-  place.task !== undefined && aimsAt(place.task, input);
+  Option.exists(pinnedPair(place, input), ([pinned, target]) =>
+    same(pinned, target)
+  );
+
+const readsPinned = (place: RunPlace, input: ToolInput) =>
+  Option.exists(
+    pinnedPair(place, input),
+    ([pinned, target]) =>
+      same(pinned, target) ||
+      Option.exists(listOf(pinned), (list) => same(list, target))
+  );
 
 const withinInputs = (place: RunPlace, input: ToolInput) =>
   place.inputs === undefined ||
@@ -132,7 +154,7 @@ const readScopeOf = ({ reads }: RunGrant): ReadScope => {
 
 const readable = (grant: RunGrant, input: ToolInput) => {
   const scope = readScopeOf(grant);
-  if ((grant.places ?? []).some((place) => pinnedTo(place, input))) {
+  if ((grant.places ?? []).some((place) => readsPinned(place, input))) {
     return true;
   }
   switch (scope._tag) {
