@@ -38,7 +38,10 @@ export function ComposeBody({
     <>
       <textarea
         aria-label="Message"
-        className={cn(BODY_TEXT, "min-h-40")}
+        className={cn(
+          BODY_TEXT,
+          "min-h-40 flex-1 px-3.5 pt-3 pb-2 leading-5.25"
+        )}
         data-primary-input=""
         onChange={(event) => {
           onChange(event.target.value);

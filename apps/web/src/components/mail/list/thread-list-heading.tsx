@@ -2,18 +2,19 @@ import { List } from "@avazal/ui/components/list/list";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ListHeading } from "@/mail/list/list-items";
 
-const HEIGHTS: Record<number, string> = { 28: "h-7", 32: "h-8", 40: "h-10" };
-
 export function ThreadListHeading({
+  first,
   heading,
-  height,
 }: {
+  readonly first: boolean;
   readonly heading: ListHeading;
-  readonly height: number;
 }) {
   return (
     <List.Heading
-      className={cn("gap-1.5 text-ink-faint", HEIGHTS[height])}
+      className={cn(
+        "items-center px-2 pb-0 text-ink-faint",
+        first ? "h-7" : "h-9 pt-2"
+      )}
       data-design="day-label"
     >
       <span>{heading.label}</span>

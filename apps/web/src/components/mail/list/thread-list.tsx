@@ -37,8 +37,8 @@ export function ThreadList({
 }) {
   const timeZone = browserTimeZone();
   const { items, ids, heights } = useMemo(
-    () => listLayout(view, rows, now, timeZone),
-    [view, rows, now, timeZone]
+    () => listLayout(rows, now, timeZone),
+    [rows, now, timeZone]
   );
   const photos = useContactPhotos();
   const { list, start, end, padding } = useVirtualRows(ids, heights);
@@ -95,7 +95,8 @@ export function ThreadList({
       ) : null}
       <List
         aria-label="Threads"
-        className={cn("px-1.5 transition-opacity", pending && "opacity-60")}
+        className={cn("p-2 transition-opacity", pending && "opacity-60")}
+        density="compact"
         data-pending={pending || undefined}
         data-view={pending ? undefined : viewKey}
         key={pending ? "pending" : viewKey}
@@ -106,7 +107,7 @@ export function ThreadList({
           .slice(start, end)
           .map((item, offset) => renderItem(item, start + offset))}
       </List>
-      {more.loading && !pending ? <ThreadRowSkeletons view={view} /> : null}
+      {more.loading && !pending ? <ThreadRowSkeletons /> : null}
     </MailListProvider>
   );
 }
