@@ -4,6 +4,7 @@ import {
   sealedTable,
 } from "@avazal/crypto/sealing/sealed-table";
 import { trigger } from "@avazal/db/schema";
+import { PromptRefs } from "@avazal/schema/ambient/triggers/prompt";
 import { TriggerConditions } from "@avazal/schema/ambient/triggers/trigger";
 import { Schema } from "effect";
 
@@ -14,6 +15,7 @@ export const SealedTriggers = sealedTable(trigger, {
     name: Schema.String,
     when: TriggerConditions,
     prompt: Schema.String,
+    refs: PromptRefs,
   },
 });
 

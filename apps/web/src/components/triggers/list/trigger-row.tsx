@@ -1,13 +1,15 @@
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { cn } from "@avazal/ui/lib/utils";
+import { PromptText } from "@/components/prompt/prompt-text";
 import { OpenThread } from "@/components/triggers/list/open-thread";
 import { rowActionOf } from "@/components/triggers/list/trigger-row-action";
-import { AgentIcon } from "@/components/triggers/pills/agent-icon";
-import { RuleSentence } from "@/components/triggers/rule-sentence";
+import { AgentIcon, agentName } from "@/components/triggers/pills/agent-icon";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { CARD_ROW, ROW_LINK } from "@/components/triggers/trigger-card";
 import { TriggerSwitch } from "@/components/triggers/trigger-switch";
 import { personTime } from "@/mail/mail-time";
+import { type ChipNames, chipsLabel } from "@/triggers/trigger-compose";
+import { valuesOf } from "@/triggers/trigger-draft";
 import { justFired, pauseOf, triggerState } from "@/triggers/trigger-list";
 import type { RunEntry } from "@/triggers/trigger-runs";
 import type { TriggerMeta } from "@/triggers/use-trigger-meta";
@@ -15,6 +17,7 @@ import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 const DIM = "pointer-events-none in-data-off:opacity-45";
 
 export function TriggerRow({
+  fields,
   latest,
   meta,
   now,
@@ -22,6 +25,7 @@ export function TriggerRow({
   selected,
   trigger,
 }: {
+  readonly fields: ChipNames;
   readonly latest: RunEntry | undefined;
   readonly meta: TriggerMeta;
   readonly now: Date;
@@ -57,16 +61,22 @@ export function TriggerRow({
           <AgentIcon harness={agent} size={20} />
         </span>
         <span className={cn("flex min-w-0 flex-1 flex-col gap-0.75", DIM)}>
-          <span className="h-4.5 truncate font-medium text-ink text-label leading-4.5">
-            {trigger.name}
+          {trigger.refs === undefined ? (
+            <span className="h-4.5 truncate font-medium text-ink text-label leading-4.5">
+              {trigger.name}
+            </span>
+          ) : (
+            <PromptText
+              className="h-5 truncate text-ink text-label leading-5"
+              value={{ refs: trigger.refs, text: trigger.prompt }}
+            />
+          )}
+          <span
+            className="truncate text-ink-muted text-xs leading-4.5"
+            data-design="trigger-chips"
+          >
+            {chipsLabel(valuesOf(trigger), fields, agentName(agent))}
           </span>
-          <RuleSentence
-            agent={agent}
-            className="truncate text-xs leading-4.5"
-            routes={trigger.routes}
-            scope={trigger.scope}
-            when={trigger.when}
-          />
         </span>
         <span className="flex w-65 shrink-0 items-center gap-2 max-xl:w-52">
           <StatusDot tone={state.tone} />

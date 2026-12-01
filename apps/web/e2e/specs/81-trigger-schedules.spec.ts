@@ -156,6 +156,10 @@ test("a schedule saves and reopens with its days, time and next runs", async ({
   await page.getByRole("button", { name: `Open ${name}` }).click();
   await page.getByRole("button", { name: `${name} actions` }).click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
+  await page
+    .locator('[data-design="trigger-composer"]')
+    .getByRole("button", { name: "Open the detailed editor" })
+    .click();
   await expect(
     form.getByRole("button", { name: "On a schedule" })
   ).toHaveAttribute("aria-pressed", "true");

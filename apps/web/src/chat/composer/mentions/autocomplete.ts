@@ -115,7 +115,7 @@ export const channelSuggestions = (
   conversations: Iterable<Conversation>,
   query: string,
   limit = LIMIT
-): readonly TokenSuggestion[] =>
+): readonly Extract<Suggestion, { readonly kind: "channel" }>[] =>
   rankBy(
     [...conversations].filter(isChannel),
     (conversation) => conversation.name ?? "",

@@ -13,6 +13,7 @@ import {
   type PastMatchLevels,
 } from "@avazal/schema/ambient/triggers/past-match";
 import {
+  fitsPrompt,
   MessageWhen,
   type Trigger,
   type TriggerConditions,
@@ -34,7 +35,9 @@ import {
 } from "effect";
 import {
   aboutOf,
+  judgesAbout,
   matchesWhen,
+  promptOf,
   scoresOf,
   topicsOf,
 } from "../domain/triggers/match";
@@ -83,7 +86,9 @@ const judge =
     const scores = scoresOf(
       label,
       answers,
-      saved !== undefined && sameTopics(aboutOf(saved), topicsOf(when))
+      saved !== undefined &&
+        sameTopics(aboutOf(saved), topicsOf(when)) &&
+        promptOf(saved).length > 0 === fitsPrompt(when)
         ? saved.id
         : undefined
     );
@@ -92,7 +97,7 @@ const judge =
         matchesWhen(when, label, scores, facts, sensitivity),
       unscored:
         scores.about === undefined &&
-        topicsOf(when).length > 0 &&
+        judgesAbout(when) &&
         matchesWhen(
           when,
           label,

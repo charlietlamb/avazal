@@ -1,57 +1,84 @@
-import type { AgentPick } from "@avazal/schema/agents/runs/run";
+import type { TriggerAgent } from "@avazal/schema/ambient/triggers/trigger";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { MENU_NOTE } from "@avazal/ui/lib/popup";
+import { MENU_HINT } from "@avazal/ui/lib/popup";
+import { CheckIcon, PlusIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
+import type { ReactElement, ReactNode } from "react";
 import { type AgentOption, choiceOf } from "@/agents/composer/agent-choices";
-import { AgentMark } from "@/components/agents/agent-mark";
+import { AgentIcon } from "@/components/triggers/pills/agent-icon";
 import { AgentPill } from "@/components/triggers/pills/agent-pill";
 
+const connectionOf = (agent: TriggerAgent) =>
+  agent._tag === "Avazal" ? null : agent;
+
+const CHECK = "size-3 shrink-0 text-ink";
+
 export function AgentPicker({
+  footer,
   onChange,
   options,
+  trigger,
   value,
 }: {
-  readonly onChange: (pick: AgentPick) => void;
+  readonly footer?: ReactNode;
+  readonly onChange: (agent: TriggerAgent) => void;
   readonly options: readonly AgentOption[];
-  readonly value: AgentPick | null;
+  readonly trigger?: ReactElement;
+  readonly value: TriggerAgent;
 }) {
-  const selected = options.find(({ id }) => id === value?.connectionId);
+  const connection = connectionOf(value);
+  const selected = options.find(({ id }) => id === connection?.connectionId);
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         render={
-          <AgentPill
-            aria-label="Agent"
-            chevron
-            harness={selected?.harness ?? null}
-            render={<button type="button" />}
-          />
+          trigger ?? (
+            <AgentPill
+              aria-label="Agent"
+              chevron
+              harness={
+                value._tag === "Avazal" ? "avazal" : (selected?.harness ?? null)
+              }
+              render={<button type="button" />}
+            />
+          )
         }
       />
-      <DropdownMenuContent align="start" className="w-52">
-        {options.length === 0 ? (
-          <p className={MENU_NOTE}>
-            No agent connected.{" "}
-            <Link className="text-ink underline" to="/settings/coding-agents">
-              Connect one
-            </Link>
-          </p>
-        ) : (
-          options.map((option) => (
-            <DropdownMenuItem
-              key={option.id}
-              onClick={() => onChange(choiceOf(option, value?.targetId).pick)}
-            >
-              <AgentMark harness={option.harness} />
-              {option.name}
-            </DropdownMenuItem>
-          ))
-        )}
+      <DropdownMenuContent align="start" className="w-64">
+        {options.map((option) => (
+          <DropdownMenuItem
+            key={option.id}
+            onClick={() =>
+              onChange({
+                _tag: "Connected",
+                ...choiceOf(option, connection?.targetId).pick,
+              })
+            }
+          >
+            <AgentIcon harness={option.harness} size={12} />
+            {option.name}
+            <span className={MENU_HINT}>{option.badge}</span>
+            {option.id === selected?.id ? (
+              <CheckIcon className={CHECK} />
+            ) : null}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          render={
+            <Link search={{ connect: true }} to="/settings/coding-agents" />
+          }
+        >
+          <PlusIcon className="size-3 shrink-0 text-ink-faint" />
+          <span className="text-ink-muted">Connect an agent…</span>
+        </DropdownMenuItem>
+        {footer}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -1,8 +1,10 @@
 import type { Suggestion } from "@/chat/composer/mentions/autocomplete";
 
-type SuggestionKind = Suggestion["kind"];
+interface Kinded {
+  readonly kind: string;
+}
 
-const LABEL: Readonly<Record<SuggestionKind, string | null>> = {
+const LABEL: Readonly<Record<Suggestion["kind"], string | null>> = {
   member: "People",
   group: "Groups",
   channel: "Channels",
@@ -13,21 +15,22 @@ const LABEL: Readonly<Record<SuggestionKind, string | null>> = {
   broadcast: null,
 };
 
-interface SuggestionEntry {
+interface SuggestionEntry<S> {
   readonly index: number;
-  readonly suggestion: Suggestion;
+  readonly suggestion: S;
 }
 
-export interface SuggestionGroup {
-  readonly entries: readonly SuggestionEntry[];
-  readonly kind: SuggestionKind;
+export interface SuggestionGroup<S extends Kinded = Suggestion> {
+  readonly entries: readonly SuggestionEntry<S>[];
+  readonly kind: S["kind"];
   readonly label: string | null;
 }
 
-export const suggestionGroups = (
-  suggestions: readonly Suggestion[]
-): readonly SuggestionGroup[] => {
-  const groups: SuggestionGroup[] = [];
+export const groupRuns = <S extends Kinded>(
+  suggestions: readonly S[],
+  labelOf: (kind: S["kind"]) => string | null
+): readonly SuggestionGroup<S>[] => {
+  const groups: SuggestionGroup<S>[] = [];
   suggestions.forEach((suggestion, index) => {
     const last = groups.at(-1);
     const entry = { index, suggestion };
@@ -40,9 +43,12 @@ export const suggestionGroups = (
     }
     groups.push({
       kind: suggestion.kind,
-      label: LABEL[suggestion.kind],
+      label: labelOf(suggestion.kind),
       entries: [entry],
     });
   });
   return groups;
 };
+
+export const suggestionGroups = (suggestions: readonly Suggestion[]) =>
+  groupRuns(suggestions, (kind) => LABEL[kind]);

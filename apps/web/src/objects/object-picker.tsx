@@ -15,6 +15,7 @@ import {
   type TriggerMatch,
 } from "@/chat/composer/mentions/autocomplete";
 import { ObjectSuggestion } from "@/components/chat/composer/suggestions/object-suggestion";
+import { SuggestionKeys } from "@/components/chat/composer/suggestions/suggestion-keys";
 import { objectKind } from "@/objects/object-kinds";
 import { useObjectSearch } from "@/search/use-object-search";
 
@@ -117,11 +118,7 @@ export function useObjectPicker({
             </SuggestionMenu.Item>
           ))}
         </SuggestionMenu.List>
-        <SuggestionMenu.Footer>
-          <SuggestionMenu.Key keys="↑↓">move</SuggestionMenu.Key>
-          <SuggestionMenu.Key keys="↵">insert</SuggestionMenu.Key>
-          <SuggestionMenu.Key keys="Esc">close</SuggestionMenu.Key>
-        </SuggestionMenu.Footer>
+        <SuggestionKeys />
       </SuggestionMenu.Positioner>
     );
 

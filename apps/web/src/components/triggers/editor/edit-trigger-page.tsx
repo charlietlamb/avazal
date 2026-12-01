@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
+import { EditTrigger } from "@/components/triggers/compose/edit-trigger";
 import { EditorFrame } from "@/components/triggers/editor/editor-frame";
 import { TriggerEditor } from "@/components/triggers/editor/trigger-editor";
 import { valuesOf } from "@/triggers/trigger-draft";
@@ -8,7 +9,13 @@ import { useTriggerMeta } from "@/triggers/use-trigger-meta";
 
 const NOTE = "text-ink-muted text-label";
 
-export function EditTriggerPage({ id }: { readonly id: string }) {
+export function EditTriggerPage({
+  detailed,
+  id,
+}: {
+  readonly detailed: boolean;
+  readonly id: string;
+}) {
   const triggers = useQuery(triggersQuery());
   const { canEdit } = useTriggerMeta();
   const trigger = triggers.data?.find((candidate) => candidate.id === id);
@@ -19,14 +26,17 @@ export function EditTriggerPage({ id }: { readonly id: string }) {
           if (trigger === undefined) {
             return <p className={NOTE}>This trigger was deleted.</p>;
           }
-          return canEdit(trigger) ? (
+          if (!canEdit(trigger)) {
+            return <p className={NOTE}>Only admins can edit team triggers.</p>;
+          }
+          return detailed ? (
             <TriggerEditor
               id={trigger.id}
               ownerId={trigger.ownerId}
               values={valuesOf(trigger)}
             />
           ) : (
-            <p className={NOTE}>Only admins can edit team triggers.</p>
+            <EditTrigger key={trigger.id} trigger={trigger} />
           );
         }}
       </SettingsQueryState>

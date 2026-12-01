@@ -29,6 +29,10 @@ export const SUMMARISED_DEFINITIONS: Readonly<Record<string, object>> = {
     description:
       'Formatted text: {"blocks":[{"_tag":"Section","inlines":[{"_tag":"Text","text":"…"}]}]}.',
   },
+  PromptRefs: {
+    type: "array",
+    description: "UI only.",
+  },
   ObjectRef: {
     type: "object",
     description:
@@ -298,7 +302,9 @@ export const MCP_TOOLS: readonly McpTool[] = [
     description:
       "Describe a trigger in words, create, change, pause, delete or run one, or start an agent on an ask.",
     actions: {
-      describe: act("triggers_describe", "turn words into a trigger draft"),
+      describe: act("triggers_describe", "turn words into a trigger draft", {
+        omit: ["current", "refs", "scope"],
+      }),
       create: act("triggers_create", "create a trigger from a draft", {
         as: "draft",
       }),

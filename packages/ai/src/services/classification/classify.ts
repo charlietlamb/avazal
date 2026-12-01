@@ -163,7 +163,11 @@ export const ClassifierLive = Layer.effect(
           return gated.left;
         }
         const candidates = yield* candidatesFor(job, loaded);
-        const outcome = yield* classifyFacts(gated.right, candidates.topics);
+        const outcome = yield* classifyFacts(
+          gated.right,
+          candidates.topics,
+          candidates.prompts
+        );
         const written = yield* store.writeClassification({
           accountId: job.accountId,
           organizationId: loaded.organizationId,
@@ -238,7 +242,7 @@ export const ClassifierLive = Layer.effect(
           model: null,
           now: yield* DateTime.nowAsDate,
         });
-        yield* recordAmbient(job, loaded, NO_CANDIDATES, {
+        yield* recordAmbient(job, loaded, yield* candidatesFor(job, loaded), {
           label: fallbackLabel(mailRef(loaded, job)),
         });
         yield* Effect.logWarning("model kept failing, stored fallback").pipe(

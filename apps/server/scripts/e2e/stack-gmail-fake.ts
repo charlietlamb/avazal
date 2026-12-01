@@ -15,12 +15,17 @@ import {
   routeTable,
   serveControl,
 } from "./control-server";
+import {
+  DESCRIBE_TOOL,
+  type DescribeRequest,
+  describeAnswer,
+} from "./stack-describe-fake";
 import { stackJevReply } from "./stack-jev-fake";
 
 type FakeAliases = Parameters<GmailFakeShape["setAliases"]>[0];
 type FakeMessageInput = Parameters<GmailFakeShape["deliver"]>[0];
 
-interface AnthropicRequest {
+interface AnthropicRequest extends DescribeRequest {
   readonly tool_choice?: { readonly name?: string };
 }
 
@@ -48,7 +53,10 @@ const anthropicDraft = (request: AnthropicRequest) => {
         type: "tool_use",
         id: "toolu_fake",
         name: tool_choice?.name ?? "draft",
-        input: { body: scripted?.[1] ?? FALLBACK_DRAFT, gaps: [] },
+        input:
+          tool_choice?.name === DESCRIBE_TOOL
+            ? describeAnswer(request)
+            : { body: scripted?.[1] ?? FALLBACK_DRAFT, gaps: [] },
       },
     ],
     stop_reason: "tool_use",

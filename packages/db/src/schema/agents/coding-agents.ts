@@ -139,6 +139,7 @@ export const trigger = pgTable(
       .notNull()
       .default(sql`'[{"_tag":"Thread","mode":"draft"}]'::jsonb`),
     prompt: sealed("prompt").notNull(),
+    refs: sealed("refs"),
     sensitivity: text("sensitivity").notNull().default(DEFAULT_SENSITIVITY),
     connectionId: text("connection_id"),
     targetId: text("target_id"),

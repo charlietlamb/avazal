@@ -21,9 +21,15 @@ import {
   TriggerNotFound,
 } from "@avazal/schema/ambient/triggers/errors";
 import { itemListOf } from "@avazal/schema/ambient/triggers/item-list";
+import {
+  isPlaceId,
+  type PromptRef,
+} from "@avazal/schema/ambient/triggers/prompt";
 import type { TriggerSkip } from "@avazal/schema/ambient/triggers/skip";
 import {
+  canRunTriggers,
   isPlaced,
+  isPrivatePlace,
   itemListsOf,
   pickOf,
   type Trigger,
@@ -132,7 +138,7 @@ const notFound = () =>
   new TriggerNotFound({ message: "No trigger with that id is yours." });
 
 const requireAvailable = ({ agent }: TriggerDraft) =>
-  agent._tag === "Connected"
+  canRunTriggers(agent)
     ? Effect.void
     : Effect.fail(
         new AgentUnavailable({
@@ -154,12 +160,32 @@ export const requireWrite = (
     ? Effect.void
     : Effect.fail(new HttpApiError.Forbidden());
 
-const draftPlaces = ({ routes = [], when }: TriggerDraft) => {
+const mentionedConversations = (refs: readonly PromptRef[]) =>
+  refs.flatMap(({ id, kind }) => {
+    if (kind === "channel") {
+      return isPlaceId(id) ? [] : [id];
+    }
+    return kind === "list"
+      ? Option.toArray(itemListOf(id)).map(
+          ({ conversationId }) => conversationId
+        )
+      : [];
+  });
+
+const mentionsPrivatePlace = ({ refs = [], scope }: TriggerDraft) =>
+  scope === "team" &&
+  refs.some(({ id, kind }) => kind === "channel" && isPrivatePlace(id));
+
+const draftPlaces = ({ refs = [], routes = [], when }: TriggerDraft) => {
   const placed = routes.filter(isPlaced);
   const watched = Arr.getSomes(itemListsOf(when).map(itemListOf)).map(
     ({ conversationId }) => conversationId
   );
-  const reads = [...(when._tag === "Schedule" ? when.reads : []), ...watched];
+  const reads = [
+    ...(when._tag === "Schedule" ? when.reads : []),
+    ...watched,
+    ...mentionedConversations(refs),
+  ];
   return {
     all: [...placed.map(({ conversationId }) => conversationId), ...reads],
     reads,
@@ -193,6 +219,9 @@ export const TriggersLive = Layer.effect(
       ownerId: string,
       draft: TriggerDraft
     ) {
+      if (mentionsPrivatePlace(draft)) {
+        return yield* new HttpApiError.Forbidden();
+      }
       const { all, lists, owned, reads } = draftPlaces(draft);
       if (all.length === 0) {
         return;
@@ -368,14 +397,10 @@ export const TriggersLive = Layer.effect(
 
     const describe = Effect.fn("Triggers.describe")(function* (
       member: Member,
-      { text, current }: DescribeInput
+      input: DescribeInput
     ) {
       yield* describeLimit.check(member);
-      return yield* describer.describe(
-        member,
-        text,
-        Option.fromNullable(current)
-      );
+      return yield* describer.describe(member, input);
     });
 
     return Triggers.of({

@@ -66,7 +66,7 @@ const runCase = (testCase: TodoMoveCase) =>
     const started = yield* Clock.currentTimeMillis;
     const decision = yield* jev.decide(
       jevState(arrival, MESSAGE_ID, items),
-      ambientQuestions([], items)
+      ambientQuestions([], [], items)
     );
     const finished = yield* Clock.currentTimeMillis;
     return {

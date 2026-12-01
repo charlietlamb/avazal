@@ -10,7 +10,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { PanePlane } from "@/components/shell/pane-plane";
-import { DescribeBox } from "@/components/triggers/describe/describe-box";
+import { CreateTrigger } from "@/components/triggers/compose/create-trigger";
 import { TriggerList } from "@/components/triggers/list/trigger-list";
 import { TriggerPane } from "@/components/triggers/pane/trigger-pane";
 import { RunFilters } from "@/components/triggers/runs/run-filters";
@@ -142,7 +142,7 @@ export function TriggersSection({
           ) : (
             <>
               <div className="pt-4 pb-6">
-                <DescribeBox linked={search.describe} variant="bar" />
+                <CreateTrigger examples={false} linked={search.describe} />
               </div>
               <SettingsQueryState noun="triggers" query={triggers}>
                 {(loaded) => (

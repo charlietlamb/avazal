@@ -51,6 +51,16 @@ const aboutTopic = (topic: string) =>
     },
   });
 
+const fitsRule = (prompt: string) =>
+  Question.noul({
+    instructions: `Would this rule want to act on the newest message? Rule: "${prompt}". Judge only whether the message is the kind of thing the rule watches for, not whether its action is possible. ${NEWEST}`,
+    criteria: {
+      true: "The message is the kind of thing the rule describes: it matches the situation the rule says it reacts to, even if worded differently.",
+      false:
+        "The message is about something else, only shares words with the rule, or the rule's action would make no sense for it.",
+    },
+  });
+
 const PAIR =
   "Compare `message` with `earlier`, two messages from the same conversation.";
 
@@ -93,12 +103,17 @@ const itemMove = (key: string) =>
 type AboutKey = `about_${number}`;
 type ItemKey = `item_${number}`;
 
+type PromptKey = `prompt_${number}`;
+
 const aboutKey = (index: number): AboutKey => `about_${index + 1}`;
 
 export const itemKey = (index: number): ItemKey => `item_${index + 1}`;
 
+const promptKey = (index: number): PromptKey => `prompt_${index + 1}`;
+
 export const ambientQuestions = (
   topics: readonly string[],
+  prompts: readonly string[] = [],
   items: readonly unknown[] = []
 ) => ({
   message_type: messageType,
@@ -107,6 +122,9 @@ export const ambientQuestions = (
   ...(Object.fromEntries(
     topics.map((topic, index) => [aboutKey(index), aboutTopic(topic)])
   ) as Readonly<Record<AboutKey, ReturnType<typeof aboutTopic>>>),
+  ...(Object.fromEntries(
+    prompts.map((prompt, index) => [promptKey(index), fitsRule(prompt)])
+  ) as Readonly<Record<PromptKey, ReturnType<typeof fitsRule>>>),
   ...(Object.fromEntries(
     items.map((_, index) => [itemKey(index), itemMove(itemKey(index))])
   ) as Readonly<Record<ItemKey, ReturnType<typeof itemMove>>>),
@@ -152,13 +170,19 @@ export const itemVerdicts = (
 
 const isProbability = Schema.is(Probability);
 
-export const topicAnswers = (
-  topics: readonly string[],
-  answers: Readonly<Record<string, unknown>>
-): Readonly<Record<string, Probability>> =>
-  Object.fromEntries(
-    topics.flatMap((topic, index) => {
-      const answer = answers[aboutKey(index)];
-      return isProbability(answer) ? [[topic, answer]] : [];
-    })
-  );
+const answersBy =
+  (keyOf: (index: number) => string) =>
+  (
+    texts: readonly string[],
+    answers: Readonly<Record<string, unknown>>
+  ): Readonly<Record<string, Probability>> =>
+    Object.fromEntries(
+      texts.flatMap((text, index) => {
+        const answer = answers[keyOf(index)];
+        return isProbability(answer) ? [[text, answer]] : [];
+      })
+    );
+
+export const topicAnswers = answersBy(aboutKey);
+
+export const promptAnswers = answersBy(promptKey);

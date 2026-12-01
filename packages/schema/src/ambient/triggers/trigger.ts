@@ -6,6 +6,7 @@ import { ClockTime } from "../../chat/messages/saved";
 import { Filter, isBlankText } from "../../filters/filter";
 import { TriggerSensitivity } from "../policy";
 import { itemListKey, itemListOf } from "./item-list";
+import { PromptRefs, REFS_MISPLACED, refsPointAt } from "./prompt";
 import { TriggerId } from "./trigger-id";
 
 export const TriggerScope = Schema.Literal("team", "personal");
@@ -17,7 +18,8 @@ export const TriggerField = Schema.Literal(
   "about",
   "where",
   "from",
-  "item"
+  "item",
+  "prompt"
 );
 export type TriggerField = typeof TriggerField.Type;
 
@@ -31,12 +33,22 @@ export type TriggerCondition = typeof TriggerCondition.Type;
 
 export const MAX_TRIGGER_CONDITIONS = 6;
 
+export const FITS_PROMPT: TriggerCondition = {
+  fieldId: "prompt",
+  op: { _tag: "NotEmpty" },
+};
+
+export const fitsPrompt = (conditions: readonly Pick<Filter, "fieldId">[]) =>
+  conditions.some(({ fieldId }) => fieldId === "prompt");
+
 export const TriggerConditions = Schema.NonEmptyArray(TriggerCondition).pipe(
   Schema.maxItems(MAX_TRIGGER_CONDITIONS)
 );
 export type TriggerConditions = typeof TriggerConditions.Type;
 
 export const PRIVATE_PLACES: readonly string[] = ["@dms", "@email"];
+
+export const EXTERNAL_SENDER = "external";
 
 export const isPrivatePlace = (id: string) => PRIVATE_PLACES.includes(id);
 
@@ -89,6 +101,9 @@ export const TriggerAgent = Schema.Union(
   Schema.TaggedStruct("Connected", AgentPick.fields)
 );
 export type TriggerAgent = typeof TriggerAgent.Type;
+
+export const canRunTriggers = (agent: TriggerAgent) =>
+  agent._tag === "Connected";
 
 export const pickOf = (agent: TriggerAgent | null): AgentPick | null =>
   agent?._tag === "Connected"
@@ -206,6 +221,15 @@ export type TriggerPause = typeof TriggerPause.Type;
 
 export const TRIGGER_NAME_MAX = 60;
 
+export const TRIGGER_PROMPT_MAX = 2000;
+
+export const nameFrom = (text: string) => {
+  const line = text.trim().replace(/\s+/g, " ");
+  return line.length > TRIGGER_NAME_MAX
+    ? `${line.slice(0, TRIGGER_NAME_MAX - 1).trimEnd()}…`
+    : line;
+};
+
 const TriggerFields = Schema.Struct({
   name: Schema.Trim.pipe(
     Schema.minLength(1),
@@ -214,7 +238,11 @@ const TriggerFields = Schema.Struct({
   scope: TriggerScope,
   when: TriggerWhen,
   agent: TriggerAgent,
-  prompt: Schema.Trim.pipe(Schema.minLength(1), Schema.maxLength(2000)),
+  prompt: Schema.Trim.pipe(
+    Schema.minLength(1),
+    Schema.maxLength(TRIGGER_PROMPT_MAX)
+  ),
+  refs: Schema.optional(PromptRefs),
   routes: Schema.optional(Schema.Array(ReportRoute)),
   sensitivity: Schema.optional(TriggerSensitivity),
 });
@@ -247,6 +275,9 @@ export const TriggerDraft = TriggerFields.pipe(
     ({ when, routes = [] }) =>
       updatesWatchedList(when, routes) ||
       "Updating an item needs a condition that watches the same list."
+  ),
+  Schema.filter(
+    ({ prompt, refs = [] }) => refsPointAt(prompt, refs) || REFS_MISPLACED
   )
 ).annotations({
   identifier: "TriggerDraft",

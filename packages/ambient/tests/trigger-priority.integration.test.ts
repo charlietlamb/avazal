@@ -66,7 +66,7 @@ const urgentAsk = (slug: string) =>
           asksActionP: 1,
         }),
         threadId: null,
-        candidates: { triggers: [mine, theirs], topics: [] },
+        candidates: { triggers: [mine, theirs], topics: [], prompts: [] },
         facts: {
           where: [{ id: said.ref.conversationId, label: "eng" }],
           from: [],

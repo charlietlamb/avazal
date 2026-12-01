@@ -1,6 +1,7 @@
 import type { Filter } from "@avazal/schema/filters/filter";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -13,6 +14,10 @@ import {
   addFilter,
   removeFilter,
 } from "@avazal/ui/lib/table-toolbar/filter-list";
+import {
+  OPERATOR_LABEL,
+  withOperator,
+} from "@avazal/ui/lib/table-toolbar/filter-ops";
 import { useTableToolbar } from "@avazal/ui/lib/table-toolbar/table-toolbar-context";
 import { Fragment } from "react";
 import { ChipPill } from "@/components/pills/chip-pill";
@@ -42,6 +47,8 @@ export function ConditionPill({
     const field = fields.get(id);
     return field === undefined ? [] : [field];
   });
+  const [only, second] = sections;
+  const filter = second === undefined ? clause.filters[0] : undefined;
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
@@ -59,6 +66,23 @@ export function ConditionPill({
         align="start"
         className="max-h-80 w-52 overflow-y-auto"
       >
+        {only !== undefined && filter !== undefined && only.ops.length > 1 ? (
+          <>
+            {only.ops.map((tag) => (
+              <DropdownMenuCheckboxItem
+                checked={tag === filter.op._tag}
+                closeOnClick={false}
+                key={tag}
+                onCheckedChange={() =>
+                  set({ ...filter, op: withOperator(filter.op, tag, "") })
+                }
+              >
+                {OPERATOR_LABEL[tag]}
+              </DropdownMenuCheckboxItem>
+            ))}
+            <DropdownMenuSeparator />
+          </>
+        ) : null}
         {sections.map((field, index) => (
           <Fragment key={field.id}>
             {index === 0 ? null : <DropdownMenuSeparator />}

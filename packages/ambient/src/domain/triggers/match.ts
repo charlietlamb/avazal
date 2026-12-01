@@ -15,6 +15,7 @@ import type { FiredAt } from "@avazal/schema/ambient/triggers/fired";
 import type { MatchedItem } from "@avazal/schema/ambient/triggers/item-list";
 import {
   conditionsOf,
+  fitsPrompt,
   isPrivatePlace,
   type Trigger,
   type TriggerCondition,
@@ -29,8 +30,14 @@ import { Array as Arr, Number as Num } from "effect";
 import { itemP, settled } from "./item-match";
 
 export type TriggerSubject = {
-  readonly [Field in Exclude<TriggerField, "item">]: readonly FilterKey[];
-} & { readonly item?: readonly FilterKey[] };
+  readonly [Field in Exclude<
+    TriggerField,
+    "item" | "prompt"
+  >]: readonly FilterKey[];
+} & {
+  readonly item?: readonly FilterKey[];
+  readonly prompt?: readonly FilterKey[];
+};
 
 export type TriggerFacts = Pick<TriggerSubject, "where" | "from">;
 
@@ -89,6 +96,15 @@ export const aboutOf = (trigger: Trigger): readonly string[] =>
 
 export const aboutTopics = (triggers: readonly Trigger[]): readonly string[] =>
   Arr.dedupe(triggers.flatMap(aboutOf));
+
+export const promptOf = (trigger: Trigger): readonly string[] =>
+  fitsPrompt(conditionsOf(trigger.when)) ? [trigger.prompt] : [];
+
+export const promptTexts = (triggers: readonly Trigger[]): readonly string[] =>
+  Arr.dedupe(triggers.flatMap(promptOf));
+
+export const judgesAbout = (when: readonly TriggerCondition[]) =>
+  fitsPrompt(when) || topicsOf(when).length > 0;
 
 type LabelFacts = Pick<Classification, "type" | "typeP" | "source">;
 
@@ -156,7 +172,8 @@ const judge =
         bar: level.about,
       };
     }
-    return fieldId === "about" && op._tag === "Contains"
+    return fieldId === "prompt" ||
+      (fieldId === "about" && op._tag === "Contains")
       ? { field: "about", p: scores.about ?? 0, bar: level.about }
       : undefined;
   };
@@ -166,6 +183,7 @@ const clears = (ai: Judged) => ai.p >= ai.bar;
 const isJudged = ({ fieldId, op }: TriggerCondition) =>
   fieldId === "type" ||
   fieldId === "item" ||
+  fieldId === "prompt" ||
   (fieldId === "about" && op._tag === "Contains");
 
 const passes = (
@@ -196,7 +214,7 @@ export const matchesWhen = (
   sensitivity: TriggerSensitivity,
   priority?: Priority
 ) =>
-  label.source !== "fallback" &&
+  (label.source !== "fallback" || !when.some(isJudged)) &&
   passes(when, scores, facts, sensitivity, priority, clears);
 
 export const matchLabel = (

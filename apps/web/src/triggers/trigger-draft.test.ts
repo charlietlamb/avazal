@@ -9,8 +9,10 @@ import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { toConversationId } from "@avazal/schema/chat/ids";
 import { Schema } from "effect";
 import {
+  AVAZAL,
   draftOf,
   newValues,
+  runnableAgent,
   type TriggerValues,
   valuesOf,
   withScope,
@@ -22,6 +24,7 @@ const BUG: TriggerCondition = {
 };
 
 const PICK = {
+  _tag: "Connected" as const,
   connectionId: Schema.decodeSync(AgentConnectionId)("acred_test"),
   targetId: null,
 };
@@ -39,7 +42,7 @@ const IN_DMS: TriggerCondition = {
 };
 
 const stored = (when: TriggerWhen): Trigger => ({
-  agent: { _tag: "Connected", ...PICK },
+  agent: PICK,
   enabled: true,
   id: Schema.decodeSync(TriggerId)("trg_weekly"),
   lastRunAt: null,
@@ -60,7 +63,7 @@ const filled = (values: Partial<TriggerValues>): TriggerValues => ({
   ...newValues("personal"),
   agent: PICK,
   name: "Weekly bugs",
-  prompt: "Summarise the bugs.",
+  prompt: { text: "Summarise the bugs.", refs: [] },
   ...values,
 });
 
@@ -134,14 +137,35 @@ describe("draftOf", () => {
 });
 
 describe("withScope", () => {
-  test("switching to Team clears a personal key, so the draft isn't ready", () => {
+  test("switching to Team drops a personal key, and it can't save until a team agent is picked", () => {
     const team = withScope(filled({ conditions: [BUG] }), "team", [SHARED]);
-    expect(team.agent).toBeNull();
+    expect(team.agent).toEqual(AVAZAL);
     expect(draftOf(team)).toBeNull();
   });
 
+  test("an agent that can't run triggers falls back to the first connected agent", () => {
+    const option = {
+      access: { _tag: "Key" as const, hint: "••••team" },
+      badge: "Key",
+      harness: "claude" as const,
+      id: SHARED,
+      name: "Claude Code",
+      targets: [],
+    };
+    expect(runnableAgent(AVAZAL, [option])).toEqual({
+      _tag: "Connected",
+      connectionId: SHARED,
+      targetId: null,
+    });
+    expect(runnableAgent(AVAZAL, [])).toEqual(AVAZAL);
+  });
+
   test("switching to Team keeps a team key", () => {
-    const pick = { connectionId: SHARED, targetId: null };
+    const pick = {
+      _tag: "Connected" as const,
+      connectionId: SHARED,
+      targetId: null,
+    };
     const team = withScope(filled({ agent: pick, conditions: [BUG] }), "team", [
       SHARED,
     ]);
@@ -192,5 +216,43 @@ describe("valuesOf", () => {
     expect(values.kind).toBe("schedule");
     expect(values.conditions).toEqual([]);
     expect(draftOf(values)?.when).toEqual(when);
+  });
+});
+
+describe("the owner's words", () => {
+  const SHIPPED = {
+    kind: "channel",
+    id: "chcv_shipped",
+    label: "shipped",
+    start: 42,
+    end: 50,
+  } as const;
+  const TEXT = "Message me a summary of everything new in #shipped";
+
+  test("a prompt with references round-trips verbatim", () => {
+    const values = valuesOf({
+      ...stored({ _tag: "Message", conditions: [BUG] }),
+      prompt: TEXT,
+      refs: [SHIPPED],
+    });
+    expect(values.prompt).toEqual({ text: TEXT, refs: [SHIPPED] });
+    const draft = draftOf(values);
+    expect(draft?.prompt).toBe(TEXT);
+    expect(draft?.refs).toEqual([SHIPPED]);
+  });
+
+  test("a plain prompt saves no references", () => {
+    expect(draftOf(filled({}))).not.toHaveProperty("refs");
+  });
+
+  test("a reference that no longer points at its words isn't saved", () => {
+    expect(
+      draftOf(
+        filled({
+          conditions: [BUG],
+          prompt: { text: "Message me about #ship", refs: [SHIPPED] },
+        })
+      )
+    ).toBeNull();
   });
 });

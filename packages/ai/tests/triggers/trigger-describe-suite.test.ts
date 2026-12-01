@@ -13,7 +13,7 @@ import {
 import { expectedFields } from "../../evals/trigger-describe/expected";
 import { makeDraftModelScripted } from "../../src/services/drafts/draft-model-scripted";
 import { TriggerDescriberLive } from "../../src/services/triggers/trigger-describer-live";
-import { answer, rule } from "./describer-harness";
+import { answer } from "./describer-harness";
 
 const load = () => Effect.runPromise(triggerDescribeCases);
 
@@ -21,10 +21,13 @@ const perfect = (testCase: TriggerDescribeCase) => {
   if (testCase.expect.kind === "Clarify") {
     return answer({ _tag: "Clarify", question: "Which one?", choices: [] });
   }
-  const { agent, when, routes } = testCase.expect;
-  return answer(
-    rule({ ...(agent === undefined ? {} : { agent }), when, routes })
-  );
+  const { agent, when, routes, unsupported } = testCase.expect;
+  return answer({
+    ...(agent === undefined ? {} : { agent }),
+    when,
+    routes,
+    unsupported,
+  });
 };
 
 const scoreWith = async (
@@ -50,13 +53,13 @@ const scoreWith = async (
 };
 
 describe("trigger-describe case file", () => {
-  test("holds 49 cases: the 8 TV rules, 10 Clarify and 10 post negatives", async () => {
+  test("holds 61 cases: the 8 TV rules, 12 Clarify and 10 post negatives", async () => {
     const cases = await load();
-    expect(cases).toHaveLength(49);
-    expect(new Set(cases.map(({ id }) => id)).size).toBe(49);
+    expect(cases).toHaveLength(61);
+    expect(new Set(cases.map(({ id }) => id)).size).toBe(61);
     expect(cases.filter(({ id }) => id.startsWith("tv-"))).toHaveLength(8);
     expect(cases.filter(({ expect: e }) => e.kind === "Clarify")).toHaveLength(
-      10
+      12
     );
     expect(cases.filter(({ postNegative }) => postNegative)).toHaveLength(10);
   });
@@ -127,12 +130,7 @@ describe("trigger-describe scoring", () => {
   test("a model that never asks fails the Clarify recall bar", async () => {
     const bars = await scoreWith((testCase) =>
       testCase.expect.kind === "Clarify"
-        ? answer(
-            rule({
-              when: { kind: "message", type: ["bug"] },
-              routes: [],
-            })
-          )
+        ? answer({ when: { kind: "message", every: false }, routes: [] })
         : perfect(testCase)
     );
     expect(bars.filter(({ pass }) => !pass).map(({ name }) => name)).toEqual([
@@ -143,13 +141,11 @@ describe("trigger-describe scoring", () => {
   test("a wrong agent costs exact fields", async () => {
     const bars = await scoreWith((testCase) =>
       testCase.id === "tv-1" || testCase.id === "tv-8"
-        ? answer(
-            rule({
-              agent: "Capy",
-              when: { kind: "message", type: ["bug"] },
-              routes: [],
-            })
-          )
+        ? answer({
+            agent: "Capy",
+            when: { kind: "message", every: false },
+            routes: [],
+          })
         : perfect(testCase)
     );
     expect(bars[0]?.value).not.toBe("100.0%");

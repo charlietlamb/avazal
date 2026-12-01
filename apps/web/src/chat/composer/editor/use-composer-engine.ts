@@ -47,6 +47,7 @@ import {
   useTokenLabels,
 } from "@/chat/composer/mentions/use-composer-suggestions";
 import { useRecordMention } from "@/chat/composer/mentions/use-mention-signals";
+import { writeRichText } from "@/chat/composer/rich-text/rich-text-write";
 import type { ComposerSeed } from "@/chat/composer/sending/chat-write";
 
 const KEEPS_CONTENT: Readonly<Record<ComposerMode["kind"], boolean>> = {
@@ -147,11 +148,14 @@ export function useComposerEngine({
     }
   };
 
+  const start =
+    mode.kind === "edit" ? mode.initial : (seed?.content ?? initial);
   const editor = useComposerEditor({
     autocomplete: state.autocomplete,
     autoFocus: autoFocus || (seed?.state.focused ?? false),
     dispatch,
-    initial: mode.kind === "edit" ? mode.initial : (seed?.content ?? initial),
+    initial:
+      start === null ? null : () => writeRichText(document, start, labels),
     labels,
     labelsVersion: version,
     onBlur,

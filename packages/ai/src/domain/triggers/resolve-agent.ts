@@ -29,7 +29,7 @@ export const resolveAgent = (
 ): Either.Either<TriggerAgent, Clarify> => {
   const usable = keys.filter(({ status }) => status === "ok");
   const found =
-    word === undefined ? usable : usable.filter(matches(normalise(word)));
+    word === undefined ? usable.slice(0, 1) : usable.filter(matches(normalise(word)));
   const [only, second] = found;
   if (only === undefined) {
     return Either.left(

@@ -77,7 +77,7 @@ export const AmbientClassifierLive = Layer.effect(
       jev
         .decide(
           jevState(arrival, job.messageId, items),
-          ambientQuestions(candidates.topics, items)
+          ambientQuestions(candidates.topics, candidates.prompts, items)
         )
         .pipe(
           Effect.tap(() =>

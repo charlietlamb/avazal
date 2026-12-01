@@ -11,9 +11,10 @@ import {
   TRIGGER_SENSITIVITY,
   TriggerSensitivity,
 } from "@avazal/schema/ambient/policy";
-import type {
-  Trigger,
-  TriggerCondition,
+import {
+  FITS_PROMPT,
+  type Trigger,
+  type TriggerCondition,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { chatFacts, MAIL_FACTS } from "../src/domain/triggers/facts";
@@ -24,6 +25,7 @@ import {
   matchTrigger,
   nearMisses,
   prefilter,
+  promptTexts,
   type TriggerSubject,
 } from "../src/domain/triggers/match";
 
@@ -194,23 +196,52 @@ describe("matchLabel", () => {
     expect(matchLabel([trigger], label(), undefined, facts)).toEqual([]);
   });
 
-  test("a fallback label matches nothing, not even a where-only trigger", () => {
-    const triggers = [
-      makeTrigger([is("where", "chcv_support")]),
+  const fallback = label({
+    type: "other",
+    typeP: Probability.make(0),
+    source: "fallback",
+  });
+
+  test("a fallback label matches nothing judged, but still a where-only trigger", () => {
+    const where = makeTrigger([is("where", "chcv_support")]);
+    const judged = [
       makeTrigger([is("type", "other")]),
+      makeTrigger([about("checkout")]),
+      makeTrigger([is("where", "chcv_support"), FITS_PROMPT]),
     ];
+    expect(matchLabel([where, ...judged], fallback, answers, facts)).toEqual([
+      where,
+    ]);
+    expect(nearMisses(judged, fallback, answers, facts)).toEqual([]);
+  });
+
+  test.each([
+    ["a short message", label({ source: "rule", type: "other" })],
+    ["a fallback label", fallback],
+  ] as const)("a where-only trigger fires on %s", (_name, labelled) => {
+    const place = makeTrigger([is("where", "chcv_support")]);
+    const sender = makeTrigger([is("from", "member:U_priya")]);
+    const elsewhere = makeTrigger([is("where", "chcv_random")]);
+    expect(
+      matchLabel([place, sender, elsewhere], labelled, undefined, facts)
+    ).toEqual([place, sender]);
+  });
+
+  test("a where-only trigger fires on an app post", () => {
+    const app = chatFacts(
+      { conversationId: "chcv_support", direct: false, shared: false },
+      { memberId: null, groupIds: [], orgId: null }
+    );
+    const place = makeTrigger([is("where", "chcv_support")]);
+    const person = makeTrigger([is("from", "member:U_priya")]);
     expect(
       matchLabel(
-        triggers,
-        label({
-          type: "other",
-          typeP: Probability.make(0),
-          source: "fallback",
-        }),
+        [place, person],
+        label({ source: "rule", type: "other" }),
         undefined,
-        facts
+        app
       )
-    ).toEqual([]);
+    ).toEqual([place]);
   });
 
   test.each([
@@ -415,5 +446,111 @@ describe("sensitivity levels", () => {
     expect(missesAt("strict", 0.9, [is("where", "chcv_elsewhere")])).toEqual(
       []
     );
+  });
+});
+
+describe("a trigger's own words", () => {
+  const facts = chatFacts(
+    { conversationId: "chcv_support", direct: false, shared: false },
+    { memberId: "U_priya", groupIds: [], orgId: null }
+  );
+  const label: Classification = {
+    message: { source: "chat", conversationId: "chcv_support", id: "1.0" },
+    type: "other",
+    typeP: Probability.make(0.5),
+    source: "jev",
+    policyVersion: DEFAULT_AMBIENT_POLICY.version,
+  };
+  const words = "when someone reports a bug, draft a reply in the thread";
+  const whenFits = [is("where", "chcv_support"), FITS_PROMPT] as const;
+  const between = (low: number, high: number) =>
+    Probability.make((low + high) / 2);
+  const { strict, standard, relaxed } = TRIGGER_SENSITIVITY;
+  const scored = (fit: number): LabelAnswers => ({
+    messageType: {},
+    about: { trg_test: Probability.make(fit) },
+  });
+  const levelsFiring = (fit: number) =>
+    TriggerSensitivity.literals.filter(
+      (sensitivity) =>
+        matchLabel(
+          [makeTrigger(whenFits, { prompt: words, sensitivity })],
+          label,
+          scored(fit),
+          facts
+        ).length === 1
+    );
+
+  test.each([
+    ["at strict", strict.about, ["strict", "standard", "relaxed"]],
+    [
+      "between standard and strict",
+      between(standard.about, strict.about),
+      ["standard", "relaxed"],
+    ],
+    [
+      "between relaxed and standard",
+      between(relaxed.about, standard.about),
+      ["relaxed"],
+    ],
+    ["below relaxed", between(0, relaxed.about), []],
+  ] as const)("a message fitting the words %s fires only the looser levels", (_name, fit, expected) => {
+    expect(levelsFiring(fit)).toEqual([...expected]);
+  });
+
+  test("it never passes on known facts or without a score", () => {
+    const trigger = makeTrigger(whenFits, { prompt: words });
+    expect(matchLabel([trigger], label, undefined, facts)).toEqual([]);
+    expect(
+      matchLabel([trigger], label, { messageType: {}, about: {} }, facts)
+    ).toEqual([]);
+  });
+
+  test("the where prefilter drops other channels before anything is asked", () => {
+    const here = makeTrigger(whenFits, { prompt: words });
+    const elsewhere = makeTrigger([is("where", "chcv_random"), FITS_PROMPT], {
+      prompt: "anything about launches",
+    });
+    const kept = prefilter([here, elsewhere], facts);
+    expect(kept).toEqual([here]);
+    expect(promptTexts(kept)).toEqual([words]);
+    expect(matchLabel([elsewhere], label, scored(0.99), facts)).toEqual([]);
+  });
+
+  test("only triggers that judge their words are asked, each text once", () => {
+    const triggers = [
+      makeTrigger(whenFits, { prompt: words }),
+      makeTrigger(whenFits, { prompt: words }),
+      makeTrigger(whenFits, { prompt: "ping me about launches" }),
+      makeTrigger([is("where", "chcv_support")], { prompt: "never asked" }),
+    ];
+    expect(promptTexts(triggers)).toEqual([words, "ping me about launches"]);
+  });
+
+  test("firedAt reports the fit as the about score", () => {
+    expect(
+      firedAt(makeTrigger(whenFits, { prompt: words }), label, scored(0.93))
+    ).toEqual({
+      sensitivity: "standard",
+      typeP: null,
+      aboutP: Probability.make(0.93),
+    });
+  });
+
+  test("a fit just under the bar is a near miss", () => {
+    const fit = between(relaxed.about, standard.about);
+    expect(
+      nearMisses(
+        [makeTrigger(whenFits, { prompt: words, sensitivity: "strict" })],
+        label,
+        scored(fit),
+        facts
+      )
+    ).toEqual([
+      expect.objectContaining({
+        wouldFireAt: "relaxed",
+        score: { sensitivity: "strict", typeP: null, aboutP: fit },
+      }),
+    ]);
   });
 });

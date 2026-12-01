@@ -37,6 +37,7 @@ import {
   type NearMiss,
   nearMisses,
   prefilter,
+  promptTexts,
   readsPriority,
   type TriggerFacts,
   watchesItems,
@@ -62,6 +63,7 @@ import { entitledTriggerOwners } from "./trigger-entitlements";
 import { TriggerMatches } from "./trigger-matches";
 
 export interface Candidates {
+  readonly prompts: readonly string[];
   readonly topics: readonly string[];
   readonly triggers: readonly Trigger[];
 }
@@ -97,7 +99,11 @@ export class AmbientLabels extends Context.Tag("@avazal/ambient/AmbientLabels")<
   AmbientLabelsShape
 >() {}
 
-export const NO_CANDIDATES: Candidates = { topics: [], triggers: [] };
+export const NO_CANDIDATES: Candidates = {
+  prompts: [],
+  topics: [],
+  triggers: [],
+};
 
 const SHADOW_WINDOW = Duration.days(1);
 
@@ -193,7 +199,11 @@ export const AmbientLabelsLive = Layer.effect(
                 ),
             facts
           );
-          return { triggers: live, topics: aboutTopics(live) };
+          return {
+            triggers: live,
+            topics: aboutTopics(live),
+            prompts: promptTexts(live),
+          };
         }),
         Effect.withSpan("AmbientLabels.candidates")
       );
