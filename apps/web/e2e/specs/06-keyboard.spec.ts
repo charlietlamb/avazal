@@ -29,7 +29,7 @@ test("Enter opens the focused thread and j/k then walk open threads", async ({
   await page.keyboard.press("j");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(new RegExp(`thread=${first}`));
-  await expect(page.locator("article h1")).toBeVisible();
+  await expect(page.locator("[data-subject]")).toBeVisible();
   await page.keyboard.press("j");
   await expect(page).toHaveURL(new RegExp(`thread=${second}`));
   await page.keyboard.press("k");
@@ -40,13 +40,13 @@ test("e archives the open thread and it leaves the list", async ({ page }) => {
   await openTab(page, "updates");
   const target = rows(page).filter({ hasText: "Deployment ready for avazal" });
   await target.click();
-  await expect(page.locator("article h1")).toContainText(
+  await expect(page.locator("[data-subject]")).toContainText(
     "Deployment ready for avazal"
   );
   await page.keyboard.press("e");
   await expect(
     page
-      .locator("article h1")
+      .locator("[data-subject]")
       .filter({ hasText: "Deployment ready for avazal" })
   ).toHaveCount(0);
   await openTab(page, "updates");

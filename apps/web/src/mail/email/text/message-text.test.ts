@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { firstLine, splitMessageText } from "@/mail/email/text/message-text";
+import { splitMessageText } from "@/mail/email/text/message-text";
 
 describe("splitMessageText", () => {
   test.each([
@@ -109,15 +109,5 @@ describe("splitMessageText", () => {
     ],
   ])("%s", (_, text, expected) => {
     expect(splitMessageText(text)).toEqual(expected);
-  });
-});
-
-describe("firstLine", () => {
-  test.each([
-    ["\n\n  Hey Charlie,\nmore", "Hey Charlie,"],
-    ["> quoted only", "> quoted only"],
-    ["", ""],
-  ])("%p", (text, expected) => {
-    expect(firstLine(text)).toBe(expected);
   });
 });

@@ -63,7 +63,7 @@ test("a reply keeps its attachment across reload, sends it, and the sent copy do
     .getByRole("button", { name: "Send anyway" })
     .click();
   const sent = page
-    .locator("section[data-message]")
+    .locator("article[data-message]")
     .filter({ has: page.getByRole("button", { name: DOWNLOAD_AGENDA }) })
     .last();
   await expect(sent.locator("time")).toBeVisible({ timeout: 30_000 });
@@ -94,7 +94,7 @@ test("forwarding opens compose with the message quoted under a forwarded header"
 }) => {
   await openThread(page, "needs_reply", "Board deck feedback");
   await forwardOpenThread(page);
-  await expect(page.getByPlaceholder("Add a subject")).toHaveValue(
+  await expect(page.getByPlaceholder("Subject")).toHaveValue(
     "Fwd: Board deck feedback"
   );
   const body = await page

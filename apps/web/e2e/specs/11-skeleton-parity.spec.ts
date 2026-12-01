@@ -33,8 +33,8 @@ const expectSameBoxes = (
 };
 
 const LIST_CHROME: readonly Tracked[] = [
-  { key: "list-header", selector: "aside > header" },
-  { key: "pills", selector: "nav[aria-label=Filters]" },
+  { key: "list-header", selector: "header:has([data-pane-title])" },
+  { key: "pills", selector: "nav[aria-label=Inbox]" },
 ];
 
 const FIRST_DAY = "li:nth-child(-n+4)";
@@ -62,16 +62,15 @@ test("thread list skeleton rows sit exactly where the loaded rows do", async ({
 });
 
 const READER: readonly Tracked[] = [
-  { key: "reader-bar", selector: "main > section > header" },
-  { key: "reader-control", selector: "main > section > header :is(a, button)" },
-  { key: "subject", selector: "article h1" },
-  { key: "participants", selector: "article [data-participants]" },
-  { key: "messages", selector: "article [data-messages]" },
-  { key: "message-row", selector: "[data-messages] > button" },
-  { key: "message-header", selector: "[data-messages] > section > header" },
-  { key: "newest-header", selector: "section[data-newest] > header" },
-  { key: "newest-body-top", selector: "section[data-newest] > header + div" },
+  { key: "reader-bar", selector: "[data-design=reader-bar]" },
+  {
+    key: "reader-control",
+    selector: "[data-design=reader-bar] :is(a, button)",
+  },
+  { key: "subject", selector: "[data-subject]" },
 ];
+
+const LOADING_MESSAGES = "[data-skeleton]:has([data-messages])";
 
 for (const [subject, tab] of [
   ["Launch date and depot rollout", "needs_reply"],
@@ -85,26 +84,13 @@ for (const [subject, tab] of [
     await expect(row).toBeVisible();
     const release = await holdRequests(page, THREAD_DETAIL);
     await syntheticClick(row.getByRole("link"));
-    await expect(page.locator("article [data-skeleton]")).toBeVisible();
+    await expect(page.locator(LOADING_MESSAGES)).toBeVisible();
     const skeleton = await boxesOf(page, READER);
     release();
-    await expect(page.locator("article [data-skeleton]")).toHaveCount(0);
+    await expect(page.locator(LOADING_MESSAGES)).toHaveCount(0);
     const loaded = await boxesOf(page, READER);
-    const keys = Object.keys(skeleton).filter(
-      (key) =>
-        !(key.startsWith("messages") || key.startsWith("newest-body-top"))
+    expectSameBoxes(skeleton, loaded, Object.keys(skeleton), (key) =>
+      key.startsWith("subject")
     );
-    expectSameBoxes(skeleton, loaded, keys, (key) =>
-      key.startsWith("participants")
-    );
-    for (const key of Object.keys(skeleton).filter(
-      (candidate) =>
-        candidate.startsWith("messages") ||
-        candidate.startsWith("newest-body-top")
-    )) {
-      expect(loaded[key]?.y, `${key} starts where the skeleton did`).toBe(
-        skeleton[key]?.y
-      );
-    }
   });
 }

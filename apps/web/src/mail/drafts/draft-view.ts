@@ -124,13 +124,3 @@ export const draftState = (view: DraftView): DraftState => {
     ? "gaps"
     : "ready";
 };
-
-export const liveDraftState = (
-  presence: { readonly emptyGaps: number } | null,
-  fallback: DraftState
-): DraftState => {
-  if (presence === null) {
-    return fallback;
-  }
-  return presence.emptyGaps > 0 ? "gaps" : "ready";
-};

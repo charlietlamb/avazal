@@ -112,7 +112,7 @@ test("opening a thread marks it read in Gmail and Shift+U marks it unread again"
   const row = threadRow(page, ASK);
   await expect(unreadDots(row)).toHaveCount(1);
   await row.click();
-  await expect(page.locator("article h1")).toContainText(ASK);
+  await expect(page.locator("[data-subject]")).toContainText(ASK);
   await expect
     .poll(() => gmailLabels(ASK), { timeout: SYNC_TIMEOUT_MS })
     .not.toContain("UNREAD");

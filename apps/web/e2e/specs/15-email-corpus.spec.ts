@@ -98,7 +98,7 @@ test("showing and hiding quoted history keeps the reply in place", async ({
   await expect(frame.locator("body")).not.toContainText(
     "I have reviewed the revised indemnification clause"
   );
-  const header = await page.locator("article h1").boundingBox();
+  const header = await page.locator("[data-subject]").boundingBox();
   await page.getByRole("button", { name: SHOW_QUOTED }).click();
   await expect(frame.locator("body")).toContainText(
     "I have reviewed the revised indemnification clause"
@@ -110,7 +110,7 @@ test("showing and hiding quoted history keeps the reply in place", async ({
     "I have reviewed the revised indemnification clause"
   );
   await settle(page);
-  expect(await page.locator("article h1").boundingBox()).toEqual(header);
+  expect(await page.locator("[data-subject]").boundingBox()).toEqual(header);
   expect(await frameFit(page)).toBeLessThan(2);
 });
 

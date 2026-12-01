@@ -276,7 +276,7 @@ test("lane 3: hiding a calendar hides its events", async () => {
 test("lane 4: a thread that mentions Thursday shows Thursday with the all-day OOO chip", async () => {
   await page.goto("/?tab=needs_reply");
   await threadRow(page, ASK).click();
-  await expect(page.locator("article h1")).toContainText(ASK);
+  await expect(page.locator("[data-subject]")).toContainText(ASK);
   await page.getByRole("button", { name: "Side pane" }).click();
   const pane = page.getByRole("complementary", { name: "Calendar" });
   await expect(pane).toBeVisible();

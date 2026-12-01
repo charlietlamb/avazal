@@ -1,7 +1,7 @@
 import { Button } from "@avazal/ui/components/buttons/button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { KbdKeys } from "@avazal/ui/components/kbd";
-import { ReaderHeader } from "@/components/mail/reader/reader-header";
+import { ReaderBar } from "@/components/mail/reader/reader-bar";
 import { useFirstKeysOf } from "@/keyboard/keyboard-store";
 import { useRunCommand } from "@/mail/commands/use-run-command";
 
@@ -10,7 +10,7 @@ export function ComposeMissing() {
   const composeKeys = useFirstKeysOf(["compose.open"]);
   return (
     <>
-      <ReaderHeader />
+      <ReaderBar />
       <div className="flex flex-1 flex-col items-center justify-center gap-4 pb-12">
         <EmptyState variant="pane">
           <EmptyState.Title>This draft is gone</EmptyState.Title>

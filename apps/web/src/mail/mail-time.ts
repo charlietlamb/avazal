@@ -32,11 +32,6 @@ export const personTime = (at: Date, now: Date, timeZone?: string) =>
 export const rowTime = (at: Date, now: Date, timeZone?: string) =>
   sameDayIn(at, now, timeZone) ? clock(at, timeZone) : clock12(at, timeZone);
 
-export const collapsedTime = (at: Date, now: Date, timeZone?: string) =>
-  sameDayIn(at, now, timeZone)
-    ? clock12(at, timeZone)
-    : longDate(at, now, timeZone);
-
 export const expandedTime = (at: Date, now: Date, timeZone?: string) => {
   if (sameDayIn(at, now, timeZone)) {
     return clock12(at, timeZone);
