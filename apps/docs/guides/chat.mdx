@@ -1,6 +1,6 @@
 ---
 title: Slack messages and threads
-description: Read channels, DMs and threads, search, post, reply, edit and react, and manage Later, pins, bookmarks and channels.
+description: Read channels, DMs and threads, search, post, reply, edit and react, and manage Later, activity, pins, bookmarks, channels and your status.
 ---
 
 Avazal syncs your Slack workspaces, so an agent reads and writes Slack through Avazal as you, or as its [identity](/guides/identities). Reading needs `chat:read`; every change, from posting to saving for later, needs `chat:write`.
@@ -14,7 +14,7 @@ avazal workspaces.list
 avazal conversations.list --workspaceId chws_…
 ```
 
-`conversations.list` returns channels and DMs, most recently active first, with `unread` and `mentions` counts. `conversations.get` reads one conversation's details.
+`conversations.list` returns channels and DMs, most recently active first, with `unread` and `mentions` counts. `conversations.get` reads one conversation's details. `workspaces.emoji` lists a workspace's custom emoji, whose names `messages.react` also takes.
 
 To find a conversation by name or a message by content, use search instead. `messages.search` searches one workspace, with Slack-style filters:
 
@@ -95,13 +95,34 @@ These read and change state only you see, so the writes are `inApp`:
 avazal later.save '{"conversationId": "chcv_…", "messageId": "1733050000.123456", "remindAt": "2026-12-02T09:00:00Z"}'
 ```
 
+## Activity
+
+`activity.list` reads your activity feed in a workspace, newest first: mentions of you, replies in your threads, reactions to your messages and new DMs. `tab` narrows it to `mentions`, `threads`, `reactions` or `dms`. `activity.done` clears an item from the feed by the `conversationId` and `messageId` of its message, and `activity.undone` puts it back. Both are `inApp`.
+
+```bash
+avazal activity.list '{"workspaceId": "chws_…", "tab": "mentions"}'
+```
+
 ## Channels and people
 
 `conversations.browse` searches a workspace's public channels, including ones you haven't joined, and `conversations.members` lists a channel's members. `conversations.link` returns a Slack link to a channel or message.
 
 To change a channel, use `conversations.create`, `conversations.update` (name, topic or purpose), `conversations.join`, `conversations.leave`, `conversations.archive`, `conversations.unarchive`, `conversations.invite` and `conversations.remove_member`. These are `outward`. `conversations.open_dm` opens a DM with one or more people and returns its `conversationId`; `conversations.close` hides a DM from your sidebar. Both are `inApp`.
 
-`people.list` finds people in a workspace by name, and `people.get` reads one person's profile by Slack `memberId`. Use these member ids wherever an operation takes `memberIds`.
+`people.list` finds people in a workspace by name, and `people.get` reads one person's profile by Slack `memberId`. Use these member ids wherever an operation takes `memberIds`. `usergroups.list` lists a workspace's user groups, such as @design, with their handles and member ids.
+
+## Your status and profile
+
+These change what everyone in the workspace sees, so they are `outward`. Each takes a `workspaceId`.
+
+- `profile.set_status` sets your status `text` and `emoji`, written with colons such as `:palm_tree:`, until `expiresAt`. Clear it with empty `text` and a `null` emoji.
+- `profile.set_dnd` pauses your notifications `until` an ISO date-time, or resumes them with `null`.
+- `profile.set_presence` sets `state` to `away`, or back to `auto`.
+- `profile.update` changes your `name`, `displayName`, `title` or `pronouns`. Fields you leave out stay as they are.
+
+```bash
+avazal profile.set_status '{"workspaceId": "chws_…", "text": "Heads down", "emoji": ":headphones:", "expiresAt": "2026-12-02T17:00:00Z"}'
+```
 
 ## Files, pins, bookmarks and huddles
 
