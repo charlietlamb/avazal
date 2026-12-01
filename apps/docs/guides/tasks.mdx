@@ -45,6 +45,7 @@ avazal tasks.update '{"id": "chcv_…/F07…/Rec…", "done": true}'
 - `tasks.update` changes only the fields you pass. `done: true` ticks the done checkbox, or moves the status to a done status when the list has no checkbox. `status` and `priority` take an option's name or id, `assignees` take ids from `lists.get`, and `null` clears `due`, `priority` and `description`.
 - `fields` sets values by field id for columns the common fields don't cover, such as a Slack List's custom columns.
 - `tasks.delete` deletes a Slack List task for everyone. It cannot be undone. A Linear issue is updated, never deleted.
+- `lists.create` makes a new Slack List with a `title` and up to 50 `fields`, each a `name` and a `kind` such as `select`, `person`, `date` or `checkbox`. It is added as a tab in the `conversation` and posted there.
 
 ## Comment
 
