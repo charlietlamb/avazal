@@ -38,6 +38,10 @@ const TITLES: Readonly<Record<string, string>> = {
   "asks.reply": "Reply to Ask",
 };
 
+const LABELS: Readonly<Record<string, string>> = {
+  me: "profile",
+};
+
 const SINGULAR: Readonly<Record<string, string>> = {
   people: "person",
   settings: "settings",
@@ -54,12 +58,14 @@ const titleCase = (text: string) =>
     .replaceAll("_", " ")
     .replace(WORD_START, (letter) => letter.toUpperCase());
 
+const label = (concept: string) => LABELS[concept] ?? concept;
+
 const singular = (concept: string) =>
-  SINGULAR[concept] ?? concept.replace(PLURAL, "");
+  SINGULAR[concept] ?? label(concept).replace(PLURAL, "");
 
 export const titleOf = (operationId: string) => {
   const [concept = "", verb = ""] = operationId.split(".");
-  const noun = verb === "list" ? concept : singular(concept);
+  const noun = verb === "list" ? label(concept) : singular(concept);
   return TITLES[operationId] ?? titleCase(`${verb} ${noun}`);
 };
 
@@ -85,7 +91,7 @@ const withReferencePages = (spec: OpenApi.OpenAPISpec) => ({
   ...spec,
   tags: (spec.tags as readonly Tag[]).map((tag) => ({
     ...tag,
-    "x-group": titleCase(tag.name),
+    "x-group": titleCase(label(tag.name)),
   })),
   paths: Object.fromEntries(
     Object.entries(spec.paths).map(([path, item]) => {
