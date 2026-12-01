@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { callTool, mcp, mcpTools, mintKey } from "../agents";
 
 const KEY_PREFIX = /^avz_/;
+const FORWARD_SUBJECT = /^Fwd:/;
 
 const call = (page: Page, secret: string, path: string, data: object) =>
   page.request.post(path, {
@@ -288,4 +289,173 @@ test("An agent organises, edits and restores documents over MCP and reads every 
 
   const linear = await tool<{ configured: boolean }>("linear_status", {});
   expect(linear.configured).toEqual(expect.any(Boolean));
+});
+
+interface Draft {
+  readonly attachments: readonly { key: string; filename: string }[];
+  readonly id: string;
+  readonly subject: string;
+}
+
+const DAY_MS = 86_400_000;
+
+const draftIds = async (page: Page, secret: string) =>
+  (
+    await callTool<{ items: Draft[] }>(page, secret, "drafts_list", {
+      limit: 100,
+    })
+  ).items.map(({ id }) => id);
+
+test("An agent attaches, drafts and forwards email over MCP", async ({
+  page,
+}) => {
+  const secret = await mintKey(page, ["mail:read", "mail:write"]);
+
+  const tools = await mcpTools(page, secret);
+  expect(tools).toEqual(
+    expect.arrayContaining([
+      "threads_forward",
+      "threads_save_draft",
+      "drafts_delete",
+      "outbox_list",
+      "outbox_cancel",
+      "attachments_upload",
+      "attachments_get",
+      "mailboxes_list",
+      "drafting_update",
+    ])
+  );
+  expect(tools).not.toContain("outbox_send_now");
+
+  const attachment = await callTool<{ key: string; size: number }>(
+    page,
+    secret,
+    "attachments_upload",
+    {
+      filename: "agenda.txt",
+      contentType: "text/plain",
+      data: Buffer.from("1. Launch plan").toString("base64"),
+    }
+  );
+  expect(attachment.size).toBe(14);
+
+  const subject = `Agenda ${Date.now()}`;
+  const created = await callTool<Draft>(page, secret, "drafts_create", {
+    to: ["ada@example.com"],
+    cc: [],
+    bcc: [],
+    subject,
+    body: "Agenda attached.",
+    attachments: [attachment],
+  });
+  expect(
+    await callTool<Draft>(page, secret, "drafts_get", { draftId: created.id })
+  ).toMatchObject({
+    subject,
+    attachments: [{ key: attachment.key, filename: "agenda.txt" }],
+  });
+
+  const threads = await callTool<{ items: { id: string }[] }>(
+    page,
+    secret,
+    "threads_list",
+    { limit: 1 }
+  );
+  const thread = await callTool<{ messages: { id: string }[] }>(
+    page,
+    secret,
+    "threads_get",
+    { threadId: threads.items[0]?.id }
+  );
+  const forward = await callTool<Draft>(page, secret, "threads_forward", {
+    messageId: thread.messages.at(-1)?.id,
+    timeZone: "Europe/London",
+  });
+  expect(forward.subject).toMatch(FORWARD_SUBJECT);
+  expect(await draftIds(page, secret)).toEqual(
+    expect.arrayContaining([created.id, forward.id])
+  );
+
+  for (const draftId of [created.id, forward.id]) {
+    await callTool(page, secret, "drafts_delete", { draftId });
+  }
+  const left = await draftIds(page, secret);
+  expect(left).not.toContain(created.id);
+  expect(left).not.toContain(forward.id);
+  const gone = await mcp<{ isError: boolean }>(page, secret, "tools/call", {
+    name: "drafts_get",
+    arguments: { draftId: created.id },
+  });
+  expect(gone.isError).toBe(true);
+
+  const drafting = await callTool<{ draftsEnabled: boolean }>(
+    page,
+    secret,
+    "drafting_get",
+    {}
+  );
+  const instructions = `Sign off as Charlie ${Date.now()}`;
+  await callTool(page, secret, "drafting_update", {
+    draftsEnabled: drafting.draftsEnabled,
+    instructions,
+  });
+  expect(await callTool(page, secret, "drafting_get", {})).toEqual({
+    draftsEnabled: drafting.draftsEnabled,
+    instructions,
+  });
+});
+
+test("An agent changes calendar choices and scheduling preferences over MCP", async ({
+  page,
+}) => {
+  const secret = await mintKey(page, ["calendar:read", "calendar:write"]);
+
+  const preferences = await callTool<{ meetingMinutes: number }>(
+    page,
+    secret,
+    "availability_get",
+    { timeZone: "Europe/London" }
+  );
+  const meetingMinutes = preferences.meetingMinutes === 45 ? 50 : 45;
+  await callTool(page, secret, "availability_update", {
+    ...preferences,
+    meetingMinutes,
+  });
+  expect(await callTool(page, secret, "availability_get", {})).toMatchObject({
+    meetingMinutes,
+  });
+
+  const calendars = await callTool<{
+    items: { id: string; selected: boolean }[];
+  }>(page, secret, "calendars_list", {});
+  const shown = calendars.items
+    .filter(({ selected }) => selected)
+    .map(({ id }) => id);
+  const selected = await callTool<{ id: string; selected: boolean }[]>(
+    page,
+    secret,
+    "calendars_select",
+    { calendarIds: shown }
+  );
+  expect(
+    selected
+      .filter((calendar) => calendar.selected)
+      .map(({ id }) => id)
+      .toSorted()
+  ).toEqual(shown.toSorted());
+
+  const start = Date.now() + DAY_MS;
+  const free = await callTool<{ slots: unknown[] }>(
+    page,
+    secret,
+    "availability_find",
+    {
+      window: {
+        start: new Date(start).toISOString(),
+        end: new Date(start + 7 * DAY_MS).toISOString(),
+      },
+      durationMinutes: 30,
+    }
+  );
+  expect(free.slots.length).toBeGreaterThan(0);
 });

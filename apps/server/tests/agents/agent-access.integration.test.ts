@@ -414,12 +414,19 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
         (
           templates.body.result.resourceTemplates as { uriTemplate: string }[]
         ).map((template) => template.uriTemplate)
-      ).toEqual(["avazal://threads/{threadId}", "avazal://documents/{id}"]);
+      ).toEqual([
+        "avazal://threads/{threadId}",
+        "avazal://drafts/{draftId}",
+        "avazal://canvases/{conversationId}/{fileId}",
+        "avazal://documents/{id}",
+        "avazal://document-context/{id}",
+        "avazal://document-revisions/{id}/{revisionId}",
+      ]);
       expect(
         (prompts.body.result.prompts as { name: string }[]).map(
           (entry) => entry.name
         )
-      ).toEqual(["triage_inbox"]);
+      ).toEqual(["triage_inbox", "read_link"]);
       expect(prompt.body.result.messages[0].content.text).toContain(
         "nextCursor"
       );

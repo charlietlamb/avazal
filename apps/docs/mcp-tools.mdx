@@ -21,7 +21,7 @@ Risk says what a call can change. **Read** changes nothing. **In app** changes o
 
 | Tool | What it does | Scope | Risk | Notes |
 | --- | --- | --- | --- | --- |
-| `inbox_next` | Wait for prompts | `chat:read` | Read |  |
+| `inbox_next` | Wait for chat prompts | `chat:read` | Read |  |
 
 ### Search
 
@@ -39,21 +39,57 @@ Risk says what a call can change. **Read** changes nothing. **In app** changes o
 
 | Tool | What it does | Scope | Risk | Notes |
 | --- | --- | --- | --- | --- |
-| `threads_list` | List inbox threads | `mail:read` | Read | Paged |
-| `threads_get` | Read a thread | `mail:read` | Read | Also a resource |
-| `threads_update` | Archive, unarchive or mark a thread read or unread | `mail:write` | Outward |  |
+| `threads_list` | List email threads | `mail:read` | Read | Paged |
+| `threads_get` | Read an email thread | `mail:read` | Read | Also a resource |
+| `threads_update` | Archive, unarchive or mark a thread read or unread | `mail:write` | In app |  |
 | `threads_draft_reply` | Ask Avazal to draft a reply | `mail:write` | In app |  |
+| `threads_save_draft` | Edit a reply draft | `mail:write` | In app |  |
+| `threads_discard_draft` | Discard a reply draft | `mail:write` | In app |  |
+| `threads_keep_draft` | Keep a stale reply draft | `mail:write` | In app |  |
 | `threads_reply` | Send a reply | `mail:send` | Outward |  |
+| `threads_forward` | Start forwarding an email | `mail:write` | In app |  |
 
 ### Drafts
 
 | Tool | What it does | Scope | Risk | Notes |
 | --- | --- | --- | --- | --- |
 | `drafts_list` | List new-message drafts | `mail:read` | Read | Paged |
-| `drafts_get` | Read a new-message draft | `mail:read` | Read |  |
+| `drafts_get` | Read a new-message draft | `mail:read` | Read | Also a resource |
 | `drafts_create` | Start a new email | `mail:write` | In app |  |
 | `drafts_update` | Save a new-message draft | `mail:write` | In app |  |
+| `drafts_delete` | Delete a new-message draft | `mail:write` | In app |  |
 | `drafts_send` | Send a new-message draft | `mail:send` | Outward |  |
+
+### Outbox
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `outbox_list` | List scheduled emails | `mail:read` | Read | Paged |
+| `outbox_cancel` | Undo or unschedule a send | `mail:write` | In app |  |
+| `outbox_reschedule` | Change when a scheduled email sends | `mail:send` | Outward |  |
+| `outbox_send_now` | Send a scheduled email now | `mail:send` | Outward |  |
+
+### Attachments
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `attachments_upload` | Upload a file to attach | `mail:write` | In app |  |
+| `attachments_get` | Download an email attachment | `mail:read` | Read |  |
+| `attachments_delete` | Delete an uploaded file | `mail:write` | In app |  |
+
+### Mailboxes
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `mailboxes_list` | List connected mailboxes | `mail:read` | Read | Paged |
+| `mailboxes_senders` | List the addresses you can send from | `mail:read` | Read |  |
+
+### Drafting
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `drafting_get` | Read reply drafting settings | `mail:read` | Read |  |
+| `drafting_update` | Change reply drafting settings | `mail:write` | In app |  |
 
 ### Workspaces
 
@@ -115,6 +151,22 @@ Risk says what a call can change. **Read** changes nothing. **In app** changes o
 | Tool | What it does | Scope | Risk | Notes |
 | --- | --- | --- | --- | --- |
 | `calendars_list` | List calendars | `calendar:read` | Read | Paged |
+| `calendars_select` | Choose which calendars Avazal shows | `calendar:write` | In app |  |
+
+### Availability
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `availability_get` | Read your scheduling preferences | `calendar:read` | Read |  |
+| `availability_update` | Change your scheduling preferences | `calendar:write` | In app |  |
+| `availability_find` | Find free times for a meeting | `calendar:read` | Read |  |
+
+### Meetings
+
+| Tool | What it does | Scope | Risk | Notes |
+| --- | --- | --- | --- | --- |
+| `meetings_get` | Read the meeting booked from a reply draft | `calendar:read` | Read | Also a resource |
+| `meetings_book` | Book a meeting someone accepted | `calendar:write` | Outward |  |
 
 ### Contacts
 
@@ -123,7 +175,7 @@ Risk says what a call can change. **Read** changes nothing. **In app** changes o
 | `contacts_list` | List contacts | `contacts:read` | Read | Paged |
 | `contacts_search` | Search contacts by name or email | `contacts:read` | Read | Paged |
 | `contacts_get` | Read a contact | `contacts:read` | Read | Also a resource |
-| `contacts_update` | Pin, hide or rename a contact | `contacts:write` | Outward |  |
+| `contacts_update` | Pin, hide or rename a contact | `contacts:write` | In app |  |
 
 ### Documents
 
@@ -231,13 +283,15 @@ Records with a stable address can also be read as MCP resources. The template's 
 
 | URI template | Reads with | What it returns |
 | --- | --- | --- |
-| `avazal://threads/{threadId}` | `threads_get` | Read a thread |
+| `avazal://threads/{threadId}` | `threads_get` | Read an email thread |
+| `avazal://drafts/{draftId}` | `drafts_get` | Read a new-message draft |
 | `avazal://conversations/{conversationId}` | `conversations_get` | Read a channel or DM |
 | `avazal://messages/{conversationId}/{messageId}` | `messages_get` | Read a message |
 | `avazal://lists/{conversationId}/{fileId}` | `lists_get` | Read a Slack List |
 | `avazal://list-items/{conversationId}/{fileId}/{itemId}` | `lists_item` | Read a Slack List item |
 | `avazal://canvases/{conversationId}/{fileId}` | `canvases_get` | Read a Slack canvas |
 | `avazal://events/{eventId}` | `events_get` | Read a calendar event |
+| `avazal://meetings/{draftId}` | `meetings_get` | Read the meeting booked from a reply draft |
 | `avazal://contacts/{contactId}` | `contacts_get` | Read a contact |
 | `avazal://documents/{id}` | `documents_get` | Read a document |
 | `avazal://document-context/{id}` | `documents_context` | Read a document with its context |
