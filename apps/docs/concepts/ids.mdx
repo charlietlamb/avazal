@@ -1,6 +1,6 @@
 ---
-title: Ids
-description: How Avazal ids look and which ones carry Slack's own ids.
+title: IDs
+description: How Avazal IDs look and which ones carry Slack's own IDs.
 ---
 
 import Ids from "/snippets/ids.mdx";
@@ -10,11 +10,11 @@ Every object has one string `id` and a `url` that opens it. Treat ids as opaque:
 
 <Ids />
 
-## Ids that carry their parents
+## IDs that carry their parents
 
 Things that live in Slack keep Slack's own ids inside an id that names the conversation they belong to, so an id alone says where it lives:
 
-| Object | Id |
+| Object | ID |
 | --- | --- |
 | Conversation | `chcv_…` (Slack channel or DM) or `mthr_…` (email thread) |
 | Chat message | `chcv_…@<ts>`, with the Slack timestamp such as `1733050000.123456`. A thread is named by its root message |
