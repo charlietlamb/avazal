@@ -13,7 +13,7 @@ import type { AskAction, RunEvent } from "@avazal/schema/agents/runs/events";
 import { type AgentRunId, AskId } from "@avazal/schema/agents/runs/ids";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import type { AskInput } from "@avazal/schema/public/runs";
+import type { AskInput } from "@avazal/schema/public/run-ask";
 import { Clock, Config, Context, Duration, Effect, Layer } from "effect";
 import { AskRows, AskRowsLive } from "../repositories/ask-rows";
 import { requesterOf } from "../repositories/requesters";
